@@ -74,12 +74,30 @@ describe('story.showDraftTags 0 (the default): no bracket tag and no tag chip on
   });
 
   it('the end card: plain words, no DRAFT chip', () => {
-    const e = chapterEnding('ch01', run.session.progressSave())!;
-    const html = renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(e), exit: EXIT, onExplore: () => {} }));
+    const card = (e: NonNullable<ReturnType<typeof chapterEnding>>) => renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(e), exit: EXIT, onExplore: () => {} }))
+      .replace(/&#x27;/g, "'");
+    // Chapter 1's card on its own index (the story with story.ch2 at 0), as before
+    const html = card(chapterEnding('ch01', run.session.progressSave(), STORY_INDEX)!);
     expect(html).not.toMatch(TAGS);
     expect(html).not.toMatch(/story-end-draft/);
     expect(html).toContain('To be continued');
     expect(html).toContain('You crossed the first world');
+    // Chapter 1's card as it ships (story.ch2 1, owner 2026-12-25): what comes next is Chapter 2, by the owner's title
+    const shipped = card(chapterEnding('ch01', run.session.progressSave())!);
+    expect(shipped).not.toMatch(TAGS);
+    expect(shipped).not.toMatch(/story-end-draft/);
+    expect(shipped).toContain('You crossed the first world');
+    expect(shipped).toContain('Next: <b>Chapter 2 — Play Through It</b>');
+    expect(shipped).not.toMatch(/story-end-continued/);
+    // Chapter 2's card: the owner's recap and "to be continued", plain, no DRAFT chip, Timeout by its name
+    const two = card(chapterEnding('ch02', run.session.progressSave())!);
+    expect(two).not.toMatch(TAGS);
+    expect(two).not.toMatch(/story-end-draft/);
+    expect(two).toContain('Chapter 2 — Play Through It');
+    expect(two).toContain("And you didn't play alone: your friend is on the court now.");
+    expect(two).toContain('To be continued');
+    expect(two).toContain('Next: you break out of the storm, and the world opens up.');
+    expect(two).toContain('Learned: Timeout');
   });
 
   it('the HUD: every spell\'s name and the partner line plain (the owner\'s "Hot Hand", where it said "[PLACEHOLDER] Fire Bolt")', () => {

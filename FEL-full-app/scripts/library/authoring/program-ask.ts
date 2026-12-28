@@ -20,6 +20,7 @@
 // Youth: all six are youthOk, and none carries max-effort wording (the validator's youth check).
 // Demo loops: the squats and split squats are written in families and variations the avatar's existing loops cover
 // (lib/library/demo.ts); the pike push-up and the step-in climber have none yet (gaps for the demo-loops lane).
+import { coachMuscles } from '../coachMuscles';
 import type { LibraryExercise } from '../../../lib/library/types';
 
 export const PROGRAM_ASK_BATCH = 5;
@@ -118,5 +119,5 @@ function entryOf(s: Spec): LibraryExercise {
   } as LibraryExercise;
 }
 
-export const PROGRAM_ASK_ENTRIES: readonly LibraryExercise[] = SPECS.map(entryOf);
+export const PROGRAM_ASK_ENTRIES: readonly LibraryExercise[] = SPECS.map(entryOf).map(coachMuscles);
 

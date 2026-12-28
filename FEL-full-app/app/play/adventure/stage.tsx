@@ -41,6 +41,8 @@ import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
 import { storyTitleCardOn } from '@/lib/babylon/adventure/story/titleCard';
+import { combatBarsOn, combatCutinsOn, combatEnergyOn, combatLockHudOn, resetCombatSlice2ServerFlags, setCombatFeelServerFlag, setCombatSlice2ServerFlags } from '@/lib/babylon/adventure/combat/barsTuning';
+import { AdventureCombatBars, AdventureComboBadge } from '@/components/games/adventure-combat-bars';
 
 const MODE_KEY = 'adventure';
 /** The route's name, as app/play/adventure/page.tsx titles it: the story mode's own name, the owner's (card v14, 2026-12-03). */
@@ -48,7 +50,7 @@ export const ADVENTURE_TITLE = STORY_NAMES.mode;
 
 type Gate = 'checking' | 'pick' | 'ready';
 
-export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn: boolean; cloudSave?: boolean }) {
+export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = false, combatBars = false, combatReact = false, combatLockHud = false, combatEnergy = false, combatCutins = false, combatKoBurst = false }: { signedIn: boolean; cloudSave?: boolean; combatFeel?: boolean; combatBars?: boolean; combatReact?: boolean; combatLockHud?: boolean; combatEnergy?: boolean; combatCutins?: boolean; combatKoBurst?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const mountedRef = useRef(false);
@@ -69,6 +71,8 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);
   useEffect(() => { setTitleCard(storyTitleCardOn()); }, []);
+  useEffect(() => { setCombatFeelServerFlag(combatFeel); return () => setCombatFeelServerFlag(false); }, [combatFeel]);
+  useEffect(() => { setCombatSlice2ServerFlags({ combatBars, combatReact, combatLockHud, combatEnergy, combatCutins, combatKoBurst }); return () => resetCombatSlice2ServerFlags(); }, [combatBars, combatReact, combatLockHud, combatEnergy, combatCutins, combatKoBurst]);
 
   useEffect(() => { try { setTouch(window.matchMedia('(pointer: coarse)').matches); } catch { setTouch(false); } }, []);
 
@@ -148,7 +152,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
   const startTitle = shown(progress ? progressLine(progress) : chapter?.title ?? '');
   const startWord = progress ? progress.button : 'START';
   const back = (
-    <a href={exit.href} data-testid="adventure-exit" className="rounded border border-white/20 px-4 py-2 text-[12px] font-bold tracking-wide text-white/80">
+    <a href={exit.href} data-testid="adventure-exit" className="rounded border border-fel-wire-20 px-4 py-2 text-[12px] font-bold tracking-wide text-fel-white-80">
       {exit.label.toUpperCase()}
     </a>
   );
@@ -160,7 +164,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-black/85 p-4">
           {/* PUBLIC-POLISH (2026-11-02, live sweep J5): the route's own name (its page title), not "[PLACEHOLDER]": Open Run, the
               owner's (card v14). Move and monster names the owner has not given stay [PLACEHOLDER] (their own guards hold that). */}
-          <p className="text-[12px] tracking-[0.3em] text-white/50">{ADVENTURE_TITLE.toUpperCase()}</p>
+          <p className="text-[12px] tracking-[0.3em] text-fel-white-50">{ADVENTURE_TITLE.toUpperCase()}</p>
           <PartnerPicker slots={slots} onPick={pick} cards={titleCard} />
           {err && <p className="text-red-400">{err}</p>}
         </div>
@@ -172,45 +176,45 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
           ready={phase === 'ready'} word={startWord} back={back} err={err} onStart={start} controls={<Controls />} />
       )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && saveWhere && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-3 z-50 text-center text-[12px] text-white/60" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
+        <p className="pointer-events-none absolute inset-x-0 bottom-3 z-50 text-center text-[12px] text-fel-white-60" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
       )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
-          <p className="text-[12px] tracking-[0.3em] text-white/50" data-testid="adventure-start-title">{ADVENTURE_TITLE.toUpperCase()} · {startTitle}</p>
-          {progress?.chapterTitle && <p className="text-[12px] font-bold text-white/80" data-testid="adventure-start-chapter">{shown(progress.chapterTitle)}</p>}
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-70 p-4">
+          <p className="text-[12px] tracking-[0.3em] text-fel-white-50" data-testid="adventure-start-title">{ADVENTURE_TITLE.toUpperCase()} · {startTitle}</p>
+          {progress?.chapterTitle && <p className="text-[12px] font-bold text-fel-white-80" data-testid="adventure-start-chapter">{shown(progress.chapterTitle)}</p>}
           <Controls />
           <div className="flex items-center gap-3">
             {back}
             <button type="button" disabled={phase !== 'ready'} onClick={(e) => { e.currentTarget.blur(); start(); }} data-testid="adventure-start"
-              className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black disabled:opacity-40">
+              className="rounded bg-fel-cyan px-6 py-2 font-bold text-black disabled:opacity-40">
               {phase === 'ready' ? startWord : 'LOADING…'}
             </button>
           </div>
           {err && <p className="text-red-400">{err}</p>}
-          {saveWhere && <p className="text-[12px] text-white/50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>}
+          {saveWhere && <p className="text-[12px] text-fel-white-50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>}
         </div>
       )}
       {phase === 'paused' && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/75 p-4">
-          <p className="text-[12px] tracking-[0.3em] text-white/50">PAUSED{ui.objective ? ` · ${ui.objective.toUpperCase()}` : ''}</p>
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-fel-backdrop-75 p-4">
+          <p className="text-[12px] tracking-[0.3em] text-fel-white-50">PAUSED{ui.objective ? ` · ${ui.objective.toUpperCase()}` : ''}</p>
           <div className="flex gap-2">
             <button type="button" data-testid="adventure-mirror-toggle" onClick={(e) => { e.currentTarget.blur(); storyUi.command.setMirror(!ui.mirror); }}
-              className={`rounded px-3 py-1 font-bold ${ui.mirror ? 'bg-[#facc15] text-black' : 'bg-white/10'}`}>
+              className={`rounded px-3 py-1 font-bold ${ui.mirror ? 'bg-fel-them text-black' : 'bg-fel-wash-10'}`}>
               MIRROR {ui.mirror ? 'ON' : 'OFF'}
             </button>
-            <button type="button" onClick={(e) => { e.currentTarget.blur(); setRebind((v) => !v); }} className="rounded bg-white/10 px-3 py-1 font-bold">
+            <button type="button" onClick={(e) => { e.currentTarget.blur(); setRebind((v) => !v); }} className="rounded bg-fel-wash-10 px-3 py-1 font-bold">
               {rebind ? 'CONTROLS' : 'REBIND'}
             </button>
           </div>
-          {ui.mirror && <p className="max-w-md text-center text-[12px] text-white/50">Mirror: real punches, kicks, guards and slips charge your special (estimated engagement, never a measurement). Never required.</p>}
+          {ui.mirror && <p className="max-w-md text-center text-[12px] text-fel-white-50">Mirror: real punches, kicks, guards and slips charge your special (estimated engagement, never a measurement). Never required.</p>}
           {rebind ? <RebindPanel onSaved={() => storyUi.command.reloadBindings()} /> : <Controls />}
           <div className="flex items-center gap-3">
             {back}
-            <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
+            <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
           </div>
           {saveWhere
-            ? <p className="text-[12px] text-white/50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
-            : <p className="text-[12px] text-white/50">Your progress is saved on this device at every step.</p>}
+            ? <p className="text-[12px] text-fel-white-50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
+            : <p className="text-[12px] text-fel-white-50">Your progress is saved on this device at every step.</p>}
         </div>
       )}
       {gate === 'ready' && playing && ui.ending && !ui.dialogue && (
@@ -231,19 +235,19 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
 function Controls() {
   const rows = buttonMap(MODE_KEY);
   return (
-    <div className="max-h-[60vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/10 bg-black/60 p-3" data-testid="adventure-controls">
-      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-white/50">BUTTONS</p>
+    <div className="max-h-[60vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3" data-testid="adventure-controls">
+      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-fel-white-50">BUTTONS</p>
       <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
         {rows.map((r) => (
-          <p key={r.input + r.action} className="flex justify-between gap-2"><span className="text-white/50">{r.input}</span><span className="font-bold">{r.action}</span></p>
+          <p key={r.input + r.action} className="flex justify-between gap-2"><span className="text-fel-white-50">{r.input}</span><span className="font-bold">{r.action}</span></p>
         ))}
       </div>
       <table className="w-full text-left text-[12px]">
-        <thead className="text-white/50"><tr><th className="pr-2">ACTION</th><th className="pr-2">PAD</th><th className="pr-2">KEYS</th><th>TOUCH</th></tr></thead>
+        <thead className="text-fel-white-50"><tr><th className="pr-2">ACTION</th><th className="pr-2">PAD</th><th className="pr-2">KEYS</th><th>TOUCH</th></tr></thead>
         <tbody>
-          <tr className="border-t border-white/5"><td className="py-0.5 pr-2">STORY · FINISH A LINE · HOLD TO SKIP</td><td className="pr-2 text-white/70">A</td><td className="pr-2 text-white/70">SPACE · J</td><td className="text-white/70">TAP THE BOX</td></tr>
+          <tr className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">STORY · FINISH A LINE · HOLD TO SKIP</td><td className="pr-2 text-fel-white-70">A</td><td className="pr-2 text-fel-white-70">SPACE · J</td><td className="text-fel-white-70">TAP THE BOX</td></tr>
           {CONTROLS_SHEET.map((r) => (
-            <tr key={r.action} className="border-t border-white/5"><td className="py-0.5 pr-2">{r.action}</td><td className="pr-2 text-white/70">{r.pad}</td><td className="pr-2 text-white/70">{r.keys}</td><td className="text-white/70">{r.touch}</td></tr>
+            <tr key={r.action} className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">{r.action}</td><td className="pr-2 text-fel-white-70">{r.pad}</td><td className="pr-2 text-fel-white-70">{r.keys}</td><td className="text-fel-white-70">{r.touch}</td></tr>
           ))}
         </tbody>
       </table>
@@ -260,7 +264,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
   return (
     <>
       {s('objective') && (
-        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(60vw,calc(100vw-16rem))] text-[12px] font-bold tracking-wide text-white/85"
+        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(60vw,calc(100vw-16rem))] text-[12px] font-bold tracking-wide text-fel-white-85"
           style={{ left: 'max(0.75rem, env(safe-area-inset-left))' }} data-testid="adventure-objective">◆ {s('objective')!.toUpperCase()}</p>
       )}
       {/* lane/combat-hud (combat.bars2): the boss's big bar, a tick at each phase threshold; the keys are null when no boss */}
@@ -269,9 +273,35 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
           <BossBar name={hud.bossName} hp={hud.bossHp} hpMax={hud.bossHpMax} phases={hud.bossPhases} phase={hud.bossPhase} />
         </div>
       )}
+      {combatLockHudOn() && typeof hud.combo === 'number' && typeof hud.comboDecay === 'number' && (
+        <AdventureComboBadge count={hud.combo} decay01={hud.comboDecay} />
+      )}
+      {combatCutinsOn() && s('cutinBanner') && (
+        <div className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center" data-testid="adventure-cutin-banner">
+          <span className="rounded bg-slate-950/85 px-4 py-1 text-sm font-black tracking-widest text-teal-200 ring-1 ring-teal-300/80">{s('cutinBanner')}</span>
+        </div>
+      )}
+      {hud.cutinHideBars !== true && (
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-56 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="adventure-hud">
-        {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA / SPELL drawn as the shared fight bars; 0 = the meters, as before */}
-        {combatBars2On('adventure') ? <>
+        {/* FEL Quality Phase 3 Slice 2 (fel.combat.bars): clear combat bars wrapper; 0 = exact pre-Slice-2 HUD */}
+        {combatBarsOn() ? (
+          <AdventureCombatBars
+            hp={n('hp')}
+            hpMax={n('hpMax')}
+            stamina={typeof hud.stamina === 'number' ? (hud.stamina as number) : 100}
+            staminaMax={typeof hud.staminaMax === 'number' ? (hud.staminaMax as number) : 100}
+            energy={n('energy')}
+            energyMax={n('energyMax')}
+            special={n('special')}
+            drive={typeof hud.drive === 'number' ? (hud.drive as number) : 0}
+            energyOn={combatEnergyOn()}
+            lockHp={typeof hud.lockHp === 'number' ? (hud.lockHp as number) : null}
+            lockHpMax={typeof hud.lockHpMax === 'number' ? (hud.lockHpMax as number) : null}
+            lockKind={s('lockKind')}
+            lockPart={s('lockPart')}
+            finisherReady={hud.finisherReady === true}
+          />
+        ) : combatBars2On('adventure') ? <>
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('hp')} max={n('hpMax')} tone="you" px={FIGHT_BAR_PX.health} label="HEART" figure={`${n('hp')}/${n('hpMax')}`} title="Heart" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />
@@ -283,9 +313,10 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         {hud.fusionOpen === true && (
           <Meter label="BOND" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s · Tier ${n('tier')}` : `${n('fusion')}% · Tier ${n('tier')}`} />
         )}
-        <p className="text-[12px] text-white/70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
-        {s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
+        <p className="text-[12px] text-fel-white-70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
+        {!combatBarsOn() && s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
       </div>
+      )}
     </>
   );
 }
@@ -293,11 +324,11 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
 function Meter({ label, fill, color, text }: { label: string; fill: string; color: string; text: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-14 shrink-0 text-[12px] text-white/50">{label}</span>
-      <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-white/10">
+      <span className="w-14 shrink-0 text-[12px] text-fel-white-50">{label}</span>
+      <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-fel-wash-10">
         <div className="absolute inset-y-0 left-0" style={{ width: fill, background: color }} />
       </div>
-      <span className="w-24 shrink-0 whitespace-nowrap text-right text-[12px] text-white/70">{text}</span>
+      <span className="w-24 shrink-0 whitespace-nowrap text-right text-[12px] text-fel-white-70">{text}</span>
     </div>
   );
 }

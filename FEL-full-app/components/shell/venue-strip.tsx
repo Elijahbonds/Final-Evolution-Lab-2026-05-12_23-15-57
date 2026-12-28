@@ -1,3 +1,5 @@
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
 import Link from 'next/link';
 import { VENUES } from '@/lib/game-data';
 import { playableGameVenues } from '@/lib/venueModes';
@@ -16,8 +18,9 @@ import { t } from '@/lib/i18n';
  */
 export function VenueStrip() {
   const playable = playableGameVenues(VENUES).filter((v) => v.image).slice(0, 8);
+  const p7Glass = isP7PurpleGlassOn();
   return (
-    <section aria-labelledby="venue-strip-h" className="mt-10">
+    <section {...p7GlassProps()} aria-labelledby="venue-strip-h" className={`mt-10${p7Glass ? ' p7-glass-card p-4' : ''}`}>
       <div className="mb-3 flex items-end justify-between gap-4">
         <h2 id="venue-strip-h" className={`${TYPE.heading} text-white`}>{t('shell.venues.heading')}</h2>
         <Link href="/venues" className={`${TYPE.label} fel-press inline-flex min-h-11 items-center text-fel-cyan`}>

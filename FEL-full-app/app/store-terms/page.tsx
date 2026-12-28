@@ -25,7 +25,7 @@ export default async function StoreTermsPage() {
   }));
   const html = renderStoreTerms(sections);
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
         <div className="fel-panel rounded-xl p-6">
@@ -33,7 +33,7 @@ export default async function StoreTermsPage() {
           <div className={`${LEGAL_PROSE} ${LEGAL_QUOTE_GOLD}`}>
             <div dangerouslySetInnerHTML={{ __html: html }} />
           </div>
-          <div className="mt-4 text-center text-[12px] text-white/50">
+          <div className="mt-4 text-center text-[12px] text-fel-white-50">
             Store terms version: {STORE_TERMS_VERSION}
           </div>
         </div>

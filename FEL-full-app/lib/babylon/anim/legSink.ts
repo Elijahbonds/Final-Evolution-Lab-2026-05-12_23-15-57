@@ -12,6 +12,7 @@ import type { Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { plantLeg } from './FootPlanting';
 import { armChain, reachArm, type ArmChain } from './HandIK';
+import { noteTurn } from './footUndo';
 
 export interface SinkRig { hips: TransformNode; root: TransformNode; legs: { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole?: Vector3 | null }[]; arms: ArmChain[] }
 
@@ -121,7 +122,9 @@ export function sinkHipsKeepFeet(r: SinkRig, hipsOverRoot: number, excess: numbe
     const bend = kneeP.subtract(hipP.add(tgt).scale(0.5));
     plantLeg(l.hip, l.knee, l.ankle, tgt, legPole(l, bend, r.root, fwd));   // hoops-p04b: the clip's plane, held through straight
     // the foot keeps its turn (the hips only moved, so its turn under the hips is its turn in the world)
+    const was = lq(l.ankle);
     l.ankle.rotationQuaternion = Quaternion.Inverse(lq(l.hip).multiply(lq(l.knee))).multiply(before[i].chain);
+    noteTurn(l.ankle, was);   // lane/foot-base: this frame only
     l.ankle.computeWorldMatrix(true);
   });
   restoreHands(r, hands, true);
@@ -144,7 +147,11 @@ export function restoreHands(r: SinkRig, held: HandHold[], keepTurn: boolean): v
     const sP = a.shoulder.getAbsolutePosition(), eP = a.elbow.getAbsolutePosition();
     const bend = eP.subtract(sP.add(h.p).scale(0.5));
     reachArm(a, h.p, bend.lengthSquared() > 1e-4 ? bend.normalize() : back, 1);
-    if (keepTurn) a.hand.rotationQuaternion = Quaternion.Inverse(lq(a.shoulder).multiply(lq(a.elbow))).multiply(h.chain);
+    if (keepTurn) {
+      const was = lq(a.hand);
+      a.hand.rotationQuaternion = Quaternion.Inverse(lq(a.shoulder).multiply(lq(a.elbow))).multiply(h.chain);
+      noteTurn(a.hand, was);   // lane/hand-base: this frame only (no clip keys a hand, so the turns stacked)
+    }
     a.hand.computeWorldMatrix(true);
   });
 }

@@ -4,6 +4,7 @@ import { TabBar } from '@/components/shell/tab-bar'
 import { StatusRail } from '@/components/shell/status-rail'
 import { NavScrollTop } from '@/components/shell/nav-scroll-top'
 import './globals.css'
+import './phase7-glass.css'
 import './theme.css'
 // M95 (Pass 2): mobile canvas fix — on portrait phones the shared 16:10 game
 // wrapper letterboxes to ~33% of the screen; these scoped overrides take it to
@@ -130,7 +131,7 @@ export default function RootLayout({
         <link rel="manifest" href={MANIFEST_HREF} />
         <link rel="apple-touch-icon" href={APPLE_TOUCH_ICON_HREF} />
       </head>
-      <body className="font-sans min-h-screen bg-[#050505]">
+      <body className="font-sans min-h-screen bg-fel-bg">
         <Providers>
           {/* THE ONE BAR (2026-09-20). Above the page, not inside it: thirty-three routes each mounted their own
               AppHeader and BottomNav, which meant nine chips at the top and, once the tabs arrived, two navigation

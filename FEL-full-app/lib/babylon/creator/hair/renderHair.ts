@@ -1,3 +1,5 @@
+import { faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
+import { isKitCoachHairBody } from '@/lib/babylon/core/hairStyles';
 // CODE-BUILT HAIR ON A BODY (2026-10-07, the hair expansion). The Babylon half of build.ts. Called by playerIdentity.
 // applyIdentity on every apply (after the face morphs, so the head it measures is the face the player made), so the hair
 // shows in every mode that spawns the player, in the Studio and in photo mode.
@@ -26,6 +28,7 @@
 import { BoundingInfo, Color3, Engine, Matrix, Mesh, PBRMaterial, RawTexture, Texture, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import type { CreatorPart } from '../../../creator/look/doc';
+import { highlightAmount } from '../../../ui/closetBuilderTabs';
 import type { ResolvedHair } from '../../../creator/look/hair';
 import { isCovering } from '../../../creator/look/hair';
 import { boneNode, findBone } from '../../anim/boneLookup';
@@ -35,11 +38,13 @@ import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from '../clothes/bodyField';
 import { rigFrames } from '../parts/rigFrames';
 import { buildSwingRig, disposeSwingRig, type SwingRig } from '../parts/swing';
-import { headFieldOf, withLineOf, type HeadField } from './headField';
+import { headFieldOf, withPlainOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
-import { K, TEX_MARGIN } from './geo';
+import { K, TEX_MARGIN, smooth } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
-import { FINE_FILES } from './fine';
+import { FB, FINE_BANDS, FINE_FILES } from './fine';
+import { FineHairPlugin } from './fineShade';
+import { HELD_BACK } from './fineStyles';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -113,8 +118,12 @@ export const SKIN_SHADE = 0.42;
 const sm = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /** The colour inputs, as a key (a change here rewrites the colour buffers only). */
-export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style]);
+export const hairColourKey = (h: ResolvedHair): string => JSON.stringify(h.highlightPct === undefined ? [h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style] : [h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style, h.highlightPct]);
 
+/** The library's Streaks: light bands down the lengths, dark at the roots. By where the hair hangs, not strand by strand: where strands cross, one dark and one light, it came out in patches. */
+const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(-0.45, 0.85, Math.sin(a * 6 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear - 0.06, top - 0.04, y)); };
+/** How much lighter a bright colour's coils are drawn. */
+export const COIL_LIGHT = 0.35;
 /**
  * Every vertex's colour (RGBA, 0..1): its kind's colour — the hair (with the second colour where the tone puts it), the
  * beard, the accessories, a covering's fabric and trim, the skin — blended to the skin by its density (a fade's shaved
@@ -143,22 +152,24 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
         const y = geo.hf[v * 3 + 1];
         let t = 0;
         if (tone === 'tips') t = strands ? sm(0.55, 0.78, geo.along[v]) : sm(L.top - 0.05, L.top - 0.015, y) * 0.9;
-        else if (tone === 'streaks') t = geo.streak[v] ? 1 : Math.sin(Math.atan2(geo.hf[v * 3], geo.hf[v * 3 + 2]) * 9) > 0.72 ? 0.9 : 0;
+        else if (tone === 'streaks') t = linear && h.style === 'Streaks' ? streakAt(geo.hf[v * 3], y, geo.hf[v * 3 + 2], L.top, L.ear.top) : geo.streak[v] ? geo.streak[v] : Math.sin(Math.atan2(geo.hf[v * 3], geo.hf[v * 3 + 2]) * 9) > 0.72 ? 0.9 : 0;
         else if (tone === 'top') t = sm(L.ear.top + 0.03, L.ear.top + 0.05, y);
         else t = 1 - sm(L.ear.top - 0.012, L.ear.top + 0.01, y);
+        if (h.highlightPct !== undefined) t = highlightAmount(t, h.highlightPct);
         c = mixRGB(hair, second, t);
       }
       c = mixRGB(skin, c, geo.dens[v]);
     } else if (k === K.beard) c = mixRGB(skin, beard, geo.dens[v]);
     else if (k === K.acc) c = acc;
     else if (k === K.fabric) c = fabric;
-    else if (k === K.trim) c = trim;
+    else if (k === K.trim) c = h.highlightPct === undefined ? trim : mixRGB(fabric, trim, highlightAmount(1, h.highlightPct));
     else c = mixRGB(skin, hair, geo.dens[v] * 0.25);
-    // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
-    // today's body keeps the look it was tuned to
-    if (linear) c = [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
-    const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
+    let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
+    // fair and bright hair passes light on from strand to strand: its depths are never far from its top. Shaded as black hair is, every lock's root drew a dark scale on it
+    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - (k === K.beard ? 0.35 : h.style === 'Streaks' ? 0.88 : 0.6) * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
+    // (coils hold their light as well: beside combed hair of the same red or blond they drew a darker rim and a darker puff. Seen in the 1v1, 2026-12-26; assumption: a third, by eye)
+    if (linear && k === K.hair && geo.UV[v * 2] * FINE_BANDS < FB.cuts) s *= 1 + COIL_LIGHT * sm(0.1, 0.45, Math.pow(Math.max(...c), 2.2));
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
     // today's body keeps the look it was tuned to
     if (linear) {
@@ -260,6 +271,21 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
   return { albedo: mk(phone ? FINE_FILES.phone : FINE_FILES.albedo), normal: phone ? null : mk(FINE_FILES.normal) };
 }
 
+/** Hair in ropes shows the scalp between them, and what is painted there lies in their shade: at the ropes' own bright colour it was a flat patch between red locs or blue braids.
+ *  assumption: the share, by eye. Black hair's is that dark already. */
+const BETWEEN: ReadonlySet<string> = new Set(['Locs', 'Box Braids', 'Twists']), BETWEEN_SHADE = 0.35;
+/** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
+export function scalpInk(h: ResolvedHair): RGB {
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin), vivid = 1 - Math.min(...c) / Math.max(...c, 1e-3);   // (a red or a pink one stood darker than the hair it runs into; a fair one shows scalp)
+  // (between pale hairs the scalp shows in their shade too. All scalp and no hair, a pale or a red hairline was a card's torn edge on bare skin: seen in the 1v1, 2026-12-26)
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi) + 0.25 * vivid * sm(0.2, 0.5, hi)); return (own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2)) * (BETWEEN.has(h.style) ? 1 - (1 - BETWEEN_SHADE) * sm(0.03, 0.2, hi) : 1); }) as RGB;
+}
+/** How much the painted hairline breaks up hair by hair (0..1): dark hair's is a shadow and reads as one, a fair or a red one's was a smear. */
+export function scalpGrain(h: ResolvedHair): number { return sm(0.05, 0.3, Math.pow(Math.max(...rgb(h.colour)), 2.2)); }
+
+/** The colour (linear) of a beard painted on the face: a scalp under pale hair shows its skin, a beard its hairs. */
+export function beardInk(h: ResolvedHair): RGB { const c = rgb(h.beardColour), lo = [0.021, 0.0165, 0.014], hi = Math.pow(Math.max(...c), 2.2); return [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * (0.48 + 0.2 * sm(0.03, 0.4, hi))) as RGB; }
+
 /**
  * The scene's one hair material: white albedo × the detail texture × vertex colour; two-sided, like the cloth (a curtain's
  * inside is hair). Desktop adds the detail as a normal map and a soft sheen, so the strands catch the light along their
@@ -274,20 +300,26 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m = new PBRMaterial(fine ? 'felHairFine' : 'felHair', scene);
   m.albedoColor = Color3.White();
   m.albedoTexture = tex.albedo;
-  m.metallic = 0; m.roughness = fine ? 0.72 : 0.62;
+  m.metallic = 0; m.roughness = fine ? 0.82 : 0.62;
+  // LightRig.liftBlackMaterials gives a material that glows with nothing 6 % of its flat colour, and this one's is white (the hair's own is in its vertices): black hair on a body
+  // that loaded before the lift drew grey (seen 2026-12-25). A trace of its own glow says it is not a black one to lift
+  // (and hair this fine has no bright point of its own: with a plain surface's, single hairs in the relief caught the low sun as orange sparks)
+  if (fine) { m.emissiveColor = new Color3(0.0004, 0.0003, 0.0003); m.metallicF0Factor = 0.45; new FineHairPlugin(m); }
   // POLISH (2026-10-07): ALPHA TEST, not blending (no sorting, one pass): a vertex's coverage × the texture's dither under
   // the cut is not drawn — feathered beard edges, stubble as fine hairs, ragged hair tips — all in the same one material
   tex.albedo.hasAlpha = true;
   m.useAlphaFromAlbedoTexture = true;
   m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
   m.alphaCutOff = HAIR_ALPHA_CUT;
-  m.backFaceCulling = false; m.twoSidedLighting = true;
+  // (the library's cards carry the normal of the hair they stand in: turned over for the half seen from behind, a tuft on the dark side was lit by the low sun, as a white flake)
+  m.backFaceCulling = false; m.twoSidedLighting = !fine;
   if (!phone) {
     m.bumpTexture = tex.normal;
-    if (m.bumpTexture) m.bumpTexture.level = fine ? 1.1 : 0.7;
-    m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
+    if (m.bumpTexture) m.bumpTexture.level = fine ? 0.8 : 0.7;
+    m.sheen.isEnabled = !fine; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
-  m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop' };
+  // (art.hairFlow's map is drawn on the old kit's four bands: over this sheet's sixteen it pointed every which way, at a wet 0.46 roughness)
+  m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop', ...(fine ? { felHairFlow: true } : {}) };
   kept.set(scene, m);
   scene.onDisposeObservable.addOnce(() => kept.delete(scene));
   return m;
@@ -302,6 +334,8 @@ export interface HairSummary {
   verts: number; tris: number; chains: number;
   draws: number;
   rebuilt: boolean;
+  /** the hair painted on the scalp under it, and what it was built for */
+  skin: HairGeo['skin']; beardSkin: HairGeo['beard']; key: string;
 }
 
 function release(st: HairState): void {
@@ -326,13 +360,27 @@ const chainPart = (swing: number, sy: number, bone: 'Head' | 'Neck'): CreatorPar
   id: 'hair', shape: 'strand', bone, pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, sy, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing,
 });
 
+/** How far down a hanging lock stays with the head (metres), and over how much more the swing comes in. */
+const PIN_HOLD = 0.014, PIN_EASE = 0.055;
+
+/** For each vertex of a chain, how high its own lock begins (head frame): one rooted low at the nape starts lower than its neighbours. */
+function topsOf(geo: HairGeo, ci: number): Map<number, number> {
+  const up = new Map<number, number>(), find = (v: number): number => { let r = v; while (up.get(r) !== r) r = up.get(r)!; while (up.get(v) !== r) { const n = up.get(v)!; up.set(v, r); v = n; } return r; };
+  for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === ci) up.set(v, v);
+  for (let t = 0; t + 2 < geo.ind.length; t += 3) if (up.has(geo.ind[t])) for (const k of [1, 2]) if (up.has(geo.ind[t + k])) up.set(find(geo.ind[t]), find(geo.ind[t + k]));
+  const hi = new Map<number, number>(); for (const v of up.keys()) { const r = find(v); hi.set(r, Math.max(hi.get(r) ?? -9, geo.hf[v * 3 + 1])); }
+  return new Map([...up.keys()].map((v) => [v, hi.get(find(v))!]));
+}
+
 /** Build the sway mesh: every chain's vertices in its own shape space (y down the chain), on the creator's swing rig. */
-function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number): HairState['sway'] {
+function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number, H: HeadField | null = null): HairState['sway'] {
   if (!geo.chains.length) return null;
-  const frames = rigFrames(skeleton, root);
+  const frames = rigFrames(skeleton, root), joints = H?.joints ?? null;
   if (!frames) return null;
   const items: Parameters<typeof buildSwingRig>[1] = [];
   const order: number[] = [];
+  // the finished bodies' hair (lane/builder-bar): the top of what hangs stays on the bones the hair over it is on and the swing comes in below, so a turn of the head never shears it
+  const pinOn = joints ? ([['Head', joints.head], ['Neck', joints.neck], ['Spine2', joints.spine2]] as const).flatMap(([b, j]) => { const node = j == null ? null : boneNode(skeleton, b), inv = frames.restInv.get(b); return node && inv ? [{ j: j!, node, restNode: inv.clone().invert() }] : []; }) : [];
   geo.chains.forEach((ch, ci) => {
     const node = boneNode(skeleton, ch.attach), bone = findBone(skeleton, ch.attach);
     const restInv = frames.restInv.get(ch.attach);
@@ -350,7 +398,9 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     const sy = Math.max(0.05, ch.length / 0.1);
     // this chain's vertices and triangles
     const map = new Map<number, number>();
-    const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [];
+    const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [], pin: number[] = [];
+    const top = pinOn.length && ch.from == null ? topsOf(geo, ci) : null;
+    const ease = ch.from == null ? Math.min(PIN_EASE, 0.8 * ch.length) : PIN_EASE + 0.012;   // (a whole strand that ends sooner only takes part of the swing)
     for (let v = 0; v < geo.verts; v++) {
       if (geo.chain[v] !== ci) continue;
       map.set(v, positions.length / 3);
@@ -360,6 +410,9 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       const nx = geo.N[v * 3], ny = geo.N[v * 3 + 1], nz = geo.N[v * 3 + 2];
       // the rig divides a normal by the part's scale: hand it the scaled-space normal so it comes out right
       normals.push(nx * xAx.x + ny * xAx.y + nz * xAx.z, (nx * yAx.x + ny * yAx.y + nz * yAx.z) * sy, nx * zAx.x + ny * zAx.y + nz * zAx.z);
+      if (pinOn.length) {
+        const t = Math.max(0, Math.min(1, ((top ? top.get(v)! - PIN_HOLD : ch.from!) - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); const own = top ? 0 : Math.min(1, t * 5);   // (under the jaw a whole strand is the head's alone until the swing has it: the skin there goes over to the neck within 2 cm, and tore it)
+        for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push((x + ((q.j === joints!.head ? 1 : 0) - x) * own) * on); } }
       cols.push(colours[v * 4], colours[v * 4 + 1], colours[v * 4 + 2], colours[v * 4 + 3]);
     }
     for (let t = 0; t + 2 < geo.ind.length; t += 3) {
@@ -367,11 +420,16 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       if (a != null && b != null && c != null) indices.push(a, b, c);
     }
     if (!indices.length) return;
+    // whole strands lie on the back (or the chest): with the head up and the body bent forward they went into it, and the skin over the collar showed in notches between them
+    // (straight out from the neck, and the less the further to the side: there it lies over the shoulder, which falls away under it)
+    const back = H && ch.from != null ? pinOn.find((q) => q.j === joints!.spine2) : null, by = (A: readonly number[], less: number): number => [0, 1, 2].reduce((q, j) => q + (ch.root[j] - H!.c[j]) * A[j], -less);
+    const x = back ? by(H!.X, 0) : 0, z = back ? by(H!.Z, H!.L.neckZ) : 0, r = Math.hypot(x, z) || 1, hold = smooth(0.2, 0.6, Math.abs(z) / r), sx = x * (1 - 0.6 * hold), sr = Math.hypot(sx, z) || 1;
+    const off = back ? Vector3.TransformNormal(new Vector3(...([0, 1, 2].map((j) => (H!.X[j] * sx + H!.Z[j] * z) / sr) as [number, number, number])), toRoot) : null, on = off ? { node: back!.node, restNode: back!.restNode, out: [off.x, off.y, off.z] as const, hold } : undefined;
     order.push(...own);
-    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols });
+    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols, pin: pinOn.length ? pin : undefined, on });
   });
   if (!items.length) return null;
-  const { rig, meshes } = buildSwingRig(root, items, () => mat, name);
+  const { rig, meshes } = buildSwingRig(root, items, () => mat, name, pinOn);
   const mesh = meshes.get('matte') ?? [...meshes.values()][0];
   if (!mesh) { disposeSwingRig(rig); return null; }
   mesh.metadata = { ...(mesh.metadata ?? {}), felHair: true, felHairSway: true, felCreatorPart: false };
@@ -380,6 +438,8 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
   const uv = new Float32Array(order.length * 2);
   order.forEach((v, i) => { uv[i * 2] = geo.UV[v * 2]; uv[i * 2 + 1] = geo.UV[v * 2 + 1]; });
   mesh.setVerticesData(VertexBuffer.UVKind, uv, false, 2);
+  // (its colours may be written again: the swing rig's own buffer takes no second writing, so with only the colour changed the hanging hair kept the old one. Every body, no knob: a repair)
+  const own = mesh.getVerticesData(VertexBuffer.ColorKind); if (own) mesh.setVerticesData(VertexBuffer.ColorKind, own, true, 4);
   mesh.hasVertexAlpha = true;
   mesh.sideOrientation = sideOrientation;
   return { rig, mesh, order: Int32Array.from(order) };
@@ -403,7 +463,7 @@ export function syncHair(
   if (!hair || !(opts.fit || canWearBuiltHair(meshes))) { if (st) release(st); return null; }
   const body = opts.fit ?? bodyMeshOf(meshes)!;
   const F = clothFieldOf(body);
-  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withLineOf(H0, headFieldOf(opts.from)) : H0;
+  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withPlainOf(H0, body, headFieldOf(opts.from), opts.from) : H0;
   if (!F || !H || !body.skeleton) { if (st) release(st); return null; }
   if (!st) { st = { mesh: null, sway: null, geoKey: '', colourKey: '', geo: null, hooked: false }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }
@@ -411,25 +471,26 @@ export function syncHair(
   for (const m of meshes) if (/^Hair_/.test(m.name)) m.isVisible = false;
   // under a raised hood or a helmet the hair is off (a covering too); the beard stays
   const cover = opts.cover ?? 'none';
-  const eff: ResolvedHair = cover === 'hide' ? { ...hair, style: 'Bald', acc: [] } : hair;
+  const coach = faceMorphsOn() && hair.coachCoily === true && isKitCoachHairBody(meshes);
+  const eff: ResolvedHair = cover === 'hide' ? { ...hair, style: 'Bald', acc: [] } : coach ? { ...hair, style: 'Bald' } : hair;
   const summary = (rebuilt: boolean): HairSummary => {
     const s = st!;
     root.metadata = { ...(root.metadata ?? {}), felHair: { style: eff.style, beard: eff.beard, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0, chains: s.geo?.chains.length ?? 0 } };
     return {
       style: eff.style, beard: eff.beard, mesh: s.mesh, sway: s.sway?.mesh ?? null, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0,
-      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt,
+      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt, skin: s.geo?.skin ?? null, beardSkin: s.geo?.beard ?? null, key: s.geoKey,
     };
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
-  const tier = hairTierOf(root);
-  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: !!opts.fit });
+  const tier = hairTierOf(root), fine = !!opts.fit && !HELD_BACK.has(eff.style);
+  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine });
   const colourKey = hairColourKey(eff);
   const scene = root.getScene();
-  const mat = hairMaterial(scene, !!opts.fit);
+  const mat = hairMaterial(scene, fine);
   let rebuilt = false;
   if (st.geoKey !== key || !st.mesh || st.mesh.isDisposed()) {
     release(st);
-    const colours = hairColours(geo, H, eff, !!opts.fit);
+    const colours = hairColours(geo, H, eff, fine);
     // the static mesh: every vertex not on a chain
     const map = new Int32Array(geo.verts).fill(-1);
     let nv = 0;
@@ -476,11 +537,11 @@ export function syncHair(
       mesh.setBoundingInfo(new BoundingInfo(mn, mx, mesh.computeWorldMatrix(true)));
       st.mesh = mesh;
     }
-    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation);
+    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation, opts.fit ? H : null);
     st.geo = geo; st.geoKey = key; st.colourKey = colourKey;
     rebuilt = true;
   } else if (st.colourKey !== colourKey) {
-    const colours = hairColours(geo, H, eff, !!opts.fit);
+    const colours = hairColours(geo, H, eff, fine);
     if (st.mesh) {
       const out = new Float32Array(st.mesh.getTotalVertices() * 4);
       let i = 0;

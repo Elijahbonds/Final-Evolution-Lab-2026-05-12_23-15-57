@@ -23,7 +23,7 @@ import { initPhysics } from './Physics';
 import { feel } from '../../feel-panel/feel';
 
 /** lane/rig-bar, knob hoops.heldHeight: a body whose height the mode sets by hand is drawn at that height (see holdHeight). 0 = as before. */
-export const HELD_HEIGHT = 0;
+export const HELD_HEIGHT = 1;
 
 export interface ContactBodyOpts {
   mass?: number;          // kg — a guard ~85, a big ~110

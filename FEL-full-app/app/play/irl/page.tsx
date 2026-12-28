@@ -11,7 +11,7 @@ export default async function IrlPage() {
   if (!session) redirect(loginPath('/play/irl'));
   // Standard chrome — a menu screen with no header/nav is a dead end.
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <IrlLoader />
     </div>
   );

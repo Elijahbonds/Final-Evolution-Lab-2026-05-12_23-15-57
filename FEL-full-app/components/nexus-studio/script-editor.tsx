@@ -276,7 +276,7 @@ function NodeInspector({ script, node, run, seal }: { script: StudioScript; node
   const spec = NODE_SPECS[node.kind];
   return (
     <div className="absolute right-3 top-3 w-64 rounded-lg border pb-2" style={{ borderColor: C.line, background: 'rgba(12,12,17,0.94)' }} data-testid="node-inspector">
-      <PanelTitle right={<button type="button" aria-label="Delete node" onClick={() => { const c = deleteFromScript(script, [node.id]); if (c) run(c); }} className="inline-flex items-center justify-center rounded p-0.5 hover:bg-white/5 max-md:h-11 max-md:w-11"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>{spec.label}</PanelTitle>
+      <PanelTitle right={<button type="button" aria-label="Delete node" onClick={() => { const c = deleteFromScript(script, [node.id]); if (c) run(c); }} className="inline-flex items-center justify-center rounded p-0.5 hover:bg-fel-wash-5 max-md:h-11 max-md:w-11"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>{spec.label}</PanelTitle>
       <p className="px-3 pb-1 text-[12px]" style={{ color: C.dim }}>{spec.hint}</p>
       <NextField script={script} node={node} run={run} />
       {(spec.params as readonly ParamSpec[]).map((p) => {
@@ -347,7 +347,7 @@ function ScriptSide({ script, venues, activeVenueId, run, seal, onDelete }: { sc
   };
   return (
     <aside className="flex min-h-0 flex-col overflow-y-auto border-l" style={{ borderColor: C.line, background: C.surface }} aria-label="Script">
-      <PanelTitle right={<button type="button" aria-label="Delete script" onClick={onDelete} className="rounded p-0.5 hover:bg-white/5"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>Script</PanelTitle>
+      <PanelTitle right={<button type="button" aria-label="Delete script" onClick={onDelete} className="rounded p-0.5 hover:bg-fel-wash-5"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>Script</PanelTitle>
       <Row label="Name"><TextField label="Script name" value={script.name} onChange={(n) => run(editScript(script.id, { name: n }, 'Rename script', `script:${script.id}:name`))} onDone={seal} /></Row>
       <Row label="On"><span className="flex items-center gap-2"><Toggle label="Script on" on={script.enabled} onChange={(on) => run(editScript(script.id, { enabled: on }, on ? 'Turn script on' : 'Turn script off'))} /><Power className="h-3.5 w-3.5" style={{ color: script.enabled ? C.emerald : C.dim }} aria-hidden /></span></Row>
       <ScopeField script={script} venues={venues} activeVenueId={activeVenueId} run={run} />

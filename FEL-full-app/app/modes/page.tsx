@@ -65,17 +65,22 @@ function ModeSection({
   accent,
   tiles,
   guest,
+  open = false,
 }: {
   title: string;
   blurb: string;
   accent: string;
   tiles: ModeTile[];
   guest: boolean;
+  open?: boolean;
 }) {
   if (!tiles.length) return null;
   return (
-    <section className="fel-surface p-4 md:p-5">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
+    // QUALITY-PLAN Q5 (owner, 2026-12-26): "All modes" was nine phone screens long. Each family is a group that opens in
+    // place (a native <details>: every mode is still in the page, a keyboard and a screen reader open it the same way);
+    // the first is open. No mode was removed.
+    <details className="fel-surface group p-4 md:p-5" open={open} data-modes-group={title}>
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-end justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <div>
           <h2 className="fel-heading text-[20px] font-bold text-white"><span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: accent }} />{title}</h2>
           <p className="mt-1 text-[14px] text-fel-dim">{blurb}</p>
@@ -83,12 +88,13 @@ function ModeSection({
         {/* P10: the count in the text ladder (it was the family accent at 11 px, 4.27:1 for the darker accents) */}
         <p className="font-sans text-[12px] font-semibold tabular-nums text-fel-dim">
           {tiles.length} {tiles.length === 1 ? 'mode' : 'modes'}
+          <span aria-hidden className="ml-2 inline-block transition-transform group-open:rotate-90">›</span>
         </p>
-      </header>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      </summary>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {tiles.map((tile) => <ModeCard key={tile.key} tile={tile} guest={guest} />)}
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -117,7 +123,7 @@ export default async function ModesPage() {
     >
       <div className="space-y-5">
         <ModesSignInNote serverGuest={guest} />
-        {sections.map((section) => <ModeSection key={section.title} {...section} guest={guest} />)}
+        {sections.map((section, i) => <ModeSection key={section.title} {...section} guest={guest} open={i === 0} />)}
         <ModeSection
           title="Training floor"
           blurb={offShelf.map((tile) => OFF_SHELF[tile.key]).filter(Boolean).join(' · ') || 'Training tools that live outside the game list.'}

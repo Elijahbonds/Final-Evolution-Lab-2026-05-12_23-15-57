@@ -108,6 +108,14 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
       for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
       console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+      // TRY='[["label","js"],...]': each one run in the page in turn (they add up), the close-ups taken again after it
+      for (const [label, js] of JSON.parse(process.env.TRY ?? '[]') as [string, string][]) {
+        // (the page's timers stand still, so the wait for new shaders is asked from here: a picture taken before they are ready shows the step before)
+        const said = await p.evaluate(`(() => { const scene = window.__FEL_DEV__.scene; let said; { ${js} } return String(said); })()`) as string; let waits = 0;
+        while (waits < 60 && !(await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); e.beginFrame(); s.render(); e.endFrame(); return s.meshes.every((m) => !m.isEnabled() || !m.isVisible || !m.material || m.isReady(true)); })()`))) { waits++; await new Promise((q) => setTimeout(q, 500)); }
+        const t = await p.evaluate(`(() => { const said = ${JSON.stringify(`${said} (waited ${waits})`)}; return Promise.resolve((${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: 0 })})).then((q) => ({ ...q, said: String(said) })); })()`) as { pics: Record<string, string>; said: string };
+        for (const [k, u] of Object.entries(t.pics)) fs.writeFileSync(`${OUT}/${name}-${label}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log(`${name} ${label} at ${sec()}: ${t.said}`);
+      }
     }
   } catch (e) { console.log(`${name} FAILED at ${sec()}: ${String((e as Error).message).slice(0, 200)}`); } finally { await Promise.race([ctx.close(), new Promise((q) => setTimeout(q, 15000))]); }
 }

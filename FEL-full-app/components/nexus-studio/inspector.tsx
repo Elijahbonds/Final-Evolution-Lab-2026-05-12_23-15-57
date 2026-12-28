@@ -273,7 +273,7 @@ function VenueFields({ venue: v, run, seal, onPreviewIntro, onPreviewReplay, pro
                 <input type="checkbox" checked={on} onChange={() => set({ replayAngles: on ? v.replayAngles.filter((x) => x !== a) : [...v.replayAngles, a] }, 'replay angles')} />
                 {a}
               </label>
-              <button type="button" onClick={() => onPreviewReplay(a)} title={`Look through the ${a} angle`} aria-label={`Preview the ${a} angle`} className="rounded p-0.5 hover:bg-white/5"><Film className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
+              <button type="button" onClick={() => onPreviewReplay(a)} title={`Look through the ${a} angle`} aria-label={`Preview the ${a} angle`} className="rounded p-0.5 hover:bg-fel-wash-5"><Film className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
             </li>
           );
         })}

@@ -57,13 +57,13 @@ export default function DevMirrorCorrectivesPage({ searchParams }: { searchParam
   const key = searchParams.case && searchParams.case in CASES ? searchParams.case : 'adult';
   const c = CASES[key];
   return (
-    <div className="min-h-screen bg-[#050505] pb-20 text-white" data-dev-case={key}>
+    <div className="min-h-screen bg-fel-bg pb-20 text-white" data-dev-case={key}>
       <CorrectivesView youth={c.youth} hold={c.hold} program={programView(c.rows, c.youth, { keeping: c.keeping })} />
       <div className="mx-auto max-w-[900px] px-4">
         <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">In the Mirror: beside the pattern tabs</p>
         <CorrectivesPicker youth={c.youth} />
-        <section className="mt-2 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
-          <h2 className="fel-heading text-[15px] font-bold text-white/80">In the Mirror: under a press/row set&apos;s summary · estimated</h2>
+        <section className="mt-2 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
+          <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">In the Mirror: under a press/row set&apos;s summary · estimated</h2>
           <SessionCorrectives summary={SUMMARY} youth={c.youth} />
         </section>
       </div>

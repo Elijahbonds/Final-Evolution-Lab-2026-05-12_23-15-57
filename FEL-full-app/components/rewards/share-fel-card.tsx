@@ -56,10 +56,10 @@ export function ShareFelCard({ where }: { where: 'end' | 'profile' }) {
   return (
     <div className={where === 'end' ? 'mt-3' : 'mt-6'} data-testid={`share-fel-${where}`}>
       <button type="button" onClick={() => { void share(); }} data-testid="share-fel-button"
-        className="flex w-full items-center justify-center gap-2 rounded-md border border-white/25 bg-white/5 py-2.5 text-sm font-bold text-white/90 hover:border-white/50">
+        className="flex w-full items-center justify-center gap-2 rounded-md border border-fel-wire-25 bg-fel-wash-5 py-2.5 text-sm font-bold text-fel-white-90 hover:border-white/50">
         {copied ? <Check className="h-4 w-4" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />} {copied ? 'Link copied' : 'Share FEL'}
       </button>
-      {line && <p className="mt-1.5 text-center text-[12px] text-white/60" data-testid="friends-brought">{line}</p>}
+      {line && <p className="mt-1.5 text-center text-[12px] text-fel-white-60" data-testid="friends-brought">{line}</p>}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
-import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
+import { finishHeroOne, steadyShapes, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { bareScale, dressHeroOne, scalpAsMade, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
@@ -34,7 +34,8 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => player(face, palette, sex);
   it('every material it dresses is found by name, and the shared file’s own materials are never written', async () => {
     const b = await up(url, tier), d = dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0], eyeColor: '#3A5A7A' }, { jersey: '#B0202A' }), b.scene, tier);
-    expect(d).toEqual(tier === 'mobile' ? { hair: 'own', skin: 1, cloth: 1 } : { hair: 'own', skin: 2, cloth: 4 });
+    // (his file's own cut has a hard edge at the back and the temple: he wears the library's Fade, as she can; coordinator, 2026-12-26)
+    expect(d).toEqual({ hair: sex === 'kit-male' ? 'Fade' : 'own', ...(tier === 'mobile' ? { skin: 1, cloth: 1 } : { skin: 2, cloth: 4 }) });
     expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
     expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();
@@ -62,11 +63,12 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
     const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
-    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn();
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn(), own = hairMeshesOf(b.body.root).length, lib = sex === 'kit-male';   // (his cut is the library's from the start, on every device)
+   
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
-    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(own > 0).toBe(lib); if (lib) expect(drawn()).toBe(whole); else expect(drawn()).toBeLessThan(whole);
     const lashes = b.body.meshes.find((m) => m.material?.name === 'hair.brows'); if (lashes) expect(lashes.isVisible).toBe(true);
-    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
+    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([own, whole]);
     b.scene.dispose();
   }, 60_000);
   it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
@@ -128,10 +130,30 @@ describe('the numbers it paints with', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
   });
+  it('the light rig’s floor is in the eye’s own colours: flat, it is more light than a brown iris gives back and turns it slate', () => {
+    const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION; s.dispose();
+    expect(code).toMatch(/defined\(FEL_HP_EYES\) && !defined\(EMISSIVE\)\s+finalEmissive = max\(vec3\(0\.0\), finalEmissive - vEmissiveColor \* vLightingIntensity\.y \* \(1\.0 - min\(surfaceAlbedo/);
+    const iris = [0.0495, 0.0173, 0.0058], warm = (c: number[]): number => c[0] / c[2], lit = 0.7;
+    expect(warm(iris.map((c) => c * lit + 0.06))).toBeLessThan(1.6); expect(warm(iris.map((c) => c * lit + 0.06 * c))).toBeGreaterThan(8);
+  });
+  it('every name the shader uses is declared in the mode that uses it (a card compiles it, no test does: an eye was invisible in the 1v1, 2026-12-26)', () => {
+    const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)), code = p.getCustomCode('fragment', ShaderLanguage.GLSL)!, u = p.getUniforms(); s.dispose();
+    const on = (src: string, d: readonly string[]): string => {   // the lines this set of defines keeps
+      const out: string[] = [], st: boolean[] = [], ask = (x: string): boolean => new Function(`return ${x.replace(/defined\((\w+)\)/g, (_, n: string) => String(d.includes(n)))}`)() as boolean;
+      for (const l of src.split('\n')) { const t = l.trim(); if (t.startsWith('#ifdef ')) st.push(d.includes(t.split(' ')[1])); else if (t.startsWith('#ifndef ')) st.push(!d.includes(t.split(' ')[1])); else if (t.startsWith('#if ')) st.push(ask(t.slice(4).split('//')[0])); else if (t.startsWith('#else')) st.push(!st.pop()); else if (t.startsWith('#endif')) st.pop(); else if (st.every(Boolean)) out.push(l.split('//')[0]); }
+      expect(st).toEqual([]); return out.join('\n');
+    };
+    const LIT = ['REFLECTION', 'SPECULARTERM'], sets = [['FEL_HP_EYES'], ['FEL_HP_SKIN'], ['FEL_HP_SKIN', 'FEL_HP_LINE'], ['FEL_HP_SKIN', 'FEL_HP_LINE', 'FEL_HP_CLEAN', 'FEL_HP_BROW', 'FEL_HP_OVER'], ['FEL_HP_CLOTH'], ['FEL_HP_CLOTH', 'FEL_HP_PRINT', 'FEL_HP_OVER']];
+    for (const d of sets) {
+      const defs = on(`${u.fragment}\n${code.CUSTOM_FRAGMENT_DEFINITIONS}`, [...d, ...LIT]), all = on(Object.values(code).join('\n') + u.fragment, [...d, ...LIT]);
+      const has = new Set([...defs.matchAll(/\b(?:float|vec[234]|bool|sampler2D)\s+([^;(]+)[;(]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/[\s=]/)[0])));
+      expect([...new Set(all.match(/\bfelHp\w+/g))].filter((n) => !has.has(n)), d.join(' ')).toEqual([]);
+    }
+  });
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
-expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*nape\), hair\)/);
+expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*skin, bare\), hair\)/);
   });
   it('a body worn as made keeps its painted skin, and its scalp still takes the hair’s colour', async () => {
     for (const [url, tier] of [[HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile'], [CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile']] as const) {
@@ -142,6 +164,13 @@ expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/tone
   }, 60_000);
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
 });
+it.each([HERO_ONE_MOBILE_URL, CAST_ONE_MOBILE_URL, HERO_ONE_URL, CAST_ONE_URL])('%s: a blink or a shout needs no new shader: every mesh that moves says its most up front', async (url) => {
+  const b = await up(url, url.includes('mobile') ? 'mobile' : 'desktop'), of = () => b.body.meshes.filter((m) => m.morphTargetManager?.numTargets).map((m) => m.morphTargetManager!);
+  const asked = () => of().map((M) => M.numMaxInfluencers || M.numInfluencers);   // what the engine builds the shader for
+  expect(steadyShapes(b.body.meshes)).toBe(of().length); expect(of().length).toBeGreaterThan(1); const was = asked(); expect(was).toEqual(of().map((M) => M.numTargets));
+  for (const M of of()) for (let t = 0; t < M.numTargets; t += 3) M.getTarget(t).influence = 0.5; expect(asked()).toEqual(was); expect(steadyShapes(b.body.meshes)).toBe(0); b.scene.dispose();
+}, 60_000);
+
 describe('a menu option is a face shape', () => {
   it('and a slider of the same name wins', () => {
     expect(finishedFace(player({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });

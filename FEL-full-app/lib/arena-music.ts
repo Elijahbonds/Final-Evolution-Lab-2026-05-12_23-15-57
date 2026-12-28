@@ -127,7 +127,7 @@ export function musicAttemptScore(matchId: string, attempt: MusicAttempt): Music
   if (!attempt.startedAt) {
     return {
       ok: false, code: 'NO_ATTEMPT', status: 409,
-      detail: 'No set was played for this duel: an Arena music score comes from its one recorded attempt. The score was not recorded and nothing was settled.',
+      detail: 'No set was played for this duel: a Practice Duels music score comes from its one recorded attempt. The score was not recorded and nothing was settled.',
     };
   }
   if (!attempt.finish) return { ok: true, score: 0, forfeit: true, taps: 0 };

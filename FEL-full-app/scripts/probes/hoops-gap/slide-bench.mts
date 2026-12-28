@@ -56,9 +56,14 @@ const MAN_M = Number(arg('--man', '3.0'));   // how far ahead the man is (m): 0.
 // --ref state=mps[,state=mps]: a calibration sweep's stride reference for a state (the bench only: it writes into this process's copy of
 // StrideMatch's captured table) — which reference plants the loop's feet best at a speed
 { const refs = arg('--ref', ''); if (refs) { const SM = un(await import(APP + '/lib/babylon/core/StrideMatch.ts')); const by = SM.HOOPS_STRIDE_CAPTURE.byState as Record<string, number>; for (const kv of refs.split(',')) { const [k, v] = kv.split('='); if (k === 'slide') (SM.HOOPS_STRIDE_CAPTURE as { slide: number }).slide = Number(v); else by[k] = Number(v); } } }
+// hoops-step-route: --state slide|cross|backpedal|run|closeout — FORCE the defence loop whatever the travel (the mode's flags are
+// overridden): which loop's feet fit a travel best, cell by cell (the table the tree's routing is chosen from)
+const FORCED: Record<string, boolean> = ({ slide: { retreat: false, closeout: false, defendRun: false, approach: false }, cross: { retreat: false, closeout: false, defendRun: true, approach: false }, backpedal: { retreat: true, closeout: false, defendRun: false, approach: false }, run: { retreat: false, closeout: false, defendRun: false, approach: true }, closeout: { retreat: false, closeout: true, defendRun: false, approach: false } } as Record<string, Record<string, boolean>>)[arg('--state', '')] ?? {};
 /** The travel direction in the BODY frame (x = body-right, z = body-forward: toward the man). */
 const DIR: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], back: [0, -1], fwd: [0, 1], backleft: [-0.7071, -0.7071], backright: [0.7071, -0.7071], fwdleft: [-0.7071, 0.7071], fwdright: [0.7071, 0.7071] };
-const TOP_MPS = 6.4;   // the hoops sprint (GEARS_HOOPS): speed01 = speed / top
+// hoops-step-route: a direction `aN` is N degrees off the chest (+ = body-right): a30, a-135 …; TOP=3.6 is an AI defender's speed01 scale
+for (const d of DIRS) { const m = /^a(-?\d+(?:\.\d+)?)$/.exec(d); if (m) { const r = Number(m[1]) * Math.PI / 180; DIR[d] = [Math.sin(r), Math.cos(r)]; } }
+const TOP_MPS = Number(process.env.TOP ?? 6.4);   // the hoops sprint (GEARS_HOOPS): speed01 = speed / top
 
 async function build(layers = true) {
   const engine = new NullEngine();
@@ -82,7 +87,7 @@ async function build(layers = true) {
   animator.play('idle_stand', { loop: true });
   rightHandHoops(animator, sk); leftDribbleTwins(animator, sk);
   const tree = new BT.BasketballAnimTree(animator);
-  if (layers) tree.attachSteer(HipSteer.for(scene, sk, root));   // (the mode's order: the steer is built before the legs layer)
+  if (layers && process.env.NOSTEER !== '1') tree.attachSteer(HipSteer.for(scene, sk, root));   // hoops-step-route: NOSTEER=1 = an AI defender's layers (the modes give the hip steer to the hero only)   // (the mode's order: the steer is built before the legs layer)
   if (layers) tree.attachLegs(MoveLegs.for(scene, sk, (n: string) => animator.groupFor(n), (n: string) => variantFor(n, animator.clipNames)));
   if (layers) FootGlide.for(scene, sk, root);
   return { engine, scene, root, sk, animator, tree };
@@ -112,6 +117,7 @@ async function run(over: string, dir: string, speed: number): Promise<Row> {
       retreat: BT.retreatFor(root.position, v, man()), closeout: BT.closeoutFor(root.position, v, man(), speed01), intense: process.env.INTENSE === "1",   // hoops-gap lane: INTENSE=1 feeds the sat-down (hard) slide, as a "sitting" hero or an on-ball AI inside 2 m
       defendRun: BT.defendRunFor(yaw, v, tree.state), approach: BT.approachFor(root.position, v, man(), tree.state),
       ...(sp > 0.6 ? { travelOffRad: Math.atan2(v.x, v.z) - yaw } : {}),   // OneVOneMode travelOff: undefined under 0.6 m/s
+      ...FORCED,
     });
     // the mode's beats over the loop (OneVOneMode: the hand-up hold while X is held, the steal reach, the block reach)
     if (rec) {

@@ -6,6 +6,7 @@ import { Trophy, Swords, Flame, Clock, Ruler } from 'lucide-react';
 import { challengePlayHref, challengeSignupHref } from '@/lib/social/challenge-routes';
 import { ChallengeResultCard, type ChallengeResultCardProps } from '@/components/challenges/challenge-result-card';
 import { ReferralPing } from '@/components/challenges/referral-ping';
+import { Title } from '@/components/ui/fel/title';
 
 const MODE_LABEL: Record<string, string> = {
   dunkContest: 'Flight Night',
@@ -103,10 +104,10 @@ export function ChallengeLanding({
       <div className="space-y-5">
         {v2.result && <ChallengeResultCard {...v2.result} />}
         <div className="fel-panel rounded-2xl p-8 text-center" data-challenge-state="expired">
-          <Clock className="mx-auto h-10 w-10 text-white/50" aria-hidden />
-          <h1 className="mt-3 fel-heading text-2xl font-bold text-white">This challenge ended</h1>
-          <p className="mt-2 text-sm text-white/60">It was open for 48 hours. The score to beat was {scoreText} in {title}.</p>
-          <Link href={isAuthed ? '/play' : '/try'} className="mt-6 inline-block rounded-lg bg-[#00E5FF] px-6 py-3 font-bold text-black">
+          <Clock className="mx-auto h-10 w-10 text-fel-white-50" aria-hidden />
+          <Title className="mt-3">This challenge ended</Title>
+          <p className="mt-2 text-sm text-fel-white-60">It was open for 48 hours. The score to beat was {scoreText} in {title}.</p>
+          <Link href={isAuthed ? '/play' : '/try'} className="mt-6 inline-block rounded-lg bg-fel-cyan px-6 py-3 font-bold text-black">
             {isAuthed ? 'Find a game' : 'Try a dunk instead'}
           </Link>
         </div>
@@ -119,26 +120,26 @@ export function ChallengeLanding({
     <div className="space-y-5">
       {v2.result && <ChallengeResultCard {...v2.result} />}
       <div className="fel-panel rounded-2xl p-8 text-center" data-challenge-state="open">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF3366]/15">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-fel-crimson/15">
           {v2.rep ? <Ruler className="h-7 w-7 text-[#FF3366]" /> : <Swords className="h-7 w-7 text-[#FF3366]" />}
         </div>
-        <div className="mt-4 font-mono text-[12px] uppercase tracking-[0.2em] text-white/50">
+        <div className="mt-4 font-mono text-[12px] uppercase tracking-[0.2em] text-fel-white-50">
           {v2.answers ? 'Rematch' : 'You’ve been challenged'}
         </div>
-        <h1 className="mt-1 fel-heading text-3xl font-bold text-white">{heading}</h1>
-        <p className="mt-1 text-sm text-white/60">{v2.answers ? `answered ${v2.answers.scoreText} with ${scoreText} in` : 'dares you in'}</p>
-        <div className="mt-1 fel-heading text-xl font-bold text-[#00E5FF] fel-glow-cyan">{title}</div>
+        <Title className="mt-1">{heading}</Title>
+        <p className="mt-1 text-sm text-fel-white-60">{v2.answers ? `answered ${v2.answers.scoreText} with ${scoreText} in` : 'dares you in'}</p>
+        <div className="mt-1 fel-heading text-xl font-bold text-fel-cyan fel-glow-cyan">{title}</div>
 
-        <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#FFD700]/30 bg-[#FFD700]/10 px-5 py-2">
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-fel-gold/30 bg-fel-gold/10 px-5 py-2">
           <Trophy className="h-4 w-4 text-[#FFD700]" />
-          <span className="font-mono text-sm text-[#FFD700]">{v2.rep ? 'To beat' : 'Score to beat'}: {scoreText}</span>
+          <span className="font-mono text-sm text-fel-gold">{v2.rep ? 'To beat' : 'Score to beat'}: {scoreText}</span>
         </div>
-        {left && <div className="mt-3 font-mono text-[12px] text-white/50" data-time-left>{left}</div>}
+        {left && <div className="mt-3 font-mono text-[12px] text-fel-white-50" data-time-left>{left}</div>}
 
         {!(v2.blocked && ctaIsSignup) && (
           <a
             href={ctaHref}
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-6 py-4 fel-heading text-lg font-bold text-black transition-transform hover:scale-[1.02]"
+            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan px-6 py-4 fel-heading text-lg font-bold text-black transition-transform hover:scale-[1.02]"
             data-action="accept"
           >
             <Flame className="h-5 w-5" />
@@ -148,12 +149,12 @@ export function ChallengeLanding({
         {v2.rep && isAuthed && <RepAnswer code={code} />}
 
         {!isAuthed && guestHref && !v2.rep && (
-          <p className="mt-3 text-[12px] text-white/50">
+          <p className="mt-3 text-[12px] text-fel-white-50">
             No account needed to play. Sign up after, only to save it or send a rematch.
           </p>
         )}
         {v2.rep && (
-          <p className="mt-3 text-[12px] text-white/50">
+          <p className="mt-3 text-[12px] text-fel-white-50">
             {isAuthed
               ? 'Your best jump measured since this was sent counts. Measure, then check here.'
               : 'Jump numbers are saved for adults who turn saving on. Everyone else keeps theirs on their phone.'}
@@ -184,11 +185,11 @@ function RepAnswer({ code }: { code: string }) {
   };
   return (
     <div className="mt-3">
-      <button type="button" onClick={check} disabled={state.s === 'busy'} className="w-full rounded-xl border border-[#00E5FF]/40 px-5 py-2.5 font-mono text-xs text-[#00E5FF] disabled:opacity-60" data-action="rep-check">
+      <button type="button" onClick={check} disabled={state.s === 'busy'} className="w-full rounded-xl border border-fel-cyan/40 px-5 py-2.5 font-mono text-xs text-fel-cyan disabled:opacity-60" data-action="rep-check">
         {state.s === 'busy' ? 'CHECKING…' : 'CHECK MY RESULT'}
       </button>
       {state.s === 'line' && (
-        <p className="mt-2 text-xs text-white/60" role="status">
+        <p className="mt-2 text-xs text-fel-white-60" role="status">
           {state.line} {state.href && <Link href={state.href} className="text-[#00E5FF] underline">Go</Link>}
         </p>
       )}

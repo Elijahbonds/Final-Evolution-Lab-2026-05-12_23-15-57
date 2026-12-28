@@ -26,8 +26,8 @@ interface Board {
 }
 interface RosterRow { seatId: string; name: string; status: string; kind: string; group: string; passId: string; passKind: string | null; paid: boolean; priceLabel: string | null }
 
-const input = 'min-h-11 w-full min-w-0 rounded-xl border border-white/10 bg-[#0b0d12] px-3 text-sm text-white';
-const small = 'fel-press inline-flex min-h-11 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white';
+const input = 'min-h-11 w-full min-w-0 rounded-xl border border-fel-wire-10 bg-[#0b0d12] px-3 text-sm text-white';
+const small = 'fel-press inline-flex min-h-11 items-center rounded-full border border-fel-wire-20 px-3 text-xs font-semibold text-white';
 const on = 'bg-white/[0.16]';
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
 

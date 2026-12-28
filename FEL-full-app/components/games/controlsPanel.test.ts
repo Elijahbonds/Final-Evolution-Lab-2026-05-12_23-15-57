@@ -8,16 +8,27 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ControlsPanel } from './controls-panel';
 import { PausedLayer, PAUSED_HEADLINE } from './paused-layer';
 import { SplashCard } from './boot-splash';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { controlsSheet } from '@/lib/ui/controlsScreen';
 import { PANEL_MAX_LINES } from '@/lib/babylon/ui/panelLines';
 import { stripComments } from '@/lib/testing/sourceScan';
 
+// TEST CHANGED (owner, decision card 2026-12-26: "Yes, switch it on", ui.oneStartCard 0 -> 1): on the shipped card the controls
+// panel is under Options, which server markup cannot open. The five READY / LOADING reads below that expected the panel on the card
+// itself now ask for the card with the knob at 0 (`openCard`: the same markup the panel has once Options is opened); the first test
+// also says what the shipped card shows. The pause reads are unchanged.
+const openCard = (...a: Parameters<typeof card>): string => {
+  setFeelUser(true); setFeelSession(null); setFeelOverride('ui.oneStartCard', 0);
+  try { return card(...a); } finally { resetFeelForTests(); }
+};
 const card = (phase: 'ready' | 'loading' | 'playing' | 'paused' | 'countdown', modeId = 'threevthree', controls?: string): string =>
   renderToStaticMarkup(createElement(SplashCard, { modeId, title: 'THREES', phase, onStart: () => {}, onRetry: () => {}, controls }));
 
 describe('ControlsPanel', () => {
   it('READY shows CONTROLS with the chooser, the device\'s rows and the mode\'s lines (no navigator here: the keys)', () => {
-    const html = card('ready');
+    expect(card('ready')).not.toContain('data-controls-panel');   // shipped: folded under Options
+    expect(card('ready')).toContain('data-splash-options');
+    const html = openCard('ready');
     expect(html).toContain('data-controls-panel="keys"');
     expect(html).toContain('CONTROLS');
     for (const d of ['CONTROLLER', 'KEYBOARD', 'TOUCH']) expect(html).toContain(`>${d}</button>`);
@@ -29,7 +40,7 @@ describe('ControlsPanel', () => {
     expect(html).toContain('· SQUARE (L): hold, release in the green');
     expect(html).toContain('UP AND UNDER');
     expect(html.indexOf('TAP TO START')).toBeLessThan(html.indexOf('data-controls-panel'));   // START first, then the controls
-    expect(card('loading')).toContain('data-controls-panel');
+    expect(openCard('loading')).toContain('data-controls-panel');
   });
 
   it('the old collapsed BUTTONS line is gone from the card', () => {
@@ -37,7 +48,7 @@ describe('ControlsPanel', () => {
   });
 
   it('a host\'s own line shows when the mode writes none (the board / timing hosts)', () => {
-    const html = card('ready', 'tennis', 'Aim with stick · A to swing as the ball arrives');
+    const html = openCard('ready', 'tennis', 'Aim with stick · A to swing as the ball arrives');
     expect(html).toContain('· Aim with stick');
     expect(html).toContain('· A to swing as the ball arrives');
   });
@@ -68,7 +79,7 @@ describe('ControlsPanel', () => {
     for (const hook of ['data-controls-rows', 'data-controls-lines']) {
       expect(src, hook).toMatch(new RegExp(`${hook} className="\\[zoom:var\\(--fel-controls-fit,1\\)\\]`));
     }
-    expect(card('ready')).toContain('data-controls-panel');   // and it still renders on the server (no layout effect there)
+    expect(openCard('ready')).toContain('data-controls-panel');   // and it still renders on the server (no layout effect there)
   });
 
   it('a mode with nothing to list draws nothing', () => {
@@ -125,6 +136,6 @@ describe('hoops pause — one controls list, the panel', () => {
     // Was: > PANEL_MAX_LINES * 2 (16).
     expect(controlsSheet('onevone', 'keys').lines.length).toBeGreaterThan(PANEL_MAX_LINES);
     // READY's panel is bounded too (26vh, 38vh from sm) — the same lines box scrolls there
-    expect(card('ready', 'onevone')).toMatch(/data-controls-panel="keys" class="[^"]*max-h-\[26vh\][^"]*sm:max-h-\[38vh\]/);
+    expect(openCard('ready', 'onevone')).toMatch(/data-controls-panel="keys" class="[^"]*max-h-\[26vh\][^"]*sm:max-h-\[38vh\]/);
   });
 });

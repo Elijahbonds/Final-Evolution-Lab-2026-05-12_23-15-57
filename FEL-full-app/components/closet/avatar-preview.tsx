@@ -181,7 +181,8 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       scene.metadata.felPlace = 'closet';   // lane/hero-closet: which body stands here is playerBody.ts's answer, as everywhere
       const cam = new ArcRotateCamera('studioCam', FRONT_ALPHA, 1.33, 3.15, new Vector3(0, 0.95, 0), scene);
       cam.minZ = 0.05;
-      const stage = new StudioStage(scene, cam, { tier, bar: !!studioRef.current?.bar });
+      const { closetStageV2On } = await import('@/lib/outfits/switches');   // the outfit pass: the fabric light and the shadow under the feet
+      const stage = new StudioStage(scene, cam, { tier, bar: !!studioRef.current?.bar, v2: closetStageV2On() });
 
       // identity:false — the DRAFT look is applied below, not the saved one.
       // ship pass 3 rollout flag (dev only): ?hero=/models/candidates/<file>.glb previews a candidate body

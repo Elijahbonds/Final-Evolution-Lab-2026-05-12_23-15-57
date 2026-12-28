@@ -103,8 +103,9 @@ export class NetSession {
     }
   }
 
-  /** Call once per rendered frame with the local player's intent. Sends at most one frame per tick. */
-  sendLocalIntent(intent: Intent): void {
+  /** Call once per rendered frame with the local player's intent. Sends at most one frame per tick. `to` (netd-redeploy): the page
+   *  that runs the game, when the caller knows it — the frame is then for that page alone (protocol.ts InputMsg.to). */
+  sendLocalIntent(intent: Intent, to?: PeerId | null): void {
     const tick = this.tickNow();
     if (tick === this.lastSentTick) {    // the sim runs at TICK_HZ, not at the render rate
       this.heldButtons = this.heldButtons ? orButtons(this.heldButtons, intent) : { ...intent };
@@ -113,7 +114,7 @@ export class NetSession {
     this.lastSentTick = tick;
     const out = this.heldButtons ? orButtons(intent, this.heldButtons) : intent;
     this.heldButtons = null;
-    this.opts.transport.send({ t: 'input', from: this.opts.selfId, tick, intent: packIntent(out), sent: this.now() });
+    this.opts.transport.send({ t: 'input', from: this.opts.selfId, tick, intent: packIntent(out), sent: this.now(), ...(to ? { to } : {}) });
   }
 
   /**

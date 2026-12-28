@@ -54,46 +54,46 @@ export function DrillRunning({ slot, drillId, onHurt }: { slot: DrillRunningSlot
         <StepRing index={step?.index ?? 0} count={step?.count ?? drill.phases.length} share={(run?.drillSec ?? 0) / Math.max(1, total)} />
         <div className="min-w-0 flex-1">
           {!step?.rest && <h2 className="truncate text-[30px] font-black leading-[1.05] text-white" data-daily-step-name>{step?.name ?? drill.name}</h2>}
-          {left !== null && <p className="font-mono text-[15px] tabular-nums text-white/60">{clock(left)}</p>}
+          {left !== null && <p className="font-mono text-[15px] tabular-nums text-fel-white-60">{clock(left)}</p>}
         </div>
         {step?.rep && (
           <p className="shrink-0 text-right" data-daily-rep={`${step.rep.at}/${step.rep.of}`}>
-            <span className="block font-mono text-[48px] font-black leading-none tabular-nums text-[#00FF9D]">{step.rep.at}</span>
-            <span className="font-mono text-[13px] text-white/55">/ {step.rep.of}</span>
+            <span className="block font-mono text-[48px] font-black leading-none tabular-nums text-fel-emerald">{step.rep.at}</span>
+            <span className="font-mono text-[13px] text-fel-white-55">/ {step.rep.of}</span>
           </p>
         )}
       </div>
 
       {step?.rest ? (
-        <div className="rounded-2xl border border-[#00E5FF]/30 bg-[#00E5FF]/[0.06] p-5 text-center" data-daily-rest>
+        <div className="rounded-2xl border border-fel-cyan/30 bg-fel-cyan/[0.06] p-5 text-center" data-daily-rest>
           <p className="text-4xl font-black text-white">{REST_TITLE}</p>
-          <p className="mt-1 font-mono text-6xl font-black tabular-nums text-[#00E5FF]" aria-live="polite">{left !== null ? clock(left) : ''}</p>
+          <p className="mt-1 font-mono text-6xl font-black tabular-nums text-fel-cyan" aria-live="polite">{left !== null ? clock(left) : ''}</p>
         </div>
       ) : null}
 
       {/* ONE cue, right under the step, big enough to read from 4 m */}
       {!step?.rest && cue && <p className="text-[22px] font-black leading-snug text-white" aria-live="polite" data-daily-cue>{cue}</p>}
-      <p className="text-[15px] text-white/60" data-daily-next>{step?.next ? `${NEXT_PREFIX} ${step.next}` : LAST_STEP_LINE}</p>
+      <p className="text-[15px] text-fel-white-60" data-daily-next>{step?.next ? `${NEXT_PREFIX} ${step.next}` : LAST_STEP_LINE}</p>
       <div className="relative mx-auto max-h-[40vh] max-w-full overflow-hidden rounded-xl [&>*]:max-h-[40vh]">
         <SelfView className="w-full" />
         {view.flash && (
-          <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-black/70 px-3 py-1 text-lg font-black"
+          <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-fel-backdrop-70 px-3 py-1 text-lg font-black"
             style={{ color: view.flash.label === 'MISS' ? '#FF6B6B' : view.flash.label === 'GOOD' ? '#FFD700' : '#00FF9D' }} data-drill-flash={view.flash.label}>
             {view.flash.label === 'MISS' ? 'Missed' : 'Nice'}
           </div>
         )}
-        {wait && <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/80 px-3 py-2 text-center text-lg font-black text-white" aria-live="polite">{wait}</div>}
+        {wait && <div className="absolute inset-x-3 bottom-3 rounded-xl bg-fel-backdrop-80 px-3 py-2 text-center text-lg font-black text-white" aria-live="polite">{wait}</div>}
       </div>
 
       {phase?.pacer && run && <BreathPacer spec={{ ...phase.pacer, restSec: 0 }} elapsedSec={run.phaseSec} size="sm" id="daily-drill" />}
 
       {/* always on screen: pause, stop, and the pain stop (the existing pain check-in) */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-white/10 bg-[#050505]/95 px-4 py-3 md:bottom-0" data-daily-controls>
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-fel-wire-10 bg-fel-bg/95 px-4 py-3 md:bottom-0" data-daily-controls>
         <div className="mx-auto flex max-w-3xl gap-2">
-          <button type="button" onClick={slot.pause} data-daily-pause className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/25 text-[15px] font-bold text-white">
+          <button type="button" onClick={slot.pause} data-daily-pause className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-fel-wire-25 text-[15px] font-bold text-white">
             <Pause aria-hidden className="h-4 w-4" /> {PAUSE_LABEL}
           </button>
-          <button type="button" onClick={slot.end} data-daily-stop className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/25 text-[15px] font-bold text-white">
+          <button type="button" onClick={slot.end} data-daily-stop className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-fel-wire-25 text-[15px] font-bold text-white">
             <Square aria-hidden className="h-4 w-4" /> {STOP_LABEL}
           </button>
           <button type="button" onClick={onHurt} data-daily-hurt className="flex min-h-[48px] flex-[1.4] items-center justify-center gap-1.5 rounded-xl bg-[#FFB020] px-2 text-[15px] font-black text-black">
@@ -108,14 +108,14 @@ export function DrillRunning({ slot, drillId, onHurt }: { slot: DrillRunningSlot
 export function ClaimLine({ claim }: { claim: Claim }) {
   if (claim.state === 'done') {
     return (
-      <p className="flex items-start gap-2 rounded-xl border border-[#00FF9D]/35 bg-[#00FF9D]/[0.07] px-3 py-2.5 text-[15px] text-white" data-daily-claim="done">
+      <p className="flex items-start gap-2 rounded-xl border border-fel-emerald/35 bg-fel-emerald/[0.07] px-3 py-2.5 text-[15px] text-white" data-daily-claim="done">
         <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[#00FF9D]" />
         <span>{doneLine(claim.amount, claim.streakDays)}</span>
       </p>
     );
   }
   if (claim.state === 'failed') return <p className="rounded-xl border border-amber-300/30 px-3 py-2 text-[14px] text-amber-100/90" data-daily-claim="failed">{CLAIM_FAILED_LINE}</p>;
-  if (claim.state === 'sending') return <p className="text-[14px] text-white/60" data-daily-claim="sending">Saving that you finished…</p>;
+  if (claim.state === 'sending') return <p className="text-[14px] text-fel-white-60" data-daily-claim="sending">Saving that you finished…</p>;
   return null;
 }
 
@@ -124,7 +124,7 @@ export function DrillResultView({ slot, drillId, refs, tomorrow, claim }: { slot
   const done = slot.result.status === 'complete';
   const row = (label: string, text: string, key: string) => (
     <div className="rounded-xl bg-white/[0.04] px-4 py-3" data-daily-read={key}>
-      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-[#00E5FF]">{label}</p>
+      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-fel-cyan">{label}</p>
       <p className="mt-1 text-[16px] leading-snug text-white">{text}</p>
     </div>
   );
@@ -135,11 +135,11 @@ export function DrillResultView({ slot, drillId, refs, tomorrow, claim }: { slot
       {row('What we saw', read.saw, 'saw')}
       {row('What it means', read.means, 'means')}
       {row('What’s next', read.next, 'next')}
-      <p className="text-[12px] text-white/50">{RESULT_ESTIMATE_LINE}</p>
-      <p className="text-[12px] text-white/50" data-drill-kept>{KEPT_LINE}</p>
+      <p className="text-[12px] text-fel-white-50">{RESULT_ESTIMATE_LINE}</p>
+      <p className="text-[12px] text-fel-white-50" data-drill-kept>{KEPT_LINE}</p>
       <div className="flex flex-col gap-2 pt-1">
-        <Link href="/train" className="flex min-h-[48px] items-center justify-center rounded-2xl bg-[#00FF9D] text-[16px] font-black text-black" data-daily-back>Back to Train</Link>
-        <button type="button" onClick={slot.again} className="min-h-[44px] rounded-2xl border border-white/20 text-[15px] font-bold text-white/80">{START_AGAIN_LABEL}</button>
+        <Link href="/train" className="flex min-h-[48px] items-center justify-center rounded-2xl bg-fel-emerald text-[16px] font-black text-black" data-daily-back>Back to Train</Link>
+        <button type="button" onClick={slot.again} className="min-h-[44px] rounded-2xl border border-fel-wire-20 text-[15px] font-bold text-fel-white-80">{START_AGAIN_LABEL}</button>
       </div>
     </section>
   );
@@ -149,9 +149,9 @@ export function HurtPanel({ drillName }: { drillName: string }) {
   return (
     <section className="space-y-3 rounded-2xl border border-[#FFB020]/40 bg-[#FFB020]/[0.06] p-5" data-daily-hurt-panel>
       <h2 className="text-[26px] font-black text-white">{HURT_TITLE}</h2>
-      <p className="text-[16px] leading-snug text-white/85">{HURT_LINE}</p>
+      <p className="text-[16px] leading-snug text-fel-white-85">{HURT_LINE}</p>
       <PainCheckInChip exerciseName={drillName} kind="during" initiallyOpen />
-      <p className="text-[13px] text-white/55">{HURT_SKIP_LINE}</p>
+      <p className="text-[13px] text-fel-white-55">{HURT_SKIP_LINE}</p>
       <Link href="/train" className="inline-flex min-h-[44px] items-center text-[15px] font-bold text-[#00E5FF]">Back to Train</Link>
     </section>
   );

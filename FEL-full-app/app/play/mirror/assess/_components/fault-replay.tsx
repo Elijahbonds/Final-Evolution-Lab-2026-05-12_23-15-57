@@ -35,7 +35,7 @@ function Pane({ rep, image, colour, label }: { rep: FrozenRep; image: Lm[]; colo
   return (
     <div className="min-w-0 flex-1">
       <canvas ref={ref} width={W} height={H} role="img" aria-label={`${label}: ${REPLAY_TITLE}`} className="mx-auto block h-auto w-full max-w-[240px]" />
-      <p className="mt-0.5 text-center text-[16px] font-bold text-white/80">{label}</p>
+      <p className="mt-0.5 text-center text-[16px] font-bold text-fel-white-80">{label}</p>
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function FaultReplay({ rep }: { rep: FrozenRep }) {
   const wImg = worst ? worst.frames[Math.min(i, n - 1)] : rep.image;
   const bImg = best ? best.frames[stepFrame(i, n, best.frames.length)] : null;
   return (
-    <figure data-fault-replay={rep.metric} data-replay-best={bImg ? 'yes' : 'no'} className="mt-2 rounded-xl border border-white/10 bg-black/40 p-2">
+    <figure data-fault-replay={rep.metric} data-replay-best={bImg ? 'yes' : 'no'} className="mt-2 rounded-xl border border-fel-wire-10 bg-fel-backdrop-40 p-2">
       <div className="flex gap-2">
         <Pane rep={rep} image={wImg} colour={SKELETON_COLOURS.fault} label={REPLAY_WORST} />
         {bImg ? <Pane rep={rep} image={bImg} colour={SKELETON_COLOURS.clean} label={REPLAY_BEST} /> : null}
@@ -62,13 +62,13 @@ export function FaultReplay({ rep }: { rep: FrozenRep }) {
       {n > 1 ? (
         <div data-replay-controls className="mt-2 flex items-center gap-2">
           <button type="button" data-replay-play onClick={() => setPlaying((p) => !p)} aria-pressed={playing}
-            className="min-h-12 min-w-12 rounded-full border border-white/20 px-4 text-[16px] font-bold">{playing ? REPLAY_PAUSE : REPLAY_PLAY}</button>
+            className="min-h-12 min-w-12 rounded-full border border-fel-wire-20 px-4 text-[16px] font-bold">{playing ? REPLAY_PAUSE : REPLAY_PLAY}</button>
           <input type="range" data-replay-scrub aria-label={REPLAY_SCRUB} min={0} max={n - 1} step={1} value={Math.min(i, n - 1)}
             onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="min-h-12 flex-1" />
         </div>
       ) : null}
-      <figcaption className="mt-1 text-center text-[16px] leading-snug text-white/70">
-        <span className="block font-bold text-white/85">{REPLAY_TITLE}</span>
+      <figcaption className="mt-1 text-center text-[16px] leading-snug text-fel-white-70">
+        <span className="block font-bold text-fel-white-85">{REPLAY_TITLE}</span>
         {REPLAY_NOTE}
       </figcaption>
     </figure>

@@ -32,12 +32,12 @@ export function DuelCards(props: {
     <div className="grid gap-3 sm:grid-cols-2">
       <CardPanel title="YOU" score={props.myScore} card={mine} tint="#00E5FF" />
       {props.oppCardLocked ? (
-        <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-          <p className="text-[12px] font-black tracking-[0.3em] text-white/50">{them}</p>
-          <p className="mt-2 text-sm text-white/70">
+        <div className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-40 p-3">
+          <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">{them}</p>
+          <p className="mt-2 text-sm text-fel-white-70">
             Their card unlocks once you&rsquo;ve posted your score.
           </p>
-          <p className="mt-1 text-[12px] leading-snug text-white/50">
+          <p className="mt-1 text-[12px] leading-snug text-fel-white-50">
             You shouldn&rsquo;t get to see the dunks you have to beat before you take your run.
           </p>
         </div>
@@ -46,7 +46,7 @@ export function DuelCards(props: {
       )}
 
       {mine && theirs && (
-        <p className="sm:col-span-2 rounded-lg bg-white/5 px-3 py-2 text-center font-mono text-[12px] text-white/80">
+        <p className="sm:col-span-2 rounded-lg bg-fel-wash-5 px-3 py-2 text-center font-mono text-[12px] text-fel-white-80">
           {duelSummary(mine, theirs)}
         </p>
       )}
@@ -64,7 +64,7 @@ function CardPanel({ title, score, card, tint }: { title: string; score: number 
 
       {card ? (
         <>
-          <p className="mt-0.5 text-[12px] text-white/50">{cardHeadline(card, '').replace(/^ — /, '')}</p>
+          <p className="mt-0.5 text-[12px] text-fel-white-50">{cardHeadline(card, '').replace(/^ — /, '')}</p>
           <ul className="mt-2 space-y-1">
             {card.attempts.map((a, i) => (
               <li
@@ -72,14 +72,14 @@ function CardPanel({ title, score, card, tint }: { title: string; score: number 
                 className="flex items-baseline justify-between gap-2 font-mono text-[12px]"
                 style={{ opacity: a.made ? 1 : 0.55 }}
               >
-                <span className="text-white/75">{attemptLine(a)}</span>
+                <span className="text-fel-white-75">{attemptLine(a)}</span>
                 {!a.made && <span className="text-[12px] font-bold text-rose-300">MISS</span>}
               </li>
             ))}
           </ul>
         </>
       ) : (
-        <p className="mt-2 text-[12px] text-white/50">No card for this run.</p>
+        <p className="mt-2 text-[12px] text-fel-white-50">No card for this run.</p>
       )}
     </div>
   );

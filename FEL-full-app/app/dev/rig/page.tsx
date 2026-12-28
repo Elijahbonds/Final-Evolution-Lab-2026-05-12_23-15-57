@@ -15,7 +15,7 @@ export default async function RigDevPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/dev/rig'));
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-fel-bg" />}>
       <RigHarness />
     </Suspense>
   );

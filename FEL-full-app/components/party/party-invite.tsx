@@ -19,14 +19,14 @@ export function PartyInvite({ modeId, variant = 'chip' }: { modeId: string; vari
   if (variant === 'card') {
     return (
       <Link href={partyHref(m.id)} data-testid="party-invite-card"
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-[#00E5FF]/50 bg-[#00E5FF]/10 py-2.5 text-sm font-bold text-[#00E5FF] hover:bg-[#00E5FF]/20">
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-fel-cyan/50 bg-[#00E5FF]/10 py-2.5 text-sm font-bold text-fel-cyan hover:bg-fel-cyan/20">
         <Users className="h-4 w-4" /> PLAY THIS WITH FRIENDS · {playersBadge(m)}
       </Link>
     );
   }
   return (
     <Link href={partyHref(m.id)} data-testid="party-invite-chip"
-      className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/40 px-3 py-1 text-[12px] font-black tracking-[0.2em] text-white/85 hover:border-white/60">
+      className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-fel-wire-25 bg-fel-backdrop-40 px-3 py-1 text-[12px] font-black tracking-[0.2em] text-fel-white-85 hover:border-white/60">
       <Users className="h-3.5 w-3.5" /> PLAY WITH FRIENDS · {playersBadge(m)} · {styleLine(m)}
     </Link>
   );

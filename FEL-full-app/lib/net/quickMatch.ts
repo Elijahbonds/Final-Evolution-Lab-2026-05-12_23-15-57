@@ -26,7 +26,9 @@ export function quickSocketUrl(raw: string | undefined = process.env.NEXT_PUBLIC
   } catch { return null; }
 }
 
-export interface QuickFound { mode: string; path: string; room: string; seat: string | null; bots: number }
+export interface QuickFound { mode: string; path: string; room: string; seat: string | null; bots: number;
+  /** netd-redeploy (signed seats): the seat's ticket, from a server that signs them. */
+  st?: string }
 export type QuickStatus =
   | { kind: 'idle' }
   | { kind: 'connecting' }
@@ -40,7 +42,7 @@ export type QuickStatus =
 export function quickHref(m: QuickFound): string {
   if (!m.room || !m.seat) return `${m.path}?qm=solo`;
   // lane/br-online: the battle royale's page waits for everyone the queue seated (six seats, the bots' among them)
-  return `${m.path}?${new URLSearchParams({ net: m.room, peer: m.seat, qm: '1', ...(m.mode === 'adventure_br' ? { n: String(6 - m.bots) } : {}) }).toString()}`;
+  return `${m.path}?${new URLSearchParams({ net: m.room, peer: m.seat, qm: '1', ...(m.mode === 'adventure_br' ? { n: String(6 - m.bots) } : {}), ...(m.st ? { st: m.st } : {}) }).toString()}`;
 }
 
 /** A refusal in the player's words. */
@@ -94,7 +96,7 @@ export class QuickMatchClient {
       else if (f.t === 'q_refused') { this.drop(); this.set({ kind: 'refused', reason: String(f.reason ?? '') }); }
       else if (f.t === 'q_match') {
         this.drop();
-        this.set({ kind: 'matched', match: { mode: String(f.mode), path: String(f.path), room: typeof f.room === 'string' ? f.room : '', seat: typeof f.seat === 'string' ? f.seat : null, bots: Number(f.bots) || 0 } });
+        this.set({ kind: 'matched', match: { mode: String(f.mode), path: String(f.path), room: typeof f.room === 'string' ? f.room : '', seat: typeof f.seat === 'string' ? f.seat : null, bots: Number(f.bots) || 0, ...(typeof f.st === 'string' && f.st.length <= 1024 ? { st: f.st } : {}) } });
       }
     };
     ws.onclose = () => { if (this.ws === ws) { this.ws = null; if (this.status.kind === 'connecting' || this.status.kind === 'waiting') this.set({ kind: 'error' }); } };

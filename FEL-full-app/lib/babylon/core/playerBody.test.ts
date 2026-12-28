@@ -37,7 +37,7 @@ describe('the answer', () => {
     for (const p of ['nowhere', 'library', 'toString', '', null, undefined]) expect(heroOneHere(p, 3), String(p)).toBe(false);
   });
   it('a finished body always has today’s behind it, and the device’s own file', () => {
-    expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'own', why: [] });
+    expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'dress', why: [] });
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'high', on: 1 }).url).toBe(HERO_ONE_URL);
   });
   it('a player who chose a woman’s body gets the finished woman by the same rule, today’s woman behind her (lane/swap-in)', () => {
@@ -94,7 +94,8 @@ describe('the doors', () => {
   it('nobody else picks a player’s body file', () => {
     // the files that spell or map the body files (the rule, its parts, the fallbacks), and one that is not a player: the crowd's cast fans
     const MAY = new Set(['lib/babylon/core/heroBody.ts', 'lib/babylon/core/demoModels.ts', 'lib/babylon/core/playerBody.ts', 'lib/babylon/core/CharacterLibrary.ts', 'lib/babylon/core/kitGarmentSet.ts',
-      'lib/babylon/core/athleteRoster.ts', 'lib/babylon/scene/phoneTextureCap.ts', 'lib/library/demoWarm.ts', 'lib/nexus-studio/castLayer.ts']);
+      'lib/babylon/core/athleteRoster.ts', 'lib/babylon/scene/phoneTextureCap.ts', 'lib/library/demoWarm.ts', 'lib/nexus-studio/castLayer.ts',
+      'lib/outfits/registry.ts']);   // the outfit list names the finished body as a set, not offered; wear.ts dresses nobody in it
     const PICKS = /\b(urlForHeroBody|planPlayerBody|KIT_BODY_URL|KIT_BODY_MOBILE_URL|SCAN_BODY_URL|COACH_BODY_URL|HERO_ONE_URL|HERO_ONE_MOBILE_URL|HERO_WOMAN_URL|HERO_WOMAN_MOBILE_URL)\b/;
     expect(ALL.length).toBeGreaterThan(500);
     expect(ALL.filter((f) => !MAY.has(f) && f !== 'lib/babylon/core/heroOne.ts' && f !== 'lib/babylon/core/castOne.ts' && PICKS.test(code(f)))).toEqual([]);

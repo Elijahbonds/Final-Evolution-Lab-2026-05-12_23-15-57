@@ -1,5 +1,6 @@
 // lane/ai-defender: the 1v1 rival who defends (hoops/aiDefender) — the recovery path, the cut-off lead, the chase-down timing, the block's
-// lean, the habit read; and that every brain but the 1v1 rival's is today's (DefenderBrain.recovery null; 3v3 never sets it).
+// lean, the habit read; and that every brain the mode hands no recovery is today's (DefenderBrain.recovery null; the 3v3 hands one only
+// through teamRecovery, hoops.aiRecover3v3On).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,8 +8,9 @@ import { Vector3 } from '@babylonjs/core';
 import {
   recoveryPoint, cutoffAnchor, chaseJumpAtSec, leanedShoulder, HabitBook, habitKey, readsHabit, aiRecoverOn, aiDefenderTier, CUTOFF_MAX_M,
   AI_RECOVER_ON, AI_RECOVER_BURST_X, AI_RECOVER_LEAD_SEC, AI_RECOVER_ROOKIE, AI_CHASE_JUMP_ON, AI_CHASE_MIN_LEAD_SEC, AI_BLOCK_LEAN_M,
-  AI_CUTOFF_LEAD_SEC, AI_HABIT_READ_ON,
+  AI_CUTOFF_LEAD_SEC, AI_HABIT_READ_ON, teamRecovery, AI_RECOVER_3V3_ON,
 } from './aiDefender';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { reachGap, meetsRelease, type Blocker } from './blocks';
 import { DefenderBrain } from '../core/BasketballCore';
 import { TIER_PROFILES } from '../core/Difficulty';
@@ -132,10 +134,23 @@ describe('DefenderBrain: only the 1v1 rival recovers', () => {
     expect(out[out.length - 1]).toBe(1);
     expect(out).not.toEqual(run(null).out);
   });
-  it('the 3v3 never hands its brains a recovery', () => {
+  // 2026-12-25 (branch claude/bold-mayer-in5glq): this was "the 3v3 never hands its brains a recovery" (`not.toMatch(/\.recovery\s*=/)`).
+  // The 3v3 now hands one on purpose, behind hoops.aiRecover3v3On; what is pinned instead is that it is the ONLY way in, and that off is null.
+  it('the 3v3 hands its brains a recovery only through teamRecovery, and only on the player team’s ball', () => {
     const src = readFileSync(join(__dirname, '../modes/ThreeVThreeMode.ts'), 'utf8');
-    expect(src).not.toMatch(/\.recovery\s*=/);
-    expect(src).not.toMatch(/aiDefender/);
+    const sets = src.match(/\.recovery\s*=[^=][^;]*;/g) ?? [];
+    expect(sets).toHaveLength(1);
+    expect(sets[0]).toMatch(/carrierId !== 'foeTeam' \? teamRecovery\(runTierNow, f\.mover!\.runMps, AI_SPRINT_X\) : null/);
+  });
+  it('teamRecovery: off or ROOKIE is null (the 3v3 defence before); on, the recovery only — no cut-off lead', () => {
+    setFeelUser(true); setFeelSession(null);
+    expect(teamRecovery('rookie', 3.8, 1.2)).toBeNull();
+    const r = teamRecovery('pro', 3.8, 1.2)!;
+    expect(r.recover).toBe(true); expect(r.cutoffLeadSec).toBe(0); expect(r.leadSec).toBe(AI_RECOVER_LEAD_SEC);
+    expect(r.sprintMps).toBeCloseTo(3.8 * 1.2 * AI_RECOVER_BURST_X, 9);
+    setFeelOverride('hoops.aiRecover3v3On', 0); expect(teamRecovery('pro', 3.8, 1.2)).toBeNull(); expect(teamRecovery('elite', 3.8, 1.2)).toBeNull();
+    setFeelOverride('hoops.aiRecover3v3On', 1); setFeelOverride('hoops.aiRecoverOn', 0); expect(teamRecovery('elite', 3.8, 1.2)).toBeNull();
+    resetFeelForTests();
   });
   it('the 1v1 wires it: the brain each frame, the burst while he recovers, the lean at my release only, the habit book', () => {
     const src = readFileSync(join(__dirname, '../modes/OneVOneMode.ts'), 'utf8');

@@ -192,7 +192,7 @@ function ClosetEditPanel({ character, onApply, onCancel }: { character: StudioCh
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(character.lookCode ?? '').then(() => setCopied(true), () => setCopied(false)); }} className="flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px]" style={{ borderColor: C.line, color: C.text }}><Copy className="h-3 w-3" aria-hidden /> {copied ? 'Copied' : 'Copy the code'}</button>
         <input aria-label="Edited share code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="FEL2.…" className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-0.5 font-mono text-[12px] outline-none" style={{ borderColor: C.line, color: C.text }} />
         <button type="button" disabled={!code.trim()} onClick={() => { void onApply(code.trim()).then(setError); }} className="rounded-md px-2 py-0.5 text-[12px] font-semibold disabled:opacity-40" style={{ background: C.cyan, color: '#050505' }}>Use this look</button>
-        <button type="button" aria-label="Stop editing in the Closet" onClick={onCancel} className="rounded p-1 hover:bg-white/5"><X className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
+        <button type="button" aria-label="Stop editing in the Closet" onClick={onCancel} className="rounded p-1 hover:bg-fel-wash-5"><X className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
       </div>
       {error && <p className="mt-1 text-[12px]" style={{ color: C.ember }} role="alert">{error}</p>}
     </div>
@@ -240,7 +240,7 @@ export function CharactersTrack({ studio, onPreview }: { studio: StudioApi; onPr
                 <button type="button" disabled={!c.lookCode} onClick={() => closet.start(c)} title="Open this look in the Closet Studio and bring the edit back" className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] disabled:opacity-40" style={{ borderColor: closet.editing?.characterId === c.id ? C.gold : C.line, color: C.text }}>
                   <PenLine className="h-3 w-3" aria-hidden /> Edit in the Closet
                 </button>
-                <button type="button" aria-label={`Delete ${c.name}`} onClick={() => { const cmd = removeCharacter(doc, c.id); if (cmd) run(cmd); }} className="rounded p-1 hover:bg-white/5"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
+                <button type="button" aria-label={`Delete ${c.name}`} onClick={() => { const cmd = removeCharacter(doc, c.id); if (cmd) run(cmd); }} className="rounded p-1 hover:bg-fel-wash-5"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>
               </div>
               {closet.editing?.characterId === c.id && <ClosetEditPanel character={c} onApply={(code) => closet.apply(c.id, code)} onCancel={closet.cancel} />}
               </li>

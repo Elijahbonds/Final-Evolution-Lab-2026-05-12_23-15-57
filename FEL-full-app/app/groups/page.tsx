@@ -7,6 +7,7 @@ import { SHOP_LOOK as L } from '@/components/shop/look';
 import { OpensSoon } from '@/components/shop/opens-soon';
 import { GroupsBrowser, type GroupsBoardView } from '@/components/group-booking/groups-browser';
 import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Groups · Final Evolution', robots: { index: false, follow: true } };
@@ -24,7 +25,7 @@ export default async function GroupsPage() {
   return (
     <main className={L.page} data-page="groups">
       <p className={L.eyebrow}>Train in person</p>
-      <h1 className={L.title}>{T.title}</h1>
+      <Title className="mt-2">{T.title}</Title>
       {board.available ? <p className={L.lede}>{T.lede(sizes.min, sizes.max, sizes.weeks)}</p> : null}
       {board.available ? <GroupsBrowser board={board} /> : <OpensSoon why={GROUP_DARK.groups.why} instead={GROUP_DARK.groups.instead} />}
       <div className={L.section}>

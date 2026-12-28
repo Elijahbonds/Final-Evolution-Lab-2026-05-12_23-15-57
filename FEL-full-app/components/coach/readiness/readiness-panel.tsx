@@ -46,25 +46,25 @@ function RuleEditor({ scope, scopeId, name, rule, fallback, api, onSaved, note }
       </div>
       {note && <p className="text-xs text-fel-dim">{note}</p>}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <select aria-label={`When, for ${name}`} value={r.kind} onChange={(e) => setR({ ...r, kind: e.target.value as RuleKind })} className="min-h-10 rounded-lg border border-white/15 bg-[#0b0d12] px-2 text-white">
+        <select aria-label={`When, for ${name}`} value={r.kind} onChange={(e) => setR({ ...r, kind: e.target.value as RuleKind })} className="min-h-10 rounded-lg border border-fel-wire-15 bg-[#0b0d12] px-2 text-white">
           <option value="drop_pct">a drop of</option>
           <option value="low_twice">under normal twice in a row</option>
         </select>
         {r.kind === 'drop_pct' && (
-          <label className="flex items-center gap-1 text-white/70">
+          <label className="flex items-center gap-1 text-fel-white-70">
             <input type="number" inputMode="decimal" min={DROP_PCT.min} max={DROP_PCT.max} step={0.5} value={r.dropPct} aria-label={`Drop in percent, for ${name}`}
-              onChange={(e) => setR({ ...r, dropPct: Number(e.target.value) })} className="min-h-10 w-16 rounded-lg border border-white/15 bg-[#0b0d12] px-2 text-white" />% or more
+              onChange={(e) => setR({ ...r, dropPct: Number(e.target.value) })} className="min-h-10 w-16 rounded-lg border border-fel-wire-15 bg-[#0b0d12] px-2 text-white" />% or more
           </label>
         )}
-        <select aria-label={`Then, for ${name}`} value={r.action} onChange={(e) => setR({ ...r, action: e.target.value as RuleAction })} className="min-h-10 rounded-lg border border-white/15 bg-[#0b0d12] px-2 text-white">
+        <select aria-label={`Then, for ${name}`} value={r.action} onChange={(e) => setR({ ...r, action: e.target.value as RuleAction })} className="min-h-10 rounded-lg border border-fel-wire-15 bg-[#0b0d12] px-2 text-white">
           <option value="ease">ease off today and tell me</option>
           <option value="tell">tell me only</option>
         </select>
       </div>
       <div className="flex items-center gap-2">
         <button type="button" disabled={busy} onClick={() => void put(r as unknown as Record<string, unknown>)} className="min-h-10 rounded-lg border border-fel-cyan/50 bg-fel-cyan/10 px-3 text-sm font-semibold text-fel-cyan disabled:opacity-50">Save</button>
-        {rule && <button type="button" disabled={busy} onClick={() => void put({ clear: true })} className="min-h-10 rounded-lg border border-white/15 px-3 text-sm text-white/70">Use the default</button>}
-        {msg && <span className="text-xs text-white/55">{msg}</span>}
+        {rule && <button type="button" disabled={busy} onClick={() => void put({ clear: true })} className="min-h-10 rounded-lg border border-fel-wire-15 px-3 text-sm text-fel-white-70">Use the default</button>}
+        {msg && <span className="text-xs text-fel-white-55">{msg}</span>}
       </div>
     </li>
   );
@@ -92,8 +92,8 @@ export function ReadinessPanel({ api = COACH_READINESS_API }: { api?: string }) 
         <ul className="space-y-1.5" data-readiness-alerts>
           {alerts.map((a) => (
             <li key={a.id} className="flex items-start gap-2 rounded-lg border border-[#FFB020]/30 bg-[#FFB020]/5 px-3 py-2 text-sm" data-readiness-alert={a.athleteId}>
-              <span className="min-w-0 flex-1 text-white/85">{a.line}</span>
-              <button type="button" onClick={() => void see(a.id)} aria-label={`Dismiss the alert about ${a.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/50"><X className="h-4 w-4" /></button>
+              <span className="min-w-0 flex-1 text-fel-white-85">{a.line}</span>
+              <button type="button" onClick={() => void see(a.id)} aria-label={`Dismiss the alert about ${a.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fel-white-50"><X className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>
@@ -111,7 +111,7 @@ export function ReadinessPanel({ api = COACH_READINESS_API }: { api?: string }) 
       </button>
       {open && (
         <div className="space-y-2" data-readiness-rules-editor>
-          <p className="text-xs text-white/55">Default for everyone: {ruleLine({ ...fallback, source: 'default' })} A day inside the camera&apos;s own noise never counts, whatever the number.</p>
+          <p className="text-xs text-fel-white-55">Default for everyone: {ruleLine({ ...fallback, source: 'default' })} A day inside the camera&apos;s own noise never counts, whatever the number.</p>
           <ul className="space-y-2">
             {(board.teams ?? []).map((t) => <RuleEditor key={`t-${t.id}`} scope="team" scopeId={t.id} name={t.name} rule={t.rule} fallback={fallback} api={api} onSaved={load} />)}
             {(board.athletes ?? []).map((a) => (

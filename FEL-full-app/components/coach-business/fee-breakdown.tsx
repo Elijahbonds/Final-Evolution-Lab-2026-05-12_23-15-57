@@ -11,12 +11,12 @@ export function FeeBreakdown({ priceCents, kind }: { priceCents: number; kind: P
   const per = billingOf(kind) === 'month' ? ' / month' : '';
   return (
     <dl className="mt-3 grid max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-sm" data-fee-breakdown>
-      <dt className="text-white/60">Price</dt>
+      <dt className="text-fel-white-60">Price</dt>
       <dd className="text-right tabular-nums" data-line="price">{usd(s.priceCents)}</dd>
-      <dt className="text-white/60">Processing fee</dt>
+      <dt className="text-fel-white-60">Processing fee</dt>
       <dd className="text-right tabular-nums" data-line="processing">{usd(s.processingFeeCents)}</dd>
-      <dt className="border-t border-white/10 pt-0.5 font-bold">Total</dt>
-      <dd className="border-t border-white/10 pt-0.5 text-right font-bold tabular-nums" data-line="total">{usd(s.totalCents)}{per}</dd>
+      <dt className="border-t border-fel-wire-10 pt-0.5 font-bold">Total</dt>
+      <dd className="border-t border-fel-wire-10 pt-0.5 text-right font-bold tabular-nums" data-line="total">{usd(s.totalCents)}{per}</dd>
     </dl>
   );
 }

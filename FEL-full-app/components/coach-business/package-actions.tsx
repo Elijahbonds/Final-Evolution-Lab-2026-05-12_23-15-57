@@ -48,7 +48,7 @@ export function BookButton({ slug, packageId }: { slug: string; packageId: strin
   };
   return (
     <div>
-      <label className="mb-2 flex items-start gap-2 text-xs text-white/70" data-buyer-terms>
+      <label className="mb-2 flex items-start gap-2 text-xs text-fel-white-70" data-buyer-terms>
         <input type="checkbox" className="mt-0.5" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <span>I agree to the <a className="font-bold text-cyan-300 underline" href={terms.href} target="_blank" rel="noopener noreferrer">store terms</a>.</span>
       </label>
@@ -83,21 +83,21 @@ export function ApplyForm({ slug, packageId, label = 'Apply' }: { slug: string; 
     );
   }
   return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3" data-apply-form>
-      <label className="block text-xs font-bold uppercase tracking-wider text-white/50" htmlFor={`goal-${packageId ?? 'any'}`}>Your goal</label>
+    <div className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3" data-apply-form>
+      <label className="block text-xs font-bold uppercase tracking-wider text-fel-white-50" htmlFor={`goal-${packageId ?? 'any'}`}>Your goal</label>
       <select id={`goal-${packageId ?? 'any'}`} value={goal} onChange={(e) => setGoal(e.target.value)}
-        className="min-h-11 w-full rounded-lg border border-white/15 bg-black px-3 text-sm text-white">
+        className="min-h-11 w-full rounded-lg border border-fel-wire-15 bg-black px-3 text-sm text-white">
         {MARKET_GOALS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
-      <label className="block text-xs font-bold uppercase tracking-wider text-white/50" htmlFor={`note-${packageId ?? 'any'}`}>A note for the coach (optional)</label>
+      <label className="block text-xs font-bold uppercase tracking-wider text-fel-white-50" htmlFor={`note-${packageId ?? 'any'}`}>A note for the coach (optional)</label>
       <textarea id={`note-${packageId ?? 'any'}`} value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)}
-        className="w-full rounded-lg border border-white/15 bg-black px-3 py-2 text-sm text-white" />
-      <p className="text-xs text-white/50">The coach sees your name, email, goal and note.</p>
+        className="w-full rounded-lg border border-fel-wire-15 bg-black px-3 py-2 text-sm text-white" />
+      <p className="text-xs text-fel-white-50">The coach sees your name, email, goal and note.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={send} disabled={sent.kind === 'busy'} className="min-h-11 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-black disabled:opacity-60">
           {sent.kind === 'busy' ? 'Sending…' : 'Send application'}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-xl px-3 text-sm text-white/60">Cancel</button>
+        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-xl px-3 text-sm text-fel-white-60">Cancel</button>
       </div>
       {sent.kind === 'error' ? <p role="alert" className="text-sm text-amber-200">{sent.text}</p> : null}
     </div>
@@ -113,7 +113,7 @@ export function PackageBuy({ slug, item, includes }: { slug: string; item: ShopI
 }
 
 export function PackageCta({ slug, packageId, action }: { slug: string; packageId: string; action: PackageAction }) {
-  if (action === 'full') return <p className="text-sm font-bold text-white/50">Full right now</p>;
+  if (action === 'full') return <p className="text-sm font-bold text-fel-white-50">Full right now</p>;
   if (action === 'book') return <BookButton slug={slug} packageId={packageId} />;
   return <ApplyForm slug={slug} packageId={packageId} />;
 }

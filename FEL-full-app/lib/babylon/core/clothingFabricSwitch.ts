@@ -1,0 +1,39 @@
+// clothingFabricSwitch — Quality Phase 2 item #10 (lane/fel-quality-phase2-clothing-fabric): fabric maps on the builder kit
+// tops and shorts, the kit garment sets, the baseball and football top packs, and the coach garments. One switch, off by default.
+import { feel } from '@/lib/feel-panel/feel';
+
+/** ui.clothingFabric: 1 = builder and coach garments load their fabric copies; 0 = today's garments. */
+export const CLOTHING_FABRIC = 0;
+
+export function clothingFabricOn(): boolean {
+  try { return feel('ui.clothingFabric', CLOTHING_FABRIC) >= 0.5; } catch { return CLOTHING_FABRIC >= 0.5; }
+}
+
+const KIT_BODY = /^\/models\/candidates\/fel-kit-(male|female)(\.mobile)?(\.rerig-v[12])?(-ktx2)?(\.lod[1-3])?(\.face)?(\.silhouette)?\.glb$/;
+const COACH = /^\/models\/coach\/fel-elijah-coach\.prep2(\.mobile)?\.glb$/;
+const SET = /^\/models\/kits\/sets\/fel-kit-(male|female)\.(jerseys|shorts1p)(\.silhouette)?\.glb$/;
+const PACK = /^\/models\/kits\/top_(baseball|football)(\.silhouette)?\.glb$/;
+const FABRIC = /\.fabric\.glb$/;
+
+/** The fabric copy of a kit body, coach body, garment set or top pack, or null for any other file. */
+export function fabricCopyOf(url: string): string | null {
+  return KIT_BODY.test(url) || COACH.test(url) || SET.test(url) || PACK.test(url) ? url.replace(/\.glb$/, '.fabric.glb') : null;
+}
+
+/** The file a fabric copy stands for, or null when `url` is not a fabric copy. */
+export function sourceOfFabricCopy(url: string): string | null {
+  if (!FABRIC.test(url)) return null;
+  const src = url.replace(FABRIC, '.glb');
+  return fabricCopyOf(src) ? src : null;
+}
+
+/** The file a load asks for while the switch is on: the fabric copy of a kit body, coach body, garment set or top pack. */
+export function fabricLoadUrl(url: string, on: boolean = clothingFabricOn()): string {
+  if (!on) return url;
+  return fabricCopyOf(url) ?? url;
+}
+
+/** A fabric copy's source file, else `url` itself. */
+export function withoutFabric(url: string): string {
+  return sourceOfFabricCopy(url) ?? url;
+}

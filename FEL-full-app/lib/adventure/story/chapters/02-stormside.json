@@ -2,10 +2,11 @@
   "formatVersion": 1,
   "id": "ch02",
   "number": 2,
-  "title": "[PLACEHOLDER] Chapter 2 — Play Through It",
-  "placeholder": true,
+  "title": "Chapter 2 — Play Through It",
+  "placeholder": false,
+  "approved": "owner 2026-12-25 (interview)",
   "worldId": "w2",
-  "ending": { "recap": "[DRAFT] The storm came for your court. You answered the voices without running, outplayed your own shadow, and kept the lights on. And you didn't play alone: your friend is on the court now." },
+  "ending": { "recap": "The storm came for your court. You answered the voices without running, outplayed your own shadow, and kept the lights on. And you didn't play alone: your friend is on the court now." },
   "beats": [
     { "id": "b01-gate-wakes", "kind": "cutscene", "shot": "wide", "focus": "spawn", "focusSpawn": "hub.upper",
       "checkpoint": { "worldId": "hub", "spawnId": "hub.home" },
@@ -19,7 +20,7 @@
       "checkpoint": { "worldId": "w2", "spawnId": "w2.start" },
       "lines": [
         { "id": "c2l03", "speaker": "partner", "text": "This is where it started, isn't it?" },
-        { "id": "c2l04", "speaker": "player", "text": "[REAL-LIFE SLOT: the real court: its name, its city, one detail only you'd know]" }
+        { "id": "c2l04", "speaker": "player", "text": "My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones who tried to dunk on it would know." }
       ] },
     { "id": "b04-first-shots", "kind": "court", "text": "Make three baskets", "targets": "w2.rims.park", "makes": 3,
       "checkpoint": { "worldId": "w2", "spawnId": "w2.court" } },
@@ -34,13 +35,13 @@
     { "id": "b09-wall", "kind": "objective", "text": "Climb the wall to the other courts",
       "checkpoint": { "worldId": "w2", "spawnId": "w2.north" },
       "goal": { "type": "reach", "spawnId": "w2.district", "radiusM": 12 } },
-    { "id": "b10-downpour", "kind": "boss", "text": "Stop the [PLACEHOLDER] Downpour", "encounterId": "w2.downpour",
+    { "id": "b10-downpour", "kind": "boss", "text": "Stop the Downpour", "encounterId": "w2.downpour",
       "checkpoint": { "worldId": "w2", "spawnId": "w2.district" } },
     { "id": "b11-mentor", "kind": "cutscene", "shot": "orbit", "focus": "player",
       "checkpoint": { "worldId": "w2", "spawnId": "w2.event" },
       "learnSpell": "mind.slowTime", "setFlags": { "learned:slowTime": true },
       "lines": [
-        { "id": "c2l06", "speaker": "mentor", "text": "[REAL-LIFE SLOT: the coach / older player / family member who showed you how to breathe in a storm]" },
+        { "id": "c2l06", "speaker": "mentor", "text": "I've seen this storm before. It doesn't stop. You learn to play in it." },
         { "id": "c2l07", "speaker": "mentor", "text": "When it all comes at once, take a timeout. Breathe. Slow it down." }
       ] },
     { "id": "b12-balance", "kind": "objective", "text": "Answer both, then come back and play",
@@ -55,7 +56,7 @@
         { "id": "playing", "text": "I'm still playing", "flag": "ch02.answer", "value": "playing" },
         { "id": "together", "text": "Not alone, I'm not", "flag": "ch02.answer", "value": "together" }
       ] },
-    { "id": "b14-shadow", "kind": "boss", "text": "Outplay the [PLACEHOLDER] shadow", "encounterId": "w2.shadow",
+    { "id": "b14-shadow", "kind": "boss", "text": "Outplay Greyside", "encounterId": "w2.shadow",
       "checkpoint": { "worldId": "w2", "spawnId": "w2.event" } },
     { "id": "b15-pulls-back", "kind": "cutscene", "shot": "wide", "focus": "player",
       "lines": [
@@ -67,7 +68,7 @@
       "checkpoint": { "worldId": "w2", "spawnId": "w2.event" } },
     { "id": "b17-two-on-court", "kind": "cutscene", "shot": "wide", "focus": "player",
       "lines": [
-        { "id": "c2l13", "speaker": "friend", "text": "[REAL-LIFE SLOT: the friend you brought onto the court]" },
+        { "id": "c2l13", "speaker": "friend", "text": "Me? I've never even made one." },
         { "id": "c2l14", "speaker": "partner", "text": "Two on the court now." },
         { "id": "c2l15", "speaker": "friend", "text": "Same time tomorrow?" },
         { "id": "c2l16", "speaker": "partner", "text": "There's a whole sky past the storm." },

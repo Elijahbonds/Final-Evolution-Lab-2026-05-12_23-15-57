@@ -1,0 +1,140 @@
+/* FEL Quality Phase 7 (#37 & #38): Scoped strictly under [data-fel-p7-glass='1'] and [data-fel-p7-readable='1'].
+ * Zero effect when switches are OFF. Never targets in-arena HUD (.tv-hud, hud-zones, cyan/gold HUD tokens). */
+
+[data-fel-p7-glass='1'] {
+  --p7-bg-base: #07060d;
+  --p7-glass-bg: rgba(20, 17, 32, 0.78);
+  --p7-glass-bg-elevated: rgba(28, 24, 46, 0.84);
+  --p7-glass-border: rgba(255, 255, 255, 0.14);
+  --p7-glass-radius: 1.25rem;
+  --p7-glass-blur: blur(14px) saturate(135%);
+  --p7-accent: #8B5CF6;
+  --p7-accent-strong: #6D28D9;
+  --p7-accent-text: #C4B5FD;
+  --p7-text-primary: #F4F5FA;
+  --p7-text-secondary: #C6CAD8;
+  background-color: var(--p7-bg-base);
+  color: var(--p7-text-primary);
+}
+
+[data-fel-p7-glass='1'] .p7-glass-shell {
+  background: var(--p7-glass-bg);
+  border: 1px solid var(--p7-glass-border);
+  backdrop-filter: var(--p7-glass-blur);
+  -webkit-backdrop-filter: var(--p7-glass-blur);
+  color: var(--p7-text-primary);
+}
+
+[data-fel-p7-glass='1'] .p7-glass-card {
+  background: var(--p7-glass-bg);
+  border: 1px solid var(--p7-glass-border);
+  border-radius: var(--p7-glass-radius);
+  backdrop-filter: var(--p7-glass-blur);
+  -webkit-backdrop-filter: var(--p7-glass-blur);
+  color: var(--p7-text-primary);
+}
+
+[data-fel-p7-glass='1'] .p7-glass-pill {
+  background: var(--p7-glass-bg-elevated);
+  border: 1px solid var(--p7-glass-border);
+  border-radius: 9999px;
+  color: var(--p7-text-primary);
+  min-height: 44px;
+}
+
+[data-fel-p7-glass='1'] .p7-glass-accent-btn {
+  background: var(--p7-accent-strong);
+  border: 1px solid var(--p7-accent);
+  border-radius: 9999px;
+  color: #FFFFFF;
+  min-height: 44px;
+}
+
+[data-fel-p7-glass='1'] .p7-glass-tab-active {
+  color: var(--p7-accent-text);
+  border-color: var(--p7-accent);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  [data-fel-p7-glass='1'] {
+    --p7-glass-bg: rgba(20, 17, 32, 0.94);
+    --p7-glass-bg-elevated: rgba(28, 24, 46, 0.96);
+    --p7-glass-blur: none;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-fel-p7-glass='1'] {
+    --p7-glass-bg: rgba(20, 17, 32, 0.90);
+    --p7-glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-fel-p7-glass='1'] {
+    --p7-glass-bg: #141120;
+    --p7-glass-bg-elevated: #1C182E;
+    --p7-glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fel-p7-glass='1'] .p7-glass-card,
+  [data-fel-p7-glass='1'] .p7-glass-shell,
+  [data-fel-p7-glass='1'] .p7-glass-pill,
+  [data-fel-p7-glass='1'] .p7-glass-accent-btn {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* #38 Readable Text & Tap Target Floor (scoped strictly under [data-fel-p7-readable='1']) */
+[data-fel-p7-readable='1'] {
+  --p7-text-secondary: #C6CAD8;
+}
+
+[data-fel-p7-readable='1'] p,
+[data-fel-p7-readable='1'] li,
+[data-fel-p7-readable='1'] [data-p7-role='body'] {
+  font-size: max(14px, 0.875rem);
+  line-height: 1.45;
+}
+
+[data-fel-p7-readable='1'] [data-p7-role='label'],
+[data-fel-p7-readable='1'] .p7-label {
+  font-size: max(12px, 0.75rem);
+}
+
+[data-fel-p7-readable='1'] button,
+[data-fel-p7-readable='1'] a,
+[data-fel-p7-readable='1'] [role='button'],
+[data-fel-p7-readable='1'] input,
+[data-fel-p7-readable='1'] select {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+[data-fel-p7-readable='1'] [data-p7-pill='1'] {
+  min-height: 36px;
+}
+
+[data-fel-p7-readable='1'] [class*='text-white/40'],
+[data-fel-p7-readable='1'] [class*='text-white/45'],
+[data-fel-p7-readable='1'] [class*='text-white/50'],
+[data-fel-p7-readable='1'] [class*='text-white/55'],
+[data-fel-p7-readable='1'] .text-fel-dim {
+  color: var(--p7-text-secondary, #C6CAD8);
+}
+
+/* #42 Clear Result Screen Hierarchy (scoped strictly under [data-fel-p7-clear='1']) */
+[data-fel-p7-clear='1'] [data-p7-primary-next='1'] {
+  min-height: 48px;
+  font-weight: 800;
+  box-shadow: 0 0 28px rgba(139, 92, 246, 0.45);
+}
+
+[data-fel-p7-clear='1'] [data-p7-secondary-action='1'] {
+  opacity: 0.82;
+  font-weight: 600;
+}

@@ -21,6 +21,9 @@
  * table), so this system neither swings nor dodges for a body in the 'grind' state.
  */
 
+import { combatEnergyOn } from './barsTuning';
+import { DriveStore } from './drive';
+import { GuardHeavyBuffer, pickDriveTier, type DriveTierPick } from './tiers';
 import { MOVES, pickTarget, stickDirTo, lungeFor, DASH_ATTACK_SEC, type Body2, type StickDir } from '@/lib/babylon/core/HordeDynamics';
 import { DASH } from '@/lib/babylon/core/StormCombat';
 import { ratingsFrom, routeFor } from '@/lib/babylon/core/FighterStyle';
@@ -83,12 +86,18 @@ export interface CombatSystem extends AdventureSystem {
   readonly aiInputs: ReadonlyMap<ActorId, MoveInput>;
   /** The tell in progress. The record is reused: read it now, do not keep it. */
   telegraphOf(id: ActorId): Telegraph | null;
+  /** Phase 6 Audio (#34 / Q-5): optional callback fired strictly on wind-up -> strike release (not interrupted wind-ups). */
+  setOnTelegraphRelease?(cb: ((actorId: ActorId) => void) | null): void;
   /** 1-based phase of a registered boss, 0 for anything else. */
   bossPhaseOf(id: ActorId): number;
   /** lane/combat-hud: a registered boss's def (its name and phase thresholds, for the big HUD bar), null for anything else. */
   bossDefOf(id: ActorId): BossDef | null;
   /** lane/combat-hud: the supers thrown since the last drain (start / land / miss), appended to `out`; the queue empties. */
   drainSupers(out: SuperEvent[]): SuperEvent[];
+  /** Read-only current combo count for an actor (0 when idle). */
+  comboOf(id: ActorId): number;
+  /** Read-only combat-owned Drive meter (0..100) for an actor. */
+  driveOf(id: ActorId): number;
   /**
    * A substitution's landing spot, taken once (A1 owns `pos`, so the host applies it). Contract request: an actor
    * field for a warp A1 applies, so this side channel can go.
@@ -131,12 +140,17 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   const aiInputs = new Map<ActorId, MoveInput>();
   const tokens = new AttackTokens();
   const projectiles = new ProjectilePool(opts.projectiles ?? 48);
+  let onTelegraphRelease: ((actorId: ActorId) => void) | null = null;
   // lane/combat-hud (combat.ultimates): a HEAVY may be a SPECIAL (stick back on an opener, 40% of the special meter), a FINISHER (the
   // foe low and staggered) or the ULTIMATE (a full meter, once on each foe: the ledger's key is attacker>foe). The meter is A3's to
   // write: A3 spends it when the super's damage event (via 'super:<id>') arrives. Off: a heavy is a heavy, as before.
   const superMode = opts.supers ?? 'adventure';
   const superLedger = new UltimateLedger();
   const armedSuper = new Map<ActorId, SuperDef>();
+  const driveStore = new DriveStore();
+  const guardHeavyBuf = new Map<ActorId, GuardHeavyBuffer>();
+  const armedDriveTier = new Map<ActorId, DriveTierPick>();
+  const comboCounts = new Map<ActorId, number>();
   const superEvents: SuperEvent[] = [];
   const pushSuper = (id: string, actorId: ActorId, targetId: ActorId | null, phase: SuperEvent['phase']): void => {
     if (superEvents.length < 32) superEvents.push({ id, actorId, targetId, phase });
@@ -226,6 +240,14 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     // Guard: the press time is the parry's clock.
     if (input.guardHeld && !fs.guardWasHeld) fs.guardPressSec = now;
     fs.guardWasHeld = input.guardHeld;
+    if (combatEnergyOn() && a.kind === 'player' && a.id === localId(ctx)) {
+      let buf = guardHeavyBuf.get(a.id);
+      if (input.guardHeld && input.attackHeavy) {
+        if (!buf) { buf = new GuardHeavyBuffer(); guardHeavyBuf.set(a.id, buf); }
+        buf.onHeavyPressWhileGuard(now);
+      }
+      if (buf) buf.tick(dt, input.guardHeld, input.attackHeavy);
+    }
 
     // Lock toggle and the flick.
     if (input.lock) {
@@ -317,7 +339,34 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
     armedSuper.delete(a.id);
-    if (kind === 'heavy' && combatUltimatesOn(superMode)) {   // lane/combat-hud: the heavy reads the super table
+    armedDriveTier.delete(a.id);
+    const useDriveForActor = combatEnergyOn() && a.kind === 'player' && a.id === localId(ctx);
+    if (useDriveForActor) {
+      driveStore.seedFromSpecial(a.id, a.stats.special, ctx.tSec);
+      if (kind === 'heavy' && fs.guardWasHeld) {
+        let buf = guardHeavyBuf.get(a.id);
+        if (!buf) { buf = new GuardHeavyBuffer(); guardHeavyBuf.set(a.id, buf); }
+        const heldSec = buf.consumeHold();
+        const tierPick = pickDriveTier({
+          drive: driveStore.valueOf(a.id),
+          canSpend: (segs) => driveStore.canSpend(a.id, segs),
+          heavyHeldSec: heldSec,
+          lockedTarget: t ? {
+            hpCur: t.stats.hp.cur,
+            hpMax: t.stats.hp.max,
+            poiseBroken: t.stunSec > 0,
+            isBoss: t.kind === 'boss',
+            bossPhaseIframe: t.iframeSec > 0 && t.kind === 'boss',
+          } : null,
+          inHang: (a.state as string) === 'hang',
+        });
+        if (tierPick && driveStore.spend(a.id, tierPick.segments)) {
+          armedDriveTier.set(a.id, tierPick);
+          buf.clearBuffer();
+        }
+      }
+    }
+    if (kind === 'heavy' && combatUltimatesOn(superMode) && !useDriveForActor) {   // lane/combat-hud: the heavy reads the super table
       const sup = pickSuper(superMode, {
         stickAway: dir === 'b' && fs.book.history.length === 1, meter01: a.stats.special,
         foeHp01: t ? t.stats.hp.cur / Math.max(1, t.stats.hp.max) : 1, foeStaggered: !!t && t.stunSec > 0,
@@ -349,8 +398,10 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     // lane/combat-hud: an armed super reaches its own distance; the ULTIMATE is a nova (every side, up to six bodies)
     const sup = armedSuper.get(a.id) ?? null;
     if (sup) armedSuper.delete(a.id);
-    const range = sup ? Math.max(move.range, sup.reachM) : move.range;
-    const half = sup?.tier === 'ultimate' ? Math.PI : (move.arcDeg * Math.PI) / 360;
+    const driveTier = armedDriveTier.get(a.id) ?? null;
+    if (driveTier) armedDriveTier.delete(a.id);
+    const range = sup ? Math.max(move.range, sup.reachM) : (driveTier && driveTier.areaRangeM > 0 ? Math.max(move.range, driveTier.areaRangeM) : move.range);
+    const half = sup?.tier === 'ultimate' || driveTier?.tier === 'ultimate' ? Math.PI : (move.arcDeg * Math.PI) / 360;
     const vReach = move.air ? AIR.verticalReachM : 1.6;
     hits.length = 0;
     let primary: AdventureActor | null = null, primaryD = Infinity;
@@ -366,7 +417,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     }
     if (!primary) { if (sup) pushSuper(sup.id, a.id, target ? target.id : null, 'miss'); return; }
     // A narrow strike hits one body; a wide one (a sweep, a spin) everything in its arc, at most six.
-    const wide = move.arcDeg >= 150 || sup?.tier === 'ultimate';
+    const wide = move.arcDeg >= 150 || sup?.tier === 'ultimate' || driveTier?.tier === 'ultimate';
     const ratings = ratingsFrom(a.stats.attrs ?? {});
     if (!wide) { hits.length = 0; hits.push(primary); }
     let n = 0;
@@ -380,6 +431,12 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (sup) {   // lane/combat-hud: the super's own share of the foe's health (supers.ts, flagged); A3 spends the meter on this event
         spec.base = superDamageFor(sup, o.stats.hp.max); spec.via = `super:${sup.id}`;
         if (sup.tier !== 'special') { spec.finisher = true; spec.launch = true; spec.staggerSec = Math.max(spec.staggerSec, 1.2); }
+      }
+      if (driveTier) {
+        spec.mult *= driveTier.damageScale;
+        spec.via = `drive:${driveTier.moveId}`;
+        if (driveTier.finisher) { spec.finisher = true; spec.staggerSec = Math.max(spec.staggerSec, 1.0); }
+        if (driveTier.tier === 'ultimate') { spec.launch = true; spec.staggerSec = Math.max(spec.staggerSec, 1.2); }
       }
       if (o === primary) {
         if (fs.counterSec > 0) { spec.mult *= GUARD.riposteMult; fs.counterSec = 0; }
@@ -440,6 +497,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (winding && !rt.windup) {
       telegraphEv.actorId = a.id; telegraphEv.attackId = brain.attack!.id; telegraphEv.tellSec = brain.attack!.tellSec;
       ctx.bus.emit('telegraph', telegraphEv);
+    }
+    if (rt.windup && brain.attacking && brain.phase === 'strike' && !!brain.attack) {
+      onTelegraphRelease?.(a.id);
     }
     rt.windup = winding;
     if (brain.targetId !== was) a.lock = brain.targetId ? { actorId: brain.targetId, sinceSec: ctx.tSec, hard: false } : null;
@@ -539,6 +599,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       monsters.delete(id); bosses.delete(id); aiInputs.delete(id);
     },
 
+    setOnTelegraphRelease(cb) { onTelegraphRelease = cb; },
     telegraphOf(id) {
       const brain = monsters.get(id)?.brain ?? bosses.get(id)?.brain;
       if (!brain || !brain.attack || !brain.attacking) return null;
@@ -553,6 +614,10 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     bossDefOf(id) { return bosses.get(id)?.def ?? null; },
 
     drainSupers(out) { for (const e of superEvents) out.push(e); superEvents.length = 0; return out; },
+
+    comboOf(id) { return comboCounts.get(id) ?? 0; },
+
+    driveOf(id) { return driveStore.valueOf(id); },
 
     takeWarp(id) {
       // Look the actor up through any state we hold; a warp is only ever pending on an actor we have touched.
@@ -621,6 +686,15 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         const a = world.actors.get(id);
         if (a) rt.checkPhase(a, ctx.bus, tokens);
       }
+      if (combatEnergyOn()) {
+        const meId = localId(ctx);
+        const meAct = meId ? world.actors.get(meId) : undefined;
+        if (meAct) {
+          driveStore.seedFromSpecial(meAct.id, meAct.stats.special, ctx.tSec);
+          if (meAct.stats.hp.cur <= 0 || meAct.state === 'ko') driveStore.onDown(meAct.id);
+          else driveStore.tick(meAct.id, dt, ctx.tSec);
+        }
+      }
       // Camera hints for the local player: a boss's phase beat over a boss lock over a lock.
       const me = localId(ctx);
       const mine = me ? world.actors.get(me) : undefined;
@@ -634,10 +708,11 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     dispose() {
       offRevive?.(); offRevive = null; bus = null; revives.length = 0;
-      monsters.clear(); bosses.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear();
+      monsters.clear(); bosses.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
     },
   };
   return system;
 }
 
 export { ADVENTURE_MOVES };
+export { CutinController, CUTIN_BUDGET_SEC, CUTIN_BANNER_LABEL, type CutinRequest, type CutinDone, type ActivePushIn } from './cutin';

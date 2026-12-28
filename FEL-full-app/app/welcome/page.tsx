@@ -28,7 +28,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: { pa
   const adult = userId ? verifiedAdult(await readDobYear(prisma, userId, 'welcome_page')) : false;
   const path = pathFor(asked, { adult });
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <FirstWin
         path={path}
         adult={adult}

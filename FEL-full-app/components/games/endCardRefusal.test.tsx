@@ -49,8 +49,9 @@ describe('the Arena said no', () => {
   });
 
   it('a body with no words still says it was refused; anything but 422 / 409 stays silent (offline, signed out, 500)', () => {
-    expect(arenaRefusal(422, null)).toEqual({ error: 'REFUSED', line: 'The Arena did not accept this score.' });
-    expect(arenaRefusal(409, { error: 'X' })).toEqual({ error: 'X', line: 'The Arena did not accept this score.' });
+    // TEST CHANGED (owner, decision card 2026-12-26: /arena is "Practice Duels"): the two lines below read 'The Arena did not accept this score.'
+    expect(arenaRefusal(422, null)).toEqual({ error: 'REFUSED', line: 'Practice Duels did not accept this score.' });
+    expect(arenaRefusal(409, { error: 'X' })).toEqual({ error: 'X', line: 'Practice Duels did not accept this score.' });
     for (const status of [200, 400, 401, 403, 404, 500]) expect(arenaRefusal(status, { error: 'E', detail: 'D' }), String(status)).toBeNull();
   });
 

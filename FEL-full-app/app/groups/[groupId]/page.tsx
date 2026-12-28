@@ -7,6 +7,7 @@ import { OpensSoon } from '@/components/shop/opens-soon';
 import { GROUP_DARK } from '@/lib/group-booking/copy';
 import { GroupJoin, type GroupsBoardView } from '@/components/group-booking/groups-browser';
 import { ShareGroup } from '@/components/group-booking/share-group';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Join the group · Final Evolution', robots: { index: false, follow: false } };
@@ -26,7 +27,7 @@ export default async function GroupPage({ params }: { params: { groupId: string 
       <p className={L.eyebrow}>Group training</p>
       {g ? (
         <>
-          <h1 className={L.title}>{g.name}</h1>
+          <Title className="mt-2">{g.name}</Title>
           <p className={L.lede}>{g.gymName}{g.gymAddress ? `, ${g.gymAddress}` : ''} · {g.days} · {g.time} · {g.startLabel} – {g.endLabel} · with {g.trainerName}</p>
           <p className={`${L.lede} mt-1`}>{board.format}</p>
           <div className="mt-6"><GroupJoin g={g} format={board.format ?? ''} cancelLine={board.cancelLine ?? ''} /></div>

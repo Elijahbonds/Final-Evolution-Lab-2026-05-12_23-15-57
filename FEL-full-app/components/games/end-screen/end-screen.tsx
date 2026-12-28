@@ -19,7 +19,9 @@
 // action row and its focus grid; `sideCards` (lane/knowledge-feed's card) render under the rewards — any element inside
 // marked `data-end-focus="<id>"` is reachable by pad and keyboard.
 
-import { cardOverlapFixes } from '@/lib/ui/firstRun';   // look-screens A3: the title's balanced wrap
+import { cardOverlapFixes } from '@/lib/ui/firstRun';
+import { isP7ClearResultsEmptyOn } from '@/lib/ui/phase7/switches';
+import { phase7ModeAllowed } from '@/lib/ui/phase7/guard';   // look-screens A3: the title's balanced wrap
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -104,12 +106,12 @@ function RewardTile({ show, instant, ms, value, prefix = '+', label, sub, color,
   const decimals = Math.abs(value) < 10 && !Number.isInteger(value) ? 1 : 0;
   return (
     <Beat show={show} instant={instant}>
-      <div data-recap={data} data-capped={capped ? '1' : undefined} className="flex h-full items-center gap-[0.5em] rounded-2xl border border-white/10 bg-white/[0.04] px-[0.6em] py-[0.4em]" style={{ boxShadow: show ? `inset 0 0 0 1px ${color}22, 0 0 24px ${color}14` : undefined }}>
+      <div data-recap={data} data-capped={capped ? '1' : undefined} className="flex h-full items-center gap-[0.5em] rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.6em] py-[0.4em]" style={{ boxShadow: show ? `inset 0 0 0 1px ${color}22, 0 0 24px ${color}14` : undefined }}>
         <Icon className="h-[1.4em] w-[1.4em] shrink-0" style={{ color }} />
         <div className="min-w-0">
           <div className="font-display tabular-nums text-[1.35em] font-bold leading-none" style={{ color }}>{prefix}{v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</div>
-          <div className="mt-[0.2em] text-[0.72em] uppercase tracking-[0.12em] text-white/60">{label}</div>
-          {sub && <div className="text-[0.72em] text-white/50">{sub}</div>}
+          <div className="mt-[0.2em] text-[0.72em] uppercase tracking-[0.12em] text-fel-white-60">{label}</div>
+          {sub && <div className="text-[0.72em] text-fel-white-50">{sub}</div>}
         </div>
       </div>
     </Beat>
@@ -142,7 +144,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
       data-focused={focused}
       data-next-kind={pick.kind}
       onClick={(e) => { e.stopPropagation(); onPress(); }}
-      className="group relative flex min-w-0 flex-1 items-center gap-[0.7em] overflow-hidden rounded-xl border bg-black/40 px-[0.8em] py-[0.5em] text-left outline-none transition-[transform,box-shadow] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white data-[focused=true]:scale-[1.03] data-[focused=true]:ring-4 data-[focused=true]:ring-offset-2 data-[focused=true]:ring-offset-black"
+      className="group relative flex min-w-0 flex-1 items-center gap-[0.7em] overflow-hidden rounded-xl border bg-fel-backdrop-40 px-[0.8em] py-[0.5em] text-left outline-none transition-[transform,box-shadow] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white data-[focused=true]:scale-[1.03] data-[focused=true]:ring-4 data-[focused=true]:ring-offset-2 data-[focused=true]:ring-offset-black"
       style={{ borderColor: `${color}66`, boxShadow: `inset 0 0 40px ${color}1f`, ['--tw-ring-color' as string]: color }}
     >
       <span className="grid h-[2.3em] w-[2.3em] shrink-0 place-items-center rounded-lg" style={{ background: `${color}22`, color }}>
@@ -151,7 +153,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
       <span className="min-w-0 flex-1">
         <span className="block text-[0.68em] font-bold uppercase tracking-[0.14em]" style={{ color }}>Next · {pick.reason}</span>
         <span className="fel-heading block truncate text-[1.1em] font-bold text-white">{pick.title}</span>
-        {pick.detail && <span className="block truncate text-[0.75em] text-white/55 [@media(max-height:500px)]:hidden">{pick.detail}</span>}
+        {pick.detail && <span className="block truncate text-[0.75em] text-fel-white-55 [@media(max-height:500px)]:hidden">{pick.detail}</span>}
       </span>
       <ArrowRight className="h-[1.2em] w-[1.2em] shrink-0 text-white/70" />
     </button>
@@ -160,6 +162,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
 
 export function EndScreen(props: EndScreenProps) {
   const depth = cardDepth();
+  const p7Clear = isP7ClearResultsEmptyOn() && phase7ModeAllowed(props.mode);
   const {
     mode, run, headline, won, proofLine, arenaRefused, recap: answer, coins, storyNodeId, storyReward, storyRefused,
     mpResult, challengeResult, arenaResult, carnivalRun, signatureRun, share, onReplay, onNavigate, extraActions, sideCards,
@@ -420,7 +423,7 @@ export function EndScreen(props: EndScreenProps) {
           transition={{ type: 'spring', damping: 24, stiffness: 260 }}
           onFocusCapture={(e) => { const id = (e.target as HTMLElement).dataset?.endFocus; if (id && id !== focusRef.current) setFocusId(id); }}
           data-end-depth={depth || undefined}
-          className="relative flex max-h-full w-full max-w-[1500px] flex-col overflow-hidden rounded-[1.6em] border border-white/10 text-white shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+          className="relative flex max-h-full w-full max-w-[1500px] flex-col overflow-hidden rounded-[1.6em] border border-fel-wire-10 text-white shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
           style={depth === 0
             ? { fontSize: 'clamp(15px, calc(1vw + 0.5vh), 28px)', background: 'linear-gradient(160deg, rgba(18,23,34,0.9), rgba(8,10,16,0.93))' }
             // DEPTH-SCREENS phase 10 (ui.cardDepthV1): the panel lifted the way the loading card's are — light from above (a faint
@@ -469,7 +472,7 @@ export function EndScreen(props: EndScreenProps) {
                     >
                       {fmt(score)}
                     </div>
-                    <div className="mt-[0.25em] text-[0.75em] uppercase tracking-[0.2em] text-white/55">
+                    <div className="mt-[0.25em] text-[0.75em] uppercase tracking-[0.2em] text-fel-white-55">
                       {fig.vs !== null ? <>Score · vs {fmt(fig.vs)}{fig.vsLabel ? ` ${fig.vsLabel}` : ''}</> : 'Score'}
                     </div>
                   </div>
@@ -488,7 +491,7 @@ export function EndScreen(props: EndScreenProps) {
                 {lights.length > 0 && (
                   <div data-end-highlights className="mt-[0.6em] flex flex-wrap justify-center gap-[0.4em]">
                     {lights.map((l) => (
-                      <span key={l.key} data-highlight={l.key} className="rounded-lg border border-white/12 bg-white/[0.05] px-[0.6em] py-[0.2em] text-[0.8em] text-white/70">
+                      <span key={l.key} data-highlight={l.key} className="rounded-lg border border-white/12 bg-white/[0.05] px-[0.6em] py-[0.2em] text-[0.8em] text-fel-white-70">
                         {l.label} <b className="font-display tabular-nums text-white">{l.value}</b>
                       </span>
                     ))}
@@ -503,7 +506,7 @@ export function EndScreen(props: EndScreenProps) {
                       <span
                         key={c.id}
                         data-callout={c.id}
-                        className={`fel-heading inline-flex items-center gap-[0.35em] rounded-full border px-[0.8em] py-[0.3em] text-[0.85em] font-bold ${c.gold ? 'border-[#FFD700]/70 bg-[#FFD700]/15 text-[#FFD700] shadow-[0_0_24px_rgba(255,215,0,0.35)]' : 'border-white/20 bg-white/[0.06] text-white/90'}`}
+                        className={`fel-heading inline-flex items-center gap-[0.35em] rounded-full border px-[0.8em] py-[0.3em] text-[0.85em] font-bold ${c.gold ? 'border-[#FFD700]/70 bg-[#FFD700]/15 text-[#FFD700] shadow-[0_0_24px_rgba(255,215,0,0.35)]' : 'border-fel-wire-20 bg-white/[0.06] text-fel-white-90'}`}
                       >
                         {c.id === 'best' ? <Star className="h-[1em] w-[1em]" /> : c.id === 'streak' ? <Flame className="h-[1em] w-[1em] text-[#FF7A2F]" /> : c.id === 'winRun' ? <Zap className="h-[1em] w-[1em] text-[#00E5FF]" /> : <Sparkles className="h-[1em] w-[1em]" />}
                         {c.text}
@@ -525,33 +528,33 @@ export function EndScreen(props: EndScreenProps) {
 
             {/* ── 2. THE REWARDS · 3. NEXT TO EARN ── */}
             <div className="flex min-w-0 flex-col gap-[0.5em]">
-              <div className="flex items-center gap-[0.5em] text-[0.75em] font-bold uppercase tracking-[0.2em] text-white/55">
+              <div className="flex items-center gap-[0.5em] text-[0.75em] font-bold uppercase tracking-[0.2em] text-fel-white-55">
                 <Sparkles className="h-[1.1em] w-[1.1em] text-[#FFD700]" /> Rewards
               </div>
               {!recap ? (
-                <div data-recap="pending" className="flex items-center gap-[0.5em] rounded-2xl border border-white/10 bg-white/[0.03] p-[0.8em] text-white/70">
+                <div data-recap="pending" className="flex items-center gap-[0.5em] rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-[0.8em] text-fel-white-70">
                   <Loader2 className="h-[1.1em] w-[1.1em] animate-spin text-[#00E5FF]" /> Tallying rewards…
                 </div>
               ) : recap.noPlay ? (
                 <Beat show={shown('noplay')} instant={fast}>
-                  <div data-recap="noplay" className="rounded-2xl border border-white/10 bg-white/[0.04] p-[0.8em] text-center">
-                    <div className="font-display tabular-nums font-bold text-white/80">NO PLAY RECORDED</div>
-                    <div className="mt-[0.2em] text-[0.85em] text-white/55">The run ended before you got going — nothing earned, nothing counted. Play again to score.</div>
+                  <div data-recap="noplay" className="rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-[0.8em] text-center">
+                    <div className="font-display tabular-nums font-bold text-fel-white-80">NO PLAY RECORDED</div>
+                    <div className="mt-[0.2em] text-[0.85em] text-fel-white-55">The run ended before you got going — nothing earned, nothing counted. Play again to score.</div>
                   </div>
                 </Beat>
               ) : (
                 <>
                   {recap.unpaid && (
                     <Beat show={shown('unpaid')} instant={fast}>
-                      <div data-recap="unpaid" className="rounded-2xl border border-white/10 bg-white/[0.04] p-[0.7em] text-center">
-                        <div className="font-display tabular-nums font-bold text-white/80">{unpaidTitle(recap.unpaid)}</div>
-                        <div className="mt-[0.2em] text-[0.85em] text-white/55">{unpaidLine(recap.unpaid)}</div>
+                      <div data-recap="unpaid" className="rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-[0.7em] text-center">
+                        <div className="font-display tabular-nums font-bold text-fel-white-80">{unpaidTitle(recap.unpaid)}</div>
+                        <div className="mt-[0.2em] text-[0.85em] text-fel-white-55">{unpaidLine(recap.unpaid)}</div>
                       </div>
                     </Beat>
                   )}
                   {recap.capMessage && (
                     <Beat show={shown('cap')} instant={fast}>
-                      <div data-recap="cap" className="rounded-2xl border border-[#FFB020]/30 bg-[#FFB020]/[0.06] p-[0.6em] text-center font-display tabular-nums text-[0.85em] text-white/75">{recap.capMessage}</div>
+                      <div data-recap="cap" className="rounded-2xl border border-[#FFB020]/30 bg-[#FFB020]/[0.06] p-[0.6em] text-center font-display tabular-nums text-[0.85em] text-fel-white-75">{recap.capMessage}</div>
                     </Beat>
                   )}
                   {!recap.unpaid && (
@@ -563,7 +566,7 @@ export function EndScreen(props: EndScreenProps) {
                           <Beat show={shown('coins')} instant={fast}>
                             <div data-recap="coins-limit" data-capped="1" className="flex h-full items-center gap-[0.5em] rounded-2xl border border-[#FFB020]/25 bg-[#FFB020]/[0.05] px-[0.6em] py-[0.4em]">
                               <Ban className="h-[1.2em] w-[1.2em] shrink-0 text-[#FFB020]/80" />
-                              <div className="min-w-0 text-[0.8em] font-bold leading-tight text-white/75">Coin limit reached today</div>
+                              <div className="min-w-0 text-[0.8em] font-bold leading-tight text-fel-white-75">Coin limit reached today</div>
                             </div>
                           </Beat>
                         )}
@@ -578,7 +581,7 @@ export function EndScreen(props: EndScreenProps) {
                         )}
                       </div>
                     ) : (
-                      <div data-recap="none" className="rounded-2xl border border-white/10 bg-white/[0.03] p-[0.6em] text-center text-[0.85em] text-white/55">No rewards recorded for this run.</div>
+                      <div data-recap="none" className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-[0.6em] text-center text-[0.85em] text-fel-white-55">No rewards from this run.</div>
                     )
                   )}
                   {lvl && recap.xp > 0 && (
@@ -615,18 +618,18 @@ export function EndScreen(props: EndScreenProps) {
               {goals.length > 0 && (
                 <Beat show={shown('goals')} instant={fast}>
                   <div data-end-goals className="rounded-2xl border border-[#FF7A2F]/25 bg-[#FF7A2F]/[0.05] px-[0.7em] py-[0.45em]">
-                    <div className="mb-[0.3em] flex items-center gap-[0.4em] text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/55">
-                      <Target className="h-[1.1em] w-[1.1em] text-[#FF7A2F]" /> Today&apos;s goals <span className="ml-auto font-display tabular-nums normal-case tracking-normal text-white/50">{goalsDoneCount(goals)}</span>
+                    <div className="mb-[0.3em] flex items-center gap-[0.4em] text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-55">
+                      <Target className="h-[1.1em] w-[1.1em] text-[#FF7A2F]" /> Today&apos;s goals <span className="ml-auto font-display tabular-nums normal-case tracking-normal text-fel-white-50">{goalsDoneCount(goals)}</span>
                     </div>
                     <ul className="grid gap-[0.3em] md:grid-cols-3">
                       {goals.map((g) => (
-                        <li key={g.id} data-goal={g.id} data-goal-state={g.justDone ? 'just-done' : g.done ? 'done' : 'open'} className={`min-w-0 rounded-lg border px-[0.5em] py-[0.3em] ${g.justDone ? 'border-[#FFD700]/60 bg-[#FFD700]/10' : 'border-white/10 bg-black/20'}`}>
-                          <div className="flex items-center gap-[0.3em] text-[0.82em] font-bold text-white/90">
+                        <li key={g.id} data-goal={g.id} data-goal-state={g.justDone ? 'just-done' : g.done ? 'done' : 'open'} className={`min-w-0 rounded-lg border px-[0.5em] py-[0.3em] ${g.justDone ? 'border-[#FFD700]/60 bg-[#FFD700]/10' : 'border-fel-wire-10 bg-black/20'}`}>
+                          <div className="flex items-center gap-[0.3em] text-[0.82em] font-bold text-fel-white-90">
                             {g.done && <Check className={`h-[1em] w-[1em] shrink-0 ${g.justDone ? 'text-[#FFD700]' : 'text-[#00FF9D]'}`} />}
                             <span className="truncate">{g.text}</span>
                           </div>
-                          <div className="mt-[0.2em] h-[0.3em] overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${g.pct}%`, background: g.done ? '#00FF9D' : '#FF7A2F' }} /></div>
-                          <div className={`mt-[0.15em] truncate text-[0.72em] ${g.justDone ? 'font-bold text-[#FFD700]' : 'text-white/55'}`}>{g.detail}</div>
+                          <div className="mt-[0.2em] h-[0.3em] overflow-hidden rounded-full bg-fel-wash-10"><span className="block h-full rounded-full" style={{ width: `${g.pct}%`, background: g.done ? '#00FF9D' : '#FF7A2F' }} /></div>
+                          <div className={`mt-[0.15em] truncate text-[0.72em] ${g.justDone ? 'font-bold text-[#FFD700]' : 'text-fel-white-55'}`}>{g.detail}</div>
                         </li>
                       ))}
                     </ul>
@@ -636,15 +639,15 @@ export function EndScreen(props: EndScreenProps) {
 
               {progress.length > 0 && (
                 <Beat show={shown('progress')} instant={fast}>
-                  <div data-end-progress className="rounded-2xl border border-white/10 bg-white/[0.03] px-[0.7em] py-[0.5em]">
-                    <div className="mb-[0.35em] text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/50">Next to earn</div>
+                  <div data-end-progress className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-[0.7em] py-[0.5em]">
+                    <div className="mb-[0.35em] text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-50">Next to earn</div>
                     <ul className="flex flex-col gap-[0.25em]">
                       {progress.map((l) => (
-                        <li key={l.id} data-progress={l.id} className="flex items-center gap-[0.5em] text-[0.92em] text-white/85">
+                        <li key={l.id} data-progress={l.id} className="flex items-center gap-[0.5em] text-[0.92em] text-fel-white-85">
                           <span className="h-[0.4em] w-[0.4em] shrink-0 rounded-full bg-[#00E5FF]" />
                           <span className="min-w-0 flex-1">{l.text}</span>
                           {typeof l.pct === 'number' && (
-                            <span className="h-[0.35em] w-[4.5em] shrink-0 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[#FFD700]" style={{ width: `${l.pct}%` }} /></span>
+                            <span className="h-[0.35em] w-[4.5em] shrink-0 overflow-hidden rounded-full bg-fel-wash-10"><span className="block h-full rounded-full bg-[#FFD700]" style={{ width: `${l.pct}%` }} /></span>
                           )}
                         </li>
                       ))}
@@ -661,21 +664,21 @@ export function EndScreen(props: EndScreenProps) {
           </div>
 
           {/* ── 4. WHAT'S NEXT — always on screen, Play again focused ── */}
-          <footer data-end-actions className="border-t border-white/10 bg-black/45 p-[0.7em] md:px-[1.4em]" onClick={(e) => e.stopPropagation()}>
+          <footer data-end-actions data-fel-p7-clear={p7Clear ? '1' : undefined} className="border-t border-fel-wire-10 bg-black/45 p-[0.7em] md:px-[1.4em]" onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-[0.6em] md:flex-row md:items-stretch">
               <button
                 type="button"
-                data-end-focus="primary"
+                data-end-focus="primary" data-p7-primary-next={p7Clear ? '1' : undefined}
                 data-focused={focusId === 'primary'}
                 onClick={guard(primary.act)}
                 className={`${btnBase} min-h-[2.6em] shrink-0 px-[1.4em] text-[1.15em] md:min-w-[11em] [@media(max-height:500px)]:min-h-[2.1em] ${primary.gold ? 'bg-[#FFD700] text-black data-[focused=true]:ring-white' : 'bg-[#00E5FF] text-black shadow-[0_0_30px_rgba(0,229,255,0.45)] data-[focused=true]:ring-white'}`}
               >
-                <span aria-hidden className="grid h-[1.4em] w-[1.4em] place-items-center rounded-full bg-black/80 text-[0.7em] font-bold text-[#00FF9D]">A</span>
+                <span aria-hidden className="grid h-[1.4em] w-[1.4em] place-items-center rounded-full bg-fel-backdrop-80 text-[0.7em] font-bold text-[#00FF9D]">A</span>
                 <primary.Icon className="h-[1em] w-[1em]" /> {primary.label}
               </button>
               {showTeaser && pick && <NextTeaser pick={pick} focused={focusId === 'next'} onPress={guard(() => onNavigate(pick.href))} />}
             </div>
-            <div className="mt-[0.6em] flex flex-wrap items-center gap-[0.5em]">
+            <div data-p7-secondary-action={p7Clear ? '1' : undefined} className="mt-[0.6em] flex flex-wrap items-center gap-[0.5em]">
               {/* lane/city-c2: a game opened from the city shows its way back by name, beside the door it was opened from (the B
                   button already went there: exitHrefFor's city branch); Venice's and the coast's buttons give way to it */}
               {city && cityButton && (
@@ -713,13 +716,13 @@ export function EndScreen(props: EndScreenProps) {
               {(extraActions ?? []).map((a) => (
                 <ActionButton key={a.id} a={a} focused={focusId === `x-${a.id}`} onPress={(x) => { if (!armed()) return; if (x.href) onNavigate(x.href); else x.onSelect?.(); }} />
               ))}
-              <span aria-hidden className="ml-auto hidden items-center gap-[0.9em] text-[0.72em] uppercase tracking-[0.14em] text-white/50 [@media(hover:hover)]:flex">
+              <span aria-hidden className="ml-auto hidden items-center gap-[0.9em] text-[0.72em] uppercase tracking-[0.14em] text-fel-white-50 [@media(hover:hover)]:flex">
                 <span><b className="text-[#00FF9D]">A</b> {revealDone(rv, steps.length) ? 'Select' : 'Skip'}</span>
                 <span><b className="text-[#FF3366]">B</b> Back</span>
                 <span>✚ Move</span>
               </span>
             </div>
-            {share.url && <p className="mt-[0.4em] break-all font-display tabular-nums text-[0.7em] text-white/50">{share.url}</p>}
+            {share.url && <p className="mt-[0.4em] break-all font-display tabular-nums text-[0.7em] text-fel-white-50">{share.url}</p>}
           </footer>
         </motion.section>
       </div>

@@ -15,6 +15,7 @@ import {
   OUTLINE_COST_SHARDS, CHAPTER_DRAFT_COST_SHARDS, type BookOutline,
 } from './AuthorStudio';
 import { hasAllAccess, type PassState } from '../shared/allAccessPass';
+import { HUB_LOOK as L } from '@/lib/design/hubLook';
 
 type Floor = 'shop' | 'sell' | 'shelf' | 'author';
 const KINDS: { id: ListingKind; label: string }[] = [
@@ -152,29 +153,15 @@ export default function MarketplaceHub({
     });
   };
 
-  const S: Record<string, React.CSSProperties> = {
-    root: { color: '#f2ecdf', background: 'linear-gradient(160deg,#231a2e 0%,#2e2417 60%,#1c2430 100%)', padding: 16, borderRadius: 12 },
-    h1: { fontSize: 20, fontWeight: 800, color: '#e8b84a' },
-    tabs: { display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' },
-    tab: { padding: '6px 14px', minHeight: 44, borderRadius: 20, border: '1px solid #8a6d3a', background: 'transparent', color: '#e8dcc2', cursor: 'pointer' },
-    tabOn: { background: '#8a6d3a', color: '#fff' },
-    row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 },
-    input: { padding: 8, borderRadius: 8, border: '1px solid #8a6d3a', background: '#1c1526', color: '#f2ecdf' },
-    btn: { padding: '8px 14px', borderRadius: 8, border: 'none', background: '#e8b84a', color: '#241a08', fontWeight: 700, cursor: 'pointer' },
-    btnAlt: { padding: '8px 14px', borderRadius: 8, border: '1px solid #e8b84a', background: 'transparent', color: '#e8b84a', cursor: 'pointer' },
-    card: { padding: 10, borderRadius: 10, background: 'rgba(0,0,0,0.28)', marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
-    reader: { marginTop: 10, padding: 14, borderRadius: 10, background: '#171220', maxHeight: 380, overflowY: 'auto', whiteSpace: 'pre-wrap', fontSize: 14, width: '100%' },
-    area: { width: '100%', minHeight: 160, padding: 10, borderRadius: 8, border: '1px solid #8a6d3a', background: '#1c1526', color: '#f2ecdf', fontFamily: 'inherit' },
-    note: { marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#8a6d3a', color: '#fff', width: 'fit-content' },
-    preview: { marginTop: 8, padding: '6px 10px', borderRadius: 8, border: '1px solid #e8b84a', fontSize: 16, color: '#f5d88e' },
-  };
+  // QUALITY-PLAN Q3 (2026-12-26): the app's system (lib/design/hubLook.ts), not the amber room it was. Words unchanged.
+  const S = { ...L, h1: L.title, preview: L.notice, card: { ...L.card, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' } as React.CSSProperties };
 
   const listings = Marketplace.list(floor === 'shop' ? kind : undefined);
 
   return (
     <div style={S.root}>
       <div style={S.h1}>THE FEL MARKETPLACE</div>
-      <div style={{ fontSize: 12, opacity: 0.75 }}>books · audiobooks · art · music — creator to creator, priced in Shards</div>
+      <div style={L.lede}>books · audiobooks · art · music — creator to creator, priced in Shards</div>
       {preview && (
         <div style={S.preview}>
           PREVIEW — listings stay in this browser. BUY and the ✦ Cell tools are locked until wallet sync is live, so no Shards move and ownership does not transfer.
@@ -196,16 +183,16 @@ export default function MarketplaceHub({
               <button key={k.id} style={{ ...S.tab, ...(kind === k.id ? S.tabOn : {}) }} onClick={() => setKind(k.id)}>{k.label}</button>
             ))}
           </div>
-          {listings.length === 0 && <div style={{ opacity: 0.6, fontSize: 14 }}>nothing listed yet — the SELL floor awaits</div>}
+          {listings.length === 0 && <div style={L.quiet}>nothing listed yet — the SELL floor awaits</div>}
           {listings.map((l) => (
             <div key={l.id} style={S.card}>
-              {l.payload.imageDataUrl && <img src={l.payload.imageDataUrl} alt={l.title} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} />}
+              {l.payload.imageDataUrl && <img src={l.payload.imageDataUrl} alt={l.title} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 12 }} />}
               <div style={{ minWidth: 150 }}>
                 <div style={{ fontWeight: 700 }}>{l.title}{l.sellerHasPass ? ' ✦' : ''}</div>
-                <div style={{ fontSize: 12, opacity: 0.75 }}>{l.sellerName} · {l.kind} · {l.sales} sold</div>
-                <div style={{ fontSize: 12 }}>{l.blurb}</div>
+                <div style={L.meta}>{l.sellerName} · {l.kind} · {l.sales} sold</div>
+                <div style={{ ...L.meta, color: undefined }}>{l.blurb}</div>
               </div>
-              <div style={{ fontWeight: 800, color: '#e8b84a' }}>{l.priceShards}◈{preview ? ' list price, locked in preview' : ''}</div>
+              <div style={L.price}>{l.priceShards}◈{preview ? ' list price, locked in preview' : ''}</div>
               {Marketplace.owned(l.id) || l.sellerId === profile.id ? (
                 <>
                   {l.kind === 'book' && <button style={S.btn} onClick={() => setReading(reading?.id === l.id ? null : l)}>READ</button>}
@@ -238,12 +225,12 @@ export default function MarketplaceHub({
             {KINDS.filter((k) => k.id !== 'book').map((k) => (
               <button key={k.id} style={{ ...S.tab, ...(kind === k.id ? S.tabOn : {}) }} onClick={() => setKind(k.id)}>{k.label}</button>
             ))}
-            <span style={{ fontSize: 12, opacity: 0.7, alignSelf: 'center' }}>books → AUTHOR DESK</span>
+            <span style={{ ...L.meta, alignSelf: 'center' }}>books → AUTHOR DESK</span>
           </div>
           <div style={S.row}>
             <input style={S.input} placeholder="title…" value={title} onChange={(e) => setTitle(e.target.value)} />
             <input style={{ ...S.input, minWidth: 220 }} placeholder="one-line blurb…" value={blurb} onChange={(e) => setBlurb(e.target.value)} />
-            <label style={{ fontSize: 12 }}>price ◈
+            <label style={L.meta}>price ◈
               <input style={{ ...S.input, width: 80, marginLeft: 6 }} type="number" min={10} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
             </label>
           </div>
@@ -283,7 +270,7 @@ export default function MarketplaceHub({
                   ✦ SCAFFOLD THIS CHAPTER ({cellToolPrice(preview, CHAPTER_DRAFT_COST_SHARDS)})
                 </button>
               </div>
-              <div style={{ fontSize: 12, opacity: 0.8, marginTop: 6 }}>
+              <div style={{ ...L.meta, marginTop: 6 }}>
                 BEAT: {outline.chapters[chapterIdx]?.beat}
               </div>
               <textarea style={S.area} value={outline.chapters[chapterIdx]?.text ?? ''}
@@ -295,7 +282,7 @@ export default function MarketplaceHub({
               <div style={S.row}>
                 <input style={S.input} placeholder="book title…" value={title} onChange={(e) => setTitle(e.target.value)} />
                 <input style={{ ...S.input, minWidth: 200 }} placeholder="blurb…" value={blurb} onChange={(e) => setBlurb(e.target.value)} />
-                <label style={{ fontSize: 12 }}>price ◈
+                <label style={L.meta}>price ◈
                   <input style={{ ...S.input, width: 80, marginLeft: 6 }} type="number" min={10} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
                 </label>
                 <button style={S.btn} onClick={publishBook}>LIST THE BOOK</button>
@@ -307,7 +294,7 @@ export default function MarketplaceHub({
 
       {floor === 'shelf' && (
         <>
-          {Marketplace.myPurchases().length === 0 && <div style={{ opacity: 0.6, fontSize: 14 }}>nothing yet — the SHOP floor awaits</div>}
+          {Marketplace.myPurchases().length === 0 && <div style={L.quiet}>nothing yet — the SHOP floor awaits</div>}
           {Marketplace.myPurchases().map((p) => {
             const l = Marketplace.get(p.listingId);
             if (!l) return null;
@@ -315,11 +302,11 @@ export default function MarketplaceHub({
               <div key={p.listingId + p.at} style={S.card}>
                 <div style={{ minWidth: 150 }}>
                   <div style={{ fontWeight: 700 }}>{l.title}</div>
-                  <div style={{ fontSize: 12, opacity: 0.75 }}>{l.kind} · {preview ? `${p.paidShards}◈ legacy preview receipt, not charged` : `bought for ${p.paidShards}◈`}</div>
+                  <div style={L.meta}>{l.kind} · {preview ? `${p.paidShards}◈ legacy preview receipt, not charged` : `bought for ${p.paidShards}◈`}</div>
                 </div>
                 {l.kind === 'book' && <button style={S.btn} onClick={() => setReading(reading?.id === l.id ? null : l)}>READ</button>}
                 {l.kind === 'audiobook' && l.payload.audioDataUrl && <audio controls src={l.payload.audioDataUrl} style={{ height: 32 }} />}
-                {l.kind === 'art' && l.payload.imageDataUrl && <img src={l.payload.imageDataUrl} alt={l.title} style={{ width: 96, borderRadius: 8 }} />}
+                {l.kind === 'art' && l.payload.imageDataUrl && <img src={l.payload.imageDataUrl} alt={l.title} style={{ width: 96, borderRadius: 12 }} />}
                 {l.kind === 'music' && l.payload.studioTrackId && (
                   <button style={S.btn} onClick={() => playStudioTrack?.(l.payload.studioTrackId!)}>▶ PLAY</button>
                 )}

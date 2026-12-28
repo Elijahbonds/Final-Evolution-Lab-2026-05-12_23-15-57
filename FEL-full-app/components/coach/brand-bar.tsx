@@ -21,7 +21,7 @@ export function CoachBrandBar({ api = MY_BRANDING_API }: { api?: string }) {
   useEffect(() => { fetch(api).then((r) => (r.ok ? r.json() : null)).then((j) => setB(j?.branding ?? null)).catch(() => setB(null)); }, [api]);
   if (!b || (!b.name && !b.logoUrl)) return null;
   return (
-    <div className="rounded-xl border border-white/8 px-3 py-2" style={b.accent ? { borderTopColor: b.accent, borderTopWidth: 3 } : undefined} data-coach-brand-bar>
+    <div className="rounded-xl border border-fel-wire-8 px-3 py-2" style={b.accent ? { borderTopColor: b.accent, borderTopWidth: 3 } : undefined} data-coach-brand-bar>
       <BrandMark b={b} />
     </div>
   );
