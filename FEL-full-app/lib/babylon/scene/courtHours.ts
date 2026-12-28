@@ -128,6 +128,49 @@ export const COURT_HOURS: Readonly<Record<OwnHourCourt, CourtHour>> = {
     // not a dusk: the night deepens. The key and the city's glow come down a little and the court's own lamps come up, colours unchanged.
     dusk: { sunEnd: 0.89, hemiEnd: 0.8, sun: '#eedcff', sky: '#b4a8d4', mix: 0, lampGain: 2.2, glowGain: 1.3 },
   },
+  // ── THREE MORE COURTS (owner decision cards 2026-12-26/27; the sets are nexus/courtSets.ts). Every number below is new on
+  // 2026-12-27, set against pictures on the rig (docs/SPEC-COURT-LOCATIONS.md "Three more courts") and not seen by the owner. Each
+  // key still comes over the camera's right shoulder (the readability rule above).
+  // REC GYM — the flat light of a gym's ceiling panels: a steep near-white key (a little warm, off the wood), a high cream fill so
+  // nothing is in deep shade, a soft grade and almost no vignette. Indoors: nothing moves over a game.
+  recgym: {
+    hour: 'no hour: the ceiling lights of a gym',
+    light: {
+      sun: '#fff3df', sunIntensity: 2.4, sunDir: [-0.35, -1, -0.28], sky: '#f1ecdf', ground: '#8a6a44', hemiIntensity: 0.8,
+      exposure: 1.12, contrast: 1.22, clearColor: '#cfc8b6', bloomThreshold: 0.7, bloomWeight: 0.2,
+      vignetteColor: [0.1, 0.08, 0.05, 0], vignetteWeight: 0.6, curves: curves(4, 40, 8, 220, 6),
+    },
+    kicker: { color: '#ffffff', intensity: 1.2 },
+    sky: { disc: false, glow: 0, haze: '#e9e3d3', hazeAmt: 0, clouds: false },
+    dusk: null,
+  },
+  // LOT COURT — bright daylight on a car park: a strong pale sun high over the right shoulder, a blue sky as the fill, the blacktop's
+  // grey as the bounce. Over a game the afternoon only softens (a short dusk, as Blossom's).
+  lot: {
+    hour: 'early afternoon, bright daylight',
+    light: {
+      sun: '#fff0d2', sunIntensity: 3.0, sunDir: [-0.55, -1, -0.35], sky: '#bcd8f5', ground: '#5c5c5a', hemiIntensity: 0.7,
+      exposure: 1.12, contrast: 1.28, clearColor: '#bfe0f7', bloomThreshold: 0.7, bloomWeight: 0.25,
+      vignetteColor: [0.04, 0.08, 0.14, 0], vignetteWeight: 0.8, curves: curves(8, 45, 12, 215, 10),
+    },
+    kicker: { color: '#ffffff', intensity: 1.3 },
+    sky: { disc: true, glow: 0.25, haze: '#d6e8f5', hazeAmt: 0.3, clouds: true },
+    dusk: { sunEnd: 0.94, hemiEnd: 0.94, sun: '#ffd9a0', sky: '#c8d4ec', mix: 0.4, lampGain: 1, glowGain: 1 },
+  },
+  // NIGHT RUN — a dark hall, floodlit the way the Night Rooftop is (a dark court lost the ball and the lines there): the truss's
+  // lamps are the key (a lilac white), the room's purple the fill, and the tubes' GREEN is the rim light on the players. The dark is
+  // in the walls and the vignette, not on the floor. Nothing moves over a game.
+  nightrun: {
+    hour: 'night, indoors, under the truss lamps',
+    light: {
+      sun: '#ece2ff', sunIntensity: 2.7, sunDir: [-0.5, -0.85, -0.35], sky: '#9a8ad8', ground: '#16301f', hemiIntensity: 0.34,
+      exposure: 1.36, contrast: 1.4, clearColor: '#101116', bloomThreshold: 0.6, bloomWeight: 0.3,
+      vignetteColor: [0.06, 0.01, 0.1, 0], vignetteWeight: 1.6, curves: curves(8, 280, 10, 150, 16, 0, 6),
+    },
+    kicker: { color: '#7dffb4', intensity: 1.8 },
+    sky: { disc: false, glow: 0, haze: '#23242f', hazeAmt: 0, clouds: false },
+    dusk: null,
+  },
 };
 
 /** Is the knob on? (Read at mount: the rig, the sky and the dusk agree for the life of the scene.) */

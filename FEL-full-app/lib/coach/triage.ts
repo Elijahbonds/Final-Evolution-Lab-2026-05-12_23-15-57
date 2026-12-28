@@ -36,6 +36,7 @@
 //
 // Pure: no Prisma, no DOM.
 
+import { prqRealOn } from '@/lib/prq-real/knob';
 import type { SharedProfile } from '../profile/sharedProfile';
 import { currentPRQ, prqTrend } from '../profile/sharedProfile';
 
@@ -194,7 +195,8 @@ export function flagsFor(row: AthleteRow, now: number = Date.now()): TriageFlag[
     });
   }
 
-  if (snap) {
+  // PRQ-REAL (prq.realOn 1): no line to a coach is worked out from the old number
+  if (snap && !prqRealOn()) {
     const trend = prqTrend(row.profile, new Date(now - 28 * DAY).toISOString());
     if (trend !== null && trend <= -OFF_BASELINE_DROP) {
       out.push({

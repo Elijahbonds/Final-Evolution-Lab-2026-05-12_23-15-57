@@ -17,6 +17,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -346,7 +347,7 @@ function ThreePointScene({
         phase: s.phase, bar: s.bar, timeLeft: s.timeLeft,
         isMoney, atRack,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -454,7 +455,7 @@ export default function ThreePoint3D(props: GameProps) {
               <span className="text-sm font-mono text-[#00E5FF]">{Math.ceil(hud.timeLeft)}s</span>
             </div>
             <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               {hud.streak > 1 && <span style={{ color: '#00FF9D' }}>{hud.streak} STREAK</span>}
               {hud.phase === 'shoot' && hud.isMoney && <span style={{ color: '#FFD700' }}>MONEY BALL ×2</span>}

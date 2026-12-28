@@ -8,6 +8,8 @@ import { ROSTER } from '@/lib/game-data';
 import { prisma } from '@/lib/db';
 import { computeTraceablePrq } from '@/lib/prq-entries';
 import { prqDisplay } from '@/lib/prq-display';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { bodyWho } from '@/lib/prq-real/who';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,11 +28,13 @@ export async function GET() {
     // whether anybody was coaching you. Two booleans, read where the session already is.
     // QA P0-01: `prq`/`grade` above are the SEEDED profile attributes the modes' difficulty reads; a badge prints only
     // `prqDisplay`, which comes from measurements (null score and "PRQ —" when nothing is measured).
-    const [facilitator, coachedBy, coachesAnyone, traceable] = await Promise.all([
+    const [facilitator, coachedBy, coachesAnyone, traceable, body] = await Promise.all([
       prisma.facilitatorProfile.findUnique({ where: { userId }, select: { certificationStatus: true } }).catch(() => null),
       prisma.coachClient.findFirst({ where: { clientId: userId, endedAt: null }, select: { id: true } }).catch(() => null),
       prisma.coachClient.findFirst({ where: { coachId: userId, endedAt: null }, select: { id: true } }).catch(() => null),
       computeTraceablePrq(prisma, userId).catch(() => null),
+      // PRQ-REAL (prq.realOn 1): whose body rating the badges may print (lib/prq-real/mark.ts). An adult's own; null for everyone else
+      prqRealOn() ? bodyWho(userId) : null,
     ]);
     const display = prqDisplay(traceable);
     const isCoach = facilitator?.certificationStatus === 'certified' || !!coachesAnyone;
@@ -39,6 +43,7 @@ export async function GET() {
       profile, wallet: { coins: wallet.coins, shards: wallet.shards, lc: wallet.lc },
       prq: score, grade: prqGrade(score), role, isCoach, hasCoach,
       prqDisplay: display, prqMeasured: display.measured, prqTotal: display.total,
+      ...(prqRealOn() ? { body: body?.who === 'adult' ? body : null } : {}),
     });
   } catch (e) {
     console.error('profile error', e);

@@ -118,13 +118,24 @@ const ATTR_WORDS: Record<PrqAttr, readonly string[]> = {
 
 const wordRe = (w: string) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`, 'i');
 
+/** The attributes the question's own words name, in PRQ_ATTRS order, at most AI_CHAT_MAX_ATTRS. None is a fine answer. */
+export const namedAttributes = (question: string): PrqAttr[] =>
+  PRQ_ATTRS.filter((a) => ATTR_WORDS[a].some((w) => wordRe(w).test(question))).slice(0, AI_CHAT_MAX_ATTRS);
+
+/**
+ * PRQ-REAL (prq.realOn 1): the learner block without a number. The old attributes start from random numbers, and the real body rating is worked out
+ * on the person's phone and never sent, so the coach has no number to state and no weakest attribute to work on: it asks instead.
+ */
+export const learnerWithoutNumbers = (named: readonly PrqAttr[]): string =>
+  `\n\nLEARNER (only what this question needs):\n- ${named.length ? `the question is about: ${named.join(', ')}` : 'the question names no area: ask what they want to work on'}\n- You have no PRQ, no body rating and no test result for this learner. Never state, guess or rank one, and skip any rule above that asks you to use their PRQ. If they ask for their number, tell them it is on their Profile.`;
+
 /**
  * The attribute(s) a question is about: those its words name (in PRQ_ATTRS order, at most AI_CHAT_MAX_ATTRS), else the
  * weakest one. Ties for weakest go to the earlier attribute in PRQ_ATTRS (the route's old loop did the same).
  */
 export function relevantAttributes(attrs: Readonly<Record<string, number>>, question: string): PrqAttr[] {
-  const named = PRQ_ATTRS.filter((a) => ATTR_WORDS[a].some((w) => wordRe(w).test(question)));
-  if (named.length) return named.slice(0, AI_CHAT_MAX_ATTRS);
+  const named = namedAttributes(question);
+  if (named.length) return named;
   let weakest: PrqAttr = PRQ_ATTRS[0];
   let low = Infinity;
   for (const a of PRQ_ATTRS) {

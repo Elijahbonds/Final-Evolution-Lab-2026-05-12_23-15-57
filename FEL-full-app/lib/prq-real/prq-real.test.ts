@@ -136,10 +136,9 @@ describe('the score', () => {
     const ok = (check: MovementResult['check']): MovementResult => ({ check, both: 'meets', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) });
     expect(w([], 'male', [ok('singleLeg'), ok('landing'), ok('ankle')])).toEqual(['Coach’s standard']);
   });
-  it('under 3 ratings: no overall, and the next test to take', () => {
+  it('under 3 ratings: no overall (the next test is screen.ts)', () => {
     const p = bodyPrq(man34, [res('cmjHips', 38, 'cm'), res('sideStep', 56, 'points')], [], NOW);
-    expect([p.overall, p.label, p.next]).toEqual([null, '2 of 6 rated', { rating: 'strength', test: 'sitUps' }]);
-    expect(bodyPrq({ dobYear: 2006, sex: 'female' }, [], [], NOW).next, 'age 20 has no hands-on-hips row').toEqual({ rating: 'jump', test: 'longJump' });
+    expect([p.overall, p.label]).toEqual([null, '2 of 6 rated']);
   });
   it('games and seeds have no way in', () => {
     const game = ['drillResult', 'game', 'manual', 'seed'].map((how) => ({ ...res('sideStep', 90, 'points'), how }) as unknown as BodyResult);
@@ -207,7 +206,7 @@ describe('who', () => {
     const p = bodyPrq({ dobYear: 2011, sex: 'male' }, [res('cmjHips', 38, 'cm')], [
       { check: 'singleLeg', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) }, { check: 'landing', both: 'meets', how: 'coach', at: daysAgo(1) },
       { check: 'ankle', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) }], NOW);
-    expect([p.overall, p.rated, p.next, p.label]).toEqual([null, 0, null, '']);
+    expect([p.overall, p.rated, p.label]).toEqual([null, 0, '']);
     expect(p.ratings.every((r) => r.rating === null && r.tests.every((t) => t.comparison === null))).toBe(true);
     expect(row(p, 'jump').tests[0].counted.v).toBe(38);
     expect(p.ratings.map(standingWords).join()).not.toMatch(/better/i);

@@ -159,7 +159,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" plate={false} className="top-1/3" />}
+      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} className="top-1/3" />}
 
       {/* WAVE 3 (lane/w3-present): the player-turn name card — a lower third that slides in when the floor changes hands (the active
           player and the dunk's number are the key), from the keys the duel already sends. It sits above the hint and clear of the MC's caption. */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { flashFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash too
@@ -224,7 +225,7 @@ export default function BaseballGame({ grade, prq, onEnd, gamepad }: GameProps) 
       ctx.fillText('HOMERS', W / 2 - 110, 57); ctx.fillText('BEST', W / 2, 57); ctx.fillText('OUTS', W / 2 + 100, 57);
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fillText(st.phase === 'pitch' ? 'SPACE / SWING when the ball enters the green zone' : st.phase === 'windup' ? 'PITCHER WINDING UP…' : '', 16, H - 14);
 

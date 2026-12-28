@@ -24,6 +24,8 @@ export interface BodyResult {
   clean?: boolean;
   /** The average of that session's tries, in `unit`. The best is rated, because the studies took the best; this is shown beside it. */
   avg?: number;
+  /** Kept on this phone only (phone.ts): the screen says so beside it. */
+  phone?: true;
 }
 
 export const HOW_WORDS: Record<How, string> = {
@@ -65,6 +67,8 @@ export interface Settled {
   latest: Reading;
   /** The last time the counted result moved by more than the error: the step, in the test's unit. Null when it never has. */
   moved: { from: number; to: number; better: boolean; at: number } | null;
+  /** How many results this test has. */
+  n: number;
 }
 
 /** Walk one test's readings (oldest first): the counted result changes only when the best recent one beats both errors. */
@@ -81,7 +85,7 @@ export function settle(rs: readonly Reading[]): Settled | null {
       counted = best;
     }
   });
-  return { counted, latest: rs[rs.length - 1], moved };
+  return { counted, latest: rs[rs.length - 1], moved, n: rs.length };
 }
 
 export interface TestRow extends Settled { test: TestId; comparison: (Comparison & { pct: number }) | null; rating: number | null }
@@ -106,18 +110,16 @@ export interface RatingRow {
   old: boolean;
 }
 
-export type Next = { rating: BodyRating; test: TestId | null };
-
 export interface BodyPrq {
   who: 'adult' | 'teen' | 'none';
   ratings: RatingRow[];
   overall: number | null;
   rated: number;
   label: string;
-  next: Next | null;
 }
 
-export interface Person { dobYear: number | null; sex: Sex | null }
+/** `teen`: the reader already said 13 to 17, and never sends a teen's birth year. */
+export interface Person { dobYear: number | null; sex: Sex | null; teen?: boolean }
 
 /** adult: the scan gate's strict rule. teen: 13 to 17 by birth year. A gap of exactly 13 may still be a 12-year-old: nothing. */
 export function whoIs(dobYear: number | null, now: Date): BodyPrq['who'] {
@@ -175,20 +177,9 @@ export function standingWords(row: RatingRow): string {
   return `Better than ${pct} % of ${who} ${c.lo} to ${c.hi}${c.sex === null ? ', the middle of men and women' : ''}`;
 }
 
-/** The next test to take: the first rating without a number whose test has a comparison for this person, else Movement. */
-function nextTest(rows: readonly RatingRow[], who: { age: number; sex: Sex | null }): Next | null {
-  for (const r of rows) {
-    if (r.rating !== null) continue;
-    if (r.id === 'movement') return { rating: 'movement', test: null };
-    const t = testsFor(r.id).filter((x) => x.id !== 'grip').find((x) => compare(x.id, 1, who));   // grip needs a meter: never the one we send you to
-    if (t) return { rating: r.id, test: t.id };
-  }
-  return null;
-}
-
 export function bodyPrq(person: Person, results: readonly BodyResult[], movement: readonly MovementResult[], now: Date = new Date()): BodyPrq {
-  const who = whoIs(person.dobYear, now), adult = who === 'adult';
-  if (who === 'none') return { who, ratings: [], overall: null, rated: 0, label: '', next: null };
+  const who = person.teen ? 'teen' : whoIs(person.dobYear, now), adult = who === 'adult';
+  if (who === 'none') return { who, ratings: [], overall: null, rated: 0, label: '' };
   // a birth year only: the age is the year gap, which can be one high until the birthday
   const cmp = adult ? { age: now.getFullYear() - person.dobYear!, sex: person.sex } : null;
   const all = readings(results, now);   // nobody under 18 is compared or rated: cmp is null
@@ -198,6 +189,5 @@ export function bodyPrq(person: Person, results: readonly BodyResult[], movement
     who, ratings, rated: nums.length,
     overall: nums.length >= MIN_RATINGS ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : null,
     label: !adult ? '' : nums.length === BODY_RATINGS.length ? 'All 6 rated' : `${nums.length} of 6 rated`,
-    next: cmp && nextTest(ratings, cmp),
   };
 }

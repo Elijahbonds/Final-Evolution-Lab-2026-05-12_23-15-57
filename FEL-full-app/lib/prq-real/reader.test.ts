@@ -164,6 +164,7 @@ describe('casual hoops only (prq.casualOn)', () => {
 
 describe('the random seeds leave play (prq.realOn)', () => {
   it('0: what came in goes out, the same object', () => {
+    knobs.set('prq.realOn', 0);   // (2026-12-28) it ships 1 now
     const g = prqGrade(85);
     expect(gradeForPlay(g)).toBe(g);
     expect([scoreForPlay(85), scoreForGates(41)]).toEqual([85, 41]);
