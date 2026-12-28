@@ -1585,6 +1585,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
     hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',
   },
+  // lane/motion-clips (2026-12-28): two recorded clips that broke
+  {
+    id: 'anim.dribbleElbowOpen', label: 'Standing dribble: the ball arm opens to (0 = as recorded)', def: 42, min: 0, max: 90, step: 1, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts DRIBBLE_ELBOW_MIN_DEG',
+    hint: 'How open the elbow of the ball hand stays at the top of the standing dribble (180 is a straight arm). The recording folded it to 18, the hand on his own shoulder. Takes effect the next time the game loads.',
+  },
+  {
+    id: 'anim.flinchOnFeetOn', label: 'Hit flinch: he stays on his feet (0 = the old one, legs left in the air)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/authored/flinch.ts FLINCH_ON_FEET_ON',
+    hint: 'A small hit rocks the head and chest back and he stands again. The old recording was the start of a fall, so he was left hanging with his feet over a metre up. Takes effect the next time the game loads.',
+  },
   {
     id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/ballCarry.ts CARRY_START_HAND_ON',
