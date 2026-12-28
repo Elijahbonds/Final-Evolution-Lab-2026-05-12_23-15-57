@@ -325,10 +325,14 @@ const TAU = Math.PI * 2;
 /** A turn's plan: `turns` whole turns in all (the target is turns·2π), leaving yaw `y0` at rate `v0` (rad per clip second) at
  *  `from` — 0 and 0 for a turn from standing — and landed inside SPIN_LAND_FRAC of the window to `until`. `prev` is the plan it grew
  *  out of (the 360 a 720 extended), `start` where the whole turn began. */
-export interface SpinRecord { turns: number; from: number; until: number; y0?: number; v0?: number; prev?: SpinRecord; start?: number }
+/** THE OWNER'S TURN (lane/motion-dunks): fast as the feet leave, nearly stopped as he looks for the ring. Measured on his 360 scoop: 24 % of the turn from
+ *  take-off to the ring by a fifth of the way, 57 % by two fifths, 78 % by two thirds. 1.6 gives 23, 60 and 91. It needs no hold at the end
+ *  (SPIN_LAND_FRAC): nine tenths of the way through 1 degree is left. */
+export const TURN_EASE = 1.6;
+export interface SpinRecord { turns: number; from: number; until: number; y0?: number; v0?: number; prev?: SpinRecord; start?: number; /** the pace of the turn: undefined = even (as it was), TURN_EASE = the owner's */ ease?: number }
 export class DunkSpin {
   private turns = 0; private from = 0; private until = 0; private yawNow = 0; private settling = false;
-  private y0 = 0; private v0 = 0; private prev: SpinRecord | undefined; private start0: number | undefined;
+  private y0 = 0; private v0 = 0; private prev: SpinRecord | undefined; private start0: number | undefined; private ease: number | undefined;
   get yaw(): number { return this.yawNow; }
   /** A turn is in progress or still settling. */
   get active(): boolean { return this.turns !== 0 || this.settling; }
@@ -336,9 +340,11 @@ export class DunkSpin {
     const r: SpinRecord = { turns: this.turns, from: this.from, until: this.until };
     if (this.y0 || this.v0) { r.y0 = this.y0; r.v0 = this.v0; }
     if (this.prev) { r.prev = this.prev; r.start = this.start0; }
+    if (this.ease) r.ease = this.ease;
     return r;
   }
-  start(turns: number, from: number, until: number): void {
+  start(turns: number, from: number, until: number, ease?: number): void {
+    this.ease = ease;
     this.turns = turns; this.from = from; this.until = Math.max(from + 0.05, until); this.settling = false;
     this.y0 = 0; this.v0 = 0; this.prev = undefined; this.start0 = undefined;
   }
@@ -366,11 +372,11 @@ export class DunkSpin {
     // The turn is finished inside SPIN_LAND_FRAC of its window and the rest is a settled, rim-facing beat before the
     // carry-up. Same wind-up, same eased catch, just not spread over the reach.
     // (phase 10b: written as the cubic Hermite from (y0, v0) to the whole turn at rest — with y0 = v0 = 0 it IS that smoothstep.)
-    const d = (rec.until - rec.from) * SPIN_LAND_FRAC;
-    const u = Math.min(1, Math.max(0, (t - rec.from) / d));
+    const e = rec.ease ?? 1, d = (rec.until - rec.from) * (rec.ease ? 1 : SPIN_LAND_FRAC);
+    const x = Math.min(1, Math.max(0, (t - rec.from) / d)), u = rec.ease ? 1 - (1 - x) ** e : x;
     const u2 = u * u, u3 = u2 * u, k = 3 * u2 - 2 * u3;
     if (u >= 1 || k >= 1) return 0;   // a completed turn IS rim-facing: 0, not 2π (nothing to unwind)
-    return (2 * u3 - 3 * u2 + 1) * (rec.y0 ?? 0) + (u3 - 2 * u2 + u) * d * (rec.v0 ?? 0) + k * rec.turns * TAU;
+    return (2 * u3 - 3 * u2 + 1) * (rec.y0 ?? 0) + (u3 - 2 * u2 + u) * (d / e) * (rec.v0 ?? 0) + k * rec.turns * TAU;
   }
   /** Drive from the flight's clip time. */
   update(t: number): number {

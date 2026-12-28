@@ -940,6 +940,7 @@ describe('the feel knob catalogue', () => {
     expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
     for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
     expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: on (the owner's yes, 2026-12-26)
+    expect([k('anim.spinBodyOn').def, k('anim.spinBodyOn').min, k('anim.spinBodyOn').max, k('anim.spinBodyOn').step, k('anim.spinBodyOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.wholeScoopOn').def, k('anim.wholeScoopOn').min, k('anim.wholeScoopOn').max, k('anim.wholeScoopOn').step, k('anim.wholeScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.wholeLobScoopOn').def, k('anim.wholeLobScoopOn').min, k('anim.wholeLobScoopOn').max, k('anim.wholeLobScoopOn').step, k('anim.wholeLobScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner decides on the film)
     expect([k('anim.wholeAutOn').def, k('anim.wholeAutOn').min, k('anim.wholeAutOn').max, k('anim.wholeAutOn').step, k('anim.wholeAutOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner decides on the film)
