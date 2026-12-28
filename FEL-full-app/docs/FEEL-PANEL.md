@@ -8823,9 +8823,41 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 | The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
 
 - `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
-- The run, the take-off and the first 0.3 s in the air are today's; he goes over to the scoop when the 360 goes off, his height on the scoop's own rise. Thrown again for the 720 he goes back to today's jump.
+- **Called in the last strides** (right + B, from the gather on; that press is the kick-up today) the strides, the plant and the take-off are his as well, so the part of the turn he makes on the
+  floor is there. **Called in the air** the run and the take-off are today's; he goes over to the scoop as the feet leave the floor (0.15 s), starting from the way he faces, and makes up the missing turn over
+  the rise. Thrown again for the 720 he goes back to today's jump.
   Only the 360 as the first trick, off two feet, goes into it: every other dunk is as it is with the switch at 0.
 - The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
+
+**Measured, 2026-12-28** (the owner on today's 360s: unnatural, use my footage). Contest, seed 7, the same presses; degrees and metres:
+
+| | Life | Today | Called in the air | Called on the floor |
+|---|---|---|---|---|
+| Turned before the feet leave | 141 | 0 | 0 | 80 |
+| The turn in the air | uneven: up to 520 a second, about 60 at the top, 500 into the ring | one even hump, up to 966 | his | his |
+| The head ahead of the hips, most | 51 | 2 | 49 | 48 |
+| Shoulders against the hips, most | 26 | 2 | 27 | 27 |
+| Shoes behind the hips, most | 84 | 7 | 85 | 86 |
+| Knees at the deepest | 46, then 111: one after the other | 93 and 96 together, held | 48, then 110 | 48, then 110 |
+| Ball hand, height against the hips | +0.59, down to -0.08, up to +0.94 | never under +0.38 in the turn | +0.49, -0.09, +1.0 | +0.56, -0.09, +1.0 |
+| Free hand | across the body, then out at the hip | beside the head, +0.6 all the way | his | his |
+| Hips when the ball meets the ring | 1.6 | 2.09, after 0.8 s held at 2.50 | 2.06 | 2.03 |
+| First foot down | on a straight front leg, the other still folded | both knees 143 | his (knee 154) | his (knee 156) |
+| Head against the iron | clear | 0.04 through it | 0.14 clear | 0.14 clear |
+| Press to the iron | | 483 ms | 317 ms | 300 ms |
+
+`scripts/probes/motion-bar/ballpath.py` passes both. The press, its window (0.32 s on a guest's first jump, 0.28 after) and the marks are the same; the ball reaches the ring sooner after the press.
+
+### The other 360s: one foot, a late lob, the 720, the 360 windmill, the live games (group "Anim · hoops", lane/motion-dunks-aut, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
+
+The clips are as long as today's and the turn is home at the same second (1.00). New number: `TURN_EASE` 1.6 (life: 24, 57, 78 % of the turn by 21, 42, 65 % of the way; 1.6 gives 23, 60, 91).
+`assumption:` the 720 holds his fold through its second turn; he has not filmed one.
+
+**A bug fixed with it, whole takes only:** the slam's freeze stops him in mid-air, both foot layers took that for a floor, locked one shoe there and dragged it after him down the fall (0.6 m in one frame as it let go).
 
 **The 360 scoop off a lob** (his first clip; the owner decides on the film)
 
