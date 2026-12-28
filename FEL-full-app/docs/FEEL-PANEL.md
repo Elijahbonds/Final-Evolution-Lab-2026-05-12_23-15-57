@@ -9313,3 +9313,18 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 |---|---|---|
 | `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
 | `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
+## Lock-on and crowds (lane `lock-swarm`, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `combat.lockAim` | 0 | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
+| `combat.lockCam` | 0 | The view keeps you and the enemy in the picture (wide and upright), turns evenly, comes in instead of through a wall, and does not swing on a flick |
+| `combat.lockFeet` | 0 | Side steps and back steps while locked, facing the enemy in the air and in free flight too. Side pace 6 to 4.5 m/s, back pace 6 to 3.9 m/s |
+| `combat.swarm` | 0 | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them |
+| `combat.swarmRoles` | 0 | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
+| `combat.edgeWarn` | 0 | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it |
+
+Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
+harmless light; Z / X pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
+Measure: `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=8] [pool=12] [only=8,10] [partner=0]`.

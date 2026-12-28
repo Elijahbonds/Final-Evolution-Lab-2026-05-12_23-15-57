@@ -1490,4 +1490,15 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
+
+  it('the lock-on and the crowds (lane/lock-swarm): six rows, all ship 0 beside their constants, in their own group', () => {
+    const rows = FEEL_KNOBS.filter((x) => x.group === 'Combat · lock and crowds');
+    expect(rows.map((x) => x.id)).toEqual(['combat.lockAim', 'combat.lockCam', 'combat.lockFeet', 'combat.swarm', 'combat.swarmRoles', 'combat.edgeWarn']);
+    for (const k of rows) {
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual([0, 0, 1, 1]);
+      expect(k.label + k.hint, k.id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
 });

@@ -39,6 +39,8 @@ import { newBody, type BodyState, type MountSpec, type StepEnv } from './body';
 import { groundJump, leaveGround, stepGround } from './ground';
 import { pushHint } from './hints';
 import { pickHomingTarget, startHoming, stepHoming } from './homing';
+import { lockFeetOn } from '../combat/swarmTuning';   // lane/lock-swarm
+import { lockedPace } from './lockFeet';
 import { wish, wishInto, type Wish } from './input';
 import { isFiniteVec } from './math';
 import { movementFeelFor, movementParams, type MovementParams } from './params';
@@ -390,7 +392,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     const groundTop = isMount && spec ? spec.groundSpeed * b.feel.run
       : rideTop !== undefined && rideTop > 0 ? rideTop * b.feel.run
       : a.kind !== 'player' && a.maxSpeed !== undefined && a.maxSpeed > 0 ? a.maxSpeed
-      : locked !== null ? lockedTop * b.feel.run
+      : locked !== null ? lockedTop * b.feel.run * (lockFeetOn() && a.kind === 'player' ? lockedPace(w, locked) : 1)   // lane/lock-swarm
       : undefined;
 
     // A body that already wants flight and has a source flies (contracts: fusion.active && wantsFlight → 'flight'):
@@ -402,6 +404,8 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       case 'flight': {
         if (!source) { dropFromFlight(a, b, env); if (rider) rider.wantsFlight = false; break; }
         flightStep(a, b, inp, dt, source, spec);
+        // lane/lock-swarm (combat.lockFeet): free flight keeps its front to the enemy; the cruise flies where it points
+        if (locked !== null && !isMount && lockFeetOn() && b.fl.mode !== 'cruise') a.facingYaw = locked;
         break;
       }
       case 'grind':
@@ -435,6 +439,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
           break;
         }
         if (tryLand(a, b, env) && b.jumpBuffer > 0) groundJump(a, b, env);
+        if (locked !== null && !isMount && lockFeetOn() && !b.homingId && b.airDashT <= 0 && a.kind === 'player') a.facingYaw = locked;   // lane/lock-swarm
         break;
       }
     }

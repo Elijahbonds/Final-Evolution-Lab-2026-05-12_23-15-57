@@ -5511,6 +5511,43 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
+  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): every row ships 0 = as before, his call after the films ──
+  {
+    id: 'combat.lockAim', group: 'Combat · lock and crowds', label: 'Lock-on: goes where you point and at who is about to strike, passes on after a knock-out, helps spells aim (1) / as before (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts LOCK_AIM_ON',
+    hint: '1 = a fresh lock follows the stick, then the view, then danger and distance; a flick goes by the screen; a defeated target hands the lock to the next enemy; one behind a wall is taken back when it shows again; with no lock chosen a spell aims at the likely enemy. 0 = as before.',
+  },
+  {
+    id: 'combat.lockCam', group: 'Combat · lock and crowds', label: 'Lock-on: the view keeps you and the enemy in the picture and holds still when you switch (1) / as before (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts LOCK_CAM_ON',
+    hint: '1 = the fight view steps back until both are in the picture, upright phones included, turns at an even pace, comes in instead of passing through a wall, and a flick of the stick no longer swings it. 0 = as before.',
+  },
+  {
+    id: 'combat.lockFeet', group: 'Combat · lock and crowds', label: 'Lock-on: side steps and back steps, facing the enemy in the air too (1) / as before (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts LOCK_FEET_ON',
+    hint: '1 = the body side-steps and steps back while locked instead of running forwards on the spot, and stays turned to the enemy in a jump and in flight. 0 = as before.',
+  },
+  {
+    id: 'combat.swarm', group: 'Combat · lock and crowds', label: 'Crowds: enemies take turns, hold rings round you, close the gaps, and rush only after a call (1) / as before (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ON',
+    hint: '1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
+  },
+  {
+    id: 'combat.swarmRoles', group: 'Combat · lock and crowds', label: 'Crowds: runners, throwers, a guard in front of them and a leader (1) / everyone alike (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ROLES_ON',
+    hint: 'Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
+  },
+  {
+    id: 'combat.edgeWarn', group: 'Combat · lock and crowds', label: 'Crowds: an arrow at the edge of the screen for an enemy about to strike from outside the picture (1) / off (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/swarmTuning.ts EDGE_WARN_ON',
+    hint: '1 = a small arrow on the side it comes from, with a sound from that side, while an enemy you cannot see winds up. 0 = no arrow.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

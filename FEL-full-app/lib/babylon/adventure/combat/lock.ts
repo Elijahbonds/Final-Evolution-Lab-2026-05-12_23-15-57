@@ -15,7 +15,7 @@ export interface WeakPointRef { part: string; offset: Vec3 }
 /** Who lists an actor's weak points (the combat system answers from its registered boss defs). */
 export type PartsOf = (actor: AdventureActor) => readonly WeakPointRef[] | null;
 
-export interface LockCandidate { actorId: ActorId; part?: string; x: number; y: number; z: number; dist: number }
+export interface LockCandidate { actorId: ActorId; part?: string; x: number; y: number; z: number; dist: number; harmless?: boolean }
 
 const wrap = (a: number): number => {
   let d = a;
@@ -41,30 +41,41 @@ export function isHostile(self: AdventureActor, other: AdventureActor): boolean 
   return other.id !== self.id && other.team !== self.team && other.stats.hp.cur > 0 && other.kind !== 'npc';
 }
 
-const eye = (a: AdventureActor): Vec3 => ({ x: a.pos.x, y: a.pos.y + a.height * 0.6, z: a.pos.z });
+const EYE_A: Vec3 = { x: 0, y: 0, z: 0 }, EYE_B: Vec3 = { x: 0, y: 0, z: 0 };
+/** The point a body is seen by. Two scratch points, so a sight check allocates nothing. */
+const eye = (a: AdventureActor, out: Vec3 = EYE_A): Vec3 => { out.x = a.pos.x; out.y = a.pos.y + a.height * 0.6; out.z = a.pos.z; return out; };
 
 /**
  * Every lockable point within `rangeM` and in sight: hostile bodies, and each boss weak point as its own candidate.
- * Called on a lock press or a flick (edges), never per tick, so it may allocate.
+ * Called on a lock press or a flick (edges), where it may allocate; the soft lock passes its own `pool`.
  */
-export function lockCandidates(self: AdventureActor, world: AdventureWorld, partsOf: PartsOf, rangeM = LOCK.acquireM): LockCandidate[] {
-  const out: LockCandidate[] = [];
+export function lockCandidates(self: AdventureActor, world: AdventureWorld, partsOf: PartsOf, rangeM = LOCK.acquireM,
+  harmlessOf?: (id: ActorId) => boolean, pool?: LockCandidate[]): LockCandidate[] {
+  // `pool`: a caller that asks several times a second keeps the list and its rows (combat.lockAim's soft lock)
+  const out: LockCandidate[] = pool ?? []; let n = 0;
+  const add = (actorId: ActorId, part: string | undefined, x: number, y: number, z: number, dist: number, harmless?: boolean): void => {
+    const c = out[n];
+    if (c) { c.actorId = actorId; c.part = part; c.x = x; c.y = y; c.z = z; c.dist = dist; c.harmless = harmless; }
+    else out[n] = { actorId, part, x, y, z, dist, harmless };
+    n++;
+  };
   const from = eye(self);
   for (const o of world.near(self.pos, rangeM)) {
     if (!isHostile(self, o)) continue;
     const d = Math.hypot(o.pos.x - self.pos.x, o.pos.z - self.pos.z);
     if (d > rangeM) continue;
-    const to = eye(o);
+    const to = eye(o, EYE_B);
     if (!world.clear(from, to)) continue;
-    out.push({ actorId: o.id, x: o.pos.x, y: to.y, z: o.pos.z, dist: d });
+    add(o.id, undefined, o.pos.x, to.y, o.pos.z, d, harmlessOf?.(o.id));
     const parts = partsOf(o);
     if (parts) {
       for (const p of parts) {
         const w = partWorld(o, p.offset, { x: 0, y: 0, z: 0 });
-        out.push({ actorId: o.id, part: p.part, x: w.x, y: w.y, z: w.z, dist: Math.hypot(w.x - self.pos.x, w.z - self.pos.z) });
+        add(o.id, p.part, w.x, w.y, w.z, Math.hypot(w.x - self.pos.x, w.z - self.pos.z));
       }
     }
   }
+  out.length = n;
   return out;
 }
 
@@ -78,11 +89,35 @@ export function pickLock(self: Pick<AdventureActor, 'pos'>, camYaw: number, cand
   for (let i = 0; i < cands.length; i++) {
     const c = cands[i];
     if (c.part) continue;   // a fresh lock takes the body; a flick reaches the parts
-    if (c.dist < nearestD) { nearestD = c.dist; nearest = i; }
+    const dist = c.dist + (c.harmless ? LOCK.harmlessM : 0);
+    if (dist < nearestD) { nearestD = dist; nearest = i; }
     const ang = Math.abs(wrap(yawTo(self.pos.x, self.pos.z, c.x, c.z) - camYaw));
     if (ang > LOCK.acquireHalfAngleRad) continue;
-    const score = c.dist * LOCK.distWeight + ang * LOCK.angleWeight;
+    const score = dist * LOCK.distWeight + ang * LOCK.angleWeight;
     if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best >= 0 ? best : nearest;
+}
+
+/** What the player is asking for (combat.lockAim): where the stick is pushed (null = not), where the view looks, who is about to strike. */
+export interface LockAsk { camYaw: number; pushYaw: number | null; dangerous: (id: ActorId) => boolean; onScreen: (x: number, z: number) => boolean; maxAngle?: number; maxDist?: number; skip?: ActorId | null }
+/**
+ * combat.lockAim: the enemy a player means. Pushing the stick at one says so; with the stick at rest it is the one looked at. Then what is
+ * near, and what is about to hit. The nearest anywhere when nothing is in front (unless `maxAngle` says a lock may also be nothing). -1 = none.
+ */
+export function pickLockAim(self: Pick<AdventureActor, 'pos'>, ask: LockAsk, cands: readonly LockCandidate[]): number {
+  const w = LOCK.aim, push = ask.pushYaw !== null, yaw = ask.pushYaw ?? ask.camYaw;
+  let best = -1, bestS = Infinity, nearest = -1, nearestD = Infinity;
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i];
+    if (c.part || c.actorId === ask.skip || (ask.maxDist !== undefined && c.dist > ask.maxDist)) continue;
+    const ang = c.dist < 0.4 ? 0 : Math.abs(wrap(yawTo(self.pos.x, self.pos.z, c.x, c.z) - yaw));
+    if (ask.maxAngle !== undefined && ang > ask.maxAngle) continue;
+    const extra = (c.harmless ? LOCK.harmlessM : 0) + (ask.onScreen(c.x, c.z) ? 0 : w.offScreenM) - (c.dist < w.parryM && ask.dangerous(c.actorId) ? w.dangerM : 0);
+    if (c.dist + extra < nearestD) { nearestD = c.dist + extra; nearest = i; }
+    if (ang > LOCK.acquireHalfAngleRad) continue;
+    const s = push ? ang * w.pushAngle + c.dist * w.pushDist + extra * 0.5 : ang * w.viewAngle + c.dist * w.viewDist + extra;
+    if (s < bestS) { bestS = s; best = i; }
   }
   return best >= 0 ? best : nearest;
 }
@@ -133,7 +168,7 @@ export function lockHolds(self: AdventureActor, lock: LockTarget, world: Adventu
   if (!t || t.stats.hp.cur <= 0) return { breakReason: 'gone', lostSec: 0 };
   const d = Math.hypot(t.pos.x - self.pos.x, t.pos.z - self.pos.z);
   if (d > LOCK.breakM) return { breakReason: 'range', lostSec: 0 };
-  const seen = world.clear(eye(self), eye(t));
+  const seen = world.clear(eye(self), eye(t, EYE_B));
   const lost = seen ? 0 : lostSec + dt;
   if (lost >= LOCK.lostSightSec) return { breakReason: 'sight', lostSec: 0 };
   return { breakReason: null, lostSec: lost };

@@ -1,0 +1,132 @@
+// lane/lock-swarm: the lock-on's repairs (always on) and the crowd's rules (combat.swarm, 0 by default), through the real host.
+import { afterEach, describe, expect, it } from 'vitest';
+import { emptyAdventureSave, neutralInput, type ActorId, type MoveInput } from '../contracts';
+import { AdventureHost } from '../host/AdventureHost';
+import { createInputMapper, lockKey } from '../host/inputMap';
+import { stickBasis } from '../host/stickBasis';
+import { clearBetween, flat, groundYOf } from '../world/pieces';
+import { MONSTERS, type MonsterArchetype, type MonsterDef } from './monsters/defs';
+import { inPicture, turnsFor } from './swarm';
+import { SWARM, SWARM_ON, forceLockSwarmForTests } from './swarmTuning';
+
+const DT = 1 / 60;
+const pieces = [flat('g', -90, 90, -90, 90, 0)];
+const host = (seed = 5) => new AdventureHost({
+  world: { groundY: (x, z) => groundYOf(pieces, x, z), clear: (a, b) => clearBetween(pieces, a, b), rails: { id: 'n', segments: [] }, walls: [], bounds: { minX: -90, maxX: 90, minZ: -90, maxZ: 90 } },
+  save: emptyAdventureSave(0), playerSpawn: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 }, seed,
+});
+const add = (h: AdventureHost, id: string, k: MonsterArchetype, x: number, z: number, over: Partial<MonsterDef> = {}) => h.spawnMonster({ ...MONSTERS[k], ...over }, id, { x, y: 0, z });
+const still: Partial<MonsterDef> = { aggroM: 0.01, hp: 9999 };
+const drive = (h: AdventureHost, fill: (i: MoveInput) => void) => h.setInputSource(h.playerId, (o) => { Object.assign(o, neutralInput(), { camYaw: o.camYaw }); fill(o); });
+const run = (h: AdventureHost, sec: number, each?: () => void) => { for (let t = 0; t < sec; t += DT) { h.frame(DT); each?.(); } expect(h.errors).toEqual([]); };
+afterEach(() => forceLockSwarmForTests(null));
+
+describe('repairs', () => {
+  it('a stick held sideways while locked walks round the enemy instead of running away from it', () => {
+    const far = (hard: boolean) => {
+      const h = host(), s = { latchedYaw: null as number | null }, me = h.player; let press = true;
+      add(h, 'b', 'brute', 0, 4, still);
+      drive(h, (i) => {
+        const t = h.world.actors.get('b')!;
+        const live = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z);   // the fight camera: behind you, looking at it
+        i.lock = press; press = false; i.move.x = 1; i.camYaw = stickBasis(s, live, true, false, hard && !!me.lock?.hard);
+      });
+      run(h, 4); expect(me.lock?.hard).toBe(true);
+      const t = h.world.actors.get('b')!; const d = Math.hypot(t.pos.x - me.pos.x, t.pos.z - me.pos.z); h.dispose(); return d;
+    };
+    expect(far(true)).toBeLessThan(6);
+    expect(far(false)).toBeGreaterThan(12);   // the control: the latched basis it had before
+  });
+  it('the basis still latches on a plain run and lets go with the stick', () => {
+    const s = { latchedYaw: null as number | null };
+    expect(stickBasis(s, 1, true, false, false)).toBe(1); expect(stickBasis(s, 2, true, false, false)).toBe(1);
+    expect(stickBasis(s, 2, true, true, false)).toBe(2); expect(stickBasis(s, 3, false, false, false)).toBe(3); expect(s.latchedYaw).toBeNull();
+  });
+  it('a fresh lock takes the enemy, not the harmless light that floats nearer', () => {
+    const h = host(); let press = true;
+    add(h, 'light', 'flyer', 0.5, 5, { aggroM: 0, keepAwayM: 0, retreatSec: 0 }); add(h, 'foe', 'brute', 1.5, 9, { moveSpeed: 0 } as never);
+    drive(h, (i) => { i.lock = press; press = false; }); h.frame(DT); h.frame(DT);
+    expect(h.player.lock?.actorId).toBe('foe');
+    h.dispose();
+    const g = host(); press = true; add(g, 'light', 'flyer', 0.5, 5, { aggroM: 0 });   // alone, it can still be chosen (the chasm's chain)
+    drive(g, (i) => { i.lock = press; press = false; }); g.frame(DT); g.frame(DT); expect(g.player.lock?.actorId).toBe('light'); g.dispose();
+  });
+  it('the keyboard can pass the lock left and right (Z / X), and the browser keeps its own shortcuts', () => {
+    const h = host(), m = createInputMapper(); let press = true;
+    add(h, 'mid', 'brute', 0, 6, still); add(h, 'left', 'brute', -4, 6, still); add(h, 'right', 'brute', 4, 6, still);
+    h.setInputSource(h.playerId, (o) => { m.fill(o, { camYaw: 0, state: h.player.state }); if (press) { o.lock = true; press = false; } });
+    const key = (k: string, type: string, ctrlKey = false) => lockKey(m, { key: k, type, repeat: false, ctrlKey, metaKey: false, altKey: false });
+    h.frame(DT); h.frame(DT); expect(h.player.lock?.actorId).toBe('mid');
+    expect(key('x', 'keydown')).toBe(true); run(h, 0.1); key('x', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('right');
+    key('Z', 'keydown'); run(h, 0.1); key('Z', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
+    key('z', 'keydown', true); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
+    expect(key('q', 'keydown')).toBe(false); h.dispose();
+  });
+  it('enemies do not stand inside each other', () => {
+    const h = host(); for (let k = 0; k < 6; k++) add(h, `s${k}`, 'swarm', 0, 8);   // all six on one spot
+    add(h, 'b', 'brute', 0.1, 8);
+    drive(h, () => { h.player.stats.hp.cur = h.player.stats.hp.max; });
+    run(h, 2); let inside = 0, n = 0;
+    run(h, 4, () => { n++; const f = [...h.world.actors.values()].filter((a) => a.kind === 'monster'); for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (Math.hypot(f[i].pos.x - f[j].pos.x, f[i].pos.z - f[j].pos.z) < (f[i].radius + f[j].radius) * 0.75) { inside++; return; } });
+    expect(inside / n).toBeLessThan(0.1); h.dispose();
+  });
+});
+
+describe('combat.swarm', () => {
+  const kinds: MonsterArchetype[] = ['brute', 'skitter', 'swarm', 'swarm', 'swarm', 'swarm', 'skitter', 'caster'];
+  const crowd = (on: Parameters<typeof forceLockSwarmForTests>[0]) => { forceLockSwarmForTests(on); const h = host(9); kinds.forEach((k, i) => add(h, `${k}${i}`, k, Math.sin(i) * 6, (i % 2 ? -1 : 1) * (7 + (i % 3)))); drive(h, () => { h.player.stats.hp.cur = h.player.stats.hp.max; }); return h; };
+  const foes = (h: AdventureHost) => [...h.world.actors.values()].filter((a) => a.kind === 'monster');
+
+  it('ships off, and off means every brain runs itself', () => {
+    expect(SWARM_ON).toBe(0);
+    const h = crowd(null); run(h, 2);
+    expect(h.combat.swarm.phaseOn(h.playerId)).toBeNull(); expect(foes(h).every((a) => !h.combat.swarm.memberOf(a.id)!.turn)).toBe(true); h.dispose();
+  });
+  it('a limited number attack, never two on the same beat, and everyone gets a turn', () => {
+    const h = crowd({ swarm: true, swarmRoles: false }), starts: number[] = [], who = new Set<ActorId>();
+    h.bus.on('telegraph', (e) => { starts.push(h.tSec); who.add(e.actorId); });
+    run(h, 25, () => { const n = foes(h).filter((a) => h.combat.telegraphOf(a.id)).length; expect(n).toBeLessThanOrEqual(turnsFor(kinds.length) + 1 + SWARM.rushExtra); });
+    for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThan(SWARM.startGapSec - 2 * DT);
+    expect(who.size).toBe(kinds.length); h.dispose();
+  });
+  it('nobody winds up from outside the picture without showing itself first', () => {
+    forceLockSwarmForTests({ swarm: true, swarmRoles: false }); let bad = 0, warned = 0;
+    const h = host(4); for (let k = 0; k < 4; k++) add(h, `c${k}`, 'caster', (k - 1.5) * 2, -10);
+    drive(h, () => { h.player.stats.hp.cur = h.player.stats.hp.max; });
+    h.bus.on('telegraph', (e) => { const a = h.world.actors.get(e.actorId)!, m = h.combat.swarm.memberOf(e.actorId)!; if (!inPicture(h.player.pos.x, h.player.pos.z, 0, a.pos.x, a.pos.z)) { if (m.warn >= SWARM.warnSec) warned++; else bad++; } });
+    run(h, 6); expect(bad).toBe(0); expect(warned).toBeGreaterThan(0); h.dispose();
+  });
+  it('a rush is called before it comes and a breather follows', () => {
+    const h = crowd({ swarm: true, swarmRoles: false }), seen: string[] = []; const cues: string[] = [];
+    run(h, 22, () => { const p = h.combat.swarm.phaseOn(h.playerId); if (p && seen[seen.length - 1] !== p) seen.push(p); h.combat.swarm.drainCues((k) => cues.push(k)); });
+    expect(seen.slice(0, 5)).toEqual(['turns', 'call', 'rush', 'lull', 'turns']); expect(cues).toContain('call'); h.dispose();
+  });
+  it('a leader in the crowd (combat.swarmRoles): its fall shakes the rest', () => {
+    const h = crowd({ swarm: true, swarmRoles: true }); run(h, 1);
+    const lead = foes(h).find((a) => h.combat.swarm.isLeader(a.id))!; expect(lead.id).toBe('brute0');
+    lead.stats.hp.cur = 0; const cues: string[] = []; run(h, 0.2, () => h.combat.swarm.drainCues((k) => cues.push(k))); expect(cues).toEqual(['broken']);
+    let attacks = 0; h.bus.on('telegraph', () => attacks++); run(h, 1.5); expect(attacks).toBe(0); h.dispose();
+  });
+  it('one or two enemies fight exactly as with the switch off', () => {
+    const trace = (on: boolean) => { forceLockSwarmForTests({ swarm: on }); const h = host(3); add(h, 'a', 'brute', 1, 6); add(h, 'b', 'skitter', -2, 7); drive(h, () => {}); const out: number[] = []; run(h, 8, () => out.push(...foes(h).map((a) => a.pos.x + a.pos.z * 1000))); h.dispose(); return out; };
+    expect(trace(true)).toEqual(trace(false));
+  });
+});
+
+describe('the lock by itself (combat.lockAim)', () => {
+  const press = (h: AdventureHost, o: { push?: { x: number; y: number } } = {}) => { let p = 2; drive(h, (i) => { i.lock = p === 1; if (p > 0) p--; if (p > 0 && o.push) Object.assign(i.move, o.push); if (o.push && !h.player.lock?.hard) Object.assign(i.move, o.push); }); };
+  it('goes to the one the stick is pushed at, though another is nearer the middle', () => {
+    const pick = (on: boolean) => { forceLockSwarmForTests({ lockAim: on }); const h = host(); add(h, 'mid', 'brute', 0, 6, still); add(h, 'side', 'brute', 7, 5, still); press(h, { push: { x: 0.8, y: 0.6 } }); run(h, 0.1); const id = h.player.lock?.actorId; h.dispose(); return id; };
+    expect(pick(true)).toBe('side'); expect(pick(false)).toBe('mid');
+  });
+  it('a knock-out passes it on after a beat; the lock button still lets go', () => {
+    forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0, 6, still); add(h, 'b', 'brute', 3, 8, still);
+    let tap = true; drive(h, (i) => { i.lock = tap; tap = false; }); run(h, 0.1); expect(h.player.lock).toMatchObject({ actorId: 'a', hard: true });
+    h.world.actors.get('a')!.stats.hp.cur = 0; run(h, 0.1); expect(h.player.lock?.hard ?? false).toBe(false); run(h, 0.3); expect(h.player.lock).toMatchObject({ actorId: 'b', hard: true });
+    tap = true; run(h, 1); expect(h.player.lock?.hard ?? false).toBe(false); h.dispose();
+  });
+  it('with nothing chosen there is a soft aim for a spell, and it never counts as a lock', () => {
+    forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0.5, 8, still); let locks = 0; h.bus.on('lock', () => locks++);
+    drive(h, () => {}); run(h, 0.5); expect(h.player.lock).toMatchObject({ actorId: 'a', hard: false }); expect(locks).toBe(0); expect(h.camera.rig().hint).toBe('follow'); h.dispose();
+  });
+});

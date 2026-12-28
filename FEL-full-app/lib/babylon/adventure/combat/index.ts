@@ -36,12 +36,14 @@ import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } f
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
 import {
-  cycleLock, isHostile, lockCandidates, lockHolds, lockPoint, pickLock, yawTo, type PartsOf,
+  cycleLock, isHostile, lockCandidates, lockHolds, lockPoint, pickLock, pickLockAim, type LockAsk, type LockCandidate, yawTo, type PartsOf,
 } from './lock';
 import { ProjectilePool } from './projectiles';
 import { drainStamina, spendStaminaSwing, tickStamina } from './stamina';
 import { ADVENTURE_MOVES, pressString, swingSec, type AdventureMove, type StrikeInput } from './strings';
 import { AIR, GUARD, LOCK, POISE, STAMINA, SUBSTITUTION } from './tuning';
+import { SwarmDirector, inPicture, roomPush } from './swarm';   // lane/lock-swarm
+import { lockAimOn, swarmOn, swarmRolesOn } from './swarmTuning';
 import { AttackTokens, MonsterBrain } from './monsters/brain';
 import type { MonsterAttack, MonsterDef } from './monsters/defs';
 import { BossRuntime } from './bosses/boss';
@@ -87,6 +89,8 @@ export interface CombatSystem extends AdventureSystem {
   /** The tell in progress. The record is reused: read it now, do not keep it. */
   telegraphOf(id: ActorId): Telegraph | null;
   /** Phase 6 Audio (#34 / Q-5): optional callback fired strictly on wind-up -> strike release (not interrupted wind-ups). */
+  /** lane/lock-swarm: the crowd's turns, calls and off-screen warnings, for the view and the sound (idle with combat.swarm at 0). */
+  readonly swarm: SwarmDirector;
   setOnTelegraphRelease?(cb: ((actorId: ActorId) => void) | null): void;
   /** 1-based phase of a registered boss, 0 for anything else. */
   bossPhaseOf(id: ActorId): number;
@@ -172,6 +176,11 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   let offRevive: (() => void) | null = null;
   const telegraphEv: AdventureEvents['telegraph'] = { actorId: '', attackId: '', tellSec: 0 };
 
+  // lane/lock-swarm: the crowd's director, and which way each person is looking (their last input), so it knows what is in the picture
+  const swarm = new SwarmDirector();
+  const viewYaw = new Map<ActorId, number>();
+  const viewYawOf = (id: ActorId): number | null => viewYaw.get(id) ?? null;
+
   const partsOf: PartsOf = (a) => bosses.get(a.id)?.parts ?? null;
 
   function localId(ctx: AdventureStepContext): ActorId | null {
@@ -214,8 +223,60 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     ctx.bus.emit('lock', { actorId: a.id, target: lock });
   }
 
-  function acquire(ctx: AdventureStepContext, a: AdventureActor, camYaw: number): void {
-    const cands = lockCandidates(a, ctx.world, partsOf);
+  /** lane/lock-swarm: hostile only so it can be struck or homed onto (a light, a rim): it never attacks. */
+  const harmless = (id: ActorId): boolean => monsters.get(id)?.def.aggroM === 0;
+
+  // lane/lock-swarm (combat.lockAim): what the lock does by itself: goes on after a knock-out, is taken back from behind a wall, and a soft one
+  // on the likely enemy while none is chosen
+  interface AimState { inSec: number; next: boolean; lostId: ActorId | null; lostSec: number; softSec: number }
+  const aims = new Map<ActorId, AimState>();
+  const aimOf = (id: ActorId): AimState => { let s = aims.get(id); if (!s) { s = { inSec: 0, next: false, lostId: null, lostSec: 0, softSec: 0 }; aims.set(id, s); } return s; };
+  let askFor: AdventureActor | null = null;
+  const softPool: LockCandidate[] = [];
+  const ask: LockAsk = {
+    camYaw: 0, pushYaw: null,
+    dangerous: (id) => { const b = monsters.get(id)?.brain ?? bosses.get(id)?.brain; return !!b && b.attacking && b.targetId === askFor?.id; },
+    onScreen: (x, z) => !askFor || inPicture(askFor.pos.x, askFor.pos.z, ask.camYaw, x, z, swarm.viewHalfRad),
+  };
+  const askOf = (a: AdventureActor, camYaw: number, wish: { x: number; z: number; mag: number } | null): LockAsk => {
+    askFor = a; ask.camYaw = camYaw; ask.pushYaw = wish && wish.mag > 0.3 ? Math.atan2(wish.x, wish.z) : null;
+    ask.maxAngle = undefined; ask.maxDist = undefined; ask.skip = null; return ask;
+  };
+  /** A person's lock between presses. */
+  function tendAim(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, input: MoveInput, wish: { x: number; z: number; mag: number }, dt: number): void {
+    const s = aimOf(a.id);
+    if (input.lock) { s.next = false; s.lostId = null; }
+    if (a.lock?.hard) { s.lostId = null; s.next = false; return; }
+    if (s.next && (s.inSec -= dt) <= 0) {
+      s.next = false;
+      const cands = lockCandidates(a, ctx.world, partsOf, LOCK.next.rangeM, harmless), q = askOf(a, input.camYaw, wish);
+      q.maxAngle = LOCK.next.halfAngleRad;
+      const i = pickLockAim(a, q, cands);
+      if (i >= 0 && !cands[i].harmless) { setLock(ctx, a, { actorId: cands[i].actorId, sinceSec: ctx.tSec, hard: true }); return; }
+    }
+    if (s.lostId && (s.lostSec -= dt) > 0) {
+      const t = ctx.world.actors.get(s.lostId);
+      if (!t || !(t.stats.hp.cur > 0)) s.lostId = null;
+      else if (lockHolds(a, { actorId: s.lostId, sinceSec: 0, hard: true }, ctx.world, 0, 1e-3).lostSec === 0 && Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) < LOCK.acquireM) {
+        const id = s.lostId; s.lostId = null; setLock(ctx, a, { actorId: id, sinceSec: ctx.tSec, hard: true }); return;
+      }
+    } else s.lostId = null;
+    if ((s.softSec -= dt) <= 0 && !fs.move) {
+      s.softSec = LOCK.soft.everySec;
+      const cands = lockCandidates(a, ctx.world, partsOf, LOCK.soft.rangeM, harmless, softPool), q = askOf(a, input.camYaw, wish);
+      q.maxAngle = LOCK.soft.halfAngleRad;
+      const i = pickLockAim(a, q, cands), id = i >= 0 ? cands[i].actorId : null;
+      if ((a.lock?.actorId ?? null) !== id) a.lock = id ? { actorId: id, sinceSec: ctx.tSec, hard: false } : null;   // no 'lock' event: nothing was pressed
+    }
+  }
+
+  function acquire(ctx: AdventureStepContext, a: AdventureActor, camYaw: number, wish: { x: number; z: number; mag: number } | null = null): void {
+    if (lockAimOn() && a.kind === 'player') {
+      const cands = lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless), i = pickLockAim(a, askOf(a, camYaw, wish), cands);
+      if (i >= 0) setLock(ctx, a, { actorId: cands[i].actorId, sinceSec: ctx.tSec, hard: true });
+      return;
+    }
+    const cands = lockCandidates(a, ctx.world, partsOf, LOCK.acquireM, harmless);
     const i = pickLock(a, camYaw, cands);
     if (i < 0) return;
     setLock(ctx, a, { actorId: cands[i].actorId, part: cands[i].part, sinceSec: ctx.tSec, hard: true });
@@ -252,8 +313,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     // Lock toggle and the flick.
     if (input.lock) {
       if (a.lock && a.lock.hard) setLock(ctx, a, null);
-      else acquire(ctx, a, input.camYaw);
+      else acquire(ctx, a, input.camYaw, wishDir(input));
     }
+    if (a.kind === 'player' && lockAimOn()) tendAim(ctx, a, fs, input, wishDir(input), dt);   // lane/lock-swarm
     const lx = input.look.x;
     if (a.lock && a.lock.hard && Math.abs(lx) > LOCK.flick && Math.abs(fs.lookXWas) <= LOCK.flick) cycle(ctx, a, lx > 0 ? 1 : -1);
     fs.lookXWas = lx;
@@ -418,6 +480,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (!primary) { if (sup) pushSuper(sup.id, a.id, target ? target.id : null, 'miss'); return; }
     // A narrow strike hits one body; a wide one (a sweep, a spin) everything in its arc, at most six.
     const wide = move.arcDeg >= 150 || sup?.tier === 'ultimate' || driveTier?.tier === 'ultimate';
+    if (wide && swarmOn()) swarm.crowdHit(a, hits.length);   // lane/lock-swarm: one strike on three scatters the rest
     const ratings = ratingsFrom(a.stats.attrs ?? {});
     if (!wide) { hits.length = 0; hits.push(primary); }
     let n = 0;
@@ -563,7 +626,14 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (!lk || !lk.hard) return;
     const r = lockHolds(a, lk, ctx.world, fs.lockLostSec, adt);
     fs.lockLostSec = r.lostSec;
-    if (r.breakReason) setLock(ctx, a, null);
+    if (r.breakReason) {
+      if (a.kind === 'player' && lockAimOn()) {   // lane/lock-swarm: a knock-out passes it on, a wall only borrows it
+        const s = aimOf(a.id);
+        if (r.breakReason === 'gone') { s.next = true; s.inSec = LOCK.next.beatSec; }
+        else if (r.breakReason === 'sight') { s.lostId = lk.actorId; s.lostSec = LOCK.regainSec; }
+      }
+      setLock(ctx, a, null);
+    }
   }
 
   const system: CombatSystem = {
@@ -571,6 +641,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     aiInputs,
     partsOf,
     projectiles,
+    swarm,
 
     registerMonster(actor, def) {
       const fs = fightStateOf(actor);
@@ -578,7 +649,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       fs.hyperArmor = def.hyperArmor;
       const input = neutralInput();
       const side = monsters.size % 2 === 0 ? 1 : -1;
-      monsters.set(actor.id, { def, brain: new MonsterBrain(def, def.attacks, rng, side), input, lungeStop: false, windup: false });
+      const brain = new MonsterBrain(def, def.attacks, rng, side);
+      monsters.set(actor.id, { def, brain, input, lungeStop: false, windup: false });
+      if (def.aggroM > 0) swarm.add(actor, def, brain);   // lane/lock-swarm
       aiInputs.set(actor.id, input);
     },
 
@@ -596,7 +669,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     unregister(id) {
       const m = monsters.get(id) ?? bosses.get(id);
       if (m) m.brain.interrupt(tokens);
-      monsters.delete(id); bosses.delete(id); aiInputs.delete(id);
+      monsters.delete(id); bosses.delete(id); aiInputs.delete(id); swarm.remove(id);
     },
 
     setOnTelegraphRelease(cb) { onTelegraphRelease = cb; },
@@ -655,11 +728,15 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       for (const [id, input] of ctx.inputs) {
         if (monsters.has(id) || bosses.has(id)) continue;
         const a = world.actors.get(id);
-        if (a) handleInput(ctx, a, input, dt);
+        if (a) { if (a.kind === 'player') viewYaw.set(id, input.camYaw); handleInput(ctx, a, input, dt); }
       }
+      // lane/lock-swarm: the crowd's turns and places (combat.swarm; 0 = each for itself), then the brains, then room between the bodies
+      if (swarmOn()) swarm.step(world, dt, swarmRolesOn(), viewYawOf); else swarm.release();
       for (const [id, rt] of monsters) {
         const a = world.actors.get(id);
-        if (a) stepBrain(ctx, a, rt.brain, rt.input, dt, rt);
+        if (!a) continue;
+        stepBrain(ctx, a, rt.brain, rt.input, dt, rt);
+        if (rt.def.aggroM > 0 && !rt.brain.attacking && a.stunSec <= 0 && a.stats.hp.cur > 0) roomPush(a, world, rt.input);
       }
       for (const [id, rt] of bosses) {
         const a = world.actors.get(id);
@@ -708,7 +785,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     dispose() {
       offRevive?.(); offRevive = null; bus = null; revives.length = 0;
-      monsters.clear(); bosses.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
+      monsters.clear(); bosses.clear(); swarm.clear(); aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
     },
   };
   return system;
