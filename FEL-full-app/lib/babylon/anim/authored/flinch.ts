@@ -16,17 +16,21 @@ import { feel } from '../../../feel-panel/feel';
 export const FLINCH_ON_FEET_ON = 1;
 export const flinchOnFeetOn = (): boolean => feel('anim.flinchOnFeetOn', FLINCH_ON_FEET_ON) >= 0.5;
 
-/** How far the hips sink at the hit (reference metres) and where the ankles stand. [TUNE] */
-const SINK = 0.075, FOOT_X = 0.1, FOOT_Y = 0.07;
-const key = (t: number, hipsTurn: number, spine: [number, number, number], neck: [number, number, number], left: [number, number, number], right: [number, number, number], sink: number): PoseKey => ({
-  t, bones: { Hips: [0, hipsTurn, 0], Spine: spine, Neck: neck }, hands: { Left: left, Right: right }, hipsY: -sink,
+/** How far the hips sink at the hit (reference metres), where the ankles stand, and the ankle's answer to the bent knee (sole flat). [TUNE] */
+const SINK = 0.075, FOOT_X = 0.1, FOOT_Y = 0.07, SOLE_DEG = 20;
+type V3 = [number, number, number];
+/** Elbows down and a little out: a guard, not a reach. */
+const POLES = { Left: [-0.45, -0.88, 0.1] as V3, Right: [0.45, -0.88, 0.1] as V3 };
+const key = (t: number, hipsTurn: number, spine: V3, neck: V3, left: V3, right: V3, sink: number): PoseKey => ({
+  t, bones: { Hips: [0, hipsTurn, 0], Spine: spine, Neck: neck, LeftFoot: [-SOLE_DEG * (sink / SINK), 0, 0], RightFoot: [-SOLE_DEG * (sink / SINK), 0, 0] },
+  hands: { Left: left, Right: right }, poles: POLES, hipsY: -sink,
   feet: { Left: [-FOOT_X, FOOT_Y + sink, 0], Right: [FOOT_X, FOOT_Y + sink, 0] },   // (a foot target is set before the hips are lowered: raised by the same)
 });
 export const FLINCH_KEYS: PoseKey[] = [
-  key(0, 0, [0, 0, 0], [0, 0, 0], [-0.2, 1.3, 0.3], [0.18, 1.27, 0.26], 0.01),
-  key(0.09, 7, [-19, 9, 5], [-14, 11, 0], [-0.29, 1.38, 0.24], [0.27, 1.3, 0.18], SINK),   // the blow: head and chest back, the guard knocked open, the knees give
-  key(0.17, 4, [-8, 5, 2], [-5, 6, 0], [-0.25, 1.33, 0.28], [0.23, 1.27, 0.23], SINK * 0.7),
-  key(0.3, 0, [0, 0, 0], [0, 0, 0], [-0.2, 1.3, 0.3], [0.18, 1.27, 0.26], 0),
+  key(0, 0, [0, 0, 0], [0, 0, 0], [-0.14, 1.4, 0.25], [0.13, 1.35, 0.22], 0.01),
+  key(0.09, 7, [-19, 9, 5], [-14, 11, 0], [-0.27, 1.45, 0.17], [0.3, 1.34, 0.2], SINK),   // the blow: head and chest back, the guard knocked open, the knees give
+  key(0.17, 4, [-8, 5, 2], [-5, 6, 0], [-0.2, 1.42, 0.22], [0.2, 1.36, 0.18], SINK * 0.7),
+  key(0.3, 0, [0, 0, 0], [0, 0, 0], [-0.14, 1.4, 0.25], [0.13, 1.35, 0.22], 0),
 ];
 /** The clip an opponent's body builds: the capture, or the standing flinch in its place. */
 export const onItsFeet = (clip: MocapOpponentClip): MocapOpponentClip => (clip.name === 'karate_mc_hit_react' && flinchOnFeetOn() ? { ...clip, keys: FLINCH_KEYS } : clip);
