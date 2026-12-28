@@ -30,7 +30,7 @@ import type { AbstractMesh, Skeleton, TransformNode } from '@babylonjs/core';
 import { CLOTH_KIT_SLOT, type CreatorCloth, type CreatorDoc } from '../../../creator/look/doc';
 import { kitOf } from '../../core/kit';
 import { isBodyMesh, scheduleBodyMask } from '../../core/bodyMask';
-import { GARMENT_Z_OFFSET, syncGarmentVisibility } from '../../core/garmentFixes';
+import { garmentZOffset, syncGarmentVisibility } from '../../core/garmentFixes';
 import { fullIndices } from '../paint/surfaceMap';
 import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf, type ClothBodyField } from './bodyField';
@@ -189,7 +189,7 @@ export function syncClothes(
       m.albedoColor = Color3.White();
       m.metallic = 0; m.roughness = 0.82;
       m.backFaceCulling = false; m.twoSidedLighting = true;   // the inside of a sleeve or a hood is the cloth's other side
-      m.zOffset = GARMENT_Z_OFFSET;                            // the kit garments' bias: the skin near a hem never wins
+      m.zOffset = garmentZOffset();                            // the kit garments' bias: the skin near a hem never wins (art.clothWhole 1: none)
       m.metadata = { felCreatorCloth: true };
       st.mat = m;
     }
