@@ -95,7 +95,7 @@ export function installOpponentMotion(animator: CharacterAnimator, scene: Scene,
     if (!only(clip.name) || !scopeAllows(scope, clip.name)) continue;
     if (capturedMovePlays(OWN_MOVES, clip.replaces)) continue;   // lane/motion-bar: the whole-body capture of this move plays under the move's own name (knob anim.captureMovesOn, 0 = never)
     try {
-      const g = buildMocapOpponentClip(scene, skeleton, onItsFeet(clip));   // (lane/motion-clips: the flinch stays on its feet)
+      const g = buildMocapOpponentClip(scene, skeleton, onItsFeet(clip, scene));   // (lane/motion-clips: the flinch stays on its feet)
       if (g) { animator.register(g); installed.push(clip.name); }
     } catch (e) {
       // a capture that cannot fit this rig must never cost the spawn its authored clip

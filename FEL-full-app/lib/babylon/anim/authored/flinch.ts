@@ -10,6 +10,8 @@
 // body OFF its feet is another clip (karate_mc_knockdown) and is not touched.
 import type { PoseKey } from '../poseClip';
 import type { MocapOpponentClip } from './mocapOpponents';
+import type { Scene } from '@babylonjs/core';
+import { motionFrozen } from '../clipScope';
 import { feel } from '../../../feel-panel/feel';
 
 /** The flinch: as captured (0) / on his feet (1). Knob `anim.flinchOnFeetOn`. Read when a body spawns. */
@@ -32,5 +34,5 @@ export const FLINCH_KEYS: PoseKey[] = [
   key(0.17, 4, [-8, 5, 2], [-5, 6, 0], [-0.2, 1.42, 0.22], [0.2, 1.36, 0.18], SINK * 0.7),
   key(0.3, 0, [0, 0, 0], [0, 0, 0], [-0.14, 1.4, 0.25], [0.13, 1.35, 0.22], 0),
 ];
-/** The clip an opponent's body builds: the capture, or the standing flinch in its place. */
-export const onItsFeet = (clip: MocapOpponentClip): MocapOpponentClip => (clip.name === 'karate_mc_hit_react' && flinchOnFeetOn() ? { ...clip, keys: FLINCH_KEYS } : clip);
+/** The clip a body builds: the capture, or the standing flinch in its place. The Physics Arena is frozen and keeps the capture. */
+export const onItsFeet = (clip: MocapOpponentClip, scene?: Scene): MocapOpponentClip => (clip.name === 'karate_mc_hit_react' && flinchOnFeetOn() && !(scene && motionFrozen(scene)) ? { ...clip, keys: FLINCH_KEYS } : clip);

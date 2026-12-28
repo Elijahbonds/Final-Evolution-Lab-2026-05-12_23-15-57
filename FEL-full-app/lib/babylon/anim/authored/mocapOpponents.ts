@@ -12,6 +12,7 @@
 //   ual  — Quaternius Universal Animation Library 2 [Standard]. CC0 1.0.
 //   deepmotion — the owner's own DeepMotion takes.
 import { CAPTURE_ELBOW_MIN_DEG, CAPTURE_OPEN_ARMS, dribbleElbow } from '../runArm';   // 2026-12-16: the running captures' elbows
+import { motionFrozen } from '../clipScope';
 import { feel } from '../../../feel-panel/feel';
 import type { Scene, Skeleton, AnimationGroup } from '@babylonjs/core';
 import { buildPoseClip, type PoseKey } from '../poseClip';
@@ -1111,7 +1112,7 @@ export const MOCAP_OPPONENT_CLIPS: MocapOpponentClip[] = [
 
 // HOOPS MOTION phase 3c: a LOOP is smoothed as one (poseClip `periodic`: the end slopes read across the seam closeLoop made)
 export function buildMocapOpponentClip(scene: Scene, sk: Skeleton, clip: MocapOpponentClip): AnimationGroup | null {
-  return buildPoseClip(scene, sk, clip.name, clip.duration, clip.keys, { periodic: clip.loop, openElbowsDeg: CAPTURE_OPEN_ARMS.has(clip.name) ? feel('anim.captureElbowOpen', CAPTURE_ELBOW_MIN_DEG) || undefined : undefined, ...dribbleElbow(clip.name) });
+  return buildPoseClip(scene, sk, clip.name, clip.duration, clip.keys, { periodic: clip.loop, openElbowsDeg: CAPTURE_OPEN_ARMS.has(clip.name) ? feel('anim.captureElbowOpen', CAPTURE_ELBOW_MIN_DEG) || undefined : undefined, ...(motionFrozen(scene) ? {} : dribbleElbow(clip.name)) });
 }
 
 /** HOOPS MOTION phase 4a (plan §3.1): the REAL seconds of motion in each hoops capture one-shot — its window `to − from` in the capture's

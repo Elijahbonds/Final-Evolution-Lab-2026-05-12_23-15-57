@@ -9316,4 +9316,6 @@ that knocks a body off its feet (`karate_mc_knockdown`) is another clip and is a
 Now 132° at the top; the hand tops out 4 cm lower and 10 cm further out; from 115° of bend down, and in the other arm, nothing moved. Three seconds of the
 protect crouch on this clip: the hand turned 58° off the forearm at worst, now 30°. The ball's path, its pace and every window are as they were.
 
+**The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
+
 Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
