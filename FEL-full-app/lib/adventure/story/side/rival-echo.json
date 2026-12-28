@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "id": "side.rival.echo",
+  "kind": "rival",
+  "castId": "shadow",
+  "title": "[PLACEHOLDER] Side story — You Will Hear Me Again",
+  "placeholder": true,
+  "worldId": "w2",
+  "start": { "worldId": "hub", "spawnId": "hub.landing", "radiusM": 3 },
+  "hint": "[DRAFT] A voice you know is waiting at the south landing",
+  "unlock": { "chaptersDone": ["ch02"], "bondMin": 10, "reputationStepMin": 0 },
+  "reward": { "xp": 60, "fuse": true },
+  "ending": { "recap": "[DRAFT] The voice came back, the way it said it would. You went to the old court and played it quiet again." },
+  "encounters": [
+    { "id": "side.rival.echo.rematch", "worldId": "w2", "at": "w2.court", "foes": [],
+      "boss": { "id": "side.rival.echo.rival", "def": "shadow", "dx": 0, "dz": 11 } }
+  ],
+  "beats": [
+    { "id": "s1-voice", "kind": "choice", "defaultChoice": "play",
+      "checkpoint": { "worldId": "hub", "spawnId": "hub.landing" },
+      "lines": [
+        { "id": "sre01", "speaker": "shadow", "text": "[DRAFT] Told you. You would hear me again." },
+        { "id": "sre02", "speaker": "shadow", "text": "[DRAFT] You said you were still playing. Are you? Or are you just busy?", "ifFlag": { "flag": "ch02.answer", "is": "playing" } },
+        { "id": "sre03", "speaker": "shadow", "text": "[DRAFT] You said not alone. Look around. Who came with you today?", "ifFlag": { "flag": "ch02.answer", "is": "together" } },
+        { "id": "sre04", "speaker": "player", "text": "[REAL-LIFE SLOT: a time the quitting voice came back after you thought you had beaten it: when, and what it said]" }
+      ],
+      "choices": [
+        { "id": "play", "text": "[DRAFT] Meet me at the old court", "flag": "side.rival.echo.reply", "value": "play" },
+        { "id": "listen", "text": "[DRAFT] Say what you came to say", "flag": "side.rival.echo.reply", "value": "listen" }
+      ] },
+    { "id": "s2-up", "kind": "travel", "text": "[DRAFT] Fly up to the upper gate", "via": "gate", "gateId": "gate.w2", "fuse": true,
+      "to": { "worldId": "w2", "spawnId": "w2.start" } },
+    { "id": "s3-old-court", "kind": "objective", "text": "[DRAFT] Go back to the old court",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.start" },
+      "goal": { "type": "reach", "spawnId": "w2.court", "radiusM": 5 } },
+    { "id": "s4-rematch", "kind": "fight", "text": "[DRAFT] Outplay the [PLACEHOLDER] echo", "encounterId": "side.rival.echo.rematch",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.court" } },
+    { "id": "s5-quiet", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "lines": [
+        { "id": "sre05", "speaker": "shadow", "text": "[DRAFT] Fine. You played. I will be quiet for a while.", "ifFlag": { "flag": "side.rival.echo.reply", "is": "play" } },
+        { "id": "sre06", "speaker": "shadow", "text": "[DRAFT] I only say what you are already thinking. Quiet now. For a while.", "ifFlag": { "flag": "side.rival.echo.reply", "is": "listen" } },
+        { "id": "sre07", "speaker": "player", "text": "[REAL-LIFE SLOT: what you do now when that voice comes back]" },
+        { "id": "sre08", "speaker": "partner", "text": "[DRAFT] It is not gone. It is just quiet. That is enough for today." }
+      ] }
+  ]
+}

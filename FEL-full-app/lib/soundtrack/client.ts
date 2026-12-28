@@ -118,6 +118,10 @@ export function setSoundtrackStage(phaseOrStage: string | null): void {
   p.requestStage((stages as string[]).includes(phaseOrStage) ? phaseOrStage as SoundtrackStage : stageForPhase(phaseOrStage));
 }
 
+/** quality pass 28 (audio.cityRadioOn): the city's radios scale the soundtrack's level by distance; null hands it back (× 1).
+ *  Never builds the player: with none on the page there is nothing to scale. */
+export function setSoundtrackWorldGain(k: number | null): void { player?.setWorldGain(k); }
+
 /** In-game bed: the harness calls this on a mode's first input… */
 export const enterBed = (): void => setSoundtrackStage('bed');
 /** …and this on teardown. */
