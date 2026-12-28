@@ -18,6 +18,8 @@ export interface Move {
   /** The buttons it needs (a device without one of them has no way to do it). */
   needs: Verb[];
   /** Before the press (both runs). */
+  /** Get to where the move is made; false = this place has no such spot. */
+  here?: (r: Run) => boolean;
   prep?: (r: Run) => void;
   play: (r: Run) => void;
   /** Did the game answer? */
@@ -93,12 +95,15 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'dash', group: 'move', needs: ['dash'], states: ['standing', 'running', 'swarm', 'low'], play: (r) => { r.stick(0, -1); r.tap('dash', 2, 20); r.stick(0, 0); r.tick(4); }, ok: (r) => r.trace.seen.has('dash') },
   { id: 'air dash', group: 'move', needs: ['jump', 'dash'], states: ON_FOOT, play: (r) => { r.stick(-1, 0); if (r.me.state === 'ground') r.tap('jump', 8, 6); r.tap('dash', 2, 14); r.stick(0, 0); r.tick(4); }, ok: (r, c) => r.trace.topSpeed > c.trace.topSpeed + 1.5 },
   { id: 'sprint (hold dash)', group: 'move', needs: ['dash'], states: ['standing', 'running', 'swarm', 'low'], play: (r) => { r.stick(1, 0); r.hold('dash'); r.tick(70); r.release('dash'); r.stick(0, 0); r.tick(4); }, ok: (r) => r.me.stats.stamina.cur < r.me.stats.stamina.max - 0.5 || r.trace.topSpeed > 9 },
-  { id: 'homing dash (double tap, locked)', group: 'move', needs: ['lock', 'dash'], states: ON_FOOT, prep: (r) => { r.foe({ ahead: 7 }); r.tick(2); lockOn(r); }, play: (r) => { r.tap('dash', 2, 5); r.tap('dash', 2, 40); }, ok: (r) => r.trace.seen.has('homingDash') },
-  { id: 'homing jump', group: 'move', needs: ['jump'], states: ON_FOOT, prep: (r) => { r.foe({ ahead: 6 }); r.tick(2); }, play: (r) => { r.stick(0, 1); if (r.me.state === 'ground') r.tap('jump', 6, 8); r.tap('jump', 2, 40); r.stick(0, 0); r.tick(4); }, ok: (r) => r.has('homing', (p) => p.actorId === r.place.playerId) },
+  { id: 'homing dash (double tap, locked)', group: 'move', needs: ['lock', 'dash'], states: ON_FOOT, prep: (r) => { r.foesBack(12); r.foe({ ahead: 7 }); r.tick(2); lockOn(r); }, play: (r) => { r.tap('dash', 2, 5); r.tap('dash', 2, 40); }, ok: (r) => r.trace.seen.has('homingDash') },
+  { id: 'homing jump', group: 'move', needs: ['jump'], states: ON_FOOT, prep: (r) => { r.foesBack(12); r.foe({ ahead: 6 }); r.tick(2); }, play: (r) => { r.stick(0, 1); if (r.me.state === 'ground') r.tap('jump', 6, 8); r.tap('jump', 2, 40); r.stick(0, 0); r.tick(4); }, ok: (r) => r.has('homing', (p) => p.actorId === r.place.playerId) },
   { id: 'climb (flight)', group: 'move', needs: ['jump'], states: ['flying'], play: (r) => { r.hold('jump'); r.tick(30); r.release('jump'); r.tick(6); }, ok: (r, c) => r.trace.topVy > c.trace.topVy + 2 },
   { id: 'descend (flight)', group: 'move', needs: ['guard'], states: ['flying'], play: (r) => { r.hold('guard'); r.tick(16); r.release('guard'); r.tick(6); }, ok: (r, c) => r.trace.lowVy < c.trace.lowVy - 2 },
   { id: 'flight burst', group: 'move', needs: ['dash'], states: ['flying'], play: (r) => { r.stick(0, 1); r.tap('dash', 2, 16); r.stick(0, 0); r.tick(4); }, ok: (r, c) => r.trace.topSpeed > c.trace.topSpeed + 8 },
   { id: 'cruise', group: 'move', needs: ['dash'], states: ['flying'], play: (r) => { r.stick(0, 1); r.hold('dash'); r.tick(80); r.release('dash'); r.stick(0, 0); r.tick(4); }, ok: (r) => r.trace.seen.has('flight.cruise') },
+  { id: 'rail trick', group: 'move', needs: ['light'], states: ['standing'], here: (r) => r.onRail(), play: (r) => { r.tap('light', 3, 20); }, ok: (r) => r.has('rail:trick') },
+  { id: 'hop off a rail', group: 'move', needs: ['jump'], states: ['standing'], here: (r) => r.onRail(), play: (r) => { r.tap('jump', 3, 12); }, ok: (r, c) => (r.has('rail:exit') || r.has('rail:switch')) && !c.has('rail:exit') },
+  { id: 'wall run', group: 'move', needs: ['jump'], states: ['standing'], here: (r) => r.atWall(), play: (r) => { r.tap('jump', 3, 20); r.stick(0, 0); r.tick(4); }, ok: (r) => r.trace.states.has('wallrun') },
   // ── magic ──
   ...spellMoves,
   { id: 'spell slot step', group: 'magic', needs: ['slotNext'], play: (r) => { r.tap('slotNext', 2, 4); }, ok: (r, c) => r.place.magic.selectedSlot(r.me.id) !== c.place.magic.selectedSlot(c.me.id), quiet: true },
@@ -196,12 +201,15 @@ function fireCase(move: Move, place: PlaceId, device: DeviceId, state: FireState
   const out: Answer = { move: move.id, place, device, state, verdicts: [] };
   const go = (press: boolean): Run | null => {
     const r = new Run(openPlace(place, o.walk ?? PASS), device, press, o.scene());
+    if (move.group !== 'partner' && state !== 'riding' && state !== 'flying') r.partnerAway();   // its own blows are not the press's answer
     if (!enter(r, state)) { r.dispose(); return null; }
     if (state !== 'low') { r.me.stats.energy.cur = r.me.stats.energy.max; }
+    if (move.here && !move.here(r)) { r.dispose(); return null; }   // the place has no rail / wall
     move.prep?.(r);
     if (state === 'low') r.me.stats.energy.cur = 2;
     r.mark();
     move.play(r);
+    r.close();
     return r;
   };
   const control = go(false);
@@ -218,7 +226,7 @@ function fireCase(move: Move, place: PlaceId, device: DeviceId, state: FireState
     }
     if (!move.quiet) {
       if (![...r.trace.clips].some((c) => !control.trace.clips.has(c))) out.verdicts.push('no body');
-      if (r.trace.effects <= control.trace.effects) out.verdicts.push('no effect');
+      if (r.trace.effects <= control.trace.effects && r.trace.shapes <= control.trace.shapes) out.verdicts.push('no effect');
       const more = Object.entries(r.trace.sounds).some(([k, n]) => !/step/.test(k) && n > (control.trace.sounds[k] ?? 0));
       if (!more) out.verdicts.push('no sound');
     }

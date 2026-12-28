@@ -4,6 +4,7 @@ import { neutralInput, type MoveInput } from '../contracts';
 import { resetCombatSlice2ServerFlags, setCombatSlice2ServerFlags } from '../combat/barsTuning';
 import { mountReason } from '../movement/riding';
 import { routeStoryInput, settleStoryInput, storyInputState } from '../story/input';
+import { BRMatch, BR_PLAYER_ID } from '../br/match';
 import { createInputMapper } from './inputMap';
 import { bindAdventureKeys } from './keys';
 import { castWords, fuseWords, MoveNotes, NOTE_SEC } from './moveNotes';
@@ -119,6 +120,29 @@ describe('slow-time in a spell slot', () => {
     expect(r.place.magic.slowTimeActive(r.me.id)).toBe(false);
     r.dispose();
   });
+});
+
+describe('stick back + heavy', () => {
+  const back = (meter: number, ahead = 1.6): Run => {
+    const r = new Run(openPlace('yard'), 'pad', true, null); r.partnerAway(); r.foe({ ahead }); r.tick(4);
+    r.me.stats.special = meter; r.mark(); r.stick(0, -1); r.tick(1); r.tap('heavy'); r.stick(0, 0); r.tick(50);
+    r.dispose(); return r;
+  };
+  it('throws the special with no lock on, and only with the meter for it and a foe in reach', () => {
+    expect(back(0.6).trace.supers.some((s) => s.id === 'adventure.special')).toBe(true);
+    expect(back(0.3).trace.supers).toEqual([]);
+    expect(back(0.6, 4).trace.supers).toEqual([]);
+  });
+});
+
+it('a spell slot picked on the way down into the royale is the slot CAST uses', () => {
+  const m = new BRMatch({ seed: 11, fighters: 4 }), mapper = createInputMapper();
+  m.setInputSource(BR_PLAYER_ID, (out) => mapper.fill(out, { camYaw: 0, state: m.player?.state ?? 'ground' }));
+  m.step(); expect(m.phase).toBe('drop');
+  mapper.onInput({ t: 'dpad', dir: 'right', pressed: true }); m.step(); mapper.onInput({ t: 'dpad', dir: 'right', pressed: false }); m.step();
+  expect(mapper.slot()).toBe(1);
+  expect(m.magic.selectedSlot(BR_PLAYER_ID)).toBe(1);
+  m.dispose();
 });
 
 it('MoveInput carries the heavy button held', () => {

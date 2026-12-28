@@ -1,6 +1,6 @@
 // THE GUARD (lane/open-fire, owner 2026-12-28: "Making sure we can fire everything in the open world"): a scripted player with a pad, a
 // keyboard and a touch screen fires every move in every place through the real input, hosts, views and sound (host/fireKit, host/fireAll).
-// The full table (every state too) is scripts/probes/open-fire/table.mts; here each move is tried in the first state it is meant for.
+// The full table (every state too) is scripts/probes/open-fire/table.ts; here each move is tried in the first state it is meant for.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Scene } from '@babylonjs/core';
 import { fire, FIRE_MOVES, type Answer, type Move } from './fireAll';

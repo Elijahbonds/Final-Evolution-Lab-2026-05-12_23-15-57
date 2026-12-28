@@ -1,5 +1,5 @@
 // The open-fire table (lane/open-fire): the scripted player (adventure/host/fireAll) over every move, place, device and state, headless.
-//   npx tsx scripts/probes/open-fire/table.mts [--places=yard,royale] [--devices=pad] [--states=standing] [--moves=text] [--rows] [--sim]
+//   npx tsx scripts/probes/open-fire/table.ts [--places=yard,royale] [--devices=pad] [--states=standing] [--moves=text] [--rows] [--sim]
 import { walkOnly } from '../../../lib/babylon/modes/VeniceHubMode';
 import { zoneMoveOnly } from '../../../lib/babylon/modes/CoastZoneMode';
 import { DEVICES, headlessScene, PLACES } from '../../../lib/babylon/adventure/host/fireKit';

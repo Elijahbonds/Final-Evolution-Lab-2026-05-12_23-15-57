@@ -359,11 +359,24 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     return i >= 0 ? bodyActors[i] : null;
   }
 
+  /**
+   * lane/open-fire: STICK BACK + HEAVY is the special, and without a lock it could not be thrown: a pulled-back stick finds nobody in its
+   * cone, the body turns the way it is pulled, and the press read as a push forward (the rush). With enough meter, an opener pulled away
+   * from a foe in reach is aimed at that foe. Without the meter nothing changes.
+   */
+  function awayFrom(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, stick: { x: number; z: number }): AdventureActor | null {
+    const s = supersOf(superMode).special;
+    if (!combatUltimatesOn(superMode) || combatEnergyOn() || a.stats.special < s.cost01 - 1e-6 || !fs.book.opensAt(fs.localSec)) return null;
+    const o = aimTarget(ctx, a, null);
+    if (!o || Math.hypot(o.pos.x - a.pos.x, o.pos.z - a.pos.z) - o.radius > s.reachM) return null;
+    return stickDirTo(stick, yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z)) === 'b' ? o : null;
+  }
+
   function startSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput,
     stick: { x: number; z: number } | null, queuedDir: StickDir | null): void {
     const cost = kind === 'heavy' ? STAMINA.heavy : STAMINA.light;
     if (!spendStaminaSwing(a, fs, cost)) return;
-    const t = aimTarget(ctx, a, stick);
+    const t = aimTarget(ctx, a, stick) ?? (kind === 'heavy' && stick ? awayFrom(ctx, a, fs, stick) : null);   // lane/open-fire: awayFrom
     const tfs = t ? fightStateOf(t) : null;
     const dist = t ? Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : Infinity;
     const lineYaw = t ? yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z) : a.facingYaw;

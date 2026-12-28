@@ -12,7 +12,7 @@
 
 import { NullEngine, Scene, type TransformNode } from '@babylonjs/core';
 import { InputBus, type FelInput } from '../../core/InputBus';
-import { emptyAdventureSave, neutralInput, type ActorId, type AdventureActor, type AdventureBus, type AdventureEventName, type AdventureEvents, type MoveInput } from '../contracts';
+import { emptyAdventureSave, neutralInput, type ActorId, type AdventureActor, type AdventureBus, type AdventureEventName, type AdventureEvents, type MoveInput, type WallSegment } from '../contracts';
 import { bindCombatView } from '../combat/view';
 import type { CombatSystem, SuperEvent } from '../combat';
 import { fightStateOf } from '../combat/fightState';
@@ -33,12 +33,21 @@ import { routeStoryInput, settleStoryInput, storyInputState } from '../story/inp
 import { partnerCanCarry } from '../contracts';
 import { BRMatch, BR_PLAYER_ID } from '../br/match';
 import { createInputMapper, type InputMapper } from './inputMap';
+import { sampleRail } from '../rails/railMath';
 import { bindAdventureKeys } from './keys';
 import { MoveNotes, SUMMON_WORDS, type NoteSource } from './moveNotes';
 import { RADIAL_SLICES, RadialGesture, slicePos } from './touchRadial';
 import type { AdventureHost } from './AdventureHost';
 
 export const DT = 1 / 60;
+
+/** The effect sprites are painted on an OffscreenCanvas, which node has not got: a 2-D surface that draws nothing. */
+(globalThis as unknown as { OffscreenCanvas: unknown }).OffscreenCanvas ??= class {
+  constructor(readonly width: number, readonly height: number) {}
+  getContext(): unknown {
+    return new Proxy({} as Record<string, unknown>, { get: (o, k) => o[k as string] ?? ((..._a: unknown[]) => ({ addColorStop: () => {}, width: 1, data: new Uint8ClampedArray(4) })), set: (o, k, v) => { o[k as string] = v; return true; } });
+  }
+};
 
 // ── the hands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -174,6 +183,7 @@ export interface Place {
   combat: CombatSystem;
   magic: MagicSystem;
   movement: MovementSystem;
+  walls: readonly WallSegment[];
   mapper: InputMapper;
   loadout(): SpellLoadout;
   tSec(): number;
@@ -198,7 +208,7 @@ function onHost(id: PlaceId, host: AdventureHost, o: { tick?: () => void; onInpu
   host.setInputSource(host.playerId, (out) => { mapper.fill(out, { camYaw: 0, state: host.player.state }); o.filter?.(out); });
   return {
     id, playerId: host.playerId, player: () => host.player, partner: () => host.partnerActor, actors: host.world.actors,
-    bus: host.bus, combat: host.combat, magic: host.magic, movement: host.movement, mapper, loadout: () => host.loadout, tSec: () => host.tSec,
+    bus: host.bus, combat: host.combat, magic: host.magic, movement: host.movement, walls: host.world.walls, mapper, loadout: () => host.loadout, tSec: () => host.tSec,
     onInput: o.onInput ?? ((e) => mapper.onInput(e)), tick: () => { o.before?.(); (o.tick ?? (() => host.tick()))(); }, add: (a) => { host.addActor(a); },
     command: () => host.partner?.command() ?? '', fusionOpen: o.fusionOpen ?? true, carries: () => { const d = host.partnerDefNow(); return !!d && partnerCanCarry(d).ride; }, notes: { magic: host.magic, partner: host.partner }, dispose: o.dispose ?? (() => host.dispose()),
   };
@@ -238,7 +248,7 @@ function royale(): Place {
   const place: Place = {
     id: 'royale', playerId: BR_PLAYER_ID, player: () => m.world.actors.get(BR_PLAYER_ID)!,
     partner: () => (f.summonId ? m.world.actors.get(f.summonId) ?? null : null), actors: m.world.actors, bus: m.bus, combat: m.combat, magic: m.magic,
-    movement: m.movement, mapper, loadout: () => f.kit.spells, tSec: () => m.tSec, onInput: (e) => mapper.onInput(e), tick: () => m.step(),
+    movement: m.movement, walls: m.world.walls, mapper, loadout: () => f.kit.spells, tSec: () => m.tSec, onInput: (e) => mapper.onInput(e), tick: () => m.step(),
     add: (a) => { m.world.add(a); }, command: () => (f.summonId ? 'summoned' : ''), fusionOpen: true,
     carries: () => { const d = m.bond.summonDefOf(f.summonId ?? ''); return !!d && partnerCanCarry(d).ride; }, dispose: () => m.dispose(),
     notes: {
@@ -285,6 +295,8 @@ export interface Trace {
   states: Set<string>;
   clips: Set<string>;
   effects: number;
+  /** The most shapes (a bolt, a ring, a shell) shown at once over what stood there before. */
+  shapes: number;
   sounds: Record<string, number>;
   supers: SuperEvent[];
   /** What the HUD told the player about a press that did nothing. */
@@ -297,7 +309,7 @@ export interface Trace {
 const EVENTS: readonly AdventureEventName[] = ['state', 'rail:enter', 'rail:switch', 'rail:trick', 'rail:exit', 'homing', 'mount', 'damage', 'ko', 'lock', 'spell:cast', 'fusion', 'time:scale', 'revive'];
 
 export class Run {
-  readonly trace: Trace = { events: [], moves: [], seen: new Set(), states: new Set(), clips: new Set(), effects: 0, sounds: {}, supers: [], said: new Set(), topSpeed: 0, topVy: -99, lowVy: 99 };
+  readonly trace: Trace = { events: [], moves: [], seen: new Set(), states: new Set(), clips: new Set(), effects: 0, shapes: 0, sounds: {}, supers: [], said: new Set(), topSpeed: 0, topVy: -99, lowVy: 99 };
   readonly hand: Hand;
   private readonly offs: (() => void)[] = [];
   private readonly sfx: StorySfx | null;
@@ -308,7 +320,7 @@ export class Run {
   held = 0;
   private dummies = 0;
   /** With `press` false every button is a rest: the control run. */
-  constructor(readonly place: Place, device: DeviceId, readonly press: boolean, scene: Scene | null, ownKeys = place.id !== 'venice' && place.id !== 'city') {
+  constructor(readonly place: Place, device: DeviceId, readonly press: boolean, private readonly scene: Scene | null, ownKeys = place.id !== 'venice' && place.id !== 'city') {
     this.hand = new Hand(device, ownKeys, (e) => place.onInput(e));
     const tr = this.trace;
     for (const n of EVENTS) this.offs.push(place.bus.on(n, (p: AdventureEvents[typeof n]) => { tr.events.push({ t: place.tSec(), name: n, p: { ...(p as unknown as Record<string, unknown>) } }); }));
@@ -322,7 +334,7 @@ export class Run {
     });
     this.views.push({ sync: () => mv.sync(DT), dispose: () => mv.dispose() });
     if (scene) {
-      const fx = countBursts(scene, () => { tr.effects++; });
+      const fx = countBursts(scene, () => { if (this.counting) tr.effects++; });
       this.offs.push(fx);
       const juice = { hitStop: () => {}, shake: () => {}, tint: (c: string | null) => { if (c) tr.effects++; } };
       this.views.push(bindCombatView({ scene, bus: place.bus, combat: place.combat, actors: place.actors, localPlayerId: place.playerId, juice } as never));
@@ -343,8 +355,14 @@ export class Run {
       for (const v of this.views) v.sync();
     }
   }
+  private shapeBase = 0;
+  private shapesNow(): number { let n = 0; for (const m of this.scene?.meshes ?? []) if (m.isEnabled()) n++; return n; }
+  /** The run is over: what a later run on the same scene does is not its own. */
+  close(): void { this.counting = false; }
+  private counting = true;
   private sample(): void {
     const a = this.me, tr = this.trace, fs = fightStateOf(a);
+    if (this.scene) tr.shapes = Math.max(tr.shapes, this.shapesNow() - this.shapeBase);
     if (fs.move && fs.move !== this.lastMove) tr.moves.push(fs.move.id);
     else if (fs.move && fs.moveT <= DT * 1.01 && tr.moves.length && this.lastMove === fs.move) tr.moves.push(fs.move.id);
     this.lastMove = fs.move;
@@ -369,7 +387,7 @@ export class Run {
   /** The set-up is over: forget what it did, so only the case itself is read. */
   mark(): void {
     const tr = this.trace;
-    tr.events.length = 0; tr.moves.length = 0; tr.seen.clear(); tr.states.clear(); tr.clips.clear(); tr.effects = 0; tr.sounds = {}; tr.supers.length = 0; tr.said.clear();
+    tr.events.length = 0; tr.moves.length = 0; tr.seen.clear(); tr.states.clear(); tr.clips.clear(); tr.effects = 0; tr.shapes = 0; this.shapeBase = this.shapesNow(); tr.sounds = {}; tr.supers.length = 0; tr.said.clear();
     tr.topSpeed = 0; tr.topVy = -99; tr.lowVy = 99; this.held = 0; this.lastMove = fightStateOf(this.me).move;
   }
 
@@ -383,6 +401,34 @@ export class Run {
   tap(v: Verb, hold = 3, rest = 3): void { this.hold(v); this.tick(hold); this.release(v); this.tick(rest); }
 
   // ── the set-up ──
+  /** Drop the player onto the middle of the longest rail here, moving along it. False: this place has none. */
+  onRail(): boolean {
+    const paths = this.place.movement.railIndex()?.paths ?? [];
+    if (!paths.length) return false;
+    const path = paths.reduce((b, x) => (x.length > b.length ? x : b)), at = { x: 0, y: 0, z: 0 }, tan = { x: 0, y: 0, z: 0 }, a = this.me;
+    sampleRail(path, path.length * 0.3, at, tan);
+    a.pos.x = at.x; a.pos.y = at.y + 0.5; a.pos.z = at.z;
+    this.throwOff(tan.x * 9, tan.z * 9);
+    for (let i = 0; i < 30 && this.me.state !== 'grind'; i++) this.tick();
+    return this.me.state === 'grind';
+  }
+  /** Set the player running at a slant into the first wall here. False: this place has none. */
+  atWall(): boolean {
+    const w = this.place.walls[0], a = this.me;
+    if (!w) return false;
+    const len = Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z), tx = (w.b.x - w.a.x) / len, tz = (w.b.z - w.a.z) / len;
+    a.pos.x = w.a.x + tx * len * 0.3 + w.nx * 0.7; a.pos.z = w.a.z + tz * len * 0.3 + w.nz * 0.7;
+    a.vel.x = tx * 8 - w.nx * 3; a.vel.z = tz * 8 - w.nz * 3; a.facingYaw = Math.atan2(a.vel.x, a.vel.z);
+    this.place.movement.reset(a.id);
+    this.stick(tx - w.nx * 0.4, tz - w.nz * 0.4);
+    return true;
+  }
+  private throwOff(vx: number, vz: number): void {
+    const a = this.me;
+    a.vel.x = vx; a.vel.y = 0; a.vel.z = vz; a.state = 'air'; a.grounded = false; a.facingYaw = Math.atan2(vx, vz);
+    this.place.movement.reset(a.id);
+  }
+  partnerAway(): void { const q = this.place.partner(); if (q) { q.pos.x += 45; this.place.movement.reset(q.id); } }
   foe(o: { ahead?: number; side?: number; def?: keyof typeof MONSTERS; hp?: number } = {}): AdventureActor {
     const p = this.me;
     const d = MONSTERS[o.def ?? 'skitter'];
@@ -393,6 +439,8 @@ export class Run {
     this.place.add(a);
     return a;
   }
+  /** Every foe that already stands here steps back to this distance ahead. */
+  foesBack(ahead: number): void { for (const a of this.place.actors.values()) if (a.id.startsWith('dummy.')) { a.pos.x = this.me.pos.x; a.pos.z = this.me.pos.z + ahead; } }
   /** A foe's strike landing on the player now. */
   strike(from: AdventureActor, damage = 8): void {
     const s = resetHitSpec(makeHitSpec());
