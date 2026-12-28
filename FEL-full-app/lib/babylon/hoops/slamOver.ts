@@ -17,6 +17,9 @@ export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2, ease:
  *  far from the ring's axis on the side he came from (m), nearer where the clip has the dunking shoulder behind the head, so that the arm still gets there, but never nearer than `least`. By measurement: today's own
  *  standing dunk has the head 0.37 to 0.41 out and the shoulder 0.34 to 0.38. `soft`: over how much of the way he slows to it (m). `room`: he does not come down nearer than this to anybody he would not have come down on without it (m). `go`: the most the root takes over in a frame (m; the landing tips him in by about 0.07). `assumption:` the numbers. `off`: the other arm's shoulder this far out too, by the let-go (`offFrom` to `offTo` on the flight's clock). `slip`: the most that is allowed for of what moves him afterwards (m). */
 export const SLAM_STAND = { head: 0.36, shoulder: 0.42, least: 0.3, soft: 0.1, room: 0.9, go: 0.09, off: 0.22, offFrom: 0.42, offTo: 0.66, slip: 0.15 } as const;
+/** The slam's finish, once the ball is gone (from this point of the flight at the earliest): the hand and the elbow of both arms this far out in front of the ring's middle (m), over this long (s), and back to the clip's own over `back` once
+ *  he is down (s). The ball is 0.12 and comes down the middle. `assumption:` by replay. */
+export const SLAM_FOLLOW = { from: 0.5, out: 0.27, soft: 0.05, sec: 0.08, back: 0.2 } as const;
 /** The reach: it begins and is all there at these points of the flight (the let-go is 0.55; today's own reach runs from 0.33 to 0.51, and a hand wound up behind him came two frames too late), and how soon the hand
  *  has what its clip is short of the ring (s). `assumption:` by replay. */
 export const SLAM_PULL = { from: 0.22, to: 0.46, tau: 0.025 } as const;

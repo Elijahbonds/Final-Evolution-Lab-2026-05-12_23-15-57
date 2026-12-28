@@ -20,7 +20,7 @@ import { feel } from '../../feel-panel/feel';
 import { seenIron } from './seenIron';
 import { HELD_MPS, HELD_OVER_MPS } from './ballCarry';
 import { lagToward, WRIST_LAG_TAU } from '../core/DunkHands';
-import { markSlam, slamReach, type SlamPlayBall, SLAM_HAND_MPS, SLAM_LIFT, SLAM_PULL, SLAM_STAND, SLAM_WRIST, slamPull } from '../hoops/slamOver';
+import { markSlam, slamReach, type SlamPlayBall, SLAM_HAND_MPS, SLAM_LIFT, SLAM_FOLLOW, SLAM_PULL, SLAM_STAND, SLAM_WRIST, slamPull } from '../hoops/slamOver';
 
 export interface RimReachOpts {
   scene: Scene; skeleton: Skeleton; root: TransformNode; ball: AbstractMesh;
@@ -123,7 +123,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   // what moves the body AFTER the animations (a 1v1 / 3v3 body falls in the physics step while its flight sets the height, 8 to 13 cm by the hang): last frame's
   // move is this frame's to a millimetre or two, and the hang aims for where the hand will be drawn, not for where it is solved
   const before = new Vector3(), slip = new Vector3(); let placed = false;
-  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3(), short = new Vector3(), cockA = new Vector3(), cockB = new Vector3(), seat = new Vector3(), cocked = Quaternion.Identity(), up0 = new Vector3(), clipHand = new Quaternion(), handWas = new Vector3(), lineage: TransformNode[] = [], armWas = [new Quaternion(), new Quaternion()]; let stood = 0, outGo = 0, slipH = 0, slipS = 0, sawH = 0, sawS = 0, seen = false; let handAt = -9, pk = 0, short0 = 0, risen = 0, riseV = 0;
+  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3(), short = new Vector3(), cockA = new Vector3(), cockB = new Vector3(), seat = new Vector3(), cocked = Quaternion.Identity(), up0 = new Vector3(), clipHand = new Quaternion(), handWas = new Vector3(), lineage: TransformNode[] = [], armWas = [new Quaternion(), new Quaternion()]; let stood = 0, outGo = 0, slipH = 0, slipS = 0, sawH = 0, sawS = 0, seen = false, gone = 0; let handAt = -9, pk = 0, short0 = 0, risen = 0, riseV = 0;
   /** hoops.slamReach: today's jump leaves the wrist of a straight arm under the ring. The body goes up by what the arm lacks (the hips, as the hang does it), on the hang's own clock: nothing at the take-off, all of it by the slam, gone at the landing. */
   /** The head's own way up from the hips, so that it is read where this frame has it. */
   const spine = (): void => { for (let q: TransformNode | null = head; q && q !== hips; q = q.parent as TransformNode | null) lineage.unshift(q); for (const q of lineage) q.computeWorldMatrix(true); lineage.length = 0; };
@@ -317,13 +317,23 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const shaped = shapeReach(sh, el, hd, want2, poleW, undefined, REACH_POLE_CAP * gk2); shaped.pole.copyFrom(poleW);
     reachArm(arm, shaped.target, shaped.pole, 1); limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);
   };
+  /** hoops.slamReach: the ball is gone, and the slam finishes down in front of the net. Both arms swung on across under it (the reach held the hand at the ring, the other elbow came round behind it), and the ball came down on them:
+   *  the hand and the elbow of each are kept out in front, on the side he came from, until he is down. */
+  const follow = (): void => {
+    const live = slamReach() && !hanging && pk > SLAM_FOLLOW.from && pk < 1 && stamp - plainAt <= SLAM_SKIP && !!arms[side] && !arms.Left?.hand.getChildren().includes(o.ball) && !arms.Right?.hand.getChildren().includes(o.ball);
+    if (!live && gone <= 0) return; gone = Math.max(0, Math.min(1, gone + Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000) / (live ? SLAM_FOLLOW.sec : -SLAM_FOLLOW.back))); const g = smooth(0, 1, gone);
+    if (g > 0) for (const a of [arms.Left, arms.Right]) {
+      if (!a) continue; for (const n of [a.shoulder, a.elbow, a.hand]) n.computeWorldMatrix(true); const h = heldOut(outOf(a.hand), SLAM_FOLLOW.out, SLAM_FOLLOW.soft) * g, e = heldOut(outOf(a.elbow), SLAM_FOLLOW.out, SLAM_FOLLOW.soft) * g; if (h + e < 0.002) continue;
+      outW.scaleToRef(h, want2).addInPlace(a.hand.getAbsolutePosition()); outW.scaleToRef(e, poleW).addInPlace(a.elbow.getAbsolutePosition()).subtractInPlace(a.shoulder.getAbsolutePosition()); reachArm(a, want2, poleW, 1);
+    }
+  };
   /** Tells the posture layer that the hang faces him now: it turned the chest to the rim from the root, which hangs past the ring, and held it 60 degrees round for the whole hang. */
   const onRim = (v: boolean): void => { const m = (o.root.metadata ??= {}) as { felOnRim?: boolean }; if ((m.felOnRim ?? false) !== v) m.felOnRim = v; };
   // What this put on the body comes off again before the next frame: the layers that write the hips and the arms look for what THEY left there. Without it one of them took the
   // way out for a new pose and added its own centimetre to it every frame of the hang (measured in the 1v1: 25 cm by the end).
   const clean = (): void => { if (wrote && undo) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
   const cleaned = o.scene.onBeforeAnimationsObservable.add(clean);
-  const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
+  const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(() => { apply(); follow(); });
   const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); if (play.frame === o.scene.getFrameId()) { play.at.addInPlace(slip); play.root.addInPlace(slip); } drawnAt(); });
   // The polish layer slows a quick turn of an arm (720 degrees a second, drawn only): right for a snap of a clip, wrong for a hand on its way to or off the bar, which it held back in it.
   // While the hands are at the iron, to the landing, the arms are drawn as they were solved: noted before that layer runs (it keeps itself last), put back before the fingers are.
