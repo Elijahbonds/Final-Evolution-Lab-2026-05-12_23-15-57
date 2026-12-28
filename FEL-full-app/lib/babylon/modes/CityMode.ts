@@ -82,7 +82,9 @@ import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
 import { mountPlaneView } from '@/lib/adventure/travel/planeView';
 import { rampGround } from '@/lib/adventure/travel/templates';
-import { travelFlowOn, travelPlaneOn } from '@/lib/adventure/travel/travelTune';
+import { Wing, WING } from '@/lib/adventure/travel/wing';
+import { mountWingView } from '@/lib/adventure/travel/wingView';
+import { travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
 
 export const CITY_MODE_ID = 'city';
 
@@ -227,6 +229,8 @@ interface CityMount {
 let cityLifeIn: CityLifeInput | null = null;
 /** lane/city-c9: the mounted life II (the ride's pace for movement's rideTopOf, CITY_EXTENSION.rideTop); null: the run, today. */
 let lifeTwoNow: LifeTwo | null = null;
+/** lane/travel: the partner you whistled for (its run with you on its back). */
+let wingNow: Wing | null = null;
 
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
@@ -234,7 +238,7 @@ export const CITY_EXTENSION: HubExtension = {
   spawn: (world) => cityArrival(world as CityWorld),
   // lane/city-c7 (city.restore with world.lifeOn, or ?city.life=): the grade per place round Venice's spec; else Venice's own
   life: (venice) => (cityLifeIn ? cityLifeSpec(venice, cityLifeIn, lifeSwitches().coreByStory) : venice),
-  rideTop: (a) => (a.kind === 'player' ? lifeTwoNow?.rideTop() : undefined),   // lane/city-c9 (city.vehicles): the bike's or board's pace
+  rideTop: (a) => (a.kind === 'player' ? wingNow?.rideTop() ?? lifeTwoNow?.rideTop() : undefined),   // lane/city-c9 (city.vehicles): the bike's or board's pace
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld; rider?: HubRider }) {
     const host = hub.host;
     const tier = tierOf(ctx);
@@ -301,6 +305,14 @@ export const CITY_EXTENSION: HubExtension = {
     const plane = travelPlaneOn() ? new Plane(SKYFIELD_STRIP, tier === 'mobile' ? PLANE.topPhone : PLANE.topDesk) : null;
     if (plane) host.movement.setCarrier(plane);
     const planeView = plane ? mountPlaneView(ctx.scene, view.root, plane, hub.rider ?? null, tier === 'mobile') : null;
+    // lane/travel (travel.whistle, 0 = none): your partner, built when you whistle and gone again after
+    const wing = travelWhistleOn() ? new Wing((x, z) => hub.world.source.groundY(x, z)) : null;
+    wingNow = wing;
+    // on a phone your partner's draws are paid for by the people on the street, once you are too high to see them (the quiet rule below asks
+    // every frame; this answers for it)
+    if (wing && life && tier === 'mobile') { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(wing.here && host.player.pos.y > WING.peopleHiddenM)); }
+    if (wing && two && tier === 'mobile') { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !wing.here); }   // and the bike racks: you are riding
+    const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
@@ -368,6 +380,7 @@ export const CITY_EXTENSION: HubExtension = {
         if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
+        wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z));
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
           if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
@@ -384,11 +397,11 @@ export const CITY_EXTENSION: HubExtension = {
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
       spot: (x: number, z: number, dt: number) => { const r = rooms?.spot(x, z, dt); return r === undefined ? M.walkups.step(dt, x, z) : r; },
-      plane,   // lane/travel
+      plane, wing,   // lane/travel
       dispose() {
         save();
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose();   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); wingNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

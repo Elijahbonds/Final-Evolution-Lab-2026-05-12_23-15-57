@@ -1,5 +1,6 @@
 // lane/travel: what a phone's city frame costs from the air. At each stop: a full turn of the camera on the street, then flying at 12, 40 and 100 m,
 // the worst draws and active meshes of each, against the `city` row of mobileBudget.json. The page of film.mjs (entry.tsx), virtual clock.
+//   WING=1: with your partner carrying you.
 //   PORT=3996 node scripts/probes/travel/cost.mjs <site> <out.json> <portrait|landscape> [stop,stop]
 // Read-only: nothing here ships.
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { createRequire } from 'node:module';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(path.join(HERE, '../../../package.json'))('playwright-core');
 const [site, out, profile = 'portrait', only = ''] = process.argv.slice(2);
-const PORT = process.env.PORT ?? '3996', FEEL = { 'travel.flow': 1, 'travel.plane': 1, ...JSON.parse(process.env.FEEL ?? '{}') };
+const PORT = process.env.PORT ?? '3996', FEEL = { 'travel.flow': 1, 'travel.plane': 1, 'travel.whistle': process.env.WING ? 1 : 0, ...JSON.parse(process.env.FEEL ?? '{}') };
 const srv = spawn(process.execPath, [path.join(HERE, '../hoops-gap/serve.mjs'), site, PORT], { stdio: 'ignore' });
 process.on('exit', () => { try { srv.kill(); } catch { /* gone */ } });
 await new Promise((r) => setTimeout(r, 600));
@@ -48,11 +49,13 @@ for (const s of stops) {
   await page.evaluate((id) => window.__CITY__.travel(id), s); await frames(60);
   const row = { stop: s, street: await turn() };
   await btn('A', true); await frames(10); await btn('A', false); await frames(4); await btn('A', true);
+  if (process.env.WING) for (let i = 0; i < 2; i++) { await page.evaluate(() => { for (const p of [true, false]) window.__bus.emit({ t: 'dpad', dir: 'down', pressed: p }); }); await frames(60); }
   for (const h of [12, 40, 100]) {
     for (let i = 0; i < 80 && (await page.evaluate(() => window.__CITY__.state().y)) < h; i++) await frames(10);
     await btn('A', false); row[`at${h}`] = await turn(); await btn('A', true);
   }
   await btn('A', false);
+  if (process.env.WING) { await btn('L1', true); for (let i = 0; i < 80 && (await page.evaluate(() => window.__CITY__.state().y)) > 0.05; i++) await frames(10); await btn('L1', false); row.ridden = await turn(); console.log('  on its back on the street', `${row.ridden.d}/${row.ridden.m}`, await page.evaluate(() => window.__travelUi.getSnapshot().way)); }
   rows.push(row); console.log(s, ['street', 'at12', 'at40', 'at100'].map((k) => `${k} ${row[k].d}/${row[k].m} (y ${row[k].y})`).join('  '));
 }
 const cap = JSON.parse(fs.readFileSync(path.join(HERE, '../../../lib/babylon/config/mobileBudget.json'), 'utf8')).modes.city.budget;

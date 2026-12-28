@@ -8,22 +8,20 @@
 // Everything reads the mode's own store (lib/adventure/travel/travel); with the knob at 0 the store stays empty and nothing changes.
 
 import { useMemo, useSyncExternalStore } from 'react';
-import type { VerbButton } from '@/lib/babylon/ui/modeVerbs';
+import { SLOT_COLOR, type VerbButton } from '@/lib/babylon/ui/modeVerbs';
 import { travelUi, type TravelState } from '@/lib/adventure/travel/travel';
 
 type Deck = Partial<Record<'A' | 'B' | 'X' | 'Y', Partial<VerbButton>>>;
 
-/** The deck's own slot colours (modeVerbs SLOT_COLOR): X violet, Y gold. */
-const X = '#a78bfa', Y = '#ffd75e';
-
 /** Pure: what the deck shows for a way of moving (undefined: the deck as it is). */
 export function travelDeck(s: TravelState): Deck | undefined {
   if (!s.on) return undefined;
-  const inPlane = s.way === 'plane', fly = s.way === 'fly' || inPlane, riding = s.way === 'board' || s.way === 'bike';
+  const inPlane = s.way === 'plane', fly = s.way === 'fly' || inPlane || s.way === 'partner', riding = s.way === 'board' || s.way === 'bike';
   const deck: Deck = {};
-  if (inPlane || s.plane === 'near') deck.X = { label: inPlane ? 'OUT' : 'PLANE', color: X, emit: { t: 'dpad', dir: 'down', pressed: true } };
-  else if (s.board || riding) deck.X = { label: riding ? 'OFF' : fly && s.ready ? 'READY' : 'BOARD', color: X, emit: { t: 'dpad', dir: 'down', pressed: true } };
-  if (fly) deck.Y = { label: 'DOWN', color: Y, emit: { t: 'button', btn: 'L1', pressed: true } };
+  if (inPlane || s.plane === 'near') deck.X = { label: inPlane ? 'OUT' : 'PLANE', color: SLOT_COLOR.X, emit: { t: 'dpad', dir: 'down', pressed: true } };
+  else if (s.way === 'partner' || (s.wing && !riding)) deck.X = { label: s.way === 'partner' ? 'OFF' : s.wing === 'here' ? 'RIDE' : 'CALL', color: SLOT_COLOR.X, emit: { t: 'dpad', dir: 'down', pressed: true } };
+  else if (s.board || riding) deck.X = { label: riding ? 'OFF' : fly && s.ready ? 'READY' : 'BOARD', color: SLOT_COLOR.X, emit: { t: 'dpad', dir: 'down', pressed: true } };
+  if (fly) deck.Y = { label: 'DOWN', color: SLOT_COLOR.Y, emit: { t: 'button', btn: 'L1', pressed: true } };
   return deck;
 }
 
@@ -35,11 +33,15 @@ export function travelHint(s: TravelState, on: HintFor): string {
   if (s.way === 'plane' && s.plane) return s.plane === 'edge' ? 'No landing here' : 'Too short to land here';
   if (on === 'touch' && s.way === 'plane') return 'Stick to roll and turn, hold JUMP to climb';
   if (on === 'touch' && s.plane === 'near') return 'PLANE to get in';
+  if (on === 'touch' && s.way === 'partner') return 'Hold JUMP to climb, OFF to fly beside it';
+  if (on === 'touch' && s.wing && s.way === 'fly') return s.wing === 'here' ? 'RIDE to get on your partner' : 'CALL your partner';
   if (on === 'touch') return s.way === 'fly' ? 'Hold JUMP to climb' : s.air ? 'JUMP again to fly' : 'JUMP twice to fly';
   const pad = on === 'pad';
   const k = pad ? { jump: 'A', ride: 'D-pad down', down: 'L1', dash: 'B' } : { jump: 'Space', ride: '2', down: 'Q', dash: 'Shift' };
   if (s.way === 'plane') return `Hold ${k.jump} to lift and climb · ${k.down} down · hold ${k.dash} for power · ${k.ride} out`;
   if (s.plane === 'near') return `${k.ride} to get in the plane`;
+  if (s.way === 'partner') return `${k.jump} up · ${k.down} down · hold ${k.dash} for speed · ${k.ride} off`;
+  if (s.way === 'fly' && s.wing) return `${k.jump} up · ${k.down} down · hold ${k.dash} for speed · ${k.ride} ${s.wing === 'here' ? 'to ride your partner' : 'to whistle for your partner'}`;
   if (s.way === 'fly') return `${k.jump} up · ${k.down} down · hold ${k.dash} for speed${s.board ? ` · ${k.ride} ${s.ready ? 'board ready' : 'board for the landing'}` : ''}`;
   if (s.air) return `${k.jump} again to fly`;
   if (s.way !== 'foot') return `${k.jump} to jump · ${k.ride} to step off`;

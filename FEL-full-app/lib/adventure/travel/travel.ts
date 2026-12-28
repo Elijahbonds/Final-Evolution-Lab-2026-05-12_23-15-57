@@ -9,16 +9,18 @@
  *       on a ride     you step off and run on
  *       by the plane  you get in; in it, you get out: running on, or flying on your own if it is in the air
  *       flying        the board is ready: you touch down rolling (press again: you touch down running)
+ *   with `travel.whistle`, off the ground the button is the whistle instead: your partner comes, comes under you, lets you off (./wing)
  *   jump, then jump   flying. Jump held climbs, L1 / Q / the deck's Y lets down, dash held cruises
  *
  * Taking off puts the board or the bike away. Nothing here stops, warps or changes a speed.
  */
 import type { AdventureActor, MoveInput } from '@/lib/babylon/adventure/contracts';
 import type { Ride, RideState } from '@/lib/adventure/city/cityVehicles';
+import type { Wing } from './wing';
 
-export type Way = 'foot' | Exclude<Ride, 'none'> | 'fly' | 'plane';
-export interface TravelState { on: boolean; way: Way; /** in the air on foot or on the board: the next jump press flies */ air: boolean; /** the board can come out here */ board: boolean; /** flying with the board ready for the landing */ ready: boolean; /** the plane: close enough to get in, or in it and letting down where it cannot land ('edge' the sea or a hill, 'short' too little room) */ plane: 'near' | 'edge' | 'short' | null }
-export const NO_TRAVEL: TravelState = Object.freeze({ on: false, way: 'foot', air: false, board: false, ready: false, plane: null });
+export type Way = 'foot' | Exclude<Ride, 'none'> | 'fly' | 'plane' | 'partner';
+export interface TravelState { on: boolean; way: Way; /** in the air on foot or on the board: the next jump press flies */ air: boolean; /** the board can come out here */ board: boolean; /** flying with the board ready for the landing */ ready: boolean; /** the plane: close enough to get in, or in it and letting down where it cannot land ('edge' the sea or a hill, 'short' too little room) */ plane: 'near' | 'edge' | 'short' | null; /** the partner: comes to a whistle, here and ready to carry you, or null (the knob off, or on the ground) */ wing: 'call' | 'here' | null }
+export const NO_TRAVEL: TravelState = Object.freeze({ on: false, way: 'foot', air: false, board: false, ready: false, plane: null, wing: null });
 
 /** The page's store (the city's rideUi pattern): the mode writes it, the page's deck and chips read it. */
 class TravelUi {
@@ -28,7 +30,7 @@ class TravelUi {
   subscribe = (fn: () => void): (() => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   set(s: TravelState): void {
     const o = this.state;
-    if (o.on === s.on && o.way === s.way && o.air === s.air && o.board === s.board && o.ready === s.ready && o.plane === s.plane) return;
+    if (o.on === s.on && o.way === s.way && o.air === s.air && o.board === s.board && o.ready === s.ready && o.plane === s.plane && o.wing === s.wing) return;
     this.state = s; this.listeners.forEach((fn) => fn());
   }
   reset(): void { this.set(NO_TRAVEL); }
@@ -44,9 +46,12 @@ export interface PlanePort { readonly flown: boolean; readonly refused: 'edge' |
 export class Travel {
   private ready = false;
   private plane: PlanePort | null = null;
-  constructor(private readonly me: () => Pick<AdventureActor, 'state' | 'grounded' | 'pos'>, private readonly ride: RidePort | null, private readonly ui: Pick<TravelUi, 'set' | 'reset'> = travelUi) {}
+  private wing: Wing | null = null;
+  constructor(private readonly me: () => Pick<AdventureActor, 'state' | 'grounded' | 'pos' | 'vel' | 'facingYaw' | 'wantsFlight'>, private readonly ride: RidePort | null, private readonly ui: Pick<TravelUi, 'set' | 'reset'> = travelUi) {}
 
   usePlane(p: PlanePort | null): void { this.plane = p; }
+
+  useWing(w: Wing | null): void { this.wing = w; }
 
   /** Each sim step, after the place has cleared the presses it does not use: `raw` is the input before that. */
   input(out: MoveInput, raw: { fuse: boolean; descendHeld: boolean }): void {
@@ -58,6 +63,12 @@ export class Travel {
     const p = this.plane, on = this.me();
     if (p?.flown) { p.getOut(); return; }
     if (p && on.state !== 'flight' && p.near(on.pos)) { if (this.ride && this.ride.getSnapshot().ride !== 'none') this.ride.request('none'); p.getIn(); return; }
+    const w = this.wing;
+    if (w && (w.carrying || (!on.grounded && (this.ride?.getSnapshot().ride ?? 'none') === 'none'))) {
+      w.whistle(on);
+      if (!on.grounded && on.state === 'air') on.wantsFlight = true;   // falling: you are flying while it comes (the sim takes off by itself)
+      return;
+    }
     if (!this.ride) return;
     const r = this.ride.getSnapshot();
     if (this.me().state === 'flight') this.ready = !this.ready;
@@ -66,12 +77,15 @@ export class Travel {
   }
 
   /** Each drawn frame, before the ride's own. */
-  frame(): void {
-    const me = this.me(), r = this.ride?.getSnapshot() ?? { ride: 'none' as const, boardOk: false };
+  frame(dt = 0): void {
+    const me = this.me(), w = this.wing;
+    if (this.plane?.flown || this.ride?.getSnapshot().ride === 'board') w?.sendAway();
+    w?.step(me, dt);
+    const r = this.ride?.getSnapshot() ?? { ride: 'none' as const, boardOk: false };
     const p = this.plane, inPlane = !!p?.flown, flying = me.state === 'flight';
     if ((flying || inPlane) && r.ride !== 'none') this.ride!.request('none');
     if (this.ready && me.grounded) { this.ready = false; if (r.boardOk) this.ride!.request('board'); }
-    this.ui.set({ on: true, way: inPlane ? 'plane' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null });
+    this.ui.set({ on: true, way: inPlane ? 'plane' : w?.carrying ? 'partner' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null, wing: !w || inPlane || (me.grounded && !w.carrying) ? null : w.mode === 'away' || w.mode === 'leaving' ? 'call' : 'here' });
   }
 
   dispose(): void { this.ready = false; this.ui.reset(); }

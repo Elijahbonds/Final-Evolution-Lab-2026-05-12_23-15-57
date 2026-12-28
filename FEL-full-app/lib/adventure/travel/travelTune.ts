@@ -13,4 +13,7 @@ export const TRAVEL_FLOW = 0;
 /** travel.plane  1 = a plane stands on Skyfield's strip: walk up, get in, fly it, land it where it fits. Needs travel.flow. */
 export const TRAVEL_PLANE = 0;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
+/** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
+export const TRAVEL_WHISTLE = 0;
+export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
 export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;

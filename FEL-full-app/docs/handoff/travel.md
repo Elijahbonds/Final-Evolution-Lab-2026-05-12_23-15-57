@@ -1,5 +1,33 @@
 # Hand-off: lane/travel
 
+## 2026-12-28, fourth piece: whistle for your partner (`travel.whistle`, off until the owner has seen the film), and the waves merged in
+**What a player notices with `travel.flow` and `travel.whistle` at 1.** Off the ground, the one button whistles. Your creature partner (the loaned one if you have
+none) flies in from behind and takes your pace beside you. Again: it is under you, in the air and down on the street, where it runs with you. Again: you are off
+and it flies beside you. It leaves when you walk about. Whistle while falling and you are flying at once. Film: `travel-film/partner-phone.jpg`.
+**How.** `lib/adventure/travel/wing.ts`: it matches you and never moves you, so there is nothing to hand over (`wing.test.ts`: the same flight with it and without it, tick
+for tick). It is not the Adventure's partner system: no fight, no fusion, nothing written to the save. Nothing is built until you whistle.
+**Assumptions to confirm:** in the open zones it comes with wings whatever its stage in the story; a built (human) partner does not carry, so the loaned creature
+comes. With this switch on, the button no longer readies the board while you fly.
+
+**The phone's cost**, worst draws / meshes in a full turn of the camera, upright, row 76 / 56 (`scripts/probes/travel/cost.mjs`):
+
+| Stop | street | flying at 12, 40, 100 m | on your partner, same heights | on it on the street |
+|---|---|---|---|---|
+| Commons (the dearest) | 73 / 51 | 73, 72, 71 / 49 | 71, 72, 72 / 47 | 74 / 50 |
+| Cedar | 69 to 72 / 39 | 65, 64, 63 / 36 | 62, 61, 60 / 37 | not measured |
+| Eight other stops | 41 to 66 | never above the street's | not measured | not measured |
+
+The partner's 2 to 4 draws are paid for on a phone: while it is out the bike racks are not drawn, and from 10 m up the people on the street are not either. The plane's
+2 draws were not counted at Commons (73 + 2 is inside the row). These are counts in a software renderer, not frame times on a real phone.
+
+**The waves are in** (merged from `lane/finish-release`). Their climb, vault and hover board work beside this; nobody has tried them together with `travel.flow` at 1.
+
+**Next, in order:** slice 7 (a board and a strip on the coast; flying there works, unfilmed), slice 6 (a soft turn at the city's edge and an offer to go to the coast), slice 8 (rings, roof
+finds), slice 10 (clips from the animation lanes: hover, cruise, landing flare, pilot seat, astride, whistle). Slice 9 (friends in the air) waits for the party server.
+
+**Questions for the owner:** 1. Turn on `travel.flow` after the film? Recommended: yes. 2. Then `travel.plane` and `travel.whistle`? Recommended: yes, after a try on a real phone. 3. Chapter 1's
+chasm forgives a miss through a fault (see the first piece). Recommended: a ledge to catch, then solid walls there too.
+
 ## 2026-12-28, second and third piece: one motion across the city, and a plane (both off until the owner has seen the film)
 **What a player notices with `travel.flow` at 1.** In the city: press jump again in the air and you fly, alone, at no cost. Jump held climbs, L1 (Q,
 the deck's DOWN) lets down, dash held cruises. One button (D-pad down, key 2, the deck's BOARD) brings the board out at the speed you

@@ -96,7 +96,7 @@ describe('the one button', () => {
     s.press();
     s.me.state = 'flight'; s.me.grounded = false; s.t.frame();
     expect(s.asks).toEqual(['board', 'none']);
-    expect(travelUi.getSnapshot()).toEqual({ on: true, way: 'fly', air: false, board: true, ready: false, plane: null });
+    expect(travelUi.getSnapshot()).toEqual({ on: true, way: 'fly', air: false, board: true, ready: false, plane: null, wing: null });
     s.press(); s.t.frame();
     expect(travelUi.getSnapshot().ready).toBe(true);
     s.me.state = 'ground'; s.me.grounded = true; s.t.frame();
@@ -127,7 +127,7 @@ describe('the one button', () => {
     for (let x = S.at[0] - S.length / 2 + 4; x < S.at[0] + S.length / 2 - 4; x += 4) for (const z of [-9, 0, 9]) expect(world.source.groundY(x, S.at[2] + z), `${x} ${z}`).toBe(0);
   });
   it('the deck keeps the jump one button (a new label would let go of a held press), and the words are short', () => {
-    const s = (over: Partial<TravelState>): TravelState => ({ on: true, way: 'foot', air: false, board: true, ready: false, plane: null, ...over });
+    const s = (over: Partial<TravelState>): TravelState => ({ on: true, way: 'foot', air: false, board: true, ready: false, plane: null, wing: null, ...over });
     for (const x of [s({}), s({ air: true }), s({ way: 'fly' }), s({ way: 'board' })]) {
       const d = travelDeck(x)!;
       expect(d.A).toBeUndefined();
