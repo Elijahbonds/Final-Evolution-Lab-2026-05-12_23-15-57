@@ -51,6 +51,10 @@ const NOT_IMPORTED: Record<string, string> = {
   // slice 5, OFF until the owner says yes). The slice that puts it on screen imports it, and deletes its line here. (alignment.ts's line
   // went with rebirth, lane/sanctuary-calls 2026-12-01: lib/sanctuary/rebirth.ts imports it.)
   'lib/sanctuary/exhibition.ts': 'the planned garden run (slice 5, OFF until measured on the phone rig): only its test runs it today; tests are not counted as consumers',
+  // lane/world-change slice 1a (2026-12-28): the table and the state land BEFORE the Coast reads them (docs/WORLD-CHANGE-PLAN.md slice 1b,
+  // behind world.change 0). Slice 1b imports both and deletes these two lines.
+  'lib/adventure/change/table.ts': 'STAGED: what each element does to each material; slice 1b (zoneLayout, CoastZoneMode) imports it',
+  'lib/adventure/change/state.ts': 'STAGED: the change stamps the ground reads; slice 1b (zoneLayout, CoastZoneMode) imports it',
   'lib/babylon/core/trainingSim.ts': 'the training scoring model — run by trainingSim.test.ts and the integrity suite\'s ceiling basis; tests are not counted as consumers',
   // BODY-PLAY-WORKS (2026-10-01): the public-repo rule for a committed pose recording. The walk lives in
   // recordingsGuard.test.ts; tests are not counted as consumers, same as sourceScan above.

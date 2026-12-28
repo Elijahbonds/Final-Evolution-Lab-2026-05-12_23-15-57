@@ -786,3 +786,5 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 `~/Claude/inbox/PASTE-NOW-*.txt` (headers, SCOPE, OUT OF SCOPE, queue lines), `~/Claude/inbox/NO-REPASTE.lock`;
 `~/Claude/outbox/WEBAPP-LIVE-3a0f4edf.txt`; session notes `project_fel_economy_sessions_harden`,
 `project_fel_hoops_motion_pass`, `project_fel_book_shop_lane`; `~/Claude/outbox/creator-platform-status.md`._
+
+- 2026-12-28: `lane/world-change` (no port yet): `lib/adventure/change/**`, `docs/WORLD-CHANGE-PLAN.md`, `docs/handoff/world-change.md`. What magic leaves behind on the ground (state and drawing, not the spell).
