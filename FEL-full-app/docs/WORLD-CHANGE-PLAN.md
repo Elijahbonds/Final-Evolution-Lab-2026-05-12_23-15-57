@@ -124,6 +124,15 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
 | 6 | soft marks in the city and Venice, inside their draws | `world.changeSoft` 0 | no draw added | the square |
 | 7 | party sees the same | `world.changeShared` 0 | two hosts, same ground | two screens |
 
+## 8b. The next place: the story worlds' open ground, between chapters (three lines, 2026-12-28)
+
+1. **Where:** the open ground roaming already uses (`roam/data.ts`), never while a chapter runs. Not Skyfield yet: the city's phone row is
+   full (76 of 76); the story's has 5 draws free (81 of 86), and mine needs 4 at most, so breakable things wait there.
+2. **What:** the same table and `ChangeCaster` through a `storyPlace` over `groundYOf`'s flat pieces; ground is one flat mesh there, so the patch
+   lies in a hole cut in it. Spells are the player's own (nothing lent). Keep-outs: gates, rails, camps' markers, challenge circles, people.
+3. **First to prove:** foes. They walk straight, so a wall would hold them: `wayRound` in lock-swarm's brain, a foe past a wall in 5 s, and
+   scripted fights before and after, so stone is cover and not a way to win for free. Built on `lane/join-13` once this branch is in it.
+
 ## 9. For the owner (the coordinator answered all three the recommended way on 2026-12-28; the owner may overrule)
 
 1. **How long should craters and stone stay?** Recommended: stone 20 seconds, craters 3 minutes, brought-back land for ever.
