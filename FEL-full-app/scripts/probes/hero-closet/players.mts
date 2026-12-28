@@ -14,6 +14,8 @@ export const PLAYERS: Record<string, Who> = {
   locs: { face: { skinTone: '#8D5524', hairStyle: 'Locs' } },
   // a bought pair of shoes
   bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },
+  // `fresh` and `woman0` in the bought pair and nothing else (lane/outfits)
+  evo: { equipped: { shoes: 'shoes_evo' } }, evo0: { body: 'kit-female', equipped: { shoes: 'shoes_evo' } },
   // the scan's account (lane/owner-one): `QS='&art.ownerOne=1'` for his finished body
   owner: { body: 'scan' },
   // owns things and never picked a colour: they show as themselves (lane/builder-bar)

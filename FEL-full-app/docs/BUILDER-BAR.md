@@ -118,7 +118,7 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | Parts, Creator clothes, full suit, hidden parts, the Lab Visor | closed | the same way |
 | Headbands, wristbands, sleeves, socks, chain | closed | cut from the body's own skin (`finishedAcc.ts`) |
 | Bought and earned jerseys and shorts | closed | in their own colours; the two jerseys with a cut of their own are let out to these bodies |
-| Bought shoes | closed, **for the owner to decide** | see below |
+| Bought shoes | closed | the Evolution Low-Tops are a shoe of their own (see below) |
 | Blue, green or grey skin | closed | worn as picked |
 | The owner's scan | open | his own body; not touched |
 | A look that could not be read (no network) | open, on purpose | a guess could hide something he owns |
@@ -126,10 +126,21 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | The Muscles tab | open | no finished body has muscles modelled under its clothes |
 | Sports, fights, boards and vehicles with an outfit of their own | open | each needs its outfit on these bodies (HERO-CLOSET.md section 6) |
 
-**What a buyer of shoes sees.** The store has two pairs: Flight Trainers (every account is born with them) and Evolution Low-Tops (800 coins). On the old body they are two
-different shoes. On the finished bodies there is one modelled shoe, so the Evolution pair is **the same shoe as the free one, in its own cyan** (or the colour the buyer picks);
-the free pair stays white and black as made until a colour is picked. A free player who picks the same cyan looks the same as the buyer. Nothing is lost from the account and no
-price changed. The choices: leave it at colour, or model a second shoe for both bodies (body-file work, the same for each later pair).
+**What a buyer of shoes sees.** (The owner, 2026-12-25: yes, the Low-Tops get their own shoe. Built by lane/outfits, 2026-12-27.) The store has two pairs, and on the finished
+bodies, him and her, on a computer and a phone, they are now two shoes:
+
+| | Flight Trainers (free, every account) | Evolution Low-Tops (800 coins, unchanged) |
+|---|---|---|
+| shape | mid cut, over the ankle | low cut, the ankle bare above a short sock |
+| upper | white, a dark side panel | dark knit with a sleek toe and eyestay, crossed white laces, on every colour |
+| sole | thin and white | deep and carved, thick at the heel, cut away at the arch, with a moulded cup up the heel |
+| where the player's colour goes | the upper | the sole and the heel cup: its own cyan until a colour is picked |
+| what stays readable | the panel turns dark or pale to suit the colour | the outsole line and the heel's lettering do the same |
+
+So a free player who picks the same cyan no longer looks like the buyer. The free pair is as it was. The pair is a file of its own (`public/models/players/shoes/`, 476 KB on a
+computer, 396 KB on a phone), fetched only for someone who wears it; if it will not load, the free pair stands in, in the bought colour, as before. Switch: `art.finishedShoes`
+(1; it reaches only the finished bodies). Made by `scripts/avatar/hero-one/lowtops.py`, put on by `lib/babylon/core/finishedShoes.ts`; a later pair is one more file and one more
+row there. **Not covered:** a computer far copy of the player's own body does not exist, so there is none of the shoe either; the owner's own body wears its own made pair.
 
 ## Face sliders, measured (2026-12-27)
 

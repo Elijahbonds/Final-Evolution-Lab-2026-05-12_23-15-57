@@ -161,3 +161,10 @@ without new work, and it is the limit: a spec changes build, not height or limb 
 `extras.felDress`: the painted colours, the iris, where each garment sits on a sheet, where the number and name are.
 
 **Seen in the game:** `?art.heroOne=1` for him, `?art.castOne=1` for her. Both ship 0, and at 0 neither is loaded.
+
+## A second pair of shoes (lane/outfits, 2026-12-27)
+
+`scripts/avatar/hero-one/lowtops.py --body <work>/<id>/body.npz --rig public/models/players/hero-one/hero-one.glb --out <dir>` makes the Evolution Low-Tops for both bodies at once:
+below the knee him and her are the same leg on the same joints. It writes the computer's file and the phone's; `phone.mts` turns the phone's maps into KTX2. The parts are
+`Kit_shoes_<store id>` (material `shoes.<store id>`, with its own `felDress`) and `Skin_ankle_<store id>`: the strip of skin the made pair's tall sock hid, on the bodies' own chart, which
+wears the body's own skin material, so tone, paint and tattoos run on over it. The lowest point is the made pair's (-0.028 m), so planting, the floor and the foot's shadow read the same.

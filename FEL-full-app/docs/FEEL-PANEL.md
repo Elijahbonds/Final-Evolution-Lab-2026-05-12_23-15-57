@@ -9279,3 +9279,9 @@ The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by 
 | knob | ships | what it does |
 |---|---|---|
 | `hoops.standDunkHolds` | **1 (changes today's game)** | 1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab during the 0.22 s squat: the ball stayed behind, 0.95 m up, while he flew to the rim without it, and it flew up into the ring by itself. He also drifted up to 35 cm in the squat and jumped back to where he had pressed. 1 = no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands. 0 = as it was |
+
+## outfits: the bought shoes are a shoe of their own (lane/outfits, 2026-12-27)
+
+| knob | ships | what it does |
+|---|---|---|
+| `art.finishedShoes` | 1 (reaches only the finished players, who are off at `art.heroOne` 0) | 1: the Evolution Low-Tops show their own low-cut shoe on the finished bodies. 0: the free pair in the bought colour, as before. |

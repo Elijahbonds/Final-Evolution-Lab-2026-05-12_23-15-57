@@ -10,7 +10,7 @@ import sharp from 'sharp';
 import { encodeMapKtx2, ktx2Size } from '../../art/ktx2Map.mts';
 const [src, out] = process.argv.slice(2);
 /** The long edge of each map: the skin's and the clothes' colour keep 2048, what bends the light is half that. */
-const CAP: Record<string, number> = { skin: 2048, worn: 2048, skin_n: 1024, worn_n: 1024, skin_orm: 512, worn_orm: 1024, eye: 512 };
+const CAP: Record<string, number> = { skin: 2048, worn: 2048, skin_n: 1024, worn_n: 1024, skin_orm: 512, worn_orm: 1024, eye: 512, shoe: 1024, shoe_n: 512, shoe_orm: 512 };
 const RDO = Number(process.env.RDO ?? 5);
 async function linear(img: Uint8Array, cap: number, uastc: boolean): Promise<Uint8Array> {
   const imageDecoder = async (buf: Uint8Array) => { const { data, info } = await sharp(buf).resize(cap, cap, { fit: 'inside', kernel: 'lanczos3', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
@@ -21,7 +21,7 @@ const io = new NodeIO().registerExtensions([EXTTextureWebP, KHRMaterialsSpecular
 const doc = await io.read(src); let gpu = 0;
 for (const t of doc.getRoot().listTextures()) {
   const name = t.getName(), role = /_(n|orm)$/.test(name) ? 'linear' as const : 'color' as const;
-  const b = role === 'linear' ? await linear(t.getImage()!, CAP[name] ?? 1024, name === 'worn_n') : await encodeMapKtx2(t.getImage()!, CAP[name] ?? 1024, role, name === 'worn' ? { quality: 255, level: 4 } : { quality: 150, level: 2 }); const s = ktx2Size(b)!; gpu += s.w * s.h * 4 / 3;
+  const b = role === 'linear' ? await linear(t.getImage()!, CAP[name] ?? 1024, name === 'worn_n' || name === 'shoe_n') : await encodeMapKtx2(t.getImage()!, CAP[name] ?? 1024, role, name === 'worn' || name === 'shoe' ? { quality: 255, level: 4 } : { quality: 150, level: 2 }); const s = ktx2Size(b)!; gpu += s.w * s.h * 4 / 3;
   t.setImage(b).setMimeType('image/ktx2'); console.log(name, `${s.w}x${s.h}`, Math.round(b.length / 1024), 'KB');
 }
 /** Bone weights in one byte each (they came in two): an eighth of the vertices' bytes. The largest takes the rounding, so each point still adds up to 1. */

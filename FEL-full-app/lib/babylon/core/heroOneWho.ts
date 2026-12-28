@@ -55,7 +55,7 @@ export const HERO_ONE_CAN: HeroCan = {
   frame: true, faces: true, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
   // Everything a player can own is, on today's body too, a colour and a cut every body has: the
   // Bonds jersey is the kit body's tank, the Glitch Shorts are the Court Shorts' own mesh, an earned item is the body's garment in its colour. The modelled
-  // kit wears those colours. assumption: the two store shoes share the modelled shoe, told apart by colour alone.
+  // kit wears those colours. The bought pair of shoes is a shoe of its own (finishedShoes.ts, lane/outfits).
   missing: new Set(),   // the two jerseys with a cut of their own are let out to this body (finishedPack.ts)
   // cut from this body's own skin (finishedAcc.ts), so they fit it and bend with it
   accessories: new Set(ACCESSORY_IDS),

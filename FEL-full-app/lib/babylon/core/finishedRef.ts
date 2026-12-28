@@ -117,6 +117,8 @@ const UNDER_OF: Record<KitPart, readonly Atom[]> = {
 export interface Hides {
   /** the made garments that are off: a built or a kept one stands in their place, or nothing */
   kit: ReadonlySet<KitPart>;
+  /** of those, the ones whose stand-in brings the skin that shows beside it (finishedShoes.ts): none of the skin under the clothes is drawn for them */
+  whole?: ReadonlySet<KitPart>;
   /** per vertex of the one skin: under a built garment (renderClothes) */
   cloth: Uint8Array | null;
   /** body parts that are not there (hide.head, hide.ears) */
@@ -127,11 +129,11 @@ export interface Hides {
 const cutSig = new WeakMap<AbstractMesh, string>();
 /** Draw only what shows. `zones`: where each garment is on a worn mesh; `hair`: the file's own cut is drawn. Returns the triangles left out. */
 export function hideOn(R: FinishedRef, worn: readonly { mesh: Mesh; zones: readonly PartZone[] }[], h: Hides, hair: boolean, clothKey: string): number {
-  let out = 0; const key = `${[...h.kit].sort().join()}|${h.cloth ? clothKey : ''}|${[...h.gone].sort().join()}|${h.bare}`;
+  let out = 0; const bare = [...h.kit].filter((k) => !h.whole?.has(k)), key = `${bare.sort().join()}|${h.cloth ? clothKey : ''}|${[...h.gone].sort().join()}|${h.bare}`;
   const gone = Uint8Array.from(ATOMS.map((a) => Number(h.gone.has(a)))), open = [new Uint8Array(ATOM_COUNT), new Uint8Array(ATOM_COUNT)], torso = (a: Atom): boolean => a.startsWith('torso');
-  for (const k of h.kit) for (const a of UNDER_OF[k]) for (const l of [0, 1]) if (!torso(a) || l === (k === 'shorts' ? 1 : 0)) open[l][ATOMS.indexOf(a)] = 1;
+  for (const k of bare) for (const a of UNDER_OF[k]) for (const l of [0, 1]) if (!torso(a) || l === (k === 'shorts' ? 1 : 0)) open[l][ATOMS.indexOf(a)] = 1;
   for (const p of R.parts) {
-    const shown = !p.under || h.bare || h.kit.size > 0;
+    const shown = !p.under || h.bare || bare.length > 0;
     if (p.under) { p.mesh.setEnabled(shown); p.mesh.isVisible = shown; }
     const all = wholeIndices(p.mesh); if (cutSig.get(p.mesh) === key) { out += (all.length - p.mesh.getTotalIndices()) / 3; continue; } if (!shown) { continue; }
     const no = (v: number): boolean => { const q = p.start + v, a = R.atom[q]; return !!gone[a] || !!h.cloth?.[q] || (p.under && !h.bare && !open[R.low[q]][a]); };

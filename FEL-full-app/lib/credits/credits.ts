@@ -294,12 +294,14 @@ export const CREDITS: Credit[] = [
       'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md',
       // lane/cast-one (2026-12-24): the finished woman, by the same builder (the system pack's young_african_female skin for detail)
       'public/models/players/cast-one/CREDITS.md',
+      // lane/outfits (2026-12-27): a second pair of shoes for both; from elsewhere only the ankle's skin surface, its weights and the joints
+      'scripts/avatar/hero-one/lowtops.py', 'public/models/players/shoes/CREDITS.md',
       // outfits (2026-12-26): the Closet's outfit cards are our own renders of these CC0 kit bodies in code-built clothes
       'scripts/probes/outfits', 'docs/OUTFITS.md',
       // tailored outfits (2026-12-26): cloth cut by our own script from the CC0 kit bodies' own surface (their skin weights and 22 joints); nothing else is used
       'scripts/avatar/outfits/build.py', 'public/models/outfits/adventurer_first/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/',
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/', 'models/players/shoes/',
       // lane/muscle-view (2026-12-24): the muscle layer's shapes sit on the kit's base mesh; its pictures are ours (the 'fel' entry)
       'models/muscle/hero-one.felm', 'models/muscle/hero-one.mobile.felm', 'models/muscle/kit-female.felm', 'models/muscle/kit-female.mobile.felm', 'models/muscle/kit-male.felm', 'models/muscle/kit-male.mobile.felm', 'outfits/thumbs/', 'models/outfits/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],

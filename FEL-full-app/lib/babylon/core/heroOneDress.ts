@@ -28,6 +28,7 @@ import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
 import { shapeAmounts } from '../../creator/look/faces';
 import { KIT_PACKS } from './kit';
 import { packOn, wearPack } from './finishedPack';
+import { isAnkle, shoesOf, wearShoes } from './finishedShoes';
 import { asOver, finishedRef, type FinishedRef, hideOn, paintPages, shapedRef, wholeIndices, type KitPart } from './finishedRef';
 import { playContextOf, playScales } from './playFrame';
 import { finishedPaintOf, type PaintOver } from '../creator/paint/renderPaint';
@@ -96,6 +97,8 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   const tone = linearOf(HEX(f.skinTone, defaultFace().skinTone)), colours = effectivePalette(id.palette, id.creator?.colours);
   const cloth = (hex: string): [number, number, number] => clothAlbedo(linearOf(hex)), part = { tops: cloth(colours.jersey), shorts: cloth(colours.shorts), shoes: cloth(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
   let w = worn.get(body.root); if (!w) { w = { printKey: '', print: null, hairKey: '', hair: 'own', size: body.root.scaling.clone(), again: () => undefined, top: [] }; worn.set(body.root, w); body.root.onDisposeObservable.addOnce(() => { worn.get(body.root)?.print?.dispose(); worn.get(body.root)?.line?.dispose(); worn.delete(body.root); }); }
+  // a pair with a file of its own (finishedShoes.ts) is one of the body's parts from here on: it takes its colours below with the rest
+  const pair = wearShoes(body, skinOf(body, scene) ? shoesOf(id) : null, scene, tier, () => { if (!body.root.isDisposed()) w!.again(); });
   // special eyes are drawn (creator/eyes: these files' eyeballs are laid out as the kit's are); without any, the eyes it came with take the colour
   const special = Object.keys(id.creator?.eyes ?? {}).length > 0; if (!special) ownEyes(body);
   // a colour nobody picked stays as the kit was made: whoever only changed his skin or his hair keeps the clothes he had
@@ -150,13 +153,13 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   }
   if (special) { applyEyes(body, eyeParams(f.eyeColor, id.creator!.eyes), false); for (const m of body.meshes) if (/eyes/i.test(m.name) && m.material) { const p = paintOf(m.material); if (p) p.kind = 'off'; } }
   w.again = () => { dressHeroOne(body, id, scene, tier, can); };
-  wearLook(body, id, scene, phone, can, w, out, colours);
+  wearLook(body, id, scene, phone, can, w, out, colours, pair?.shoe ?? null);
   return out;
 }
 
 /** lane/builder-bar: everything else a player can set, on this body as it is on today's (playerIdentity.applyIdentity, in the same order): the size, the face,
  *  the hair and beard, the Creator's layers, what is worn. Nothing here is asked for a look that has none of it. */
-function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, can: HeroCan, w: Worn, out: DressedHero, colours: { jersey: string; accent: string }): void {
+function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, can: HeroCan, w: Worn, out: DressedHero, colours: { jersey: string; accent: string }, shoe: Mesh | null): void {
   const { root } = body, doc = id.creator ?? null, hidden = hiddenParts(doc), f = id.face, suit = !!doc?.flags.suit;
   if (id.proportions) applyProportions(body as never, playScales(id.proportions, playContextOf(scene.metadata)), w.size);   // (a preview that sizes the body itself asks with none, from `bareScale`)
   const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
@@ -177,11 +180,12 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
     if (!finishedPaintOf(R.body)) paintPages(R, overOf, (m) => isWorn(m) && !isOwnCut(m));
     applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, doc, id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
   }
-  const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
+  if (shoe) kit.add('shoes');
+  const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && m !== shoe && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
-  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
+  if (R) hideOn(R, worn, { kit, whole: shoe ? new Set<KitPart>(['shoes']) : undefined, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
   if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
@@ -199,7 +203,7 @@ export function studioMeshes(body: Body, scene: Scene): AbstractMesh[] | null {
 }
 /** The body as one skin. A file without skin under its clothes lends the clothes for it, less the hair a phone's worn mesh holds. */
 export function skinOf(body: Body, scene: Scene): FinishedRef | null {
-  return finishedRef(body.root, body.meshes, scene, (m) => {
+  return finishedRef(body.root, body.meshes.filter((m) => !isAnkle(m)), scene, (m) => {
     if (!isWorn(m) || isOwnCut(m) || !(m.material instanceof PBRMaterial)) return null;
     const I = m.getIndices(), u = m.getVerticesData('uv'), hair = sheetOf(m.material, true)?.zones?.find((z) => z.part === 'hair')?.rect, out: number[] = []; if (!I) return null;
     for (let t = 0; t + 2 < I.length; t += 3) { const a = I[t]; if (hair && u && u[a * 2] >= hair[0] && u[a * 2 + 1] >= hair[1] && u[a * 2 + 1] <= hair[3]) continue; out.push(I[t], I[t + 1], I[t + 2]); }

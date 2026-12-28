@@ -3924,6 +3924,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/heroMapCap.ts HERO_MAPS',
     hint: 'A finished player brings 17 pictures, 259 MB on the graphics card for him and 227 MB for her. At 1 the ones nobody can read whole go up smaller: about 100 MB less for him. The face, the jersey and every relief that catches light stay whole. Phones are not touched. Takes a new match.',
   },
+  {
+    // lane/outfits (2026-12-27, the owner's yes): reaches only the finished players, who are off (art.heroOne 0)
+    id: 'art.finishedShoes', label: 'Finished players only: the Evolution Low-Tops are a shoe of their own (1) / the free pair in their colour (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/finishedShoes.ts FINISHED_SHOES_ON',
+    hint: 'Low collar, dark knit, a carved sole and heel cup in the colour the player picked, over a short sock with the ankle bare. Its file is fetched only for someone who wears it. 0 = as before: the pair every account is born with, in the bought colour. Nothing owned or paid changes either way. Takes a new match.',
+  },
   // ── rig-bar (lane/rig-bar, 2026-12-25): the extended skeleton on the finished players, for the owner's look ──
   {
     id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
