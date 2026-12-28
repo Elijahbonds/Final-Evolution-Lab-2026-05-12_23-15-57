@@ -13,8 +13,14 @@ export const SLAM_REACH = 0;
 export const slamReach = (): boolean => feel('hoops.slamReach', SLAM_REACH) >= 0.5;
 /** The body's lift: at most this much over today's jump (m), how straight the arm is at the slam, how far over the iron the ball is meant to be (m), how fast the lift may change (m/s) and how fast that speed may (m/s²: it stopped dead at the top). `assumption:` by replay. */
 export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2, ease: 30 } as const;
-/** How soon the hand has what its clip is short of the ring (s): the weight's own ramp is the reach, this only rounds a change of aim. `assumption:` by replay. */
-export const SLAM_REACH_TAU = 0.04;
+/** He stops in front of the ring and reaches over its near side (the flight carries every body 12 to 25 cm past the ring's middle, so the ball that now drops at once came down through his head and chest): his head this
+ *  far from the ring's axis on the side he came from (m), nearer where the clip has the dunking shoulder behind the head, so that the arm still gets there, but never nearer than `least`. By measurement: today's own
+ *  standing dunk has the head 0.37 to 0.41 out and the shoulder 0.34 to 0.38. `soft`: over how much of the way he slows to it (m). `room`: he does not come down nearer than this to anybody he would not have come down on without it (m). `assumption:` the numbers. */
+export const SLAM_STAND = { head: 0.36, shoulder: 0.42, least: 0.3, soft: 0.1, room: 0.9 } as const;
+/** The reach: it begins and is all there at these points of the flight (the let-go is 0.55; today's own reach runs from 0.33 to 0.51, and a hand wound up behind him came two frames too late), and how soon the hand
+ *  has what its clip is short of the ring (s). `assumption:` by replay. */
+export const SLAM_PULL = { from: 0.22, to: 0.46, tau: 0.025 } as const;
+export const slamPull = (k: number): number => { const t = Math.min(1, Math.max(0, (k - SLAM_PULL.from) / (SLAM_PULL.to - SLAM_PULL.from))); return t * t * (3 - 2 * t); };
 /** The fastest the hand may go on its way there (m/s, the body's own rise in it): no faster than the hand of today's dunks at its fastest. By measurement. */
 export const SLAM_HAND_MPS = 20;
 /** The wrist lays back so that the ball rides over it and not beside it: the most it turns from the clip's own hand (radians), how far toward the ring from straight up

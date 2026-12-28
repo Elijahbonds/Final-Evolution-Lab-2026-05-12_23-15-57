@@ -9321,10 +9321,15 @@ Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. T
 | `hoops.slamReach` | 0 | 1 = the hand brings the ball over the ring: the reach arrives with the dunk, the wrist lays back under the ball, and the body goes up by what the arm lacks. 0 = as today: the arm trails behind its own clip and lets go with the wrist 17 to 44 cm under the ring (six recorded flights). At 1 the same six let go with the wrist 0 to 9 cm under it, the ball over it. Not for a hang by both hands, which has its own way up |
 | `hoops.slamOver` | 0 | 1 = after the let-go the ball goes straight through. 0 = as today: it sits above the ring for 16 to 28 frames (about a third of a second) |
 
-The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_REACH_TAU` 0.04 s,
+The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_PULL.tau` 0.025 s (it was 0.04),
 `SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_BALL_MPS` 16 m/s (a held ball is kept to 8.1 to 8.4 everywhere else, and in a dunk it trailed up to 65 cm behind the hand), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
 touched. The dunk contest has its own reach and is not touched.
 
 Since then (2026-12-27): `hoops.slamReach` is drawn only. The body stands higher, but a block in a dunk still meets the ball where it would be with the switch at 0 (`slamOver.slamPlayBall`, read as `dunkBall` in both modes), so nobody is harder to
 block. The lift is eased (`SLAM_LIFT.ease` 30 m/s², `assumption:`; it stopped dead at the top). The 3v3 opponents reach for the ring too while it is on; before, their arm only played the clip. A teammate's slam in the 3v3 has no flight of its own
 (the ball leaves his hands at the catch), so neither switch changes it.
+
+The body in front of the ring (2026-12-28, `hoops.slamReach` still 0). The flight carries every running dunker in under the ring: at the let-go his head is 5 to 30 cm from its axis (six recorded flights), which only ever worked because today's ball
+waits up there until he is gone; dropped at once, it came down through his head and chest. At 1 he stops in front of it, on the side he came from (`SLAM_STAND`: his head 32 to 37 cm out on all six), and reaches over: the ball passes his body. The reach
+starts earlier (`SLAM_PULL` 0.22 to 0.46 of the flight; today's 0.33 to 0.51), or a hand wound up behind him came two frames late. From the let-go on the root goes with him, so he lands where he is drawn, 30 to 57 cm nearer the court than today; never
+nearer than 0.9 m to anybody he would not have come down on without it. Until the let-go the body the plays read flies within 4 cm of today's, and every possession starts from its fixed spots. All numbers `assumption:` by replay.
