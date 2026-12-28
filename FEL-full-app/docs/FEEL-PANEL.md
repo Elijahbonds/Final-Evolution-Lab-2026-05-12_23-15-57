@@ -10543,6 +10543,23 @@ they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on 
 
 Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
 or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
+## Lock-on and crowds (lane `lock-swarm`, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `combat.lockAim` | 0 | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
+| `combat.lockCam` | 0 | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
+| `combat.lockFeet` | 0 | Side steps and back steps while locked, facing the enemy in the air and in free flight too. Side pace 6 to 4.5 m/s, back pace 6 to 3.9 m/s |
+| `combat.swarm` | 0 | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
+| `combat.swarmRoles` | 0 | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
+| `combat.edgeWarn` | 0 | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
+| `combat.hordeTurns` | 0 | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
+
+Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
+harmless light; U / O pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
+Measure: `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=8] [pool=12] [only=8,10] [partner=0]`.
+Also always on: a story enemy never appears within 4.5 m of the player and a horde fighter never within 3.5 m.
+
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |

@@ -191,6 +191,15 @@ export class StorySfx {
     } else if (e.kind === 'chapter') this.cue('score', 0.55, 0.9, 'chapter');
   }
 
+  /** lane/lock-swarm: the crowd, heard: a call before a rush, a crowd scattered, a leader down, and one about to strike from off the screen
+   *  (from its own side). Silent with combat.swarm and combat.edgeWarn at 0. */
+  swarm(kind: 'call' | 'scatter' | 'broken' | 'warn', actorId: ActorId): void {
+    if (kind === 'call') { this.cue('thud', 0.4, 0.7, 'swarm.call'); this.after(0.22, 'thud', 0.42, 0.7, 'swarm.call'); this.after(0.44, 'exhaust', 0.34, 0.8, 'swarm.call'); }
+    else if (kind === 'scatter') this.cue('whoosh', 0.3, 0.7, 'swarm.scatter');
+    else if (kind === 'broken') { this.cue('impact', 0.4, 0.55, 'swarm.broken'); this.after(0.18, 'whoosh', 0.3, 0.6, 'swarm.broken'); }
+    else { const a = this.src.actor(actorId), k = this.near(a); if (k > 0 && a) this.cue('exhaust', 0.3 * k, 1.5, 'swarm.warn', this.panAt(a)); }
+  }
+
   /** #14 Wind-up -> strike release cue (gated behind fel.combat.feel; silent when OFF). */
   tellRelease(actorId: ActorId, feelOverride?: boolean): void {
     if (!combatFeelOn(feelOverride)) return;

@@ -44,7 +44,9 @@ import type { ActorId, AdventureActor, AdventureSave } from '../adventure/contra
 import { createSandbox, type Sandbox } from '../adventure/world/sandboxSetup';
 import { archetypeOf, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
 import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
-import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
+import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, lockKey, loadBindings, type InputMapper } from '../adventure/host/inputMap';
+import { LockCam } from '../adventure/host/lockCam';
+import { stickBasis } from '../adventure/host/stickBasis';
 import { BodyBudget } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { GrindSparksView } from '../adventure/rails/view';
@@ -325,6 +327,7 @@ export const AdventureMode: ModeDefinition = {
       scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
       // the hit-stop is the host's clock (a time:scale freeze) AND the harness's visual one
       onTellRelease: (actorId) => S?.sfx?.tellRelease(actorId),
+      onSwarmSound: (kind, id) => S?.sfx?.swarm(kind, id),   // lane/lock-swarm
       juice: {
         hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
         shake: (amp, ms) => ctx.juice.shake(amp, ms),
@@ -360,6 +363,7 @@ export const AdventureMode: ModeDefinition = {
     // the keyboard's d-pad: 1 partner · 2 fuse / mount · 3 / 4 spell slot (no other mode binds the digit keys)
     if (typeof window !== 'undefined') {
       const onKey = (ev: KeyboardEvent) => {
+        if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
         const dir = DIGIT_DPAD[ev.key];
         if (!dir || ev.repeat) return;
         ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
@@ -384,6 +388,7 @@ export const AdventureMode: ModeDefinition = {
         return { t: +host.tSec.toFixed(2), state: p.state, pos: { x: +p.pos.x.toFixed(2), y: +p.pos.y.toFixed(2), z: +p.pos.z.toFixed(2) }, hp: p.stats.hp.cur, bodies: host.world.actors.size, phase: sb.runtime.phase, errors: host.errors.length };
       },
       host,
+      spec: sb.spec,   // lane/lock-swarm: the film rig adds its enemies to the camp's list, or they get no body
       demo: () => (demo ? { beat: demo.beat(), reached: { ...demo.reached } } : null),
       poseOf: (id: string) => { const b = bodies.get(id); return b ? { x: b.pose.rotation.x, z: b.pose.rotation.z } : null; },
     };
@@ -443,15 +448,17 @@ function closeState(S: St): void {
   S.sb.host.dispose();
 }
 
+/** lane/lock-swarm: one lock view per running mode (idle with combat.lockCam at 0). */
+const LOCK_CAMS = new WeakMap<object, LockCam>();
+const lockCamOf = (s: object): LockCam => { let c = LOCK_CAMS.get(s); if (!c) { c = new LockCam(); LOCK_CAMS.set(s, c); } return c; };
+
 /** The camera's yaw for the stick, LATCHED while the stick is held (the basis does not swing with a follow camera). */
 function camYawOf(ctx: ModeContext, S: St): number {
   ctx.camDirector.forwardFlatToRef(TMP_FWD);
   const live = Math.atan2(TMP_FWD.x, TMP_FWD.z);
   const held = Math.hypot(S.stickL.x, S.stickL.y) >= STICK_LATCH;
   const steering = Math.hypot(S.stickR.x, S.stickR.y) >= STICK_LATCH;
-  if (!held) { S.latchedYaw = null; return live; }
-  if (S.latchedYaw === null || steering) S.latchedYaw = live;
-  return S.latchedYaw;
+  return stickBasis(S, live, held, steering, !!S.sb.host.player.lock?.hard);   // lane/lock-swarm: live while an enemy is locked
 }
 
 /** Once per rendered frame: bodies, views, camera, HUD, ring, budget, the periodic save. */
@@ -500,13 +507,15 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   const rig = h.camera.rig();
   if (rig.preset !== S.preset) { S.preset = rig.preset; ctx.camDirector.setPreset(rig.preset); }
   if (rig.hint !== S.rigKey) { S.rigKey = rig.hint; ctx.camDirector.tuneFollow({ distance: rig.distance, height: rig.height, lag: rig.lag, lookAhead: rig.lookAhead }); }
-  ctx.camDirector.look(S.stickR.x, S.stickR.y, dt);
+  const lc = lockCamOf(S); lc.before(ctx.camera);   // lane/lock-swarm (combat.lockCam)
+  ctx.camDirector.look(lc.active ? 0 : S.stickR.x, lc.active ? 0 : S.stickR.y, dt);
   const target = rig.objectiveId ? h.world.actors.get(rig.objectiveId) : undefined;
   TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
   TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
   ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, target ? TMP_OBJ.set(target.pos.x, target.pos.y + target.height * 0.5, target.pos.z) : null);
+  lc.after(ctx.camera, me, target && me.lock?.hard ? target : null, h.world, S.stickR, scene.getEngine().getAspectRatio(ctx.camera), dt);
   S.fovBoost += (rig.fovBoostDeg - S.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
-  ctx.camera.fov = S.baseFov + (S.fovBoost * Math.PI) / 180;
+  ctx.camera.fov = S.baseFov + (S.fovBoost * Math.PI) / 180 + lc.fov;   // lane/lock-swarm: lc.fov is 0 unless the lock view is squeezed
 
   // the ring is the stamina pool; the HUD at HUD_HZ, and only when it changed
   ctx.stamina?.(me.stats.stamina.max > 0 ? me.stats.stamina.cur / me.stats.stamina.max : 1);
@@ -720,6 +729,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
     onTellRelease: (actorId) => T?.sfx?.tellRelease(actorId),
+    onSwarmSound: (kind, id) => T?.sfx?.swarm(kind, id),   // lane/lock-swarm
     juice: {
       hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
       shake: (amp, ms) => ctx.juice.shake(amp, ms),
@@ -780,6 +790,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   });
   if (typeof window !== 'undefined') {
     const onKey = (ev: KeyboardEvent) => {
+      if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
       const dir = DIGIT_DPAD[ev.key];
       if (!dir || ev.repeat) return;
       ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
@@ -862,9 +873,7 @@ function storyCamYaw(ctx: ModeContext, T: StoryState): number {
   const yaw = Math.atan2(TMP_FWD.x, TMP_FWD.z);
   const held = Math.hypot(T.stickL.x, T.stickL.y) >= STICK_LATCH;
   const steering = Math.hypot(T.stickR.x, T.stickR.y) >= STICK_LATCH;
-  if (!held) { T.latchedYaw = null; return yaw; }
-  if (T.latchedYaw === null || steering) T.latchedYaw = yaw;
-  return T.latchedYaw;
+  return stickBasis(T, yaw, held, steering, !!T.session.host.player.lock?.hard);   // lane/lock-swarm: live while an enemy is locked
 }
 
 function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
@@ -935,11 +944,13 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     if (rig.hint !== T.rigKey) { T.rigKey = rig.hint; ctx.camDirector.tuneFollow({ distance: rig.distance, height: rig.height, lag: rig.lag, lookAhead: rig.lookAhead }); }
     const root = T.bodies.get(h.playerId)?.root;
     if (T.snap && root) { T.snap = false; ctx.camDirector.snapTo(root.position, root.position.add(new Vector3(Math.sin(me.facingYaw) * 8, 0, Math.cos(me.facingYaw) * 8))); }
-    ctx.camDirector.look(T.stickR.x, T.stickR.y, dt);
+    const lc = lockCamOf(T); lc.before(ctx.camera);   // lane/lock-swarm (combat.lockCam)
+    ctx.camDirector.look(lc.active ? 0 : T.stickR.x, lc.active ? 0 : T.stickR.y, dt);
     const target = rig.objectiveId ? h.world.actors.get(rig.objectiveId) : undefined;
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, target ? TMP_OBJ.set(target.pos.x, target.pos.y + target.height * 0.5, target.pos.z) : null);
+    lc.after(ctx.camera, me, target && me.lock?.hard ? target : null, h.world, T.stickR, scene.getEngine().getAspectRatio(ctx.camera), dt);
     if (T.cam) {
       // the trees land after the first second (the dressing): re-read them every 2 s; the blocks never move
       T.cam.sec += dt;
@@ -947,7 +958,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
     }
     T.fovBoost += (rig.fovBoostDeg - T.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
-    ctx.camera.fov = T.baseFov + (T.fovBoost * Math.PI) / 180;
+    ctx.camera.fov = T.baseFov + (T.fovBoost * Math.PI) / 180 + lockCamOf(T).fov;   // lane/lock-swarm
   }
 
   // the ring, the HUD (only when it changed), and the dialogue box through the bridge

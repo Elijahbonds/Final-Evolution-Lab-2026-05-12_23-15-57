@@ -32,7 +32,7 @@ import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import { equipWeapon, weaponById } from '../combat/arsenal';
 import type { ActorId, AdventureActor, MoveInput } from '../adventure/contracts';
-import { createInputMapper, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
+import { createInputMapper, DIGIT_DPAD, loadBindings, lockKey, type InputMapper } from '../adventure/host/inputMap';
 import { BodyBudget, type Fidelity } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { GrindSparksView } from '../adventure/rails/view';
@@ -234,6 +234,7 @@ export const AdventureBRMode: ModeDefinition = {
     if (online) online.setLocalInput(fill); else match.setInputSource(BR_PLAYER_ID, fill);
     if (typeof window !== 'undefined') {
       const onKey = (ev: KeyboardEvent) => {
+        if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next one on the left / right
         const dir = DIGIT_DPAD[ev.key];
         if (!dir || ev.repeat) return;
         ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });

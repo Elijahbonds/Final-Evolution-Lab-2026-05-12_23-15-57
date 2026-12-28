@@ -22,6 +22,7 @@ import type { ActorId, AdventureActor, AdventureBus, Element } from '../contract
 import type { CombatSystem, Telegraph } from './index';
 import { lockPoint } from './lock';
 import { classifyHitReaction } from './reactFx';
+import { bindSwarmView, type SwarmSound } from '../host/swarmView';   // lane/lock-swarm
 import { formatLockDistance, HitPopupPool, PerfectBlockTracker, ViewComboCounter } from './lockHud';
 import {
   COMBAT_FEEL_BODY_FLASH_MIX,
@@ -67,6 +68,8 @@ export interface CombatViewOptions {
   nowMs?: () => number;
   /** #17 Optional callback fired when local player lands a perfect block while fel.combat.lockHud is ON. */
   onPerfectBlock?: (actorId: ActorId) => void;
+  /** lane/lock-swarm: a crowd's call, a scatter, a leader down, or an enemy about to strike from outside the picture: for the sound. */
+  onSwarmSound?: (kind: SwarmSound, actorId: ActorId) => void;
   /** Optional overrides for Slice 2 switches (default reads barsTuning). */
   combatReact?: boolean;
   combatLockHud?: boolean;
@@ -519,6 +522,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
     if (!isReducedMotion()) burst(scene, at, 'sparks', 1.6, KO_STARLIGHT_HEX);
   }));
 
+  const crowdView = bindSwarmView({ scene, combat, actors, localPlayerId: o.localPlayerId, onSound: o.onSwarmSound });   // lane/lock-swarm
   const lp = { x: 0, y: 0, z: 0 };
   const worldLike = { actors } as Parameters<typeof lockPoint>[1];
 
@@ -597,6 +601,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
         }
         for (; k < tells.length; k++) tells[k].setEnabled(false);
       }
+      crowdView.sync(nowMs, isReducedMotion());   // lane/lock-swarm
       // Projectiles.
       const pool = combat.projectiles.shots;
       for (let j = 0; j < shots.length; j++) {
@@ -608,6 +613,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
     },
     dispose() {
       for (const off of offs) off();
+      crowdView.dispose();
       feelShapes?.dispose();
       feelFoeCues?.dispose();
       lastLightByTarget.clear();
