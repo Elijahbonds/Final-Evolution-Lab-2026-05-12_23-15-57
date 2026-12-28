@@ -1,0 +1,81 @@
+diff --git a/FEL-full-app/docs/FEEL-PANEL.md b/FEL-full-app/docs/FEEL-PANEL.md
+index 6438c024d..9ad6c312d 100644
+--- a/FEL-full-app/docs/FEEL-PANEL.md
++++ b/FEL-full-app/docs/FEEL-PANEL.md
+@@ -1139,10 +1139,10 @@ Group **Coast · zone**. All new; each off restores phase B.
+   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+ - `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
+   grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+-- `world.breaks` **0** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, ships OFF, needs `world.change`): rocks,
++- `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
+   palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
+   crates and the ring are not there.
+-- `world.change` **0** (`lib/adventure/coast/zoneChangeOn.ts` `WORLD_CHANGE`; lane/world-change, NEW, ships OFF): magic and slams change the
++- `world.change` **1** (`lib/adventure/coast/zoneChangeOn.ts` `WORLD_CHANGE`; lane/world-change, NEW, 0 > 1 by the owner's approval of the film, 2026-12-28): magic and slams change the
+   Coast's ground. Four lent spells (ice, earth, fire, light) and a slam: a crater, a frozen path, raised stone, scorch, flowers; all of it
+   mends. 0 = the Coast exactly as before: nothing is built and the fight presses are thrown away. docs/WORLD-CHANGE-PLAN.md.
+ - `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
+diff --git a/FEL-full-app/lib/adventure/coast/zoneBreaks.ts b/FEL-full-app/lib/adventure/coast/zoneBreaks.ts
+index bcc8055ef..3785bd9b3 100644
+--- a/FEL-full-app/lib/adventure/coast/zoneBreaks.ts
++++ b/FEL-full-app/lib/adventure/coast/zoneBreaks.ts
+@@ -8,7 +8,7 @@ import { ISLANDS, deckAt, mainlandShoreX, terrainY, zoneProps, type PropPlace }
+ import { ALL_SPOTS, buildingTopAt } from './zoneTown';
+ 
+ /** world.breaks: 1 = things on the Coast break, burn and grow back (needs world.change); 0 = they stand as before. */
+-export const WORLD_BREAKS = 0;
++export const WORLD_BREAKS = 1;
+ /** The ring's roof: a slab over it, so a hop onto the wall is not a way in. */
+ export const ROOF_ID = 'ruinroof', ROOF_HALF = 3.3, ROOF_H = 0.5;
+ export const CRATE_M = 1.1, RUIN_H = 3.4, RUIN_HALF = 0.72, RUIN_R = 3.9, RUIN_N = 16;
+diff --git a/FEL-full-app/lib/adventure/coast/zoneChangeOn.ts b/FEL-full-app/lib/adventure/coast/zoneChangeOn.ts
+index ba0685346..1828eef26 100644
+--- a/FEL-full-app/lib/adventure/coast/zoneChangeOn.ts
++++ b/FEL-full-app/lib/adventure/coast/zoneChangeOn.ts
+@@ -25,8 +25,8 @@ import { mountCoastBreaks, type CoastBreaks } from './zoneBreaksOn';
+ import { FINE_DIV, drawnY, type ZoneGround, type ZoneView } from './zoneView';
+ import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setGroundChange, terrainY, type PropPlace } from './zoneLayout';
+ 
+-/** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 0 until the owner has seen a film. */
+-export const WORLD_CHANGE = 0;
++/** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 1: the owner approved the film, 2026-12-28. */
++export const WORLD_CHANGE = 1;
+ /** Things break only where the ground changes too. */
+ export const worldBreaksOn = (): boolean => worldChangeOn() && feel('world.breaks', WORLD_BREAKS) >= 0.5;
+ export const worldRestoreOn = (): boolean => worldChangeOn() && feel('world.restore', WORLD_RESTORE) >= 0.5;
+diff --git a/FEL-full-app/lib/feel-panel/knobs.ts b/FEL-full-app/lib/feel-panel/knobs.ts
+index b4a765c5d..3289fbb5d 100644
+--- a/FEL-full-app/lib/feel-panel/knobs.ts
++++ b/FEL-full-app/lib/feel-panel/knobs.ts
+@@ -2567,7 +2567,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
+   },
+   // lane/world-change (owner 2026-12-28, magical attacks that change the environment). Ships 0 until the owner has seen a film.
+   {
+-    id: 'world.change', label: 'Coast zone: magic and slams change the ground (1) / nothing does (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
++    id: 'world.change', label: 'Coast zone: magic and slams change the ground (1) / nothing does (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+     source: 'lib/adventure/coast/zoneChangeOn.ts WORLD_CHANGE',
+     hint: 'On: the Coast lends you four spells and a slam. Ice freezes a path over the sea, earth raises a wall (standing), a ramp (running) or a pillar (in the air), fire scorches and melts ice, light grows flowers, and a slam leaves a crater. It all mends by itself: stone 20 s, ice 30 s, craters 3 minutes. Houses, people, animals and the games grounds are never touched. Read when the place loads.',
+   },
+@@ -2577,7 +2577,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
+     hint: 'Needs world.change. On: the southern dunes, Reef Rock and Gull Key have lost their colour and no brush grows there. Touch one with light and the colour runs out from that spot, bushes spring up and flowers open. It stays for good, in the Adventure save. Read when the place loads.',
+   },
+   {
+-    id: 'world.breaks', label: 'Coast zone: rocks, palms, bushes, crates and an old ring of stones break (1) / they stand (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
++    id: 'world.breaks', label: 'Coast zone: rocks, palms, bushes, crates and an old ring of stones break (1) / they stand (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+     source: 'lib/adventure/coast/zoneBreaks.ts WORLD_BREAKS',
+     hint: 'Needs world.change. On: a slam shatters rocks, fire or a slam fells a palm, fire burns a bush and passes to the next one, and it grows back after five minutes. New crates give back energy. A ring of old stones on Palm Key opens to a slam. Wood and stone stay broken until you leave and come back. Read when the place loads.',
+   },
+diff --git a/FEL-full-app/scripts/coast-zone-budget-tests.ts b/FEL-full-app/scripts/coast-zone-budget-tests.ts
+index 8761e2f46..f6d6773b2 100644
+--- a/FEL-full-app/scripts/coast-zone-budget-tests.ts
++++ b/FEL-full-app/scripts/coast-zone-budget-tests.ts
+@@ -90,7 +90,8 @@ export const ZONE_GLBS: readonly string[] = PROP_MODELS.map((m) => (m.kit === 'm
+ export const FIXED_DRAWS = 7;
+ /** Computed today (+ 5 %): the worst standable piece's place triangles, its place draws, and the place's phone texture MB. */
+ export const PLACE_TRIS = 42900;   // coast-d: 40400 → 42900, the town (2,296 triangles, the market kit's 1,044 among them) added (computed 40864)
+-export const PLACE_DRAWS = 87;   // coast-b: 53 → 66, the partner (2) and the four creatures (10) added (computed 63)
++// lane/world-change: 87 → 75 with world.change on: all the far ground is one draw; the change's own 9 are in the count (computed 72)
++export const PLACE_DRAWS = 75;   // coast-b: 53 → 66, the partner (2) and the four creatures (10) added (computed 63)
+                                  // coast-d: 66 → 87, the town (20: houses 1, street 1, market kit 9, sports 6, quest marks 3) added (computed 83)
+ export const PLACE_TEX_MB = 10.6; // coast-d: 2.2 → 10.6, the market kit's maps (5.32 MB at the phone cap) and four new canvases added (computed 10.16)
+ 

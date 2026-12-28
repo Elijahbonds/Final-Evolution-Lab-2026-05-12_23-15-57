@@ -1,5 +1,9 @@
 # Hand-off: world-change
 
+**Switch-on, waiting:** both switches are still 0. The whole switch-on (constants, knob rows, FEEL-PANEL, the budget's `PLACE_DRAWS` 87 > 75) is
+`docs/handoff/world-change-switch-on.patch`; from the repository's root: `git apply` it, then delete it. Only once GitHub is green on
+`52cb5634a` or later and the full suites have passed with it applied.
+
 ## 2026-12-28, 21:30Z: made ready to switch on (the owner approved the film; `lane/decisions-1228`)
 
 The approval covers `world.change` and `world.breaks`. `world.restore` is not in it and stays 0.
