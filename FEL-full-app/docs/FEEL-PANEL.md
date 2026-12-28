@@ -10554,3 +10554,8 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.

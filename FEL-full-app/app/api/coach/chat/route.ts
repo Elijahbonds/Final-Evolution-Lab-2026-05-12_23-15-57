@@ -5,13 +5,14 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { getOrCreateProfile } from '@/lib/profile-service';
 import { PRQ_ATTRS } from '@/lib/prq';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { withPainSafety } from '@/lib/coach/aiSystemPrompt';
 import { isMinorForMirror } from '@/lib/mirror/youth';
 import { rateLimit } from '@/lib/rate-limit';
 import { AI_CHAT_ADULTS_ONLY, AI_CHAT_CONSENT_REQUIRED, aiChatAccess, type AiAccessDb } from '@/lib/coach/aiChatAccess';
 import {
-  AI_CHAT_RATE, AI_CHAT_TOP_EXERCISES, catalogueHeading, catalogueText, learnerContext, parseChatBody, relevantAttributes,
-  weakestAttribute, type CatalogueRow,
+  AI_CHAT_RATE, AI_CHAT_TOP_EXERCISES, catalogueHeading, catalogueText, learnerContext, learnerWithoutNumbers, namedAttributes, parseChatBody,
+  relevantAttributes, weakestAttribute, type CatalogueRow,
 } from '@/lib/coach/aiChatGuard';
 
 export const dynamic = 'force-dynamic';
@@ -80,14 +81,21 @@ export async function POST(req: Request) {
     // depends on the gate above staying put.
     const isMinor = isMinorForMirror(access.dobYear);
 
-    const profile = await getOrCreateProfile(userId);
-    const attrs: Record<string, number> = {};
-    for (const a of PRQ_ATTRS) { attrs[a] = Number((profile as any)?.[a] ?? 0); }
-    const relevant = relevantAttributes(attrs, question);
-    const weakest = weakestAttribute(attrs);
+    // PRQ-REAL: at prq.realOn 1 the seeded profile is not read, so no made-up number reaches the coach or the outside service
+    let relevant: string[], learner: string;
+    if (prqRealOn()) {
+      const named = namedAttributes(question);
+      relevant = named; learner = learnerWithoutNumbers(named);
+    } else {
+      const profile = await getOrCreateProfile(userId);
+      const attrs: Record<string, number> = {};
+      for (const a of PRQ_ATTRS) { attrs[a] = Number((profile as any)?.[a] ?? 0); }
+      const about = relevantAttributes(attrs, question);
+      relevant = about; learner = learnerContext(attrs, about, weakestAttribute(attrs));
+    }
 
     const exercises: CatalogueRow[] = await prisma.exercise.findMany({
-      where: { published: true, targetPrqStat: { in: relevant } },
+      where: { published: true, ...(relevant.length ? { targetPrqStat: { in: relevant } } : {}) },
       select: {
         name: true, phase: true, chapter: true, bounceLevel: true, targetPrqStat: true, dosage: true, coachingCues: true,
         regressions: true, videoUrl: true, category: { select: { name: true } },
@@ -96,7 +104,7 @@ export async function POST(req: Request) {
       take: AI_CHAT_TOP_EXERCISES,
     });
 
-    const systemBase = SYSTEM_PROMPT + learnerContext(attrs, relevant, weakest) + catalogueHeading(exercises.length) + catalogueText(exercises);
+    const systemBase = SYSTEM_PROMPT + learner + catalogueHeading(exercises.length) + catalogueText(exercises);
     const fullSystem = withPainSafety(systemBase, { isMinor });
 
     const controller = new AbortController();

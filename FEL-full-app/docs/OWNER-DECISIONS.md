@@ -3516,3 +3516,14 @@ up: the words that ask for sex and any new line in the privacy policy, and any n
 Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
+
+### 2026-12-27, the words about sex and body weight
+
+Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- For the privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+How it is built (`lane/prq-screen`): both questions are optional, adults only, and the middle of men and women is used until answered. The privacy line shows only once
+`prq.realOn` ships as 1, so the page and the feature go live together; the policy version moves in that same change, not before. Flagged: on a computer the words still say "this phone".
