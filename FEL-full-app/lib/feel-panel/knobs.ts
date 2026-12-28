@@ -1769,6 +1769,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',
   },
   {
+    id: 'anim.fadeKeepAll', label: 'Crossfade: a blend cut short keeps every move in it on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/CharacterAnimator.ts FADE_KEEP_ALL_ON',
+    hint: 'On: when a body changes its mind while it is still blending, every move in the blend fades out together. Off: the old behaviour, one of them vanished and the body jumped toward a stale pose for a few frames (a false start stood the crouched sprinters upright).',
+  },
+  {
     id: 'anim.hipYawFold', label: 'Posture hip strip folds past 90 degrees on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/PostureLayer.ts HIP_YAW_FOLD_ON',
     hint: 'On: a window that keeps part of the hips turn (football spin) reads a turn past 90 degrees folded back, so the hips never flip 180 degrees in a frame at the half-turn. Off: the old wrapped read.',

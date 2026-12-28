@@ -7,7 +7,7 @@ import { suiteOfClip } from '@/lib/babylon/anim/clipScope';
 import { MOVEMENT_STATES, type MovementState } from '../contracts';
 import type { MovementTelemetry } from './index';
 import {
-  BOOM_SEC, CRUISE_BODY_PITCH, MOVEMENT_CLIP_SUITES, RAIL_TRICK_TURN_RATE, boomProgress, movementClipFor, poseTiltFor,
+  BOOM_SEC, CRUISE_BODY_PITCH, MOVEMENT_CLIP_SUITES, RAIL_TRICK_TURN_RATE, boomProgress, moveClip, movementClipFor, poseTiltFor,
   sparkTierFor, streakFracFor,
 } from './look';
 
@@ -100,5 +100,12 @@ describe('look: tilt, sparks, boom, streaks', () => {
     expect(streakFracFor('flight', t)).toBeGreaterThanOrEqual(0.8);
     expect(streakFracFor('riding', t)).toBe(0);
     expect(streakFracFor('ground', tele({ speed01: 0.9 }))).toBeCloseTo(0.9);
+  });
+  it('ANIM-WIRING: a body that was down gets up, and walking off cuts it short', () => {
+    const out = moveClip(), at = (state: 'ko' | 'ground', stateSec: number, speed = 0) => movementClipFor({ state, stateSec }, tele({ speed }), 5, out).clip;
+    expect(at('ko', 2)).toBe('karate_floor_hold');
+    expect([at('ground', 0), at('ground', 0.3), at('ground', 0.7)]).toEqual(['karate_get_up', 'karate_get_up', 'idle_stand']);
+    expect(at('ground', 0.1)).toBe('idle_stand');   // only out of the floor, never out of standing
+    at('ko', 2); expect(at('ground', 0.1, 4)).not.toBe('karate_get_up');
   });
 });
