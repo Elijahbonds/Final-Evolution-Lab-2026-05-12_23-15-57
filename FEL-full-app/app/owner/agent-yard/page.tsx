@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { requireYardOwner } from '@/lib/agents/yardAccess';
 import { AgentYardLoader } from './loader';
 
 export const dynamic = 'force-dynamic';
@@ -9,15 +10,16 @@ export const dynamic = 'force-dynamic';
  * where I can see all of my agents working, giving them a physical body."
  *
  * The Venice hub with the fleet standing in it: a body per agent, its posture and its lamp set by what git says it is
- * doing. Hard 404 outside `next dev` (the shared app/dev rule); never linked, never indexed. It launches nothing and
- * changes nothing: it reads local git and draws.
+ * doing. OWNER ONLY — `requireYardOwner()` allows a local `next dev` server, and otherwise only an admin while
+ * AGENT_YARD_ENABLED is on; anything else is a 404. Never linked, never indexed. It launches nothing and changes
+ * nothing: it reads local git and draws.
  */
 export const metadata: Metadata = {
   title: 'Agent yard',
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-export default function AgentYardPage() {
-  if (process.env.NODE_ENV !== 'development') notFound();
+export default async function AgentYardPage() {
+  if (!(await requireYardOwner())) notFound();
   return <AgentYardLoader />;
 }

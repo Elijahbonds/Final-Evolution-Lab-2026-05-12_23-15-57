@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { FLEET, agentById, seenAgents } from '../lib/agents/fleet';
+import { agentBranchNs, FLEET, agentById, seenAgents } from '../lib/agents/fleet';
 import { agentLineOf, agentStateOf, tally, type AgentFacts } from '../lib/agents/agentState';
 import { isFrozen, poseAt } from '../lib/babylon/agents/agentPose';
 import { AGENT_H, agentShape, shapeTopY } from '../lib/babylon/agents/agentShape';
@@ -70,10 +70,18 @@ console.log('[agent-yard] OFFLINE — local git reads only, no model called, no 
     isFrozen('offline') && JSON.stringify(poseAt('offline', 0)) === JSON.stringify(poseAt('offline', 9_999, 2.5)));
   ok('unseen: a blocked body is stopped too, not typing',
     isFrozen('blocked') && JSON.stringify(poseAt('blocked', 0)) === JSON.stringify(poseAt('blocked', 400)));
-  ok('unseen: the Hub\u2019s four and the role stack are all unseeable from here',
-    ['lead', 'gameplay', 'art-3d', 'qa', 'pm', 'ops', 'nexus-engine', 'cell-engine'].every((id) => agentById(id)!.feed === 'none'));
-  ok('unseen: the Builder and the Coordinator are the ones this repository can see',
-    seenAgents().map((a) => a.id).sort().join() === 'builder,coordinator');
+  // Owner, 2026-12-28: every agent lands its work here under `agent/<id>/...`, so every agent is watched. Being
+  // watched is not being seen — the checks above still hold an empty namespace to offline and frozen.
+  ok('watched: every agent has its own landing namespace',
+    FLEET.every((a) => (a.branchPrefix ?? []).includes(agentBranchNs(a.id))),
+    FLEET.filter((a) => !(a.branchPrefix ?? []).includes(agentBranchNs(a.id))).map((a) => a.id).join() || undefined);
+  ok('watched: the two that landed work here before the convention kept their prefixes',
+    (agentById('builder')!.branchPrefix ?? []).includes('hub/')
+    && (agentById('coordinator')!.branchPrefix ?? []).includes('lane/finish-release'));
+  ok('watched: the yard watches the whole fleet, and no namespace is claimed twice', (() => {
+    const all = FLEET.flatMap((a) => a.branchPrefix ?? []);
+    return seenAgents().length === FLEET.length && new Set(all).size === all.length;
+  })());
 }
 
 // ── the yard the survey stands ─────────────────────────────────────────────────────────────────────────────────────
@@ -120,12 +128,33 @@ console.log('[agent-yard] OFFLINE — local git reads only, no model called, no 
 
 // ── the fences that keep this the owner's own view ─────────────────────────────────────────────────────────────────
 {
-  const page = readFileSync(join(ROOT, 'app/dev/agent-yard/page.tsx'), 'utf8');
-  ok('fence: the page 404s outside `next dev`', /NODE_ENV !== 'development'/.test(page) && /notFound\(\)/.test(page));
+  /** Code only: a comment that *says* "403" or "NODE_ENV" must not trip a check about what the code does. */
+  const code = (f: string) => readFileSync(join(ROOT, f), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+  // Owner, 2026-12-28: the yard is reachable in a real build now, so the fence is the OWNER GATE, not a dev check.
+  // It must fail closed twice over — flag off, or not an admin — and refuse with a 404 rather than a 403.
+  const page = readFileSync(join(ROOT, 'app/owner/agent-yard/page.tsx'), 'utf8');
+  ok('fence: the page is behind the owner gate', /requireYardOwner\(\)/.test(page) && /notFound\(\)/.test(page));
   ok('fence: the page asks not to be indexed', /index: false/.test(page) && /follow: false/.test(page));
 
-  const api = readFileSync(join(ROOT, 'app/api/dev/agents/route.ts'), 'utf8');
-  ok('fence: the API route 404s outside `next dev`', /NODE_ENV !== 'development'/.test(api) && /status: 404/.test(api));
+  const api = readFileSync(join(ROOT, 'app/api/owner/agents/route.ts'), 'utf8');
+  ok('fence: the API route is behind the owner gate', /requireYardOwner\(\)/.test(api) && /status: 404/.test(api));
+  ok('fence: the API refuses with 404, never a 403 that would confirm the yard exists',
+    !/403/.test(code('app/api/owner/agents/route.ts')));
+
+  const gate = readFileSync(join(ROOT, 'lib/agents/yardAccess.ts'), 'utf8');
+  ok('fence: the gate needs BOTH the flag and an admin outside `next dev`',
+    /isAgentYardEnabled\(\)/.test(gate) && /requireAdmin\(\)/.test(gate));
+  ok('fence: the flag is off unless deliberately turned on', /\?\? ''/.test(gate) && !/\?\? 'on'|\?\? '1'|\?\? 'true'/.test(gate));
+  ok('fence: AGENT_YARD_ENABLED is documented in .env.example',
+    /^AGENT_YARD_ENABLED=/m.test(readFileSync(join(ROOT, '.env.example'), 'utf8')));
+  // The gate must be the ONLY way in: a second door is how an owner-only page quietly becomes a public one.
+  for (const f of ['app/owner/agent-yard/page.tsx', 'app/api/owner/agents/route.ts']) {
+    const src = code(f).replace(/^import .*$/gm, '');   // the import is not a second door
+    ok(`fence: ${f} gates on requireYardOwner and nothing else`,
+      (src.match(/requireYardOwner\(\)/g) ?? []).length === 1 && !/NODE_ENV/.test(src), src.trim().slice(0, 90));
+  }
 
   // nothing a player can reach may import the yard
   const reach: string[] = [];
@@ -135,7 +164,7 @@ console.log('[agent-yard] OFFLINE — local git reads only, no model called, no 
       if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== '.next') walk(p); continue; }
       if (!/\.(ts|tsx)$/.test(name) || /\.test\.tsx?$/.test(name)) continue;
       const rel = p.slice(ROOT.length + 1);
-      if (rel.startsWith('app/dev/') || rel.startsWith('app/api/dev/') || rel.startsWith('lib/agents/') || rel.startsWith('lib/babylon/agents/') || rel.startsWith('scripts/')) continue;
+      if (rel.startsWith('app/owner/') || rel.startsWith('app/api/owner/') || rel.startsWith('lib/agents/') || rel.startsWith('lib/babylon/agents/') || rel.startsWith('scripts/')) continue;
       if (/from '@\/lib\/(agents|babylon\/agents)\//.test(readFileSync(p, 'utf8'))) reach.push(rel);
     }
   };

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { v1Area } from '@/lib/adventure/venice/hubWorld';
 import { FLEET } from './fleet';
 import {
-  DEEPEST_RANK, HUB_MAX_X, PATH_HALF_W, PATH_Z, RANK_STEP_Z, RANK_WIDTH, RANK_Z0, STATION_STEP_X, YARD,
-  inYard, layOutStations, overlaps, yardEntry, yardPieces,
+  DEEPEST_RANK, HUB_MAX_X, PATH_HALF_W, PATH_JOIN_M, PATH_Z, RANK_STEP_Z, RANK_WIDTH, RANK_Z0, STATION_STEP_X, YARD,
+  inYard, layOutStations, overlaps, yardEntry, yardGate, yardHeart, yardPieces,
   type StationWanted,
 } from './yardLayout';
 
@@ -18,7 +18,7 @@ describe('where the yard is', () => {
 
   it('runs its path from the hub grid\u2019s east edge, so the yard is reachable on foot', () => {
     const path = yardPieces().find((p) => p.id === 'yard.path')!;
-    expect(path.minX).toBe(HUB_MAX_X);
+    expect(path.minX).toBe(HUB_MAX_X - PATH_JOIN_M);   // it reaches back into the town, so the way out is visible from it
     expect(path.maxX).toBe(YARD.minX);
   });
 
@@ -116,5 +116,53 @@ describe('the yard is deep enough for the whole fleet', () => {
     const deepest = Math.max(...layOutStations(wanted).map((s) => s.rank));
     expect(deepest).toBeLessThanOrEqual(DEEPEST_RANK);
     expect(RANK_Z0 - DEEPEST_RANK * RANK_STEP_Z).toBeGreaterThan(YARD.minZ);
+  });
+});
+
+describe('walking in from the hub', () => {
+  it('the gate stands inside the hub, not in the yard — so walking in is a walk', () => {
+    const g = yardGate();
+    expect(g.pos.x).toBeLessThan(HUB_MAX_X);        // still in the town
+    expect(g.pos.x).toBeLessThan(YARD.minX);        // and short of the yard
+    expect(inYard(g.pos.x, g.pos.z)).toBe(false);
+  });
+
+  it('the gate stands on the path, and faces the ranks rather than along it', () => {
+    const g = yardGate();
+    expect(g.lookAt.x).toBeGreaterThan(g.pos.x);    // looking east, toward the yard
+    expect(g.lookAt).toEqual(yardHeart());          // at the bodies, not at the empty ground the path crosses
+    const path = yardPieces().find((p) => p.id === 'yard.path');
+    expect(path).toBeTruthy();
+    expect(g.pos.x).toBeGreaterThanOrEqual(Math.min(path!.minX, path!.maxX));
+    expect(path!.minZ).toBeLessThanOrEqual(g.pos.z);
+    expect(path!.maxZ).toBeGreaterThanOrEqual(g.pos.z);
+  });
+
+  it('the heart it faces is the middle of the standing ranks, and inside the yard', () => {
+    const h = yardHeart();
+    const st = layOutStations(FLEET.map((a) => ({ id: a.id, name: a.name, post: a.post })));
+    const xs = st.map((p) => p.at[0]), zs = st.map((p) => p.at[1]);
+    expect(h.x).toBeGreaterThanOrEqual(Math.min(...xs));
+    expect(h.x).toBeLessThanOrEqual(Math.max(...xs));
+    expect(h.z).toBeGreaterThanOrEqual(Math.min(...zs));
+    expect(h.z).toBeLessThanOrEqual(Math.max(...zs));
+    expect(inYard(h.x, h.z)).toBe(true);
+  });
+
+  it('the walk from the gate to the first body is short enough to be worth taking', () => {
+    const g = yardGate();
+    const steps = YARD.minX - g.pos.x;
+    expect(steps).toBeGreaterThan(4);               // far enough that it reads as arriving somewhere
+    expect(steps).toBeLessThan(40);                 // close enough that it is not a hike
+  });
+
+  it('the ground runs unbroken from the hub to the yard — no gap to look across', () => {
+    const ps = yardPieces();
+    const apron = ps.find((p) => p.id === 'yard.apron')!;
+    const floor = ps.find((p) => p.id === 'yard.floor')!;
+    expect(apron.minX).toBe(HUB_MAX_X);            // starts where the hub's own tiles stop
+    expect(apron.maxX).toBe(floor.minX);           // and meets the yard with nothing between
+    expect(apron.minZ).toBeLessThanOrEqual(floor.minZ);
+    expect(apron.maxZ).toBeGreaterThanOrEqual(floor.maxZ);
   });
 });

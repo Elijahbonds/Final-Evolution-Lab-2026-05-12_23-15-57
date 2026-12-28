@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLEET, agentById, seenAgents, type AgentDef } from './fleet';
+import { FLEET, agentBranchNs, agentById, seenAgents, type AgentDef } from './fleet';
 import { WORKING_WINDOW_MS, agentLineOf, agentStateOf, tally, STATE_COLOUR, STATE_LAMP, type AgentFacts } from './agentState';
 
 const NOW = Date.parse('2026-12-28T12:00:00Z');
@@ -97,11 +97,29 @@ describe('the fleet roster', () => {
     for (const id of ['lead', 'gameplay', 'art-3d', 'qa']) expect(agentById(id)?.post, id).toBe('hub');
   });
 
-  it('separates the agents this repo can see from the ones it cannot', () => {
-    const ids = seenAgents().map((a) => a.id);
-    expect(ids).toContain('builder');
-    expect(ids).not.toContain('pm');          // the role stack is not here
-    expect(ids).not.toContain('lead');        // the Hub repo is not here
+  // Owner, 2026-12-28: every agent lands its work here, under `agent/<id>/...`, so every agent is watched.
+  it('watches every agent, each under its own namespace', () => {
+    expect(seenAgents().length).toBe(FLEET.length);
+    for (const a of FLEET) {
+      expect(a.branchPrefix, a.id).toBeTruthy();
+      expect(a.branchPrefix, a.id).toContain(agentBranchNs(a.id));
+    }
+  });
+
+  // THE RULE THE YARD RESTS ON, restated for the watched world: being watched is not being seen. Every agent now has
+  // a namespace, so the thing that must not drift is that an EMPTY namespace still reads offline and frozen. If this
+  // ever goes green on a 'working', the yard has started inventing activity for an agent that has landed nothing.
+  it('a watched agent with nothing landed is still offline, never busy', () => {
+    for (const a of FLEET) {
+      expect(agentStateOf(a, null, NOW), a.id).toBe('offline');
+      expect(agentStateOf(a, { id: a.id }, NOW), a.id).toBe('offline');
+    }
+  });
+
+  it('a deliberately unwatched agent is offline whatever git seems to say', () => {
+    const unwatched = { ...FLEET[0], feed: 'none' as const };
+    const busy = { id: unwatched.id, branch: 'agent/x/now', lastCommitMs: NOW, ahead: 3, conflicted: false };
+    expect(agentStateOf(unwatched, busy, NOW)).toBe('offline');
   });
 
   it('gives every state a colour and a lamp level', () => {
