@@ -203,11 +203,13 @@ version back.
 A teen, a child under 13, an account without a birth year, and anyone looking at someone else: nothing in any of these places. Tests: `tests/prq-real/places.test.tsx`, `switch.test.tsx`. Pictures:
 `scripts/probes/prq-places-probe.mts`.
 
+One place was missed and is fixed since (lane `prq-coach`): the "Progression" panel on a public card showed the old number with a Verified mark. At `prq.realOn` 1 it shows what was earned only.
+
 Left as they are, for the owner:
 
-- The card's rarity colour is still worked out from the old stored number.
-- Course and assessment texts in `lib/curriculum/blueprint.ts` still teach PRQ attributes.
-- The session message to the Nexus gateway still carries `prqAfter`.
+- The card's rarity colour: section 10, behind `prq.coachSignals`. The course texts: reworded there too.
+- The session message to the Nexus gateway still carries `prqAfter`. The receiver is not in this repository, so whether it accepts a message without it cannot be checked
+  here; the app's own route turns a missing one into 0, which a receiver could read as a score of nothing. Nothing is sent while `NEXT_PUBLIC_NEXUS_ENABLED` is unset.
 - `prq.casualOn` stays 0: body results change no game yet, casual ones included.
 - Wording: "Stays on this phone." is also what a computer shows. The approved words were kept exactly. A question for the owner, not a change.
 
@@ -227,3 +229,25 @@ The old number starts at 40 to 70 for each of eight skills, at random. A new acc
 
 Nothing is lost in the hoops, combat, board and adventure modes: no band is handed to them today. Two ways to soften it, if wanted: leave Karate Endless reading the old band until the real rating
 can feed it, or open Sweep, Breaker and Storm to everyone there.
+
+## 10. What a coach reads, and what to do next (lane `prq-coach`, 2026-12-28): `prq.coachSignals`, ships 0
+
+| At 1 | What it is | Where |
+|---|---|---|
+| The coach's board: "Tests and planned sessions" | A test that went up, or down, past its own normal error since the last one (the same test, the same way of measuring, news for 14 days); the test that has waited longest for its retest; every planned session of the last 7 days done. A missed week keeps the line the board already had. One row an athlete, two lines, six rows | `lib/prq-real/coachSignals.ts`, `lib/coach/testSignalsServer.ts`, `components/coach/test-signals.tsx`, `GET /api/coach/test-signals` |
+| "What to do next" on the Profile | One card or none: the next test while there are fewer than three ratings, then a retest that came, then the program for the lowest rating, then a test never taken | `lib/prq-real/nextMove.ts`, `components/prq-real/next-move.tsx` |
+| A creator card's colour | Games won and best score only, the same thresholds with the old PRQ at 0. The Walk of Fame orders by games won | `lib/creator/cardColour.ts` |
+
+Whose results a coach reads: an athlete on their live roster, a verified adult, with a live `coach_view` grant for that coach. A camera number also needs the live movement-save opt-in. Hand-timed
+results come only from that coach's own combines, push-ups only from their own programs. The week's sessions need the live roster and the coaching age rule, so no teen today. Never read: the daily
+jump check (readiness has its own row and rule), pain, health, and anything typed on the athlete's phone, which no server has. No rating and no comparison reaches a coach.
+
+assumption: 14 days as the length of news is the board's own "current" window. The retest dates are section 4's.
+
+The program for a rating: Vertical Jump for Jump; Athletic Foundation for Speed, Agility, Strength and Movement. Where the programs are not open, the plan builder is offered in the person's own words,
+and never to somebody who already has a plan, because a new one replaces it. Endurance has no workout: the programs are light on it, and the builder files it under "Fitness and fat loss", which a
+body rating must not point at. A new name for that goal would open it (`ASK` in `nextMove.ts`).
+
+Draft for the owner, not applied: "Stays on this device." in place of "Stays on this phone.", because a computer shows the line too.
+
+Look at it: `next dev`, then `/dev/prq?place=next&who=fresh`. Tests: `tests/prq-real/coach-signals.test.tsx`. Pictures: `scripts/probes/prq-next-probe.mts`.

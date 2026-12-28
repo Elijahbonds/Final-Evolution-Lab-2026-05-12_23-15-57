@@ -5394,6 +5394,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
+    id: 'prq.coachSignals', group: 'PRQ · the real rating', label: 'Test news for coaches, what to do next, card colour from games: off (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/shipped.ts PRQ_COACH_SIGNALS',
+    hint: '1 = the coach board says what a test did since the last one, what is due and whose week is done, only for athletes who share; the Profile names one next step; a card colour stops reading the old PRQ. Pages follow the shipped number, not this panel.',
+  },
+  {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
