@@ -162,6 +162,19 @@ without new work, and it is the limit: a spec changes build, not height or limb 
 
 **Seen in the game:** `?art.heroOne=1` for him, `?art.castOne=1` for her. Both ship 0, and at 0 neither is loaded.
 
+## 2026-12-26: faces and arms (lane/cast-face-arms)
+
+More a spec can say: `sculpt` (rows of `[x, y, z, dx, dy, dz]`: a place on the reference head in metres and how far it moves in millimetres, both
+sides alike), `cheek` (rounds of easing the creases between nose and jaw into one plane), `head_big` (the head's size about its crown),
+`split` (the longest edge left on the face, and on the skull under the hair, computer file), `phone.skin` and `phone.scalp` (how many triangles
+the phone keeps, and how hard the scalp is thinned: braids show the scalp between them).
+
+After a build, everything that is made FROM the two files must be made again, in this order: the far copies (`scripts/art/lod-build.mts --finished`),
+the finer skeleton (`scripts/avatar/rig/onto.py`, four files), its fixture (`scripts/avatar/rig/fixture.py` on hero-one.rig.glb), the muscle layer
+(`scripts/avatar/muscle/build.py body --who <work>/body.npz --name hero-one`), then `HERO_ONE_BUILD` one higher.
+
+The same pictures every time, old beside new: `scripts/probes/face-arms/` (four skin tones, the live face, arms in the poses that break them).
+
 ## A second pair of shoes (lane/outfits, 2026-12-27)
 
 `scripts/avatar/hero-one/lowtops.py --body <work>/<id>/body.npz --rig public/models/players/hero-one/hero-one.glb --out <dir>` makes the Evolution Low-Tops for both bodies at once:

@@ -4,6 +4,10 @@ import { mountRimNetFeel, type RimNetFeelHandle } from '../hoops/rimNetFeel';
 import { mountHandChangeSmooth, type HandChangeSmoothHandle } from '../anim/handChangeSmooth';
 import { selectVisualBodyNode, createVisualFootSlideClamper, createVisualReleaseBlender, type VisualFootSlideClamper, type VisualReleaseBlender } from '../hoops/shotBodyFeel';
 import type { RimPlayKind } from '../core/RimPlay';
+import { phase6AudioAllowed } from '../audio/phase6/phase6Guard';
+import { PlantWeightSynth, plantWeightOn, resolveCourtSurface } from '../audio/phase6/plantWeightSfx';
+import { CUT_SQUEAK_IDLE, cutSqueaksOn, playCutSqueak, tickCutSqueak, type CutSqueakState } from '../audio/phase6/cutSqueakSfx';
+import { mapRimPlayToAudio, playRimNetOutcome, rimNetSfxOn } from '../audio/phase6/rimNetSfx';
 // OneVOneMode v3 — REPLACES the M52 file. The comprehensive upgrade: 1v1
 // becomes a full TWO-WAY game with a real ball. Everything from v2 is kept
 // (momentum, make-it-take-it, ankle-breakers, body collision, shot variety,
@@ -467,6 +471,10 @@ export const OneVOneMode: ModeDefinition = (() => {
   };
   let meReach: RimReachHandle | null = null, foeReach: RimReachHandle | null = null;   // HAND AND RIM: the dunk's hand onto the ring
   let wasPlanting = false;
+  const p6PlantSynth = new PlantWeightSynth();
+  let p6CutState: CutSqueakState = { ...CUT_SQUEAK_IDLE };
+  let p6Location: string | undefined = undefined;
+  let p6MyStreak = 0;
   let shotMeter: ShotMeter;
   let turbo: TurboMeter;
   // MECHANICS PASS (2026-09-15): TURBO (RT) was silent half the time — held while standing still or with an empty tank, the
@@ -1027,7 +1035,17 @@ export const OneVOneMode: ModeDefinition = (() => {
   }
   /** …and the touches while it is there: the iron's rattle and the ring's spring, the glass's thud. */
   function rimTouches(): void {
+    let bounceIdx = 0;
     for (const t of arc.takeTouches()) {
+      if (rimNetSfxOn() && phase6AudioAllowed('onevone')) {
+        const g = SoundKit.phase6Graph();
+        if (g) {
+          const out = mapRimPlayToAudio(arc.play?.kind ?? (t.on === 'glass' ? 'glass_out' : 'front_iron'), t.on);
+          if (out) playRimNetOutcome(g.ctx, g.sfx, out, { strength01: t.strength01, bounceIndex: bounceIdx++, dedupKey: `1v1:${t.on}` });
+        }
+        if (t.on !== 'glass') { hoopJuice?.graze(); shotClock.rimTouch(); }
+        continue;
+      }
       if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); rimNetFeel?.apply('backboard'); console.info(`[1V1-RIM] glass kiss`); }   // hoops-items + phase4 #23
       else { const rn = rimNetFeel?.apply(activeRimPlayKind) ?? null; if (!rn || rn.allowIronSound) SoundKit.play('rattle', { volume: rn ? rn.ironRingVolume : 0.18 + t.strength01 * 0.22, ...(rn ? { pitch: rn.ironRingPitch } : {}) }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core + phase4 #23
     }
@@ -1281,6 +1299,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // exactly one onTierChange subscriber in the game. Same reports, same weights, now heard.
       mbus = ctx.momentum;
       hud = (u) => putHud(ctx, u);   // IMPROVE (2026-10-06) #11: through the on-change memo
+      p6Location = ctx.location; p6MyStreak = 0;
       onevoneVenue = mountVenue(ctx, 'basketball_h2h', { keepGameplayCamera: true, location: ctx.location });
       if (!onevoneVenue) { VenueKit.buildCourt(ctx.scene, 'venice'); applyOceanCourt(ctx.scene, 'venice'); }
       const lm = loadMarks(); lm.mark('venue');   // lane/improve-hoops phase 3: the load's stages (logging only)
@@ -1665,13 +1684,21 @@ export const OneVOneMode: ModeDefinition = (() => {
         if (res === 'made') { foeBrain?.boxOut(null); foeSealing = false; }
         if (res === 'made') {
           SoundKit.play('score', { pitch: 1 });
-          SoundKit.play('swish', { volume: 0.7 });   // through the net, which is not an impact at all
+          if (rimNetSfxOn() && phase6AudioAllowed('onevone')) {
+            const g = SoundKit.phase6Graph();
+            if (g) playRimNetOutcome(g.ctx, g.sfx, 'swish', { strength01: 0.85, dedupKey: '1v1:swish' });
+          } else {
+            SoundKit.play('swish', { volume: 0.7 });   // through the net, which is not an impact at all
+          }
           EffectsKit.burst(ctx.scene, RIM, 'net');
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT: the swish leaves with the shot's own pace, a layup drops
           if (whistle.waves(possession === 'mine' ? 'me' : 'foe')) {   // the shot was up when the whistle blew: it goes in, and does not count
             meShotWin = 'none'; foeShotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first');
           } else if (possession === 'mine') {
             whistle.basket(); myScore += evoC.points(arcPoints); evoC.play('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
+            p6MyStreak += 1;
+            SoundKit.setPhase6CrowdContext({ runStreak: p6MyStreak, closeFinish: Math.max(myScore, foeScore) >= TARGET_SCORE - 2 && Math.abs(myScore - foeScore) <= 2 });
+            SoundKit.triggerPhase6BigPlay(arcPoints === 3 ? 0.9 : 0.65);
             box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #4
             swing('big_make');
             meShotWin = 'none'; meCelebrateSec = CELEBRATE_SEC; meAnimTree.beat('bball_score_celebrate', { fadeSec: 0.26 });   // BIOMECH-HOOPS-WAVE1 G5: the make's end pose
@@ -1708,6 +1735,8 @@ export const OneVOneMode: ModeDefinition = (() => {
             later(700, () => { ctx.setHud({ banner: '' }); ftAfter(andOne, false, () => resetPositions()); });   // hoops-shot-content: an and-one shoots its one first   // make it, take it
           } else {
             whistle.basket(); foeScore += evoC.points(arcPoints); evoC.play('foe', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
+            p6MyStreak = 0;
+            SoundKit.setPhase6CrowdContext({ runStreak: 0, closeFinish: Math.max(myScore, foeScore) >= TARGET_SCORE - 2 && Math.abs(myScore - foeScore) <= 2 });
             foeShotWin = 'none';
             SoundKit.play('crowdGroan', { volume: 0.4 });
             // your defence is graded on their makes too — a wide-open look
@@ -2022,6 +2051,10 @@ export const OneVOneMode: ModeDefinition = (() => {
           // plant-and-cut contact lock: pin the plant foot with IK
           if (drib.planting && !wasPlanting) {
             meFootPlant.plant((n) => new BABYLON_TransformNode(n, ctx.scene));
+            if (plantWeightOn() && phase6AudioAllowed('onevone')) {
+              const g = SoundKit.phase6Graph();
+              if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: 'good', speed01: meSpeed01, kind: 'plant', actorId: '1v1-me' });
+            }
           }
           wasPlanting = drib.planting;
           meFootPlant.update(dt);
@@ -2840,11 +2873,22 @@ export const OneVOneMode: ModeDefinition = (() => {
       //     prevSpeed across the turnover and puff for a stop that happened a possession ago. A defensive
       //     slide stopping dead is the squeak you most want anyway.
       {
-        const sc = tickScuff(scuff, Math.hypot(meDribble.vel.x, meDribble.vel.z), dt, myJumpAge === Infinity && !meFloored);
+        const grounded = myJumpAge === Infinity && !meFloored;
+        const sc = tickScuff(scuff, Math.hypot(meDribble.vel.x, meDribble.vel.z), dt, grounded);
         scuff = sc.state;
         if (sc.strength > 0) {
           EffectsKit.burst(ctx.scene, me.root.position, 'dust', scuffPuffScale(sc.strength));   // IMPROVE (2026-10-06) #18: burst is pooled (EffectsKit) and copies the point itself
-          SoundKit.play('squeak', { volume: scuffVolume(sc.strength), pitch: 0.92 + sc.strength * 0.2 });
+          if (!(cutSqueaksOn() && phase6AudioAllowed('onevone'))) {
+            SoundKit.play('squeak', { volume: scuffVolume(sc.strength), pitch: 0.92 + sc.strength * 0.2 });
+          }
+        }
+        if (cutSqueaksOn() && phase6AudioAllowed('onevone')) {
+          const cut = tickCutSqueak(p6CutState, meDribble.vel.x, meDribble.vel.z, dt, grounded);
+          p6CutState = cut.state;
+          if (cut.strength > 0 && cut.kind !== 'none') {
+            const g = SoundKit.phase6Graph();
+            if (g) playCutSqueak(g.ctx, g.sfx, cut.strength, cut.kind, p6CutState.lastVariation);
+          }
         }
       }
 
@@ -3098,6 +3142,10 @@ export const OneVOneMode: ModeDefinition = (() => {
   function startDunk(ctx: ModeContext, kind: 'dunk' | 'poster' | 'standing', force?: HoopsDunk): void {   // STICK HANDLE: pausin' forces its 360
     if (whistle.dead) return;   // lane/rig-bar-whistle
     dunking = true; shooting = false; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
+    if (plantWeightOn() && phase6AudioAllowed('onevone')) {
+      const g = SoundKit.phase6Graph();
+      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: kind === 'poster' ? 'perfect' : 'good', speed01: Math.max(0.6, meSpeed01), kind: 'takeoff', actorId: '1v1-me' });
+    }
     box.fga++;   // IMPROVE (2026-10-06) #4
     meShotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };
     let trickThrown = false;                       // one trick per flight: the stick is a commitment, not a masher
@@ -3920,6 +3968,10 @@ export const OneVOneMode: ModeDefinition = (() => {
   function releaseJumper(ctx: ModeContext, quality: ShotQuality): void {
     meCarry?.settlePickUp();   // hoops-gather G1: a pick-up still waiting for the bounce is taken before the ball leaves (no-op with it off)
     shooting = false;
+    if (plantWeightOn() && phase6AudioAllowed('onevone')) {
+      const g = SoundKit.phase6Graph();
+      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(ctx.location), grade: 'good', speed01: 0.65, kind: 'takeoff', actorId: '1v1-me' });
+    }
     myJumperQuality = quality;   // HOOPS-10PHASE-2 phase 9: kept past the release for the make's own camera pulse
     box.fga++;   // IMPROVE (2026-10-06) #4: every release is an attempt (a blocked one too)
     perfT.timed++; if (quality === 'perfect' || quality === 'good') perfT.greens++;   // lane/perf-grade: a release inside the window is on time
@@ -4377,7 +4429,14 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (roll() < tipInMakeChance(contest)) {
         const v = netExitVelocity('layup');
         launchLoose(RIM.clone(), new Vector3(v.x, v.y, v.z));
-        SoundKit.play('score'); SoundKit.play('swish', { volume: 0.6 }); EffectsKit.burst(ctx.scene, RIM, 'net');
+        SoundKit.play('score');
+        if (rimNetSfxOn() && phase6AudioAllowed('onevone')) {
+          const g = SoundKit.phase6Graph();
+          if (g) playRimNetOutcome(g.ctx, g.sfx, 'swish', { strength01: 0.7, dedupKey: '1v1:tipin-swish' });
+        } else {
+          SoundKit.play('swish', { volume: 0.6 });
+        }
+        EffectsKit.burst(ctx.scene, RIM, 'net');
         console.info(`[1V1-BOARD] TIP-IN by ${who} contest ${contest.toFixed(2)}`);
         if (who === 'me') {
           whistle.basket(); myScore += evoC.points(2); evoC.play('me', 'make');   // lane/hoops-powers

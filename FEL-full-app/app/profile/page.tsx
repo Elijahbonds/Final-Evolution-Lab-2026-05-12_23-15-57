@@ -1,3 +1,5 @@
+import { MeTopBar } from '@/components/profile-v2/me-top-bar';
+import { isP7MeAndShopOn } from '@/lib/ui/phase7/switches';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
@@ -63,6 +65,7 @@ export default async function ProfilePage() {
         chips: <ProfileActions />,
       }}
     >
+      {isP7MeAndShopOn() && <MeTopBar />}
       <ProfileBody data={data} poster={poster} />
 
       {/* #337: the athlete status card (components/profile/athlete-status-card.tsx), placed under the profile body */}

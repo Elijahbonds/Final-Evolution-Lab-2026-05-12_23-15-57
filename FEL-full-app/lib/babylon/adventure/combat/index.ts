@@ -86,6 +86,8 @@ export interface CombatSystem extends AdventureSystem {
   readonly aiInputs: ReadonlyMap<ActorId, MoveInput>;
   /** The tell in progress. The record is reused: read it now, do not keep it. */
   telegraphOf(id: ActorId): Telegraph | null;
+  /** Phase 6 Audio (#34 / Q-5): optional callback fired strictly on wind-up -> strike release (not interrupted wind-ups). */
+  setOnTelegraphRelease?(cb: ((actorId: ActorId) => void) | null): void;
   /** 1-based phase of a registered boss, 0 for anything else. */
   bossPhaseOf(id: ActorId): number;
   /** lane/combat-hud: a registered boss's def (its name and phase thresholds, for the big HUD bar), null for anything else. */
@@ -138,6 +140,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   const aiInputs = new Map<ActorId, MoveInput>();
   const tokens = new AttackTokens();
   const projectiles = new ProjectilePool(opts.projectiles ?? 48);
+  let onTelegraphRelease: ((actorId: ActorId) => void) | null = null;
   // lane/combat-hud (combat.ultimates): a HEAVY may be a SPECIAL (stick back on an opener, 40% of the special meter), a FINISHER (the
   // foe low and staggered) or the ULTIMATE (a full meter, once on each foe: the ledger's key is attacker>foe). The meter is A3's to
   // write: A3 spends it when the super's damage event (via 'super:<id>') arrives. Off: a heavy is a heavy, as before.
@@ -495,6 +498,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       telegraphEv.actorId = a.id; telegraphEv.attackId = brain.attack!.id; telegraphEv.tellSec = brain.attack!.tellSec;
       ctx.bus.emit('telegraph', telegraphEv);
     }
+    if (rt.windup && brain.attacking && brain.phase === 'strike' && !!brain.attack) {
+      onTelegraphRelease?.(a.id);
+    }
     rt.windup = winding;
     if (brain.targetId !== was) a.lock = brain.targetId ? { actorId: brain.targetId, sinceSec: ctx.tSec, hard: false } : null;
     const target = brain.targetId ? ctx.world.actors.get(brain.targetId) : undefined;
@@ -593,6 +599,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       monsters.delete(id); bosses.delete(id); aiInputs.delete(id);
     },
 
+    setOnTelegraphRelease(cb) { onTelegraphRelease = cb; },
     telegraphOf(id) {
       const brain = monsters.get(id)?.brain ?? bosses.get(id)?.brain;
       if (!brain || !brain.attack || !brain.attacking) return null;

@@ -154,12 +154,14 @@ const storyPlay: StoryPlayFn = (name, o) => {
 /** The story's sound effects on this host, or null with story.sfxOn 0 (the wind bed and the spoken lines only, as before). */
 function storySfxFor(host: AdventureHost): StorySfx | null {
   if (feel('story.sfxOn', STORY_SFX_ON) < 0.5) return null;
-  return new StorySfx(host.bus, {
+  const sfx = new StorySfx(host.bus, {
     playerId: host.playerId,
     get partnerId() { return host.partnerId ?? null; },
     actor: (id) => host.world.actors.get(id),
     swingLock: () => host.combat.moveLockOf(host.playerId),
   }, storyPlay);
+  host.combat.setOnTelegraphRelease?.((actorId) => sfx.telegraphRelease(actorId));
+  return sfx;
 }
 const TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3(), TMP_OBJ = new Vector3(), TMP_FWD = new Vector3();
 

@@ -110,6 +110,8 @@ export class CourtMusic {
   /** Ask a level directly (3-Point's moments, the bracket menu). */
   setLevel(level: MoodLevel): void { this.gate.ask(level); }
   get level(): MoodLevel { return this.gate.level; }
+  /** Phase 6 Audio (#35): expose tone filter node for CrowdMusicDirector smooth ramps. */
+  toneNode(): BiquadFilterNode | null { return this.chain?.tone ?? null; }
 
   /** A big play: the music dips for a beat and comes back. */
   moment(): void {
@@ -155,6 +157,7 @@ export class CourtMusic {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    SoundKit.registerMusicToneProvider(null);
     this.stop(0.4);
   }
 
@@ -188,6 +191,7 @@ export class CourtMusic {
     const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = 0.5; tone.frequency.value = CALM_TONE_HZ;
     level.connect(moment).connect(tone).connect(dest);
     this.chain = { level, moment, tone };
+    SoundKit.registerMusicToneProvider(() => this.toneNode());
     if (!readSaveData()) for (const [, name] of Object.entries(KIT)) {
       void loadKit(ctx, name!).then((b) => { if (b && !this.disposed) { this.kit.set(name!, b); this.stats.kit = this.kit.size; } });
     }
