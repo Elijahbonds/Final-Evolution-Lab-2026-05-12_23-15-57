@@ -24,7 +24,7 @@ class Quads {
     this.mesh = new Mesh(name, scene); this.buf = new Buffer(engine, this.data, true, STRIDE);
     this.mesh.setVerticesBuffer(this.buf.createVertexBuffer(VertexBuffer.PositionKind, 0, 3)); this.mesh.setVerticesBuffer(this.buf.createVertexBuffer(VertexBuffer.ColorKind, 3, 4)); this.mesh.setVerticesBuffer(this.buf.createVertexBuffer(VertexBuffer.UVKind, 7, 2));
     this.mesh.setIndices(idx, cap * 4); this.sub = this.mesh.subMeshes[0]; this.sub.indexCount = 0; this.sub.setBoundingInfo(new BoundingInfo(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)));   // (a part of a mesh sorts by bounds of its own)
-    const m = this.mesh; m.material = mat; m.hasVertexAlpha = true; m.useVertexColors = true; m.isPickable = false; m.receiveShadows = false; m.applyFog = false; m.alwaysSelectAsActiveMesh = true; m.doNotSyncBoundingInfo = true; m.alphaIndex = order; m.setEnabled(false);
+    const m = this.mesh; /* (the light rig casts no shadow from a name that starts with __) */ m.material = mat; m.hasVertexAlpha = true; m.useVertexColors = true; m.isPickable = false; m.receiveShadows = false; m.applyFog = false; m.alwaysSelectAsActiveMesh = true; m.doNotSyncBoundingInfo = true; m.alphaIndex = order; m.setEnabled(false);
     (m.metadata ??= {}).felFx = true;
   }
   end(): void {
@@ -46,7 +46,7 @@ export class Pen {
   /** Everything written is this strong (an effect is held back where a foe is winding up). */
   gain = 1; glowGain = 1;
   readonly R = [1, 0, 0]; readonly U = [0, 1, 0]; readonly F = [0, 0, 1]; readonly E = [0, 0, 0];
-  constructor(scene: Scene, tex: Texture, caps: readonly [number, number]) { this.q = [new Quads(scene, 'fxkit_body', caps[0], fxMat(scene, 'fxkit_body_m', tex, false), 1), new Quads(scene, 'fxkit_glow', caps[1], fxMat(scene, 'fxkit_glow_m', tex, true), 2)]; }
+  constructor(scene: Scene, tex: Texture, caps: readonly [number, number]) { this.q = [new Quads(scene, '__fxkit_body', caps[0], fxMat(scene, 'fxkit_body_m', tex, false), 1), new Quads(scene, '__fxkit_add', caps[1], fxMat(scene, 'fxkit_add_m', tex, true), 2)]; }
   get meshes(): readonly Mesh[] { return [this.q[0].mesh, this.q[1].mesh]; }
   /** Quads drawn in the last frame, body and glow, and how many found no room. */
   get counts(): { body: number; glow: number; dropped: number } { return { body: this.q[0].n, glow: this.q[1].n, dropped: this.q[0].dropped + this.q[1].dropped }; }

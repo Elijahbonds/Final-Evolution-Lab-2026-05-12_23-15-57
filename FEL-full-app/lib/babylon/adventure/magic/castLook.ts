@@ -5,7 +5,7 @@
  * release frame and the hand. When it lands, `castLook` reads that table and this one goes; nothing in view.ts changes. Until then the release is the moment the
  * sim lets the spell go (its castSec), and the hand is the right one, held where the body holds it.
  */
-import type { SpellDef } from './spells';
+import type { SpellDef } from '../contracts';
 
 export interface CastLook { /** The body clip, when there is one. */ readonly clip: string | null; /** Seconds from the press to the frame it leaves the hand. */ readonly releaseSec: number; /** The bone it leaves from; 'both' = between the two hands. */ readonly bone: 'RightHand' | 'LeftHand' | 'both' }
 

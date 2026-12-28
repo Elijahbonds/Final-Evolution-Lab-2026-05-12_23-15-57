@@ -32,7 +32,7 @@ async function strip(r: Row, w: number, h: number, tier: string, night: boolean)
   const cv = bindCombatView({ scene, bus: ar.bus, combat, actors: ar.actors, localPlayerId: 'me', juice }), mv = bindMagicView({ scene, bus: ar.bus, magic, actors: ar.actors, localPlayerId: 'me', juice });
   const c = r.cam ?? [4.4, 2.5, -3.6], l = r.look ?? [0.2, 1, D * 0.46]; cam.setPosition(new Vector3(c[0], c[1], c[2])); cam.setTarget(new Vector3(l[0], l[1], l[2])); cam.fov = 0.8;
   const out = document.createElement('canvas'); out.width = w * r.at.length; out.height = h; const g = out.getContext('2d')!; await scene.whenReadyAsync();
-  let f = 0; const most = { body: 0, glow: 0, dropped: 0 }; me.lock = { actorId: 'foe', part: null, hard: true };
+  let f = 0; const most = { body: 0, glow: 0, dropped: 0 }; me.lock = { actorId: 'foe', hard: true };
   const o = { aiInputs: [combat.aiInputs], moveLockOf: combat.moveLockOf, takeWarp: combat.takeWarp };
   for (let col = 0; col < r.at.length; col++) {
     while (f < r.at[col]) {

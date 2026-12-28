@@ -22,6 +22,7 @@ export class FightHits implements Painter {
     const h = HOW[kind]; let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
     this.kit.start(h.def, tint ? lookOf(tint) : h.look, at.x - dx * off, at.y, at.z - dz * off, Math.max(0, at.y - 1.2), dx * back, back > 0 ? 0.1 : 0, dz * back, h.r);
   }
+  air(): void { /* its hits are the kit's own */ }
   dispose(): void { this.off(); }
 }
 

@@ -40,7 +40,7 @@ function stage(spell: string, el: Element | null, tier = 'desktop', foes = 1) {
 describe('the switches', () => {
   it('all ship 0 (and the amount 1), and at 0 nothing of the kit is built and the sparks and balls are today\'s', () => {
     expect([FX_MAGIC_ONE, FX_HITS_ONE, FX_FIGHT_ONE, FX_AMOUNT]).toEqual([0, 0, 0, 1]); on(); const s = stage('bolt.fire', 'fire'); s.ar.input('me').magic = true; let ball = false; for (let i = 0; i < 60; i++) { s.step(); ball ||= s.scene.meshes.some((m) => m.name.startsWith('adv_bolt_i') && m.isEnabled()); }
-    expect(ball).toBe(true); expect(fxKitOf(s.scene)).toBeNull(); expect(s.scene.meshes.some((m) => m.name.startsWith('fxkit'))).toBe(false); expect(s.bursts).toContain('sparks'); s.end();
+    expect(ball).toBe(true); expect(fxKitOf(s.scene)).toBeNull(); expect(s.scene.meshes.some((m) => m.name.startsWith('__fxkit'))).toBe(false); expect(s.bursts).toContain('sparks'); s.end();
   });
   it('on, the plain ball, the yellow shot and the sparks are gone and the kit draws instead; put back to 0 they return', () => {
     on('fx.magicOne', 'fx.hitsOne'); const s = stage('bolt.fire', 'fire'); s.ar.input('me').magic = true; let drew = 0; for (let i = 0; i < 200; i++) { s.step(); drew = Math.max(drew, fxKitOf(s.scene)!.pen.counts.body); expect(s.scene.meshes.some((m) => /^adv_(bolt_i|shot_\d|tk_ring)/.test(m.name) && m.isEnabled())).toBe(false); }
@@ -51,11 +51,11 @@ describe('the switches', () => {
 
 describe('the cost', () => {
   it('two meshes whatever is going on, off when there is nothing, under every warning ring, and never a caster or a shader of its own', () => {
-    on('fx.magicOne', 'fx.hitsOne'); const s = stage('partner.burst', 'fire', 'mobile', 8), kit = fxKitOf(s.scene)!; const mine = (): number => s.scene.meshes.filter((m) => m.name.startsWith('fxkit')).length; expect(mine()).toBe(2); kit.frame(); expect(kit.pen.meshes.every((m) => !m.isEnabled())).toBe(true);
+    on('fx.magicOne', 'fx.hitsOne'); const s = stage('partner.burst', 'fire', 'mobile', 8), kit = fxKitOf(s.scene)!; const mine = (): number => s.scene.meshes.filter((m) => m.name.startsWith('__fxkit')).length; expect(mine()).toBe(2); kit.frame(); expect(kit.pen.meshes.every((m) => !m.isEnabled())).toBe(true);
     s.ar.input('me').magic = true; s.step(60); expect(mine()).toBe(2); for (const m of kit.pen.meshes) { expect(m.alphaIndex).toBeLessThan(s.scene.getMeshByName('adv_tell_0')!.alphaIndex); expect(m.material!.getClassName()).toBe('StandardMaterial'); expect(m.material!.disableDepthWrite).toBe(true); expect(m.receiveShadows).toBe(false); } s.end();
   });
   it('the worst moment on a phone (eight foes, three of them casting, a wave in every element) fits the phone\'s buffers: nothing is dropped', () => {
-    on('fx.magicOne', 'fx.hitsOne'); for (const e of ELEMENTS) { const s = stage('partner.burst', e, 'mobile', 8), kit = fxKitOf(s.scene)!; let most = 0, lost = 0; for (let i = 0; i < 260; i++) { s.ar.input('me').magic = i % 90 === 5; s.step(); most = Math.max(most, kit.pen.counts.body + kit.pen.counts.glow); lost += kit.pen.counts.dropped; } expect(most, e).toBeGreaterThan(60); expect(lost, `${e} ${most}`).toBe(0); s.end(); }
+    on('fx.magicOne', 'fx.hitsOne'); for (const e of ELEMENTS) { const s = stage('partner.burst', e, 'mobile', 8), kit = fxKitOf(s.scene)!; let most = 0, lost = 0; for (let i = 0; i < 260; i++) { s.ar.input('me').magic = i % 90 === 5; s.step(); most = Math.max(most, kit.pen.counts.body + kit.pen.counts.glow); lost += kit.pen.counts.dropped; } expect(most, e).toBeGreaterThan(60); if (process.env.SHOW) process.stdout.write(`${e} ${most}\n`); expect(lost, `${e} ${most}`).toBe(0); s.end(); }
   }, 60000);
   it('makes nothing new while it runs: the same effects, the same bits, the same buffers', () => {
     on('fx.magicOne', 'fx.hitsOne'); const s = stage('bolt.water', 'water'), kit = fxKitOf(s.scene)!, fx = [...kit.fx], bits = [...kit.bits], m = s.scene.meshes.length, t = s.scene.textures.length; s.step(5); const m1 = s.scene.meshes.length; for (let i = 0; i < 200; i++) { s.ar.input('me').magic = i % 60 === 0; s.step(); } expect(kit.fx.every((f, i) => f === fx[i])).toBe(true); expect(kit.bits.every((b, i) => b === bits[i])).toBe(true); expect(s.scene.meshes.length).toBe(m1); expect(m1).toBeGreaterThanOrEqual(m); expect(s.scene.textures.length).toBe(t); s.end();
@@ -64,7 +64,7 @@ describe('the cost', () => {
 
 describe('the four beats', () => {
   it.each(ELEMENTS)('bolt.%s: charged in the hand, let go, flown, landed on the body, and gone', (e) => {
-    on('fx.magicOne'); const s = stage(`bolt.${e}`, null), kit = fxKitOf(s.scene)!; s.me.lock = { actorId: 'f0', part: null, hard: true }; s.ar.input('me').magic = true; s.step(4); expect(s.magic.castingOf('me')).not.toBeNull(); expect(kit.pen.counts.body).toBeGreaterThan(0);
+    on('fx.magicOne'); const s = stage(`bolt.${e}`, null), kit = fxKitOf(s.scene)!; s.me.lock = { actorId: 'f0', hard: true }; s.ar.input('me').magic = true; s.step(4); expect(s.magic.castingOf('me')).not.toBeNull(); expect(kit.pen.counts.body).toBeGreaterThan(0);
     let cast = -1, hit = -1; s.ar.bus.on('spell:cast', () => { cast = kit.fx.filter((f) => f.on).length; }); s.ar.bus.on('damage', (d) => { if (d.source === 'spell') hit = kit.fx.filter((f) => f.on && f.look === LOOK[e]).length; }); s.step(70); expect(cast).toBeGreaterThanOrEqual(0); expect(hit).toBeGreaterThanOrEqual(2); s.combat.unregister('f0'); s.step(240); expect(s.me.pos).toBeTruthy(); s.end();
   });
   it('the ward stands for as long as the sim\'s barrier does and flies apart when it is broken; the insight likewise', () => {
