@@ -34,7 +34,12 @@ export interface CourtPaint {
   /** A dark edge drawn under the player's ring, on the ring's own canvas (visual/PlayerRing), where the floor is too light for the ring alone. */
   ringEdge?: string;
 }
-export type OwnFloorCourt = Exclude<CourtLocationId, 'venice'>;
+/** Courts that are NOT in this table on purpose (2026-12-28, joining lane/court-look with the three courts of nexus/courtSets.ts):
+ *  the Rec Gym, the Lot Court and the Night Run paint their own floor in their decorate() (boards, blacktop, a gloss floor), which
+ *  reads the stock court's paint and lines off the canvas. A palette here would be drawn first and painted over, and would hand its kerb
+ *  colour to a court that has its own. So `court.ownFloor` does not touch them. A LOOK DECISION, flagged for the owner. */
+export const SET_FLOOR_COURTS = ['recgym', 'lot', 'nightrun'] as const satisfies readonly CourtLocationId[];
+export type OwnFloorCourt = Exclude<CourtLocationId, 'venice' | (typeof SET_FLOOR_COURTS)[number]>;
 
 export const COURT_PAINT: Readonly<Record<OwnFloorCourt, CourtPaint>> = {
   blossom: { floor: '#8b5262', key: '#4a2242', line: '#fff4ea', apron: '#4a2242', kerb: '#e2cdd0', ringEdge: '#12040f' },
