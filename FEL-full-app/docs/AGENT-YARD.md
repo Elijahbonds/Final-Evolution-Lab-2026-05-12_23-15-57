@@ -4,15 +4,46 @@
 agents working, giving them a physical body."*
 
 The Venice hub with the whole fleet standing in it. Every agent has a body at a desk with a lamp, and what each one is
-doing is read out of git — its posture, its lamp and its nameplate. It is an owner-only view: the page 404s outside
-`next dev`, nothing links to it, and no player route can reach it.
+doing is read out of git — its posture, its lamp and its nameplate. It is the owner's view and nobody else's.
 
 ```
 npx tsx scripts/agents-survey.mts        # the readout, in the terminal
-npx next dev -p 3210                     # then open /dev/agent-yard
+npx next dev -p 3210                     # then open /owner/agent-yard
 ```
 
+## Who can see it
+
+| Where | Who gets in |
+|---|---|
+| A local `next dev` server | You. It is your own machine on your own port, so no session is asked for. |
+| A real build, `AGENT_YARD_ENABLED` unset | **Nobody**, admins included. This is the default, so deploying the code shows the yard to no one until you turn it on. |
+| A real build, flag on | Admins only — `requireAdmin()`, the same role gate `/coach/admin` and `/api/admin` use. |
+
+Every refusal is a **404, never a 403**. The yard shows branch names, commit subjects and lane state; a 403 would
+confirm to anyone asking that there is something here to find.
+
+The page is never linked and asks not to be indexed. No player route, page or shared module may import
+`lib/agents/**` or `lib/babylon/agents/**`, and a test walks the tree each run to prove it. `lib/agents/yardAccess.ts`
+holds the gate; `lib/agents/yardAccess.test.ts` measures what it answers for every combination of flag and role, and
+`scripts/agent-yard-tests.ts` checks the gate is the only door in.
+
 ---
+
+## Getting there
+
+Five views, from the buttons top-left:
+
+| | |
+|---|---|
+| **yard** | A raised oblique over the ranks: every body in one frame. The default. |
+| **close** | Down among the front rank, near enough to read a posture off a body rather than off its plate. |
+| **walk in** | Puts you in the town at the gate, on the hub's own walk camera, facing the ranks. WASD from there and you walk the path in. |
+| **courts**, **map** | The prototype's own views, untouched. |
+
+The yard **re-reads git every 30 seconds** and moves the bodies that have changed — no reload, and your camera stays
+where you put it. It holds still while the tab is hidden. If a lane appears or goes quiet the ranks themselves
+change, so the yard is rebuilt (the scene and your camera are not). An agent that goes quiet drops back to `offline`
+and freezes while you watch, exactly as it would on a reload.
 
 ## What you are looking at
 
@@ -56,24 +87,39 @@ The rules that turn those facts into a state are pure and in `lib/agents/agentSt
 - quiet, but with commits ahead of the lane → `review`
 - quiet, nothing ahead → `idle`
 
+## How an agent appears here
+
+**Owner, 2026-12-28:** agents land their work in this repository. There is no endpoint and no token — an agent
+appears in the yard by pushing a branch under its own namespace:
+
+```
+agent/<id>/<whatever-it-is-working-on>
+```
+
+`<id>` is the agent's id in `lib/agents/fleet.ts` — `agent/pm/ledger-v2`, `agent/art-3d/sky-pass`,
+`agent/cyber-security/key-audit`. That is the whole protocol.
+
+It was chosen over a status feed on purpose. An agent that can already push can already be seen, so nothing gains
+reach; an agent that cannot push stays frozen, which is the honest answer rather than a worked-around one. And the
+signal is the work itself: a branch with commits on it cannot claim progress that is not there.
+
+Two agents landed work here before the convention and keep the prefixes they already use — the **Builder**'s
+`hub/...` (OWNER-DECISIONS, 2026-12-25) and the **Coordinator**'s `lane/finish-release` (LANES.md §1). Both answer
+to `agent/...` as well.
+
 ## The one rule the whole thing rests on
 
-**An agent this repository cannot see is `offline`, never busy.**
+**Being watched is not being seen.** Every agent has a namespace now, so the rule that matters is the other half:
+an agent with nothing landed reads `offline`, and its body is **frozen** — posed once, then never touched again, no
+per-frame work at all.
 
-This repository can see the **Builder** (its `hub/...` branches land here) and the **Coordinator** (it holds
-`lane/finish-release`), plus the lane workers. It cannot see the four Hub agents — the Hub is a separate repository —
-and it cannot see the role stack, which is not here at all. Eighteen of the twenty-seven therefore stand at their
-posts, offline, and their plates say *"not visible from this repository"*.
+Its plate says exactly what would make it move: *"at its post — nothing on `agent/pm/…` yet"*.
 
 That is not a gap to paper over. A yard where every body types is a yard that lies, and the lie would be convincing
-because it is three-dimensional. So the body of an unseeable agent is slumped and **completely frozen**: posed once
-and then never touched again, no per-frame work at all. `agentPose.test.ts` holds it to that, and
-`scripts/agent-yard-tests.ts` hands every unseeable agent a set of busy-looking facts and checks it still reads
+because it is three-dimensional. `agentState.ts` checks it before anything else, so no amount of git noise can make
+an empty agent look busy; `agentState.test.ts` holds every agent in the roster to reading `offline` on empty facts,
+and `scripts/agent-yard-tests.ts` hands an unwatched agent a set of busy-looking facts and checks it still reads
 offline.
-
-**To make the Hub's four and the role stack real on this board**, one of two things has to happen: their work has to
-land as branches in this repository, or they need a feed of their own, which is a new decision about agent reach and
-therefore the owner's.
 
 ---
 
@@ -84,7 +130,7 @@ Measured on the dev page, desktop, 1680 × 960:
 | | |
 |---|---|
 | Draws, whole scene | 96 |
-| Draws, the yard's share | 83 — 27 bodies, 27 desks, 27 plates, 2 grounds |
+| Draws, the yard's share | 84 — 27 bodies, 27 desks, 27 plates, 3 grounds (floor, apron, path) |
 | Texture | 91 MB (the nameplates; the hub's own is 46 MB) |
 
 A body is **one draw**: primitives built in code and baked by `bakeParts` into a single vertex-coloured mesh that
@@ -107,8 +153,18 @@ the first stood ranks of desks inside the town's nine-metre blocks, and the seco
 blocks of column `i=3`. The yard is new ground the game has no plans for, so it goes where the game has nothing.
 `yardLayout.test.ts` holds it clear of `v1Area()` and past the grid's east edge.
 
+The ground runs unbroken from the town to the ranks: the hub's own tiles, then an **apron** of the same sandy ground
+filling the gap east of the grid, then the yard's floor, with the **path** as the marked route across both. The apron
+is not decoration — without it the yard was a slab floating in the sky with one narrow path to it, and walking in you
+saw a band of background between the town and the bodies.
+
+The gate you walk in from aims at the **heart of the ranks**, not along the path. The path runs at the yard's
+southern end and the ranks recede north of it, so a camera aimed down the path put every body about 46 degrees off to
+one side: you arrived facing empty ground with the yard in the corner of your eye.
+
 Nothing of the shipped hub moved to make room for it, and no file of the Venice hub lane was edited. The stage builds
-`buildVeniceProto` unchanged and mounts the yard into its scene.
+`buildVeniceProto` unchanged and mounts the yard into its scene, and the **walk in** view uses the prototype's own
+walk camera rather than one of the yard's.
 
 ---
 
@@ -125,8 +181,10 @@ Nothing of the shipped hub moved to make room for it, and no file of the Venice 
 | `lib/babylon/agents/agentPose.ts` | How a body stands, by state. Pure |
 | `lib/babylon/agents/agentBody.ts` | The body built and baked, one draw |
 | `lib/babylon/agents/AgentYard.ts` | The yard mounted: bodies, plates, ground, counts |
-| `app/dev/agent-yard/*` | The page. 404 outside `next dev` |
-| `app/api/dev/agents/route.ts` | The survey, over HTTP. 404 outside `next dev` |
+| `app/owner/agent-yard/*` | The page. 404 to everyone but the owner |
+| `app/api/owner/agents/route.ts` | The survey, over HTTP. Behind the same gate |
+| `lib/agents/yardAccess.ts` | Who may see the yard. Fails closed on the flag and on the role |
+| `lib/babylon/agents/AgentYard.ts` → `refresh()` | A newer survey onto the bodies already standing, nothing rebuilt |
 | `scripts/agents-survey.mts` | The terminal readout |
 | `scripts/agent-yard-tests.ts` | The headless suite `ci-suite` finds |
 | `scripts/probes/agent-yard/shot.mts` | Screenshots, the cost, and the plate guard |

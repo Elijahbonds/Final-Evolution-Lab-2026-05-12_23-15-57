@@ -73,7 +73,9 @@ export function agentStateOf(def: AgentDef, facts: AgentFacts | null, now: numbe
 export function agentLineOf(def: AgentDef, facts: AgentFacts | null, state: AgentState): string {
   if (state === 'offline') {
     if (def.feed === 'none') return `at its post \u2014 ${postWord(def)} (not visible from this repository)`;
-    return 'no branch here yet';
+    // Name the namespace the yard is watching, so the plate says what would make this body move.
+    const ns = def.branchPrefix?.[def.branchPrefix.length - 1];
+    return ns ? `at its post \u2014 nothing on ${ns}\u2026 yet` : 'no branch here yet';
   }
   const subject = facts?.lastSubject?.trim();
   const branch = facts?.branch ?? '';

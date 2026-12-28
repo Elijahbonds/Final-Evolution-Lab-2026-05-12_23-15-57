@@ -3656,6 +3656,26 @@ The four answers, and what was built from each (lane: quality plan phase 3, `doc
   do not." These are no longer drafts.
 - Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
   ten modes; to be built and flagged per mode.
+  Built 2026-12-28 (`components/games/tv-hud/moment.ts`; `docs/QUALITY-PLAN.md` 7.3 slice 10). Words, timing, size and
+  place unchanged. What changed, old to new:
+  - Ones, Threes, the dunk duel, the duel, the three fighters: cyan with no plate, now on the plate.
+  - Ones, Threes, Downtown, Flight Night, the carnival, the sprint: all cyan (Downtown's MISS white), now cyan for a
+    call, yellow for a line with "+N", green for a success word.
+  - Football, Free Run, the kart, the planes: all yellow, now cyan for a call (WRONG WAY), yellow only with "+N",
+    TOUCHDOWN! green.
+  - The karate run, the three boards, the timing games: all green, now cyan for a call (WAVE 2, STRIKE!), green only
+    for a success (WAVE 2 CLEAR, GOAL!), yellow with "+N". The keeper's dive prompt green to cyan.
+  - Spot the Scene and Brain Brawl: white, now by the rule.
+  - Big Air's trick line: cyan with no plate (found in the picture), now on the kit's plate and by the rule.
+  - `assumption:` which words mean success: PERFECT, GREEN!, GOAL!, TOUCHDOWN, CORRECT, CLEAR, CLEARED, CLEAN, NEW
+    BEST, NEW RECORD. SAVED!, STRIKE!, HIT! and RIGHT are calls (SAVED! is your own kick saved in the shoot-out). A
+    minus or a time penalty is a call. On the boards "SAVED IT!" and "GATE (tick) 3 IN A ROW" are calls too (no
+    success word, no points), so they went from green to cyan. A line about the other side (THEY, THEIR, RIVAL) is always a call. His to change:
+    the list is one line in that file.
+  - Not under the rule, by name: the fighters' full-screen ROUND / FIGHT / K.O. text, Brain Brawl's line in the
+    category's colour while the wheel spins, Flight Night's night-card headline, the Studio's scripted banner.
+  - Seen: 27 scenes in the real game at 390 x 844, the line placed on the mode's own HUD with the frame held (not
+    earned in play). Not seen: Free Run, which does not start on the rig (a fixture picture only); a real phone.
 ## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
 
 Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.

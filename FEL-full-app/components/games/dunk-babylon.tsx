@@ -340,7 +340,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
                 </HudPlate>
               </HudText>
             )}
-            {bannerUp && <HudBanner flow text={bannerText} tone="you" size="score" />}
+            {bannerUp && <HudBanner flow text={bannerText} size="score" />}
             {judging && <JudgeCards cards={hud.judgeReveal as HudScoreCard[]} />}
             {timing && (
               <div className="flex flex-col items-center gap-1">
@@ -503,7 +503,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
               sat exactly where both flight cameras put the rim, so "OVER THE CAR!" / "WINDMILL!" covered the ball going through the
               ring on every flush the eye filmed. It comes back down for the replay and the judges. It heads this column while it is
               up, so the timing verdict under it can never sit on top of it. */}
-          {bannerUp && <HudBanner flow text={bannerText} tone="you" size="score" />}
+          {bannerUp && <HudBanner flow text={bannerText} size="score" />}
           {judging && <JudgeCards cards={hud.judgeReveal as HudScoreCard[]} />}
           {timing && (
             <div className="flex flex-col items-center gap-1">
@@ -515,7 +515,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
           )}
         </div>
       ) : null}
-      {!judging && !bannerUp && !card && <HudBanner text={bannerText} tone="you" size="score" className="top-[38%]" />}
+      {!judging && !bannerUp && !card && <HudBanner text={bannerText} size="score" className="top-[38%]" />}
 
       {hud.poster && typeof hud.poster === 'object' && !Array.isArray(hud.poster) && phase === 'playing' && (
         <DunkPoster poster={hud.poster as HudPoster} onClose={() => setHud((h) => ({ ...h, poster: null }))} />

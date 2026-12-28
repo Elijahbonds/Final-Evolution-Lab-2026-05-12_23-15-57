@@ -7,13 +7,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArcRotateCamera, Engine, Vector3 } from '@babylonjs/core';
 import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/protoScene';
-import { mountAgentYard, type YardHandle } from '@/lib/babylon/agents/AgentYard';
+import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
 
+/**
+ * How often the yard re-reads git. Each tick runs the same read-only survey the terminal script runs, so it costs a
+ * few git commands and nothing else — but it is still work, so the yard holds still while the tab is hidden. [TUNE]
+ */
+const REFRESH_MS = 30_000;
+
 const ORDER: AgentState[] = ['working', 'review', 'blocked', 'idle', 'offline'];
 const WORD: Record<AgentState, string> = {
-  working: 'working', review: 'waiting on a merge', blocked: 'blocked', idle: 'idle', offline: 'not visible from here',
+  working: 'working', review: 'waiting on a merge', blocked: 'blocked', idle: 'idle', offline: 'nothing landed yet',
 };
 
 /** Puts a camera over the yard, framed on the ranks. Additive: the prototype's own cameras are left as they are. */
@@ -40,7 +46,11 @@ export function AgentYardStage() {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const yard = useRef<YardHandle | null>(null);
+  // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
+  // tear the hub down and put the camera back where it started, every thirty seconds.
+  const [built, setBuilt] = useState<FleetSurvey | null>(null);
   const [survey, setSurvey] = useState<FleetSurvey | null>(null);
+  const [movedAt, setMovedAt] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<AgentState, number> | null>(null);
   const [rows, setRows] = useState<{ name: string; state: AgentState; line: string }[]>([]);
   const [stats, setStats] = useState<{ drawCalls: number; textureMb: number; fps: number } | null>(null);
@@ -50,20 +60,64 @@ export function AgentYardStage() {
   // the survey first: the yard is built from it, so a reload shows the fleet as git has it now
   useEffect(() => {
     let alive = true;
-    fetch('/api/dev/agents')
+    fetch('/api/owner/agents')
       .then((r) => r.json())
-      .then((s: FleetSurvey) => { if (alive) setSurvey(s); })
-      .catch((e: Error) => { if (alive) setSurvey({ ...emptySurvey(Date.now()), notes: [`could not read the survey: ${e.message}`] }); });
+      .then((s: FleetSurvey) => { if (alive) { setSurvey(s); setBuilt(s); } })
+      .catch((e: Error) => {
+        if (!alive) return;
+        const s = { ...emptySurvey(Date.now()), notes: [`could not read the survey: ${e.message}`] };
+        setSurvey(s); setBuilt(s);
+      });
     return () => { alive = false; };
   }, []);
 
+  /**
+   * LIVE: re-read git on a timer and move the bodies that have changed. A body's state comes from `agentStateOf`
+   * either way, so an agent that goes quiet drops back to offline and FREEZES while you watch — the honesty rule
+   * holds on a refresh exactly as it does on a reload.
+   */
+  useEffect(() => {
+    if (!built) return;
+    let alive = true;
+    const tick = async () => {
+      if (document.hidden || !alive) return;
+      let next: FleetSurvey;
+      try {
+        next = (await (await fetch('/api/owner/agents')).json()) as FleetSurvey;
+      } catch {
+        return;                                   // a missed tick is not news; the readout keeps its last read time
+      }
+      const y = yard.current, h = proto.current;
+      if (!alive || !y || !h || !next?.facts) return;
+      setSurvey(next);
+      if (y.rosterKey === rosterKeyOf(next)) {
+        const r = y.refresh(next, next.takenMs);
+        setCounts(r.counts);
+        setRows(r.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
+        if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
+      } else {
+        // a lane appeared or went quiet: the ranks themselves change, so the yard is rebuilt — the scene and your
+        // camera are not, because only the yard's own root is disposed.
+        y.dispose();
+        const ny = mountAgentYard(h.scene, next, next.takenMs);
+        yard.current = ny;
+        setCounts(ny.counts);
+        setRows(ny.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
+        setMovedAt('the ranks changed \u2014 a lane came or went');
+        (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: ny, engine: h.scene.getEngine() };
+      }
+    };
+    const t = setInterval(() => { void tick(); }, REFRESH_MS);
+    return () => { alive = false; clearInterval(t); };
+  }, [built]);
+
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !survey) return;
+    if (!canvas || !built) return;
     const engine = new Engine(canvas, true, { stencil: true });
     const h = buildVeniceProto(engine, { tier: 'desktop' });
     proto.current = h;
-    const y = mountAgentYard(h.scene, survey, survey.takenMs);
+    const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
     setCounts(y.counts);
     setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
@@ -87,13 +141,20 @@ export function AgentYardStage() {
       h.dispose();
       engine.dispose();
     };
-  }, [survey]);
+  }, [built]);
 
-  const look = useCallback((where: 'yard' | 'close' | 'courts' | 'map') => {
+  const look = useCallback((where: 'yard' | 'close' | 'walk' | 'courts' | 'map') => {
     const h = proto.current, y = yard.current;
     if (!h) return;
     if (where === 'map') { h.view('map'); return; }
     if (where === 'courts') { h.view('courts'); return; }
+    if (where === 'walk') {
+      // Put you on the path at the hub's east edge, facing the ranks, on the prototype's OWN walk camera — so from
+      // here the yard is a walk, not a cut. WASD takes you down the path and in among the bodies.
+      const g = y?.gate;
+      h.view('walk', g ? { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
+      return;
+    }
     if (y) yardCamera(h, y, where === 'close');
   }, []);
 
@@ -126,8 +187,8 @@ export function AgentYardStage() {
         ) : null}
 
         <div className="flex gap-2 pt-1">
-          {(['yard', 'close', 'courts', 'map'] as const).map((v) => (
-            <button key={v} type="button" className="rounded bg-fel-wash-15 px-2 py-1 text-xs" onClick={() => look(v)}>{v}</button>
+          {([['yard', 'yard'], ['close', 'close'], ['walk', 'walk in'], ['courts', 'courts'], ['map', 'map']] as const).map(([v, label]) => (
+            <button key={v} type="button" className="rounded bg-fel-wash-15 px-2 py-1 text-xs" onClick={() => look(v)}>{label}</button>
           ))}
         </div>
 
@@ -156,8 +217,10 @@ export function AgentYardStage() {
           </p>
         ) : null}
         <p className="text-xs text-fel-white-50">
-          WASD or arrows to walk, drag to look. Reload to re-read git.
+          WASD or arrows to walk, drag to look. Re-reads git every {Math.round(REFRESH_MS / 1000)}s; holds still while
+          the tab is hidden.
         </p>
+        {movedAt ? <p className="text-xs text-fel-white-60">last change: {movedAt}</p> : null}
       </div>
     </div>
   );

@@ -14,7 +14,7 @@
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, type Scene } from '@babylonjs/core';
 import { FLEET, type AgentDef, type AgentPost } from '@/lib/agents/fleet';
 import { STATE_COLOUR, agentLineOf, agentStateOf, tally, type AgentFacts, type AgentState } from '@/lib/agents/agentState';
-import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
+import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
 
@@ -32,12 +32,27 @@ const PLATE_W = 2.2, PLATE_H = 0.55, PLATE_PX_W = 1024, PLATE_PX_H = 256;
 const PLATE_Y = 2.22;
 
 /** One agent's standing in the yard: its roster row, where it stands, and what git says it is doing. */
+/** A nameplate and the hook that repaints it, so a state change does not rebuild the yard. */
+interface PlateHandle {
+  readonly mesh: Mesh;
+  repaint(name: string, line: string, stateHex: string): void;
+}
+
 export interface YardMember {
   readonly def: AgentDef;
   readonly station: Station;
-  readonly state: AgentState;
-  readonly line: string;
+  /** Mutable: `refresh()` moves a body between states in place. */
+  state: AgentState;
+  line: string;
   readonly body: AgentBody;
+}
+
+/** What a refresh changed, for the readout beside the canvas. */
+export interface YardRefresh {
+  readonly counts: Record<AgentState, number>;
+  readonly members: readonly YardMember[];
+  /** Agents whose state actually moved, for a log line. Empty on a quiet tick. */
+  readonly moved: readonly { readonly name: string; readonly from: AgentState; readonly to: AgentState }[];
 }
 
 export interface YardHandle {
@@ -51,6 +66,18 @@ export interface YardHandle {
   readonly draws: number;
   readonly counts: Record<AgentState, number>;
   readonly entry: ReturnType<typeof yardEntry>;
+  /** Where the path leaves the hub: stand here and the yard is ahead of you, a walk away. */
+  readonly gate: ReturnType<typeof yardGate>;
+  /**
+   * Who is standing here, as a stable key. The yard can refresh a body's STATE in place, but it cannot grow or lose
+   * one — a lane that appears or goes quiet changes the ranks, which is a rebuild. The caller compares this.
+   */
+  readonly rosterKey: string;
+  /**
+   * Re-read a newer survey onto the bodies already standing: posture, lamp, tint and plate, with no mesh rebuilt and
+   * the camera left exactly where you put it. Only valid while `rosterKey` still matches the new survey.
+   */
+  refresh(next: FleetSurvey | null, now?: number): YardRefresh;
   dispose(): void;
 }
 
@@ -91,10 +118,14 @@ function ground(scene: Scene, parent: TransformNode): Mesh[] {
     return m;
   };
   for (const p of yardPieces()) {
-    if (!p.id.startsWith('yard.floor') && !p.id.startsWith('yard.path')) continue;   // the rims are collision, not scenery
+    // floor, apron and path are scenery you stand on; the rims are collision and are not drawn
+    if (!/^yard\.(floor|apron|path)$/.test(p.id)) continue;
     const g = MeshBuilder.CreateGround(`${AGENT_MESH}${p.id.replace('.', '_')}`, { width: p.maxX - p.minX, height: p.maxZ - p.minZ }, scene);
     g.position.set((p.minX + p.maxX) / 2, 0, (p.minZ + p.maxZ) / 2);
-    g.material = mat(p.id.replace('.', '_'), p.id === 'yard.path' ? '#5d5346' : '#3f4a42');
+    // the apron is the town's own sandy ground carried east, so the yard reads as attached to it rather than
+    // dropped beside it; the path is the darker marked route across both
+    const hex = p.id === 'yard.path' ? '#5d5346' : p.id === 'yard.apron' ? '#8d8166' : '#3f4a42';
+    g.material = mat(p.id.replace('.', '_'), hex);
     g.parent = parent;
     g.isPickable = false;
     g.receiveShadows = true;
@@ -103,19 +134,20 @@ function ground(scene: Scene, parent: TransformNode): Mesh[] {
   return made;
 }
 
-function plate(scene: Scene, key: string, name: string, line: string, stateHex: string): Mesh {
+function plate(scene: Scene, key: string, name: string, line: string, stateHex: string): PlateHandle {
   const tex = new DynamicTexture(
     `${AGENT_MESH}plate_${key}`, { width: PLATE_PX_W, height: PLATE_PX_H }, scene,
     false,                              // no mipmaps …
     Texture.BILINEAR_SAMPLINGMODE,      // … so say so in the sampling mode too, or the texture is incomplete
   );
   const c = tex.getContext() as CanvasRenderingContext2D;
+  const paint = (nm: string, ln: string, hex: string) => {
   c.clearRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = '#100e14';                       // opaque: a translucent plate washed out against the sky
   c.fillRect(0, 0, PLATE_PX_W, PLATE_PX_H);
-  c.fillStyle = stateHex;                        // the state's own stripe down the edge
+  c.fillStyle = hex;                             // the state's own stripe down the edge
   c.fillRect(0, 0, 22, PLATE_PX_H);
-  const [top, bottom] = plateText(name, line);
+  const [top, bottom] = plateText(nm, ln);
   c.fillStyle = '#f5f3f0';
   c.font = 'bold 80px sans-serif';
   c.textBaseline = 'top';
@@ -128,6 +160,8 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   // came out a solid white rectangle with no text on it at all.
   tex.update();
   tex.hasAlpha = false;
+  };
+  paint(name, line, stateHex);
 
   const mat = new StandardMaterial(`${AGENT_MESH}platemat_${key}`, scene);
   mat.emissiveTexture = tex;
@@ -144,10 +178,15 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   q.material = mat;
   q.isPickable = false;
   q.billboardMode = Mesh.BILLBOARDMODE_Y;
-  return q;
+  return { mesh: q, repaint: paint };
 }
 
 /** Mounts the whole yard. `now` is passed in so a probe can pin the clock and get the same picture every run. */
+/** Who stands in the yard, as a stable key: the same agents in the same ranks, or a different yard. */
+export function rosterKeyOf(survey: FleetSurvey | null): string {
+  return yardRoster(survey).map(({ def }) => def.id).join('|');
+}
+
 export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = Date.now()): YardHandle {
   const root = new TransformNode('__agent_yard', scene);
   const roster = yardRoster(survey);
@@ -155,6 +194,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
   const stations = new Map(layOutStations(wanted).map((s) => [s.id, s]));
 
   const members: YardMember[] = [];
+  const plates = new Map<string, PlateHandle>();
   const extra: Mesh[] = [...ground(scene, root)];
   for (const { def, facts } of roster) {
     const station = stations.get(def.id);
@@ -167,10 +207,11 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     });
     body.root.parent = root;
     const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), def.name, line, STATE_COLOUR[state]);
-    p.parent = body.root;
-    p.position.set(0, PLATE_Y, 0);
-    extra.push(p);
+    p.mesh.parent = body.root;
+    p.mesh.position.set(0, PLATE_Y, 0);
+    extra.push(p.mesh);
     members.push({ def, station, state, line, body });
+    plates.set(def.id, p);
   }
 
   const counts = tally(members.map((m) => m.state));
@@ -192,6 +233,34 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     draws: members.reduce((n, m) => n + m.body.draws, 0) + extra.length,
     counts,
     entry: yardEntry(),
+    gate: yardGate(),
+    rosterKey: rosterKeyOf(survey),
+    /**
+     * A newer survey onto the bodies already standing. Nothing is rebuilt: each body takes its new state (which
+     * re-poses it, re-tints its lamp, and stops its per-frame work again if the new state is a frozen one) and its
+     * plate is repainted. The camera is not touched, so a refresh cannot move your view out from under you.
+     *
+     * The frozen rule rides along for free: the state comes from `agentStateOf`, so an agent whose work has gone
+     * quiet drops back to offline and stops moving, exactly as it would on a reload.
+     */
+    refresh(next: FleetSurvey | null, at = Date.now()): YardRefresh {
+      const by = new Map(yardRoster(next).map(({ def, facts }) => [def.id, facts]));
+      const moved: { name: string; from: AgentState; to: AgentState }[] = [];
+      for (const m of members) {
+        const facts = by.get(m.def.id) ?? null;
+        const state = agentStateOf(m.def, facts, at);
+        const line = agentLineOf(m.def, facts, state);
+        if (state === m.state && line === m.line) continue;
+        if (state !== m.state) {
+          moved.push({ name: m.def.name, from: m.state, to: state });
+          m.body.state = state;
+        }
+        m.state = state;
+        m.line = line;
+        plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state]);
+      }
+      return { counts: tally(members.map((x) => x.state)), members, moved };
+    },
     dispose() {
       for (const m of members) m.body.dispose();
       for (const e of extra) { e.material?.dispose(); e.dispose(); }

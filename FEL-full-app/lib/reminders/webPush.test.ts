@@ -94,6 +94,16 @@ describe('the VAPID token (RFC 8292)', () => {
     expect(verify('sha256', Buffer.from(`${h}.${c}`), { key, dsaEncoding: 'ieee-p1363' }, fromB64url(s))).toBe(true);
     expect(verify('sha256', Buffer.from(`${h}.${c}x`), { key, dsaEncoding: 'ieee-p1363' }, fromB64url(s))).toBe(false);
   });
+  it('takes a private key that came out short: Node drops leading zero bytes, one key in 256', () => {
+    const k = createECDH('prime256v1');
+    k.setPrivateKey(Buffer.concat([Buffer.alloc(2), Buffer.alloc(30, 7)]));
+    const short = Buffer.alloc(30, 7);
+    const t = vapidToken({ publicKey: b64url(k.getPublicKey()), privateKey: b64url(short), subject: 'mailto:someone@example.com' }, 'https://push.example.net/a', NOW);
+    const [h, c, s] = t.split('.');
+    const pub = k.getPublicKey();
+    const key = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64url(pub.subarray(1, 33)), y: b64url(pub.subarray(33, 65)) } });
+    expect(verify('sha256', Buffer.from(`${h}.${c}`), { key, dsaEncoding: 'ieee-p1363' }, fromB64url(s))).toBe(true);
+  });
   it('another key does not verify it', () => {
     const t = vapidToken(vapid(), 'https://push.example.net/a', NOW);
     const [h, c, s] = t.split('.');
