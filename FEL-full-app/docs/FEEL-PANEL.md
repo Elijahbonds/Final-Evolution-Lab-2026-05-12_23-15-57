@@ -9300,6 +9300,20 @@ PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same  
 WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
 ```
 
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |
@@ -9317,7 +9331,7 @@ WHO=red FACE=1 ...the same                                                      
 | Orbit | 66 / 66 | the same |
 | Night Rooftop, night on | about 137 / 111 | 94 / 90 |
 
-3-Point on Blossom Park sideways went from 277 to 218 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
+3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
 the row, all its trees and lights in view; a new court fails there until it has been counted.
 
 ```
