@@ -201,6 +201,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   let kick: { k: number; caught: boolean; pressed: CatchGrade | null } | null = null;
   let kickBall: Mesh | null = null;
   let blockers: { char: SpawnedCharacter; side: 1 | -1; busy: number; moving: boolean; speed: number }[] = [];
+  let slingSec = 0;                            // ANIM-WIRING: the slingshot's own share of launchSec, for the body only
   let launchSec = 0, launchMult = 1;          // a speed burst (catapult / vault / slingshot / tunnel exit): seconds left, its multiplier
   let vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   let slingGauge = 0, slingCool = 0, immuneSec = 0, stiffCool = 0, slideHeld = false, gunslingNow: Mob | null = null;
@@ -493,7 +494,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     const input: FootballAnimInput = {
       presnap: set, snapped: !set, isQB: false, droppingBack: false, throwing: false,
       runningRoute: false, carrying: !set && !downed && speed01 > 0.15,
-      move, moveClip: move ? moveClip : undefined, catching: catching ? 'clean' : 'none',
+      move: move ?? (trucking && !set && !downed ? 'truck' : null), bursting: slingSec > 0, moveClip: move ? moveClip : undefined, catching: catching ? 'clean' : 'none',
       sliding: bio.sliding, airborne: bio.airborne, stripped,   // ANIM-WIRING
       beingTackled: downed, blocking: false, rushing: false, celebrating,
       speedMps, dtSec,   // GAMEPLAY-CLEAN P2 #6: the carry loop's stride paces to the carrier (footballTree)
@@ -527,7 +528,8 @@ export const FootballRushMode: ModeDefinition = (() => {
     const reach = Math.hypot(runner.root.position.x - kickLand.x, runner.root.position.z - kickLand.z);
     const grade: CatchGrade | 'late' = positionedCatch(kick.pressed ?? 'late', reach);
     const stack = catchStack(grade);
-    kick.caught = true; kickBall.setEnabled(false); ret.catches++; if (grade === 'perfect') ret.perfect++;
+    kick.caught = true; catching = false;   // ANIM-WIRING: the ball is in, and he runs: the rest of the catch slid him along on standing legs
+    kickBall.setEnabled(false); ret.catches++; if (grade === 'perfect') ret.perfect++;
     snap(ctx);
     run = { vx: 0, vz: (RUN.base + RUN.push) * stack };
     if (stack > 0) { score += grade === 'perfect' ? 40 : 15; SoundKit.play('powerUp', { pitch: grade === 'perfect' ? 1.3 : 1 }); ctx.feel?.impact?.(0.25); }
@@ -647,7 +649,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     crowd?.react('groan', 0.6);   // w3-crowds
     EffectsKit.burst(ctx.scene, runner.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');
     courtFx?.tackle({ x: runner.root.position.x, z: runner.root.position.z });   // VIS-COURT: turf chunks, a scuff and a ring of dust
-    downed = true; stripped = false; catching = false; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; hopSec = 0;
+    downed = true; stripped = false; catching = false; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; slingSec = 0; hopSec = 0;
     timers.clear('pursuit');   // IMPROVE (2026-10-06) #5: a release still pending from this play never fires into the next
     animTree?.clearBeat('tackled');
     driveEvades = 0; breakawaySec = 0;
@@ -942,7 +944,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           const beside = blockers.some((b) => b.speed >= SLINGSHOT.mateMinSpeed && parallelRead(meP, velP, b.char.root.position));
           if (slingCool > 0) refuse(ctx, `SLINGSHOT COOLING — ${slingCool.toFixed(1)}s`);
           else if (beside || slingGauge >= SLINGSHOT.full) {
-            burst(SLINGSHOT.blastSec, SLINGSHOT.blastMult); immuneSec = SLINGSHOT.immuneSec; slingGauge = 0; slingCool = SLINGSHOT.cooldownSec; ret.slings++; score += SLINGSHOT.pts;
+            burst(SLINGSHOT.blastSec, SLINGSHOT.blastMult); slingSec = SLINGSHOT.blastSec; immuneSec = SLINGSHOT.immuneSec; slingGauge = 0; slingCool = SLINGSHOT.cooldownSec; ret.slings++; score += SLINGSHOT.pts;
             styleCredit(ctx, 'slingshot'); SoundKit.play('powerUp', { pitch: 1.2 }); ctx.juice.flash('#9ad7ff', 60); ctx.feel?.impact?.(0.3);
             flash(ctx, beside ? 'FIELD-LATERAL SLINGSHOT!' : 'SLINGSHOT — the seam!', 700); console.info(`[FB-RETURN] slingshot ${beside ? 'lateral' : 'gauge'}`);
           } else refuse(ctx, slingGauge > 0 ? `SLINGSHOT ${Math.round(slingGauge)}% — draft a blocker` : 'NO BLOCKER RUNNING BESIDE YOU');
@@ -1091,6 +1093,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       // (the breakaway flag rides the frame HUD below: it used to send { breakaway: false } every frame without one)
       // KICKOFF RETURN clocks: the burst, the immunity, the arm, the gauge, the scramble, the gunners' velocities
       launchSec = Math.max(0, launchSec - dt); if (launchSec === 0) launchMult = 1;
+      slingSec = Math.max(0, slingSec - dt);
       immuneSec = Math.max(0, immuneSec - dt); stiffCool = Math.max(0, stiffCool - dt); slingCool = Math.max(0, slingCool - dt);
       refreshReads();   // #14: once, before the draft read
       slingGauge = slingshotStep(slingGauge, !downed && blockers.some((b) => draftingRead(meP, velP, b.char.root.position)), dt);
@@ -1244,7 +1247,7 @@ export const FootballRushMode: ModeDefinition = (() => {
         // G5: the SPIKE is this mode's biggest end pose and it had never been seen — the per-frame carry run cut it on
         // the next frame and `newDrive` reset the body on this one. It holds for TD_HOLD_SEC now, feet planted.
         playOver();   // grade-c
-        tdPending = true; celebrateUntil = performance.now() + TD_HOLD_SEC * 1000; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; hopSec = 0;
+        tdPending = true; celebrateUntil = performance.now() + TD_HOLD_SEC * 1000; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; slingSec = 0; hopSec = 0;
         animTree?.clearBeat('celebrate');
         tdPunch(ctx);   // A+ P0: hit-stop + shake + gold flash + ONE slam, once per drive (replaces the bare feel.impact)
         courtFx?.touchdown();   // VIS-COURT: four jets of gold sparks at the pylons

@@ -24,7 +24,7 @@ import { moveFadeSec } from '../core/HandleSystem';   // F4: one turbo crossover
 import { MOVE_LEGS_BEAT, type MoveLegs } from './moveLegs';   // H2: the legs keep running under a handle move
 import { feel } from '../../feel-panel/feel';   // AF-11: the anim.holdLast knob (default off); hoops-p04: the plant lock's release fade
 import { protectClip, protectDribbles, restTempoFor } from './RestDribble';   // lane/h3-handler (#312 port): the dribble at rest
-import { transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
+import { setsOff, transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
 import { BACKPEDAL_REVERSED_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
 
 // ── Blend tree ─────────────────────────────────────────────────────────────
@@ -585,7 +585,7 @@ export class BasketballAnimTree {
     // hoops-p04: THE RULE (anim/hoopsTransitions) — the fade floor and the minimum hold for this pair; off, the release's dwell exactly
     const tr = transitionFor(this.current, c.state, c.loop, c.fadeSec);
     const holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
-    if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec) return this.current!;   // the dwell
+    if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec && !setsOff(this.current, c.state, input.speedMps)) return this.current!;   // the dwell   // ANIM-WIRING: never on a man already on his way
     // (phase 4b) the same loop state in the other hand is its twin: replayed with the state's own fade
     const handChanged = c.state === this.current && c.loop && !!this.strideClip && c.clip !== this.strideClip;
     if (c.state !== this.current || handChanged) {

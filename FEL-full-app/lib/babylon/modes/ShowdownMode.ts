@@ -60,7 +60,7 @@ import { CombatMovement } from '../core/CombatMovement';
 import { XButtonReader, LAUNCH_AIR_SEC, launchHeight } from '../core/StormCombat';
 import { FOCUS, FocusMeter } from '../core/MatrixFocus';   // phase 8: bullet time on R2, a clock per rig   // combat pass phase 3: X = tap dash / double = chakra dash / hold = guard, the same reader the Storm modes use
 import { ResourceMeter, CHAKRA } from '../core/ResourceMeter';
-import { CombatAnimTree, FloorLatch } from '../anim/combatTree';
+import { CombatAnimTree, FloorLatch, REEL_CLIP, REEL_SEC } from '../anim/combatTree';
 import { MomentumBus } from '../core/MomentumBus';
 import { SoundKit } from '../audio/SoundKit';
 import { EffectsKit } from '../visual/EffectsKit';
@@ -176,6 +176,7 @@ export const ShowdownMode: ModeDefinition = (() => {
   let meHitBy: 'light' | 'medium' | 'heavy' | 'finisher' | null = null;
   // IMPROVE (2026-10-06): a hit-react timer PER fighter — the one shared timer let a hit on one fighter cut the other's
   // reaction short (and a stale one ran on into the next hit)
+  let meHitClip: string | undefined, foeHitClip: string | undefined;   // ANIM-WIRING: the reel, when the blow was turned away
   let meHitT = 0, foeHitT = 0;
 
   const MOVES = karateMoveset(KARATE_ATTACKS);
@@ -326,7 +327,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'GUARD BREAK!' : 'YOUR GUARD SHATTERED!');
         break;
       case 'parried':
-        beatParry(!mine); hitReact(mine, 'medium', SHOWDOWN.reactSec);   // IMPROVE (2026-10-06): the defender's parry plays
+        beatParry(!mine); hitReact(mine, 'medium', REEL_SEC, REEL_CLIP);   // IMPROVE (2026-10-06): the defender's parry plays
         if (!mine) focus.gain(FOCUS.dodgeGain);   // phase 8: a read refills Focus
         SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });   // the parry ping is the one sound; the feel thud is gone
         ctx.juice.shake(0.05, 80);
@@ -335,7 +336,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'PARRIED!' : 'PERFECT PARRY!');
         break;
       case 'guardImpacted':
-        beatGuardImpact(!mine); hitReact(mine, 'heavy', SHOWDOWN.reactSec);   // IMPROVE (2026-10-06): the defender's guard impact plays
+        beatGuardImpact(!mine); hitReact(mine, 'heavy', REEL_SEC, REEL_CLIP);   // IMPROVE (2026-10-06): the defender's guard impact plays
         if (!mine) focus.gain(FOCUS.dodgeGain);   // phase 8: a read refills Focus
         SoundKit.play('impact', { pitch: 1.9, volume: 0.6 });   // the GI stinger is the one sound; the feel thud is replaced by the latched hit-stop + shake
         heavyPunch(ctx, 'guard impact');
@@ -505,8 +506,8 @@ export const ShowdownMode: ModeDefinition = (() => {
     if (me) { giFlash = SHOWDOWN.impactSec; meAnim.clearBeat('guard_impact'); } else { foeGiFlash = SHOWDOWN.impactSec; foeAnim.clearBeat('guard_impact'); }
   }
   /** IMPROVE (2026-10-06): a hit reaction on ONE fighter's own timer. */
-  function hitReact(me: boolean, w: CombatMove['weight'], sec: number): void {
-    if (me) { meHitBy = w; meHitT = sec; } else { foeHitBy = w; foeHitT = sec; }
+  function hitReact(me: boolean, w: CombatMove['weight'], sec: number, clip?: string): void {
+    if (me) { meHitBy = w; meHitT = sec; meHitClip = clip; } else { foeHitBy = w; foeHitT = sec; foeHitClip = clip; }
   }
   /** The knock slide's clamp: the arena's ropes rebound a body, and say so. */
   function ropeClamp(ctx: ModeContext, defChar: SpawnedCharacter, mine: boolean): (q: Vector3) => void {
@@ -735,14 +736,14 @@ export const ShowdownMode: ModeDefinition = (() => {
       hasWeapon: false,
       striking: meStriking,
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
-      hitBy: meHitBy, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0, ulting: ult && ultBy === 'me',
+      hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0, ulting: ult && ultBy === 'me',
     });
     foeAnim.update({
       speed01: foeMove.vel.length() / 6.4, dashing: foeMove.dashing,
       hasWeapon: false,
       striking: foeStriking,
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
-      hitBy: foeHitBy, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0, ulting: ult && ultBy === 'foe',
+      hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0, ulting: ult && ultBy === 'foe',
     });
     // the posture bios, each resolved in that fighter's OWN frame
     const meYaw = player.root.rotation.y, foeYaw = rival.root.rotation.y;
@@ -838,6 +839,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       }, foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       meMove = new CombatMovement(); foeMove = new CombatMovement();
       meDef = new DefenseController(); foeDef = new DefenseController();
+      applyInertialBlend(rival.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
       meAnim = new CombatAnimTree(player.animator); foeAnim = new CombatAnimTree(rival.animator);
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
       // CHI is the exertion signal here rather than guard: in this mode the meter you spend IS the effort,

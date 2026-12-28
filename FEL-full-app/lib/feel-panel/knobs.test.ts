@@ -89,7 +89,7 @@ import { METER_WGSL_ON } from '@/lib/babylon/visual/ShotMeter3D';
 import { SHADOW_BAKE_AT_START } from '@/lib/babylon/scene/ShadowCache';
 import { CAM_LEAD_EASE_SEC, CAM_LEAD_FULL_MPS, HOOPS_CAM_LEAD_EASE } from '@/lib/babylon/core/CameraDirector';   // gameplay-clean P2 #10
 import { PLANT_ENGAGE_SEC, PLANT_RELEASE_SEC, PLANT_REPLANT_EASE_ON, PLANT_SEATED_OFF_ON } from '@/lib/babylon/anim/FootPlanting';   // gameplay-clean P3 / P4 / P5
-import { FADE_HOLD_ENDED_ON } from '@/lib/babylon/anim/CharacterAnimator';   // gameplay-clean P5
+import { FADE_HOLD_ENDED_ON, FADE_KEEP_ALL_ON } from '@/lib/babylon/anim/CharacterAnimator';   // gameplay-clean P5
 import { CARRY_PUSHED_BOUNCE_ON } from '@/lib/babylon/anim/ballCarry';   // gameplay-clean P6
 import { HIP_YAW_FOLD_ON } from '@/lib/babylon/anim/PostureLayer';   // gameplay-clean P3
 import { ANIM_INERTIAL_ON, ANIM_INERTIAL_MATCH_VEL_ON, ANIM_INERTIAL_MIN_HALF_LIFE_SEC, ANIM_INERTIAL_ALL_BONES_ON, ANIM_INERTIAL_MODES_ON, ANIM_INERTIAL_ENDED_HOLD_ON, ANIM_INERTIAL_FOOTBALL_ON, ANIM_INERTIAL_SURF_ON, ANIM_INERTIAL_TWIN_LINEAR_ON, ANIM_INERTIAL_HIPS_POS_ON } from '@/lib/babylon/anim/inertialize';   // switch-on; gameplay-clean-7
@@ -208,6 +208,7 @@ describe('the feel knob catalogue', () => {
     expect(def('anim.plantReplantEase')).toBe(PLANT_REPLANT_EASE_ON);
     expect(def('anim.plantSeatedOff')).toBe(PLANT_SEATED_OFF_ON);
     expect(def('anim.fadeHoldEnded')).toBe(FADE_HOLD_ENDED_ON);
+    expect(def('anim.fadeKeepAll')).toBe(FADE_KEEP_ALL_ON);
     expect(def('anim.carryPushedBounce')).toBe(CARRY_PUSHED_BOUNCE_ON);
     // switch-on (2026-11-10)
     expect(def('anim.inertial')).toBe(ANIM_INERTIAL_ON);

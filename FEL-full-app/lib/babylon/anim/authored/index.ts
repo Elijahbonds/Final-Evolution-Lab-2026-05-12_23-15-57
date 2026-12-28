@@ -24,7 +24,7 @@ import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCele
 import { buildSelfLob, buildBounceThrow, buildKickUp, buildBackHandspring, buildCartwheel, buildBackflip, buildDoubleUp, buildScorpion, buildScorpionFlush, buildSpin720, buildLostFound, buildHideSeek, buildSpin360, buildBetweenLegs, buildCradle, buildDoubleClutch, buildBehindBack, buildFakeBack, buildDoubleEastbay, buildWindmill360, buildFakeEastbay, buildTap } from './dunkTricks';
 import { buildIdleStand, buildStrafe, buildJumpUp, buildJumpLand } from './locomotion';
 import { buildBaseClips } from './baseClips';
-import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow, buildFootballBlock, buildFootballCatch, buildFootballWrap } from './football';
+import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow, buildFootballTruck, buildFootballBurst, buildFootballBlock, buildFootballCatch, buildFootballWrap } from './football';
 import { buildHitReact, buildKnockdown, buildGuardStep, buildShuffle, buildBlockHold, buildGuardImpact, buildParry, buildFloorHold, buildGetUp, buildWindupHold, buildEvade, buildLeanDodge, buildCombatRoll, buildCombatJump, buildElbow, buildSpinElbow } from './karate';
 import { buildFreeRunAirHold, buildFreeRunTuck, buildFreeRunSlide } from './freerun';
 import { MOVE_AIR_CLIPS } from './moveAir';
@@ -135,6 +135,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['karate_knockdown', () => buildKnockdown(scene, skeleton)],
     // MODE-STICK-FACE family (2026-09-07): sport-correct loco — the carrier's tucked-ball run, the fighter's guard step
     ['football_carry_run', () => buildCarryRun(scene, skeleton)],
+    ['football_truck', () => buildFootballTruck(scene, skeleton)], ['football_burst', () => buildFootballBurst(scene, skeleton)],   // ANIM-WIRING
     ['football_catch', () => buildFootballCatch(scene, skeleton)], ['football_block', () => buildFootballBlock(scene, skeleton)], ['football_wrap', () => buildFootballWrap(scene, skeleton)],   // ANIM-WIRING
     ['karate_guard_step', () => buildGuardStep(scene, skeleton)],
     ['karate_shuffle_left', () => buildShuffle(scene, skeleton, 'left')],    // BIOMECH-WAVE2 (2026-09-09) G2: a lock-on fighter travels SIDEWAYS — the forward guard step was the only loco either duel had

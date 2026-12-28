@@ -715,7 +715,7 @@ export const GolfMode: ModeDefinition = (() => {
       }
       // PARKOUR GOLF: Y before the swing is the SPRINGBOARD hop (power off the launch position); LT on the green is the SLIDE PUTT
       if (e.t === 'button' && e.btn === 'Y' && e.pressed) {
-        if (phase === 'aim' && !onGreen() && !pad) { pad = 'springboard'; hopT = 0; SoundKit.play('whoosh', { pitch: 1.2, volume: 0.4 }); ctx.setHud({ pad: PAD.springboard.label }); banners?.flash(`SPRINGBOARD — +${Math.round((PAD.springboard.mult - 1) * 100)}% off the pad`, 600); console.info('[GOLF-PARK] springboard'); }
+        if (phase === 'aim' && !onGreen() && !pad) { pad = 'springboard'; hopT = 0; meAnim.beat(SPORT_CLIP.jumpUp, { fadeSec: 0.08 });   /* ANIM-WIRING: he rose 0.6 m standing at address */ SoundKit.play('whoosh', { pitch: 1.2, volume: 0.4 }); ctx.setHud({ pad: PAD.springboard.label }); banners?.flash(`SPRINGBOARD — +${Math.round((PAD.springboard.mult - 1) * 100)}% off the pad`, 600); console.info('[GOLF-PARK] springboard'); }
         else refuse(ctx, onGreen() ? 'NO PAD ON THE GREEN' : pad ? 'ON THE PAD ALREADY' : 'HOP BEFORE THE SWING');
         return;
       }

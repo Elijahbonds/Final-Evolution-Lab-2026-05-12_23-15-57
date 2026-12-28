@@ -12,8 +12,17 @@ import { FreeCamera, NullEngine, Scene, AnimationGroup } from '@babylonjs/core';
 import { stripComments } from '@/lib/testing/sourceScan';
 import { CLIP_ALIASES } from './clipAliases';
 import { REAL_CLIPS, SPORT_CLIP } from './clipRegistry';
+import { FALLBACK_CLIP } from './clipAliases';
+import { resolveClip } from './clipResolver';
+import { authoredBuilders, registerAuthoredClips } from './authored';
+import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
+import { gateContainerRig } from './rigNormalize';
+import { MOCAP_OPPONENT_CLIPS } from './authored/mocapOpponents';
+import { LoadAssetContainerAsync } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { DANCE_CLIP_IDS } from './danceClips';
 import { MODES, ENABLED_BABYLON_MODES } from '../modes/registry';
-import { MODE_CLIP_SCOPES, requestAllowed, scopeAllows, scopeForMode, suiteOfClip, animReadout, ledgerFor } from './clipScope';
+import { MODE_CLIP_SCOPES, OPT_IN_SUITES, requestAllowed, scopeAllows, scopeForMode, suiteOfClip, animReadout, ledgerFor } from './clipScope';
 import { CharacterAnimator } from './CharacterAnimator';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -164,5 +173,91 @@ describe('a scoped animator refuses another sport’s clip', () => {
   it('an unscoped body (no mode) keeps every suite', () => {
     expect(scopeForMode(undefined)).toBeNull();
     expect(scopeAllows(null, 'dunk_launch')).toBe(true);
+  });
+});
+
+// ── ANIM-WIRING (2026-12-28): EVERY NAME REACHES A BODY, ON EVERY KIND OF BODY ──
+// One body of each skeleton the game spawns. Each is gated as a spawn gates it, asked to BUILD every authored clip, and then asked for every
+// name every mode's source can ask for: a name no clip and no alias answers used to fall back to a slow karate guard with one console line.
+const BODIES = ['fel-hero.glb', 'elijah-meshy.glb', 'rivals/nyx.glb', 'rivals/bolt.glb'];
+/** Names another clip answers on EVERY body, before a mode's own captures are laid over it (karate's strikes, the hoops loops). A row is a
+ *  choice somebody made: a new one is a name nobody built. The list only shrinks: a clip made for one of these takes its row out. */
+const STAND_INS: Record<string, string> = {
+  // two names for one clip
+  idle: 'idle_stand', walk_forward: 'walk', run_forward: 'run', run_backward: 'run', baseball_bat_stance: 'baseball_stance', baseball_swing_full: 'baseball_swing',
+  derby_pitch: 'baseball_pitch_over', keeper_dive_left: 'keeper_dive.M', keeper_dive_right: 'keeper_dive', bball_shoot_jumper: 'jumpshot',
+  // the same move, borrowed
+  baseball_contact_drive: 'baseball_swing', baseball_homer_trot: 'run', baseball_run: 'run', soccer_dribble_jog: 'run', soccer_kick_pass: 'soccer_kick_shoot',
+  soccer_tackle_slide: 'freerun_slide', soccer_goal_celebrate: 'dunk_celebrate_big', bball_score_celebrate: 'dunk_celebrate_big', karate_victory_pose: 'dunk_celebrate_big',
+  cheer: 'jump_up',
+  // the captures' fallbacks: the mode plays karate_mc_… / bball_mc_… for these; a body that could not build one plays its family of swing
+  karate_idle_stance: 'guard', karate_punch_light: 'jab', karate_rush: 'jab', karate_punch_heavy: 'hook', karate_cross: 'hook', karate_hammer: 'hook',
+  karate_kick_roundhouse: 'roundhouse', karate_whirl: 'roundhouse', karate_backspin: 'roundhouse', karate_heavy: 'uppercut', karate_typhoon: 'uppercut',
+  karate_counter_throw: 'uppercut', karate_stagger: 'karate_hit_react', bball_dribble_run: 'run', bball_defend_stance: 'bball_defend_slide_left',
+};
+/** Clips built and named nowhere in shipping source, with why each is kept. The list only shrinks. */
+const UNUSED: Record<string, string> = {
+  freerun_tuck: 'the parkour tuck: no move of the free run asks for one since the owner took the flips out',
+  prop_dubble_kneel: 'the kneeling double-dunk prop: the owner has not chosen it',
+  prop_row_crouch: 'the crouching row prop: the owner has not chosen it',
+};
+
+describe('ANIM-WIRING: every clip name resolves on every body', () => {
+  const asked = new Map<string, Set<string>>();   // name -> the modes that can ask for it
+  for (const [key, { file, exportName }] of modeFiles()) for (const f of closure(file)) {
+    if (DATA_TABLES.test(path.relative(ROOT, f))) continue;
+    for (const n of clipNamesIn(f === file ? ownSource(f, exportName) : fs.readFileSync(f, 'utf8'))) if (!n.endsWith('*') && !DANCE_CLIP_IDS.includes(n)) (asked.get(n) ?? asked.set(n, new Set()).get(n)!).add(key);
+  }
+  it.each(BODIES)('%s builds every authored clip, and answers every name', async (glb) => {
+    const scene = new Scene(new NullEngine()); new FreeCamera('c', undefined as never, scene);
+    const c = await LoadAssetContainerAsync('data:model/gltf-binary;base64,' + fs.readFileSync(path.join(ROOT, 'public/models', glb)).toString('base64'), scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } } as never);
+    gateContainerRig(c, glb); c.addAllToScene(); for (const g of c.animationGroups) g.stop();
+    const own = new CharacterAnimator(scene, []), bad: string[] = [];
+    for (const [name, build] of authoredBuilders(scene, c.skeletons[0])) {
+      if (name.startsWith('ex_')) continue;   // the workout library's own guard
+      const g = build();
+      if (!g?.targetedAnimations.length || !(g.to > g.from) || g.targetedAnimations.some((t) => t.animation.getKeys().some((k) => Object.values(k.value).some((v) => typeof v === 'number' && !Number.isFinite(v))))) bad.push(name);
+      g?.dispose();
+    }
+    expect(bad).toEqual([]);
+    const say = console.info; console.info = () => undefined;
+    try { registerAuthoredClips(own, scene, c.skeletons[0]); registerMirroredClips(own, scene, c.skeletons[0], SPAWN_MIRROR_BASES); } finally { console.info = say; }   // as a spawn does (CharacterLibrary)
+    const optIn = authoredBuilders(scene, c.skeletons[0]).map(([n]) => n).filter((n) => OPT_IN_SUITES.includes(suiteOfClip(n)));   // built only in the mode that opts in (the sprint's blocks)
+    const has = new Set([...own.clipNames, ...optIn]);
+    const captured = new Map(MOCAP_OPPONENT_CLIPS.map((m) => [m.replaces, m.name]));   // the wrapper plays the capture for the name
+    const nothing: string[] = [], other: Record<string, string> = {};
+    const err = console.error; console.error = () => undefined;
+    try {
+      for (const n of asked.keys()) {
+        if (has.has(n) || has.has(captured.get(n) ?? '')) continue;
+        const r = resolveClip(n, has);
+        if (r.clip === FALLBACK_CLIP[0] && CLIP_ALIASES[n]?.[0] !== FALLBACK_CLIP[0]) nothing.push(n); else other[n] = r.clip;
+      }
+    } finally { console.error = err; }
+    expect(nothing).toEqual([]);
+    expect(other).toEqual(STAND_INS);
+    scene.dispose();
+  }, 120_000);
+
+  it('no name is handed straight to a body that no clip and no alias knows', () => {
+    const lost: string[] = [];
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(d, e.name)] : []));
+    for (const f of walk(path.join(ROOT, 'lib/babylon'))) for (const m of stripComments(fs.readFileSync(f, 'utf8')).matchAll(/([A-Za-z_$.?!\])]*(?:[aA]nim|[aA]nimator|[tT]ree|Body|own)[!?]?)\.(?:play|beat|loop|hold)\(\s*'([a-z0-9_]+)'/g)) if (!KNOWN.has(m[2])) lost.push(`${m[2]} in ${path.relative(ROOT, f)}`);
+    expect(lost).toEqual([]);
+  });
+
+  it('every clip that is built is asked for somewhere, or is on the list with its reason', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(d, e.name)] : []));
+    const lit = new Set<string>(), tpl: [string, string][] = [];
+    for (const dir of ['lib', 'components', 'app']) for (const f of walk(path.join(ROOT, dir))) {
+      if (DATA_TABLES.test(path.relative(ROOT, f))) continue;
+      const code = stripComments(fs.readFileSync(f, 'utf8'));
+      for (const m of code.matchAll(/['"`]([a-z][a-z0-9_]*)(?:\.M)?['"`]/g)) lit.add(m[1]);
+      for (const m of code.matchAll(/`([a-z]+_[a-z0-9_]*)\$\{[^}]*\}([a-z0-9_]*)`?/g)) tpl.push([m[1], m[2]]);
+      for (const m of code.matchAll(/SPORT_CLIP\.([A-Za-z0-9]+)/g)) lit.add((SPORT_CLIP as Record<string, string>)[m[1]]);
+    }
+    const named = (n: string): boolean => lit.has(n) || tpl.some(([a, b]) => n.length > a.length + b.length && n.startsWith(a) && n.endsWith(b));
+    const via = (n: string): boolean => named(n) || Object.entries(CLIP_ALIASES).some(([k, [v]]) => v === n && named(k));
+    expect([...REAL_CLIPS].filter((n) => !n.startsWith('ex_') && !via(n)).sort()).toEqual(Object.keys(UNUSED).sort());
   });
 });

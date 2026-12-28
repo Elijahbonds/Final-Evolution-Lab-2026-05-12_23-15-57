@@ -46,7 +46,7 @@ const { GroundLock } = await import('../../../lib/babylon/anim/importSanitizer')
 const def = MODES[MODE]; if (!def) throw new Error(`no mode ${MODE}: ${Object.keys(MODES).join(' ')}`);
 
 // ── the recorder ──
-interface Body { id: string; role: string; url: string; a: any; root: any; bones: { name: string; node: any; q: [number, number, number, number] | null; rest: any }[]; asked: Map<string, Map<string, number>>; cuts: Map<string, { n: number; min: number; fades: number[] }>; none: number; held: Map<string, number>; pops: { t: number; from: string; to: string; deg: number; bone: string }[]; popN: number; lastClip: string; lastReq: string; clipAt: number; plays: { t: number; req: string; clip: string }[]; seen: number; tpose: number; stuck: Map<string, number>; prev: string; pos: number[] | null; slide: Map<string, number>; runStill: Map<string, number>; stillFor: number; speed: number; tp: Map<string, number>; }
+interface Body { id: string; role: string; url: string; a: any; root: any; bones: { name: string; node: any; q: [number, number, number, number] | null; rest: any }[]; asked: Map<string, Map<string, number>>; cuts: Map<string, { n: number; min: number; fades: number[] }>; none: number; held: Map<string, number>; pops: { t: number; from: string; to: string; deg: number; bone: string }[]; popN: number; lastClip: string; lastReq: string; clipAt: number; plays: { t: number; req: string; clip: string }[]; seen: number; tpose: number; stuck: Map<string, number>; prev: string; pos: number[] | null; slide: Map<string, number>; runStill: Map<string, number>; stillFor: number; speed: number; tp: Map<string, number>; sunk: Map<string, number>; }
 const bodies: Body[] = []; const byAnim = new Map<any, Body>();
 let frame = 0, tSim = 0;
 const bareClip = (g: any) => String(g?.name ?? '').replace(/_c\d+$/, '');
@@ -63,7 +63,7 @@ const innerPlay = CharacterAnimator.prototype.play as any;
 function watch(spawned: any, role: string, url: string): void {
   if (!spawned?.animator || byAnim.has(spawned.animator)) return;
   const sk = spawned.skeleton; const bones = (sk?.bones ?? []).map((x: any) => ({ name: x.name, node: x.getTransformNode() ?? x, q: null, rest: null }));
-  const b: Body = { id: `${role}#${bodies.length}`, role, url, a: spawned.animator, root: spawned.root, bones, asked: new Map(), cuts: new Map(), none: 0, held: new Map(), pops: [], popN: 0, lastClip: '', lastReq: '', clipAt: 0, plays: [], seen: 0, tpose: 0, stuck: new Map(), prev: '', pos: null, slide: new Map(), runStill: new Map(), stillFor: 0, speed: 0, tp: new Map() };
+  const b: Body = { id: `${role}#${bodies.length}`, role, url, a: spawned.animator, root: spawned.root, bones, asked: new Map(), cuts: new Map(), none: 0, held: new Map(), pops: [], popN: 0, lastClip: '', lastReq: '', clipAt: 0, plays: [], seen: 0, tpose: 0, stuck: new Map(), prev: '', pos: null, slide: new Map(), runStill: new Map(), stillFor: 0, speed: 0, tp: new Map(), sunk: new Map() };
   bodies.push(b); byAnim.set(spawned.animator, b);
   const outer = spawned.animator.play;   // the outermost wrapper a mode calls: the name ASKED for
   spawned.animator.play = function (name: string, opts: any) {
@@ -124,6 +124,7 @@ function bot(t: number): void {
   if (t >= nextDpad) { const dir = ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]; presses.push({ t, what: `dpad_${dir}`, held: '' }); send({ t: 'dpad', dir, pressed: true }); releases.push({ at: t + 0.1, f: () => send({ t: 'dpad', dir, pressed: false }) }); nextDpad = t + 1.5 + rnd() * 3; }
 }
 
+const slides: { id: string; clip: string; req: string; t0: number; t1: number; v: number; from: number[]; to: number[]; said: string[] }[] = [];   // every stretch a body covered ground in a standing clip: who, when, how fast, and what the game had just said
 const angle = (a: number[], b: number[]) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * 180 / Math.PI;
 const WATCH = /(Hips|Spine|Neck|Head|Arm|ForeArm|UpLeg|Leg)(_c\d+)?$/;
 function sample(): void {
@@ -145,12 +146,13 @@ function sample(): void {
     b.lastClip = clip;
     const at = b.root.getAbsolutePosition(), here = [at.x, at.y, at.z];
     if (b.pos) {
-      const v = Math.hypot(here[0] - b.pos[0], here[2] - b.pos[2]) * 60; b.speed += (Math.min(v, 12) - b.speed) * 0.15;
-      if (b.speed > 1.2 && v < 15 && /idle|stand|guard|ready|stance|_set$|crouch/.test(clip) && !/board_|defend_stance|guard_step/.test(clip)) bump(b.slide, clip);
+      const v = Math.hypot(here[0] - b.pos[0], here[2] - b.pos[2]) * 60; if (v < 15) b.speed += (v - b.speed) * 0.15; else b.speed = 0;   // (a jump to a new spot is not a speed)
+      if (b.speed > 1.2 && v > 0.8 && v < 15 && /idle|stand|guard|ready|stance|_set$|crouch/.test(clip) && !/board_|defend_stance|guard_step/.test(clip)) { bump(b.slide, clip); const L = slides[slides.length - 1]; const e = L && L.id === b.id && tSim - L.t1 < 0.05 ? L : [...slides].reverse().find((x) => x.id === b.id && tSim - x.t1 < 0.05); if (e) { e.t1 = tSim; e.v = Math.max(e.v, +b.speed.toFixed(1)); e.to = here.map((n) => +n.toFixed(1)); } else slides.push({ id: b.id, clip, req: b.lastReq, t0: tSim, t1: tSim, v: +b.speed.toFixed(1), from: here.map((n) => +n.toFixed(1)), to: [], said: answers.filter((a) => a.t > tSim - 0.8).slice(-3).map((a) => a.what.slice(0, 60)) }); }
       if (b.speed < 0.12) b.stillFor++; else b.stillFor = 0;
       if (b.stillFor > 24 && /run|sprint|jog|walk/.test(clip)) bump(b.runStill, clip);
     }
     b.pos = here;
+    { let low = 9; for (const x of b.bones) if (/(Foot|ToeBase|Leg)(_c\d+)?$/.test(x.name) && !/Up/.test(x.name)) low = Math.min(low, x.node.getAbsolutePosition().y); if (low < at.y - 0.12) bump(b.sunk, clip); }
     const by = (n: string) => b.bones.find((x) => x.name.replace(/_c\d+$/, '') === n)?.node?.getAbsolutePosition?.();
     const lh = by('LeftHand'), rh = by('RightHand'), ls = by('LeftArm'), rs = by('RightArm');
     if (lh && rh && ls && rs) { const sp = Math.hypot(lh.x - rh.x, lh.z - rh.z), arm = Math.hypot(ls.x - rs.x, ls.z - rs.z); if (Math.abs(lh.y - ls.y) < 0.09 && Math.abs(rh.y - rs.y) < 0.09 && sp > arm + 0.95) bump(b.tp, clip || '(nothing)'); }
@@ -180,17 +182,17 @@ if (heroBody) for (const p of presses) {
 }
 const roles: Record<string, any> = {};
 for (const b of bodies) {
-  const key = b === heroBody ? 'HERO' : b.role; const r = (roles[key] ??= { bodies: 0, urls: new Set(), frames: 0, asked: {}, cuts: {}, noClipFrames: 0, stuck: {}, held: {}, pops: {}, popFrames: 0, slide: {}, runStill: {}, tpose: {} });
+  const key = b === heroBody ? 'HERO' : b.role; const r = (roles[key] ??= { bodies: 0, urls: new Set(), frames: 0, asked: {}, cuts: {}, noClipFrames: 0, stuck: {}, held: {}, pops: {}, popFrames: 0, slide: {}, runStill: {}, tpose: {}, sunk: {} });
   r.bodies++; r.urls.add(b.url.split('/').pop()); r.frames += b.seen; r.noClipFrames += b.none; r.popFrames += b.popN;
   for (const [n, m] of b.asked) for (const [c, k] of m) { const kk = n === c ? n : `${n} => ${c}`; r.asked[kk] = (r.asked[kk] ?? 0) + k; }
   for (const [k, c] of b.cuts) { const e = (r.cuts[k] ??= { n: 0, min: 1 }); e.n += c.n; e.min = +Math.min(e.min, c.min).toFixed(2); }
   for (const [k, n] of b.stuck) r.stuck[k] = (r.stuck[k] ?? 0) + n; for (const [k, n] of b.held) r.held[k] = (r.held[k] ?? 0) + n;
-  for (const [k, n] of b.slide) r.slide[k] = (r.slide[k] ?? 0) + n; for (const [k, n] of b.runStill) r.runStill[k] = (r.runStill[k] ?? 0) + n; for (const [k, n] of b.tp) r.tpose[k] = (r.tpose[k] ?? 0) + n;
+  for (const [k, n] of b.slide) r.slide[k] = (r.slide[k] ?? 0) + n; for (const [k, n] of b.runStill) r.runStill[k] = (r.runStill[k] ?? 0) + n; for (const [k, n] of b.sunk) r.sunk[k] = (r.sunk[k] ?? 0) + n; for (const [k, n] of b.tp) r.tpose[k] = (r.tpose[k] ?? 0) + n;
   for (const p of b.pops) { const k = `${p.from} -> ${p.to}`; const e = (r.pops[k] ??= { n: 0, deg: 0, bone: '' }); e.n++; if (p.deg > e.deg) { e.deg = p.deg; e.bone = p.bone; } }
 }
 for (const r of Object.values(roles)) r.urls = [...r.urls];
 const led = ledgerFor(scene as any);
-const out = { mode: MODE, modeId: def.modeId, secs: +(frame / 60).toFixed(1), wall: +wall.toFixed(1), updErr, ended: ended ? [ended[0], ended[1]] : null, roles, stoodIn: Object.fromEntries(led.stoodIn), refused: Object.fromEntries(led.refused), missing: Object.fromEntries(logs.missing), registered: [...led.registered].sort(), silent, errors: Object.fromEntries([...logs.errors].slice(0, 40)), missingFiles: [...missingFiles].slice(0, 40) };
+const out = { slides: slides.map((x) => ({ ...x, t0: +x.t0.toFixed(2), t1: +x.t1.toFixed(2) })), mode: MODE, modeId: def.modeId, secs: +(frame / 60).toFixed(1), wall: +wall.toFixed(1), updErr, ended: ended ? [ended[0], ended[1]] : null, roles, stoodIn: Object.fromEntries(led.stoodIn), refused: Object.fromEntries(led.refused), missing: Object.fromEntries(logs.missing), registered: [...led.registered].sort(), silent, errors: Object.fromEntries([...logs.errors].slice(0, 40)), missingFiles: [...missingFiles].slice(0, 40) };
 if (OUT) writeFileSync(OUT, JSON.stringify(out, null, 1));
 realLog(JSON.stringify({ ...out, registered: out.registered.length }, null, 1).slice(0, OUT ? 1500 : 30000));
 stopClock(); process.exit(0);

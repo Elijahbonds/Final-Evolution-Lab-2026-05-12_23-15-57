@@ -28,7 +28,7 @@ export type FootballAnimState =
   | 'route_run' | 'carry' | 'juke' | 'spin' | 'stiff_arm' | 'truck'
   | 'catch_clean' | 'catch_contested' | 'tackled' | 'block' | 'rush'
   | 'celebrate' | 'dejected' | 'floor_hold'
-  | 'slide' | 'lane_air' | 'stripped';
+  | 'slide' | 'lane_air' | 'stripped' | 'burst';
 
 export interface FootballAnimInput {
   presnap: boolean;
@@ -52,6 +52,8 @@ export interface FootballAnimInput {
   sliding?: boolean;
   airborne?: boolean;
   stripped?: boolean;
+  /** The slingshot's blast is on (KickoffReturn SLINGSHOT.blastSec). */
+  bursting?: boolean;
   /** GAMEPLAY-CLEAN P2 #6: the carrier's planar speed (m/s) — the carry loop's stride is paced to it. Absent: the loop runs at 1×. */
   speedMps?: number;
   /** The frame's dt for the stride filter (default 1/60). */
@@ -85,7 +87,7 @@ export const FOOTBALL_HURDLE_FADE_SEC = 0.12;
  *  TUNED (new, flagged): the hurdle → carry blend 0.1 → 0.2 s. Feel knob `football.hurdleExitFadeSec`; 0.1 is the old blend exactly.
  *  Every other way into the carry (the snap, a juke, a spin, the stiff arm itself) keeps the carry's 0.1 s. */
 export const FOOTBALL_HURDLE_EXIT_FADE_SEC = 0.2;
-const STRIDE_STATES: ReadonlySet<FootballAnimState> = new Set<FootballAnimState>(['route_run', 'carry', 'truck']);
+const STRIDE_STATES: ReadonlySet<FootballAnimState> = new Set<FootballAnimState>(['route_run', 'carry', 'truck', 'burst']);
 
 export interface FootballClipChoice { state: FootballAnimState; clip: string; loop: boolean; fadeSec: number }
 
@@ -99,7 +101,8 @@ const CLIP_FOR: Record<FootballAnimState, { clip: string; loop: boolean; fadeSec
   juke:            { clip: 'football_juke_left', loop: false, fadeSec: 0.06 },
   spin:            { clip: 'football_spin_move', loop: false, fadeSec: 0.06 },
   stiff_arm:       { clip: 'football_stiff_arm', loop: false, fadeSec: 0.06 },
-  truck:           { clip: 'football_carry_run', loop: true, fadeSec: 0.08 },
+  truck:           { clip: 'football_truck', loop: true, fadeSec: 0.08 },   // ANIM-WIRING: the shoulder down (was the carry, and no mode asked)
+  burst:           { clip: 'football_burst', loop: true, fadeSec: 0.1 },
   catch_clean:     { clip: 'football_catch', loop: false, fadeSec: 0.08 },   // ANIM-WIRING: hands up, the ball in, the tuck (was a jump, and no mode asked)
   catch_contested: { clip: 'jump_up', loop: false, fadeSec: 0.05 },
   tackled:         { clip: 'football_tackled_fall', loop: false, fadeSec: 0.05 },
@@ -128,6 +131,7 @@ export function chooseFootballClip(i: FootballAnimInput): FootballClipChoice {
   else if (i.sliding) state = 'slide';
   else if (i.throwing) state = 'throw';
   else if (i.droppingBack) state = 'dropback';
+  else if (i.bursting && i.carrying) state = 'burst';
   else if (i.carrying) state = 'carry';
   else if (i.runningRoute) state = 'route_run';
   else if (i.blocking) state = 'block';

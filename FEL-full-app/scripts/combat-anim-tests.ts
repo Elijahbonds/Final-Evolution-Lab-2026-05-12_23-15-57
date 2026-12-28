@@ -168,6 +168,12 @@ ok('the KO holds the floor through a reset; the ring-out fall is its own clip; t
   assert.equal(chooseCombatClip({ ...BASE, parryFlash: true }).clip, 'karate_parry');
 });
 
+ok('F. the parried attacker reels on his feet; a real hit keeps its own flinch', () => {
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'medium', hitClip: 'karate_stagger' }).clip, 'karate_stagger');
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'medium' }).clip, 'karate_hit_react');
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'finisher', hitClip: 'karate_stagger' }).clip, 'karate_knockdown');   // a launch is a launch
+  assert.ok(isResolvable('karate_stagger'));
+});
 ok('F. a parry (0.9 s) or a guard impact (1.15 s) staggers a fighter on his feet; a guard break floors him, and the fall is seen', () => {
   const run = (stagger: number) => {
     const latch = new FloorLatch(), log: Played[] = [], tree = new CombatAnimTree(mockAnimator(log)); let fell = 0, st = stagger;

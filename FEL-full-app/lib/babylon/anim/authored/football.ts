@@ -53,25 +53,35 @@ export function buildTackledFall(scene: Scene, sk: Skeleton): AnimationGroup | n
  *  pumped both arms with no ball; a carrier keeps the ball tucked high on the right (CARRY.Right — the same target the
  *  jukes and the spin hold, so a move flows out of the run and back) and pumps the OFF arm against its own leg. The
  *  legs are the base run's cadence (thigh ±42°, knee 18 + 22). */
-export function buildCarryRun(scene: Scene, sk: Skeleton): AnimationGroup | null {
+export function buildCarryRun(scene: Scene, sk: Skeleton): AnimationGroup | null { return carryStride(scene, sk, 'football_carry_run'); }
+/** ANIM-WIRING (2026-12-28): TRUCK! was a word over the same upright run. The carry's own stride, so it takes over in step: the shoulder
+ *  lowered into the man, both arms round the ball, short and low. */
+export function buildFootballTruck(scene: Scene, sk: Skeleton): AnimationGroup | null { return carryStride(scene, sk, 'football_truck', { spine: 8, yaw: 14, neck: -4, thigh: 44, knee: 18, hipsY: -0.13, wrap: true }); }   // (RunPosture's truck row leans the trunk 44 degrees over it)
+/** ANIM-WIRING: the slingshot out of a blocker's hip: the body thrown forward, the knees driving high, the free arm pumping. */
+export function buildFootballBurst(scene: Scene, sk: Skeleton): AnimationGroup | null { return carryStride(scene, sk, 'football_burst', { spine: 24, yaw: 0, neck: -18, thigh: 56, knee: 10, hipsY: -0.05, wrap: false }); }
+interface CarryShape { spine: number; yaw: number; neck: number; thigh: number; knee: number; hipsY: number; wrap: boolean }
+const CARRY_SHAPE: CarryShape = { spine: 8, yaw: 0, neck: -4, thigh: 42, knee: 0, hipsY: 0, wrap: false };
+function carryStride(scene: Scene, sk: Skeleton, name: string, c: CarryShape = CARRY_SHAPE): AnimationGroup | null {
   const T = 0.6, N = 8; const keys = [];
   for (let k = 0; k <= N; k++) {
     const phi = (2 * Math.PI * k) / N, s = Math.sin(phi);
-    const { L: kneeL, R: kneeR } = gaitKnees(phi, 18, 22);   // MOVEMENT POLISH (2026-10-06): the knee folds on the forward swing (gait.ts)
+    const gait = gaitKnees(phi, 18, 22), kneeL = gait.L + c.knee, kneeR = gait.R + c.knee;   // MOVEMENT POLISH (2026-10-06): the knee folds on the forward swing (gait.ts)
     keys.push({
       t: (T * k) / N,
       bones: {
-        Hips: [0, 5 * s, 0] as Deg3, Spine: [8, 0, 3 * s] as Deg3, Neck: [-4, 0, 0] as Deg3,
-        LeftUpLeg: [-42 * s, 0, 0] as Deg3, RightUpLeg: [42 * s, 0, 0] as Deg3,
+        Hips: [0, 5 * s, 0] as Deg3, Spine: [c.spine, c.yaw, 3 * s] as Deg3, Neck: [c.neck, -c.yaw * 0.7, 0] as Deg3,
+        LeftUpLeg: [-c.thigh * s - c.knee * 0.5, 0, 0] as Deg3, RightUpLeg: [c.thigh * s - c.knee * 0.5, 0, 0] as Deg3,
         LeftLeg: [kneeL, 0, 0] as Deg3, RightLeg: [kneeR, 0, 0] as Deg3,
         LeftFoot: [-kneeL * 0.4 + 12.6 * s, 0, 0] as Deg3, RightFoot: [-kneeR * 0.4 - 12.6 * s, 0, 0] as Deg3,
       },
       // the left thigh leads when s > 0, so the left hand goes BACK (each arm against its own leg)
-      hands: { Right: CARRY.Right, Left: [-0.30, 0.92 + 0.08 * Math.abs(s), 0.12 - 0.34 * s] as V3 },
+      hands: c.wrap ? { Right: [0.12, 0.98, 0.36] as V3, Left: [-0.04, 0.92, 0.40] as V3 }
+        : { Right: c.spine > 8 ? [0.14, 1.00, 0.32] as V3 : CARRY.Right, Left: [-0.30, 0.92 + 0.08 * Math.abs(s), 0.12 - 0.34 * s] as V3 },
       poles: { Right: [0.6, -0.1, -0.5] as V3, Left: [-0.7, -0.2, -0.5] as V3 },
+      ...(c.hipsY ? { hipsY: c.hipsY } : {}),
     });
   }
-  return buildPoseClip(scene, sk, 'football_carry_run', T, keys);
+  return buildPoseClip(scene, sk, name, T, keys);
 }
 
 /**
@@ -150,16 +160,19 @@ export function buildFootballCatch(scene: Scene, sk: Skeleton): AnimationGroup |
 /** Seconds into football_catch where the ball is in the hands. */
 export const FOOTBALL_CATCH_CONTACT_SEC = 0.28;
 
-/** THE LEAD BLOCK: both hands punched into the chest and driven through, off a wide low base. The blocker ran past the man he put down. */
+/** THE LEAD BLOCK: both hands punched into the chest and driven through, low, on choppy driving steps: the mode keeps the blocker moving at
+ *  6 m/s, and the first version's planted base slid across the turf on straight legs (filmed). The blocker ran past the man he put down. */
 export function buildFootballBlock(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const base = (k: number): Record<string, Deg3> => ({ LeftUpLeg: [-22 - 16 * k, 0, 9], RightUpLeg: [-14 + 20 * k, 0, -9], LeftLeg: [28 + 14 * k, 0, 0], RightLeg: [26 - 8 * k, 0, 0] });
+  /** One driving step: `s` +1 = the left knee up and through, the right leg pushing behind; -1 the other way round. Wide, knees always bent. */
+  const drive = (s: number): Record<string, Deg3> => ({ LeftUpLeg: [-26 - 34 * s, 0, 8], RightUpLeg: [-26 + 34 * s, 0, -8], LeftLeg: [52 + 22 * s, 0, 0], RightLeg: [52 - 22 * s, 0, 0] });
   const elbows = { Right: [0.8, -0.5, -0.1] as V3, Left: [-0.8, -0.5, -0.1] as V3 };
-  const punch = { Right: [0.17, 1.30, 0.58] as V3, Left: [-0.17, 1.30, 0.58] as V3 };
+  const punch = { Right: [0.17, 1.18, 0.60] as V3, Left: [-0.17, 1.18, 0.60] as V3 };
   return buildPoseClip(scene, sk, 'football_block', 0.6, [
-    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [14, 0, 0], Neck: [-10, 0, 0], ...base(0) }, hands: { Right: [0.22, 1.08, 0.20], Left: [-0.22, 1.08, 0.20] }, poles: elbows, hipsY: -0.06 },
-    { t: 0.13, bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], Neck: [-16, 0, 0], ...base(1) }, hands: punch, poles: elbows, hipsY: -0.12 },
-    { t: 0.36, bones: { Hips: [0, 0, 0], Spine: [16, 0, 0], Neck: [-12, 0, 0], ...base(0.6) }, hands: { Right: [0.18, 1.38, 0.60], Left: [-0.18, 1.38, 0.60] }, poles: elbows, hipsY: -0.08 },   // driven up and through
-    { t: 0.6,  bones: { Hips: [0, 0, 0], Spine: [8, 0, 0], Neck: [-6, 0, 0], ...base(0) }, hands: { Right: [0.24, 1.02, 0.18], Left: [-0.24, 1.02, 0.18] }, hipsY: -0.03 },
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [18, 0, 0], Neck: [-12, 0, 0], ...drive(-1) }, hands: { Right: [0.22, 1.02, 0.22], Left: [-0.22, 1.02, 0.22] }, poles: elbows, hipsY: -0.10 },
+    { t: 0.13, bones: { Hips: [0, 0, 0], Spine: [30, 0, 0], Neck: [-22, 0, 0], ...drive(1) }, hands: punch, poles: elbows, hipsY: -0.17 },
+    { t: 0.28, bones: { Hips: [0, 0, 0], Spine: [26, 0, 0], Neck: [-18, 0, 0], ...drive(-1) }, hands: { Right: [0.17, 1.26, 0.58], Left: [-0.17, 1.26, 0.58] }, poles: elbows, hipsY: -0.15 },
+    { t: 0.43, bones: { Hips: [0, 0, 0], Spine: [20, 0, 0], Neck: [-14, 0, 0], ...drive(1) }, hands: { Right: [0.18, 1.34, 0.56], Left: [-0.18, 1.34, 0.56] }, poles: elbows, hipsY: -0.11 },   // driven up and through
+    { t: 0.6,  bones: { Hips: [0, 0, 0], Spine: [12, 0, 0], Neck: [-8, 0, 0], ...drive(-1) }, hands: { Right: [0.24, 1.02, 0.18], Left: [-0.24, 1.02, 0.18] }, hipsY: -0.08 },
   ]);
 }
 

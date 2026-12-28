@@ -57,6 +57,8 @@ export interface CombatAnimInput {
   parryFlash: boolean;          // one-beat, set on successful parry (the defender)
   guardImpactFlash: boolean;    // one-beat, set when a hit lands on the guard
   hitBy: StrikeWeight | null;   // one-beat; 'finisher' launches (knockdown → floor)
+  /** ANIM-WIRING (2026-12-28): this hit's own clip in place of the weight's (a parried attacker reels, he was not struck). */
+  hitClip?: string;
   down: boolean;                // knocked down (guard break) — holds the floor
   out: boolean;                 // KO'd / round lost — holds the floor
   /** Ring-out: the body leaves the platform (Mixed Combat). */
@@ -163,6 +165,7 @@ export function chooseCombatClip(i: CombatAnimInput): CombatClipChoice {
   if (i.strikeClip && state.startsWith('strike_')) c.clip = i.strikeClip;
   if (i.strikeSpeed !== undefined && state.startsWith('strike_')) c.speedRatio = i.strikeSpeed;
   if (i.dodgeClip && state === 'dodge') c.clip = i.dodgeClip;
+  if (i.hitClip && isReact(state)) { c.clip = i.hitClip; c.speedRatio = undefined; }
   return c;
 }
 
@@ -178,6 +181,9 @@ const RISE_INTERRUPTS: ReadonlySet<CombatAnimState> = new Set<CombatAnimState>([
  *  attacker (0.9 s) fell for 0.1 s and got up again: the knockdown clip was cut at an eighth of its length, every parry. A guard break
  *  (1.4 s) or a super (1.6 s) floors him, and he rises for the last RISE_AT_SEC of it as before; a shorter stagger stays on its feet
  *  and the mode plays a flinch. */
+/** What the attacker whose blow was parried or bounced off a guard does: he reels back on his feet, guard broken (0.75 s, inside the
+ *  stagger). The hit react would throw him: its capture leaves the ground. */
+export const REEL_CLIP = 'karate_stagger', REEL_SEC = 0.75;
 export const FLOOR_FROM_SEC = 1.2, RISE_AT_SEC = 0.8;
 export class FloorLatch {
   private on = false;
