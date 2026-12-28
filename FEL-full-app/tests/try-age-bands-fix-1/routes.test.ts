@@ -152,6 +152,8 @@ describe('POST /api/challenge/[code]/attempt (F2): a minor posts no attempt', ()
     // failed by chance whenever the route's own `now` held those digits (seen: "now":1798281980348). The forged fields are now looked
     // for as keys and as values at any depth, so a timestamp cannot trip it and an echoed field still does.
     expect(forgedTraces(h.attempts)).toEqual([]);
+    // the release lane's reading of the same record (the server's own `now` left out): kept beside the stricter one
+    expect(stored(h.attempts)).not.toMatch(/1980|ageBand|isAdult/);
   });
 
   it('the forged-field check itself: an echoed field is caught as a key or as a value at any depth; a timestamp holding the digits 1980 is not', () => {

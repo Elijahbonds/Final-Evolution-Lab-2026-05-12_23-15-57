@@ -76,6 +76,23 @@ var FEL_SW = (function () {
     return { strategy: 'bypass' };
   }
 
+  /**
+   * What a push message may show (reminders, owner 2026-12-26; nothing sends one until the owner switches reminders on).
+   *   data: the message's JSON, already parsed, or anything else
+   *   ->    { title, options: { body, tag, data: { url } } }, or null when the message is not one of ours
+   * The words come from the server's fixed list (lib/reminders/send.ts REMINDER_WORDS); this only bounds them. The link
+   * is a path on this site: anything else opens the home page.
+   */
+  function notificationFor(data) {
+    if (!data || typeof data !== 'object') return null;
+    if (typeof data.title !== 'string' || typeof data.body !== 'string') return null;
+    var title = data.title.slice(0, 80), body = data.body.slice(0, 160);
+    if (!title || !body) return null;
+    var url = typeof data.url === 'string' && /^\/(?!\/)[A-Za-z0-9\/_\-?=&.%]*$/.test(data.url) ? data.url : '/';
+    var tag = typeof data.tag === 'string' && /^[a-z_]{1,32}$/.test(data.tag) ? data.tag : 'fel';
+    return { title: title, options: { body: body, tag: tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: url } } };
+  }
+
   function isCurrentCache(name) {
     return name === CACHES.static || name === CACHES.pose || name === CACHES.offline;
   }
@@ -83,6 +100,7 @@ var FEL_SW = (function () {
   return {
     VERSION: VERSION, POSE_VERSION: POSE_VERSION, CACHES: CACHES, OFFLINE_URL: OFFLINE_URL,
     STATIC_MAX_ENTRIES: STATIC_MAX_ENTRIES, strategyFor: strategyFor, isCurrentCache: isCurrentCache,
+    notificationFor: notificationFor,
   };
 })();
 
@@ -185,4 +203,30 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
       });
     }));
   });
+
+  // Reminders (owner, 2026-12-26). The server sends one only to a verified adult who said yes, outside quiet hours and
+  // inside the daily limit (lib/reminders/eligibility.ts), and only once the owner has switched reminders on. A message
+  // that is not one of ours shows nothing.
+  self.addEventListener('push', function (event) {
+    var data = null;
+    try { data = event.data ? event.data.json() : null; } catch (e) { data = null; }
+    var n = FEL_SW.notificationFor(data);
+    if (!n) return;
+    event.waitUntil(self.registration.showNotification(n.title, n.options));
+  });
+
+  self.addEventListener('notificationclick', function (event) {
+    var url = (event.notification && event.notification.data && event.notification.data.url) || '/';
+    event.notification.close();
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].url.indexOf(self.location.origin) === 0 && 'focus' in list[i]) {
+          if ('navigate' in list[i]) list[i].navigate(url);
+          return list[i].focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }));
+  });
+
 }

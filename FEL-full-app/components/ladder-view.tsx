@@ -10,6 +10,9 @@
 import { useEffect, useState } from 'react';
 import { Trophy, TrendingUp, Medal, Loader2 } from 'lucide-react';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { BodyMarkLine, useBodyMark } from '@/components/prq-real/mark';
 import { ladderPrizesShown, LADDER_PRIZES_PAUSED_LINE } from '@/lib/ladder-payouts';
 
 export interface Entry { userId?: string; name?: string; bestScore: number; rank?: number; isMe?: boolean }
@@ -20,6 +23,8 @@ export function LadderView() {
   const [current, setCurrent] = useState<{ season: Season | null; entries: Entry[] } | null>(null);
   const [past, setPast] = useState<Past[]>([]);
   const [prq, setPrq] = useState<PrqDisplay | null>(null);   // QA P0-01: the measured PRQ, never the seeded profile number
+  const [body, setBody] = useState<BodyWho | null>(null);   // PRQ-REAL: at prq.realOn 1 your own body rating stands here, nobody else's
+  const real = prqRealOn(), mark = useBodyMark(body);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -33,6 +38,7 @@ export function LadderView() {
       setCurrent({ season: cur?.season ?? null, entries: (cur?.entries ?? []).map((e: Entry, i: number) => ({ ...e, rank: i + 1 })) });
       setPast(res?.seasons ?? []);
       setPrq(prof ? readPrqDisplay(prof) : null);
+      if (prqRealOn()) setBody(readBodyWho(prof));
       setState('ready');
     }).catch(() => { if (live) setState('error'); });
     return () => { live = false; };
@@ -44,7 +50,8 @@ export function LadderView() {
           "PRQ — · NOT / MEASURED"). Each keeps to one line now; when both do not fit, the badge goes under the title. */}
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="fel-heading whitespace-nowrap text-3xl font-bold">MASTERY LADDER</h1>
-        {prq && (
+        {real && <BodyMarkLine mark={mark} ask />}
+        {!real && prq && (
           <div className="flex items-center gap-2 whitespace-nowrap font-mono text-sm" style={{ color: prq.color }}>
             <TrendingUp className="h-4 w-4" /> {prq.badge}
           </div>

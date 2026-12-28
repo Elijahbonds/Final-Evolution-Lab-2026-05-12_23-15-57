@@ -1,0 +1,42 @@
+{
+  "formatVersion": 1,
+  "id": "side.mentor.lamplight",
+  "kind": "mentor",
+  "castId": "guide",
+  "title": "[PLACEHOLDER] Side story — The Dark Lamp",
+  "placeholder": true,
+  "worldId": "w1",
+  "start": { "worldId": "hub", "spawnId": "hub.landing", "radiusM": 3 },
+  "hint": "[DRAFT] Someone is waiting at the south landing",
+  "unlock": { "chaptersDone": ["ch01"] },
+  "reward": { "xp": 40, "fuse": true },
+  "ending": { "recap": "[DRAFT] You walked back out to the first lamp and woke it. Some jobs only make sense once they are done." },
+  "encounters": [
+    { "id": "side.mentor.lamplight.grey", "worldId": "w1", "at": "w1.start", "foes": [
+      { "id": "side.ml.swarm.1", "def": "swarm", "dx": -3, "dz": 12 },
+      { "id": "side.ml.swarm.2", "def": "swarm", "dx": 3, "dz": 12 },
+      { "id": "side.ml.skitter.1", "def": "skitter", "dx": 0, "dz": 16 }
+    ] }
+  ],
+  "beats": [
+    { "id": "s1-ask", "kind": "dialogue",
+      "checkpoint": { "worldId": "hub", "spawnId": "hub.landing" },
+      "lines": [
+        { "id": "sml01", "speaker": "guide", "text": "[DRAFT] The first lamp out past the gate has gone dark. Would you walk out and wake it for me?" },
+        { "id": "sml02", "speaker": "guide", "text": "[REAL-LIFE SLOT: something a real mentor asked you to do that you did not understand until later]" },
+        { "id": "sml03", "speaker": "partner", "text": "[DRAFT] A walk and a lamp. We can do that." }
+      ] },
+    { "id": "s2-gate", "kind": "travel", "text": "[DRAFT] Step through the first gate", "via": "gate", "gateId": "gate.w1",
+      "to": { "worldId": "w1", "spawnId": "w1.start" } },
+    { "id": "s3-lamp", "kind": "fight", "text": "[DRAFT] Send the grey off the old lamp", "encounterId": "side.mentor.lamplight.grey",
+      "checkpoint": { "worldId": "w1", "spawnId": "w1.start" } },
+    { "id": "s4-lit", "kind": "cutscene", "shot": "orbit", "focus": "player",
+      "lines": [
+        { "id": "sml04", "speaker": "partner", "text": "[DRAFT] It is lit again. Nothing was hurt. The grey just went home." },
+        { "id": "sml05", "speaker": "guide", "text": "[REAL-LIFE SLOT: what your mentor said, or did not say, when you came back]" }
+      ] },
+    { "id": "s5-home", "kind": "travel", "text": "[DRAFT] Head home", "via": "gate",
+      "checkpoint": { "worldId": "hub", "spawnId": "hub.home" },
+      "to": { "worldId": "hub", "spawnId": "hub.home" } }
+  ]
+}

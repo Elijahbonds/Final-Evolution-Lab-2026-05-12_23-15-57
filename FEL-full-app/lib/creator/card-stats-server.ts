@@ -1,5 +1,6 @@
 // Server side of the scouting profile (lane 5): compose the public stat blocks from the Shared Profile read-model plus
 // mode mastery and the ladder, and the owner's highlight candidates. Everything here comes from recorded sessions.
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { prisma } from '@/lib/db';
 import { composeProfile } from '@/lib/camp/profile';
 import { ageDaysOf, freshnessNote, freshnessOf } from './claimClock';
@@ -23,14 +24,15 @@ export async function computePublicStats(userId: string): Promise<PublicStats> {
   const freshness = ageDays === null ? null : freshnessOf(ageDays);
   // an expired reading is withheld rather than shown with a caveat: a caveat is the thing that does not
   // survive contact with a UI, and this block is read by somebody who cannot check it
-  const publish = prq && freshness !== 'expired';
+  // PRQ-REAL (prq.realOn 1): the old eight numbers leave the public card, and with them its shield
+  const publish = !prqRealOn() && prq && freshness !== 'expired';
 
   return {
     prq: publish ? Object.fromEntries(Object.entries(prq).map(([k, v]) => [k, Math.round(Number(v))])) : null,
     prqSource: publish ? (measured ? 'measured' : 'profile') : null,
-    prqMeasuredAt: measuredAt,
-    prqFreshness: freshness,
-    prqNote: ageDays === null ? null : freshnessNote(ageDays),
+    prqMeasuredAt: prqRealOn() ? null : measuredAt,
+    prqFreshness: prqRealOn() ? null : freshness,
+    prqNote: prqRealOn() || ageDays === null ? null : freshnessNote(ageDays),
     mastery: mastery.map((m) => ({ mode: m.mode, tier: m.tier, label: masteryLabel(m.tier), best: bestSample(m.samples) })),
     records: recordsByMode(sessions),
     resiliency: profile.history.sessions ? { attempts: profile.resiliency.attempts, retryRate: profile.resiliency.retryRate, returnedAfterLoss: profile.resiliency.returnedAfterLoss } : null,
@@ -38,7 +40,7 @@ export async function computePublicStats(userId: string): Promise<PublicStats> {
     ladder: ladder[0] ? { mode: ladder[0].season.mode, bestScore: ladder[0].bestScore, weekStart: ladder[0].season.weekStart.toISOString() } : null,
     // the shield needs BOTH: measured, and still current. "Measured" alone left a shield beside a reading
     // from eight months ago, which is the single most misleading thing this card could say.
-    verified: measured && freshness === 'fresh',
+    verified: !prqRealOn() && measured && freshness === 'fresh',
   };
 }
 

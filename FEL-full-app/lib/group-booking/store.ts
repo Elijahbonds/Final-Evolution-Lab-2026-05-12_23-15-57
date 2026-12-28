@@ -253,7 +253,7 @@ export async function insertInPerson(db: RawDb, s: { trainerUserId: string; clie
 export interface SeatWant { slotKey: string; groupId: string; gymId: string; date: string; startsAt: Date; kind: SeatKind; makeupForId: string | null }
 export interface PassWant { groupId: string; userId: string; kind: JoinKind; sessions: number; startWeek: number; windowEnd: string; priceCents: number; payMode: PayMode }
 
-export type TakeResult = { ok: true; passId: string; seatIds: string[] } | { ok: false; reason: 'full' | 'not_ready' | 'failed' };
+export type TakeResult = { ok: true; passId: string; seatIds: string[] } | { ok: false; reason: 'full' | 'already_booked' | 'not_ready' | 'failed' };
 
 /**
  * Take every seat a reservation needs, or none: lock each slot (sorted, so two reservations can never deadlock), count,
@@ -265,6 +265,12 @@ export async function takeSeats(db: TxDb, want: { pass: PassWant | null; existin
     return await db.$transaction(async (tx) => {
       const keys = [...new Set(want.seats.map((s) => s.slotKey))].sort();
       for (const k of keys) await tx.$queryRawUnsafe(SQL.lockSlot, k);
+      for (const k of keys) {
+        const slotRows = await tx.$queryRawUnsafe<Row[]>(SQL.seatsInSlot, k);
+        if (slotRows.some((r) => str(r.userId) === want.userId && ['booked', 'present', 'missed', 'held'].includes(str(r.status)))) {
+          return { ok: false as const, reason: 'already_booked' as const };
+        }
+      }
       const used = new Map<string, Set<number>>();
       for (const r of await tx.$queryRawUnsafe<Row[]>(SQL.seatsIn, keys)) {
         const k = str(r.slotKey);
@@ -276,6 +282,8 @@ export async function takeSeats(db: TxDb, want: { pass: PassWant | null; existin
         let n = 1;
         while (taken.has(n)) n++;
         if (n > want.max) return { ok: false as const, reason: 'full' as const };
+        taken.add(n);
+        used.set(s.slotKey, taken);
         numbers.push(n);
       }
       let passId = want.existingPassId ?? '';
