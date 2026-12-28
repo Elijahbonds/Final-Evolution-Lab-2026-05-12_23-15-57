@@ -90,7 +90,8 @@ export const ZONE_GLBS: readonly string[] = PROP_MODELS.map((m) => (m.kit === 'm
 export const FIXED_DRAWS = 7;
 /** Computed today (+ 5 %): the worst standable piece's place triangles, its place draws, and the place's phone texture MB. */
 export const PLACE_TRIS = 42900;   // coast-d: 40400 → 42900, the town (2,296 triangles, the market kit's 1,044 among them) added (computed 40864)
-export const PLACE_DRAWS = 87;   // coast-b: 53 → 66, the partner (2) and the four creatures (10) added (computed 63)
+// lane/world-change: 87 → 75 with world.change on: all the far ground is one draw; the change's own 9 are in the count (computed 72)
+export const PLACE_DRAWS = 75;   // coast-b: 53 → 66, the partner (2) and the four creatures (10) added (computed 63)
                                  // coast-d: 66 → 87, the town (20: houses 1, street 1, market kit 9, sports 6, quest marks 3) added (computed 83)
 export const PLACE_TEX_MB = 10.6; // coast-d: 2.2 → 10.6, the market kit's maps (5.32 MB at the phone cap) and four new canvases added (computed 10.16)
 

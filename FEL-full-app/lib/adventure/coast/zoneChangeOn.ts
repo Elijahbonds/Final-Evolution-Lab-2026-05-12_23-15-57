@@ -25,8 +25,8 @@ import { mountCoastBreaks, type CoastBreaks } from './zoneBreaksOn';
 import { FINE_DIV, drawnY, type ZoneGround, type ZoneView } from './zoneView';
 import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setGroundChange, terrainY, type PropPlace } from './zoneLayout';
 
-/** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 0 until the owner has seen a film. */
-export const WORLD_CHANGE = 0;
+/** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 1: the owner approved the film, 2026-12-28. */
+export const WORLD_CHANGE = 1;
 /** Things break only where the ground changes too. */
 export const worldBreaksOn = (): boolean => worldChangeOn() && feel('world.breaks', WORLD_BREAKS) >= 0.5;
 export const worldRestoreOn = (): boolean => worldChangeOn() && feel('world.restore', WORLD_RESTORE) >= 0.5;

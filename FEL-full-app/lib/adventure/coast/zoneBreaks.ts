@@ -8,7 +8,7 @@ import { ISLANDS, deckAt, mainlandShoreX, terrainY, zoneProps, type PropPlace } 
 import { ALL_SPOTS, buildingTopAt } from './zoneTown';
 
 /** world.breaks: 1 = things on the Coast break, burn and grow back (needs world.change); 0 = they stand as before. */
-export const WORLD_BREAKS = 0;
+export const WORLD_BREAKS = 1;
 /** The ring's roof: a slab over it, so a hop onto the wall is not a way in. */
 export const ROOF_ID = 'ruinroof', ROOF_HALF = 3.3, ROOF_H = 0.5;
 export const CRATE_M = 1.1, RUIN_H = 3.4, RUIN_HALF = 0.72, RUIN_R = 3.9, RUIN_N = 16;

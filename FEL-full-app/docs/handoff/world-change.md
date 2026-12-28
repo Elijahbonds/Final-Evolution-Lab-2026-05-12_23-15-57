@@ -1,8 +1,11 @@
 # Hand-off: world-change
 
-**Switch-on, waiting:** both switches are still 0. The whole switch-on (constants, knob rows, FEEL-PANEL, the budget's `PLACE_DRAWS` 87 > 75) is
-`docs/handoff/world-change-switch-on.patch`; from the repository's root: `git apply` it, then delete it. Only once GitHub is green on
-`52cb5634a` or later and the full suites have passed with it applied.
+## Switched on: `world.change` 0 > 1 and `world.breaks` 0 > 1 (owner's approval, 2026-12-28)
+
+`world.restore` stays 0: it was not in the approval. GitHub was green on `52cb5634a`, the last code before this. With both on, the full suites ran
+here: 37,946 unit tests and 237 suites passed; the two that failed (`ciSuiteRunner`, `nexus-hub-request`) failed only because that run sat in a
+copy with borrowed packages, and pass in the real folder. The budget's `PLACE_DRAWS` went down, 87 > 75. To go back: the two constants and rows to 0,
+and `PLACE_DRAWS` to 87.
 
 ## 2026-12-28, 21:30Z: made ready to switch on (the owner approved the film; `lane/decisions-1228`)
 
