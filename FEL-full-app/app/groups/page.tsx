@@ -8,6 +8,7 @@ import { OpensSoon } from '@/components/shop/opens-soon';
 import { GroupsBrowser, type GroupsBoardView } from '@/components/group-booking/groups-browser';
 import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
 import { Title } from '@/components/ui/fel/title';
+import { groupOnlineSessionsOn } from '@/lib/group-sessions-8/flags';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Groups · Final Evolution', robots: { index: false, follow: true } };
@@ -31,6 +32,15 @@ export default async function GroupsPage() {
       <div className={L.section}>
         <Link href="/groups/one-on-one" className={L.buy} data-action="one-on-one">{T.bookOneOnOne}</Link>
       </div>
+      {groupOnlineSessionsOn() ? (
+        <section className="mt-8 rounded-2xl border border-[#00E5FF]/35 bg-[#0E131D] p-5 text-white" data-section="online-groups">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#00E5FF]">Online Small-Group Sessions</p>
+          <h2 className="mt-1 text-lg font-bold">Live online groups (up to 8 adults)</h2>
+          <p className="mt-1 text-sm text-white/80">
+            Train live with Coach Elijah in small browser-native video rooms capped at 8 athletes. Adults 18+ only. Sessions are not recorded.
+          </p>
+        </section>
+      ) : null}
       {board.available ? <MyGroupSessions /> : null}
     </main>
   );

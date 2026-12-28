@@ -1,0 +1,479 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { GroupTileGrid, type RoomTilePeer } from './tile-grid';
+import {
+  MEDIA_LADDER,
+  nextStepDownTier,
+  ROOM_P2P_PRIVACY_NOTICE,
+  type QualityTier,
+} from '@/lib/group-sessions-8/mediaLadder';
+
+interface JoinResponse {
+  role: 'coach' | 'athlete';
+  peerId: string;
+  coachPeerId: string | null;
+  spotlightPeerId: string | null;
+  peers: { peerId: string; name: string; role: 'coach' | 'athlete'; ready: boolean }[];
+  iceServers: RTCIceServer[];
+  state: 'scheduled' | 'lobby' | 'live' | 'ended';
+  privacyNotice: string;
+}
+
+interface IncomingSignal {
+  id: number;
+  fromPeerId: string;
+  toPeerId: string;
+  kind: 'offer' | 'answer' | 'ice' | 'bye' | 'state';
+  payload: string;
+}
+
+/**
+ * Pure helper (tested directly) enforcing C-2 on the client:
+ * ignores any control signal ('state' or coach moderation) whose sender is NOT the server-authenticated coachPeerId.
+ */
+export function acceptControlSignal(signal: Pick<IncomingSignal, 'fromPeerId' | 'kind'>, coachPeerId: string | null): boolean {
+  if (signal.kind !== 'state') return true;
+  if (!coachPeerId) return false;
+  return signal.fromPeerId === coachPeerId;
+}
+
+/**
+ * B-3 (C-2): Honor parsed.removedPeerId on a `bye` signal ONLY when sender is the verified coachPeerId.
+ * An athlete sending `bye` can only close their own peer connection (`signal.fromPeerId`).
+ */
+export function resolveByeTarget(
+  signal: Pick<IncomingSignal, 'fromPeerId' | 'payload'>,
+  coachPeerId: string | null,
+): string {
+  try {
+    const parsed = JSON.parse(signal.payload) as { removedPeerId?: unknown };
+    if (
+      coachPeerId &&
+      signal.fromPeerId === coachPeerId &&
+      typeof parsed?.removedPeerId === 'string' &&
+      parsed.removedPeerId.length > 0
+    ) {
+      return parsed.removedPeerId;
+    }
+  } catch {
+    // ignore malformed bye JSON and close sender only
+  }
+  return signal.fromPeerId;
+}
+
+export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
+  const [join, setJoin] = useState<JoinResponse | null>(null);
+  const [peers, setPeers] = useState<RoomTilePeer[]>([]);
+  const [spotlightPeerId, setSpotlightPeerId] = useState<string | null>(null);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [screenOn, setScreenOn] = useState(false);
+  const [tier, setTier] = useState<QualityTier>('normal');
+  const [ended, setEnded] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const lastSignalIdRef = useRef(0);
+  const joinRef = useRef<JoinResponse | null>(null);
+
+  const sendSignal = useCallback(
+    async (toPeerId: string, kind: IncomingSignal['kind'], payload: unknown) => {
+      const me = joinRef.current;
+      if (!me) return;
+      await fetch('/api/group-sessions/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session: sessionId,
+          peerId: me.peerId,
+          toPeerId,
+          kind,
+          payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
+        }),
+      }).catch(() => undefined);
+    },
+    [sessionId],
+  );
+
+  const closePeer = useCallback((remotePeerId: string) => {
+    const pc = pcsRef.current.get(remotePeerId);
+    if (pc) {
+      pc.close();
+      pcsRef.current.delete(remotePeerId);
+    }
+    setPeers((prev) => prev.filter((p) => p.peerId !== remotePeerId));
+  }, []);
+
+  const ensurePeerConnection = useCallback(
+    (remotePeerId: string, iceServers: RTCIceServer[]): RTCPeerConnection => {
+      const existing = pcsRef.current.get(remotePeerId);
+      if (existing) return existing;
+
+      const pc = new RTCPeerConnection({ iceServers });
+      pcsRef.current.set(remotePeerId, pc);
+
+      const local = localStreamRef.current;
+      if (local) {
+        for (const track of local.getTracks()) {
+          pc.addTrack(track, local);
+        }
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) {
+          void sendSignal(remotePeerId, 'ice', ev.candidate.toJSON());
+        }
+      };
+
+      pc.ontrack = (ev) => {
+        const stream = ev.streams[0];
+        if (!stream) return;
+        setPeers((prev) =>
+          prev.map((p) => (p.peerId === remotePeerId ? { ...p, stream, videoOff: false } : p)),
+        );
+      };
+
+      return pc;
+    },
+    [sendSignal],
+  );
+
+  const applyQualityTier = useCallback((next: QualityTier) => {
+    setTier(next);
+    const stream = localStreamRef.current;
+    if (!stream) return;
+    const videoTrack = stream.getVideoTracks()[0];
+    if (videoTrack) {
+      if (next === 'audio_only') {
+        videoTrack.enabled = false;
+        setCamOn(false);
+      } else {
+        const profile = next === 'low' ? MEDIA_LADDER.athleteLow : MEDIA_LADDER.athleteNormal;
+        void videoTrack
+          .applyConstraints({
+            width: { ideal: profile.width },
+            height: { ideal: profile.height },
+            frameRate: { max: profile.maxFramerate },
+          })
+          .catch(() => undefined);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function boot() {
+      try {
+        const r = await fetch(`/api/group-sessions/room?session=${encodeURIComponent(sessionId)}`, { cache: 'no-store' });
+        const j = (await r.json()) as JoinResponse & { error?: string; message?: string };
+        if (!active) return;
+        if (!r.ok) {
+          setErr(j.message ?? j.error ?? 'Unable to enter room.');
+          return;
+        }
+        joinRef.current = j;
+        setJoin(j);
+        setSpotlightPeerId(j.spotlightPeerId);
+
+        if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+          const profile = j.role === 'coach' ? MEDIA_LADDER.coachSpotlight : MEDIA_LADDER.athleteNormal;
+          try {
+            const s = await navigator.mediaDevices.getUserMedia({
+              audio: { channelCount: 1 },
+              video: { width: { ideal: profile.width }, height: { ideal: profile.height }, frameRate: { max: profile.maxFramerate } },
+            });
+            if (!active) {
+              s.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            localStreamRef.current = s;
+          } catch {
+            setCamOn(false);
+          }
+        }
+
+        setPeers(
+          j.peers.map((p) => ({
+            ...p,
+            stream: p.peerId === j.peerId ? localStreamRef.current : null,
+            videoOff: p.peerId === j.peerId ? !localStreamRef.current : false,
+          })),
+        );
+
+        // Initiate WebRTC offers toward existing peers with lexicographically smaller peerId to avoid glare
+        for (const remote of j.peers) {
+          if (remote.peerId === j.peerId) continue;
+          if (j.peerId > remote.peerId) {
+            const pc = ensurePeerConnection(remote.peerId, j.iceServers);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await sendSignal(remote.peerId, 'offer', offer);
+          }
+        }
+      } catch {
+        if (active) setErr('Network error entering room.');
+      }
+    }
+    void boot();
+    return () => {
+      active = false;
+      pcsRef.current.forEach((pc) => pc.close());
+      pcsRef.current.clear();
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, [sessionId, ensurePeerConnection, sendSignal]);
+
+  // Poll signaling endpoint + enforce server-authenticated coach control signals (C-2)
+  useEffect(() => {
+    if (!join || ended) return;
+    const id = window.setInterval(async () => {
+      try {
+        const r = await fetch(
+          `/api/group-sessions/signal?session=${encodeURIComponent(sessionId)}&after=${lastSignalIdRef.current}&peerId=${encodeURIComponent(join.peerId)}`,
+          { cache: 'no-store' },
+        );
+        // B-4 (C-4): tear down all peer connections, tracks, and polling immediately on 403/404/409
+        if (r.status === 403 || r.status === 404 || r.status === 409) {
+          pcsRef.current.forEach((pc) => pc.close());
+          pcsRef.current.clear();
+          localStreamRef.current?.getTracks().forEach((t) => t.stop());
+          localStreamRef.current = null;
+          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+          screenStreamRef.current = null;
+          setPeers([]);
+          setEnded(true);
+          return;
+        }
+        if (!r.ok) return;
+        const j = (await r.json()) as {
+          state: string;
+          spotlightPeerId: string | null;
+          signals: IncomingSignal[];
+        };
+        if (j.state === 'ended') {
+          setEnded(true);
+          return;
+        }
+        setSpotlightPeerId(j.spotlightPeerId);
+
+        for (const sig of j.signals) {
+          if (sig.id > lastSignalIdRef.current) lastSignalIdRef.current = sig.id;
+          // C-2: ignore any control signal not sent by the authenticated coachPeerId
+          if (!acceptControlSignal(sig, join.coachPeerId)) continue;
+
+          if (sig.kind === 'bye') {
+            closePeer(resolveByeTarget(sig, join.coachPeerId));
+            continue;
+          }
+
+          if (sig.kind === 'state') {
+            try {
+              const parsed = JSON.parse(sig.payload) as { action?: string; spotlightPeerId?: string | null };
+              if (parsed.action === 'mute_all' && join.role === 'athlete') {
+                setMicOn(false);
+                localStreamRef.current?.getAudioTracks().forEach((t) => {
+                  t.enabled = false;
+                });
+              } else if (parsed.action === 'spotlight') {
+                setSpotlightPeerId(parsed.spotlightPeerId ?? null);
+              }
+            } catch {
+              // ignore malformed state
+            }
+            continue;
+          }
+
+          const pc = ensurePeerConnection(sig.fromPeerId, join.iceServers);
+          try {
+            const parsed = JSON.parse(sig.payload);
+            if (sig.kind === 'offer') {
+              await pc.setRemoteDescription(new RTCSessionDescription(parsed));
+              const ans = await pc.createAnswer();
+              await pc.setLocalDescription(ans);
+              await sendSignal(sig.fromPeerId, 'answer', ans);
+            } else if (sig.kind === 'answer') {
+              await pc.setRemoteDescription(new RTCSessionDescription(parsed));
+            } else if (sig.kind === 'ice') {
+              await pc.addIceCandidate(new RTCIceCandidate(parsed));
+            }
+          } catch {
+            // ignore transient ICE race
+          }
+        }
+      } catch {
+        // transient poll error
+      }
+    }, 1500);
+    return () => window.clearInterval(id);
+  }, [join, ended, sessionId, closePeer, ensurePeerConnection, sendSignal]);
+
+  // Adaptive step-down monitor: audio is never dropped before video
+  useEffect(() => {
+    if (!join || join.role !== 'athlete' || ended) return;
+    const id = window.setInterval(() => {
+      const next = nextStepDownTier(tier, 0);
+      if (next !== tier) applyQualityTier(next);
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [join, ended, tier, applyQualityTier]);
+
+  const toggleMic = () => {
+    const next = !micOn;
+    setMicOn(next);
+    localStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = next;
+    });
+  };
+
+  const toggleCam = () => {
+    const next = !camOn;
+    setCamOn(next);
+    localStreamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = next;
+    });
+  };
+
+  const toggleScreenShare = async () => {
+    if (!join || join.role !== 'coach') return;
+    if (screenOn) {
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+      setScreenOn(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) return;
+    try {
+      const s = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          width: { ideal: MEDIA_LADDER.coachScreenShare.width },
+          height: { ideal: MEDIA_LADDER.coachScreenShare.height },
+          frameRate: { max: MEDIA_LADDER.coachScreenShare.maxFramerate },
+        },
+        audio: false,
+      });
+      screenStreamRef.current = s;
+      setScreenOn(true);
+      const track = s.getVideoTracks()[0];
+      if (track) {
+        pcsRef.current.forEach((pc) => {
+          const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video');
+          if (sender) void sender.replaceTrack(track);
+        });
+        track.onended = () => setScreenOn(false);
+      }
+    } catch {
+      // user cancelled screen share
+    }
+  };
+
+  const coachAction = async (action: string, targetPeerId?: string) => {
+    await fetch('/api/group-sessions/lobby', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: sessionId, action, ...(targetPeerId ? { targetPeerId } : {}) }),
+    });
+    if (action === 'end') setEnded(true);
+    if (action === 'remove' && targetPeerId) closePeer(targetPeerId);
+    if (action === 'spotlight') setSpotlightPeerId(targetPeerId ?? null);
+  };
+
+  const muteAllAthletes = async () => {
+    if (!join || join.role !== 'coach') return;
+    for (const p of peers) {
+      if (p.role === 'athlete') {
+        await sendSignal(p.peerId, 'state', { action: 'mute_all' });
+      }
+    }
+  };
+
+  if (err) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10 text-white">
+        <div className="rounded-xl border border-red-400/40 bg-red-950/50 p-5 text-sm text-red-100">{err}</div>
+      </div>
+    );
+  }
+
+  if (ended) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10 text-center text-white">
+        <h1 className="text-2xl font-bold">Session ended</h1>
+        <p className="mt-2 text-sm text-white/70">Thanks for training. This session was not recorded.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-3 py-4 text-white sm:px-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#00E5FF]" />
+          <span className="text-sm font-semibold">Live Group Room</span>
+          <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold">
+            Not recorded.
+          </span>
+        </div>
+        <span className="text-xs text-white/70">
+          {peers.filter((p) => p.role === 'athlete').length} / 8 athletes
+        </span>
+      </div>
+
+      <p className="mb-3 text-xs text-white/65">{join?.privacyNotice ?? ROOM_P2P_PRIVACY_NOTICE}</p>
+
+      <GroupTileGrid
+        peers={peers}
+        localPeerId={join?.peerId ?? ''}
+        spotlightPeerId={spotlightPeerId}
+        canCoachControl={join?.role === 'coach'}
+        onSpotlight={(pid) => void coachAction('spotlight', pid)}
+        onRemove={(pid) => void coachAction('remove', pid)}
+      />
+
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0E131D] p-3">
+        <button
+          type="button"
+          onClick={toggleMic}
+          className="min-h-[44px] rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15"
+        >
+          {micOn ? 'Mute' : 'Unmute'}
+        </button>
+        <button
+          type="button"
+          onClick={toggleCam}
+          className="min-h-[44px] rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15"
+        >
+          {camOn ? 'Camera off' : 'Camera on'}
+        </button>
+        {join?.role === 'coach' ? (
+          <>
+            <button
+              type="button"
+              onClick={() => void toggleScreenShare()}
+              className="min-h-[44px] rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-4 text-sm font-semibold text-[#00E5FF]"
+            >
+              {screenOn ? 'Stop share' : 'Share screen'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void muteAllAthletes()}
+              className="min-h-[44px] rounded-lg border border-[#FFD700]/50 bg-[#FFD700]/15 px-4 text-sm font-semibold text-[#FFD700]"
+            >
+              Mute all
+            </button>
+            <button
+              type="button"
+              onClick={() => void coachAction('end')}
+              className="min-h-[44px] rounded-lg bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-500"
+            >
+              End session
+            </button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
