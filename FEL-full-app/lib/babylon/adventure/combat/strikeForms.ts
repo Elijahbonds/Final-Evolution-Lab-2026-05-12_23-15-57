@@ -3,8 +3,7 @@
  *
  * Knob `combat.strikeFormsV1` (0 = as before; new feel, waits for the owner). On:
  *   RUN    a press at a full run is thrown off the run: light = the front kick, heavy = the rush.
- *   DODGE  a press during a roll or a step is kept and thrown out of it: light = the rising punch, heavy = the rush. (Before: the press was
- *          dropped, and the after-dodge window had already run out when the roll ended.)
+ *   DODGE  a press during a roll or a step is thrown out of it as its own move: light = the rising punch (13), heavy = the rush (29, today's strongest).
  *   CHARGE the heavy held at the top of its wind-up: up to 0.55 s, for up to half as much damage again. Let go and it is thrown.
  *   REACH  the step in ends where the fist or foot really touches (fightLook.ts STRIKE_READS), not at 70 % of the hit area, which left
  *          0.5 to 1.2 m of air. A far target takes a slightly longer step, never a faster one than STEP_MPS, and the feet plant on the hit.
@@ -14,7 +13,7 @@
  *   strike -> strike   a press is kept from the first frame of a swing and thrown at the move's cancel point (0.12 to 0.32 s: strings.ts cancelAtSec)
  *   strike -> dodge    any moment: a dodge cancels a swing
  *   strike -> guard    the guard counts once the swing is over (damage.ts guardUp)
- *   dodge  -> strike   knob 1: kept during the dodge, thrown DODGE_CANCEL_SEC before its push ends; knob 0: dropped until the roll ends
+ *   dodge  -> strike   knob 1: kept during the dodge, thrown DODGE_CANCEL_SEC before its push ends; knob 0: kept, thrown as the roll ends (dropped before 2026-12-28)
  *   dodge  -> dodge    after the cooldown (dash.ts)
  *   string             0.75 s between presses keeps the string (HordeDynamics)
  */
@@ -23,7 +22,7 @@ import { MOVES, type MoveId } from '@/lib/babylon/core/HordeDynamics';
 import { feel } from '@/lib/feel-panel/feel';
 import type { AdventureActor } from '../contracts';
 import { STRIKE_READS } from './fightLook';
-import type { AdventureMove, StrikeInput } from './strings';
+import type { AdventureMove, StickWay, StrikeInput } from './strings';
 
 /** Knob `combat.strikeFormsV1`. */
 export const STRIKE_FORMS_V1 = 0;
@@ -59,12 +58,12 @@ export function stepIn(gapM: number, move: AdventureMove): { m: number; startupS
 export const withStartup = (m: AdventureMove, startupSec: number): AdventureMove =>
   (startupSec <= m.startupSec + 1e-4 ? m : { ...m, startupSec, cancelAtSec: m.cancelAtSec + startupSec - m.startupSec });
 
-interface StrikeNote { heldHeavy: boolean; charge: number; canCharge: boolean; charging: boolean; stepped: boolean; stickX: number; stickZ: number; pending: StrikeInput | null; afterDodge: number }
+interface StrikeNote { heldHeavy: boolean; charge: number; canCharge: boolean; charging: boolean; stepped: boolean; stickX: number; stickZ: number; pending: StrikeInput | null; afterDodge: number; /** Which way the stick asked, for a press kept inside a string (strings.ts StickWay). */ keptWay: StickWay }
 const notes = new WeakMap<AdventureActor, StrikeNote>();
 /** One body's own record for this file (the fight record is fightState.ts). */
 export function strikeNoteOf(a: AdventureActor): StrikeNote {
   let n = notes.get(a);
-  if (!n) { n = { heldHeavy: false, charge: 0, canCharge: false, charging: false, stepped: false, stickX: 0, stickZ: 0, pending: null, afterDodge: 0 }; notes.set(a, n); }
+  if (!n) { n = { heldHeavy: false, charge: 0, canCharge: false, charging: false, stepped: false, stickX: 0, stickZ: 0, pending: null, afterDodge: 0, keptWay: 'n' }; notes.set(a, n); }
   return n;
 }
 /** Is a held heavy waiting at the top of its wind-up now (the picture holds the clip there)? */

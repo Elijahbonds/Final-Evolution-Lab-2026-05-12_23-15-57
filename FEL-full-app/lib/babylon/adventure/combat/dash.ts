@@ -55,6 +55,13 @@ const forms = new WeakMap<AdventureActor, DodgeForm>();
 /** The dodge a body is in (or was last in), or null: the old roll. */
 export const dodgeFormOf = (a: AdventureActor): DodgeForm | null => forms.get(a) ?? null;
 
+/**
+ * [TUNE] The shipped roll's push (m/s, a straight line from the first to the second over DODGE.rollSec). It was 7.4 all the way and then 0 in one
+ * frame: the body stopped dead. Now it leaves faster and arrives slower, and the run takes over from there (it brakes at 16 m/s²). Same time, same
+ * protection, and with no stick held the whole way, coast included, is within 15 cm of what it was (dash.test.ts).
+ */
+export const ROLL_PUSH = { from: 8.8, to: 3.6 } as const;
+
 export interface DodgeResult { ok: boolean; perfect: boolean; reason?: 'stamina' | 'cooldown' | 'stunned' }
 
 /**
@@ -135,7 +142,7 @@ export function stepDodgeMotion(actor: AdventureActor, fs: FightState, world: Ad
   if (fs.rollSec > 0) {
     fs.rollSec = Math.max(0, fs.rollSec - dt);
     const form = forms.get(actor), f = form ? DODGE_FORMS[form] : null;
-    const v = f ? f.to + (f.from - f.to) * (fs.rollSec / f.sec) : fs.rollSec > 0 ? DODGE.rollSpeed : 0;   // a form hands its last speed on to the run
+    const p = f ?? ROLL_PUSH, v = p.to + (p.from - p.to) * (fs.rollSec / (f ? f.sec : DODGE.rollSec));   // it hands its last speed on to the run
     requestPlanarVel(actor, fs.rollDirX * v, fs.rollDirZ * v);
     return null;
   }

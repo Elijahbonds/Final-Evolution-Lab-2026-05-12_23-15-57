@@ -52,13 +52,16 @@ describe('strike forms', () => {
     expect(formMove('light', { ...still, afterDodge: true })).toBe('uppercutLink');
     for (const o of [{ opener: false }, { air: true }, { airborne: true }]) expect(formMove('light', { ...still, speedMps: 10, ...o })).toBeNull();
   });
-  it('a press during a roll is dropped at 0 and thrown as the roll ends at 1', () => {
+  it('a press during a roll is kept: thrown as the plain strike at 0 (it was dropped), as the rising punch at 1; a heavy at 1 is the 29-damage rush', () => {
     const script = (f: number): Press | null => (f === 18 ? { lock: true } : f === 24 ? { dash: true } : f === 32 ? { attackLight: true } : null);
-    expect(fight(70, [[0, 2]], script).moves).toHaveLength(0);
+    const plain = fight(70, [[0, 2]], script).moves;
+    expect(plain.map((m) => m.id)).toEqual(['jab']); expect(plain[0].f).toBeGreaterThan(45);
     on();
     const { moves } = fight(70, [[0, 2]], script);
     expect(moves.map((m) => m.id)).toEqual(['uppercutLink']);
     expect(moves[0].f).toBeGreaterThan(40);
+    const heavy = fight(70, [[0, 2]], (f) => (f === 32 ? { attackHeavy: true } : script(f))).moves;
+    expect(heavy.map((m) => m.id)).toEqual(['rush']); expect(ADVENTURE_MOVES.rush.dmg).toBe(29);
   });
   it('the heavy held winds up and hits harder, never past its ceiling; tapped it is the heavy it was', () => {
     const tap = fight(110, [[0, 1.2]], (f) => (f === 20 ? { attackHeavy: true } : null)).hits[0];

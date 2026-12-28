@@ -1,5 +1,59 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, later: the roll repaired, eight strikes on the stick, bot fights (the commit that carries this note; CI: see its check on GitHub)
+
+**What a player notices (on, repairs).** A punch pressed during a roll comes out as the roll ends; it was thrown away. The roll no longer stops dead: it eases
+out and the run takes over. The body stays on the floor in the roll and the backstep (the old duck went 14 cm through it, the lean 12 cm). A roll keeps
+one movement; a roll to the back corner used to change to the other clip half-way.
+
+**Decision by decision.**
+1. After a dodge, light = the 13-damage rising punch and heavy = the 29-damage rush (knob `combat.strikeFormsV1`, 0). Tested.
+2. The eight strikes are reachable behind `combat.stickStrikesV1`, 0. **For lane/open-fire: the table is `STICK_STRIKES` in `combat/strings.ts`; read it for
+   the help text.** The input side is already wired in `combat/index.ts`; pad, keyboard and touch reach it through the same stick (read in the code, only the stick itself was tested).
+3. The three roll faults are repaired, on, with tests (`combat/dash.test.ts`, `body/fightBody.test.ts`).
+
+| strike | when | press |
+| --- | --- | --- |
+| roundhouse | first press | sideways + light |
+| spinning back kick | first press | away + light |
+| spinning elbow | first press | sideways + heavy |
+| high kick | second press | toward + light |
+| rising punch | second press | away + light |
+| whirlwind | last press | sideways + light |
+| spiral launcher | last press | sideways + heavy |
+| air hook | foe in the air | any way + light |
+
+No press that already meant something changes: toward + light still opens with the jab, toward + heavy is the rush, away + heavy the special.
+
+**Tuned numbers, flagged.** The roll's push: 7.4 m/s all the way, then 0, to 8.8 easing to 3.6 (`ROLL_PUSH`); same time and protection, the whole way within 15 cm
+of before. A stick strike on the light button costs 16 stamina (new; light 10, heavy 22), because it hits for 13 where a light hits for 6.
+
+**Bot fights, before and after** (`scripts/probes/fight-moves/bots.ts`, a true build of the old code beside this one):
+
+| | three foes, 200 fights: seconds, dealt/s, taken/s | six foes, 120 fights: won, dealt/s, taken/s |
+| --- | --- | --- |
+| before the lane | 11.8, 17.2, 1.04 ±0.09 | 28, 6.9, 1.94 ±0.15 |
+| shipped now | 11.8, 17.2, 1.12 ±0.09 | 29, 7.1, 2.18 ±0.19 |
+| strike forms on | 12.7, 15.9, 0.87 | 28, 6.5, 1.69 |
+| dodge forms, strike forms, stick strikes all on | 12.5, 16.0, 0.96 | 28, 7.0, 2.06 |
+
+Difficulty is the same. The strike forms deal about 8 % less in short fights, from the longer step in. The bot hardly ever dodges a hit through the protection
+(under 0.1 a fight), so these fights say little about the dodge windows.
+
+**Finding for the coordinator, not mine to change: every body from `CharacterLibrary.spawn` is drawn as a mirror image.** Lines 506 to 508 set the model's root turn and
+scale, and that drops the importer's left-right conversion. In the files the Right bones are on the body's right (`scripts/probes/fight-moves/sides.ts`, four models);
+in the running Adventure they are on its left. So a right-hander fights left-handed. It is shared by every mode that spawns this way; I measured only the
+Adventure. Changing it would flip every tuned movement, so it needs a decision. **For lane/magic-fx: use the bone named in the cast table; it is the hand
+that throws, and it is on the hero's left on screen.** My sidesteps now allow for it.
+
+**Films:** `computer-rollIn`, `computer-rollRight` (today, new, and the dodge forms), `computer-string`, `phone-string`, `phone-cast`.
+**Seen on film, not repaired:** with the dodge forms a roll toward a foe can carry on through its body.
+**Tests changed:** `strikeForms.test.ts` and `fightLook.test.ts` each had one assertion that wrote down a fault as the rule (the press dropped, the dead stop); both now
+ask for the repair. **Not checked:** the stick strikes and strike forms on film, frame time, a real phone, coast, hub, battle royale, sanctuary.
+**Next:** film those, the strikes that land short, the clips lock-swarm asked for (side run, back run), then the other fight modes.
+
+---
+
 ## 2026-12-28, evening: the fight is on the body, proven in the running mode (the commit that carries this note; CI: see its check on GitHub)
 
 **What a player notices.** In the Adventure the hero really punches, blocks, ducks, lunges and casts. Before, enemies lost health while the hero stood

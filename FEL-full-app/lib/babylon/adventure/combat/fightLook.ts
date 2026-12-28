@@ -115,10 +115,13 @@ export function strikeAt(move: Pick<HordeMove, 'clip' | 'speed'>, t: number, sta
 
 /** One body's memory between frames: what changed since the last one is what starts a clip. */
 export class FightLook {
+  /** The body is drawn as a mirror image (body/fightBody.ts reads it off the rig): a step to its right is then the clip named for the left. */
+  mirrored = false;
   private seq = 0;
   private prevStun = 0; private stunLen = 0; private prevCounter = 0; private prevStam = 0;
   private prevMove: unknown = null; private prevMoveT = 0; private prevRoll = 0; private prevDash = 0; private prevCasts = 0; private wasCasting = false; private wasHolding = false;
   private parryT = 0; private guardHitT = 0; private loopT = 0; private tailT = 0; private hitT = 0;
+  private rollBack = false;
   private turn = 0; private prevFacing = 0; private legs = 0; private gait: 1 | -1 = 1;
   private readonly out: FightPose = { kind: 'stance', clip: '', loop: false, fadeSec: 0.1, speedRatio: 1, atSec: 0, clipSec: 1, seq: 0, upper: false, yaw: null, twist: 0, gait: 1 };
 
@@ -177,15 +180,17 @@ export class FightLook {
     }
     if (fs.rollSec > 0) {
       if (newRoll) this.seq++;
-      const rel = wrap(Math.atan2(fs.rollDirX, fs.rollDirZ) - a.facingYaw), back = Math.abs(rel) > BACK_RAD;
+      const rel = wrap(Math.atan2(fs.rollDirX, fs.rollDirZ) - a.facingYaw);
+      if (newRoll) this.rollBack = Math.abs(rel) > BACK_RAD;   // asked once: the facing turns with the foe during the roll
+      const back = this.rollBack;
       const form = dodgeFormOf(a);
       if (form) {   // knob combat.dodgeFormsV1: the dodge's own body; the roll and the tuck turn the way they go, a step keeps its eyes on the foe
-        const f = DODGE_FORMS[form], turns = form === 'roll' || form === 'airTuck', at = Math.max(0, f.sec - fs.rollSec);
+        const f = DODGE_FORMS[form], shape = !this.mirrored ? f : form === 'stepLeft' ? DODGE_FORMS.stepRight : form === 'stepRight' ? DODGE_FORMS.stepLeft : f, turns = form === 'roll' || form === 'airTuck', at = Math.max(0, f.sec - fs.rollSec);
         this.tailT = TAIL_SEC;
-        return this.set(turns ? 'roll' : 'backstep', f.clip, false, 0.04, 1, at, f.clipSec, false, turns ? rel * smooth(at / ROLL_TURN_SEC) : 0);
+        return this.set(turns ? 'roll' : 'backstep', shape.clip, false, 0.04, 1, at, f.clipSec, false, turns ? rel * smooth(at / ROLL_TURN_SEC) : 0);
       }
       const at = Math.max(0, DODGE.rollSec - fs.rollSec);
-      return this.set(back ? 'backstep' : 'roll', back ? 'karate_lean_dodge' : 'karate_roll', false, 0.05, 1, at, DODGE.rollSec, false, back ? 0 : rel * smooth(at / ROLL_TURN_SEC));
+      return this.set(back ? 'backstep' : 'roll', back ? 'karate_ground_lean' : 'karate_ground_roll', false, 0.05, 1, at, DODGE.rollSec, false, back ? 0 : rel * smooth(at / ROLL_TURN_SEC));
     }
     if (fs.dashSec > 0 || fs.homingSec > 0) {
       if (newDash || o.kind !== 'dash') { this.seq++; this.loopT = 0; }

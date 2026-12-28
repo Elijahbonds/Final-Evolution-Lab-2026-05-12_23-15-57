@@ -138,16 +138,26 @@ describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
     expect(at8).toEqual(['roll', 'roll', 'stepRight', 'roll', 'roll', 'roll', 'stepLeft', 'roll']);
     expect(dodgeFormFor(0, false, true)).toBe('backstep'); expect(dodgeFormFor(0, true, false)).toBe('airTuck');
   });
-  it('the roll goes as far and protects as long as today, and hands its speed on; today it stops dead', () => {
+  it('the roll of the forms goes as far and protects as long as the shipped one, and both hand their speed on', () => {
     const now = dodge(0, 1);
     knob('combat.dodgeFormsV1', 1);
     const next = dodge(0, 1), side = dodge(1, 0);
-    expect(now.last).toBe(0); expect(next.last).toBeGreaterThan(5);
-    expect(Math.abs(next.way - now.way)).toBeLessThan(0.2); expect(next.iframe).toBe(now.iframe); expect(next.sec).toBe(now.sec);
+    expect(now.last).toBeGreaterThan(3); expect(next.last).toBeGreaterThan(5);
+    expect(Math.abs(next.way - 3.1)).toBeLessThan(0.2); expect(next.iframe).toBe(now.iframe); expect(next.sec).toBe(now.sec);
     expect(side.way).toBeLessThan(next.way); expect(side.iframe).toBeLessThan(next.iframe);
   });
   it('protection always ends before the dodge does, and the clip outlasts the push', () => {
     for (const [k, f] of Object.entries(DODGE_FORMS)) { expect(f.iframeSec, k).toBeLessThan(f.sec); expect(f.clipSec, k).toBeGreaterThanOrEqual(f.sec); expect(f.cooldownSec, k).toBeGreaterThan(f.sec); }
+  });
+});
+
+describe('one roll, one clip', () => {
+  it('a roll keeps the clip it started with while the locked facing turns under it', () => {
+    const { host } = createSandbox({ seed: 3 }), a = host.player, fs = fightStateOf(a), look = new FightLook();
+    a.facingYaw = 0; expect(startDodge(a, fs, 'roll', 1, -0.6, host.bus).ok).toBe(true);
+    const clips = new Set<string>();
+    for (let i = 0; i < 20; i++) { clips.add(look.step(a, fs, null, null, 6, 1 / 60)!.clip); a.facingYaw -= 0.05; fs.rollSec -= 1 / 60; }
+    expect([...clips]).toEqual(['karate_ground_roll']);
   });
 });
 

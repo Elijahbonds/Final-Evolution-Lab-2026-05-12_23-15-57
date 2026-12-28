@@ -103,6 +103,8 @@ const TAKES: Record<string, Take> = {
   run: { frames: 60, from: 18, foe: [0, 7], script: [st(0, 0, 1), ...b('X', 34), ...b('X', 46)] },
   guard: { frames: 150, from: 8, foe: [0, 1.6], live: true, script: [...b('L1', 14, 132)] },
   rollLeft: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), st(16, -1, 0), ...b('B', 20), st(30, 0, 0)] },
+  rollRight: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), st(16, 1, 0), ...b('B', 20), st(30, 0, 0)] },
+  rollHold: { frames: 80, from: 18, foe: [0, 9], script: [...b('R1', 4), st(16, 1, 0), ...b('B', 20), ...b('X', 28)] },
   rollBack: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), ...b('B', 20)] },
   rollIn: { frames: 60, from: 18, foe: [0, 4], script: [...b('R1', 4), st(16, 0, 1), ...b('B', 20), st(30, 0, 0)] },
   circle: { frames: 90, from: 20, foe: [0, 3], script: [...b('R1', 4), st(12, 1, 0), ...b('X', 60), st(74, 0, -1)] },

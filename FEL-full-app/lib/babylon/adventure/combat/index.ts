@@ -42,7 +42,7 @@ import {
 } from './lock';
 import { ProjectilePool } from './projectiles';
 import { drainStamina, spendStaminaSwing, tickStamina } from './stamina';
-import { ADVENTURE_MOVES, pressString, swingSec, type AdventureMove, type StrikeInput } from './strings';
+import { ADVENTURE_MOVES, pressString, stickStrike, stickStrikesOn, stickWay, STICK_MEDIUM_STAMINA, swingSec, throwStick, type AdventureMove, type StrikeInput } from './strings';
 import { AIR, GUARD, LOCK, POISE, STAMINA, SUBSTITUTION } from './tuning';
 import { AttackTokens, MonsterBrain } from './monsters/brain';
 import type { MonsterAttack, MonsterDef } from './monsters/defs';
@@ -301,7 +301,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   function press(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput, wish: { x: number; z: number; mag: number }): void {
     if (a.stunSec > 0) return;
-    if (fs.rollSec > 0) { if (strikeFormsOn()) strikeNoteOf(a).pending = kind; return; }   // lane/fight-moves: kept, thrown as the dodge ends
+    if (fs.rollSec > 0) { strikeNoteOf(a).pending = kind; return; }   // lane/fight-moves: kept, thrown as the dodge ends (it was dropped)
     if (fs.homingSec > 0) { fs.homingSec = 0; fs.moveLockSec = 0; fs.afterDashSec = DASH_ATTACK_SEC; }
     const stick = wish.mag > 0 ? { x: wish.x, z: wish.z } : null;
     if (fs.move && fs.moveT < fs.move.cancelAtSec) {
@@ -309,6 +309,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const t = aimTarget(ctx, a, stick);
       const dir: StickDir = t ? stickDirTo(stick, yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z)) : 'n';
       fs.queue.push(kind === 'heavy' ? 'Y' : 'A', dir, fs.localSec);
+      strikeNoteOf(a).keptWay = t ? stickWay(stick, yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z)) : 'n';   // lane/fight-moves: the stick strike it asks for
       return;
     }
     startSwing(ctx, a, fs, kind, stick, null);
@@ -330,15 +331,18 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   function startSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput,
     stick: { x: number; z: number } | null, queuedDir: StickDir | null): void {
-    const cost = kind === 'heavy' ? STAMINA.heavy : STAMINA.light;
-    if (!spendStaminaSwing(a, fs, cost)) return;
     const t = aimTarget(ctx, a, stick);
     const tfs = t ? fightStateOf(t) : null;
     const dist = t ? Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : Infinity;
     const lineYaw = t ? yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z) : a.facingYaw;
     const dir = queuedDir ?? stickDirTo(stick, lineYaw);
     const air = !!(t && tfs && tfs.airSec > 0 && Math.abs(t.pos.y - a.pos.y) <= AIR.verticalReachM);
-    let move = pressString(fs.book, kind, dir, fs.localSec, {
+    // ── lane/fight-moves (knob combat.stickStrikesV1): the eight strikes only a stick direction reaches (strings.ts STICK_STRIKES) ──
+    const way = queuedDir !== null ? strikeNoteOf(a).keptWay : t ? stickWay(stick, lineYaw) : 'n';
+    const byStick = t && stickStrikesOn() ? stickStrike(kind, way, { link: fs.book.opensAt(fs.localSec) ? 1 : fs.book.history.length + 1, air, airborne: !air && a.state === 'air', afterDash: fs.afterDashSec > 0 }) : null;
+    const cost = kind === 'heavy' ? STAMINA.heavy : byStick ? STICK_MEDIUM_STAMINA : STAMINA.light;
+    if (!spendStaminaSwing(a, fs, cost)) return;
+    let move = byStick ? throwStick(fs.book, byStick, kind, fs.localSec) : pressString(fs.book, kind, dir, fs.localSec, {
       air, airborne: !air && a.state === 'air', close: dist < 0.9, afterDash: fs.afterDashSec > 0,
     });
     // ── lane/fight-moves (knob combat.strikeFormsV1): off the run, out of a dodge, the charge, and the step in to where the limb touches ──
@@ -346,7 +350,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     let step: { m: number; startupSec: number } | null = null;
     if (forms) {
       const id = formMove(kind, { opener: fs.book.history.length === 1, air, airborne: a.state === 'air', speedMps: Math.hypot(a.vel.x, a.vel.z), afterDodge: note.afterDodge > 0 });
-      if (id) move = ADVENTURE_MOVES[id];
+      if (id && !byStick) move = ADVENTURE_MOVES[id];
       if (t) { step = stepIn(Math.max(0, dist - t.radius), move); move = withStartup(move, step.startupSec); }
     }
     note.afterDodge = 0; note.pending = null; note.charge = 0; note.charging = false; note.canCharge = forms && kind === 'heavy' && !air && a.state === 'ground'; note.stepped = false;
@@ -698,7 +702,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         const note = strikeNoteOf(a);   // lane/fight-moves: a press kept during a dodge is thrown as its push ends
         note.afterDodge = fs.rollSec > 0 && strikeFormsOn() ? AFTER_DODGE_SEC : Math.max(0, note.afterDodge - adt);
         if (note.pending && a.stunSec > 0) note.pending = null;
-        if (note.pending && fs.rollSec <= DODGE_CANCEL_SEC) {
+        if (note.pending && fs.rollSec <= (strikeFormsOn() ? DODGE_CANCEL_SEC : 0)) {
           const kind = note.pending; fs.rollSec = 0; fs.moveLockSec = 0; note.pending = null;
           startSwing(ctx, a, fs, kind, note.stickX || note.stickZ ? { x: note.stickX, z: note.stickZ } : null, null);
         }

@@ -67,4 +67,15 @@ describe('the fight clip is the one on the real body', () => {
     expect(rows.filter((r) => r.guard && r.f > 26).map((r) => r.top).filter((t) => t !== 'karate_block')).toEqual([]);
     const cast = rows.filter((r) => r.cast); expect(cast.length).toBeGreaterThan(5); expect(cast[cast.length - 1].top).toBe('karate_cast_throw');
   });
+  it('the roll and the backstep stay on the floor (the shared duck went 14 cm through it)', () => {
+    const feet = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftHand', 'RightHand'].map((n) => scene.getTransformNodeByName(n)!);
+    const lowest = (name: string): number => {
+      const g = animator.groupFor(name)!; let low = 9;
+      animator.play(name, { fadeSec: 0, restart: true }); g.setWeightForAllAnimatables(1); g.pause();
+      for (let i = 0; i <= 20; i++) { g.goToFrame(g.from + (i / 20) * (g.to - g.from)); scene.render(); for (const n of feet) { n.computeWorldMatrix(true); low = Math.min(low, n.getAbsolutePosition().y); } }
+      return low;
+    };
+    for (const n of ['karate_ground_roll', 'karate_ground_lean']) expect(lowest(n), n).toBeGreaterThan(-0.03);
+    expect(lowest('karate_roll')).toBeLessThan(-0.08);   // the ruler sees the old fault
+  });
 });

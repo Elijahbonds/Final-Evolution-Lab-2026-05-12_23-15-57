@@ -5147,7 +5147,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'combat.strikeFormsV1', label: 'Adventure strikes: run, after-dodge and charged attacks, and a step in that really reaches (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/adventure/combat/strikeForms.ts STRIKE_FORMS_V1',
-    hint: 'New feel, waits for the owner (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 8 metres a second. Off: the press during a dodge is dropped and hits land with half a metre of air.',
+    hint: 'New feel, waits for the owner (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 8 metres a second. Off: a press during a dodge comes out as the plain strike when it ends, and hits land with half a metre of air.',
+  },
+  {
+    id: 'combat.stickStrikesV1', label: 'Adventure strikes: eight more by the stick, sideways goes round, away turns or rises, toward goes straight (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/strings.ts STICK_STRIKES_V1',
+    hint: 'New feel, waits for the owner (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 16 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
     id: 'combat.faceFoeV1', label: 'Adventure strikes: a standing fighter turns to who it swings at, and a kept press goes to the foe the stick points at (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',

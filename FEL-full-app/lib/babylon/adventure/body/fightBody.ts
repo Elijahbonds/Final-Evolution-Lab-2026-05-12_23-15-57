@@ -144,6 +144,10 @@ export function bindFightBody(animator: Pick<CharacterAnimator, 'play' | 'setSpe
     const node = rig.groupFor('idle_stand')?.targetedAnimations[0]?.target as TransformNode | undefined;
     skeleton = scene.skeletons.find((s) => s.bones.some((b) => b.getTransformNode() === node)) ?? null;
     if (!skeleton) return;
+    const base = (boneNode(skeleton, 'Hips') as TransformNode | null)?.parent as TransformNode | null;
+    // A spawned body is drawn as a mirror image: CharacterLibrary.spawn sets the model's root turn and scale, and with them goes the importer's
+    // left-right conversion, so the bones named Right are on the body's left (scripts/probes/fight-moves/sides.ts reads the file, the rig's rows the game).
+    look.mirrored = !!base && base.computeWorldMatrix(true).determinant() > 0;
     const own = dodgeFormsOn() ? { ...FIGHT_MOVE_CLIPS, ...DODGE_FORM_CLIPS } : FIGHT_MOVE_CLIPS;
     for (const name of Object.keys(own)) {
       if (rig.clipNames.has(name)) continue;

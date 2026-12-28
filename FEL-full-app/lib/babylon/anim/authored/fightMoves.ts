@@ -1,12 +1,13 @@
 // FIGHT MOVES (lane/fight-moves, 2026-12-28): the Adventure fighter's own body shapes, for what the clip library had no shape for: the
 // ground dash and the four ways a spell leaves the hands. Pose clips (anim/poseClip): they fit any body. They are not in the spawn's table:
-// adventure/combat/fightBody.ts builds them on the bodies that fight in the open world, so no other mode pays for them.
+// adventure/body/fightBody.ts builds them on the bodies that fight in the open world, so no other mode pays for them.
 //
 // Every cast clip has ONE release moment (fightLook SPELL_POSE.releaseSec): the hands are where the spell leaves on that frame.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../boneLookup';
 import { buildPoseClip, type PoseKey } from '../poseClip';
+import { buildCombatRoll, buildLeanDodge } from './karate';
 
 /** Elbows down and in: a fighter's arms, not a scarecrow's. */
 const ELBOWS: PoseKey['poles'] = { Left: [-0.35, -0.85, -0.25], Right: [0.35, -0.85, -0.25] };
@@ -150,10 +151,15 @@ const buildBackStep = (scene: Scene, sk: Skeleton): AnimationGroup | null => set
   { t: 0.42, ...READY },
 ]), sk);
 
+/** The shared duck and lean (authored/karate.ts) sink 14 and 12 cm through the floor. The same shapes, laid on it, under names of their own: the
+ *  other fight modes keep theirs. */
+const laid = (build: Builder, name: string): Builder => (scene, sk) => { const g = build(scene, sk); if (g) g.name = name; return settleOnFloor(g, sk); };
+
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
 /** The clips of this file by name (fightBody builds them on an open-world fighter). */
 export const FIGHT_MOVE_CLIPS: Readonly<Record<string, Builder>> = {
   karate_dash: buildDash, karate_cast_throw: buildCastThrow, karate_cast_push: buildCastPush, karate_cast_raise: buildCastRaise, karate_cast_hold: buildCastHold,
+  karate_ground_roll: laid(buildCombatRoll, 'karate_ground_roll'), karate_ground_lean: laid(buildLeanDodge, 'karate_ground_lean'),
 };
 /** The dodges' own bodies (combat/dash.ts DODGE_FORMS): built only while `combat.dodgeFormsV1` is on. */
 export const DODGE_FORM_CLIPS: Readonly<Record<string, Builder>> = {
