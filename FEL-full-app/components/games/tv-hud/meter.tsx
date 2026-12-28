@@ -8,7 +8,7 @@
 // PRESENTATION ONLY: every number is the host's (from the mode's HUD); the meter only clamps it to its own box. Fractions
 // are 0..1 along the bar; `value` is on 0..max.
 import type { CSSProperties, ReactNode } from 'react';
-import { HUD_TEXT_ALPHA, clamp01, hudColor, hudCueShape, hudType, meterPct, type HudSize, type HudTone } from './tokens';
+import { HUD_TEXT_ALPHA, clamp01, hudColor, hudTextColor, hudCueShape, hudType, meterPct, type HudSize, type HudTone } from './tokens';
 
 export interface MeterSegment { from: number; to: number; tone?: HudTone; alpha?: number; label?: ReactNode; labelTone?: HudTone; edge?: boolean }
 export interface MeterTick { at: number; major?: boolean; label?: ReactNode; labelTone?: HudTone; labelAlpha?: number; line?: boolean }
@@ -62,10 +62,10 @@ export function HudMeter({
   const h = METER_HEIGHT[height];
   const radius = round ? (h <= 10 ? 999 : 6) : 2;
   const labelEl = label != null && label !== '' && (
-    <span style={{ ...hudType(labelSize), color: labelTone ? hudColor(labelTone, labelAlpha ?? 1) : hudColor('text', labelAlpha ?? HUD_TEXT_ALPHA.muted) }}>{label}</span>
+    <span style={{ ...hudType(labelSize), color: labelTone ? hudTextColor(labelTone, labelAlpha ?? 1) : hudColor('text', labelAlpha ?? HUD_TEXT_ALPHA.muted) }}>{label}</span>
   );
   const statusEl = status != null && status !== '' && (
-    <span style={{ ...hudType('caption'), fontWeight: 800, color: hudColor(statusTone) }}>{status}</span>
+    <span style={{ ...hudType('caption'), fontWeight: 800, color: hudTextColor(statusTone) }}>{status}</span>
   );
   const bar = (
     <div
@@ -82,7 +82,7 @@ export function HudMeter({
       {segments?.map((s, i) => (
         <div key={`s${i}`} data-hud-band={s.tone ?? 'plain'} className="absolute inset-y-0" style={{ left: pc(s.from), width: pc(clamp01(s.to) - clamp01(s.from)), ...hudCueShape(s.tone, s.tone ? hudColor(s.tone, s.alpha ?? 0.5) : `rgba(255,255,255,${s.alpha ?? 0.06})`) }}>
           {s.label != null && s.label !== '' && (
-            <span className="absolute bottom-full left-1/2 mb-[2px] -translate-x-1/2 whitespace-nowrap" style={{ ...hudType('caption'), color: s.labelTone ? hudColor(s.labelTone) : hudColor('text', 0.7) }}>{s.label}</span>
+            <span className="absolute bottom-full left-1/2 mb-[2px] -translate-x-1/2 whitespace-nowrap" style={{ ...hudType('caption'), color: s.labelTone ? hudTextColor(s.labelTone) : hudColor('text', 0.7) }}>{s.label}</span>
           )}
           {s.edge && <div className="absolute inset-y-0 right-0 w-px" style={{ background: 'rgba(255,255,255,0.7)' }} />}
         </div>
@@ -99,7 +99,7 @@ export function HudMeter({
       ))}
       {ticks?.map((t, i) => t.label != null && t.label !== '' && (
         // anchored to the BAR's top, not the tick line: a minor tick is half height, and its caption sat inside the bar
-        <span key={`tl${i}`} className="absolute bottom-full mb-[2px] -translate-x-1/2 whitespace-nowrap" style={{ left: pc(t.at), ...hudType('caption'), color: t.labelTone ? hudColor(t.labelTone, t.labelAlpha ?? 1) : hudColor('text', t.labelAlpha ?? 0.7) }}>{t.label}</span>
+        <span key={`tl${i}`} className="absolute bottom-full mb-[2px] -translate-x-1/2 whitespace-nowrap" style={{ left: pc(t.at), ...hudType('caption'), color: t.labelTone ? hudTextColor(t.labelTone, t.labelAlpha ?? 1) : hudColor('text', t.labelAlpha ?? 0.7) }}>{t.label}</span>
       ))}
       {markers?.map((m, i) => (
         <div
@@ -109,7 +109,7 @@ export function HudMeter({
           style={{ left: pc(m.at), width: m.width ?? 4, background: hudColor(m.tone ?? 'text'), boxShadow: m.glow ? `0 0 8px ${hudColor(m.tone ?? 'text')}` : undefined }}
         >
           {m.label != null && m.label !== '' && (
-            <span className="absolute left-1/2 top-full mt-[2px] -translate-x-1/2 whitespace-nowrap" style={{ ...hudType(m.labelSize ?? 'label'), color: hudColor(m.labelTone ?? 'you') }}>{m.label}</span>
+            <span className="absolute left-1/2 top-full mt-[2px] -translate-x-1/2 whitespace-nowrap" style={{ ...hudType(m.labelSize ?? 'label'), color: hudTextColor(m.labelTone ?? 'you') }}>{m.label}</span>
           )}
         </div>
       ))}

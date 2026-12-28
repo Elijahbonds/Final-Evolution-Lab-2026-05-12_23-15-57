@@ -27,6 +27,7 @@ beforeAll(async () => {
   const r = await SceneLoader.ImportMeshAsync('', '', 'data:model/gltf-binary;base64,' + readFileSync('public/models/fel-hero.glb').toString('base64'), scene, undefined, '.glb');
   for (const g of r.animationGroups) g.stop();
   sk = r.skeletons[0]; sanitizeImportedGroups(r.animationGroups);
+  knob.v.set('anim.flinchOnFeetOn', 0);   // (lane/motion-clips: the bad case these two are measured on is the old captured flinch, whose legs flew; the game plays the one that stays on its feet)
   A = new CharacterAnimator(scene, r.animationGroups); registerAuthoredClips(A, scene, sk, null); neverBindPose(A, 'idle_stand'); installOpponentMotion(A, scene, sk, null);
   (engine as unknown as { getDeltaTime: () => number }).getDeltaTime = () => 1000 / 60; scene.useConstantAnimationDeltaTime = true;
 }, 120_000);

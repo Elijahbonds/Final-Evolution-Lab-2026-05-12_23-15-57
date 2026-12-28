@@ -17,7 +17,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { oneVOneDeckOverrides } from '@/lib/babylon/ui/touch2k';   // lane/touch-2k: the deck's labels follow the play
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, HudScore, HudTopBar, hudColor, type HudTone } from './tv-hud';
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the switch for the voice
@@ -140,12 +140,9 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {/* HUD bezel */}
       <HudTopBar align="center">
-        <Scorebug>
-          <ScoreValue value={hnode(hud.score, 0)} size="stat" />
-          <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>–</HudText>
-          <ScoreValue value={hnode(hud.foeScore, 0)} size="stat" />
+        <HudScore you={hnode(hud.score, 0)} them={hnode(hud.foeScore, 0)}>
           {phase === 'playing' && <HoopsShotClock value={hud.shotClock} />}
-        </Scorebug>
+        </HudScore>
         <span className="flex flex-col items-end gap-1">
           <HudChip tone="score" size="body">{hud.winBy2 === true ? `TO ${toN} · WIN BY 2` : `TO ${toN}`}</HudChip>
           {phase === 'playing' && <PerfGradeChip mode="hoops1v1" />}{/* lane/perf-grade: under the target, over the pips */}

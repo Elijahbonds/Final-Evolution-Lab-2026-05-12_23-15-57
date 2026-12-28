@@ -8,7 +8,11 @@
 // teen); a teen's record is the caller's to keep on the device (lib/screen/kid.ts, lib/mirror/deviceProgress.ts).
 //
 // Pure.
-import type { T5Extra } from '@/lib/assess/scoring';
+import type { PoseFrame } from '@/lib/pose/landmarks';
+import { calibrateFront, type FrontCalibration } from '@/lib/assess/calibration';
+import { gradeT5 } from '@/lib/assess/graders/t5-cmj';
+import { poseHz, type T5Extra } from '@/lib/assess/scoring';
+import { STAND_MS } from '@/lib/coach/readiness/thresholds';
 import { verifyJump, type TrustLevelHook, type VerifyBlock } from './session';
 
 /** The jump types the owner listed. Only 'cmj' and 'repeated' are read today (docs/JUMP-PRO.md: approach and drop). */
@@ -63,4 +67,51 @@ export function jumpRecords(t5: T5Extra, ctx: { source: 'live' | 'slowmo'; trust
     type: 'repeated', heightCm: j.heightCm, plusMinusCm: j.heightSdCm != null ? Math.round(1.96 * j.heightSdCm * 10) / 10 : null,
     verified: v.verified, blocks: v.blocks, source: ctx.source, fps: t5.poseFps, trust: ctx.trust ?? null, rsi: rb.bestRsi,
   }];
+}
+
+// ── a whole take in one call (GROUP-SESSIONS, 2026-12-28) ──────────────────────────────────────────────────────────
+
+/** The stand is looked for every this-many frames (the live takes' own pace: lib/combine/jumpTake.ts READ_EVERY). */
+const STAND_SCAN_EVERY = 6;
+
+export interface JumpTakeRead {
+  /** The best jump of the take in cm (bestJumpRecord's choice: the verified best when one verifies, else the best that
+   *  counted). null: no still stand was found to measure from, or no jump counted. */
+  bestCm: number | null;
+  /** The owner's verified rule (lib/jump/session.ts verifyJump) passed for that jump. */
+  verified: boolean;
+}
+
+/**
+ * The first still stand in the take: the same read the live takes use (calibrateFront over STAND_MS, the readiness
+ * check's stand), tried on a sliding window. null when the athlete never stood still, facing the camera, in the shot.
+ */
+export function findStand(frames: readonly PoseFrame[], aspect: number): { front: FrontCalibration; fromT: number } | null {
+  let lo = 0;
+  for (let i = 0; i < frames.length; i++) {
+    const t = frames[i].t;
+    while (frames[lo].t < t - STAND_MS) lo++;
+    if (i % STAND_SCAN_EVERY || t - frames[0].t < STAND_MS * 0.9) continue;
+    const r = calibrateFront(frames.slice(lo, i + 1), aspect, STAND_MS);
+    if (r.ok) return { front: r.value, fromT: frames[lo].t };
+  }
+  return null;
+}
+
+/**
+ * A recorded take read the checked way, in one call: the stand (findStand), the Mirror's jump grader over everything
+ * from that stand on (gradeT5, with lib/jump's re-timing and its refusals, unchanged), and the best jump with the
+ * verified rule (bestJumpRecord). No number is decided here; a take read this way and the same take read by those
+ * three calls give the same height (lib/jump/seam.test.ts).
+ */
+export function readJumpTake(frames: readonly PoseFrame[], o: { aspect: number; cameraFps?: number | null }): JumpTakeRead {
+  const none: JumpTakeRead = { bestCm: null, verified: false };
+  if (frames.length < 2 || !(o.aspect > 0)) return none;
+  const stand = findStand(frames, o.aspect);
+  if (!stand) return none;
+  const take = frames.filter((f) => f.t >= stand.fromT);
+  const hz = poseHz(take);
+  const res = gradeT5(take, { calibration: { aspect: o.aspect, front: stand.front, side: null }, aspect: o.aspect, poseHz: hz, cameraFps: o.cameraFps ?? null });
+  const rec = bestJumpRecord(res.t5, { source: 'live' });
+  return rec ? { bestCm: rec.heightCm, verified: rec.verified } : none;
 }

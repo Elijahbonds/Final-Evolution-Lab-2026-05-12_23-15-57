@@ -45,7 +45,7 @@ async function bundle(): Promise<void> {
         b.onLoad({ filter: /lib\/library\/musclesLit\.ts$/ }, (a) => {
           let src = readFileSync(a.path, 'utf8');
           for (const [from, to] of [
-            ['export const LIBRARY_MUSCLES_LIT = 0;', "export const LIBRARY_MUSCLES_LIT = new URLSearchParams(location.search).get('lit') === '1' ? 1 : 0;"],
+            [/export const LIBRARY_MUSCLES_LIT = [01];/.exec(src)?.[0] ?? 'export const LIBRARY_MUSCLES_LIT = 0;', "export const LIBRARY_MUSCLES_LIT = new URLSearchParams(location.search).get('lit') === '1' ? 1 : 0;"],
             ["export const LIT_CLOTHES: 'through' | 'skin' | 'fade' = 'fade';", "export const LIT_CLOTHES: 'through' | 'skin' | 'fade' = (new URLSearchParams(location.search).get('clothes') as 'through' | 'skin' | null) ?? 'fade';"],
           ]) { if (!src.includes(from)) throw new Error(`lit.mts: "${from}" moved`); src = src.replace(from, to); }
           return { contents: src, loader: 'ts' };
@@ -170,6 +170,8 @@ async function stripsJob(): Promise<void> {
     };
     await shot(false); await shot(true);
     const litNow = await page.evaluate(() => (window as unknown as { __FEL_LIBRARY_STAGE__: { lit(): { lit(): unknown[] } | null } }).__FEL_LIBRARY_STAGE__.lit()?.lit() ?? []);
+    const camNow = await page.evaluate(() => { const c = (window as unknown as { __FEL_LIBRARY_STAGE__: { cam: { alpha: number; beta: number; radius: number; target: { y: number } } } }).__FEL_LIBRARY_STAGE__.cam; return [c.alpha, c.beta, c.radius, c.target.y].map((v) => +v.toFixed(2)); });
+    console.log('cam while lit', name, JSON.stringify(camNow), JSON.stringify(fam.muscles));
     rows.push({ name, clip, entry: fam.name, main: fam.main, also: fam.also, lit: litNow });
     console.log(name, clip, fam.name, 'main', fam.main.join(','), 'also', fam.also.join(','), 'lit meshes', JSON.stringify(litNow));
     await set(page, { lit: false });

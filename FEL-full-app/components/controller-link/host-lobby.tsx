@@ -292,6 +292,19 @@ function InMenuWhen({ on, children }: { on: boolean; children: React.ReactNode }
   return on ? <InSlot name="menu" fallback={children}>{children}</InSlot> : <>{children}</>;
 }
 
+/**
+ * QUALITY-PLAN phase 3 (owner 2026-12-26: "find a better answer than hiding the controller line while paused"). The lobby's
+ * always-on line ("USB controller? Plug it in, then press any button", or who is connected) as plain text for the in-game
+ * kit's pause sheet. Under the sheet the lobby itself stays folded (its own line is drawn over every layer and sat on the
+ * sheet's title); this is the same line, the same words, inside the sheet. Read through onPads only, as the lobby does.
+ */
+export function PauseLobbyLine({ bus }: { bus: InputBus | null }) {
+  const [pads, setPads] = useState<PadInfo[]>([]);
+  useEffect(() => (bus ? bus.onPads(setPads) : undefined), [bus]);
+  if (!bus) return null;
+  return <p data-testid="pause-usb-line" className={`text-center text-[14px] leading-snug ${pads.length ? 'text-fel-cyan' : 'text-fel-dim'}`}>{usbStatusLine(pads)}</p>;
+}
+
 function Stack({ children, anchor }: { children: React.ReactNode; anchor: string }) {
   return <div className={`pointer-events-none absolute ${anchor} z-[45] flex flex-col items-start gap-1 font-mono`}>{children}</div>;
 }

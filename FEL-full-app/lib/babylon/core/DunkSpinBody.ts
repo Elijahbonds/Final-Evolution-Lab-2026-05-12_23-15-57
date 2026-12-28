@@ -52,6 +52,10 @@ export function spinBody(u01: number, turns: number): SpinBody {
   return { tuck, tilt, spot: 1 - lost };
 }
 
+/** The owner's own body in the turn (anim/authored/turnBody, knob anim.spinBodyOn): how much the posture layer aims his chest and eyes at the ring: not while he turns
+ *  (his head goes round first, his shoulders after), all of it as the turn comes home. */
+export const smoothSpot = (u01: number): number => smooth(0.6, 0.92, u01);
+
 /** Progress through a turn's window, from the flight's own clock — 0 before it starts, 1 once it is caught. A turn that grew
  *  mid-flight (the 720, DunkSpin.extend) is one window from where it first began, so the tuck never re-opens between the turns. */
 export function spinProgress(rec: { turns: number; from: number; until: number; start?: number }, t: number): number {

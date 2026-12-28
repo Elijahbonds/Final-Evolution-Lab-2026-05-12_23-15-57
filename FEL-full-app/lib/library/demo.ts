@@ -1101,6 +1101,8 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_split_ham_fold', families: ['stretch-hamstring'], bases: /^split-squat-stretch$/ },
   { clip: 'ex_sprint_spot', families: ['sprint-drill'], bases: /^lung-sprint$/ },
   { clip: 'ex_spider_crawl', families: ['dynamic-warmup'], bases: /^spider-crawl$/ },
+  // LIBRARY (2026-12-27): the world's greatest stretch (exerciseWarmup.ts): its approved card had no loop, and the group sessions' warm-up asks for it
+  { clip: 'ex_worlds_greatest', families: ['dynamic-warmup'], bases: /^world-greatest-stretch$/ },
 ];
 
 const RULES_BY_FAMILY: ReadonlyMap<string, readonly DemoRule[]> = (() => {
@@ -1237,7 +1239,7 @@ export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_rollout_knees', 'ex
     ...['forearm', 'high', 'bear'].flatMap((b) => ['leg', 'reach', 'knee'].map((a) => `ex_plank_${b}_${a}`)), 'ex_shoulder_tap', 'ex_bear_tap', 'ex_side_plank', 'ex_side_plank_leg',
     'ex_bear_crawl', 'ex_leopard_crawl', 'ex_crab_walk', 'ex_crab_reach', 'ex_plyo_pushup', 'ex_hand_release', 'ex_bridge_march', 'ex_bridge_sl', 'ex_slider_curl'],
   // DEMO-LOOPS-4: the warm-up's and cool-down's floor steps (anim/authored/exerciseWarmup.ts)
-  ['ex_ankle_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_breathe_supine', 'ex_fast_pushup'],
+  ['ex_ankle_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_breathe_supine', 'ex_fast_pushup', 'ex_worlds_greatest'],
   FLOW_CLIPS,
   // DEMOS-FIX-2: the T push-up (exerciseFamilies12.ts)
   ['ex_pushup_t', 'ex_kb_arm_bar', 'ex_side_plank_row', 'ex_bear_plank_row', 'ex_high_plank_row', 'ex_bird_dog_band_row', 'ex_leg_over_floor_press', 'ex_clock_pushup', 'ex_spider_crawl'],
