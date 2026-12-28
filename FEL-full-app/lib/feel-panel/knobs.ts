@@ -4510,6 +4510,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/open-fire: every spell can be learned in normal play. Group "Story · trainer".
+  {
+    id: 'story.trainer', label: 'Story: a trainer in the hub teaches the spells no chapter does, one at a time (1) / nobody does (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · trainer',
+    source: 'lib/babylon/adventure/story/trainer.ts STORY_TRAINER',
+    hint: 'At 1 a trainer stands on the hub plaza. Walk up and press the PARTNER button: one press, one spell; more lessons open with each chapter you finish. With nothing new to teach, the press puts another spell you know in the picked slot. Your bond teaches the two partner spells at tiers 1 and 2. The trainer has no name and no lines: those are the owner to give. 0 = only the two spells the chapters teach. Read when the story loads.',
+  },
   // ── lane/open-fire (owner 2026-12-28, fire everything in the open world). A proposal: the written rule is no fights in Venice, the city
   // or on the coast, and 0 keeps it exactly. Group "City · moves".
   {

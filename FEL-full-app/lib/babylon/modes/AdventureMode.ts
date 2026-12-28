@@ -77,6 +77,8 @@ import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
 // improve pass phase 5 (story.sfxOn): the story's sound effects, from the host's events (adventure/audio/storySfx)
 import type { StorySfx } from '../adventure/audio/storySfx';
 import { mountStorySfx } from '../adventure/audio/playStory';   // lane/open-fire
+import { trainerWords } from '../adventure/story/trainer';   // lane/open-fire
+import { mountTrainerView, type TrainerView } from '../adventure/story/trainerView';   // lane/open-fire
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { MoveNotes, partnerNotes } from '../adventure/host/moveNotes';   // lane/open-fire
 import type { AdventureHost } from '../adventure/host/AdventureHost';
@@ -539,6 +541,8 @@ interface StoryState {
   flight: boolean;
   demo: PlaythroughDriver | null;
   offKeys: (() => void) | null;
+  /** lane/open-fire (story.trainer): the trainer's figure; null = off. */
+  trainerView: TrainerView | null;
   chapterTitle: string | null;
   placeholder: boolean;
   budgetIn: St['budgetIn'];
@@ -718,6 +722,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
+    trainerView: session.trainer ? mountTrainerView(scene) : null,   // lane/open-fire
     chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
@@ -756,6 +761,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   host.setInputSource(host.playerId, (out) => {
     if (S.demo) { S.demo.step(); mapper.fill(out, { camYaw: 0, state: host.player.state }); return; }
     mapper.fill(out, { camYaw: storyCamYaw(ctx, S), state: host.player.state, invertFlightY: session.save.settings.invertFlightY });
+    session.trainer?.input(out);   // lane/open-fire: beside the trainer the partner button is the lesson
   });
   S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e));   // lane/open-fire: host/keys (1-4, and Z / X the right stick)
   storyUi.bind({
@@ -884,7 +890,11 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   T.speed.sync(me, h.movement.inspect(h.playerId), h.tSec);
   T.combatView.sync();
   T.magicView.sync();
-  T.note = T.notes.update(dt);   // lane/open-fire
+  if (s.trainer) {   // lane/open-fire (story.trainer): the lesson, said and heard
+    T.trainerView?.sync(h.player.pos);
+    for (const e of s.trainer.drain()) { T.notes.say(trainerWords(e)); T.sfx?.lesson(e.kind === 'learned'); }
+  }
+  T.note = T.notes.update(dt) ?? s.trainer?.line() ?? null;   // lane/open-fire
   if (T.sfx) { ctx.camDirector.forwardFlatToRef(TMP_FWD); T.sfx.update(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z), s.paused); }
   const flight = flightUnlockedIn(s.save.story.flags);
   if (flight !== T.flight || T.frame === 1) { T.flight = flight; T.view.syncGates({ flight, reached: (id) => s.reached(id) }); }
@@ -990,7 +1000,7 @@ function closeStory(T: StoryState): void {
   T.offKeys?.(); T.offKeys = null;
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
   koBurstTracker.clear();
-  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose(); T.notes.dispose();
+  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.trainerView?.dispose(); T.sfx?.dispose(); T.notes.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2

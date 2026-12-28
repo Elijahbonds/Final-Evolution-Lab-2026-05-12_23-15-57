@@ -218,6 +218,9 @@ export class StorySfx {
     this.cue(COMBAT_FEEL_RELEASE_CUE.cue, COMBAT_FEEL_RELEASE_CUE.volume * k, COMBAT_FEEL_RELEASE_CUE.pitch, COMBAT_FEEL_RELEASE_CUE.tag, this.panAt(a));
   }
 
+  /** lane/open-fire: a spell learned (true), or put in another slot. */
+  lesson(learned: boolean): void { if (learned) this.cue('score', 0.3, 1.2, 'learn'); else this.cue('uiTick', 0.2, 1.1, 'slot'); }
+
   /** The party went through a gate (the story runtime's warp). */
   warp(): void { this.cue('whoosh', 0.35, 0.6, 'gate'); this.cue('powerUp', 0.2, 1.1, 'gate'); }
 

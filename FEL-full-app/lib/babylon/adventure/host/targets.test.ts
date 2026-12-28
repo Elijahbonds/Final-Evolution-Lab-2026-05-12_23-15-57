@@ -13,6 +13,7 @@ import { ALL_SPOTS } from '@/lib/adventure/coast/zoneTown';
 import { walkable } from '@/lib/adventure/coast/zoneLayout';
 import { citySpots } from '../../modes/CityMode';
 import { emptyAdventureSave } from '../contracts';
+import { sandboxPartner } from '../world/sandboxSetup';
 import { AdventureHost } from './AdventureHost';
 import { createInputMapper } from './inputMap';
 import { headlessScene } from './fireKit';
@@ -49,6 +50,16 @@ describe.each(['venice', 'city', 'coast'] as const)('the targets in %s', (id) =>
       for (let i = 1; i < p.ways.length; i++) expect(toWay(s, p.ways[i - 1], p.ways[i])).toBeGreaterThan(2);
       for (const o of spots) if (o !== s) expect(Math.hypot(o.x - s.x, o.z - s.z)).toBeGreaterThan(2.5);
     }
+  });
+
+  it('is left alone by your partner', () => {
+    const save = { ...emptyAdventureSave(0), partner: sandboxPartner('creature') }, at = spots[0], y = p.source.groundY(at.x, at.z) ?? 0;
+    const host = new AdventureHost({ world: withTargets(p.source, spots), save, playerSpawn: { pos: { x: at.x, y, z: at.z + 2 }, yaw: Math.PI } });
+    const targets = new TrainingTargets(host, spots, p.source.groundY);
+    let hits = 0; host.bus.on('damage', (e) => { if (e.targetId.startsWith('target.')) hits++; });
+    for (let i = 0; i < 240; i++) host.tick();
+    expect(hits).toBe(0);
+    targets.dispose(); host.dispose();
   });
 
   it('takes a real hit and leans, cannot be walked through, and nothing is earned', () => {

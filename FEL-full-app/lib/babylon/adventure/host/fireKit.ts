@@ -234,7 +234,7 @@ function story(id: PlaceId): Place {
   const mapper = createInputMapper(), st = storyInputState();
   const host = session.host;
   return onHost(id, host, {
-    mapper, fusionOpen: s.flags[FLAG_FUSION_UNLOCKED] === true && s.flags[FLAG_FLIGHT_UNLOCKED] === true,
+    mapper, filter: (i) => { session.trainer?.input(i); return i; }, fusionOpen: s.flags[FLAG_FUSION_UNLOCKED] === true && s.flags[FLAG_FLIGHT_UNLOCKED] === true,
     onInput: (e) => { routeStoryInput(e, session.runner, mapper, st); },
     before: () => settleStoryInput(session.runner, mapper, st),
     tick: () => session.tick(), dispose: () => session.dispose(),

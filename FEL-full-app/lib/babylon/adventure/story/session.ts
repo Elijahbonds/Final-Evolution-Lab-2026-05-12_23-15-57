@@ -24,6 +24,7 @@ import type { StoryVoice } from './voice';
 import type { StoryChapter, StoryIndex } from './format';
 import { Ch2Director } from '../world/ch2/storm';
 import { CH2 } from './ch2';
+import { Trainer, trainerOn } from './trainer';   // lane/open-fire
 
 export interface StorySessionOptions {
   /** The player's real save (A3's loader, sanitised), WITH a partner (the first-run picker made sure). */
@@ -54,6 +55,9 @@ export class StorySession {
   readonly index: StoryIndex;
   /** lane/story-ch2: Chapter 2's storm, callers, wall, shadow and friend (world/ch2/storm.ts), when the map has World 2. */
   readonly ch2: Ch2Director | null = null;
+  /** lane/open-fire (story.trainer): who teaches the spells no chapter does; null = off, as before. */
+  readonly trainer: Trainer | null = null;
+  private offTrainer: (() => void) | null = null;
   private mode: StoryMode = 'free';
   private readonly onSave?: StorySessionOptions['onSave'];
 
@@ -112,6 +116,15 @@ export class StorySession {
     if (this.map.worlds.has(CH2.worldId)) {
       this.ch2 = new Ch2Director(this.host, runtime, this.map, () => (this.runner.chapterId === CH2.chapterId ? this.runner.beat : null));
       this.ch2.start();
+    }
+    if (trainerOn()) {   // lane/open-fire
+      const host = this.host;
+      const trainer = new Trainer({
+        save: host.save, playerPos: () => host.player.pos, bond: () => host.partner?.def().bond ?? 0, slot: () => host.magic.selectedSlot(host.playerId),
+        chapterIds: storyChapters(this.index).map((c) => c.id), onChange: () => this.persist('checkpoint'),
+      });
+      this.trainer = trainer;
+      this.offTrainer = host.onTick(() => trainer.step());
     }
   }
 
@@ -180,7 +193,7 @@ export class StorySession {
     return k === 0;
   }
 
-  dispose(): void { this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
+  dispose(): void { this.offTrainer?.(); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
 
   private persist(reason: 'beat' | 'checkpoint' | 'chapter'): void { this.onSave?.(this.host.progressSave(), reason); }
 

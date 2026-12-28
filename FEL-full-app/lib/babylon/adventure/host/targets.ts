@@ -9,6 +9,7 @@
  */
 import type { AdventureActor, Vec3 } from '../contracts';
 import { fightStateOf } from '../combat/fightState';
+import { markPractice } from '../combat/practice';
 import { createMonsterActor } from '../combat/monsters/defs';
 import type { AdventureHost } from './AdventureHost';
 import type { WorldSource } from './hostWorld';
@@ -50,7 +51,7 @@ export class TrainingTargets {
       const actor = createMonsterActor({ hp: TARGET_HP, poise: TARGET_HP, element: null, radius: TARGET_BODY.radius, height: TARGET_BODY.height, level: 1 }, `target.${i}`, at);
       const fs = fightStateOf(actor);
       fs.weight = 'heavy'; fs.hyperArmor = true;   // it is not lifted, thrown or launched
-      host.addActor(actor);
+      markPractice(host.addActor(actor));
       this.bodies.push({ spot, actor, at });
     });
     this.off = host.onTick(() => this.settle());
