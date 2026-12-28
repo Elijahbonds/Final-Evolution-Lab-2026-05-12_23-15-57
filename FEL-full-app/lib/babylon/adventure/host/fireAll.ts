@@ -57,6 +57,8 @@ const cast = (id: string) => (r: Run): boolean => r.has('spell:cast', (p) => p.a
 const swung = (...ids: string[]) => (r: Run): boolean => ids.some((i) => r.trace.moves.includes(i));
 const superOf = (tier: string) => (r: Run): boolean => r.trace.supers.some((s) => s.actorId === r.place.playerId && s.id.endsWith(`.${tier}`) && s.phase === 'start');
 
+const viaDrive = (id: string) => (r: Run): boolean => r.has('damage', (p) => p.sourceId === r.place.playerId && p.via === `drive:${id}`);
+
 const spellMoves: Move[] = STARTER_SPELLS.filter((s) => s.mind !== 'slowTime').map((s): Move => ({
   id: `spell ${s.id}`, group: 'magic', needs: ['cast'],
   prep: (r) => { equip(r, s.id); if (s.requires?.fusionTier) { r.me.fusion.tier = Math.max(r.me.fusion.tier, s.requires.fusionTier) as never; } },
@@ -129,7 +131,6 @@ function driveUp(r: Run, to: number): void {
     bus.emit('damage', { tSec: r.place.tSec(), sourceId: from, targetId: me, amount: 0, source: 'strike', element: null, outcome: 'parried', staminaDamage: 0, poiseDamage: 0, staggerSec: 0, launch: false, knockback: null });
   }
 }
-const viaDrive = (id: string) => (r: Run): boolean => r.has('damage', (p) => p.sourceId === r.place.playerId && p.via === `drive:${id}`);
 
 function rideShut(r: Run): string | null {
   const q = r.place.partner();

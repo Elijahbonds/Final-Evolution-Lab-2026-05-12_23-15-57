@@ -32,7 +32,7 @@ import { PARTNER_COMMANDS, PartnerBrain, copyMoveInput, type BrainMode, type Par
 import { companionOf, trainCreature, trainingEventsFor } from './evolution';
 import {
   BOND_MAX, BOND_PER_FUSION, BOND_PER_SHARED_KO, FUSION_TOGETHER_RADIUS_M, beginFusion, endFusion, fillFusionMeter,
-  fuseRefusal, syncIdleTier, tickFusion, type FuseRefusal,
+  fuseRefusal, fusionTierFor, syncIdleTier, tickFusion, type FuseRefusal,
 } from './fusion';
 import { partnerGear } from './defs';
 
