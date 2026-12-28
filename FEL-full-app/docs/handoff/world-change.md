@@ -10,6 +10,14 @@ and a note says how many are back. It stays for good. Film: sheet 6.
 **Cost:** no draw at all; for three seconds the land under it is painted again about sixteen times a second (its cost on a phone is not measured).
 **assumption:** that the Coast has grey places, and where. The owner's list of drained places never named the Coast.
 
+**Also checked now:** a ridden mount swims up on to an ice path and off its far end, and crosses the deepest crater (`zoneRide.test.ts`); all
+of it on a phone, upright and sideways (sheet 4). Sideways there is no room for the energy bar yet.
+
+**Next, in order:** (1) burning brush on film; (2) soft marks in the city and Venice, inside a draw that exists (`world.changeSoft`), once
+`lane/magic-fx`'s shared draws land; (3) the party sees the same ground (`world.changeShared`); (4) when `lane/open-fire` and
+`lane/fight-moves` land: drop `stepBolts` for their bolt rule, and give the slam and the casts their body clips.
+**Recommended to drop:** saving craters while you are away. They last three minutes; the one change worth keeping, the colour, is kept.
+
 **Order to try the switches in:** `world.change`, then `world.breaks`, then `world.restore`. All three on is the whole of it.
 
 ## 2026-12-28, later: things break, burn and grow back (switch `world.breaks`, 0 = off; needs `world.change`)
@@ -23,7 +31,7 @@ energy is full. Wood and stone stay broken until you leave and come back. Film: 
 **New numbers, first cuts:** bush gone 300 s, burning 1.6 s, passes on within 5 m; a palm falls in 0.9 s; a slam reaches 2.6 m, a bolt 0.7 m.
 **Found on the way:** a hop at any wall lands you on top of it (the fault `lane/travel` measured), so the ring has a roof; tall walls left
 the camera no room, so all of it comes down at once. The camera's clear view now knows the ring, the crates and raised walls.
-**Not checked:** a phone film of this part; burning bushes on film (tested headless only).
+**Not checked:** burning bushes on film (tested headless only).
 
 ## 2026-12-28, evening: the Coast answers to magic (switch `world.change`, 0 = off)
 
@@ -31,7 +39,6 @@ the camera no room, so all of it comes down at once. The camera's clear view now
 the sea, and freezing on carries you from the end of the dock to Palm Key. Raise: stone comes up, a wall when you stand, a ramp when you
 run (jump off it), a pillar under you when you are in the air. Burn: scorched ground, a crater when thrown from a jump, and it melts ice.
 Bloom: flowers. Slam: a hop, straight down, and a crater you run through. It all mends by itself. Films: `docs/handoff/world-change-film/`
-(in the first phone picture the buttons are still on the left; they moved to the right after it).
 
 **How.** Phone: five buttons on the right, one tap each, energy under them. Keyboard: 5 to 8 cast, I slams (F casts the lit one). Pad: d-pad
 picks, R2 casts, Y slams.
@@ -59,7 +66,7 @@ because of the moored boat; a cast at a run, early, threw a bolt in place of the
    `bolt:land { ownerId, element, x, y, z }`. `top` must NOT be `world.groundY`: the Coast answers deep water with a 2 m wall there. Ask
    the place for its surface and take the higher of that and the sea.
 
-**Not checked.** A real phone; frame time in a browser (the machine has no graphics card); riding a mount over ice or a crater; two pages
+**Not checked.** A real phone; frame time in a browser (the machine has no graphics card); two pages
 of one party; `lane/open-fire` merged with this (it edits the same lines of `CoastZoneMode.ts`; our view of the bolts steps aside when theirs
 is there); the body has no cast or slam clip until `lane/fight-moves` lands.
 
