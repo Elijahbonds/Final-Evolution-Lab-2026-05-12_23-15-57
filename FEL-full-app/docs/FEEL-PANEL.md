@@ -9330,3 +9330,16 @@ A plain fix, seen in a live 1v1 (seed 7): when he lost the ball his left hand we
 game, through the run, the stance and the block. The whole 109° was a turn about one axis, the wrist layer's own flex: the crouch noted the hand
 with a flex in it, that was put back for the next frame, and the wrist layer took it for a clip's value and flexed it again. Now it knows its own
 flex in the value put back (`WristLayer.once`). A body that never crouches draws as before. The Physics Arena is frozen and draws as before.
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
