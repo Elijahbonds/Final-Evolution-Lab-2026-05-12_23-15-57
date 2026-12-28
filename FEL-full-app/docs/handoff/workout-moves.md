@@ -35,17 +35,17 @@ the two kit bodies.
 
 ### Findings, today, all 942 loops
 
-715 of 942 loops had at least one fault. Weighted by how often people meet them, that is 68%.
+715 of 942 loops had at least one fault. Weighted by how often people meet them, that is 69%. The app's plans use 160 of the loops.
 
 | Fault (limit) | Loops | Exercises (approved) | Loops in plans | Examples |
 |---|---|---|---|---|
-| Hand, foot or body through the floor (over 4 cm) | 552 | 1,028 (223) | 68 | push-up hands 15 cm, jump toes 11 cm |
-| Planted foot slides (over 4 cm) | 440 | 882 (187) | 61 | jump 12 cm, incline push-up 12 cm, split squat 10 cm |
-| Joint past human range (over 10 degrees) | 425 | 1,020 (228) | 42 | knee twisted sideways: squat 20, back squat 19 |
-| Planted hand slides (over 3 cm) | 230 | 333 (50) | 9 | bridge 25 cm, push-up 9 cm |
-| Floats when it should stand (over 0.25 s) | 83 | 107 (9) | 4 | door row 1.2 s, calf raise 0.7 s |
-| Jerk between frames | 78 | 88 (42) | 25 | approach jump, set shot, box jump, snap down |
-| Through the bench, box or wall (over 5 cm) | 56 | 280 (88) | 11 | step-down 20 cm, incline push-up hands 17 cm, bench press hips 9 cm |
+| Hand, foot or body through the floor (over 4 cm) | 552 | 1,028 (223) | 87 | push-up hands 15 cm, jump toes 11 cm |
+| Planted foot slides (over 4 cm) | 440 | 882 (187) | 76 | jump 12 cm, incline push-up 12 cm, split squat 10 cm |
+| Joint past human range (over 10 degrees) | 425 | 1,020 (228) | 57 | knee twisted sideways: squat 20, back squat 19 |
+| Planted hand slides (over 3 cm) | 230 | 333 (50) | 15 | bridge 25 cm, push-up 9 cm |
+| Floats when it should stand (over 0.25 s) | 83 | 107 (9) | 7 | door row 1.2 s, calf raise 0.7 s |
+| Jerk between frames | 78 | 88 (42) | 26 | approach jump, set shot, box jump, snap down |
+| Through the bench, box or wall (over 5 cm) | 56 | 280 (88) | 14 | step-down 20 cm, incline push-up hands 17 cm, bench press hips 9 cm |
 | Elbow or knee flips (over 30 degrees a frame) | 24 | 39 (14) | 8 | shuttle 71, set shot 47 |
 | Jump at the loop's seam (over 0.3 m/s) | 10 | 17 (1) | 1 | speed dribble 0.81 |
 
@@ -114,7 +114,8 @@ handle combos 187, sprint starts 60, soccer ball skills 58, finish series 56.
 5. The knob row, tests for `settle`, `holdOf` and `closeHand`, and the guard `scripts/library-clip-form-tests.ts` with a list that only shrinks.
    Take repaired loops off `scripts/library-clip-quality-allowlist.ts`.
 6. One browser job: hands, gear, console clean of SKINNING STALL, on a phone profile.
-7. A row for the lane in `docs/LANES.md`. Near tests, `tsc`, and CI on GitHub.
+7. A row for the lane in `docs/LANES.md`. Near tests, `tsc`, and CI on GitHub. (`tsc` at the hand-off: one error,
+   `lib/nexus-studio/catalog.ts` missing a file under `public/` that this machine's light checkout leaves out. No error in this lane's files.)
 
 ## Files touched
 
