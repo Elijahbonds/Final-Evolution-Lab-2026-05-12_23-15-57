@@ -16,10 +16,13 @@ import {
 } from '@/lib/creator/look/hair';
 import { HAIR_COLORS } from '@/lib/closet/wearable-catalog';
 import { ColourRow } from './character-controls';
+import { lit } from './lit';
 import { COACH_HAIR_BLACK, COACH_HAIR_LABEL, faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 
 export interface HairTabProps {
   style: string;
+  /** the hair this body was made with, when it is in no pack: worn until a style is picked, and one tap to go back to */
+  own?: { label: string; blurb: string; onPick: () => void };
   colour: string;
   /** the doc's hair block (undefined: nothing set) */
   extras: CreatorHair | undefined;
@@ -71,6 +74,16 @@ export function HairTab(p: HairTabProps) {
         </div>
       </div>
       {p.covered && <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">Your hood or helmet is covering the hair right now.</div>}
+
+      {p.own && (
+        <Section title="Her own hair">
+          <button type="button" aria-pressed={p.style === p.own.label} onClick={p.own.onPick} className="min-h-[56px] w-full rounded-xl border px-3 py-2 text-left transition"
+            style={lit(p.style === p.own.label)}>
+            <div className="text-xs font-semibold">{p.own.label}</div>
+            <div className="mt-0.5 text-[12px] leading-snug text-fel-dim">{p.own.blurb}</div>
+          </button>
+        </Section>
+      )}
 
       {faceMorphsOn() && !p.coachAbove && (
         <Section title="Coach hairstyle">

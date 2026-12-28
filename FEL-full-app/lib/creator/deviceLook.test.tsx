@@ -54,8 +54,8 @@ const change = async (m: Mounted, row: string, value: unknown) => { const [e] = 
 const creator = async (adult = false) => { const m = mount(() => AthleteCreator({ axes: {} as never, profileId: 'me', adult })); await flush(); return m; };
 const closet = async (adult: boolean) => { const m = mount(() => ClosetView({ adult })); await flush(30); return m; };
 const finalize = async (m: Mounted) => { await tab(m, /^\s*Finalize\s*$/); await tab(m, /Save Athlete/); };
-/** The saved look with one hair style changed on the character being played, and nothing else. */
-const withHair = (look: StoredLook, hairStyle: string): unknown => { const n = JSON.parse(JSON.stringify(look)); n.face.hairStyle = hairStyle; n.face.creatorSlots[0].base.hairStyle = hairStyle; n.appearance = { hairStyle }; return n; };
+/** The saved look with one hair style changed on the character being played, and nothing else (a Fade that was picked carries its mark: look/hair.ts). */
+const withHair = (look: StoredLook, hairStyle: string): unknown => { const n = JSON.parse(JSON.stringify(look)); n.face.hairStyle = hairStyle; n.face.creatorSlots[0].base.hairStyle = hairStyle; if (hairStyle === 'Fade') n.face.creator.hair.picked = n.face.creatorSlots[0].doc.hair.picked = true; n.appearance = { hairStyle }; return n; };
 afterEach(() => { vi.unstubAllGlobals(); vi.mocked(toast.error).mockClear(); });
 
 describe('the Athlete Creator and a look only this device has', () => {
@@ -98,6 +98,12 @@ describe('the Athlete Creator and everybody else', () => {
   });
   it('the page shows the character being played, not its own older note of a face', () => {
     const shown = overlayDeviceLook({}, '', { ...kept(), appearance: { hairStyle: 'Mohawk', faceRound: 80 } }, { uploadLook: false, uploadFace: false, uploadNumbers: false }).values.appearance; expect(shown).toMatchObject({ hairStyle: 'Locs', faceLong: 33 }); expect(shown).not.toHaveProperty('faceRound');
+  });
+  it('a Fade picked over the Fade that was saved: the mark and nothing else, on the character being played', async () => {
+    const look = JSON.parse(JSON.stringify(kept()).replace(/"Locs"/g, '"Fade"')) as StoredLook, r = rig({ adult: false }, JSON.stringify(look)), m = await creator(); expect(r.now()).toBe(JSON.stringify(look)); await tab(m, /^\s*Appearance\s*$/); await change(m, 'hairStyle', 'Fade');
+    const want = withHair(look, 'Fade') as Record<string, unknown>; delete want.appearance; expect(JSON.parse(r.now()!)).toEqual(want);
+    await change(m, 'hairStyle', 'Afro'); expect(r.now()).not.toContain('picked');
+    const q = rig({ adult: false }, null), n = await creator(); await tab(n, /^\s*Appearance\s*$/); await change(n, 'hairStyle', 'Fade'); expect(JSON.parse(q.now()!).face.creator.hair).toEqual({ picked: true });
   });
   it('an imported athlete replaces the rows it names and leaves the rest of the look', () => {
     const was = { values: { appearance: { hairStyle: 'Locs', faceLong: 33 } }, plate: '', face: bindFace({ hairStyle: 'Locs', faceLong: 33 }) }, now = { values: { appearance: { hairStyle: 'Afro' } }, plate: '', face: bindFace({ hairStyle: 'Afro' }) }, n = editDeviceLook(kept(), was, now).face as never as { sliders: unknown; creator: unknown; creatorSlots: unknown[] };

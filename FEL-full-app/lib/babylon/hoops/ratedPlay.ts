@@ -22,6 +22,7 @@
 import type { ShotStyle } from '../core/BasketballCore';
 import type { Blocker } from './blocks';
 import { isJumpShot, type ManRead } from './rulebook';
+import { nudgeAthlete, prqCasualOn } from '../../prq-real/casual';   // lane/prq-real: a real body result in a casual run (prq.casualOn, 0)
 import {
   HOOPS_RATING_IDS, HOOPS_POSITIONS, HEIGHT_DEFAULT_IN, TODAY_TUNING, clampHeight, heightLookScale, ratingFreeRun, ratingsOn, runContextOf,
   tuningFor, type HoopsAthlete, type HoopsPosition, type HoopsTuning,
@@ -107,12 +108,17 @@ export async function loadRatedTuning(
   if (new URLSearchParams(search).has('agent')) return { ...TODAY_RUN, why: 'agent' };
   if (!ratingsOn() || !fetcher) return { ...TODAY_RUN, why: 'off' };
   try {
+    // lane/prq-real: asked beside the builder's route and under the same clock; no answer is no nudge. At 0 nothing is asked or loaded.
+    const body = prqCasualOn()
+      ? Promise.race([import('../../prq-real/client').then((m) => m.bodyRatings(fetcher)), new Promise<[]>((res) => setTimeout(() => res([]), timeoutMs))]).catch(() => [])
+      : null;
     const answer = await Promise.race([
       fetcher('/api/v1/creator/hoops', { credentials: 'same-origin' }).then(async (r) => (r.ok ? r.json() : r.status === 401 ? 'guest' : null)),
       new Promise<null>((res) => setTimeout(() => res(null), timeoutMs)),
     ]);
     if (answer === 'guest') return { ...TODAY_RUN, why: 'guest' };
-    const athlete = athleteFromView((answer as { hoops?: unknown } | null)?.hoops);
+    const built = athleteFromView((answer as { hoops?: unknown } | null)?.hoops);
+    const athlete = built && body ? nudgeAthlete(built, await body) : built;
     if (!athlete) return { ...TODAY_RUN, why: 'failed' };
     return { tuning: tuningFor(athlete, { ratingFree: false }), heightIn: athlete.heightIn, why: 'rated', athlete };
   } catch {

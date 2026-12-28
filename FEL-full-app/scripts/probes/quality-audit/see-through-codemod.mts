@@ -2,7 +2,7 @@
 // scale in lib/design/tokens.ts (text-white/60 -> text-fel-white-60, bg-white/5 -> bg-fel-wash-5, border-white/10 ->
 // border-fel-wire-10, bg-black/60 -> bg-fel-backdrop-60). The same rgba underneath; an alpha with no step is left alone.
 //
-//   npx tsx scripts/probes/quality-audit/see-through-codemod.mts [--write] [--held=<file>] [--skip=<path,path>]
+//   npx tsx scripts/probes/quality-audit/see-through-codemod.mts [--write] [--held=<file>] [--skip=<path,path>] [--open=<path,dir/>]
 //
 // THE SAFETY RULE. Tailwind 3.3 writes classes of one property in class-name order, and on one element the later rule wins
 // whatever order the classes were typed in (STYLE_GUIDE.md section 1, "The trap"). A rename moves a class in that order, so
@@ -63,6 +63,9 @@ const PINNED: Record<string, string> = {
   'components/press/press-frame.tsx': 'tests/every-screen/phase9.test.tsx (the frame links)',
   'components/creator-platform/creator-frame.tsx': 'tests/every-screen/phase9.test.tsx (the frame links)',
 };
+/** QUALITY-PLAN phase 3 (2026-12-26): `--open=<file,file,dir/>` takes named files (or a folder, with its slash) out of a skipped
+ *  area, so the game hosts can be converted a slice at a time as each moves onto the in-game kit. The safety rule is unchanged. */
+const OPEN = (arg('open') ?? '').split(',').filter(Boolean);
 const SKIP_FILES = new Set([...(arg('skip') ?? '').split(',').filter(Boolean), ...Object.keys(PINNED)]);
 
 /** raw class -> token class, for the bare utility (variants are carried over untouched). */
@@ -186,7 +189,7 @@ const skippedArea: Record<string, number> = {}; let skippedPinned = 0;
 for (const abs of files) {
   const rel = path.relative(APP, abs);
   const src = fs.readFileSync(abs, 'utf8');
-  const area = Object.keys(SKIP_AREAS).find((a) => rel.startsWith(a));
+  const area = OPEN.some((o) => rel === o || (o.endsWith('/') && rel.startsWith(o))) ? undefined : Object.keys(SKIP_AREAS).find((a) => rel.startsWith(a));
   if (area || SKIP_FILES.has(rel)) {
     const n = occurrences(abs, src).filter((o) => o.next).length;
     if (area) skippedArea[area] = (skippedArea[area] ?? 0) + n; else skippedPinned += n;

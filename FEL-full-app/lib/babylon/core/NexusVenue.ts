@@ -39,6 +39,9 @@ import { specFor } from '../nexus/venueSpecs';
 import { applyFloorDetail, applyFloorDetailToMesh } from '../visual/groundTextures';
 import { flattenMapBoxes, type FlattenBox } from '../visual/mapSurgery';
 import { applyLocation, COURT_LOCATIONS, isCourtLocationId } from '../nexus/courtLocations';
+import { mountRooftopNight, rooftopNightOn } from '../nexus/rooftopNight';
+import { mountCourtPhoneSet } from '../nexus/courtPhoneSet';   // phone-cloth: a picked court's decor merged on a phone (perf.courtPhoneSet)
+import { paintCourtFloor } from '../nexus/courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)
 import { fieldMaterial } from '../visual/PlacePack';
 import type { CombatArena } from '../combat/arenas';
 import type { PlaceLook } from '../nexus/placeLooks';
@@ -279,7 +282,12 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
       console.info(`[NEXUS] surround ${sw.toFixed(0)} x ${sd.toFixed(0)} m under "${propSet}" (ground ${spec.ground.size.join('x')})`);
     }
   }
+  if (location) paintCourtFloor(ctx.scene, built.root, location.id);   // owner 2026-12-26: the place's own floor colours on the canvas the court already has (court.ownFloor), before decorate() wears the paint
   if (location?.decorate) location.decorate(ctx.scene, built.root);   // blossom trees, starfields: meshes after the build, under the venue root
+  // owner 2026-12-26: the rooftop's real night (court.rooftopNight): the place's share of the light, the pool on the floor, the lamps behind the
+  // hoop. After decorate(); the kit's fences and the roof's gear stream in later and are taken in then (`late`, below).
+  const night = location?.id === 'rooftop' && rooftopNightOn() ? mountRooftopNight(ctx.scene, built.root, venueBounds(spec)) : null;
+  const courtSet = location ? mountCourtPhoneSet(ctx.scene, built.root) : null;
   // DARK ON PURPOSE (owner 2026-12-26): on a place whose sky is black by design the watchdog judges the court's floor when the whole
   // frame reads black (core/RenderWatchdog.ts). The floor is the spec's own ground rectangle, the one the court is painted on.
   if (location?.darkBackdrop) {
@@ -390,6 +398,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     dressed();
   }));
   if (!options.deferDressing) void mountDressing();
+  if (night) void late.then(() => { if (!disposed && !ctx.scene.isDisposed) night.dim(); });
   noteFieldVenue(ctx.scene, modeId, built.root, () => dressing, late);   // lane/field-perf: read by the phone set of the field modes only
 
   // M104: hand the shot back to the mode's follow-cam. The venue's ArcRotate
@@ -478,6 +487,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     dispose() {
       disposed = true;
       ctx.camDirector?.invalidateBounds?.();
+      courtSet?.dispose();   // before the pieces it stands in for
       propsGone = true; props?.dispose(); props = null; structures?.dispose(); structures = null;
       built.dispose();
     },

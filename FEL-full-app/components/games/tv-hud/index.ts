@@ -7,3 +7,5 @@ export { HudBanner, HudLine, LINE_CLAMP_STYLE, PHONE_THUMB_GAP_CLASS } from './b
 export { HudMeter, HudPips, METER_HEIGHT, type MeterSegment, type MeterTick, type MeterMarker, type MeterHeight } from './meter';
 export { HudLowerThird, LOWER_THIRD_MS, lowerThirdFires } from './lower-third';
 export { useHudReducedMotion } from './use-hud-motion';
+// The in-game kit (quality plan phase 3): the score / clock bar, the in-game button, the sheet and the countdown.
+export { HudTopBar, hudTopBarClass, HUD_TOP_BAR_BOX, HudButton, hudButtonClass, HUD_TAP_MIN_PX, HudSheet, HUD_SHEET_ATTR, HudCountdown, COUNTDOWN_GO, type HudTopBarLayout, type HudTopBarAlign, type HudButtonKind } from './kit';

@@ -339,15 +339,15 @@ export default function RailGrindGame({ grade, prq, onEnd, gamepad }: GameProps)
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#050508]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#050508]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">NEXUS RAIL</h2>
-            <p className="mt-2 max-w-md text-center text-base text-white/60">
+            <p className="mt-2 max-w-md text-center text-base text-fel-white-60">
               Grind the rail to the Arena District. Jump gaps, duck barriers, keep your balance.
               Collect orbs for score. Reach {3000}m to clear.
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>SPACE / W / ↑ — Jump</span><span>S / ↓ — Duck</span>
               <span>A / D / ← → — Switch rail</span><span>Balance auto-drifts</span>
             </div>
@@ -360,7 +360,7 @@ export default function RailGrindGame({ grade, prq, onEnd, gamepad }: GameProps)
       {started && (
         <div className="mx-auto mt-3 flex max-w-[960px] items-center justify-between gap-2 !hidden">
           <div className="flex gap-2">
-            <button onTouchStart={() => (canvasRef.current as any)?.felRail?.switchRail()} className="h-14 w-14 rounded-full border border-white/20 bg-[#16161A] text-xl text-white">⇅</button>
+            <button onTouchStart={() => (canvasRef.current as any)?.felRail?.switchRail()} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-[#16161A] text-xl text-white">⇅</button>
           </div>
           <div className="flex gap-2">
             <button onTouchStart={() => (canvasRef.current as any)?.felRail?.duck(true)} onTouchEnd={() => (canvasRef.current as any)?.felRail?.duck(false)} className="h-14 w-14 rounded-full border border-[#FFD700]/50 bg-[#16161A] text-sm font-bold text-[#FFD700]">↓</button>

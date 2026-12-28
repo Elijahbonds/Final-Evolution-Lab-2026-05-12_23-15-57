@@ -4,6 +4,7 @@ import { TabBar } from '@/components/shell/tab-bar'
 import { StatusRail } from '@/components/shell/status-rail'
 import { NavScrollTop } from '@/components/shell/nav-scroll-top'
 import './globals.css'
+import './phase7-glass.css'
 import './theme.css'
 // M95 (Pass 2): mobile canvas fix — on portrait phones the shared 16:10 game
 // wrapper letterboxes to ~33% of the screen; these scoped overrides take it to

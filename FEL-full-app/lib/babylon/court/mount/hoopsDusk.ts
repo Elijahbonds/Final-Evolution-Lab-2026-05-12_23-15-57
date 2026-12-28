@@ -15,6 +15,7 @@ import { Color3 } from '@babylonjs/core';
 import type { ModeContext } from '../../core/ModeHarness';
 import { MOODS } from '../../scene/moods';
 import { motionPolicy } from '../../../a11y/reducedMotion';
+import { onNightRooftop } from '../../scene/placeLight';   // owner 2026-12-26: a real night does not turn to dusk
 import { pickedCourtHour, type CourtDusk } from '../../scene/courtHours';   // owner 2026-12-25: each picked court's own hour (court.ownLight)
 
 /** The game is dusk by the time it is this far gone: nothing happens before the first fifth, it is complete at the end. */
@@ -58,7 +59,7 @@ export interface DuskHandle { /** the eased progress 0..1 the lights are at */ r
 
 /** The picked court's dusk: a plan of its own, 'none' where the light does not move over a game (the Night Rooftop, Orbit), or undefined
  *  for the golden hour's dusk as before (Venice, `court.ownLight` 0). Read once, at mount, like the rig's own read of the hour. */
-export function pickedCourtDusk(): CourtDusk | 'none' | undefined { const h = pickedCourtHour(); return h ? h.dusk ?? 'none' : undefined; }
+export function pickedCourtDusk(): CourtDusk | 'none' | undefined { if (onNightRooftop('onevone')) return 'none'; const h = pickedCourtHour(); return h ? h.dusk ?? 'none' : undefined; }
 
 /** Ease the rig's lights toward the game's dusk. `progress` is read each frame. Nothing is touched until the game is past DUSK_START. */
 export function mountDusk(ctx: ModeContext, progress: () => number, plan: CourtDusk | 'none' | undefined = pickedCourtDusk()): DuskHandle {

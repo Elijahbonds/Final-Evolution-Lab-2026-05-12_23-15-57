@@ -206,14 +206,14 @@ export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gam
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#0F0A1C] p-4 sm:p-6" style={{ minHeight: 420 }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#0F0A1C] p-4 sm:p-6" style={{ minHeight: 420 }}>
         {!started ? (
           <div className="flex min-h-[380px] flex-col items-center justify-center gap-4 text-center">
             <h2 className="fel-heading text-4xl text-white">SPOT THE SCENE</h2>
             <p className="max-w-md text-sm text-gray-300">
               Rapid-fire recall across every category — {TOTAL_Q} questions, {qTotalTime} seconds each. Answer fast for speed points, chain streaks for a multiplier up to x3. Score {WIN_SCORE}+ to win.
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-[12px] text-white/50">
+            <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-[12px] text-fel-white-50">
               <span>1 / 2 / 3 / 4 — Pick answer</span>
               <span>Speed bonus: faster = more pts</span>
               <span>Streak builds a x3 multiplier</span>
@@ -222,15 +222,15 @@ export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gam
             <button onClick={() => setStarted(true)} className="rounded-lg bg-[#A855F7] px-8 py-3 font-bold text-white transition hover:bg-[#9333ea]">ROLL THE SCENE</button>
           </div>
         ) : !q ? (
-          <div className="flex min-h-[380px] items-center justify-center text-white/60">Shuffling the reel...</div>
+          <div className="flex min-h-[380px] items-center justify-center text-fel-white-60">Shuffling the reel...</div>
         ) : (
           <div className="mx-auto max-w-2xl">
-            <div className="flex items-center justify-between font-mono text-xs text-white/60">
+            <div className="flex items-center justify-between font-mono text-xs text-fel-white-60">
               <span>Q{qIndex + 1}/{total}</span>
               <span className="rounded px-2 py-0.5 font-bold" style={{ color: q.catColor, background: `${q.catColor}22` }}>{q.catLabel}</span>
               <span>SCORE {score} · STREAK x{streak}</span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded bg-white/10">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded bg-fel-wash-10">
               <div
                 className="h-full rounded transition-[width] duration-100"
                 style={{ width: `${Math.max(0, (timeLeft / qTotalTime) * 100)}%`, background: timeLeft < 3 ? '#FF3366' : '#00E5FF' }}
@@ -239,11 +239,11 @@ export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gam
             <h3 className="mt-6 min-h-[64px] text-center text-lg font-semibold text-white">{q.q}</h3>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {q.options.map((opt, i) => {
-                let cls = 'border-white/15 bg-white/5 text-white hover:border-[#A855F7]/60 hover:bg-[#A855F7]/10';
+                let cls = 'border-fel-wire-15 bg-fel-wash-5 text-white hover:border-[#A855F7]/60 hover:bg-[#A855F7]/10';
                 if (feedback !== null) {
                   if (i === q.answer) cls = 'border-[#00FF9D] bg-[#00FF9D]/15 text-[#00FF9D]';
                   else if (picked === i) cls = 'border-[#FF3366] bg-[#FF3366]/15 text-[#FF3366]';
-                  else cls = 'border-white/10 bg-white/5 text-white/50';
+                  else cls = 'border-fel-wire-10 bg-fel-wash-5 text-white/50';
                 }
                 return (
                   <button key={i} onClick={() => pick(i)} disabled={feedback !== null} className={`rounded-lg border px-4 py-3 text-sm font-medium transition ${cls}`}>
@@ -257,7 +257,7 @@ export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gam
               {feedback === 'wrong' && <span className="text-[#FF3366]">WRONG SCENE!</span>}
               {feedback === 'timeout' && <span className="text-[#FFD700]">TIME! MOVING ON...</span>}
             </div>
-            <p className="text-center font-mono text-[12px] text-white/50">{(shownPrq ?? prqDisplay(null)).badge}</p>
+            <p className="text-center font-mono text-[12px] text-fel-white-50">{(shownPrq ?? prqDisplay(null)).badge}</p>
           </div>
         )}
       </div>

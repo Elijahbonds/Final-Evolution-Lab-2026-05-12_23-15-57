@@ -203,7 +203,7 @@ export default function ActingGame({ onEnd }: GameProps) {
     <div className="min-h-screen w-full" style={{ background: BG, color: '#fff' }}>
       <div className="mx-auto max-w-3xl px-5 py-6">
         <div className="mb-6 flex items-center justify-between">
-          <Link href="/creator" className="inline-flex min-h-11 items-center gap-2 text-sm text-white/60 transition hover:text-white">
+          <Link href="/creator" className="inline-flex min-h-11 items-center gap-2 text-sm text-fel-white-60 transition hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Creator Hub
           </Link>
           <span className="text-xs font-semibold tracking-[0.3em]" style={{ color: RED }}>FEL · ACTING</span>
@@ -214,10 +214,10 @@ export default function ActingGame({ onEnd }: GameProps) {
         )}
 
         {phase === 'ready' && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
+          <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center">
             <Mic className="mx-auto mb-4 h-12 w-12" style={{ color: CYAN }} />
             <h2 className="text-2xl font-bold">{scene.title}</h2>
-            <p className="mx-auto mt-3 max-w-md text-sm text-white/60">
+            <p className="mx-auto mt-3 max-w-md text-sm text-fel-white-60">
               You&apos;ll deliver {scene.lines.length} lines. Hold the button while you speak each one,
               hitting the cue and matching its intensity. The mic stays on your device — nothing is uploaded.
             </p>
@@ -276,7 +276,7 @@ function MenuScreen({ scene, setScene, onStart }: { scene: Scene; setScene: (s: 
   return (
     <div>
       <h1 className="text-4xl font-black tracking-tight">THE READ</h1>
-      <p className="mt-2 max-w-xl text-sm text-white/60">
+      <p className="mt-2 max-w-xl text-sm text-fel-white-60">
         Original scenes. Hit the cue, match the intensity, and vary your delivery. Pick a scene:
       </p>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -293,7 +293,7 @@ function MenuScreen({ scene, setScene, onStart }: { scene: Scene; setScene: (s: 
               }}
             >
               <div className="text-base font-bold">{s.title}</div>
-              <div className="mt-1 text-xs text-white/50">{s.lines.length} lines</div>
+              <div className="mt-1 text-xs text-fel-white-50">{s.lines.length} lines</div>
             </button>
           );
         })}
@@ -313,11 +313,11 @@ function StatusScreen({
   icon, title, body, actionLabel, onAction,
 }: { icon: React.ReactNode; title: string; body: string; actionLabel: string; onAction: () => void }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center">
       {icon}
       <h2 className="text-2xl font-bold">{title}</h2>
-      <p className="mx-auto mt-3 max-w-md text-sm text-white/60">{body}</p>
-      <button onClick={onAction} className="mt-6 rounded-full border border-white/20 px-8 py-3 text-sm font-bold transition hover:bg-white/10">
+      <p className="mx-auto mt-3 max-w-md text-sm text-fel-white-60">{body}</p>
+      <button onClick={onAction} className="mt-6 rounded-full border border-fel-wire-20 px-8 py-3 text-sm font-bold transition hover:bg-fel-wash-10">
         {actionLabel}
       </button>
     </div>
@@ -335,7 +335,7 @@ function PerformScreen({
   const meterPct = Math.min(100, Math.round(liveLevel * 180));
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between text-xs text-white/50">
+      <div className="mb-4 flex items-center justify-between text-xs text-fel-white-50">
         <span>{scene.title}</span>
         <span>{elapsed.toFixed(1)}s</span>
       </div>
@@ -366,7 +366,7 @@ function PerformScreen({
 
       {!done && line && (
         <div className="mt-6">
-          <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
+          <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-fel-wash-10">
             <div className="h-full rounded-full transition-all" style={{ width: `${meterPct}%`, background: holding ? GREEN : CYAN }} />
           </div>
           <button
@@ -383,7 +383,7 @@ function PerformScreen({
         </div>
       )}
 
-      <button onClick={onFinish} className="mt-4 w-full rounded-full border border-white/15 py-2 text-xs text-white/50 transition hover:text-white">
+      <button onClick={onFinish} className="mt-4 w-full rounded-full border border-fel-wire-15 py-2 text-xs text-fel-white-50 transition hover:text-white">
         Finish early &amp; score
       </button>
     </div>
@@ -404,22 +404,22 @@ function ResultsScreen({
   scene, result, onReplay, onMenu,
 }: { scene: Scene; result: PerformanceResult; onReplay: () => void; onMenu: () => void }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-6">
       <h2 className="text-center text-3xl font-black">{scene.title}</h2>
       <div className="my-4"><Stars n={result.stars} /></div>
-      <div className="text-center text-sm text-white/60">Overall {(result.average * 100).toFixed(0)}%</div>
+      <div className="text-center text-sm text-fel-white-60">Overall {(result.average * 100).toFixed(0)}%</div>
       <div className="mt-6 space-y-2">
         {result.perLine.map((ls) => {
           const line = scene.lines.find((l) => l.id === ls.lineId);
           return (
-            <div key={ls.lineId} className="rounded-lg border border-white/8 bg-white/[0.02] p-3">
+            <div key={ls.lineId} className="rounded-lg border border-fel-wire-8 bg-white/[0.02] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{line?.text}</span>
                 <span className="text-sm font-bold" style={{ color: ls.total > 0.7 ? GREEN : ls.total > 0.4 ? GOLD : RED }}>
                   {(ls.total * 100).toFixed(0)}%
                 </span>
               </div>
-              <div className="mt-1 flex items-center justify-between text-[12px] text-white/50">
+              <div className="mt-1 flex items-center justify-between text-[12px] text-fel-white-50">
                 <span>timing {(ls.timing * 100).toFixed(0)} · energy {(ls.energy * 100).toFixed(0)} · range {(ls.range * 100).toFixed(0)}</span>
                 <span className="italic">{ls.note}</span>
               </div>
@@ -431,7 +431,7 @@ function ResultsScreen({
         <button onClick={onReplay} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-bold text-black" style={{ background: CYAN }}>
           <RotateCcw className="h-4 w-4" /> Run It Again
         </button>
-        <button onClick={onMenu} className="flex-1 rounded-full border border-white/20 py-3 text-sm font-bold transition hover:bg-white/10">
+        <button onClick={onMenu} className="flex-1 rounded-full border border-fel-wire-20 py-3 text-sm font-bold transition hover:bg-fel-wash-10">
           Pick Scene
         </button>
       </div>

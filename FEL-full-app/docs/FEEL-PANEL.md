@@ -1394,7 +1394,7 @@ No existing tuned number moved.
 | `ui.firstRunCard` | **0** (ships off) | 0 | Phase A3 (b). `/try`'s birth-date step on the sign-up card (the glow, the panel, the owner's crest: same words, same rule). A look change, and on the phone tier (390 × 844, DPR 3, CPU 4×) `/try`'s first contentful paint was 296 / 296 / 524 ms before and 304 / 368 / 864 ms with the card (median +24 %, best +3 %; the bar is 10 %; the untouched pages moved as much from run to run). The A/B pictures are the owner's call. Not a play page: the panel's overrides never reach it, so this is the shipped value, changed by a commit. (`lib/ui/firstRun.ts`) |
 | `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
 | `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
-| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Options" button. **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Options sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Options closed and opened, at 390×844, 844×390 and 1440×900. |
+| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Settings" button (the owner's word, 2026-12-26; it said "Options"). **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Settings sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Settings closed and opened, at 390×844, 844×390 and 1440×900. |
 
 ## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
 
@@ -9283,3 +9283,112 @@ Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, i
 keeps the four maps. The look numbers are `LEAN` in that file; the paint's strength is at the top of `scripts/creatures/storm/phone.mts`.
 Given up on a phone: relief that moves with the light, and shadows falling on the body. The court's wet pattern (`story.ch2FightLight`) is one
 small map made once. What looks down at the court catches a little red light on a computer too (`STORM_BOUNCE` 0 → 0.42), so raised hands are not black.
+## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `boards.styleV1` | 1 | Skate, snow and surf: the trick book, the SPECIAL meter and the mixed line (`core/boardStyle.ts`). 0 = the scoring before, and no SPECIAL trick |
+
+The numbers beside the code (`STYLE` in `core/boardStyle.ts`). All are new and unfelt.
+
+| Number | Value | What it does |
+|---|---|---|
+| `firstBonus` | 0.5 | A trick's first landing in a run pays 50 % more and reads NEW |
+| `fillBase`, `fillPerDifficulty` | 0.08, 0.02 | What a clean landing adds to the SPECIAL meter: a varied run lights it in 6 to 10 tricks |
+| `fillRepeat`, `fillSketchy` | 0.4, 0.5 | A trick already landed, and a sketchy landing, fill that share |
+| `idleSec`, `fadePerSec` | 5 s, 0.06 | The meter fades after 5 s with no trick. A bail empties it |
+| `specialSec`, `specialMult`, `specialExtendSec` | 12 s, 1.5, 1.5 s | Lit: how long, what every trick pays, and the time a clean landing gives back |
+| `familyStep`, `familyMax` | 0.1, 0.3 | Spins, flips, grabs, rails and ground moves: each new family in one chain pays the next landings 10 % more, up to 30 % |
+
+New tricks, all reached by pressing the same trick again in the air (`core/boardTrickUps.ts`): 20 in all. Eleven are plain
+upgrades (a 720 shuv-it, Japan 180 and 360, a power method, a backside 1080, a 1080 melon, Japan 360 and 720 on snow, a rodeo 900,
+a stalefish 180). Nine are SPECIAL: offered only while the meter is lit (quad kickflip and heelflip, backside and frontside 720, a
+900 indy, a frontside 1260, a 1260 indy, a cork 1260, an alley-oop 540, a 720 air). No rider goes head over heels in any of them.
+
+Scores go up: one landing can pay up to 2.93 times what it did (`STYLE_MAX_MULT`). The server's ceilings for skate, snow and surf
+are raised by the same factor (`lib/arena-score-integrity.ts`). The win targets of the three modes are NOT changed, so a win is
+easier to reach than before: the owner's call.
+
+
+### Library demo: the working muscles lit while it moves (LIBRARY slice 1, 2026-12-26)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
+| `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+
+## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.madeBallClear` | 0 (as before) | At 1 it now also acts after a dunk nobody hung from, **on every body, today's too**. The ball leaves the net straight away from the dunker at 2.6 m/s (a dunk's drift was 0.9, a showtime's 1.2; the poster's 2.6 stays), or it falls on his arms 0.1 s after the net. It falls at the same speed. After a finger body's hang it does what it did, after today's own hang nothing |
+
+Replayed on 70 dunks recorded in the 1v1 (today's body, him, her): the ball touched the dunker in 62, and in 8 with this; in 7 of those 8 it is still in the net beside him, which no way out can change.
+The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by eye and by that replay. Turn it on together with `anim.rigExtras`.
+
+## rig-dunk-release: a standing dunk keeps its ball (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.standDunkHolds` | **1 (changes today's game)** | 1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab during the 0.22 s squat: the ball stayed behind, 0.95 m up, while he flew to the rim without it, and it flew up into the ring by itself. He also drifted up to 35 cm in the squat and jumped back to where he had pressed. 1 = no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands. 0 = as it was |
+
+### court-look: each court its own floor and a real night on the rooftop (group "Courts · look", lane/court-look, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `court.ownFloor` | **1** (was 0) | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue. On Blossom Park the player's ring gets a dark edge, on the ring's own canvas. 3-Point and Dunk Duel no longer lay their old blue sheet over a picked court |
+| `court.rooftopNight` | **1** (was 0) | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
+
+Both are read when a game loads. On since 2026-12-27: the owner saw the sheets and said "I like them. Turn it on". 0 puts the old blue and the lilac
+evening back. A player's own court art lies on top of the new floors as it did on the blue. The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
+and paint area, the ring and the ball no harder to see than on today's blue, and every two courts apart for full, red-weak and green-weak sight. The
+night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`.
+The Dunk Contest's gym follows on its own branch.
+
+```
+ENTRY=../court-look/entry.mjs node scripts/probes/hoops-gap/build.mjs <site> look --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3996
+LOOK=1 PAGE=http://127.0.0.1:3996/look.html OUT=<dir> LOCATIONS=rooftop,orbit PROFILES=landscape,desktop TAG=new FEEL='{"court.ownFloor":1}' npx tsx scripts/probes/court-hours/shots.mts
+PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same             # try a paint on the frozen frame, no rebuild
+WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
+```
+
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
+### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
+| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+
+1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
+
+| court | before | with `perf.courtPhoneSet` 1 |
+|---|---|---|
+| Venice Beach | 99 / 93 | the same |
+| Blossom Park | 179 / 126 | 96 / 91 |
+| Canopy Court | 182 / 142 | 100 / 100 |
+| Orbit | 66 / 66 | the same |
+| Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+
+3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
+the row, all its trees and lights in view; a new court fails there until it has been counted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> cloth --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3995
+PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom PICS=3 npx tsx scripts/probes/phone-cloth/cloth.mts     # the set on and off, one frame
+... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
+... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
+```

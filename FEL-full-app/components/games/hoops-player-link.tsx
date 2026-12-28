@@ -14,8 +14,8 @@ export function HoopsPlayerLink({ modeId }: { modeId: string }) {
   return (
     <div data-hoops-player-link className="mt-2 flex min-h-11 items-center justify-center">
       {search === null ? null : link.href
-        ? <Link href={link.href} className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-4 text-[12px] font-black tracking-[0.2em] text-white/85 hover:bg-white/10">{link.label}</Link>
-        : <p className="text-[12px] font-black tracking-[0.2em] text-white/60">{link.label}</p>}
+        ? <Link href={link.href} className="inline-flex min-h-11 items-center rounded-full border border-fel-wire-25 px-4 text-[12px] font-black tracking-[0.2em] text-fel-white-85 hover:bg-fel-wash-10">{link.label}</Link>
+        : <p className="text-[12px] font-black tracking-[0.2em] text-fel-white-60">{link.label}</p>}
     </div>
   );
 }

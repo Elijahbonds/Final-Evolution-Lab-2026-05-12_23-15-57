@@ -17,6 +17,8 @@ export const PALETTE = {
   emerald: '#00FF9D',
   violet: '#A855F7',
   indigo: '#7B61FF',
+  /** A working muscle on the exercise demo (owner 2026-12-26: "A dedicated warm red, its own token"): not the error crimson. */
+  muscle: '#FF4B2E',
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;

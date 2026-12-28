@@ -87,6 +87,11 @@ function kickstandRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
 
 // ── on the back: crunches, sit-ups, leg work ───────────────────────────────────────────────────────────────────────
 const LEGS_TABLE: Record<string, Deg3> = { LeftUpLeg: [-90, 0, 4], RightUpLeg: [-90, 0, -4], LeftLeg: [90, 0, 0], RightLeg: [90, 0, 0] };
+/** CLIP-FIX (2026-12-26, the knee rock's defect: exerciseFloor.ts kneeRockAt). SUPINE rests its ankles at ANKLE (0.095 m), half
+ *  a centimetre over the foot planter's contact band (0.09). On the stage an ankle dipped into the band, the planter took the foot
+ *  as stood on, and at the loop join it threw the knee to a standing leg's pole (sit-up 0.276 m, heel touch 0.259 m). The
+ *  sit-up's and the heel touch's feet rest 2 cm higher, clear of the band, as the knee rock's do. */
+const SUPINE_FEET_CLEAR: Pair = both(0.14, ANKLE + 0.02, 0.50);
 const HEAD_HANDS = (curl: number): Pair => both(0.11, 0.18 + 0.14 * curl, -0.62 + 0.12 * curl);
 const HEAD_POLES = bothDir(1, 0.3, 0);
 
@@ -100,9 +105,14 @@ function reverseCrunch(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_situp / ex_situp_34 — knees bent, feet flat, the hands crossed on the chest: the trunk rolls up (to upright, or
  *  three-quarters of the way) and lowers. */
 function situp(scene: Scene, sk: Skeleton, name: string, top: number): AnimationGroup | null {
-  const down: Pose = { ...SUPINE, rel: { Left: [0.16, 0.10, 0.06], Right: [-0.16, 0.10, 0.06] }, poles: bothDir(1, 0.3, 0) };
-  const mid: Pose = { ...SUPINE, bones: { Hips: [-70, 0, 0], Spine: [20, 0, 0], Neck: [16, 0, 0] }, rel: { Left: [0.16, 0.0, 0.14], Right: [-0.16, 0.0, 0.14] }, poles: bothDir(1, 0, 0) };
-  const up: Pose = { ...SUPINE, bones: { Hips: [top, 0, 0], Spine: [12, 0, 0], Neck: [0, 0, 0] }, rel: { Left: [0.16, -0.18, 0.18], Right: [-0.16, -0.18, 0.18] }, poles: bothDir(1, -0.4, 0) };
+  // CLIP-FIX (2026-12-26, class A: hand target in the trunk). The crossed wrists were keyed 5 to 9 cm in front of the spine line,
+  // inside a chest that is ~11 cm deep there (in the trunk on 26% of the sit-up and 68% of the three-quarter one). Each pose's
+  // wrists are moved out along the chest's own front at that lean, to ~13 cm: lying (front is up), half-way, and at the top
+  // (`back`: how far short of upright the top is, 0 for the sit-up, 1 for the three-quarter).
+  const back = Math.max(0, -top - 8) / 32;
+  const down: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, rel: { Left: [0.16, 0.15, 0.06], Right: [-0.16, 0.15, 0.06] }, poles: bothDir(1, 0.3, 0) };
+  const mid: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [-70, 0, 0], Spine: [20, 0, 0], Neck: [16, 0, 0] }, rel: { Left: [0.16, 0.06, 0.175], Right: [-0.16, 0.06, 0.175] }, poles: bothDir(1, 0, 0) };
+  const up: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [top, 0, 0], Spine: [12, 0, 0], Neck: [0, 0, 0] }, rel: { Left: [0.16, -0.18 + 0.05 * back, 0.18 + 0.075 * back], Right: [-0.16, -0.18 + 0.05 * back, 0.18 + 0.075 * back] }, poles: bothDir(1, -0.4, 0) };
   return run(scene, sk, name, 2.8, [at(down, 0, true), at(mid, 0.55), at(up, 1.1, true), at(up, 1.4, true), at(mid, 1.95)], true);
 }
 
@@ -120,8 +130,11 @@ function bicycle(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  reaching down along the floor toward its heel. */
 function heelTouch(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const side = (s: Side): Pose => ({
-    ...SUPINE, bones: { Hips: [-86, 0, 0], Spine: [16, 0, sx(s, -16)], Spine1: [6, 0, sx(s, -10)], Neck: [14, 0, 0] },
-    hands: { [s]: [sx(s, 0.34), 0.10, 0.20], [other(s)]: [sx(other(s), 0.04), 0.20, -0.08] } as Pair, poles: bothDir(0.6, 0.6, 0),
+    ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [-86, 0, 0], Spine: [16, 0, sx(s, -16)], Spine1: [6, 0, sx(s, -10)], Neck: [14, 0, 0] },
+    // CLIP-FIX (2026-12-26, class A: hand target in the trunk). The hand that is NOT reaching was keyed on the body's midline
+    // ([0.04, 0.20, -0.08]: 2.9 cm from the spine line, inside the belly, on half the loop). It lies along its own side on the
+    // floor, drawn back a little as the trunk bends away from it.
+    hands: { [s]: [sx(s, 0.34), 0.10, 0.20], [other(s)]: [sx(other(s), 0.30), 0.08, -0.10] } as Pair, poles: bothDir(0.6, 0.6, 0),
   });
   return run(scene, sk, 'ex_heel_touch', 1.6, [at(side('Left'), 0, true), at(side('Right'), 0.8, true)], true);
 }

@@ -26,6 +26,9 @@ export interface Room {
 
 export const ROOMS: readonly Room[] = [
   { href: '/press', open: false, says: 'every book: "Opens soon"', waitsOn: 'BOOK_STORE_ENABLED and the books allow-list (payments going live: the owner)' },
+  // "Your library" lives under /press and is open (owner, fitness service card 2026-12-26: "Yes, keep owned books reachable"):
+  // a player who owns a book listens there today, with the book shop closed. The Store's Books tab is /press and stays closed.
+  { href: '/press/library', open: true, says: '', waitsOn: '' },
   { href: '/shop', open: false, says: 'every card: "NOT ON SALE YET"', waitsOn: 'cards that unlock something in the game' },
   // the Shard Store lives under /shop and is open: earned shards are spent there today
   { href: '/shop/shards', open: true, says: '', waitsOn: '' },

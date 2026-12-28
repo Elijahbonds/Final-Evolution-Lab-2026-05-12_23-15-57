@@ -24,6 +24,10 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
+import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
+import { isFinisherAllowed } from '../adventure/combat/tiers';
+import { KoBurstTracker } from '../adventure/combat/koBurst';
+import { motionPolicy } from '../../a11y/reducedMotion';
 import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
 import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
@@ -153,12 +157,14 @@ const storyPlay: StoryPlayFn = (name, o) => {
 /** The story's sound effects on this host, or null with story.sfxOn 0 (the wind bed and the spoken lines only, as before). */
 function storySfxFor(host: AdventureHost): StorySfx | null {
   if (feel('story.sfxOn', STORY_SFX_ON) < 0.5) return null;
-  return new StorySfx(host.bus, {
+  const sfx = new StorySfx(host.bus, {
     playerId: host.playerId,
     get partnerId() { return host.partnerId ?? null; },
     actor: (id) => host.world.actors.get(id),
     swingLock: () => host.combat.moveLockOf(host.playerId),
   }, storyPlay);
+  host.combat.setOnTelegraphRelease?.((actorId) => sfx.telegraphRelease(actorId));
+  return sfx;
 }
 const TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3(), TMP_OBJ = new Vector3(), TMP_FWD = new Vector3();
 
@@ -202,6 +208,39 @@ function storeYard(S: St): void {
   // the yard's loan partner is the yard's: a player without one keeps none
   if (S.sb.partnerLent) save.partner = null;
   storeAdventureSave(save, { now: Date.now(), policy: adventureSavePolicy({ signedIn: false }), storage: S.storage });
+}
+
+const koBurstTracker = new KoBurstTracker();
+
+function slice2HudKeys(h: AdventureHost): Record<string, string | number | boolean | null> {
+  const out: Record<string, string | number | boolean | null> = {};
+  const me = h.player;
+  if (combatBarsOn()) {
+    out.stamina = Math.round(me.stats.stamina.cur);
+    out.staminaMax = Math.round(me.stats.stamina.max);
+    const lock = me.lock?.hard ? h.world.actors.get(me.lock.actorId) : null;
+    out.lockHp = lock ? Math.round(lock.stats.hp.cur) : null;
+    out.lockHpMax = lock ? Math.round(lock.stats.hp.max) : null;
+    out.lockKind = lock ? lock.kind : null;
+    out.lockPart = lock && me.lock?.part ? me.lock.part : null;
+    if (combatEnergyOn()) {
+      const drive = h.combat.driveOf(h.playerId);
+      out.drive = Math.round(drive);
+      out.finisherReady = isFinisherAllowed(drive, lock ? {
+        hpCur: lock.stats.hp.cur,
+        hpMax: lock.stats.hp.max,
+        poiseBroken: lock.stunSec > 0,
+        isBoss: lock.kind === 'boss',
+        bossPhaseIframe: lock.iframeSec > 0 && lock.kind === 'boss',
+      } : null);
+    }
+  }
+  if (combatLockHudOn()) {
+    const combo = h.combat.comboOf(h.playerId);
+    out.combo = combo;
+    out.comboDecay = combo >= 2 ? 1 : 0;
+  }
+  return out;
 }
 
 function hudOf(S: St): Record<string, string | number | boolean | null> {
@@ -277,6 +316,7 @@ export const AdventureMode: ModeDefinition = {
     const combatView = bindCombatView({
       scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
       // the hit-stop is the host's clock (a time:scale freeze) AND the harness's visual one
+      onTellRelease: (actorId) => S?.sfx?.tellRelease(actorId),
       juice: {
         hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
         shake: (amp, ms) => ctx.juice.shake(amp, ms),
@@ -387,6 +427,7 @@ function closeState(S: St): void {
   try { storeYard(S); } catch { /* the device store is best-effort */ }
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   S.offKeys?.(); S.offKeys = null;
+  koBurstTracker.clear();
   S.combatView.dispose(); S.magicView.dispose(); S.sparks.dispose(); S.speed.dispose(); S.yard.dispose(); S.sfx?.dispose();
   for (const b of S.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   S.bodies.clear();
@@ -428,7 +469,16 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && S.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(S.budget.of(id), S.frame)) b.view.sync(dt);
-    if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) b.pose.rotation.x = -Math.PI / 2;   // a downed placeholder lies down
+    if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) {
+      if (combatKoBurstOn()) {
+        koBurstTracker.onKo(a.id);
+        const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
+        b.pose.scaling.setAll(f.scale);
+        if (f.hideRoot) b.root.setEnabled(false);
+      } else {
+        b.pose.rotation.x = -Math.PI / 2;   // a downed placeholder lies down
+      }
+    }
   }
   const me = h.player;
   S.sparks.sync(me, h.movement.inspect(h.playerId));
@@ -455,7 +505,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.hudSec += dt;
   if (S.hudSec >= 1 / HUD_HZ || S.frame === 1) {
     S.hudSec = 0;
-    const hud = { ...hudOf(S), ...fightHudKeys(h) };   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
+    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
@@ -661,6 +711,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const me = bodies.get(host.playerId)!;
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
+    onTellRelease: (actorId) => T?.sfx?.tellRelease(actorId),
     juice: {
       hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
       shake: (amp, ms) => ctx.juice.shake(amp, ms),
@@ -843,7 +894,16 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && T.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
-    if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) b.pose.rotation.x = -Math.PI / 2;
+    if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) {
+      if (combatKoBurstOn()) {
+        koBurstTracker.onKo(a.id);
+        const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
+        b.pose.scaling.setAll(f.scale);
+        if (f.hideRoot) b.root.setEnabled(false);
+      } else {
+        b.pose.rotation.x = -Math.PI / 2;
+      }
+    }
   }
   if (T.ch2) { T.ch2.view.sync(dt); T.ch2.grey?.sync(); }   // lane/story-ch2
   const me = h.player;
@@ -905,6 +965,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
       ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
+      ...slice2HudKeys(h),
     };
     const key = JSON.stringify(hud);
     if (key !== T.lastHud) { T.lastHud = key; ctx.setHud(hud); }
@@ -956,6 +1017,7 @@ function closeStory(T: StoryState): void {
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
+  koBurstTracker.clear();
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();

@@ -1175,8 +1175,26 @@ export const MODIFIER_LOOPS: Readonly<Record<string, Readonly<Record<string, str
   },
 };
 
+/**
+ * HIDDEN DEMOS (owner, 2026-12-26: "Hide the clearly broken demos"). A loop that is broken beyond doubt in pictures is not
+ * shown until it is fixed: its exercises keep their words, cues and muscles and draw the cue card (the existing no-demo
+ * state; no new word). Keyed by loop id, each with what the picture showed (docs/LIBRARY-VS-BAR.md, "Worst 20", the ones
+ * seen in pictures that an approved exercise plays). THIS LIST ONLY SHRINKS: a fix deletes its line (and its line in
+ * scripts/library-clip-quality-allowlist.ts). Held by lib/library/hiddenDemos.test.ts.
+ */
+export const HIDDEN_DEMOS: Readonly<Record<string, string>> = {
+  ex_landmine_180: 'hands in the trunk 44% of the loop; unreadable with no bar drawn',
+  ex_backtoss_standing: 'the hands cross through the head; no ball is drawn',
+};
+
 /** What a library entry shows on the stage: its loop (or that loop held still), or null — the cue card. */
 export function demoFor(e: { family: string; variation: string; equipment: readonly string[] }): DemoPick | null {
+  const d = authoredDemoFor(e);
+  return d && d.clip in HIDDEN_DEMOS ? null : d;
+}
+
+/** The loop the rules give an entry, hidden or not (the clip-quality work reads this; the app reads demoFor). */
+export function authoredDemoFor(e: { family: string; variation: string; equipment: readonly string[] }): DemoPick | null {
   const [base, ...mods] = e.variation.split('+');
   const iso = mods.includes('iso-hold');
   for (const r of RULES_BY_FAMILY.get(e.family) ?? []) {

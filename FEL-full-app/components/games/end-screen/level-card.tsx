@@ -27,22 +27,22 @@ export function LevelCard({ fill, gained, active, instant, ms, onLevelUp }: {
     <div data-recap="level" data-level={fill.levelAfter} data-level-ups={fill.levelUps} className="relative overflow-hidden rounded-2xl border border-[#00FF9D]/30 bg-[#00FF9D]/[0.06] px-[0.8em] py-[0.5em] text-left">
       <div className="flex items-center gap-3">
         <span className="fel-heading shrink-0 font-bold text-[#00FF9D]">LV {cur.level}</span>
-        <div className="relative h-[0.6em] flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Player level progress" aria-valuemin={0} aria-valuemax={last.need} aria-valuenow={last.to}>
+        <div className="relative h-[0.6em] flex-1 overflow-hidden rounded-full bg-fel-wash-10" role="progressbar" aria-label="Player level progress" aria-valuemin={0} aria-valuemax={last.need} aria-valuenow={last.to}>
           <div
             data-level-fill
             className="h-full rounded-full bg-gradient-to-r from-[#00C27A] to-[#00FF9D] shadow-[0_0_16px_rgba(0,255,157,0.55)]"
             style={{ width: `${width}%`, transition: glide ? `width ${glideMs}ms cubic-bezier(0.16,0.8,0.3,1)` : 'none' }}
           />
         </div>
-        <span className="shrink-0 font-display tabular-nums text-white/60">LV {cur.level + 1}</span>
-        <span className="shrink-0 font-display tabular-nums text-[0.85em] text-white/70">+{Math.round(gained).toLocaleString('en-US')} XP</span>
+        <span className="shrink-0 font-display tabular-nums text-fel-white-60">LV {cur.level + 1}</span>
+        <span className="shrink-0 font-display tabular-nums text-[0.85em] text-fel-white-70">+{Math.round(gained).toLocaleString('en-US')} XP</span>
       </div>
       {showUp ? (
         <p data-level-up className="mt-[0.25em] flex items-center justify-center gap-[0.35em] text-center font-bold text-[#00FF9D]" style={instant ? undefined : { animation: 'fel-rise 320ms cubic-bezier(0.2,1.4,0.4,1) both' }}>
           <ChevronsUp className="h-[1.1em] w-[1.1em]" /> LEVEL UP! Level {fill.levelAfter}
         </p>
       ) : (
-        <p className="mt-[0.2em] text-center font-display tabular-nums text-[0.75em] text-white/50">
+        <p className="mt-[0.2em] text-center font-display tabular-nums text-[0.75em] text-fel-white-50">
           {Math.max(0, last.need - last.to).toLocaleString('en-US')} XP to level {fill.levelAfter + 1}
         </p>
       )}
