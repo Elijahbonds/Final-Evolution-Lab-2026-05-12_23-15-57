@@ -7,6 +7,7 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { birthdayWouldMatter, prismaBirthStore } from '@/lib/age/accountBirth';
 import { BIRTHDAY_WORDS as W } from '@/lib/age/birthdayWords';
 import { BirthdayForm } from '@/components/account/birthday-form';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function BirthdayPage() {
   const ask = birthdayWouldMatter(await store.readYear(id), (await store.readDate(id)) !== null);
   return (
     <main className="mx-auto max-w-xl px-4 py-6 text-white" data-birthday-page>
-      <h1 className="text-xl font-bold">{W.title}</h1>
+      <Title>{W.title}</Title>
       {ask ? (
         <>
           <p className="mt-3 text-sm">{W.lead}</p>
