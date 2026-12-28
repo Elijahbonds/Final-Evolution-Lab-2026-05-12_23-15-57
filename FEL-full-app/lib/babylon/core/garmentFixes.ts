@@ -31,6 +31,7 @@ import type { AbstractMesh, FloatArray, IndicesArray, Skeleton } from '@babylonj
 import type { KitSlot } from './kit';
 import { isShrunk } from './bodyMask';
 import { liftScaleOf } from './fitTight';
+import { isTailored } from './clothTailored';
 import { feel } from '@/lib/feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothWhole=1 for one load
 
@@ -412,6 +413,7 @@ export function metresPerBind(ibms: readonly ArrayLike<number>[], mi: ArrayLike<
 
 export function liftOffBody(mesh: AbstractMesh, slot: 'tops' | 'shorts'): void {
   const mat = mesh.material;
+  if (isTailored(mesh)) { if (mat && mat.zOffset !== 0) mat.zOffset = 0; return; }   // lane/cloth-bar: cut to stand where it stands
   const z = garmentZOffset();
   if (mat && mat.zOffset !== z) mat.zOffset = z;
   if (!(mesh instanceof Mesh) || inflated.has(mesh)) return;

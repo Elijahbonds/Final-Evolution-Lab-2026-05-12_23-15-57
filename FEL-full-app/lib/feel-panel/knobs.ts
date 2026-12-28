@@ -3942,6 +3942,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
   },
   {
+    // lane/cloth-bar (2026-12-28)
+    id: 'art.clothTailored', label: 'Hoops jersey, T-shirts and court shorts: cut, sewn and draped like real clothes (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_TAILORED',
+    hint: 'The two kit bodies players see today. At 1 the court jersey, the two T-shirts and the court shorts are new garments: a flat pattern, sewn and draped by cloth simulation, with a rib collar, bound arm holes, turned hems, seams, stitching and folds, and bigger numbers. Phones wear a lighter copy. Reload to change.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
