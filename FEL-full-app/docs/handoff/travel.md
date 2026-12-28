@@ -1,5 +1,12 @@
 # Hand-off: lane/travel
 
+## 2026-12-28, late: one world without seams, the survey and the plan (`docs/WORLD-SEAMS.md`)
+Every way between places, timed, with what is lost, the dead ends and a one-page plan. Largest finding: the city is built in one frozen block (8 s here, 33 s with the
+processor slowed four times). No game code changed by this. `world.seams` does not exist yet.
+Gate on `49d337bb` (the switch-on): 238 script suites green, types clean, 37954 unit tests passed; one more (`ciSuiteRunner`, where a tool is installed) failed only in the separate
+copy the run used and passes in the lane's checkout. GitHub's check was still running.
+
+
 ## 2026-12-28, night: a hover, a cruise and a bank of its own (`travel.poses`, off until the owner has seen the film), and walls you slow down for (on)
 **Poses.** Four clips from the authored clip tools: hover, cruise, bank left, bank right (the right one mirrored). Until now one falling pose, arms hanging, served for
 every way of flying. Film: `travel-film/poses.jpg`, top row today, bottom row new: hover, cruise, a turn to the right, a turn to the left. The camera is put near for the film; in play

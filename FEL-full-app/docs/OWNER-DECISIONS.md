@@ -3516,3 +3516,8 @@ up: the words that ask for sex and any new line in the privacy policy, and any n
 Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
+
+## 2026-12-28: one world without seams
+
+Owner, passed on by the coordinator the same day: "Make sure the world and its places are integrated seamlessly". lane/travel leads. The survey and the plan are in
+`docs/WORLD-SEAMS.md`; built behind `world.seams` (0) until the owner has seen the film.
