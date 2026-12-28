@@ -3549,3 +3549,30 @@ The owner's answers, quoted. Built only where another section says so.
 - Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
   "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
   until he applies it (`docs/DRAFT-privacy-corrections.md`).
+
+## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
+
+Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.
+
+- **2026-12-27, about live sessions: "I'd rather I actually see the athlete too".** He is the coach. He wants the
+  athlete's camera picture in a live session, not only the stick figure. This was also his card 3 answer ("Change it"
+  plus this sentence).
+- **2026-12-28, asked how the athlete's camera should come on (adults only; under 18 never): "Athlete is asked at the
+  start of each session".** Built: the coach's own start screen has "Ask to see your client on camera" (on to start
+  with, chosen each session, never saved); the client is asked once on their phone, "Turn on video" or "Not now".
+  Video is still sent only while both yeses stand, no camera track exists before the client's own tap, either stops it
+  at once, and an under-18 or an account of unknown age is never asked and can never send video. Behind the existing
+  live-session switch (`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off). `docs/COACH-LIVE.md` "Coach sees the athlete".
+- **2026-12-28, asked whether that applies to group sessions too: "Yes, I see each athlete's video on my board".**
+  This REPLACES the rule of 2026-12-26 that a group session never carries an athlete's video. Built behind
+  `train.groupSessions` (0): each adult athlete is asked at the start (the same action); the picture goes to the coach
+  only and no athlete receives another athlete's; a tile shows the picture while that athlete agrees and the stick
+  figure otherwise; the athlete can stop at any time; under 18 or unknown age, never. It needs the relay (TURN) to
+  work on every network. `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+- **The vehicle ride's name already in Dunk mode: "Leave it, I have their consent".** Nothing was changed.
+- **Deploying:** asked who dispatches the deploy: "You dispatch it when main is green" (to the coordinator).
+- `assumption:` "Ask to see your client on camera" starts ON for an adult client, because he said he would rather see
+  the athlete; a coach can turn it off before starting. His call.
+- Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
+  draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
+  for a teen (today: never).

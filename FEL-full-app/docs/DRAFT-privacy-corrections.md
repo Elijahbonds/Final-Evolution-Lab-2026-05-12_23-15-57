@@ -35,6 +35,22 @@ numbered sections below. Every one is a DRAFT: owner approves, lawyer reads.
 **Card 3. Live sessions are not described.** Add a short paragraph saying what the coach sees.
 - Now: nothing about live sessions with a coach on your roster.
 - Proposed: "In a live session your coach sees a stick figure of your movement and your rep count, and you can talk. Video is off unless you both turn it on. Nothing is recorded."
+- **Owner, 2026-12-27, on this card: "Change it"**, with **"I'd rather I actually see the athlete too"**. On
+  2026-12-28 he chose how: "Athlete is asked at the start of each session", and for group sessions "Yes, I see each
+  athlete's video on my board". **Revised sentence, DRAFT for his approval (not approved, not applied):**
+  "In a live session your coach sees a stick figure of your movement and your rep count, and you can talk. At the
+  start your coach may ask to see you on camera: you choose, and you can stop at any time. In a group session only
+  the coach can see your video. Nothing is recorded."
+  - What must be true for that sentence, and is in the code behind the off switches: the question is asked on the
+    athlete's own phone; no camera picture leaves the phone before their own tap; "Stop video" ends it at once; in a
+    group the picture goes to the coach's page only; an account under 18 or of unknown age is never asked.
+  - What the sentence does not say and a lawyer may want: that video is for 18 and over only; and, if a relay is set
+    up, that video can pass through it (card 8's relay sentence).
+  - Card 2's proposed sentence ("...if you are 18 or over and you and your coach both turn video on") stays true under
+    this answer: the coach turns it on by asking, the athlete by answering yes.
+  - Section 2 below still carries the longer "Live sessions" paragraph written for the 2026-12-26 answer. Its sentence
+    "Video is off unless you and your coach both turn it on during the session" needs the same revision once he
+    approves the short one. It was left as it is: no policy text and no approved wording was edited.
 
 **Card 4. "Only numbers" and the skeleton replay.** Body-point positions are also saved (form review) and sent (live).
 - Now: "only numbers worked out from the camera (for example jump height, rep counts or form reads) may be saved"

@@ -370,9 +370,17 @@ building them. This step is a placeholder so the dependencies are not forgotten;
 
 - **Depends on:** the game server and signalling (1.4); the relay (1.5 / 3.7), because voice to several phones fails
   on some networks without it; live voice, adults only.
-- **Never:** athlete video. A group session carries no athlete's camera picture, whoever agrees
-  (`docs/COACH-LIVE.md` "Video by agreement").
-- **Not written yet:** its switch, its SQL if any, its check and its undo.
+- **Athlete video (owner, 2026-12-28: "Yes, I see each athlete's video on my board").** This replaces the "Never:
+  athlete video" line that stood here. Each adult athlete is asked at the start of a session and chooses; the
+  picture goes to the coach only; under 18 or age unknown, never (`docs/COACH-LIVE.md` "Coach sees the athlete").
+- **So the relay is no longer optional for this step.** Eight small pictures into the coach's page are an estimated
+  1.2 to 1.55 Mbit/s (stick figures alone: 68 kbit/s, measured). An athlete on a network with no direct path is a
+  stick figure with no voice until the relay (1.5 / 3.7) exists. Worst case through it, all eight relayed: an
+  estimated 0.6 to 0.7 GB a session, a few cents at usual cloud egress prices, plus the VM
+  (`docs/GROUP-SESSIONS-PLAN.md` section 11).
+- **Before it is switched on:** the privacy sentence approved (`docs/DRAFT-privacy-corrections.md` card 3), the new
+  on-screen words approved, the door that says who is a verified adult, and a run on real phones.
+- **Its switch:** `train.groupSessions` (0). **Not written yet:** its SQL, its check and its undo.
 
 ### 3.8 Going live **[YOURS, IRREVERSIBLE: real money]**
 
