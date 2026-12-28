@@ -11,7 +11,10 @@
 export class FakeSender {
   track: unknown = null;
   history: unknown[] = [];
+  params: { encodings: Record<string, unknown>[] } = { encodings: [] };
   async replaceTrack(t: unknown) { this.track = t; this.history.push(t); }
+  getParameters() { return { encodings: this.params.encodings.map((e) => ({ ...e })) }; }
+  async setParameters(p: { encodings: Record<string, unknown>[] }) { this.params = p; }
 }
 
 export class FakeTransceiver {
@@ -74,6 +77,7 @@ export class FakePC {
     return c;
   }
   getTransceivers() { return this.transceivers; }
+  getSenders() { return this.transceivers.map((t) => t.sender); }
   private kinds() { return this.transceivers.map((t) => `${t.receiver.track.kind}:${t.direction}`).join(','); }
 
   // An SDP here is "<type>|<the connection's number>|<kind:direction,...>".

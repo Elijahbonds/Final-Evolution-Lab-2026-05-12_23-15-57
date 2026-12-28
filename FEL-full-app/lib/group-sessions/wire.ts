@@ -68,6 +68,10 @@ export type Ctl =
   | { t: 'cu'; n: number; k: string }
   /** Coach → athlete: how fast to send pose (the coach opened or closed your tile). */
   | { t: 'hz'; hz: number }
+  /** The sender's OWN yes (1) or no (0) to video on this one link (owner, 2026-12-28). Coach → athlete: "I would like
+   *  to see you" (or not). Athlete → coach: "you may" (or not). It says nothing about anybody else, and it is only one
+   *  of the two yeses: lib/coach/live/videoConsent.ts decides, and the door's answer beats both. */
+  | { t: 'vd'; a: 0 | 1 }
   /** Coach → athlete: the session is over, and what it leaves (lib/group-sessions/recap.ts, by seat index).
    *  st = standings rows; w = [block, seat] for each block winner; pb = [seat, station, clean, the best before or -1 for a
    *  first mark]; at = [seat, 0 full | 1 late | 2 left early | 3 part, visits, of]. */
@@ -135,6 +139,7 @@ export function parseCtl(raw: unknown): Ctl | null {
       return out;
     }
     case 'cu': return int(m.n, 1e6) && typeof m.k === 'string' && m.k.length <= 64 ? { t: 'cu', n: m.n, k: m.k } : null;
+    case 'vd': return bit(m.a) ? { t: 'vd', a: m.a } : null;
     case 'hz': return m.hz === GRID_POSE_HZ || m.hz === FOCUS_POSE_HZ ? { t: 'hz', hz: m.hz } : null;
     case 'en': {
       if (!(m.m === 0 || m.m === 1 || m.m === 2)) return null;
