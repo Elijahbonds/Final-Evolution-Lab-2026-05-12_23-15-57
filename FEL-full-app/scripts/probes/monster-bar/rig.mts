@@ -34,6 +34,8 @@ const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ATTACKS = (E.ATTACKS ?? '4-overhead=brute.overhead,5-sweep=brute.sweep').split(',').filter(Boolean).map((x) => x.split('=')), FAR = Number(E.FAR ?? 14), CLOSE = Number(E.STAND ?? 2.6);
 const NEAR = E.NEAR ?? '1.3, 1.9, 5.6, 1.6';   // where the close camera stands, from the foe: inside the storm's wall (7 m at its smallest)
+/** Processor time used so far by the browser and everything it started (ms): what a frame costs whatever else the machine is doing. */
+const cpuMs = () => { const st = new Map<number, [number, number]>(); for (const d of fs.readdirSync('/proc')) if (/^\d+$/.test(d)) { try { const f = fs.readFileSync(`/proc/${d}/stat`, 'utf8').split(') ').pop()!.split(' '); st.set(Number(d), [Number(f[1]), Number(f[11]) + Number(f[12])]); } catch { /* gone */ } } const mine = (p: number): boolean => { for (let q = p, i = 0; q > 1 && i < 20; i++) { if (q === process.pid) return true; q = st.get(q)?.[0] ?? 0; } return false; }; let t = 0; for (const [p, [, c]] of st) if (p !== process.pid && mine(p)) t += c; return t * 10; };
 const facts: Record<string, unknown>[] = [];
 async function boot(v: string, feel: Record<string, number>): Promise<{ page: Page; done: () => Promise<void>; errs: string[] }> {
   const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch }); await ctx.addInitScript('window.__name = (f) => f');
@@ -116,7 +118,7 @@ try {
       await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(90)'); await page.evaluate(stand(CLOSE)); await page.evaluate('window.__M.fast(20)');
       console.log(tag, 'AMP', JSON.stringify(await page.evaluate(`(async () => { const M = window.__M, s = M.s, e = s.getEngine(), gl = e._gl, px = new Uint8Array(4), now = Performance.prototype.now.bind(performance), sculpt = s.getMeshByName('${E.MESH ?? 'downpour'}'), own = sculpt ? [sculpt] : s.getTransformNodeByName('adv_${WHO}').getChildMeshes(false).filter((m) => m.isVisible && m.isEnabled() && m.getTotalVertices() && !/_contact$/.test(m.name));
         e.setHardwareScalingLevel(M.scale * ${Number(E.RASTER ?? 2)}); let times = 1, pass = 0, mine = false; const real = gl.drawElements; const NO = 30;
-        gl.drawElements = function (m, n, t, o) { real.call(gl, m, n, t, o); if (mine && times > 1 && gl.getParameter(gl.VIEWPORT)[2] !== 512) { if (pass) gl.enable(gl.RASTERIZER_DISCARD); for (let i = 0; i < NO; i++) real.call(gl, m, n, t, o); if (pass) gl.disable(gl.RASTERIZER_DISCARD); } };
+        gl.drawElements = function (m, n, t, o) { real.call(gl, m, n, t, o); if (mine && times > 1 && gl.getParameter(gl.VIEWPORT)[2] !== 512) { if (pass) gl.enable(gl.RASTERIZER_DISCARD); for (let i = 0; i < NO; i++) real.call(gl, m, n, t, o); if (pass) gl.disable(gl.RASTERIZER_DISCARD); } if (gl.getParameter(gl.VIEWPORT)[2] !== 512) mine = false; };
         for (const m of own) { m.onBeforeDrawObservable.add(() => { mine = true; }); m.onAfterRenderObservable.add(() => { mine = false; }); }
         const sub = own.flatMap((m) => m.subMeshes), idx = sub.map((q) => q.indexCount), b = own[0], bones = b.numBoneInfluencers, sk = b.skeleton;
         const W = { all: [() => {}, () => {}], points: [() => { pass = 1; }, () => { pass = 0; }], half: [() => sub.forEach((q) => { q.indexCount = Math.floor(q.indexCount / 6) * 3; }), () => sub.forEach((q, i) => { q.indexCount = idx[i]; })] };
@@ -138,6 +140,7 @@ try {
     }
     if (JOB === 'cost') {   // what a played frame costs (its step, its draw, and a pixel read back so the draw is waited for), ms. DEMO=1: the story's driver walks the same path every time; `end` shows it did
       await page.evaluate(`window.__M.fast(2400, (M) => { const f = M.foe(), p = M.h.player; return !!f && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < ${Number(E.FROM ?? 20)}; })`);
+      const c0 = cpuMs();
       const ms = await page.evaluate(`(async () => { const M = window.__M, e = M.s.getEngine(), gl = e._gl, px = new Uint8Array(4), out = [], step = []; e.setHardwareScalingLevel(M.scale * ${Number(E.RASTER ?? 2)});
         // a side named on_hide / off_hide / on_half / on_rigid: the same fight with the foe's body not drawn, half its triangles, or not bent by its bones
         const trim = '${tag}'.split('_')[1], sculpt = M.s.getMeshByName('${E.MESH ?? 'downpour'}'), body = sculpt ? [sculpt] : M.s.getTransformNodeByName('adv_${WHO}').getChildMeshes(false).filter((m) => m.getTotalVertices() && !/_contact$/.test(m.name));
@@ -150,7 +153,7 @@ try {
         for (const k in by) by[k] = [+(by[k][0] / 40).toFixed(1), Math.round(by[k][1] / 40)];
         const sh = M.s.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).find(Boolean), casters = (sh ? sh.getShadowMap().renderList : []).filter((m) => m.isEnabled() && m.isVisible).map((m) => m.name + ':' + m.getTotalIndices() / 3 + (m.skeleton ? 's' : ''));
         return { trim, verts: body.map((m) => m.getTotalVertices()), by, who, casters: casters.slice(0, 40), n2: casters.length, js: +step.slice(10).sort((a, b) => a - b)[Math.floor(out.length / 2)].toFixed(1), mid: at(0.5), p95: at(0.95), low: at(0.1), n: S.length, end: [f && +f.stats.hp.cur.toFixed(1), +p.stats.hp.cur.toFixed(1), +p.pos.x.toFixed(2), +p.pos.z.toFixed(2)] }; })()`);
-      console.log(tag, 'COST', JSON.stringify(ms)); await done(); continue;
+      console.log(tag, 'COST', JSON.stringify({ cpu: +((cpuMs() - c0) / (Number(E.FRAMES ?? 200) + 50)).toFixed(1), ...(ms as object) })); await done(); continue;
     }
     if (JOB === 'film') {   // DEMO=1: the story's own driver plays, through the real inputs (AdventureMode ?demo=1); nothing is placed, forced or healed. STEP game frames (30 a second) to a picture
       const n = Number(E.FRAMES ?? 420), step = Number(E.STEP ?? 2), from = Number(E.FROM ?? 20), dir = path.join(OUT, `${tag}-film`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });

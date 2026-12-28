@@ -9283,6 +9283,12 @@ Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, i
 keeps the four maps. The look numbers are `LEAN` in that file; the paint's strength is at the top of `scripts/creatures/storm/phone.mts`.
 Given up on a phone: relief that moves with the light, and shadows falling on the body. The court's wet pattern (`story.ch2FightLight`) is one
 small map made once. What looks down at the court catches a little red light on a computer too (`STORM_BOUNCE` 0 → 0.42), so raised hands are not black.
+
+On a phone the bodies are also kept out of the shadow map (`lib/babylon/scene/phoneCasters.ts`, by name; the soft dark under their feet stands in),
+and their files were thinned: `relay.py` (fewer points for the same triangles) and `lighter.mts` (the flattest stone first). Triangles before → after:
+Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm Skitter 1,357 → 1,084. No knob of their own.
+The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
+
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
 
 | Knob | Default | What it does |
