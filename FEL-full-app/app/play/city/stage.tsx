@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, DoorClosed, Map as MapIcon, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PausedLayer } from '@/components/games/paused-layer';
 import { hubUi, sidewaysPanelClass } from '@/lib/adventure/venice/hubUi';
@@ -376,7 +377,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

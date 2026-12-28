@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
@@ -257,7 +258,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       )}
       {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible />}
     </div>
   );
 }

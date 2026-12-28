@@ -28,6 +28,7 @@ import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
+import { mountShowMoves, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -127,6 +128,8 @@ interface St {
   /** open-world pass, phase 9: was the player riding last frame (the mount and dismount cues) */
   wasRiding: boolean;
   offKeys: (() => void) | null;
+  /** lane/open-fire (world.showMoves): the moves' looks and sounds here; null = off. */
+  show: ShowMoves | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (refreshed as props stream in), those near the player; null = off. */
   cam: { all: CamBox[]; near: CamBox[]; sec: number; town: boolean; pulls: number } | null;
 }
@@ -217,7 +220,7 @@ function closeZone(scene: object): void {
   const { state: S, wasCurrent, current } = zones.close(scene);
   if (S && !S.disposed) {
     S.disposed = true;
-    S.offKeys?.(); S.offKeys = null;
+    S.offKeys?.(); S.offKeys = null; S.show?.dispose(); S.show = null;
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
   }
   closeCoastGate(scene, wasCurrent);   // lane/sanctuary-finish: this scene's gate sign goes with its zone
@@ -337,7 +340,7 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null,
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, ctx.juice),
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
@@ -364,7 +367,7 @@ export const CoastZoneMode: ModeDefinition = {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       if (driveTo) { const p = host.player.pos; out.camYaw = Math.atan2(driveTo.x - p.x, driveTo.z - p.z); out.move.x = 0; out.move.y = 1; }
       const raw = { fuse: out.fuse, ascendHeld: out.ascendHeld, descendHeld: out.descendHeld };
-      zoneMoveOnly(out);
+      showMovesFilter(out, zoneMoveOnly, !!S.show, !!zoneUi.getSnapshot().spot);
       ride.input(out, raw, host.player);   // the mount / dismount press, and up / down on a flying mount (nothing with the knob off)
     });
     ctx.heroRef.current = body;   // the harness frames and checks the player by it (FrameGuard assertSpawned)
@@ -401,6 +404,7 @@ export const CoastZoneMode: ModeDefinition = {
     const turnedBack = S.edge.hold(me, edgeOn && !riding);
     placeBody(S.body, me);
     S.move.sync(dt);
+    if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire
 
     // the partner: its own water's edge, then the catch-up (left behind, in deep water, or after your turn-back)
     const q = h.partnerActor;

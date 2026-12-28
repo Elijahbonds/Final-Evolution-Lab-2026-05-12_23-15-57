@@ -29,6 +29,8 @@ import { emptyAdventureSave, type AdventureActor, type MoveInput } from '../adve
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
+import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire
+import { mountShowMoves, storySpells, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { placeBody } from '../adventure/world/view';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { buildHubWorld, courtsRect, v1Area, v1Spots, type HubWorld } from '@/lib/adventure/venice/hubWorld';
@@ -126,6 +128,8 @@ interface St {
   storyView: StoryDoorView | null;
   /** lane/env-venice (art plan phase 7): the sea, the golden-hour sun, the ground and the palms' wind; null = every Art · Venice knob 0. */
   art: ArtVenice | null;
+  /** lane/open-fire (world.showMoves): the moves' looks and sounds here; null = off. */
+  show: ShowMoves | null;
   /** lane/city-shell: the place grown round the hub (the city); null in Venice. */
   ext: HubExtensionMount | null;
   /** lane/env-restore (world.lifeOn): the life level; null with the switch off and no `?world.life=` (nothing mounted). */
@@ -150,6 +154,7 @@ function closeHub(scene: object): void {
     S.storyView?.dispose(); S.storyView = null;
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
+    S.show?.dispose(); S.show = null;
     unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
     S.move.dispose(); S.view.dispose();
   }
@@ -216,7 +221,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const extSpawn = ext ? ext.spawn(world) : null;   // lane/city-shell: the city's arrival (a stop, the last position, the square)
     const spawn = extSpawn ?? (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
     const rideTop = ext?.rideTop;   // lane/city-c9: the city's bike and board (absent: Venice's run exactly)
-    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
+    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(showMovesOn() ? { loadout: storySpells() } : {}), ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
@@ -247,7 +252,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
-      art, ext: null, worldLife: null,
+      art, ext: null, worldLife: null, show: mountShowMoves(scene, host, ctx.juice),
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
@@ -258,7 +263,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
-      walkOnly(out);
+      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot);
       // a probe's scripted walk: the stick held toward the point in world space (camYaw 0: move.x = +x, move.y = +z)
       if (S.auto) {
         const dx = S.auto.x - host.player.pos.x, dz = S.auto.z - host.player.pos.z, d = Math.hypot(dx, dz);
@@ -369,6 +374,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const me = h.player;
     placeBody(S.body, me);
     S.move.sync(dt);
+    if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire
     S.life?.update(dt);
     S.court?.update(dt);
     S.art?.update(dt);

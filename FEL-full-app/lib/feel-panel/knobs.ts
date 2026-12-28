@@ -4510,6 +4510,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/open-fire (owner 2026-12-28, fire everything in the open world). A proposal: the written rule is no fights in Venice, the city
+  // or on the coast, and 0 keeps it exactly. Group "City · moves".
+  {
+    id: 'world.showMoves', label: 'Venice, Lanternside and the coast: your strikes, guard and spells play for show (1) / no fights there (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · moves',
+    source: 'lib/babylon/adventure/host/showMovesOn.ts WORLD_SHOW_MOVES',
+    hint: 'At 1 the strikes, the guard and the spells you know play there with their look and their sound. Nobody there is a fighter, so nothing is hit, nobody is frightened and nothing is earned. On touch the strikes get buttons. At a walk-up card the buttons belong to the card. Read when the place loads.',
+  },
   // ── lane/perf-grade (owner 2026-12-17: the Performance Grade, every mode, 1v1 included). Group "Performance grade". perf.grade is the
   // whole grade; each mode has its own switch, 1 only where a played rig run proved it (docs/FEEL-PANEL.md "perf-grade"). 0 = no card,
   // no chip, nothing stored. The grade pays nothing either way. ─────────────────────────────────────────────────────────────────────

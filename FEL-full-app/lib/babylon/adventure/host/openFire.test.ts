@@ -7,6 +7,8 @@ import { routeStoryInput, settleStoryInput, storyInputState } from '../story/inp
 import { createInputMapper } from './inputMap';
 import { bindAdventureKeys } from './keys';
 import { castWords, fuseWords, MoveNotes, NOTE_SEC } from './moveNotes';
+import { showMovesFilter } from './showMoves';
+import { zoneMoveOnly } from '../../modes/CoastZoneMode';
 import { openPlace, Run } from './fireKit';
 import type { FelInput } from '../../core/InputBus';
 
@@ -123,4 +125,19 @@ it('MoveInput carries the heavy button held', () => {
   const m = createInputMapper(), out: MoveInput = neutralInput();
   m.onInput({ t: 'button', btn: 'Y', pressed: true }); m.fill(out, FILL); m.fill(out, FILL);
   expect(out.attackHeavy).toBe(false); expect(out.attackHeavyHeld).toBe(true);
+});
+
+describe('Venice, the city and the coast (world.showMoves, 0 = no fights there)', () => {
+  const pressed = (): MoveInput => Object.assign(neutralInput(), { attackLight: true, attackHeavy: true, attackHeavyHeld: true, guardHeld: true, magic: true, magicHeld: true, lock: true, focusHeld: true, fuse: true, partner: true, jump: true });
+  it('off: every fight press is thrown away, as before', () => {
+    const o = showMovesFilter(pressed(), zoneMoveOnly, false, false);
+    expect([o.attackLight, o.attackHeavy, o.attackHeavyHeld, o.guardHeld, o.magic, o.magicHeld, o.lock, o.focusHeld, o.fuse, o.partner]).toEqual(Array(10).fill(false));
+    expect(o.jump).toBe(true);
+  });
+  it('on: strikes, guard and spells play; lock, slow-time and the partner stay out; a spot keeps its buttons', () => {
+    const o = showMovesFilter(pressed(), zoneMoveOnly, true, false);
+    expect([o.attackLight, o.attackHeavy, o.guardHeld, o.magic]).toEqual([true, true, true, true]);
+    expect([o.lock, o.focusHeld, o.fuse, o.partner]).toEqual([false, false, false, false]);
+    expect(showMovesFilter(pressed(), zoneMoveOnly, true, true).attackLight).toBe(false);
+  });
 });
