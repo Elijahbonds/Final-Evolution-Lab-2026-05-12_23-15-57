@@ -1,0 +1,174 @@
+# Hand-off: lane fight-moves (better attacks, better dodges and rolls)
+
+Written 2026-12-28 for a new session that starts from GitHub only. Branch `lane/fight-moves`, port 4005, app in `FEL-full-app/`.
+
+## Read this first: what is proven and what is not
+
+**The missing strike, guard and dodge clips are NOT proven in the running mode. They were only read in the code.**
+Read: `adventure/movement/view.ts` was the only caller that plays a clip on a human body in the Adventure, and it asked `movement/look.ts`, which
+looks at the movement state (ground, air, grind, stunned, ko...) and never at the fight record. So no strike, guard, parry, dodge or cast clip could play.
+A hit reaction and a knockdown did exist there (`karate_hit_react`, `karate_knockdown`).
+Tried: one run of the scripted fight on the old code (yard 91 frames, story 2400 frames). It threw **0 swings** in both, so it proves nothing.
+The yard had no foe near; the story bot chased wisps and ran off the edge. Both causes were changed in the rig (a warp to the camp, wisps ignored,
+a development bundle), and the changed rig has **not been run**.
+
+The repair is written and ships on. **None of its new tests has a known result**, and nobody has seen it on screen.
+
+| check | state |
+| --- | --- |
+| type check, `294f00973` | passed on GitHub (after `156374502` failed it on one line, fixed) |
+| unit tests, headless suites, build, `294f00973` | not finished when this was written (run 52360208745) |
+| `1f329be1d` (strike forms, locked footwork, trunk twist) | bundles with esbuild; type check and tests: read the check on GitHub |
+| near tests on the old machine | never ran: the job waited 25 minutes in the queue and was cancelled |
+| scripted fight on the new code, films, frame time, phone, bot fights before and after | not done |
+| new clips | seen only as stick figures on the hero's skeleton, from the side and the front |
+
+## Release frame and hand of each spell (for magic-fx), as it stands
+
+Source: `SPELL_POSE` in `lib/babylon/adventure/combat/fightLook.ts`. The clip is paced so its release falls on the spell's own `castSec`.
+So: **on the frame `spell:cast` arrives, the spell leaves `hand`**. `both` = the middle of the two hands. Bone names are the hero's.
+
+| spell shape | clip | clip length s | release s (clip) | release frame at 60 | hand |
+| --- | --- | --- | --- | --- | --- |
+| bolt | `karate_cast_throw` | 0.56 | 0.22 | 13 | RightHand |
+| grab | `karate_cast_throw` | 0.56 | 0.22 | 13 | RightHand |
+| cone | `karate_cast_push` | 0.70 | 0.30 | 18 | both |
+| wall | `karate_cast_push` | 0.70 | 0.30 | 18 | both |
+| nova | `karate_cast_raise` | 0.80 | 0.30 | 18 | both |
+| zone | `karate_cast_raise` | 0.80 | 0.30 | 18 | both |
+| self | `karate_cast_raise` | 0.80 | 0.30 | 18 | both |
+| a held lift | `karate_cast_hold` (1 s loop) | 1.00 | none | none | the right arm is the one held out |
+
+The pacing speeds a wind-up by at most 2, so a short `castSec` starts the clip part-way in; the release still falls on the cast.
+The hand and the moment are designed and seen in stick figures. That the spell leaves the hand on screen is not checked.
+
+## Findings: attacks
+
+Frames at 60, from `strings.ts` (`npx tsx scripts/probes/fight-moves/table.ts`). Reach is how far the fist or foot is from the body's middle at contact,
+measured on the hero without a browser (`clips.ts`). "Air" is what is left between limb and skin where today's step in stops (70 % of the hit area).
+Contact is the clip's own moment, against a wind-up of only 6 or 7 frames: the clips are longer than the moves, so they start part-way in.
+
+| rank | move | wind-up / strike / recovery / cancel | damage | hit area m | reach m | air m | clip contact s | what is weak |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | typhoon, jumpSpinKick | 7 / 7 / 22 / 18 (21, 17) | 36 | 2.4, 2.3 | 0.52 | 1.16, 1.09 | 0.55 | most air; wind-up mostly skipped; feet drag 112 cm |
+| 2 | uppercut, uppercutLink | 6 / 7 / 21 / 16, 6 / 6 / 7 / 11 | 36, 13 | 1.7 | 0.30 | 0.89 | 0.32 | shortest reach; feet drag 147 cm |
+| 3 | whirl | 6 / 6 / 7 / 11 | 13 | 2.2 | 0.65 | 0.89 | 0.50 | a 0.85 s spin in a 0.32 s move |
+| 4 | rush | 7 / 7 / 14 / 15 | 29 | 1.7 | 0.36 | 0.83 | 0.25 | weak clip for a 3.4 m charge; drag 95 cm |
+| 5 | airHook | 6 / 6 / 7 / 11 | 13 | 1.7 | 0.37 | 0.82 | 0.23 | cannot be reached (below) |
+| 6 | heavy | 7 / 7 / 14 / 14 | 29 | 1.65 | 0.39 | 0.76 | 0.30 | reaches less than the jab; drag 87 cm |
+| 7 | hook | 6 / 5 / 7 / 7 | 6 | 1.6 | 0.37 | 0.75 | 0.23 | |
+| 8 | jumpKick | 6 / 6 / 7 / 11 | 13 | 2.1 | 0.72 | 0.75 | 0.38 | the standing kick's clip, in the air |
+| 9 | airJab | 6 / 5 / 7 / 7 | 6 | 1.7 | 0.45 | 0.74 | 0.20 | the standing jab's clip, in the air |
+| 10 | hammer, spike | 7 / 7 / 22 / 19 (21, 17) | 36 | 1.9, 1.8 | 0.63 | 0.70, 0.63 | 0.45 | wind-up mostly skipped |
+| 11 | roundhouse, backSpin | 6 / 6 / 7 / 11 (10) | 13 | 2.0, 2.1 | 0.74, 0.81 | 0.66 | 0.40, 0.20 | cannot be reached |
+| 12 | jab, cross | 6 / 5 / 7 / 7 | 6 | 1.55, 1.6 | 0.45, 0.48 | 0.64 | 0.20 | sound |
+| 13 | kick | 6 / 6 / 7 / 11 | 13 | 1.9 | 0.72 | 0.61 | 0.38 | cannot be reached; drag 104 cm |
+| 14 | sweep, spinElbow, elbow | 6 / 7 / 20 / 15, 7 / 7 / 14 / 14, 6 / 5 / 7 / 8 | 36, 29, 6 | 2.0, 1.5, 1.2 | 0.81, 0.50, 0.34 | 0.59, 0.55, 0.50 | 0.20, 0.37, 0.17 | spin elbow drags 148 cm |
+
+Read in the code, not measured live:
+
+- A step in goes up to 1.2 m in 0.1 s (12 m/s; the rush far more), so it glides.
+- Kick, roundhouse, whirl, typhoon, backSpin and airHook sit on the book's third button, which the Adventure does not have. open-fire is proving the list and will send it.
+- A light hit has no hit-stop while `combat.feel` is 0.
+- A press during a roll is dropped, and the after-dodge window (0.3 s) has run out before the roll (0.42 s) ends, so no attack ever came out of a roll.
+
+## Findings: dodges
+
+| dodge | way and time | protected | what is weak |
+| --- | --- | --- | --- |
+| locked roll | 7.4 m/s x 0.42 s = 3.1 m, again after 0.75 s | 0.26 s | the clip only ducks (head never under 0.52 m) and goes 14 cm through the floor; stops dead at the end; the same for all ways |
+| ground dash (no lock) | 9.5 m/s x 0.22 s = 2.1 m | 0.16 s | no body for it at all |
+| homing dash (lock, double tap) | 12.5 m/s, up to 0.6 s, stops at 1.5 m | none | no body for it at all |
+| perfect dodge | pressed within 0.22 s of the hit | - | already pays: 0.85 s of counter at x1.5 and a slow beat. Nothing on the body shows it |
+| locked circling | 6 m/s | - | the forward run plays whichever way the body slides |
+
+Every dodge costs 18 stamina and needs all of it. Behaviour at a wall and a ledge: not measured.
+
+## Done (written, not seen on screen)
+
+1. **`combat.fightBodyV1`, 1, a repair.** Strikes, guard, blocked hit, parry, flinch, reel, roll, backstep, dash and casts are on the body, for the hero, a
+   human partner and human foes. Each strike clip reaches its contact on the move's hit frame. On the run the top half fights over the running legs. 0 = as before.
+2. **Five new body shapes** in `lib/babylon/anim/authored/fightMoves.ts`: dash and four casts.
+3. On without a knob, flagged: a standing fighter with no lock faces who it swings at, so its guard faces them too; a press kept inside a string goes
+   to the foe the stick points at, or the nearest as before when nobody is there.
+
+## Half done: new feel, all at 0, waiting for film and the owner
+
+| knob | what it does | flagged numbers |
+| --- | --- | --- |
+| `combat.dodgeFormsV1` | no stick = backstep, sideways = sidestep, other ways = a roll over hand, shoulder and back, off the ground = a tuck | roll same way and protection, ends at 5.8 m/s instead of 0; sidestep 1.95 m, 0.18 s, again after 0.55 s; backstep 2.0 m, 0.20 s, 0.55 s |
+| `combat.strikeFormsV1` | run, after-dodge and charged attacks; a step in that ends where the limb touches | charge up to 0.55 s for x1.5; step at most 8 m/s, up to 0.08 s more wind-up; run strike from 7.5 m/s |
+| `combat.lockFeetV1` | locked, the legs run the way the body goes, the trunk stays on the foe | looks only |
+
+The charge reads open-fire's `attackHeavyHeld` (on `origin/lane/open-fire`, `42fd90474`). Until that lands, nothing sends it and a heavy cannot be held.
+Left and right of the sidestep, and running the legs backwards at a negative speed, are assumptions: look at the film.
+
+## Next, in order
+
+1. Read the checks for the last commit; make them green.
+2. **The proof the coordinator asked for first**: `JOB=prove`, yard and story, `combat.fightBodyV1` 0 beside 1, a scripted fight to its end. It must show swings and
+   hits; the summary names the clip on the hero at each strike, hit, guard, roll and dash frame. If it still shows 0 swings, fix the bot in `page.js` first.
+3. `JOB=film` and `sheet.py`: today, new and forms, game camera and side. Look at them, tune, and give the owner the today-beside-new film first.
+4. Bot fights before and after (`scripts/fight-balance-tests.ts`, `lib/babylon/combat/difficultySim.ts`); frame time; phone; reduced motion.
+5. Stronger own clips for the weak strikes at the top of the table; light, heavy, running, jumping and after-dodge attacks that each look different.
+6. A visible sign on the body for the perfect dodge; dodge at a wall, a ledge and out of stamina; touch input with open-fire; the book's third button.
+7. The same for karate horde, versus, showdown, duel and mixed combat: not started.
+8. Recommend which phase 3 switches (`combat.bars2, feel, ultimates, clipStingers, bars, react, lockHud, energy, cutins, koBurst, audio.p6CombatLayers`) and waves'
+   `advWin.*` (`origin/lane/land-waves`) to turn on: no recommendation yet, none was tried.
+
+## What the coordinator decided
+
+- "Prove it first in the running mode (which clip is on the hero's body at the strike, guard and dodge frames, story and yard, a finished scripted fight), because a read alone has fooled us before."
+- Then it is this lane's: strikes, guard, parry, hit answer, dodge, roll and dash clips for the hero, partner and human foes, in `fightLook.ts` and the marked hook
+  in `movement/view.ts`; the spell-casting body pose too (one owner for the body's layer). magic-fx only needs the release frame and the hand.
+- The hook must leave room for the waves' changes in `movement/index.ts`. Upper body over running legs where a player can move while striking.
+- It ships on as a repair; film it for the owner first thing, today beside new.
+- Damage, health and difficulty come out about the same unless flagged. New feel sits at 0; plain faults ship on.
+
+Agreed with open-fire: it repairs `comboCounts`, the held heavy, slow-time on cast and the empty swing whoosh in `combat/index.ts`; the body clips are here.
+Others own: clip registry, `CharacterAnimator` and mode trees (anim-wiring); `modes/AdventureMode.ts`, `adventure/host`, input, `magic/cast.ts` (open-fire); magic pictures,
+`koBurst`, `reactFx`, `projectiles` (magic-fx); `lock`, `lockHud`, lock camera, spawns, horde modes (lock-swarm); `karate_mc_hit_react`, `bball_mc_dribble_idle` (motion-clips).
+
+## Files
+
+| file | why |
+| --- | --- |
+| `adventure/combat/fightLook.ts`, `fightBody.ts` (new) | which fight clip is on, and putting it on (whole body, or top half with a trunk twist) |
+| `adventure/combat/strikeForms.ts` (new) | knob strikeForms; every cancel window written down |
+| `anim/authored/fightMoves.ts` (new) | the clips; `settleOnFloor` lays the rolls and steps on the floor |
+| `adventure/combat/dash.ts` | knob dodgeForms, `DODGE_FORMS` |
+| `adventure/combat/index.ts` (shared) | marked lines: target note, kept press, strike forms, charge |
+| `adventure/movement/view.ts`, `movement/index.ts`, `magic/index.ts` (shared) | the hook; one facing line; one line that notes the caster |
+| `feel-panel/knobs.ts`, `knobs.test.ts`, `docs/FEEL-PANEL.md`, `docs/LANES.md` | four knobs, the lane row |
+| `fightLook.test.ts`, `strikeForms.test.ts` (new) | not yet known to pass |
+
+`bindMovementView` is also used by the coast, the hub, the battle royale and the sanctuary, so the repair reaches them too. None was looked at.
+
+## Running the probes
+
+`film.mts` and `clips.ts` use this checkout's `public/` when it has the models, else `PUBLIC=<app>`.
+
+```
+npx tsx scripts/probes/fight-moves/table.ts
+npx tsx scripts/probes/fight-moves/clips.ts jab,karate_shoulder_roll           # CURVES=1; STICKS=<dir>, then: python3 scripts/probes/fight-moves/sticks.py <dir> <out.jpg> <clip...>
+JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts             # after every code change
+JOB=prove SITE=<site> OUT=<out> FACES=yard,story SIDES='today={"combat.fightBodyV1":0};new={}' npx tsx scripts/probes/fight-moves/film.mts
+JOB=film SITE=<site> OUT=<out> SIDES='today={"combat.fightBodyV1":0};new={};forms={"combat.dodgeFormsV1":1,"combat.strikeFormsV1":1,"combat.lockFeetV1":1}' npx tsx scripts/probes/fight-moves/film.mts
+python3 scripts/probes/fight-moves/sheet.py <out> today,new,forms string heavies beside run guard rollLeft rollBack rollIn dash bolt jumpKick circle charge rollStrike
+```
+
+`JOB=film` and `sheet.py` have never been run.
+
+## Traps
+
+- A production bundle ignores `?at=camp`, so the yard starts far from any foe. The bundle is a development one now.
+- `animator.setSpeed('jab')` does nothing when a capture (`karate_mc_jab`) plays: use the name of the group `play` returns.
+- Only the movement system may write `facingYaw`, `pos`, `vel` (`host/ownership.test.ts`): the turn to the foe is a line in `movement/index.ts`.
+- `buildPoseClip` measures from the hips' parent as the floor; `settleOnFloor` does the same.
+- A test's stand-in animator returns null from `groupFor`, so the top-half layer shows nothing there: tests prove the choice, not the picture.
+- Spins of whirl, typhoon and backspin come from the root turn, which is now the fight yaw.
+
+## Open questions
+
+- For the owner, after film: the three knobs above.
+- For the coordinator: may the light attack out of a dodge be the 13-damage rising punch, where the shipped after-dash light is the 29-damage rush?
