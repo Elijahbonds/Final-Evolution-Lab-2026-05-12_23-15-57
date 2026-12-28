@@ -20,6 +20,7 @@
 import { SoundKit } from '../babylon/audio/SoundKit';
 import { playNature } from '../babylon/audio/natureSfx';
 import { BED_CUES, BED_GAIN, cueWait, type BedLayer, type Sky } from './plan';
+import { weatherSoundTaken } from '../audio/world/weatherHandover';   // quality pass 28 (audio.weatherSoundOn, 0): the city's world layer makes the rain and thunder itself
 
 export type Loop = 'wind' | 'crowd' | 'brook' | 'rain';
 interface Voice { out: GainNode; stop(): void }
@@ -27,7 +28,7 @@ interface Voice { out: GainNode; stop(): void }
 const NOISE_SEC = 4;
 let bufs: { ctx: BaseAudioContext; white: AudioBuffer; brown: AudioBuffer; pink: AudioBuffer } | null = null;
 /** Three looping noise buffers per context (built once). */
-function noise(ctx: BaseAudioContext): { white: AudioBuffer; brown: AudioBuffer; pink: AudioBuffer } {
+export function noise(ctx: BaseAudioContext): { white: AudioBuffer; brown: AudioBuffer; pink: AudioBuffer } {
   if (bufs && bufs.ctx === ctx) return bufs;
   const n = Math.ceil(ctx.sampleRate * NOISE_SEC);
   const white = ctx.createBuffer(1, n, ctx.sampleRate), brown = ctx.createBuffer(1, n, ctx.sampleRate), pink = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -158,7 +159,8 @@ export function mountBeds(rand: () => number = Math.random): Beds {
       const life = Math.max(0, Math.min(1, i.life));
       const place = Math.max(0, Math.min(1, i.place ?? 1));
       const m = i.mix, trim = Math.max(0, i.cueTrim ?? 1);
-      const want = bedLoopLevels(i, allowed);
+      const taken = weatherSoundTaken();   // quality pass 28: false unless audio.weatherSoundOn and the city is mounted
+      const want = bedLoopLevels(taken ? { ...i, weatherSound: false } : i, allowed);
       if (!g0) return;
       const { ctx, sfx } = g0;
       for (const k of ['wind', 'crowd', 'brook', 'rain'] as Loop[]) {
@@ -181,7 +183,7 @@ export function mountBeds(rand: () => number = Math.random): Beds {
         cue('birds', m.birds * life, () => playNature('chirp', { volume: BED_CUES.birds.volume * Math.min(1, m.birds) * trim, pitch: 0.8 + 0.5 * rand(), pan: rand() * 1.6 - 0.8 }));
         cue('gulls', m.gulls * life, () => playNature('gull', { volume: BED_CUES.gulls.volume * Math.min(1, m.gulls) * trim, pitch: 0.9 + 0.25 * rand(), pan: rand() * 1.6 - 0.8 }));
       }
-      if (i.weatherSound && i.sky.storm > 0.05) {
+      if (i.weatherSound && !taken && i.sky.storm > 0.05) {
         wait.thunder -= dt;
         if (wait.thunder <= 0) { wait.thunder = cueWait(BED_CUES.thunder, i.sky.storm, rand()); playThunder(ctx, sfx, BED_CUES.thunder.volume * Math.min(1, i.sky.storm), rand() * 1.2 - 0.6); }
       }

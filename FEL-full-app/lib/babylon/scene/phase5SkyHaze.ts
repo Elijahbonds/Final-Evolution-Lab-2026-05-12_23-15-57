@@ -7,6 +7,7 @@
  */
 import { Color3, MaterialPluginBase, Matrix, Mesh, Scene, StandardMaterial, VertexData } from '@babylonjs/core';
 import type { AbstractMesh, Material, TransformNode } from '@babylonjs/core';
+import { glslOnlyBlocked } from '../core/webgpuRoute/glslGuard';
 import { feel } from '@/lib/feel-panel/feel';
 import type { VenueMood } from './moods';
 import { felLookFirstWave, sceneModeId } from './lookPolicy';
@@ -54,7 +55,8 @@ class DojoSkyBandPlugin extends MaterialPluginBase {
   override getClassName(): string {
     return 'Phase5DojoSkyBand';
   }
-  override getCustomCode(shaderType: string): { [pointName: string]: string } | null {
+  override getCustomCode(shaderType: string, shaderLanguage?: number): { [pointName: string]: string } | null {
+    if (shaderLanguage === 1) return null;   // no WGSL twin yet: no code, so a WGSL material still compiles (webgpuRoute)
     if (shaderType !== 'fragment') return null;
     return {
       CUSTOM_FRAGMENT_MAIN_END: `
@@ -241,7 +243,7 @@ export function mountPhase5SkyHaze(scene: Scene, mood: VenueMood): Phase5SkyHaze
 
   for (const m of scene.meshes) {
     const meta = (m.metadata ?? {}) as Record<string, unknown>;
-    if (meta.felBake === 'dojo' && m.material) {
+    if (meta.felBake === 'dojo' && m.material && !glslOnlyBlocked(scene, 'the dojo sky band')) {
       const plugin = new DojoSkyBandPlugin(m.material);
       attachedPlugins.push({ mat: m.material, plugin });
       dojoPluginAttached = true;

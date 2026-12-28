@@ -14,7 +14,7 @@
 import { SIM_HZ, type ActorId, type AdventureActor, type AdventureSave, type PrqBand } from '../contracts';
 import type { PrqAttr } from '@/lib/prq';
 import { AdventureHost } from '../host/AdventureHost';
-import { buildStoryMap, spawnOf, storyWorldSource, type StoryMap } from '../world/story/storyMap';
+import { buildStoryMap, spawnOf, storyWorlds, storyWorldSource, type StoryMap } from '../world/story/storyMap';
 import { StoryRuntime } from '../world/story/runtime';
 import { HubGates } from './gates';
 import { ChapterRunner, type RunnerEvent } from './chapter';
@@ -22,8 +22,15 @@ import { activeStoryIndex, chapterById, storyChapters } from './data';
 import { chapterDoneFlag, storyGates } from './flags';
 import type { StoryVoice } from './voice';
 import type { StoryChapter, StoryIndex } from './format';
+import type { StoryWorldSpec } from '../world/story/spec';
 import { Ch2Director } from '../world/ch2/storm';
 import { CH2 } from './ch2';
+import { keepFusedOn } from './ch2Polish';
+import { CH3, CH3_ADD } from './ch3';
+import { withExtraEncounters, type ExtraEncounter } from './extraEncounters';
+import { SIDE_STORIES, sideEncounters } from './sideData';
+import { SideStoryDirector } from './sideDirector';
+import { sideStoriesOn, type SideStory } from './sideStories';
 
 export interface StorySessionOptions {
   /** The player's real save (A3's loader, sanitised), WITH a partner (the first-run picker made sure). */
@@ -41,6 +48,30 @@ export interface StorySessionOptions {
   onWarp?: () => void;
   index?: StoryIndex;
   map?: StoryMap;
+  /** quality pass 24: side stories on or off for this session (default: the `advStory.sideStories` knob, which ships 0). */
+  sideStories?: boolean;
+  /** quality pass 24: the side stories to offer (default: the two drafts, story/sideData.ts). */
+  sideStoryData?: readonly SideStory[];
+  /** quality pass 24: the player's reputation step as a plain number, for a side story's unlock rule. Nothing passes one yet (0). */
+  reputationStep?: () => number;
+}
+
+/**
+ * quality pass 24: the encounters the story's add-ons bring, for a map that plays `index`: Chapter 3's while the index lists it
+ * (story.ch3), the side stories' while they are on (advStory.sideStories). Both ship off, so this is empty and the map is the one
+ * `buildStoryMap()` always built.
+ */
+export function storyExtraEncounters(index: StoryIndex, side: boolean, stories: readonly SideStory[] = SIDE_STORIES): ExtraEncounter[] {
+  return [
+    ...(index.chapters.some((c) => c.id === CH3.chapterId) ? CH3_ADD.encounters : []),
+    ...(side ? sideEncounters(stories) : []),
+  ];
+}
+
+/** quality pass 24: the map a session builds for `index` with the add-ons' encounters laid over `worlds` (tests and probes that pass
+ *  their own worlds use it; a session given no map does the same with the worlds the switches say). */
+export function storyMapWithExtras(worlds: StoryWorldSpec[], index: StoryIndex, side: boolean, stories: readonly SideStory[] = SIDE_STORIES): StoryMap {
+  return buildStoryMap(withExtraEncounters(worlds, storyExtraEncounters(index, side, stories)));
 }
 
 export type StoryMode = 'chapter' | 'free';
@@ -54,13 +85,20 @@ export class StorySession {
   readonly index: StoryIndex;
   /** lane/story-ch2: Chapter 2's storm, callers, wall, shadow and friend (world/ch2/storm.ts), when the map has World 2. */
   readonly ch2: Ch2Director | null = null;
+  /** quality pass 24 (advStory.sideStories, ships 0): the side stories of this session; null while the switch is off. */
+  readonly side: SideStoryDirector | null = null;
   private mode: StoryMode = 'free';
   private readonly onSave?: StorySessionOptions['onSave'];
 
   constructor(o: StorySessionOptions) {
     if (!o.save.partner) throw new Error('a story session needs the save\'s partner (the first-run picker)');
     this.index = o.index ?? activeStoryIndex();   // lane/story-ch2: Chapter 2 joins while story.ch2 is on
-    this.map = o.map ?? buildStoryMap();
+    // quality pass 24: Chapter 3's and the side stories' encounters are laid over the worlds that exist; with neither on (as it
+    // ships) there are none and the map is built exactly as before
+    const sideOn = o.sideStories ?? sideStoriesOn();
+    const sideData = o.sideStoryData ?? SIDE_STORIES;
+    const extras = o.map ? [] : storyExtraEncounters(this.index, sideOn, sideData);
+    this.map = o.map ?? (extras.length ? buildStoryMap(withExtraEncounters(storyWorlds(), extras)) : buildStoryMap());
     this.gates = new HubGates(this.map);
     this.onSave = o.onSave;
     const save = o.save;
@@ -93,8 +131,16 @@ export class StorySession {
         goalDone: (b) => this.ch2?.goalDone(b) ?? false,   // lane/story-ch2
       },
       cast: this.index.cast,
+      keepFused: () => keepFusedOn(),   // quality pass 23 (advStory.chapter2Polish or advStory.keepFused, both ship 0)
       voice: o.voice ?? null,
       onEvent: (e) => {
+        // quality pass 24: a side story's events are its director's. Its beat and its end are NOT passed on as a chapter's (the page
+        // would stamp chapter pay and raise a chapter end card for them); a line skipped or a beat completed is passed on as before.
+        if (this.side?.owns(this.runner.chapterId)) {
+          this.side.onRunnerEvent(e);
+          if (e.kind === 'complete' || e.kind === 'skip') o.onEvent?.(e);
+          return;
+        }
         if (e.kind === 'chapter') this.mode = 'free';
         if (e.kind === 'beat') this.ch2?.follow();   // lane/story-ch2: a scene's beat is taken at once (its sim is paused)
         o.onEvent?.(e);
@@ -113,6 +159,15 @@ export class StorySession {
       this.ch2 = new Ch2Director(this.host, runtime, this.map, () => (this.runner.chapterId === CH2.chapterId ? this.runner.beat : null));
       this.ch2.start();
     }
+    if (sideOn) {
+      this.side = new SideStoryDirector({
+        stories: sideData, save: () => this.host.save, runner: this.runner,
+        worlds: new Set(this.map.worlds.keys()), cast: new Set(Object.keys(this.index.cast)),
+        playerPos: () => runtime!.playerPos(), playerGrounded: () => runtime!.playerGrounded(), spawnPos: (w, sp) => runtime!.spawnPos(w, sp),
+        bond: () => this.host.partnerDefNow()?.bond ?? 0, reputationStep: o.reputationStep ?? (() => 0),
+        grantXp: (n) => runtime!.grantXp(n), storyFuse: () => runtime!.storyFuse(),
+      });
+    }
   }
 
   get save(): AdventureSave { return this.host.save; }
@@ -126,7 +181,7 @@ export class StorySession {
     const done = (id: string) => s.flags[chapterDoneFlag(id)] === true;
     const current = s.chapterId && !done(s.chapterId) ? chapterById(s.chapterId, this.index) : null;
     const next = current ?? this.nextChapter();
-    if (!next) { this.mode = 'free'; return this.mode; }
+    if (!next) { this.mode = 'free'; this.side?.resume(); return this.mode; }
     this.mode = 'chapter';
     this.runner.start(next, current ? s.beatId : null);
     return this.mode;
@@ -158,6 +213,7 @@ export class StorySession {
     if (this.runner.blocking) { this.holdCutsceneHint(); this.runner.update(realDt); return; }
     this.host.frame(realDt);
     this.runner.update(realDt);
+    if (this.side && this.mode === 'free') this.side.update(realDt);   // quality pass 24
   }
 
   /** One fixed step (the headless playthrough). */
@@ -166,6 +222,7 @@ export class StorySession {
     if (this.runner.blocking) { this.holdCutsceneHint(); this.runner.update(dt); return; }
     this.host.tick();
     this.runner.update(dt);
+    if (this.side && this.mode === 'free') this.side.update(dt);   // quality pass 24
   }
 
   /** The save with the session's progress folded in (XP, training, the partner, the story). */

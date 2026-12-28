@@ -23,6 +23,7 @@ import type { AbstractEngine, AbstractMesh, BaseTexture, Material, Nullable, Obs
 import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { sceneModeId } from './lookPolicy';
+import { glslOnlyBlocked } from '../core/webgpuRoute/glslGuard';   // quality pass 27: GLSL-only effects stay off under WebGPU (WebGL unchanged)
 import {
   AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, ART_BAKE_SANCTUARY, BAKE_LOOK, MANIFEST, NOT_SCENERY_RE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, envFile, nearestProbe, staleKnobs,
   type BakeManifest, type BakeTier, type BakeWorldSpec,
@@ -182,7 +183,9 @@ function publishHook(scene: Scene, spec: BakeWorldSpec | null, live: ArtBake | n
 export function mountArtBake(scene: Scene, tier: string): ArtBake | null {
   const spec = bakeWorldFor(sceneModeId(scene));
   const gate = !!spec && bakeReaches(artBakeWorldGate(spec.id), tier);
-  const aoWanted = gate && bakeReaches(artBakeKnob('ao'), tier);
+  // quality pass 27: the baked ground light is a GLSL-only plugin that says so (isCompatible), and Babylon THROWS when such a
+  // plugin is attached to a WGSL material; that throw would land in this scene's scan. Under WebGPU the part stays off. WebGL: unchanged.
+  const aoWanted = gate && bakeReaches(artBakeKnob('ao'), tier) && !glslOnlyBlocked(scene, 'the baked ground light');
   const reflWanted = gate && bakeReaches(artBakeKnob('reflect'), tier);
   if (!spec || (!aoWanted && !reflWanted)) { publishHook(scene, spec, null); return null; }
   const btier = bakeTierOf(tier);
