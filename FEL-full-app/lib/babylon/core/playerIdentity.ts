@@ -9,7 +9,7 @@ import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
-import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { FACE_TRAVEL, applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
 import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
@@ -350,7 +350,7 @@ export function applyIdentity(
   applyFaceMorphs(spawn.meshes, resolveFaceWeightMap({
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
-  }));
+  }), FACE_TRAVEL);
   styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the

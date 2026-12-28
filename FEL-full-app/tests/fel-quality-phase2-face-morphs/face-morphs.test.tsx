@@ -9,7 +9,7 @@ import '@babylonjs/loaders/glTF';
 import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
 import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
-import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
+import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, FACE_TRAVEL, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
 import { sanitizeMorphWeights } from '@/lib/creator/look/faceMorphList';
 import { sanitizeCreatorDoc, sanitizeHairExtras } from '@/lib/creator/look/sanitize';
 import { emptyCreatorDoc } from '@/lib/creator/look/doc';
@@ -154,10 +154,21 @@ describe('fel quality phase 2 face morphs', () => {
     expect(influence(body, 'mouthWidth')).toBe(0);
     on();
     applyIdentity(s, ID({ face }));
-    expect(influence(body, 'noseWidth')).toBeCloseTo(-1);
-    expect(influence(body, 'mouthWidth')).toBeCloseTo(1);
-    expect(influence(body, 'browArch')).toBeCloseTo(-1);
-    expect(influence(body, 'eyeTilt')).toBeCloseTo(1);
+    expect(influence(body, 'noseWidth')).toBeCloseTo(-FACE_TRAVEL.noseWidth);
+    expect(influence(body, 'mouthWidth')).toBeCloseTo(FACE_TRAVEL.mouthWidth);
+    expect(influence(body, 'browArch')).toBeCloseTo(-FACE_TRAVEL.browArch);
+    expect(influence(body, 'eyeTilt')).toBeCloseTo(FACE_TRAVEL.eyeTilt);
+    s.root.dispose();
+  }, 60_000);
+
+  it.each(['male', 'female'])('fel-kit-%s: every nose, mouth, eye and brow slider moves the face at least 3 mm at its end, and no other shape goes past how it was sculpted', async (sex) => {
+    const s = await load(`public/models/candidates/fel-kit-${sex}.face.glb`), mgr = bodyOf(s).morphTargetManager!, at = bodyOf(s).getVerticesData('position')!;
+    for (const name of Object.keys(FACE_TRAVEL)) {
+      let far = 0; for (let t = 0; t < mgr.numTargets; t++) { const q = mgr.getTarget(t); if (q.name !== name) continue; const p = q.getPositions()!; for (let i = 0; i < p.length; i += 3) far = Math.max(far, Math.hypot(p[i] - at[i], p[i + 1] - at[i + 1], p[i + 2] - at[i + 2])); }
+      expect(far * 1000 * FACE_TRAVEL[name], name).toBeGreaterThanOrEqual(3); expect(far * 1000 * FACE_TRAVEL[name], name).toBeLessThanOrEqual(9);
+    }
+    on(); applyIdentity(s, ID({ body: sex === 'male' ? 'kit-male' : 'kit-female', face: { ...defaultFace(), faceShape: 'Round', sliders: { jawOpen: 1, noseLength: 0.5 } } }));
+    expect(influence(bodyOf(s), 'jawOpen')).toBeCloseTo(1); expect(influence(bodyOf(s), 'faceRound')).toBeCloseTo(0.85); expect(influence(bodyOf(s), 'noseLength')).toBeCloseTo(0.5 * FACE_TRAVEL.noseLength);
     s.root.dispose();
   }, 60_000);
 

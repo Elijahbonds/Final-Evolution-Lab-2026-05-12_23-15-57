@@ -8,7 +8,7 @@ if [ ! -s "$SITE/studio.html" ] || [ ! -s "$SITE/screens.html" ] || [ -n "$(find
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 run() { # <name> <seconds it needs> <command...>
-  [ -e "$OUT/$1.done" ] && return; while [ "$(jobs -rp | grep -vx $SRV | wc -l)" -ge "${PAR:-3}" ]; do sleep 1; done
+  [ -n "${ONLY:-}" ] && [[ $1 != $ONLY ]] && return; [ -e "$OUT/$1.done" ] && return; while [ "$(jobs -rp | grep -vx $SRV | wc -l)" -ge "${PAR:-3}" ]; do sleep 1; done
   local left=$(( 860 - $(date +%s) + T0 )) n=$1 need=$2; shift 2; [ $left -lt $need ] && { echo "SKIP $n"; return; }
   ( timeout $left "$@" > "$OUT/$n.log" 2>&1 && ! grep -q FAILED "$OUT/$n.log" && touch "$OUT/$n.done" ) & PIDS+=($!); }
 B=http://127.0.0.1:$PORT

@@ -166,6 +166,14 @@ export function lookNeedsFaceCopy(look: { face: Omit<FaceMorphInput, 'sliders'> 
   return Object.entries(w).some(([k, v]) => Math.abs(v) > 1e-3 && (v < 0 || !(FACE_MORPH_NAMES as readonly string[]).includes(k)));
 }
 
+/** lane/art-on (2026-12-28): how far a slider at its end carries its shape, in lengths of the shape as it was sculpted. The sculpted shapes are small (measured on
+ *  fel-kit-male.face.glb by scripts/probes/art-on/morphs.mts: nose width 2.3 mm a side, mouth width 2.1, lips 3.1 forward, eye tilt 1.5), and a player who
+ *  drags a slider from end to end saw next to nothing. Only the nose, mouth, eye and brow shapes of the face copies; the seven face shapes, the blink and the
+ *  talking shapes stay as sculpted, and a finished body has its own amounts (heroOneDress.ts). assumption: the amounts, by eye on both ends of each slider. */
+export const FACE_TRAVEL: Readonly<Record<string, number>> = {
+  noseWidth: 2.2, noseLength: 1.8, noseBridge: 1.8, mouthWidth: 2.2, lipFullness: 1.8, eyeOpen: 2, eyeTilt: 2.5, eyeHood: 1.4, browArch: 1.4,
+};
+
 type MorphMgr = { numTargets: number; getTarget(i: number): { name: string; influence: number } };
 const mgrOf = (m: AbstractMesh): MorphMgr | null | undefined => (m as AbstractMesh & { morphTargetManager?: MorphMgr | null }).morphTargetManager;
 
@@ -177,7 +185,7 @@ const mgrOf = (m: AbstractMesh): MorphMgr | null | undefined => (m as AbstractMe
  * since phase 4c, a map by name (resolveFaceWeightMap): every target whose name is a face morph (faceMorphList's rule) is
  * set, 0 when the map does not name it. Targets the rule refuses — the Creator's own `felShape` bulk — are never touched.
  */
-export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Record<string, number>): number {
+export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Record<string, number>, travel: Readonly<Record<string, number>> = {}): number {
   let applied = 0;
   const byName = !Array.isArray(weights);
   for (const m of meshes) {
@@ -189,7 +197,7 @@ export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Reco
       if (byName) {
         if (isFaceMorphName(target.name)) {
           const v = (weights as Record<string, number>)[target.name] ?? 0;
-          target.influence = faceMorphsOn() ? clampFaceWeight(target.name, v) : clamp01(v);
+          target.influence = faceMorphsOn() ? clampFaceWeight(target.name, v) * (travel[target.name] ?? 1) : clamp01(v);
         }
         continue;
       }

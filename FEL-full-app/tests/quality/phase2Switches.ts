@@ -13,7 +13,7 @@ import { ANATOMICAL_SCULPT } from '@/lib/babylon/core/anatomicalSculptSwitch';
 import { MUSCLE_DEFORMATION } from '@/lib/babylon/core/muscleDeformationSwitch';
 
 export const SHIPPED = {
-  'ui.closetBuilderTabs': 1, 'ui.closetFaceMorphs': 1, 'ui.heightSilhouette': 0, 'ui.clothingFabric': 1,
+  'ui.closetBuilderTabs': 1, 'ui.closetFaceMorphs': 1, 'ui.heightSilhouette': 0, 'ui.clothingFabric': 0,
   'ui.stylizedShading': 1, 'ui.cleanRigging': 1, 'ui.anatomicalSculpt': 1, 'ui.muscleDeformation': 0,
 } as const;
 export type Phase2Id = keyof typeof SHIPPED;

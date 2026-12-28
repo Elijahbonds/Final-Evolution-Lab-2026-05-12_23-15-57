@@ -3,7 +3,9 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** ui.clothingFabric: 1 = builder and coach garments load their fabric copies; 0 = today's garments. */
-export const CLOTHING_FABRIC = 1;
+// lane/art-on (2026-12-28): back to 0. Close up in the Closet the weave reads as a crumpled towel: its threads are about ten times too thick, and the folds are in the
+// picture, not on the body. It comes back as its own piece, as a fine even knit.
+export const CLOTHING_FABRIC = 0;
 
 export function clothingFabricOn(): boolean {
   try { return feel('ui.clothingFabric', CLOTHING_FABRIC) >= 0.5; } catch { return CLOTHING_FABRIC >= 0.5; }
