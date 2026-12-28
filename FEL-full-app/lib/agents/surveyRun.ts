@@ -1,0 +1,88 @@
+/**
+ * TAKING THE SURVEY (docs/AGENT-YARD.md). Server-only: this is the half that runs `git`.
+ *
+ * Shared by `scripts/agents-survey.mts` and the dev-only route `app/api/dev/agents/route.ts`, so there is one
+ * implementation of what the yard believes and no second copy to drift.
+ *
+ * READ-ONLY AND OFFLINE. `for-each-ref`, `rev-list --count` and `merge-tree` read local git objects and nothing else:
+ * no fetch, no push, no checkout, no ref written, no working-tree file touched. The survey is as fresh as the clone;
+ * fetching is the operator's own step, on purpose. Nothing is asked of any agent, which is how the yard keeps the
+ * Hub's rule that agents get no new reach (docs/NEXUS-HUB.md).
+ */
+
+import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { FLEET } from './fleet';
+import { factsOf, liveLaneWorkers, newestByAgent, parseAheadBehind, parseRefs, branchName, type FleetSurvey, type RefRow } from './survey';
+
+const run = promisify(execFile);
+
+export interface SurveyOpts {
+  /** The repository root. Defaults to the package root. */
+  readonly cwd?: string;
+  /** The integration lane the counts are against. */
+  readonly against?: string;
+  /** Injected in tests. */
+  readonly now?: () => number;
+}
+
+export const DEFAULT_AGAINST = 'origin/lane/finish-release';
+
+/** Takes the fleet's pulse. Never throws: a command that fails becomes a note, so one bad ref cannot sink the survey. */
+export async function takeSurvey(o: SurveyOpts = {}): Promise<FleetSurvey> {
+  const cwd = o.cwd ?? path.resolve(__dirname, '..', '..');
+  const against = o.against ?? process.env.AGENTS_AGAINST ?? DEFAULT_AGAINST;
+  const nowMs = (o.now ?? Date.now)();
+  const notes: string[] = [];
+
+  const git = async (args: string[]): Promise<string> => {
+    const { stdout } = await run('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 });
+    return stdout;
+  };
+  const soft = async (args: string[], what: string): Promise<string | null> => {
+    try { return await git(args); } catch (e) { notes.push(`${what}: ${(e as Error).message.split('\n')[0]}`); return null; }
+  };
+
+  const refsText = await soft(
+    ['for-each-ref', '--format=%(refname:short)|%(committerdate:unix)|%(contents:subject)', 'refs/remotes/origin/', 'refs/heads/'],
+    'for-each-ref',
+  );
+  if (!refsText) notes.push('no refs could be read: the survey is empty, not quiet');
+  const rows: RefRow[] = refsText ? parseRefs(refsText) : [];
+
+  const counts = async (branch: string) => {
+    const text = await soft(['rev-list', '--left-right', '--count', `${branch}...${against}`], `rev-list ${branch}`);
+    return text ? parseAheadBehind(text) : null;
+  };
+
+  /** True when `branch` cannot merge the lane cleanly. `merge-tree --write-tree` touches no ref and no file. */
+  const conflicts = async (branch: string): Promise<boolean> => {
+    try {
+      await git(['merge-tree', '--write-tree', '--name-only', branch, against]);
+      return false;                                  // exit 0: merges clean
+    } catch (e) {
+      if ((e as { code?: number }).code === 1) return true;   // exit 1: conflicts — an answer, not a failure
+      notes.push(`merge-tree ${branch}: ${(e as Error).message.split('\n')[0]}`);
+      return false;                                  // unknown: never report a blocker we did not measure
+    }
+  };
+
+  const factsWith = async (id: string, row: RefRow | undefined) => {
+    if (!row) return factsOf(id, undefined, null, false);
+    const c = await counts(row.ref);
+    const needsCheck = (c?.ahead ?? 0) > 0 && (c?.behind ?? 0) > 0;
+    return factsOf(id, row, c, needsCheck ? await conflicts(row.ref) : false);
+  };
+
+  const newest = newestByAgent(rows);
+  const facts = [];
+  for (const def of FLEET) facts.push(await factsWith(def.id, newest.get(def.id)));
+
+  const laneWorkers = [];
+  for (const w of liveLaneWorkers(rows, Math.floor(nowMs / 1000))) {
+    laneWorkers.push({ id: w.id, name: w.name, facts: await factsWith(w.id, w.row) });
+  }
+
+  return { takenMs: nowMs, against: branchName(against), facts, laneWorkers, notes };
+}
