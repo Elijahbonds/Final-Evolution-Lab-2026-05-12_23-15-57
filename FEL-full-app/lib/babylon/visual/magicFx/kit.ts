@@ -8,7 +8,7 @@
 import type { AbstractMesh, Scene } from '@babylonjs/core';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import { mountAtlas, type Tile } from './atlas';
-import { BODY, GLOW, Pen, type Layer, type RGB } from './batch';
+import { BODY, GLOW, ORDER, Pen, type Layer, type RGB } from './batch';
 import type { Look } from './palette';
 import { fxAmount } from './switches';
 
@@ -83,7 +83,7 @@ export class FxKit {
     if (this.look-- > 0) return; this.look = 90;
     for (const m of this.scene.meshes) {
       if (m.alphaIndex !== Number.MAX_VALUE || m.infiniteDistance || !m.material || !m.isEnabled()) continue; const b = m.getBoundingInfo().boundingBox, lo = b.minimumWorld, hi = b.maximumWorld;
-      if (hi.y - lo.y > 1.5 || Math.max(hi.x - lo.x, hi.z - lo.z) < SHEET_M || !m.material.needAlphaBlendingForMesh(m)) continue; m.alphaIndex = 0; this.sheets.push(m);
+      if (hi.y - lo.y > 1.5 || Math.max(hi.x - lo.x, hi.z - lo.z) < SHEET_M || !m.material.needAlphaBlendingForMesh(m)) continue; m.alphaIndex = ORDER - 1; this.sheets.push(m);
     }
   }
 

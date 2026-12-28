@@ -3,7 +3,7 @@
  * which reads in full daylight, where light added to a bright ground shows nothing) and `glow` (added on top: the hot core). So a whole fight's effects cost at
  * most two draws, and a frame allocates nothing: the arrays, the views into them and the meshes are made once.
  *
- * They are drawn before every other see-through thing in the scene (alphaIndex), so a warning ring or a wind-up is always painted over them, never under.
+ * They are drawn before every see-through thing that has no place of its own (alphaIndex), so a warning ring or a wind-up is always painted over them, never under.
  */
 import { BoundingInfo, Buffer, Color3, Material, Mesh, StandardMaterial, Vector3, VertexBuffer, type Camera, type Scene, type SubMesh, type Texture } from '@babylonjs/core';
 import { UV, type Tile } from './atlas';
@@ -11,6 +11,8 @@ import { UV, type Tile } from './atlas';
 export type RGB = readonly [number, number, number];
 export type Layer = 0 | 1;
 export const BODY: Layer = 0, GLOW: Layer = 1;
+/** Its place among the see-through things: over every sea and floor that has a place of its own (Venice 10, the Coast 1000 and 1001), under all that has none: the warnings. */
+export const ORDER = 1e6;
 const STRIDE = 9, CHUNK = 32;
 /** Where the light on a stone or a crystal comes from (its faces are lit by hand: one constant sun, high and to the side). */
 const SUN: RGB = [0.42, 0.82, -0.39];
@@ -47,7 +49,7 @@ export class Pen {
   /** Everything written is this strong (an effect is held back where a foe is winding up). */
   gain = 1; glowGain = 1;
   readonly R = [1, 0, 0]; readonly U = [0, 1, 0]; readonly F = [0, 0, 1]; readonly E = [0, 0, 0];
-  constructor(scene: Scene, tex: Texture, caps: readonly [number, number]) { this.q = [new Quads(scene, '__fxkit_body', caps[0], fxMat(scene, 'fxkit_body_m', tex, false), 1), new Quads(scene, '__fxkit_add', caps[1], fxMat(scene, 'fxkit_add_m', tex, true), 2)]; }
+  constructor(scene: Scene, tex: Texture, caps: readonly [number, number]) { this.q = [new Quads(scene, '__fxkit_body', caps[0], fxMat(scene, 'fxkit_body_m', tex, false), ORDER), new Quads(scene, '__fxkit_add', caps[1], fxMat(scene, 'fxkit_add_m', tex, true), ORDER + 1)]; }
   get meshes(): readonly Mesh[] { return [this.q[0].mesh, this.q[1].mesh]; }
   /** Quads drawn in the last frame, body and glow, and how many found no room. */
   get counts(): { body: number; glow: number; dropped: number } { return { body: this.q[0].n, glow: this.q[1].n, dropped: this.q[0].dropped + this.q[1].dropped }; }

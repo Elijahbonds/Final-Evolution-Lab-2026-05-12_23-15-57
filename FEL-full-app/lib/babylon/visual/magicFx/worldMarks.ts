@@ -66,13 +66,14 @@ const holders = new WeakMap<Scene, Painter>();
 export function holdKit(scene: Scene): FxKit { const k = fxKitFor(scene); if (!holders.has(scene)) { const p: Painter = {}; holders.set(scene, p); const off = k.add(p); scene.onDisposeObservable.addOnce(() => { off(); holders.delete(scene); }); } return k; }
 
 /** What world-change tells (its ChangeEvent, as much of it as is read). */
-export interface LandChange { kind: string; src: Element | 'slam'; x: number; y: number; z: number; r: number; ops?: readonly string[]; stamp?: { k: string; r: number; len: number; yaw: number } | null }
+export interface LandChange { kind: string; src: Element | 'slam'; x: number; y: number; z: number; r: number; ops?: readonly string[]; stamp?: { k: string; r: number; len: number; yaw: number; /** the level it was made at: for ice, the water's */ y?: number } | null }
 /** Draws it. False = the switch is off and nothing was built. */
 export function drawChange(scene: Scene, e: LandChange): boolean {
   if (!magicOneOn()) return false; const k = holdKit(scene), s = e.stamp, yaw = s?.yaw ?? 0, X = sin(yaw), Z = cos(yaw);
   if (e.kind === 'refused') { k.start(FIZZLE, e.src === 'slam' ? BLOW : LOOK[e.src], e.x, e.y + 0.4, e.z, e.y, 0, 1, 0); return true; }
   if (e.kind === 'slam') { k.start(SLAM, BLOW, e.x, e.y, e.z, e.y, 0, 0, 1, Math.max(1.6, e.r * 1.25)); return true; }
-  if (e.kind === 'path' && s) { const l = Math.max(2, s.len); k.start(FREEZE_RUN, LOOK.ice, e.x - X * l / 2, e.y, e.z - Z * l / 2, e.y, X, 0, Z, l, s.r); return true; }
+  if (e.kind === 'path' && s) { const l = Math.max(2, s.len); const y = Math.max(e.y, (s.y ?? e.y) + 0.06);   /* (over deep water the event's own height is the sea floor's) */ k.start(FREEZE_RUN, LOOK.ice, e.x - X * l / 2, y, e.z - Z * l / 2, y, X, 0, Z, l, s.r); return true; }
+  if (e.kind === 'raise' && s && !(s.len > 0)) { k.start(SLAM, LOOK.earth, e.x, e.y, e.z, e.y, 0, 0, 1, s.r * 1.9); return true; }   // a pillar is round, and so is what it throws up
   if (e.kind === 'raise') { const across = s?.k === 'wall', half = s && s.len > 0 ? s.len / 2 : (s?.r ?? 1); k.start(STONE_RISE, LOOK.earth, e.x, e.y, e.z, e.y, across ? Z : X, 0, across ? -X : Z, half, s?.r ?? 0.8); return true; }
   const el = e.src === 'slam' ? 'earth' : e.src; k.start(SPLASH[el], LOOK[el], e.x, e.y + 0.35, e.z, e.y, 0, 1, 0, 0.95);
   if (e.src === 'fire') k.start(GROUND_BURN, LOOK.fire, e.x, e.y, e.z, e.y, 0, 1, 0, Math.max(1.2, e.r * 0.85)); if (e.src === 'light') k.start(BLOOM_UP, LOOK.light, e.x, e.y, e.z, e.y, 0, 1, 0, Math.max(1.4, e.r)); if (e.ops?.includes('crater')) k.start(SLAM, BLOW, e.x, e.y, e.z, e.y, 0, 0, 1, 2.2);

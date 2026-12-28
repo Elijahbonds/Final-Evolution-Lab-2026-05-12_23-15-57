@@ -1,5 +1,83 @@
 # Hand-off: magic-fx
 
+## 2026-12-28, night: the coordinator's four points
+
+**What a player notices with no switch at all (repairs, on)**
+- The dojo has its columns, banners, statue, tree and walls. They were **missing**, on phones and computers, in Karate VS, Showdown and Mixed Combat; the same fault hid the skate park's rails, half-pipe and obstacles
+  and four fences wherever those models stand (found in the files, not photographed there).
+- On a phone the player's face in the fight modes is the sharp one: it had stayed on the small picture.
+- On computers World 1 has its second, lower cloud sea (not photographed).
+
+**With `fx.magicOne` / `fx.hitsOne` / `fx.fightOne` at 1 (all still 0)**
+1. *Water is water.* One swept body: a smooth back, a lip that curls over, torn foam, a wall you can see through, drops, and a thin sheet with a foam edge running out where it falls, then rain rings. Nothing in it has a hard edge, and ice is only ever
+   blades, so the two cannot be mixed up. *Fire* stands on the ground, wide at the root, and dies by narrowing and sinking.
+2. *The ring at a cast* is the element's own: tongues, a running ripple, stones, sickles, a jagged loop, needles, a sun, feelers. Small: at the feet it closes from 1.35 m to 0.55 m.
+3. *The fight modes* also draw slams, smoke, debris and the blink in the kit (`combatFx`). Auras are as they were.
+4. *The land* (`visual/magicFx/worldMarks.ts drawChange`): freeze, raise, burn, bloom, slam.
+
+**The join for lane/world-change.** Nothing of theirs is changed here. In `lib/adventure/coast/zoneChangeOn.ts`, first in `onEvent` after the grey-land part, before `if (e.kind === 'refused')`:
+
+    if (drawChange(scene, e)) { if (e.kind === 'refused') changeUi.note(); else if (e.kind === 'slam') o.juice?.shake(0.16, 200); else if (e.kind === 'raise') o.juice?.shake(0.07, 220); else if (e.ops.includes('crater')) o.juice?.shake(0.08, 160); return; }
+
+with `import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';`. Tried in a throwaway merge of both branches and filmed on the Coast (sheet 5): it works with their event as it is. Charges and bolts there already come from
+this kit, through `bindMagicView`. With `fx.magicOne` 0 it answers false and their own sparks stay.
+
+**Found on the Coast and mended:** the kit was painted under the Coast's sea too (a place of its own in the order, 1000; Venice's is 10). It now goes late, just under everything that has no place of its own, which is where the warning circles are: checked by
+picture in the Adventure. And over deep water the event's height is the sea floor's, so the freeze takes the ice's own level.
+
+**The clone() search.** Every `DynamicTexture.clone()` was caught at run time in Showdown and the Duel (a trap in the bundle), and the code was read for the rest.
+
+| where | what it did | now |
+|---|---|---|
+| `combat/combatFx.ts` cracks on a phone | blank | repaired earlier today |
+| `adventure/world/art/stonerise.ts` second cloud sea | blank | `visual/paintedCopy.ts` |
+| `core/playerIdentity.ts` cloneForTint (the kit's weave) | a blank copy for a moment, then the real one put back | nothing worn is blank; left alone |
+| ground flats, creator eyes, venue tints | already handled by hand | left alone |
+
+A test holds that no file clones a texture it painted. The search turned up the bigger fault: a kit surface is a *detail map without a bump map*, and Babylon's shader for that does not compile when the model has tangents. `visual/kitSurfaces.ts`
+drops the tangents nothing reads.
+
+**Did phone skins stay on the heavy map?** Yes, on the 1024 JPEG, for as long as the fight lasted. Phone tier, a signed-in player (`ready.mts`):
+
+| | scene ready | skin worn | worst frame, draws / meshes |
+|---|---|---|---|
+| Karate VS before | never | 1024 JPEG | 95 / 48 |
+| Karate VS now | 0.3 s | 2048 KTX2 | 104 / 49 (row 162 / 63) |
+| Duel before | never | 1024 JPEG | 82 / 35 |
+| Duel now | 6 ms | 2048 KTX2 | 82 / 35 (row 213 / 92) |
+| Showdown before | never | 1024 JPEG | 84 / 48 |
+| Showdown now | 5 ms | not read again | see below |
+
+Worst frame of a whole fight by the bot, 2,600 frames, sideways (`grade-rig`), draws / meshes, and the row:
+
+| | before the repairs | now | now with `fx.fightOne` 1 | row |
+|---|---|---|---|---|
+| Showdown | 99 / 43 | 99 / **51** | 98 / 51 | 99 / 51: exactly full |
+| Mixed Combat | 117 / 48 | 115 / 52 | 129 / 57 | 160 / 62 |
+| Duel | not run | 105 / 43 | 101 / 44 | 213 / 92 |
+| Karate VS (about 1,200 frames) | not run | 131 / 62 | 136 / **64** | 162 / 63: one mesh over with the switch on |
+
+The fights differ from side to side, so a few draws either way are the fight's. No row was raised.
+
+**Phone cost.** Limit asked for: 5% over today. A wave at its worst (8 foes, 3 casting), one frozen frame painted with and without the kit, all eight elements, 88 pairs: **median 5.0%, trimmed mean 5.7%, mean 6.3%**. So it is AT the limit, not
+safely under it. Water -2, wind 3, ice 3, light 4, fire 5, lightning 6, earth 7, shadow 8 (medians of 11, so give or take several points each). It was +10% (fire) and +12% (water) this afternoon. The cut: wide rings are bands now, not squares with an
+empty middle; on phones the light pool under a wave, the second glow layers and the wide see-through strips are gone. Painted area, mean over a wave, in screens: fire 2.16 to 0.80, water 1.79 to 0.71, wind 2.69 to 1.13, shadow 2.50 to 0.99 (before
+one more trim). "Without" is no effect at all, and a software renderer overstates painted area. A real phone must judge. The pictures and these numbers are from before the last change of painting order, which adds no pixels.
+
+**Numbers to flag:** parry in the fight modes 0.9 to 0.72 of its size. All shapes new today are first cuts by eye. `assumption:` the props were meant to be seen: they were placed and scaled by hand in `venuePropSets.ts`, and vanished when surfaces were laid on them (2026-12-17).
+
+**Tests.** New: `paintedCopy.test.ts` (2), one in `kitSurfaces.test.ts`, three in `magicFx.test.ts` (29). None relaxed. Here: `tsc --noEmit` clean; vitest over adventure, combat, visual, feel-panel, nav, credits and fel-quality-phase1: 2565 passed, 4 skipped, 0 failed. CI wholly green at `7b84e670` (the repairs, the water, the fire, the rings, the land); the
+commit with these notes was pushed after and has to be read on the branch.
+
+**Not checked:** a real phone; the skate park, homes and World 1 by picture after the repairs; landscape in the Adventure; `lane/fight-moves` has still not landed, so the cast table is the stand-in.
+
+**Probes, new:** `ready.mts` (is a mode ever ready, what waits, which skin), `fight-props.mts` (the arena from above), `fight-film.mjs` (the fight modes in play, today beside new, by kind of blow), `pair.js` (the kit's exact cost: one frozen frame painted
+with and without), `cover.js` (how much of the screen each shape covers: no timing, the same every run).
+
+**Next:** the cast table when fight-moves lands; pictures of the skate park and World 1; the other worlds; the faint ones (wind in flight, wind's ring at the feet, the dodge's shape).
+
+**For the owner to see:** sheet 4. The dojo's props are back as they were placed; if the orange stone columns are not wanted there, that is a line in `venuePropSets.ts`. The slam's crack on phones is very dark and stays 6 s, as on computers.
+
 ## 2026-12-28, evening: seen in the real game, mended, first film sheets
 
 Sheets, today above new, all from the running Adventure: `docs/handoff/magic-fx-film/` 1 bolts, 2 cones and waves, 3 mind powers and fusion, 4 strikes, guards and foes, 5 phone upright.

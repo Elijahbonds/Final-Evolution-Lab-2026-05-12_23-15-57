@@ -10534,10 +10534,10 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 |---|---|---|
 | `fx.magicOne` | 0 (as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
 | `fx.hitsOne` | 0 (as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
-| `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
+| `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
-They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every other see-through thing, so the
+They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
 warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55% (each piece of a cone or a wave by where IT stands), and pieces within 4.6 m of the eye thin out. A wide
 see-through floor (World 1's paving) is told to draw first while the kit is up, or it would be painted over every effect standing on it. Another fighter's blow is drawn at 60%. Nothing is built while the switches are 0. The shapes are painted by code on one
 sheet (`atlas.ts`). Reduced motion: smaller flashes (never a smaller cone or wave: that is the reach that hits), half the pieces, no loose bits, a softer glow, and lightning holds its shape. The release moment and the hand come from
