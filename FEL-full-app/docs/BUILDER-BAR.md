@@ -137,8 +137,8 @@ bodies, him and her, on a computer and a phone, they are now two shoes:
 | where the player's colour goes | the upper | the sole and the heel cup: its own cyan until a colour is picked |
 | what stays readable | the panel turns dark or pale to suit the colour | the outsole line and the heel's lettering do the same |
 
-So a free player who picks the same cyan no longer looks like the buyer. The free pair is as it was. The pair is a file of its own (`public/models/players/shoes/`, 476 KB on a
-computer, 396 KB on a phone), fetched only for someone who wears it; if it will not load, the free pair stands in, in the bought colour, as before. Switch: `art.finishedShoes`
+So a free player who picks the same cyan no longer looks like the buyer. The free pair is as it was. The pair is a file of its own (`public/models/players/shoes/`, 479 KB on a
+computer, 397 KB on a phone), fetched only for someone who wears it; if it will not load, the free pair stands in, in the bought colour, as before. Switch: `art.finishedShoes`
 (1; it reaches only the finished bodies). Made by `scripts/avatar/hero-one/lowtops.py`, put on by `lib/babylon/core/finishedShoes.ts`; a later pair is one more file and one more
 row there. **Not covered:** a computer far copy of the player's own body does not exist, so there is none of the shoe either; the owner's own body wears its own made pair.
 
