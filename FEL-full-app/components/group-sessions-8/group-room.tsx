@@ -97,8 +97,12 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   /** True once the camera question is answered: an offer answered before that would connect without this person's picture. */
   const mediaReadyRef = useRef(false);
 
+  /** True once the room is left: a camera allowed after that (the browser was still asking) is stopped at once. */
+  const leftRef = useRef(false);
+
   /** Every way out of the room ends here: connections closed, camera, microphone and screen share stopped. */
   const leaveMedia = useCallback(() => {
+    leftRef.current = true;
     pcsRef.current.forEach((pc) => pc.close());
     pcsRef.current.clear();
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -204,6 +208,7 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     let active = true;
+    leftRef.current = false;
     async function boot() {
       try {
         const r = await fetch(`/api/group-sessions/room?session=${encodeURIComponent(sessionId)}`, { cache: 'no-store' });
@@ -226,7 +231,7 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
               audio: { channelCount: 1 },
               video: { width: { ideal: profile.width }, height: { ideal: profile.height }, frameRate: { max: profile.maxFramerate } },
             });
-            if (!active) {
+            if (!active || leftRef.current) {
               s.getTracks().forEach((t) => t.stop());
               return;
             }
@@ -235,6 +240,7 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
             setCamOn(false);
           }
         }
+        if (!active || leftRef.current) return;
 
         setPeers(
           j.peers.map((p) => ({
@@ -252,11 +258,11 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
           await sendSignal(remote.peerId, 'offer', offer);
-          if (!active) return;
+          if (!active || leftRef.current) return;
         }
         mediaReadyRef.current = true;
       } catch {
-        if (active) {
+        if (active && !leftRef.current) {
           leaveMedia();
           setErr('Network error entering room.');
         }

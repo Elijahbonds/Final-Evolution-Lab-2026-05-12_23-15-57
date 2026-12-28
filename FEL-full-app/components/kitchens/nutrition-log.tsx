@@ -15,7 +15,6 @@ import {
   RING_IDS, RING_LABEL, RING_UNIT, addConfirmed, readNutritionState, removeRow, ringsFor, rowMacros, setTargets, totalsOf, writeNutritionState,
   type NutritionState, type NutritionStorage, type Ring, type RingId,
 } from '@/lib/kitchens/nutrition/rings';
-import { COLOR } from '@/lib/design/tokens';
 import { nutritionLogOn } from '@/lib/mirror-loop/switches';
 
 export const NUTRITION_COPY = {
@@ -35,7 +34,7 @@ export const NUTRITION_COPY = {
   empty: 'Nothing logged today.',
 } as const;
 
-const RING_COLOUR: Readonly<Record<RingId, string>> = { kcal: COLOR.cyan, proteinG: COLOR.emerald, carbG: COLOR.gold, fatG: COLOR.violetText };
+const RING_COLOUR: Readonly<Record<RingId, string>> = { kcal: 'var(--fel-cyan)', proteinG: 'var(--fel-emerald)', carbG: 'var(--fel-gold)', fatG: 'var(--fel-violet-text)' };
 const R = 26, CIRC = 2 * Math.PI * R;
 
 /** The four rings from the day's totals (the tests render this). */

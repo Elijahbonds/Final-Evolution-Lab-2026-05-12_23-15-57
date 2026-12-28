@@ -54,7 +54,7 @@ export default async function MirrorPage(props: { searchParams?: { pattern?: str
   // quality pass 6 (#43): with MIRROR_CAMERA_ADULTS_ONLY on (default off: nothing changes), an account that is not a verified
   // adult gets a camera-free card here, before the intake or the harness (the only place the Mirror opens a camera) is built.
   if (mirrorCameraAnswer(youthGateFor(user?.dobYear), mirrorCameraAdultsOnly()) === 'refused') {
-    return <div className="min-h-screen bg-[#050505] pb-20"><MirrorAdultsOnly /></div>;
+    return <div className="min-h-screen bg-fel-bg pb-20"><MirrorAdultsOnly /></div>;
   }
   // WHO CAN SAVE (R-HEALTH-CLIENT, 2026-09-30; FE PM 19:38, 19:53 PT): asked ONCE, here, on the server — the client never
   // asks. Mirror saves follow canSaveScanNumbers (the database's dobYear verified 18+ AND opted in); the intake's saves
