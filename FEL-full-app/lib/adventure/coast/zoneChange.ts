@@ -4,7 +4,7 @@
 import type { ChangePlace } from '@/lib/adventure/change/cast';
 import type { KeepOut } from '@/lib/adventure/change/state';
 import type { Material } from '@/lib/adventure/change/table';
-import { BOAT_AT, DECKS, ISLANDS, deckAt, surfaceY, terrainY, zoneProps, type PropPlace } from './zoneLayout';
+import { BOAT_AT, DECKS, ISLANDS, SEA_Y, deckAt, surfaceY, terrainY, zoneProps, type PropPlace } from './zoneLayout';
 import { SPORT_SPOTS, TOWNSFOLK, townSolids } from './zoneTown';
 import { zoneFinds } from './zoneFinds';
 import { COAST_GATE_AT } from '@/lib/sanctuary/coastGate';
@@ -56,7 +56,7 @@ export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => re
     return y < SAND_Y ? 'sand' : 'ground';
   };
   return {
-    cls: 'wild', terrainY, surfaceY, materialAt,
+    cls: 'wild', seaY: SEA_Y, terrainY, surfaceY, materialAt,
     deckAt: (x, z) => !!deckAt(x, z),
     propDist: (x, z) => prop(x, z).d,
     someoneAt: (x, z, r) => TOWNSFOLK.some((t) => Math.hypot(t.at[0] - x, t.at[1] - z) < r) || !!o.animals?.().some((a) => Math.hypot(a.x - x, a.z - z) < r),

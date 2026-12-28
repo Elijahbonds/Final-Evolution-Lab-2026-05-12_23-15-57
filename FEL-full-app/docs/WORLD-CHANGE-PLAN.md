@@ -1,6 +1,6 @@
 # World change: what magic and heavy blows leave behind (lane/world-change)
 
-Started 2026-12-28. **Unfinished: parts marked OPEN are not designed or not checked.** Owner's subject: magical attacks that change
+Started 2026-12-28. **Slices 1 and 2 are built and filmed (world.change 0). Parts marked OPEN are not designed or not checked.** Owner's subject: magical attacks that change
 the environment, in the open world. `lane/magic-fx` draws the spell; this lane keeps and draws what stays. `assumption:` every number
 below is a first cut nobody has seen or felt.
 
@@ -49,7 +49,7 @@ the royale until it has its own design): nothing changes.
 
 ## 3. The state
 
-`lib/adventure/change/state.ts`: `ChangeField`, a list of at most 48 stamps (8 craters, 6 stones, 10 ice, 24 flat marks), filed by 8 m
+`lib/adventure/change/state.ts`: `ChangeField`, a list of at most 48 stamps (6 craters, 6 stones, 10 ice, 24 flat marks), filed by 8 m
 cell. A stamp: `{ id, k, x, z, y, r, len, yaw, h, src, t0, until }`.
 
 - `land()` = the place's height with craters; `over()` = stone and ice on it. **`terrainY` stays as authored** (props, houses, foam and
@@ -64,27 +64,30 @@ cell. A stamp: `{ id, k, x, z, y, r, len, yaw, h, src, t0, until }`.
 **Saving without a new table (OPEN: designed, not built).** One or two story flags a zone, `chg.<zone>.0`, each up to 256 letters: about
 12 letters a stamp (kind, x, z, size, heading, seconds left), so about 20 stamps a flag. No save version bump. Not needed: a database table.
 
-## 4. From a cast to a change (OPEN: designed, not built; `cast.ts`)
+## 4. From a cast to a change (built: `lib/adventure/change/cast.ts`)
 
 Listen, do not edit combat or magic files: after each host step read `host.magic.bolts.shots`; a shot that was active and is not has
 landed. Bus `spell:cast` gives the partner's cone (force 0.7) and burst (1). A bolt is 0.5. Spent more than 3 m up: nothing.
-- **Ice**: if water starts within 4 m ahead, a path 9 m long and 4.4 m wide from your feet along your aim; cast again to go on.
+- **Ice**: if water starts within 4 m ahead, a path 11 m long and 4.4 m wide from your feet along your aim; cast again to go on (from ice, up to 9.5 m before its end).
+  Ice lies 5 cm over the water and rises over 0.35 s: it lifts a body that stands knee-deep on the last path's edge.
 - **Earth**: 2.5 to 5 m ahead of you; wall 5 x 1.9 m, ramp 5 m long to 1.7 m (run at 7 m/s or more), pillar 1.3 m round and 1.6 m high.
 - Raised stone and rising ground stop bolts, both sides'. A foe's bolt never shapes the ground.
 - **Pad, keyboard, touch**: no new button; how you move picks the shape, so all three are the same.
-- Slam: finishers and dive landings. OPEN: which `damage` event field to read; ask fight-moves.
+- Slam: HEAVY is a hop and straight down (in the air: straight down). OPEN: finishers too; ask fight-moves which event says so.
+- With a foe locked a spell is an attack and shapes nothing.
+- The Coast lends four spells (ice, earth, fire, light): the story teaches only two so far. `assumption:`
 
 ## 5. Drawing it, and the phone
 
 Measured headless here, one crater 2.8 m in radius and 0.63 m deep, worst gap between drawn and stood-on ground: **2 m grid 0.29 m, 1 m
-0.13 m, 0.5 m 0.09 m, 0.25 m 0.03 m**. So today's ground mesh would float or sink the feet by up to 29 cm. Plan: cut the touched 8 m cells out of the
-near mesh (index list only) and draw them in one shared patch mesh at 0.5 m (289 points a cell, 16 cells at most), its outer edges
-on the 2 m lines so there is no crack. 9 cm sits at the narrow rim: widen the rim or use 0.25 m there. Never rebuild a 64 m piece.
+0.13 m, 0.5 m 0.09 m, 0.25 m 0.03 m**. So today's ground mesh would float or sink the feet by up to 29 cm. Built: the touched 2 m squares are cut out of the
+near mesh (index list only) and drawn in one shared patch at 0.4 m (160 squares, 8,000 triangles at most), its outer edges on the 2 m
+lines so there is no crack; with a wider rim the worst gap is 4.4 cm. Marks are colour on the same squares, so they cost no draw.
 Asking the height: 0.60 us today, 0.64 with an (empty or one-crater) field, on this machine; not a phone figure.
 
 | Place | Measured draws / limit | Room | Use |
 |---|---|---|---|
-| Coast | 136 / 164; but its own check `PLACE_DRAWS` 87 is full (`scripts/coast-zone-budget-tests.ts:86`) | to agree | patch 1, stone and ramp 2, ice 1, flat marks 1 = 5 at most |
+| Coast | 136 / 164; but its own check `PLACE_DRAWS` 87 is full (`scripts/coast-zone-budget-tests.ts:86`) | to agree | patch 1, stone 1, ice 1, flowers 1 = 4 at most (tested) |
 | City | 76 / 76 | **none** | marks must ride in magic-fx's two shared draws, or free a draw first |
 | Venice | 67 / 67 | **none** | the same |
 | Story | 81 / 86 | 5 | after magic-fx |
@@ -121,7 +124,7 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
 | 6 | soft marks in the city and Venice, inside their draws | `world.changeSoft` 0 | no draw added | the square |
 | 7 | party sees the same | `world.changeShared` 0 | two hosts, same ground | two screens |
 
-## 9. For the owner
+## 9. For the owner (the coordinator answered all three the recommended way on 2026-12-28; the owner may overrule)
 
 1. **How long should craters and stone stay?** Recommended: stone 20 seconds, craters 3 minutes, brought-back land for ever.
 2. **May other players' magic change ground you stand on?** Recommended: only your own party's, never strangers'.

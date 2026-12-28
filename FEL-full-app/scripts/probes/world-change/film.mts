@@ -82,7 +82,7 @@ async function film(name: string): Promise<void> {
     await step(1, 1000 / FPS, k % EVERY === 0);
     const s = await read(); log.push({ t, ...s });
     // the ice act freezes on when its path runs out; the ramp act jumps at the lip
-    if (S.auto === 'ice' && t > 1.5 && t - iced > 1.2) { const f = s.change?.stamps.filter((q) => q.k === 'floe').at(-1); if (f && Math.hypot(f.x + Math.sin(f.yaw) * f.len / 2 - s.x, f.z + Math.cos(f.yaw) * f.len / 2 - s.z) < 7) { iced = t; await page.evaluate('window.__press(0)'); } }
+    if (S.auto === 'ice' && t > 1.5 && t - iced > 1.2) { const f = s.change?.stamps.filter((q) => q.k === 'floe').at(-1); if (f && Math.hypot(f.x + Math.sin(f.yaw) * f.len / 2 - s.x, f.z + Math.cos(f.yaw) * f.len / 2 - s.z) < 8.5) { iced = t; await page.evaluate('window.__press(0)'); } }
     if (S.auto === 'ramp' && jumped < 0) { const r = s.change?.stamps.find((q) => q.k === 'ramp'); if (r && s.z > r.z + r.len / 2 - 1) { jumped = t; await page.keyboard.down('Space'); up = k + 6; } }
     if (k % EVERY === 0) await page.screenshot({ path: path.join(dir, `${String(k / EVERY).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 82, timeout: 60000 });
   }

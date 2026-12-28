@@ -44,13 +44,13 @@ export function CoastMagicBar({ touch }: { touch: boolean }) {
   );
   return (
     <div data-testid="coast-magic" role="group" aria-label="Your magic"
-      className={`absolute z-10 flex gap-1.5 ${touch ? 'left-3 top-[10.5rem] flex-col landscape:left-1/2 landscape:top-[4.25rem] landscape:-translate-x-1/2 landscape:flex-row' : 'bottom-5 left-1/2 -translate-x-1/2'}`}>
+      className={`absolute z-10 flex gap-1.5 ${touch ? 'right-3 top-[10.5rem] flex-col landscape:right-auto landscape:left-1/2 landscape:top-[4.25rem] landscape:-translate-x-1/2 landscape:flex-row' : 'bottom-5 left-1/2 -translate-x-1/2'}`}>
       {ui.spells.map((s, k) => button(s.element, DOES[s.element] ?? s.name, ICON[s.element] ?? Flame, k === ui.slot, String(k + 5), () => changeUi.press(k)))}
       {button('slam', 'Slam', ArrowDownToLine, false, 'I', () => changeUi.press('slam'))}
       <div aria-label={`Energy ${ui.energy10 * 10} percent`} role="img" className={`self-stretch overflow-hidden rounded-full bg-fel-backdrop-60 ${touch ? 'h-2 landscape:hidden' : 'hidden'}`}>
         <div className="h-full bg-fel-them" style={{ width: `${ui.energy10 * 10}%` }} />
       </div>
-      {note && <p role="status" className="absolute left-0 top-full mt-1 whitespace-nowrap rounded-full bg-fel-backdrop-75 px-3 py-1 text-sm text-white">Not here</p>}
+      {note && <p role="status" className={`absolute whitespace-nowrap rounded-full bg-fel-backdrop-75 px-3 py-1 text-sm text-white ${touch ? 'right-0 top-full mt-1' : 'bottom-full left-0 mb-1'}`}>Not here</p>}
     </div>
   );
 }

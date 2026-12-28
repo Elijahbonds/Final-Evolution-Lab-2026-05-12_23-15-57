@@ -83,9 +83,9 @@ export function iceGeo(s: Stamp, front: number, sink = 0): Geo {
     const u = Math.min(-L + (2 * L * k) / ICE_STATIONS, -L + 2 * L * front), w = pathHalf(s, u);
     for (const a of ICE_ACROSS) {
       // the lip's break sits where the body's slope starts, so the flat you see is the flat you run on
-      const flat = Math.max(0, w - ICE_EDGE_M * 0.75), v = Math.abs(a) >= 1 ? Math.sign(a) * w : Math.abs(a) > 0.6 ? Math.sign(a) * flat : (a / 0.45) * flat * 0.5;
+      const flat = Math.max(0, w - ICE_EDGE_M), v = Math.abs(a) >= 1 ? Math.sign(a) * w : Math.abs(a) > 0.6 ? Math.sign(a) * flat : (a / 0.45) * flat * 0.5;
       const past = Math.max(0, Math.abs(u) - s.len / 2), d = Math.hypot(v, past);
-      const y = ICE_Y - ICE_EDGE_DROP * Math.min(1, Math.max(0, (d - (s.r - ICE_EDGE_M)) / ICE_EDGE_M)) - sink;
+      const y = Math.max(ICE_Y - ICE_EDGE_DROP * Math.min(1, Math.max(0, (d - (s.r - ICE_EDGE_M)) / ICE_EDGE_M)) - sink, ICE_Y - Math.max(sink, ICE_EDGE_DROP));
       const x = s.x + sx * u + sz * v, z = s.z + sz * u - sx * v, rim = Math.min(1, Math.max(0, (d - (s.r - ICE_EDGE_M * 1.5)) / ICE_EDGE_M));
       const m = 0.86 + noise(Math.round(x * 2), Math.round(z * 2)) * 0.12;
       g.pos.push(x, y, z); g.nrm.push(0, 1, 0); g.uv.push(x / 4, z / 4);

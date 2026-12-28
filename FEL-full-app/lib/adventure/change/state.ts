@@ -44,7 +44,7 @@ export const RISE_SEC = 0.35;
 export const MEND_SHARE = 0.3;
 /** Just over the water's face, so what is drawn is what is stood on; a wader or a swimming mount walks up the sloped edge. */
 export const ICE_Y = 0.05;
-export const ICE_EDGE_M = 1.2;
+export const ICE_EDGE_M = 0.7;
 export const ICE_EDGE_DROP = 0.77;
 /** Stone whose foot is lower than this stands in water. */
 export const STEPPING_Y = -0.4;
@@ -66,10 +66,10 @@ export const CAPS: Readonly<Record<Family, number>> = { land: 6, stone: 6, ice: 
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** How much of a stamp is there at `t`: it rises, holds, mends. Ice is all there until it goes. */
+/** How much of a stamp is there at `t`: it rises, holds, mends. Ice comes up from under the water, holds, and goes at once. */
 export function amountOf(s: Stamp, t: number): number {
   if (t >= s.until) return 0;
-  if (s.k === 'floe') return 1;
+  if (s.k === 'floe') return clamp01((t - s.t0) / RISE_SEC);
   const m = clamp01((s.until - t) / Math.max(1e-6, (s.until - s.t0) * MEND_SHARE));
   return Math.min(clamp01((t - s.t0) / RISE_SEC), m * m * (3 - 2 * m));
 }
@@ -223,7 +223,8 @@ export class ChangeField {
       if (f === 'stone') { if (inStone(s, x, z)) best = Math.max(best, stoneTop(s, x, z, amountOf(s, this.t))); }
       else if (f === 'ice' && this.t < s.until) {
         const d = floeDist(s, x, z);
-        if (d <= s.r) best = Math.max(best, ICE_Y - ICE_EDGE_DROP * clamp01((d - (s.r - ICE_EDGE_M)) / ICE_EDGE_M));
+        // it rises too: a body knee-deep on the last path's edge is lifted, not shut in by a sill it cannot step up
+        if (d <= s.r) best = Math.max(best, ICE_Y - ICE_EDGE_DROP * Math.max(1 - amountOf(s, this.t), clamp01((d - (s.r - ICE_EDGE_M)) / ICE_EDGE_M)));
       }
     }
     return best;

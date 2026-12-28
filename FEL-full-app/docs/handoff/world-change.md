@@ -1,4 +1,48 @@
-# Hand-off: world-change (2026-12-28, about 19:25Z)
+# Hand-off: world-change
+
+## 2026-12-28, evening: the Coast answers to magic (switch `world.change`, 0 = off)
+
+**What a player notices with the switch on.** On the Coast you have four spells and a slam. Freeze: a path of ice runs out from your feet over
+the sea, and freezing on carries you from the end of the dock to Palm Key. Raise: stone comes up, a wall when you stand, a ramp when you
+run (jump off it), a pillar under you when you are in the air. Burn: scorched ground, a crater when thrown from a jump, and it melts ice.
+Bloom: flowers. Slam: a hop, straight down, and a crater you run through. It all mends by itself. Films: `docs/handoff/world-change-film/`
+(in the first phone picture the buttons are still on the left; they moved to the right after it).
+
+**How.** Phone: five buttons on the right, one tap each, energy under them. Keyboard: 5 to 8 cast, I slams (F casts the lit one). Pad: d-pad
+picks, R2 casts, Y slams.
+
+| Measured | before | now |
+|---|---|---|
+| Drawn crater against the ground under the feet, worst gap | 29 cm (2 m mesh) | 4.4 cm |
+| Draws added at most / with nothing changed | | 4 / 0 |
+| Triangles added at most (six craters, all marks, all ice, all stone) | | under 16,000; 2,000 in the films |
+| Dock to Palm Key on ice (real host) | not possible | 5 casts, 65 of 100 energy, never turned back |
+
+CI: read the check on this branch's head; not green yet when this was written.
+
+**Switches.** `world.change` 0 (new). At 0 nothing is built and the fight presses are thrown away as before.
+**Tuned, all first cuts:** crater 2.2 to 3.1 m wide by 0.4 to 0.66 m deep by the height of the fall; slam speed 27 m/s; path 11 x 4.4 m; ice at
++0.05 m (was -0.08, so feet and picture agree); rim 1.5 (was 1.35); six craters at once (was eight). No shipped number changed.
+**Tests:** new `coastChange`, `patch`, `view`; the two STAGED lines in `lib/nav/modules.test.ts` are gone. None relaxed.
+**The film found, and tests now hold:** a sill of new ice shut a player in on the last path's edge; a cast straight off the dock was refused
+because of the moored boat; a cast at a run, early, threw a bolt in place of the next length.
+
+**The bolt repair, for lane/open-fire or lane/fight-moves** (until then `cast.ts` does it from outside, for your own party only, and
+`stepBolts` goes when this lands):
+1. `magic/index.ts` `land`, case `'bolt'`, no target: `dy` = `-min(0.6, (from.y - ground) / 8)` on the ground, `-1.1` in the air, in place of `0`.
+2. `combat/projectiles.ts` `step`, after the shot moves: when `p.y <= top(p.x, p.z)` or `!ctx.world.clear(previous, now)`, end it and emit
+   `bolt:land { ownerId, element, x, y, z }`. `top` must NOT be `world.groundY`: the Coast answers deep water with a 2 m wall there. Ask
+   the place for its surface and take the higher of that and the sea.
+
+**Not checked.** A real phone; frame time in a browser (the machine has no graphics card); riding a mount over ice or a crater; two pages
+of one party; `lane/open-fire` merged with this (it edits the same lines of `CoastZoneMode.ts`; our view of the bolts steps aside when theirs
+is there); the body has no cast or slam clip until `lane/fight-moves` lands.
+
+**Next:** things that break and burn (slice 4), then the grey land coming back (slice 5), then saving (slice 3).
+
+---
+Older notes, 19:25Z the same day:
+
 
 Branch `lane/world-change`, cut from `lane/finish-release` at `40b994c0b` (finish-release has moved since, to `55284e756`: merge it first).
 Subject: magical attacks that change the environment. The plan is `docs/WORLD-CHANGE-PLAN.md`; its OPEN marks are the unfinished parts.

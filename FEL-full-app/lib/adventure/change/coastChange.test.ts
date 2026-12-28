@@ -110,11 +110,31 @@ describe('the Coast answers to magic', () => {
     g.pad.cast = LIGHT; g.run(1.2); expect(g.events.at(-1)!.ops).toContain('bloom');
   });
 
+  it('freezing on from the sloped tip of the last path lifts you onto the new ice (the film found you shut in there)', () => {
+    const isl = ISLANDS[0], x = DECKS[0].minX + 1, yaw = Math.atan2(isl.at[0] - x, isl.at[1] - DOCK_Z);
+    const g = coast(x, DOCK_Z, yaw);
+    g.pad.cast = ICE; g.run(0.8); g.pad.y = 0.8; g.run(4);   // run on until the ice's edge stops you, knee-deep
+    expect(g.me.pos.y).toBeLessThan(-0.4);
+    const at = Math.hypot(g.me.pos.x - x, g.me.pos.z - DOCK_Z);
+    g.pad.cast = ICE; g.run(2);
+    expect(g.me.pos.y).toBeCloseTo(ICE_Y, 1); expect(Math.hypot(g.me.pos.x - x, g.me.pos.z - DOCK_Z)).toBeGreaterThan(at + 4); expect(g.edge.turnedBack).toBe(0);
+  });
+
+  it('a runner who casts well before the ice ends still gets the next length, and a fire bolt over deep water ends at the water', () => {
+    const isl = ISLANDS[0], x = DECKS[0].minX + 1, yaw = Math.atan2(isl.at[0] - x, isl.at[1] - DOCK_Z);
+    const g = coast(x, DOCK_Z, yaw);
+    g.pad.cast = ICE; g.run(1.2);
+    g.pad.y = 0.5; g.run(1.2); g.pad.y = 0; g.run(0.4);   // some 5 m along, 6 m before the end
+    g.pad.cast = ICE; g.run(1); expect(g.events.map((e) => e.kind)).toEqual(['path', 'path']);
+    g.me.facingYaw = yaw + 1.5; g.pad.cast = FIRE; g.run(1.5);
+    const hit = g.events.at(-1)!; expect(hit.src).toBe('fire'); expect(hit.y).toBe(0); expect(Math.hypot(hit.x - g.me.pos.x, hit.z - g.me.pos.z)).toBeLessThan(12);
+  });
+
   it('straight off the end of the dock, past the moored boat, the ice is not refused; an ice bolt from the air freezes a round', () => {
     const g = coast(DECKS[0].minX + 1, DOCK_Z, -Math.PI / 2);
     g.pad.cast = ICE; g.run(1); expect(g.events.map((e) => e.kind)).toEqual(['path']);
     undo!();
-    const h = coast(DECKS[0].minX + 1, DOCK_Z - 1, -2.2); h.field.add({ k: 'floe', x: 30, z: 15, y: 0, r: 2.2, len: 0, yaw: 0, h: 0, src: 'ice' }); h.run(0.1);
+    const h = coast(DECKS[0].minX + 1, DOCK_Z - 1, -2.2); h.field.add({ k: 'floe', x: 30, z: 15, y: 0, r: 2.2, len: 0, yaw: 0, h: 0, src: 'ice' }); h.run(0.5);
     expect(surfaceY(30, 15)).toBeCloseTo(ICE_Y, 6);
   });
 

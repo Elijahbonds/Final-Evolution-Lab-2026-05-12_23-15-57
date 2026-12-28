@@ -6,7 +6,7 @@
  * 0.35 s; mending: ten times a second). Names start with `__`: the light rig gives them no shadow of their own.
  */
 import { Color3, DynamicTexture, Matrix, Mesh, Quaternion, StandardMaterial, Texture, Vector3, VertexBuffer, VertexData, type Scene } from '@babylonjs/core';
-import { CAPS, MEND_SHARE, RISE_SEC, amountOf, familyOf, type ChangeField, type Stamp } from './state';
+import { CAPS, ICE_EDGE_DROP, MEND_SHARE, RISE_SEC, amountOf, familyOf, type ChangeField, type Stamp } from './state';
 import { GroundPatch, MAX_QUADS, QUAD_TRIS, noise, quadsFor, type PatchGround, type Rgb } from './patch';
 import { FLOWERS_EACH, flowerGeo, flowerSpots, iceGeo, stoneGeo, type Geo } from './shapes';
 
@@ -94,7 +94,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
     const m = new StandardMaterial(name, scene); m.diffuseTexture = tex; m.specularColor = new Color3(spec, spec, spec); m.specularPower = 48; own.push(m); if (tex) own.push(tex); return m;
   };
   const stoneMat = mat('__change_stone_mat', stoneTexture(scene), 0.04);
-  const iceMat = mat('__change_ice_mat', iceTexture(scene), 0.5); iceMat.emissiveColor = new Color3(0.1, 0.17, 0.22);
+  const iceMat = mat('__change_ice_mat', iceTexture(scene), 0.5); iceMat.emissiveColor = new Color3(0.22, 0.28, 0.32);
   const stones = new Heap(scene, '__change_stone', stoneMat), ice = new Heap(scene, '__change_ice', iceMat);
 
   // ── flowers: one mesh, an instance each
@@ -164,7 +164,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
     const parts: Geo[] = [];
     for (const s of field.list) if (s.k === 'floe') {
       const left = s.until - field.t;
-      const g = iceGeo(s, Math.min(1, 0.12 + (field.t - s.t0) / FREEZE_SEC), 0);
+      const g = iceGeo(s, Math.min(1, 0.12 + (field.t - s.t0) / FREEZE_SEC), ICE_EDGE_DROP * (1 - amountOf(s, field.t)));
       if (left < ICE_WARN_SEC) { const dim = 0.72 + 0.28 * (left / ICE_WARN_SEC); for (let k = 0; k < g.col.length; k += 4) { g.col[k] *= dim * 0.92; g.col[k + 1] *= dim; } }   // it goes grey-blue before it goes
       parts.push(g);
     }
@@ -186,7 +186,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
       const tick = sec >= MEND_EVERY;
       if (tick) sec = 0;
       for (const s of list) {
-        if (s.k === 'floe') { if (t - s.t0 < FREEZE_SEC + 0.05 || (tick && s.until - t < ICE_WARN_SEC)) ice1 = true; continue; }
+        if (s.k === 'floe') { if (rising(s, t) || (tick && s.until - t < ICE_WARN_SEC)) ice1 = true; continue; }
         if (!moving(s, t) || !(tick || rising(s, t))) continue;
         if (familyOf(s.k) === 'stone') stone1 = true; else { ground1 = true; if (s.k === 'bloom') flower1 = true; }
       }

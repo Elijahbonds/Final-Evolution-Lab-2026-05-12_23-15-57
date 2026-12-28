@@ -26,6 +26,8 @@ export interface ChangePlace {
   cls: PlaceClass;
   /** The place's own land, unchanged (m). */
   terrainY(x: number, z: number): number;
+  /** The water's face (m); -Infinity where there is none. */
+  seaY: number;
   /** What a body stands on now (m). */
   surfaceY(x: number, z: number): number;
   materialAt(x: number, z: number): Material;
@@ -40,7 +42,8 @@ export interface ChangePlace {
 /** What happened, for the drawing and the sound. */
 export interface ChangeEvent { kind: 'land' | 'slam' | 'path' | 'raise' | 'melt' | 'refused'; src: Source; x: number; y: number; z: number; r: number; ops: readonly Op[]; stamp: Stamp | null }
 
-export const FREEZE = { lookM: 4, lenM: 11, halfW: 2.2, minLenM: 3, dryY: 0.12 } as const;
+/** `lookM`: how far ahead the water may start; `onIceM`: the same when you are already on ice (a runner casts before the edge). */
+export const FREEZE = { lookM: 4, onIceM: 9.5, lenM: 11, halfW: 2.2, minLenM: 3, dryY: 0.12 } as const;
 export const RAISE = {
   wall: { ahead: 3, half: 0.35, len: 5, h: 1.9 }, ramp: { ahead: 1.4, half: 1.6, len: 5, h: 1.7 }, pillar: { half: 1.3, h: 1.6 },
   /** Run at this (m/s) or more and it is a ramp. */
@@ -61,7 +64,8 @@ export function pathFor(p: ChangePlace, x: number, z: number, yaw: number): NewS
   const sx = Math.sin(yaw), sz = Math.cos(yaw);
   const open = (d: number): boolean => !p.deckAt(x + sx * d, z + sz * d) && p.terrainY(x + sx * d, z + sz * d) < FREEZE.dryY;
   let from = -1;
-  for (let d = 0; d <= FREEZE.lookM; d += 0.25) if (open(d) && p.materialAt(x + sx * d, z + sz * d) === 'water') { from = Math.max(0, d - 0.5); break; }
+  const look = p.materialAt(x, z) === 'ice' ? FREEZE.onIceM : FREEZE.lookM;
+  for (let d = 0; d <= look; d += 0.25) if (open(d) && p.materialAt(x + sx * d, z + sz * d) === 'water') { from = Math.max(0, d - 0.5); break; }
   if (from < 0) return null;
   let to = from + FREEZE.lenM;
   for (let d = from + FREEZE.minLenM; d < to; d += 0.5) if (!open(d)) { to = d; break; }   // up onto the next shore, and no further
@@ -154,7 +158,7 @@ export class ChangeCaster {
   touch(src: Source, x: number, z: number, force: number, crater: { r: number; h: number } = CRATER.bolt): void {
     const { place, field } = this.o, soft = place.cls === 'soft';
     if (place.cls === 'still') return;
-    const y = place.surfaceY(x, z), deck = place.deckAt(x, z);
+    const y = this.topAt(x, z), deck = place.deckAt(x, z);
     const ops = deck ? [] : resultOf(src, place.materialAt(x, z), place.cls, force);
     let last: Stamp | null = null;
     const done: Op[] = [];
@@ -232,12 +236,12 @@ export class ChangeCaster {
         const a = this.o.actorOf(b.ownerId);
         if (w.mine && this.spent.has(b.ownerId)) { b.active = false; w.live = false; continue; }   // it went into the ground at the hand
         if (w.mine && a && !a.lock && place.cls !== 'still' && b.spec.element) {
-          const flat = Math.hypot(b.vx, b.vz), up = b.y - place.surfaceY(b.x, b.z);
+          const flat = Math.hypot(b.vx, b.vz), up = b.y - this.topAt(b.x, b.z);
           if (a.grounded) b.vy = -flat * Math.min(0.6, up / FALL.groundM);
           else { b.vy = -flat * FALL.airSlope; w.force = FALL.airForce; }
         }
       }
-      const g = place.surfaceY(b.x, b.z);
+      const g = this.topAt(b.x, b.z);
       w.live = true; w.life = b.lifeSec; w.x = b.x; w.y = b.y; w.z = b.z;
       if (b.y <= g + 0.05 || field.stoneOver(b.x, b.y, b.z)) {
         b.active = false; w.live = false;
@@ -246,8 +250,11 @@ export class ChangeCaster {
     }
   }
 
+  /** What a bolt meets: the ground, or the face of the water over it. */
+  private topAt(x: number, z: number): number { return Math.max(this.o.place.seaY, this.o.place.surfaceY(x, z)); }
+
   private landed(w: Seen): void {
-    if (w.y - this.o.place.surfaceY(w.x, w.z) > 3) return;   // spent high in the air
+    if (w.y - this.topAt(w.x, w.z) > 3) return;   // spent high in the air
     this.touch(w.el, w.x, w.z, w.force);
   }
 }
