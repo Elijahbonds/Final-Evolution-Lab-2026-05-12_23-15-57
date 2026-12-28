@@ -41,7 +41,7 @@ export function mountShowMoves(scene: Scene, host: AdventureHost, juice: { hitSt
   const magic = bindMagicView({ ...at, magic: host.magic, juice: juice as never });
   // the place has its own steps, jumps and landings
   const sfx = mountStorySfx({ bus: host.bus, combat: host.combat, playerId: host.playerId, partnerId: () => null, actor: (id) => host.world.actors.get(id), ambient: false },
-    (name, o) => { if (!/\.(step|jump|land|wallrun|mount)/.test(o.tag)) storyPlay(name, o); });
+    (name, o) => { if (!/\.(step|jump|land|wallrun|mount|sprint)/.test(o.tag)) storyPlay(name, o); });
   return {
     sync(dt, camYaw) { combat.sync(); magic.sync(); sfx?.update(dt, camYaw); },
     dispose() { combat.dispose(); magic.dispose(); sfx?.dispose(); },

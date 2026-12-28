@@ -238,7 +238,7 @@ export const AdventureBRMode: ModeDefinition = {
     states.set(scene, S);
     if (meId) {   // lane/open-fire
       const summon = (): ActorId | null => match.fighter(meId)?.summonId ?? null;
-      S.sfx = mountStorySfx({ bus, combat: match.combat, playerId: meId, partnerId: summon, actor: (id) => match.world.actors.get(id), ambient: false });
+      S.sfx = mountStorySfx({ bus, combat: match.combat, playerId: meId, partnerId: summon, actor: (id) => match.world.actors.get(id), ambient: false, movement: match.movement });
       S.notes = new MoveNotes({ playerId: meId, bus, magic: match.magic, partner: { fuseRefusals: () => match.bond.refusedOf(meId).fuses, lastFuseRefusal: () => match.bond.refusedOf(meId).fuseWhy } });
     }
     const fill = (out: MoveInput): void => {

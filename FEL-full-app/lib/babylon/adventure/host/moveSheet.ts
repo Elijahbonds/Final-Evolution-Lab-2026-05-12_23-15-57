@@ -37,7 +37,7 @@ export const MOVE_SHEET: readonly SheetRow[] = [
   { group: 'MOVE', name: 'Fly fast', pad: 'B · HOLD B', keys: 'SHIFT · HOLD', touch: 'DASH · HOLD', proves: ['flight burst', 'cruise'] },
   { group: 'MOVE', name: 'Ride a rail', pad: 'LAND ON IT · LEAN', keys: 'LAND ON IT · A / D', touch: 'LAND ON IT · LEAN', proves: [] },
   { group: 'MOVE', name: 'Rail trick · hop off', pad: 'X or Y · A', keys: 'L or I · SPACE', touch: 'LIGHT or HEAVY · JUMP', proves: ['rail trick', 'hop off a rail'] },
-  { group: 'MOVE', name: 'Run along a wall', pad: 'RUN AT IT + A', keys: 'RUN AT IT + SPACE', touch: 'RUN AT IT + JUMP', proves: ['wall run'] },
+  { group: 'MOVE', name: 'Run along a wall', pad: 'JUMP AT IT · A', keys: 'JUMP AT IT · SPACE', touch: 'JUMP AT IT · JUMP', proves: ['wall run'] },
   { group: 'STRIKE', name: 'Light strikes', pad: 'X · X · X', keys: 'L · L · L', touch: 'LIGHT × 3', proves: ['light', 'light string', 'strike lands'] },
   { group: 'STRIKE', name: 'Heavy strike', pad: 'Y', keys: 'I', touch: 'HEAVY', proves: ['heavy'] },
   { group: 'STRIKE', name: 'Launch, then hit them in the air', pad: 'X · X · Y · X', keys: 'L · L · I · L', touch: 'LIGHT × 2 · HEAVY · LIGHT', proves: ['light light heavy', 'air string (after a launch)'] },

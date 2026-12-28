@@ -196,6 +196,8 @@ export interface Place {
   notes: Pick<NoteSource, 'magic' | 'partner'> & { summonNote?: () => string | null };
   /** May the partner that is here now carry a rider? */
   carries(): boolean;
+  /** Set the bond with the partner (a run that has gone this far). */
+  bond(n: number): void;
   dispose(): void;
 }
 
@@ -210,7 +212,7 @@ function onHost(id: PlaceId, host: AdventureHost, o: { tick?: () => void; onInpu
     id, playerId: host.playerId, player: () => host.player, partner: () => host.partnerActor, actors: host.world.actors,
     bus: host.bus, combat: host.combat, magic: host.magic, movement: host.movement, walls: host.world.walls, mapper, loadout: () => host.loadout, tSec: () => host.tSec,
     onInput: o.onInput ?? ((e) => mapper.onInput(e)), tick: () => { o.before?.(); (o.tick ?? (() => host.tick()))(); }, add: (a) => { host.addActor(a); },
-    command: () => host.partner?.command() ?? '', fusionOpen: o.fusionOpen ?? true, carries: () => { const d = host.partnerDefNow(); return !!d && partnerCanCarry(d).ride; }, notes: { magic: host.magic, partner: host.partner }, dispose: o.dispose ?? (() => host.dispose()),
+    command: () => host.partner?.command() ?? '', fusionOpen: o.fusionOpen ?? true, carries: () => { const d = host.partnerDefNow(); return !!d && partnerCanCarry(d).ride; }, bond: (n) => { const d = host.partner?.def(); if (d) d.bond = Math.max(d.bond, n); }, notes: { magic: host.magic, partner: host.partner }, dispose: o.dispose ?? (() => host.dispose()),
   };
 }
 
@@ -218,6 +220,7 @@ function story(id: PlaceId): Place {
   const after = id === 'hub.after', w2 = id === 'world2';
   const save = after || w2 ? playthroughSaveCh2() : playthroughSave();
   const s = save.story;
+  if ((after || w2) && save.partner) save.partner.bond = Math.max(save.partner.bond, 13);   // the first fusion (Chapter 1's end) raises the bond to 10 and adds 3
   if (id === 'hub.new') { s.chapterId = 'ch01'; s.beatId = 'b02-to-gate'; s.checkpoint = { worldId: 'hub', spawnId: 'hub.home' }; }
   if (id === 'world1') { s.chapterId = 'ch01'; s.beatId = 'b05-rail'; s.checkpoint = { worldId: 'w1', spawnId: 'w1.start' }; }
   if (id === 'world1.bolt') {
@@ -250,7 +253,7 @@ function royale(): Place {
     partner: () => (f.summonId ? m.world.actors.get(f.summonId) ?? null : null), actors: m.world.actors, bus: m.bus, combat: m.combat, magic: m.magic,
     movement: m.movement, walls: m.world.walls, mapper, loadout: () => f.kit.spells, tSec: () => m.tSec, onInput: (e) => mapper.onInput(e), tick: () => m.step(),
     add: (a) => { m.world.add(a); }, command: () => (f.summonId ? 'summoned' : ''), fusionOpen: true,
-    carries: () => { const d = m.bond.summonDefOf(f.summonId ?? ''); return !!d && partnerCanCarry(d).ride; }, dispose: () => m.dispose(),
+    carries: () => { const d = m.bond.summonDefOf(f.summonId ?? ''); return !!d && partnerCanCarry(d).ride; }, bond: (n) => { f.partner.bond = Math.max(f.partner.bond, n); }, dispose: () => m.dispose(),
     notes: {
       magic: m.magic, partner: { fuseRefusals: () => m.bond.refusedOf(BR_PLAYER_ID).fuses, lastFuseRefusal: () => m.bond.refusedOf(BR_PLAYER_ID).fuseWhy },
       summonNote: () => { const n = m.bond.refusedOf(BR_PLAYER_ID).summons, why = m.bond.lastSummonRefusal(BR_PLAYER_ID); if (n === summons) return null; summons = n; return why ? SUMMON_WORDS[why] : null; },
@@ -324,7 +327,7 @@ export class Run {
     this.hand = new Hand(device, ownKeys, (e) => place.onInput(e));
     const tr = this.trace;
     for (const n of EVENTS) this.offs.push(place.bus.on(n, (p: AdventureEvents[typeof n]) => { tr.events.push({ t: place.tSec(), name: n, p: { ...(p as unknown as Record<string, unknown>) } }); }));
-    this.sfx = mountStorySfx({ bus: place.bus, combat: place.combat, playerId: place.playerId, partnerId: () => place.partner()?.id ?? null, actor: (id) => place.actors.get(id), ambient: false },
+    this.sfx = mountStorySfx({ bus: place.bus, combat: place.combat, playerId: place.playerId, partnerId: () => place.partner()?.id ?? null, actor: (id) => place.actors.get(id), ambient: false, movement: place.movement, command: () => place.command() },
       (_n, o) => { tr.sounds[o.tag] = (tr.sounds[o.tag] ?? 0) + 1; });
     this.notes = new MoveNotes({ playerId: place.playerId, bus: place.bus, ...place.notes });
     this.offs.push(() => { this.sfx?.dispose(); this.notes.dispose(); });

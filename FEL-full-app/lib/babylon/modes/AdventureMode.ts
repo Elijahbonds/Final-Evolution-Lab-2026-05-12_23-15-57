@@ -154,6 +154,7 @@ const states = new WeakMap<Scene, St>();
 /** The story's sound effects on this host, or null with story.sfxOn 0 (the wind bed and the spoken lines only, as before). */
 const storySfxFor = (host: AdventureHost): StorySfx | null => mountStorySfx({
   bus: host.bus, combat: host.combat, playerId: host.playerId, partnerId: () => host.partnerId ?? null, actor: (id) => host.world.actors.get(id), ambient: true,
+  movement: host.movement, command: () => host.partner?.command() ?? '',
 });
 /** lane/open-fire: why a press did nothing, in a few words (the HUD's `note`). */
 const notesFor = (host: AdventureHost): MoveNotes => new MoveNotes({ playerId: host.playerId, bus: host.bus, magic: host.magic, partner: host.partner });

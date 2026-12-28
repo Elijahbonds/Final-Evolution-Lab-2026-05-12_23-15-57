@@ -14,7 +14,7 @@ const CAST: Record<Refusal, string | null> = {
   unknown: 'You have not learned this yet',
   'not-equipped': 'No spell in this slot',
   level: 'You need a higher level for this',
-  fusion: 'You need to be fused for this',
+  fusion: 'Grow your bond for this',   // it asks for the bond's tier, fused or not
   cooldown: 'Not ready yet',
   energy: 'Not enough stamina',
   busy: null,           // the cast before is still coming

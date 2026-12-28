@@ -11,7 +11,13 @@ const FIGHT: readonly PlaceId[] = ['yard', 'world1.bolt', 'world2', 'hub.after',
 let scene: Scene;
 beforeAll(() => { vi.spyOn(console, 'info').mockImplementation(() => {}); scene = headlessScene(); });
 afterAll(() => { scene.dispose(); vi.restoreAllMocks(); });
-const run = (m: Move, p: PlaceId, d: DeviceId): Answer => fire(m, p, d, m.states?.[0] ?? 'standing', { scene: () => scene });
+const done = new Map<string, Answer>();   // each case is played once, however many tests read it
+const run = (m: Move, p: PlaceId, d: DeviceId): Answer => {
+  const k = `${m.id}|${p}|${d}`;
+  let a = done.get(k);
+  if (!a) done.set(k, a = fire(m, p, d, m.states?.[0] ?? 'standing', { scene: () => scene }));
+  return a;
+};
 
 describe('every move fires, or says why not', () => {
   for (const place of FIGHT) {

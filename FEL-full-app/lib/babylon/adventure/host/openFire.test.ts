@@ -83,7 +83,7 @@ describe('why a press did nothing', () => {
 
 describe('the drive bar (its switch on)', () => {
   it('fills by fighting, and the ultimate comes from holding guard + heavy; a short press with a full bar does not spend it all', () => {
-    setCombatSlice2ServerFlags({ combatEnergy: true });
+    setCombatSlice2ServerFlags({ combatBars: true, combatEnergy: true });
     const r = new Run(openPlace('yard'), 'pad', true, null);
     const f = r.foe(); r.tick(4);
     const drive = () => r.place.combat.driveOf(r.me.id);
