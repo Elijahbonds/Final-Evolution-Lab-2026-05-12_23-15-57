@@ -278,6 +278,8 @@ const PAD_T = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.52, -0.06, 
 /** chest down on the pad, the arms long: only the shoulder blades move, back and together */
 const PAD_BLADES = (deg: number): Pose => ({ ...PAD(PAD_HANG, bothDir(0.4, 0, -1)), bones: { ...PRONE_PAD.bones, LeftShoulder: [0, deg, 0], RightShoulder: [0, -deg, 0] } });
 const PAD_SHRUG = { a: PAD_BLADES(-16), b: PAD_BLADES(26), t: [0.6, 0.5, 0.8, 0.3] as [number, number, number, number] };
+/** chest down, the long arms swing up in front to the line of the body */
+const PAD_FRONT = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.02, 0.18, 0.50), bothDir(1, 0.2, 0)), t: [0.9, 0.3, 1.1, 0.3] as [number, number, number, number] };
 const PAD_W = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.28, -0.08, -0.12), bothDir(0.4, 0.4, -1)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 /**
  * The preacher curl: seated, the upper arms down a pad sloping away in front (demo.ts PROP_SHAPES preacher), the elbows held
@@ -366,6 +368,6 @@ export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_wall_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_wall_pushup', WALL_TOP, WALL_LOW)],
   ['ex_plyo_pushup', plyoPushup], ['ex_hand_release', handRelease],
   two('ex_incline_curl', INCLINE_CURL), alt('ex_incline_curl_alt', INCLINE_CURL),
-  two('ex_spider_curl', SPIDER_CURL), two('ex_chest_row', CHEST_ROW), two('ex_incline_y', PAD_Y), two('ex_incline_t', PAD_T), two('ex_incline_w', PAD_W), two('ex_incline_shrug', PAD_SHRUG), two('ex_pulldown_behind', PULLDOWN_BEHIND),
+  two('ex_spider_curl', SPIDER_CURL), two('ex_chest_row', CHEST_ROW), two('ex_incline_y', PAD_Y), two('ex_incline_t', PAD_T), two('ex_incline_w', PAD_W), two('ex_incline_shrug', PAD_SHRUG), two('ex_prone_front_raise', PAD_FRONT), one('ex_incline_t_one', PAD_T, PAD({ Left: [-0.04, -0.52, 0.0] }, { Left: [-0.4, 0, -1] })), two('ex_pulldown_behind', PULLDOWN_BEHIND),
   ['ex_preacher_curl', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl', false)], ['ex_preacher_curl_one', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl_one', true)], ['ex_concentration_curl', concentration],
 ];
