@@ -10495,3 +10495,16 @@ The waves' passes were written against an older release. This is what is differe
 - **What ships off is not downloaded, where it was heavy:** the city's dressing kit and its districts, the skill screen, the
   Reputation, tournament and crew cards are fetched only when their switch is on (`components/ui/when-on.tsx`,
   `lib/adventure/city/cityDressLater.ts`). The kit is mounted when its file arrives, a moment after the city.
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |

@@ -3498,3 +3498,21 @@ The owner's answers, quoted. Built only where another section says so.
 - Done: `court.ownFloor` 0 -> 1 and `court.rooftopNight` 0 -> 1. Blossom Park (rose and plum), Orbit (violet), the Canopy Court (green and
   brown) and the Night Rooftop (charcoal, maroon, yellow lines, a real night under its lamps); Venice keeps its blue. The ring on Blossom Park
   got a dark edge first. The Dunk Contest's gym stays off until the owner has seen it.
+
+## 2026-12-27: the PRQ becomes a real rating of the body
+
+Owner, in chat: "Our PRQ needs to be comparable to the 2K rating system but with this actually giving us real data about our body." (The
+owner's own words, kept here as a record only. No other game is named on screen, in code or in copy.) Then on question cards:
+
+- **Compared with: "Your age and sex".** The real result (inches, seconds, pounds) always stands beside the rating. Sex is optional.
+- **In the game: "Casual games only".** A better real sprint or jump gives a small edge in casual play. Ranked, staked, arena, challenge,
+  online and party games stay even for everyone, as today.
+- **The overall: "Body only, skills beside it".** Jump, speed, agility, strength, endurance and movement make the overall. Real shooting
+  and handles get their own Hoops rating next to it.
+
+Built behind `prq.realOn` (0) to `docs/PRQ-REAL-PLAN.md`; the owner sees it on a phone before it goes on. Waiting for the owner when they come
+up: the words that ask for sex and any new line in the privacy policy, and any new database table.
+
+Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
+old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
+"earlier version" for the owner to check, and no book text is in the repo.
