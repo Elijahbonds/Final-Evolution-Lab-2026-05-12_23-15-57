@@ -368,6 +368,10 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
   const sheets: FxSheet[] = [];
   if (fightPhoneOneFx(scene)) {
     const glow = sheetGlow(scene, 'cfx_sheet_m', sheetTex(scene)), crackM = cracks[0].mat.clone('cfx_cracks_m');
+    // lane/magic-fx repair (2026-12-28): cloning a material clones its textures, and a cloned DynamicTexture is a blank one that is never ready. So no slam
+    // left a crack on a phone, and the scene was never "ready" once a fight had its effects. The copy wears the painted one, as the cracks do.
+    for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose();
+    crackM.opacityTexture = crk; crackM.emissiveTexture = crk;
     crackM.alpha = 1;
     sheets.push(own(mountFxSheet(scene, 'cfx_sheet', [
       ...[...auras.values()].flatMap((a) => [{ mesh: a.col, mat: a.colMat, rect: SHEET.column }, { mesh: a.pool, mat: a.poolMat, rect: SHEET.pool }]),

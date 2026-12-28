@@ -34,6 +34,8 @@ export class BladeCut implements Painter {
   air(k: FxKit): void {
     const s = this.strength(); if (s <= 0.02) { this.n = 0; return; } const t = this.tip, f = this.foot, a = this.tipNode.computeWorldMatrix(true).m, b = this.prop.getWorldMatrix().m; t.copyWithin(3, 0, (N - 1) * 3); f.copyWithin(3, 0, (N - 1) * 3);
     for (let i = 0; i < 3; i++) { t[i] = a[12 + i]; f[i] = a[12 + i] + (b[12 + i] - a[12 + i]) * this.share; } this.n = Math.min(N, this.n + 1); const L = this.look, n = this.n; if (n < 2) return;
+    // The cut is a flat sheet, so from the side it is a hair: the way the tip went is drawn as well, always broadside to the eye.
+    k.pen.ribbon(BODY, 'line', t, n, 0.2, 0.05, L.main, 0.95 * s, L.deep, 0); k.pen.ribbon(BODY, 'line', t, n, 0.1, 0.02, L.core, s, L.main, 0);
     k.pen.web(BODY, 'solid', t, f, n, L.main, L.deep, 0.5 * s); k.pen.web(BODY, 'solid', t, f, n, L.main, L.main, 0.85 * s, 0.62); k.pen.web(GLOW, 'solid', t, f, n, L.core, L.main, 0.75 * s, 0.86);
   }
   dispose(): void { this.off(); }
