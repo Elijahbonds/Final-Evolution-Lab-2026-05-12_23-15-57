@@ -6,6 +6,7 @@ import { isCoachStoreEnabled } from '@/lib/flags';
 import { DUNK_PROGRAM_STATUS, DUNK_WEEKS } from '@/lib/coach-store/dunkProgram';
 import { parseManifest } from '@/lib/coach-store/manifest';
 import { continueLabel, listingPriceLabel } from '@/lib/coach-store/priceLabel';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +40,11 @@ export default async function ProgramProductPage({ params }: { params: { slug: s
   const manifest = listing ? parseManifest(listing.manifest) : null;
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 text-white">
-      <h1 className="text-3xl font-black">{params.lane === 'dunking' ? 'Dunking & Plyometrics' : params.lane === 'posture' ? 'Static & Dynamic Posture' : 'Correctives'}</h1>
+      <Title>{params.lane === 'dunking' ? 'Dunking & Plyometrics' : params.lane === 'posture' ? 'Static & Dynamic Posture' : 'Correctives'}</Title>
       {coming ? null : (
         <>
-          <p className="mt-3 text-sm text-white/70">Eight weeks. Lifetime access once bought. Re-screens on days 14, 28, 42 and 56. {DUNK_PROGRAM_STATUS}.</p>
-          <p className="mt-2 text-sm text-white/60">Your original clip is deleted 30 days after your review, on the video-review product. This program does not upload video.</p>
+          <p className="mt-3 text-sm text-fel-white-70">Eight weeks. Lifetime access once bought. Re-screens on days 14, 28, 42 and 56. {DUNK_PROGRAM_STATUS}.</p>
+          <p className="mt-2 text-sm text-fel-white-60">Your original clip is deleted 30 days after your review, on the video-review product. This program does not upload video.</p>
           <ol className="mt-4 space-y-2 text-sm">
             {DUNK_WEEKS.map((w) => <li key={w.week}>Week {w.week}: {w.title}</li>)}
           </ol>

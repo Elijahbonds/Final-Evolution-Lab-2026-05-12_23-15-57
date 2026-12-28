@@ -16,6 +16,7 @@ import { BuyEntry } from '@/components/shop/buy-sheet';
 import { OpensSoon } from '@/components/shop/opens-soon';
 import { SHOP_LOOK as L } from '@/components/shop/look';
 import { PRO_COPY as T, PRO_LINES } from './pro-copy';
+import { Title } from '@/components/ui/fel/title';
 
 export interface ProBuyProps {
   /** isPurchaseOpen('fel_pro') on the server: VIRTUAL_PURCHASES_ENABLED and PURCHASES_ALLOWLIST. */
@@ -34,7 +35,7 @@ export function ProBuy({ open, plan: initial, prices, terms, description }: ProB
   return (
     <main className={L.page} data-pro-buy={open ? 'open' : 'closed'}>
       <p className={L.eyebrow}>{T.eyebrow}</p>
-      <h1 className={L.title}>{T.title}</h1>
+      <Title className="mt-2">{T.title}</Title>
       <ul className={`${L.includes} mt-4`} data-pro-lines>
         {PRO_LINES.map((l) => <li key={l} className="flex gap-2"><span aria-hidden className="text-fel-cyan">✓</span><span>{l}</span></li>)}
       </ul>

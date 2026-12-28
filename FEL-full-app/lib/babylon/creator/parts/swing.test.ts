@@ -17,8 +17,35 @@ import { partsOn, syncParts } from './renderParts';
 import { shapeGeo, swingGeo } from './shapes';
 import {
   CHAIN_FLOATS, SWING_MAX_ANGLE, SWING_MAX_CHAINS, SWING_SEGMENTS, chainWeights, rotationTo, springFor, springStep, stepSwing, stepsFor,
-  SWING_FRAME_PATH, swingRigCount, type SwingRig,
+  SWING_FRAME_PATH, buildSwingRig, disposeSwingRig, swingRigCount, type SwingRig,
 } from './swing';
+
+describe('a chain placed on a body (lane/builder-bar)', () => {
+  it('never hangs further into it than where it lay, whichever way the bone it hangs from turns; off the body it swings as before', () => {
+    const scene = new Scene(new NullEngine()), root = new TransformNode('root', scene), back = new TransformNode('back', scene), neck = new TransformNode('neck', scene); back.parent = root; neck.parent = back; back.position.y = 1; neck.position.y = 0.4;
+    const world = (n: TransformNode): Matrix => { root.computeWorldMatrix(true); back.computeWorldMatrix(true); neck.computeWorldMatrix(true); return n.getWorldMatrix().clone(); }, atNeck = world(neck), atBack = world(back);
+    const item = (on: boolean) => ({ part: sanitizePart({ id: 'h', shape: 'strand', bone: 'Neck', pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, 3, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing: 0.4 })!, mirrored: false, m: Matrix.Translation(0, 0, -0.1), node: neck, restNode: atNeck,
+      geo: { positions: [0, 0, 0, 0, -0.1, 0, 0.01, 0, 0], normals: [0, 0, -1, 0, 0, -1, 0, 0, -1], indices: [0, 1, 2] }, colours: Array(12).fill(1), ...(on ? { on: { node: back, restNode: atBack, out: [0, 0, -1] as const } } : {}) });
+    const tip = (on: boolean, bow: number, nod: number): number => {
+      back.rotation.set(bow, 0, 0); neck.rotation.set(nod, 0, 0); world(neck); const { rig } = buildSwingRig(root, [item(on)] as never, () => null as never, `t${on}`); back.rotation.set(bow, 0, 0); neck.rotation.set(nod, 0, 0); world(neck); for (let i = 0; i < 400; i++) stepSwing(rig, 1 / 60); rig.skeleton.prepare(true);
+      const b = rig.chains[0].bones, at = Vector3.TransformCoordinates(new Vector3(0, -0.3, 0), b[0].getLocalMatrix()), p = Vector3.TransformCoordinates(at, world(back).invert()); disposeSwingRig(rig); return -p.z;   // how far behind the back's own middle the end of it hangs
+    };
+    expect(tip(true, 0, 0)).toBeCloseTo(0.1, 2);
+    expect(tip(false, 0.3, -0.4)).toBeLessThan(0.05); expect(tip(true, 0.3, -0.4)).toBeGreaterThan(0.098);   // bent forward, the head up: it went into the back
+    expect(tip(true, -0.3, 0.2)).toBeCloseTo(tip(false, -0.3, 0.2), 3); expect(tip(true, -0.3, 0.2)).toBeGreaterThan(0.1);
+    scene.dispose();
+  });
+  it('hangs from where the body is drawn, though the pose is written after the swing has stepped', () => {
+    const scene = new Scene(new NullEngine()); scene.activeCamera = new ArcRotateCamera('c', 0, 1, 3, Vector3.Zero(), scene);
+    const root = new TransformNode('root', scene), neck = new TransformNode('neck', scene), at = Matrix.Translation(0, 1, 0); neck.parent = root; neck.position.y = 1; neck.computeWorldMatrix(true);
+    const { rig } = buildSwingRig(root, [{ part: sanitizePart({ id: 'h', shape: 'strand', bone: 'Neck', pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, 1, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing: 0.4 })!, mirrored: false, m: Matrix.Identity(), node: neck, restNode: at,
+      geo: { positions: [0, 0, 0, 0, -0.1, 0, 0.01, 0, 0], normals: [0, 0, -1, 0, 0, -1, 0, 0, -1], indices: [0, 1, 2] }, colours: Array(12).fill(1) }] as never, () => null as never, 'late');
+    // (as a game's own layers do: the clip puts the neck back every frame, and a later writer moves it)
+    scene.onBeforeRenderObservable.add(() => { neck.getWorldMatrix(); neck.position.y = 1.03; });
+    for (let i = 0; i < 3; i++) { neck.position.y = 1; scene.render(); expect(rig.chains[0].bones[0].getLocalMatrix().getTranslation().y).toBeCloseTo(1.03, 4); }
+    scene.dispose();
+  });
+});
 
 describe('the spring (pure)', () => {
   it('settles on its target, damped (no overshoot past 35 %), and never blows up at the slowest step', () => {
@@ -268,5 +295,45 @@ describe('rotationBetween', () => {
       // only the x–z part of the turn is kept: close when a and b are near the chain's axis
       expect(Vector3.Distance(Vector3.TransformNormal(A, m), B)).toBeLessThan(0.05);
     }
+  });
+});
+
+// KEEP-OUT (the outfit pass, 2026-12-26): an outfit's swinging piece may not swing into the hip or the leg it hangs beside.
+import { Matrix as KMatrix } from '@babylonjs/core';
+import { SWING_KEEP_OUT_ALLOW, SWING_KEEP_OUT_IDS, keepOut, outwardOf } from './swing';
+describe('keep-out', () => {
+  it('a piece behind the body may swing back freely and towards the body only by the allowance', () => {
+    // hanging down (sign −1) behind the hips: out is −z. A rotation about x by −θ moves the tip to −z·(−1)·… = towards +z (the body).
+    const st = new Float32Array(12);
+    st[0] = 0.5; st[2] = 1;                                 // rx > 0 with sign −1: tip moves by sign·rx = −0.5 in z, i.e. back: free
+    expect(keepOut(st, 0, 0, -1, -1)).toBe(false);
+    expect(st[0]).toBeCloseTo(0.5);
+    st[0] = -0.5; st[2] = -2;                               // towards the body, and still going
+    expect(keepOut(st, 0, 0, -1, -1)).toBe(true);
+    expect(st[0]).toBeCloseTo(-SWING_KEEP_OUT_ALLOW, 6);
+    expect(st[2]).toBeCloseTo(0, 6);
+    st[2] = 3;                                              // on its way out again: the speed is kept
+    keepOut(st, 0, 0, -1, -1);
+    expect(st[2]).toBe(3);
+  });
+  it('sideways swing along the body is untouched; a piece at the side is held off the leg', () => {
+    const st = new Float32Array(12);
+    st[1] = 0.6;                                            // behind the body, swinging left-right: not inward
+    expect(keepOut(st, 0, 0, -1, -1)).toBe(false);
+    st[0] = 0; st[1] = -0.4;                                // at the right side (out +x), sign −1: tip x = −sign·rz = −0.4 → inward
+    expect(keepOut(st, 0, 1, 0, -1)).toBe(true);
+    expect(st[1]).toBeCloseTo(-SWING_KEEP_OUT_ALLOW, 6);
+  });
+  it('outwardOf: from the bone\'s axis to the attach point, in the chain\'s own space; none on the axis', () => {
+    expect(outwardOf(KMatrix.Translation(0, 0.1, 0.005))).toBeUndefined();
+    const back = outwardOf(KMatrix.Translation(0, 0, -0.12))!;
+    expect(back[0]).toBeCloseTo(0); expect(back[1]).toBeCloseTo(-1);
+    // turned half round about y (the coat tail faces backwards): the same way out, seen from the chain, is +z
+    const turned = outwardOf(KMatrix.RotationY(Math.PI).multiply(KMatrix.Translation(0, 0, -0.12)))!;
+    expect(turned[1]).toBeCloseTo(1);
+  });
+  it('only an outfit\'s pieces are held: the editor\'s own ids are not', () => {
+    expect(SWING_KEEP_OUT_IDS.test('zov103')).toBe(true);
+    for (const id of ['c1', 'p12', 'wnexus', 'cape']) expect(SWING_KEEP_OUT_IDS.test(id)).toBe(false);
   });
 });

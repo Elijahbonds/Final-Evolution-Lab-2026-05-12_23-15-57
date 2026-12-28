@@ -23,7 +23,7 @@ const WARN: Record<LineWarning, string> = {
 const pickValue = (m: ItemMatch, name: string) => (m.kind === 'none' ? `new:${name}` : `${m.kind}:${m.id}`);
 const sugValue = (s: Suggestion) => `${s.kind}:${s.id}`;
 const toPick = (v: string): Pick => (v === 'skip' ? { kind: 'skip' } : v.startsWith('new:') ? { kind: 'new', name: v.slice(4) } : { kind: v.split(':')[0] as 'catalogue' | 'library', id: v.slice(v.indexOf(':') + 1) });
-const cell = 'min-h-9 w-full min-w-0 rounded-md border border-white/10 bg-white/5 px-1.5 text-xs text-white';
+const cell = 'min-h-9 w-full min-w-0 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-1.5 text-xs text-white';
 
 function rowsOf(p: Preview): WeekRows[] {
   return p.parsed.weeks.map((w, wi) => ({ label: w.label, days: w.days.map((d, di) => ({ label: d.label, rows: d.items.map((it, ii) => {
@@ -89,24 +89,24 @@ export function ImportProgram({ program, blank, onTree, api = IMPORT_API }: { pr
   );
   const flagged = weeks.flatMap((w) => w.days.flatMap((d) => d.rows)).filter((r) => r.pick !== 'skip' && (r.match.confidence === 'low' || r.match.confidence === 'none') && r.pick === pickValue(r.match, r.name)).length;
   return (
-    <section className="space-y-3 rounded-lg border border-white/10 p-3" data-import-panel>
+    <section className="space-y-3 rounded-lg border border-fel-wire-10 p-3" data-import-panel>
       <div className="text-[12px] uppercase tracking-wider text-fel-dim">Paste a program into {program.name} · {program.clientName}</div>
       {!preview && (
         <>
-          <textarea aria-label="Program text" value={text} onChange={(e) => { setText(e.target.value); setCsv(false); }} rows={8} placeholder={'Week 1\nMon: Back squat 5x5 @ 75%\nRDL 3x8 @ RPE 7\nWed - Upper\nBench press 4x6, rest 2 min\n…or paste straight from a spreadsheet'} className="w-full rounded-lg border border-white/10 bg-white/5 p-2 font-mono text-xs text-white" data-import-text />
+          <textarea aria-label="Program text" value={text} onChange={(e) => { setText(e.target.value); setCsv(false); }} rows={8} placeholder={'Week 1\nMon: Back squat 5x5 @ 75%\nRDL 3x8 @ RPE 7\nWed - Upper\nBench press 4x6, rest 2 min\n…or paste straight from a spreadsheet'} className="w-full rounded-lg border border-fel-wire-10 bg-fel-wash-5 p-2 font-mono text-xs text-white" data-import-text />
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || !text.trim()} onClick={() => void read()} className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-fel-cyan/15 px-3 text-sm font-semibold text-fel-cyan disabled:opacity-40" data-import-read>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Read it</button>
-            <label className="flex min-h-10 cursor-pointer items-center gap-1 rounded-lg border border-white/15 px-3 text-sm text-white/70"><Upload className="h-4 w-4" /> CSV<input type="file" accept=".csv,.tsv,text/csv,text/plain" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} data-import-file /></label>
+            <label className="flex min-h-10 cursor-pointer items-center gap-1 rounded-lg border border-fel-wire-15 px-3 text-sm text-fel-white-70"><Upload className="h-4 w-4" /> CSV<input type="file" accept=".csv,.tsv,text/csv,text/plain" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} data-import-file /></label>
             {aiOffered && <button type="button" disabled={busy} onClick={() => void read(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-fel-violet/50 px-3 text-sm text-[#C084FC]" data-import-ai><Sparkles className="h-4 w-4" /> Try the AI reader</button>}
             <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg px-2 text-sm text-fel-dim">Close</button>
           </div>
-          {csv && <p className="text-xs text-white/50">Read as a CSV file.</p>}
+          {csv && <p className="text-xs text-fel-white-50">Read as a CSV file.</p>}
         </>
       )}
       {msg && <p className="text-xs text-[#FFB020]" data-import-msg>{msg}</p>}
       {preview && (
         <div className="space-y-3" data-import-review>
-          <p className="text-xs text-white/60" data-import-summary>
+          <p className="text-xs text-fel-white-60" data-import-summary>
             {preview.shape.weeks} week{preview.shape.weeks === 1 ? '' : 's'} · {preview.shape.days} days · {preview.shape.items} exercises.{' '}
             {flagged ? <span className="text-[#FFB020]">{flagged} to check.</span> : 'Every line matched.'}{preview.aiUsed ? ' Read with the AI reader: check every line.' : ''}
             {preview.parsed.skipped.filter((s) => s.why === 'unreadable').length > 0 && ` ${preview.parsed.skipped.filter((s) => s.why === 'unreadable').length} line(s) not read.`}
@@ -114,14 +114,14 @@ export function ImportProgram({ program, blank, onTree, api = IMPORT_API }: { pr
           </p>
           {weeks.map((w, wi) => (
             <div key={wi} className="space-y-2">
-              <div className="text-xs font-semibold text-white/80">{w.label}</div>
+              <div className="text-xs font-semibold text-fel-white-80">{w.label}</div>
               {w.days.map((d, di) => (
                 <div key={di} className="space-y-1.5 rounded-lg bg-white/[0.03] p-2" data-import-day={`${wi}.${di}`}>
                   <div className="text-[12px] uppercase tracking-wider text-fel-dim">{d.label}</div>
                   {d.rows.map((r, ri) => {
                     const doubt = (r.match.confidence === 'low' || r.match.confidence === 'none') && r.pick === pickValue(r.match, r.name);
                     return (
-                      <div key={ri} className={`space-y-1 rounded-md border p-1.5 ${doubt ? 'border-[#FFB020]/50' : 'border-white/5'} ${r.pick === 'skip' ? 'opacity-40' : ''}`} data-import-row={r.match.confidence}>
+                      <div key={ri} className={`space-y-1 rounded-md border p-1.5 ${doubt ? 'border-[#FFB020]/50' : 'border-fel-wire-5'} ${r.pick === 'skip' ? 'opacity-40' : ''}`} data-import-row={r.match.confidence}>
                         <div className="flex items-center gap-1 text-[12px] text-fel-dim">
                           {r.superset && <span className="text-fel-cyan">{r.superset}</span>}
                           <span className="truncate">“{r.name}”</span>
@@ -146,8 +146,8 @@ export function ImportProgram({ program, blank, onTree, api = IMPORT_API }: { pr
               ))}
             </div>
           ))}
-          <label className="flex items-center gap-2 text-sm text-white/70">Repeat
-            <select aria-label="Repeat" value={repeat} onChange={(e) => setRepeat(Number(e.target.value))} className="min-h-10 rounded-lg border border-white/10 bg-[#0b0d12] px-2 text-sm text-white" data-import-repeat>
+          <label className="flex items-center gap-2 text-sm text-fel-white-70">Repeat
+            <select aria-label="Repeat" value={repeat} onChange={(e) => setRepeat(Number(e.target.value))} className="min-h-10 rounded-lg border border-fel-wire-10 bg-[#0b0d12] px-2 text-sm text-white" data-import-repeat>
               {Array.from({ length: Math.max(1, Math.floor(12 / Math.max(1, weeks.length))) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? 'once' : `× ${n}`}</option>)}
             </select>
             <span className="text-xs text-fel-dim">= {weeks.length * repeat} weeks</span>
@@ -156,7 +156,7 @@ export function ImportProgram({ program, blank, onTree, api = IMPORT_API }: { pr
           <p className="text-[12px] text-fel-dim">The first exercise of each day is marked as the key set. Change anything after in the builder.</p>
           <div className="flex gap-2">
             <button type="button" disabled={busy || !blank} onClick={() => void confirm()} className="min-h-10 flex-1 rounded-lg bg-fel-cyan/15 text-sm font-semibold text-fel-cyan disabled:opacity-40" data-import-confirm>Add to {program.name}</button>
-            <button type="button" onClick={() => { setPreview(null); setMsg(null); }} className="min-h-10 rounded-lg border border-white/10 px-3 text-sm text-white/60">Back</button>
+            <button type="button" onClick={() => { setPreview(null); setMsg(null); }} className="min-h-10 rounded-lg border border-fel-wire-10 px-3 text-sm text-fel-white-60">Back</button>
           </div>
         </div>
       )}

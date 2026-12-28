@@ -57,6 +57,7 @@ import {
 } from '@/lib/carnival-run';
 import { withRef } from '@/lib/rewards/shareRef';   // lane/rewards-a (L8): the sharer's ?ref= on the challenge link
 import { ShareFelCard } from '@/components/rewards/share-fel-card';   // lane/rewards-a (L8): Share FEL + Friends you brought
+import { Title } from '@/components/ui/fel/title';
 /** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
 const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -147,7 +148,7 @@ export function GameShell(props: {
   gameProps?: Record<string, unknown>;
 }) {
   return (
-    <Suspense fallback={<div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#050505]"><Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" /><p className="text-[16px] text-white/60">{GAME_LOADING}</p></div>}>
+    <Suspense fallback={<div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#050505]"><Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" /><p className="text-[16px] text-fel-white-60">{GAME_LOADING}</p></div>}>
       <GameShellInner {...props} />
     </Suspense>
   );
@@ -762,7 +763,7 @@ function GameShellInner({
       {/* Sideways on a phone, the header is a fifth of the screen spent on a back link. It goes; the way out
           lives on the stage instead, where a thumb already is. */}
       <CompactHeaderStyle />
-      <header data-game-chrome ref={headerRef} {...compact.header} className={`sticky top-0 z-40 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md ${fullBleed || streamOn ? 'hidden' : ''}`}>
+      <header data-game-chrome ref={headerRef} {...compact.header} className={`sticky top-0 z-40 border-b border-fel-wire-10 bg-[#050505]/85 backdrop-blur-md ${fullBleed || streamOn ? 'hidden' : ''}`}>
         {/* PHONE-FIRST-SCREEN (2026-10-17): the row WRAPS. It needs ~600 px in one line, and a 393 px phone squeezed its
             items into 3-4 line stacks and still ran 104 px off the right edge (graphics select and full screen cut off).
             Wrapped, a phone gets two rows: Home · title · BODY, then PRQ · graphics · full screen (measured natural widths
@@ -773,13 +774,13 @@ function GameShellInner({
           <Link
             href={leaveHref === '/play' ? '/' : leaveHref}
             data-testid="game-header-back"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-fel-wire-10 px-2.5 py-1.5 text-xs font-medium text-fel-white-60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : 'Venice'}
           </Link>
           <div className="min-w-0">
-            <h1 className="fel-heading text-xl font-bold leading-none text-white">{title}</h1>
-            <p className="font-mono text-[12px] text-white/50">{headerVenue(mode, venue, court)}</p>
+            <Title kind="sheet">{title}</Title>
+            <p className="font-mono text-[12px] text-fel-white-50">{headerVenue(mode, venue, court)}</p>
           </div>
           {/* BODY CONTROL, for every mode at once. It is an input device, not a mode feature — poseControl maps
               a body to the same FelInput a gamepad produces and emitToLive posts it to whichever bus is running,
@@ -809,7 +810,7 @@ function GameShellInner({
               type="button"
               onClick={onFullscreen}
               aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-              className="grid h-11 w-11 place-items-center rounded-md border border-white/10 text-white/50
+              className="grid h-11 w-11 place-items-center rounded-md border border-fel-wire-10 text-fel-white-50
                          transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
             >
               {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -838,8 +839,8 @@ function GameShellInner({
             <Link
               href={leaveHref}
               aria-label="Leave the game"
-              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
-                         bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-fel-wire-15
+                         bg-fel-backdrop-50 text-fel-white-70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -849,8 +850,8 @@ function GameShellInner({
                 type="button"
                 onClick={onFullscreen}
                 aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
-                           bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
+                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-fel-wire-15
+                           bg-fel-backdrop-50 text-fel-white-70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
               >
                 {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
@@ -859,7 +860,7 @@ function GameShellInner({
         )}
         {!profile && unreachable && (
           <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-center">
-            <p className="font-mono text-sm text-white/80">Can&apos;t reach the server. Check your connection, then try again.</p>
+            <p className="font-mono text-sm text-fel-white-80">Can&apos;t reach the server. Check your connection, then try again.</p>
             <button type="button" onClick={() => setProfileTry((n) => n + 1)} className="rounded-md border border-[#00E5FF]/60 px-4 py-2 font-mono text-sm text-[#00E5FF]">RETRY</button>
           </div>
         )}
@@ -877,7 +878,7 @@ function GameShellInner({
         ) : !unreachable ? (
           <div role="status" className="flex h-[60vh] flex-col items-center justify-center gap-3">
             <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" />
-            <p className="text-[16px] text-white/60">{GAME_LOADING}</p>
+            <p className="text-[16px] text-fel-white-60">{GAME_LOADING}</p>
           </div>
         ) : null}
 

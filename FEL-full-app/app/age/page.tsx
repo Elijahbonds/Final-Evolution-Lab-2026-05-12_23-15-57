@@ -21,7 +21,7 @@ export default async function AgePage({ searchParams }: { searchParams?: { next?
   const user = await prisma.user.findUnique({ where: { id }, select: { dobYear: true } });
   if (user?.dobYear != null) redirect(next);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#050505] px-3 py-6 sm:px-4">
+    <div className="flex min-h-screen items-center justify-center bg-fel-bg px-3 py-6 sm:px-4">
       <div className="fel-panel relative w-full max-w-md rounded-2xl p-5 sm:p-8">
         <AgeStep mode="account" nextPath={next} />
       </div>

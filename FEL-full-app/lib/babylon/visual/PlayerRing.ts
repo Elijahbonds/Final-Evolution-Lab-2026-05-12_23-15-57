@@ -28,6 +28,9 @@ export const RING_GLYPH: Record<RingIcon, string> = {
   martial: '🥋', skate: '🛹', snow: '🏂', surf: '🏄', golf: '⛳', soccer: '⚽', tennis: '🎾', volleyball: '🏐', football: '🏈', baseball: '⚾',
 };
 
+/** The dark edge's whole width, px of the 256 px ring canvas: 9 px showing each side of the 14 px ring, inside the disc (108 + 16 < 128). */
+export const RING_EDGE_PX = 32;
+
 export interface PlayerRingHandle { set(stamina01: number): void; setIcon(icon: RingIcon): void; /** GC-7: hide the ring and glyph during play — boost reads on the HUD bar instead. */ setPlayVisible(on: boolean): void; /** lane/hoops-powers: the ring's arc in another colour (an evolution's), null = its own again — the same disc and texture, no new draw. Optional: a mode that never tints never calls it. */ setTint?(hex: string | null): void; dispose(): void }
 
 /** True when a MODE mounted its own ring in this scene (1v1, 3v3, 3PT, dunk, the three fight modes) — the harness stays out. */
@@ -46,6 +49,9 @@ export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color
   const draw = (v: number) => {
     const ctx = tex.getContext() as CanvasRenderingContext2D; ctx.clearRect(0, 0, 256, 256);
     const c = 128, rad = 108, hex = color.toHexString();
+    // owner 2026-12-26 (court.ownFloor): the court's own dark edge under the ring, on this same canvas (nexus/courtPaint.ts ringEdge; none = as before)
+    const edge = (scene.metadata as { felRingEdge?: string } | null)?.felRingEdge;
+    if (edge) { ctx.lineWidth = RING_EDGE_PX; ctx.strokeStyle = edge; ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.stroke(); }
     ctx.lineWidth = 14; ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.stroke();   // the full ring, faint
     if (v > 0.005) { ctx.strokeStyle = hex; ctx.beginPath(); ctx.arc(c, c, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v); ctx.stroke(); }   // the stamina arc, from the top clockwise

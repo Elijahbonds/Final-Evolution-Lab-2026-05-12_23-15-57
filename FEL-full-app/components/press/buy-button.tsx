@@ -74,7 +74,7 @@ export function BuyButton({
   return (
     <div>
       {/* EVERY-SCREEN P9: the phase-7 terms-tick pattern (a real checkbox in a 44 px label, a drawn box); wording unchanged */}
-      <label className="mb-2 flex min-h-11 max-w-xs cursor-pointer items-start gap-2 py-1 text-base leading-snug text-white/60">
+      <label className="mb-2 flex min-h-11 max-w-xs cursor-pointer items-start gap-2 py-1 text-base leading-snug text-fel-white-60">
         <input
           type="checkbox"
           checked={termsAgreed}
@@ -95,23 +95,23 @@ export function BuyButton({
         className={
           prominent
             ? 'min-h-11 rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-[#ffd84a] disabled:opacity-60'
-            : 'min-h-11 rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#F5C518]/60 disabled:opacity-60'
+            : 'min-h-11 rounded-md border border-fel-wire-15 bg-fel-wash-5 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#F5C518]/60 disabled:opacity-60'
         }
       >
         {busy ? 'Opening checkout…' : label}
       </button>
       {notice?.kind === 'sign_in' ? (
-        <p className="mt-2 max-w-xs text-xs text-white/70" role="alert">
+        <p className="mt-2 max-w-xs text-xs text-fel-white-70" role="alert">
           <a className="font-semibold text-[#F5C518] underline" href={notice.href}>Sign in to buy</a>
           {' '}— we&apos;ll bring you right back here.
         </p>
       ) : notice?.kind === 'adults_only' ? (
-        <p className="mt-2 max-w-xs text-xs text-white/70" role="alert">
+        <p className="mt-2 max-w-xs text-xs text-fel-white-70" role="alert">
           Buying books is for verified adults (18+). If you&apos;re 18 or older,{' '}
           <a className="font-semibold text-[#F5C518] underline" href={notice.href}>confirm your birth year</a>, then come back.
         </p>
       ) : notice?.kind === 'text' ? (
-        <p className="mt-2 max-w-xs text-xs text-white/70" role="status">{notice.text}</p>
+        <p className="mt-2 max-w-xs text-xs text-fel-white-70" role="status">{notice.text}</p>
       ) : null}
     </div>
   );

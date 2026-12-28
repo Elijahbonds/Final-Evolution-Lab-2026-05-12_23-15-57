@@ -10,6 +10,7 @@ import { OpensSoon } from '@/components/shop/opens-soon';
 import { prisma } from '@/lib/db';
 import { groupBookingOpen, type GroupDb } from '@/lib/group-booking/server';
 import { GROUP_DARK } from '@/lib/group-booking/copy';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Groups · Coach', robots: { index: false, follow: false } };
@@ -25,7 +26,7 @@ export default async function CoachGroupsPage() {
   return (
     <main className={L.page} data-page="coach-groups">
       <p className={L.eyebrow}>Coach</p>
-      <h1 className={L.title}>Groups</h1>
+      <Title className="mt-2">Groups</Title>
       <div className="mt-6">{open ? <CoachGroups /> : <OpensSoon why={GROUP_DARK.coach.why} instead={GROUP_DARK.coach.instead} />}</div>
       <div className={L.section}><Link href="/groups" className={L.buy}>See the public page</Link></div>
     </main>

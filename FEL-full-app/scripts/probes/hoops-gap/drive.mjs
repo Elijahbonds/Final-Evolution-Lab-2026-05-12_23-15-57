@@ -113,7 +113,7 @@ const INIT = `(() => {
   window.requestAnimationFrame = (cb) => { window.__rafN.req++; const w = (ts) => { if (!tick(ts)) { window.__rafN.held++; raf(w); return; } window.__rafN.run++; const was = inFrame; inFrame = true; try { cb(vt); } finally { inFrame = was; } }; return raf(w); };
   window.__go = (seed) => {
     if (vt > 1010) console.warn('[HG-CLOCK] the load ran ' + (vt - 1000).toFixed(3) + ' ms of clock: the go time is not fixed');
-    vt = Math.max(vt, 1010); dtMs = 1000 / 60; virt = true;
+    vt = Math.max(vt, 1010); dtMs = 1000 / ${Number(process.env.PROBE_FPS || 60)}; virt = true;
     for (const [id, e] of pre) { if (e.every) { ci(e.real); timers.push({ id, due: vt + e.every, fn: e.fn, a: e.a, every: e.every }); } else { ct(e.real); timers.push({ id, due: vt, fn: e.fn, a: e.a, every: 0 }); } }
     pre.clear(); seedRandom(seed); RN.f = 0; RN.l = 0; window.__vtStep = 0;
     window.__LOG_PRE = window.__LOG.splice(0); window.__frameNo = 0; if (window.__hg && window.__hg.zero) window.__hg.zero();   // frame 0 IS the go: a frame number means the same thing on every run
@@ -124,7 +124,7 @@ const INIT = `(() => {
   for (const k of ['info', 'log', 'warn']) { const o = console[k].bind(console); console[k] = (...a) => { try { const m = a.map((x) => (typeof x === 'string' ? x : String(x))).join(' '); if (/^\\[[0-9A-Z][0-9A-Z-]*\\]/.test(m) && window.__LOG.length < 40000) window.__LOG.push({ f: window.__frameNo || 0, t: performance.now(), m: m.slice(0, 240) }); } catch (e) {} o(...a); }; }
 })()`;
 
-const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', ...(process.env.BROWSER_ARGS || '').split(' ').filter(Boolean)] });
 const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const pageErrs = []; page.on('pageerror', (e) => pageErrs.push(String(e).slice(0, 300)));

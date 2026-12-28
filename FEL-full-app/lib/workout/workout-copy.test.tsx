@@ -21,6 +21,7 @@ vi.mock('@/lib/db', () => ({
 import TrainPage from '@/app/train/page';
 import { AD_SLOTS } from '@/lib/stream/program-guide';
 import { screenText } from '@/lib/share/screen';
+import { ROOMS } from '@/lib/nav/rooms';
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
@@ -43,8 +44,16 @@ describe('/train, the Mirror card', () => {
 // your-build-panel.tsx), and "prescription" is a treatment word.
 describe('/train, the Fuel card', () => {
   it('says what the meals are keyed to — the numbers you enter — with no "prescription" and no claim of your screen', async () => {
-    const html = renderToStaticMarkup(await TrainPage());
-    const card = /Fuel\s*<\/span>\s*<span[^>]*>([^<]*)<\/span>/.exec(html)?.[1] ?? '';
+    // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): this test required the Fuel card on /train.
+    // The Kitchens room is closed, so the card is absent; the words are still held to the same rules for the day it opens.
+    const fuelCard = (html: string) => /Fuel\s*<\/span>\s*<span[^>]*>([^<]*)<\/span>/.exec(html)?.[1] ?? '';
+    const closed = renderToStaticMarkup(await TrainPage());
+    expect(fuelCard(closed)).toBe('');
+    expect(closed).not.toContain('href="/kitchens"');
+    const kitchens = ROOMS.find((r) => r.href === '/kitchens') as { open: boolean };
+    kitchens.open = true;
+    let card = '';
+    try { card = fuelCard(renderToStaticMarkup(await TrainPage())); } finally { kitchens.open = false; }
     expect(card).not.toBe('');
     expect(card).not.toMatch(/prescri/i);
     expect(card).not.toMatch(/from your own movement screen/i);

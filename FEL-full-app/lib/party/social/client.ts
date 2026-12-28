@@ -11,6 +11,7 @@
 //
 // Nothing said in the party is stored or logged here; the feed is state.ts's in-memory list.
 
+import { knownActivity } from '@/server/netd/src/activityLines';
 import { applyFrame, EMPTY_PARTY, inParty, type PartyState, type PartyMember } from './state';
 import { partySocketUrl } from './config';
 import { loadBlocks, loadStoredParty, saveBlocks, storeParty, type BlockEntry } from './persist';
@@ -355,7 +356,8 @@ export class PartyClient {
     this.set({ ...this.state, start: { ...s, declined: true } });
   }
   /** What this page is doing ("Playing Downtown"), for everyone's member list. Sent only on a change. */
-  setActivity(text: string | null): void {
+  setActivity(line: string | null): void {
+    const text = knownActivity(line);
     if (text === this.activity) return;
     this.activity = text;
     if (this.state.status === 'live') this.send({ t: 'p_status', activity: text });

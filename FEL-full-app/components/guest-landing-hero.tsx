@@ -1,4 +1,5 @@
 'use client';
+import { isP7First60On } from '@/lib/ui/phase7/switches';
 
 import { useEffect, useRef } from 'react';
 import { Flame, Trophy, ArrowRight, ArrowUpFromLine } from 'lucide-react';
@@ -50,6 +51,7 @@ export function GuestLandingHero() {
       >
         <div className="w-full max-w-md md:w-auto [&>a]:w-full md:[&>a]:w-auto">
           <PrimaryCta href="/try" onClick={play} icon={<Flame aria-hidden className="h-6 w-6" />}>{t('landing.play')}</PrimaryCta>
+          {isP7First60On() && <p data-testid="p7-guest-no-account" className="mt-2 text-center text-xs font-medium text-[#C4B5FD]">Play free — no account needed</p>}
         </div>
         <Chip href="/login" icon={<Trophy aria-hidden className="h-4 w-4 text-fel-gold" />}>{t('landing.login')}</Chip>
         {/* MULTIPLAYER (2026-10-06): a friend's TV shows a code — the guest's one-step way into their game */}

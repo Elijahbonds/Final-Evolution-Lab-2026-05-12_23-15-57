@@ -32,11 +32,11 @@ function Row({ h, api, onChange }: { h: HabitView; api: string; onChange: () => 
       <div className="flex items-center gap-3">
         {h.kind === 'check' ? (
           <button type="button" disabled={busy || !!h.locked} aria-pressed={h.today.done} aria-label={`${h.label}: ${h.today.done ? 'done' : 'not done'}`} onClick={() => void send(!h.today.done)}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${h.today.done ? 'border-fel-emerald bg-fel-emerald/20 text-fel-emerald' : 'border-white/20 text-transparent'}`} data-habit-tick>
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${h.today.done ? 'border-fel-emerald bg-fel-emerald/20 text-fel-emerald' : 'border-fel-wire-20 text-transparent'}`} data-habit-tick>
             <Check className="h-5 w-5" />
           </button>
         ) : (
-          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${h.today.done ? 'border-fel-emerald bg-fel-emerald/20 text-fel-emerald' : 'border-white/20 text-fel-quiet'}`}><Check className="h-5 w-5" /></span>
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${h.today.done ? 'border-fel-emerald bg-fel-emerald/20 text-fel-emerald' : 'border-fel-wire-20 text-fel-quiet'}`}><Check className="h-5 w-5" /></span>
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm text-white">{h.label}</div>
@@ -46,13 +46,13 @@ function Row({ h, api, onChange }: { h: HabitView; api: string; onChange: () => 
       </div>
       {h.kind === 'count' && !h.locked && (
         <div className="flex items-center gap-2 pl-[3.25rem]">
-          <input inputMode="decimal" aria-label={`${h.label} today`} value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, '').slice(0, 9))} placeholder={h.target != null ? String(h.target) : '0'} className="min-h-10 w-28 rounded-lg border border-white/10 bg-white/5 px-2 text-sm text-white" data-habit-value />
-          {h.unit && <span className="text-xs text-white/50">{h.unit}</span>}
+          <input inputMode="decimal" aria-label={`${h.label} today`} value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, '').slice(0, 9))} placeholder={h.target != null ? String(h.target) : '0'} className="min-h-10 w-28 rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 text-sm text-white" data-habit-value />
+          {h.unit && <span className="text-xs text-fel-white-50">{h.unit}</span>}
           <button type="button" disabled={busy || value === ''} onClick={() => void send(true, Number(value))} className="ml-auto min-h-10 rounded-lg border border-fel-cyan/40 px-3 text-sm text-fel-cyan disabled:opacity-40" data-habit-save>Save</button>
         </div>
       )}
       {h.healthLine && <p className="text-[12px] text-fel-dim">{h.healthLine}</p>}
-      {h.locked && <><p className="text-xs text-white/60">{h.locked}</p><HealthConsentLockedNotice onGranted={onChange} /></>}
+      {h.locked && <><p className="text-xs text-fel-white-60">{h.locked}</p><HealthConsentLockedNotice onGranted={onChange} /></>}
     </li>
   );
 }

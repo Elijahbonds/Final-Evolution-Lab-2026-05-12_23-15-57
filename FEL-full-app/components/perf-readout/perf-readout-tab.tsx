@@ -41,7 +41,7 @@ export function PerfReadoutTab() {
       aria-pressed={open}
       aria-label={open ? 'Close the performance readout' : 'Open the performance readout'}
       onClick={() => (open ? mod.closePerfReadout() : mod.openPerfReadout())}
-      className={`fixed left-0 top-[calc(50%+52px)] z-[95] rounded-r-lg border border-l-0 px-1.5 py-3 font-mono text-[12px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl] ${open ? 'border-emerald-300/70 bg-emerald-400/90 text-black' : 'border-white/25 bg-black/70 text-white/80'}`}>
+      className={`fixed left-0 top-[calc(50%+52px)] z-[95] rounded-r-lg border border-l-0 px-1.5 py-3 font-mono text-[12px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl] ${open ? 'border-emerald-300/70 bg-emerald-400/90 text-black' : 'border-fel-wire-25 bg-fel-backdrop-70 text-fel-white-80'}`}>
       PERF
     </button>
   );

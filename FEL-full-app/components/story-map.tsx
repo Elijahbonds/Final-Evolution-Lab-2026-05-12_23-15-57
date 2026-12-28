@@ -1,4 +1,5 @@
 'use client';
+import { p7CurrencyUnit } from '@/lib/ui/phase7/plainWords';
 
 /**
  * components/story-map.tsx
@@ -26,6 +27,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Award, ChevronRight, Lock, Play, Star, Trophy, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CampaignStatus, NodeStatus, ZoneStatus } from '@/lib/progression';
+import { Title } from '@/components/ui/fel/title';
 
 // ---------------------------------------------------------------------------
 
@@ -118,9 +120,9 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
           <p className="text-[12px] font-medium uppercase tracking-[0.35em] text-cyan-400/70">
             Archive {/* LANG-PASS B21: the first story, kept as an archive; Open Run is the story now */}
           </p>
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-white">
+          <Title kind="sheet" className="mt-1">
             {data.campaign.title}
-          </h1>
+          </Title>
           <p className="mt-0.5 text-xs text-slate-400">{data.campaign.tagline}</p>
         </div>
         <div className="text-right">
@@ -528,7 +530,7 @@ function NodeRow({
           <span className="mt-1 flex items-center gap-3 text-[12px] tabular-nums text-slate-400">
             {/* HOTFIX (2026-09-24): "Target 1,000" had no unit and a boss is now a win — the server says the goal */}
             <span>{node.goal}</span>
-            <span className="text-cyan-400/80">+{node.rewardLC} LC</span>
+            <span className="text-cyan-400/80">+{node.rewardLC} {p7CurrencyUnit()}</span>
             {node.badge ? (
               <span className="text-amber-400/80">{node.badge.name}</span>
             ) : null}

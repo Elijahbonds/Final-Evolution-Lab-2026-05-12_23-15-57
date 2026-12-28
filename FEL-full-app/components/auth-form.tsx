@@ -249,7 +249,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <h1 className="fel-heading text-[30px] font-bold leading-none sm:text-4xl">
             <span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB
           </h1>
-          <p className="mx-auto mt-2 max-w-xs text-[14px] text-white/55 sm:max-w-none sm:text-sm">
+          <p className="mx-auto mt-2 max-w-xs text-[14px] text-fel-white-55 sm:max-w-none sm:text-sm">
             {mode === 'login'
               ? 'Real sports. Real training. Real stats.'
               : 'Pick your arena, then create your athlete profile.'}
@@ -279,7 +279,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             >
               {host.name.slice(0, 1).toUpperCase()}
             </span>
-            <p className="min-w-0 text-[14px] leading-snug text-white/70">
+            <p className="min-w-0 text-[14px] leading-snug text-fel-white-70">
               <span className="font-bold text-white">{host.name}</span> sent you
               {host.mode && MODE_INFO[host.mode] && path === 'play' && (
                 <> — you are starting in <span className="font-bold text-white">{MODE_INFO[host.mode].name}</span>.</>
@@ -309,7 +309,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             style={{ borderColor: `${FIRST_WINS[path].accent}40`, background: `${FIRST_WINS[path].accent}0A` }}>
             <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: FIRST_WINS[path].accent }}>Your first win</p>
             <p className="fel-heading mt-1 text-[14px] font-bold text-white">{FIRST_WINS[path].title}</p>
-            <p className="mt-1.5 text-[16px] leading-relaxed text-white/60">
+            <p className="mt-1.5 text-[16px] leading-relaxed text-fel-white-60">
               {FIRST_WINS[path].steps[0].text} About {FIRST_WINS[path].aboutSec} seconds, right after you join.
             </p>
           </div>
@@ -330,7 +330,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               placeholder="Athlete name"
               value={name}
               onChange={(e) => setName(e?.target?.value ?? '')}
-              className="w-full rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
+              className="w-full rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
             />
           )}
           <input
@@ -340,7 +340,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e?.target?.value ?? '')}
-            className="w-full rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
+            className="w-full rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
           />
           <input
             type="password"
@@ -350,7 +350,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             placeholder="Password (6+ characters)"
             value={password}
             onChange={(e) => setPassword(e?.target?.value ?? '')}
-            className="w-full rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
+            className="w-full rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white placeholder-white/50 outline-none transition-colors focus:border-[#00E5FF]/60"
           />
           {mode === 'signup' && (
             // EVERY-SCREEN P7 (owner, 2026-11-11): a real checkbox, named by its label's words, usable from the keyboard and by a
@@ -360,12 +360,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               <span
                 aria-hidden
                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#00E5FF] ${
-                  policyAccepted ? 'border-[#00E5FF] bg-[#00E5FF]/20' : 'border-white/20 bg-[#16161A]'
+                  policyAccepted ? 'border-[#00E5FF] bg-[#00E5FF]/20' : 'border-fel-wire-20 bg-[#16161A]'
                 }`}
               >
                 {policyAccepted && <Check className="h-3.5 w-3.5 text-[#00E5FF]" />}
               </span>
-              <span className="text-xs text-white/50 leading-relaxed">
+              <span className="text-xs text-fel-white-50 leading-relaxed">
                 I agree to the{' '}
                 <a href="/terms" target="_blank" className="text-[#00E5FF] hover:underline">Terms of Service</a>{' '}
                 and{' '}
@@ -381,7 +381,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : mode === 'login' ? 'ENTER THE LAB' : 'BEGIN EVOLUTION'}
           </button>
         </form>}
-        <p className="mt-6 text-center text-sm text-white/50">
+        <p className="mt-6 text-center text-sm text-fel-white-50">
           {mode === 'login' ? (
             <>
               New athlete?{' '}

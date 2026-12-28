@@ -12,7 +12,7 @@ export default async function HoopsBuilderPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/creator/hoops'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-40 text-white md:pb-20">
+    <div className="min-h-screen bg-fel-bg pb-40 text-white md:pb-20">
       <HoopsBuilder />
     </div>
   );

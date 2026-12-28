@@ -22,6 +22,7 @@ import type { ShadowGenerator } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import { buildRig, TrickMachine, TRICKS, type BoardRig } from './boardCore';
+import { BoardStyle } from '../core/boardStyle';   // boards-fun (2026-12-21): the trick book, the SPECIAL meter, the mixed line
 import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { trickFor, bestFitting, airPressFor, airTrickFor, asTrickDef, heldTrickDir, type BoardTrick } from '../core/BoardTricks';   // the named vocabulary
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
@@ -202,6 +203,7 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
   // angulation — could reach a snowboarder. It reads the same BoardPosture table the other two do.
   let posture: { layer: PostureLayer; dispose(): void } | null = null;
   let trickLayer: BoardTrickLayer | null = null;
+  let style = new BoardStyle('snow'), styleHud = '';
   const bio: BoardPostureInput = { ...BOARD_INPUT_IDLE };
   const aimAt = new Vector3();
   let bailBeatT = 0, landBeatT = 0, airT = 0;
@@ -471,7 +473,7 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
   function goBigger(ctx: ModeContext, held: BoardTrick['dir'], btn: BoardTrick['btn']): boolean {
     const was = trickLayer?.current.trick ?? null;
     if (!was || !trickLayer || rig.rider.grounded || rig.rider.grinding) return false;
-    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, airLeftNow(ctx), Infinity);
+    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, airLeftNow(ctx), Infinity, style.lit);
     if (!up || !tricks.upgrade(asTrickDef(up.trick), up.elapsed)) return false;
     const t = up.trick;
     trickLayer.upgrade(t, up.elapsed);
@@ -548,7 +550,7 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
     console.info(`[SNOW-END] ${why} ${crashed ? 'win' : 'complete'} gates ${gatesHit}/${world.markers.length} score ${tricks.score + tBonus} (gates+tricks ${tricks.score}, time +${tBonus} at ${runT.toFixed(1)} s = ${elapsed.toFixed(1)} ridden + ${misses} missed, par ${TIME_PAR_SEC})`);
     ctx.end(crashed ? 'win' : 'complete', tricks.score + tBonus, {
       gatesHit, gates: world.markers.length, target, timeBonus: tBonus, elapsed: Math.round(runT), par: TIME_PAR_SEC, missed: misses,
-      tricksLanded: tricks.landed, bestCombo: tricks.bestCombo, ...(why === 'finish' ? {} : { stalled: 1 }),
+      tricksLanded: tricks.landed, bestCombo: tricks.bestCombo, tricksFound: style.found, trickBook: style.total, specials: style.specials, ...(why === 'finish' ? {} : { stalled: 1 }),
     });
   }
 
@@ -622,8 +624,9 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
       });
       move.groundHit = () => rig.rider.lastHit;   // IMPROVE (2026-10-06, item 16): the slope sample reuses the Rider's ray
       preloadYeti(ctx);                            // IMPROVE (item 14): the yeti is loaded now, hidden — not mid-run at full speed
+      style = new BoardStyle('snow'); styleHud = '';
       tricks = new TrickMachine(rig, (h) => ctx.setHud(h), {
-        momentum: trickMomentum, anim: 'external',
+        momentum: trickMomentum, anim: 'external', style,
         // HOTFIX (2026-09-24): X in the air is a grab now, and X's release ends it — so a keyboard tap under 0.1 s graded
         // under GRAB_SKETCHY (0.4) and landed as a BAIL (combo wiped, speed cut to a quarter). A grab is held at least
         // MIN_TAP_GRAB_SEC (one clean grab's worth): a tap is a clean minimum grab, a longer hold is the same grab as
@@ -1105,7 +1108,8 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
       }
       // (GC-12: the body's grab, held through the air, lets go on the snow — graded above, so the whole hold was paid)
       if (bodyGrabbing && rig.rider.grounded) { bodyGrabbing = false; tricks.endGrab(); if (!tricks.grabHeld) trickLayer?.release(); }
-      if (trickBanner) trickCall(ctx, trickBanner, 900);   // IMPROVE (item 11): a landing never wipes the gate's read
+      if (trickBanner) trickCall(ctx, trickBanner, 900);
+      { const sh = style.hud, k = `${sh.special}${sh.specialLit}`; if (k !== styleHud) { if (sh.specialLit && !styleHud.endsWith('true')) SoundKit.play('powerUp', { volume: 0.5, pitch: 1.4 }); styleHud = k; ctx.setHud(sh); } }   // boards-fun: the SPECIAL meter   // IMPROVE (item 11): a landing never wipes the gate's read
       // ── animation: the tree is the one owner (see the note at the top) ──
       if (landBeatT > 0) { landBeatT -= dt; if (landBeatT <= 0) animTree.clearBeat('land_clean', 'land_sketchy'); }
       if (bailBeatT > 0) { bailBeatT -= dt; if (bailBeatT <= 0) animTree.clearBeat('bail'); }

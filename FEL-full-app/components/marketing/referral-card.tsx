@@ -54,29 +54,29 @@ export function ReferralCard() {
   };
 
   return (
-    <div className="mx-auto mt-6 max-w-[680px] rounded-2xl border border-[#A855F7]/25 bg-[#A855F7]/[0.06] p-5">
+    <div className="mx-auto mt-6 max-w-[680px] rounded-2xl border border-fel-violet/25 bg-fel-violet/[0.06] p-5">
       <div className="flex items-center gap-2">
-        <Gift className="h-5 w-5 text-[#A855F7]" />
+        <Gift className="h-5 w-5 stroke-fel-violet" />
         <h3 className="fel-heading text-lg font-bold text-white">Share the game, earn rewards</h3>
       </div>
       {/* LANG-PASS B14: was "Invite & earn shards … the currency you can't buy" (shards can be bought where the store is open) */}
       <p className={`mt-1 ${TYPE.body} text-white/60`}>
         Share your link. When a friend makes an account, you earn{' '}
-        <span className="font-semibold text-[#00E5FF]">{referralLcLine()}</span>, plus a cosmetic the first time.
+        <span className="font-semibold text-fel-cyan">{referralLcLine()}</span>, plus a cosmetic the first time.
       </p>
       <p className={`mt-2 ${TYPE.small} text-white/60`} data-invite-adults>
         Invites are for adults 18+
       </p>
 
       <div className="mt-4 flex items-stretch gap-2">
-        <div className="flex-1 truncate rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80">
+        <div className="flex-1 truncate rounded-xl border border-fel-wire-10 bg-fel-backdrop-40 px-4 py-3 font-mono text-sm text-fel-white-80">
           {link || 'Generating your link…'}
         </div>
         <button
           onClick={copy}
           disabled={!link}
           // SCREEN-FIXES (2026-11-10): the same fill as "Save card" (white on #A855F7 was 3.96:1; on #9333EA, 5.38:1)
-          className="inline-flex items-center gap-2 rounded-xl bg-[#9333EA] px-4 py-3 font-semibold text-white transition-transform hover:scale-[1.03] disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#9333EA] px-4 py-3 font-semibold text-white transition-transform hover:scale-[1.03] disabled:bg-fel-wash-10 disabled:text-fel-white-75 disabled:hover:scale-100"
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? 'Copied' : 'Copy'}
@@ -97,12 +97,12 @@ export function ReferralCard() {
 
 function Stat({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/30 p-3 text-center">
+    <div className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-3 text-center">
       <div className="flex items-center justify-center gap-1" style={{ color }}>
         {icon}
         <span className="text-xl font-black">{value}</span>
       </div>
-      <div className="mt-1 font-mono text-[12px] uppercase tracking-wider text-white/50">{label}</div>
+      <div className="mt-1 font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{label}</div>
     </div>
   );
 }

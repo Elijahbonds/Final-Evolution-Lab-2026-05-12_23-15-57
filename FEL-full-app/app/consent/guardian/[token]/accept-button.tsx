@@ -84,7 +84,7 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
 
   if (state === 'done') {
     return (
-      <p className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-5 py-3 font-bold text-[#00FF9D]">
+      <p className="mt-6 inline-flex items-center gap-2 rounded-xl border border-fel-emerald/40 bg-fel-emerald/10 px-5 py-3 font-bold text-fel-emerald">
         <Check className="h-4 w-4" /> Confirmed
       </p>
     );
@@ -94,13 +94,13 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
     <>
       {askBirthYear && (
         <label className="mt-6 flex w-full max-w-xs flex-col gap-1.5 text-left">
-          <span className="text-xs text-white/60">Your birth year — the person confirming has to be an adult. It&apos;s saved to your own FEL account.</span>
+          <span className="text-xs text-fel-white-60">Your birth year — the person confirming has to be an adult. It&apos;s saved to your own FEL account.</span>
           <input
             value={birthYear}
             onChange={(e) => setBirthYear(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
             placeholder="e.g. 1984"
             inputMode="numeric"
-            className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-[15px] text-white outline-none"
+            className="w-full rounded-xl border border-fel-wire-15 bg-fel-backdrop-30 px-4 py-3 text-[15px] text-white outline-none"
           />
         </label>
       )}
@@ -108,12 +108,12 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
         type="button"
         onClick={accept}
         disabled={state === 'working' || !yearReady}
-        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-[#050505] transition-transform hover:scale-[1.02] disabled:opacity-60"
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-fel-cyan px-6 py-3 font-bold text-fel-bg transition-transform hover:scale-[1.02] disabled:opacity-60"
       >
         {state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Yes, I&apos;m their parent or guardian
       </button>
-      {error && <p className="mt-3 max-w-xs text-xs text-[#FF3366]">{error}</p>}
+      {error && <p className="mt-3 max-w-xs text-xs text-fel-crimson">{error}</p>}
     </>
   );
 }

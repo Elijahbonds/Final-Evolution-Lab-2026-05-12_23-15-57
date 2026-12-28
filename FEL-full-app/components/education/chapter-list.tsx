@@ -27,7 +27,7 @@ export function ChapterList() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/8 bg-white/[0.02] p-4">
+      <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-quiet">Your progress</p>
@@ -56,7 +56,7 @@ export function ChapterList() {
               <Link
                 href={`/education/playbook/${c.number}`}
                 className="group flex h-full flex-col rounded-2xl border p-5 transition-all duration-300
-                           hover:-translate-y-0.5 hover:border-white/20"
+                           hover:-translate-y-0.5 hover:border-fel-wire-20"
                 style={{
                   borderColor: complete ? 'rgba(0,255,157,0.30)' : 'rgba(255,255,255,0.08)',
                   background: complete ? 'rgba(0,255,157,0.04)' : 'rgba(255,255,255,0.02)',
@@ -79,7 +79,7 @@ export function ChapterList() {
                 </div>
 
                 {/* The chapter's own opening line does the work of a blurb, and it is the author's sentence. */}
-                <p className="mt-3 line-clamp-3 text-base italic leading-snug text-white/60">{c.thesis}</p>
+                <p className="mt-3 line-clamp-3 text-base italic leading-snug text-fel-white-60">{c.thesis}</p>
 
                 <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
                   {c.audience.map((a) => (

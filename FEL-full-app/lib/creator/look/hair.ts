@@ -1,3 +1,4 @@
+import { faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 // CODE-BUILT HAIR — the pure half (2026-10-07; owner: the hair expansion, four packs, every style its own silhouette).
 // No Babylon: the Hair tab, the randomiser and the renderer (lib/babylon/creator/hair) all read it, so the editor can never
 // offer a style or an accessory the renderer would then drop.
@@ -10,13 +11,14 @@
 // cornrow a braid lying on the scalp in a row with the parting showing, a bantu knot a coil), never a cap with a new name.
 // A covering (hijab, durag, headwrap) is cloth: the hair colour picks its colour, the second colour its trim.
 
-import { HAIR_STYLES } from '../../closet/wearable-catalog';
+import { defaultFace, HAIR_STYLES } from '../../closet/wearable-catalog';
 import {
   BEARD_STYLES, HAIR_ACCS, HAIR_DEFAULTS, HAIR_TONES, MAX_HAIR_ACCS,
   type BeardStyle, type CreatorDoc, type CreatorHair, type HairAcc, type HairTone,
 } from './doc';
 import { sanitizeHairExtras } from './sanitize';
 import { hoodUp } from './clothes';
+import { builderTabsOn } from '../../ui/closetBuilderTabs';
 
 export const HAIR_PACKS = [
   { id: 'textured', label: 'Textured & protective', styles: ['Afro', 'Box Braids', 'Locs', 'Cornrows', 'Twists', 'Bantu Knots', 'Afro Puffs', 'Durag', 'Headwrap', 'Hijab'] },
@@ -114,6 +116,10 @@ export interface ResolvedHair {
   colour: string;
   colour2: string | null;
   tone: HairTone;
+  /** Quality Phase 2 builder tabs: how much of colour2 shows; absent when the builder tabs are off or nothing is set */
+  highlightPct?: number;
+  /** Quality Phase 2 face morphs: the coach hairstyle is worn */
+  coachCoily?: true;
   /** only the accessories that fit this style */
   acc: HairAcc[];
   accColour: string;
@@ -140,6 +146,8 @@ export function resolveHair(
     style, colour,
     colour2: extras.colour2 ?? null,
     tone: extras.tone ?? HAIR_DEFAULTS.tone,
+    ...(extras.highlightPct !== undefined && builderTabsOn() ? { highlightPct: extras.highlightPct } : {}),
+  ...(extras.coachCoily === true && faceMorphsOn() ? { coachCoily: true as const } : {}),
     acc: (extras.acc ?? []).filter((a) => accFits(a, style)),
     accColour: extras.accColour ?? HAIR_DEFAULTS.accColour,
     beard: hide.head ? null : extras.beard ?? null,
@@ -157,6 +165,19 @@ export function withHairExtras<D extends Pick<CreatorDoc, 'hair'>>(doc: D, patch
   const out = { ...doc };
   if (hair) out.hair = hair; else delete out.hair;
   return out;
+}
+
+/** The style every account is born with. A saved look with it and no mark is one whose hair nobody picked. */
+export const BORN_STYLE = defaultFace().hairStyle;
+/** The player picked this style: the mark goes beside the one style that would otherwise read as "nobody picked", and comes off with any other. */
+export function pickHair<D extends Pick<CreatorDoc, 'hair'>>(doc: D, style: string): D {
+  const want = style === BORN_STYLE; return want === !!doc.hair?.picked ? doc : withHairExtras(doc, { picked: want || null });
+}
+
+/** The same, for an editor that hands back a whole face and not the tap (the Athlete Creator): a style that changed was picked; one that did not says nothing,
+ *  unless the editor saw the tap (`picked`). */
+export function pickedOver<D extends Pick<CreatorDoc, 'hair'>>(doc: D, before: string | null | undefined, after: string, picked = false): D {
+  return !picked && (before || BORN_STYLE) === after ? doc : pickHair(doc, after);
 }
 
 /** Toggle one accessory (at most MAX_HAIR_ACCS; adding past it drops the oldest in list order). */

@@ -1,3 +1,5 @@
+> **SUPERSEDED (marked 2026-12-26).** Hand-written on 2026-08-27 (18 modes). The current list is generated: see `FEL-full-app/MASTER_MODE_LIST.md`. Kept for history.
+
 # FEL — MASTER MODE LIST (CORRECTED)
 **Version**: Phase 1 Corrected Inventory  
 **Date**: 2026-08-27  

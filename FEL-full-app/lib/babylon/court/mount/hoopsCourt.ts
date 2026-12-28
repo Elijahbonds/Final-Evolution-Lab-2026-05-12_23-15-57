@@ -22,6 +22,7 @@ import { mountHoopsScuffs } from '../hoopsScuffs';
 import { mountDusk } from './hoopsDusk';
 import { mountStreetball, type StreetballTeams } from '../streetballDressing';
 import { mountCourtWatchers } from '../../visual/crowd/courtWatchers';   // lane/watchers: art.courtWatchers
+import { mountCourtBed } from '../../audio/court/courtBed';   // owner 2026-12-25: each court's own sound bed (court.ownSound)
 
 export interface HoopsCourtOpts {
   kind: 'onevone' | 'threevthree';
@@ -38,8 +39,9 @@ export interface HoopsCourtOpts {
 
 export interface HoopsCourt extends HoopsBroadcast {
   readonly kind: 'onevone' | 'threevthree';
-  /** Probes and the rig: hold the dusk at this progress (0..1) whatever the score; null lets the game drive it again. */
-  force(progress: number | null): void;
+  /** Probes and the rig: hold the dusk at this progress (0..1) whatever the score; null lets the game drive it again. `snap` puts the
+   *  lights there on the next frame instead of easing to it (a probe's frozen frame). */
+  force(progress: number | null, snap?: boolean): void;
 }
 
 export function mountHoopsCourt(ctx: ModeContext, o: HoopsCourtOpts): HoopsCourt {
@@ -50,12 +52,13 @@ export function mountHoopsCourt(ctx: ModeContext, o: HoopsCourtOpts): HoopsCourt
   const dusk = mountDusk(ctx, () => forced ?? o.progress());
   const set = o.kind === 'threevthree' ? mountStreetball(ctx.scene, { tier, rim: o.rim, teams: o.teams }) : null;
   const watchers = mountCourtWatchers(ctx, o.kind);   // lane/watchers: null with the knob at 0 (nothing built)
+  const bed = mountCourtBed(ctx.scene);   // the place under the crowd: null with court.ownSound 0 (nothing built)
   const court: HoopsCourt = {
     kind: o.kind,
-    holdIntro: broadcast.holdIntro, deadBall: broadcast.deadBall, note: broadcast.note, reset: broadcast.reset, force(p) { forced = p; },
+    holdIntro: broadcast.holdIntro, deadBall: broadcast.deadBall, note: broadcast.note, reset: broadcast.reset, force(p, snap) { forced = p; if (snap && p !== null) dusk.snap(p); },
     get replays() { return broadcast.replays; },
     dispose() {
-      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); set?.dispose(); watchers?.dispose();
+      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); set?.dispose(); watchers?.dispose(); bed?.dispose();
       const m = ctx.scene.metadata as { felHoops?: unknown } | null;
       if (m?.felHoops === court) delete m.felHoops;
     },

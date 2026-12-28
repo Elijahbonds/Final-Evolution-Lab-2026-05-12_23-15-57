@@ -57,7 +57,7 @@ export function splitPayment(payment: Payment, upline: readonly string[] = [], r
   }
   const customRate = rate !== PLATFORM_TAKE;
   // a rate change that makes the tree insolvent must fail loudly at the till, not quietly in a coach's payout.
-  // A caller that passes its own rate (coach-store is 15%, and the tree's 27% does not fit under that) pays no
+  // A caller that passes its own rate (the coach store was 15% until 2026-12-26, and the tree's 27% did not fit under that; coach income now reads lib/fees.ts) pays no
   // commissions instead of throwing — the default call, with no rate, is unchanged.
   if (!customRate && !ratesAreSolvent()) {
     throw new SplitError('Referral rates exceed the platform take — commissions cannot be paid without taking them out of the coach\'s share.');

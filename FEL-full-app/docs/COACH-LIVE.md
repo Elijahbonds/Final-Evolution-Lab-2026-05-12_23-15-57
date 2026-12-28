@@ -7,13 +7,70 @@ mesh, no paid video service.** Future and Caliber sell video-only remote coachin
 Ships **off**: `NEXT_PUBLIC_COACH_LIVE_ENABLED=1` turns it on (server routes, the page, and the "Go live" / "Live
 session" links all read it). Until then every live route and the page are 404s and the links draw nothing.
 
+## Video by agreement (owner, 2026-12-26)
+
+**"Skeleton and rep count by default, video if both agree."** This replaces the lobby tick box the first build had,
+where an adult client alone chose video and it was ticked to start with.
+
+- A session starts with **no video**. The coach receives the stick figure, the rep count, the form flags and voice.
+- Video is sent only after **both** the coach and the client press "Agree to video", each on their own screen,
+  **during the session**. There is no choice in the lobby and nothing is remembered between sessions.
+- **Either can stop it at any moment** ("Stop video"). The client's phone takes the camera off the link inside that
+  same call and ends the track; the coach's page stops drawing the picture.
+- If either person leaves, reloads or joins again, their yes is gone and must be given again.
+- **An under-18, or an account whose age is not known, can never turn video on.** The door decides
+  (`lib/coach/live/gate.ts` `clientVideo`: a verified adult client; the coach is always a verified adult). Their pages
+  are not shown the control, and a yes that arrives anyway is ignored.
+- **Both screens show the same state**, one line: "Video: off · You: yes · Coach: no".
+- The camera track for the link **is not made** until both have agreed. Until then the camera is read on the phone for
+  the stick figure only.
+
+Where it lives: the rule is `lib/coach/live/videoConsent.ts` (pure); the track's life is
+`lib/coach/live/videoSender.ts`; the link's `setVideo` is in `lib/coach/live/link.ts`. Tests:
+`videoConsent.test.ts`, `videoSender.test.ts`, `link-video.test.ts`, and the source scan in `tests/coach-live/`.
+
+**New on-screen words, for the owner to approve** (all in `VIDEO_WORDS`, `lib/coach/live/videoConsent.ts`):
+
+| Where | Words |
+|---|---|
+| State line, both screens | "Video: on" / "Video: off", then "You: yes" / "You: no", then "Coach: yes" / "Coach: no" (the client's screen) or "Client: yes" / "Client: no" (the coach's) |
+| The button, both screens | "Agree to video" / "Stop video" |
+| Under the button | "Video starts when you both agree. Either of you can stop it at any time." |
+| Lobby, adults only, both screens | "Video is off unless you both turn it on during the session." |
+| Coach's lobby, changed | "You will see your client's movement as a stick figure, a live rep count and form flags, and you can talk." (it said "your client's camera with their pose drawn over it") |
+
+Removed: "Your coach sees your camera with your movement drawn over it, your rep count and form notes, and you can
+talk." and the tick box "Show my coach my camera video (off: they see a stick figure of your movement)". An adult now
+reads the same lobby sentence a teen does, which was already approved product copy.
+
+Not measured: the two-device run below was made before this change. The agreement flow was tested with fakes of the
+browser's peer connection, not on two real devices. That run is the owner's check before switching on.
+
+### The booked call room follows the same rule
+
+The coach store's booked 1-on-1 call (`/session/[bookingId]`, `components/coach-store/call/room.tsx`, adults only, behind
+the coach store switch, off) was a second place where coach and client met on video. It **opened both cameras at Join
+and sent them at once**. It now uses the same rule, the same code and the same words: Join opens the microphone only;
+each person presses "Agree to video" during the call; a camera is opened only when both have; either stops it at once;
+screen sharing is offered only while both agree. In this room both people send their camera once agreed (it was a
+two-way video call), where in the coach's live session only the client does.
+
+**Flag for the owner:** this room has no stick figure and no rep count, so its default is **voice only**. The owner's
+answer names skeleton and rep count as the default. assumption: a booked call that starts on voice is closer to that
+answer than one that starts on video. If the booked call should open the coach's live session instead (which has the
+stick figure), that is a product change not made here. The buttons "Camera off" / "Camera on" are gone from this room;
+"Stop video" replaces them. The words "Not recorded", "Join", "Mute", "Unmute" and "Share screen" are unchanged.
+One new sentence: "Your camera could not start."
+
+Test: `lib/coach-store/call/no-recording.scan.test.ts` (one test added; the recorder scan is unchanged).
+
 ## What a session is
 
 | | Coach (`/coach/live/p_<programId>`, desktop or tablet) | Client (same link, on a phone) |
 |---|---|---|
-| Sees | the client's camera video with their skeleton drawn over it, or the skeleton alone (no video: a teen, a client who chose pose only, stalled video, the relay) | their self-view (`SelfView`), the coach's cue in large type, the exercise and how to stand, the set's rep count |
+| Sees | the client's skeleton (the default), and the client's camera video under it only while both have agreed to video (never for a teen; not on the relay) | their self-view (`SelfView`), the coach's cue in large type, the exercise and how to stand, the set's rep count |
 | Hears | the client (mic, echo cancellation on) | the coach |
-| Does | picks the exercise (squat, lunge, hip hinge, push-up), starts and stops each set, sends a preset cue, ends the session | joins; for an adult, chooses whether to share video |
+| Does | picks the exercise (squat, lunge, hip hinge, push-up), starts and stops each set, sends a preset cue, ends the session | joins; an adult may agree to video during the session, and stop it |
 | Gets | per set: reps, flagged reps, the flag words ("Knee drifting inward on the descent (left) — reps 3, 6") | — |
 
 **End** posts one message to the program's thread: the sets, reps and flags, worded by the server
@@ -25,7 +82,7 @@ session" links all read it). Until then every live route and the page are 404s a
   own connection numbers (`CONNECT_TIMEOUT_MS`, `DISCONNECTED_GRACE_MS`, `RESTARTS_MAX`) and mic constraints, and the
   party's ICE servers (`partyIceServers`: STUN; TURN with short-lived credentials when `PARTY_TURN_URLS` and
   `PARTY_TURN_SECRET` are set). The coach offers its mic and a receive-only video slot; the client answers with its mic
-  and, only when allowed, its camera. Two data channels on fixed ids: `ctl` (reliable, JSON control) and `pose`
+  and an inactive video slot. Its camera goes on that slot only while both have agreed to video (above). Two data channels on fixed ids: `ctl` (reliable, JSON control) and `pose`
   (unordered, no retransmits).
 - **Signalling** (`app/api/coach/live/signal`, `lib/coach/live/server.ts`): Controller Link's signal store
   (`getSignalStore()`: in memory, or the KV store when `CONTROLLER_LINK_KV_URL` is set), under room codes
@@ -55,8 +112,8 @@ session" links all read it). Until then every live route and the page are 404s a
 - The coach must be a verified adult. The client goes through the coach loop's teen gate unchanged. Under 13 is never
   allowed. A blank birth year must be filled in first. A teen needs a guardian consent that covers coach training,
   and none does today, so every teen fails closed until that wording goes live.
-- **Live video only from a verified adult** who chose it. A teen gets **pose + voice**: their phone never hands its
-  camera to the link.
+- **Live video only from a verified adult, and only while both people agree** (above). A teen gets **pose + voice**:
+  their phone never hands its camera to the link.
 - Never ranked or paid: nothing here touches sessions, scores, ladders, wallets or payments. `tests/coach-live/` pins
   that, along with no recorder, no device storage, one database write (the summary), `SelfView` only, cues by key, and
   a minor's camera never reaching the link.
@@ -90,7 +147,8 @@ Shots: `scratchpad/round7/coach-live/shots/`.
    video is the owner's call. No consent wording says it does today, so none is read as covering it.
 3. **Copy.**
    - The privacy policy does not yet mention live sessions:
-     - the camera video goes peer-to-peer to the coach;
+     - the camera video goes peer-to-peer to the coach, only while both adults have agreed to it
+       (draft wording: `docs/DRAFT-privacy-corrections.md`);
      - in relay mode, pose numbers (no picture) pass through our signal store, bounded to its last 200 messages and
        its 2 h room TTL;
      - the summary is kept in the thread.

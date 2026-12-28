@@ -28,7 +28,7 @@ function Builder() {
       <div className="fel-card rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="text-[11px] uppercase tracking-wider text-white/40">Coach · Programs I coach · {loaded.program.tree.name}</div>
-          <button data-testid="reload" onClick={() => void load()} className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/60">Reload from server</button>
+          <button data-testid="reload" onClick={() => void load()} className="rounded-lg border border-fel-wire-10 px-2 py-1 text-xs text-fel-white-60">Reload from server</button>
         </div>
         <ProgramBuilder
           tree={loaded.program.tree}
@@ -41,7 +41,7 @@ function Builder() {
           onTree={(tree) => setLoaded((l) => (l ? { ...l, program: { ...l.program, tree } } : l))}
         />
       </div>
-      <details className="fel-card rounded-xl p-4 text-xs text-white/60">
+      <details className="fel-card rounded-xl p-4 text-xs text-fel-white-60">
         <summary>Stored tree (last load)</summary>
         <pre data-testid="stored" className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap">{JSON.stringify(stored, null, 1)}</pre>
       </details>

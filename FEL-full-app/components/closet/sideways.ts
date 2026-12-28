@@ -15,3 +15,21 @@ export function walkthroughPlaces(on: boolean): { stage: string; editor: string 
     ? { stage: '[@media(orientation:landscape)_and_(max-height:520px)]:hidden', editor: '[@media(orientation:landscape)_and_(max-height:520px)]:block' }
     : { stage: '', editor: '' };
 }
+
+// VISUAL-PASS-3 (2026-12-26): the stage's own buttons on that same short sideways screen. At 844 x 390 the stage is 424 x 334 px and
+// the athlete stands in its middle 85 px; the tool row (Spin, Before, Pose, Photo, Code: five labelled buttons, 360 px) ran straight
+// across the body and the camera row (Full, Bust, Face) across the chest (measured in the rig). With the switch on they keep to a
+// rail down the stage's right edge, 146 px wide: the tools as icons in a 3-column grid (their names stay in each button's title, as
+// an upright phone already has them), the buttons' side padding 6 px. Nothing moves on any other screen; 0 = as before.
+
+/** The classes for the stage's tool rail: `btn` (on a button group: its buttons' side padding), `label` (a tool's written name) and
+ *  `tools` (the tool group's grid). */
+export function toolRail(on: boolean): { btn: string; label: string; tools: string } {
+  return on
+    ? {
+      btn: '[@media(orientation:landscape)_and_(max-height:520px)]:[&>button]:px-1.5',
+      label: '[@media(orientation:landscape)_and_(max-height:520px)]:hidden',
+      tools: '[@media(orientation:landscape)_and_(max-height:520px)]:grid [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-3',
+    }
+    : { btn: '', label: '', tools: '' };
+}

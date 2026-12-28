@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { DOORS, doorsFor } from '@/lib/nav/doors';
+import { ROOMS } from '@/lib/nav/rooms';
 import { DoorsRow } from './doors-row';
 import { tabForPath } from './tab-bar';
 
@@ -18,7 +19,17 @@ describe('Bookings door', () => {
     expect(renderToStaticMarkup(createElement(DoorsRow, { tab: 'profile' }))).toContain('href="/account/bookings"');
     const hidden = renderToStaticMarkup(createElement(DoorsRow, { tab: 'profile', hide: ['/account/bookings'] }));
     expect(hidden).not.toContain('/account/bookings');
-    expect(hidden).toContain('href="/press"');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): this line required the Books door (/press) in
+    // the row as its "the rest of the row is still there" check. The Books room is closed, so the door is absent; it is
+    // back, with Bookings still hidden, the moment the room opens.
+    expect(hidden).not.toContain('href="/press"');
+    const press = ROOMS.find((r) => r.href === '/press') as { open: boolean };
+    press.open = true;
+    try {
+      const opened = renderToStaticMarkup(createElement(DoorsRow, { tab: 'profile', hide: ['/account/bookings'] }));
+      expect(opened).not.toContain('/account/bookings');
+      expect(opened).toContain('href="/press"');
+    } finally { press.open = false; }
   });
 
   it('the Profile page hides the door while COACH_STORE_ENABLED is off', () => {

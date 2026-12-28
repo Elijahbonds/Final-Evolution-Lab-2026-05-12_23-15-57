@@ -20,7 +20,7 @@ export default async function WorkoutPage() {
     ? await loadWorkoutPage(prisma, userId).then((d) => JSON.parse(JSON.stringify(d)) as PageData).catch(() => null)
     : null;
   return (
-    <div className="min-h-screen bg-[#050505] pb-24">
+    <div className="min-h-screen bg-fel-bg pb-24">
       <WorkoutView initialData={initialData} />
     </div>
   );

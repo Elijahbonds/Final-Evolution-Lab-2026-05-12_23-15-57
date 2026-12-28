@@ -1,3 +1,5 @@
+> **SUPERSEDED (marked 2026-12-26).** A draft that was not taken. The story that was chosen is in `docs/ADVENTURE-PLAN.md` and the story entries of `docs/OWNER-DECISIONS.md`. Kept for history.
+
 # Story Mode + Evolution Garden — Narrative Spine (draft for confirmation)
 
 Per the build prompt: these four items gate ALL hub/world code. Confirm or

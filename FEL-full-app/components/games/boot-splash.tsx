@@ -14,10 +14,15 @@ import { venueThumb } from '@/lib/babylon/ui/venueThumbs';
 // DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the card in layers — picture, vignette, panels
 import { CARD_VIGNETTE, cardDepth, cardPicture } from '@/lib/ui/depthScreens';
 import { CardSlot } from './card-slot';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { chipInk, pickedChip } from './chip-ink';   // SCREEN-FIXES-2: a picked chip's letters at AA on its own colour
 import { MotionSetting } from '@/components/settings/motion-setting';
 import { PausedLayer } from './paused-layer';
+import { oneStartCard, START_CARD_OPTIONS_LABEL } from '@/lib/ui/firstRun';
+import { COLOR } from '@/lib/design/tokens';
 import { PauseSheet } from './pause-sheet';
+import { HudCountdown } from './tv-hud';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { pauseSheetFor } from '@/lib/ui/pauseSheet';
 import { LearnWhileYouWait } from '@/components/learn/learn-while-you-wait';   // KNOWLEDGE-FEED v1: one card while the arena loads
 import { HoopsMatchupCard, isHoopsMatchupMode } from './hoops-matchup-card';
@@ -151,6 +156,9 @@ export interface BootSplashProps {
   readyExtra?: React.ReactNode;
   /** COUCH TURNS: a host's line under the title on READY (the 3PT's hand-over card: whose run it is). */
   readyLead?: React.ReactNode;
+  /** QUALITY-PLAN phase 3 (ui.inGameKit): a host's own setting for the pause (the 3PT's shot-input picker), drawn inside the kit's
+   *  pause sheet above the controls. Read only while the kit draws the pause; a host that draws its own over the old layer keeps it. */
+  pauseExtra?: React.ReactNode;
 }
 
 /** The splash: the card, and body play beside it (the check over a pause, the corner self-view in play). */
@@ -365,6 +373,9 @@ export function SplashCard(props: BootSplashProps) {
   }, [v.venue]);
   const artOk = !!art;
   const depth = cardDepth();
+  const oneCard = oneStartCard();   // QUALITY-PLAN Q6 (on: owner 2026-12-26)
+  const [optsOpen, setOptsOpen] = useState(false);
+  const kit = inGameKitFor(props.modeId);   // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): the kit's pause sheet and countdown
   // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
   const picture = cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
 
@@ -373,6 +384,8 @@ export function SplashCard(props: BootSplashProps) {
   // Step 5 (2026-09-26): Brain Brawl's own copy is gone, and with it the check that drew nothing here for it (the two
   // stacked were 84% black with the headline doubled — the step-4a review); pausedLayer.scan.test holds the two together.
   // quality plan #6 (ui.pauseSheet, 0 = the layer for every mode, as before): the shared Resume / Restart / Quit sheet for the listed modes
+  // quality plan phase 3 (ui.inGameKit, 0 = as before): the same sheet drawn with the in-game kit, for the modes on the kit's list
+  if (props.phase === 'paused' && kit) return <PauseSheet onResume={props.onStart} kit={{ modeId: props.modeId, title: props.title, accent: v.tint, hint: props.controls, extra: props.pauseExtra }} />;
   if (props.phase === 'paused' && pauseSheetFor(props.modeId)) return <PauseSheet onResume={props.onStart} />;
   if (props.phase === 'paused') return <PausedLayer onResume={props.onStart} modeId={props.modeId} hint={props.controls} />;
   if (props.phase === 'playing' || props.phase === 'ended') return null;
@@ -383,7 +396,7 @@ export function SplashCard(props: BootSplashProps) {
     // columns — title and START on the left, the pickers on the right — instead of one column taller than the screen.
     // data-splash-phase (GAME-HUD, 2026-11-12): game-surface.css lets the shell's ⋯ menu leave the HUD's corner as soon as the
     // countdown starts (the tip-off is play: the score is up), not only once this card is gone
-    <div data-fel-fullbleed data-splash-phase={props.phase} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
+    <div data-fel-fullbleed data-splash-phase={props.phase} {...p7ReadableProps(props.modeId)} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
       // SHARED-START-UNSTICK: on READY the whole card is the start button. A press that misses the pill (a thumb on
       // the art, a click in the corner) used to do nothing, and a player reads a card that ignores them as a hang.
       // The pickers are buttons and keep their own clicks; everything else starts on pointer DOWN, so a hold starts too.
@@ -434,13 +447,14 @@ export function SplashCard(props: BootSplashProps) {
             START and the CONTROLS panel, which gives up its height (its lines scroll) before START leaves the screen */}
         <div data-splash-main className="contents">
         <p className="text-[12px] font-black tracking-[0.4em]" style={{ color: v.tint }}>{v.sub}</p>
-        <h1 className="text-4xl font-black tracking-wide text-white drop-shadow-lg">{props.title}</h1>
+        {/* owner 2026-12-26 (decision 7): one start-button colour everywhere; the mode's own colour is on its title instead */}
+        <h1 className="text-4xl font-black tracking-wide text-white drop-shadow-lg" style={oneCard ? { color: v.tint } : undefined}>{props.title}</h1>
         {props.goal && (props.phase === 'ready' || props.phase === 'loading') && (
           // GAME-HUD (2026-11-12): a goal of more than 12 words is body copy (the owner's 2026-11-11 text-size rule, lineSize):
           // 16 px upright, where the card has the room (Gate Crasher's "CLEAR 15 OF 30 GATES TO CRASH IT · …" read 12 px:
           // the scorer's body-small on /play/snowboard). Sideways it keeps 12 px: there the left column is measured tight
           // (game-surface.css 4b, controls-screen-2). Size only; a short goal is exactly as it was.
-          <p className={`max-w-md ${goalWords(props.goal) > MAX_SMALL_WORDS ? 'text-[16px] [[data-fel-console]_&]:text-[12px]' : 'text-[12px]'} font-bold tracking-[0.18em] text-white/85`}>{props.goal}</p>
+          <p className={`max-w-md ${goalWords(props.goal) > MAX_SMALL_WORDS ? 'text-[16px] [[data-fel-console]_&]:text-[12px]' : 'text-[12px]'} font-bold tracking-[0.18em] text-fel-white-85`}>{props.goal}</p>
         )}
         {(props.phase === 'ready' || props.phase === 'loading') && props.readyLead}
 
@@ -460,10 +474,10 @@ export function SplashCard(props: BootSplashProps) {
           style={props.phase === 'loading' ? { minHeight: SPLASH_SLOT_MIN_PX, maxHeight: SPLASH_SLOT_MIN_PX } : { minHeight: SPLASH_SLOT_MIN_PX }}>
         {props.phase === 'loading' && (
           <div className="w-56 shrink-0">
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div className="h-1.5 overflow-hidden rounded-full bg-fel-wash-15">
               <div className="fel-boot-bar h-full rounded-full" style={{ background: v.tint }} />
             </div>
-            <p className="mt-2 text-[12px] tracking-widest text-white/60">LOADING ARENA…</p>
+            <p className="mt-2 text-[12px] tracking-widest text-fel-white-60">LOADING ARENA…</p>
           </div>
         )}
         {/* hoops-p08: a hoops court loads behind the MATCHUP (the court, who you face, how it is won) instead of the knowledge card */}
@@ -481,7 +495,7 @@ export function SplashCard(props: BootSplashProps) {
             // mid-shot, on their very first input, with no way to tell why.
             onClick={(e) => { e.currentTarget.blur(); props.onStart(); }}
             className="fel-cta mt-2 rounded-2xl px-10 py-4 text-lg font-black text-black"
-            style={{ background: v.tint, boxShadow: `0 0 34px ${v.tint}66` }}>
+            style={oneCard ? { background: COLOR.cyan, boxShadow: `0 0 34px ${COLOR.cyan}66` } : { background: v.tint, boxShadow: `0 0 34px ${v.tint}66` }}>
             TAP TO START
           </button>
         )}
@@ -505,20 +519,32 @@ export function SplashCard(props: BootSplashProps) {
             have that show as a beginning screen for the controls." The mode's button map for the device in use, and its
             own words — which the harness now keeps off the play screen (lib/babylon/ui/staticControls.ts). The pause
             shows the same panel (PausedLayer). It replaces the card slot's collapsed BUTTONS line. */}
-        {(props.phase === 'ready' || props.phase === 'loading') && (
+        {/* QUALITY-PLAN Q6 (ui.oneStartCard; ON since the owner's "Yes, switch it on", 2026-12-26): the controls and every picker
+            sit under one "Settings" button, so the card is its title and one start button. At 0 the button is not drawn and the
+            card is as it was. The button is the last thing in the main column before what it opens, so sideways it sits under
+            START in the left column (it used to be a loose third column there, which pushed the title off the left edge). */}
+        {oneCard && (props.phase === 'ready' || props.phase === 'loading') && (
+          <button type="button" data-splash-options aria-expanded={optsOpen} onClick={() => setOptsOpen((o) => !o)}
+            className="mt-3 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-fel-line px-5 font-sans text-[14px] font-semibold text-fel-soft">
+            <span aria-hidden>{optsOpen ? '▾' : '▸'}</span>{START_CARD_OPTIONS_LABEL}
+          </button>
+        )}
+        {(props.phase === 'ready' || props.phase === 'loading') && (!oneCard || optsOpen) && (
           <ControlsPanel modeId={props.modeId} hint={props.controls} className="max-h-[26vh] shrink-0 sm:max-h-[38vh]" />
         )}
         </div>
 
         {/* display: contents everywhere but a sideways screen, so the column above is unchanged in portrait */}
-        <div data-splash-pickers className="contents">
+        {/* data-splash-folded: sideways, app/game-surface.css gives the pickers `display: flex !important`, which beat the inline
+            display: none and drew every picker with Settings closed; the stylesheet folds them by this mark there. */}
+        <div data-splash-folded={oneCard && !optsOpen ? '' : undefined} data-splash-pickers className="contents" style={oneCard && !optsOpen ? { display: 'none' } : undefined}>
         {isCourt && (props.phase === 'ready' || props.phase === 'loading') && readyCourtLocations().length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">LOCATION</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">LOCATION</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyCourtLocations().map((l) => (
                 <button key={l.id} type="button" onClick={() => pickLocation(l.id)}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === loc ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === loc ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={l.id === loc ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
                   {l.name.toUpperCase()}
                 </button>
@@ -529,12 +555,12 @@ export function SplashCard(props: BootSplashProps) {
 
         {isCourt && (props.phase === 'ready' || props.phase === 'loading') && readyBallSkins().length > 1 && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">BALL</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">BALL</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyBallSkins().map((b) => (
                 <button key={b.id} type="button" onClick={() => pickBall(b.id)} title={b.sub}
                   aria-label={`${b.label} — ${b.sub}`} aria-pressed={b.id === ball}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${b.id === ball ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${b.id === ball ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={b.id === ball ? pickedChip(b.tint) : { borderColor: `${b.tint}88` }}>
                   <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full"
                     style={{ background: b.tint2 ? `linear-gradient(135deg, ${b.tint}, ${b.tint2})` : b.tint, boxShadow: `0 0 6px ${b.tint}aa` }} />
@@ -542,17 +568,17 @@ export function SplashCard(props: BootSplashProps) {
                 </button>
               ))}
             </div>
-            <p className="max-w-[22rem] text-[12px] leading-tight tracking-wide text-white/50">{BALL_SKINS[ball].sub}</p>
+            <p className="max-w-[22rem] text-[12px] leading-tight tracking-wide text-fel-white-50">{BALL_SKINS[ball].sub}</p>
           </div>
         )}
 
         {wxFamily && (props.phase === 'ready' || props.phase === 'loading') && readyWeathers(wxFamily).length > 1 && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">WEATHER</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">WEATHER</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyWeathers(wxFamily).map((w) => (
                 <button key={w.id} type="button" onClick={() => pickWeather(w.id)} aria-pressed={w.id === wx}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${w.id === wx ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${w.id === wx ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={w.id === wx ? pickedChip(w.tint) : { borderColor: `${w.tint}88` }}>
                   {w.name}
                 </button>
@@ -563,18 +589,18 @@ export function SplashCard(props: BootSplashProps) {
 
         {disc && (props.phase === 'ready' || props.phase === 'loading') && readyVenues(disc).length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">VENUE</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">VENUE</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyVenues(disc).map((v) => (
                 <button key={v.id} type="button" onClick={() => pickVenue(v.id)} title={v.sub}
                   aria-label={`${v.name} — ${v.sub}`} aria-pressed={v.id === venue}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${v.id === venue ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${v.id === venue ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={v.id === venue ? pickedChip(v.palette.accent) : { borderColor: `${v.palette.accent}88` }}>
                   {v.name}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {readyVenues(disc).find((v) => v.id === venue)?.sub ?? ''}
             </p>
           </div>
@@ -582,18 +608,18 @@ export function SplashCard(props: BootSplashProps) {
 
         {arenaMode && (props.phase === 'ready' || props.phase === 'loading') && arenasFor(arenaMode).length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">ARENA</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">ARENA</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {arenasFor(arenaMode).map((a) => (
                 <button key={a.id} type="button" onClick={() => pickArena(a.id)} title={a.sub}
                   aria-label={`${a.name} — ${a.sub}`} aria-pressed={a.id === arenaId}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${a.id === arenaId ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${a.id === arenaId ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={a.id === arenaId ? pickedChip(a.tint) : { borderColor: `${a.tint}88` }}>
                   {a.name.toUpperCase()}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {arenasFor(arenaMode).find((a) => a.id === arenaId)?.sub ?? ''}
             </p>
           </div>
@@ -601,22 +627,22 @@ export function SplashCard(props: BootSplashProps) {
 
         {placeList.length > 1 && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">PLACE</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">PLACE</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {placeList.map((l) => (
                 <button key={l.id} type="button" onClick={() => pickPlace(l.id)} title={l.sub}
                   aria-label={`${l.name} — ${l.sub}`} aria-pressed={l.id === placeId}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === placeId ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === placeId ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={l.id === placeId ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
                   {l.name.toUpperCase()}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">{placeList.find((l) => l.id === placeId)?.sub ?? ''}</p>
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">{placeList.find((l) => l.id === placeId)?.sub ?? ''}</p>
             {/* NEX-02 (owner 2026-10-20): a venue the owner published from Nexus Studio is the default place; one tap puts the shipped one back */}
             {restore && (
               <button type="button" onClick={() => pickPlace(restore.id)} data-testid="place-restore"
-                className="rounded-full border border-white/25 px-3 py-1 text-[12px] font-black tracking-[0.2em] text-white/70 transition hover:bg-white/10">
+                className="rounded-full border border-fel-wire-25 px-3 py-1 text-[12px] font-black tracking-[0.2em] text-fel-white-70 transition hover:bg-fel-wash-10">
                 RESTORE {restore.name.toUpperCase()}
               </button>
             )}
@@ -625,44 +651,44 @@ export function SplashCard(props: BootSplashProps) {
 
         {hasCourt && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">COURT</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">COURT</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {COURT_LAYOUTS.map((l) => (
                 <button key={l.id} type="button" onClick={() => pickCourt(l.id)} title={l.sub}
                   aria-label={`${l.name} — ${l.sub}`} aria-pressed={l.id === courtId}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === courtId ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === courtId ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={l.id === courtId ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
                   {l.name.toUpperCase()}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">{COURT_LAYOUTS.find((l) => l.id === courtId)?.sub ?? ''}</p>
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">{COURT_LAYOUTS.find((l) => l.id === courtId)?.sub ?? ''}</p>
           </div>
         )}
         {hasSetLen && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">{setLengthLabel(props.modeId)}</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">{setLengthLabel(props.modeId)}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {setLengthsFor(props.modeId).map((l) => (
                 <button key={l.id} type="button" onClick={() => pickSetLen(l.id)} title={l.sub}
                   aria-label={`${l.name} — ${l.sub}`} aria-pressed={l.id === setLenId}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === setLenId ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === setLenId ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={l.id === setLenId ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
                   {l.name.toUpperCase()}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">{setLengthsFor(props.modeId).find((l) => l.id === setLenId)?.sub ?? ''}</p>
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">{setLengthsFor(props.modeId).find((l) => l.id === setLenId)?.sub ?? ''}</p>
           </div>
         )}
         {disc && (props.phase === 'ready' || props.phase === 'loading') && skinsFor(disc).length > 1 && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">DECK</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">DECK</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {skinsFor(disc).map((d) => (
                 <button key={d.id} type="button" onClick={() => pickDeck(d.id)} title={d.sub}
                   aria-label={`${d.label} — ${d.sub}`} aria-pressed={d.id === deck}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${d.id === deck ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${d.id === deck ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={d.id === deck ? pickedChip(d.tint) : { borderColor: `${d.tint}88` }}>
                   <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full"
                     style={{ background: d.tint2 ? `linear-gradient(135deg, ${d.tint}, ${d.tint2})` : d.tint, boxShadow: `0 0 6px ${d.tint}aa` }} />
@@ -675,18 +701,18 @@ export function SplashCard(props: BootSplashProps) {
 
         {isMusic && (props.phase === 'ready' || props.phase === 'loading') && readyMusicStages().length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">STAGE</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">STAGE</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyMusicStages().map((m) => (
                 <button key={m.id} type="button" onClick={() => pickStage(m.id)} title={m.sub}
                   aria-label={`${m.label} — ${m.sub}`} aria-pressed={m.id === stage}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${m.id === stage ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${m.id === stage ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={m.id === stage ? pickedChip(m.tint) : { borderColor: `${m.tint}88` }}>
                   {m.label}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {readyMusicStages().find((m) => m.id === stage)?.sub ?? ''}
             </p>
           </div>
@@ -694,18 +720,18 @@ export function SplashCard(props: BootSplashProps) {
 
         {race && (props.phase === 'ready' || props.phase === 'loading') && readyCourses(race).length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">MAP</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">MAP</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyCourses(race).map((c) => (
                 <button key={c.id} type="button" onClick={() => pickMap(c.id)} title={c.sub}
                   aria-label={`${c.name} — ${c.sub}`} aria-pressed={c.id === map}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${c.id === map ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${c.id === map ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={c.id === map ? pickedChip(c.tint) : { borderColor: `${c.tint}88` }}>
                   {c.name}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {readyCourses(race).find((c) => c.id === map)?.sub ?? ''}
             </p>
           </div>
@@ -713,16 +739,16 @@ export function SplashCard(props: BootSplashProps) {
 
         {race === 'kart' && kartRace && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">RACE</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">RACE</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {([['2 LAPS', 2], ['GRAND PRIX · 3 LAPS', KART_GP_LAPS]] as const).map(([label, laps]) => (
                 <button key={laps} type="button" onClick={() => pickKartRace({ ...kartRace, laps })} aria-pressed={kartRace.laps === laps}
-                  className={`rounded-full border border-white/40 px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRace.laps === laps ? 'bg-white text-black' : 'text-white/80 hover:bg-white/10'}`}>
+                  className={`rounded-full border border-white/40 px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRace.laps === laps ? 'bg-white text-black' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}>
                   {label}
                 </button>
               ))}
               <button type="button" onClick={() => pickKartRace({ ...kartRace, mirror: !kartRace.mirror })} aria-pressed={kartRace.mirror}
-                className={`rounded-full border border-white/40 px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRace.mirror ? 'bg-white text-black' : 'text-white/80 hover:bg-white/10'}`}>
+                className={`rounded-full border border-white/40 px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRace.mirror ? 'bg-white text-black' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}>
                 MIRROR
               </button>
             </div>
@@ -731,11 +757,11 @@ export function SplashCard(props: BootSplashProps) {
 
         {race === 'kart' && kartRain !== null && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">WEATHER</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">WEATHER</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button type="button" onClick={toggleKartRain} aria-pressed={kartRain} title="Rain: a wet road and falling rain. Looks only - handling, grip and speed are the same."
                 aria-label={`Rain ${kartRain ? 'on' : 'off'} — looks only, handling is unchanged`}
-                className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRain ? '' : 'text-white/80 hover:bg-white/10'}`}
+                className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${kartRain ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                 style={kartRain ? { background: hudColor('info'), borderColor: hudColor('info'), color: hudColor('ink') } : { borderColor: hudColor('info', 0.53) }}>
                 RAIN {kartRain ? 'ON' : 'OFF'}
               </button>
@@ -745,12 +771,12 @@ export function SplashCard(props: BootSplashProps) {
 
         {race && (props.phase === 'ready' || props.phase === 'loading') && readyVehicles(race).length > 1 && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">{race === 'kart' ? 'KART' : 'AIRCRAFT'}</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">{race === 'kart' ? 'KART' : 'AIRCRAFT'}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyVehicles(race).map((r) => (
                 <button key={r.id} type="button" onClick={() => pickRide(r.id)} title={r.sub}
                   aria-label={`${r.name} — ${r.sub}`} aria-pressed={r.id === ride}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${r.id === ride ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${r.id === ride ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={r.id === ride ? pickedChip(r.tint) : { borderColor: `${r.tint}88` }}>
                   <Bars bars={r.bars} tint={r.id === ride ? chipInk(r.tint) : r.tint} />
                   {r.name}
@@ -759,7 +785,7 @@ export function SplashCard(props: BootSplashProps) {
             </div>
             {/* the SUB names the cost. A vehicle pick with no downside is not a choice, so the screen says
                 what you are giving up rather than only what you are getting. */}
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {readyVehicles(race).find((r) => r.id === ride)?.sub ?? ''}
             </p>
           </div>
@@ -767,19 +793,19 @@ export function SplashCard(props: BootSplashProps) {
 
         {isWeaponMode && (props.phase === 'ready' || props.phase === 'loading') && readyWeapons().length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">WEAPON</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">WEAPON</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readyWeapons().map((w) => (
                 <button key={w.id} type="button" onClick={() => pickWeapon(w.id)} title={w.sub}
                   aria-label={`${w.name} — ${w.sub}`} aria-pressed={w.id === weapon}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${w.id === weapon ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${w.id === weapon ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={w.id === weapon ? pickedChip(w.tint) : { borderColor: `${w.tint}88` }}>
                   <Bars bars={{ speed: w.bars.reach, hold: w.bars.speed, edge: w.bars.power }} tint={w.id === weapon ? chipInk(w.tint) : w.tint} />
                   {w.name}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {readyWeapons().find((w) => w.id === weapon)?.sub ?? ''}
             </p>
           </div>
@@ -787,18 +813,18 @@ export function SplashCard(props: BootSplashProps) {
 
         {isStyleMode && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">FIGHTING STYLE</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">FIGHTING STYLE</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {readySchools().map((sc) => (
                 <button key={sc.id} type="button" onClick={() => pickSchool(sc.id)} title={sc.sub}
                   aria-label={`${sc.name} — ${sc.sub}`} aria-pressed={sc.id === style.primary}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${sc.id === style.primary ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${sc.id === style.primary ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={sc.id === style.primary ? pickedChip(sc.tint) : { borderColor: `${sc.tint}88` }}>
                   {sc.name}
                 </button>
               ))}
             </div>
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {schoolById(style.primary).sub}
             </p>
 
@@ -806,11 +832,11 @@ export function SplashCard(props: BootSplashProps) {
                 different blends of fighting styles". Safe at every setting by construction: both schools
                 spend the same trait budget and a mix is a convex combination, so no blend can exceed it. */}
             <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-[12px] font-black tracking-[0.3em] text-white/50">BLEND WITH</span>
+              <span className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">BLEND WITH</span>
               {readySchools().filter((sc) => sc.id !== style.primary).map((sc) => (
                 <button key={sc.id} type="button" aria-pressed={sc.id === style.secondary}
                   onClick={() => setBlend({ primary: style.primary, secondary: sc.id, mix: style.mix > 0 ? style.mix : 0.3 })}
-                  className={`rounded-full border px-2 py-0.5 text-[12px] font-bold tracking-wider transition ${sc.id === style.secondary ? '' : 'text-white/60 hover:bg-white/10'}`}
+                  className={`rounded-full border px-2 py-0.5 text-[12px] font-bold tracking-wider transition ${sc.id === style.secondary ? '' : 'text-fel-white-60 hover:bg-fel-wash-10'}`}
                   style={sc.id === style.secondary ? pickedChip(sc.tint) : { borderColor: 'rgba(255,255,255,0.18)' }}>
                   {sc.name}
                 </button>
@@ -825,7 +851,7 @@ export function SplashCard(props: BootSplashProps) {
                   onChange={(e) => setBlend({ ...style, mix: Number(e.currentTarget.value) / 100 })}
                   className="w-full accent-white"
                 />
-                <span className="font-mono text-[12px] font-black tracking-wider text-white/80">{blendName(style)}</span>
+                <span className="font-mono text-[12px] font-black tracking-wider text-fel-white-80">{blendName(style)}</span>
                 {/* the six traits of the blend you are actually going to fight with — the slider is only
                     meaningful if you can see what it does */}
                 <div className="flex items-end gap-2">
@@ -835,7 +861,7 @@ export function SplashCard(props: BootSplashProps) {
                       <span key={k} className="flex flex-col items-center gap-0.5">
                         <span className="inline-block w-[6px] rounded-sm"
                           style={{ height: Math.max(2, Math.round(v * 14)), background: v >= 1 ? '#8fe0a0' : '#e0847a', opacity: 0.85 }} />
-                        <span className="text-[12px] uppercase tracking-wider text-white/50">{k}</span>
+                        <span className="text-[12px] uppercase tracking-wider text-fel-white-50">{k}</span>
                       </span>
                     );
                   })}
@@ -847,12 +873,12 @@ export function SplashCard(props: BootSplashProps) {
 
         {hasTiers && (props.phase === 'ready' || props.phase === 'loading') && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
-            <p className="text-[12px] font-black tracking-[0.3em] text-white/50">OPPONENT</p>
+            <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">OPPONENT</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {tierList().map((t) => (
                 <button key={t.id} type="button" onClick={() => pickTier(t.id)} title={t.sub}
                   aria-label={`${t.name} — ${t.sub}`} aria-pressed={t.id === tier}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${t.id === tier ? '' : 'text-white/80 hover:bg-white/10'}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${t.id === tier ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
                   style={t.id === tier ? pickedChip(t.tint) : { borderColor: `${t.tint}88` }}>
                   {t.name}
                 </button>
@@ -860,7 +886,7 @@ export function SplashCard(props: BootSplashProps) {
             </div>
             {/* the line says what the opponent is LIKE, never "easy" or "hard" — a tier is a different
                 opponent, not the same one with a handicap */}
-            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-white/50">
+            <p className="max-w-[24rem] text-[12px] leading-tight tracking-wide text-fel-white-50">
               {profileFor(tier).sub}
             </p>
           </div>
@@ -882,7 +908,9 @@ export function SplashCard(props: BootSplashProps) {
         {(props.phase === 'ready' || props.phase === 'loading') && <CardSlot modeId={props.modeId} />}
         </div>
 
-        {props.phase === 'countdown' && (
+        {/* quality plan phase 3 (ui.inGameKit): the kit's countdown — the HUD's face, GO! in the mode's colour — for the modes on its list */}
+        {props.phase === 'countdown' && kit && <HudCountdown key={String(props.detail)} value={props.detail} accent={v.tint} />}
+        {props.phase === 'countdown' && !kit && (
           <div key={String(props.detail)} className="fel-count text-8xl font-black text-white">
             {props.detail === 0 || props.detail === undefined ? 'GO!' : props.detail}
           </div>
@@ -936,5 +964,5 @@ export function PadStartLine() {
     window.addEventListener('gamepaddisconnected', read);
     return () => { window.removeEventListener('gamepadconnected', read); window.removeEventListener('gamepaddisconnected', read); };
   }, []);
-  return pad ? <span data-pad-start-line className="mt-1 font-mono text-xs text-white/60">{PAD_START_LINE}</span> : null;
+  return pad ? <span data-pad-start-line className="mt-1 font-mono text-xs text-fel-white-60">{PAD_START_LINE}</span> : null;
 }

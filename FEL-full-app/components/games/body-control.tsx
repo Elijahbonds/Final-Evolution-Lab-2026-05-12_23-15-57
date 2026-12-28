@@ -59,7 +59,7 @@ export function noMovesCopy(view: Pick<SessionView, 'modeId' | 'drives' | 'later
 /** The card's list: this game's moves and the session's two, or why there are none (plan §2.2). */
 function Moves({ view }: { view: SessionView }) {
   const none = noMovesCopy(view);
-  if (none) return <p className="mt-3 text-[12.5px] leading-snug text-white/60">{none}</p>;
+  if (none) return <p className="mt-3 text-[12.5px] leading-snug text-fel-white-60">{none}</p>;
   // the pause's one condition first (a controller player is never paused for walking off camera), then the costs
   const notes = [PAUSE_NOTE, ...costNotes(view)];
   return (
@@ -70,12 +70,12 @@ function Moves({ view }: { view: SessionView }) {
             key={`${l.move}-${l.verb}`}
             className={`flex items-baseline justify-between gap-2 ${i === view.lines.length && view.lines.length ? 'border-t border-white/[0.08] pt-1.5' : ''}`}
           >
-            <span className="truncate text-[12.5px] text-white/75">{l.move}</span>
+            <span className="truncate text-[12.5px] text-fel-white-75">{l.move}</span>
             <span className="shrink-0 font-mono text-[12px] font-bold uppercase text-[#00E5FF]">{l.verb}</span>
           </li>
         ))}
       </ul>
-      {notes.map((n) => <p key={n} className="mt-2 text-[12px] leading-snug text-white/50">{n}</p>)}
+      {notes.map((n) => <p key={n} className="mt-2 text-[12px] leading-snug text-fel-white-50">{n}</p>)}
     </>
   );
 }
@@ -162,7 +162,7 @@ export function BodyControl({ compact = false }: { compact?: boolean }) {
               type="button"
               onClick={() => setShowCard(false)}
               aria-label="Hide the move list"
-              className="shrink-0 rounded-md p-1 text-white/50 transition-colors hover:text-white"
+              className="shrink-0 rounded-md p-1 text-fel-white-50 transition-colors hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -176,7 +176,7 @@ export function BodyControl({ compact = false }: { compact?: boolean }) {
                 type="button"
                 onClick={(e) => { e.currentTarget.blur(); bodyPlay.again(); }}
                 className="rounded-lg border border-white/12 py-2 font-mono text-[12px] font-bold
-                           uppercase tracking-[0.14em] text-white/50 transition-colors hover:text-white"
+                           uppercase tracking-[0.14em] text-fel-white-50 transition-colors hover:text-white"
               >
                 Check my space again
               </button>
@@ -184,7 +184,7 @@ export function BodyControl({ compact = false }: { compact?: boolean }) {
                 type="button"
                 onClick={(e) => { e.currentTarget.blur(); bodyPlay.end(view.key ?? play.key); setShowCard(false); }}
                 className="rounded-lg border border-white/12 py-2 font-mono text-[12px] font-bold
-                           uppercase tracking-[0.14em] text-white/50 transition-colors hover:text-white"
+                           uppercase tracking-[0.14em] text-fel-white-50 transition-colors hover:text-white"
               >
                 Camera off
               </button>

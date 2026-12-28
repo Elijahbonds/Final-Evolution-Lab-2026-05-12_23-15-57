@@ -34,7 +34,7 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
         <div>
           <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-cyan/70">Athlete status</p>
           <h2 className="fel-heading mt-1 text-[20px] font-black text-white">What to do next</h2>
-          <p className="mt-1 text-sm text-white/55">A live read of your scan history, Academy progress, and open protocols.</p>
+          <p className="mt-1 text-sm text-fel-white-55">A live read of your scan history, Academy progress, and open protocols.</p>
         </div>
         <div className="grid min-w-[220px] grid-cols-2 gap-2 text-right">
           <StatusMetric label="PRQ" value={score} />
@@ -45,7 +45,7 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
       </div>
 
       <div className="mt-5 grid gap-3 lg:grid-cols-[1.35fr_1fr]">
-        <div className="rounded-xl border border-white/10 bg-black/25 p-4">
+        <div className="rounded-xl border border-fel-wire-10 bg-black/25 p-4">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
             <Target className="h-4 w-4 text-fel-gold" /> Lead action
           </div>
@@ -57,16 +57,16 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
               {nextBody}
             </Link>
           ) : (
-            <p className="mt-3 text-sm text-white/70">{status.next.text}</p>
+            <p className="mt-3 text-sm text-fel-white-70">{status.next.text}</p>
           )}
           {status.nextUnlock && (
             <p className="mt-3 text-xs text-fel-dim">
-              Closest unlock: <span className="text-white/65">{status.nextUnlock.title}</span> needs {status.nextUnlock.need}.
+              Closest unlock: <span className="text-fel-white-65">{status.nextUnlock.title}</span> needs {status.nextUnlock.need}.
             </p>
           )}
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-black/25 p-4">
+        <div className="rounded-xl border border-fel-wire-10 bg-black/25 p-4">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
             <Activity className="h-4 w-4 text-fel-emerald" /> Movement
           </div>
@@ -74,7 +74,7 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
             <div className="mt-3 space-y-2">
               {movers.map((m) => (
                 <div key={m.axis} className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2 text-sm">
-                  <span className="capitalize text-white/65">{m.axis}</span>
+                  <span className="capitalize text-fel-white-65">{m.axis}</span>
                   <span className={`font-mono font-bold ${m.delta > 0 ? 'text-fel-emerald' : 'text-fel-ember'}`}>
                     {m.delta > 0 ? '+' : ''}{m.delta}
                   </span>
@@ -82,7 +82,7 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
               ))}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-white/55">{status.shift.label}</p>
+            <p className="mt-3 text-sm text-fel-white-55">{status.shift.label}</p>
           )}
           {status.gaps.length > 0 && (
             <p className="mt-3 text-xs text-fel-dim">
@@ -97,7 +97,7 @@ export function AthleteStatusCard({ status }: { status: AthleteStatus }) {
 
 function StatusMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+    <div className="rounded-xl border border-fel-wire-10 bg-black/20 px-3 py-2">
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-quiet">{label}</p>
       <p className="mt-1 text-sm font-black text-white">{value}</p>
     </div>

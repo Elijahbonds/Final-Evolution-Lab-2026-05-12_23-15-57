@@ -6,7 +6,7 @@
 // Crowd skin-tint coexistence (§5.3.5): surfaceAlbedo is never read or written; _SKIN_MASK / _TINT_MASK / _PROP_MASK are never
 // touched. +0 lights, +0 materials, +0 meshes, +0 draws.
 import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } from '@babylonjs/core';
-import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
+import type { AbstractEngine, AbstractMesh, Light, Material, Node, Nullable, Observer, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { isLegacyLook } from './graphicsSetting';
 import { felLookSliceOn } from './lookPolicy';
@@ -51,6 +51,24 @@ export function cyanRimWeight(nDotV: number, nDotKey: number, dist: number, p = 
 
 export const CYAN_RIM_PLUGIN_NAME = 'FELCyanRim';
 
+// cast-one (coordinator, 2026-12-27; finished bodies only, `art.heroOne`): on a finished body's bare skin the accent turned armpit, elbow and neck grey
+// (cyan over orange), at full strength wherever the smoothed normal faces away from the camera; on its black hair cards it drew grey spikes.
+// Its skin keeps the accent on open edges, fading by its own shade map and where the normal faces away; its hair takes none; its clothes are as before.
+// Every other body: the same shader text, defines and uniforms as before. assumption: the two numbers, by eye.
+export const FINISHED_RIM = { /** power of the shade map */ shade: 2, /** the normal's dot with the camera at which the accent is gone */ away: -0.2 } as const;
+const md = (o: unknown): { felFinished?: boolean; felFinishedBody?: boolean } => ((o as { metadata?: object | null } | null)?.metadata ?? {}) as { felFinished?: boolean };
+/** A finished body's own bare skin (heroOne.ts tags the materials). */
+export const finishedSkin = (m: Material | null | undefined): boolean => !!m && md(m).felFinished === true && /^skin/i.test(m.name);
+/** Hair worn by a finished body: its own, or a style put on it (told by the root it hangs from). */
+export function finishedHair(mat: Material | null | undefined, mesh?: Node | null): boolean {
+  if (!mat || !/hair/i.test(mat.name)) return false;
+  if (md(mat).felFinished) return true;
+  for (let n: Node | null | undefined = mesh; n; n = n.parent) if (md(n).felFinishedBody) return true;
+  return false;
+}
+
+const NONE = new Color3(0, 0, 0);
+
 export class FelCyanRimPlugin extends MaterialPluginBase {
   /** Direction TOWARD the key light (world). Set by the mount each frame. */
   keyToward = new Vector3(0.4, 0.8, -0.4);
@@ -59,7 +77,7 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
   private _enabled = false;
 
   constructor(material: Material) {
-    super(material, CYAN_RIM_PLUGIN_NAME, 285, { FEL_CYAN_RIM: false });
+    super(material, CYAN_RIM_PLUGIN_NAME, 285, { FEL_CYAN_RIM: false, FEL_CYAN_RIM_SKIN: false });
   }
 
   get isEnabled(): boolean { return this._enabled; }
@@ -70,7 +88,10 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
     this._enable(value);
   }
 
-  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_CYAN_RIM = this._enabled; }
+  prepareDefines(defines: Record<string, unknown>): void {
+    defines.FEL_CYAN_RIM = this._enabled;
+    defines.FEL_CYAN_RIM_SKIN = this._enabled && finishedSkin(this._material);   // its own define: a finished skin never shares another body's program
+  }
 
   getClassName(): string { return 'FelCyanRimPlugin'; }
 
@@ -95,16 +116,17 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
     };
   }
 
-  bindForSubMesh(uniformBuffer: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
+  bindForSubMesh(uniformBuffer: UniformBuffer, _scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
     if (!this._enabled) return;
     uniformBuffer.updateFloat3('felCyanKey', this.keyToward.x, this.keyToward.y, this.keyToward.z);
-    uniformBuffer.updateColor3('felCyanRim', this.rimColor);
+    uniformBuffer.updateColor3('felCyanRim', finishedHair(this._material, subMesh?.getMesh?.()) ? NONE : this.rimColor);
   }
 
   getCustomCode(shaderType: string, shaderLanguage?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderType !== 'fragment') return null;
     const P = CYAN_RIM_PARAMS;
     const f = (n: number): string => n.toFixed(4);
+    const skin = finishedSkin(this._material);
 
     if (shaderLanguage === ShaderLanguage.WGSL) {
       return {
@@ -118,7 +140,7 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
             var felCyW: f32 = pow(1.0 - felCyNV, ${f(P.power)})
               * (1.0 - smoothstep(${f(P.mask[0])}, ${f(P.mask[1])}, felCyKeyDot))
               * (1.0 - smoothstep(${f(P.fadeNear)}, ${f(P.fadeFar)}, felCyDist));
-            finalDiffuse = finalDiffuse + uniforms.felCyanRim * felCyW;
+${skin ? `            felCyW = felCyW * smoothstep(${f(FINISHED_RIM.away)}, 0.0, dot(felCyN, viewDirectionW)) * pow(clamp(aoOut.ambientOcclusionColor.r, 0.0, 1.0), ${f(FINISHED_RIM.shade)});\n` : ''}            finalDiffuse = finalDiffuse + uniforms.felCyanRim * felCyW;
           #endif
         `,
       };
@@ -134,7 +156,7 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
           float felCyW = pow(1.0 - felCyNV, ${f(P.power)})
             * (1.0 - smoothstep(${f(P.mask[0])}, ${f(P.mask[1])}, felCyKeyDot))
             * (1.0 - smoothstep(${f(P.fadeNear)}, ${f(P.fadeFar)}, felCyDist));
-          finalDiffuse += felCyanRim * felCyW;
+${skin ? `          felCyW *= smoothstep(${f(FINISHED_RIM.away)}, 0.0, dot(felCyN, viewDirectionW)) * pow(clamp(aoOut.ambientOcclusionColor.r, 0.0, 1.0), ${f(FINISHED_RIM.shade)});\n` : ''}          finalDiffuse += felCyanRim * felCyW;
         #endif
       `,
     };

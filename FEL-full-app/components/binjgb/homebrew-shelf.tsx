@@ -12,6 +12,7 @@ import { AGE_PROMPT_COPY, SHELF_COPY } from '@/lib/binjgb/copy';
 import { DeleteSaves } from './delete-saves';
 import { LocalPlayerLazy } from './local-player-lazy';
 import { ShelfNavGuard } from './shelf-nav-guard';
+import { Title } from '@/components/ui/fel/title';
 
 export interface HomebrewShelfProps {
   titles: readonly ShelfTitle[];
@@ -23,22 +24,22 @@ export function HomebrewShelf({ titles, agePrompt, picker }: HomebrewShelfProps)
   return (
     <main className="mx-auto max-w-[700px] px-4 py-8" data-gb-shelf>
       <ShelfNavGuard />
-      <h1 className="fel-heading text-3xl font-bold text-white">{SHELF_COPY.title}</h1>
+      <Title>{SHELF_COPY.title}</Title>
       {agePrompt ? (
-        <div className="mt-4 fel-card rounded-xl p-5 text-sm text-white/75" data-gb-age-prompt>
+        <div className="mt-4 fel-card rounded-xl p-5 text-sm text-fel-white-75" data-gb-age-prompt>
           <p>{AGE_PROMPT_COPY.message}</p>
-          <a href={AGE_PROMPT_COPY.href} className="mt-3 inline-block font-bold text-[#00E5FF] hover:underline">{AGE_PROMPT_COPY.action}</a>
+          <a href={AGE_PROMPT_COPY.href} className="mt-3 inline-block font-bold text-fel-cyan hover:underline">{AGE_PROMPT_COPY.action}</a>
         </div>
       ) : (
         <>
-          <p className="mt-2 text-sm text-white/60">{SHELF_COPY.subtitle}</p>
+          <p className="mt-2 text-sm text-fel-white-60">{SHELF_COPY.subtitle}</p>
           {titles.length === 0 ? (
-            <p className="mt-6 text-sm text-white/70" data-gb-empty>{SHELF_COPY.empty}</p>
+            <p className="mt-6 text-sm text-fel-white-70" data-gb-empty>{SHELF_COPY.empty}</p>
           ) : (
             <ul className="mt-6 space-y-2">
               {titles.map((t) => (
                 <li key={t.slug}>
-                  <a href={`/play/gb-shelf/${t.slug}`} className="block rounded-xl border border-white/10 px-4 py-3 text-sm text-white/80 hover:bg-white/[0.04]">{t.title}</a>
+                  <a href={`/play/gb-shelf/${t.slug}`} className="block rounded-xl border border-fel-wire-10 px-4 py-3 text-sm text-fel-white-80 hover:bg-white/[0.04]">{t.title}</a>
                 </li>
               ))}
             </ul>
@@ -48,8 +49,8 @@ export function HomebrewShelf({ titles, agePrompt, picker }: HomebrewShelfProps)
         </>
       )}
       <nav className="mt-8 flex gap-4 text-sm">
-        <a href="/credits" className="text-[#00E5FF] hover:underline">{SHELF_COPY.credits}</a>
-        <a href="/play" className="text-white/60 hover:text-white">{SHELF_COPY.back}</a>
+        <a href="/credits" className="text-fel-cyan hover:underline">{SHELF_COPY.credits}</a>
+        <a href="/play" className="text-fel-white-60 hover:text-white">{SHELF_COPY.back}</a>
       </nav>
     </main>
   );

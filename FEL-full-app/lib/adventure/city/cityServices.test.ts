@@ -277,7 +277,11 @@ describe('"Back to the city" (§5.4 step 5): only on a page a service door opene
 
   it('the city opens a service page directly (its own gate decides), with its return mark and the way back in history', () => {
     const stage = readFileSync('app/play/city/stage.tsx', 'utf8');
-    expect(stage).toMatch(/const openService = \(href: string \| undefined = svcOpens\[0\]\?\.href\) => \{\s*if \(!spot \|\| !href\) return;\s*writeCityReturn\(spot\.id, href, Date\.now\(\)\);\s*markBack\(spot\.id\);\s*router\.push\(href\);/);
-    expect(stage).toMatch(/serviceOpens\(svc, flags\)\.map\(\(o\) => \(\{ key: o\.href, label: o\.label, href: cityDoorHref\(svc, o\.href\) \}\)\)/);
+    expect(stage).toMatch(/const openService = \(href: string \| undefined = svcOpens\[0\]\?\.href\) => \{\s*if \(!spot \|\| !href \|\| !cityPageOpen\(href\)\) return;\s*writeCityReturn\(spot\.id, href, Date\.now\(\)\);\s*markBack\(spot\.id\);\s*router\.push\(href\);/);
+    // TEST CHANGED (owner, decision card 2026-12-26: "Show 'Opens soon'"): the opener now also refuses a page in a closed room
+    // (was `if (!spot || !href) return;`), and the buttons are the card's OPEN pages (was `serviceOpens(svc, flags).map(...)`); the
+    // closed ones are drawn as lines (tests/quality/city-closed-doors.test.tsx).
+    expect(stage).toMatch(/const svcSplit = cityOpensSplit\(svc \? serviceOpens\(svc, flags\) : \[\]\);/);
+    expect(stage).toMatch(/svcSplit\.open\.map\(\(o\) => \(\{ key: o\.href, label: o\.label, href: cityDoorHref\(svc, o\.href\) \}\)\)/);
   });
 });

@@ -20,15 +20,15 @@ export const CHAPTER_FILES: Readonly<Record<string, StoryChapter>> = {
 };
 
 /**
- * lane/story-ch2 (knob story.ch2, ships 0): Chapter 2 sits beside the approved index, not in it, so the shipped index and
- * its owner card stay exactly as approved. With the knob on, the active index is the approved one plus `ch2-index.json`
- * (the chapter, its [PLACEHOLDER] cast, a [DRAFT] "to be continued"); a placeholder chapter makes the index a placeholder
- * again, so its card is dropped until the owner approves the new words (format.ts validateStoryIndex).
+ * lane/story-ch2 (knob story.ch2, ships 1 since the owner's approval of 2026-12-25): Chapter 2 sits beside Chapter 1's index, not
+ * in it, so that index and its card (v14) stay exactly as approved. With the knob on, the active index is that one plus
+ * `ch2-index.json` (the chapter, its cast, its "to be continued"), all the owner's words, and it cites the card they were
+ * approved on (names.ts OWNER_CARD_2026_12_25; format.ts validateStoryIndex).
  */
 export const CH2_FILE = '02-stormside';
-const CH2_ADD = ch2Json as unknown as { chapter: StoryIndex['chapters'][number]; cast: StoryIndex['cast']; ending: NonNullable<StoryIndex['ending']> };
+const CH2_ADD = ch2Json as unknown as { approved: string; chapter: StoryIndex['chapters'][number]; cast: StoryIndex['cast']; ending: NonNullable<StoryIndex['ending']> };
 export const STORY_INDEX_CH2: StoryIndex = {
-  ...STORY_INDEX, placeholder: true, approved: undefined,
+  ...STORY_INDEX, placeholder: false, approved: CH2_ADD.approved,
   cast: { ...STORY_INDEX.cast, ...CH2_ADD.cast },
   ending: { ...CH2_ADD.ending },
   chapters: [...STORY_INDEX.chapters, CH2_ADD.chapter],

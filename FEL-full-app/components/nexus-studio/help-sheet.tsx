@@ -22,13 +22,13 @@ export function HelpSheet({ onClose, onGuide }: { onClose(): void; onGuide(): vo
   }, [onClose]);
   const scopes: ShortcutScope[] = ['everywhere', 'venue'];
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose} data-own-input>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-fel-backdrop-60 sm:items-center" onClick={onClose} data-own-input>
       <div role="dialog" aria-modal="true" aria-labelledby="studio-help-title" data-testid="studio-help"
         className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border p-5 sm:rounded-2xl"
         style={{ background: C.surface, borderColor: C.line }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3">
           <h2 id="studio-help-title" className={`${TYPE.heading} text-white`}>Help</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close help" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/5" style={{ color: C.dim }}>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close help" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-fel-wash-5" style={{ color: C.dim }}>
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>

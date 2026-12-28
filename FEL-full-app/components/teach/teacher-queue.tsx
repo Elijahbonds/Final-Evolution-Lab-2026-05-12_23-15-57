@@ -31,7 +31,7 @@ export function TeacherQueue({ initial }: { initial?: { ready: boolean; applicat
             <li key={a.id} className={L.card} data-teacher-application={a.id}>
               <p className={L.label}>{DISCIPLINES.find((d) => d.id === a.discipline)?.label ?? a.discipline} · {a.createdAt.slice(0, 10)}</p>
               <p className={L.text}>{a.bio}</p>
-              <p className={`${L.text} whitespace-pre-line text-white/70`}>{a.sample}</p>
+              <p className={`${L.text} whitespace-pre-line text-fel-white-70`}>{a.sample}</p>
               {a.links.length > 0 && <ul className="space-y-1">{a.links.map((l) => <li key={l} className={L.text}><a href={l} rel="noopener noreferrer nofollow" target="_blank" className="text-fel-cyan underline">{l}</a></li>)}</ul>}
               <input value={notes[a.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [a.id]: e.target.value }))} placeholder="A note for them (optional)" aria-label="Note" className={L.input} />
               <div className="flex gap-2">

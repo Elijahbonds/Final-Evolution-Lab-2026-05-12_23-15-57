@@ -19,7 +19,7 @@ import { GroupManage } from './group-manage';
 import { TeamRollup } from './team-rollup';
 import { TeamShots } from '@/components/hoops-cam/coach-shots';
 
-const card = 'rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5';
+const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5';
 const h2 = 'fel-heading text-[13px] font-bold uppercase tracking-wide text-white';
 
 export function GroupScreen({ initial }: { initial: GroupView }) {
@@ -61,7 +61,7 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[12px] uppercase tracking-[0.16em]" style={{ color: accent }}>{KIND_LABEL[g.kind]} · {g.members.length} {g.members.length === 1 ? 'member' : 'members'}</p>
             <h2 className="fel-heading mt-0.5 break-words text-[24px] font-black leading-tight text-white">{g.name}</h2>
-            {g.homeCourt && <p className="mt-0.5 text-[12.5px] text-white/55">Home court: {g.homeCourt.name}</p>}
+            {g.homeCourt && <p className="mt-0.5 text-[12.5px] text-fel-white-55">Home court: {g.homeCourt.name}</p>}
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2" data-trophy-shelf>
@@ -79,7 +79,7 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
       {g.nudges.length > 0 && (
         <section className={`${card} border-fel-emerald/30`} data-nudges>
           {g.nudges.map((n, i) => (
-            <p key={i} className="text-[13px] text-white/80">{NUDGES[n.key].glyph} <b>{n.fromName}</b>: {NUDGES[n.key].line}</p>
+            <p key={i} className="text-[13px] text-fel-white-80">{NUDGES[n.key].glyph} <b>{n.fromName}</b>: {NUDGES[n.key].line}</p>
           ))}
           <Link href={DAILY_DRILL_PATH} className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-bold text-fel-emerald">Do today’s drill →</Link>
         </section>
@@ -87,7 +87,7 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
 
       {g.dailyDrillAssigned && (
         <section className={card} data-assigned-drill>
-          <p className="text-[13px] text-white/75">{ASSIGNED_DRILL_LINE}</p>
+          <p className="text-[13px] text-fel-white-75">{ASSIGNED_DRILL_LINE}</p>
           <Link href={DAILY_DRILL_PATH} className="mt-1 inline-flex min-h-[44px] items-center text-[13px] font-bold text-fel-emerald">Today’s drill →</Link>
         </section>
       )}
@@ -97,11 +97,11 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
           <Flame className="h-4 w-4 text-fel-ember" aria-hidden />
           <h2 className={h2}>Training buddies</h2>
         </div>
-        <p className="mt-1.5 text-[13px] text-white/70" data-streak>{streakLine(g.streak.days, g.streak.todayAll, waiting)}</p>
+        <p className="mt-1.5 text-[13px] text-fel-white-70" data-streak>{streakLine(g.streak.days, g.streak.todayAll, waiting)}</p>
         <ul className="mt-3 divide-y divide-white/5">
           {g.buddies.map((b) => (
             <li key={b.userId} className="flex min-h-[48px] items-center gap-3 py-1.5" data-buddy={b.userId}>
-              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${b.doneToday ? 'bg-fel-emerald/20 text-fel-emerald' : 'bg-white/5 text-fel-quiet'}`} aria-label={b.doneToday ? 'done today' : 'not yet today'}>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${b.doneToday ? 'bg-fel-emerald/20 text-fel-emerald' : 'bg-fel-wash-5 text-fel-quiet'}`} aria-label={b.doneToday ? 'done today' : 'not yet today'}>
                 {b.doneToday ? <Check className="h-4 w-4" /> : '·'}
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px] text-white">{b.name}{g.members.find((m) => m.userId === b.userId)?.you ? ' (you)' : ''}</span>
@@ -110,7 +110,7 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
                 <span className="flex gap-1">
                   {(Object.keys(NUDGES) as NudgeKey[]).map((k) => (
                     <button key={k} onClick={() => nudge(b.userId, k)} disabled={busy !== null} title={NUDGES[k].line} aria-label={`Nudge ${b.name}: ${NUDGES[k].line}`}
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-[16px] disabled:opacity-50">{NUDGES[k].glyph}</button>
+                      className="grid h-10 w-10 place-items-center rounded-lg border border-fel-wire-10 text-[16px] disabled:opacity-50">{NUDGES[k].glyph}</button>
                   ))}
                 </span>
               )}
@@ -122,16 +122,16 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
 
       <section className={card} data-duos>
         <h2 className={h2}>Duo goals</h2>
-        <p className="mt-1 text-[12.5px] text-white/50">Pick a buddy and a number of days. You both do the daily drill on those days this week.</p>
+        <p className="mt-1 text-[12.5px] text-fel-white-50">Pick a buddy and a number of days. You both do the daily drill on those days this week.</p>
         {g.duos.length > 0 && (
           <ul className="mt-3 space-y-2">
             {g.duos.map((d) => (
-              <li key={`${d.a}:${d.b}`} className="rounded-xl border border-white/10 bg-black/20 p-3" data-duo>
+              <li key={`${d.a}:${d.b}`} className="rounded-xl border border-fel-wire-10 bg-black/20 p-3" data-duo>
                 <div className="flex items-center justify-between gap-2 text-[13.5px] text-white">
                   <span className="min-w-0 truncate">{d.aName} + {d.bName}</span>
-                  <span className={d.met ? 'font-bold text-fel-emerald' : 'text-white/60'}>{d.together}/{d.target} days{d.met ? ' ✓' : ''}</span>
+                  <span className={d.met ? 'font-bold text-fel-emerald' : 'text-fel-white-60'}>{d.together}/{d.target} days{d.met ? ' ✓' : ''}</span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-fel-emerald" style={{ width: `${Math.min(100, (d.together / d.target) * 100)}%` }} /></div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fel-wash-10"><div className="h-full rounded-full bg-fel-emerald" style={{ width: `${Math.min(100, (d.together / d.target) * 100)}%` }} /></div>
               </li>
             ))}
           </ul>
@@ -159,28 +159,28 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
         <div className="mt-2 flex gap-1" role="tablist">
           {(['drill', 'reps', 'jump'] as const).map((k) => (
             <button key={k} role="tab" aria-selected={board === k} onClick={() => setBoard(k)}
-              className={`min-h-[40px] flex-1 rounded-lg px-2 text-[12.5px] font-bold ${board === k ? 'bg-white/10 text-white' : 'text-fel-dim'}`}>
+              className={`min-h-[40px] flex-1 rounded-lg px-2 text-[12.5px] font-bold ${board === k ? 'bg-fel-wash-10 text-white' : 'text-fel-dim'}`}>
               {k === 'drill' ? 'Drill days' : k === 'reps' ? 'Reps' : 'Verified jump'}
             </button>
           ))}
         </div>
         <p className="mt-2 text-[12px] text-fel-dim">{BOARD_NOTES[board]}</p>
         {rows.length === 0
-          ? <p className="mt-3 text-[13px] text-white/50" data-board-empty>Nothing on this board yet.</p>
+          ? <p className="mt-3 text-[13px] text-fel-white-50" data-board-empty>Nothing on this board yet.</p>
           : (
             <ol className="mt-2 space-y-1">
               {rows.map((r, i) => (
                 <li key={r.userId} className="flex min-h-[40px] items-center gap-3 px-2 text-[13.5px]">
                   <span className="w-5 text-right font-mono text-fel-dim">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-white">{r.name}</span>
-                  <span className="font-mono text-white/80">{r.display}</span>
+                  <span className="font-mono text-fel-white-80">{r.display}</span>
                 </li>
               ))}
             </ol>
           )}
         {board !== 'drill' && hiddenLine(g.boards.measuredHidden) && <p className="mt-2 text-[12px] text-fel-quiet">{hiddenLine(g.boards.measuredHidden)}</p>}
         {g.me.canShareMeasured && (
-          <label className="mt-3 flex min-h-[44px] items-center gap-3 text-[13px] text-white/75">
+          <label className="mt-3 flex min-h-[44px] items-center gap-3 text-[13px] text-fel-white-75">
             <input type="checkbox" className="h-5 w-5 accent-fel-emerald" checked={g.me.shareMeasured} disabled={busy !== null}
               onChange={(e) => send('members', { action: 'share', on: e.target.checked }, 'share')} />
             {SHARE_LINE}
@@ -191,18 +191,18 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
       <section className={card} data-feed>
         <h2 className={h2}>{KIND_LABEL[g.kind]} feed</h2>
         <p className="mt-1 text-[12px] text-fel-dim">{TEEN_SAFE_LINE}</p>
-        {g.feed.length === 0 && <p className="mt-3 text-[13px] text-white/50">Quiet so far this week. A daily drill shows up here.</p>}
+        {g.feed.length === 0 && <p className="mt-3 text-[13px] text-fel-white-50">Quiet so far this week. A daily drill shows up here.</p>}
         <ul className="mt-3 space-y-2">
           {g.feed.map((f) => (
-            <li key={f.key} className="rounded-xl border border-white/8 bg-black/20 p-3" data-feed-item={f.kind}>
-              <p className="text-[13.5px] text-white/85">
+            <li key={f.key} className="rounded-xl border border-fel-wire-8 bg-black/20 p-3" data-feed-item={f.kind}>
+              <p className="text-[13.5px] text-fel-white-85">
                 {f.href ? <Link href={f.href} className="underline-offset-2 hover:underline">{f.line}</Link> : f.line}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {f.reactions.map((r) => (
                   <button key={r.key} onClick={() => react(f.key, r.key, r.mine)} disabled={busy !== null} aria-pressed={r.mine} aria-label={`${r.key}${r.count ? `, ${r.count}` : ''}`}
-                    className={`inline-flex h-9 min-w-[44px] items-center justify-center gap-1 rounded-full border px-2 text-[14px] disabled:opacity-50 ${r.mine ? 'border-fel-cyan/50 bg-fel-cyan/10' : 'border-white/10'}`}>
-                    <span aria-hidden>{r.glyph}</span>{r.count > 0 && <span className="text-[12px] text-white/70">{r.count}</span>}
+                    className={`inline-flex h-9 min-w-[44px] items-center justify-center gap-1 rounded-full border px-2 text-[14px] disabled:opacity-50 ${r.mine ? 'border-fel-cyan/50 bg-fel-cyan/10' : 'border-fel-wire-10'}`}>
+                    <span aria-hidden>{r.glyph}</span>{r.count > 0 && <span className="text-[12px] text-fel-white-70">{r.count}</span>}
                   </button>
                 ))}
               </div>
@@ -214,13 +214,13 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
       {g.myChallenges.some((c) => !c.posted) && (
         <section className={card} data-post-challenge>
           <h2 className={h2}>Challenge the {KIND_LABEL[g.kind].toLowerCase()}</h2>
-          <p className="mt-1 text-[12.5px] text-white/50">Post one of your open challenges here. It closes 48 hours after you made it.</p>
+          <p className="mt-1 text-[12.5px] text-fel-white-50">Post one of your open challenges here. It closes 48 hours after you made it.</p>
           <ul className="mt-2 space-y-1">
             {g.myChallenges.filter((c) => !c.posted).map((c) => (
-              <li key={c.code} className="flex min-h-[44px] items-center gap-2 text-[13px] text-white/80">
+              <li key={c.code} className="flex min-h-[44px] items-center gap-2 text-[13px] text-fel-white-80">
                 <span className="min-w-0 flex-1 truncate">{c.modeName} · {c.score}</span>
                 <button onClick={() => send('act', { kind: 'challenge', code: c.code }, `c:${c.code}`)} disabled={busy !== null}
-                  className="rounded-lg border border-white/15 px-3 py-2 text-[12px] font-bold text-white/85 disabled:opacity-50">Post</button>
+                  className="rounded-lg border border-fel-wire-15 px-3 py-2 text-[12px] font-bold text-fel-white-85 disabled:opacity-50">Post</button>
               </li>
             ))}
           </ul>
@@ -242,13 +242,13 @@ function DuoPicker({ members, busy, onPick }: { members: GroupView['members']; b
   const [target, setTarget] = useState<number>(DUO_TARGETS[0]);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2" data-duo-picker>
-      <select value={withId} onChange={(e) => setWith(e.target.value)} aria-label="Buddy" className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-2 text-[13px] text-white">
+      <select value={withId} onChange={(e) => setWith(e.target.value)} aria-label="Buddy" className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-2 text-[13px] text-white">
         {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
       </select>
       <span className="flex gap-1">
         {DUO_TARGETS.map((t) => (
           <button key={t} onClick={() => setTarget(t)} aria-pressed={target === t}
-            className={`h-11 w-11 rounded-lg border text-[13px] font-bold ${target === t ? 'border-fel-emerald/60 bg-fel-emerald/15 text-fel-emerald' : 'border-white/15 text-white/60'}`}>{t}</button>
+            className={`h-11 w-11 rounded-lg border text-[13px] font-bold ${target === t ? 'border-fel-emerald/60 bg-fel-emerald/15 text-fel-emerald' : 'border-fel-wire-15 text-fel-white-60'}`}>{t}</button>
         ))}
       </span>
       <button onClick={() => onPick(withId, target)} disabled={busy || !withId} className="min-h-[44px] rounded-lg bg-fel-emerald px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Duo up</button>

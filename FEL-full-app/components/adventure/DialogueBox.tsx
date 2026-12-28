@@ -47,7 +47,7 @@ export function DialogueBox({ d, cmd }: { d: StoryDialogueSnapshot; cmd: StoryUi
           <div className="mt-2 flex flex-col gap-1">
             {d.choices.map((c, i) => (
               <button key={c.id} type="button" onClick={(e) => { e.currentTarget.blur(); cmd.choose(i); }}
-                className={`rounded-lg px-3 py-1.5 text-left text-sm font-bold ${big ? 'min-h-[44px] ' : ''}${i === d.choiceIndex ? 'bg-[#00E5FF] text-black' : 'bg-white/10 text-white hover:bg-white/20'}`}>
+                className={`rounded-lg px-3 py-1.5 text-left text-sm font-bold ${big ? 'min-h-[44px] ' : ''}${i === d.choiceIndex ? 'bg-fel-cyan text-black' : 'bg-white/10 text-white hover:bg-white/20'}`}>
                 {c.text}
               </button>
             ))}

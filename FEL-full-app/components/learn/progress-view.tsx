@@ -9,6 +9,7 @@ import { masteredCount, topicProgress, type LearnState } from '@/lib/knowledge/s
 import { topicById } from '@/lib/knowledge/topics';
 import type { Card, TopicId } from '@/lib/knowledge/types';
 import { TestYourself } from './feed-card';
+import { Title } from '@/components/ui/fel/title';
 
 export function GoalRing({ done, goal = DAILY_GOAL, size = 40, accent = '#00FF9D' }: { done: number; goal?: number; size?: number; accent?: string }) {
   const r = (size - 6) / 2;
@@ -46,7 +47,7 @@ export function ProgressView({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-20 md:px-8" data-learn-progress>
       <div className="flex items-center justify-between">
-        <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] font-black text-white">Your learning</h1>
+        <Title>Your learning</Title>
         <button type="button" data-pad-focus onClick={onClose} aria-label="Close progress"
           className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
           <X className="h-5 w-5" />
@@ -60,19 +61,19 @@ export function ProgressView({
         <Stat icon={<Sparkles className="h-5 w-5 text-[#00E5FF]" />} value={String(state.xp)} label="learning XP" />
       </div>
 
-      <h2 className="mt-8 text-sm font-bold uppercase tracking-[0.18em] text-white/50">Topics</h2>
+      <h2 className="mt-8 text-sm font-bold uppercase tracking-[0.18em] text-fel-white-50">Topics</h2>
       <ul className="mt-3 space-y-2.5">
         {state.topics.map((id) => {
           const t = topicById(id);
           const p = topicProgress(state, id, catalog);
           return (
-            <li key={id} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3" data-progress-topic={id}>
+            <li key={id} className="rounded-2xl border border-fel-wire-8 bg-white/[0.03] px-4 py-3" data-progress-topic={id}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="font-bold text-white md:text-lg">{t.label}</span>
-                <span className="font-mono text-[12px] text-white/55 md:text-sm">{p.seen}/{p.total} seen · {p.mastered}/{p.quizzes} mastered</span>
+                <span className="font-mono text-[12px] text-fel-white-55 md:text-sm">{p.seen}/{p.total} seen · {p.mastered}/{p.quizzes} mastered</span>
               </div>
               {(locked[id] ?? 0) > 0 && <p className="mt-1 text-[12px] md:text-sm" style={{ color: t.accent }}>+{locked[id]} more when you sign in</p>}
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-fel-wash-10">
                 <div className="h-full rounded-full" style={{ width: `${p.total ? (p.seen / p.total) * 100 : 0}%`, background: t.accent }} />
               </div>
             </li>
@@ -81,25 +82,25 @@ export function ProgressView({
       </ul>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" data-pad-focus onClick={onChangeTopics}
-          className="rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+          className="rounded-full border border-fel-wire-15 px-4 py-2 text-sm font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
           Change topics
         </button>
         <TestYourself accent="#C58BFF" />
       </div>
 
-      <h2 className="mt-8 flex items-center gap-2 text-sm font-bold uppercase tracking-[0.18em] text-white/50"><Bookmark className="h-4 w-4" /> Saved</h2>
+      <h2 className="mt-8 flex items-center gap-2 text-sm font-bold uppercase tracking-[0.18em] text-fel-white-50"><Bookmark className="h-4 w-4" /> Saved</h2>
       {saved.length === 0 ? (
-        <p className="mt-2 text-sm text-white/50">Nothing saved yet — tap the bookmark on any card.</p>
+        <p className="mt-2 text-sm text-fel-white-50">Nothing saved yet — tap the bookmark on any card.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {saved.map((c) => (
-            <li key={c.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/8 px-3.5 py-2.5">
+            <li key={c.id} className="flex items-start justify-between gap-3 rounded-xl border border-fel-wire-8 px-3.5 py-2.5">
               <span>
                 <span className="block text-[12px] font-bold uppercase tracking-[0.14em]" style={{ color: topicById(c.topic).accent }}>{topicById(c.topic).label}</span>
-                <span className="text-[15px] text-white/90">{headlineOf(c)}</span>
+                <span className="text-[15px] text-fel-white-90">{headlineOf(c)}</span>
               </span>
               <button type="button" data-pad-focus onClick={() => onUnsave(c.id)} aria-label="Remove from saved"
-                className="shrink-0 rounded-full p-2 text-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+                className="shrink-0 rounded-full p-2 text-fel-white-50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
                 <X className="h-4 w-4" />
               </button>
             </li>
@@ -107,7 +108,7 @@ export function ProgressView({
         </ul>
       )}
 
-      <div className="mt-10 rounded-2xl border border-white/8 bg-white/[0.02] p-4 text-sm text-white/55">
+      <div className="mt-10 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4 text-sm text-fel-white-55">
         {synced ? (
           <p data-learn-synced>Your progress is saved to your account, so it follows you to other devices. Learning XP also counts toward your account XP, up to a daily limit. Nothing is shared, and there are no followers or comments.</p>
         ) : (
@@ -124,9 +125,9 @@ export function ProgressView({
 
 function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
   return (
-    <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-3.5 py-3">
+    <div className="rounded-2xl border border-fel-wire-8 bg-white/[0.03] px-3.5 py-3">
       <div className="flex items-center gap-2">{icon}<span className="text-2xl font-black text-white md:text-3xl">{value}</span></div>
-      <p className="mt-1 text-[12px] text-white/50 md:text-sm">{label}</p>
+      <p className="mt-1 text-[12px] text-fel-white-50 md:text-sm">{label}</p>
     </div>
   );
 }

@@ -244,10 +244,10 @@ export default function BigAirGame({ grade, prq, onEnd, gamepad }: GameProps) {
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#0A1220]" style={{ aspectRatio: '16/9' }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#0A1220]" style={{ aspectRatio: '16/9' }}>
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">STOMP</h2>
             <p className="max-w-md text-sm text-gray-300">
               5 jumps off the mega kicker. <span className="text-[#00E5FF]">HOLD SPACE</span> to charge, release to launch. Tap when a trick flashes gold, then tap again just before touchdown to stomp the landing. Score {WIN_SCORE}+ to win.

@@ -18,8 +18,13 @@ export function HistoryStrip({ entries, canUndo, canRedo, onUndo, onRedo, onJump
   const here = entries.findIndex((e) => e.current);
   // keep the present in view as the history grows
   useEffect(() => {
-    const el = box.current?.querySelector<HTMLElement>('[data-current="true"]');
-    el?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    // VISUAL-PASS-3: the strip scrolls ITSELF, sideways. scrollIntoView also scrolled the page whenever the strip's foot was below
+    // the fold (measured on a phone on its side, 844 x 390: the Closet opened scrolled 83 px, its title and Save under the app's bar).
+    const strip = box.current;
+    const el = strip?.querySelector<HTMLElement>('[data-current="true"]');
+    if (!strip || !el || !strip.scrollTo) return;
+    const a = strip.getBoundingClientRect(), b = el.getBoundingClientRect();
+    strip.scrollTo({ left: strip.scrollLeft + (b.left + b.width / 2) - (a.left + a.width / 2), behavior: 'smooth' });
   }, [here, entries.length]);
   const btn = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/50 text-white/80 backdrop-blur transition hover:border-cyan-400/50 disabled:opacity-30';
   return (

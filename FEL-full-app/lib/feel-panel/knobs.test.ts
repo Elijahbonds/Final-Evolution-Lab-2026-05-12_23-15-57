@@ -1,8 +1,14 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { HANG_TURN } from '../babylon/anim/rimReach';
+import { MADE_BALL_CLEAR } from '../babylon/hoops/madeBallWay';
+import { DUNK_NO_TURN } from '../babylon/hoops/dunkTurn';
+import { STAND_DUNK_HOLDS } from '../babylon/hoops/standDunk';
+import { NO_CALL_AFTER_BASKET, WHISTLE_STOPS_PLAY } from '../babylon/hoops/whistle';
 import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
 import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
 import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
 import { FIGHT_WEIGHT_V1 } from '@/lib/babylon/core/fightFootwork';
+import { BOARD_STYLE_V1 } from '@/lib/babylon/core/boardStyle';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -100,7 +106,7 @@ import * as P3T from '@/lib/babylon/hoops/teamOffense3v3';   // hoops-p03
 import * as P4T from '@/lib/babylon/anim/hoopsTransitions';   // hoops-p04
 import * as RB from '@/lib/babylon/hoops/rulebook';   // hoops-p09
 import * as P4R from '@/lib/babylon/hoops/releaseTiming';   // hoops-p04
-import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
+import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON, STEPPING_DEFENCE_ON, STEP_ROUTE_ON, DEF_FEET_1V1_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
 import * as P5S from '@/lib/babylon/anim/hipSteer';   // hoops-p05
 import { PASS_FROM_HAND_ON, PASS_HOME_ON } from '@/lib/babylon/hoops/ballHandoff';   // hoops-p05, phase 5; hoops-p05b
 import * as P4B from '@/lib/babylon/anim/locoAccent';   // hoops-p04b
@@ -356,6 +362,9 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.backpedalReverseOn')).toBe(BACKPEDAL_REVERSE_ON);
     expect(def('hoops.closeoutStepOn')).toBe(CLOSEOUT_STEP_ON);   // hoops-p05b
     expect(def('hoops.loopInStepOn')).toBe(LOOP_IN_STEP_ON);   // hoops-p05b
+    expect(def('hoops.steppingDefenceOn')).toBe(STEPPING_DEFENCE_ON);   // hoops-step-route: both pinned to their constants
+    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON);
+    expect(def('hoops.defFeet1v1On')).toBe(DEF_FEET_1V1_ON); expect(DEF_FEET_1V1_ON).toBe(1);   // owner 2026-12-25: on in 1v1 only
     expect(def('hoops.hipSteerOn')).toBe(P5S.HIP_STEER_ON);
     expect(def('hoops.hipSteerAllLoopsOn')).toBe(P5S.HIP_STEER_ALL_LOOPS_ON);   // hoops-p05b
     expect(def('hoops.hipSteerMaxDeg')).toBe(P5S.HIP_STEER_MAX_DEG);
@@ -468,6 +477,8 @@ describe('the feel knob catalogue', () => {
     expect(REAL_JUMP_PERSONAL).toBe(0);
     expect(def('dunk.slamVariants')).toBe(SLAM_VARIANTS_ON);          // dunk-flagship Phase 7 (new, off)
     expect(SLAM_VARIANTS_ON).toBe(1);   // test changed (owner 2026-11-10, "turn all 4 on"): the default is ON; 0 still restores the old slam (DunkSlamVariant.test)
+    expect(def('dunk.sweptContactOn')).toBe(1);   // lane/motion-dunks: on, a plain fix
+    expect(def('dunk.twoHandUpOn')).toBe(1);   // lane/motion-dunks: on, a plain fix
     expect(def('dunk.slamPower')).toBe(SLAM_POWER_ON); expect(SLAM_POWER_ON).toBe(1);
     expect(def('dunk.landAbsorbDeep')).toBe(LAND_ABSORB_DEEP); expect(LAND_ABSORB_DEEP).toBe(1);
     expect(RUNWAY_STRIDE_SCALE).toBe(1.1);   // TUNED 1 → 1.1 (owner 2026-11-10)
@@ -515,6 +526,12 @@ describe('the feel knob catalogue', () => {
     expect(def('perf.poseClipFast')).toBe(POSE_CLIP_FAST); expect(POSE_CLIP_FAST).toBe(1);   // owner 2026-12-01: ON
     expect(def('perf.poseClipShare')).toBe(POSE_CLIP_SHARE); expect(POSE_CLIP_SHARE).toBe(0);
     expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(1);   // owner 2026-12-01: ON
+    expect(def('hoops.whistleStopsPlay')).toBe(WHISTLE_STOPS_PLAY); expect(WHISTLE_STOPS_PLAY).toBe(1);   // lane/rig-bar-whistle
+    expect(def('hoops.standDunkHolds')).toBe(STAND_DUNK_HOLDS); expect(STAND_DUNK_HOLDS).toBe(1);   // lane/rig-dunk-release
+    expect(def('hoops.noCallAfterBasket')).toBe(NO_CALL_AFTER_BASKET); expect(NO_CALL_AFTER_BASKET).toBe(1);   // lane/rig-bar-dead
+    expect(def('hoops.dunkNoTurn')).toBe(DUNK_NO_TURN); expect(DUNK_NO_TURN).toBe(0);   // lane/rig-bar-turn
+    expect(def('anim.hangTurn')).toBe(HANG_TURN); expect(HANG_TURN).toBe(0);   // lane/rig-bar-drop
+    expect(def('hoops.madeBallClear')).toBe(MADE_BALL_CLEAR); expect(MADE_BALL_CLEAR).toBe(0);   // lane/rig-bar-drop
     expect(def('hoops.makeBeatHoldsShot')).toBe(MAKE_BEAT_HOLDS_SHOT); expect(def('hoops.spinShotCutsHalf')).toBe(SPIN_SHOT_CUTS_HALF);
     expect(def('hoops.rivalChaseAroundBody')).toBe(RIVAL_CHASE_AROUND_BODY); expect(def('hoops.driveByHandOn')).toBe(DRIVE_BY_HAND_ON);
     expect(SPIN_SHOT_CUTS_HALF).toBe(1); expect(DRIVE_BY_HAND_ON).toBe(1);   // the owner's feel calls: ON (owner 2026-12-01)
@@ -564,6 +581,7 @@ describe('the feel knob catalogue', () => {
     expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
     expect(def('venue.kitSurfaceV1')).toBe(KIT_SURFACE_V1); expect(def('venue.structuresV1')).toBe(VENUE_STRUCTURES_V1);   // venue pass, 2026-12-17
     expect(def('arena.moveWeightV1')).toBe(ARENA_MOVE_WEIGHT_V1); expect(def('combat.fightWeightV1')).toBe(FIGHT_WEIGHT_V1);   // gameplay pass, 2026-12-17
+    expect(def('boards.styleV1')).toBe(BOARD_STYLE_V1);   // boards-fun, 2026-12-21
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
@@ -609,6 +627,7 @@ describe('the feel knob catalogue', () => {
   it('lane/ai-defender: the 1v1 rival who defends ships ON (owner 2026-12-04, "Start the next jobs"), each 0 the rival before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.aiRecoverOn')).toBe(AIDEF.AI_RECOVER_ON); expect(AIDEF.AI_RECOVER_ON).toBe(1);
+    expect(def('hoops.aiRecover3v3On')).toBe(AIDEF.AI_RECOVER_3V3_ON); expect(AIDEF.AI_RECOVER_3V3_ON).toBe(1);   // 2026-12-25: 3v3 defenders recover too (0 = before)
     expect(def('hoops.aiRecoverBurstX')).toBe(AIDEF.AI_RECOVER_BURST_X); expect(def('hoops.aiRecoverLeadSec')).toBe(AIDEF.AI_RECOVER_LEAD_SEC);
     expect(def('hoops.aiRecoverRookie')).toBe(AIDEF.AI_RECOVER_ROOKIE); expect(AIDEF.AI_RECOVER_ROOKIE).toBe(0);   // ROOKIE as before (the audit)
     expect(def('hoops.aiChaseJumpOn')).toBe(AIDEF.AI_CHASE_JUMP_ON); expect(AIDEF.AI_CHASE_JUMP_ON).toBe(1);
@@ -920,7 +939,7 @@ describe('the feel knob catalogue', () => {
     expect(k('anim.popGuardHz').def).toBe(24);
     expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
     for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
-    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([0, 0, 1, 1]);   // lane/motion-dunks: ships off (the owner sees it again first)
+    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: on (the owner's yes, 2026-12-26)
     expect([k('anim.wholeScoopOn').def, k('anim.wholeScoopOn').min, k('anim.wholeScoopOn').max, k('anim.wholeScoopOn').step, k('anim.wholeScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.wholeLobScoopOn').def, k('anim.wholeLobScoopOn').min, k('anim.wholeLobScoopOn').max, k('anim.wholeLobScoopOn').step, k('anim.wholeLobScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner decides on the film)
     expect([k('anim.wholeAutOn').def, k('anim.wholeAutOn').min, k('anim.wholeAutOn').max, k('anim.wholeAutOn').step, k('anim.wholeAutOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner decides on the film)
@@ -1115,7 +1134,7 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOB_BY_ID.get('perf.grade')!.def).toBe(1);
   });
 
-  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 1 (owner 2026-12-25: "I approve this story"), the grey 1 (measured)', () => {
     const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
     for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1125,7 +1144,7 @@ describe('the feel knob catalogue', () => {
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
-    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
@@ -1380,5 +1399,89 @@ describe('the feel knob catalogue', () => {
     expect(k.label + k.hint).not.toMatch(/'/);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/rig-bar: the held height ships 1 (0 until 2026-12-25), beside its constant: a fix that nobody can see in play', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.heldHeight')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Hoops · contact']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('court hours and beds (owner 2026-12-25): the three knobs in their own group, each beside its constant; 0 = as before', () => {
+    for (const [id, min, max, step] of [['court.ownLight', 0, 1, 1], ['court.ownSound', 0, 1, 1], ['court.ownSoundLevel', 0, 1.5, 0.05]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([min, max, step, 'Courts · hour and sound']);
+      expect(k.label + k.hint, id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
+    }
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
+  });
+
+  it('court-look (owner 2026-12-26): the courts\' own floors and the rooftop\'s night ship on beside their constants (2026-12-27: "I like them. Turn it on")', () => {
+    for (const id of ['court.ownFloor', 'court.rooftopNight']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Courts · look']);
+      expect(k.label + k.hint, id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
+  it('five-on-five slice 1: 5-on-5 ships 0, beside its constant, and no mode or menu reads it yet', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.fiveOn')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Hoops · 5-on-5']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    // nothing a player can reach asks for it: no mode in the registry, no page, no component (the next slice adds the mode behind it)
+    const hits: string[] = [];
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir)) {
+        const f = join(dir, e);
+        if (statSync(f).isDirectory()) { if (e !== 'node_modules') walk(f); continue; }
+        if (/\.(ts|tsx)$/.test(e) && /hoops\.fiveOn|fullcourt\/knobs/.test(readFileSync(f, 'utf8'))) hits.push(f);
+      }
+    };
+    for (const dir of ['app', 'components', 'lib/babylon/modes', 'lib/net', 'lib/party']) walk(dir);
+    expect(hits).toEqual([]);
+  });
+
+  it('5-on-5, the AI three (owner 2026-12-26): the PRO open three is 0.4, beside its constant, in its own block after the 5-on-5 switch', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.fiveThreeProPct')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0.4, 0.2, 0.6, 0.01, 'Hoops · 5-on-5']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    // its own block, straight after the 5-on-5 switch
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('library slice 1: the lit muscles ship 1 (owner yes, 2026-12-26), beside their constant, in their own block at the end of the list', () => {
+    const k = FEEL_KNOB_BY_ID.get('library.musclesLit')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Library · demo']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    expect(FEEL_KNOBS.filter((x) => x.group === 'Library · demo').map((x) => x.id)).toEqual(['library.musclesLit']);
+    // appended after the Closet block: nothing that was pinned by its place moved
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    expect(ids.indexOf('library.musclesLit')).toBeGreaterThan(ids.indexOf('closet.tailored'));
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('the foot planter\'s floor rule ships 0, beside its constant, in its own block right after the library demo', () => {
+    const k = FEEL_KNOB_BY_ID.get('anim.plantDownOff')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Anim · floor']);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    expect(FEEL_KNOBS.filter((x) => x.group === 'Anim · floor').map((x) => x.id)).toEqual(['anim.plantDownOff']);
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    // (the quality phase knobs come after it since the join of 2026-12-27; what it needs is its place beside the library demo)
+    expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 });

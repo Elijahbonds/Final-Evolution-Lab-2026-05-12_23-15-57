@@ -91,7 +91,7 @@ export function CourseStudio({ initial, teacherId }: { initial: Course | null; t
                 <div key={b.id} className={L.card} data-teach-block={b.kind}>
                   <div className="flex items-center justify-between">
                     <span className={L.label}>{k + 1}. {BLOCK_LABEL[b.kind]}</span>
-                    <button type="button" aria-label={`Remove block ${k + 1}`} className="fel-press grid h-11 w-11 place-items-center text-white/60"
+                    <button type="button" aria-label={`Remove block ${k + 1}`} className="fel-press grid h-11 w-11 place-items-center text-fel-white-60"
                       onClick={() => editLesson((l) => ({ ...l, blocks: l.blocks.filter((x) => x.id !== b.id) }))}><Trash2 className="h-4 w-4" /></button>
                   </div>
                   <BlockFields b={b} set={(p) => editBlock(b.id, p)} />

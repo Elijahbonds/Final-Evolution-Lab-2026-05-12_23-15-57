@@ -16,7 +16,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, Scorebug } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug } from './tv-hud';
 import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/perf-grade: the live Performance Grade (perf.grade, perf.gradeHoops3v3)
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
@@ -142,7 +142,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
       {/* TV HUD (A9.13, lane/hud-hoops): the 3v3's readouts on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* HUD bezel */}
-      <div className="absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-3">
+      <HudTopBar layout="wrap" align="center">
         <Scorebug>
           <ScoreValue value={hnode(hud.score, 0)} size="stat" />
           <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>–</HudText>
@@ -169,7 +169,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
         })()}
         {/* NB-3: the clock chip names the period in overtime ('OT 30s'), so the copy matches the clock; hoops-flow: a minute or more reads m:ss */}
         <HudChip tone="score" size="body">{typeof hud.time === 'number' ? gameClockText(hud.time, typeof hud.period === 'string' ? hud.period : '') : 'TO 21'}</HudChip>
-      </div>
+      </HudTopBar>
 
       {/* hoops-p08: the call stays at a third of the stage — on an upright phone (under 640 px) it heads the bottom stack instead, where the
           MC's line cannot sit on it (measured: the 3v3's taller stack reached it) */}

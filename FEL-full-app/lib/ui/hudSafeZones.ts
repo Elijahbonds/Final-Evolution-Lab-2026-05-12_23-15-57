@@ -30,6 +30,19 @@ export const HUD_SAFE_PIECES = ['[data-hud-line][class*=" bottom-"]', '[data-tes
 export const HUD_SAFE_HEADROOM_PX = 96;
 export const HUD_SAFE_CSS = `${HUD_SAFE_PIECES.map((p) => `html[${HUD_SAFE_ATTR}] ${p}`).join(',')}{translate:0 calc(-1 * var(${HUD_SAFE_VAR}, 0px))}`;
 
+/**
+ * VISUAL-PASS-3 (2026-12-26): the bottom pieces the two selectors above cannot pick out. Measured on a 390 x 844 phone with the rule
+ * ON (scripts/probes/visual-pass/hud-geom.mts): the hint lines moved, and these stayed under the thumbs' controls — tennis's and
+ * volleyball's swing meter with its EARLY / PERFECT labels under the d-pad and the A button, football's TARGET chip and its R1 ARM
+ * prompt chips under the d-pad and HURDLE, the three-point release bar under both sticks. Each is a plain bottom-anchored row a host
+ * draws itself (no HudLine, no test id), so the host marks the row with this attribute and the same rule moves it by the same shift:
+ * a host's own spacing between its hint, its chips and its meter is kept. With the switch at 0 the attribute does nothing.
+ */
+export const HUD_SAFE_MARK = 'data-hud-deck-safe';
+/** Spread on a bottom-anchored HUD row a host draws itself: `<div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-28 …">`. */
+export const HUD_SAFE_ROW = { [HUD_SAFE_MARK]: '' } as const;
+export const HUD_SAFE_MARKED_CSS = `html[${HUD_SAFE_ATTR}] [${HUD_SAFE_MARK}]{translate:0 calc(-1 * var(${HUD_SAFE_VAR}, 0px))}`;
+
 /** The modes the rule may touch: every mode but the dunk's. Pure. */
 export function hudSafeMode(modeId: string): boolean { return !/^dunk/i.test(modeId); }
 
