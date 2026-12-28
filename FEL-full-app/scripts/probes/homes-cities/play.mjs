@@ -7,7 +7,9 @@ const [out, stepsFile, size = 'phone'] = process.argv.slice(2); fs.mkdirSync(out
 const VIEW = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, side: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, desk: { viewport: { width: 1280, height: 720 } } }[size];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const ctx = await b.newContext({ ...VIEW, deviceScaleFactor: Number(process.env.DSF ?? 1) });
-await ctx.addInitScript(() => { let vt = performance.now(), last = -1; const raf = window.requestAnimationFrame.bind(window); performance.now = () => vt; window.__frames = 0; window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== last) { last = ts; vt += 1000 / 60; window.__frames++; } cb(vt); }); });
+await ctx.addInitScript(() => { let vt = performance.now(), last = -1; const raf = window.requestAnimationFrame.bind(window); performance.now = () => vt; window.__frames = 0; window.__hold = false; window.__left = 0;
+  // __hold: the game waits between frames until it is given some (P.step), so a slow machine can film every one of them
+  window.requestAnimationFrame = (cb) => raf(function go(ts) { if (ts !== last) { if (window.__hold && window.__left <= 0) { raf(go); return; } if (window.__hold) window.__left--; last = ts; vt += 1000 / 60; window.__frames++; } cb(vt); }); });
 if (process.env.SAVE) await ctx.addInitScript((t) => { try { localStorage.setItem('fel.adventure.save.v1', t); } catch { /* no storage */ } }, fs.readFileSync(process.env.SAVE, 'utf8'));   // a sample story record
 const page = await ctx.newPage(); page.setDefaultTimeout(9000); const errs = [];
 page.on('pageerror', (e) => { errs.push(e.message.slice(0, 200)); }); page.on('console', (m) => { if (/HOMES|homes/.test(m.text())) console.log('page:', m.text().slice(0, 200)); });
@@ -16,6 +18,7 @@ const P = {
   page, size, log: (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a),
   url: (q, feel = process.env.FEEL ?? '{"homes.on":1,"homes.build":1,"homes.city":1}') => `http://127.0.0.1:${process.env.PORT ?? 3995}/ui.html?view=city&perf=off&feel=${encodeURIComponent(feel)}&${q}`,
   open: async (q) => { await page.goto(P.url(q), { waitUntil: "domcontentloaded", timeout: 60000 }); await page.waitForFunction(() => window.__CITY__ && (!window.__HOME__ || window.__HOME__.ui().ready), null, { timeout: 60000, polling: 300 }); await P.cut(true); await P.frames(20); },
+  hold: (on) => page.evaluate((h) => { window.__hold = h; window.__left = 0; }, on), step: async (n) => { const f = await page.evaluate((k) => { window.__left = k; return window.__frames; }, n); await page.waitForFunction((x) => window.__frames >= x, f + n, { timeout: 60000, polling: 15 }); },
   frames: async (n) => { const f = await page.evaluate(() => window.__frames); await page.waitForFunction((x) => window.__frames >= x, f + n, { timeout: 60000, polling: 100 }); },
   /** Between pictures the game draws at a quarter size, so a slow machine keeps up; a picture is at the full size. */
   cut: (on) => page.evaluate((c) => { const e = (window.__HOME__?.scene() ?? window.__FEL_DEV__?.scene)?.getEngine(); if (!e) return; window.__hw ??= e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * (c ? 4 : 1)); }, on),

@@ -84,6 +84,7 @@ import { homeDoorSpot, withHomeWorld, type HomeWorldHook } from '@/lib/homes/plo
 import { HOME_ID } from '@/lib/homes/uses';
 import { loadHome } from '@/lib/homes/save';
 // lane/homes-cities (homes.city, ships 0): the first street made of building templates, its insides and its people
+import { cityPieces } from '@/lib/adventure/city/cityBlocks';
 import { mountCityStreet, streetDoor, withStreetWorld, type CityStreet } from '@/lib/homes/cityStreetView';
 import { streetBuilding } from '@/lib/homes/cityStreet';
 
@@ -286,7 +287,7 @@ export const CITY_EXTENSION: HubExtension = {
       scene: ctx.scene, parent: view.root, tier, player: host.player, world: homeWorld, build: homesBuildOn(), body: hub.rider?.body, rider: hub.rider, away: () => !!rooms?.inside(),
       recam: () => { const p = host.player.warp ?? host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, 0, p.z), new Vector3(p.x + Math.sin(y) * 8, 0, p.z + Math.cos(y) * 8)); },
     }) : null;
-    const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, parent: view.root, tier, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), parent: view.root, tier, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     /** Under a roof of ours: your home, a street building. The city goes on round you: only the ride, the greetings and the saved place ask. */
     const indoors = (): boolean => !!home?.indoors() || !!street?.indoors();
     let wasIn = false, rodeIn = false, rideAgain = 0;

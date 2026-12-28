@@ -86,7 +86,7 @@ function stamp(g: HomeGeometry, kit: Kit, name: string, o: Put, night: number): 
 }
 
 /** A flat face with its front along `n`. `uv` in metres across and 0..1 up its row. */
-function quad(L: Layer, p: ReadonlyArray<readonly [number, number, number]>, n: readonly [number, number, number], row: number, uv: ReadonlyArray<readonly [number, number]>, rgb: RGB | readonly RGB[]): void {
+export function quad(L: Layer, p: ReadonlyArray<readonly [number, number, number]>, n: readonly [number, number, number], row: number, uv: ReadonlyArray<readonly [number, number]>, rgb: RGB | readonly RGB[]): void {
   const b = L.pos.length / 3, many = Array.isArray(rgb[0]), [q0, q1, q2] = p, u = [q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]], w = [q2[0] - q0[0], q2[1] - q0[1], q2[2] - q0[2]];
   // Babylon draws the side its corners run clockwise on: which way these run is read from the face, so a mirrored roof is never inside out
   const away = (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] > 0;

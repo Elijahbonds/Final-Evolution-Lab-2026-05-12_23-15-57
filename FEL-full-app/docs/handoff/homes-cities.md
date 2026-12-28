@@ -1,5 +1,38 @@
 # homes-cities: hand-off
 
+## 2026-12-28, last: every door of ours is a doorway you walk through (first part of "the world and its places are integrated seamlessly")
+
+`docs/WORLD-SEAMS.md` was on no branch when this was written; this follows the coordinator's note. **Film:** `10-walk-street-cafe.jpg`, `11-walk-corner-home-yard.jpg`
+(stills of one unbroken walk; `scripts/probes/homes-cities/walkfilm.steps.mjs` makes the video), `12-one-town.jpg`.
+
+**What a player notices** (all behind `homes.on` and `homes.city`, still 0):
+- The door opens as you come, you see the room and its people through it, and you walk in. No card, no cut, no black. The room stands inside its own building; over the
+  camera the outer walls melt away. Outside the windows is the real street, with its light and people. This holds for your home and all eleven street buildings.
+- You come out where you went in. Time of day, music and partner never stopped. You step off your board at the door and it is under you again outside (**not run in the
+  page**, only written). A bike stays off: the city only lends one at a rack.
+- At home the build tool is a hammer button beside the map (it was on the door's card, which is gone).
+- The plain Stormside blocks round the street wear the street's own walls, frames, bands and cornices, in its colours. They have no doors: a door leads somewhere.
+
+**Every door, and where it leads** (every switch on):
+- **You walk through, no cut (12):** your home; Corner store, Barber, Cafe, Gym, Community center, Apartments, Tailor, Library, Coaches' office, Workshop, Card shop.
+- **Still the old way (23): a card, a short fade, a room off to the side.** Fifteen would fit inside the building they belong to, so walkIn can reach them next: the music and
+  dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, The Corner Store, Evolution Hall, Frame Walls, Print Studio, Teacher Wing,
+  Classroom and Help Desk. Pit Row Garage does not fit; the arcade, the clubhouse, Triumph Arena, Hall of Banners, Ring Hall, Neon Cage and the Cable
+  Car have a building of their own shape that has to be looked at one by one.
+- **Doors with no place behind them today (8 dark arches):** the lantern and side gates, the station, the set and the green room, the Nexus lobby, the Stormside bus stop, the
+  hangar. They are not opened by this work: each needs a place, or to go.
+- One link behind a real door is closed: the Corner store's "Your list and today's meals" (`/kitchens/fuel`) reads "Opens soon".
+
+**Cost** (phone size, test machine, draws / active meshes; the row is 76 / 56): worst 61 / 38 (at the cafe's door), in the cafe 56 / 33, in your home 54 / 34; all off, 44 / 24.
+
+**New numbers, all [TUNE]:** `WALK` (`walkIn.ts`: ready 14 m, door 2.7 m, melt 0.35 s, swing 0.45 s), `WAY` 0.88 m half width of doors and the garden gate, `STREET_ROOM_FOLK_M` 8 m,
+`DRESS` and `DRESS_M` 36 / 150 m. Stools no longer stand in your way.
+**Tests changed, and why:** `city.test.ts` and `street.test.ts` held that nobody can ever stand in a house. They now hold that you reach every keeper on foot by the door and by no
+other way. New: `blockDress.test.ts`, the shell and room adding up, the camera staying out of the house next door.
+**Known faults:** when you turn straight round and run at the camera, the player is out of the picture for about half a second (not checked whether the open street does the same).
+Rooms have no ceiling: you look in over the walls. **Not checked:** a real phone, night, a pad.
+**Next:** the fifteen rooms that fit; then the odd-shaped ones; then the dressing outward from Stormside.
+
 ## 2026-12-28, late night: legs on the floor, things you can use, a second row of doors, two more homes, the editor by hand
 
 **The folded legs were the game, not the film rig.** Every time the player stopped, in Venice, the city, the coast, the Sanctuary and the Adventure, the legs froze

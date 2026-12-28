@@ -54,7 +54,7 @@ export function insideBoxes(d: BuildDoc, level: Level = 0): Box[] {
 }
 
 /** The house as it really stands, for walking in and out of it: every outer and inner wall a wall (its doorways left open), its things, and
- *  the yard's. `WAY` is half the free width of a doorway: a little more than the frame shows, so a thumb finds it. [TUNE] */
+ *  the yard's. A stool gives way: a row of them at a counter would pen you in. `WAY` is half the free width of a doorway: a little more than the frame shows, so a thumb finds it. [TUNE] */
 export const WAY = 0.88;
 export function walkBoxes(d: BuildDoc): Box[] {
   const out: Box[] = [];
@@ -64,7 +64,7 @@ export function walkBoxes(d: BuildDoc): Box[] {
     const [x, z] = edgePoint(d, p.c, p.t), alongX = p.t % 2 === 0, y1 = PARTS[p.p].h;
     for (const [a, b] of [[-1, -WAY], [WAY, 1]]) out.push(alongX ? { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x + a, maxX: x + b, minZ: z - 0.1, maxZ: z + 0.1, y0: 0, y1 } : { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x - 0.1, maxX: x + 0.1, minZ: z + a, maxZ: z + b, y0: 0, y1 });
   }
-  for (const i of d.items) if (!THINGS[i.k].flat && !i.on && (levelOf(i.at[1]) === 0)) out.push(itemBox(i, true));
+  for (const i of d.items) if (!THINGS[i.k].flat && !i.on && i.k !== 'stool' && levelOf(i.at[1]) === 0) out.push(itemBox(i, true));
   return out;
 }
 

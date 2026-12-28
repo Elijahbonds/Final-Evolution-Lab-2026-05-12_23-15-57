@@ -17,6 +17,9 @@ import type { Seat } from '@/lib/babylon/visual/crowd/crowdLayout';
 import { edgePoint, floorCells, frontDoor, type BuildDoc } from './doc';
 import { turnXZ } from './plan';
 import { Layer, buildHome, type HomeGeometry } from './build';
+import { pieceRect } from '@/lib/adventure/city/cityLayout';
+import type { PieceContent } from '@/lib/adventure/city/cityBlocks';
+import { dressBuilding, plainBlock } from './blockDress';
 import { STREET_BLOCKS, STREET_SITES } from './streetSites';
 import { STREET, streetBoxes, type StreetBuilding } from './cityStreet';
 import type { Folk } from './cityTemplates';
@@ -60,6 +63,10 @@ export function withStreetWorld<W extends HubWorld>(world: W): W {
   return { ...world, source };
 }
 
+/** The plain blocks near you, dressed (blockDress.ts), a city piece at a time: shown within this many metres of the piece (phone, desktop). [TUNE] */
+export const DRESS_M = { phone: 36, desktop: 150 } as const;
+const DRESS_DISTRICT = 'stormside';
+
 export interface CityStreet {
   /** The building you are in (its door's spot id), or null. */
   indoors(): string | null;
@@ -94,7 +101,7 @@ function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): vo
   };
 }
 
-export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
+export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
   const phone = o.tier === 'mobile', T = phone ? 'phone' : 'desktop';
   const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null }; });
   type One = (typeof all)[number];
@@ -106,6 +113,17 @@ export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: 
   const street = folk(o.scene, o.tier), room = folk(o.scene, o.tier);
   const now = (): DayPart => dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date());
   part = now();
+
+  // ── the plain blocks round it, a piece at a time, one made a frame
+  const plainPieces = (o.pieces ?? []).filter((p) => p.district === DRESS_DISTRICT).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false })).filter((p) => p.list.length);
+  const dress = (x: number, z: number, live: boolean): void => {
+    let made = false;
+    for (const p of plainPieces) {
+      const d = Math.hypot(Math.max(p.r.minX - x, 0, x - p.r.maxX), Math.max(p.r.minZ - z, 0, z - p.r.maxZ)), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
+      if (w && !p.view && !made) { made = true; const g = empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
+      if (p.view && w !== p.shown) { p.shown = w; p.view.root.setEnabled(w); }
+    }
+  };
 
   // ── far away: each building as its plain box, one draw a block, until its real walls are near enough to see
   const plain = new StandardMaterial('home_street_far', o.scene); plain.specularColor = Color3.Black(); plain.emissiveColor = new Color3(0.3, 0.3, 0.32);
@@ -162,6 +180,7 @@ export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: 
         q.far?.root.setEnabled(live && !w);
       }
       if ((partIn += dt) > 30) { partIn = 0; part = now(); }
+      dress(x, z, live);
       if (!live || !kit) { letGo(); inside = null; street.set([], ''); return; }
       choose(x, z);
       const eye = o.scene.activeCamera, k = eye ? camShare([x, z], [eye.position.x, eye.position.z], STREET_SITES.filter((q) => q.spot !== one?.b.spot)) : 1;
@@ -183,8 +202,8 @@ export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: 
     },
     setOn(v) { if (v === on) return; on = v; if (!v) this.frame(0, last.x, last.z); },
     people: () => street.n() + room.n(),
-    stats: () => ({ ready: !!kit, drawn: blocks.some((q) => q.shown), tris: blocks.reduce((n, q) => n + (q.shown ? q.view?.tris() ?? 0 : 0), 0) + (walk?.tris() ?? 0), people: street.n() + room.n(), near: one?.b.spot ?? null, indoors: inside?.b.spot ?? null }),
-    dispose() { dead = true; letGo(); street.dispose(); room.dispose(); for (const q of blocks) { q.view?.dispose(); q.far?.dispose(); } plain.dispose(); out?.dispose(); inn?.dispose(); },
+    stats: () => ({ ready: !!kit, drawn: blocks.some((q) => q.shown), tris: blocks.reduce((n, q) => n + (q.shown ? q.view?.tris() ?? 0 : 0), 0) + plainPieces.reduce((n, p) => n + (p.shown ? p.view?.tris() ?? 0 : 0), 0) + (walk?.tris() ?? 0), people: street.n() + room.n(), near: one?.b.spot ?? null, indoors: inside?.b.spot ?? null }),
+    dispose() { dead = true; letGo(); street.dispose(); room.dispose(); for (const q of blocks) { q.view?.dispose(); q.far?.dispose(); } for (const p of plainPieces) p.view?.dispose(); plain.dispose(); out?.dispose(); inn?.dispose(); },
   };
 }
 /** A plain box: four sides in one colour, a top in another (the look of a building from far away). */
