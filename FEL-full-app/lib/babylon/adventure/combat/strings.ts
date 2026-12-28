@@ -125,7 +125,7 @@ export const STICK_STRIKES: readonly StickStrike[] = [
   { place: 'air', button: 'light', ways: ['f', 'b', 's'], move: 'airHook' },
 ];
 /** [TUNE] What a stick strike on the light button costs: it hits for 13 where a light hits for 6, so it costs between a light (10) and a heavy (22). */
-export const STICK_MEDIUM_STAMINA = 16;
+export const STICK_MEDIUM_STAMINA = 18;
 export function stickWay(stick: { x: number; z: number } | null, lineYaw: number): StickWay {
   if (!stick || Math.hypot(stick.x, stick.z) <= TARGET.stickDead) return 'n';
   const d = Math.atan2(stick.x, stick.z) - lineYaw, off = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));

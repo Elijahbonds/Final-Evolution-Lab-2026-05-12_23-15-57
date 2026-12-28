@@ -39,8 +39,9 @@ export const CHARGE_MAX_SEC = 0.55, CHARGE_MULT = 1.5;
 export const PLANT_KEEP = 0.15;
 /** Where in the wind-up a held heavy waits (share of the start-up). */
 export const CHARGE_AT = 0.7;
-/** The step in: its top speed, the most it may add to a start-up, how near a body's middle comes to the other's skin. */
-export const STEP_MPS = 8, STEP_EXTRA_SEC = 0.08, STEP_NEAR_M = 0.42;
+/** The step in: its top speed (TUNED 8 -> 10 m/s, today's own step glides at 10 to 12) and the most it may add to a start-up (0.08 -> 0.03 s): with the first
+ *  numbers the player won a third fewer fights against six foes, 480 bot fights a side. And how near a body's middle comes to the other's skin. */
+export const STEP_MPS = 10, STEP_EXTRA_SEC = 0.03, STEP_NEAR_M = 0.42;
 
 /** The move a press becomes off a run or out of a dodge, or null: the string book's own answer stands. Only a string's opener changes. */
 export function formMove(kind: StrikeInput, o: { opener: boolean; air: boolean; airborne: boolean; speedMps: number; afterDodge: boolean }): MoveId | null {

@@ -31,14 +31,14 @@ export type DodgeForm = 'roll' | 'stepLeft' | 'stepRight' | 'backstep' | 'airTuc
 /**
  * [TUNE] One row a dodge: how long it holds the body, how long it protects (from the press), when the next may start, and the speed it
  * leaves at and arrives at (m/s, a straight line between; the body keeps the last one, where the old roll stopped dead).
- * Way = (from + to) / 2 x sec: the roll 3.1 m (as before), a sidestep 1.95 m, the backstep 2.0 m.
+ * Way = (from + to) / 2 x sec: the roll 3.1 m (as before), a sidestep 2.5 m (TUNED from 1.95: the short one left the player in reach), the backstep 2.0 m.
  * Protection ends while the body is still down or still leaving: the roll's while the back is on the floor (its clip at 0.26 s), a step's
  * before the lead foot has settled. A shorter dodge protects for less and is ready again sooner; every one costs the same stamina.
  */
 export const DODGE_FORMS: Readonly<Record<DodgeForm, { clip: string; clipSec: number; sec: number; iframeSec: number; cooldownSec: number; from: number; to: number }>> = {
   roll: { clip: 'karate_shoulder_roll', clipSec: 0.6, sec: DODGE.rollSec, iframeSec: DODGE.rollIframeSec, cooldownSec: DODGE.rollCooldownSec, from: 9, to: 5.8 },
-  stepLeft: { clip: 'karate_side_step_left', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 10, to: 3 },
-  stepRight: { clip: 'karate_side_step_right', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 10, to: 3 },
+  stepLeft: { clip: 'karate_side_step_left', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 12.5, to: 4 },
+  stepRight: { clip: 'karate_side_step_right', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 12.5, to: 4 },
   backstep: { clip: 'karate_back_step', clipSec: 0.42, sec: 0.34, iframeSec: 0.2, cooldownSec: 0.55, from: 9.5, to: 2.5 },
   airTuck: { clip: 'karate_air_tuck', clipSec: 0.46, sec: DODGE.rollSec, iframeSec: DODGE.rollIframeSec, cooldownSec: DODGE.rollCooldownSec, from: DODGE.rollSpeed, to: DODGE.rollSpeed },
 };
