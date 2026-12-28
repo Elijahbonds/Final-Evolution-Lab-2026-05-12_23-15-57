@@ -60,7 +60,7 @@ export function signalsFor(a: SignalAthlete, now: Date): CoachSignal[] {
     const better = by > 0 === (t.better === 'higher');
     out.push({
       ...base, kind: better ? 'better' : 'lower', at: last.at,
-      line: `${t.label}: ${resultWords(last.test, last.v)} ${when(last.at, now)}, ${resultWords(prev.test, prev.v)} ${when(prev.at, now)}. ${better ? 'Better' : t.unit === 's' ? 'Slower' : 'Lower'} by more than the test’s normal error (${HOW_WORDS[last.raw.how]}).`,
+      line: `${t.label}: ${resultWords(last.test, last.v)} ${when(last.at, now)}, was ${resultWords(prev.test, prev.v)} ${when(prev.at, now)}. ${better ? 'Better' : t.unit === 's' ? 'Slower' : 'Lower'} by more than the test’s normal error (${HOW_WORDS[last.raw.how]}).`,
       action: better ? 'The next step of the plan may fit now.' : 'One try can be an off day: test again before you change the plan.',
     });
   }

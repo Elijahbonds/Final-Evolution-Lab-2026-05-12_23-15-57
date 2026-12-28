@@ -35,8 +35,8 @@ let asked = false;
 type Shot = { id: string; name: string; place: string; who: string; wait: string; tall: number; has?: RegExp; not?: RegExp };
 const NEXT = '[data-next-move]';
 const ALL: Shot[] = [
-  { id: 'coach', name: 'The coach’s board', place: 'coach', who: 'fresh', wait: '#attention-heading', tall: 760 },
-  { id: 'profile', name: 'The Profile: all tested, so a workout', place: 'profile', who: 'fresh', wait: NEXT, tall: 1300, has: /Train your .*lowest of your 5 ratings/s },
+  { id: 'coach', name: 'The coach’s board', place: 'coach', who: 'fresh', wait: '#attention-heading', tall: 960 },
+  { id: 'profile', name: 'The Profile: all tested, so a workout', place: 'profile', who: 'fresh', wait: NEXT, tall: 1300, has: /Train your .*lowest of your 5 ratings/is },
   { id: 'due', name: 'A retest that came', place: 'next', who: 'man', wait: NEXT, tall: 520, has: /You last took it on/ },
   { id: 'build', name: 'No program open: the plan builder', place: 'nextBuild', who: 'fresh', wait: NEXT, tall: 520, has: /Build the plan/ },
   { id: 'empty', name: 'An empty account', place: 'next', who: 'empty', wait: NEXT, tall: 520, has: /3 more ratings/ },

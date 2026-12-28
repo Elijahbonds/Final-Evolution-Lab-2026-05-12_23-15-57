@@ -36,7 +36,7 @@ describe('what a test did', () => {
   it('up past the normal error: the result, the one before, both days', () => {
     const [s, ...rest] = signalsFor(one([r('sprint40yd', 5.4, 27), r('sprint40yd', 5.0, 3)]), NOW);
     expect(s.kind).toBe('better');
-    expect(s.line).toBe('40 yd sprint: 5.00 s on Dec 25, 5.40 s on Dec 1. Better by more than the test’s normal error (coach timed).');
+    expect(s.line).toBe('40 yd sprint: 5.00 s on Dec 25, was 5.40 s on Dec 1. Better by more than the test’s normal error (coach timed).');
     expect(rest).toEqual([]);
   });
   it('down past it, and a time that went up is slower', () => {
