@@ -52,6 +52,8 @@ export const FADE_HOLD_ENDED_ON = 1;
  * it has. The weights always make one. 0 = one outgoing clip, exactly as before. The inertial blend is untouched (it has no weights).
  */
 export const FADE_KEEP_ALL_ON = 1;
+/** A clip with less of the body than this is dropped at the next change, so fast changes cannot pile clips up. */
+const TRAIL_MIN_WEIGHT = 0.01;
 
 /** AF-1: how a clip switch with fadeSec > 0 blends — 'linear' (the weight crossfade, the default) or 'inertial' (inertialize.ts). */
 export type BlendMode = 'linear' | 'inertial';
@@ -283,8 +285,8 @@ export class CharacterAnimator {
   /** Frame-driven weight ramp: prev→0, next→1. */
   private crossFade(prev: AnimationGroup | null, next: AnimationGroup, fadeSec: number, has = 0): void {
     const keepAll = fadeSec > 0 && this.blend === 'linear' && !!prev?.isPlaying && prev !== next && feel('anim.fadeKeepAll', FADE_KEEP_ALL_ON) >= 0.5;
-    const trail = keepAll ? this.trail.filter((t) => t.g !== next && t.g !== prev && t.g.isPlaying) : [];
-    if (keepAll && this.fadingOut && this.fadingOut !== next && this.fadingOut !== prev && this.fadingOut.isPlaying) { trail.push({ g: this.fadingOut, w: this.fadingOutWeight }); this.fadingOut = null; }
+    const trail = keepAll ? this.trail.filter((t) => t.g !== next && t.g !== prev && t.g.isPlaying && t.w > TRAIL_MIN_WEIGHT) : [];
+    if (keepAll && this.fadingOut && this.fadingOut !== next && this.fadingOut !== prev && this.fadingOut.isPlaying && this.fadingOutWeight > TRAIL_MIN_WEIGHT) { trail.push({ g: this.fadingOut, w: this.fadingOutWeight }); this.fadingOut = null; }
     for (const t of this.trail) if (t.g !== next && t.g !== prev && !trail.some((k) => k.g === t.g)) this.retire(t.g);
     this.trail = trail;
     // A fade already in flight owns an outgoing clip that has NOT been stopped

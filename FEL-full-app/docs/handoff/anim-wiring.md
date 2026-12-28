@@ -1,4 +1,67 @@
-# Hand-off: lane/anim-wiring (2026-12-28)
+# Hand-off: lane/anim-wiring
+
+## HAND-IN 1 (2026-12-28, second agent): ready for the next version
+
+**Sha:** the commit that carries this file. **CI:** running at hand-in; this line is updated when it finishes. Local on the merged tree: tsc clean; vitest over
+anim, modes, core, combat and the feel panel 8,343 passed and 1 source pin failed, fixed and re-run green since; 237 headless suites green (11 database suites need CI).
+**Film:** `docs/handoff/anim-wiring-film/` (five sheets; orange row = today, green row = new, same body, same frames, same dice).
+
+**Do not ship this lane without this hand-in.** The first three commits (087a05ff, cf8f8a7c, 0e1ad225) had two faults that only the film showed: both
+sprinters ran the race waist-deep in the track after the new blocks, and a runner who span out of the new slide was knee-deep in the turf. Both are fixed here.
+
+### What a player notices
+- **Nobody sinks into the floor.** Showdown and Duel do it in the game today: after a big hit the fighter stood up to the knees in the arena.
+- **Fewer snaps.** Karate opponents no longer jerk between guard and step; a body that changes its mind mid-move blends instead of flashing upright.
+- **Football:** hands go up for the kick and the ball is tucked; the slide is a slide; a blocker drives his man on churning legs; TRUCK lowers the shoulder; the slingshot throws the body forward.
+- **Sprint:** both runners get down in the blocks, a doubled step is a stumble, the dip is a dip, the beaten runner's head drops.
+- **Tennis, volleyball:** the serve goes up with the toss, their racket and hands meet the ball, there is a backhand, a bump and a set, and a point is answered.
+- **Showdown, Duel:** a parried attacker reels on his feet (he fell for a tenth of a second and got up).
+- **1v1, 3v3:** taking the charge is a planted body; a man who sets off no longer glides on standing legs.
+- **Golf, derby, baseball, penalties:** the springboard is a jump, a robbed or struck-out batter's head drops, their kicker celebrates (today that kicker stands frozen with a leg in the air).
+
+### Numbers (`run.ts`, seed 1, 20 to 25 s; before = 40b994c0b, the game today)
+| | before | after |
+|---|---|---|
+| Frames with a foot or knee over 12 cm in the floor: Duel hero / rival (of 1,200) | 315 / 128 | 4 / 8 |
+| the same, Showdown hero / rival (of 1,200) | 138 / 261 | 2 / 15 |
+| the same, Karate hero (of 1,500) / opponents (of 19,753) | 158 / 856 | 14 / 226 (lying down) |
+| Karate opponents: largest one-frame turn at a clip change | 107 deg | 37 deg |
+| Karate opponents: frames with a turn over 24 deg / sliding in the guard | 339 / 102 | 132 / 0 |
+| Duel rival: largest one-frame turn | 169 deg | 44 deg |
+| 3v3 bodies: frames sliding on standing legs (of 15,000) | 102 | 24 |
+
+3v3 after the first clip change plays a different game than before (the ball leaves a hand that is somewhere else), so its pop counts are not compared.
+Football's captured opponent run (`football_mc_run`) puts a foot 12 cm or more in the turf in 750 of 6,000 frames, before and after: the clip itself (not this lane's).
+### Switches and new numbers (all ON, as repairs)
+- New knob `anim.fadeKeepAll` 1 (0 = the old blend exactly). The opponents' blend follows the hero's existing `anim.inertialModesOn`.
+- New, visual only: `STAND_LEAVE_MPS` 1.2 (hoops), `SHOVED_STEP_MPS` 1.0 (karate), `REEL_SEC` 0.75 (parry). No speed, damage, timing window or camera changed.
+- **Flag, owner-tuned:** `STAND_LEAVE_MPS` is an exception to the hoops minimum hold (`hoops.minHoldSec` 0.22, unchanged): only a man in a standing loop who already moves over 1.2 m/s skips it.
+- Cost: a cut-short blend keeps a third clip for up to its fade (0.3 s at most). `assumption:` within the phone budget; not measured on a phone.
+
+### Tests changed, and why
+- `footballTree.hurdleFade`: pinned the catch to the jump clip this lane replaced. `carnival-depth-tests`: pinned a lost event to the hit react; it is a slump now. Both failed on CI before this commit.
+- `DuelMode.improve` #12: the reaction's length is an argument now (same default). `crossfade-orphan-tests`: one check added, none changed.
+- `CharacterAnimator.reentry`: counted the idle's own fade-out as "came back"; it now checks that its weight only falls, and that it is gone after the blend.
+- New: `CharacterAnimator.fadeKeep` (5), eight cases in `inertialHipsPos`, the guard in `clipScope.test.ts` (every clip builds on 4 bodies, every name every mode asks for resolves on them, 35 named stand-ins and 3 unused clips; both lists may only shrink).
+
+### Found, not this lane's
+- **Tennis and volleyball:** the ball drops to the ground before every touch, so a set's raised hands meet no ball; and the player can walk through the court wall into the stands (tennis). Both are in the game today.
+- `karate_mc_hit_react` throws the body flat in mid-air on an ordinary hit (lane/motion-clips has it).
+- Rivals' dunk landing in 3v3 slides 1.3 m in the crouch (rig-bar).
+
+### Not checked
+- No film of a holed putt, a home run, a goal, or the Tiebreak and Carnival reactions; each is covered by a source test only. The 11 database suites run on CI only.
+
+### For the owner
+- The two unused animation trees stay, as asked: `anim/soccerTree.ts`, `anim/tennisTree.ts` (only their tests use them).
+- Clips built and never asked for: `freerun_tuck`, `prop_dubble_kneel`, `prop_row_crouch`.
+
+### Next
+Football opponents that slide, the end of a board run, the modes not measured yet (below), the pops still open in 1v1 and Karate VS.
+
+---
+
+# The first agent's hand-off (2026-12-28)
 
 Subject (owner): "Making sure all animations are wired", in every mode, measured from the running animator, never "it is imported so it works".
 Branch `lane/anim-wiring`, port 4002, base finish-release 40b994c0b. The lane owns the WIRING (clip registry, clipScope, the animator's lookup and
