@@ -192,6 +192,12 @@ export function applyOceanCourt(scene: Scene, style: CourtWaterStyle = 'venice')
     console.info('[FEL-COURT] ocean court skipped — venue_ground is hidden (the venue paints its own surface)');
     return false;
   }
+  // owner 2026-12-27 (court.ownFloor, court.rooftopNight): a picked court that painted its own floor keeps it. 3-Point and Dunk Duel laid this
+  // blue sheet over every one of them. (The mark is nexus/courtPaint.ts paintCourtFloor's; with the knobs at 0 there is none.)
+  if (((ground.material as PBRMaterial | null)?.albedoTexture?.metadata as { felFloorHex?: string } | null)?.felFloorHex) {
+    console.info('[FEL-COURT] ocean court skipped — the picked court painted its own floor');
+    return false;
+  }
   // Pass 5 phase 8: the mobile tier paints the court at half resolution — measured 21 MB at 2048² on three-point and dunk duel,
   // the largest single texture on the phone tier after the hero variant landed.
   const size = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' ? TEX / 2 : TEX;

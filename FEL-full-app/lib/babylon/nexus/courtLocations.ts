@@ -13,6 +13,8 @@ import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { mountFootprints, type Footprint } from '../visual/GroundDecals';
 import { boxUv2, dressMaterial, kitSurfaceOn } from '../visual/kitSurfaces';
 import { dent } from '../visual/venueStructureBuild';
+import { ROOFTOP_NIGHT_SKY, rooftopNightOn } from './rooftopNight';   // owner 2026-12-26: the rooftop's real night (court.rooftopNight)
+import { courtPaintFor, paintedFloorHex } from './courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)
 
 export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop'] as const;
 export type CourtLocationId = (typeof COURT_LOCATION_IDS)[number];
@@ -114,7 +116,8 @@ export function applyLocation<T extends NexusWebSpec>(spec: T, id: string | unde
   // renders no visible court on its own — under Venice the court seen now is the other writer's Meshy court, mounted by
   // their look pass, which forces Venice's sky and palms. Until that pass exposes a court-only mount, a location stands on
   // the spec's procedural court at the same rim (mapKey dropped), so nothing half-mounted shows.
-  return { ...spec, environment: loc.environment, props: [...court, ...(loc.surround ?? [])], mapKey: undefined };
+  const environment = loc.id === 'rooftop' && rooftopNightOn() ? { ...loc.environment, ...ROOFTOP_NIGHT_SKY } : loc.environment;
+  return { ...spec, environment, props: [...court, ...(loc.surround ?? [])], mapKey: undefined };
 }
 
 export const COURT_LOCATION_KEY = 'fel-court-location';
@@ -439,7 +442,7 @@ export function wearCourtPaint(tex: DynamicTexture, seed = 97): boolean {
   const S = tex.getSize().width;
   const px = g.getImageData?.(4, 4, 1, 1)?.data;
   if (!px) return false;
-  const base = `rgb(${px[0]},${px[1]},${px[2]})`;
+  const base = paintedFloorHex(tex) ?? `rgb(${px[0]},${px[1]},${px[2]})`;   // with its own floor the corner pixel is the apron, not the floor
   let s = seed >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const gauss = () => (r() + r() + r() - 1.5) / 1.5;
   for (let i = 0; i < 36; i++) {   // sun-faded and damp-darkened patches, broad and faint
@@ -491,7 +494,7 @@ export function dressLocationGround(scene: Scene, root: TransformNode, id: Court
     });
     const kerb = Mesh.MergeMeshes(bars, true, true);
     if (kerb) {
-      const km = new PBRMaterial(`loc_${id}_kerb_m`, scene); km.albedoColor = Color3.FromHexString(KERB_HEX); km.roughness = 0.92; km.metallic = 0; km.environmentIntensity = 0.35;
+      const km = new PBRMaterial(`loc_${id}_kerb_m`, scene); km.albedoColor = Color3.FromHexString(courtPaintFor(id)?.kerb ?? KERB_HEX); km.roughness = 0.92; km.metallic = 0; km.environmentIntensity = 0.35;
       kerb.name = `loc_${id}_kerb`; kerb.material = km; kerb.parent = holder; kerb.isPickable = false; kerb.receiveShadows = true;
       holder.onDisposeObservable.add(() => km.dispose());
     }
