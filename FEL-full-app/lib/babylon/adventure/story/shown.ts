@@ -23,7 +23,9 @@ export function showDraftTags(): boolean { return feel('story.showDraftTags', ST
 const TAG = /\s*\[(?:PLACEHOLDER|DRAFT|TUNE)\]\s*/g;
 /** lane/story-ch2: a real-life slot the owner has not filled yet (`[REAL-LIFE SLOT: what goes here]`, STORY-PROPOSALS §3). A player sees
  *  a pause ("…") where the owner's line will go, never the note to the owner; review (knob 1) shows the note. */
-const SLOT = /\[REAL-LIFE SLOT:[^\]]*\]/g;
+/** quality pass 24: `[LINE SLOT: what the line does]` is the same pause for a story line nobody has written yet (Chapter 3's scaffold:
+ *  the owner writes the story, so its draft outline carries no agent line). No shipped or Chapter 2 string carries it. */
+const SLOT = /\[(?:REAL-LIFE|LINE) SLOT:[^\]]*\]/g;
 export const SLOT_SHOWN = '…';
 
 /** A story string as the screen shows it: its bracket tags dropped and its open real-life slots a pause (knob 0), or as written (knob 1). */
