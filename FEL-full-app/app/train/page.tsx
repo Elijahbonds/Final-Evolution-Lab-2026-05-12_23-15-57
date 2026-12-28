@@ -17,6 +17,12 @@ import { loadTrainingView } from '@/lib/training-day/server';
 import { programDoneFrom } from '@/lib/training-day/deps';
 import { isTrainingDaysEnabled } from '@/lib/flags';
 import { trainLineOn } from '@/lib/rewards/switches';
+// quality pass 5 (#61, progress.yearGrid): the year grid, the monthly hours and the countdown (nothing drawn at 0)
+import { ConsistencyPanel } from '@/components/progress/consistency-panel';
+// quality pass 6 (#59, #47, #62; mirrorLoop.strainMap / planLinks / athleteBrain): each draws nothing at 0
+import { StrainMapPanel } from '@/components/mirror-loop/strain-map';
+import { PlanLinksPanel } from '@/components/mirror-loop/plan-links';
+import { AthleteBrainPanel } from '@/components/mirror-loop/athlete-brain';
 import { ReputationCard } from '@/components/reputation/when-on';
 import { TournamentCard } from '@/components/tournaments/when-on';
 import { DoorsRow } from '@/components/shell/doors-row';
@@ -244,6 +250,10 @@ export default async function TrainPage() {
       <ResumeProgramCard />
       <DailyDrillCard view={dailyDrill} />
       <TrainedTodayLine view={await trainingLine} />
+      <ConsistencyPanel trainedDays={(await trainingLine)?.days.map((d) => d.day) ?? null} />
+      <StrainMapPanel />
+      <PlanLinksPanel />
+      <AthleteBrainPanel />
       <ReputationCard />
       <TournamentCard />
       <WeekCardEntry />
