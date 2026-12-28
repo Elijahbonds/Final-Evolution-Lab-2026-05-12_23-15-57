@@ -17,7 +17,7 @@ import {
   type Element, type MoveInput, type SpellDef,
 } from '../contracts';
 import { applyHit, makeHitSpec, resetHitSpec, type HitSpec } from '../combat/damage';
-import { noteCaster } from '../combat/fightLook';   // lane/fight-moves
+import { noteCaster } from '../combat/fightNotes';   // lane/fight-moves
 import { fightStateOf } from '../combat/fightState';
 import { isHostile } from '../combat/lock';
 import { ProjectilePool } from '../combat/projectiles';

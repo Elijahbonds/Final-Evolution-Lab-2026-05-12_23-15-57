@@ -34,7 +34,7 @@ import {
 } from '../contracts';
 import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } from './damage';
 import { chargeMult, chargeStep, DODGE_CANCEL_SEC, AFTER_DODGE_SEC, formMove, stepIn, strikeFormsOn, strikeNoteOf, withStartup } from './strikeForms';   // lane/fight-moves
-import { noteTarget } from './fightLook';   // lane/fight-moves
+import { faceFoeOn, noteTarget } from './fightNotes';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
 import {
@@ -501,7 +501,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (a.lock && !a.lock.hard) a.lock = null;
       // lane/fight-moves: a kept press goes where the stick points now, as a fresh one does; nobody there = the nearest, as before
       const s = strikeNoteOf(a), stick = Math.hypot(s.stickX, s.stickZ) > 0 ? { x: s.stickX, z: s.stickZ } : null;
-      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', stick && aimTarget(ctx, a, stick) ? stick : null, q.dir);
+      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', faceFoeOn() && stick && aimTarget(ctx, a, stick) ? stick : null, q.dir);
     }
   }
 

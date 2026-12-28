@@ -23,7 +23,7 @@
  * BodyState records made once; a tick allocates nothing for a body on the ground, in the air, on a rail or in flight.
  */
 
-import { swingYaw } from '../combat/fightLook';   // lane/fight-moves
+import { swingYaw } from '../combat/fightNotes';   // lane/fight-moves
 import type {
   ActorId, AdventureActor, AdventureStepContext, AdventureSystem, FlightParams, FlightSource, MoveInput, MovementState,
 } from '../contracts';

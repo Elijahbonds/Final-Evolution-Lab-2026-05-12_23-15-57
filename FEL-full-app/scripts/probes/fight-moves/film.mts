@@ -1,10 +1,10 @@
 // FIGHT-MOVES film rig (lane/fight-moves, 2026-12-28): the Adventure's fight in the REAL running mode, on the frame clock (_vclock-page.js).
-//   JOB=bundle SITE=<dir>              the page (esbuild; no Next)
+//   JOB=bundle SITE=<dir>              the page (esbuild; no Next). For true old code: copy this folder into a checkout of it and bundle there
 //   JOB=prove  SITE= OUT= FACES=yard,story   a scripted fight to its end; which clip was on the hero at every strike, guard, roll and dash frame
 //   JOB=film   SITE= OUT= SIDES='today={..};new={..}' TAKES=a,b   the takes below, both sides, from the game camera and the side (then sheet.py)
 // Models: this checkout's own public/ when it has the models, else PUBLIC=<app>.
 //   env JOB=... npx tsx scripts/probes/fight-moves/film.mts      PORT 4005 (docs/LANES.md)
-import { chromium, type Page } from 'playwright-core';
+import { chromium, devices, type Page } from 'playwright-core';
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,13 +34,13 @@ const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['-
 const W = Number(E.W ?? 480), H = Number(E.H ?? 270);
 
 async function open(face: string, feel: Record<string, number>, extra = ''): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext(E.PHONE ? { ...devices['iPhone 13'], viewport: { width: W, height: H }, deviceScaleFactor: 1 } : { viewport: { width: W, height: H }, deviceScaleFactor: 1 });   // PHONE=1 W=390 H=700: a phone, upright
   await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage(), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('console', (m) => { if (/FEL-ANIM\] (REFUSED|MISSING)/.test(m.text())) errors.push(m.text().slice(0, 200)); });
-  const q = `perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}${extra}`;
-  await page.goto(`${ORIGIN}?${face === 'story' ? 'face=story&beat=b08-camp1' : `mode=${face === 'yard' ? 'adventure&at=camp' : face}`}&${q}`, { waitUntil: 'load' });
+  const q = `perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}${feel['combat.lockFeet'] ? '&lockFeet=1' : ''}${extra}`;
+  await page.goto(`${ORIGIN}?${face === 'story' ? 'face=story&beat=b08-camp1' : `mode=${face === 'yard' ? 'adventure&face=yard&at=camp' : face}`}&${q}`, { waitUntil: 'load' });
   if (face === 'story') {
     const pick = await page.waitForSelector('[data-testid="adventure-partner-picker"], [data-testid="adventure-start"]', { timeout: 180000 }).then((h) => h.getAttribute('data-testid'));
     if (pick === 'adventure-partner-picker') { await page.locator('[data-testid^="partner-species-"]').first().click(); await sleep(300); await page.getByTestId('adventure-partner-confirm').click(); }
@@ -61,13 +61,17 @@ const done = (p: Page, sec: number) => p.waitForFunction('window.__fm.done', nul
 interface Row { f: number; t: number; st: string; move: string | null; mt: number; hit: boolean; dash: number; roll: number; hom: number; guard: boolean; stun: number; clips: [string, number, number][] | null; ev: unknown[][]; [k: string]: unknown }
 const save = (name: string, url?: string) => { if (url) fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); };
 
+// JOB=ask FACES=<face> ASK=<js>: open the mode and print what an expression says of it (who stands where), before trusting a longer run.
+if (JOB === 'ask') { for (const face of (E.FACES ?? 'yard').split(',')) { const o = await open(face, sides()[0][1]); console.log(face, JSON.stringify(await o.page.evaluate(E.ASK ?? '1'), null, 1)); await o.close(); } }
+
 if (JOB === 'prove') {
   const summary: Record<string, unknown> = {};
   for (const face of (E.FACES ?? 'yard,story').split(',')) for (const [side, feel] of sides()) {
     const o = await open(face, feel);
     if (face === 'yard') await o.page.evaluate(`(() => { const h = window.__FEL_DEV__.scene.metadata.adventure.host; for (const a of [...h.world.actors.values()]) if (a.kind === 'monster' && !/skitter|swarm.1/.test(a.id)) h.despawn(a.id); h.player.warp = { x: -1, y: 0, z: 152 }; })()`);
+    if (face === 'story') await o.page.evaluate(`(() => { const p = window.__FEL_DEV__.scene.metadata.adventure.host.player; p.warp = { x: 0, y: 0, z: -318 }; })()`);   // 12 m short of the first camp
     const t0 = Date.now();
-    await o.page.evaluate(`window.__fm.run({ frames: ${face === 'yard' ? 900 : E.FRAMES ?? 1500}, every: 1, views: ['game'] }); window.__fm.shoot = (r) => window.__fm.shots.length < 60 && !!(r.ev.length || r.roll > 0.2 && r.roll < 0.25 || r.guard && r.f % 15 === 0); window.__fm.pins = [window.__fm.bot]`);
+    await o.page.evaluate(`window.__fm.run({ frames: ${E.FRAMES ?? 900}, every: 1, views: ['game'] }); window.__fm.shoot = (r) => window.__fm.shots.length < 60 && !!(r.ev.length || r.roll > 0.2 && r.roll < 0.25 || r.guard && r.f % 15 === 0); window.__fm.pins = [window.__fm.bot]`);
     const ok = await done(o.page, 400);
     const { rows, shots, won } = await o.page.evaluate('({ rows: window.__fm.rows, shots: window.__fm.shots, won: !!window.__fm.won })') as { rows: Row[]; shots: { f: number; game?: string }[]; won: boolean };
     const top = (r: Row) => (r.over as [string, number] | null)?.[1] ? `${(r.over as [string, number])[0]} (top half)` : (r.clips ?? []).slice().sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'none';
@@ -76,7 +80,7 @@ if (JOB === 'prove') {
       finished: won, wallSec: Math.round((Date.now() - t0) / 1000), done: ok, frames: rows.length,
       swings: rows.filter((r, i) => r.move && (!rows[i - 1] || rows[i - 1].move !== r.move || (rows[i - 1].mt as number) > r.mt)).length,
       hitsLanded: rows.flatMap((r) => r.ev).filter((e) => e[2] === 'hit' && e[0] === 'player').length, kos: rows.flatMap((r) => r.ev).filter((e) => e[0] === 'ko').length,
-      clipWhileSwinging: tally((r) => !!r.move), clipOnTheHitFrame: tally((r) => !!r.move && r.hit && r.mt < 0.16 && r.mt > 0), clipWhileGuarding: tally((r) => r.guard && !r.move), clipWhileRolling: tally((r) => r.roll > 0), clipWhileDashing: tally((r) => r.dash > 0 || r.hom > 0), errors: [...new Set(o.errors)].slice(0, 6),
+      clipWhileSwinging: tally((r) => !!r.move), clipOnTheHitFrame: tally((r) => !!r.move && r.hit && r.mt < 0.16 && r.mt > 0), clipWhileGuarding: tally((r) => r.guard && !r.move), clipWhileRolling: tally((r) => r.roll > 0), clipWhileDashing: tally((r) => r.dash > 0 || r.hom > 0), clipWhileCasting: tally((r) => !!r.cast), casts: rows.filter((r, i) => r.cast && !rows[i - 1]?.cast).length, rolls: rows.filter((r, i) => r.roll > 0 && !(rows[i - 1]?.roll > 0)).length, dashes: rows.filter((r, i) => r.dash > 0 && !(rows[i - 1]?.dash > 0)).length, errors: [...new Set(o.errors)].slice(0, 6),
     };
     console.log(face, side, JSON.stringify(summary[`${face}-${side}`], null, 1));
     fs.writeFileSync(path.join(OUT, `prove-${face}-${side}.json`), JSON.stringify(rows));
@@ -115,11 +119,12 @@ if (JOB === 'film') {
     for (const name of want) {
       const t = TAKES[name];
       await o.page.evaluate(`(() => { const F = window.__fm, h = window.__FEL_DEV__.scene.metadata.adventure.host, p = h.player; for (const a of [...h.world.actors.values()]) if (a.kind === 'monster') h.despawn(a.id);
-        p.warp = { x: -1, y: 0, z: 150 }; p.lock = null; for (const k of ['hp', 'stamina', 'energy']) p.stats[k].cur = p.stats[k].max; F.pins = []; F.body = {};
+        p.warp = { x: -1, y: 0, z: 150 }; p.lock = null; for (const k of ['hp', 'stamina', 'energy']) p.stats[k].cur = p.stats[k].max; F.body = {}; F.pins = [];
         for (const btn of ['A', 'B', 'X', 'Y', 'L1', 'R1']) window.__bus.emit({ t: 'button', btn, pressed: false }); window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: -0.4 }); F.run({ frames: 40, views: [] }); })()`);
       await done(o.page, 60); await o.page.evaluate(`window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); window.__fm.run({ frames: 40, views: [] })`); await done(o.page, 60);
       await o.page.evaluate(`(() => { const F = window.__fm, h = window.__FEL_DEV__.scene.metadata.adventure.host, p = h.player; ${t.foe ? `const y = p.facingYaw, r = [${t.foe}], at = { x: p.pos.x + Math.cos(y) * r[0] + Math.sin(y) * r[1], y: 0, z: p.pos.z - Math.sin(y) * r[0] + Math.cos(y) * r[1] };
-        const d = h.spawnMonster(window.__FM.MONSTERS.brute, 'dummy', at); ${t.live ? 'p.stats.hp.cur = p.stats.hp.max;' : "F.pins = [() => { d.stats.hp.cur = d.stats.hp.max; d.stunSec = Math.max(d.stunSec, 0.3); }];"}` : ''}
+        const d = h.spawnMonster(window.__FM.MONSTERS.brute, 'brute.1', at)   /* an id of the camp: the yard draws no other */; ${t.live ? 'p.stats.hp.cur = p.stats.hp.max;' : "F.pins = [() => { d.stats.hp.cur = d.stats.hp.max; d.stunSec = Math.max(d.stunSec, 0.3); }];"}` : ''}
+        const q = h.partnerActor; if (q) F.pins.push(() => { q.warp = { x: p.pos.x + 40, y: 0, z: p.pos.z - 20 }; });   // the partner fights elsewhere
         F.run({ frames: ${t.frames}, from: ${t.from}, every: 2, views: ['game', 'side'], script: ${JSON.stringify(t.script)}, sideYaw: p.facingYaw, sideR: 4.4 }); })()`);
       await done(o.page, 120);
       const got = await o.page.evaluate('({ rows: window.__fm.rows, shots: window.__fm.shots })') as { rows: Row[]; shots: { f: number; game?: string; side?: string }[] };

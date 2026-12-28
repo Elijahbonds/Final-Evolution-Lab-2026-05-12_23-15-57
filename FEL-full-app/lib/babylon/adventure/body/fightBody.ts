@@ -3,6 +3,7 @@
  * asks this first: `step` returns the clip the WHOLE body plays (view.ts plays it in place of the movement clip), or null when the movement
  * clip stands. A strike, guard or cast thrown on the run is the TOP HALF only: the legs keep the running clip and the layer here lays the
  * fight clip's spine, neck, arms and hands over it after the animations of the frame, at exactly the moment the fight's own clock is at.
+ * It lives outside combat/ because everything there but view.ts is pure (combat/view.test.ts).
  * It allocates nothing per frame and evaluates nothing while no fight clip is on.
  */
 
@@ -13,10 +14,11 @@ import { boneNode } from '@/lib/babylon/anim/boneLookup';
 import { UPPER_RE } from '@/lib/babylon/anim/captureClip';
 import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from '@/lib/babylon/anim/authored/fightMoves';
 import type { AdventureActor } from '../contracts';
-import { dodgeFormsOn } from './dash';
-import { fightStateOf } from './fightState';
-import { castReadOf, fightBodyOn, FightLook, targetOf, type FightPose } from './fightLook';
-import { chargingOf } from './strikeForms';
+import { dodgeFormsOn } from '../combat/dash';
+import { fightStateOf } from '../combat/fightState';
+import { FightLook, type FightPose } from '../combat/fightLook';
+import { castReadOf, fightBodyOn, targetOf } from '../combat/fightNotes';
+import { chargingOf } from '../combat/strikeForms';
 
 /** How fast the top half takes a fight clip and lets go of it, seconds. [TUNE] */
 export const OVER_IN_SEC = 0.05, OVER_OUT_SEC = 0.14, OVER_SWAP_SEC = 0.06;
@@ -121,7 +123,7 @@ export interface FightBody {
   step(a: AdventureActor, speedMps: number, dtSec: number): FightPose | null;
   /** The body's extra turn this frame (rad), or null. */
   readonly yaw: number | null;
-  /** -1 while the legs run backwards under a locked body (knob combat.lockFeetV1), else 1. */
+  /** -1 while the legs run backwards under a locked body (knob combat.lockFeet), else 1. */
   readonly gait: 1 | -1;
   /** What the top half shows over the legs, for a probe: the clip and its weight. */
   readonly over: { clip: string | null; weight: number };

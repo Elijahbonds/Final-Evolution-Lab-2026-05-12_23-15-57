@@ -14,7 +14,7 @@ import type { AdventureActor } from '../contracts';
 import type { MovementTelemetry } from './index';
 import { StridePhase, gearOfClip } from '@/lib/babylon/anim/runGears';
 import { moveClip, movementClipFor, poseTilt, poseTiltFor } from './look';
-import { bindFightBody } from '../combat/fightBody';   // lane/fight-moves: the fight's clips on the body
+import { bindFightBody } from '../body/fightBody';   // lane/fight-moves: the fight's clips on the body
 
 export interface MovementViewOpts {
   animator: Pick<CharacterAnimator, 'play' | 'setSpeed'>;
@@ -37,6 +37,8 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
   let current: string | null = null;
   let ratio = 1;
   const phase = new StridePhase();
+  /** A strike's clip may be shorter than the move: its last frame is held until the move is over (a one-shot that ends goes back to the idle otherwise). */
+  const holdLast = (): void => { (o.animator as Partial<CharacterAnimator>).freezeAtEnd?.(fightGroup); };
   const fight = bindFightBody(o.animator, o.poseNode?.getScene()); let fightSeq = -1, fightGroup = '';   // lane/fight-moves (null for a stand-in body)
   if (fight && o.poseNode) o.poseNode.metadata = { ...(o.poseNode.metadata ?? {}), fight };   // a probe reads what the top half shows
   return {
@@ -51,7 +53,7 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       choice.speedRatio *= fight?.gait ?? 1;   // locked footwork: the legs may run backwards
       if (f) {
         if (f.seq !== fightSeq || f.clip !== current) {
-          fightGroup = o.animator.play(f.clip, { loop: f.loop, fadeSec: f.fadeSec, speedRatio: f.speedRatio, restart: true, from01: f.loop ? 0 : Math.min(0.98, f.atSec / f.clipSec) })?.name ?? f.clip;
+          fightGroup = o.animator.play(f.clip, { loop: f.loop, fadeSec: f.fadeSec, speedRatio: f.speedRatio, restart: true, from01: f.loop ? 0 : Math.min(0.98, f.atSec / f.clipSec), ...(f.loop ? {} : { onEnd: holdLast }) })?.name ?? f.clip;
           fightSeq = f.seq; current = f.clip; ratio = f.speedRatio;
         } else if (Math.abs(f.speedRatio - ratio) > 0.02) { o.animator.setSpeed(fightGroup, f.speedRatio); ratio = f.speedRatio; }
       } else if (choice.clip !== current) {

@@ -10,8 +10,9 @@ import { bindMovementView } from '../movement/view';
 import { createSandbox } from '../world/sandboxSetup';
 import { DODGE_FORMS, dodgeFormFor, startDodge, stepDodgeMotion } from './dash';
 import { fightStateOf } from './fightState';
-import { FightLook, SPELL_POSE, STRIKE_READS, strikeAt, TWIST_MAX } from './fightLook';
+import { FightLook, forceLockFeet, SPELL_POSE, STRIKE_READS, strikeAt, TWIST_MAX } from './fightLook';
 import { ADVENTURE_MOVES } from './strings';
+import { MONSTERS } from './monsters/defs';
 import { STARTER_SPELLS } from '../magic/spells';
 
 afterEach(() => { resetFeelOverride('combat.fightBodyV1'); resetFeelOverride('combat.dodgeFormsV1'); setFeelUser(false); });
@@ -91,6 +92,19 @@ describe('the fight is on the body', () => {
     expect(casts.length).toBeGreaterThan(0);
     for (const r of casting) expect(r.clip).toBe('karate_cast_throw');
   });
+  it('with no lock a standing fighter turns to the foe it swings at (combat.faceFoeV1), and 0 leaves it as it stood', () => {
+    const turned = (): number => {
+      const { host } = createSandbox({ seed: 3 }), p = host.player;
+      for (const a of [...host.world.actors.values()]) if (a.kind === 'monster') host.despawn(a.id);
+      for (let i = 0; i < 20; i++) host.tick();
+      const was = p.facingYaw; host.spawnMonster(MONSTERS.brute, 'side', { x: p.pos.x + 1.4, y: p.pos.y, z: p.pos.z });
+      let n = 0; host.setInputSource(p.id, (o) => { o.attackLight = n++ === 1; });
+      for (let i = 0; i < 12; i++) host.tick();
+      return Math.abs(p.facingYaw - was);
+    };
+    expect(turned()).toBeGreaterThan(1.2);
+    knob('combat.faceFoeV1', 0); expect(turned()).toBeLessThan(0.05); resetFeelOverride('combat.faceFoeV1');
+  });
   it('knob 0 is the open world as it was: only movement clips', () => {
     knob('combat.fightBodyV1', 0);
     const { plays } = play(90, (f) => (f === 20 ? { attackLight: true } : f > 40 && f < 60 ? { guardHeld: true } : null));
@@ -137,7 +151,8 @@ describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
   });
 });
 
-describe('locked footwork (combat.lockFeetV1)', () => {
+describe('locked footwork (combat.lockFeet)', () => {
+  afterEach(() => forceLockFeet(null));
   /** A locked body facing +z that moves at `deg` to its front for a second: the legs' turn, the trunk's, and which way they run. */
   const circle = (deg: number) => {
     const { host } = createSandbox({ seed: 3 }), a = host.player, fs = fightStateOf(a), look = new FightLook(), r = (deg * Math.PI) / 180;
@@ -148,7 +163,7 @@ describe('locked footwork (combat.lockFeetV1)', () => {
   };
   it('at 0 a circling body has no fight pose: the run as it was', () => { expect(circle(90)).toBeNull(); });
   it('at 1 the legs go the way of the body and the chest stays on the foe, all the way round', () => {
-    knob('combat.lockFeetV1', 1);
+    forceLockFeet(true);
     for (const deg of [0, 30, 60, 90, 120, 150, 180, -45, -90, -135]) {
       const p = circle(deg)!, r = (deg * Math.PI) / 180, run = p.yaw! + (p.gait < 0 ? Math.PI : 0);
       expect(p.upper).toBe(true); expect(p.gait, String(deg)).toBe(Math.abs(deg) > 111 ? -1 : 1);

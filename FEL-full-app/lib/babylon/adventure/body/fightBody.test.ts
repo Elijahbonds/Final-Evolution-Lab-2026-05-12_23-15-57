@@ -1,0 +1,70 @@
+// lane/fight-moves (2026-12-28): THE CLIP ON THE REAL BODY. fightLook.test.ts records what the view asks for; this plays a scripted fight on the
+// hero's own skeleton with the animator, the "never the bind pose" rule and the captured strikes as CharacterLibrary.spawn builds them, and reads
+// which clip holds the body on every frame. It is what found the hammer going back to the idle 0.18 s before the move was over (a one-shot that
+// ends falls to the base loop), and it fails without the hook in movement/view.ts.
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FreeCamera, LoadAssetContainerAsync, NullEngine, Scene, TransformNode, Vector3, type AnimationGroup } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
+import { registerAuthoredClips } from '@/lib/babylon/anim/authored';
+import { installSafePlay } from '@/lib/babylon/anim/clipRegistry';
+import { neverBindPose } from '@/lib/babylon/anim/importSanitizer';
+import { HERO_CAPTURE, installOpponentMotion } from '@/lib/babylon/anim/opponentMotion';
+import { gateContainerRig } from '@/lib/babylon/anim/rigNormalize';
+import type { MoveInput } from '../contracts';
+import { fightStateOf } from '../combat/fightState';
+import { bindMovementView } from '../movement/view';
+import { createSandbox } from '../world/sandboxSetup';
+
+let scene: Scene, engine: NullEngine, animator: CharacterAnimator, groups: AnimationGroup[];
+beforeAll(async () => {
+  engine = new NullEngine();
+  (engine as unknown as { getDeltaTime: () => number }).getDeltaTime = () => 1000 / 60;
+  scene = new Scene(engine); scene.useConstantAnimationDeltaTime = true; scene.metadata = { felModeId: 'adventure' };
+  new FreeCamera('c', new Vector3(0, 1.5, -4), scene);
+  const c = await LoadAssetContainerAsync(`data:model/gltf-binary;base64,${readFileSync('public/models/fel-hero.glb').toString('base64')}`, scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } } as never);
+  gateContainerRig(c, 'fel-hero.glb'); c.addAllToScene();
+  for (const g of c.animationGroups) g.stop();
+  animator = new CharacterAnimator(scene, c.animationGroups);
+  registerAuthoredClips(animator, scene, c.skeletons[0]);
+  neverBindPose(animator, 'idle_stand'); installSafePlay(animator, 'adventure');
+  installOpponentMotion(animator, scene, c.skeletons[0], undefined, HERO_CAPTURE);
+  groups = scene.animationGroups;
+}, 120_000);
+afterAll(() => { scene.dispose(); engine.dispose(); });
+
+type In = Partial<Pick<MoveInput, 'attackLight' | 'attackHeavy' | 'guardHeld' | 'dash' | 'lock' | 'magic'>> & { y?: number };
+/** The player alone, driven by `press`; the clip with the most weight on the body, frame by frame. */
+function fight(frames: number, press: (f: number) => In | null) {
+  const { host } = createSandbox({ seed: 3 }), p = host.player, pose = new TransformNode('pose', scene);
+  for (const a of [...host.world.actors.values()]) if (a.kind === 'monster') host.despawn(a.id);
+  const view = bindMovementView({ animator, poseNode: pose, actor: () => p, telemetry: () => host.movement.inspect(p.id), clock: () => host.tSec });
+  let f = 0;
+  host.setInputSource(p.id, (o) => { const i = press(f) ?? {}; o.move.x = 0; o.move.y = i.y ?? 0; o.camYaw = 0; o.attackLight = !!i.attackLight; o.attackHeavy = !!i.attackHeavy; o.guardHeld = !!i.guardHeld; o.dash = !!i.dash; o.lock = !!i.lock; o.magic = !!i.magic; });
+  const rows: { f: number; top: string; move: string | null; mt: number; guard: boolean; cast: boolean; roll: number }[] = [];
+  for (; f < frames; f++) {
+    host.tick(); view.sync(1 / 60); scene.render();
+    const on = groups.filter((g) => g.isPlaying).map((g) => [g.name, CharacterAnimator.weightOf(g)] as const).map(([n, w]) => [n, w < 0 ? 1 : w] as const).sort((a, b) => b[1] - a[1]);
+    const fs = fightStateOf(p);
+    rows.push({ f, top: on[0]?.[0] ?? 'none', move: fs.move?.id ?? null, mt: fs.moveT, guard: fs.guardWasHeld, cast: !!host.magic.castingOf(p.id), roll: fs.rollSec });
+  }
+  view.dispose(); pose.dispose();
+  return rows;
+}
+const FIGHT = /^(karate_|jab|hook|uppercut|high_kick|roundhouse)/;
+
+describe('the fight clip is the one on the real body', () => {
+  it('a string of three and a heavy: from the third frame of each swing to its end the body is in a strike, never back in the idle', () => {
+    const rows = fight(170, (f) => (f === 20 || f === 34 || f === 48 ? { attackLight: true } : f === 110 ? { attackHeavy: true } : null));
+    const sw = rows.filter((r) => r.move && r.mt > 0.05);
+    expect(sw.length).toBeGreaterThan(60);
+    expect(sw.filter((r) => !FIGHT.test(r.top)).map((r) => `${r.f} ${r.move} ${r.top}`)).toEqual([]);
+    expect(rows[rows.length - 1].top).toBe('idle_stand');   // and it does go back afterwards
+  });
+  it('guard and cast hold the body for as long as they last', () => {
+    const rows = fight(120, (f) => (f >= 20 && f < 60 ? { guardHeld: true } : f === 90 ? { magic: true } : null));
+    expect(rows.filter((r) => r.guard && r.f > 26).map((r) => r.top).filter((t) => t !== 'karate_block')).toEqual([]);
+    const cast = rows.filter((r) => r.cast); expect(cast.length).toBeGreaterThan(5); expect(cast[cast.length - 1].top).toBe('karate_cast_throw');
+  });
+});

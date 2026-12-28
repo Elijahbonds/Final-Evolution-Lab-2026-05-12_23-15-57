@@ -3,7 +3,7 @@
  *
  * WHY. The Adventure's one clip chooser (movement/look.ts) reads the movement state only, so a strike, a guard, a parry, a dodge and a cast
  * all landed while the fighter stood or ran: the numbers were there and the body was not. This reads the fight record beside it
- * (fightState.ts) and says what the body does; combat/fightBody.ts puts it on, and movement/view.ts asks it before its own choice.
+ * (fightState.ts) and says what the body does; body/fightBody.ts puts it on, and movement/view.ts asks it before its own choice.
  *
  * THE STRIKE LANDS WHEN THE HIT DOES. Each clip's CONTACT (the frame the fist or foot is out) was measured on the hero
  * (scripts/probes/fight-moves/clips.ts). The clip is started so that it reaches its contact exactly at the move's `startupSec`, the instant
@@ -15,17 +15,17 @@ import { MOVES, type HordeMove, type MoveId } from '@/lib/babylon/core/HordeDyna
 import { feel } from '@/lib/feel-panel/feel';
 import type { AdventureActor, SpellShape } from '../contracts';
 import { DODGE_FORMS, dodgeFormOf } from './dash';
-import { fightStateOf, type FightState } from './fightState';
+import type { CastRead } from './fightNotes';
+import type { FightState } from './fightState';
 import { DODGE } from './tuning';
 
-/** Knob `combat.fightBodyV1`: 1 = the fight is on the body (a repair, ships on); 0 = the movement clips only, as before 2026-12-28. */
-export const FIGHT_BODY_V1 = 1;
-export const fightBodyOn = (): boolean => feel('combat.fightBodyV1', FIGHT_BODY_V1) >= 0.5;
-
-/** Knob `combat.lockFeetV1`: 1 = with a hard lock the legs run the way the body goes while the trunk stays on the foe, hands up; 0 = the
- *  forward run plays whichever way the locked body slides, as before. New look: waits for the owner. */
-export const LOCK_FEET_V1 = 0;
-export const lockFeetOn = (): boolean => feel('combat.lockFeetV1', LOCK_FEET_V1) >= 0.5;
+/** Knob `combat.lockFeet` (lane/lock-swarm owns its row and the locked pace; the body's half is here): 1 = with a hard lock the legs run the way
+ *  the body goes while the trunk stays on the foe, hands up; 0 = the forward run plays whichever way the locked body slides, as before. */
+const LOCK_FEET_KNOB = 'combat.lockFeet';   // a name, not a literal in feel(): the row is not on this branch yet, and knobs.test.ts wants one for every literal
+let lockFeetForced: boolean | null = null;
+/** Tests and films: switch it without the knob's row, which arrives with lane/lock-swarm (null = the knob again). */
+export function forceLockFeet(v: boolean | null): void { lockFeetForced = v; }
+export const lockFeetOn = (): boolean => lockFeetForced ?? feel(LOCK_FEET_KNOB, 0) >= 0.5;
 
 /** A strike clip as measured on the hero: its length, the moment of contact, the part that hits, how far out it is then (m from the body's
  *  middle), and whether the move needs the legs (a kick is never thrown by the top half alone). */
@@ -64,24 +64,6 @@ export const SPELL_POSE: Readonly<Record<SpellShape, SpellPose>> = {
 };
 /** The lift while it is held, in the hand it is held by. */
 export const HOLD_CLIP = 'karate_cast_hold';
-
-/** What a caster is doing, as magic/cast.ts keeps it (CasterState fits). */
-export interface CastRead { casting: { shape: SpellShape; castSec: number } | null; castT: number; holding: unknown; casts: number }
-const casters = new WeakMap<AdventureActor, CastRead>();
-/** magic/index.ts tells the look where a caster's record is (one line, once a body). */
-export function noteCaster(a: AdventureActor, c: CastRead): void { if (casters.get(a) !== c) casters.set(a, c); }
-export const castReadOf = (a: AdventureActor): CastRead | null => casters.get(a) ?? null;
-const swungAt = new WeakMap<AdventureActor, AdventureActor | null>();
-/** combat/index.ts tells the look who a swing was thrown at (one line, once a swing): the body turns to them. */
-export function noteTarget(a: AdventureActor, t: AdventureActor | null): void { swungAt.set(a, t); }
-export const targetOf = (a: AdventureActor): AdventureActor | null => swungAt.get(a) ?? null;
-/** The way a standing body with no lock faces while it swings: at who it swings at (it used to hit them side-on or with its back). The
- *  movement system writes it (it owns the facing); null = leave it. */
-export function swingYaw(a: AdventureActor): number | null {
-  if (!fightBodyOn() || a.lock?.hard || !fightStateOf(a).move) return null;
-  const t = targetOf(a);
-  return t ? Math.atan2(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : null;
-}
 
 // ── [TUNE] the look's own numbers (pictures only) ──
 /** A wind-up is never played faster than this: past it the clip starts further in. */

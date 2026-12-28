@@ -19,11 +19,11 @@
   scene.onAfterRenderObservable.add(() => {
     if (!F.on || F.busy) return;
     const h = host(), p = h.world.actors.get(F.who || h.playerId), fs = window.__FM.fightStateOf(p), b = F.get(p.id);
-    const clips = b ? b.groups.filter((g) => g.isPlaying).map((g) => [g.name, +(g.weight ?? (g.animatables[0] ? g.animatables[0].weight : -1)).toFixed(2), +((g.animatables[0] && g.animatables[0].masterFrame) || 0).toFixed(1)]) : null;
+    const clips = b ? b.groups.filter((g) => g.isPlaying).map((g) => [g.name, +(g.animatables[0] && g.animatables[0].weight >= 0 ? g.animatables[0].weight : g.weight >= 0 ? g.weight : 1).toFixed(2), +((g.animatables[0] && g.animatables[0].masterFrame) || 0).toFixed(1)]) : null;
     const bones = {}; if (b) for (const k in b.pts) if (b.pts[k]) bones[k] = r3(b.pts[k].getAbsolutePosition());
     const pose = scene.getTransformNodeByName('adv_' + p.id + '_pose'), ov = pose && pose.metadata && pose.metadata.fight && pose.metadata.fight.over;
     const row = { over: ov && ov.weight > 0 ? [ov.clip, +ov.weight.toFixed(2)] : null, turn: pose ? +pose.rotation.y.toFixed(2) : 0, f: F.f, t: +h.tSec.toFixed(3), st: p.state, move: fs.move ? fs.move.id : null, mt: fs.move ? +fs.moveT.toFixed(3) : 0, hit: fs.moveHitDone, dash: +fs.dashSec.toFixed(3), roll: +fs.rollSec.toFixed(3), hom: +fs.homingSec.toFixed(3),
-      guard: fs.guardWasHeld, stun: +p.stunSec.toFixed(2), inv: +p.iframeSec.toFixed(2), pos: r3(p.pos), yaw: +p.facingYaw.toFixed(2), sp: +Math.hypot(p.vel.x, p.vel.z).toFixed(2), sta: Math.round(p.stats.stamina.cur), clips, bones, ev: F.ev.splice(0) };
+      guard: fs.guardWasHeld, cast: F.castOf(h, p), stun: +p.stunSec.toFixed(2), inv: +p.iframeSec.toFixed(2), pos: r3(p.pos), yaw: +p.facingYaw.toFixed(2), sp: +Math.hypot(p.vel.x, p.vel.z).toFixed(2), sta: Math.round(p.stats.stamina.cur), clips, bones, ev: F.ev.splice(0) };
     F.rows.push(row);
     if (F.shoot && F.shoot(row)) {
       F.busy = true;
@@ -46,6 +46,7 @@
     for (const s of F.script) if (s[0] === F.f) for (const e of s[1]) emit(e);
     if (F.f >= F.until) { F.on = false; F.done = true; }
   });
+  F.castOf = (h, p) => h.magic.castingOf(p.id)?.spell.shape ?? null;
   F.ev = [];
   F.hook = () => { const h = host(); if (F.hooked === h) return; F.hooked = h;
     h.bus.on('damage', (e) => F.ev.push([e.sourceId, e.targetId, e.outcome, e.amount, e.via]));
@@ -63,6 +64,10 @@
     for (const [b, at] of down) if (f >= at) { emit({ t: 'button', btn: b, pressed: false }); down.delete(b); }
     p.stats.hp.cur = Math.max(p.stats.hp.cur, p.stats.hp.max * 0.5);   // the fighter is here to show its moves, not to lose
     let m = null, d = 1e9; for (const a of h.world.actors.values()) if ((a.kind === 'monster' || a.kind === 'boss') && a.stats.hp.cur > 0 && !/^wisp|anchor/.test(a.id)) { const q = Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z); if (q < d) { d = q; m = a; } }
+    // first a dash with no lock, then a spell whenever there is room for one
+    if (m && f < 40) { F.stick((m.pos.x - p.pos.x) / (d || 1), (m.pos.z - p.pos.z) / (d || 1)); if (f === 12) F.tap('B'); return; }
+    if (F.trig && f >= F.trig) { emit({ t: 'trigger', side: 'R', value: 0 }); F.trig = 0; }
+    if (m && d > 3 && d < 14 && f > (F.nextCast || 0)) { F.nextCast = f + 150; F.trig = f + 4; emit({ t: 'trigger', side: 'R', value: 1 }); }
     if (!m || d > 90) { F.stick(0, 0); if ((F.idle = (F.idle || 0) + 1) > 90) { F.won = true; F.until = f; } return; } F.idle = 0;
     const lk = p.lock && p.lock.hard ? h.world.actors.get(p.lock.actorId) : null; if (lk && lk.stats.hp.cur > 0) { m = lk; d = Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z); } else if (f % 20 === 0) F.tap('R1');
     const ux = (m.pos.x - p.pos.x) / (d || 1), uz = (m.pos.z - p.pos.z) / (d || 1); const tele = [...h.world.actors.values()].map((a) => [a, h.combat.telegraphOf(a.id)?.phase, h.combat.telegraphOf(a.id)?.t01]).find(([a, ph, t]) => ph === 'windup' && t > 0.75 && Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) < 3.5);

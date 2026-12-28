@@ -10,10 +10,12 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
 import { AdventureStoryStage } from '@/app/play/adventure/stage';
 import { fightStateOf } from '@/lib/babylon/adventure/combat/fightState';
+import { forceLockFeet } from '@/lib/babylon/adventure/combat/fightLook';
 import { MONSTERS } from '@/lib/babylon/adventure/combat/monsters/defs';
 
 const W = window as unknown as Record<string, unknown>;
 W.__FM = { fightStateOf, MONSTERS };
+if (new URLSearchParams(window.location.search).get('lockFeet') === '1') forceLockFeet(true);
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(window.location.search);
 if (q.get('feel')) { setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(q.get('feel')!))) setFeelOverride(k, Number(v)); }

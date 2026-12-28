@@ -5136,7 +5136,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
   {
     id: 'combat.fightBodyV1', label: 'Adventure fights: strikes, guard, parry, dodges and casts are played by the body (1) / the body only stands or runs (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
-    source: 'lib/babylon/adventure/combat/fightLook.ts FIGHT_BODY_V1',
+    source: 'lib/babylon/adventure/combat/fightNotes.ts FIGHT_BODY_V1',
     hint: 'A repair (lane/fight-moves). On: the hero, a human partner and human foes throw the punch on the frame it lands, hold the guard, flick the parry, roll the way they go and cast from the hands; on the run the legs keep running under it. Off: the open world before 2026-12-28. No damage or timing changes.',
   },
   {
@@ -5150,9 +5150,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'New feel, waits for the owner (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 8 metres a second. Off: the press during a dodge is dropped and hits land with half a metre of air.',
   },
   {
-    id: 'combat.lockFeetV1', label: 'Adventure lock-on: the legs run the way you go while the trunk stays on the foe (1) / the forward run slides sideways (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
-    source: 'lib/babylon/adventure/combat/fightLook.ts LOCK_FEET_V1',
-    hint: 'Looks only, waits for the owner (lane/fight-moves). On: circling a foe the hips and legs turn to the way you run (backwards they back-pedal), the chest and the fists stay on the foe. Speeds are the same.',
+    id: 'combat.faceFoeV1', label: 'Adventure strikes: a standing fighter turns to who it swings at, and a kept press goes to the foe the stick points at (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/fightNotes.ts FACE_FOE_V1',
+    hint: 'New feel, on (lane/fight-moves). Only without a hard lock. Off: a standing fighter hits whoever is beside it without turning, and a press kept inside a string always goes to the nearest foe. No damage or timing changes.',
   },
   {
     id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
