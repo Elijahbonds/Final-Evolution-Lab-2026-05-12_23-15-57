@@ -89,7 +89,9 @@ export function leaveGround(a: AdventureActor, b: BodyState, env: StepEnv): void
 /** The ground jump (also from coyote time and the buffer): a spin jump. */
 export function groundJump(a: AdventureActor, b: BodyState, env: StepEnv): void {
   const air = env.p.air;
-  a.vel.y = air.jumpSpeed * Math.sqrt(b.feel.hang);
+  // lane/travel (flow): a jump on a ramp, or just off its lip, adds the climb instead of throwing it away
+  const climb = !env.flow ? 0 : a.grounded ? lipLift(env, a.pos.x, a.pos.z, Math.sin(b.heading), Math.cos(b.heading), b.speed) : Math.max(0, a.vel.y);
+  a.vel.y = air.jumpSpeed * Math.sqrt(b.feel.hang) + climb;
   a.grounded = false;
   b.coyote = Infinity;           // the coyote jump is spent
   b.jumpBuffer = 0;

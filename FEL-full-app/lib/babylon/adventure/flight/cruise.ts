@@ -65,7 +65,9 @@ export function stepCruise(
   let pitchTarget = ascendOf(inp) ? X.maxPitch : inp.descendHeld ? -X.maxPitch : 0;
   if (a.pos.y > F.ceilingY - 5) pitchTarget = Math.min(pitchTarget, 0);
   const gy = env.world.groundY(a.pos.x, a.pos.z);
-  if (gy !== null && a.pos.y - gy < X.cruiseFloorM + 3) pitchTarget = Math.max(pitchTarget, 0.2);
+  // lane/travel (flow): let down on purpose, a cruise goes all the way to the ground and touches down running
+  const letDown = env.flow && inp.descendHeld;
+  if (!letDown && gy !== null && a.pos.y - gy < X.cruiseFloorM + 3) pitchTarget = Math.max(pitchTarget, 0.2);
   fl.pitch += (pitchTarget - fl.pitch) * (1 - Math.exp(-X.pitchEase * dt));
 
   // Speed: toward the top, a dive adds and a climb costs.
@@ -90,5 +92,5 @@ export function stepCruise(
   a.facingYaw = fl.heading;
 
   if (!payFlight(a, b, source, F.drainPerSec.cruise * dt, env.freeFlight)) { fl.glide = true; fl.mode = 'free'; fl.bank = 0; }
-  return boxFlight(a, b, false, env, X.cruiseFloorM);
+  return boxFlight(a, b, letDown, env, letDown ? 0 : X.cruiseFloorM);
 }

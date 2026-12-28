@@ -12,6 +12,7 @@ import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, ships 0)
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
@@ -32,6 +33,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
+  const travelDeck = useTravelDeck();   // lane/travel
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { logLoadError('The coast', err); }, [err]);
   const [touch, setTouch] = useState(false);
@@ -257,7 +259,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       )}
       {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }

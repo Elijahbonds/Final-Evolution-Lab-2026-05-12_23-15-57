@@ -143,4 +143,6 @@ export interface StepEnv {
   freeFlight: boolean;
   /** lane/travel: a building's face stops a body in the air and in flight (MovementSystemOptions.solidAir). */
   solidAir: boolean;
+  /** lane/travel: the body being stepped flies on its own and keeps its speed at a change of way (MovementSystemOptions.flow). */
+  flow: boolean;
 }

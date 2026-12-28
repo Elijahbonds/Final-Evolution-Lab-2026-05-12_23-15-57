@@ -4501,9 +4501,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The weather mount reused for the whole city (the sky, the light, the wet ground; the rain sheet follows the rain effects switch, desktop and TV). ?weather= previews one for a load. The drained Block Court rains on its own while Stormside is built.',
   },
   {
-    id: 'city.vehicles', label: 'Lanternside: bike racks at the stops, the bike (about twice the run) and the board on flat ground', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'city.vehicles', label: 'Lanternside: bike racks at the stops, the bike (about twice the run) and the board', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_VEHICLES',
-    hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace on flat ground outside. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
+    hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace anywhere outside, slopes and ramps too. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
+  },
+  // ── lane/travel (docs/TRAVEL-PLAN.md): one motion between the ways of moving. Ships 0 until the owner has seen the film. ──
+  {
+    id: 'travel.flow', label: 'Open world: run, board, ramp, jump, fly and land running in one motion (1) / as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_FLOW',
+    hint: 'The city and the coast. Press jump again in the air to fly, alone and at no cost; jump held climbs, L1 (Q) lets down, dash held cruises. In the city one button (D-pad down, 2, the touch deck X) brings out your board at the speed you have, puts it away, or readies it for a landing; kickers stand in the road near the bike racks. Speed is carried through every change. The story and the royale keep their own rules. 0 = today. Applies on the next load.',
   },
   {
     id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',

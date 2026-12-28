@@ -38,10 +38,12 @@ export function stepFree(
 
   if (fl.dashT > 0) {
     fl.dashT = Math.max(0, fl.dashT - dt);
-    const sp = F.dashSpeed * mult;
+    const sp = env.flow ? Math.max(F.dashSpeed * mult, Math.hypot(a.vel.x, a.vel.y, a.vel.z)) : F.dashSpeed * mult;   // lane/travel: a burst never slows you
     a.vel.x = fl.dashDir.x * sp; a.vel.y = fl.dashDir.y * sp; a.vel.z = fl.dashDir.z * sp;
   } else {
-    const top = F.freeSpeed * mult * (fl.glide ? X.glideSpeedShare : 1);
+    let top = F.freeSpeed * mult * (fl.glide ? X.glideSpeedShare : 1);
+    // lane/travel (flow): faster than flight's own top (off the board, out of a cruise), a held stick eases down to it
+    if (env.flow && w.mag > 0.5) top = Math.max(top, (Math.hypot(a.vel.x, a.vel.z) - X.carryDecay * dt) / w.mag);
     const tx = w.x * top, tz = w.z * top;
     const ty = fl.glide ? -X.glideSink : ascend ? F.ascendSpeed * mult : descend ? -F.descendSpeed * mult : 0;
     const dx = tx - a.vel.x, dy = ty - a.vel.y, dz = tz - a.vel.z;

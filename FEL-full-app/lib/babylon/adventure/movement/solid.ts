@@ -39,6 +39,7 @@ export function holdOut(a: AdventureActor, px: number, py: number, pz: number, e
   if (moved < 1e-9) return false;
   const feet = Math.max(py, a.pos.y), from = env.world.groundY(px, pz);
   if (!face(env, nx, nz, feet, from, moved)) return false;
+  if (env.flow && a.state === 'flight' && env.world.edge?.(nx, nz)) return false;   // the sea is flown over: boxFlight lifts the body
   const xFree = nx !== px && !face(env, nx, pz, feet, from, moved);
   const zFree = nz !== pz && !face(env, px, nz, feet, from, moved);
   // an outside corner leaves both axes free: the larger one is the way the body was going

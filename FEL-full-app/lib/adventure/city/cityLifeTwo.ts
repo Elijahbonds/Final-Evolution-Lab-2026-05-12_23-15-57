@@ -16,6 +16,7 @@ import { mountCityTime, type CityTime } from './cityTimeView';
 import { bikeRacks, rideUi, RACK_RING_R, type BikeRack, type RideHere } from './cityVehicles';
 import { cityErrands, ERRAND_RING_R, type ErrandPlace } from './cityErrands';
 import { mountRideView, type Rider, type RideView } from './cityRideView';
+import type { TravelPiece } from '@/lib/adventure/travel/templates';   // lane/travel
 import type { WeatherPick } from '@/lib/envWeather/plan';
 import { doorsOnList } from './cityDoors';
 import { cityServiceDoors } from './cityServices';
@@ -37,6 +38,8 @@ export interface LifeTwoPlan {
   extra: ExtraStands | undefined;
   racks: BikeRack[];
   errands: readonly ErrandPlace[];
+  /** lane/travel (`travel.flow`): the kickers near the racks (none with the knob at 0). */
+  ramps?: readonly TravelPiece[];
   /** The racks' and the errand places' walk-ups (the page's cards read them by id). */
   spots: Spot[];
 }
@@ -132,7 +135,7 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
     ? mountCityTime(scene, { lights: w.lights, phone: w.tier === 'mobile', clock: plan.clock, pick: plan.pick, blockRain: plan.blockRain })
     : null;
   const view: RideView | null = plan.racks.length || plan.errands.length || plan.vehicles
-    ? mountRideView(scene, parent, { tier: w.tier, streamOn: w.streamOn, racks: plan.racks, places: plan.errands, rider: w.rider, vehicles: plan.vehicles })
+    ? mountRideView(scene, parent, { tier: w.tier, streamOn: w.streamOn, racks: plan.racks, places: plan.errands, rider: w.rider, vehicles: plan.vehicles, ...(plan.ramps?.length ? { ramps: plan.ramps } : {}) })
     : null;
   if (!time && !view) return null;
   const standById = new Map<string, LifeStand>([...LIFE_STANDS, ...(plan.extra?.stands ?? [])].map((s) => [s.id, s]));

@@ -126,6 +126,8 @@ export function wrapCityWorld(venice: HubWorld, doors: DoorsOn = DOORS_OFF): Cit
   };
   const source: WorldSource = {
     groundY, clear,
+    // lane/travel: the no-go blocks (the sea, the bluffs, the hills) are flown over and never stood on; read only by a body with `flow`
+    edge: (x, z) => index.at(x, z).some((p) => p.id.startsWith('city.nogo.') && pieceY(p, x, z) !== null),
     rails: venice.source.rails,
     walls: venice.source.walls,
     bounds: { minX: CITY_RECT.minX, maxX: CITY_RECT.maxX, minZ: CITY_RECT.minZ, maxZ: CITY_RECT.maxZ },

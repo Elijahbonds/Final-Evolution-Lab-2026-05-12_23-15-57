@@ -85,6 +85,7 @@ import { cityHouseRoomsOn, houseRoomOf } from '@/lib/adventure/city/cityHouseRoo
 // lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
 import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, ships 0 = the deck and the page as before)
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -113,6 +114,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const [restoreOn, setRestoreOn] = useState(false);   // lane/city-c7: city.restore, read on the client
   useEffect(() => { setRestoreOn(cityRestoreOn()); }, []);
   const fade = useRoomFade();
+  const travelDeck = useTravelDeck();   // lane/travel
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
   const together = useTogetherOn();   // lane/city-c10: city.presence, read on the client
@@ -295,7 +297,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       {phase === 'playing' && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
-          <RideChip on={two.vehicles} />{/* lane/city-c9 */}
+          <RideChip on={two.vehicles && !(touch && travelDeck)} />{/* lane/city-c9 */}
           {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold">
@@ -376,7 +378,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !mapOpen && !cardUp && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

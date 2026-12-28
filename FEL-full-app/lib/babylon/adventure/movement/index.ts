@@ -29,7 +29,7 @@ import type {
 import { NEUTRAL_MOVE_INPUT } from '../contracts';
 import { DEFAULT_FLIGHT, DEFAULT_FLIGHT_EXTRA, type FlightExtra, type WorldBounds } from '../flight/params';
 import { canTakeOff, flightSpeedMult } from '../flight/gate';
-import { dropFromFlight, takeOff } from '../flight/common';
+import { dropFromFlight, overEdge, takeOff } from '../flight/common';
 import { stepFree } from '../flight/free';
 import { stepCruise } from '../flight/cruise';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
@@ -87,6 +87,15 @@ export interface MovementSystemOptions {
    * it; absent (the story, the royale, the yard) = the old air, where a body that enters a face comes out on its roof.
    */
   solidAir?: boolean;
+  /**
+   * lane/travel (`travel.flow`; the owner, 2026-12-28: run, board, ramp, jump, fly, land running, in one motion). True for a body now:
+   *   it flies on its own, at no cost: a second jump press in the air takes off (the fused body's own button), L1 lets down;
+   *   it keeps its speed at every change: flight eases down to its own top instead of braking to it, a jump off a ramp adds the
+   *   climb, and a cruise let down to the ground touches down at speed and runs out;
+   *   ground nobody may stand on (world.edge: the sea, the hills) is flown over, never landed on.
+   * False or absent = the rule of 2026-10-06 exactly (flight is fused, or on a flying partner): the story and the royale never set it.
+   */
+  flow?: (a: AdventureActor) => boolean;
 }
 
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
@@ -194,7 +203,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
 
   const env: StepEnv = {
     tSec: 0, world: null as unknown as StepEnv['world'], bus: null as unknown as StepEnv['bus'], p: params, flight, fx,
-    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false, solidAir: opts.solidAir === true,
+    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false, solidAir: opts.solidAir === true, flow: false,
   };
 
   function bodyFor(a: AdventureActor): BodyState {
@@ -337,6 +346,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
 
   function stepBody(a: AdventureActor, ctx: AdventureStepContext, dt: number): void {
     const b = bodyFor(a);
+    env.flow = false;
     a.stateSec += dt;
     if (b.recatchT > 0) b.recatchT = Math.max(0, b.recatchT - dt);
     const rider = riderOf.get(a.id) ?? null;
@@ -370,6 +380,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       return;
     }
 
+    env.flow = !isMount && a.kind === 'player' && !!opts.flow?.(a);   // lane/travel
     // The mount verb (a body that carries nobody, beside its partner).
     if (!isMount && inp.fuse && a.partnerId && (a.state === 'ground' || a.state === 'air')) {
       const m = env.world.actors.get(a.partnerId);
@@ -386,10 +397,11 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     // Flight's source: the fusion for a body on its own, the mount's wings for a body carrying a rider.
     if (isMount && spec && spec.canFly && b.mountStaminaMax === 0) { b.mountStaminaMax = spec.staminaMax; b.mountStamina = spec.staminaMax; }
     const innate = !isMount && a.kind !== 'player' && (a.canFly === true || !!opts.innateFlyer?.(a));
+    const flow = env.flow;
     const source: FlightSource | null = isMount
       ? (spec?.canFly && a.stats.hp.cur > 0 ? 'mount' : null)
-      : innate ? 'fusion' : canTakeOff(a, false);
-    env.freeFlight = innate;
+      : innate || flow ? 'fusion' : canTakeOff(a, false);
+    env.freeFlight = innate || flow;
     const locked = lockYaw(a);
     const rideTop = !isMount && opts.rideTopOf ? opts.rideTopOf(a) : undefined;   // lane/city-c9: the city's bike or board (absent: today)
     const groundTop = isMount && spec ? spec.groundSpeed * b.feel.run
@@ -439,6 +451,8 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
           enterGrind(a, b, caught, env);
           break;
         }
+        // lane/travel: over the sea or the hills there is nothing to land on, so a body that can fly is flying again
+        if (flow && source && a.vel.y <= 0 && overEdge(a, env)) { takeOff(a, b, env); break; }
         if (tryLand(a, b, env) && b.jumpBuffer > 0) groundJump(a, b, env);
         break;
       }

@@ -1,0 +1,13 @@
+/**
+ * TRAVEL'S SWITCH (lane/travel; docs/TRAVEL-PLAN.md; the owner, 2026-12-28: planes, skateboard, running, flying, flight with the
+ * partner, all from the open world). Pure: no Babylon.
+ *
+ * travel.flow  0 = the open world as it is. 1 = one motion across the city: flying alone (a second jump press in the air), the board on
+ *              one button (D-pad down, key 2, the deck's X) at the speed you have, speed carried through every change, kickers by the bike
+ *              racks. On the coast: flying, the sea included. Read once per load. The story and the royale never read it.
+ */
+import { feel } from '@/lib/feel-panel/feel';
+
+/** Ships 0 until the owner has seen the film (a change of feel). */
+export const TRAVEL_FLOW = 0;
+export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;

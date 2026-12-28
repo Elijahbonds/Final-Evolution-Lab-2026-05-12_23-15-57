@@ -85,6 +85,8 @@ export interface AdventureHostOptions {
   rideTopOf?: (a: AdventureActor) => number | undefined;
   /** lane/travel: buildings are solid in the air and in flight (movement's `solidAir`): the open places set it. Absent = the old air. */
   solidAir?: boolean;
+  /** lane/travel (`travel.flow`): this body flies on its own and carries its speed from one way of moving to the next. Absent = today. */
+  flow?: (a: AdventureActor) => boolean;
 }
 
 /** What a tick listener sees (the host's "events" stage, after the systems). */
@@ -170,6 +172,7 @@ export class AdventureHost {
       seed: seed ^ 0xa1,
       ...(o.rideTopOf ? { rideTopOf: o.rideTopOf } : {}),   // lane/city-c9
       ...(o.solidAir ? { solidAir: true } : {}),   // lane/travel
+      ...(o.flow ? { flow: o.flow } : {}),   // lane/travel
     });
     this.combat = createCombatSystem({ localPlayerId: this.playerId, seed: seed ^ 0xa2 });
     const loadout: SpellLoadout = o.loadout ?? o.save.player.spells;
