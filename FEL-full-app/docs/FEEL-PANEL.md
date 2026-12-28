@@ -9305,3 +9305,43 @@ WHO=red FACE=1 ...the same                                                      
 | knob | ships | what it does |
 |---|---|---|
 | `art.finishedShoes` | 1 (reaches only the finished players, who are off at `art.heroOne` 0) | 1: the Evolution Low-Tops show their own low-cut shoe on the finished bodies. 0: the free pair in the bought colour, as before. |
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
+### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
+| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+
+1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
+
+| court | before | with `perf.courtPhoneSet` 1 |
+|---|---|---|
+| Venice Beach | 99 / 93 | the same |
+| Blossom Park | 179 / 126 | 96 / 91 |
+| Canopy Court | 182 / 142 | 100 / 100 |
+| Orbit | 66 / 66 | the same |
+| Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+
+3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
+the row, all its trees and lights in view; a new court fails there until it has been counted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> cloth --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3995
+PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom PICS=3 npx tsx scripts/probes/phone-cloth/cloth.mts     # the set on and off, one frame
+... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
+... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
+```

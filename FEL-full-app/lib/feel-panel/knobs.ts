@@ -3942,6 +3942,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
   },
   {
+    // lane/phone-cloth (2026-12-28)
+    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
+    hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
@@ -5174,6 +5180,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
   },
   {
+    // lane/phone-cloth (2026-12-28)
+    id: 'perf.courtPhoneSet', label: 'Picked courts on a phone: the trees, bulbs and towers drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/nexus/courtPhoneSet.ts COURT_PHONE_SET',
+    hint: 'The phone tier only, in every basketball mode on Blossom Park, Canopy Court and Night Rooftop. The same pieces, colours, shadows and fades with one draw a colour instead of one a ball of blossom. Venice, Orbit and computers are untouched. 0 = as before.',
+  },
+  {
     id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
@@ -5363,6 +5375,25 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
+  },
+  // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
+  {
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
+    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). The screen comes next.',
+  },
+  {
+    id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
+    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+  },
+  {
+    id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',
+    min: 0, max: 20, step: 1, def: 10, unit: 'pts',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_POINTS',
+    hint: 'Needs the switch above at 1. 75 and under add nothing, 99 adds all of it. 10 points is a quarter of the way from 50 to 90, so a quarter of each band.',
   },
   {
     id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
