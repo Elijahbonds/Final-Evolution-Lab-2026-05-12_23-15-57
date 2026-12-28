@@ -3582,3 +3582,16 @@ courts".
 - Deploy: "You dispatch it when main is green". The coordinator session may dispatch the manual deploy workflow once
   `main` is updated and its checks are green. Still his alone: deploy config, schema, payments going live, policy pages.
 - Privacy card 3 wording is redrafted for his approval in `docs/DRAFT-privacy-corrections.md`.
+
+## Video ask, card 3 and moment text (decision card, 2026-12-28, second)
+
+- "Ask to see your client on camera" on the coach's start screen: "Start ticked". The client still chooses.
+- Privacy card 3, approved wording: "In a live session your coach sees a stick figure of your movement and your rep
+  count, and you can talk. At the start your coach may ask to see you on camera: you choose, and you can stop at any
+  time. In a group session only the coach can see your video. Nothing is recorded." Approved as the draft; the policy
+  page itself still changes only when the owner publishes it.
+- The athlete's ask words: approved. "Your coach would like to see you on camera." / "You choose. You can stop at any
+  time. Nothing is recorded." / "Turn on video" / "Not now"; groups add "Only your coach sees it. The other athletes
+  do not." These are no longer drafts.
+- Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
+  ten modes; to be built and flagged per mode.
