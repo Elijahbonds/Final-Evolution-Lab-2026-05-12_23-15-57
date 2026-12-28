@@ -72,7 +72,7 @@ export function pathHalf(s: Pick<Stamp, 'r' | 'len'>, u: number): number {
   const past = Math.max(0, Math.abs(u) - s.len / 2);
   return Math.sqrt(Math.max(0, s.r * s.r - past * past));
 }
-const ICE_STATIONS = 12;
+const ICE_STATIONS = 10;
 const ICE_ACROSS = [-1, -0.72, -0.45, 0, 0.45, 0.72, 1] as const;
 export const ICE_VERTS = (ICE_STATIONS + 1) * ICE_ACROSS.length;
 

@@ -8,7 +8,7 @@ The approval covers `world.change` and `world.breaks`. `world.restore` is not in
 | Bar | before | now, switches on |
 |---|---|---|
 | Place draws in the worst place (limit 87) | 87, full | 72 with every change at its limit at once |
-| Triangles there (limit 42,900) | 41,388 | under the limit with every change at its limit at once |
+| Triangles there (limit 42,900) | 41,388 | 42,844 with every change at its limit at once |
 | Phone, scripted walk through town and beach, most draws / meshes (row 164 / 81) | 105 / 54 | 105 / 55 |
 | Trapped: 30 restless players, 40 s each, casting and slamming at random | | none; the old ice fault, put back, fails the test |
 

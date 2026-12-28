@@ -106,7 +106,7 @@ export function mountCoastBreaks(scene: Scene, relay: () => void, o: { extraProp
   };
 }
 
-export const FIRES_DRAWN = 4, TONGUES = 7;
+export const FIRES_DRAWN = 4, TONGUES = 6;
 export const CRATE_PARTS = 7;
 /** A slatted crate: a dark box with paler boards standing off it, one mesh. */
 function crateMesh(scene: Scene, own: { dispose(): void }[]): Mesh {
