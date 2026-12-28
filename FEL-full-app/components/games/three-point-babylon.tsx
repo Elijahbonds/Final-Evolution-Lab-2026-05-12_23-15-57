@@ -424,7 +424,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
               pips, the CUT chip and the timing key on a sideways phone (docs/HOOPS-AAA-GAP-SHOW.md 3.5); here nothing can sit on it */}
           <MicCaption flow text={micLine.text} who={micLine.who} voiced={hud.micVoiced} />
           {typeof hud.banner === 'string' && hud.banner && (
-            <HudBanner flow text={hud.banner} tone={hud.banner.startsWith('MISS') ? 'text' : 'you'} />
+            <HudBanner flow text={hud.banner} />
           )}
           {typeof hud.meter === 'number' && (
             <ReleaseBar
