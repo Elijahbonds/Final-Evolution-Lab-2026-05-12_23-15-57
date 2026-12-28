@@ -112,7 +112,7 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   physics_arena_soccer_3v3: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide', ...RUNNER] },   // lane/physics-arena §9 slice 2: the 3v3 with keepers (the same; the keepers play the soccer suite's keeper_set and dives)   // lane/physics-arena §9: the arena's soccer (the soccer suite; its goal celebration and slide tackle are aliases of these two)
   threevthree: HOOPS,
   threepoint: { suites: ['hoops'], borrow: ['karate_hit_react', 'football_juke_left', 'dunk_celebrate_big'] },   // the make's celebration
-  carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: [] },   // the hub rotates four sports' bursts
+  carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: ['party_yes', 'party_slump'] },   // the hub rotates four sports' bursts
   karate: COMBAT, 'karate-vs': COMBAT, mixedcombat: COMBAT, showdown: COMBAT, duel: COMBAT,
   football: { suites: ['football'], borrow: ['karate_knockdown', 'karate_floor_hold', 'karate_hit_react', 'freerun_slide', 'freerun_leap'] },   // ANIM-WIRING: the strip's flinch, the tunnel's slide, the ramp's air;   // a trucked defender goes down on the fighter's knockdown; the carrier holds the turf until the reset
   skateboard: BOARD, surf: BOARD, bigair: BOARD,

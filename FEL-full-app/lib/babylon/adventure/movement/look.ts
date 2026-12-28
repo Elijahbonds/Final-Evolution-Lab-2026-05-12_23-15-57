@@ -31,6 +31,9 @@ export const HEAVY_LAND_MPS = 17, HEAVY_LAND_SEC = 0.45, HEAVY_LAND_MAX_RUN = 3;
 /** A jump lands through a soft knee for this long, unless the body is sprinting (it runs straight out). [TUNE] */
 export const LIGHT_LAND_SEC = 0.17, LIGHT_LAND_MAX_RUN = 9;
 
+/** ANIM-WIRING: a body that was down gets UP (it popped from flat to standing in one 0.2 s blend); walking off cuts it short. */
+export const GET_UP_SEC = 0.45, GET_UP_MAX_RUN = 1.5;
+
 const set = (o: MoveClip, clip: string, loop: boolean, fadeSec: number, speedRatio = 1): MoveClip => {
   o.clip = clip; o.loop = loop; o.fadeSec = fadeSec; o.speedRatio = speedRatio; return o;
 };
@@ -46,6 +49,7 @@ export function movementClipFor(
 ): MoveClip {
   switch (a.state) {
     case 'ground': {
+      if ((out.clip === 'karate_floor_hold' || out.clip === 'karate_get_up') && a.stateSec < GET_UP_SEC && t.speed < GET_UP_MAX_RUN) return set(out, 'karate_get_up', false, 0.1);
       const since = tSec - t.landedAt;
       if (t.landedMps >= HEAVY_LAND_MPS && since < HEAVY_LAND_SEC && t.speed < HEAVY_LAND_MAX_RUN) return set(out, 'freerun_land_heavy', false, 0.05);
       if (since < LIGHT_LAND_SEC && t.speed < LIGHT_LAND_MAX_RUN) return set(out, 'freerun_land_light', false, 0.05);

@@ -135,6 +135,7 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
   // #4 #15: per-ball beats (the serve started, the bounce heard)
   let serveStarted = false;
   let lastPoints = 0;
+  let reactMy = 0, reactAi = 0;                      // ANIM-WIRING: the score the bodies last reacted to
   let lastP = 0;
   // #12: where the last swing landed in the window (0..1), or -1 when there is nothing to show
   let hitAt = -1;
@@ -310,9 +311,20 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
     }
   }
 
+  /** ANIM-WIRING: a point moves both bodies (they stood ready through every one): a fist for the taker, a drop for the other. The
+   *  rival's serve and the player's next swing cut in over it, so nothing waits. Off the count, so a warm-up ball is no point. */
+  function reactToPoint(): void {
+    const mine = state.myPts > reactMy, his = state.aiPts > reactAi;
+    reactMy = state.myPts; reactAi = state.aiPts;
+    if (mine === his) return;
+    playerBody?.beat(mine ? 'party_yes' : 'party_slump', { fadeSec: 0.15 });
+    rivalBody?.beat(mine ? 'party_slump' : 'party_yes', { fadeSec: 0.15 });
+  }
+
   function finish(ctx: ModeContext): void {
     if (ended) return;
     ended = true;
+    reactToPoint();   // the last point ends the match before the next frame could read it
     writeWarmed();
     const won = state.myPts > state.aiPts;
     // vis-party: the pressed grade lets go — the end card and the trophy are lit as the rig lit the court
@@ -513,7 +525,7 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
       // #4: the rival serves each new point — the clip starts SERVE_LEAD before the hold ends so his contact is the launch.
       // A point ends in onInput as well as here, so a new point is read off the count, not off this frame's tick.
       const points = state.myPts + state.aiPts + (warmTotal - state.warmup);
-      if (points !== lastPoints) { lastPoints = points; serveStarted = false; }
+      if (points !== lastPoints) { lastPoints = points; serveStarted = false; reactToPoint(); }
       if (!serveStarted && (state.awaiting || state.gap <= SERVE_LEAD)) {
         serveStarted = true;   // (awaiting already: a skipped hold served at once — the serve still plays, late, on that ball)
         rivalBody?.beat(SPORT_CLIP.tennisServe, { fadeSec: state.awaiting ? 0.06 : 0.1 });

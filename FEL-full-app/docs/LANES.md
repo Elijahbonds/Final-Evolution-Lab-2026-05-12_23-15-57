@@ -786,3 +786,6 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 `~/Claude/inbox/PASTE-NOW-*.txt` (headers, SCOPE, OUT OF SCOPE, queue lines), `~/Claude/inbox/NO-REPASTE.lock`;
 `~/Claude/outbox/WEBAPP-LIVE-3a0f4edf.txt`; session notes `project_fel_economy_sessions_harden`,
 `project_fel_hoops_motion_pass`, `project_fel_book_shop_lane`; `~/Claude/outbox/creator-platform-status.md`._
+
+**lane/anim-wiring (2026-12-28), port 4002.** Every clip wired: `lib/babylon/anim/{clipRegistry,clipScope}.ts`, each mode's animation tree (`lib/babylon/anim/*Tree.ts`), `anim/authored/track.ts`,
+the result and move beats in the mode files, `scripts/probes/anim-wiring/**`. What is done and next: `docs/handoff/anim-wiring.md`.

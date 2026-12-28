@@ -1,6 +1,9 @@
 // ANIM-WIRING (2026-12-28): THE RESULT REACHES THE BODY. A holed putt, a home run and a goal had a banner, a flash, a crowd and a
 // sound, and the player who made them stood in his finish. The real golf, derby and penalty modes on a NullEngine; bodies, venue and
 // sound are stubbed, and every clip a body is asked for is recorded. Red without the beats in precisionModes.
+import { join } from 'node:path';
+import { scopeAllows, scopeForMode } from '../anim/clipScope';
+import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine, PBRMaterial, Scene, TargetCamera, TransformNode, Vector3 } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
@@ -138,5 +141,19 @@ describe('penalty: the scorer and the keeper answer the kick', () => {
     mode.onInput!(ctx, { t: 'trigger', side: 'L', value: 1 }); frames(ctx, 0.1);
     expect(plays.me).toContain('loop:freerun_slide');
     expect(plays.me.some((c) => c.startsWith('keeperDive'))).toBe(false);
+  });
+});
+
+describe('the carnival and the tiebreak answer a result (read from the source; their own suites drive the modes)', () => {
+  const src = (f: string) => readFileSync(join(__dirname, f), 'utf8');
+  it('a lost event is a slump, a shot is answered, a point moves both bodies, and each clip is in the mode\'s scope', () => {
+    const court = src('CourtCarnivalMode.ts');
+    expect(court.match(/Body\?\.beat\('party_slump'/g)).toHaveLength(2);
+    expect(court).not.toMatch(/Body\?\.beat\(SPORT_CLIP\.karateHitReact/);
+    expect(src('carnivalEvents.ts')).toMatch(/body\.beat\(onTarget && !saved \? 'party_yes' : 'party_slump'/);
+    const tb = src('TiebreakMode.ts');
+    expect(tb.match(/reactToPoint\(\);/g)).toHaveLength(2);   // each new point, and the one that ends the match
+    expect(tb).toMatch(/if \(mine === his\) return;/);          // a warm-up ball is no point
+    for (const m of ['carnival', 'tiebreak']) for (const c of ['party_yes', 'party_slump']) expect(scopeAllows(scopeForMode(m), c), `${m} ${c}`).toBe(true);
   });
 });
