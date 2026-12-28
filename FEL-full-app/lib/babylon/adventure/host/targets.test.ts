@@ -7,6 +7,7 @@ import { storyGateSpot, storyRoute } from '@/lib/adventure/venice/storyDoor';
 import { v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { wrapCityWorld } from '@/lib/adventure/city/cityWorld';
 import { DOORS_ALL } from '@/lib/adventure/city/cityDoors';
+import { bikeRacks, RACK_RING_R } from '@/lib/adventure/city/cityVehicles';
 import { stopById } from '@/lib/adventure/city/cityLayout';
 import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 import { ALL_SPOTS } from '@/lib/adventure/coast/zoneTown';
@@ -28,10 +29,13 @@ type Ring = { id: string; at: readonly [number, number]; radius: number };
 interface PlaceUnder { source: WorldSource; from: { x: number; z: number }; rings: readonly Ring[]; ways: { x: number; z: number }[]; ok(x: number, z: number): boolean }
 const venice = buildHubWorld(); venice.pieces.push(...hubSolids(v1Spots(), true));
 const city = wrapCityWorld(buildHubWorld(), DOORS_ALL), stop = stopById('crossroads')!, coast = buildCoastWorld();
+// the bike stand beside the stop is drawn (a lit board as tall as you) and is in no solids list: the first bag stood inside it
+const flatAt = (x: number, z: number) => city.source.groundY(x, z) === 0;
+const racks = bikeRacks(flatAt, citySpots(DOORS_ALL).map((s) => [s.at[0], s.at[1]] as const)).flatMap((r) => [{ id: r.id, at: r.ring, radius: RACK_RING_R }, { id: `${r.id}.board`, at: [r.x, r.z] as const, radius: 4 }]);
 const home = { x: venice.spawn.pos.x, z: venice.spawn.pos.z };
 const PLACE: Record<TargetPlace, PlaceUnder> = {
   venice: { source: venice.source, from: home, rings: [...v1Spots(), storyGateSpot()], ways: [home, ...boatRoute(home)], ok: (x, z) => venice.source.groundY(x, z) === 0 },
-  city: { source: city.source, from: { x: stop.at[0], z: stop.at[1] }, rings: citySpots(DOORS_ALL), ways: [], ok: (x, z) => city.source.groundY(x, z) === 0 },
+  city: { source: city.source, from: { x: stop.at[0], z: stop.at[1] }, rings: [...citySpots(DOORS_ALL), ...racks], ways: [], ok: (x, z) => city.source.groundY(x, z) === 0 },
   coast: { source: coast.source, from: { x: coast.spawn.pos.x, z: coast.spawn.pos.z }, rings: ALL_SPOTS, ways: [], ok: (x, z) => walkable(x, z) && (coast.source.groundY(x, z) ?? 9) < 3 },
 };
 const toWay = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }): number => {

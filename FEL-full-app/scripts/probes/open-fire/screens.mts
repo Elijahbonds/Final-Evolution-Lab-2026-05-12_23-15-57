@@ -46,6 +46,8 @@ await Promise.all(sizes.map(async (size) => {
   await press('2'); console.log(size, 'FUSE:', await note()); await shot('note');
   await game(`p.pos.x = 10.2; p.pos.y = 0; p.pos.z = -13.2; p.vel.x = p.vel.z = 0; p.facingYaw = Math.PI * 1.2; h.movement.reset(p.id);`);
   await page.waitForTimeout(1500); console.log(size, 'BESIDE:', await note()); await shot('trainer');
+  // the note never lies on a button
+  console.log(size, 'NOTE OVER BUTTONS:', await page.evaluate(() => { const n = document.querySelector('[data-testid="adventure-note"]')!.getBoundingClientRect(); return [...document.querySelectorAll('button, [role="button"], [aria-label]')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.width < 200 && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; }).map((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').slice(0, 20)); }));
   await press('1'); console.log(size, 'LESSON:', await note()); await shot('learned');
   console.log(size, 'known', await game('return h.loadout.known.join(" ") + " | " + h.loadout.equipped.join(" ")'), errors.length ? errors : '');
 }));

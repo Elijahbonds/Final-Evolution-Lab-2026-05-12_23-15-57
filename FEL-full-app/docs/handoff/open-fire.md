@@ -1,4 +1,106 @@
-# Hand-off: lane/open-fire (2026-12-28)
+# Hand-off: lane/open-fire
+
+## 2026-12-28, second session (own computer): the table is run, both sides; three proposals behind switches at 0
+
+Newest code: `9d6a191a4`. GitHub: see "Checks" below. No PR, no main, no deploy, no dependency, no schema, no workflow.
+
+### What a player notices (ships on)
+
+- Every move answers, or says in a few plain words why not. New since the first pass: vanishing (guard + dash) says "Not enough stamina" or
+  "Not ready yet"; the FUSE / RIDE button says "Your partner is too far to ride" when that is the reason; Alley-Oop says "Grow your bond for
+  this" (it said "You need to be fused", which was wrong).
+- Guard, sprint, the air dash, climbing, sinking, the flight burst, cruise and the partner's order are heard. They were silent.
+- On a phone held upright the note no longer lies on HEAVY and LIGHT (seen in the first picture of it, moved, measured: on no button).
+- The move list tells the truth about the wall run: jump at the wall, then jump again. (It said one press. No feel was changed.)
+
+### The table: every move x place x state x device, the SAME scripted player on both codes
+
+"Before" is finish-release 40b994c0b. The seven fighting places (yard, hub new and after, World 1 twice, World 2, battle royale); pad, keys and touch added up.
+
+| | before | after |
+| --- | --- | --- |
+| a press did nothing | 145 | 0 |
+| refused without a word | 1743 | 0 |
+| no button for it on that device | 46 | 0 |
+| no sound | 1254 | 21, all the air dash, sounded since |
+| no body clip (pad) | 799 | 865: lane/fight-moves' work, not merged here (more moves answer now, so more rows) |
+| no effect (pad) | 581 | 581: lane/magic-fx's work |
+
+Before, worst first: slow-time from its slot (60 cases), special with no lock (42), the held spells on touch (43), next foe on the keyboard (46 with no key).
+Run it: `bash scripts/probes/open-fire/before-after.sh <dir outside the repository>` (about 7 minutes on 4 cores; one job per place).
+
+Proven in the running mode, not only read: everything in "Done" of the first pass below, by the table and by `host/fireAll.test.ts` / `openFire.test.ts`.
+**Faults that were the scripted player's, not the game's:** the drive bar needs `combat.bars` on as well as `combat.energy`; a descent was read before the
+take-off's rise was over; saves after Chapter 1 had bond 0 (the first fusion leaves 13); an untaught spell was tried on another spell's slot.
+
+Three states are left out on purpose, each with its reason in `host/fireAll.ts`: dash attack while locked (the dash is a roll there and a press in it is
+dropped: fight-moves' `combat.strikeFormsV1`), the air string at a full run (you run past the foe), the special with foes on every side ("back" is toward another one).
+
+### Three proposals, each at 0 (0 = exactly as before)
+
+1. **`world.showMoves`** (the coordinator's answer 1): in Venice, the city and on the coast strikes, guard and spells play, and a punching bag and two
+   dummies near where you arrive take real hits and lean. Nobody else can be hit. Nothing is earned: no XP, no special, no bond. Partners leave them alone.
+   Film: `open-fire-film/show-*.jpg`, the real modes, with lane/fight-moves merged LOCALLY so the strikes have bodies. In the film: jab 6, cross 5, launcher 38, heavy 30, bolt 20.
+   Fixed on the way: the coast lent the player no spells, so CAST would have refused there; the partner beat the bag by itself; the city's first bag stood inside the bike
+   stand's lit board, which no solids list knows (`scripts/probes/open-fire/clear-ground.mts` measures what is drawn round each target).
+2. **`story.trainer`** (answer 2): a trainer on the hub's plaza. One press of the PARTNER button, one spell; more lessons after each chapter; with nothing new to teach the press
+   puts another known spell in the picked slot (14 spells, 4 slots, and no screen to change them existed). The bond teaches Give and Go at tier 1 and Alley-Oop at
+   tier 2: the owner's rule of 2026-12-25, which nothing had built. No name and no lines. `trainer.test.ts` learns and slots all 14. Film: `open-fire-film/trainer.jpg`.
+3. **`combat.stickStrikes`** (answer 3): the eight strikes nobody could throw. Table below.
+
+### For lane/fight-moves: the strike table (you own the book; say so here if you want it otherwise)
+
+L = light, H = heavy, small b = stick pulled away from the foe. Player's strings only (`combat/stickStrikes.ts`, one marked line in `strings.ts`).
+
+| presses | strike | | presses | strike |
+| --- | --- | --- | --- | --- |
+| Lb | backSpin | | H, Lb, H | spinElbow |
+| L, Lb | kick | | Lb, L, H or Lb, Lb, H | typhoon |
+| Lb, Lb | roundhouse | | L, Hb | uppercutLink |
+| L, L, Lb or Lb, Lb, Lb | whirl | | Lb at a launched foe | airHook |
+
+Unchanged: Hb first = the special, Hb third = the sweep, everything with no stick. Changed at 1: Lb was a jab, a cross or a sweep.
+Best damage rate of any three presses 137 a second at 0 and at 1; best damage per stamina 2.03 -> 2.27 (+11 %, flagged).
+Your `formMove` (run, after-dodge) runs after the book's answer, so it still wins on an opener.
+
+### Numbers to flag (all new, none was tuned before)
+
+`VERB_CUES` volumes 0.12 to 0.3 and `CLIMB_MPS` 4 (storySfx); target body 0.38 m x 1.8 m, `LEAN` (targetsView); `TRAINER_AT`, reach 2.4 m, the order and chapter of each
+lesson, bond tiers 1 and 2 for the partner spells; the strike table.
+
+### Tests
+
+New: `targets.test.ts` (9), `trainer.test.ts` (4), two in `strikeReach.test.ts`. Changed, and why: `openFire.test.ts` turns `combat.bars` on with `combat.energy` (the bar needs both; the
+old test could never have passed); `fireAll.test.ts` plays each case once and reads it twice. No assertion was relaxed. `lib/input/noRawIndices.test.ts` was red since the first pass
+because the scripted player wrote pad button numbers itself: it now uses `lib/input/fakePad.ts`, the guard is untouched.
+
+### Z and X (lane/lock-swarm)
+
+Both lanes gave these keys a job. Kept here, as the coordinator decided: they are the right stick (`host/keys.ts` `bindAdventureKeys`), which turns the view and, with a lock on,
+flicks to the next foe. lock-swarm: please drop `lockKey` and its listeners when merging.
+
+### Not checked
+
+- On a real phone, or with a real pad. Phone frame time with the targets (two draws a place) and the trainer (one draw) is not measured.
+- Strikes from the knobs above on the body in the story: they wait for fight-moves' clips.
+- After a pause and a gate, scrolls and loot in the royale, changing rails: still not in the table.
+- `lane/land-waves` (skills, traverse: climb, vault, charged jump, board) has not landed; its moves are not in the table.
+
+### Questions only the owner can answer
+
+1. Do you want `world.showMoves` on, after the film?
+2. Who is the trainer: a name, a look, a line? (Today: a plain figure with a cap and a clipboard, called "PARTNER button: learn Hands Up".)
+3. Is light + stick back = kick right for your hands, after a try?
+
+### Next, in order
+
+1. Merge finish-release when land-waves lands and add its moves to `FIRE_MOVES`.
+2. The gaps under "Not checked", loot and pause first.
+3. Phone frame time of the two pictures, before either switch is recommended.
+
+---
+
+# First session (2026-12-28), as it was handed over
 
 Subject, the owner's words: "Making sure we can fire everything in the open world."
 `assumption:` (the coordinator's reading) every attack, combo, heavy, charge, special, finisher, ultimate, spell, projectile, weapon, dodge,
@@ -112,7 +214,7 @@ Test changed: `host/touchRadial.test.ts` (CAST is now a hold; the old assertion 
   dash arrives at once and looks like nothing (`foesBack`).
 - `AdventureRadial`'s two-thumb guard is held behind the drive switch by a test: left alone.
 
-## Questions open for the owner
+## Questions open for the owner (answered by the coordinator, see above)
 
 1. Moves for show in the city, Venice and on the coast (`world.showMoves`, at 0)?
 2. The story never teaches most spells. Should a chapter teach them, or a trainer?

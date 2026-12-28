@@ -17,10 +17,10 @@ import type { WorldSource } from './hostWorld';
 export type TargetPlace = 'venice' | 'city' | 'coast';
 export interface TargetSpot { kind: 'bag' | 'dummy'; x: number; z: number }
 
-/** Beside each place's arrival, off its walks and out of its rings (targets.test.ts holds that against the real layouts). [TUNE] new */
+/** Beside each place's arrival, off its walks and out of its rings (targets.test.ts holds that against the layouts; scripts/probes/open-fire/clear-ground.mts against what is drawn). [TUNE] new */
 export const TARGET_SPOTS: Readonly<Record<TargetPlace, readonly TargetSpot[]>> = {
   venice: [{ kind: 'bag', x: 17, z: -30 }, { kind: 'dummy', x: 21, z: -28 }, { kind: 'dummy', x: 25, z: -30 }],
-  city: [{ kind: 'bag', x: 619, z: 50 }, { kind: 'dummy', x: 623, z: 47 }, { kind: 'dummy', x: 623, z: 53 }],
+  city: [{ kind: 'bag', x: 627, z: 50 }, { kind: 'dummy', x: 631, z: 47 }, { kind: 'dummy', x: 631, z: 53 }],
   coast: [{ kind: 'bag', x: 87, z: 8 }, { kind: 'dummy', x: 89, z: 4 }, { kind: 'dummy', x: 86, z: 0 }],
 };
 /** The body the hit test sees, metres; and the half-width of the post you cannot walk through. [TUNE] new */
