@@ -52,7 +52,7 @@ export function AgentYardStage() {
   const [survey, setSurvey] = useState<FleetSurvey | null>(null);
   const [movedAt, setMovedAt] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<AgentState, number> | null>(null);
-  const [rows, setRows] = useState<{ name: string; state: AgentState; line: string }[]>([]);
+  const [rows, setRows] = useState<{ name: string; state: AgentState; line: string; age: string }[]>([]);
   const [stats, setStats] = useState<{ drawCalls: number; textureMb: number; fps: number } | null>(null);
   // the list is the reference, not the view: the yard is what you came to look at
   const [open, setOpen] = useState(false);
@@ -93,7 +93,7 @@ export function AgentYardStage() {
       if (y.rosterKey === rosterKeyOf(next)) {
         const r = y.refresh(next, next.takenMs);
         setCounts(r.counts);
-        setRows(r.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
+        setRows(r.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
       } else {
         // a lane appeared or went quiet: the ranks themselves change, so the yard is rebuilt — the scene and your
@@ -102,7 +102,7 @@ export function AgentYardStage() {
         const ny = mountAgentYard(h.scene, next, next.takenMs);
         yard.current = ny;
         setCounts(ny.counts);
-        setRows(ny.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
+        setRows(ny.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
         setMovedAt('the ranks changed \u2014 a lane came or went');
         (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: ny, engine: h.scene.getEngine() };
       }
@@ -120,7 +120,7 @@ export function AgentYardStage() {
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
     setCounts(y.counts);
-    setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
+    setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
@@ -198,6 +198,7 @@ export function AgentYardStage() {
               <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATE_COLOUR[r.state] }} />
               <span>
                 <span className="font-semibold">{r.name}</span>
+                {r.age ? <span className="text-fel-white-50"> · {r.age}</span> : null}
                 <span className="text-fel-white-60"> — {r.line}</span>
               </span>
             </li>

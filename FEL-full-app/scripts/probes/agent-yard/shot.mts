@@ -110,18 +110,32 @@ const plates = await page.evaluate(`(() => {
  * THE LIVE REFRESH, on the real page. The unit tests measure refresh() on a NullEngine with a stubbed canvas; this
  * checks the same call on a real GPU scene with real nameplates: states move, plates repaint, and NOTHING is rebuilt
  * (the mesh count must not creep, or a refresh leaks a yard every thirty seconds).
+ *
+ * It also reads the MAT off the real vertex buffers. A station carries its state as baked vertex colours, which
+ * cannot be re-tinted, so a refresh rebuilds the desk; the first version re-tinted the mesh's emissive instead and
+ * left every mat showing the state the agent used to be in. After standing the whole yard down, no mat anywhere may
+ * still be lit — the states are gone, so their colours must be too.
  */
 const live = await page.evaluate(`(() => {
   const h = window.__agentYard;
   if (!h) return { ok: false, why: 'no yard handle on the page' };
   const before = h.scene.meshes.length;
   const working = h.yard.members.filter((m) => m.state === 'working').length;
+  const lit = (m) => {
+    const d = m.body.meshes[1].getVerticesData('color');
+    let n = 0;
+    if (d) for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i+1], d[i+2]) > 0.6) n++;
+    return n;
+  };
+  const litBefore = h.yard.members.reduce((n, m) => n + (lit(m) > 0 ? 1 : 0), 0);
   const r = h.yard.refresh(null, Date.now());          // nothing landed anywhere: everyone should stand down
   const after = h.scene.meshes.length;
   const frozen = h.yard.members.every((m) => m.state === 'offline');
+  const litAfter = h.yard.members.reduce((n, m) => n + (lit(m) > 0 ? 1 : 0), 0);
   return {
-    ok: after === before && frozen && r.counts.working === 0 && (working === 0 || r.moved.length > 0),
+    ok: after === before && frozen && r.counts.working === 0 && (working === 0 || r.moved.length > 0) && litAfter === 0,
     meshesBefore: before, meshesAfter: after, wasWorking: working, moved: r.moved.length, allOffline: frozen,
+    litMatsBefore: litBefore, litMatsAfter: litAfter,
   };
 })()`);
 

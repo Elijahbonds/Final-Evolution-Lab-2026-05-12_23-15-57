@@ -13,7 +13,7 @@
 
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, type Scene } from '@babylonjs/core';
 import { FLEET, type AgentDef, type AgentPost } from '@/lib/agents/fleet';
-import { STATE_COLOUR, agentLineOf, agentStateOf, tally, type AgentFacts, type AgentState } from '@/lib/agents/agentState';
+import { STATE_COLOUR, agentLineOf, agentStateOf, agoWords, tally, type AgentFacts, type AgentState } from '@/lib/agents/agentState';
 import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
@@ -35,7 +35,7 @@ const PLATE_Y = 2.22;
 /** A nameplate and the hook that repaints it, so a state change does not rebuild the yard. */
 interface PlateHandle {
   readonly mesh: Mesh;
-  repaint(name: string, line: string, stateHex: string): void;
+  repaint(name: string, line: string, stateHex: string, age: string): void;
 }
 
 export interface YardMember {
@@ -44,6 +44,8 @@ export interface YardMember {
   /** Mutable: `refresh()` moves a body between states in place. */
   state: AgentState;
   line: string;
+  /** How long since this agent last did anything here: "now", "12m", "3h", "2d", "5w", or '' if nothing has. */
+  age: string;
   readonly body: AgentBody;
 }
 
@@ -134,24 +136,35 @@ function ground(scene: Scene, parent: TransformNode): Mesh[] {
   return made;
 }
 
-function plate(scene: Scene, key: string, name: string, line: string, stateHex: string): PlateHandle {
+function plate(scene: Scene, key: string, name: string, line: string, stateHex: string, age: string): PlateHandle {
   const tex = new DynamicTexture(
     `${AGENT_MESH}plate_${key}`, { width: PLATE_PX_W, height: PLATE_PX_H }, scene,
     false,                              // no mipmaps …
     Texture.BILINEAR_SAMPLINGMODE,      // … so say so in the sampling mode too, or the texture is incomplete
   );
   const c = tex.getContext() as CanvasRenderingContext2D;
-  const paint = (nm: string, ln: string, hex: string) => {
+  const paint = (nm: string, ln: string, hex: string, ag: string) => {
   c.clearRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = '#100e14';                       // opaque: a translucent plate washed out against the sky
   c.fillRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = hex;                             // the state's own stripe down the edge
   c.fillRect(0, 0, 22, PLATE_PX_H);
   const [top, bottom] = plateText(nm, ln);
+  // the age, right-aligned in the top line's corner: a station three weeks cold and one from five minutes ago read
+  // exactly alike without it. The name is clipped to what is left, so a long name can never run into it.
+  c.textBaseline = 'top';
+  let right = PLATE_PX_W - 50;
+  if (ag) {
+    c.font = '46px sans-serif';
+    c.fillStyle = '#8f8a99';
+    c.textAlign = 'right';
+    c.fillText(ag, right, 36);
+    right -= c.measureText(ag).width + 26;
+    c.textAlign = 'left';
+  }
   c.fillStyle = '#f5f3f0';
   c.font = 'bold 80px sans-serif';
-  c.textBaseline = 'top';
-  c.fillText(top, 50, 26, PLATE_PX_W - 80);
+  c.fillText(top, 50, 26, Math.max(80, right - 50));
   c.fillStyle = '#b9b2c2';
   c.font = '52px sans-serif';
   c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
@@ -161,7 +174,7 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   tex.update();
   tex.hasAlpha = false;
   };
-  paint(name, line, stateHex);
+  paint(name, line, stateHex, age);
 
   const mat = new StandardMaterial(`${AGENT_MESH}platemat_${key}`, scene);
   mat.emissiveTexture = tex;
@@ -201,16 +214,17 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     if (!station) continue;                       // laid out nowhere: never guess a place
     const state = agentStateOf(def, facts, now);
     const line = agentLineOf(def, facts, state);
+    const age = agoWords(facts?.lastCommitMs, now);
     const body = buildAgentBody(scene, {
       id: def.id, hue: def.hue, post: def.post,
       at: stationAt(station.at), yaw: station.yaw, state,
     });
     body.root.parent = root;
-    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), def.name, line, STATE_COLOUR[state]);
+    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), def.name, line, STATE_COLOUR[state], age);
     p.mesh.parent = body.root;
     p.mesh.position.set(0, PLATE_Y, 0);
     extra.push(p.mesh);
-    members.push({ def, station, state, line, body });
+    members.push({ def, station, state, line, age, body });
     plates.set(def.id, p);
   }
 
@@ -250,14 +264,16 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         const facts = by.get(m.def.id) ?? null;
         const state = agentStateOf(m.def, facts, at);
         const line = agentLineOf(m.def, facts, state);
-        if (state === m.state && line === m.line) continue;
+        const age = agoWords(facts?.lastCommitMs, at);
+        if (state === m.state && line === m.line && age === m.age) continue;
         if (state !== m.state) {
           moved.push({ name: m.def.name, from: m.state, to: state });
           m.body.state = state;
         }
         m.state = state;
         m.line = line;
-        plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state]);
+        m.age = age;
+        plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state], age);
       }
       return { counts: tally(members.map((x) => x.state)), members, moved };
     },

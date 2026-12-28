@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIVE_LANE_DAYS, MAX_LANE_WORKERS, agentForRef, branchName, emptySurvey, factsOf, isLaneRef,
-  laneWorkerName, liveLaneWorkers, newestByAgent, parseAheadBehind, parseRefLine, parseRefs,
+  laneWorkerName, liveLaneWorkers, mergeTreeNames, newestByAgent, parseAheadBehind, parseRefLine, parseRefs,
 } from './survey';
 
 const SEC = Math.floor(Date.parse('2026-12-28T12:00:00Z') / 1000);
@@ -130,5 +130,47 @@ describe('emptySurvey', () => {
     const s = emptySurvey(1);
     expect(s.facts).toEqual([]);
     expect(s.notes.join(' ')).toContain('no survey taken');
+  });
+});
+
+describe('reading the conflicting paths out of merge-tree', () => {
+  const OUT = [
+    '0a1b2c3d4e5f60718293a4b5c6d7e8f901234567',
+    'FEL-full-app/lib/a.ts',
+    'FEL-full-app/lib/b.ts',
+    '',
+    'Auto-merging FEL-full-app/lib/a.ts',
+    'CONFLICT (content): Merge conflict in FEL-full-app/lib/a.ts',
+    '',
+  ].join('\n');
+
+  it('takes the paths and stops at the blank line, so prose never reads as a filename', () => {
+    expect(mergeTreeNames(OUT)).toEqual(['FEL-full-app/lib/a.ts', 'FEL-full-app/lib/b.ts']);
+  });
+
+  it('drops the tree id, which is not a path', () => {
+    expect(mergeTreeNames(OUT)).not.toContain('0a1b2c3d4e5f60718293a4b5c6d7e8f901234567');
+  });
+
+  it('claims nothing when the output is not the shape we think it is', () => {
+    expect(mergeTreeNames('')).toEqual([]);
+    expect(mergeTreeNames('fatal: not a tree\n')).toEqual([]);
+    expect(mergeTreeNames('CONFLICT (content): Merge conflict in a.ts\n')).toEqual([]);
+  });
+
+  it('survives Windows line endings and a conflict with no trailing prose', () => {
+    expect(mergeTreeNames('abcdef1\r\nlib/a.ts\r\n')).toEqual(['lib/a.ts']);
+    expect(mergeTreeNames('abcdef1\nlib/a.ts')).toEqual(['lib/a.ts']);
+  });
+
+  it('a path with a space in it stays one path', () => {
+    expect(mergeTreeNames('abcdef1\nlib/my file.ts\n\n')).toEqual(['lib/my file.ts']);
+  });
+
+  it('factsOf only carries the files when it is actually blocked', () => {
+    const row = { ref: 'refs/heads/agent/pm/x', unixSec: 1, subject: 's' };
+    expect(factsOf('pm', row, { ahead: 1, behind: 1 }, true, ['a.ts']).conflictFiles).toEqual(['a.ts']);
+    expect(factsOf('pm', row, { ahead: 1, behind: 1 }, false, ['a.ts']).conflictFiles).toBeUndefined();
+    expect(factsOf('pm', row, { ahead: 1, behind: 1 }, true, []).conflictFiles).toBeUndefined();
   });
 });

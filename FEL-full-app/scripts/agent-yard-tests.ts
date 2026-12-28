@@ -215,5 +215,50 @@ console.log('[agent-yard] OFFLINE — local git reads only, no model called, no 
   }
 }
 
+// ── the station's colour, and what a blocked station is allowed to claim ───────────────────────────────────────────
+{
+  // comments carry the words these checks match on, so they are stripped before anything is matched
+  const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const read = (f: string) => strip(readFileSync(join(ROOT, f), 'utf8'));
+  const shape = read('lib/babylon/agents/agentShape.ts');
+  const body = read('lib/babylon/agents/agentBody.ts');
+
+  // the mat is what makes the yard readable from the overview, and it must not cost a draw
+  ok('station: the mat is part of the desk\u2019s own bake, so 27 of them are still 27 meshes',
+    /col: 'mat'/.test(shape) && !/new Mesh|CreateGround/.test(shape));
+  ok('station: the mat\u2019s glow follows the state\u2019s own lamp level, so an unlit state stays unlit',
+    /mat: \{ hex: stateHex, glow: [\d.]+ \* lamp \}/.test(shape));
+  ok('station: a state change REBUILDS the desk \u2014 baked vertex colours cannot be re-tinted, and a stale mat ' +
+    'is the yard lying about who is working',
+    /desk\.bake\.dispose\(\);\s*\n\s*desk = buildShape\(/.test(body));
+
+  // the age, and the conflicting files: both are measured, never guessed
+  const state = read('lib/agents/agentState.ts');
+  const yard = read('lib/babylon/agents/AgentYard.ts');
+  ok('plate: it says how long ago, so a station three weeks cold does not read like one from five minutes ago',
+    /agoWords\(facts\?\.lastCommitMs, now\)/.test(yard) && /agoWords\(facts\?\.lastCommitMs, at\)/.test(yard));
+  ok('plate: a blocked station names the files in the way, from merge-tree\u2019s own output',
+    /conflictWords\(facts\?\.conflictFiles\)/.test(state));
+  const survey = read('lib/agents/survey.ts');
+  ok('survey: the conflicting paths are read from the tree listing only, never from the prose after the blank line',
+    /if \(line\.trim\(\)\.length === 0\) break;/.test(survey) && /\[0-9a-f\]\{7,64\}/.test(survey));
+  ok('survey: a run that is not blocked carries no file list, so the yard cannot claim a conflict it did not measure',
+    /conflicted && conflictFiles\.length > 0 \? conflictFiles : undefined/.test(survey));
+}
+
+// ── the canvas stand-in is for tests, and must never reach anything that ships ─────────────────────────────────────
+{
+  const hits = execFileSync('git', ['grep', '-l', 'testing/stubCanvas', '--', 'app', 'lib', 'components', 'scripts'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim().split('\n').filter(Boolean);
+  // this file names the module in order to ask about it, and the module names itself; neither is a consumer
+  const shipped = hits.filter((f) => !/\.test\.tsx?$/.test(f)
+    && !f.endsWith('lib/testing/stubCanvas.ts') && !f.endsWith('scripts/agent-yard-tests.ts'));
+  ok('stub: the canvas stand-in is imported by tests ONLY \u2014 it stands in for the browser, never for shipped code',
+    shipped.length === 0, shipped.join(', '));
+  ok('stub: and it is imported by at least one test, so it is not dead weight',
+    hits.some((f) => /\.test\.tsx?$/.test(f)), hits.join(', '));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

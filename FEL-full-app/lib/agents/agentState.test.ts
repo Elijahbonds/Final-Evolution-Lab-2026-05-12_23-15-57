@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLEET, agentBranchNs, agentById, seenAgents, type AgentDef } from './fleet';
-import { WORKING_WINDOW_MS, agentLineOf, agentStateOf, tally, STATE_COLOUR, STATE_LAMP, type AgentFacts } from './agentState';
+import { WORKING_WINDOW_MS, agoWords, agentLineOf, conflictWords, agentStateOf, tally, STATE_COLOUR, STATE_LAMP, type AgentFacts } from './agentState';
 
 const NOW = Date.parse('2026-12-28T12:00:00Z');
 const seen: AgentDef = { id: 'x', name: 'X', post: 'builder', tier: 'frontier', owns: '', refuses: '', feed: 'branch', branchPrefix: ['hub/'], source: 'test', hue: 0 };
@@ -134,5 +134,59 @@ describe('the fleet roster', () => {
 describe('tally', () => {
   it('counts every state, including the ones at zero', () => {
     expect(tally(['working', 'working', 'blocked'])).toEqual({ working: 2, review: 0, blocked: 1, idle: 0, offline: 0 });
+  });
+});
+
+describe('how long ago a station last did anything', () => {
+  const at = (ms: number) => agoWords(NOW - ms, NOW);
+
+  it('counts up through the units a nameplate can fit', () => {
+    expect(at(0)).toBe('now');
+    expect(at(30_000)).toBe('now');
+    expect(at(60_000)).toBe('1m');
+    expect(at(59 * 60_000)).toBe('59m');
+    expect(at(60 * 60_000)).toBe('1h');
+    expect(at(23 * 3600_000)).toBe('23h');
+    expect(at(24 * 3600_000)).toBe('1d');
+    expect(at(6 * 24 * 3600_000)).toBe('6d');
+    expect(at(7 * 24 * 3600_000)).toBe('1w');
+    expect(at(40 * 24 * 3600_000)).toBe('5w');
+  });
+
+  it('says nothing when there is nothing to say, rather than printing a dash', () => {
+    expect(agoWords(undefined, NOW)).toBe('');
+    expect(agoWords(Number.NaN, NOW)).toBe('');
+    expect(agoWords(Number.POSITIVE_INFINITY, NOW)).toBe('');
+  });
+
+  it('a clock-skewed commit from the future reads as now, never as a negative age', () => {
+    expect(agoWords(NOW + 10 * 60_000, NOW)).toBe('now');
+  });
+
+  it('stays short enough for the corner of a plate', () => {
+    for (const ms of [0, 6e4, 3.6e6, 8.6e7, 6e8, 3e9, 3e10]) expect(at(ms).length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('a blocked station says WHERE it is stuck', () => {
+  it('names the one file, by its basename', () => {
+    expect(conflictWords(['FEL-full-app/lib/babylon/agents/agentBody.ts'])).toBe('conflicts in agentBody.ts');
+  });
+
+  it('counts them and shows the first three', () => {
+    expect(conflictWords(['a/x.ts', 'b/y.ts', 'c/z.ts'])).toBe('conflicts in 3 files: x.ts, y.ts, z.ts');
+    expect(conflictWords(['a.ts', 'b.ts', 'c.ts', 'd.ts'])).toBe('conflicts in 4 files: a.ts, b.ts, c.ts…');
+  });
+
+  it('falls back to the old wording when merge-tree would not say, rather than claiming a file', () => {
+    expect(conflictWords(undefined)).toBe('cannot reach the lane without a resolve');
+    expect(conflictWords([])).toBe('cannot reach the lane without a resolve');
+    expect(conflictWords(['', '  '])).toBe('cannot reach the lane without a resolve');
+  });
+
+  it('a blocked plate carries the files through', () => {
+    const def = FLEET.find((d) => d.id === 'builder')!;
+    const line = agentLineOf(def, { id: 'builder', branch: 'hub/x', lastSubject: 'wire the ledger', ahead: 2, behind: 3, conflicted: true, conflictFiles: ['lib/a.ts', 'lib/b.ts'] }, 'blocked');
+    expect(line).toBe('wire the ledger — conflicts in 2 files: a.ts, b.ts');
   });
 });

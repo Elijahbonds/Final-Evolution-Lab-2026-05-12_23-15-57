@@ -39,6 +39,10 @@ const NOT_IMPORTED: Record<string, string> = {
   // dead), but this one exists to be imported by them: six rule tests strip comments with it before scanning
   // source. Counting tests generally would blind the check; excusing this one file by name does not.
   'lib/testing/sourceScan.ts': 'test support — imported by the rule tests that scan source, and tests are not counted as consumers',
+  // Same class, same shelf (agent yard, 2026-12-28): Node has no OffscreenCanvas, which Babylon reaches for to draw
+  // a nameplate, so a scene with any text in it cannot be built under a NullEngine without a stand-in. It exists to
+  // be imported by tests and by nothing else; shipping code must never touch it.
+  'lib/testing/stubCanvas.ts': 'test support — the browser\'s canvas stood in for under Node, imported by the agent-yard scene tests, and tests are not counted as consumers',
   // R5 / HOOPS-10 round 5 (2026-10-01): training had no headless sim while dance, dunkduel and irl/acting all
   // carry one. The sim is the mode's scoring rules extracted so the integrity ceiling and the win-rate read run
   // headless; its only caller today is its test (same class as sourceScan above — tests are not consumers).

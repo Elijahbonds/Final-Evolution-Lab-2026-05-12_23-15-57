@@ -41,6 +41,12 @@ export interface AgentFacts {
   readonly behind?: number;
   /** The branch cannot merge the lane cleanly (a real conflict, measured by `git merge-tree`). */
   readonly conflicted?: boolean;
+  /**
+   * WHICH files conflict, when it is blocked. `git merge-tree --name-only` already prints these and the first
+   * version read only its exit code, so the yard could say an agent was stuck but never where — the one thing you
+   * actually need in order to unstick it. Empty when nothing conflicts or the names could not be read.
+   */
+  readonly conflictFiles?: readonly string[];
 }
 
 /** How long after its last commit an agent still reads as at the desk (ms). [TUNE] */
@@ -70,6 +76,39 @@ export function agentStateOf(def: AgentDef, facts: AgentFacts | null, now: numbe
 }
 
 /** One line for the nameplate: what this agent is doing, or why there is nothing to show. */
+/**
+ * How long ago, in as few characters as a nameplate can spare: "now", "12m", "3h", "2d", "5w".
+ *
+ * The plates said WHAT an agent last did but never WHEN, so a station three weeks cold and one from five minutes ago
+ * read exactly alike until you worked out the states between them. Empty when there is nothing to say, so a plate
+ * with no commit behind it stays quiet rather than printing a dash.
+ */
+export function agoWords(lastMs: number | undefined, now: number): string {
+  if (typeof lastMs !== 'number' || !Number.isFinite(lastMs)) return '';
+  const ms = now - lastMs;
+  if (ms < 0) return 'now';                       // a future-stamped commit is "just now", never a negative age
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'now';
+  if (min < 60) return `${min}m`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day}d`;
+  return `${Math.floor(day / 7)}w`;
+}
+
+/**
+ * What is in the way, named. "conflicts in agentBody.ts", "conflicts in 3 files: a.ts, b.ts, c.ts", or the old wording
+ * when `merge-tree` would not say. A path is shown by its basename — a plate has room for the file, not the tree.
+ */
+export function conflictWords(files: readonly string[] | undefined): string {
+  const names = (files ?? []).filter((f) => f.trim().length > 0);
+  if (names.length === 0) return 'cannot reach the lane without a resolve';
+  const base = (f: string) => f.split('/').pop() ?? f;
+  if (names.length === 1) return `conflicts in ${base(names[0])}`;
+  return `conflicts in ${names.length} files: ${names.slice(0, 3).map(base).join(', ')}${names.length > 3 ? '\u2026' : ''}`;
+}
+
 export function agentLineOf(def: AgentDef, facts: AgentFacts | null, state: AgentState): string {
   if (state === 'offline') {
     if (def.feed === 'none') return `at its post \u2014 ${postWord(def)} (not visible from this repository)`;
@@ -80,7 +119,7 @@ export function agentLineOf(def: AgentDef, facts: AgentFacts | null, state: Agen
   const subject = facts?.lastSubject?.trim();
   const branch = facts?.branch ?? '';
   const what = subject && subject.length > 0 ? subject : branch;
-  if (state === 'blocked') return `${what} \u2014 cannot reach the lane without a resolve`;
+  if (state === 'blocked') return `${what} \u2014 ${conflictWords(facts?.conflictFiles)}`;
   if (state === 'review') return `${what} \u2014 waiting on a merge`;
   return what;
 }

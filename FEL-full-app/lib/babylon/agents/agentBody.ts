@@ -14,7 +14,7 @@
 
 import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Mesh, type Observer, type Scene } from '@babylonjs/core';
 import { bakeParts, type PartsBake } from '@/lib/sanctuary/bodyBake';
-import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
+import { STATE_COLOUR, STATE_LAMP, type AgentState } from '@/lib/agents/agentState';
 import { BADGE_OF, agentShape, deskShape, type AgentShape, type BadgeKind, type Solid } from './agentShape';
 import { isFrozen, phaseOf, poseAt } from './agentPose';
 
@@ -117,7 +117,7 @@ export function buildAgentBody(scene: Scene, o: AgentBodyOpts): AgentBody {
   const deskPose = new TransformNode(`${AGENT_MESH}${key}_deskpose`, scene);
   deskPose.parent = root;
   deskPose.position.set(0, 0, 0.62);
-  const desk = buildShape(scene, `${key}_desk`, deskPose, deskShape(stateHex));
+  let desk = buildShape(scene, `${key}_desk`, deskPose, deskShape(stateHex, STATE_LAMP[o.state]));
 
   const torso = built.nodes.get('torso')!;
   const head = built.nodes.get('head')!;
@@ -161,9 +161,20 @@ export function buildAgentBody(scene: Scene, o: AgentBodyOpts): AgentBody {
     state = s;
     posedOnce = false;
     const hex = STATE_COLOUR[s];
-    // the badge and the lamp are the only parts that change colour; both are baked, so the whole-mesh emissive carries it
     const c = Color3.FromHexString(hex);
     built.bake.material.emissiveColor = c.scale(0.1);
+
+    /**
+     * THE DESK IS REBUILT, not re-tinted. Its mat and lamp carry the state as BAKED VERTEX COLOURS, and a bake's
+     * vertex colours cannot be rewritten from here — `bakeParts` is shared with the garden body and the story's
+     * foes and does not hand back which vertices belong to which part, and it is not this view's to change.
+     *
+     * Re-tinting the whole mesh's emissive, which is all the first version did, left the mat showing the colour of
+     * the state the agent used to be in: the yard's clearest signal would have gone stale on exactly the agents
+     * that had just moved. Only a body whose state actually changed pays for this, and only its desk.
+     */
+    desk.bake.dispose();
+    desk = buildShape(scene, `${key}_desk`, deskPose, deskShape(hex, STATE_LAMP[s]));
     desk.bake.material.emissiveColor = c.scale(0.45);
     apply();
   };
@@ -173,7 +184,7 @@ export function buildAgentBody(scene: Scene, o: AgentBodyOpts): AgentBody {
     id: o.id,
     get state() { return state; },
     set state(s: AgentState) { setState(s); },
-    meshes: [built.bake.mesh, desk.bake.mesh],
+    get meshes() { return [built.bake.mesh, desk.bake.mesh]; },
     draws: 2,
     dispose() {
       if (obs) scene.onBeforeRenderObservable.remove(obs);

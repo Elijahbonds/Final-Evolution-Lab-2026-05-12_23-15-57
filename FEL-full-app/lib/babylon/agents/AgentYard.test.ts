@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { installStubCanvas } from '@/lib/testing/stubCanvas';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { mountAgentYard, rosterKeyOf } from './AgentYard';
 import { isFrozen } from './agentPose';
@@ -17,15 +18,7 @@ import type { FleetSurvey } from '@/lib/agents/survey';
  * `repaint()` still run for real — the drawing simply goes nowhere, and whether a plate reads is measured on real
  * pixels in a real browser by scripts/probes/agent-yard/shot.mts.
  */
-const ctx2d = () => new Proxy({}, {
-  get: (_t, k) => (k === 'canvas' ? { width: 1, height: 1 } : () => undefined),
-  set: () => true,
-});
-class StubCanvas {
-  constructor(public width: number, public height: number) {}
-  getContext() { return ctx2d(); }
-}
-(globalThis as unknown as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= StubCanvas;
+installStubCanvas();
 
 const NOW = Date.parse('2026-12-28T12:00:00Z');
 const scene = () => new Scene(new NullEngine());
