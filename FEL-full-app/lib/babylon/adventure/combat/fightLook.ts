@@ -1,0 +1,235 @@
+/**
+ * FIGHT LOOK (lane/fight-moves, 2026-12-28): which FIGHT clip is on a body now, as a pure decision (no Babylon).
+ *
+ * WHY. The Adventure's one clip chooser (movement/look.ts) reads the movement state only, so a strike, a guard, a parry, a dodge and a cast
+ * all landed while the fighter stood or ran: the numbers were there and the body was not. This reads the fight record beside it
+ * (fightState.ts) and says what the body does; combat/fightBody.ts puts it on, and movement/view.ts asks it before its own choice.
+ *
+ * THE STRIKE LANDS WHEN THE HIT DOES. Each clip's CONTACT (the frame the fist or foot is out) was measured on the hero
+ * (scripts/probes/fight-moves/clips.ts). The clip is started so that it reaches its contact exactly at the move's `startupSec`, the instant
+ * index.ts resolves the hit; after it the clip runs on at the book's own rate (HordeDynamics MOVES[].speed) as the follow-through.
+ * Nothing here changes a number of the fight: it only reads.
+ */
+
+import { MOVES, type HordeMove, type MoveId } from '@/lib/babylon/core/HordeDynamics';
+import { feel } from '@/lib/feel-panel/feel';
+import type { AdventureActor, SpellShape } from '../contracts';
+import { fightStateOf, type FightState } from './fightState';
+
+/** Knob `combat.fightBodyV1`: 1 = the fight is on the body (a repair, ships on); 0 = the movement clips only, as before 2026-12-28. */
+export const FIGHT_BODY_V1 = 1;
+export const fightBodyOn = (): boolean => feel('combat.fightBodyV1', FIGHT_BODY_V1) >= 0.5;
+
+/** A strike clip as measured on the hero: its length, the moment of contact, the part that hits, how far out it is then (m from the body's
+ *  middle), and whether the move needs the legs (a kick is never thrown by the top half alone). */
+export interface StrikeRead { clipSec: number; contactSec: number; limb: 'LeftHand' | 'RightHand' | 'LeftFoot' | 'RightFoot' | 'RightForeArm'; reachM: number; legs: boolean }
+export const STRIKE_READS: Readonly<Record<string, StrikeRead>> = {
+  jab: { clipSec: 0.45, contactSec: 0.2, limb: 'LeftHand', reachM: 0.45, legs: false },
+  karate_cross: { clipSec: 0.48, contactSec: 0.2, limb: 'RightHand', reachM: 0.48, legs: false },
+  hook: { clipSec: 0.63, contactSec: 0.23, limb: 'RightHand', reachM: 0.37, legs: false },
+  uppercut: { clipSec: 0.5, contactSec: 0.32, limb: 'RightHand', reachM: 0.3, legs: false },
+  karate_heavy: { clipSec: 0.6, contactSec: 0.3, limb: 'RightHand', reachM: 0.39, legs: false },
+  karate_hammer: { clipSec: 0.62, contactSec: 0.45, limb: 'RightHand', reachM: 0.63, legs: false },
+  karate_rush: { clipSec: 0.9, contactSec: 0.25, limb: 'RightHand', reachM: 0.36, legs: true },
+  karate_elbow: { clipSec: 0.42, contactSec: 0.17, limb: 'RightForeArm', reachM: 0.34, legs: false },
+  karate_spin_elbow: { clipSec: 0.6, contactSec: 0.37, limb: 'RightForeArm', reachM: 0.5, legs: true },
+  high_kick: { clipSec: 0.66, contactSec: 0.38, limb: 'RightFoot', reachM: 0.72, legs: true },
+  roundhouse: { clipSec: 0.8, contactSec: 0.4, limb: 'RightFoot', reachM: 0.74, legs: true },
+  karate_whirl: { clipSec: 0.85, contactSec: 0.5, limb: 'RightFoot', reachM: 0.65, legs: true },
+  karate_typhoon: { clipSec: 1, contactSec: 0.55, limb: 'RightFoot', reachM: 0.52, legs: true },
+  karate_backspin: { clipSec: 0.64, contactSec: 0.2, limb: 'LeftFoot', reachM: 0.81, legs: true },
+};
+
+/**
+ * HOW EACH SPELL LEAVES THE BODY (magic's picture reads this: which hand, and when). `releaseSec` is the clip's release moment; the clip is
+ * paced so that it falls on the spell's own `castSec`, the step magic/index.ts lands the spell and emits `spell:cast`. So: on the frame
+ * `spell:cast` arrives, the spell leaves `hand` (a bone name on the hero; 'both' = the middle of the two hands).
+ */
+export interface SpellPose { clip: string; clipSec: number; releaseSec: number; hand: 'RightHand' | 'both' }
+export const SPELL_POSE: Readonly<Record<SpellShape, SpellPose>> = {
+  bolt: { clip: 'karate_cast_throw', clipSec: 0.56, releaseSec: 0.22, hand: 'RightHand' },
+  cone: { clip: 'karate_cast_push', clipSec: 0.7, releaseSec: 0.3, hand: 'both' },
+  wall: { clip: 'karate_cast_push', clipSec: 0.7, releaseSec: 0.3, hand: 'both' },
+  nova: { clip: 'karate_cast_raise', clipSec: 0.8, releaseSec: 0.3, hand: 'both' },
+  zone: { clip: 'karate_cast_raise', clipSec: 0.8, releaseSec: 0.3, hand: 'both' },
+  self: { clip: 'karate_cast_raise', clipSec: 0.8, releaseSec: 0.3, hand: 'both' },
+  grab: { clip: 'karate_cast_throw', clipSec: 0.56, releaseSec: 0.22, hand: 'RightHand' },
+};
+/** The lift while it is held, in the hand it is held by. */
+export const HOLD_CLIP = 'karate_cast_hold';
+
+/** What a caster is doing, as magic/cast.ts keeps it (CasterState fits). */
+export interface CastRead { casting: { shape: SpellShape; castSec: number } | null; castT: number; holding: unknown; casts: number }
+const casters = new WeakMap<AdventureActor, CastRead>();
+/** magic/index.ts tells the look where a caster's record is (one line, once a body). */
+export function noteCaster(a: AdventureActor, c: CastRead): void { if (casters.get(a) !== c) casters.set(a, c); }
+export const castReadOf = (a: AdventureActor): CastRead | null => casters.get(a) ?? null;
+const swungAt = new WeakMap<AdventureActor, AdventureActor | null>();
+/** combat/index.ts tells the look who a swing was thrown at (one line, once a swing): the body turns to them. */
+export function noteTarget(a: AdventureActor, t: AdventureActor | null): void { swungAt.set(a, t); }
+export const targetOf = (a: AdventureActor): AdventureActor | null => swungAt.get(a) ?? null;
+/** The way a standing body with no lock faces while it swings: at who it swings at (it used to hit them side-on or with its back). The
+ *  movement system writes it (it owns the facing); null = leave it. */
+export function swingYaw(a: AdventureActor): number | null {
+  if (!fightBodyOn() || a.lock?.hard || !fightStateOf(a).move) return null;
+  const t = targetOf(a);
+  return t ? Math.atan2(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : null;
+}
+
+// ── [TUNE] the look's own numbers (pictures only) ──
+/** A wind-up is never played faster than this: past it the clip starts further in. */
+export const WIND_MAX = 2;
+/** Over this ground speed (m/s) a hand strike, a guard or a cast is thrown by the top half while the legs run on. */
+export const RUNNING_MPS = 2.2;
+export const GUARD_WALK_MPS = 0.8;
+/** How long a finished strike or cast may run out its clip while the body stands. */
+export const TAIL_SEC = 0.4;
+export const PARRY_SEC = 0.34, GUARD_HIT_SEC = 0.24;
+/** A stagger this long is the reel (guard broken, parried); a shorter one is the flinch. */
+export const REEL_SEC = 0.6;
+/** How far a running body turns to its target (rad): the legs still have to look like they run where it goes. */
+export const RUN_TURN_MAX = 0.9;
+/** A roll whose way is within this of straight back is the backstep (rad from the front). */
+export const BACK_RAD = 2.36;
+
+export type FightKind = 'strike' | 'cast' | 'lift' | 'guard' | 'guardHit' | 'parry' | 'hit' | 'reel' | 'thrown' | 'roll' | 'backstep' | 'dash' | 'stance';
+export interface FightPose {
+  kind: FightKind; clip: string; loop: boolean; fadeSec: number; speedRatio: number;
+  /** Where in the clip the body is now, seconds; and the clip's length. */
+  atSec: number; clipSec: number;
+  /** A new number = a new play, even of the same clip (a jab out of a jab). */
+  seq: number;
+  /** True: the top half only, over whatever the legs are doing. */
+  upper: boolean;
+  /** The body's extra turn about the vertical (rad), or null to leave it. */
+  yaw: number | null;
+}
+
+const wrap = (x: number): number => Math.atan2(Math.sin(x), Math.cos(x));
+const smooth = (k: number): number => { const u = Math.max(0, Math.min(1, k)); return u * u * (3 - 2 * u); };
+
+/** Where a strike clip is `t` seconds into a move whose hit lands at `startupSec`, and the rate it runs at. */
+export function strikeAt(move: Pick<HordeMove, 'clip' | 'speed'>, t: number, startupSec: number): { atSec: number; rate: number } {
+  const r = STRIKE_READS[move.clip];
+  if (!r) return { atSec: Math.max(0, t) * move.speed, rate: move.speed };
+  const wind = Math.min(WIND_MAX, r.contactSec / Math.max(0.02, startupSec));
+  return t < startupSec ? { atSec: r.contactSec - wind * (startupSec - Math.max(0, t)), rate: wind }
+    : { atSec: Math.min(r.clipSec, r.contactSec + move.speed * (t - startupSec)), rate: move.speed };
+}
+
+/** One body's memory between frames: what changed since the last one is what starts a clip. */
+export class FightLook {
+  private seq = 0;
+  private prevStun = 0; private stunLen = 0; private prevCounter = 0; private prevStam = 0;
+  private prevMove: unknown = null; private prevMoveT = 0; private prevRoll = 0; private prevDash = 0; private prevCasts = 0; private wasCasting = false; private wasHolding = false;
+  private parryT = 0; private guardHitT = 0; private loopT = 0; private tailT = 0; private hitT = 0;
+  private turn = 0; private prevFacing = 0;
+  private readonly out: FightPose = { kind: 'stance', clip: '', loop: false, fadeSec: 0.1, speedRatio: 1, atSec: 0, clipSec: 1, seq: 0, upper: false, yaw: null };
+
+  /** The fight clip for this frame, or null: the movement's own clip stands. `target` is what the swing or the lock is on. */
+  step(a: AdventureActor, fs: FightState, cast: CastRead | null, target: { x: number; z: number } | null, speedMps: number, dt: number): FightPose | null {
+    const o = this.out, st = a.state;
+    const stunUp = a.stunSec > this.prevStun + 0.02;
+    if (stunUp) { this.stunLen = a.stunSec; this.hitT = 0; }
+    const evading = fs.rollSec > 0 || fs.dashSec > 0 || fs.homingSec > 0;
+    const parried = fs.counterSec > this.prevCounter + 0.01 && fs.guardWasHeld && !evading;
+    const stam = a.stats.stamina.cur;
+    const blocked = fs.guardWasHeld && !fs.move && !evading && !parried && this.prevStam - stam > 1;
+    const newSwing = !!fs.move && (fs.move !== this.prevMove || fs.moveT < this.prevMoveT);
+    const newRoll = fs.rollSec > this.prevRoll, newDash = fs.dashSec > this.prevDash;
+    this.prevStun = a.stunSec; this.prevCounter = fs.counterSec; this.prevStam = stam;
+    this.prevMove = fs.move; this.prevMoveT = fs.moveT; this.prevRoll = fs.rollSec; this.prevDash = fs.dashSec;
+    this.parryT = parried ? PARRY_SEC : Math.max(0, this.parryT - dt);
+    this.guardHitT = blocked ? GUARD_HIT_SEC : Math.max(0, this.guardHitT - dt);
+    this.hitT += dt; this.loopT += dt;
+    const faced = wrap(a.facingYaw - this.prevFacing);
+    this.prevFacing = a.facingYaw;
+
+    const casting = cast?.casting ?? null, casts = cast?.casts ?? 0, holding = !!cast?.holding;
+    const released = casts !== this.prevCasts && this.wasCasting, letGo = this.wasHolding && !holding;
+    const newCast = !!casting && !this.wasCasting;
+    this.prevCasts = casts; this.wasCasting = !!casting; this.wasHolding = holding;
+
+    if (st === 'ko' || !(a.stats.hp.cur > 0) || st === 'grind' || st === 'wallrun') return this.none();
+    const air = st === 'air', aloft = st === 'flight' || st === 'riding';
+    const running = air || aloft || (speedMps > RUNNING_MPS && !((a.moveLockSec ?? 0) > 0));
+
+    if (st === 'stunned' || a.stunSec > 0) {
+      if (st !== 'stunned') return this.none();
+      if (stunUp) this.seq++;
+      const thrown = fs.airSec > 0, reel = !thrown && this.stunLen >= REEL_SEC;
+      const sec = thrown ? 0.7 : reel ? 0.75 : 0.3;
+      return this.set(thrown ? 'thrown' : reel ? 'reel' : 'hit', thrown ? 'karate_knockdown' : reel ? 'karate_stagger' : 'karate_hit_react', false, 0.05, 1, Math.min(sec, this.hitT), sec, false, null);
+    }
+    if (fs.rollSec > 0) {
+      if (newRoll) this.seq++;
+      const rel = wrap(Math.atan2(fs.rollDirX, fs.rollDirZ) - a.facingYaw), back = Math.abs(rel) > BACK_RAD;
+      const at = Math.max(0, 0.42 - fs.rollSec);
+      return this.set(back ? 'backstep' : 'roll', back ? 'karate_lean_dodge' : 'karate_roll', false, 0.05, 1, at, 0.42, false, back ? 0 : rel);
+    }
+    if (fs.dashSec > 0 || fs.homingSec > 0) {
+      if (newDash || o.kind !== 'dash') { this.seq++; this.loopT = 0; }
+      // the homing dash outlasts the clip's lunge: it is held at its longest until the body arrives
+      return this.set('dash', 'karate_dash', false, 0.05, fs.homingSec > 0 ? 0.35 : 1, Math.min(0.2, this.loopT), 0.36, false, 0);
+    }
+    const yawTo = (cap: number): number => {
+      const want = target ? Math.max(-cap, Math.min(cap, wrap(Math.atan2(target.x - a.pos.x, target.z - a.pos.z) - a.facingYaw))) : 0;
+      this.turn = wrap(this.turn - faced);   // the facing moved under the body: the picture turns on from where it was
+      this.turn += wrap(want - this.turn) * (1 - Math.exp(-28 * Math.max(0, dt)));
+      return this.turn;
+    };
+    if (fs.move) {
+      if (newSwing) { this.seq++; if (o.yaw === null) this.turn = 0; }
+      const m: HordeMove = MOVES[fs.move.id as MoveId], r = STRIKE_READS[m.clip], p = strikeAt(m, fs.moveT, fs.move.startupSec);
+      const upper = running && !r?.legs;
+      const spin = m.spinDeg ? (m.spinDeg * Math.PI / 180) * smooth(fs.moveT / (m.spinSec ?? 0.45)) : 0;
+      this.tailT = TAIL_SEC;
+      return this.set('strike', m.clip, false, 0.04, p.rate, p.atSec, r?.clipSec ?? 0.6, upper, yawTo(upper ? RUN_TURN_MAX : Math.PI) + spin);
+    }
+    if (casting || released || holding || letGo) {
+      if (holding) {
+        if (o.kind !== 'lift') { this.seq++; this.loopT = 0; }
+        return this.set('lift', HOLD_CLIP, true, 0.1, 1, this.loopT % 1, 1, running, yawTo(running ? RUN_TURN_MAX : Math.PI));
+      }
+      const p = casting ? SPELL_POSE[casting.shape] : letGo ? SPELL_POSE.grab : null;
+      if (p) {
+        if (newCast || letGo) this.seq++;
+        const sec = casting ? Math.max(0.05, casting.castSec) : 0.1, wind = Math.min(WIND_MAX, p.releaseSec / sec);
+        const at = casting ? Math.max(0, p.releaseSec - wind * Math.max(0, sec - (cast?.castT ?? 0))) : p.releaseSec;
+        this.tailT = TAIL_SEC;
+        return this.set('cast', p.clip, false, 0.05, casting ? wind : 1, at, p.clipSec, running, yawTo(running ? RUN_TURN_MAX : Math.PI));
+      }
+    }
+    if (this.parryT > 0) {
+      if (parried) this.seq++;
+      return this.set('parry', 'karate_parry', false, 0.03, 1, PARRY_SEC - this.parryT, PARRY_SEC, running, null);
+    }
+    if (this.guardHitT > 0) {
+      if (blocked) this.seq++;
+      return this.set('guardHit', 'karate_guard_impact', false, 0.03, 1, GUARD_HIT_SEC - this.guardHitT, GUARD_HIT_SEC, running, null);
+    }
+    if (fs.guardWasHeld && !air && !aloft) {
+      if (o.kind !== 'guard' || o.seq !== this.seq) { this.seq++; this.loopT = 0; }
+      return this.set('guard', 'karate_block', true, 0.08, 1, this.loopT % 0.9, 0.9, speedMps > GUARD_WALK_MPS, null);
+    }
+    // a strike or a cast runs its clip out while the body stands; a body that walks off drops it
+    if ((o.kind === 'strike' || o.kind === 'cast') && o.clip && this.tailT > 0) {
+      this.tailT -= dt;
+      const rate = o.kind === 'strike' ? Math.max(1, o.speedRatio) : 1, at = o.atSec + rate * dt;
+      if (!running && speedMps < GUARD_WALK_MPS && at < o.clipSec) return this.set(o.kind, o.clip, false, o.fadeSec, o.kind === 'strike' ? o.speedRatio : 1, at, o.clipSec, o.upper, o.yaw === null ? null : wrap(o.yaw) * Math.exp(-12 * dt));
+    }
+    if (a.lock?.hard && st === 'ground' && speedMps < 0.5) {
+      if (o.kind !== 'stance' || !o.clip) { this.seq++; this.loopT = 0; }
+      return this.set('stance', 'karate_idle_stance', true, 0.2, 1, 0, 1, false, null);
+    }
+    return this.none();
+  }
+
+  private none(): null { this.out.clip = ''; this.out.kind = 'stance'; this.out.yaw = null; this.tailT = 0; return null; }
+
+  private set(kind: FightKind, clip: string, loop: boolean, fadeSec: number, speedRatio: number, atSec: number, clipSec: number, upper: boolean, yaw: number | null): FightPose {
+    const o = this.out;
+    o.kind = kind; o.clip = clip; o.loop = loop; o.fadeSec = fadeSec; o.speedRatio = speedRatio; o.atSec = atSec; o.clipSec = clipSec; o.seq = this.seq; o.upper = upper; o.yaw = yaw;
+    return o;
+  }
+}

@@ -1,0 +1,138 @@
+/**
+ * FIGHT BODY (lane/fight-moves, 2026-12-28; Babylon): puts fightLook.ts's choice on a skinned body. movement/view.ts owns the body's clips and
+ * asks this first: `step` returns the clip the WHOLE body plays (view.ts plays it in place of the movement clip), or null when the movement
+ * clip stands. A strike, guard or cast thrown on the run is the TOP HALF only: the legs keep the running clip and the layer here lays the
+ * fight clip's spine, neck, arms and hands over it after the animations of the frame, at exactly the moment the fight's own clock is at.
+ * It allocates nothing per frame and evaluates nothing while no fight clip is on.
+ */
+
+import { Quaternion } from '@babylonjs/core';
+import type { AnimationGroup, IAnimationKey, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
+import type { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
+import { UPPER_RE } from '@/lib/babylon/anim/captureClip';
+import { FIGHT_MOVE_CLIPS } from '@/lib/babylon/anim/authored/fightMoves';
+import type { AdventureActor } from '../contracts';
+import { fightStateOf } from './fightState';
+import { castReadOf, fightBodyOn, FightLook, targetOf, type FightPose } from './fightLook';
+
+/** How fast the top half takes a fight clip and lets go of it, seconds. [TUNE] */
+export const OVER_IN_SEC = 0.05, OVER_OUT_SEC = 0.14, OVER_SWAP_SEC = 0.06;
+
+interface OverTrack { node: TransformNode; keys: IAnimationKey[]; i: number; slot: number }
+interface OverClip { tracks: OverTrack[]; from: number; fps: number }
+
+/** The top half of one clip over whatever is playing. */
+class UpperOver {
+  weight = 0;
+  private on = false;
+  private clip: OverClip | null = null;
+  private at = 0;
+  private swapT = 1;
+  private readonly clips = new Map<string, OverClip | null>();
+  private readonly nodes: TransformNode[] = [];
+  /** What each bone last showed from this layer, and what it showed when the clip changed under it. */
+  private readonly last: Quaternion[] = [];
+  private readonly was: Quaternion[] = [];
+  private readonly q = new Quaternion();
+  private obs: Observer<Scene> | null;
+  constructor(private readonly scene: Scene, private readonly groupOf: (name: string) => AnimationGroup | null) {
+    this.obs = scene.onAfterAnimationsObservable.add(() => this.write());
+  }
+  show(name: string, atSec: number, fresh: boolean): void {
+    const c = this.clipOf(name);
+    if (!c) { this.on = false; return; }
+    if (this.weight > 0.01 && (fresh || c !== this.clip)) { for (let i = 0; i < this.last.length; i++) this.was[i].copyFrom(this.last[i]); this.swapT = 0; }
+    this.clip = c; this.at = atSec; this.on = true;
+  }
+  hide(): void { this.on = false; }
+  tick(dt: number): void {
+    this.weight = this.on ? Math.min(1, this.weight + dt / OVER_IN_SEC) : Math.max(0, this.weight - dt / OVER_OUT_SEC);
+    this.swapT = Math.min(1, this.swapT + dt / OVER_SWAP_SEC);
+  }
+  private clipOf(name: string): OverClip | null {
+    const hit = this.clips.get(name);
+    if (hit !== undefined) return hit;
+    const g = this.groupOf(name), tracks: OverTrack[] = [];
+    if (g) for (const ta of g.targetedAnimations) {
+      const node = ta.target as TransformNode;
+      if (ta.animation.targetProperty !== 'rotationQuaternion' || !UPPER_RE.test(node.name)) continue;
+      let slot = this.nodes.indexOf(node);
+      if (slot < 0) { slot = this.nodes.length; this.nodes.push(node); this.last.push(new Quaternion()); this.was.push(new Quaternion()); }
+      tracks.push({ node, keys: ta.animation.getKeys(), i: 0, slot });
+    }
+    const c = g && tracks.length ? { tracks, from: g.from, fps: g.targetedAnimations[0].animation.framePerSecond } : null;
+    this.clips.set(name, c);
+    return c;
+  }
+  private write(): void {
+    const c = this.clip, w = this.weight;
+    if (!c || w <= 0) return;
+    const f = c.from + this.at * c.fps, ease = w * w * (3 - 2 * w), sw = this.swapT;
+    for (const t of c.tracks) {
+      const k = t.keys, n = k.length, rq = t.node.rotationQuaternion;
+      if (!rq || !n) continue;
+      let i = t.i < n && k[t.i].frame <= f ? t.i : 0;
+      while (i + 1 < n && k[i + 1].frame <= f) i++;
+      t.i = i;
+      if (i + 1 >= n || f <= k[i].frame) this.q.copyFrom(k[i].value as Quaternion);
+      else Quaternion.SlerpToRef(k[i].value as Quaternion, k[i + 1].value as Quaternion, (f - k[i].frame) / (k[i + 1].frame - k[i].frame), this.q);
+      if (sw < 1) Quaternion.SlerpToRef(this.was[t.slot], this.q, sw, this.q);
+      this.last[t.slot].copyFrom(this.q);
+      if (ease >= 1) rq.copyFrom(this.q); else Quaternion.SlerpToRef(rq, this.q, ease, rq);
+    }
+  }
+  dispose(): void { if (this.obs) { this.scene.onAfterAnimationsObservable.remove(this.obs); this.obs = null; } this.clip = null; this.weight = 0; }
+}
+
+export interface FightBody {
+  /** The clip the whole body plays now, or null (the movement clip stands; the top half may still be fighting over it). */
+  step(a: AdventureActor, speedMps: number, dtSec: number): FightPose | null;
+  /** The body's extra turn this frame (rad), or null. */
+  readonly yaw: number | null;
+  /** What the top half shows over the legs, for a probe: the clip and its weight. */
+  readonly over: { clip: string | null; weight: number };
+  dispose(): void;
+}
+
+type Rigged = Partial<Pick<CharacterAnimator, 'groupFor' | 'clipNames' | 'register'>>;
+
+/** Null for a stand-in body (a creature, a test's stub): it has no clips to fight with. */
+export function bindFightBody(animator: Rigged, scene: Scene | null | undefined): FightBody | null {
+  const rig = animator as CharacterAnimator;
+  if (!scene || !rig.groupFor || !rig.register || !rig.clipNames?.size) return null;
+  const look = new FightLook();
+  let over: UpperOver | null = null, skeleton: Skeleton | null | undefined;
+  let yaw: number | null = null, overSeq = -1;
+  const shown = { clip: null as string | null, weight: 0 };
+  /** This file's own clips are built on the body once, on its first frame (a load frame, never mid-fight). */
+  const ready = (): void => {
+    if (skeleton !== undefined) return;
+    const node = rig.groupFor('idle_stand')?.targetedAnimations[0]?.target as TransformNode | undefined;
+    skeleton = scene.skeletons.find((s) => s.bones.some((b) => b.getTransformNode() === node)) ?? null;
+    if (!skeleton) return;
+    for (const name of Object.keys(FIGHT_MOVE_CLIPS)) {
+      if (rig.clipNames.has(name)) continue;
+      const g = FIGHT_MOVE_CLIPS[name](scene, skeleton);
+      if (g) rig.register(g);
+    }
+  };
+  return {
+    get yaw() { return yaw; },
+    get over() { shown.weight = over?.weight ?? 0; if (shown.weight <= 0) shown.clip = null; return shown; },
+    step(a, speedMps, dtSec) {
+      if (!fightBodyOn()) { yaw = null; over?.hide(); over?.tick(dtSec); return null; }
+      ready();
+      const fs = fightStateOf(a);
+      const p = look.step(a, fs, castReadOf(a), fs.move ? targetOf(a)?.pos ?? null : null, speedMps, dtSec);
+      yaw = p ? p.yaw : null;
+      if (p?.upper) {
+        over ??= new UpperOver(scene, (n) => rig.groupFor(n));
+        over.show(p.clip, p.atSec, p.seq !== overSeq);
+        overSeq = p.seq; shown.clip = p.clip;
+      } else over?.hide();
+      over?.tick(dtSec);
+      return p && !p.upper ? p : null;
+    },
+    dispose() { over?.dispose(); over = null; yaw = null; },
+  };
+}

@@ -9299,3 +9299,19 @@ LOOK=1 PAGE=http://127.0.0.1:3996/look.html OUT=<dir> LOCATIONS=rooftop,orbit PR
 PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same             # try a paint on the frozen frame, no rebuild
 WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
 ```
+
+## The fight is on the body in the open world (lane/fight-moves, 2026-12-28)
+
+| knob | default | what it does |
+| --- | --- | --- |
+| `combat.fightBodyV1` | 1 | A repair. Strikes, guard, parry, the answer to a hit, rolls, the dash and casts are played by the body in every open-world place (story, yard, battle royale, city, coast). On the run the top half fights and the legs keep running. 0 = the body only stands or runs while the numbers land. |
+
+What is chosen, and when, is `lib/babylon/adventure/combat/fightLook.ts` (pure); `fightBody.ts` puts it on; `movement/view.ts` asks it first.
+`STRIKE_READS` holds each strike clip's measured moment of contact: the clip is started so that moment falls on the move's own hit frame.
+`SPELL_POSE` holds how each spell leaves the body: on the frame `spell:cast` arrives, the spell leaves the bone in `hand`. No damage or timing number changes.
+A standing fighter with no lock now also faces who it swings at (`swingYaw`), so its guard faces them too.
+
+```
+npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]                  # the ruler: contact, reach, lowest bone, foot drag (CURVES=1, STICKS=<dir> + sticks.py)
+JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.sh lays them out)
+```

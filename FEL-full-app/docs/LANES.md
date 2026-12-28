@@ -785,3 +785,7 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 `~/Claude/inbox/PASTE-NOW-*.txt` (headers, SCOPE, OUT OF SCOPE, queue lines), `~/Claude/inbox/NO-REPASTE.lock`;
 `~/Claude/outbox/WEBAPP-LIVE-3a0f4edf.txt`; session notes `project_fel_economy_sessions_harden`,
 `project_fel_hoops_motion_pass`, `project_fel_book_shop_lane`; `~/Claude/outbox/creator-platform-status.md`._
+
+**lane/fight-moves (2026-12-28), port 4005.** Better attacks, dodges and rolls: `lib/babylon/adventure/combat/{strings,dash,defense,drive,stamina,fightLook,fightBody}.ts`,
+`lib/babylon/core/{EvadeMoves,DodgeRead}.ts`, `lib/babylon/combat/{arsenal,schools,bodyFight}.ts`, `lib/babylon/anim/authored/fightMoves.ts`, `scripts/probes/fight-moves/**`; marked lines only in
+`adventure/movement/{view,index}.ts`, `adventure/combat/index.ts` and `adventure/magic/index.ts`.

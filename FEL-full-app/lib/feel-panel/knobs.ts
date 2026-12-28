@@ -5135,6 +5135,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
   {
+    id: 'combat.fightBodyV1', label: 'Adventure fights: strikes, guard, parry, dodges and casts are played by the body (1) / the body only stands or runs (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/fightLook.ts FIGHT_BODY_V1',
+    hint: 'A repair (lane/fight-moves). On: the hero, a human partner and human foes throw the punch on the frame it lands, hold the guard, flick the parry, roll the way they go and cast from the hands; on the run the legs keep running under it. Off: the open world before 2026-12-28. No damage or timing changes.',
+  },
+  {
     id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
     hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',

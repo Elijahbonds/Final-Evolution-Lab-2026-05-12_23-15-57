@@ -33,6 +33,7 @@ import {
   type CameraHint, type LockTarget, type MoveInput, type Vec3,
 } from '../contracts';
 import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } from './damage';
+import { noteTarget } from './fightLook';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
 import {
@@ -338,6 +339,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     });
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
+    noteTarget(a, t);   // lane/fight-moves: the body turns to them (combat/fightLook.ts)
     armedSuper.delete(a.id);
     armedDriveTier.delete(a.id);
     const useDriveForActor = combatEnergyOn() && a.kind === 'player' && a.id === localId(ctx);

@@ -23,6 +23,7 @@
  * BodyState records made once; a tick allocates nothing for a body on the ground, in the air, on a rail or in flight.
  */
 
+import { swingYaw } from '../combat/fightLook';   // lane/fight-moves
 import type {
   ActorId, AdventureActor, AdventureStepContext, AdventureSystem, FlightParams, FlightSource, MoveInput, MovementState,
 } from '../contracts';
@@ -416,6 +417,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         // The sprint (held dash) runs on stamina: an empty bar stops it (A2's handoff; read, never written).
         stepGround(a, b, inp.dashHeld && !(a.stats.stamina.cur > 0) ? noSprint(inp) : inp, w, env, dt, groundTop);
         if (locked !== null && a.state === 'ground') a.facingYaw = lockYaw(a) ?? locked;
+        else if (a.state === 'ground' && b.speed <= 0.1) { const sy = swingYaw(a); if (sy !== null) { a.facingYaw = sy; b.heading = sy; } }   // lane/fight-moves
         // A low rail run onto from the ground (a tighter window than the air's catch).
         if (!isMount && a.state === 'ground' && b.speed > 2 && b.recatchT <= 0) {
           if (findRailCatch(env.rails, a.pos, a.vel, a.facingYaw, groundRail, b.recatchId, caught)) enterGrind(a, b, caught, env);
