@@ -50,6 +50,11 @@ describe.each([['desktop', 'kit-male', HERO_ONE_URL], ['mobile', 'kit-male', HER
     dressHeroOne(b.body, player({ shoes: 'shoes_flight' }, null, sex), b.scene, tier); expect([b.body.meshes.length, live(shoe), live(ankle), tris()]).toEqual([free, false, false, before]);
     dressHeroOne(b.body, evo(), b.scene, tier); expect(b.body.meshes).toContain(shoe); expect(live(shoe)).toBe(true); b.body.root.dispose(); expect(shoe.isDisposed()).toBe(true); b.scene.dispose();
   }, 60_000);
+  it('the bare ankle wears the body\'s skin and never the face\'s, under the names a spawned body has in the game', async () => {
+    fromDisk(); const b = await up(url, tier), skin = b.body.meshes.find((m) => m.name === 'Body')!; b.body.meshes.forEach((m, i) => { m.name = `${m.name}_c${200 + i}`; });
+    await bringShoes(b.scene, evo(), tier); dressHeroOne(b.body, evo(), b.scene, tier); const ankle = b.body.meshes.find(isAnkle)!; expect(ankle.material).toBe(skin.material); expect(ankle.material!.name).not.toContain('face');
+    expect(b.body.meshes.filter((m) => /^Kit_shoes_(hero|cast)_one/.test(m.name)).some((m) => m.isVisible)).toBe(false); b.scene.dispose();
+  }, 60_000);
   it('asked for on a body that already stands, it changes when the file is there; a file that never comes leaves the made pair in its colour', async () => {
     fromDisk(); const b = await up(url, tier), on = (): boolean => b.body.meshes.some((m) => m.name.startsWith('Kit_shoes_shoes_evo')); dressHeroOne(b.body, evo(), b.scene, tier); expect(on()).toBe(false);
     await bringShoes(b.scene, evo(), tier); await Promise.resolve(); expect(on()).toBe(true); b.scene.dispose();

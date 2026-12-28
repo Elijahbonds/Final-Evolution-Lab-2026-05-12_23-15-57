@@ -63,7 +63,8 @@ function show(body: Body, p: Pair, on: boolean): void {
   for (const m of partsOf(p)) { m.setEnabled(on); m.isVisible = on; const at = body.meshes.indexOf(m); if (on && at < 0) body.meshes.push(m); else if (!on && at >= 0) body.meshes.splice(at, 1); }
 }
 function hang(body: Body, item: string, boxed: AssetContainer, scene: Scene, tier: string): Pair | null {
-  const like = body.meshes.find((m): m is Mesh => m instanceof Mesh && /^(Clone of )?Body$/.test(m.name) && m.skeleton === body.skeleton) ?? body.meshes.find((m): m is Mesh => m instanceof Mesh && m.skeleton === body.skeleton && (m.material?.name ?? '').toLowerCase().startsWith('skin')); if (!like) return null;
+  // the game names a spawned body's parts with its own number (`Body_c12`), and on a computer the face is a part before it, with a skin map of its own
+  const like = body.meshes.find((m): m is Mesh => m instanceof Mesh && /^(Clone of )?Body(_c\d+)?$/.test(m.name) && m.skeleton === body.skeleton) ?? body.meshes.find((m): m is Mesh => m instanceof Mesh && m.skeleton === body.skeleton && /^skin(?!\.face)/i.test(m.material?.name ?? '')); if (!like) return null;
   const inst = boxed.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), all = inst.rootNodes.flatMap((r) => r.getChildMeshes()).filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0), own = inst.skeletons[0] ?? all[0]?.skeleton;
   const shoe = all.find((m) => m.name.startsWith(`Kit_shoes_${item}`)), ankle = all.find(isAnkle) ?? null, clear = (): void => { for (const r of inst.rootNodes) r.dispose(); for (const s of inst.skeletons) s.dispose(); for (const g of inst.animationGroups) g.dispose(); };
   // the file's joints are the bodies' own 22, in the same place at rest: the parts go straight on the body's bones (a body with more of them has these first)
