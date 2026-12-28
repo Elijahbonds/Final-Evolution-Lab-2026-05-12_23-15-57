@@ -7,8 +7,7 @@ Newest code: `8636623a7`. No PR, no main, no deploy, no dependency, no schema, n
 ### Checks
 
 - GitHub: **`1366f019` green** (type check, lint, unit tests, headless suites, build), `9d6a191a` and `24814f0b` too. `086ae87a` and `d3dd136e` were red; repaired since.
-- finish-release has moved by 17 commits. It is not merged here: the join of the Adventure lanes (local, waiting for leave to push `lane/join-13`) has it with the clashes
-  resolved. In that join `combat.stickStrikes` gives way to lane/fight-moves' `combat.stickStrikesV1`, and U / O pass the lock while Z / X only turn the view.
+- finish-release is not merged here yet. How each clash with the other Adventure lanes was settled in a local join: **"The join: every clash"** below.
 - Here: type check and lint clean; `lib/babylon/adventure/{host,audio,combat,partner,br,magic,movement}`, `story/trainer`, `lib/input`, `lib/feel-panel`, `tests/fel-quality-phase1`, Venice and coast:
   green. 26 of 26 headless suites that read a touched file: green. The whole unit suite, started on `147a457c`: 36,426 passed, 2 failed, 72 skipped.
   The two are in files edited while it ran (new tests against modules already loaded: `targets.test.ts`, `fireAll.test.ts`); both files are green on the current code. It has not been run whole again.
@@ -72,6 +71,47 @@ L = light, H = heavy, small b = stick pulled away from the foe. Player's strings
 Unchanged: Hb first = the special, Hb third = the sweep, everything with no stick. Changed at 1: Lb was a jab, a cross or a sweep.
 Best damage rate of any three presses 137 a second at 0 and at 1; best damage per stamina 2.03 -> 2.27 (+11 %, flagged).
 Your `formMove` (run, after-dodge) runs after the book's answer, so it still wins on an opener.
+
+### The join: every clash, how it was settled, and what only broke together
+
+A local join (not pushed; the coordinator makes the real one) of lock-swarm 0dffcb3e, open-fire 1366f019, magic-fx 3afb182e, travel 3da11a46 and world-change a3338184 onto
+`lane/join-13` 908ec910, in that order. Whole unit suite 38,614 passed; the headless suites green; the table 0 dead presses, 0 silent refusals. Several lanes have moved since, so
+line places may differ. No switch changed value. Paths are under `lib/babylon/adventure/` unless they say more.
+
+**Two lanes, two behaviours: one had to go**
+
+| File | One side | The other | Chosen, and why |
+| --- | --- | --- | --- |
+| `combat/{index,strings}.ts`, `combat/stickStrikes.ts` | fight-moves `combat.stickStrikesV1` | open-fire `combat.stickStrikes` | fight-moves: it owns the book, and its table works with no lock. Drop my file, its row in `knobs.ts` and `FEEL-PANEL.md`, and its tests in `strikeReach.test.ts`. `host/moveSheet.ts` and `host/fireAll.ts` then read `STICK_STRIKES` |
+| `movement/{view,lockFeet}.ts`, `combat/fightLook.ts` | fight-moves: legs under a locked trunk | lock-swarm: its own clip choice and hip turn | fight-moves' legs; lock-swarm keeps only `lockedPace` (both notes ask for it). One switch: `fightLook`'s `lockFeetOn` calls `swarmTuning`'s, or the row `combat.lockFeet` drives only half |
+| `host/{keys,inputMap}.ts`, `modes/AdventureMode.ts` (twice), `modes/AdventureBRMode.ts` | open-fire `bindAdventureKeys` | lock-swarm's inline listener with `lockKey` (U / O) | one helper with a third argument that is asked first: `bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev))`. It must remember the keys `first` took and send their key-up on blur, or a lost window leaves O held. `KEY_LOOK` 0.85 -> 0.6: past 0.7 Z / X pass the lock too (flag) |
+| `modes/VeniceHubMode.ts`, `lib/adventure/travel/travelKey.ts` | open-fire `host/keys.ts` | travel's `bindTravelKey` | `keys.ts`, as travel's notes ask, bound when either is on: `if (S.travel \|\| S.show)`. Two listeners would press the d-pad twice |
+| `magic/castLook.ts` | magic-fx's stand-in table | fight-moves `SPELL_POSE` | `SPELL_POSE[spell.shape]` for clip and hand; the release stays `spell.castSec`. The stand-in was written to be dropped |
+| `components/adventure/travel-deck.tsx`, `showMovesFilter` in `VeniceHubMode.ts` | open-fire: touch X / Y are strikes | travel: X / Y are BOARD and DOWN | `world.showMoves` and `travel.flow` both on: on foot the strikes (the board is on the d-pad); flying, riding or beside the plane, travel's. No strike from a ride or the plane: `atSpot` also takes `rideUi...ride !== 'none'` and `S.ext?.plane?.flown` |
+| `modes/CoastZoneMode.ts` | open-fire lends the story's spells | world-change lends its four | both on: world-change's win, because its buttons name them |
+
+**Both sides stay; only the order matters**
+
+- `combat/index.ts`: `dispose()` needs both lanes' clears; on a boss's arrival pass 17's `winFoeOf` first, then lock-swarm's `leaveRoom` / `room.push`.
+- `story/session.ts`: Chapter 3, the side stories and the trainer are separate fields; keep all three.
+- `VeniceHubMode.ts`, `CoastZoneMode.ts`: ONE `new AdventureHost` with `world: showGround(world.source, place)`, the lent `loadout`, `solidAir`, `flow` and `rideTopOf`; `mountTraverse(host, world)` after it.
+  In the input: the waves' and world-change's own reads first, then `showMovesFilter(out, walkOnly | zoneMoveOnly, ...)`, which calls the place's filter itself (delete the bare call), then travel's.
+- `lib/adventure/coast/zoneWorld.ts`: travel's `edge` and world-change's `clear` are both needed.
+- `movement/index.ts`: `setTraverse` (the waves) after `setCarrier` (the plane).
+- `lib/feel-panel/knobs.ts`, `FEEL-PANEL.md`: every lane's rows above "Quality Phases 8, 9, 10".
+
+**What only broke once they ran together**
+
+1. `combat/winConditions.test.ts`, three fight fingerprints. Undone one at a time until the old numbers came back exactly: fight-moves' roll push (7.4 flat -> 8.8 to 3.6), its kept press during a dodge
+   and `combat.faceFoeV1`; lock-swarm's `roomPass`. Real changes to today's fight with no switch at 0: recorded again with that proof, and **the owner should know**. The first three are red without lock-swarm too.
+2. `scripts/city-budget-tests.ts`, two text checks: travel wrote `life.setOn(!inPark(p.x, p.z) && !aloft())`, and the same for `two`. "Off in Venice's park" still holds; the pattern now allows `( && !aloft\(\))?`.
+3. `lib/design/token-ratchet.test.ts`: `travel-deck.tsx` repeats two hex colours. Export `SLOT_COLOR` from `lib/babylon/ui/modeVerbs.ts` and read it there; do not raise the cap.
+4. The scripted player saw no body for the strikes: fight-moves starts its clips through `FightLook`, not the animator call the rig watched. `host/fireKit.ts` reads `FightLook` too; moves with body, effect and sound
+   on a pad went from 482 to 1,077.
+5. Training targets beside travel's kickers and racks: none stood on a run, and `host/targets.test.ts` should hold that for the joined layout.
+6. `courtPhoneSet.test.ts` was red on join-12 until f1c08aef; not ours.
+
+Not run on the join: a browser, a phone or a pad, frame time; on a sideways phone the coast's magic bar and travel's hint line ask for the same strip of the screen.
 
 ### Numbers to flag (all new, none was tuned before)
 
