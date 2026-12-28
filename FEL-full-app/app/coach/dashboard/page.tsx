@@ -1,3 +1,5 @@
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
@@ -30,7 +32,7 @@ export default async function DashboardPage() {
   // them, and as a line on the dashboard while it is off. Anyone else without the gate's yes still gets the 404.
   const askYear = await sellerNeedsBirthYear(userId, 'coach_store');
   if (!(await isStoreCoach(userId))) {
-    if (askYear) return <main className="mx-auto max-w-3xl px-4 py-8 text-white"><SellerBirthYearPrompt next="/coach/dashboard" /></main>;
+    if (askYear) return <main {...p7GlassProps()} className="mx-auto max-w-3xl px-4 py-8 text-white"><SellerBirthYearPrompt next="/coach/dashboard" /></main>;
     notFound();
   }
   const now = new Date();
@@ -45,7 +47,7 @@ export default async function DashboardPage() {
   const feeLabel = platformFeeLabel(platformFeePolicy(), await readCoachPlan(planDb(), userId).catch(() => 'free' as const));
   const earned = bookings.filter((b) => b.status === 'PAID').reduce((n, b) => n + (b.priceCents - b.platformFeeCents - b.stripeFeeCents), 0);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 text-white">
+    <main {...p7GlassProps()} className={`${isP7PurpleGlassOn() ? 'p7-glass-shell ' : ''}mx-auto max-w-3xl px-4 py-8 text-white`}>
       <Title>Today</Title>
       <p className="mt-2 text-sm">All times Pacific.</p>
       {askYear ? <SellerBirthYearPrompt next="/coach/dashboard" /> : null}
