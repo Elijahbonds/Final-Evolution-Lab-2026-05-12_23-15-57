@@ -26,6 +26,8 @@ scripts/avatar/out/
 node_modules
 /shots/
 .firebase/
+# the agent yard's probe frames (docs/AGENT-YARD.md); the same kind of thing as /shots/ above
+/.agent-yard-shots/
 
 # Meshy drops staged for the browser (symlinks to ~/Downloads; never tracked)
 public/models/incoming-*

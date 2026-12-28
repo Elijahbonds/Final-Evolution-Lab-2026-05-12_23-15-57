@@ -3584,6 +3584,16 @@ Later the same day, in chat, approving the plan: "That works, research our own m
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
 
+### 2026-12-27, the words about sex and body weight
+
+Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- For the privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+How it is built (`lane/prq-screen`): both questions are optional, adults only, and the middle of men and women is used until answered. The privacy line shows only once
+`prq.realOn` ships as 1, so the page and the feature go live together; the policy version moves in that same change, not before. Flagged: on a computer the words still say "this phone".
 ## In-game screens card (2026-12-26)
 
 The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
@@ -3692,3 +3702,17 @@ Relayed by the coordinator session; the quotes are the owner's words as the coor
 - Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
   draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
   for a teen (today: never).
+
+## Switch-ons, owner 2026-12-28 (chat, about 20:45Z)
+
+The owner wrote "I approve all 3" and, asked what that covers, picked "Everything":
+
+- **The three new courts** stay on under the names they have: Rec Gym, Lot Court, Night Run (no longer placeholders).
+- **The body rating replaces the old PRQ number** in the next version (`prq.realOn`, `lib/prq-real/shipped.ts`, the approved
+  privacy line, and every place that showed the old number).
+- **The new 360** goes on once its last checks pass (`anim.wholeScoopOn`). Right + B in the last strides calls it on the floor;
+  the kick-up moves to another button. The other 360s (`anim.spinBodyOn`) were not shown yet and are not covered.
+- **From the films, each once its named fix is done:** the new magic look (`fx.magicOne`, `fx.hitsOne`; the water wave first);
+  skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
+  `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
+  behind a big enemy first).

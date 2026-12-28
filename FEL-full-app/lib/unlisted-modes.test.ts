@@ -3,7 +3,10 @@
 // the /play/training 307, the PRQ guard, and the story ladder skipping the gymDome zone while the zone after it
 // still unlocks. The /train card render is held by lib/train-page-unlisted.test.tsx (it needs auth/db mocks).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// (2026-12-28, lane/prq-on) The PRQ door of the story ladder is held here as it is at prq.realOn 0; at 1 no door reads the number (tests/prq-real/switch.test.tsx).
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => false, PRQ_REAL_ON: 0 }));
+
 import { UNLISTED_MODES, isUnlistedMode, isUnlistedPlayHref, modeIdOfPlayHref, playSlugOf } from './unlisted-modes';
 import { MODE_INFO, listedModeEntries, listedModeKeys } from './game-data';
 import { MODE_MENU_META, visibleModeEntries } from './mode-menu';

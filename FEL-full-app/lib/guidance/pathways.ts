@@ -33,7 +33,7 @@ export interface Pathway {
 
 export const PATHWAYS: Pathway[] = [
   // sport
-  { id: 'athlete', discipline: 'sport', title: 'Athlete', looksLike: 'Training with a plan, tracking what changes, competing on a schedule.', firstStep: 'Scan your PRQ, then run the same mode three times this week and watch one attribute move.', neighbours: ['coach', 'performance_analyst'] },
+  { id: 'athlete', discipline: 'sport', title: 'Athlete', looksLike: 'Training with a plan, tracking what changes, competing on a schedule.', firstStep: 'Take one body test, then run the same mode three times this week and watch your score move.', neighbours: ['coach', 'performance_analyst'] },
   { id: 'coach', discipline: 'sport', title: 'Coach', looksLike: 'Watching other people move, spotting the fault, saying the one thing that fixes it.', firstStep: 'Run the Mirror on a friend and write down the single cue you would give them.', neighbours: ['athlete', 'trainer', 'teacher'] },
   { id: 'trainer', discipline: 'sport', title: 'Strength & conditioning', looksLike: 'Programming blocks, managing load, keeping people healthy enough to keep going.', firstStep: 'Build a four-week block for yourself and log every session honestly, including the bad ones.', neighbours: ['coach', 'performance_analyst'] },
   { id: 'performance_analyst', discipline: 'sport', title: 'Performance analyst', looksLike: 'Finding the pattern in the numbers nobody else noticed.', firstStep: 'Export a month of your own sessions and find one thing that predicts a good day.', neighbours: ['trainer', 'coach'] },

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import {
   createShake, triggerShake, updateShake, applyShake,
@@ -322,7 +323,7 @@ export default function RailGrindGame({ grade, prq, onEnd, gamepad }: GameProps)
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono"'; ctx.fillStyle = '#FFD700';
       ctx.fillText(`SCORE ${st.score}`, W - 14, 24);
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 42);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 42);
 
       // Speed indicator
       ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillText(`${Math.round(st.speed)} px/s`, W - 14, 56);
