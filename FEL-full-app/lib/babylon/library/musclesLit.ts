@@ -22,7 +22,7 @@ import { LIT_CLOTHES, LIT_LOOK, LIT_REGIONS, litAny, litWeights } from '@/lib/li
 import { measureBody } from './anatomyLook';
 
 // (the stage reaches the framing through this lazily loaded module, so a stage that lights nothing never loads it)
-export { litFrame } from '@/lib/library/musclesLit';
+export { litFrame, litLieOf } from '@/lib/library/musclesLit';
 
 export const LIT_KIND = 'felLit';
 export const LIT_PLUGIN_NAME = 'FELMusclesLit';

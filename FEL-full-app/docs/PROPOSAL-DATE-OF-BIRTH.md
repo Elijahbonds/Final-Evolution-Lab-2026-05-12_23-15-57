@@ -232,6 +232,57 @@ year nor the date under "Account data" today); and whether a guardian may be ask
 
 ---
 
+## 8b. Built up to the database step (2026-12-27)
+
+**Owner, 2026-12-26: "Build everything up to the database step."** Everything below ships **off**, behind one switch,
+`BIRTH_DATE_ENABLED` (`lib/flags.ts` `isBirthDateEnabled`). `prisma/schema.prisma` and the committed client were not
+touched. The owner's steps are `docs/SWITCH-ON-SESSION.md` 1.2b.
+
+**Risk: MEDIUM. This is the shared Profile's age.** Four doors that every lane relies on were edited. With the switch
+off they answer exactly as before and read nothing new; a test pins that. Switching it on needs the owner's sign-off.
+
+| Part | File | What it does |
+|---|---|---|
+| The seam | `lib/age/accountBirth.ts` | `BirthStore` (read the year, read the date, write the date once). `memoryBirthStore` for tests. `prismaBirthStore` for production: the year by the client, the date by `lib/age/userDob.ts`'s raw SQL, which answers "no date" until the column exists |
+| The account's birth | same, `accountBirth` | The date when the switch is on **and** its year is the year on file; otherwise the year. No year: unknown |
+| Adult or not | same, `isBirthAdult` | Year alone: today's rule, unchanged. Full date: 18 once the birthday has arrived everywhere on Earth (UTC-12) |
+| Who is asked | same, `birthdayWouldMatter` | Only an account with a year, no date, and a year that leaves "18 or not" open today |
+| Adding a birthday | same, `addBirthday`; `app/api/account/birth-date/route.ts` | Month and day only, in the year on file. Set once. An under-13 year is never opened. The answer is "adult: yes/no", never the date |
+| The screen | `app/account/birthday/page.tsx`, `components/account/birthday-form.tsx`, words in `lib/age/birthdayWords.ts` | A 404 while off. Never handed the year or the date |
+| The doors | `lib/privacy/scanSaveGate.ts`, `lib/privacy/healthWriteGate.ts` (and through it `lib/coach-store/adult.ts`), `lib/stripe/adult-gate.ts`, `lib/coach/live/server.ts` | After the year has said "not an adult", each asks `adultByBirthday`. Off: false, with no read |
+
+**Why it can only add adults.** A year that proves 18 proves it for every date in that year, so the doors still take
+the year's yes first. The date is consulted only for the one birth year that leaves the question open, and only says
+yes once the birthday has passed. A test walks every year and three dates in each.
+
+**Doors NOT moved, and why.** Switching on today would make the product disagree with itself for a person who is 18
+by date: the four doors above would say adult, and these would still say teen. That is the safe side (they stay more
+restricted), but it will look broken. Move these before the switch goes on, or accept it knowingly:
+
+- **The teen rules on a coach's roster, bar speed, combine, hoops cam, Mirror's youth rules, Practice Duels' band**
+  (`ageScreenOutcome` and the gap helpers in `lib/age/ageRules.ts`). They sort by year into blocked / teen / adult.
+- **Pages that are handed `dobYear` as a prop** and judge it in the browser. They need the answer from the server.
+- **Parties and voice** (`lib/party/social/ticketServer.ts`): the signed `adult` flag is still by year.
+- **The at-least-18 group** (guardian needed, camp, creator card): moving these makes some 17-year-olds stricter
+  (§5). Left for the owner to see first.
+- **Database filters** (`verifiedAdultUserWhere`, `adultDobYearMax`): need the regenerated client.
+- **Selling, teaching, coach business, referrals** that call `verifiedAdult` directly rather than a door above.
+- **Real-money competition** (`lib/competition/payoutGate.ts`): its own line, feature off, last.
+
+**Existing accounts are "asked once" only in part.** The rule (who to ask) and the screen exist. **Nothing links to
+the screen**: no prompt was put on the Profile or anywhere else, because that is a shared surface. Until one is, the
+page is reachable only by its address, `/account/birthday`. Where the prompt goes, and that it shows once, is a
+one-line mount for the owner to place.
+
+**Not built:** a rate limit on the route (the write is set-once and answers only yes/no, so there is nothing to
+guess; say if you want one anyway); a support path to correct a wrong birthday.
+
+**Flag: a privacy gate now imports from the age lane.** `lib/privacy/scanSaveGate.ts`'s header says it imports nothing
+from `lib/coach`. It still does not directly (its test passes), but `lib/age/userDob.ts`, which it now reaches, uses
+`lib/coach/pendingSchema.ts` for its probe, as it has since 2026-10-19.
+
+---
+
 ## 9. Order of work
 
 | # | Step | Who | Reversible? |
@@ -256,3 +307,8 @@ Steps 4 to 8 change nothing for anyone until step 3 has stored a date, so they c
 - How many accounts have a year gap of exactly 18 (the people step 7 would ask). It is one count on production.
 - Each of the 203 files was not read line by line. The table groups them by the helper they call; a file with its
   own arithmetic is what test 4 in section 6 is for.
+- (2026-12-27) The date path has never run against a database with the `dob` column. The stores are tested against
+  stand-ins; `lib/age/userDob.ts`'s SQL is the 2026-10-19 code, unchanged.
+- (2026-12-27) `/account/birthday` was not opened in a browser. The switch is off, so it is a 404.
+- (2026-12-27) The live-session door with the switch on was tested only through `adultByBirthday`, not through a
+  whole room.

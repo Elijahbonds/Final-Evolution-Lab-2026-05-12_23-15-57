@@ -91,6 +91,49 @@ Nothing in this session sells anything. It needs no Stripe key.
 - **Still closed after this, on purpose:** `/squads`, `/groups` and `/teach` are closed rooms in `lib/nav/rooms.ts`.
   The tables make them work by address; putting them back on the menus is one line each there, and your call.
 
+### 1.2b The full date of birth **[YOURS: schema, and the shared Profile's age]**
+
+**Decided (owner, 2026-12-26):** "Ask for full date of birth", then "Build everything up to the database step." The
+code, the screen and the tests are built and off (`docs/PROPOSAL-DATE-OF-BIRTH.md` §8b). These are the steps that
+are yours. **Risk: MEDIUM.** Step 5 changes who counts as an adult across the product.
+
+Do them in this order. Do not do step 5 on the same day as steps 1 to 4: let dates be stored first.
+
+1. **Apply the SQL.** `prisma/pending/2026-10-19-user-dob.sql`, by step 1.2's commands (`apply --only
+   2026-10-19-user-dob.sql`). One nullable column, `User.dob`. From about five minutes later, sign-up keeps the full
+   date it already asks for. Nothing else changes: no age decision reads it yet.
+2. **Add the schema line.** In `prisma/schema.prisma`, in `model User`, after `dobYear`:
+   ```
+   dob             DateTime?   @db.Date // Full date of birth (FN-BOX-1b); dobYear stays
+   ```
+3. **Regenerate the committed client, on Linux** (a Mac bakes the wrong engine: CLAUDE.md, "The trap that has cost the
+   most deploys"):
+   ```sh
+   node scripts/copy-prisma-schema.mjs && npm run prisma:generate
+   npx vitest run lib/db/prismaSchemaSync.test.ts
+   npx tsx scripts/prisma-artifact-tests.ts
+   ```
+   Commit `prisma/schema.prisma`, `public/_prisma/schema.prisma` and `public/_prisma/client`, and bump `PARENT` in
+   `lib/privacy/u13-lock-log.test.ts` to that commit (the SQL file's header, step 5).
+4. **Deploy that**, after step 1 and never before: the regenerated client selects `dob` on every `User` read.
+5. **Flip the switch:** `BIRTH_DATE_ENABLED=1` in the env file, then deploy. Before you do:
+   - Read "Doors NOT moved" in `docs/PROPOSAL-DATE-OF-BIRTH.md` §8b. Today, a person who is 18 by date would be an
+     adult for purchases, health data, saved movement numbers and live sessions, and still a teen on the screens that
+     were not moved.
+   - Approve the words on `/account/birthday` (`lib/age/birthdayWords.ts`), and decide where the one-time prompt goes.
+     Nothing links to that page yet.
+   - The privacy text must say a full date of birth is kept (`docs/DRAFT-privacy-corrections.md`, card 7), and counsel's
+     answers to questions 40 to 46 should be in.
+
+- **Unlocks:** an account in the year it turns 18 counts as an adult from its birthday, at the four doors. An account
+  with only a year can add its birthday once at `/account/birthday`.
+- **Check:** before step 5, `/account/birthday` and `/api/account/birth-date` are 404s. After it, signed in with a
+  birth year that turns 18 this year, the page shows the two pickers; signed in as anyone else it says there is
+  nothing to add.
+- **Undo:** remove `BIRTH_DATE_ENABLED` and deploy: every decision is by the year again, at once. Stored dates stay.
+  Dropping the column is the SQL file's rollback line and loses the dates.
+- **Cost:** none.
+
 ### 1.3 Email on
 
 - **You do:** create the Google Workspace service account with domain-wide delegation, scope `gmail.send`
@@ -319,6 +362,26 @@ coaching until 1.6's guardian wording and withdraw path are live. Money rule (sa
 
 - Step 1.5, if it was left for now. Live sessions are FEL's clearest lead and fail on some networks without it.
 
+### 3.7b Group sessions (placeholder)
+
+**Decided (owner, 2026-12-26):** training sessions in the app are group sessions: station circuits, 3 to 8 athletes
+each on their own phone, two 25-minute blocks, graded reps only, the coach's live voice for adults. Another lane is
+building them. This step is a placeholder so the dependencies are not forgotten; its detail comes with that build.
+
+- **Depends on:** the game server and signalling (1.4); the relay (1.5 / 3.7), because voice to several phones fails
+  on some networks without it; live voice, adults only.
+- **Athlete video (owner, 2026-12-28: "Yes, I see each athlete's video on my board").** This replaces the "Never:
+  athlete video" line that stood here. Each adult athlete is asked at the start of a session and chooses; the
+  picture goes to the coach only; under 18 or age unknown, never (`docs/COACH-LIVE.md` "Coach sees the athlete").
+- **So the relay is no longer optional for this step.** Eight small pictures into the coach's page are an estimated
+  1.2 to 1.55 Mbit/s (stick figures alone: 68 kbit/s, measured). An athlete on a network with no direct path is a
+  stick figure with no voice until the relay (1.5 / 3.7) exists. Worst case through it, all eight relayed: an
+  estimated 0.6 to 0.7 GB a session, a few cents at usual cloud egress prices, plus the VM
+  (`docs/GROUP-SESSIONS-PLAN.md` section 11).
+- **Before it is switched on:** the privacy sentence approved (`docs/DRAFT-privacy-corrections.md` card 3), the new
+  on-screen words approved, the door that says who is a verified adult, and a run on real phones.
+- **Its switch:** `train.groupSessions` (0). **Not written yet:** its SQL, its check and its undo.
+
 ### 3.8 Going live **[YOURS, IRREVERSIBLE: real money]**
 
 - **Before it:** 3.1 done; the Coach Terms read by counsel (`/coach-terms`, `lib/coach-terms.ts`, "not
@@ -337,6 +400,73 @@ coaching until 1.6's guardian wording and withdraw path are live. Money rule (sa
 a live session, and be refunded in full.
 
 ---
+
+### 3.9 Reminders (built to the edge; off)
+
+**Decided (owner, 2026-12-26):** "Build to the edge, I apply at switch-on." The code that encrypts and sends a reminder,
+the rule for who may get one, the place a device is kept and the service worker's handlers are built and tested, with
+no package added (Node's own crypto). Nothing sends until every step below is done. Reminders are for verified adults
+only: never under 18, never an unknown age (`lib/reminders/eligibility.ts`, `lib/reminders/send.ts`).
+
+Do these in order. Steps 1, 3 and 6 are yours every time.
+
+1. **The table [YOURS, IRREVERSIBLE].** No file was added under `prisma/`. The SQL the code is written against:
+   ```sql
+   CREATE TABLE "PushSubscription" (
+     "id"           TEXT PRIMARY KEY,
+     "userId"       TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+     "endpoint"     TEXT NOT NULL UNIQUE,
+     "p256dh"       TEXT NOT NULL,
+     "auth"         TEXT NOT NULL,
+     "timeZone"     TEXT NOT NULL,
+     "typesOff"     TEXT[] NOT NULL DEFAULT '{}',
+     "consentCopy"  TEXT NOT NULL,
+     "createdAt"    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     "lastSentAt"   TIMESTAMP(3),
+     "sentLocalDay" TEXT,
+     "sentToday"    INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX "PushSubscription_userId_idx" ON "PushSubscription"("userId");
+   ```
+   - **Before you apply it,** have it made into a file in `prisma/pending/` the usual way. That file must come with an
+     entry in `lib/data-rights/registry.ts` (its test refuses a pending table that is not classified), so that
+     "download my data" includes the rows and "delete my account" removes them. That entry is **not written**.
+   - The code reads and writes this table with raw SQL behind a probe (`lib/reminders/store.ts`), so it needs no line
+     in `prisma/schema.prisma` and no regenerated client to work. Adding a model there later is tidier, not required.
+   - **Undo:** `DROP TABLE "PushSubscription";` loses every device's yes. People would have to say yes again.
+2. **Make the key pair** (once; on your machine, not in a chat):
+   ```sh
+   node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log('NEXT_PUBLIC_VAPID_PUBLIC_KEY='+c.getPublicKey('base64url'));console.log('VAPID_PRIVATE_KEY='+c.getPrivateKey('base64url'))"
+   ```
+   The public key is not a secret. The private key is: anyone holding it can send notifications as FEL.
+3. **Two secrets [YOURS: deploy config].** `firebase.json` was not changed. Add to `frameworksBackend.secrets`, and
+   create each in Secret Manager first:
+   - `VAPID_PRIVATE_KEY`: the private key from step 2.
+   - `REMINDER_CRON_SECRET`: a long random value for the scheduled job's route. **That route is not built** (see
+     "Not built" below); add this secret when it is.
+4. **Three plain values** in the env file: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (step 2; baked in at build),
+   `VAPID_SUBJECT` (`mailto:` and an address you read, or an `https://` page: push services use it to reach you about
+   a problem), and `REMINDERS_ENABLED=1`.
+5. **The service worker on**: `NEXT_PUBLIC_SW_ENABLED` (already an owner step, F8). No worker, no notifications.
+6. **The words [YOURS].** The five lines a lock screen shows are drafts in `lib/reminders/send.ts` (`REMINDER_WORDS`).
+   The opt-in screen and its words do not exist yet. The privacy text must say a device's push address is kept and that
+   Apple, Google or Mozilla carry the (encrypted) message: `docs/LEGAL-REVIEW-PACK.md` §B9, questions 49 to 51.
+7. **Deploy.**
+
+- **Unlocks:** `/api/reminders/subscription` stops being a 404 for a signed-in adult. On its own this shows nobody
+  anything: see "Not built".
+- **Check:** signed in as an adult, `GET /api/reminders/subscription` answers `{ "publicKey": "..." }`; as an under-18
+  or an account with no age, `POST` answers 403 `adults_only`. Then one real notification on your own phone, installed
+  to the Home Screen on iPhone (iOS shows web notifications only for an installed app).
+- **Undo:** remove `REMINDERS_ENABLED` and deploy. The routes are 404s again and nothing sends. Stored devices stay
+  until the table is dropped.
+- **Cost:** none. The push services are free.
+- **Not built, on purpose:**
+  - **The opt-in screen** and the page code that asks the browser for permission. Its words are yours.
+  - **Anything that raises a reminder.** `sendReminder` has no caller: no scheduled job, no "your coach sent a
+    message" hook. Each one is a small change once you have chosen which reminders exist (`docs/PROPOSAL-INSTALLABLE-APP.md` §6).
+  - **The scheduled job's route** and its Cloud Scheduler job.
+  - **Per-type off switches on a screen.** The store keeps them; nothing sets them.
 
 ## Not in these sessions
 

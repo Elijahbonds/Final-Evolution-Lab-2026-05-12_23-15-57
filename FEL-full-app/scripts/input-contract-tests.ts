@@ -61,6 +61,8 @@ const SHELL_EXEMPT_ROUTES: Record<string, string> = {
   sanctuary: 'the Sanctuary, the partner\'s home garden: a place to walk and care for your partner, not a game; records no session, pays no XP or currency (docs/SANCTUARY-PLAN.md)',
   // PHYSICS ARENA (lane/physics-arena, owner 2026-11-23): a practice court where the sports play on real physics. It records no
   // session and pays nothing (its stage's resultSink is empty; docs/PHYSICS-ARENA-PLAN.md §2); its own stage shows the score and POV.
+  // BUILD STORE V1 (PR #938, 2026-12-26): a shop room to walk, off by default (FEL_BUILD_STORE_V1_ENABLED: a 404). Each box opens its own game.
+  'build-store': 'the Build Store room: a menu of boxes, not a game; records no session and pays nothing (each box opens its game\'s own page, whose own GameShell records it)',
   arena: 'the Physics Arena: a practice place on real physics; records no session and pays nothing, so no GameShell',
   // DRILLS (2026-10-07, Mirror & coaching Phase 6): the Playbook drills on the camera. Not a game: no score is posted, no
   // session recorded, nothing paid; it runs body play's space check and the drill engine (lib/drills) on its own page.

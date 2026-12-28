@@ -33,6 +33,8 @@ const prisma = vi.hoisted(() => ({
 
 vi.mock('next-auth', () => ({ getServerSession: vi.fn(async () => m.session) }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
+const knob = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => knob.on }));
 vi.mock('@/lib/profile-service', () => ({ getOrCreateProfile: vi.fn(async () => m.profile) }));
 vi.mock('@/lib/db', () => ({
   prisma: new Proxy(prisma.models, {
@@ -47,6 +49,7 @@ vi.mock('@/lib/db', () => ({
 import { POST } from '@/app/api/coach/chat/route';
 import { GET as consentGET, POST as consentPOST } from '@/app/api/coach/chat/consent/route';
 import { AI_CHAT_MAX_CHARS, AI_CHAT_MAX_MESSAGES, AI_CHAT_RATE, AI_CHAT_TOP_EXERCISES } from './aiChatGuard';
+import { getOrCreateProfile } from '@/lib/profile-service';
 import { AI_SHARE_SCOPE } from './aiChatAccess';
 
 let fetchSpy: ReturnType<typeof vi.fn>;
@@ -84,6 +87,7 @@ beforeEach(() => {
   m.consent = [{ scope: AI_SHARE_SCOPE, grantedAt: new Date('2026-10-01'), revokedAt: null }];
   m.profile = { strength: 70, speed: 60, endurance: 55, agility: 65, power: 40, flexibility: 50, recovery: 80, mental: 75, streakDays: 9 };
   bodyReads = 0;
+  vi.mocked(getOrCreateProfile).mockClear();
   fetchSpy = vi.fn(async () => splitStream());
   vi.stubGlobal('fetch', fetchSpy);
   for (const model of Object.values(prisma.models)) for (const f of Object.values(model)) (f as ReturnType<typeof vi.fn>).mockClear();
@@ -92,6 +96,23 @@ afterEach(() => {
   if (saved.flag === undefined) delete process.env.ABACUS_ENABLED; else process.env.ABACUS_ENABLED = saved.flag;
   if (saved.key === undefined) delete process.env.ABACUSAI_API_KEY; else process.env.ABACUSAI_API_KEY = saved.key;
   vi.unstubAllGlobals();
+});
+
+describe('PRQ-REAL: at prq.realOn 1 the seeded profile is never read', () => {
+  afterEach(() => { knob.on = false; });
+  it('no stored number reaches the outside service, and the exercises still match the question', async () => {
+    knob.on = true;
+    await (await POST(ask('how do I jump higher?'))).text();
+    expect(getOrCreateProfile).not.toHaveBeenCalled();
+    expect(systemPrompt()).toContain('the question is about: power');
+    expect(systemPrompt()).not.toMatch(/weakest attribute\)|- (strength|speed|endurance|agility|power|flexibility|recovery|mental): \d/);
+    expect(prisma.models.exercise.findMany.mock.calls[0][0].where).toEqual({ published: true, targetPrqStat: { in: ['power'] } });
+  });
+  it('at 0 the block is the one it was (control)', async () => {
+    await (await POST(ask('how do I jump higher?'))).text();
+    expect(getOrCreateProfile).toHaveBeenCalledTimes(1);
+    expect(systemPrompt()).toContain('- power: 40 (their weakest attribute)');
+  });
 });
 
 describe('who may use it', () => {

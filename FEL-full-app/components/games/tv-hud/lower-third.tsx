@@ -17,7 +17,7 @@
 // PRESENTATION ONLY: it draws the words it is handed. Motion follows the app's reduced-motion answer (a fade where it would slide).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { HUD_PLATE, hudColor, hudReadMs, hudType, type HudTone } from './tokens';
+import { HUD_PLATE, hudColor, hudReadMs, hudType, type HudTone, hudTextColor } from './tokens';
 import { useHudReducedMotion } from './use-hud-motion';
 
 /** How long a card stays up, ms. */
@@ -95,12 +95,12 @@ export function HudLowerThird({ cardKey, tone = 'you', kicker, title, sub, aside
             }}
           >
             <div className="flex flex-col">
-              {kicker != null && kicker !== '' && <span style={{ ...hudType('caption'), color: hudColor(tone), letterSpacing: '0.18em', fontWeight: 800 }}>{kicker}</span>}
+              {kicker != null && kicker !== '' && <span style={{ ...hudType('caption'), color: hudTextColor(tone), letterSpacing: '0.18em', fontWeight: 800 }}>{kicker}</span>}
               <span style={{ ...hudType('banner'), color: hudColor('text'), letterSpacing: '0.03em' }}>{title}</span>
               {/* READABLE (2026-11-02): the sub-line is a line read mid-play ("DUNK 4 OF 6 · WINDMILL"): the body step, 14 px on a phone (was the 12 px label step) */}
               {sub != null && sub !== '' && <span style={{ ...hudType('body'), color: hudColor('text', 0.8) }}>{sub}</span>}
             </div>
-            {aside != null && aside !== '' && <div className="ml-4 flex items-center whitespace-nowrap" style={{ ...hudType('score'), color: hudColor(tone) }}>{aside}</div>}
+            {aside != null && aside !== '' && <div className="ml-4 flex items-center whitespace-nowrap" style={{ ...hudType('score'), color: hudTextColor(tone) }}>{aside}</div>}
           </motion.div>
         )}
       </AnimatePresence>

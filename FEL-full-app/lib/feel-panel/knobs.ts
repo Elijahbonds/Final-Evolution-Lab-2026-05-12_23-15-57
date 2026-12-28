@@ -3208,11 +3208,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
   },
   {
-    // quality plan phase 3 (2026-12-26): ships 0 = exactly as before; turning it on is the owner's call. It sits ABOVE lane/fel-quality-phase1's
+    // quality plan phase 3 (2026-12-26): shipped 0; 1 since the owner's "Yes, on for the four" (2026-12-26). It sits ABOVE lane/fel-quality-phase1's
     // rows because that lane's test holds its own rows to the end of this group.
-    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
-    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -5410,8 +5410,8 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
-    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
-    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). The screen comes next.',
+    source: 'lib/prq-real/shipped.ts PRQ_REAL_ON',
+    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
@@ -5975,10 +5975,140 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
+  // ── group sessions (owner 2026-12-26: "Make my training sessions in the app group sessions"; docs/GROUP-SESSIONS-PLAN.md) ──
+  // The switch ships 0. The three timings are FIRST VALUES nobody has felt: the owner gave the two 25-minute blocks and
+  // "5-6 stations, quick rotations", not the seconds.
+  {
+    id: 'train.groupSessions', label: 'Group sessions: may be offered once their pages exist (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SESSIONS_ON',
+    hint: 'Live station-circuit sessions for 3 to 8 athletes and a coach. Nothing a player can reach reads this yet: the screens are on the dev harness only. Leave 0.',
+  },
+  {
+    id: 'train.groupStrengthWorkSec', label: 'Group session: seconds of work at a strength and conditioning station', def: 40, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_STRENGTH_WORK_SEC',
+    hint: 'A first value. With five stations, five rounds and a 20 second move, 40 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupSkillWorkSec', label: 'Group session: seconds of work at a skill, movement or plyometric station', def: 30, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SKILL_WORK_SEC',
+    hint: 'A first value. With five stations, six rounds and a 20 second move, 30 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupRotateSec', label: 'Group session: seconds to move to the next station and set the phone', def: 20, min: 5, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_ROTATE_SEC',
+    hint: 'A first value, for both blocks. The owner asked for quick rotations.',
+  },
+  // ── three more courts (owner decision cards 2026-12-26/27: a rec gym, a car-park court with a hoop on a vehicle, a night event court; docs/SPEC-COURT-LOCATIONS.md) ──
+  {
+    id: 'court.recGym', label: 'Rec Gym: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_REC_GYM',
+    hint: 'An indoor community gym: pale walls, blue wall pads behind the basket, a blond wood floor, a running-track balcony, a scoreboard, players waiting on a bench. Built in code, no files. Off: the court is not offered and a remembered pick of it plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.lotCourt', label: 'Lot Court: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT',
+    hint: 'A court painted on a car park in daylight, the hoop on a rig off the back of a parked vehicle, palms, shop fronts and people round the lines. The vehicle is an original design. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.nightRun', label: 'Night Run: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_NIGHT_RUN',
+    hint: 'A night event in a dark hall: green and purple light tubes, a lit truss, a glossy dark floor, a crowd packed to the lines with lit phones up. The court itself is floodlit so the ball and the lines read. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.setPeople', label: 'The three new courts: how many people stand round them (× the table)', def: 1, min: 0, max: 1.5, step: 0.25, unit: '×', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_SET_PEOPLE',
+    hint: 'At 1: the gym 11 people (5 on a phone), the car park 26 (10), the night court 44 (14), beside the sideline watchers. They are the crowd bodies already loaded, one draw a body. 0 = nobody. Read when a game loads.',
+  },
+  {
+    id: 'court.phoneLights', label: 'Night Run: the crowd hold lit phones up (1) / no phone lights (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_PHONE_LIGHTS',
+    hint: 'Small steady lights over about half the crowd, one draw. They are torches, not flashes: each only drifts a little in brightness over three seconds or more and never switches off, and with reduced motion they do not change at all. Read when a game loads.',
+  },
+  {
+    id: 'court.lotPartnerSkin', label: 'Lot Court vehicle: the original design (0) / a named partner skin, only if one is filled in (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
+    hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
+  },
   {
     id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
     source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',
     hint: 'Item 68. Three draws at most, near pieces only, no texture. Scenery: a bench can be walked through. Unseen.',
+  },
+  // ── Quality Phases 8, 9, 10 (Progression, Mirror & coaching loop, Performance · QA gate) — all default 0 ──
+  {
+    id: 'progress.focusGrade', label: 'Progression: the Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_FOCUS_GRADE',
+    hint: 'Item 48. The letter and its top 2 reasons, from the Performance Grade parts and cut lines. Feedback only: it pays nothing and is never sent.',
+  },
+  {
+    id: 'progress.unlockWords', label: 'Progression: the closet lists how every look is earned, in plain words (1) / no list (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_UNLOCK_WORDS',
+    hint: 'Item 49. Words only, read from the catalogues. Built at 0: the earned looks still carry placeholder names.',
+  },
+  {
+    id: 'progress.challenges', label: 'Progression: daily and weekly challenges on the end card of hoops and dunk games (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_CHALLENGES',
+    hint: 'Item 50. Counted on this device from runs the server accepted. Progress and a Done line only: no XP, credits, coins or looks.',
+  },
+  {
+    id: 'progress.playerCard', label: 'Progression: the player card under the hoops builder (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_PLAYER_CARD',
+    hint: 'Item 51. Private, drawn on the device. Sharing needs a verified adult and the opt-in tick. No name, place or age is ever on it.',
+  },
+  {
+    id: 'progress.yearGrid', label: 'Progression: the year grid, monthly hours and target countdown on Train (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_YEAR_GRID',
+    hint: 'Item 61. The minutes and the target date are the athlete entries, kept on this device and sent nowhere.',
+  },
+  {
+    id: 'mirrorLoop.captureGuide', label: 'Quick Screen: the frame guide, the four set-up checks and the match-last-time outline on the camera stage (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_GUIDE',
+    hint: 'Item 44. A failed check warns and lowers the set-up trust; it never blocks the capture. Adults only: the camera stage is behind the 18+ rule. Nothing is kept or sent.',
+  },
+  {
+    id: 'mirrorLoop.capturePixels', label: 'Quick Screen set-up: read a 32 x 18 grey copy of the preview for the light and background checks (1) / no pixel is read (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_PIXELS',
+    hint: 'Item 44. Owner decision needed before 1: the trust rating was built on "no pixel is read" (PM 2026-10-23). The copy is read and dropped on the device.',
+  },
+  {
+    id: 'mirrorLoop.rescreenReveal', label: 'Quick Screen results: last time against today, front, side and back, with each measure and its trust (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_RESCREEN_REVEAL',
+    hint: 'Item 45. Last time is the saved re-screen of a verified adult who opted in. A Low-trust change is never shown as a win.',
+  },
+  {
+    id: 'mirrorLoop.winsFocus', label: 'Quick Screen results: up to 3 wins and 1 to 2 next-focus cues in plain words (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_WINS_FOCUS',
+    hint: 'Item 46. Says "postural assessment". The focus cues are the ones the cards already show.',
+  },
+  {
+    id: 'mirrorLoop.planLinks', label: 'Train: each change of the last check with the plan block that targeted it, and the next focus in the plan (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_PLAN_LINKS',
+    hint: 'Item 47. Links only from saved plan rows. The athlete sees a plan change only after the coach approves it.',
+  },
+  {
+    id: 'mirrorLoop.strainMap', label: 'Train: the front and back muscle map and the 7-day strain summary (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_STRAIN_MAP',
+    hint: 'Item 59. From the workouts logged on this device and the Mirror sets this phone keeps. Nothing is sent.',
+  },
+  {
+    id: 'mirrorLoop.nutritionLog', label: 'Kitchens Fuel (adults): the plain-text meal log and the calorie, protein, carb and fat rings (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_NUTRITION_LOG',
+    hint: 'Item 60. In-house parser and food list, no outside service. The food figures need the owner check before 1. Never on the under-18 floor.',
+  },
+  {
+    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_ATHLETE_BRAIN',
+    hint: 'Item 62. Every saved record once, links only from saved records. The 3D map is not built.',
+  },
+  {
+    id: 'perf.heroPhoneFile', label: 'Phone: a request for the forge hero loads its phone file (1) / the full file (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/heroPhoneFile.ts HERO_PHONE_FILE',
+    hint: 'Quality plan #54. Same body, smaller pictures (2.24 MB against 3.17 MB). The scan, the coach and both kit bodies already load phone files on a phone. Needs a reload. Proof owed: a phone network log.',
+  },
+  {
+    id: 'perf.ladderHoldBackoff', label: 'Phone quality ladder: hold the longer wait while quality keeps flapping (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
+    hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
   },
 
 ];

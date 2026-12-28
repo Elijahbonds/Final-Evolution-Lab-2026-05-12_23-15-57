@@ -215,6 +215,28 @@ hour? Today the rule says no reminder in quiet hours, of any type.
 | 8 | A real phone: Android Chrome, and an iPhone with FEL on the Home Screen | **Owner** |
 | 9 | Switch on for adults | **Owner** |
 
+## 11. Built to the edge (2026-12-27)
+
+**Owner, 2026-12-26, on reminders: "Build to the edge, I apply at switch-on."** Option B of §5 (no package) was built.
+All of it is off; the owner's steps are `docs/SWITCH-ON-SESSION.md` 3.9.
+
+| Part | File | State |
+|---|---|---|
+| Encrypting a message to a device and signing FEL's token, with Node's own crypto | `lib/reminders/webPush.ts` | Built. The test runs the standard's own worked example (RFC 8291 Appendix A) and gets its exact bytes |
+| Where devices are kept: the seam, a test stand-in, and the real one in raw SQL behind a probe | `lib/reminders/store.ts` | Built against §4's table. The table does not exist, so the real one answers "not ready" |
+| The switch and the keys | `lib/reminders/config.ts` | Off unless `REMINDERS_ENABLED` and all three key settings are present and well formed |
+| Saying yes on a device, and taking it back | `lib/reminders/subscribe.ts`, `app/api/reminders/subscription/route.ts` | Built. 404 while off. Adults only, checked from the database |
+| Sending one reminder | `lib/reminders/send.ts` | Built. Nothing calls it |
+| Showing it, and opening the app on a tap | `public/sw.js` (`push`, `notificationclick`) | Built. The worker itself is still off (F8) |
+
+What the sender guarantees, each with a test: never to an under-18 or an unknown age (no device is even read); nothing
+while off or without keys; each device's own quiet hours; the daily limit holds when ten sends arrive at once; a device
+the push service reports gone is forgotten; a caller cannot pass text, so only the five fixed lines can reach a lock
+screen; a notification's link can only be a path on this site.
+
+Not built: the opt-in screen, anything that raises a reminder, the scheduled job and its route, and the data-rights
+entry for the table. Reasons are in the switch-on step.
+
 ## Not verified
 
 - No push was sent. Nothing about iPhone behaviour was tested on a device; the iOS notes are from the platform's
@@ -222,3 +244,9 @@ hour? Today the rule says no reminder in quiet hours, of any type.
 - The cost of Cloud Scheduler calls and of push sending was not priced. Push services charge nothing at this size, as
   far as is known; treat as an assumption.
 - Whether a notification's words on a lock screen raise a privacy question is for counsel.
+- (2026-12-27) No notification has been sent to a real device or a real push service. The encryption matches the
+  standard's published example and a browser-side decrypt written for the test; Apple's, Google's and Mozilla's
+  services were not called.
+- (2026-12-27) The real store's SQL has not run against a database. Its statements are read by a test, not executed.
+- (2026-12-27) `public/sw.js`'s two new handlers were not run in a browser. The pure part (`notificationFor`) runs in
+  the test; the handlers are checked by reading the file.

@@ -12,7 +12,7 @@ import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, ha
 import { run, at, other, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, STICK, oneLegLand, runStep, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, STICK, THROUGH, oneLegLand, runStep, walkBack } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -50,9 +50,12 @@ const pikeFeetUp: Builder = (scene, sk) => {
  *  landing (the arms swing back as the knees dip and through again), the last landing stuck for a two-count; walk back. */
 const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
+  // CLIP-FIX (2026-12-27, class B): the first landing reached its arms forward (the stick's arms) and threw them back for the
+  // second dip 0.12 s later (13.1 m/s in one frame). A rebound lands with the arms already coming down past the hips.
+  const rebound: Pose = { ...LANDED(d), rel: undefined, hands: { Left: [-0.26, 0.66, d + 0.10], Right: [0.26, 0.66, d + 0.10] }, poles: bothDir(0.3, 0.3, -0.9) };
   return run(scene, sk, 'ex_broad_jump_double', 5.6, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
-    at(DIPPED(d), 1.1), at(PUSH(d + 0.06), 1.24), at(FLIGHT(d * 1.5, 0.16), 1.4), at(LANDED(2 * d), 1.6, true), at(LANDED(2 * d), 2.5, true), at(STANDING(2 * d), 2.9, true),
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(THROUGH(0, 0.06), 0.57), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(rebound, 0.98),
+    at(DIPPED(d), 1.1), at(THROUGH(d, d + 0.06), 1.17), at(PUSH(d + 0.06), 1.24), at(FLIGHT(d * 1.5, 0.16), 1.4), at(LANDED(2 * d), 1.6, true), at(LANDED(2 * d), 2.5, true), at(STANDING(2 * d), 2.9, true),
     ...walkBack(2 * d, 2.9),
   ]);
 };
