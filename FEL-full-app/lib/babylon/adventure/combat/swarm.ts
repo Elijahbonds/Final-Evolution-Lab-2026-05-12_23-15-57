@@ -30,6 +30,7 @@ export interface SwarmMember {
 interface Crowd {
   targetId: ActorId; n: number; live: boolean;
   phase: 'turns' | 'call' | 'rush' | 'lull'; t: number; nextRush: number; since: number;
+  /** Steps until it is thought about again, and the seconds since it last was. */ wait: number; dt: number;
   leaderId: ActorId | null; hadLeader: boolean;
 }
 
