@@ -5369,6 +5369,25 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
   },
+  // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
+  {
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
+    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). The screen comes next.',
+  },
+  {
+    id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
+    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+  },
+  {
+    id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',
+    min: 0, max: 20, step: 1, def: 10, unit: 'pts',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_POINTS',
+    hint: 'Needs the switch above at 1. 75 and under add nothing, 99 adds all of it. 10 points is a quarter of the way from 50 to 90, so a quarter of each band.',
+  },
   {
     id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts HAND_CHANGE_SMOOTH_ON',
