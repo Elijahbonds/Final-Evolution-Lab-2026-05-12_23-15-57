@@ -131,7 +131,7 @@ export class StorySession {
         goalDone: (b) => this.ch2?.goalDone(b) ?? false,   // lane/story-ch2
       },
       cast: this.index.cast,
-      keepFused: () => keepFusedOn(),   // quality pass 23 (advStory.chapter2Polish or advStory.keepFused, both ship 0)
+      keepFused: () => keepFusedOn(),   // quality pass 23 (advStory.chapter2Polish or advStory.keepFused, which ships 1)
       voice: o.voice ?? null,
       onEvent: (e) => {
         // quality pass 24: a side story's events are its director's. Its beat and its end are NOT passed on as a chapter's (the page

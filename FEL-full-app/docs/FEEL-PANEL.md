@@ -10482,7 +10482,7 @@ The waves' passes were written against an older release. This is what is differe
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `advStory.keepFused` | 0 | Chapter 2, "up to the gate": if the fusion runs out before the party reaches the gate, it fuses again after 3 seconds. 0 = as before: fused once, for 30 to 60 seconds, and a player who lingers is left 8 m below the gate until they reload. No new words. |
+| `advStory.keepFused` | 1 | Chapter 2, "up to the gate": if the fusion runs out before the party reaches the gate, it fuses again after 3 seconds. 0 = as before: fused once, for 30 to 60 seconds, and a player who lingers is left 8 m below the gate until they reload. No new words. |
 
 - **Pass 17's section speaks of pass 1** (`advFight.*` knobs, `advFight.koLightBurst`, pass 1's bars and guard-break light). Those
   pieces are not in this tree. The light burst and dissolve it means are the ones already here (`combat.koBurst` and the KO

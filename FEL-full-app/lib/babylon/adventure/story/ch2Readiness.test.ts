@@ -551,7 +551,9 @@ describe('pass 23: the finish pass, played (advStory.chapter2Polish 1)', () => {
       s.dispose();
       return out;
     };
+    knob.v.set('advStory.keepFused', 0);   // the game as it was
     const off = stand(150);
+    knob.v.delete('advStory.keepFused');
     expect(off.beat).toBe('b02-up-to-gate');
     expect(off.starts).toBe(1);            // fused once, on entering the beat
     expect(off.fusedNow).toBe(false);      // …and it ran out: the gate is 8 m up and nothing in the hub refills the meter
@@ -561,14 +563,14 @@ describe('pass 23: the finish pass, played (advStory.chapter2Polish 1)', () => {
     expect(on.starts).toBeGreaterThan(1);
     expect(on.longestUnfusedSec).toBeLessThan(REFUSE_AFTER_SEC + 2);   // never left unfused for long
     // the same fix on its own switch, with none of the drafted lines
-    expect(keepFusedOn()).toBe(false);
-    knob.v.set('advStory.keepFused', 1);
-    try {
+    // (it ships on: a player who lingered was left under the gate until a reload)
+    expect(keepFusedOn()).toBe(true);
+    {
       expect(ch2PolishOn()).toBe(false);
       expect(storyChapters()[1]).toBe(ch02);
       const alone = stand(150);
       expect([alone.beat, alone.starts]).toEqual(['b02-up-to-gate', on.starts]);
       expect(alone.longestUnfusedSec).toBeLessThan(REFUSE_AFTER_SEC + 2);
-    } finally { knob.v.delete('advStory.keepFused'); }
+    }
   });
 });

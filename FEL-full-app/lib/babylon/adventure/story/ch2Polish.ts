@@ -29,8 +29,8 @@ export const ADV_STORY_CH2_POLISH = 0;
 export function ch2PolishOn(): boolean { return feel('advStory.chapter2Polish', ADV_STORY_CH2_POLISH) >= 0.5; }
 
 /** advStory.keepFused (lane/land-waves, 2026-12-28): the flight up's fix alone, with no drafted line. Chapter 2 is live since
- *  2026-12-25, so a player can be left below the gate today; this can go on before the owner has read the five lines. Ships 0. */
-export const ADV_STORY_KEEP_FUSED = 0;
+ *  2026-12-25, so a player can be left below the gate today; this can go on before the owner has read the five lines. Ships 1, a repair (2026-12-28); 0 = fused once. */
+export const ADV_STORY_KEEP_FUSED = 1;
 export function keepFusedOn(): boolean { return ch2PolishOn() || feel('advStory.keepFused', ADV_STORY_KEEP_FUSED) >= 0.5; }
 
 /** Seconds on the ground unfused, in a travel beat that fused the party, before the story fuses it again. New; [TUNE], never felt. */

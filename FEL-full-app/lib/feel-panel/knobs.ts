@@ -5667,7 +5667,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 23. Stormside in the city relights beat by beat, the choice of beat 13 is answered, and the flight up cannot strand you. Five draft lines the owner has not read. Ships off. Nobody has played it.',
   },
   {
-    id: 'advStory.keepFused', label: 'Story Chapter 2: the party fuses again if the flight up to the gate runs out (1) / fused once, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    id: 'advStory.keepFused', label: 'Story Chapter 2: the party fuses again if the flight up to the gate runs out (1) / fused once, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
     source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_KEEP_FUSED',
     hint: 'The finish pass has this too; here it is alone, with no new line. A fusion lasts 30 to 60 seconds, and a player who lingers in beat 2 is left 8 m under the gate until a reload. Fused again after 3 seconds on the ground.',
   },
