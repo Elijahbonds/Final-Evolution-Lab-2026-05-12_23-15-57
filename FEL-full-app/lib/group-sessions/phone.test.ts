@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { squatSet } from '@/tests/helpers/liveSets';
 import { protocolTake } from '@/lib/jump/protocolBench';
+import { readJumpTake } from '@/lib/jump/seam';
 import type { PoseFrame } from '@/lib/pose/landmarks';
 import { AthleteSession } from './athlete';
 import { CoachSession } from './coach';
@@ -21,13 +22,13 @@ const T: SessionTemplate = {
   voice: [{ id: 'welcome', when: 'welcome', text: PLACEHOLDER, audioUrl: null }],
 };
 
-function rig() {
+function rig(o: { testAspect?: number } = {}) {
   const hub = new LoopbackHub({});
   const now = () => hub.time;
   const coach = new CoachSession({ template: T, mode: 'graded', bests: {}, invited: { a1: 'Ari' }, port: hub.connect(COACH), now });
   const session = new AthleteSession({ template: T, port: hub.connect('a1'), now });
   const tests: PoseFrame[][] = [];
-  const phone = new PhoneInputs({ template: T, session, now, onTestFrames: (f) => tests.push(f) });
+  const phone = new PhoneInputs({ template: T, session, now, onTestFrames: (f) => tests.push(f), ...o });
   const poses: number[] = [];
   const tick = (t: number) => { hub.advance(t); coach.tick(); session.tick(); };
   const to = (t: number) => { for (let x = hub.time; x < t;) { x = Math.min(t, x + 50); tick(x); } };
@@ -104,6 +105,63 @@ describe('the phone\'s camera in a session', () => {
     expect(r.tests[0].length).toBe(take.frames.length);
     const recap = r.coach.view().recap!;
     expect(Math.abs(recap.test[0].tally.clean - 50)).toBeLessThanOrEqual(4);
+  });
+
+  it('THE TEST, CHECKED: with the camera\'s shape given, the test records the Mirror\'s checked read of the take, not the live reader\'s', () => {
+    const take = protocolTake('cmjHips', { fps: 60 });       // 40, 42 and 41 cm
+    const want = readJumpTake(take.frames, { aspect: 4 / 3 });
+    expect(want.verified).toBe(true);
+    const r = rig({ testAspect: 4 / 3 });
+    r.to(250_500);
+    const out = r.play(shift(take.frames, 250_500));
+    const reads = out.filter((x) => x.jumpCm !== null);
+    expect(reads.length).toBeGreaterThanOrEqual(1);
+    expect(reads.length).toBeLessThanOrEqual(3);             // once per landing, after it settled; never per frame
+    for (const x of reads) expect(x.verified).toBe(true);
+    r.to(281_000);
+    r.play(shift(take.frames.slice(0, 5), 281_000));
+    // what the session holds and what the coach's recap says is the checked best, to the centimetre
+    expect(r.coach.view().recap!.test[0].tally.clean).toBe(Math.round(want.bestCm!));
+    expect(r.tests).toHaveLength(1);                         // the frames are still handed over
+  });
+
+  it('THE TEST, CHECKED: the live reader\'s own heights are not recorded in that block (the control: without the shape they are)', () => {
+    const take = protocolTake('cmjHips', { fps: 60, heightsM: [0.5] });
+    // cut the take at the frame where the live reader gives its height: the jump has landed, the landing has not
+    // settled, so no checked read has happened yet
+    const whole = rig();
+    whole.to(250_500);
+    const at = whole.play(shift(take.frames, 250_500)).findIndex((x) => x.jumpCm !== null);
+    expect(at).toBeGreaterThan(0);
+    const upToLanding = take.frames.slice(0, at + 1);
+    const live = rig();
+    live.to(250_500);
+    expect(live.play(shift(upToLanding, 250_500)).some((x) => x.jumpCm !== null)).toBe(true);
+    expect(live.session.view().tally.clean).toBeGreaterThan(40);
+    const checked = rig({ testAspect: 4 / 3 });
+    checked.to(250_500);
+    expect(checked.play(shift(upToLanding, 250_500)).some((x) => x.jumpCm !== null)).toBe(false);
+    expect(checked.session.view().tally.clean).toBe(0);
+  });
+
+  it('THE TEST, CHECKED: no still stand in the test, no number (the live reader would have given one)', () => {
+    const take = protocolTake('cmjHips', { fps: 60, heightsM: [0.5] });
+    const noStand = take.frames.filter((f) => f.t > 1800);   // too little of the stand left to measure from
+    expect(readJumpTake(noStand, { aspect: 4 / 3 }).bestCm).toBeNull();
+    const r = rig({ testAspect: 4 / 3 });
+    r.to(250_500);
+    r.play(shift(noStand, 250_500 - 1800));
+    r.to(281_000);
+    expect(r.coach.view().recap!.test[0]?.tally.clean ?? 0).toBe(0);
+  });
+
+  it('an ordinary jump station is still the live read, whatever the options (only the test is checked)', () => {
+    const r = rig({ testAspect: 4 / 3 });
+    const take = protocolTake('cmjHips', { fps: 60 });
+    r.to(91_000);
+    const out = r.play(shift(take.frames, 91_000));
+    expect(out.filter((x) => x.jumpCm !== null)).toHaveLength(3);
+    expect(out.some((x) => x.verified !== undefined)).toBe(false);
   });
 
   it('the coach\'s board gets the stick figure at the rate it asked for (10 a second), not every camera frame, and only numbers', () => {
