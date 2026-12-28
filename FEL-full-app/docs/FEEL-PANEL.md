@@ -10609,3 +10609,16 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
 | `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
 | `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |
+
+## Chapter 2's fights: the light repair (lane/ch2-light, 2026-12-28; the coordinator's order, a fault in the running game)
+
+On a computer a Chapter 2 storm fight went nearly black for seconds. The storm's see-through wall was drawn between the camera and the fight, and the
+corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if it were solid. Phones have no such pass and only saw the wall twice over.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.ch2FightLight` | **1** (new) | 1: only the wall's far side is drawn, behind the fight; what is see-through stays out of the depth the corner-darkening reads; the court is wet and catches a low cool light; the stand-ins get a cool edge. 0: as before |
+| `story.seeThrough` | **1** (new) | 1: a hoop, or a run of chain-link fence with its posts, that stands between the camera and you fades out (0.16 s) and comes back. 0: it hides you |
+
+New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
+or the collisions changes, and no draw is added.

@@ -62,6 +62,7 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 // lane/story-ch2 (story.ch2, story.ch2Grey): Chapter 2's view, its grey, its ids
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
+import { aimSeeThrough } from '../adventure/host/seeThrough';   // lane/monster-bar
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
@@ -660,7 +661,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   });
   const host = session.host;
   const view = buildStoryView(scene, session.map, session.gates);
-  const ch2v = session.ch2 ? mountCh2View(scene, session.map, session.ch2) : null;   // lane/story-ch2: World 2 only
+  const ch2v = session.ch2 ? mountCh2View(scene, session.map, session.ch2, (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile') : null;   // lane/story-ch2: World 2 only
   // look pass C1: the dressing never casts on a phone (only a desktop's trees do), its props per world; story.gradeV2 its palette linear
   const gradeOn = feel('story.gradeV2', STORY_GRADE_V2) >= 0.5;
   const dress = feel('story.worldDressed', STORY_WORLD_DRESSED) >= 0.5 ? mountWorldDress(scene, [...session.map.worlds.values()], undefined, {
@@ -927,6 +928,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     TMP_TGT.set(cut.target.x, cut.target.y, cut.target.z);
     ctx.camera.position.copyFrom(TMP_CAM);
     ctx.camera.setTarget(TMP_TGT);
+    aimSeeThrough(TMP_CAM, TMP_CAM);   // a scene's own camera: nothing gives way
     ctx.camera.fov = (cut.fov * Math.PI) / 180;
     T.snap = true;
   } else {
@@ -946,6 +948,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       if (T.cam.sec >= 2) { T.cam.sec = 0; T.cam.all = meshCamBoxes(scene, (n) => STORY_TALL_PROP.test(n), [...T.cam.blocks]); }
       if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
     }
+    aimSeeThrough(ctx.camera.position, me.pos);   // lane/monster-bar (story.seeThrough): what stands between is drawn with holes
     T.fovBoost += (rig.fovBoostDeg - T.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
     ctx.camera.fov = T.baseFov + (T.fovBoost * Math.PI) / 180;
   }
