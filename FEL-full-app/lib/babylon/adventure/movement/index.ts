@@ -104,6 +104,19 @@ export interface MovementSystemOptions {
  */
 export interface Carrier { step(a: AdventureActor, b: BodyState, inp: MoveInput, env: StepEnv, dt: number): boolean }
 
+/**
+ * quality pass 12 (the open world's traversal kit, lib/adventure/traverse): a place may hand the system a kit that moves the PLAYER's
+ * body itself on some steps (a climb, a vault, a charged jump, the hover board) and holds it out of solid faces in the air. ABSENT
+ * (every mode until a place sets one, and the hub and the city with every traverse.* switch at 0) = today exactly.
+ */
+export interface TraverseHook {
+  /** Before a body's own step, once the forced states, the combat hold and the mount are done. True: the kit moved the body this
+   *  step, and the body's own step is skipped. `groundTop` is the ground top speed this step would use (a ride's pace), if any. */
+  pre(a: AdventureActor, b: BodyState, inp: MoveInput, w: Wish, env: StepEnv, dt: number, groundTop: number | undefined): boolean;
+  /** Straight after the air's own move, before the landing check. */
+  air(a: AdventureActor, b: BodyState, env: StepEnv): void;
+}
+
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
 export const isFusedPartner = (a: AdventureActor): boolean => a.kind === 'partner' && a.fusion.active;
 
@@ -146,6 +159,8 @@ export interface MovementSystem extends AdventureSystem {
   puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
   /** lane/travel: the player's plane, or none. */
   setCarrier(c: Carrier | null): void;
+  /** quality pass 12: the open world's traversal kit for bodies that carry nobody (null: none, today's movement exactly). */
+  setTraverse(hook: TraverseHook | null): void;
   readonly params: MovementParams;
   readonly flight: FlightParams;
 }
@@ -193,6 +208,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
   const lastGood = { x: 0, y: 0, z: 0 };
   let rails: RailIndex | null = null;
   let carrier: Carrier | null = null;   // lane/travel (setCarrier): null = today
+  let trav: TraverseHook | null = null;   // quality pass 12 (setTraverse): null = today
   /** [TUNE] 6 m/s: the plan's jog. */
   const lockedTop = opts.lockedTopSpeed ?? params.ground.jogSpeed;
   /** The input with the sprint let go (one object, refilled: no allocation). */
@@ -425,7 +441,9 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     // A4: an innate flyer that landed (a dive, a knock-down) takes off again when its brain asks to climb.
     if (source && (a.wantsFlight || (innate && inp.ascendHeld)) && (a.state === 'ground' || a.state === 'air')) takeOff(a, b, env);
 
-    switch (a.state) {
+    // quality pass 12: the traversal kit may take the step (null, or false: the body's own step, as before)
+    const took = trav !== null && !isMount && trav.pre(a, b, inp, w, env, dt, groundTop);
+    if (!took) switch (a.state) {
       case 'flight': {
         if (!source) { dropFromFlight(a, b, env); if (rider) rider.wantsFlight = false; break; }
         flightStep(a, b, inp, dt, source, spec);
@@ -439,7 +457,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         break;
       case 'ground': {
         b.coyote = 0;
-        if (inp.jump || b.jumpBuffer > 0) { groundJump(a, b, env); integrateAir(a, b, inp, w, env, dt); break; }
+        if (inp.jump || b.jumpBuffer > 0) { groundJump(a, b, env); integrateAir(a, b, inp, w, env, dt); if (trav && !isMount) trav.air(a, b, env); break; }
         // The sprint (held dash) runs on stamina: an empty bar stops it (A2's handoff; read, never written).
         stepGround(a, b, inp.dashHeld && !(a.stats.stamina.cur > 0) ? noSprint(inp) : inp, w, env, dt, groundTop);
         if (locked !== null && a.state === 'ground') a.facingYaw = lockYaw(a) ?? locked;
@@ -457,6 +475,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         if (b.homingId) { stepHoming(a, b, env, dt); break; }
         if (inp.dash && !isMount && b.airDashT <= 0) startAirDash(a, b, w, env);
         integrateAir(a, b, inp, w, env, dt);
+        if (trav && !isMount) trav.air(a, b, env);   // quality pass 12
         if (!isMount && findRailCatch(env.rails, a.pos, a.vel, a.facingYaw, params.rail, b.recatchT > 0 ? b.recatchId : null, caught)) {
           enterGrind(a, b, caught, env);
           break;
@@ -588,6 +607,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     railIndex: () => rails,
     setCarrier(c: Carrier | null): void { carrier = c; },   // lane/travel
     bodyOf: (id) => bodies.get(id) ?? null,
+    setTraverse(hook: TraverseHook | null): void { trav = hook; },
     reset(id?: ActorId): void {
       if (id === undefined) { bodies.clear(); telemetry.clear(); feelBand.clear(); return; }
       bodies.delete(id); telemetry.delete(id); feelBand.delete(id);

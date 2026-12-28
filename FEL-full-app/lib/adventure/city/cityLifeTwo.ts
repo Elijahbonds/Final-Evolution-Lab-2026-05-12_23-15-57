@@ -17,7 +17,7 @@ import { bikeRacks, rideUi, RACK_RING_R, type BikeRack, type RideHere } from './
 import { cityErrands, ERRAND_RING_R, type ErrandPlace } from './cityErrands';
 import { mountRideView, type Rider, type RideView } from './cityRideView';
 import type { TravelPiece } from '@/lib/adventure/travel/templates';   // lane/travel
-import type { WeatherPick } from '@/lib/envWeather/plan';
+import type { Sky, WeatherPick } from '@/lib/envWeather/plan';
 import { doorsOnList } from './cityDoors';
 import { cityServiceDoors } from './cityServices';
 import { cityArtsDoors } from './cityArts';
@@ -122,6 +122,8 @@ export interface LifeTwo {
   /** The ride's pace for movement (undefined: the run, today). */
   rideTop(): number | undefined;
   hour(): number | null;
+  /** quality pass 28 (read only): the sky the weather drew last frame (lib/envWeather state), or null with no weather mounted. */
+  sky(): Sky | null;
   stats(): Record<string, unknown>;
   dispose(): void;
 }
@@ -155,6 +157,7 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
     setOn: (on) => view?.setOn(on),
     rideTop: () => view?.top(),
     hour: () => (time && plan.clock ? time.hour() : null),
+    sky: () => time?.weather?.state().sky ?? null,   // quality pass 28: read only
     stats: () => ({ time: time ? { hour: plan.clock ? time.hour() : null, pick: plan.pick, blockRain: plan.blockRain, weather: !!time.weather } : null, ride: view?.stats() ?? null, here }),
     dispose() { view?.dispose(); time?.dispose(); rideUi.reset(); },
   };

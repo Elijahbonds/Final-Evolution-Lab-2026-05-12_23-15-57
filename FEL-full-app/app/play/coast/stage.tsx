@@ -19,6 +19,7 @@ import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
 import { CoastMiniMap } from './wayfinding';
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
+import { CoastEventPrompt } from './eventPrompt';   // quality pass 25 (coast.events, ships 0: draws nothing)
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
 /** How long the "new in your log" note stays up (ms). */
@@ -261,6 +262,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible overrides={travelDeck} />}
       {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
     </div>
   );
 }

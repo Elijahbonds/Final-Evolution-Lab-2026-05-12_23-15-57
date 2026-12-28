@@ -25,6 +25,10 @@ import {
 import { elementOf, fightStateOf } from './fightState';
 import { blockCost, guardAnswer, inGuardArc, parryWindowMsFor, substitutionSpot } from './defense';
 import { AIR, DAMAGE, GUARD, HIT, POISE, SUBSTITUTION } from './tuning';
+import {
+  AIR_FOLLOW, KNOCKBACK, POSTURE, addPosture, airFollowOn, finishFloor, hasPosture, hitShield, knockbackOn, knockbackSpeed, openPosture,
+  posture01, postureBreakSec, postureFinishOn, postureOn, ringOutOn, shieldOn, winResultOn, winStateOf, type FightEnd,
+} from './winConditions';
 
 /** Everything a hit carries before the defender answers it. Reusable: callers keep one and refill it. */
 export interface HitSpec {
@@ -50,13 +54,19 @@ export interface HitSpec {
   /** Where the hit comes from (the guard's arc and the knockback's direction). */
   fromX: number;
   fromZ: number;
+  /**
+   * quality pass 17 (advWin.shield): THE ELEMENT WEAKNESS INPUT. A plain multiplier on the aura this hit removes from a foe
+   * that has one (combat/winConditions.ts). 1 unless the caller sets it; held inside SHIELD.minMult..maxMult; read only with
+   * the switch on. Health is never scaled by it.
+   */
+  shieldMult: number;
 }
 
 export function makeHitSpec(): HitSpec {
   return {
     base: 0, source: 'strike', element: null, via: '', staggerSec: 0, knockbackM: 0, launch: false, slam: false,
     air: false, poiseMult: 1, parryable: true, blockable: true, mult: 1, part: undefined, partMult: 1, finisher: false,
-    fromX: 0, fromZ: 0,
+    fromX: 0, fromZ: 0, shieldMult: 1,
   };
 }
 
@@ -64,7 +74,7 @@ export function makeHitSpec(): HitSpec {
 export function resetHitSpec(s: HitSpec): HitSpec {
   s.base = 0; s.source = 'strike'; s.element = null; s.via = ''; s.staggerSec = 0; s.knockbackM = 0; s.launch = false;
   s.slam = false; s.air = false; s.poiseMult = 1; s.parryable = true; s.blockable = true; s.mult = 1; s.part = undefined;
-  s.partMult = 1; s.finisher = false; s.fromX = 0; s.fromZ = 0;
+  s.partMult = 1; s.finisher = false; s.fromX = 0; s.fromZ = 0; s.shieldMult = 1;
   return s;
 }
 
@@ -145,6 +155,22 @@ function emit(bus: AdventureBus, tSec: number, attacker: AdventureActor | null, 
   return ev;
 }
 
+/** quality pass 17: note a push on a body (the ring only takes a body that was pushed over its edge). Called only with advWin.ringOut on. */
+function notePush(tfs: ReturnType<typeof fightStateOf>, attacker: AdventureActor | null): void {
+  tfs.pushedSec = KNOCKBACK.pushedSec;
+  tfs.pushedBy = attacker ? attacker.id : null;
+  tfs.pushes++;
+}
+
+/** quality pass 17: push `target` away from where the hit came from at `v` m/s. Returns the velocity added. */
+function pushAway(target: AdventureActor, spec: HitSpec, v: number): { x: number; y: number; z: number } {
+  const dx = target.pos.x - spec.fromX, dz = target.pos.z - spec.fromZ;
+  const d = Math.hypot(dx, dz) || 1;
+  const kb = { x: (dx / d) * v, y: 0, z: (dz / d) * v };
+  addImpulse(target, kb.x, 0, kb.z);
+  return kb;
+}
+
 /**
  * Land `spec` on `target`. Returns the event it emitted, or null when the target was already down. The defender's
  * answers, in order: invulnerable (a dodge's i-frames read 'dodged', any other 'iframe'); an armed substitution
@@ -178,7 +204,9 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     if (ans === 'parried' && spec.parryable) {
       if (attacker && afs) { attacker.stunSec = Math.max(attacker.stunSec, GUARD.parryStaggerSec); afs.move = null; }
       tfs.counterSec = GUARD.riposteSec;
-      return emit(bus, tSec, attacker, target, spec, 'parried', 0, 0, 0, attacker ? GUARD.parryStaggerSec : 0, false, null);
+      // quality pass 17 (advWin.posture; 0 = nothing): a parry fills the ATTACKER's posture, and can open them
+      const parryOpened = postureOn() && !!attacker && !!afs && addPosture(attacker, afs, POSTURE.parriedFill);
+      return emit(bus, tSec, attacker, target, spec, 'parried', 0, 0, 0, attacker ? (parryOpened ? Math.max(GUARD.parryStaggerSec, postureBreakSec()) : GUARD.parryStaggerSec) : 0, false, null);
     }
     // A parry press on an unparryable hit is still a guard.
     const would = damageAmount(attacker, target, spec);
@@ -187,7 +215,17 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     if (st.cur >= cost) {
       st.cur -= cost;
       tfs.staminaIdleSec = 0;
-      return emit(bus, tSec, attacker, target, spec, 'blocked', 0, cost, 0, 0, false, null);
+      // quality pass 17 (0 = the block as before): a guarded hit pushes the guard back a share (advWin.knockback), and fills
+      // the guard's posture (advWin.posture); a full meter opens the guard, which reads as a guard break
+      let blockKb: { x: number; y: number; z: number } | null = null;
+      if (knockbackOn() && spec.knockbackM > 0 && !tfs.hyperArmor) {
+        blockKb = pushAway(target, spec, knockbackSpeed(spec.knockbackM, { fill01: posture01(tfs), open: false, guarding: true }));
+        if (ringOutOn()) notePush(tfs, attacker);
+      }
+      if (postureOn() && addPosture(target, tfs, would * POSTURE.blockFillPerDamage)) {
+        return emit(bus, tSec, attacker, target, spec, 'guardBreak', 0, cost, 0, postureBreakSec(), false, blockKb);
+      }
+      return emit(bus, tSec, attacker, target, spec, 'blocked', 0, cost, 0, 0, false, blockKb);
     }
     // Guard break: the bar empties and the defender staggers (FightCore's long stagger), no HP lost on the break.
     const spent = st.cur;
@@ -195,6 +233,8 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     tfs.staminaIdleSec = 0;
     target.stunSec = Math.max(target.stunSec, GUARD.guardBreakStaggerSec);
     tfs.move = null;
+    // quality pass 17 (advWin.posture; 0 = nothing): a broken guard is an open fighter (the window is the guard break's own stagger)
+    if (postureOn() && hasPosture(target, tfs) && tfs.postureSafeSec <= 0) openPosture(target, tfs, GUARD.guardBreakStaggerSec);
     return emit(bus, tSec, attacker, target, spec, 'guardBreak', 0, spent, 0, GUARD.guardBreakStaggerSec, false, null);
   }
 
@@ -207,6 +247,20 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     amount -= absorbed;
   }
   if (spec.source === 'strike' && afs) { afs.combo = comboN; afs.comboSec = HIT.comboWindowSec; }
+
+  // quality pass 17 (each 0 = nothing). The window this hit FOUND open (a hit that opens a foe does not also finish it):
+  const wasOpen = tfs.postureOpenSec > 0;
+  // advWin.shield: a foe's aura takes the hit, and its health does not move until the aura is gone
+  let auraBroke = false;
+  if (shieldOn() && tfs.shield > 0 && amount > 0) { auraBroke = hitShield(tfs, amount, spec.shieldMult); amount = 0; }
+  // advWin.postureFinish: a finisher on an open foe whose aura is gone ends the fight (a boss drops to its next phase)
+  let end: FightEnd = 'restored';
+  if (postureFinishOn() && wasOpen && spec.finisher && spec.source === 'strike' && attacker && tfs.winFoe && !(shieldOn() && tfs.shield > 0)
+    && (target.kind === 'monster' || target.kind === 'boss')) {
+    amount = Math.max(amount, hp.cur - finishFloor(tfs, hp.cur, hp.max));
+    tfs.postureOpenSec = 0;   // one window, one finish
+    end = 'postureFinish';
+  }
 
   const before = hp.cur;
   hp.cur = Math.max(0, hp.cur - amount);
@@ -223,9 +277,19 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
   let stagger = 0;
   if (broke) stagger = POISE.breakStaggerSec;
   else if (!tfs.hyperArmor) stagger = spec.staggerSec;
+  // quality pass 17 (0 = nothing): a clean hit fills a little posture (advWin.posture); an emptied aura opens the foe (advWin.shield)
+  let opened = false;
+  if (auraBroke && hp.cur > 0) { openPosture(target, tfs); opened = true; }
+  else if (postureOn() && hp.cur > 0 && (spec.source === 'strike' || spec.source === 'spell' || spec.source === 'partner')
+    && addPosture(target, tfs, poiseDamage * POSTURE.hitFillPerPoise)) opened = true;
+  if (opened) stagger = Math.max(stagger, postureBreakSec());
+  const open = tfs.postureOpenSec > 0;
 
   // Launch, air links, slams. An armoured body only leaves the ground when its poise breaks.
   const canLift = !tfs.hyperArmor || broke;
+  // quality pass 17: an OPEN armoured body can be launched (advWin.airFollow) and pushed (advWin.knockback); off, as before
+  const canLaunch = canLift || (open && airFollowOn());
+  const canPush = canLift || (open && knockbackOn());
   let launched = false;
   if (spec.slam && tfs.airSec > 0) {
     tfs.airSec = 0; tfs.airLinks = 0;
@@ -233,14 +297,15 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
     stagger = Math.max(stagger, AIR.slamStunSec);
   } else if (spec.air && tfs.airSec > 0) {
     tfs.airLinks++;
-    if (tfs.airLinks <= AIR.maxLinks) {
+    if (tfs.airLinks <= (tfs.airCap > 0 ? tfs.airCap : AIR.maxLinks)) {
       tfs.airSec = Math.max(tfs.airSec, AIR.linkExtendSec);
       requestVy(target, AIR.holdVy);
     }
     stagger = Math.max(stagger, tfs.airSec);
-  } else if (spec.launch && canLift && tfs.airSec <= 0) {
+  } else if (spec.launch && canLaunch && tfs.airSec <= 0) {
     launched = true;
     tfs.airSec = AIR.launchSec; tfs.airLinks = 0;
+    tfs.airCap = open && airFollowOn() ? AIR_FOLLOW.maxLinks : 0;   // quality pass 17: an open foe's launch takes two air hits (0 = the usual cap)
     requestVy(target, launchVy(AIR.launchSec));
     stagger = Math.max(stagger, AIR.launchSec);
   }
@@ -251,18 +316,24 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
 
   // Knockback, away from where the hit came from.
   let kb: { x: number; y: number; z: number } | null = null;
-  if (spec.knockbackM > 0 && canLift) {
+  if (spec.knockbackM > 0 && canPush) {
     const dx = target.pos.x - spec.fromX, dz = target.pos.z - spec.fromZ;
     const d = Math.hypot(dx, dz) || 1;
     const juggle = launched || spec.air ? AIR.launchKnockbackMult : 1;
-    const v = (spec.knockbackM * juggle) / HIT.knockbackSec;
+    // quality pass 17 (advWin.knockback; 0 = the push as before): the push reads the target's posture
+    const v = knockbackOn()
+      ? knockbackSpeed(spec.knockbackM * juggle, { fill01: posture01(tfs), open, guarding: false })
+      : (spec.knockbackM * juggle) / HIT.knockbackSec;
     kb = { x: (dx / d) * v, y: 0, z: (dz / d) * v };
     addImpulse(target, kb.x, 0, kb.z);
+    if (ringOutOn()) notePush(tfs, attacker);
   }
 
   const ev = emit(bus, tSec, attacker, target, spec, 'hit', amount, 0, poiseDamage, stagger, launched, kb);
   if (before > 0 && hp.cur <= 0) {
     tfs.move = null; tfs.airSec = 0;
+    // quality pass 17 (advWin.result; 0 = no record): one result for this end, written before the KO is heard
+    if (winResultOn()) winStateOf(bus).record({ id: target.id, how: end, by: attacker ? attacker.id : null, at: tSec, to: 'win' });
     bus.emit('ko', { actorId: target.id, byId: attacker ? attacker.id : null });
   }
   return ev;

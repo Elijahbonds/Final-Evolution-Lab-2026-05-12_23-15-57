@@ -24,6 +24,7 @@ import type { FelInput } from '../core/InputBus';
 import { CharacterPipeline } from '../core/characterPipeline';
 import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { applyProportions } from '../core/playerIdentity';
+import { applyDrawnHeight, shouldDrawPlayingHeight } from '../core/drawnHeight';   // quality pass 9 (one drawn height), as Venice
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
@@ -57,6 +58,7 @@ import { COAST_PLAYED_PROOF, arrivalPlayed, spotFromSearch } from '@/lib/adventu
 import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
 import { signedOutVisitor } from '../core/visitor';
+import { closeCoastEvents, coastEventsFrame, mountCoastEvents } from '@/lib/adventure/coast/coastEventsView';   // quality pass 25 (coast.events, ships 0: registers nothing)
 import { closeCoastGate, coastGateFrame, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
 import { SoundKit } from '../audio/SoundKit';
@@ -223,6 +225,7 @@ function closeZone(scene: object): void {
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
   }
   closeCoastGate(scene, wasCurrent);   // lane/sanctuary-finish: this scene's gate sign goes with its zone
+  closeCoastEvents(scene, wasCurrent);   // quality pass 25: this scene's activity marker goes with its zone
   if (wasCurrent) { zoneUi.reset(); zonePos.reset(); probeState = null; driveTo = null; }
   else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
 }
@@ -315,7 +318,8 @@ export const CoastZoneMode: ModeDefinition = {
     me.root.parent = pose; me.root.position.set(0, 0, 0); me.root.rotation.set(0, 0, 0);
     void loadRatedTuning(scene.metadata).then((r) => {
       const k = ratedLookScale(r);
-      if (k !== 1 && !scene.isDisposed) applyProportions(me, { heightScale: k, buildScale: 1 });
+      // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
+      if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
 
@@ -355,6 +359,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (current && sportsOn) zoneUi.setPlayed(readPlayed(log.doc, SPORT_SPOTS.map((x) => x.id)));
     S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm, detail: assetDetail }) : null;
     mountCoastGate(scene);   // lane/sanctuary-finish (sanctuary.coastDoorOn): the Sanctuary's gate sign by the Landing (nothing with it off)
+    mountCoastEvents(scene, () => host.player);   // quality pass 25 (coast.events): the Coast's three activities (nothing with it off)
     S.spots = ALL_SPOTS.filter((x) => (x.kind === 'sport' ? sportsOn : x.kind === 'person' ? townOn && TOWNSFOLK.indexOf(x as (typeof TOWNSFOLK)[number]) < Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)) : true));
     S.questsOn = questsOn;
     if (questsOn) {
@@ -433,6 +438,7 @@ export const CoastZoneMode: ModeDefinition = {
     }
     const t2 = performance.now();
     S.town?.update(dt);
+    coastEventsFrame(ctx.scene, dt, zones.isCurrent(S.scene));   // quality pass 25 (does nothing unless coast.events registered this scene)
     const t3 = performance.now();
 
     // streaming: only when the player crosses into another 64 m piece does anything change

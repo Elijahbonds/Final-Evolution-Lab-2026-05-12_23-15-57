@@ -111,6 +111,8 @@ const NOT_IMPORTED: Record<string, string> = {
   'lib/reminders/eligibility.ts': 'the rule for whether a reminder may be sent (never under 18 or unknown age; quiet hours; daily limit), REMINDERS_ENABLED false; there is no push code or sender yet (docs/PROPOSAL-INSTALLABLE-APP.md)',
   'lib/rewards/trainingEarn.ts': 'what a completed, camera-read training session would earn (adults; teens stay on the training day), TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
   'lib/library-words/shape.ts': 'the shape and approval gate for rewritten exercise words; no words file exists and the apply script is the library lane\'s to write (docs/LIBRARY-WORDS-PIPELINE.md)',
+  // quality waves 3-7 (lane/land-waves, 2026-12-28): pass 6's word rule came without its screens' sweep, so only tests read it.
+  'lib/mirror-loop/wording.ts': 'the medical words FEL copy may not use (the owner rule: movement, never diagnosis), as one list; the tests of the five waves that write copy hold every line to it (city events, city people, crews, hype, solo tournaments); tests are not counted as consumers',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */

@@ -16,6 +16,7 @@ import { cityUi } from '@/lib/adventure/city/cityUi';
 import { cityHour, cityLifeSpotsOn, cityLifeTimeOn, cityPart, cityVehiclesOn, clockLabel, PART_NAME, routinesFor } from '@/lib/adventure/city/cityTime';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import type { ErrandPlace } from '@/lib/adventure/city/cityErrands';
+import { recordCityErrand } from '@/lib/reputation';   // quality pass 14: an errand run counts toward Reputation (rep.reputation, 0 = off)
 import type { PartyState } from '@/lib/party/social/state';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
 import { SoonLines } from './soonLines';
@@ -144,7 +145,7 @@ export function ErrandCardBody({ place, signedIn, party, onOpen }: { place: Erra
       <p data-testid="city-errand-note" className="text-sm text-fel-white-70">{place.note}</p>
       {/* owner 2026-12-26 ("Show 'Opens soon'"): a page in a room that is not open is a line, not a button */}
       {cityOpensSplit(place.opens).open.map((o, i) => (
-        <button key={o.href} type="button" data-testid={i === 0 ? 'city-errand-open' : `city-errand-open-${i}`} onClick={() => onOpen(o.href)} className={btn}>{o.label}</button>
+        <button key={o.href} type="button" data-testid={i === 0 ? 'city-errand-open' : `city-errand-open-${i}`} onClick={() => { recordCityErrand(place.id, place.district); onOpen(o.href); }} className={btn}>{o.label}</button>
       ))}
       <SoonLines soon={cityOpensSplit(place.opens).soon} />
     </>

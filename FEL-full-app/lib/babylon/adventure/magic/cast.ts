@@ -25,6 +25,8 @@ export class CasterState {
   slot = 0;
   casting: SpellDef | null = null;
   castT = 0;
+  /** Quality pass 16: the cast time this cast needs (the spell's, times the caster's skill modifier: 1 with the trees off). */
+  castNeed = 0;
   castTarget: ActorId | null = null;
   readonly cooldowns = new Map<string, number>();
   /** Telekinesis: the body held, and the spell holding it. */

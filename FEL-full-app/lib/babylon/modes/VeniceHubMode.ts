@@ -23,6 +23,7 @@ import type { FelInput } from '../core/InputBus';
 import { CharacterPipeline } from '../core/characterPipeline';
 import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { applyProportions } from '../core/playerIdentity';
+import { applyDrawnHeight, shouldDrawPlayingHeight } from '../core/drawnHeight';   // quality pass 9 (one drawn height)
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type AdventureActor, type MoveInput } from '../adventure/contracts';
@@ -63,6 +64,7 @@ import {
   kitBed, lifeCue, lifeWanted, mountLife, readDeviceStory, targetLife, unmountLife, VENICE_GLOWS, VENICE_GROUPS, VENICE_SHOOTAROUND_AT,
 } from '@/lib/worldLife/worlds';
 import type { WorldLife, WorldLifeSpec } from '@/lib/worldLife/mount';
+import { mountTraverse, traverseOf, unmountTraverse } from '@/lib/adventure/traverse/traverseMount';   // quality pass 12: the traversal kit (every traverse.* switch 0 = nothing mounted)
 
 export const VENICE_MODE_ID = 'venice_hub';
 
@@ -158,6 +160,7 @@ function closeHub(scene: object): void {
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
     S.offKey?.(); S.offKey = null; S.travel?.dispose(); S.travel = null;   // lane/travel
+    unmountTraverse(S.host);   // quality pass 12
     unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
     S.move.dispose(); S.view.dispose();
   }
@@ -226,6 +229,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const rideTop = ext?.rideTop;   // lane/city-c9: the city's bike and board (absent: Venice's run exactly)
     const travelOn = !!ext && travelFlowOn();   // lane/travel: the city (never inside a room)
     const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, solidAir: true, ...(travelOn ? { flow: () => !(world as { rooms?: { readonly active: boolean } }).rooms?.active } : {}), ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });   // solidAir: lane/travel
+    mountTraverse(host, world);   // quality pass 12: climb, vault, super-jump, hover board (null with every switch 0: the movement as before)
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
@@ -244,9 +248,11 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     me.root.parent = pose; me.root.position.set(0, 0, 0); me.root.rotation.set(0, 0, 0);
     void loadRatedTuning(scene.metadata).then((r) => {
       const k = ratedLookScale(r);
-      if (k !== 1 && !scene.isDisposed) applyProportions(me, { heightScale: k, buildScale: 1 });
+      // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
+      if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
+    traverseOf(host)?.bindView({ animator: me.animator, body, clip: () => move.clip });   // quality pass 12
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -268,6 +274,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld };   // L1: the mapper calls it the guard outside its own flight
+      traverseOf(host)?.input(out);   // quality pass 12: a probe's scripted route run (dev and agent runs only)
       walkOnly(out);
       S.travel?.input(out, raw);   // lane/travel
       // a probe's scripted walk: the stick held toward the point in world space (camYaw 0: move.x = +x, move.y = +z)
@@ -381,6 +388,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const me = h.player;
     placeBody(S.body, me);
     S.move.sync(dt);
+    traverseOf(h)?.frame(dt);   // quality pass 12: the kit's pose and the board's float, after the movement view's own
     S.life?.update(dt);
     S.court?.update(dt);
     S.art?.update(dt);

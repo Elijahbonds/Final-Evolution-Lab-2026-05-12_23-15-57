@@ -1,7 +1,7 @@
 /**
  * THE OPEN WORLD'S PLANE, DRAWN (lane/travel, slice 5): the shipped toy plane (racing/toyPlane), baked to two meshes with vertex colours, the
- * airframe and the prop: 2 draws where the racer's own is about 25 parts. No texture, no file. Shown only near; while you fly it the
- * place hides what you cannot use from up there (`onFlown`), so a phone's frame does not get dearer.
+ * airframe and the prop: 2 draws where the racer's own is about 25 parts. No texture, no file. Shown only near. A phone's city frame is no dearer
+ * from the air than from the street (scripts/probes/travel/cost.mjs), so nothing else has to go.
  */
 import { Color3, Mesh, StandardMaterial, TransformNode, VertexBuffer, type PBRMaterial, type Scene } from '@babylonjs/core';
 import { buildToyPlane, TOY_SCALE, TOY_SEAT } from '@/lib/babylon/racing/toyPlane';
@@ -30,7 +30,7 @@ function bake(name: string, parts: Mesh[], scene: Scene): Mesh {
   return m;
 }
 
-export function mountPlaneView(scene: Scene, parent: TransformNode, plane: Plane, pilot: Pilot | null, phone: boolean, onFlown: (flown: boolean) => void = () => {}): PlaneView {
+export function mountPlaneView(scene: Scene, parent: TransformNode, plane: Plane, pilot: Pilot | null, phone: boolean): PlaneView {
   const root = new TransformNode('travel_plane', scene);
   const toy = buildToyPlane(scene, 'travel', '#2E7D9A', '#FACC15');
   const hub = toy.prop.getAbsolutePosition().clone();
@@ -56,7 +56,7 @@ export function mountPlaneView(scene: Scene, parent: TransformNode, plane: Plane
     get draws() { return root.isEnabled() ? 2 : 0; },
     frame(dt, me) {
       const s = plane.s;
-      if (plane.flown !== flown) { flown = plane.flown; if (!flown) letGo(); onFlown(flown); }
+      if (plane.flown !== flown) { flown = plane.flown; if (!flown) letGo(); }
       const near = Math.hypot(me.x - s.pos.x, me.z - s.pos.z) < (phone ? SHOW_M.phone : SHOW_M.desk);
       if (root.isEnabled() !== near) root.setEnabled(near);
       if (!near) return;

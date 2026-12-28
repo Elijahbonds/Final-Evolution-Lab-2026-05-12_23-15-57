@@ -47,6 +47,8 @@ import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adve
 // lane/city-c5 (phase 5, sports grounds and the fighting quarter): their doors (city.sports), their near-only mesh and rings, their rooms
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
 import { mountSportsView } from '@/lib/adventure/city/citySportsView';
+import { mountDressKitLater } from '@/lib/adventure/city/cityDressLater';   // quality pass 10
+
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c6 (phase 6, wheels and edges): their doors and start grids (city.edges), their near-only mesh and rings, their rooms
 import { cityEdgesDoors, edgesDoorById, edgesRoomDoors, type EdgesDoor } from '@/lib/adventure/city/cityEdges';
@@ -62,6 +64,10 @@ import type { WorldLife } from '@/lib/worldLife/mount';
 // lane/city-c8 (phase 8, Life I: people; city.lifeNpcs): the five life places' doors, their near mesh and rings, the people
 import { cityLifeDoors, lifeDoorById, lifeFixtures, withLifeDrained, type LifeDoor } from '@/lib/adventure/city/cityLifePlaces';
 import { mountLifeView } from '@/lib/adventure/city/cityLifeView';
+import { mountCityReact } from '@/lib/adventure/city/cityReactView';   // quality pass 13 (city.peopleReact, ships 0: not mounted)
+import { mountCityEvents } from '@/lib/adventure/city/cityEventsView';   // quality pass 15 (city.worldEvents, ships 0: not mounted)
+import { connectCityLivingWorld } from '@/lib/adventure/city/cityRepLink';   // quality pass 15 (city.peopleReputation, rep.hype; 0 = nothing connected)
+import { mountWorldAudio } from '@/lib/audio/world/worldAudio';   // quality pass 28 (audio.districtAmbienceOn, audio.weatherSoundOn, audio.cityRadioOn, all 0: not mounted)
 import { cityLifePhonePeopleOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c9 (phase 9, life II: the clock and weather, the routines, the bike and board, three small places): one plan, one mount
 import { cityLifeTwoPlan, mountLifeTwo, routineDoorsOf, type LifeTwo } from '@/lib/adventure/city/cityLifeTwo';
@@ -248,6 +254,9 @@ export const CITY_EXTENSION: HubExtension = {
     const sportsDoors = citySportsDoors(doors);
     const sports = sportsDoors.length ? mountSportsView(ctx.scene, view.root, { tier, streamOn, doors: sportsDoors }) : null;
     if (quiet) sports?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
+    // quality pass 7 #68 (city.districtDressed, 0 = not mounted: the city as before): Floodlight Hill's streets, concourses and entrances, near only
+    const dressKit = mountDressKitLater(ctx.scene, view.root, { tier, streamOn, doors, at: () => host.player.pos });   // quality pass 10 (city.dressKit, city.dressCrossroads, both 0 = not mounted, not fetched): the kit's three near meshes, following the player by itself
+
     // lane/city-c6: the edges' near-only mesh and one-at-a-time rings (none unless city.edges; the far mesh is at its cap)
     const edgesDoors = cityEdgesDoors(doors);
     const edges = edgesDoors.length ? mountEdgesView(ctx.scene, view.root, { tier, streamOn, doors: edgesDoors }) : null;
@@ -280,12 +289,18 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/city-c9: life II — the clock's light and the weather (env-weather), the racks, the ride and the errand places (near only)
     const two = mountLifeTwo(ctx.scene, view.root, two0, { tier, streamOn, lights: ctx.lights, rider: hub.rider ?? null, inRoom: () => !!rooms?.inside(), inVenicePark: inPark, groundY: (x, z) => hub.world.source.groundY(x, z), peopleStands: () => life?.stats().stands ?? [] });
     lifeTwoNow = two;
+    // quality pass 13 (city.peopleReact 0 = null: nothing built, no storage read): city-c8's people glance, wave, greet and remember
+    const react = life ? mountCityReact(ctx.scene, { tier, life, player: host.player, inRoom: () => !!rooms?.inside() }) : null;
+    // quality pass 15 (every switch 0 = nothing connected, null: nothing built, no storage read): reputation handed to the people, World Events
+    const unlinkLiving = connectCityLivingWorld();
+    const events = mountCityEvents(ctx.scene, view.root, { tier, player: host.player, react, inRoom: () => !!rooms?.inside(), groundY: (x, z) => hub.world.source.groundY(x, z) });
+    // quality pass 28 (every switch 0 = null: no audio node, no listener, nothing read): district ambience, weather sound, the radios' level over the soundtrack
+    const worldAudio = mountWorldAudio({ tier, spots: [...citySpots(doors), ...two0.spots], at: () => host.player.pos, room: () => rooms?.inside() ?? null, sky: () => two?.sky() ?? null, talking: () => !!react?.stats().line || !!events?.stats().view.text });
     if (quiet) two?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
-    // lane/travel (travel.plane, 0 = none): the plane on Skyfield's strip. On a phone the racks and the people are not drawn while you fly it.
+    // lane/travel (travel.plane, 0 = none): the plane on Skyfield's strip. Two draws (planeView).
     const plane = travelPlaneOn() ? new Plane(SKYFIELD_STRIP, tier === 'mobile' ? PLANE.topPhone : PLANE.topDesk) : null;
     if (plane) host.movement.setCarrier(plane);
     const planeView = plane ? mountPlaneView(ctx.scene, view.root, plane, hub.rider ?? null, tier === 'mobile') : null;
-    const aloft = (): boolean => tier === 'mobile' && !!plane?.flown;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
@@ -346,8 +361,11 @@ export const CITY_EXTENSION: HubExtension = {
         if (edges) { if (quiet) edges.setOn(!inPark(p.x, p.z)); edges.stream(p.x, p.z); }   // lane/city-c6
         if (rv) { if (quiet) rv.setOn(!inPark(p.x, p.z)); rv.stream(p.x, p.z); }   // lane/city-c7
         ownLife?.update(dt);   // lane/city-c7: the ?city.life= preview's own mount
-        if (life) { if (quiet) life.setOn(!inPark(p.x, p.z) && !aloft()); life.stream(p.x, p.z); life.frame(dt, p.x, p.z); if (cityUi.lifePaint && cityUi.lifePaint !== lifePainted) { lifePainted = cityUi.lifePaint; life.setPaint(cityUi.lifePaint); } }   // lane/city-c8
-        if (two) { if (quiet) two.setOn(!inPark(p.x, p.z) && !aloft()); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
+        if (life) { if (quiet) life.setOn(!inPark(p.x, p.z)); life.stream(p.x, p.z); life.frame(dt, p.x, p.z); if (cityUi.lifePaint && cityUi.lifePaint !== lifePainted) { lifePainted = cityUi.lifePaint; life.setPaint(cityUi.lifePaint); } }   // lane/city-c8
+        react?.frame(dt);   // quality pass 13
+        events?.frame(dt);   // quality pass 15
+        worldAudio?.frame(dt);   // quality pass 28
+        if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
@@ -378,7 +396,12 @@ export const CITY_EXTENSION: HubExtension = {
         if (seam && (window as unknown as { __CITY__?: unknown }).__CITY__ === seam) delete (window as unknown as { __CITY__?: unknown }).__CITY__;
         cityUi.reset();
         sports?.dispose();   // lane/city-c5
+        dressKit?.dispose();   // quality pass 10
+
         edges?.dispose();   // lane/city-c6
+        worldAudio?.dispose();   // quality pass 28 (reads the events and the people: before them)
+        events?.dispose(); unlinkLiving();   // quality pass 15
+        react?.dispose();   // quality pass 13 (before the people it poses)
         life?.dispose();   // lane/city-c8
         two?.dispose(); lifeTwoNow = null;   // lane/city-c9
         together?.dispose();   // lane/city-c10
