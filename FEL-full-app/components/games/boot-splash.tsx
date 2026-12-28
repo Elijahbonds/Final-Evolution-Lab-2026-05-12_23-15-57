@@ -14,6 +14,7 @@ import { venueThumb } from '@/lib/babylon/ui/venueThumbs';
 // DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the card in layers — picture, vignette, panels
 import { CARD_VIGNETTE, cardDepth, cardPicture } from '@/lib/ui/depthScreens';
 import { CardSlot } from './card-slot';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { chipInk, pickedChip } from './chip-ink';   // SCREEN-FIXES-2: a picked chip's letters at AA on its own colour
 import { MotionSetting } from '@/components/settings/motion-setting';
 import { PausedLayer } from './paused-layer';
@@ -395,7 +396,7 @@ export function SplashCard(props: BootSplashProps) {
     // columns — title and START on the left, the pickers on the right — instead of one column taller than the screen.
     // data-splash-phase (GAME-HUD, 2026-11-12): game-surface.css lets the shell's ⋯ menu leave the HUD's corner as soon as the
     // countdown starts (the tip-off is play: the score is up), not only once this card is gone
-    <div data-fel-fullbleed data-splash-phase={props.phase} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
+    <div data-fel-fullbleed data-splash-phase={props.phase} {...p7ReadableProps(props.modeId)} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
       // SHARED-START-UNSTICK: on READY the whole card is the start button. A press that misses the pill (a thumb on
       // the art, a click in the corner) used to do nothing, and a player reads a card that ignores them as a hang.
       // The pickers are buttons and keep their own clicks; everything else starts on pointer DOWN, so a hold starts too.
