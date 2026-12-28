@@ -9291,7 +9291,7 @@ The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by 
 All three are read when a game loads. The first two are on since 2026-12-27: the owner saw the sheets and said "I like them. Turn it on". 0 puts the old blue and the lilac
 evening back. `dunk.gym` waits at 0 until the owner has seen its pictures. A player's own court art lies on top of the new floors as it did on the blue. The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
 and paint area, the ring and the ball no harder to see than on today's blue, and every two courts apart for full, red-weak and green-weak sight. The
-night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`; the hall is `court/HoopsGym.ts` and its light
+night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`; the hall is `nexus/HoopsGym.ts` and its light
 `DUNK_GYM_HOUR` in `dunkGym.ts`.
 
 ```

@@ -10,9 +10,9 @@
 import { Color3, DynamicTexture, FresnelParameters, Matrix, Mesh, MeshBuilder, PBRMaterial, SpotLight, StandardMaterial, Texture, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { Material, Scene } from '@babylonjs/core';
 import { FULL_COURT } from '../hoops/fullcourt/court';
-import { gymPlan, type GymPlan } from '../nexus/dunkGym';
+import { gymPlan, type GymPlan } from './dunkGym';
 import { paintCrowdStand } from '../visual/PlacePack';
-import { makeTexture } from './texture';
+import { makeTexture } from '../court/texture';
 
 /** The hall's paint. The wood is a dark walnut: the ball is orange, and on a pale maple it goes missing. */
 export const GYM_PAINT = {

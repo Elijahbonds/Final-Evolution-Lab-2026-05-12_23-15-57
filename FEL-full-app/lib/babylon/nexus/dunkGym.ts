@@ -5,7 +5,7 @@
 // rewards are the same game: this is a place, read by the venue mount and the light rig, never by a rule.
 //
 // NOT a sixth COURT_LOCATION. Those are places of all five hoops modes, remembered under one key; the gym is the Dunk Contest's alone, so it
-// has its own key and its own reader, and a gym picked here never follows a player into 1v1. The hall itself (court/HoopsGym.ts) stands
+// has its own key and its own reader, and a gym picked here never follows a player into 1v1. The hall itself (nexus/HoopsGym.ts) stands
 // round a full 28 x 15 m court, so five-on-five can move in later. Nothing here is wired to it.
 import { feel } from '@/lib/feel-panel/feel';
 import { FULL_COURT } from '../hoops/fullcourt/court';

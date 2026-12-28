@@ -39,7 +39,7 @@ import { specFor } from '../nexus/venueSpecs';
 import { applyFloorDetail, applyFloorDetailToMesh } from '../visual/groundTextures';
 import { flattenMapBoxes, type FlattenBox } from '../visual/mapSurgery';
 import { DUNK_GYM, DUNK_GYM_ID } from '../nexus/dunkGym';
-import { buildHoopsGym } from '../court/HoopsGym';
+import { buildHoopsGym } from '../nexus/HoopsGym';
 import { applyLocation, applyPlace, COURT_LOCATIONS, isCourtLocationId } from '../nexus/courtLocations';
 import { mountRooftopNight, rooftopNightOn } from '../nexus/rooftopNight';
 import { paintCourtFloor } from '../nexus/courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)

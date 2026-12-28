@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { MeshBuilder, NullEngine, PBRMaterial, StandardMaterial, Scene, TransformNode } from '@babylonjs/core';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { FULL_COURT } from '../hoops/fullcourt/court';
-import { buildGymProp, buildHoopsGym, spareFromGymSpot, drawGymFloor, GYM_PAINT } from '../court/HoopsGym';
+import { buildGymProp, buildHoopsGym, spareFromGymSpot, drawGymFloor, GYM_PAINT } from './HoopsGym';
 import { cornerPanes, cornerRideFor, GLASS } from '../core/DunkParkour';
 import { MOODS } from '../scene/moods';
 import { isCourtLocationId } from './courtLocations';
