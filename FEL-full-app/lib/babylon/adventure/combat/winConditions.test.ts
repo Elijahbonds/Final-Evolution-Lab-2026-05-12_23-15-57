@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import { fxKitOf } from '@/lib/babylon/visual/magicFx/kit';
+import { FALL } from '@/lib/babylon/visual/magicFx/strikes';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOB_BY_ID, FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import { WinExtras, winExtrasOn } from '@/components/adventure/FightHud';
@@ -898,8 +900,9 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
     expect(win.last).toMatchObject({ id: 'f2', how: 'restored', by: null });
   });
 
-  it('every end path yields exactly one result and one light burst: health, a posture finish, a ring-out, and a player\'s restart', () => {
-    on('result', 'postureFinish', 'ringOut');
+  // `fx.hitsOne` 0: every light is the old burst. 1 (ships): a foe's end is the kit's own fall, and the player's restart, which has no KO, keeps the burst.
+  it.each([0, 1])('every end path yields exactly one result and one light burst: health, a posture finish, a ring-out, and a player\'s restart (fx.hitsOne %i)', (kit) => {
+    on('result', 'postureFinish', 'ringOut'); knobs({ 'fx.hitsOne': kit });
     expect(combatKoBurstOn()).toBe(false);                               // the light burst's own switch is off; this one alone brings it to every end
     const sc = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 2, -6), sc);
     const ar = createArena(), c = createCombatSystem();
@@ -915,6 +918,8 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
       scene: sc, bus: ar.bus, combat: c, actors: ar.actors, localPlayerId: 'me', clock: () => ar.tSec,
       burst: (_s, _at, kind, scale, tint) => { bursts.push({ id: near, kind, scale, tint }); },
     });
+    const falls: string[] = [];
+    if (kit) { const k = fxKitOf(sc)!, start = k.start.bind(k); k.start = (...a) => { if (a[0] === FALL) falls.push(near); return start(...a); }; }
     ar.step([c], Math.ceil(RING.spawnSafeSec * 60) + 2, run(c));
     // 1 health
     while (byHealth.stats.hp.cur > 0) hit(ar, me, byHealth, { base: 10 });
@@ -932,7 +937,7 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
     const light = bursts.filter((b) => b.kind === 'sparks' && b.scale === 1.6 && b.tint === KO_STARLIGHT_HEX);
     for (const id of ['health', 'finish', 'ring', 'me']) {
       expect(win.results.filter((r) => r.id === id), id).toHaveLength(1);
-      expect(light.filter((b) => b.id === id), `${id}: one burst`).toHaveLength(1);
+      expect([...light.map((b) => b.id), ...falls].filter((x) => x === id), `${id}: one burst`).toHaveLength(1);
     }
     expect(win.results.map((r) => `${r.id}:${r.how}:${r.to}`)).toEqual(['health:restored:win', 'finish:postureFinish:win', 'ring:ringOut:win', 'me:ringOut:restart']);
     expect(ar.log.ko.map((e) => e.actorId)).toEqual(['health', 'finish', 'ring']);

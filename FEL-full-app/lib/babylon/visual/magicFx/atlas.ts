@@ -4,7 +4,7 @@
  *
  * Pure but for `mountAtlas`: a test hands `paintAtlas` a recording context.
  */
-import { DynamicTexture, Texture, type Scene } from '@babylonjs/core';
+import { DynamicTexture, RawTexture, Texture, type Scene } from '@babylonjs/core';
 
 export type Ctx = CanvasRenderingContext2D;
 /** The sheet is 8 × 8 cells. */
@@ -130,6 +130,8 @@ export function paintAtlas(c: Ctx, size: number): void {
 }
 
 export function mountAtlas(scene: Scene, phone: boolean): Texture {
+  // No canvas to paint on (a headless run: tests, the suites): one white dot, so the kit still runs and only its picture is missing. Every browser has one of the two.
+  if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') return RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, scene, false);
   const size = phone ? 512 : 1024, tex = new DynamicTexture('fxkit_sheet', { width: size, height: size }, scene, true);
   paintAtlas(tex.getContext() as unknown as Ctx, size); tex.update(true); tex.hasAlpha = true; tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE; tex.anisotropicFilteringLevel = phone ? 1 : 4;
   return tex;

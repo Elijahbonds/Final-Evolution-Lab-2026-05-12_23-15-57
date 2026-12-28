@@ -524,6 +524,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   // round restarts; no KO fires for them). A foe's burst is the KO's, above. Nothing is recorded with the switch off.
   offs.push(winStateOf(o.bus).on((r) => {
     if (r.to !== 'restart') return;
+    kitDraws = false;   // (lane/magic-fx: no KO fires here, so the kit has no fall to draw: this light is the only sign)
     const t = actors.get(r.id);
     if (!t) return;
     at.set(t.pos.x, t.pos.y + t.height * 0.5, t.pos.z);
