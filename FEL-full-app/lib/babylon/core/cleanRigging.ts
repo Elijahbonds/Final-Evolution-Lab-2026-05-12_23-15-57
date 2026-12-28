@@ -64,6 +64,12 @@ export function kneeShareM(liftM: number, hipsM: number): number {
   return Math.max(0, liftM - HIPS_LIFT_M) * Math.min(1, Math.max(0, (hipsM - LOW_HIPS_M + 0.15) / 0.15));
 }
 
+/** lane/art-on (2026-12-28): the layers after this one turn the feet too (the posture layer levels a foot in a low stance, and its toes come up 2.5 cm),
+ *  so a foot stood on the floor here was drawn over it. How far they moved the lowest foot joint is read at the end of the frame, eased, and counted in
+ *  on the next one. SOLE_EASE_SEC: how fast it follows; SOLE_LATER_MAX_M: the most of it that counts. (assumption: both by eye) */
+export const SOLE_EASE_SEC = 0.12;
+export const SOLE_LATER_MAX_M = 0.05;
+
 /** Joint-volume axial twist limits (radians) for shoulders, elbows, hips, and knees. */
 export const JOINT_TWIST_LIMITS_RAD: Readonly<Record<string, number>> = {
   LeftArm: (65 * Math.PI) / 180,
@@ -137,6 +143,8 @@ export interface CleanRiggingHandle {
   readonly floorY: number;
   readonly soleOffsetM: number;
   lastLiftM: number;
+  /** How far the layers after this one move the lowest foot joint (m, up is +), eased. */
+  laterM: number;
   lastClampedJoints: number;
   step(): void;
   dispose(): void;
@@ -237,11 +245,13 @@ export function mountCleanRigging(
 
   const rootY0 = root.getAbsolutePosition().y;
   let liftedTo = NaN, liftedBy = 0;   // lane/art-on: the last lift, taken back when no clip wrote the hips since (it would stay on for good)
+  let stoodM = NaN;   // where step() put the lowest foot joint this frame, over the root
   let disposed = false;
   const handle: CleanRiggingHandle = {
     floorY,
     soleOffsetM,
     lastLiftM: 0,
+    laterM: 0,
     lastClampedJoints: 0,
     step() {
       if (disposed) return;
@@ -267,8 +277,7 @@ export function mountCleanRigging(
 
       // 2. Floor-dip grounding clamp (lifts Hips only when animated feet dip below floorY; never alters root.position).
       if (!hipsNode || footNodes.length === 0) {
-        handle.lastLiftM = 0; keep();
-        return;
+        handle.lastLiftM = 0; keep(); return;
       }
       if (hipsNode.position.y === liftedTo) { hipsNode.position.y -= liftedBy; hipsNode.computeWorldMatrix(true); }
       liftedTo = NaN;
@@ -280,8 +289,8 @@ export function mountCleanRigging(
       }
       // lane/art-on: a body that now stands LOWER than it was spawned (downhill, off a podium) takes its floor down with it, or it would hang in the air
       // by up to the whole lift. Higher up, the floor stays where it was: nothing is lifted in a jump, as before.
-      const liftM = computeFloorDipLift(lowestFootY, soleOffsetM, floorY + Math.min(0, root.getAbsolutePosition().y - rootY0));
-      handle.lastLiftM = liftM;
+      const liftM = computeFloorDipLift(lowestFootY + handle.laterM, soleOffsetM, floorY + Math.min(0, root.getAbsolutePosition().y - rootY0));
+      handle.lastLiftM = liftM; stoodM = lowestFootY + liftM - root.getAbsolutePosition().y;
       if (liftM > 1e-4) {
         // Cyber N-4: use hips parent's actual world Y scale and skip if non-finite.
         const parentNode = (hipsNode.parent as TransformNode | null) ?? root;
@@ -303,10 +312,18 @@ export function mountCleanRigging(
     dispose() {
       if (disposed) return;
       disposed = true;
-      scene.onAfterAnimationsObservable.remove(obs);
+      scene.onAfterAnimationsObservable.remove(obs); scene.onBeforeRenderObservable.remove(endObs);
     },
   };
 
   const obs: Observer<Scene> = scene.onAfterAnimationsObservable.add(() => handle.step());
+  // after the last of the frame's layers and before the mode moves the body (inserted first)
+  const endObs: Observer<Scene> = scene.onBeforeRenderObservable.add(() => {
+    const stood = stoodM; stoodM = NaN; if (!hipsNode || !(stood < soleOffsetM + SOLE_LATER_MAX_M)) return;   // nothing written this frame, or a body well off the floor
+    hipsNode.computeWorldMatrix(true); for (const n of inOrder) n.computeWorldMatrix(true);
+    let low = Number.POSITIVE_INFINITY; for (const f of footNodes) { f.computeWorldMatrix(true); low = Math.min(low, f.getAbsolutePosition().y); }
+    const moved = Math.max(-SOLE_LATER_MAX_M, Math.min(SOLE_LATER_MAX_M, low - root.getAbsolutePosition().y - stood)); if (!Number.isFinite(moved)) return;
+    handle.laterM += (moved - handle.laterM) * Math.min(1, (scene.getEngine().getDeltaTime() / 1000) / SOLE_EASE_SEC);
+  }, undefined, true);
   return handle;
 }

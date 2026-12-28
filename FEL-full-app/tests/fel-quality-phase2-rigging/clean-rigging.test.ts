@@ -4,6 +4,7 @@ import {
   Bone,
   Color3,
   DirectionalLight,
+  FreeCamera,
   Matrix,
   Mesh,
   NullEngine,
@@ -240,6 +241,26 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     put(stand); h.step();
     expect(Math.abs(Quaternion.Dot(boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!, thigh))).toBeGreaterThan(0.99999);   // standing again: straight legs, as the pose has them
     h.dispose(); scene.dispose(); engine.dispose();
+  }, 60_000);
+
+  it('a layer after it that levels the feet does not leave them hanging over the floor', async () => {
+    const engine = new NullEngine(), scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene); engine.getDeltaTime = () => 16;
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public/models/candidates/fel-kit-male.mobile.glb').toString('base64'), scene, undefined, '.glb');
+    c.addAllToScene(); c.animationGroups.forEach((g) => g.stop()); const skeleton = c.skeletons[0], root = c.rootNodes[0] as TransformNode, node = (n: string) => boneNode(skeleton, n)!;
+    setFeelOverride('ui.cleanRigging', 1);
+    const hips = node('Hips'), bind = skeleton.bones.map((b) => b.getTransformNode()!).map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion!.clone() }));
+    const all = () => { for (const { n } of bind) n.computeWorldMatrix(true); }, low = () => { all(); return Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((n) => node(n).getAbsolutePosition().y)); };
+    let up = 0;   // the clip: the body 12 cm down
+    scene.onAfterAnimationsObservable.add(() => { for (const { n, p, q } of bind) { n.position.copyFrom(p); n.rotationQuaternion!.copyFrom(q); } all(); hips.setAbsolutePosition(hips.getAbsolutePosition().add(new Vector3(0, -0.12, 0))); all(); });
+    const h = mountCleanRigging(scene, root, c.meshes.filter((m) => /^(Body|Kit_shoes)/.test(m.name)), skeleton, 0)!;
+    scene.onAfterAnimationsObservable.add(() => { if (!up) return; all(); for (const n of ['LeftFoot', 'RightFoot']) { const p = node(n).getAbsolutePosition(); node(n).setAbsolutePosition(new Vector3(p.x, p.y + up, p.z)); } });   // both feet 3 cm up, toes and all
+    for (let i = 0; i < 5; i++) scene.render();
+    expect(low()).toBeCloseTo(h.soleOffsetM, 3); expect(h.laterM).toBeCloseTo(0, 4);
+    up = 0.03; scene.render(); expect(low()).toBeGreaterThan(h.soleOffsetM + 0.02);   // the first frame still hangs
+    for (let i = 0; i < 90; i++) scene.render();
+    expect(low()).toBeCloseTo(h.soleOffsetM, 3); expect(h.laterM).toBeCloseTo(0.03, 3);
+    root.position.y += 0.5; for (let i = 0; i < 5; i++) scene.render(); expect(h.lastLiftM).toBe(0); expect(h.laterM).toBeCloseTo(0.03, 3);   // in the air: nothing is lifted, nothing is learnt
+    h.dispose(); expect(scene.onBeforeRenderObservable.hasObservers()).toBe(false); scene.dispose(); engine.dispose();
   }, 60_000);
 
   // lane/art-on (2026-12-26): the limit was counted from zero, and these bodies rest their thighs 168 to 177 degrees round their own length:
