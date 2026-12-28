@@ -515,7 +515,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, target ? TMP_OBJ.set(target.pos.x, target.pos.y + target.height * 0.5, target.pos.z) : null);
   lc.after(ctx.camera, me, target && me.lock?.hard ? target : null, h.world, S.stickR, scene.getEngine().getAspectRatio(ctx.camera), dt);
   S.fovBoost += (rig.fovBoostDeg - S.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
-  ctx.camera.fov = S.baseFov + (S.fovBoost * Math.PI) / 180;
+  ctx.camera.fov = S.baseFov + (S.fovBoost * Math.PI) / 180 + lc.fov;   // lane/lock-swarm: lc.fov is 0 unless the lock view is squeezed
 
   // the ring is the stamina pool; the HUD at HUD_HZ, and only when it changed
   ctx.stamina?.(me.stats.stamina.max > 0 ? me.stats.stamina.cur / me.stats.stamina.max : 1);
@@ -958,7 +958,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
     }
     T.fovBoost += (rig.fovBoostDeg - T.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
-    ctx.camera.fov = T.baseFov + (T.fovBoost * Math.PI) / 180;
+    ctx.camera.fov = T.baseFov + (T.fovBoost * Math.PI) / 180 + lockCamOf(T).fov;   // lane/lock-swarm
   }
 
   // the ring, the HUD (only when it changed), and the dialogue box through the bridge

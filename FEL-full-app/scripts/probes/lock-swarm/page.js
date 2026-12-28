@@ -44,5 +44,30 @@
     if (d > 1.9) F.stick(ux, uz); else F.stick(0, 0);
     if (d < 2.6 && f % 17 === 0 && !down.has('L1')) F.tap(F.k++ % 3 === 2 ? 'Y' : 'X');
   };
+  // ── The Hundred (film.mts JOB=horde): its own reads (scene.metadata.karateNeo, dev builds) ──
+  const neo = () => scene.metadata.karateNeo, seenAt = (x, z) => { const m = scene.getTransformMatrix().m, y = 1.2, w = x * m[3] + y * m[7] + z * m[11] + m[15]; return w > 0 && Math.abs(x * m[0] + y * m[4] + z * m[8] + m[12]) < w && Math.abs(x * m[1] + y * m[5] + z * m[9] + m[13]) < w; };
+  F.H = { on: false, rows: [], shots: [] };
+  scene.onAfterRenderObservable.add(() => {
+    const H = F.H; if (!H.on || !neo()) return;
+    const n = neo(), h = window.__FEL_DEV__.hero(); let r = h; while (r.parent) r = r.parent;
+    const p = { x: r.position.x, z: r.position.z };
+    H.rows.push({ f: H.f, me: [+p.x.toFixed(2), +p.z.toFixed(2)], hits: n.hitsTaken, kos: n.kosTotal ?? 0, strikes: n.strikesAt, wave: n.wave, down: n.down ? 1 : 0, foes: n.turns.map((e) => [e.id, e.x, e.z, e.ph, seenAt(e.x, e.z) ? 1 : 0, e.in ? 1 : 0, e.ally ? 1 : 0]) });
+    if (H.every && H.f % H.every === 0) H.shots.push(eng.getRenderingCanvas().toDataURL('image/jpeg', 0.8));
+    H.f++; F.f = H.f;
+    for (const [b, at] of down) if (F.f >= at) { F.emit({ t: 'button', btn: b, pressed: false }); down.delete(b); }
+    scene.metadata.endlessProbe.heal();
+    if (H.bot === 'fight' && !n.shop) {
+      const near = n.turns.map((e) => [e, Math.hypot(e.x - p.x, e.z - p.z)]).sort((a, b) => a[1] - b[1])[0];
+      if (near) {
+        const [e, d] = near, land = n.nextLandIn;
+        if (d > 1.5) F.stick((e.x - p.x) / d, (e.z - p.z) / d); else F.raw(0, 0);
+        if (land >= 0 && land < 0.22 && H.f > (H.next || 0)) { H.next = H.f + 40; if (H.k++ % 3) F.tap('X', 22); }   // it answers two in three
+        else if (d < 2 && H.f % 15 === 0 && !down.has('X')) F.tap(['A', 'A', 'B', 'A', 'A', 'Y'][H.b++ % 6]);
+      } else F.raw(0, 0);
+    }
+    if (n.shop && H.f % 30 === 0) F.tap('B');
+    if (H.f >= H.until) { H.on = false; H.done = true; }
+  });
+  F.horde = (o) => { if (!o.every) { scene.activeCamera.layerMask = 0; scene.shadowsEnabled = false; scene.postProcessesEnabled = false; for (const l of scene.layers) l.isEnabled = false; }   /* numbers only: nothing is drawn, the camera still looks */ Object.assign(F.H, { on: true, done: false, f: 0, rows: [], shots: [], until: o.frames, every: o.every || 0, bot: o.bot, k: 0, b: 0, next: 0 }); };
   return 'ok';
 })();

@@ -32,14 +32,14 @@ for (const { site } of SIDES) if (!portOf.has(site)) {
 }
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
 const W = Number(E.W ?? 640), H = Number(E.H ?? 360);
-async function open(site: string, feel: Record<string, number>, phone = false): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
+async function open(site: string, feel: Record<string, number>, phone = false, q = 'mode=adventure&at=camp'): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...(phone ? { isMobile: true, hasTouch: true } : {}) }); await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage(), errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  await page.goto(`http://127.0.0.1:${portOf.get(site)}/index.html?mode=adventure&at=camp&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${portOf.get(site)}/index.html?${q}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__phase === "ready" || window.__phase === "playing" || window.__err', null, { timeout: 300000 });
   for (let k = 0; k < 20 && await page.evaluate('window.__phase') !== 'playing'; k++) { await page.evaluate(`window.__bus.emit({t:'button',btn:'START',pressed:true}); window.__bus.emit({t:'button',btn:'START',pressed:false})`); await sleep(500); }
   const err = await page.evaluate('window.__err'); if (err) throw new Error(String(err));
-  await page.evaluate(`window.__VC_CFG = { startPaused: false, seed: 7 }`);
+  await page.evaluate(`window.__VC_CFG = { startPaused: false, seed: ${Number(E.SEED ?? 7)} }`);
   await page.evaluate(fs.readFileSync(path.join(HERE, '../_vclock-page.js'), 'utf8')); await page.evaluate(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8'));
   return { page, errors, close: () => ctx.close() };
 }
@@ -79,6 +79,28 @@ if (JOB === 'film') {
       fs.writeFileSync(file, JSON.stringify(all));
     }
     if (o.errors.length) console.log(side.name, 'errors', [...new Set(o.errors)].slice(0, 5));
+    await o.close();
+  }
+}
+if (JOB === 'horde') {   // The Hundred in the running mode: BOT=stand|fight WAVES=5,9 SEEDS=1 FRAMES=1800 EVERY=0; one page a run
+  const bots = (E.BOT ?? 'stand,fight').split(','), waves = (E.WAVES ?? '5').split(',').map(Number), F = Number(E.FRAMES ?? 1500), every = Number(E.EVERY ?? 0), all: Record<string, unknown> = {}, tag = E.TAG ?? '';
+  for (const w of waves) for (const side of SIDES) for (const bot of bots) {
+    const o = await open(side.site, side.feel, E.PHONE === '1', `mode=${E.MODE ?? 'karate'}&wave=${w}`), id = `horde${tag}-w${w}-${bot}-${side.name}-s${E.SEED ?? 7}`, at = Date.now();
+    await o.page.waitForFunction('window.__FEL_DEV__.scene.metadata.karateNeo && window.__FEL_DEV__.scene.metadata.karateNeo.enemies >= 8', null, { timeout: 60000, polling: 200 }).catch(() => {}); await sleep(1500);
+    await o.page.evaluate(`window.__ls.horde({ frames: ${F}, every: ${every}, bot: '${bot}' })`);
+    const ok = await o.page.waitForFunction('window.__ls.H.done', null, { timeout: 500000, polling: 300 }).then(() => true).catch(() => false);
+    const got = await o.page.evaluate('({ rows: window.__ls.H.rows, shots: window.__ls.H.shots })') as { rows: { me: number[]; hits: number; strikes: number; foes: [number, number, number, string, number, number, number][] }[]; shots: string[] };
+    got.shots.forEach((u, i) => fs.writeFileSync(path.join(OUT, 'fr', `${id}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(u.split(',')[1], 'base64')));
+    all[id] = got.rows; fs.writeFileSync(path.join(OUT, `horde${tag}.json`), JSON.stringify(all));
+    const R = got.rows, starts: number[] = [], was = new Map<number, string>(), waitN = new Map<number, number>(); let near = 0, blind = 0, inMax = 0, atMax = 0, longest = 0, stunIn = 0; const who = new Set<number>(), offFor = new Map<number, number>();
+    R.forEach((r, i) => { let inside = 0, at = 0; for (const [fid, x, z, ph, seen, isIn] of r.foes) {
+      if (Math.hypot(x - r.me[0], z - r.me[1]) < 1.8) near++; if (isIn) inside++; if (isIn && ph === 'stun') stunIn++;
+      if (ph === 'windup' || ph === 'strike') at++;
+      if (ph === 'windup' && was.get(fid) !== 'windup') { starts.push(i); who.add(fid); waitN.set(fid, i); if (!seen && (offFor.get(fid) ?? 0) < 24) blind++; }
+      offFor.set(fid, seen ? 0 : (offFor.get(fid) ?? 0) + 1); longest = Math.max(longest, i - (waitN.get(fid) ?? i)); if (!waitN.has(fid)) waitN.set(fid, i); was.set(fid, ph); }
+      inMax = Math.max(inMax, inside); atMax = Math.max(atMax, at); });
+    const same = starts.filter((s, i) => i && s - starts[i - 1] < 6).length;
+    console.log(JSON.stringify({ id, ok, wall: Math.round((Date.now() - at) / 1000), frames: R.length, bodies: Math.max(...R.map((r) => r.foes.length)), nearAvg: +(near / R.length).toFixed(1), windups: starts.length, sameBeat: same, unwarnedOffScreen: blind, attackingMax: atMax, insideMax: inMax, stunnedKeepingATurn: stunIn, whoStruck: who.size, longestWaitSec: +(longest / 60).toFixed(1), hitsTaken: R.length ? R[R.length - 1].hits - R[0].hits : 0, errors: [...new Set(o.errors)].slice(0, 3) }));
     await o.close();
   }
 }

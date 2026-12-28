@@ -24,8 +24,12 @@ export const LOCK_CAM = {
   /** The look round: how long a push must last to be more than a flick, its speed, its reach, and when and how fast it comes home. */
   lookAfter: 0.16, lookRate: 2.1, lookMax: 1.25, lookPitch: 0.45, homeAfter: 0.7, homeRate: 1.3,
   blendInSec: 0.35, blendOutSec: 0.45, wallRoom: 0.35, wallOut: 1.6, floorM: 0.45, nearest: 3, nearestUp: 1.1,
-  /** Blocked behind: the swings tried, radians each way; what a radian must win in metres (more on an upright screen: seen from the side, the two do not fit in it); how often it is looked at; how fast it goes. */
-  swings: [0, 0.35, 0.7, 1, 1.25], swingCostM: 1, swingCostUprightM: 3, swingEverySec: 0.1, swingRate: 2.2, shoulderRate: 4,
+  /** Blocked behind: the swings tried, radians each way; what a radian must win in metres; the furthest an upright screen swings (seen from the side, the two do not fit in it); how often it is looked at; how fast it goes. */
+  swings: [0, 0.35, 0.7, 1, 1.25], swingCostM: 1, swingUpright: 0.35, swingEverySec: 0.1, swingRate: 2.2, shoulderRate: 4,
+  /** The side it swung to is kept unless the other wins this many metres: going over means passing through the narrow middle. */
+  sideKeepM: 1.8,
+  /** Squeezed, the lens opens by up to this many radians when it cannot hold both, and closes again with the room. */
+  wider: 0.36, widerRate: 5,
   /** The eye is never nearer to the chest than this: with no room behind it goes over the head. */
   clearOfBody: 1.8,
   /** Squeezed: the point of you that stays in the picture, metres above the chest (the shoulders). */
@@ -38,10 +42,12 @@ const ease = (k: number, dt: number): number => 1 - Math.exp(-k * Math.max(0, dt
 export class LockCam {
   /** 0 = the director's view, 1 = this one. */
   w = 0;
+  /** Radians the mode adds to its lens after this (0 unless the eye is squeezed against something). */
+  fov = 0;
   private started = false;
   private yaw = 0; private yawVel = 0; private orbit = 0; private lift = 0; private held = 0; private idle = 9;
   private dist: number = LOCK_CAM.distance; private wall = 1; private up = 0; private restY = 0;
-  private swing = 0; private swingTo = 0; private hand = 1; private handTo = 1; private lookIn = 0; private pitch = 0; private side = 0; private gap = 0; private tall = 0;
+  private swing = 0; private swingTo = 0; private hand = 1; private handTo = 1; private lookIn = 0; private pitch = 0; private side = 0; private gap = 0; private tall = 0; private top = 0;
   private readonly p = new Vector3(); private readonly t = new Vector3();
   private readonly dirEye = new Vector3(); private readonly dirAim = new Vector3(); private saved = false;
   private readonly eye = new Vector3(); private readonly aim = new Vector3(); private readonly tmp = new Vector3();
@@ -50,7 +56,7 @@ export class LockCam {
 
   /** Is the right stick this view's (and not the director's)? */
   get active(): boolean { return this.w > 0; }
-  reset(): void { this.w = 0; this.started = false; this.saved = false; this.wall = 1; }
+  reset(): void { this.w = 0; this.fov = 0; this.started = false; this.saved = false; this.wall = 1; }
 
   /** Before the director's update: its own eye back, so it never learns that anything was laid over it. */
   before(cam: TargetCamera): void {
@@ -61,9 +67,9 @@ export class LockCam {
   /** After it. `target` null = no lock (the view glides back). `aspect` = width over height. */
   after(cam: TargetCamera, me: AdventureActor, target: AdventureActor | null, world: AdventureWorld, look: { x: number; y: number }, aspect: number, dt: number): void {
     const C = LOCK_CAM, on = target !== null && lockCamOn();
-    if (!on && this.w <= 0) { this.started = false; return; }
+    if (!on && this.w <= 0) { this.started = false; this.fov = 0; return; }
     this.w = Math.max(0, Math.min(1, this.w + (on ? dt / C.blendInSec : -dt / C.blendOutSec)));
-    if (this.w <= 0) { this.started = false; return; }
+    if (this.w <= 0) { this.started = false; this.fov = 0; return; }
     this.dirEye.copyFrom(cam.position); this.dirAim.copyFrom(cam.getTarget()); this.saved = true;
     const upright = Math.max(0, Math.min(1, (1.15 - aspect) / 0.5));
     if (!this.started) {
@@ -79,7 +85,7 @@ export class LockCam {
       // the point looked at glides from one enemy to the next (its bearing sets the turn, so this only smooths the framing)
       const g = ease(7, dt), ty = target.pos.y + Math.min(target.height * 0.55, 3.2);
       this.t.x += (target.pos.x - this.t.x) * g; this.t.y += (ty - this.t.y) * g; this.t.z += (target.pos.z - this.t.z) * g;
-      big = Math.max(0, target.height - 2); gap = Math.hypot(target.pos.x - me.pos.x, target.pos.z - me.pos.z);
+      this.top = target.pos.y + Math.min(target.height * 0.95, 4); big = Math.max(0, target.height - 2); gap = Math.hypot(target.pos.x - me.pos.x, target.pos.z - me.pos.z);
     }
 
     // the player's own stick: a push that lasts looks round; a flick does nothing to the view
@@ -134,13 +140,16 @@ export class LockCam {
     if (gy !== null && gy < this.p.y + 0.5 && this.eye.y < gy + C.floorM) this.eye.y = gy + C.floorM;
     // squeezed: look down by the middle of the angle between your shoulders and the enemy, so both stay in the picture; if the lens cannot
     // hold both, the enemy stays and as much of you as fits
+    let more = 0;
     if (this.up > 0.02) {
       const ax = this.aim.x - this.eye.x, az = this.aim.z - this.eye.z, al = Math.hypot(ax, az) || 1, sy = ax / al, cy = az / al, k = Math.min(1, (this.up / C.nearestUp) * 2.5);
       const dp = Math.max(0.25, (this.p.x - this.eye.x) * sy + (this.p.z - this.eye.z) * cy), dt2 = Math.max(0.6, (this.t.x - this.eye.x) * sy + (this.t.z - this.eye.z) * cy);
-      const down = Math.atan2(this.eye.y - this.p.y - C.squeezeAt, dp), foe = Math.atan2(this.eye.y - this.t.y, dt2), room = cam.fov * C.frame;
-      const mid = foe + Math.min(room / 2, (down - foe) / 2);
+      const down = Math.atan2(this.eye.y - this.p.y - C.squeezeAt, dp), foe = Math.atan2(this.eye.y - this.top, dt2), lens = cam.fov - this.fov;
+      more = Math.max(0, Math.min(C.wider, (down - foe) / C.frame - lens)) * k;
+      const mid = foe + Math.min((cam.fov * C.frame) / 2, (down - foe) / 2);
       this.aim.y += (this.eye.y - Math.tan(Math.max(-0.6, Math.min(1.2, mid))) * al - this.aim.y) * k;
     }
+    this.fov += ((on ? more : 0) - this.fov) * ease(C.widerRate, dt);
 
     const s = this.w * this.w * (3 - 2 * this.w);
     cam.position.set(this.dirEye.x + (this.eye.x - this.dirEye.x) * s, this.dirEye.y + (this.eye.y - this.dirEye.y) * s, this.dirEye.z + (this.eye.z - this.dirEye.z) * s);
@@ -159,9 +168,10 @@ export class LockCam {
     const C = LOCK_CAM; this.place(this.dist, 0, 1);
     if (this.free(world) >= 1) { this.swingTo = 0; this.handTo = 1; return; }
     let best = -Infinity, bs = 0, bh = 1;
-    for (let i = 0; i < C.swings.length; i++) for (let d = i ? -1 : 1; d <= 1; d += 2) for (let h = -1; h <= 1; h += 2) {
+    const far = C.swings[C.swings.length - 1], most = far + (C.swingUpright - far) * this.tall + 1e-6;
+    for (let i = 0; i < C.swings.length && C.swings[i] <= most; i++) for (let d = i ? -1 : 1; d <= 1; d += 2) for (let h = -1; h <= 1; h += 2) {
       const sw = C.swings[i] * d; this.place(this.dist, sw, h);
-      const v = this.free(world) * this.dist - Math.abs(sw) * (C.swingCostM + (C.swingCostUprightM - C.swingCostM) * this.tall) + (sw === this.swingTo && h === this.handTo ? 0.4 : 0) + (h > 0 ? 0.1 : 0);
+      const v = this.free(world) * this.dist - Math.abs(sw) * C.swingCostM + (sw === this.swingTo && h === this.handTo ? 0.4 : 0) + (sw * this.swingTo > 0 ? C.sideKeepM : 0) + (h > 0 ? 0.1 : 0);
       if (v > best) { best = v; bs = sw; bh = h; }
     }
     this.swingTo = bs; this.handTo = bh;

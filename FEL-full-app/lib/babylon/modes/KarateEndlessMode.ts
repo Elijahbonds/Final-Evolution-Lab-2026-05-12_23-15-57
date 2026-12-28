@@ -2049,7 +2049,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ctx.heroRef.current = player.root;
       youRing?.dispose(); youRing = null;
       ring?.dispose(); ring = mountPlayerRing(ctx.scene, player.root, { color: '#38bdf8', icon: readPlayerIcon() });   // PLAYER RING: the hp gauge at the feet, the glyph beside it
-      if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).endlessProbe = { hundredth: () => hundredth(ctx, player.root.position.add(new Vector3(1.2, 0, 1.6))) };   // WAVE 3: the proof rig calls the 100th-KO finisher without playing 100 KOs (dev builds only)
+      if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).endlessProbe = { hundredth: () => hundredth(ctx, player.root.position.add(new Vector3(1.2, 0, 1.6))), heal: () => { vitals.hp = vitals.maxHp; } };   // WAVE 3: the proof rig calls the 100th-KO finisher without playing 100 KOs (dev builds only)
 
       partner = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, { position: new Vector3(1.6, 0, 0.8), tint: '#22d3ee', startClip: IDLE_CLIP });
       neverBindPose(partner.animator, IDLE_CLIP);
@@ -2111,7 +2111,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         return allyTarget;
       };
       pool = new MobPool({ everyFrame: true, targetOf: huntTarget });
-      wave = 0; totalKos = 0; chi = 0; enemies = []; pickups = []; tweens = []; shards = 0; shop.owned.clear(); shop.sel = 0;
+      wave = process.env.NODE_ENV === 'development' && typeof window !== 'undefined' ? Math.max(0, Number(new URLSearchParams(window.location.search).get('wave') ?? 1) - 1) || 0 : 0;   // lane/lock-swarm: a film starts at a big wave (dev builds only)
+      totalKos = 0; chi = 0; enemies = []; pickups = []; tweens = []; shards = 0; shop.owned.clear(); shop.sel = 0;
       // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
       resetFightTally(perfT, now()); perfBase.taken = stats.hitsTaken; perfBase.blocked = stats.blocked; perfBase.reads = stats.perfect;
       perfDrop?.(); perfDrop = perfLiveSource('karateEndless', () => ({ wave, kos: totalKos, bestFlow: flow.best, ...fightTallyStats(perfT, now()),
