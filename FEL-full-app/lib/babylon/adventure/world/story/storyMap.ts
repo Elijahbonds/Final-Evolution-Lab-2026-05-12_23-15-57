@@ -18,6 +18,7 @@ import { ch2On } from '../../story/ch2';
 import { STORY_BESTIARY, STORY_BOSSES } from '../ch1/bestiary';
 import { namedOrPlaceholder } from '../../story/names';
 import type { EncounterSpec, StoryGateSpec, StorySpawn, StoryWorldSpec } from './spec';
+import { withRegisteredWorlds } from '../../worlds/registry';   // quality pass 26
 
 export interface StoryMap {
   hubId: string;
@@ -33,7 +34,9 @@ export const MAP_FLIGHT_MARGIN = 24;
 
 /** The story's worlds as shipped: the hub and World 1; with `ch2` (default: the story.ch2 knob) World 2 and the hub's gate to it. */
 export function storyWorlds(ch2: boolean = ch2On()): StoryWorldSpec[] {
-  return ch2 ? [buildHub({ ch2: true }), buildWorld1(), buildWorld2()] : [buildHub(), buildWorld1()];
+  // quality pass 26 (worlds.proving, ships 0): a world written as data joins here, with its gate in the hub. With none listed the
+  // hook returns the very array it is given, so the story's worlds are the ones they always were.
+  return withRegisteredWorlds(ch2 ? [buildHub({ ch2: true }), buildWorld1(), buildWorld2()] : [buildHub(), buildWorld1()]);
 }
 
 export function buildStoryMap(worlds: StoryWorldSpec[] = storyWorlds()): StoryMap {

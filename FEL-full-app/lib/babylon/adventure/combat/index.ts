@@ -44,6 +44,9 @@ import { ADVENTURE_MOVES, pressString, swingSec, type AdventureMove, type Strike
 import { AIR, GUARD, LOCK, POISE, STAMINA, SUBSTITUTION } from './tuning';
 import { SwarmDirector, inPicture, roomPass, type RoomBody } from './swarm';   // lane/lock-swarm
 import { lockAimOn, swarmOn, swarmRolesOn } from './swarmTuning';
+import { linkWinState, ringOutOn, setShield, shieldOn, tickWin, winStateOf, type RingDef, type WinState } from './winConditions';
+import { stepRing } from './ringStep';
+import { winFoeOf } from './rings';
 import { AttackTokens, MonsterBrain } from './monsters/brain';
 import type { MonsterAttack, MonsterDef } from './monsters/defs';
 import { BossRuntime } from './bosses/boss';
@@ -112,6 +115,13 @@ export interface CombatSystem extends AdventureSystem {
   /** Weak points by actor (bosses), for lock-on and the view's reticle. */
   readonly partsOf: PartsOf;
   readonly projectiles: ProjectilePool;
+  /**
+   * quality pass 17 (advWin.ringOut): the rings this arena declares (combat/rings.ts `ringsFor`). None by default, and
+   * none is read with the switch off: a fight with no ring is decided by health alone.
+   */
+  setRings(rings: readonly RingDef[]): void;
+  /** quality pass 17: this host's win record (how its fights ended, its rings), or null before the first step. */
+  winState(): WinState | null;
 }
 
 interface MonsterRuntime { def: MonsterDef; brain: MonsterBrain; input: MoveInput; lungeStop: boolean; windup: boolean }
@@ -185,6 +195,16 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   const partsOf: PartsOf = (a) => bosses.get(a.id)?.parts ?? null;
 
+  // quality pass 17: the arena's rings, this host's win record, and how a restarted round gives a foe its health back
+  // (a boss returns to the top of the phase it is in, so no phase is entered twice)
+  let rings: readonly RingDef[] = [];
+  let win: WinState | null = null;
+  const restoreFoe = (foe: AdventureActor): void => {
+    const b = bosses.get(foe.id);
+    const top = b ? b.def.phases[b.phase].fromHp01 : 1;
+    foe.stats.hp.cur = Math.max(foe.stats.hp.cur, Math.round(foe.stats.hp.max * top));
+  };
+
   function localId(ctx: AdventureStepContext): ActorId | null {
     if (opts.localPlayerId) return opts.localPlayerId;
     for (const a of ctx.world.actors.values()) if (a.kind === 'player') return a.id;
@@ -213,6 +233,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     const p = a.stats.poise;
     if (fs.poiseIdleSec >= POISE.regenDelaySec && p.cur < p.max) p.cur = Math.min(p.max, p.cur + POISE.regenPerSec * adt);
     tickStamina(a, fs, adt, fs.guardWasHeld);
+    tickWin(fs, adt, fs.guardWasHeld);   // quality pass 17 (advWin.*): at rest, and so nothing, with the switches off
     if (a.stats.hp.cur <= 0) { fs.move = null; fs.rollSec = 0; fs.homingSec = 0; fs.guardWasHeld = false; fs.queue.clear(); }
     fs.incomingSec = fs.incomingNext;
     fs.incomingNext = Infinity;
@@ -655,6 +676,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       monsters.set(actor.id, { def, brain, input, lungeStop: false, windup: false });
       if (def.aggroM > 0) { swarm.add(actor, def, brain); leaveRoom(actor.id); room.push({ a: actor, input, free: false, px: 0, pz: 0 }); }   // lane/lock-swarm
       aiInputs.set(actor.id, input);
+      // quality pass 17: a foe the win-condition data names (read only with the advWin switches on)
+      const wf = winFoeOf(def.id);
+      if (wf) { fs.winFoe = true; setShield(fs, wf.aura); }
     },
 
     registerBoss(actor, def) {
@@ -667,6 +691,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       bosses.set(actor.id, rt);
       aiInputs.set(actor.id, rt.input);
       leaveRoom(actor.id); room.push({ a: actor, input: rt.input, free: false, px: 0, pz: 0 });   // lane/lock-swarm: a boss is never pushed, the others give way
+      // quality pass 17: as for a monster, and a posture finish drops a boss one phase at a time
+      const wf = winFoeOf(def.id);
+      if (wf) { fs.winFoe = true; setShield(fs, wf.aura); fs.finishSteps = def.phases.slice(1).map((p) => p.fromHp01); }
     },
 
     unregister(id) {
@@ -706,13 +733,20 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     /** The same number as the actor's `moveLockSec` (contracts v2; A1 reads the field). Kept for the test arena. */
     moveLockOf(id) { return warpOf.get(id)?.moveLockSec ?? 0; },
 
+    setRings(next) { rings = next; if (win) win.rings = next; },
+    winState() { return win; },
+
     step(ctx, dt) {
       const world = ctx.world;
       if (bus !== ctx.bus) {
         offRevive?.();
         bus = ctx.bus;
         offRevive = bus.on('revive', (e) => { revives.push({ actorId: e.actorId, byId: e.byId, hpRatio: e.hpRatio }); });
+        win = winStateOf(ctx.bus);
+        win.rings = rings;
       }
+      // quality pass 17: the win record's clock, and the HUD's way to it (it has only the actor table)
+      if (win) { win.nowSec = ctx.tSec; linkWinState(world.actors, win); }
       // A revive A3 completed since the last step: hp back (this system's field), the get-up is A1's state machine.
       for (const r of revives) {
         const a = world.actors.get(r.actorId);
@@ -758,6 +792,14 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         upkeepLock(ctx, a, fs, adt);
       }
       projectiles.step(ctx, dt);
+      // quality pass 17 (advWin.ringOut; 0 = no ring anywhere): the ring's edge, after every hit of the step has landed
+      if (win && rings.length > 0 && ringOutOn()) {
+        for (const a of world.actors.values()) {
+          const fs = fightStateOf(a);
+          const adt = dt * ctx.timeScaleOf(a.id);
+          for (const ring of rings) stepRing(ctx, win, ring, a, fs, adt, restoreFoe);
+        }
+      }
       // contracts v2: the hold on A1's steering, as a field (written only when it changes)
       for (const a of world.actors.values()) {
         const ml = fightStateOf(a).moveLockSec;
@@ -765,7 +807,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       }
       for (const [id, rt] of bosses) {
         const a = world.actors.get(id);
-        if (a) rt.checkPhase(a, ctx.bus, tokens);
+        // quality pass 17 (advWin.shield; 0 = as before): a boss's aura comes back with each new phase
+        if (a && rt.checkPhase(a, ctx.bus, tokens) > 0 && shieldOn()) { const fs = fightStateOf(a); fs.shield = fs.shieldMax; }
       }
       if (combatEnergyOn()) {
         const meId = localId(ctx);
@@ -788,7 +831,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     },
 
     dispose() {
-      offRevive?.(); offRevive = null; bus = null; revives.length = 0;
+      offRevive?.(); offRevive = null; bus = null; revives.length = 0; win = null; rings = [];
       monsters.clear(); bosses.clear(); swarm.clear(); room.length = 0; aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
     },
   };

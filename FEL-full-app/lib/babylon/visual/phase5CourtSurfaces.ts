@@ -6,6 +6,7 @@
  */
 import { MaterialPluginBase, PBRMaterial } from '@babylonjs/core';
 import type { Material, Scene, StandardMaterial } from '@babylonjs/core';
+import { glslOnlyBlocked } from '../core/webgpuRoute/glslGuard';
 import { feel } from '@/lib/feel-panel/feel';
 import type { QualityTier } from '../scene/QualityTier';
 import { sceneModeId } from '../scene/lookPolicy';
@@ -62,7 +63,8 @@ class Phase5SurfaceGrainPlugin extends MaterialPluginBase {
   override getClassName(): string {
     return 'Phase5SurfaceGrain';
   }
-  override getCustomCode(shaderType: string): { [pointName: string]: string } | null {
+  override getCustomCode(shaderType: string, shaderLanguage?: number): { [pointName: string]: string } | null {
+    if (shaderLanguage === 1) return null;   // no WGSL twin yet: no code, so a WGSL material still compiles (webgpuRoute)
     if (shaderType !== 'fragment') return null;
     const invTile = (1 / Math.max(0.25, this.tileM)).toFixed(4);
     const amp = (this.bumpLevel * 0.08).toFixed(4);
@@ -184,6 +186,7 @@ export interface Phase5SurfaceHandle {
 export function mountPhase5CourtSurfaces(scene: Scene, _tier?: QualityTier): Phase5SurfaceHandle | null {
   const modeId = sceneModeId(scene);
   if (!p5CourtSurfacesOn(modeId)) return null;
+  if (glslOnlyBlocked(scene, 'the court surface grain')) return null;
 
   const touched: Array<{
     mat: Material;

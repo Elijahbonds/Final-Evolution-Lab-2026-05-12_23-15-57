@@ -27,6 +27,8 @@
 import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
 import { isFinisherAllowed } from '../adventure/combat/tiers';
 import { KoBurstTracker } from '../adventure/combat/koBurst';
+import { combatHud } from '../adventure/combat/hud';   // quality pass 17 (advWin.hud, ships 0: {})
+import { winResultOn } from '../adventure/combat/winSwitches';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
 import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
@@ -65,6 +67,9 @@ import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
+import { withSideHint } from '../adventure/story/sideHud';   // quality wave 6: the side story hint on the HUD line
+import { bindSkillStory } from '../adventure/skills/resolver';   // quality pass 16 (advSkills.trees)
+import { mountStoryRoam, mountYardRoam, roamKindOf } from '../adventure/roam/modeMount';   // quality pass 18 (advRoam.*, ships 0)
 import { chapterById } from '../adventure/story/data';
 import { flightUnlockedIn } from '../adventure/story/flags';
 import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, type ChapterEnding } from '../adventure/story/progress';
@@ -242,6 +247,11 @@ function slice2HudKeys(h: AdventureHost): Record<string, string | number | boole
   return out;
 }
 
+/** quality pass 17 (advWin.hud, ships 0: {}): posture, the target's aura, the ring edge, the result line. `say` is the story's draft-tag rule. */
+function winHudKeys(h: AdventureHost, say: (s: string) => string = (s) => s): Record<string, string | number | boolean | null> {
+  return { ...combatHud({ player: h.player, actors: h.world.actors, nameOf: (id) => { const b = h.combat.bossDefOf(id); return b ? say(b.name) : null; } }) };
+}
+
 function hudOf(S: St): Record<string, string | number | boolean | null> {
   const h = S.sb.host, p = h.player, st = p.stats;
   const lock = p.lock?.hard ? h.world.actors.get(p.lock.actorId) : null;
@@ -283,6 +293,7 @@ export const AdventureMode: ModeDefinition = {
     });
     const host = sb.host;
     const yard = buildYardView(scene, sb.spec);
+    mountYardRoam(scene, host, sb.spec);   // quality pass 18: null, nothing built, while advRoam.encounters and advRoam.challenges are 0
 
     // ── the party's bodies ──
     const bodies = new Map<ActorId, Body>();
@@ -458,7 +469,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   // bodies: monsters and the boss come and go with the yard's runtime
   for (const a of h.world.actors.values()) {
     if (S.bodies.has(a.id)) continue;
-    const kind = archetypeOf(a.id, S.sb.spec);
+    const kind = archetypeOf(a.id, S.sb.spec) ?? roamKindOf(a.id);   // quality pass 18: a roaming foe wears its kind's body
     if (!kind) continue;
     const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
     S.bodies.set(a.id, {
@@ -474,7 +485,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(S.budget.of(id), S.frame)) b.view.sync(dt);
     if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) {
-      if (combatKoBurstOn()) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
         koBurstTracker.onKo(a.id);
         const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
         b.pose.scaling.setAll(f.scale);
@@ -511,7 +522,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.hudSec += dt;
   if (S.hudSec >= 1 / HUD_HZ || S.frame === 1) {
     S.hudSec = 0;
-    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
+    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h), ...winHudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
@@ -795,6 +806,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     reloadBindings: () => { const b = loadBindings(); for (const a of ADVENTURE_ACTIONS) mapper.rebind(a, b?.[a] ?? DEFAULT_BINDINGS[a]); },
     dismissEnding: () => { S.ending = null; storyGoOn(S); },
   });
+  bindSkillStory({ save: session.save, progress: () => session.progressSave(), store: () => storeStory(S), playerId: host.playerId });   // quality pass 16: reads only, until advSkills.trees is on
 
   ctx.heroRef.current = me.root;
   ctx.objectiveRef.current = null;
@@ -803,6 +815,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   ctx.camDirector.snapTo(me.root.position, me.root.position.add(new Vector3(0, 0, 8)));
   SoundKit.startAmbient('wind');
   session.start();
+  mountStoryRoam(scene, host, session.map, () => session.runner.running);   // quality pass 18: null, nothing built, while both advRoam switches are 0
   if (!S.chapterTitle && session.runner.chapterId) { const c = chapterById(session.runner.chapterId); S.chapterTitle = c?.title ?? null; S.placeholder = !!c?.placeholder; }
 
   // THE PROBE SEAM (the story's state for a Playwright check)
@@ -870,7 +883,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
-    const kind = s.runtime.archetypeOf(a.id);
+    const kind = s.runtime.archetypeOf(a.id) ?? roamKindOf(a.id);   // quality pass 18: a roaming foe wears its kind's body
     if (!kind) continue;
     // lane/story-ch2: a rim's body is its hoop; the shadow is the player's look (loaded once, then handed to the body map)
     const c2 = T.ch2;
@@ -896,7 +909,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
     if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) {
-      if (combatKoBurstOn()) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
         koBurstTracker.onKo(a.id);
         const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
         b.pose.scaling.setAll(f.scale);
@@ -967,6 +980,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
       ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
       ...slice2HudKeys(h),
+      ...winHudKeys(h, shown),   // quality pass 17 (advWin.hud; {} at 0)
     };
     const key = JSON.stringify(hud);
     if (key !== T.lastHud) { T.lastHud = key; ctx.setHud(hud); }
@@ -1004,6 +1018,10 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
 /** The HUD's objective line: the beat's, else (lane/story, story.shutGateLine) in free roam, standing in a gate that leads nowhere yet,
  *  the line that says so — before, a shut gate did nothing and said nothing. */
 function storyObjective(s: StorySession): string | null {
+  // quality wave 6 (advStory.sideStories, ships 0: s.side is null and this is the line as before): a waiting side story's hint
+  return withSideHint(storyObjectiveLine(s), s);
+}
+function storyObjectiveLine(s: StorySession): string | null {
   const o = s.runner.objective();
   if (o && s.ch2 && s.runner.chapterId === CH2.chapterId) return s.ch2.objective(o);   // lane/story-ch2: the callers' words, the makes
   if (o || s.storyMode !== 'free' || feel('story.shutGateLine', STORY_SHUT_GATE_LINE) < 0.5) return o;
@@ -1014,6 +1032,7 @@ function storyObjective(s: StorySession): string | null {
 function closeStory(T: StoryState): void {
   storeStory(T);
   storyUi.bind(null);
+  bindSkillStory(null);   // quality pass 16
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;

@@ -150,8 +150,10 @@ export function bakeInto(m: Mesh, out: Baked, at0: Float32Array | null = null): 
 
 /** How a copy reaches the shader, not what it draws: the only define lines a merged sub-mesh may differ by. */
 const DEFINES_FREE = /^#define (?:(?:THIN_)?INSTANCES|INSTANCESCOLOR|VERTEXCOLOR|NONUNIFORMSCALING|FEL_THIN_EXACT|VERTEX_PULLING_INDEX_BUFFER_32BITS)\b/;
-export function definesDiffer(a: string, b: string): string {
-  const set = (s: string) => new Set(s.split('\n').map((l) => l.trim()).filter((l) => l && !DEFINES_FREE.test(l)));
+/** `flat` (StaticSetOpts): a flat-shaded piece draws without its index buffer and its baked copy with one. Read by USE_VERTEX_PULLING only. */
+const DEFINE_INDEXED = /^#define VERTEX_PULLING_USE_INDEX_BUFFER\b/;
+export function definesDiffer(a: string, b: string, flat = false): string {
+  const set = (s: string) => new Set(s.split('\n').map((l) => l.trim()).filter((l) => l && !DEFINES_FREE.test(l) && !(flat && DEFINE_INDEXED.test(l))));
   const A = set(a), B = set(b);
   return [...[...A].filter((x) => !B.has(x)).map((x) => `-${x}`), ...[...B].filter((x) => !A.has(x)).map((x) => `+${x}`)].join(' ').slice(0, 200);
 }
@@ -191,6 +193,8 @@ export interface StaticSetOpts {
   zone?: (m: AbstractMesh) => string;
   /** Draw the looks in the order the pieces were drawn (by material, Babylon's painter order): it decides where two pieces lie at one depth. */
   painterOrder?: boolean;
+  /** phone-cloth: take flat-shaded pieces too (convertToFlatShadedMesh: a court's leaf balls). Off, they are left alone, as before. */
+  flat?: boolean;
 }
 
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
@@ -219,7 +223,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       if (!sameLights(p.mesh.lightSources, b.merged.lightSources)) { odd.add(p.mesh); why ||= `lights differ (${p.mesh.name})`; continue; }
       const a = definesOf(p.mesh.subMeshes[0]), d = definesOf(b.merged.subMeshes[p.sub]);
       if (!a || !d) return 'shaders';
-      const diff = definesDiffer(a, d);
+      const diff = definesDiffer(a, d, opts.flat);
       if (diff) { odd.add(p.mesh); why ||= `defines differ (${p.mesh.name}): ${diff}`; }
     }
     return why;

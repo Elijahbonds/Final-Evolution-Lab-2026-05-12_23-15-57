@@ -7,7 +7,7 @@ export { PrimaryCta } from './primary-cta';
 export { MediaCard, StatCard, ListRow } from './cards';
 export { SegmentedTabs, nextSegment, type Segment } from './segmented-tabs';
 export { Chip, type ChipTone } from './chip';
-export { EmptyState } from './empty-state';
+export { EmptyState, EmptyNote } from './empty-state';
 export { Skeleton, SkeletonGroup } from './skeleton';
 export { PageEnter, enterDelay } from './page-enter';
 // Client-only: ./page-states (LoadingScreen, ErrorScreen), the screens app/**/loading.tsx and error.tsx draw.

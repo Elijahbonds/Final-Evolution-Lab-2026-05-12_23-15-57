@@ -43,6 +43,7 @@ import {
   tellShapeFor,
   type TellShapeKind,
 } from './barsTuning';
+import { winResultOn, winStateOf } from './winConditions';
 
 /** The harness's juice, as much of it as the view uses (JuiceKit satisfies it). */
 export interface CombatJuice {
@@ -497,12 +498,28 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   offs.push(o.bus.on('ko', (e) => {
     const t = actors.get(e.actorId);
     if (!t) return;
+    // quality pass 17 (advWin.result; 0 = as before): every end of a foe's fight is the light burst, whatever ended it
+    if ((t.kind === 'monster' || t.kind === 'boss') && (winResultOn())) {
+      // #67: the foe goes in a burst of light (the host dissolves the body); no dust, nothing left behind
+      at.set(t.pos.x, t.pos.y + t.height * 0.5, t.pos.z);
+      if (!isReducedMotion()) burst(scene, at, 'sparks', 1.6, KO_STARLIGHT_HEX);
+      return;
+    }
     at.set(t.pos.x, t.pos.y + 0.2, t.pos.z);
     if (combatKoBurstOn(o.combatKoBurst)) {
       if (!isReducedMotion()) burst(scene, at, 'sparks', 1.6, KO_STARLIGHT_HEX);
     } else {
       burst(scene, at, 'dust', 1.5);
     }
+  }));
+  // quality pass 17 (advWin.result): a player rung out goes in the same burst of light, from where they left the ring (their
+  // round restarts; no KO fires for them). A foe's burst is the KO's, above. Nothing is recorded with the switch off.
+  offs.push(winStateOf(o.bus).on((r) => {
+    if (r.to !== 'restart') return;
+    const t = actors.get(r.id);
+    if (!t) return;
+    at.set(t.pos.x, t.pos.y + t.height * 0.5, t.pos.z);
+    if (!isReducedMotion()) burst(scene, at, 'sparks', 1.6, KO_STARLIGHT_HEX);
   }));
 
   const crowdView = bindSwarmView({ scene, combat, actors, localPlayerId: o.localPlayerId, onSound: o.onSwarmSound });   // lane/lock-swarm
