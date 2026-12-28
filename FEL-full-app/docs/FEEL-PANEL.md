@@ -9340,3 +9340,12 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
+
+### homes-cities: your home in Stormside (lane/homes-cities, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `homes.on` (group "City · homes") | **0** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
+| `homes.build` | **0** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
+| `homes.city` | **0** | 1 = a street of six buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments), each with an inside, a use and people with hours |
+| `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |

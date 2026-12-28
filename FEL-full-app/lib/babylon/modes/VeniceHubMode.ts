@@ -82,7 +82,8 @@ export interface HubExtension {
 }
 /** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
 export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null }
-export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
+/** `input` (lane/homes-cities): true = the place took it (its build tool is open), and the player stands still. */
+export interface HubExtensionMount { input?(e: FelInput): boolean; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -314,6 +315,12 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
   onInput(ctx: ModeContext, e: FelInput) {
     const S = hubs.get(ctx.scene);
     if (!S) return;
+    if (S.ext?.input?.(e)) {   // lane/homes-cities: let go of everything the walk was holding
+      if (S.stickL.x || S.stickL.y) { S.stickL.x = S.stickL.y = 0; S.mapper.onInput({ t: 'stick', side: 'L', x: 0, y: 0 }); }
+      S.stickR.x = S.stickR.y = 0;
+      if (e.t === 'button' && !e.pressed) S.mapper.onInput(e);
+      return;
+    }
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
   },

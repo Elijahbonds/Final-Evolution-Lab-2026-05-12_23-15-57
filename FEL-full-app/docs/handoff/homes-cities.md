@@ -1,6 +1,59 @@
-# homes-cities: hand-off (2026-12-28, 19:40Z or so)
+# homes-cities: hand-off
 
-**State: survey and plan only. No game code, no knob, nothing a player notices.** CI not read. Read `docs/HOMES-CITIES-PLAN.md` first.
+## 2026-12-28, late (slices 1 to 6): your home stands in Stormside, and round the corner a street you can go into. All behind switches at 0
+
+**Sha:** see the branch's head. **CI:** read it on that sha; the local gate is in the numbers below.
+
+**What a player notices with `homes.on` and `homes.build` at 1** (today, at 0, nothing at all):
+- Opposite the partner's garden in Stormside stands your own cottage: tiled roof, lanterns by the door, a garden gate, a path, trees and flower beds.
+- You walk in. It is warm: lamplight on the floor, a kitchen, a bed, a sofa in front of a trophy wall. The wall shows only what you really won
+  (chapters, mastery tiers, garden ribbons), and says what to try next.
+- Things do something: the home gym opens today's drill, the wardrobe the Closet, the music corner the music page, the garden the Sanctuary, the rack
+  gives you your board. The hoop in the yard shoots: let go when the mark is in the middle.
+- "Change your home": drag, tap, set down, with one thumb. 37 things, 24 named colours, walls of plaster, boards, brick or stone, windows, a bigger
+  or smaller house in one tap (walls and roof follow), three finished homes to start from. A thing that does not fit says why. Every change can be undone,
+  and a home you replace waits in a spare slot.
+
+**With `homes.city` at 1:** round the corner from your gate stand a corner store, a barber, a cafe, a gym, a community center and four floors of
+apartments, each made from a template of the same kind as your home. Picture signs, awnings, tables on the pavement. You can go into all six. Each has
+a keeper, and regulars who come at their own hours (more in the evening, few at night), and opens a page that is open today.
+
+**Switches:** `homes.city` 0, `homes.on` 0, `homes.build` 0, `homes.account` 0 (waits for the owner). Group "City · homes".
+
+**Numbers** (phone size, test machine, the same camera places and eight directions; draws / active meshes, worst of each place; the city row is 76 / 56):
+
+| place | homes.on 0 | homes.on 1 |
+|---|---|---|
+| the street before the gate | 42 / 22 | 45 / 24 |
+| the gate | 44 / 23 | 46 / 26 |
+| the yard | 42 / 22 | 45 / 25 |
+| the Stormside stop | 42 / 19 | 45 / 23 |
+| the courts | 44 / 20 | 47 / 24 |
+
+The cottage is 17,700 triangles from the street on a phone and is drawn within 120 m. The kit is 0.8 MB on a phone (2.1 MB on a computer) and is asked for
+only within 300 m of the plot; its one picture is 42 KB, one grey channel, about 1.4 MB in memory.
+
+**Tests:** new `lib/homes/{homes,tool,city}.test.ts`: the document, the rules, the edits, three thousand random presses, the templates, the save, the kit
+file, the plot in the city. No existing test was changed.
+
+**Shared files touched, short and marked `lane/homes-cities`:** `CityMode.ts`, `VeniceHubMode.ts` (one hook: a place may take the input), `cityRooms.ts` (a room
+may draw itself), `cityBlocks.ts`, `cityDoors.ts`, `cityArches.ts`, `cityUi.ts`, `cityReturn.ts`, `app/play/city/stage.tsx`, `knobs.ts`, `credits.ts`.
+
+**assumption:** the plot is 32 by 28 m; you shoot from 2 to 7 m; the house is drawn to 120 m on a phone; a home may hold 300 parts and 160 things. All [TUNE].
+
+**Not checked:** no real phone. A pad was not held in hand (its buttons are read by the same tool the tests play). Night (`city.lifeTime` is 0).
+
+**Names:** the six buildings carry plain kinds ("Barber", "Cafe"), not proper names: the spec's list has none for them, and names are the owner's.
+
+**Question for the owner:** may a home be kept on the account? The exact words, and a draft sentence, are in `docs/HOMES-CITIES-PLAN.md` section 12.
+
+**Traps:** `next dev` cannot show the city (strict mode mounts the stage twice and the first one's cleanup takes the graphics away): use city-c2's rig, as
+`scripts/probes/homes-cities/play.mjs` says at its top. After `build_kit.py`, run `thumbs.mjs`. `PARTS` holds floors too: filter by `group` before you look at edges.
+
+**Next:** the Buildings shelf in Nexus, then the second storey, then more streets from the same templates.
+
+---
+# The first hand-off (survey and plan)
 
 ## Job
 The owner's words: `docs/OWNER-DECISIONS.md`, "owner 2026-12-28 (chat)". Three parts: your home (plot, template or piece by piece, furniture
@@ -24,7 +77,6 @@ Never name the benchmark titles anywhere. Questions to the owner: three at most,
 
 ## Done, half done, next
 - Done: the survey, the plan, the owner's words, one probe.
-- Half done: plan section 12 lists what was not read or decided.
 - Next: (1) finish section 12 and agree the seams with `lane/travel` and `lane/world-change` (read their plans once pushed); (2) slice 1,
   `lib/homes/`, headless; (3) slice 2, the starter house standing in Stormside behind `homes.on` 0.
 
@@ -46,7 +98,7 @@ In `FEL-full-app`: `npx tsx scripts/probes/homes-cities/stormside-lots.ts` (seco
 - `lane/quality-waves-3-7` changes `roomView.ts` and adds the dressing kits: merge finish-release before editing those files.
 
 ## Not checked
-Nothing was run on a phone or in a browser. No tests were run: only documents and a probe were added. The phone numbers are quoted from docs.
+(As of the survey.) Nothing had been run in a browser then.
 
 ## Open for the owner
 The three questions in plan section 11.

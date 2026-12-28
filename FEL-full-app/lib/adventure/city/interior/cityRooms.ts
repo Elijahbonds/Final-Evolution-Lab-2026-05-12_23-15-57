@@ -26,9 +26,9 @@ import { pieceY, segmentHitsBlock, type GroundPiece } from '@/lib/babylon/advent
 import { WALKUP_DWELL, WALKUP_HOLD } from '@/lib/adventure/venice/hubSolids';
 import { entryAt, roomSolids, roomSpots, type RoomSpec, type RoomSpot } from './roomKit';
 import { mountRoom, type RoomView } from './roomView';
+import { ROOM_BAY } from './roomBay';   // lane/homes-cities: where every room is built, in a file of its own
 
-/** Where every room is built: the east hills' edge, a no-go corner of the grid (cityLayout: the edge.east district). [TUNE] */
-export const ROOM_BAY: readonly [x: number, z: number] = [1152, 600];
+export { ROOM_BAY };
 /** Farther than this from the bay (m) the player is not in the room any more (a fast travel from inside): it closes itself. */
 export const ROOM_BAY_R = 40;
 
@@ -42,6 +42,8 @@ export interface RoomDoor {
   /** Where you stand when you come out, and the point you face (the door's way back). */
   back: readonly [x: number, z: number];
   face: readonly [x: number, z: number];
+  /** lane/homes-cities: a room that draws and walks itself (your home): asked on the way in, told on the way out; `spec` is not read. */
+  own?: { enter(): { solids: readonly GroundPiece[]; at: readonly [number, number]; look: readonly [number, number] }; leave(): void };
 }
 
 // ── the page's asks and what it shows ───────────────────────────────────────────────────────────────────────────────────
@@ -129,7 +131,7 @@ export function roomSpot(s: RoomSpot, name: string, district: string): Spot {
 }
 
 export function mountRooms(o: RoomsMountOpts): RoomsMount {
-  let open: { door: RoomDoor; view: RoomView; spots: Spot[]; was: boolean[] } | null = null;
+  let open: { door: RoomDoor; view: RoomView | null; spots: Spot[]; was: boolean[] } | null = null;
   let shown: Spot | null = null, dwell = 0;
   roomUi.reset();
 
@@ -137,7 +139,7 @@ export function mountRooms(o: RoomsMountOpts): RoomsMount {
     if (!open) return;
     const { door, view, was } = open;
     open = null; shown = null; dwell = 0;
-    view.dispose();
+    view?.dispose(); door.own?.leave();   // lane/homes-cities
     o.hook.set(null);
     o.roots.forEach((r, i) => r.setEnabled(was[i]));
     if (warpOut) {
@@ -152,6 +154,18 @@ export function mountRooms(o: RoomsMountOpts): RoomsMount {
     const door = o.doors.find((d) => d.id === id);
     if (!door) return;
     close(false);
+    if (door.own) {   // lane/homes-cities: the same way in and out, its own walls and floor
+      const q = door.own.enter(), was = o.roots.map((r) => r.isEnabled(false));
+      o.roots.forEach((r) => r.setEnabled(false));
+      o.hook.set(q.solids);
+      o.player.warp = { x: q.at[0], y: 0, z: q.at[1] };
+      o.player.facingYaw = faceYaw(q.at, q.look);
+      o.snap(q.at, q.look);
+      open = { door, view: null, was, spots: [] };
+      shown = null; dwell = 0;
+      roomUi.set(id);
+      return;
+    }
     const at = ROOM_BAY, view = mountRoom(o.scene, door.spec, at);
     const was = o.roots.map((r) => r.isEnabled(false));
     o.roots.forEach((r) => r.setEnabled(false));

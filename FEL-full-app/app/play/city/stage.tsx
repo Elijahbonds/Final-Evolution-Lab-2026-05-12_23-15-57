@@ -85,6 +85,11 @@ import { cityHouseRoomsOn, houseRoomOf } from '@/lib/adventure/city/cityHouseRoo
 // lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
 import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
+// lane/homes-cities (homes.on, homes.build; ship 0): your home's cards and its build tool
+import { HomeBuildLayer, HomeCardBody, isHomeSpot, useHomes } from './homeLayer';
+import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
+import { HOME_ID } from '@/lib/homes/uses';
+import { homeUi } from '@/lib/homes/ui';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -116,6 +121,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
   const together = useTogetherOn();   // lane/city-c10: city.presence, read on the client
+  const homes = useHomes(signedIn);   // lane/homes-cities
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -182,8 +188,10 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const edge = door || svc || art || sport ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true, edgesHighpine: true });   // lane/city-c6
   const life = door || svc || art || sport || edge ? undefined : lifeDoorById(spot?.id, c2.doors);   // lane/city-c8
   const arch = door || svc || art || sport || edge || life ? undefined : darkArchById(spot?.id, c2.doors);
+  const atHome = homes.on && isHomeSpot(spot?.id);   // lane/homes-cities
+  const street = c2.doors.street ? streetSpot(spot?.id) : null;   // lane/homes-cities
   const errand = errandById(spot?.id), rack = !!spot?.id.startsWith('ride.rack.');   // lane/city-c9
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life && !errand && !rack ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life && !errand && !rack && !atHome && !street ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
@@ -201,7 +209,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
   const crowd = party.members.filter((m) => m.connected).length;
   const canPartyStart = !!spot && !!partyMode && isHost(party) && crowd >= 2;
-  const cardUp = !!spot && phase === 'playing' && !mapOpen && !fade.dark;
+  const cardUp = !!spot && !homes.building && phase === 'playing' && !mapOpen && !fade.dark;
   const district = CITY_DISTRICTS.find((d) => d.id === city.district);
 
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
@@ -283,7 +291,10 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   };
   // lane/city-c4b: a button of a house card; a promo for a place of the city takes you there (fast travel to its stop)
   const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
-  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
+  // lane/homes-cities: a home thing's page opens directly (its own gate decides); the way back is your own door
+  const openFrom = (from: string, href: string, game: boolean) => { if (!cityPageOpen(href)) return; writeCityReturn(from, href, Date.now()); markBack(from); router.push(game ? cityNavigationHref(`${href}?from=city&spot=${from}`, signedIn) : href); };
+  const openHome = (href: string, game: boolean) => openFrom(HOME_ID, href, game);
+  const primary = () => (street ? (spot?.id === street ? fade.enter(street) : inRoom?.kind === 'exit' ? fade.exit() : undefined) : atHome ? (spot?.id === HOME_ID ? fade.enter(HOME_ID) : inRoom?.kind === 'exit' ? fade.exit() : homeUi.getSnapshot().useAt === 'hoop' ? homeUi.ask({ do: 'shoot' }) : undefined) : inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -292,7 +303,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Lanternside: walk the city; step into a gold ring to play" tabIndex={0} />
       {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-base">The city did not load. {err}</p>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Heading into Lanternside…</p>}
-      {phase === 'playing' && (
+      {phase === 'playing' && !homes.building && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
           <RideChip on={two.vehicles} />{/* lane/city-c9 */}
@@ -307,6 +318,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
         <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
+            {atHome && spot && <HomeCardBody spotId={spot.id} inside={fade.inside === HOME_ID} build={homes.build} signedIn={signedIn} onOpen={openHome} onEnter={() => fade.enter(HOME_ID)} onExit={fade.exit} />}{/* lane/homes-cities */}
+            {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} onEnter={(id) => fade.enter(id)} onExit={fade.exit} />}{/* lane/homes-cities */}
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
             {lamplit && <button type="button" data-testid="city-lamplit" onClick={enterLamplit} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
             {stonerise && <button type="button" data-testid="city-stonerise" onClick={enterStonerise} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
@@ -373,10 +386,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
           </div>
         </div>
       )}
+      {homes.building && phase === 'playing' && !mapOpen && <HomeBuildLayer />}{/* lane/homes-cities */}
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

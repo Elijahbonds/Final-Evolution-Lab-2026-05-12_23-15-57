@@ -1,6 +1,6 @@
 # Homes and cities: the plan (lane/homes-cities, 2026-12-28)
 
-**State: a plan and a survey. No game code yet.** Sections marked UNFINISHED are for the next session. The owner's words are in
+**State (2026-12-28, night): slices 1 to 5 are built behind `homes.on` and `homes.build`, both 0** (section 13 says what differs from the plan). The owner's words are in
 `docs/OWNER-DECISIONS.md`, "owner 2026-12-28 (chat)". `assumption:` marks a guess.
 
 ## 1. What exists (read in the code on `40b994c0b`)
@@ -181,10 +181,43 @@ Every slice ships off behind `homes.on` 0 and `homes.build` 0 (neither knob exis
 2. **What earns a bigger home?** Recommended: story chapters and training weeks, never coins.
 3. **May a home be saved to the account in the Studio project table that exists?** Recommended: yes, after reading the privacy words once more.
 
-## 12. UNFINISHED
+## 12. What was open, and how it was settled
 
-- Slice 1 is not started. The world-change and travel seams are not agreed.
-- Not read closely: ADVENTURE, VENICE and COAST plans, the coast's streamer, the arts and sports room lists, the wave branch's traverse and
-  roam code, touch camera code. Check that The Chair, the gym and the arcade do not already have rooms before making templates for them.
-- Links in section 3 (`/play/music`, `/train`, `/closet`) exist as folders under `app/`; the exact training page is not chosen.
-- The art brief and the exact unlock list.
+- **The seams, as built.** (a) `lib/homes/plot.ts` `buildProtected(x, z, margin)` is the one question before anything changes the ground, and
+  every solid of a home has an id that starts `home.`. (b) A `BuildDoc` carries `sockets` (`land`, `moor`, `ride`, with place, quarter turn, length):
+  the travel lane's plan (section 3) asks for `strip | ramp | dock | road` with place, turn, length, width and rise; those are `use` values here, and
+  the socket gives the place, turn and length. (c) World changes are kept apart and never edit a `BuildDoc`. `lane/world-change` had no branch to read.
+- **Rooms that exist already, so no second template is made for them:** the Corner Store has its room (`cityStormside.ts`), The Chair and the arcade are
+  arts places (`cityArts.ts`), the gym rooms are sports places (`citySports.ts`). When the city's templates come, those doors keep their cards and only
+  their walls and furniture change.
+- **Pages:** the home gym opens `/train/today-drill` and `/train`; the wardrobe `/closet`; the music corner `/play/music`; the garden and the partner's
+  basket `/play/sanctuary`; the hoop `/play/onevone` and `/play/threepoint`. `lib/homes/homes.test.ts` holds that each exists and is in an open room.
+- **Art:** no outside kit is needed. `scripts/homes-kit` makes ours (section 13).
+- **What earns a bigger home** (coordinator, reversible): story chapters and training weeks, never coins. Today nothing is locked: the plot is one size,
+  and every piece, colour and template is open. The unlock list waits until there is a second size to unlock.
+
+### The question for the owner: may a home be kept on the account?
+
+> Your home is kept on the phone you built it on. If a player changes phones, they start again. We can keep a copy on their account, in the table
+> that already holds Studio projects: ages 13 and over, only their own, deleted with the account. A home holds numbers from our own lists (which
+> piece, where, which colour), never typed words, pictures or an address. **May we turn that on?** Recommended: yes.
+
+What it needs from you: the yes, the server switch (`STUDIO_CLOUD_SAVE_ENABLED`, with `NEXUS_STUDIO_ENABLED`), and your reading of one sentence.
+Draft of that sentence, **not in the app and not in any policy page**: "If you build a home in the city, we keep its layout (which pieces, where, and
+which colours) with your account so it follows you to a new device. You can delete it at any time, and it goes when your account goes."
+
+## 13. What was built, and where it differs from the plan
+
+- **The kit is ours and made from code:** `scripts/homes-kit/build_kit.py` (Blender as a Python module, outside the project; not a dependency) writes 50
+  pieces twice, for a computer (46,246 triangles for all of them) and for a phone (13,764), with soft edges, baked corner shade and paint slots, and one
+  grey trim sheet for every wall, floor, roof and thing. To change a piece: edit the script, run it, run `scripts/probes/homes-cities/thumbs.mjs`.
+- **A home is three meshes at most** (`lib/homes/build.ts`): painted things, glowing things, and soft contact shade. The inside carries its own baked light:
+  lamps make warm pools, windows throw daylight on the floor.
+- **Walls and the roof follow the floor.** The plan had walls and roofs placed one by one; one tap on "Bigger house" is easier with a thumb, and there is
+  never a hole or a house without a roof. Windows, doors, archways, inner walls, railings, fences and paths are still placed one by one.
+- **The plot is 16 by 14 squares** (32 by 28 m), so the west blocks of the lot stay.
+- **The yard hoop shoots.** Its card has a small timing bar; no score is kept past the visit and nothing is paid.
+- **Pad:** left stick aims, right stick looks round, A chooses and sets down, X picks up, Y next colour, shoulders turn, B lets go or takes away or
+  leaves, d-pad left and right walk the shelf, d-pad down undoes. **Keyboard:** WASD or arrows, Enter, R, Delete, Ctrl+Z, and [ ] to look round.
+- **Not built yet:** a second floor and stairs (the document, the walls and the roofs know a second storey; the inside does not draw it), the partner
+  walking home with you, night light in the windows (`city.lifeTime` is 0), a lighter far version of the house.
