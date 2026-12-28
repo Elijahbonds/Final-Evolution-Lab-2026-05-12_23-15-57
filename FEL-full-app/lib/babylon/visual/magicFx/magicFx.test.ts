@@ -64,7 +64,7 @@ describe('the cost', () => {
 
 describe('the four beats', () => {
   it.each(ELEMENTS)('bolt.%s: charged in the hand, let go, flown, landed on the body, and gone', (e) => {
-    on('fx.magicOne'); const s = stage(`bolt.${e}`, null), kit = fxKitOf(s.scene)!; s.me.lock = { actorId: 'f0', hard: true }; s.ar.input('me').magic = true; s.step(4); expect(s.magic.castingOf('me')).not.toBeNull(); expect(kit.pen.counts.body).toBeGreaterThan(0);
+    on('fx.magicOne'); const s = stage(`bolt.${e}`, null), kit = fxKitOf(s.scene)!; s.me.lock = { actorId: 'f0', sinceSec: 0, hard: true }; s.ar.input('me').magic = true; s.step(4); expect(s.magic.castingOf('me')).not.toBeNull(); expect(kit.pen.counts.body).toBeGreaterThan(0);
     let cast = -1, hit = -1; s.ar.bus.on('spell:cast', () => { cast = kit.fx.filter((f) => f.on).length; }); s.ar.bus.on('damage', (d) => { if (d.source === 'spell') hit = kit.fx.filter((f) => f.on && f.look === LOOK[e]).length; }); s.step(70); expect(cast).toBeGreaterThanOrEqual(0); expect(hit).toBeGreaterThanOrEqual(2); s.combat.unregister('f0'); s.step(240); expect(s.me.pos).toBeTruthy(); s.end();
   });
   it('the ward stands for as long as the sim\'s barrier does and flies apart when it is broken; the insight likewise', () => {
