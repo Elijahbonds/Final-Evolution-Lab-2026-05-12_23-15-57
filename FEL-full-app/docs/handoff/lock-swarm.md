@@ -4,6 +4,25 @@ The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adve
 `lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
 `docs/OWNER-DECISIONS.md`.
 
+## Hand-in 1, 2026-12-28: the repairs, green at `72503357`
+CI: check green (type-check, lint, unit tests, headless suites, build). Take this sha for the next version; every new behaviour in it is behind a
+knob at 0. What a player notices, nothing to switch on:
+- Locked on, the stick held sideways walks round the enemy (4.0 m > 5.0 m after 4 s); before, it ran off in a line (4 m > 21.7 m).
+- A fresh lock takes the enemy, not the harmless light floating nearer (0 of 60 > 60 of 60).
+- A keyboard can pass the lock: **U = the one on the left, O = the one on the right** (either side of I, heavy). Also in the battle royale.
+- Enemies no longer stand inside each other: 33% > 3% of the time with 8, 62% > 4% with 10. A boss is never pushed; the others give way.
+- A story enemy never appears within 4.5 m of the player, a fighter of The Hundred never within 3.5 m.
+Difficulty with the repairs alone, 48 seeds a cell, against the tree before the lane: +1% (8 and 10 enemies, alone), +4% / +3% (with the partner),
+error about 5%: unchanged.
+Tests changed: `sim.test` plays seed 10 instead of 9, no assertion touched (bodies keeping apart moved every seed's fight; one seed in 16 has no
+block, dodge or parry in its minute, before the lane and after). Not checked: a real phone, a real pad.
+
+**For lane/open-fire's move list** (`host/moveSheet.ts`; your row said Z · X for keys): group LOCK ON, name `Next foe`, pad `FLICK R STICK`,
+keys `U · O`, touch `FLICK R STICK`. `Look round` keeps Z · X. Checked free against the shared key map, 1-4, Z / X, the city's M and the P overlay.
+When the branches meet: your `bindAdventureKeys` replaces the mode's own `onKey`; `lockKey(mapper, ev)` (`host/inputMap.ts`) must still be called
+first, or U / O go quiet: `lockSwarm.test` fails if either mode stops calling it. Z / X at 0.85 also cross the 0.7 flick, so turning the camera
+while locked passes the lock too: 0.6 would keep the two apart.
+
 ## The task as the coordinator gave it (short)
 1. Measure with scripted fights of 1, 3, 8 and the largest wave. 2. Make lock-on and crowds better. 3. Reuse phase 3 combat's switches and the
 waves' code, say which to turn on; difficulty about as today unless flagged, bot fights before and after for all tiers; no allocation per frame;
@@ -23,7 +42,7 @@ Hand in small green pieces with films from the game camera and a top-down plot o
 | Fastest view turn | up to 19-21 rad/s | same | 3.5-5.5 rad/s |
 | Player and target both in the picture, wide / upright | 78-82% / 50-69% | same | 98-100%; 0% in one scene: player's back to a wall, enemy 22 m away |
 | Jump sideways: facing off the target | 38-39 degrees | same | 0 |
-| Keyboard switches target | no way to | Z / X | Z / X |
+| Keyboard switches target | no way to | U / O | U / O |
 | Enemies inside each other, 8 / 10 / 20 of them (12-bar fights) | 24-39 / 66-73 / 98% | 3 / 4 / 15% | same |
 | Hits nobody could have seen, 8 and 10 | 5-13% | same | 2-5% (combat.swarm alone, 10 seeds) |
 | Bars lost per 100 dealt, 8 (bots new/steady/good) | 1.64/1.76/1.24 | same | swarm alone 1.76/1.26/1.45; all knobs 1.18/1.05/0.74 |
@@ -45,7 +64,7 @@ Phone frame time in the browser has not been measured at all.
 
 ## Done
 - Repairs, on, with tests: stick circles a locked enemy (`adventure/host/stickBasis.ts`); harmless lights last (`LOCK.harmlessM` 0 > 10);
-  Z / X on the keyboard; bodies keep apart (`roomPush` in `combat/swarm.ts`); a story enemy never appears within 4.5 m of the player
+  U / O on the keyboard; bodies keep apart (`roomPass` in `combat/swarm.ts`); a story enemy never appears within 4.5 m of the player
   (`world/story/spawnSpot.ts`); a horde fighter never within 3.5 m; the horde's attacker count builds no array.
 - Seven knobs, all 0, group "Combat · lock and crowds": `combat.lockAim`, `lockCam`, `lockFeet`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`.
   What each does: `docs/FEEL-PANEL.md`. Tuned numbers: `combat/swarmTuning.ts`, `combat/tuning.ts` LOCK, `host/lockCam.ts` LOCK_CAM,
@@ -70,7 +89,7 @@ Files: this lane owns `adventure/combat/{lock,lockHud}.ts`, the lock camera, mon
 main, deploy, dependency or schema. Big suites run on GitHub by pushing. No other commercial game named anywhere. Merge, never rebase.
 
 ## Files touched outside the lane, and why
-- `modes/AdventureMode.ts` (open-fire): stick basis, Z / X, the lock camera round the director in both syncs, two sound lines.
+- `modes/AdventureMode.ts` (open-fire): stick basis, U / O, the lock camera round the director in both syncs, two sound lines.
 - `adventure/host/inputMap.ts` (open-fire): `lockKey` and the controls sheet's line.
 - `adventure/movement/{index,view}.ts`: locked pace, facing, footwork, hips. `adventure/audio/storySfx.ts`: `swarm()` sounds.
 - `adventure/combat/{index,view,tuning}.ts`, `combat/monsters/brain.ts`, `world/story/runtime.ts`, `modes/KarateEndlessMode.ts`, `lib/feel-panel/knobs.ts` (+ test).

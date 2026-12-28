@@ -39,16 +39,19 @@ export const ROOM = {
   gapM: 0.35,
   /** How hard they push apart: the stick per metre of overlap. */
   push: 1.6,
-  /** The furthest a body looks for a neighbour, metres (the widest pair: 0.9 + 0.9 + the gap). */
-  lookM: 2.2,
 } as const;
 
 /** The crowd, all [TUNE], all new. Distances are from the player's centre in metres, times in seconds. */
 export const SWARM = {
+  /** A crowd is thought about every so many steps of 1/60 s (cost, not feel). */
+  thinkEvery: 3,
   /** A crowd starts here; one or two enemies fight exactly as before. */
   minCrowd: 3,
-  /** How many may be attacking at once, by the crowd's size (3+, 6+, 12+) before the tier is added. */
-  turns: [2, 3, 4],
+  /** How many may hold a turn at once, by the crowd's size (3+, 6+, 12+) before the tier is added. A turn starts on the ring, so fewer are
+   *  really striking: 0.96 on average at 8, where the old crowd had 1.10. 2026-12-28: 2/3/4 > 3/5/6, bot fights back to today's difficulty. */
+  turns: [3, 5, 6],
+  /** How many of those may be throwing or diving from a distance (under 12, and from 12 on). */
+  throwers: [1, 2],
   /** Added per difficulty tier (0 = the Adventure's one tier). */
   turnsPerTier: 1,
   /** A turn is given up when no attack came of it in this long. */
@@ -58,7 +61,7 @@ export const SWARM = {
   /** Walked up to while waiting: inside this it stands its ground, and answers after this long. */
   pressM: 2.4, pressSec: 0.35,
   /** The shortest time between two attackers starting: two blows never land on the same beat. */
-  startGapSec: 0.22,
+  startGapSec: 0.3,
   /** The rings the waiting ones hold, and how many fit on the first. */
   ringM: [3.4, 5.8], firstRing: 6, ringBandM: 0.5,
   /** They circle at this share of their speed, and hurry when further than hurryM from their place. */
@@ -68,7 +71,7 @@ export const SWARM = {
   /** Out of the picture, an attacker shows its edge arrow for this long before its wind-up may begin. */
   warnSec: 0.55,
   /** The rush: the first one, the gap between two, the call that announces it, how far apart the runners set off, the breather after it. */
-  rushFirstSec: 9, rushEverySec: 17, rushCallSec: 1.15, rushMaxSec: 3.4, rushStaggerSec: 0.3, rushMin: 4, rushExtra: 2, lullSec: 2.2,
+  rushFirstSec: 9, rushEverySec: 17, rushCallSec: 1.15, rushMaxSec: 3.4, rushStaggerSec: 0.3, rushMin: 4, rushExtra: 1, lullSec: 2.2,
   /** One strike on this many bodies scatters the rest within scatterM for scatterSec. */
   crowdHit: 3, scatterM: 8, scatterSec: 1.1, scatterToM: 6.5,
   /** Roles: how long a leader's fall shakes them, how large a crowd has a leader, the guard's place in front of a thrower. */

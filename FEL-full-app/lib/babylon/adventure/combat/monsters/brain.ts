@@ -220,7 +220,7 @@ export class MonsterBrain {
 
   /** To its place on the ring: a walk near it, a run when it is far off, and it stops on it. */
   private steerHold(self: AdventureActor, out: MoveInput): void {
-    const dx = this.holdX - self.pos.x, dz = this.holdZ - self.pos.z, d = Math.hypot(dx, dz);
+    const dx = this.holdX - self.pos.x, dz = this.holdZ - self.pos.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d < 0.05) return;
     const mag = this.stickOf(self) * (d > SWARM.hurryM ? 1 : this.holdPace) * Math.min(1, d / 0.35);
     out.move.x = (dx / d) * mag; out.move.y = (dz / d) * mag;

@@ -3,10 +3,11 @@ import { writeFileSync } from 'node:fs';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../../lib/feel-panel/feel';
 import { FIGHTS, Rig, SKILLS, fight, layout, mean, type FightStats } from './rig';
 setFeelUser(true); setFeelSession(null);
-let seeds = 12, json = '', partner = true, only = '', pool = 1; const knobs: string[] = [];
+let seeds = 12, json = '', partner = true, only = '', pool = 1, from = 1; const knobs: string[] = [];
 for (const a of process.argv.slice(2)) {
   const [k, v] = a.split('=');
-  if (k === 'seeds') seeds = +v; else if (k === 'json') json = v; else if (k === 'partner') partner = v !== '0'; else if (k === 'only') only = v; else if (k === 'pool') pool = +v;
+  if (k === 'seeds') seeds = +v; else if (k === 'json') json = v; else if (k === 'partner') partner = v !== '0'; else if (k === 'only') only = v; else if (k === 'pool') pool = +v; else if (k === 'from') from = +v;
+  else if (k.startsWith('S.')) { const T = (require('../../../lib/babylon/adventure/combat/swarmTuning') as { SWARM: Record<string, unknown> }).SWARM; if (!(k.slice(2) in T)) throw new Error(`no SWARM.${k.slice(2)}`); T[k.slice(2)] = v.includes('/') ? v.split('/').map(Number) : +v; knobs.push(a); }   // a try-out of a crowd number: S.coolSec=0.1 S.turns=2/4/5
   else { if (setFeelOverride(k, +v) === null) throw new Error(`no knob ${k}`); knobs.push(a); }
 }
 console.debug = () => {}; console.info = () => {};
@@ -17,7 +18,7 @@ console.log('foes bot     won   sec  bars lost  kills  lost/min  kills/min  deal
 for (const [n, kinds] of Object.entries(FIGHTS)) for (const sk of SKILLS) {
   if (only && !only.split(',').includes(n)) continue;
   const rows: FightStats[] = [];
-  for (let s = 1; s <= seeds; s++) { const rig = new Rig({ foes: layout(kinds, s), seed: s, partner }); rows.push(fight(rig, sk, s, { pool })); if (rig.host.errors.length) throw rig.host.errors[0]; rig.dispose(); }
+  for (let s = from; s < from + seeds; s++) { const rig = new Rig({ foes: layout(kinds, s), seed: s, partner }); rows.push(fight(rig, sk, s, { pool })); if (rig.host.errors.length) throw rig.host.errors[0]; rig.dispose(); }
   out[`${n}.${sk.id}`] = rows;
   const m = (k: keyof FightStats) => mean(rows.map((r) => Number(r[k])));
   const hits = rows.reduce((a, r) => a + r.hitsTaken, 0) || 1;

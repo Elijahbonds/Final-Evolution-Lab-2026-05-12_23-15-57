@@ -42,7 +42,7 @@ import { ProjectilePool } from './projectiles';
 import { drainStamina, spendStaminaSwing, tickStamina } from './stamina';
 import { ADVENTURE_MOVES, pressString, swingSec, type AdventureMove, type StrikeInput } from './strings';
 import { AIR, GUARD, LOCK, POISE, STAMINA, SUBSTITUTION } from './tuning';
-import { SwarmDirector, inPicture, roomPush } from './swarm';   // lane/lock-swarm
+import { SwarmDirector, inPicture, roomPass, type RoomBody } from './swarm';   // lane/lock-swarm
 import { lockAimOn, swarmOn, swarmRolesOn } from './swarmTuning';
 import { AttackTokens, MonsterBrain } from './monsters/brain';
 import type { MonsterAttack, MonsterDef } from './monsters/defs';
@@ -178,6 +178,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   // lane/lock-swarm: the crowd's director, and which way each person is looking (their last input), so it knows what is in the picture
   const swarm = new SwarmDirector();
+  const room: RoomBody[] = [];   // every fighting monster and boss, for the pass that keeps them out of each other
+  const leaveRoom = (id: ActorId): void => { const i = room.findIndex((q) => q.a.id === id); if (i >= 0) room.splice(i, 1); };
   const viewYaw = new Map<ActorId, number>();
   const viewYawOf = (id: ActorId): number | null => viewYaw.get(id) ?? null;
 
@@ -651,7 +653,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const side = monsters.size % 2 === 0 ? 1 : -1;
       const brain = new MonsterBrain(def, def.attacks, rng, side);
       monsters.set(actor.id, { def, brain, input, lungeStop: false, windup: false });
-      if (def.aggroM > 0) swarm.add(actor, def, brain);   // lane/lock-swarm
+      if (def.aggroM > 0) { swarm.add(actor, def, brain); leaveRoom(actor.id); room.push({ a: actor, input, free: false, px: 0, pz: 0 }); }   // lane/lock-swarm
       aiInputs.set(actor.id, input);
     },
 
@@ -664,12 +666,13 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (p0.element !== undefined) fs.element = p0.element;
       bosses.set(actor.id, rt);
       aiInputs.set(actor.id, rt.input);
+      leaveRoom(actor.id); room.push({ a: actor, input: rt.input, free: false, px: 0, pz: 0 });   // lane/lock-swarm: a boss is never pushed, the others give way
     },
 
     unregister(id) {
       const m = monsters.get(id) ?? bosses.get(id);
       if (m) m.brain.interrupt(tokens);
-      monsters.delete(id); bosses.delete(id); aiInputs.delete(id); swarm.remove(id);
+      monsters.delete(id); bosses.delete(id); aiInputs.delete(id); swarm.remove(id); leaveRoom(id);
     },
 
     setOnTelegraphRelease(cb) { onTelegraphRelease = cb; },
@@ -736,8 +739,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         const a = world.actors.get(id);
         if (!a) continue;
         stepBrain(ctx, a, rt.brain, rt.input, dt, rt);
-        if (rt.def.aggroM > 0 && !rt.brain.attacking && a.stunSec <= 0 && a.stats.hp.cur > 0) roomPush(a, world, rt.input);
       }
+      for (const q of room) { const b = monsters.get(q.a.id)?.brain; q.free = !!b && !b.attacking && q.a.stunSec <= 0 && q.a.stats.hp.cur > 0; }
+      roomPass(room);
       for (const [id, rt] of bosses) {
         const a = world.actors.get(id);
         if (!a) continue;
@@ -785,7 +789,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     dispose() {
       offRevive?.(); offRevive = null; bus = null; revives.length = 0;
-      monsters.clear(); bosses.clear(); swarm.clear(); aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
+      monsters.clear(); bosses.clear(); swarm.clear(); room.length = 0; aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
     },
   };
   return system;
