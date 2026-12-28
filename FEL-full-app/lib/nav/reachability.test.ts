@@ -26,6 +26,7 @@ const NOT_NAVIGABLE: Record<string, string> = {
   '/login': 'where an unauthenticated request is redirected',
   '/signup': 'reached from /login and from a scanned card',
   '/dev': 'developer views, deliberately unlisted',
+  '/owner/agent-yard': 'THE AGENT YARD (docs/AGENT-YARD.md, owner 2026-12-28): the owner\'s own view of the fleet at work. Deliberately linked from nowhere and asks not to be indexed \u2014 it shows branch names, commit subjects and lane state. A 404 to everyone in a real build until AGENT_YARD_ENABLED is on, and to everyone but an admin after that (lib/agents/yardAccess.ts, and yardAccess.test.ts measures every refusal)',
   '/c': 'a scanned creator card, entered by its code',
   '/card': "somebody else's creator card, opened from a shared link or a QR code",
   '/p': 'a public profile, entered by its handle',

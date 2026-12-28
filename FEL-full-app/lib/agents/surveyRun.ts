@@ -1,7 +1,7 @@
 /**
  * TAKING THE SURVEY (docs/AGENT-YARD.md). Server-only: this is the half that runs `git`.
  *
- * Shared by `scripts/agents-survey.mts` and the dev-only route `app/api/dev/agents/route.ts`, so there is one
+ * Shared by `scripts/agents-survey.mts` and the owner-only route `app/api/owner/agents/route.ts`, so there is one
  * implementation of what the yard believes and no second copy to drift.
  *
  * READ-ONLY AND OFFLINE. `for-each-ref`, `rev-list --count` and `merge-tree` read local git objects and nothing else:
