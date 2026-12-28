@@ -2,9 +2,9 @@
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { afterEach, expect, it } from 'vitest';
 import type { AdventureActor } from '../contracts';
-import type { CombatSystem } from './index';
+import type { CombatSystem } from '../combat/index';
 import { EDGE, bindSwarmView, edgePlace } from './swarmView';
-import { EDGE_WARN_ON, forceLockSwarmForTests } from './swarmTuning';
+import { EDGE_WARN_ON, forceLockSwarmForTests } from '../combat/swarmTuning';
 
 afterEach(() => forceLockSwarmForTests(null));
 it('sits on the side the enemy is on, inside the picture, and not at all when it can be seen', () => {

@@ -7,9 +7,9 @@
  */
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Vector3, type Scene, type TargetCamera } from '@babylonjs/core';
 import type { ActorId, AdventureActor } from '../contracts';
-import type { CombatSystem } from './index';
-import type { SwarmCue } from './swarm';
-import { edgeWarnOn, lockAimOn, swarmOn } from './swarmTuning';
+import type { CombatSystem } from '../combat/index';
+import type { SwarmCue } from '../combat/swarm';
+import { edgeWarnOn, lockAimOn, swarmOn } from '../combat/swarmTuning';
 
 /** [TUNE] sizes as a share of the picture's height, and how far in from the edge the arrow sits. */
 export const EDGE = { pool: 4, size: 0.034, grow: 0.022, inset: 0.86, marks: 12, markM: 0.24, leaderM: 0.16 } as const;

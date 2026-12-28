@@ -1,8 +1,9 @@
 // lane/lock-swarm: the lock-on's repairs (always on) and the crowd's rules (combat.swarm, 0 by default), through the real host.
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { emptyAdventureSave, neutralInput, type ActorId, type MoveInput } from '../contracts';
 import { AdventureHost } from '../host/AdventureHost';
-import { createInputMapper, lockKey } from '../host/inputMap';
+import { createInputMapper, DIGIT_DPAD, LOCK_KEYS, lockKey } from '../host/inputMap';
 import { stickBasis } from '../host/stickBasis';
 import { clearBetween, flat, groundYOf } from '../world/pieces';
 import { MONSTERS, type MonsterArchetype, type MonsterDef } from './monsters/defs';
@@ -51,16 +52,23 @@ describe('repairs', () => {
     const g = host(); press = true; add(g, 'light', 'flyer', 0.5, 5, { aggroM: 0 });   // alone, it can still be chosen (the chasm's chain)
     drive(g, (i) => { i.lock = press; press = false; }); g.frame(DT); g.frame(DT); expect(g.player.lock?.actorId).toBe('light'); g.dispose();
   });
-  it('the keyboard can pass the lock left and right (Z / X), and the browser keeps its own shortcuts', () => {
+  it('the keyboard can pass the lock left and right (U / O), and the browser keeps its own shortcuts', () => {
     const h = host(), m = createInputMapper(); let press = true;
     add(h, 'mid', 'brute', 0, 6, still); add(h, 'left', 'brute', -4, 6, still); add(h, 'right', 'brute', 4, 6, still);
     h.setInputSource(h.playerId, (o) => { m.fill(o, { camYaw: 0, state: h.player.state }); if (press) { o.lock = true; press = false; } });
     const key = (k: string, type: string, ctrlKey = false) => lockKey(m, { key: k, type, repeat: false, ctrlKey, metaKey: false, altKey: false });
     h.frame(DT); h.frame(DT); expect(h.player.lock?.actorId).toBe('mid');
-    expect(key('x', 'keydown')).toBe(true); run(h, 0.1); key('x', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('right');
-    key('Z', 'keydown'); run(h, 0.1); key('Z', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
-    key('z', 'keydown', true); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
-    expect(key('q', 'keydown')).toBe(false); h.dispose();
+    expect(key('o', 'keydown')).toBe(true); run(h, 0.1); key('o', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('right');
+    key('U', 'keydown'); run(h, 0.1); key('U', 'keyup'); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
+    key('u', 'keydown', true); run(h, 0.1); expect(h.player.lock?.actorId).toBe('mid');
+    expect(key('q', 'keydown')).toBe(false); expect(lockKey(m, { key: 'u', type: 'keydown', repeat: false, ctrlKey: false, metaKey: false, altKey: false, target: { tagName: 'INPUT' } })).toBe(false); h.dispose();
+  });
+  it('those two keys are nobody else\'s: not the shared map\'s, not the d-pad digits, not the camera turn on Z / X, and every fighting mode listens to them', () => {
+    const bus = readFileSync('lib/babylon/core/InputBus.ts', 'utf8'), map = bus.slice(bus.indexOf('const KEYMAP'), bus.indexOf('};', bus.indexOf('const KEYMAP')));
+    const taken = new Set([...map.matchAll(/^  (\w+): \{ t:/gm)].map((q) => q[1]).concat(Object.keys(DIGIT_DPAD), ['w', 'a', 's', 'd', ' ', 'z', 'x', 'm', 'p']));
+    expect(taken.has('i') && taken.has('shift')).toBe(true);   // the scan reads the real map
+    for (const k of Object.keys(LOCK_KEYS)) expect(taken.has(k)).toBe(false);
+    for (const [f, n] of [['AdventureMode', 2], ['AdventureBRMode', 1]] as const) expect(readFileSync(`lib/babylon/modes/${f}.ts`, 'utf8').split('lockKey(mapper, ev)').length - 1).toBe(n);
   });
   it('enemies do not stand inside each other', () => {
     const h = host(); for (let k = 0; k < 6; k++) add(h, `s${k}`, 'swarm', 0, 8);   // all six on one spot

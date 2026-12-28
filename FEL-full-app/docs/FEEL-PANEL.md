@@ -9327,6 +9327,6 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | `combat.hordeTurns` | 0 | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
 
 Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
-harmless light; Z / X pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
+harmless light; U / O pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
 Measure: `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=8] [pool=12] [only=8,10] [partner=0]`.
 Also always on: a story enemy never appears within 4.5 m of the player and a horde fighter never within 3.5 m.

@@ -1166,7 +1166,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
    */
   function staggerEnemy(e: Enemy, sec: number, push: number, dx: number, dz: number, ctx?: ModeContext): void {
     if (e.carried) return;
-    e.brain.interrupt(); e.orbitUntil = 0; e.mob.hold();
+    e.brain.interrupt(); e.orbitUntil = 0; e.goIn = false; e.mob.hold();   // lane/lock-swarm: a body hit out of its turn gives the turn back
     const kind = push >= 0.6 ? 'launch' : sec >= FLINCH_SEC * 1.25 ? 'reel' : 'flinch';
     const root = e.mob.char.root;
     if (Math.hypot(dx, dz) > 1e-3) root.rotation.y = Math.atan2(-dx, -dz);   // face the blow (dx,dz points away from the hitter)
@@ -1275,7 +1275,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     }
     const e = bodies[gi];
     queue.clear(); book.reset();
-    e.carried = true; e.brain.interrupt(); e.mob.hold(); e.orbitUntil = 0; e.stunUntil = 0;
+    e.carried = true; e.brain.interrupt(); e.mob.hold(); e.orbitUntil = 0; e.stunUntil = 0; e.goIn = false;
     ctx.groundLock?.release(e.mob.char.root);          // it leaves the floor now
     e.anim.beat(SPORT_CLIP.karateKnockdown, { fadeSec: 0.06 }); e.anim.loop(AGENT_FLOOR, { fadeSec: 0.12 });   // limp
     carry = { e, since: gameSec, swinging: false };
@@ -1987,6 +1987,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ...stats,
       flow: { count: flow.count, best: flow.best, mult: flow.mult(), meter: +flow.meter.toFixed(2), points: Math.round(flow.points), ready: flow.takedownReady, ...flowStats, lastClip: myStrike?.clip ?? '' },
       dyn: { ...dyn, string: book.history.join(''), queued: queue.pending, carrying: !!carry, stunnedNow: enemies.filter((e) => e.stunUntil > gameSec).length, strikeSeq },
+      // lane/lock-swarm: where each body is in the queue (the film rig proves the turns in the running mode with it)
+      turns: enemies.map((e) => ({ id: e.mob.char.root.uniqueId, x: +e.mob.char.root.position.x.toFixed(2), z: +e.mob.char.root.position.z.toFixed(2), ph: e.stunUntil > 0 ? 'stun' : e.carried ? 'carried' : e.orbitUntil > 0 ? 'wait' : e.brain.phase, in: e.goIn, off: !!e.offAt, ally: e.onAlly })),
       nearestM: (() => { const n = nearestTo('me'); return n ? +Math.hypot(n.mob.char.root.position.x - player.root.position.x, n.mob.char.root.position.z - player.root.position.z).toFixed(2) : -1; })(),
       heroYaw: +((player.root.rotation.y * 180) / Math.PI).toFixed(1),
     };

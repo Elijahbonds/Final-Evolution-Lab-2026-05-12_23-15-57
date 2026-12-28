@@ -69,10 +69,12 @@ export const TRIGGER_ON = 0.5;
 /** The keyboard keys AdventureMode turns into d-pad presses (none of them is in the shared bus map). */
 export const DIGIT_DPAD: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = Object.freeze({ '1': 'up', '2': 'down', '3': 'left', '4': 'right' });
 
-/** lane/lock-swarm: the keyboard's lock switch. A pad flicks the R stick; the Adventure's keyboard had no way to do it at all. */
-export const LOCK_KEYS: Readonly<Record<string, 1 | -1>> = Object.freeze({ z: -1, x: 1 });
+/** lane/lock-swarm: the keyboard's lock switch, either side of I (heavy) under the right hand. A pad flicks the R stick; the Adventure's keyboard
+ *  had no way to do it at all. Free in every mode of the Adventure (lockSwarm.test holds it); Z / X are lane/open-fire's camera turn. */
+export const LOCK_KEYS: Readonly<Record<string, 1 | -1>> = Object.freeze({ u: -1, o: 1 });
 /** A key of LOCK_KEYS as the R stick's flick, told to the MAPPER only (the camera never hears it, so the view does not turn). True = taken. */
-export function lockKey(m: Pick<InputMapper, 'onInput'>, ev: Pick<KeyboardEvent, 'key' | 'type' | 'repeat' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
+export function lockKey(m: Pick<InputMapper, 'onInput'>, ev: Pick<KeyboardEvent, 'key' | 'type' | 'repeat' | 'ctrlKey' | 'metaKey' | 'altKey'> & { target?: unknown }): boolean {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target as { tagName?: string } | null)?.tagName ?? '')) return false;   // someone is typing
   const k = ev.key.toLowerCase();
   const dir = Object.prototype.hasOwnProperty.call(LOCK_KEYS, k) ? LOCK_KEYS[k] : 0;
   if (!dir || ev.repeat || (ev.type === 'keydown' && (ev.ctrlKey || ev.metaKey || ev.altKey))) return dir !== 0;
@@ -296,7 +298,7 @@ export const CONTROLS_SHEET: readonly { action: string; pad: string; keys: strin
   { action: 'JUMP · HOMING DASH (AIR) · HOP / SWITCH (RAIL) · CLIMB (FLIGHT)', pad: 'A', keys: 'SPACE · J', touch: 'JUMP' },
   { action: 'DASH · HOLD SPRINT · DODGE (LOCKED) · DOUBLE-TAP HOMING DASH · BURST / HOLD CRUISE (FLIGHT)', pad: 'B', keys: 'SHIFT · K', touch: 'DASH' },
   { action: 'LIGHT / HEAVY · TRICK (RAIL)', pad: 'X / Y', keys: 'L / I', touch: 'LIGHT / HEAVY' },
-  { action: 'LOCK ON / OFF · FLICK R STICK (KEYS Z / X) TO SWITCH', pad: 'R1', keys: 'E', touch: 'RADIAL · LOCK' },
+  { action: 'LOCK ON / OFF · FLICK R STICK (KEYS U / O) TO SWITCH', pad: 'R1', keys: 'E', touch: 'RADIAL · LOCK' },
   { action: 'GUARD · PARRY ON THE PRESS · DESCEND (FLIGHT)', pad: 'L1', keys: 'Q', touch: 'RADIAL · GUARD' },
   { action: 'CAST · HOLD + D-PAD PICKS A SLOT', pad: 'R2', keys: 'F', touch: 'RADIAL · CAST' },
   { action: 'SLOW-TIME (HELD)', pad: 'L2 · R3', keys: 'R', touch: 'RADIAL · SLOW' },

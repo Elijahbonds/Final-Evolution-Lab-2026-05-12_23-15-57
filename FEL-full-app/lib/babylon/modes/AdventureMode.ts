@@ -352,7 +352,7 @@ export const AdventureMode: ModeDefinition = {
     // the keyboard's d-pad: 1 partner · 2 fuse / mount · 3 / 4 spell slot (no other mode binds the digit keys)
     if (typeof window !== 'undefined') {
       const onKey = (ev: KeyboardEvent) => {
-        if (lockKey(mapper, ev)) return;   // lane/lock-swarm: Z / X = the lock to the next enemy on the left / right
+        if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
         const dir = DIGIT_DPAD[ev.key];
         if (!dir || ev.repeat) return;
         ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
@@ -377,6 +377,7 @@ export const AdventureMode: ModeDefinition = {
         return { t: +host.tSec.toFixed(2), state: p.state, pos: { x: +p.pos.x.toFixed(2), y: +p.pos.y.toFixed(2), z: +p.pos.z.toFixed(2) }, hp: p.stats.hp.cur, bodies: host.world.actors.size, phase: sb.runtime.phase, errors: host.errors.length };
       },
       host,
+      spec: sb.spec,   // lane/lock-swarm: the film rig adds its enemies to the camp's list, or they get no body
       demo: () => (demo ? { beat: demo.beat(), reached: { ...demo.reached } } : null),
       poseOf: (id: string) => { const b = bodies.get(id); return b ? { x: b.pose.rotation.x, z: b.pose.rotation.z } : null; },
     };
@@ -778,7 +779,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   });
   if (typeof window !== 'undefined') {
     const onKey = (ev: KeyboardEvent) => {
-      if (lockKey(mapper, ev)) return;   // lane/lock-swarm: Z / X = the lock to the next enemy on the left / right
+      if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
       const dir = DIGIT_DPAD[ev.key];
       if (!dir || ev.repeat) return;
       ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });

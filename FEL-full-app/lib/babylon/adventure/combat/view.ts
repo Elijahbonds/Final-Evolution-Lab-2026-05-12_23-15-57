@@ -22,7 +22,7 @@ import type { ActorId, AdventureActor, AdventureBus, Element } from '../contract
 import type { CombatSystem, Telegraph } from './index';
 import { lockPoint } from './lock';
 import { classifyHitReaction } from './reactFx';
-import { bindSwarmView, type SwarmSound } from './swarmView';   // lane/lock-swarm
+import { bindSwarmView, type SwarmSound } from '../host/swarmView';   // lane/lock-swarm
 import { formatLockDistance, HitPopupPool, PerfectBlockTracker, ViewComboCounter } from './lockHud';
 import {
   COMBAT_FEEL_BODY_FLASH_MIX,

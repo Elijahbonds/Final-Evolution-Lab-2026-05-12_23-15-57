@@ -11,7 +11,7 @@
   F.raw = (x, y, side = 'L') => F.emit({ t: 'stick', side, x, y: -y });
   F.clear = () => { const h = host(); for (const a of [...h.world.actors.values()]) if (a.kind === 'monster') h.despawn(a.id); };
   /** foes: [kind, right m, ahead m] from where the player looks. */
-  F.crowd = (foes, hold) => { const h = host(), p = h.player, y = p.facingYaw, D = window.__LS.MONSTERS; F.held = []; foes.forEach(([k, r, u], i) => { const d = D[k], a = h.spawnMonster(d, `${k}.${i}`, { x: p.pos.x + Math.cos(y) * r + Math.sin(y) * u, y: d.hoverM > 0 ? d.hoverM : 0, z: p.pos.z - Math.sin(y) * r + Math.cos(y) * u }, { fly: d.hoverM > 0 }); if (hold) F.held.push(a); }); };
+  F.crowd = (foes, hold) => { const h = host(), p = h.player, y = p.facingYaw, D = window.__LS.MONSTERS; F.held = []; foes.forEach(([k, r, u], i) => { const d = D[k], camp = adv().spec?.camp; if (camp && !camp.some((c) => c.id === `${k}.${i}`)) camp.push({ id: `${k}.${i}`, type: k, pos: { x: 0, y: 0, z: 0 } }); /* the yard draws only its camp's ids */ const a = h.spawnMonster(d, `${k}.${i}`, { x: p.pos.x + Math.cos(y) * r + Math.sin(y) * u, y: d.hoverM > 0 ? d.hoverM : 0, z: p.pos.z - Math.sin(y) * r + Math.cos(y) * u }, { fly: d.hoverM > 0 }); if (hold) F.held.push(a); }); };
   const mon = () => [...host().world.actors.values()].filter((a) => a.kind === 'monster' && a.stats.hp.cur > 0);
   const inView = (a) => { const m = scene.getTransformMatrix().m, x = a.pos.x, y = a.pos.y + a.height * 0.5, z = a.pos.z, w = x * m[3] + y * m[7] + z * m[11] + m[15]; if (w <= 0) return false; return Math.abs(x * m[0] + y * m[4] + z * m[8] + m[12]) < w && Math.abs(x * m[1] + y * m[5] + z * m[9] + m[13]) < w; };
   scene.onBeforeRenderObservable.add(() => {}, -1, true);
@@ -21,7 +21,7 @@
     const h = host(), p = h.player;
     F.ms.push(+(real() - t0).toFixed(2));
     F.rows.push({ f: F.f, me: [+p.pos.x.toFixed(2), +p.pos.z.toFixed(2)], yaw: +p.facingYaw.toFixed(2), hp: Math.round(p.stats.hp.cur), seen: inView(p) ? 1 : 0, lock: p.lock && p.lock.hard ? p.lock.actorId : null, lockSeen: p.lock && p.lock.hard && h.world.actors.get(p.lock.actorId) ? (inView(h.world.actors.get(p.lock.actorId)) ? 1 : 0) : null,
-      cam: (() => { const c = cam(); return +Math.atan2(c.x, c.z).toFixed(3); })(), foes: mon().map((a) => [a.id, +a.pos.x.toFixed(2), +a.pos.z.toFixed(2), h.combat.telegraphOf(a.id)?.phase ?? 'none', inView(a) ? 1 : 0, h.combat.swarm ? h.combat.swarm.roleOf?.(a.id) ?? '' : '']), ev: ev.splice(0) });
+      cam: (() => { const c = cam(); return +Math.atan2(c.x, c.z).toFixed(3); })(), foes: mon().map((a) => [a.id, +a.pos.x.toFixed(2), +a.pos.z.toFixed(2), h.combat.telegraphOf(a.id)?.phase ?? 'none', inView(a) ? 1 : 0, h.combat.swarm?.memberOf(a.id)?.turn ? 'turn' : '']), ev: ev.splice(0) });
     if (F.every && F.f >= F.from && (F.f - F.from) % F.every === 0) F.shots.push(eng.getRenderingCanvas().toDataURL('image/jpeg', 0.8));
     F.f++;
     for (const [b, at] of down) if (F.f >= at) { F.emit({ t: 'button', btn: b, pressed: false }); down.delete(b); }
