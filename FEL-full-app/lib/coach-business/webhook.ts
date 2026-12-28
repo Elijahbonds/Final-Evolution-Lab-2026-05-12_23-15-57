@@ -26,6 +26,7 @@
 //     (fees.ts priceRefundedFromCharge), hands the coach back the processing fee's share with FEL's share, and books that
 //     share as COACH_CONNECT_PROCESSING_FEE_REFUND (FEL absorbing Stripe's fee). Off: exactly as before.
 import type Stripe from 'stripe';
+import { handleGroupSpotWebhook, isGroupSpotMeta, type GroupSpotWebhookDb } from '@/lib/group-sessions-8/webhook';
 import { CONNECT_PRODUCT, invoiceFee, returnApplicationFee, type ConnectFeeStripe } from './connect';
 import { platformFeePolicy, refundProcessingFee } from './config';
 import {
@@ -52,7 +53,7 @@ export function coachConnectMeta(obj: unknown): (Meta & { saleId: string }) | nu
 }
 
 export function isCoachConnectEvent(event: Stripe.Event): boolean {
-  return coachConnectMeta(event.data.object) !== null;
+  return coachConnectMeta(event.data.object) !== null || isGroupSpotMeta(event.data.object) !== null;
 }
 
 export interface LedgerPost {
@@ -309,6 +310,14 @@ export async function recordConnectRefund(deps: ConnectDeps, saleId: string, cha
 /** The webhook's one entry point for a COACH_CONNECT event. */
 export async function fulfilCoachConnect(deps: ConnectDeps, event: Stripe.Event): Promise<ConnectOutcome> {
   const obj = event.data.object;
+  if (isGroupSpotMeta(obj)) {
+    const out = await handleGroupSpotWebhook(deps.db as unknown as GroupSpotWebhookDb, event, deps.now?.() ?? new Date());
+    if (out === 'confirmed') return 'fulfilled';
+    if (out === 'already') return 'already';
+    if (out === 'expired') return 'expired';
+    if (out === 'refunded') return 'refunded';
+    return 'noop';
+  }
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':

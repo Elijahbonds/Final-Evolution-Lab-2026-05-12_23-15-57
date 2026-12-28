@@ -177,7 +177,7 @@ Someone else's profile (`/u/...`) shows no body number and no old one.
 
 Open, for later: the casual nudge (section 7) reads the account only, so a typed sit-up count does not move a game; saving typed tests to the account needs a place for the test's name.
 
-## 9. The switch-on (`lane/prq-on`, 2026-12-28; held until the owner says yes)
+## 9. The switch-on (`lane/prq-on`; the owner said yes on 2026-12-28)
 
 One merge turns it on: `PRQ_REAL_ON` in `lib/prq-real/shipped.ts` is 1, and so is the row's `def` in `lib/feel-panel/knobs.ts`. **Back again is the same number at 0**: every place below,
 the privacy text and its version follow that one constant. No table, saved run, streak, payout or stored entry changes either way.

@@ -106,3 +106,113 @@ Physics, rim position, court size, camera presets, the crowd, the Meshy mural (u
   material and tint) and the slope's trees take a green. The Kenney tree is one material, so its trunk takes the tint too.
 - Still open under a location: the scanned court. The rebuilt raw scan was never baked (`scripts/map/pipeline.mts`), and
   `Mesh_0` in the baked `venice-blue-court.glb` is the whole map; the live test showed it invisible under a location.
+
+## Three more courts (2026-12-27; owner decision cards 2026-12-26/27)
+
+The owner picked three more places to play: "A rec gym", "An outdoor car-park court with a hoop on a vehicle", "A night
+event court". They are court LOCATIONS like the four above: the environment half swapped under the same court, so 1v1,
+3v3, 3-Point, Dunk and the Dunk Duel all get them with no mode code. The sets are built in code
+(`lib/babylon/nexus/courtSets.ts`); nothing is downloaded and no file is added. The reference was the feel of the owner's
+own clips, described in words. Nothing in them is copied: no name, logo, livery or sign.
+
+### Plan (written before the build)
+
+| | Rec Gym (`recgym`) | Lot Court (`lot`) | Night Run (`nightrun`) |
+|---|---|---|---|
+| Kit of parts | Four pale walls and a ceiling; blue pads on the wall behind the basket; double doors with a lit green bar; a running-track balcony with a rail along two walls; roof steel and rows of white light panels; a scoreboard cabinet showing zeros (no words); plain pennants; two side baskets folded to the wall; a bench and a ball cart; a blond wood floor with dark lines and the lights' glare | A car park to the horizon with painted bays; an original flat-nosed shuttle parked tail to the court (teal over cream, a coral band), an awning, a roof rack with two loudspeakers; a steel rig off its tail round the hoop's post; ten palms; shop fronts with awnings and no signs; six parked cars; lot lamps; a pop-up tent; cones; an asphalt court with white lines | A dark hall; green and purple light tubes on the walls and round the top; four light boxes with invented abstract marks (bars, a diamond, a chevron: no words, nobody's logo); cloth banners; a truss with lamps over the court; the court's edge in light; speaker stacks and a booth; a glossy dark floor with pale lines |
+| Light rig (`COURT_HOURS`) | Flat and white from overhead: key `#fff3df` 2.4, fill 0.8, exposure 1.12, contrast 1.22. No dusk (indoors) | Daylight: key `#fff0d2` 3.0, sky fill `#bcd8f5` 0.7, exposure 1.12, contrast 1.28, a sun disc and clouds, a short dusk | A floodlit court in a dark room: key `#ece2ff` 2.7 from the truss, fill 0.34, exposure 1.36, contrast 1.4, a green rim light. No dusk |
+| Crowd | Players waiting: seated on the bench, three on their feet by the doors. 11 (5 on a phone) | Ringed round the lines, two rows, 2.6 m off. 26 (10 on a phone) | Packed to the lines, three rows, 1.15 m off, about half holding a lit phone up. 44 (14 on a phone) |
+| Sound bed (`COURT_BEDS`) | Room hum 0.5 | Wind 0.5, birds 0.4, a little hum 0.25; the crowd cue trimmed to 0.35 outdoors | Hum 0.9 |
+| Music (`COURT_STYLES`) | 90 bpm, organ | 94 bpm, electric piano | 102 bpm, minor, glass |
+| MC | Uncle June, borrowed | Uncle June, borrowed | Velvet, borrowed |
+| Budget | One lit draw, one unlit draw and one draw of contact shadows for the whole set, plus one draw a crowd body (two bodies on a phone, the two the sideline watchers already wear), plus one for the phones at the night court. No texture: the floor is repainted in the texture the court already has |
+
+Rules the build keeps:
+
+- **The people never stand where play is.** `ringSpots` keeps everyone off the court and its apron, out from behind the
+  backboard, off the sideline watchers' spots and off the camera's own sideline past the first few metres
+  (`courtSets.test.ts`).
+- **No referee.** The reference gym has one. The crowd bodies cannot be re-dressed in stripes without a new texture, and a
+  referee who does not referee is set dressing in the way of play, so he is left out. Reported, not hidden.
+- **The phones are torches, not flashes.** Each light drifts between 78% and 100% over 3.2 to 6.4 seconds on its own
+  phase and never goes out, so nothing on screen flashes (the repo's rule is no more than 3 flashes a second,
+  `dance/beatBus.ts`; these make none). With reduced motion they do not change at all. They are repainted five times a
+  second, not every frame.
+- **The night court is not black.** The play surface is floodlit and the floor is a dark blue-grey, not black, so the
+  ball and the lines read and the black-screen check (`RenderWatchdog`, luma 8 of 255) is not near. The court does not
+  declare `darkBackdrop`; only Orbit does.
+- **The vehicle is an original.** Teal, cream and coral, a shape of its own, no name, no logo. A named-partner skin is a
+  DATA slot (`LOT_PARTNER_SKIN`: a name and three colours, no logo art) that ships EMPTY behind a switch that ships OFF
+  (`court.lotPartnerSkin`, 0). With the switch on and the slot empty nothing changes. The owner fills the slot and turns
+  the switch on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`, "Footage, signature moves,
+  courts and 5-on-5 style").
+- **A borrowed MC does not name its home.** None of the three has an MC script or voice bank yet. Each borrows one, and
+  `audio/mic/guestCourt.ts` drops that MC's lines that name its own court (Uncle June keeps 319 of 387 lines away from
+  home, Velvet 329; Boardwalk would keep 183, so he is not the one borrowed). A moment whose every line names the place,
+  the welcome among them, is not said there. In the car park, lines about the night are dropped too.
+
+Switches (`lib/feel-panel/knobs.ts`, group "Courts · three more"): `court.recGym`, `court.lotCourt`, `court.nightRun`
+(each 1: on the picker), `court.setPeople` (1), `court.phoneLights` (1), `court.lotPartnerSkin` (0).
+
+### Measured (2026-12-27, the grade rig's static page, SwiftShader; nothing here was seen on a real phone)
+
+**Phone budget** (`scripts/probes/_perf-sweep.mts`, 390x844, mobile tier, `?perf=off`, RASTER=4, SEED=7, 6 s of play; worst
+frame). The budget rows are `lib/babylon/config/mobileBudget.json`, measured at Venice. Venice was run again the same day as
+the control.
+
+| Mode | Court | Draws | Active meshes | Texture MB (GPU) | Budget (draws / meshes / MB) |
+|---|---|---|---|---|---|
+| 1v1 | Venice (control) | 88 | 47 | 136 | 126 / 69 / 156 |
+| 1v1 | Rec Gym | 64 | 23 | 60 | 126 / 69 / 156 |
+| 1v1 | Lot Court | 66 | 25 | 61 | 126 / 69 / 156 |
+| 1v1 | Night Run | 70 | 27 | 60 | 126 / 69 / 156 |
+| 3v3 | Venice (control) | 186 | 72 | 172 | 208 / 98 / 174 |
+| 3v3 | Rec Gym | 166 | 48 | 100 | 208 / 98 / 174 |
+| 3v3 | Lot Court | 166 | 48 | 100 | 208 / 98 / 174 |
+| 3v3 | Night Run | 167 | 49 | 100 | 208 / 98 / 174 |
+| Dunk | Rec Gym | 53 | 28 | 87 | 155 / 81 / 220 |
+| Dunk | Lot Court | 55 | 29 | 87 | 155 / 81 / 220 |
+| Dunk | Night Run | 56 | 30 | 87 | 155 / 81 / 220 |
+| Dunk Duel | Rec Gym | 69 | 34 | 64 | 172 / 100 / 219 |
+| Dunk Duel | Lot Court | 70 | 35 | 64 | 172 / 100 / 219 |
+| Dunk Duel | Night Run | 70 | 35 | 64 | 172 / 100 / 219 |
+| 3-Point | Rec Gym | 122 | 46 | 107 | 264 / 103 / 173 |
+| 3-Point | Lot Court | 127 | 50 | 107 | 264 / 103 / 173 |
+| 3-Point | Night Run | 125 | 49 | 107 | 264 / 103 / 173 |
+
+Every row is under its mode's budget, and in 1v1 and 3v3 under Venice run the same day: a location drops the scanned
+boardwalk, and a whole set is three draws. Venice was the control for 1v1 and 3v3 only.
+`mobileBudget.json` is not changed: it stays Venice's row.
+
+**Black-screen check** (`RenderWatchdog`, black is luma 8 or less of 255, three strikes). The Night Run's lowest reading by
+the game's own watchdog was 40.8 (3v3, phone landscape, the opening fly-in); in play 50 to 68 on a phone, 52 to 54 on a
+desktop. No strike on any load. The threshold and the `darkBackdrop` list are not changed.
+
+**HUD over the court** (`scripts/probes/courts-three/hud.mts`: the kit's own sum, the HUD plate over the brightest 32-px
+cell under where the HUD sits; the kit is not edited). AA is 4.5, large text 3.
+
+| Court sample | text | you / them | score | faint text | heat | danger | power |
+|---|---|---|---|---|---|---|---|
+| Venice sunlit sand (the kit test's control) | 8.8 | 6.3 | 6.9 | 4.5 | 3.7 | 2.7 | 2.4 |
+| Rec Gym floor `rgb(234,222,197)` | 7.2 | 5.1 | 5.6 | **3.9** | 3.0 | **2.2** | **2.0** |
+| Lot Court brightest `rgb(217,195,160)` | 8.2 | 5.9 | 6.4 | **4.3** | 3.5 | **2.5** | **2.3** |
+| Night Run brightest `rgb(211,185,153)` | 8.7 | 6.2 | 6.7 | 4.5 | 3.6 | **2.7** | **2.4** |
+
+FINDING, not fixed here: the hard case is the Rec Gym, not the car park. Its pale floor is brighter than Venice's sunlit
+sand, so on the plate the faint text step falls to 3.9 (under AA for small text), heat to 3.0 and the two tones the kit
+test already lists as under 3:1 over a bright court (danger, power) fall further, to 2.2 and 2.0. Body text and the side
+colours pass everywhere. The fix is the kit's (a darker plate) or a darker gym floor; neither is done.
+
+**Pictures** (`scripts/probes/courts-three/shots.mts`): 1v1 and 3v3 at 390x844, 844x390 and 1440x900, at the tip, in play
+and from a low camera at the rim; Dunk on a phone. What they show, honestly:
+
+- Rec Gym: reads as a gym. Pads, balcony, scoreboard, folded side baskets and the bench are all there. No referee. The
+  floor is pale, flat boards with a soft sheen, not a deep glossy glare. On a phone five people sit and stand; it is quiet.
+- Lot Court: the vehicle and the hoop on its rig read at once, with palms, shop fronts and sky from the low camera. From
+  the game's high camera the frame is mostly grey ground: it reads as an overcast car park more than hard sunlight (mean
+  luminance 0.16 to 0.24). The hoop is the game's own pole hoop standing inside the rig; its pole still reaches the ground.
+- Night Run: dark room, green and purple tubes, lit truss, glossy dark floor with bright lines. On a desktop the crowd is
+  three rows deep at the lines with 18 phone lights. On a phone it is 14 people and 3 phone lights: a thin ring, not a
+  packed one. The lights are dots beside heads; nobody's arm is raised. In 3v3 the opening fly-in looks down through the
+  truss, which crosses the frame for a second.
+- All three: the crowd bodies are the game's five (two on a phone), so the same person repeats.

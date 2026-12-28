@@ -76,6 +76,8 @@ const MAKERS: Record<string, Maker> = {
   },
   '/coach/highlight/[id]': async () => ({ url: '/coach/highlight/none', as: 'solo', note: 'no highlight row exists on a new account: the screen for a link that names none' }),
   '/groups/[groupId]': async () => ({ url: '/groups/none', note: 'the group-booking table is not applied: any group link shows the dark screen' }),
+  '/groups/online/[sessionId]/lobby': async () => ({ url: '/groups/online/none/lobby', note: 'online group sessions are switched off (GROUP_ONLINE_SESSIONS_ENABLED): the address is a 404' }),
+  '/groups/online/[sessionId]/room': async () => ({ url: '/groups/online/none/room', note: 'online group sessions are switched off (GROUP_ONLINE_SESSIONS_ENABLED): the address is a 404' }),
   '/groups/trainer/[code]': async () => ({ url: '/groups/trainer/NONE', as: 'coach', note: 'the group-booking table is not applied: any trainer invite shows the dark screen' }),
   '/squads/[id]': async () => ({ url: '/squads/none', note: 'the teams-and-squads tables are not applied' }),
   '/squads/join/[token]': async () => ({ url: '/squads/join/none', note: 'the teams-and-squads tables are not applied' }),

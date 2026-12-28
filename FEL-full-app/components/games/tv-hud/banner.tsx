@@ -13,7 +13,7 @@
 // so a migrated host's calls land exactly where they did.
 import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { HUD_PLATE, HUD_TEXT_ALPHA, hudColor, hudEnter, hudType, type HudSize, type HudTone } from './tokens';
+import { HUD_PLATE, HUD_TEXT_ALPHA, hudColor, hudEnter, hudType, type HudSize, type HudTone, hudTextColor } from './tokens';
 import { useHudReducedMotion } from './use-hud-motion';
 
 /** The line clamp a sideways hint gets (two lines), and the narrower column between a phone's thumb clusters. */
@@ -52,7 +52,7 @@ export function HudBanner({ text, tone = 'score', size = 'banner', className, pl
             className="inline-block max-w-full"
             style={{
               ...hudType(size),
-              color: hudColor(tone),
+              color: hudTextColor(tone),
               ...(plate ? {
                 background: HUD_PLATE.background,
                 border: `1px solid ${hudColor(tone, 0.45)}`,
@@ -99,7 +99,7 @@ export function HudLine({ text, children, tone = 'text', alpha = HUD_TEXT_ALPHA.
         style={{
           ...hudType(size),
           ...(strong ? { fontWeight: 800 } : {}),
-          color: hudColor(tone, alpha),
+          color: hudTextColor(tone, alpha),
           background: HUD_PLATE.background,
           border: edge ? `1px solid ${hudColor(edge, 0.6)}` : HUD_PLATE.border,
           borderRadius: HUD_PLATE.radius,

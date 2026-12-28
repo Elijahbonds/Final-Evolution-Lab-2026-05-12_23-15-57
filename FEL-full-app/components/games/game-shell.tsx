@@ -55,6 +55,15 @@ import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.cou
 import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
 import { perfLiveSnapshot } from '@/lib/performance-grade/live';   // lane/perf-grade
 import { perfGradeOn } from '@/lib/performance-grade/switches';   // lane/perf-grade
+// quality pass 5 (#48, #50): the Teammate / Form grade and the challenges, two added side cards, each behind its own switch (both 0)
+import { FocusGradeCard } from '@/components/progress/focus-grade-card';
+import { ChallengesCard } from '@/components/progress/challenges-card';
+import { CHALLENGE_MODES } from '@/lib/progress/challenges';
+import { challengesOn, focusGradeOn } from '@/lib/progress/switches';
+import { ReputationRunFeed } from '@/components/reputation/when-on';   // quality pass 14: the end card counts an accepted run toward Reputation (rep.reputation, 0 = off)
+import { TournamentRunFeed } from '@/components/tournaments/when-on';   // quality pass 21: the end card counts an accepted run as the next bracket game of a solo tournament (tourney.solo, 0 = off)
+import { tournamentsOn } from '@/lib/tournaments/switches';
+import { reputationOn } from '@/lib/reputation/switches';
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
@@ -920,7 +929,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
+              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{focusGradeOn() && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{challengesOn() && !arenaRefused && CHALLENGE_MODES.includes(mode) && <ChallengesCard mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} />}{reputationOn() && !arenaRefused && <ReputationRunFeed mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} versusPlayer={Boolean(arenaMatchId)} />}{tournamentsOn() && !arenaRefused && !arenaMatchId && <TournamentRunFeed mode={mode} run={result} recap={recap} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />

@@ -155,6 +155,10 @@ export const COURT_STYLES: Readonly<Record<string, CourtStyle>> = {
   orbit: { id: 'orbit', bpm: 100, root: 36.71, scale: MINOR, chords: [0, 5, 3, 6], swing: 0, keys: 'glass' },
   canopy: { id: 'canopy', bpm: 88, root: 49, scale: DORIAN, chords: [0, 3, 0, 4], swing: 0.22, keys: 'organ' },
   rooftop: { id: 'rooftop', bpm: 84, root: 38.89, scale: MINOR, chords: [0, 3, 6, 4], swing: 0.24, keys: 'rhodes' },
+  // three more courts (2026-12-27; new, unheard): the gym an even mid-tempo run, the car park a sunny bounce, the night court the fastest and darkest
+  recgym: { id: 'recgym', bpm: 90, root: 46.25, scale: DORIAN, chords: [0, 3, 4, 3], swing: 0.16, keys: 'organ' },
+  lot: { id: 'lot', bpm: 94, root: 49, scale: MAJOR, chords: [0, 4, 5, 3], swing: 0.2, keys: 'rhodes' },
+  nightrun: { id: 'nightrun', bpm: 102, root: 34.65, scale: MINOR, chords: [0, 5, 6, 3], swing: 0.06, keys: 'glass' },
   bracket: { id: 'bracket', bpm: 96, root: 41.2, scale: MINOR, chords: [0, 5, 6, 4], swing: 0.12, keys: 'organ' },
 };
 export const styleFor = (court: string | null | undefined): CourtStyle => COURT_STYLES[court ?? 'venice'] ?? COURT_STYLES.venice;

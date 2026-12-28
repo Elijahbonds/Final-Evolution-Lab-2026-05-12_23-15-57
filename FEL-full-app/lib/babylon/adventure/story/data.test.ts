@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER_SPELLS } from '../magic/spells';
 import { buildStoryMap } from '../world/story/storyMap';
-import { ALL_CHAPTER_FILES, CHAPTER_FILES, MANUSCRIPTS, STORY_INDEX, STORY_INDEX_CH2, activeStoryIndex, chapterById, nextChapterId, storyChapters } from './data';
+import { ALL_CHAPTER_FILES, CHAPTER_FILES, MANUSCRIPTS, STORY_INDEX, STORY_INDEX_CH2, STORY_INDEX_CH3, activeStoryIndex, chapterById, nextChapterId, storyChapters } from './data';
 import {
   PLACEHOLDER_PREFIX, chapterLines, placeholderMarks, validateChapter, validateStoryIndex, type ChapterContext, type StoryChapter,
 } from './format';
@@ -46,7 +46,9 @@ describe('the shipped story data', () => {
     expect(shipped).toBe(STORY_INDEX_CH2);
     expect(chapters.map((c) => c.id)).toEqual(['ch01', 'ch02']);
     expect(chapters.map((c) => c.id)).toEqual(shipped.chapters.map((e) => e.id));
-    expect(Object.keys(ALL_CHAPTER_FILES).sort()).toEqual(shipped.chapters.map((e) => e.file).sort());
+    // every chapter file belongs to an index: the shipped two, and the Chapter 3 draft, which only story.ch3's index lists (quality pass 24, ships 0)
+    expect(Object.keys(ALL_CHAPTER_FILES).sort()).toEqual(STORY_INDEX_CH3.chapters.map((e) => e.file).sort());
+    expect(Object.keys(ALL_CHAPTER_FILES).filter((f) => !shipped.chapters.some((e) => e.file === f))).toEqual(['03-break-out']);
     expect(validateStoryIndex(shipped, new Map(chapters.map((c) => [c.id, c])), new Set(map.worlds.keys()))).toEqual([]);
     expect(nextChapterId(null)).toBe('ch01');
     expect(nextChapterId('ch01')).toBe('ch02');

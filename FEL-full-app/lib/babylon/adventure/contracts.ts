@@ -739,6 +739,8 @@ export interface AdventureSave {
     spells: { known: string[]; equipped: (string | null)[] };
     /** Adventure-side stat training (from play and the Mirror). Never written back to PRQ. */
     training: Partial<Record<PrqAttr, number>>;
+    /** Quality pass 16: the owned skill-tree node ids (skills/trees.ts). Optional and additive: absent = none, and a save written before it loads unchanged. */
+    skills?: string[];
   };
   partner: PartnerDef | null;
   story: {
