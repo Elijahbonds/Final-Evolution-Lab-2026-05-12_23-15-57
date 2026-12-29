@@ -32,7 +32,7 @@ import { rackPips, SHOT_TARGET, GOOD_BAND } from '@/lib/babylon/core/shootoutHud
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the release column joins the upright deck's safe-zone rule (ui.hudSafeZones)
 import { PadChips } from '@/lib/babylon/ui/PadChips';
-import { HostLobby } from '@/components/controller-link/host-lobby';
+import { HostLobby, PauseLobbyLine } from '@/components/controller-link/host-lobby';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
 import { toInputBus } from '@/lib/controller-link/modeBridge';
 import { hnum } from './hud-format';
@@ -424,7 +424,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
               pips, the CUT chip and the timing key on a sideways phone (docs/HOOPS-AAA-GAP-SHOW.md 3.5); here nothing can sit on it */}
           <MicCaption flow text={micLine.text} who={micLine.who} voiced={hud.micVoiced} />
           {typeof hud.banner === 'string' && hud.banner && (
-            <HudBanner flow text={hud.banner} tone={hud.banner.startsWith('MISS') ? 'text' : 'you'} />
+            <HudBanner flow text={hud.banner} />
           )}
           {typeof hud.meter === 'number' && (
             <ReleaseBar
@@ -466,7 +466,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
         onRetry={retryBoot}
         readyLead={handCopy && !couchDone ? <TurnsHandoff title={handCopy.title} sub={handCopy.sub} rows={couchRows} /> : undefined}
         readyExtra={showPicker ? <div className="mt-3"><TurnsPicker want={want} lineup={lineup} camera={camera} onPick={setWant} /></div> : undefined}
-        pauseExtra={kitPause ? <ThreePointOptions variant="pause" /> : undefined}
+        pauseExtra={kitPause ? <><ThreePointOptions variant="pause" />{controllerConfig && (busReady || lobbyKept) ? <div className="mt-2"><PauseLobbyLine bus={busRef.current} /></div> : null}</> : undefined}
       />
 
       {/* Lobby is expanded until the whistle, then collapses to a status badge

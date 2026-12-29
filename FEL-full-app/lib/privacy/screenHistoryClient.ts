@@ -46,3 +46,33 @@ export async function maybeSaveAdultScreen(
     /* the result stays on this device */
   }
 }
+
+/**
+ * quality pass 6 (#45): the adult's LAST saved re-screen, for the last-vs-today reveal. Same two checks as the save above: the
+ * account must be a verified adult who opted in, or nothing is asked for; the server refuses everyone else again (GET
+ * /api/mirror/screen-history, canSaveScanNumbers). `todayRunId` is this run's own id (screenRunId): the newest saved run that is
+ * NOT this run is "last time". Null on any refusal, error or empty history. Never called for a kid: the reveal is mounted on the
+ * adult results only.
+ */
+export async function loadLastAdultScreen(
+  todayRunId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ at: string | null; metrics: unknown } | null> {
+  try {
+    const status = await fetchImpl('/api/account/scan-save');
+    if (!status.ok) return null;
+    const j = (await status.json()) as { verifiedAdult?: unknown; optedIn?: unknown };
+    if (j.verifiedAdult !== true || j.optedIn !== true) return null;
+    const res = await fetchImpl('/api/mirror/screen-history', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { runs?: unknown };
+    if (!Array.isArray(body.runs)) return null;
+    for (const r of body.runs as { at?: unknown; metrics?: { runId?: unknown } | null }[]) {
+      if (!r || !r.metrics || typeof r.metrics !== 'object' || r.metrics.runId === todayRunId) continue;
+      return { at: typeof r.at === 'string' ? r.at : null, metrics: r.metrics };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

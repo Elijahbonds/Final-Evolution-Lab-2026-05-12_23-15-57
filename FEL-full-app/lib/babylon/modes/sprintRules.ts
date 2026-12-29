@@ -168,3 +168,9 @@ export const SPRINT_HUD_HZ = 10;
 export function hudDue(prevKey: string | null, key: string, sinceS: number): boolean {
   return prevKey !== key || sinceS >= 1 / SPRINT_HUD_HZ;
 }
+
+/** ANIM-WIRING (2026-12-28): what both runners hold before the gun (anim/authored/track.ts), or null once he has gone: a runner who
+ *  has not taken a stride is still in the blocks, and the rival leaves them on the gun. */
+export function blocksClip(phase: string, speed = 0, distM = 0): 'track_marks' | 'track_set' | null {
+  return phase === 'Ready' ? 'track_marks' : phase === 'Set' || ((phase === 'Go' || phase === 'Run') && speed < 0.3 && distM < 0.5) ? 'track_set' : null;
+}

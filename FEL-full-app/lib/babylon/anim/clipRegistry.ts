@@ -41,7 +41,7 @@ export const REAL_CLIPS = new Set<string>([
   // DEMO-LOOPS (2026-10-27): the checks and drills the owner sees (built by name, authored/exercise.ts buildExerciseClip)
   'ex_overhead_squat', 'ex_knee_to_wall', 'ex_sl_squat_partial', 'ex_jump_hands_hips', 'ex_cmj_dip', 'ex_wall_drive', 'ex_wall_march', 'ex_decel_three', 'ex_t_drill', 'ex_approach_one', 'ex_approach_two', 'ex_wake_up', 'ex_def_stance', 'ex_sl_balance', 'ex_sl_balance_head', 'ex_seated_breathe', 'ex_adductor_squeeze', 'ex_band_row', 'ex_tke', 'ex_lateral_walk', 'ex_back_wall_arm_raise', 'ex_wall_chin_tuck', 'ex_wall_slide_liftoff', 'ex_box_jump', 'ex_broad_jump_stick', 'ex_sl_hop_stick', 'ex_lateral_hop_stick', 'ex_drop_landing', 'ex_snap_down', 'ex_supported_sl_rdl', 'ex_hip_airplane', 'ex_two_point_start', 'ex_arm_swing', 'ex_prone_t', 'ex_incline_scap_push_up', 'ex_approach_jump_one_step', 'ex_approach_jump_two_step', 'ex_approach_jump_three_step', 'ex_approach_jump_one_foot', 'ex_decel_stick', 'ex_jump_stop', 'ex_lateral_skip', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr', 'ex_set_shot', 'ex_form_shot_one', 'ex_catch_shoot_hop', 'ex_pullup_jumper', 'ex_power_layup', 'ex_jab_crossover',
   // DEMO-LOOPS-4 (2026-11-03): the generated warm-up's and cool-down's steps (authored/exerciseWarmup.ts)
-  'ex_ankle_rock', 'ex_wall_calf_rock', 'ex_deep_squat_rock', 'ex_hinge_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_doorway_chest_rock', 'ex_wall_locks', 'ex_breathe_ribs', 'ex_breathe_supine', 'ex_tripod', 'ex_joint_circles', 'ex_launch', 'ex_squat_jump_stick', 'ex_fast_squat', 'ex_hip_snap', 'ex_split_drive', 'ex_split_hop', 'ex_fast_pushup', 'ex_door_row', 'ex_turn_stop', 'ex_pogo_stick', 'ex_squat_reach',
+  'ex_ankle_rock', 'ex_wall_calf_rock', 'ex_deep_squat_rock', 'ex_hinge_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_worlds_greatest', 'ex_doorway_chest_rock', 'ex_wall_locks', 'ex_breathe_ribs', 'ex_breathe_supine', 'ex_tripod', 'ex_joint_circles', 'ex_launch', 'ex_squat_jump_stick', 'ex_fast_squat', 'ex_hip_snap', 'ex_split_drive', 'ex_split_hop', 'ex_fast_pushup', 'ex_door_row', 'ex_turn_stop', 'ex_pogo_stick', 'ex_squat_reach',
   // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
   'ex_cable_row_hk', 'ex_carry_suitcase', 'ex_band_pulldown', 'ex_pull_through', 'ex_pike_pushup', 'ex_stepin_climber', 'ex_ninety_lean', 'ex_elbows_back', 'ex_butt_kick_one', 'ex_seated_calf_one',
   // DEMO-LOOPS-4: the biggest families (exerciseFamilies.ts)
@@ -72,6 +72,12 @@ export const REAL_CLIPS = new Set<string>([
   'ex_wall_hinge', 'ex_frog_pump', 'ex_hip_airplane_free', 'ex_bridge_sl_hug', 'ex_bridge_sl_load', 'ex_split_squat_supported', 'ex_walking_lunge', 'ex_walking_lunge_bar', 'ex_walking_lunge_bw', 'ex_side_split_squat_bar', 'ex_step_up_bar', 'ex_plank_incline', 'ex_plank_long', 'ex_plank_long_leg', 'ex_plank_long_reach', 'ex_plank_long_knee', 'ex_plank_bird_dog', 'ex_bird_dog_hover', 'ex_reverse_plank_leg', 'ex_dead_bug_legs', 'ex_dead_bug_wall', 'ex_dead_bug_press', 'ex_bear_lateral', 'ex_pushup_staggered', 'ex_pushup_one_arm', 'ex_pushup_eccentric', 'ex_prone_y', 'ex_prone_w', 'ex_prone_yt', 'ex_gorilla_row', 'ex_inverted_row_feet_up', 'ex_pullup_eccentric', 'ex_door_row_one', 'ex_pulldown_hk_one', 'ex_landmine_press_hk', 'ex_hold_farmer', 'ex_hold_goblet', 'ex_hold_hug', 'ex_carry_goblet', 'ex_carry_hug', 'ex_march_hug', 'ex_quick_feet', 'ex_dot_drill', 'ex_line_steps', 'ex_side_plank_short', 'ex_side_plank_dip', 'ex_side_plank_reach_through', 'ex_side_plank_arm_reach', 'ex_couch_liftoff', 'ex_pigeon_liftoff', 'ex_ninety_liftoff', 'ex_goblet_reach', 'ex_tk_hip_rotation', 'ex_spinal_wave', 'ex_snow_angel_floor', 'ex_knee_hug_walk', 'ex_thoracic_circle_seat', 'ex_kb_hike_pass', 'ex_back_ext_45', 'ex_ankling', 'ex_straight_leg_run', 'ex_fast_leg', 'ex_leg_press', 'ex_hack_squat', 'ex_lat_smr', 'ex_copenhagen_long', 'ex_lunge_pass', 'ex_hip_rot_liftoff_seat', 'ex_rollout_knees', 'ex_jefferson_curl',
   // DEMOS-FIX-2: the stills the session player still showed after DEMOS-FIX (exerciseFamilies12.ts)
   'ex_pike_pushup_hands_up', 'ex_pike_pushup_feet_up', 'ex_broad_jump_double', 'ex_lateral_step_stick', 'ex_calf_press', 'ex_chair_squat', 'ex_back_lunge_elevated', 'ex_spiderman_lunge_walk', 'ex_bird_dog_row', 'ex_rollout_bench', 'ex_pushup_t', 'ex_kb_arm_bar', 'ex_box_out', 'ex_slide_run_slide', 'ex_shuttle_5105', 'ex_hill_sprint', 'ex_combo_between_behind', 'ex_speed_dribble', 'ex_change_pace_dribble', 'ex_cross_layup', 'ex_speed_layup', 'ex_lying_machine_squat', 'ex_pallof_march', 'ex_pallof_walkout', 'ex_pull_apart_diag', 'ex_pull_apart_overhead', 'ex_side_plank_row', 'ex_bear_plank_row', 'ex_bird_dog_band_row', 'ex_guillotine_press', 'ex_anti_gravity_press', 'ex_handstand_pushup', 'ex_muscle_up', 'ex_muscle_up_kip', 'ex_leg_over_floor_press', 'ex_clock_pushup', 'ex_high_plank_row', 'ex_kneel_cable_triceps', 'ex_db_vertical_swing', 'ex_hk_hip_shift', 'ex_band_shoulder_sink', 'ex_split_ham_fold', 'ex_sprint_spot', 'ex_spider_crawl', 'ex_combo_cross_between',
+  // lane/workout-moves: the lifts that showed another lift's loop (exerciseStrength.ts)
+  // lane/workout-moves: approved lifts that had no demo (exerciseStrengthMore.ts)
+  'ex_great_stretch', 'ex_wipers', 'ex_side_lying_raise', 'ex_frog_hop', 'ex_halo_reach', 'ex_reverse_lunge_turn', 'ex_prone_front_raise', 'ex_incline_t_one',
+  'ex_good_morning_seat', 'ex_concentration_bar', 'ex_lateral_partial', 'ex_crucifix', 'ex_neck_hold_front', 'ex_neck_hold_side', 'ex_chest_squeeze', 'ex_ground_load', 'ex_carry_yoke', 'ex_plank_pike', 'ex_plank_press_up', 'ex_oblique_crunch', 'ex_sissy_squat', 'ex_around_world', 'ex_incline_triceps', 'ex_skull_behind', 'ex_skull_chin', 'ex_incline_shrug', 'ex_pulldown_behind', 'ex_deadlift_side', 'ex_bb_block_clean', 'ex_bb_block_power_clean', 'ex_bb_block_snatch', 'ex_bb_block_power_snatch', 'ex_bb_hang_power_clean', 'ex_db_clean',
+  'ex_bb_push_press', 'ex_bb_push_press_behind', 'ex_bb_power_jerk', 'ex_bb_split_jerk', 'ex_bb_jerk_dip', 'ex_shrug_behind',
+  'ex_deadlift', 'ex_deadlift_trap', 'ex_deadlift_kb', 'ex_squat_front', 'ex_squat_rack', 'ex_squat_goblet', 'ex_squat_db', 'ex_squat_sumo', 'ex_squat_box', 'ex_squat_front_box', 'ex_squat_goblet_box', 'ex_squat_db_box', 'ex_curl_hammer', 'ex_curl_reverse', 'ex_bench_press_close', 'ex_pushup_close', 'ex_pushup_wide', 'ex_lunge_bar', 'ex_reverse_lunge_bar',
   'idle_stand', 'strafe_left', 'strafe_right', 'jump_up', 'jump_land',
   'dunk_charge_gather', 'dunk_launch', 'dunk_mocap', 'dunk_360_eastbay', 'dunk_score_hang', 'dunk_land_crouch', 'dunk_land_absorb', 'dunk_land_absorb_deep',
   'dunk_finish_windmill', 'dunk_finish_tomahawk', 'dunk_finish_blown', 'dunk_celebrate_big',
@@ -82,17 +88,19 @@ export const REAL_CLIPS = new Set<string>([
   'karate_windup_hold', 'freerun_air_hold', 'freerun_tuck', 'freerun_slide',   // ANIM-READABILITY (creative, 2026-09-07)
   'freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_takeoff', 'freerun_rise', 'freerun_leap', 'freerun_fall', 'freerun_drop',
   'freerun_kick', 'freerun_twist', 'freerun_star', 'freerun_land_light', 'freerun_land_heavy',   // MOVEMENT DEPTH (2026-12-17, authored/moveAir.ts)
+  'freerun_fly_hover', 'freerun_fly_cruise', 'freerun_fly_bank_left', 'freerun_fly_bank_right',   // lane/travel (2026-12-28, authored/flight.ts)
   'karate_lean_dodge',   // KARATE-NEO-COOP (2026-09-07): the bullet-time lean
   'karate_evade',   // KARATE-NEO-COOP (2026-09-07): the fighter's slip (the endless dodge)
   'karate_shuffle_left', 'karate_shuffle_right',   // BIOMECH-WAVE2 (2026-09-09): the lock-on strafe
   'karate_roll', 'karate_jump',   // 2026-09-14: combat had no roll and no jump in ANY of its four modes
+  'football_truck', 'football_burst', 'football_catch', 'football_block', 'football_wrap',   // ANIM-WIRING (2026-12-28): the kick's catch, the lead block, the tackler's wrap
   'football_stiff_arm', 'football_throw',   // RECOGNISABLE (2026-09-15): authored (the stiff arm and the pass both played the jab)
   'football_carry_run',   // BIOMECH-WAVE2: authored (MODE-STICK-FACE) and registered on the animator, never listed — the football tree resolves it (same case as bball_follow_through)
   // the racket / club / net / keeper sports (anim/authored/{tennis,volleyball,golf,soccer}) — Phase 3, 2026-09-03; never
   // listed here (installSafePlay's clipNames check carried them). ANIM-READABILITY (net / precision, 2026-09-07) adds
   // the putt, the ready shuffles, the keeper's held stretch and rise.
-  'tennis_ready', 'tennis_swing', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right',
-  'volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_shuffle_left', 'volleyball_shuffle_right',
+  'tennis_ready', 'tennis_swing', 'tennis_backhand', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right',
+  'volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_bump', 'volleyball_set', 'volleyball_shuffle_left', 'volleyball_shuffle_right',
   'golf_address_idle', 'golf_swing_full', 'golf_putt', 'golf_finish_hold',
   'soccer_kick_shoot', 'keeper_set', 'keeper_dive', 'keeper_dive_hold', 'keeper_rise',
   // basketball packages (anim/authored/basketball) — Phase 4, 2026-09-03
@@ -111,7 +119,7 @@ export const REAL_CLIPS = new Set<string>([
   'baseball_stance', 'baseball_swing', 'baseball_pitch_over', 'baseball_pitch_side',
   // board suite — skate / surf / snowboard share these (anim/authored/boardSuite)
   'board_ride_idle', 'board_carve_left', 'board_carve_right', 'board_tuck',
-  'board_grab', 'board_air', 'board_grind', 'board_land', 'board_push',
+  'board_grab', 'board_air', 'board_grind', 'board_land', 'board_win', 'board_push',
   'skate_kickflip', 'skate_bail', 'board_manual', 'skate_ollie',
   'board_stand_idle', 'board_land_sketchy',   // ANIM-READABILITY (2026-09-21)
   'snow_bail',   // GATE-CRASHER-POLISH-2 (2026-09-28): the snowboard's wipeout — down in the snow, board strapped on (boardSuite)
@@ -139,7 +147,8 @@ export const REAL_CLIPS = new Set<string>([
   'bball_catch',   // HOOPS-10PHASE-2 phase 6: authored/basketball.ts — hands out to meet a pass, in to secure it
   'bball_pass_chest', 'bball_pass_lob', 'bball_pass_bounce',   // lane/motion-bar: the thrower's body (hoops/passBody.ts)
   // the quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): authored/party.ts
-  'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_win', 'party_win_in', 'party_lose',
+  'track_marks', 'track_set', 'track_dip', 'track_stumble',   // ANIM-WIRING (2026-12-28): the sprint's blocks and dip
+  'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_slump', 'party_win', 'party_win_in', 'party_lose',
   'party_talk', 'party_present',   // BRAINBRAWL-RESIDUAL: the podiums and the host talk
 ]);
 

@@ -11,6 +11,7 @@ import { OPT_IN_SUITES, ledgerFor, scopeAllows, scopeForScene, suiteOfClip, type
 import { buildEastbay } from './eastbay';
 import { buildChargeGather, buildLaunch, buildScoreHang, buildLandCrouch } from './dunkSuite';
 import { capturedBuilders } from '../captureClip';   // lane/motion-bar: the owner's captured moves, whole body, by clip name (knob anim.captureMovesOn)
+import { withTurnBody } from './turnBody';
 import { OWN_MOVES } from '../ownMoves';
 import { buildDunkLandAbsorb, buildDunkLandAbsorbDeep } from './dunkLandAbsorb';
 import { buildMocapDunk } from './mocapDunk';
@@ -24,10 +25,11 @@ import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCele
 import { buildSelfLob, buildBounceThrow, buildKickUp, buildBackHandspring, buildCartwheel, buildBackflip, buildDoubleUp, buildScorpion, buildScorpionFlush, buildSpin720, buildLostFound, buildHideSeek, buildSpin360, buildBetweenLegs, buildCradle, buildDoubleClutch, buildBehindBack, buildFakeBack, buildDoubleEastbay, buildWindmill360, buildFakeEastbay, buildTap } from './dunkTricks';
 import { buildIdleStand, buildStrafe, buildJumpUp, buildJumpLand } from './locomotion';
 import { buildBaseClips } from './baseClips';
-import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow } from './football';
+import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow, buildFootballTruck, buildFootballBurst, buildFootballBlock, buildFootballCatch, buildFootballWrap } from './football';
 import { buildHitReact, buildKnockdown, buildGuardStep, buildShuffle, buildBlockHold, buildGuardImpact, buildParry, buildFloorHold, buildGetUp, buildWindupHold, buildEvade, buildLeanDodge, buildCombatRoll, buildCombatJump, buildElbow, buildSpinElbow } from './karate';
 import { buildFreeRunAirHold, buildFreeRunTuck, buildFreeRunSlide } from './freerun';
 import { MOVE_AIR_CLIPS } from './moveAir';
+import { FLIGHT_CLIPS } from './flight';   // lane/travel
 import {
   buildDribbleIdle, buildIdleStandHoops, buildCrossover, buildMomentumCross, buildBtbSlide, buildHesiV2, buildYoyoV2, buildPausin, buildJab, buildPivotV2, buildSnatchBackV2, buildShimmyQuick, buildDefRetreat, buildDefLunge, buildDefStandup, buildDefCrossRun, buildStepbackRival, buildSkipGather, buildHesi, buildInAndOut, buildBetweenLegsDribble, buildBehindBackDribble,
   buildDoubleCross, buildSnatchBack, buildShammgod, buildYoyo, buildAnkleStumble, buildAnkleSlip, buildStepbackGather, buildLayupGather, buildMikan, buildUpAndUnder, buildFingerRoll, buildDefendSlide, buildBlockReach, buildStealReach, buildFollowThrough,
@@ -39,14 +41,15 @@ import {
 } from './basketball';
 import { buildStepbackRelease, buildBankFollowThrough, buildCatchHop } from './shotKit';   // hoops-shot-content (2026-10-20): the step-back's release, the bank's follow-through, the 3PT catch hop
 import { buildBatStance, buildBatSwing, buildPitchOver, buildPitchSide } from './baseball';
-import { buildPartyThink, buildPartyBuzz, buildPartyLocked, buildPartyYes, buildPartyFacepalm, buildPartyShrug, buildPartyWin, buildPartyWinIn, buildPartyLose, buildPartyTalk, buildPartyPresent } from './party';   // BRAINBRAWL-MAJOR (+ talk/present: RESIDUAL)
+import { buildTrackMarks, buildTrackSet, buildTrackDip, buildTrackStumble } from './track';
+import { buildPartyThink, buildPartyBuzz, buildPartyLocked, buildPartyYes, buildPartyFacepalm, buildPartyShrug, buildPartySlump, buildPartyWin, buildPartyWinIn, buildPartyLose, buildPartyTalk, buildPartyPresent } from './party';   // BRAINBRAWL-MAJOR (+ talk/present: RESIDUAL)
 import { buildGolfAddress, buildGolfSwing, buildGolfPutt, buildGolfFinishHold } from './golf';
-import { buildTennisReady, buildTennisServe, buildTennisSwing, buildTennisShuffle } from './tennis';
-import { buildVolleyBlock, buildVolleyReady, buildVolleySpike, buildVolleyShuffle } from './volleyball';
+import { buildTennisBackhand, buildTennisReady, buildTennisServe, buildTennisSwing, buildTennisShuffle } from './tennis';
+import { buildVolleyBlock, buildVolleyBump, buildVolleyReady, buildVolleySet, buildVolleySpike, buildVolleyShuffle } from './volleyball';
 import { buildKeeperDive, buildKeeperSet, buildSoccerKick, buildKeeperDiveHold, buildKeeperRise } from './soccer';
 import {
   buildBoardRideIdle, buildBoardCarveLeft, buildBoardCarveRight, buildBoardTuck,
-  buildBoardGrab, buildBoardAir, buildBoardGrind, buildBoardLand, buildBoardPush, buildBoardStandIdle, buildBoardLandSketchy,
+  buildBoardGrab, buildBoardAir, buildBoardGrind, buildBoardLand, buildBoardWin, buildBoardPush, buildBoardStandIdle, buildBoardLandSketchy,
   buildSkateKickflip, buildSkateBail, buildSnowBail,
   buildBoardManual, buildSkateOllie,   // VENICE-SKATE-THPS (2026-09-09): the manual had no clip and the pop had no body
 } from './boardSuite';
@@ -75,7 +78,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['dunk_behind_back', () => buildBehindBack(scene, skeleton)],
     ['dunk_fake_back', () => buildFakeBack(scene, skeleton)],
     ['dunk_double_eastbay', () => buildDoubleEastbay(scene, skeleton)],
-    ['dunk_360_windmill', () => buildWindmill360(scene, skeleton)],
+    ['dunk_360_windmill', () => withTurnBody(scene, skeleton, 'dunk_360_windmill', buildWindmill360(scene, skeleton))],
     ['dunk_fake_eastbay', () => buildFakeEastbay(scene, skeleton)],
     ['dunk_tap', () => buildTap(scene, skeleton)],
     ['prop_row_stand', () => buildRowStand(scene, skeleton)],
@@ -114,8 +117,8 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['dunk_between_legs', () => buildBetweenLegs(scene, skeleton)],   // the hardest trick finally has its own body (it shared the eastbay's)
     ['dunk_cradle', () => buildCradle(scene, skeleton)],
     ['dunk_double_clutch', () => buildDoubleClutch(scene, skeleton)],
-    ['dunk_360_spin', () => buildSpin360(scene, skeleton)],
-    ['dunk_720_spin', () => buildSpin720(scene, skeleton)],   // phase 10b: the 720
+    ['dunk_360_spin', () => withTurnBody(scene, skeleton, 'dunk_360_spin', buildSpin360(scene, skeleton))],   // lane/motion-dunks: the owner's own body behind anim.spinBodyOn (0)
+    ['dunk_720_spin', () => withTurnBody(scene, skeleton, 'dunk_720_spin', buildSpin720(scene, skeleton))],   // phase 10b: the 720
     // DUNK MOTION phase 12: what a dunker does on the floor after the make (Ruffin's Spider-Man splits, Carter's "it's over", the roar, too small)
     ['dunk_celeb_spiderman_splits', () => buildCelebSpidermanSplits(scene, skeleton)],
     ['dunk_celeb_its_over', () => buildCelebItsOver(scene, skeleton)],
@@ -134,6 +137,8 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['karate_knockdown', () => buildKnockdown(scene, skeleton)],
     // MODE-STICK-FACE family (2026-09-07): sport-correct loco — the carrier's tucked-ball run, the fighter's guard step
     ['football_carry_run', () => buildCarryRun(scene, skeleton)],
+    ['football_truck', () => buildFootballTruck(scene, skeleton)], ['football_burst', () => buildFootballBurst(scene, skeleton)],   // ANIM-WIRING
+    ['football_catch', () => buildFootballCatch(scene, skeleton)], ['football_block', () => buildFootballBlock(scene, skeleton)], ['football_wrap', () => buildFootballWrap(scene, skeleton)],   // ANIM-WIRING
     ['karate_guard_step', () => buildGuardStep(scene, skeleton)],
     ['karate_shuffle_left', () => buildShuffle(scene, skeleton, 'left')],    // BIOMECH-WAVE2 (2026-09-09) G2: a lock-on fighter travels SIDEWAYS — the forward guard step was the only loco either duel had
     ['karate_shuffle_right', () => buildShuffle(scene, skeleton, 'right')],
@@ -153,17 +158,19 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['freerun_tuck', () => buildFreeRunTuck(scene, skeleton)],
     ['freerun_slide', () => buildFreeRunSlide(scene, skeleton)],
     ...MOVE_AIR_CLIPS.map(([n, build]): [string, () => AnimationGroup | null] => [n, () => build(scene, skeleton)]),   // MOVEMENT DEPTH (2026-12-17): the runner's gears, air and landings
+    ...FLIGHT_CLIPS.map(([n, build]): [string, () => AnimationGroup | null] => [n, () => build(scene, skeleton)]),   // lane/travel (2026-12-28): the flying body
     // Board suite — skate / surf / snowboard all ride on these. Without them
     // every board clip fell through the alias table onto a karate stance.
     // Phase 3 (2026-09-03): the racket, club, net and keeper sports stop borrowing karate
     ['golf_address_idle', () => buildGolfAddress(scene, skeleton)],
     ['golf_swing_full', () => buildGolfSwing(scene, skeleton)],
     ['tennis_ready', () => buildTennisReady(scene, skeleton)],
-    ['tennis_swing', () => buildTennisSwing(scene, skeleton)],
+    ['tennis_swing', () => buildTennisSwing(scene, skeleton)], ['tennis_backhand', () => buildTennisBackhand(scene, skeleton)],   // ANIM-WIRING
     ['tennis_serve', () => buildTennisServe(scene, skeleton)],
     ['volleyball_ready', () => buildVolleyReady(scene, skeleton)],
     ['volleyball_spike', () => buildVolleySpike(scene, skeleton)],
     ['volleyball_block', () => buildVolleyBlock(scene, skeleton)],
+    ['volleyball_bump', () => buildVolleyBump(scene, skeleton)], ['volleyball_set', () => buildVolleySet(scene, skeleton)],   // ANIM-WIRING
     ['soccer_kick_shoot', () => buildSoccerKick(scene, skeleton)],
     ['keeper_set', () => buildKeeperSet(scene, skeleton)],
     ['keeper_dive', () => buildKeeperDive(scene, skeleton)],
@@ -183,7 +190,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['board_grab', () => buildBoardGrab(scene, skeleton)],
     ['board_air', () => buildBoardAir(scene, skeleton)],
     ['board_grind', () => buildBoardGrind(scene, skeleton)],
-    ['board_land', () => buildBoardLand(scene, skeleton)],
+    ['board_land', () => buildBoardLand(scene, skeleton)], ['board_win', () => buildBoardWin(scene, skeleton)],   // ANIM-WIRING: the won run
     ['board_stand_idle', () => buildBoardStandIdle(scene, skeleton)],       // ANIM-READABILITY (2026-09-21): stopped ≠ cruising
     ['board_land_sketchy', () => buildBoardLandSketchy(scene, skeleton)],   // ANIM-READABILITY (2026-09-21): a sketchy landing looks sketchy
     ['board_push', () => buildBoardPush(scene, skeleton)],   // ANIM-READABILITY (2026-09-07): the skate push, replacing the walk alias
@@ -306,10 +313,12 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['baseball_swing', () => buildBatSwing(scene, skeleton)],
     ['baseball_pitch_over', () => buildPitchOver(scene, skeleton)],
     ['baseball_pitch_side', () => buildPitchSide(scene, skeleton)],
+    // The sprint straight (ANIM-WIRING, 2026-12-28): the blocks and the dip — see track.ts
+    ['track_marks', () => buildTrackMarks(scene, skeleton)], ['track_set', () => buildTrackSet(scene, skeleton)], ['track_dip', () => buildTrackDip(scene, skeleton)], ['track_stumble', () => buildTrackStumble(scene, skeleton)],
     // The quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): think, buzz in, lock in, the verdicts, the finish — see party.ts
     ['party_think', () => buildPartyThink(scene, skeleton)], ['party_buzz', () => buildPartyBuzz(scene, skeleton)],
     ['party_locked', () => buildPartyLocked(scene, skeleton)], ['party_yes', () => buildPartyYes(scene, skeleton)],
-    ['party_facepalm', () => buildPartyFacepalm(scene, skeleton)], ['party_shrug', () => buildPartyShrug(scene, skeleton)],
+    ['party_facepalm', () => buildPartyFacepalm(scene, skeleton)], ['party_shrug', () => buildPartyShrug(scene, skeleton)], ['party_slump', () => buildPartySlump(scene, skeleton)],   // slump: ANIM-WIRING
     ['party_win', () => buildPartyWin(scene, skeleton)], ['party_win_in', () => buildPartyWinIn(scene, skeleton)], ['party_lose', () => buildPartyLose(scene, skeleton)],
     // BRAINBRAWL-RESIDUAL: the podiums and the host talk
     ['party_talk', () => buildPartyTalk(scene, skeleton)], ['party_present', () => buildPartyPresent(scene, skeleton)],
@@ -915,6 +924,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_door_row', () => buildExerciseClip('ex_door_row', scene, skeleton)],
     ['ex_turn_stop', () => buildExerciseClip('ex_turn_stop', scene, skeleton)],
     ['ex_pogo_stick', () => buildExerciseClip('ex_pogo_stick', scene, skeleton)],
+    ['ex_worlds_greatest', () => buildExerciseClip('ex_worlds_greatest', scene, skeleton)],
     ['ex_squat_reach', () => buildExerciseClip('ex_squat_reach', scene, skeleton)],
     // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
     ['ex_cable_row_hk', () => buildExerciseClip('ex_cable_row_hk', scene, skeleton)],
@@ -1260,6 +1270,65 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_guillotine_press', () => buildExerciseClip('ex_guillotine_press', scene, skeleton)],
     ['ex_anti_gravity_press', () => buildExerciseClip('ex_anti_gravity_press', scene, skeleton)],
     ['ex_handstand_pushup', () => buildExerciseClip('ex_handstand_pushup', scene, skeleton)],
+    ['ex_good_morning_seat', () => buildExerciseClip('ex_good_morning_seat', scene, skeleton)],
+    ['ex_concentration_bar', () => buildExerciseClip('ex_concentration_bar', scene, skeleton)],
+    ['ex_lateral_partial', () => buildExerciseClip('ex_lateral_partial', scene, skeleton)],
+    ['ex_crucifix', () => buildExerciseClip('ex_crucifix', scene, skeleton)],
+    ['ex_neck_hold_front', () => buildExerciseClip('ex_neck_hold_front', scene, skeleton)],
+    ['ex_neck_hold_side', () => buildExerciseClip('ex_neck_hold_side', scene, skeleton)],
+    ['ex_chest_squeeze', () => buildExerciseClip('ex_chest_squeeze', scene, skeleton)],
+    ['ex_ground_load', () => buildExerciseClip('ex_ground_load', scene, skeleton)],
+    ['ex_carry_yoke', () => buildExerciseClip('ex_carry_yoke', scene, skeleton)],
+    ['ex_plank_pike', () => buildExerciseClip('ex_plank_pike', scene, skeleton)],
+    ['ex_plank_press_up', () => buildExerciseClip('ex_plank_press_up', scene, skeleton)],
+    ['ex_oblique_crunch', () => buildExerciseClip('ex_oblique_crunch', scene, skeleton)],
+    ['ex_sissy_squat', () => buildExerciseClip('ex_sissy_squat', scene, skeleton)],
+    ['ex_around_world', () => buildExerciseClip('ex_around_world', scene, skeleton)],
+    ['ex_incline_triceps', () => buildExerciseClip('ex_incline_triceps', scene, skeleton)],
+    ['ex_skull_behind', () => buildExerciseClip('ex_skull_behind', scene, skeleton)],
+    ['ex_skull_chin', () => buildExerciseClip('ex_skull_chin', scene, skeleton)],
+    ['ex_incline_shrug', () => buildExerciseClip('ex_incline_shrug', scene, skeleton)],
+    ['ex_pulldown_behind', () => buildExerciseClip('ex_pulldown_behind', scene, skeleton)],
+    ['ex_deadlift_side', () => buildExerciseClip('ex_deadlift_side', scene, skeleton)],
+    ['ex_bb_block_clean', () => buildExerciseClip('ex_bb_block_clean', scene, skeleton)],
+    ['ex_bb_block_power_clean', () => buildExerciseClip('ex_bb_block_power_clean', scene, skeleton)],
+    ['ex_bb_block_snatch', () => buildExerciseClip('ex_bb_block_snatch', scene, skeleton)],
+    ['ex_bb_block_power_snatch', () => buildExerciseClip('ex_bb_block_power_snatch', scene, skeleton)],
+    ['ex_bb_hang_power_clean', () => buildExerciseClip('ex_bb_hang_power_clean', scene, skeleton)],
+    ['ex_db_clean', () => buildExerciseClip('ex_db_clean', scene, skeleton)],
+    ['ex_great_stretch', () => buildExerciseClip('ex_great_stretch', scene, skeleton)],
+    ['ex_wipers', () => buildExerciseClip('ex_wipers', scene, skeleton)],
+    ['ex_side_lying_raise', () => buildExerciseClip('ex_side_lying_raise', scene, skeleton)],
+    ['ex_frog_hop', () => buildExerciseClip('ex_frog_hop', scene, skeleton)],
+    ['ex_halo_reach', () => buildExerciseClip('ex_halo_reach', scene, skeleton)],
+    ['ex_reverse_lunge_turn', () => buildExerciseClip('ex_reverse_lunge_turn', scene, skeleton)],
+    ['ex_prone_front_raise', () => buildExerciseClip('ex_prone_front_raise', scene, skeleton)],
+    ['ex_incline_t_one', () => buildExerciseClip('ex_incline_t_one', scene, skeleton)],
+    ['ex_bb_push_press', () => buildExerciseClip('ex_bb_push_press', scene, skeleton)],
+    ['ex_bb_push_press_behind', () => buildExerciseClip('ex_bb_push_press_behind', scene, skeleton)],
+    ['ex_bb_power_jerk', () => buildExerciseClip('ex_bb_power_jerk', scene, skeleton)],
+    ['ex_bb_split_jerk', () => buildExerciseClip('ex_bb_split_jerk', scene, skeleton)],
+    ['ex_bb_jerk_dip', () => buildExerciseClip('ex_bb_jerk_dip', scene, skeleton)],
+    ['ex_shrug_behind', () => buildExerciseClip('ex_shrug_behind', scene, skeleton)],
+    ['ex_deadlift', () => buildExerciseClip('ex_deadlift', scene, skeleton)],
+    ['ex_deadlift_trap', () => buildExerciseClip('ex_deadlift_trap', scene, skeleton)],
+    ['ex_deadlift_kb', () => buildExerciseClip('ex_deadlift_kb', scene, skeleton)],
+    ['ex_squat_front', () => buildExerciseClip('ex_squat_front', scene, skeleton)],
+    ['ex_squat_rack', () => buildExerciseClip('ex_squat_rack', scene, skeleton)],
+    ['ex_squat_goblet', () => buildExerciseClip('ex_squat_goblet', scene, skeleton)],
+    ['ex_squat_db', () => buildExerciseClip('ex_squat_db', scene, skeleton)],
+    ['ex_squat_sumo', () => buildExerciseClip('ex_squat_sumo', scene, skeleton)],
+    ['ex_squat_box', () => buildExerciseClip('ex_squat_box', scene, skeleton)],
+    ['ex_squat_front_box', () => buildExerciseClip('ex_squat_front_box', scene, skeleton)],
+    ['ex_squat_goblet_box', () => buildExerciseClip('ex_squat_goblet_box', scene, skeleton)],
+    ['ex_squat_db_box', () => buildExerciseClip('ex_squat_db_box', scene, skeleton)],
+    ['ex_curl_hammer', () => buildExerciseClip('ex_curl_hammer', scene, skeleton)],
+    ['ex_curl_reverse', () => buildExerciseClip('ex_curl_reverse', scene, skeleton)],
+    ['ex_bench_press_close', () => buildExerciseClip('ex_bench_press_close', scene, skeleton)],
+    ['ex_pushup_close', () => buildExerciseClip('ex_pushup_close', scene, skeleton)],
+    ['ex_pushup_wide', () => buildExerciseClip('ex_pushup_wide', scene, skeleton)],
+    ['ex_lunge_bar', () => buildExerciseClip('ex_lunge_bar', scene, skeleton)],
+    ['ex_reverse_lunge_bar', () => buildExerciseClip('ex_reverse_lunge_bar', scene, skeleton)],
     ['ex_muscle_up', () => buildExerciseClip('ex_muscle_up', scene, skeleton)],
     ['ex_muscle_up_kip', () => buildExerciseClip('ex_muscle_up_kip', scene, skeleton)],
     ['ex_leg_over_floor_press', () => buildExerciseClip('ex_leg_over_floor_press', scene, skeleton)],

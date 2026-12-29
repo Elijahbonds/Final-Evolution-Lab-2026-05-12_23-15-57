@@ -141,7 +141,7 @@ const REACT_SEC = 0.32, LAUNCH_SEC = 1.0, PARRY_SEC = 0.3, IMPACT_SEC = 0.24, CE
 const REACT_STATES: CombatAnimState[] = ['react_light', 'react_medium', 'react_heavy', 'react_launch'];
 interface FighterAnim {
   tree: CombatAnimTree;
-  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; cancelFrom?: number } | null;
+  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; hitSec?: number; cancelFrom?: number } | null;
   hitBy: StrikeWeight | null; hitUntil: number;
   parryUntil: number; impactUntil: number; downUntil: number; celebrateUntil: number;
   out: boolean;
@@ -519,7 +519,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     return {
       speed01: moving, strafe, backing: strafe === 0 && bio.approach < 0, dashing: mine ? t < meDashUntil : !!foeDash, hasWeapon: false,
       rolling: mine ? meEvade.rolling : false, airborne: mine ? meEvade.airborne : false,
-      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed,
+      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed, strikeHitSec: f.strike?.hitSec,
       blocking: s.blockHeld, parryFlash: t < f.parryUntil, guardImpactFlash: t < f.impactUntil,
       hitBy: t < f.hitUntil ? f.hitBy : null, down: t < f.downUntil, out: f.out, ulting: false, celebrating: t < f.celebrateUntil,
       speedMps: Math.hypot(vel.x, vel.z),   // STRIDE MATCHING: real ground speed, not the normalised one
@@ -599,7 +599,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     if (special && mine) dragonStart(true, hitDelay / 1000);   // WAVE 3: the DRAGON's wind-up gets its own low camera
     const swungAt = now();   // IMPROVE (2026-10-06): the dash read is measured against the swing's start
     if (body && move) { const d = Vector3.Distance(player.root.position, rival.root.position), lunge = bodyLunge(d, atk.range); if (lunge > 0) { const v = rival.root.position.subtract(player.root.position); v.y = 0; bodyShift = { v: v.normalize().scale(lunge / 0.15), left: 0.15 }; } }
-    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
+    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, hitSec: hitDelay / 1000, cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
 
     // WHAT MAKES A DODGE "WELL TIMED" MEASURABLE. The window is read against the moment this strike would
     // CONNECT, so the player is rewarded for reacting to THIS attack rather than to a cooldown. Only the
@@ -1062,6 +1062,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       ctx.groundLock?.track(rival.root, rival.skeleton);
       meAnim = newFighterAnim(new CombatAnimTree(player.animator));
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
+      applyInertialBlend(rival.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
       foeAnim = newFighterAnim(new CombatAnimTree(rival.animator));
       meAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(true); };
       // phase 6 seam: when does the rival's swing land? (−1 = nothing in flight) — the probe's perfect-dodge / parry driver reads it

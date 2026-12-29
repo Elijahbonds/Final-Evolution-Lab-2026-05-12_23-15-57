@@ -19,6 +19,7 @@ import {
   type CoachSessionState,
 } from '@/lib/coach/live/session';
 import { initialVideoConsent, videoAgreed, videoConsentStep, videoStateLine, VIDEO_WORDS, type VideoConsent, type VideoConsentEvent } from '@/lib/coach/live/videoConsent';
+import { coachAsksAtStart, VIDEO_ASK_WORDS } from '@/lib/coach/live/videoAsk';
 import { PoseStage } from './pose-stage';
 import { MODE_WORDS, NOT_RECORDED, type LiveJoin } from './live-words';
 import { Title } from '@/components/ui/fel/title';
@@ -65,6 +66,9 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
   // Video by agreement (owner, 2026-12-26): off until the coach AND the client have both said yes in this session.
   const [consent, setConsentState] = useState<VideoConsent>(() => initialVideoConsent(join.clientVideo));
   const consentRef = useRef(consent);
+  // Owner, 2026-12-28 ("Athlete is asked at the start of each session"): the coach's own choice on this start screen,
+  // made each session and never saved. On: the coach's yes is said as the session opens, and the client is asked.
+  const [askClient, setAskClient] = useState(true);
   const applyConsent = useCallback((e: VideoConsentEvent) => {
     consentRef.current = videoConsentStep(consentRef.current, e);
     setConsentState(consentRef.current);
@@ -143,6 +147,8 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
   const start = async () => {
     setPhase('live');
     started.current = Date.now();
+    // The coach's own yes, said by starting with "ask" on. It is one of the two; the client's phone still decides.
+    if (coachAsksAtStart(join.clientVideo, askClient)) applyConsent({ t: 'choose', who: 'coach', agree: true });
     try { mic.current = await navigator.mediaDevices.getUserMedia({ audio: VOICE_CONSTRAINTS.audio, video: false }); }
     catch { mic.current = null; setMicNote('Your microphone is off or blocked: your client cannot hear you. Cues still show on their screen.'); }
     const l = new LiveLink({
@@ -282,6 +288,15 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
             You will see {join.clientBand === 'teen' ? 'your athlete\'s movement as a stick figure (no video for under-18s)' : 'your client\'s movement as a stick figure'}, a live rep count and form flags, and you can talk.
           </p>
           {join.clientVideo && <p className="text-sm text-fel-white-60" data-live-video-lobby>{VIDEO_WORDS.lobby}</p>}
+          {join.clientVideo && (
+            <div className="space-y-1" data-live-ask-client={askClient ? '1' : '0'}>
+              <button type="button" role="switch" aria-checked={askClient} data-live-ask-client-toggle onClick={() => setAskClient((v) => !v)}
+                className="min-h-11 rounded-lg border border-fel-wire-20 px-3 py-1.5 text-sm font-bold text-fel-white-85">
+                {VIDEO_ASK_WORDS.coachChoice}: {askClient ? VIDEO_WORDS.yes : VIDEO_WORDS.no}
+              </button>
+              <p className="text-xs text-fel-white-55">{askClient ? VIDEO_ASK_WORDS.coachChoiceOn : VIDEO_ASK_WORDS.coachChoiceOff}</p>
+            </div>
+          )}
           <button type="button" data-live-start onClick={() => { void start(); }} className="rounded-xl bg-cyan-300 px-4 py-2 font-bold text-black">Start live session</button>
         </div>
       )}

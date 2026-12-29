@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
@@ -46,6 +47,8 @@ const SCENES: Record<string, { path: string; signedIn: boolean; load: () => Prom
   'end-levelup': { path: '/dev/end-screen', signedIn: true, load: async () => { const m = await import('@/app/dev/end-screen/fixture'); return { default: () => h(m.EndScreenFixture, { name: 'levelup' }) }; } },
   'end-story': { path: '/dev/end-screen', signedIn: true, load: async () => { const m = await import('@/app/dev/end-screen/fixture'); return { default: () => h(m.EndScreenFixture, { name: 'story' }) }; } },
   'kit': { path: '/dev/hud-kit', signedIn: true, load: async () => { const m = await import('./kit-fixture'); return { default: () => h(m.KitFixture) }; } },
+  'moments': { path: '/dev/hud-moments', signedIn: true, load: async () => { const m = await import('./moments-fixture'); return { default: () => h(m.MomentsFixture) }; } },
+  'cards': { path: '/dev/hud-cards', signedIn: true, load: async () => { const m = await import('./cards-fixture'); return { default: () => h(m.CardsFixture) }; } },
 };
 
 
@@ -63,12 +66,19 @@ try { localStorage.clear(); } catch { /* a fresh page anyway */ }
 { const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); const f = (q.get('feel') ?? '').split(',').filter(Boolean);
   if (f.length) { setFeelUser(true); setFeelSession(null); for (const kv of f) { const [k, v] = kv.split(':'); setFeelOverride(k, Number(v)); } } }
 
+// MOMENTS (2026-12-28): `#scene?hooks=1` publishes the game's dev handle on this loopback rig, so moments.mts can hold a frame and
+// put a line on the mode's own HUD (__FEL_DEV__.hud). Set before the scene loads: the game reads the gate when it mounts.
+const HOOKS = new URLSearchParams(location.hash.split('?')[1] ?? '').get('hooks') === '1';
+if (HOOKS) setAgentRunHooksAllowed(true);
+
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
 window.fetch = (async (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
   // the game shell mounts its game only once the profile answers with a grade (app/api/profile: prqGrade(50) is READY)
   if (path === '/api/profile') return Response.json({ profile: { xp: 0, userId: 'u1' }, role: 'user', prq: 50, grade: { key: 'READY', label: 'READY', color: '#00FF9D', speedMult: 1.0, hangBonus: 0 } });
+  // the shell closes the dev handle again unless the run's start is marked an agent run (game-shell.tsx)
+  if (HOOKS && path === '/api/sessions/start') return Response.json({ runId: 'rig', agentRun: true });
   // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state
   if (path === '/api/health/consent') return Response.json({ error: 'not_found' }, { status: 404 });
   return Response.json({});

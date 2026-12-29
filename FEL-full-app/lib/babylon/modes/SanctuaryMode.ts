@@ -464,7 +464,7 @@ export const SanctuaryMode: ModeDefinition = {
         groundY: gardenGroundY, clear: () => true, rails: { id: 'sanctuary.rails', segments: [] }, walls: [],
         bounds: { minX: -GARDEN_HALF, maxX: GARDEN_HALF, minZ: -GARDEN_HALF, maxZ: GARDEN_HALF },
       },
-      save: { ...emptyAdventureSave(0), partner: null }, playerSpawn: ARRIVAL, band: ctx.prqBand ?? null,
+      save: { ...emptyAdventureSave(0), partner: null }, playerSpawn: ARRIVAL, band: ctx.prqBand ?? null, solidAir: true,   // lane/travel
     });
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
     const view = mountGardenView(scene);

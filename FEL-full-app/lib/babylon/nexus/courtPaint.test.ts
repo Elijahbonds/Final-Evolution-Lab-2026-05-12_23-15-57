@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { applyOceanCourt } from '../visual/CourtSurface';
 import { mountPlayerRing, RING_EDGE_PX } from '../visual/PlayerRing';
 import { COURT_LOCATION_IDS } from './courtLocations';
-import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, paintCourtFloor, type CourtPaint } from './courtPaint';
+import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, paintCourtFloor, SET_FLOOR_COURTS, type CourtPaint } from './courtPaint';
 import { mountRooftopNight } from './rooftopNight';
 import { applyActiveArtSkins, COURT_DECAL_NAME } from '@/lib/modes/art/apply-art-card';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
@@ -43,7 +43,10 @@ describe('each court its own floor', () => {
   });
 
   it('every picked court has a paint; Venice keeps its blue', () => {
-    expect(courts.map(([id]) => id).sort()).toEqual(COURT_LOCATION_IDS.filter((id) => id !== 'venice').sort());
+    // (2026-12-28: was `COURT_LOCATION_IDS.filter((id) => id !== 'venice')`. The three courts of nexus/courtSets.ts paint their own
+    // floor in decorate(), so they are left out by name, SET_FLOOR_COURTS, and get no paint here.)
+    expect(courts.map(([id]) => id).sort()).toEqual(COURT_LOCATION_IDS.filter((id) => id !== 'venice' && !(SET_FLOOR_COURTS as readonly string[]).includes(id)).sort());
+    for (const id of SET_FLOOR_COURTS) expect(courtPaintFor(id, true)).toBeNull();
     expect(courtPaintFor('venice', true)).toBeNull(); expect(courtPaintFor('nowhere', true)).toBeNull();
     for (const [id, P] of courts) expect(courtPaintFor(id, true)).toBe(P);
   });

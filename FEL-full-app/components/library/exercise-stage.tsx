@@ -60,6 +60,9 @@ export interface ExerciseStageProps {
   speed?: number;
   paused?: boolean;
   onPhase?: (p: Phase | null) => void;
+  /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 0) what its hands hold is drawn (a bar, dumbbells,
+   *  kettlebells); left out or off, the hands close and nothing is drawn. */
+  equipment?: readonly string[];
 }
 
 type StageState = 'loading' | 'ready' | 'failed';
@@ -122,6 +125,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Mesh },
     { CharacterLibrary }, { DEFAULT_HERO_URL }, { reducedMotion }, { atBindPose, bindPoseDeviationDeg }, { buildAuthoredClip },
     { FLOOR_CLIPS, SIDE_CLIPS, TRAVEL_CLIPS, DEMO_PROPS, PROP_SHAPES }, { deviceTierDecision }, { installPhoneTextureCap }, { cachedIdentity }, { isFinishedBody }, { anchorContactShadow },
+    { cleanClipsOn, readyCleanDemo }, { gearFor, heldGearOn, holdOf, mountHeld },
   ] = await Promise.all([
     import('@babylonjs/core'),
     import('@/lib/babylon/core/CharacterLibrary'),
@@ -135,6 +139,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     import('@/lib/babylon/core/playerIdentity'),
     import('@/lib/babylon/core/heroOne'),
     import('@/lib/babylon/visual/contactShadow'),
+    import('@/lib/babylon/anim/cleanClips'),
+    import('@/lib/babylon/library/heldGear'),
   ]);
   // the Muscles view's module is needed only there: loaded up front when the stage opens on it, otherwise after the first frame
   let anatomyMod: typeof import('@/lib/babylon/library/anatomyLook') | null = null;
@@ -270,7 +276,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     // LIBRARY slice 1: while the muscles are lit, a movement whose main muscles are on the back is framed from behind
     // (lib/library/musclesLit.ts litFrame; only once its module is loaded, so the knob at 0 never reaches it)
     const b = baseFrame(p);
-    return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles) : b;
+    return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles, litMod.litLieOf(p.clip, DEMO_PROPS[p.clip])) : b;
   };
   const baseFrame = (p: ExerciseStageProps) => {
     if (p.view === 'muscles') return { alpha: p.side === 'front' ? FRONT_ALPHA : -FRONT_ALPHA, beta: 1.47, radius: 2.5, y: 0.9 };
@@ -321,6 +327,20 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     loop = g;
     return g;
   };
+  // lane/workout-moves: a loop that holds something closes its hands (heldGear.ts), once, as it starts; the first that does mounts it
+  let held: ReturnType<typeof mountHeld> | undefined;
+  const hands = (p: ExerciseStageProps) => {
+    const clip = p.view === 'demo' || layered(p) ? p.clip : null;
+    if (held === undefined && clip && holdOf(clip)) held = mountHeld(scene, hero);
+    held?.show(clip, heldGearOn() ? gearFor(clip, p.equipment ?? []) : null);
+  };
+  // the cleaned version of a demo (anim.cleanClipsOn, ships 0) is a file: it is asked for before the loop is built, because the build cannot wait
+  const cleanReady = new Set<string>();
+  const waitsForClean = (p: ExerciseStageProps): boolean => {
+    const clip = p.clip; if (!clip || !cleanClipsOn() || cleanReady.has(clip) || !(p.view === 'demo' || layered(p))) return false;
+    void readyCleanDemo(clip).catch(() => undefined).then(() => { cleanReady.add(clip); if (!disposed && latest.clip === clip) setView(latest); });
+    return true;
+  };
   // lane/muscle-view: the exercise itself, with the skin fading to the muscles; the loop's own speed and pause
   const pace = (p: ExerciseStageProps) => { if (!loop || p.hold != null) return; loop.speedRatio = p.speed ?? 1; if (p.paused && loop.isPlaying) loop.pause(); else if (!p.paused && !loop.isPlaying) loop.play(true); };
   const lightMuscles = (p: ExerciseStageProps, key: string) => { const k = `${key}|${p.clip}|${p.hold}`; if (!muscles || musclesFor === k) return; musclesFor = k; muscles.show(p.muscles, p.clip, p.clip ? loop : null, p.hold != null); muscles.onPhase = (q) => latest.onPhase?.(q); };
@@ -337,12 +357,13 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   };
   const setView = (p: ExerciseStageProps) => {
     latest = p;
+    if (waitsForClean(p)) return;
     const musclesKey = `${p.muscles.primary.join(',')}|${p.muscles.secondary.join(',')}`;
     // LIBRARY slice 1: the lit muscles belong to a playing Demo loop; anything else gives the body back first
     const wantLit = p.view === 'demo' && !!p.lit && !!p.clip && !litFailed;
     if (!wantLit && lit) { lit.restore(); lit = null; }
     if (layered(p)) {
-      layerView(p, musclesKey);
+      layerView(p, musclesKey); hands(p);
       if (p.view !== shownView || p.side !== shownSide || p.clip !== shownClip) { target = frame(p); userTurned = false; }
       shownView = p.view; shownClip = p.clip; shownHold = p.hold; shownSide = p.side;
       canvas.setAttribute('aria-label', 'The muscles this exercise works, on your athlete as they move. Drag sideways to turn.');
@@ -368,6 +389,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
         showProp(p.clip); travelFloor(p.clip);
       }
     }
+    hands(p);
     if (p.view === 'muscles' && !anatomy && !anatomyFailed && anatomyMod && bare) {
       // the module landed after this view was first shown
       anatomy = anatomyMod.applyAnatomy(scene, bare, p.muscles); anatomyFailed = !anatomy; shownMuscles = musclesKey; showBare(!!anatomy);

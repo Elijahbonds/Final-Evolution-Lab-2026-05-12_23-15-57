@@ -33,9 +33,9 @@ describe('the loop an entry plays (demoFor)', () => {
     for (const c of Object.keys(ISO_HOLD_SEC)) expect(DEMO_CLIPS, c).toContain(c);
   });
   it('reads the structured tags: family, base variation, modifiers, equipment — never the name', () => {
-    expect(demoClipFor({ family: 'squat', variation: 'goblet-squat', equipment: ['dumbbell'] })).toBe('ex_squat');
+    expect(demoClipFor({ family: 'squat', variation: 'goblet-squat', equipment: ['dumbbell'] })).toBe('ex_squat_goblet');
     expect(demoClipFor({ family: 'squat', variation: 'squat', equipment: ['barbell'] })).toBe('ex_squat_bar');
-    expect(demoClipFor({ family: 'squat', variation: 'front-squat', equipment: ['barbell'] })).toBe('ex_squat');
+    expect(demoClipFor({ family: 'squat', variation: 'front-squat', equipment: ['barbell'] })).toBe('ex_squat_front');
     expect(demoClipFor({ family: 'squat', variation: 'overhead-squat', equipment: ['barbell'] })).toBe('ex_overhead_squat');   // DEMO-LOOPS: its own loop now (the arms overhead), never the plain squat's
     expect(demoClipFor({ family: 'overhead-press', variation: 'shoulder-press', equipment: ['dumbbell'] })).toBe('ex_press');
     expect(demoClipFor({ family: 'overhead-press', variation: 'seat-press', equipment: ['dumbbell'] })).toBe('ex_seated_press');   // seated: its own loop, on a bench
@@ -48,10 +48,27 @@ describe('the loop an entry plays (demoFor)', () => {
     expect(demoClipFor({ family: 'finish-series', variation: 'overhand-wing-weak', equipment: ['basketball'] })).toBe('bball_layup_gather_left');
     expect(demoClipFor({ family: 'machine-intervals', variation: 'bike-sprint', equipment: ['bike'] })).toBeNull();   // a bike is not a run
   });
+  it('a lift shows its own loop, not its neighbour\'s, or the cue card when there is none (lane/workout-moves, 2026-12-28)', () => {
+    const clip = (family: string, variation: string, ...equipment: string[]) => demoFor({ family, variation, equipment })?.clip ?? null;
+    expect(clip('deadlift', 'deadlift', 'barbell')).toBe('ex_deadlift');            // from the floor; it showed the Romanian deadlift
+    expect(clip('rdl', 'romanian-deadlift', 'barbell')).toBe('ex_hinge');
+    expect(clip('deadlift', 'rack-pull', 'barbell')).toBe('ex_hinge');              // starts at the knee
+    expect(clip('deadlift', 'trap-bar-deadlift', 'trap-bar')).toBe('ex_deadlift_trap');
+    expect(clip('squat', 'front-squat', 'barbell')).toBe('ex_squat_front');
+    expect(clip('squat', 'front-squat-clean-grip', 'barbell')).toBeNull();
+    expect(clip('squat', 'squat', 'barbell')).toBe('ex_squat_bar');
+    expect(clip('squat', 'bodyweight-squat')).toBe('ex_squat');
+    expect(clip('curl', 'hammer-curl', 'dumbbell')).toBe('ex_curl_hammer');
+    expect(clip('curl', 'revers-curl', 'barbell')).toBe('ex_curl_reverse');
+    expect(clip('hip-machine', 'hip-adduction', 'band')).toBe('ex_hip_adduction_stand');
+    expect(clip('leg-press-hack', 'hack-squat', 'barbell', 'machine')).toBeNull();
+    expect(clip('lunge', 'lung', 'barbell')).toBe('ex_lunge_bar');
+    expect(clip('lunge', 'lung', 'dumbbell')).toBe('ex_lunge');
+  });
   it('a modifier that changes the body is a cue card; an isometric hold is the loop held at its hardest point', () => {
-    expect(demoFor({ family: 'squat', variation: 'goblet-squat+paused', equipment: [] })).toEqual({ clip: 'ex_squat', hold: null });
+    expect(demoFor({ family: 'squat', variation: 'goblet-squat+paused', equipment: [] })).toEqual({ clip: 'ex_squat_goblet', hold: null });
     for (const m of SHAPE_MODIFIERS) if (m !== 'iso-hold') expect(demoFor({ family: 'squat', variation: `goblet-squat+${m}`, equipment: [] }), m).toBeNull();
-    expect(demoFor({ family: 'squat', variation: 'goblet-squat+iso-hold', equipment: [] })).toEqual({ clip: 'ex_squat', hold: ISO_HOLD_SEC.ex_squat });
+    expect(demoFor({ family: 'squat', variation: 'goblet-squat+iso-hold', equipment: [] })).toEqual({ clip: 'ex_squat_goblet', hold: ISO_HOLD_SEC.ex_squat_goblet });
     expect(demoFor({ family: 'finish-series', variation: 'overhand-wing+iso-hold', equipment: [] })).toBeNull();   // no hold point for a layup
   });
   it('LIBRARY-ANATOMY-2: every loop any entry plays is listed in DEMO_CLIPS, a real clip, inside the stage scope', () => {

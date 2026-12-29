@@ -64,6 +64,10 @@ async function main(): Promise<void> {
   // The ramp is driven by engine.getDeltaTime(), and that is only refreshed by
   // engine.beginFrame() — normally called by runRenderLoop, NOT by scene.render().
   // Calling render() alone leaves delta at 0 and the fade never advances.
+  // ANIM-WIRING (2026-12-28): a cut-short fade keeps the clips still on the body fading together (FADE_KEEP_ALL_ON): never a pile, always one body
+  const mash = ['idle', 'walk', 'run'], share = (): number => groups.filter((g) => g.isPlaying).reduce((s, g) => s + CharacterAnimator.weightOf(g), 0);
+  for (let i = 0; i < 30; i++) { animator.play(mash[i % 3], { loop: true }); await new Promise((r) => setTimeout(r, 16)); engine.beginFrame(); scene.render(); engine.endFrame(); }
+  ok(playingNames().length <= 3 && Math.abs(share() - 1) < 0.05, `A4 a change every frame never piles up (${playingNames().join()}, ${share().toFixed(3)})`);
   const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 20; i++) {
     engine.beginFrame();

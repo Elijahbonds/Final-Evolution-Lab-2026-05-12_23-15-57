@@ -7,7 +7,8 @@
 // doing it with the body held where the stage can see it — exercise.ts's `run` and ex_carry do the same); a hop or a
 // bound that lands somewhere else carries the hips there and back (exerciseKit hipsX / hipsZ) so a planted foot stays put.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, HIGH_PLANK, STAND, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, FOREARM_PLANK, PLANK_ANKLE, HIGH_PLANK, STAND, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { KEEP } from './exerciseKeep';
 import { LIE_BACK, SUPINE, turn } from './exerciseFloor';
 
 type Pose = Omit<ExKey, 't'>;
@@ -18,25 +19,54 @@ export const sx = (s: Side, x: number) => (s === 'Left' ? -x : x);
 
 /** Keys at the given times, each move solved half-way too (a planted foot stays planted between two far-apart keys); a foot
  *  or hand that travels further than a step between two keys is lifted at the half-way key, not slid. */
-export function dense(keys: ExKey[], dur: number): ExKey[] {
+/** about where a key's shoulder is (+x the body's right), from its hips and how far the trunk is pitched: near enough to swing an arm round */
+const shoulderOf = (k: ExKey, s: 'Left' | 'Right'): V3 => {
+  const b = k.bones ?? {}, a = (((b.Hips?.[0] ?? 0) + 0.7 * ((b.Spine?.[0] ?? 0) + (b.Spine1?.[0] ?? 0))) * Math.PI) / 180;
+  return [(s === 'Left' ? -0.175 : 0.175) + (k.hipsX ?? 0), 0.91 + (k.hipsY ?? 0) + 0.49 * Math.cos(a), (k.hipsZ ?? 0) + 0.49 * Math.sin(a)];
+};
+/** The keys with one more half-way between each two. `line`: the half-way hands as they were before the arms swung (exerciseKeep.ts `mid`). */
+export function dense(keys: ExKey[], dur: number, line = false): ExKey[] {
   const out: ExKey[] = [];
   keys.forEach((k, i) => {
     out.push(k);
     const n = keys[i + 1] ?? { ...keys[0], t: dur };
     const m: ExKey = { ...mix(k, n, 0.5), t: (k.t + n.t) / 2 };
-    for (const f of ['feet', 'hands'] as const) {
-      const a = k[f], b = n[f], c = m[f];
-      if (!a || !b || !c) continue;
-      for (const s of ['Left', 'Right'] as const) {
-        const x = a[s], y = b[s], z = c[s];
-        if (x && y && z && Math.hypot(x[0] - y[0], x[2] - y[2]) > 0.18) c[s] = [z[0], Math.max(x[1], y[1]) + (f === 'feet' ? 0.12 : 0.10), z[2]];
-      }
+    for (const s of ['Left', 'Right'] as const) {
+      const lift = (a?: V3, b?: V3, c?: V3, h = 0.12): V3 | undefined => (a && b && c && Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.18 ? [c[0], Math.max(a[1], b[1]) + h, c[2]] : c);
+      if (m.feet?.[s]) m.feet[s] = lift(k.feet?.[s], n.feet?.[s], m.feet[s]);
+      // a hand is lifted only when it walks along the floor. In the air that threw every arm swing up 10 cm between two keys, half a metre in a frame:
+      // there it swings round the shoulder, as far from it as the two keys are; and a key that says where the hand is in the room beside one that says
+      // it from the shoulder is the same swing (half-way, one of the two was simply dropped)
+      if (line) { if (m.hands?.[s]) m.hands[s] = lift(k.hands?.[s], n.hands?.[s], m.hands[s], 0.10); continue; }
+      const A = shoulderOf(k, s), B = shoulderOf(n, s), ka = k.rel?.[s], na = n.rel?.[s], x = ka ? undefined : k.hands?.[s], y = na ? undefined : n.hands?.[s];
+      if (x && y && Math.max(x[1], y[1]) < 0.3) { m.hands![s] = lift(x, y, m.hands![s], 0.10); continue; }
+      if (!(x && y) && !(x && na) && !(ka && y)) continue;
+      const p = x ? x.map((v, i) => v - A[i]) : ka!, q = y ? y.map((v, i) => v - B[i]) : na!, a = Math.hypot(...p), b = Math.hypot(...q), cos = (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / (a * b || 1);
+      if (x && y && (cos > 0.94 || cos < -0.86)) continue;   // (a small turn is a straight line, and half a turn has no middle)
+      const M = shoulderOf(m, s), u = p.map((v, i) => v / (a || 1) + q[i] / (b || 1)), l = Math.hypot(...u) || 1;
+      m.hands = { ...m.hands, [s]: u.map((v, i) => M[i] + (v / l) * ((a + b) / 2)) as V3 }; if (m.rel) { m.rel = { ...m.rel }; delete m.rel[s]; }
     }
+    // (and the elbow points half-way between the two keys' ways, not at once the later one's)
+    if (!line && k.poles && n.poles) m.poles = Object.fromEntries((['Left', 'Right'] as const).flatMap((s) => {
+      const a = k.poles![s], b = n.poles![s]; if (!a || !b) return b ?? a ? [[s, b ?? a]] : [];
+      const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, c = a.map((v, i) => v / la + b[i] / lb) as V3; return [[s, Math.hypot(...c) > 0.7 ? c : b]];
+    })) as Pair;
     out.push(m);
   });
   return out;
 }
-export const run = (scene: Scene, sk: Skeleton, name: string, dur: number, keys: ExKey[], pivot = false) => loop(scene, sk, name, dur, dense(keys, dur), { pivot });
+/** CLIP-FIX (2026-12-28): the keys with a PLAIN half-way key between each two — no lifted foot or hand (`dense` lifts one that
+ *  travels over 0.18 m, 10 to 12 cm above both ends: right for a step on the floor, wrong for a limb already in the air), and
+ *  the elbow poles half-way too (taken whole from the later key, an elbow swung out 0.17 m in two frames as the arms changed over). */
+export function plainMids(keys: ExKey[], dur: number): ExKey[] {
+  const mid = (a?: V3, b?: V3): V3 | undefined => (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] : b ?? a);
+  return keys.flatMap((k, i) => {
+    const n = keys[i + 1] ?? { ...keys[0], t: dur };
+    const L = mid(k.poles?.Left, n.poles?.Left), R = mid(k.poles?.Right, n.poles?.Right);
+    return [k, { ...mix(k, n, 0.5), poles: { ...(L ? { Left: L } : {}), ...(R ? { Right: R } : {}) }, t: (k.t + n.t) / 2 }];
+  });
+}
+export const run = (scene: Scene, sk: Skeleton, name: string, dur: number, keys: ExKey[], pivot = false) => loop(scene, sk, name, dur, dense(keys, dur, !!KEEP[name]?.some((x) => x === 'mid' || x === 'old')), { pivot });
 export const at = (p: Omit<ExKey, 't'>, t: number, hold = false): ExKey => ({ ...p, t, ...(hold ? { hold: true } : {}) });
 
 // ── lunges to the side and behind, the sumo pull, single-leg hinges ───────────────────────────────────────────────────
@@ -181,8 +211,8 @@ function deadBugHeel(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 // ── planks with a limb moving; side planks ──────────────────────────────────────────────────────────────────────────
-export const FOREARM: Pose = { bones: { Hips: [78, 0, 0], Spine: [0, 0, 0], Neck: [-36, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.13, TOE_ANKLE, -0.95), kneePoles: bothDir(0, -1, 0.1), hands: both(0.10, 0.06, 0.52), poles: bothDir(0.3, 0.2, -1), hipsY: -0.66 };
-const HIGH: Pose = { ...HIGH_PLANK, feet: both(0.14, TOE_ANKLE, -0.90) };
+export const FOREARM: Pose = { ...FOREARM_PLANK, feet: both(0.13, PLANK_ANKLE, -0.853) };
+const HIGH: Pose = { ...HIGH_PLANK, feet: both(0.14, PLANK_ANKLE, -0.853) };
 export const BEAR: Pose = { bones: { Hips: [88, 0, 0], Spine: [0, 0, 0], Neck: [-46, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.14, TOE_ANKLE + 0.04, -0.36), kneePoles: bothDir(0, -1, 0.3), hands: both(0.18, 0.05, 0.52), poles: bothDir(0.6, 0.2, -0.5), hipsY: -0.36 };
 type PlankAct = 'leg' | 'reach' | 'knee' | 'tap';
 /** A plank (`base`) holding still while one limb moves and returns, then the other side's. */
@@ -195,10 +225,14 @@ function plankAct(scene: Scene, sk: Skeleton, name: string, base: Pose, act: Pla
       case 'leg': return { ...base, feet: { [o]: base.feet![o], [s]: [sx(s, 0.14), footY + (base === BEAR ? 0.24 : 0.30), footZ - 0.06] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [0, -1, -0.2] } as Pair };
       case 'reach': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(s, 0.16), shoulderY, handZ + 0.48] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.3), -1, 0] } as Pair };
       case 'knee': return { ...base, bones: { ...base.bones, Hips: [((base.bones!.Hips as Deg3)[0]) - 6, 0, 0] }, feet: { [o]: base.feet![o], [s]: [sx(s, 0.30), handY + 0.20, footZ + (base === BEAR ? 0.30 : 0.62)] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [sx(s, 0.9), 0.2, 0.6] } as Pair };
-      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
+      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.04), base === BEAR ? 0.36 : 0.34, handZ - (base === BEAR ? 0.10 : 0.04)] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
     }
   };
-  const D = act === 'tap' ? 1.6 : 2.4, q = D / 4;
+  const D = 2.4, q = D / 4;
+  if (act === 'tap') {   // (the hand comes straight up off its spot, meets the front of the other shoulder from below, and goes back over its spot before it sets down)
+    const up = (s: Side): Pose => ({ ...base, hands: { [other(s)]: base.hands![other(s)], [s]: [sx(s, 0.24), handY + 0.17, handZ - 0.03] } as Pair, poles: { [other(s)]: base.poles![other(s)], [s]: [sx(s, 1), 0.2, -0.6] } as Pair });
+    return run(scene, sk, name, D, (['Left', 'Right'] as const).flatMap((s, i) => [at(base, i * 2 * q, true), at(up(s), (i * 2 + 0.36) * q), at(move(s), (i * 2 + 0.9) * q, true), at(move(s), (i * 2 + 1.1) * q, true), at(up(s), (i * 2 + 1.64) * q)]), true);
+  }
   return run(scene, sk, name, D, [at(base, 0, true), at(move('Left'), q, true), at(base, 2 * q, true), at(move('Right'), 3 * q, true)], true);
 }
 
@@ -224,9 +258,11 @@ const AIR_UP: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [
 /** ex_squat_thrust — squat, hands to the floor, the feet jump back to a plank and in again, stand. ex_burpee adds the jump. */
 function burpee(scene: Scene, sk: Skeleton, name: string, jump: boolean): AnimationGroup | null {
   // the feet jump back (and in) clear of the floor: a key half-way with them up and pointing, the hips held on the hands
-  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [56, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.24, -0.40), kneePoles: bothDir(0, -0.6, 0.8), hipsY: -0.52 };
-  const keys = [at(STANDING, 0, true), at(SQUAT_DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(SQUAT_DOWN, 1.4, true)];
-  if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.3)); return run(scene, sk, name, 2.8, keys); }
+  // (lane/workout-moves: the chest low enough that the arms reach: the hands hung 23 cm over the floor while the feet jumped)
+  const DOWN: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-40, 0, 0] }, hands: PLANK_BACK.hands, poles: PLANK_BACK.poles, hipsY: -0.44, hipsZ: -0.03 };
+  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [84, 0, 0], Neck: [-34, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.26, -0.42), kneePoles: bothDir(0, -1, 0.25), hipsY: -0.42, hipsZ: -0.04 };
+  const keys = [at(STANDING, 0, true), at(DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.82, true), at(PLANK_BACK, 1.07, true), at(KICK, 1.25), at(DOWN, 1.45, true)];
+  if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.80), at(AIR_UP, 2.05, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.35)); return run(scene, sk, name, 2.85, keys); }
   return run(scene, sk, name, 2.1, keys);
 }
 
@@ -255,11 +291,46 @@ export function inPlace(scene: Scene, sk: Skeleton, name: string, dur: number, p
   return run(scene, sk, name, dur, poses.map((p, i) => at(p, (dur * i) / poses.length)));
 }
 const highKnees = (scene: Scene, sk: Skeleton) => inPlace(scene, sk, 'ex_high_knees', 0.6, [stride('Left', kneeUp('Left'), 0.03), stride('Right', kneeUp('Right'), 0.03)]);
-const buttKicks = (scene: Scene, sk: Skeleton) => inPlace(scene, sk, 'ex_butt_kicks', 0.6, [stride('Left', heelUp('Left'), 0.02), stride('Right', heelUp('Right'), 0.02)]);
+/** ex_butt_kicks — the run on the spot with the heels kicked to the seat.
+ *  CLIP-FIX (2026-12-28, class B2): the kicking leg was keyed by bone angles and the standing foot by an ankle target. A half-way
+ *  key takes a target only one of its two keys has from the LATER key, so the heel went up over 0.3 s and came down in 0.15 s:
+ *  0.75 m in four frames (7.6 m/s in one). Both ankles are targets on every key now, on one smooth path: each foot swings for
+ *  0.36 s (up to the seat and down) and stands for 0.24 s, the other side half a beat later. Same beat (0.6 s), same kick height
+ *  (the ankle 0.87 m up, 0.28 m behind), same arms. */
+function buttKicks(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const D = 0.6, SWING = 0.18, N = 12;
+  const L = stride('Left', {}, 0.02), R = stride('Right', {}, 0.02);
+  const lift = (s: Side, t: number): number => {   // 0 on the floor, 1 with the heel at the seat
+    let p = (((t - (s === 'Left' ? 0 : D / 2)) % D) + D) % D; if (p > D / 2) p -= D;
+    return Math.abs(p) < SWING ? (1 + Math.cos((Math.PI * p) / SWING)) / 2 : 0;
+  };
+  const keys: ExKey[] = [];
+  for (let i = 0; i < N; i++) {
+    const t = (D * i) / N, w = (1 - Math.cos((2 * Math.PI * t) / D)) / 2, m = mix(L, R, w);
+    const uL = lift('Left', t), uR = lift('Right', t);
+    const foot = (s: Side, u: number): V3 => [sx(s, 0.11 - 0.02 * u), ANKLE + 0.05 + (0.87 - ANKLE - 0.05) * u, 0.04 - 0.32 * u];
+    const pole = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+    keys.push(at({
+      ...m, bones: { ...m.bones, LeftFoot: [16 + 24 * uL, 0, 0], RightFoot: [16 + 24 * uR, 0, 0] },
+      feet: { Left: foot('Left', uL), Right: foot('Right', uR) }, kneePoles: { Left: [0, -uL, 1 - 0.6 * uL], Right: [0, -uR, 1 - 0.6 * uR] },
+      poles: { Left: pole(L.poles!.Left!, R.poles!.Left!), Right: pole(L.poles!.Right!, R.poles!.Right!) },
+    }, t));
+  }
+  return loop(scene, sk, 'ex_butt_kicks', D, keys);
+}
 /** ex_a_skip / ex_power_skip — the skip: a knee drives up as the other foot hops (higher, and the arms bigger, for the power
  *  skip), the foot steps down, and the other side. */
 function skip(scene: Scene, sk: Skeleton, name: string, hop: number, period = 1.2): AnimationGroup | null {
   const down = (s: Side): Pose => ({ ...stride(s, { [`${s}UpLeg`]: [-20, 0, 0], [`${s}Leg`]: [30, 0, 0] }, 0), feet: both(0.11, ANKLE, 0.04), hipsY: -0.02 });
+  // CLIP-FIX (2026-12-28, class B2; the fast skip only): the raised leg was keyed by bone angles and the step down by ankle
+  // targets, so the half-way key (which takes a target only one of its keys has from the later key) had the foot already down:
+  // the knee fell in 0.1 s (7.0 m/s in one frame). The raised ankle gets a target too (where the angles put it: 0.51 m up,
+  // 0.30 m ahead), and the half-way keys are plain mixes. The slower skips read clean and are left as they were.
+  if (period < 1) {
+    const up = (s: Side): Pose => { const p = stride(s, kneeUp(s), hop); return { ...p, feet: { ...p.feet, [s]: [sx(s, 0.09), 0.485 + hop, 0.30] } as Pair }; };
+    const keys = [down('Right'), up('Left'), down('Left'), up('Right')].map((p, i) => at(p, (period * i) / 4));
+    return loop(scene, sk, name, period, plainMids(keys, period));
+  }
   return inPlace(scene, sk, name, period, [down('Right'), stride('Left', kneeUp('Left'), hop), down('Left'), stride('Right', kneeUp('Right'), hop)]);
 }
 /** ex_b_skip — the A-skip whose raised leg then reaches out long and paws back down under the hip. */
@@ -286,9 +357,9 @@ const STAR: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [0,
 function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const low = (front: Side): Pose => {
     const back = other(front);
-    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.0), -0.40, -0.16], [back]: [sx(back, -0.02), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
+    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.08), -0.40, -0.16], [back]: [sx(back, 0.06), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
   };
-  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [0.04, -0.12, 0.30], Right: [-0.04, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };
+  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
   return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(air, 0.6), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(air, 1.7)]);
 }
 

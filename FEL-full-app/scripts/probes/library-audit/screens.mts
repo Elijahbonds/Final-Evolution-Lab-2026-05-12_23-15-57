@@ -1,5 +1,5 @@
 // LIBRARY-AUDIT (2026-12-26, audit only): the exercise library's screens and states, as pictures, at 390×844 and 1440×900.
-//   npx tsx scripts/probes/library-audit/screens.mts <outDir> [--sizes=phone,desk] [--only=home,search,…]     (env REBUILD=1)
+//   npx tsx scripts/probes/library-audit/screens.mts <outDir> [--sizes=phone,desk] [--only=home,search,…] [--demo="Exercise|Exercise"]     (env REBUILD=1)
 // ./entry.tsx (the real LibraryBrowser, sheet and stage over the real data; an athlete's library unless a scene says coach) is
 // bundled with esbuild, the app's Tailwind compiled with its own CLI with app/theme.css and the app's fonts, and served with
 // public/ into headless Chromium (SwiftShader GL). One browser. No Next, no database, nothing written to the repo.
@@ -79,6 +79,12 @@ const SCENES: Scene[] = [
   { id: 'sheet-nodemo', run: async (p) => { await p.fill(SEARCH, 'stability ball'); await p.waitForTimeout(900); await p.locator('[data-testid="library-card"][data-moves="0"]').first().click(); await p.waitForSelector('[data-testid="library-sheet"]'); await p.waitForTimeout(800); } },
 ];
 
+// --demo="Name|Name": open each exercise's card and shoot its demo three times, 0.8 s apart (lane/workout-moves)
+for (const [i, name] of (arg('demo') ?? '').split('|').filter(Boolean).entries()) {
+  const id = `demo-${i}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`; ONLY.push(id);
+  SCENES.push({ id, run: async (p) => { await open(p, name); await stageReady(p); for (let k = 0; k < 2; k++) { await p.locator('[data-testid="exercise-stage"]').screenshot({ path: path.join(SHOTS, `${id}-${k}.png`) }); await p.waitForTimeout(800); } } });
+}
+
 const browser = await chromium.launch({ executablePath: chromiumExe(), headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
 const file = path.join(OUT, 'screens.json');
 const results: Record<string, unknown> = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
@@ -88,6 +94,7 @@ for (const size of SZ) for (const s of SCENES) {
   const page = await ctx.newPage();
   await page.addInitScript('window.__name = window.__name || function (f) { return f; }');
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('console', (m) => { if (/SKINNING STALL|T-?POSE|no clip/i.test(m.text()) && errors.length < 6) errors.push(`console: ${m.text().slice(0, 160)}`); });
   const t0 = Date.now();
   try {
     await page.goto(`${url}/${s.query ?? ''}`);

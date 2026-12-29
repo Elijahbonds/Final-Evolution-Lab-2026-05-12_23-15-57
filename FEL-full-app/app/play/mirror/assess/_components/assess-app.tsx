@@ -75,6 +75,9 @@ import { CameraHelp } from './camera-help';
 import { KidNoCamera, KidResults } from './kid-results';
 import { screenPose } from './screen-pose';
 import { LiveHud } from './live-hud';
+// quality pass 6 (#44): the guided set-up on the camera stage (mirrorLoop.captureGuide, off by default: nothing drawn or read)
+import { CaptureGuide } from '@/components/mirror-loop/capture-guide';
+import { captureGuideOn } from '@/lib/mirror-loop/switches';
 import { AgeStep, CameraInfoStep, GrownUpStep, PainStep, PainStopStep, StartStep, TakeoffStep } from './gate-steps';
 import { JumpResult } from './jump-result';
 import { JumpSessionCard } from '@/components/jump/jump-session-card';
@@ -126,6 +129,8 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
   const gateRef = useRef<GateRecord | null>(null);
   const pictureRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** quality pass 6 (#44): the newest preview frame, for the set-up guide to read (page memory; never kept or sent). */
+  const guideFrameRef = useRef<{ landmarks: { x: number; y: number; visibility?: number }[]; present?: boolean } | null>(null);
   const viewRef = useRef<RunnerView | null>(null);
   const runnerRef = useRef<AssessRunner | null>(null);
   const unsubRef = useRef<(() => void)[]>([]);
@@ -209,7 +214,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
     if (!ok) { setPhase('cameraError'); return; }
     setPhase('device');
     // the device check: the pose rate the model really delivers, with a body or without
-    previewRef.current = svc.onFrame((f) => { draw(f, SKELETON_COLOURS.tracking); });
+    previewRef.current = svc.onFrame((f) => { if (captureGuideOn()) guideFrameRef.current = { landmarks: f.image.map((l) => ({ x: l.x, y: l.y, visibility: l.v })), present: f.present }; draw(f, SKELETON_COLOURS.tracking); });
     const timer = setInterval(() => setPoseHz(svc.stats.fps), 500);
     unsubRef.current.push(() => clearInterval(timer));
   }, [cleanup, draw]);
@@ -531,6 +536,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
             <canvas ref={pictureRef} aria-hidden className="absolute inset-0 h-full w-full" />
             <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
           </div>
+          {phase === 'device' ? <CaptureGuide frameRef={guideFrameRef} pictureRef={pictureRef} /> : null}
           {phase === 'device' ? (
             <DeviceCheck status={status} poseHz={poseHz} tech={tech} onContinue={begin} onLite={() => void startCamera('lite')}
               autoContinue={begin} okSinceRef={deviceOkSince} />

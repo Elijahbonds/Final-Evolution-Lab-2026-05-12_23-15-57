@@ -18,6 +18,7 @@
 
 import { clampCosmetic } from './playFrame';
 import { feel } from '@/lib/feel-panel/feel';   // owner-picks-1208: art.phoneKtx2
+import { forgeHeroFileFor } from './heroPhoneFile';   // quality pass 8 (#54): perf.heroPhoneFile
 
 export type HeroBodyKind = 'scan' | 'kit-male' | 'kit-female';
 export type BodyType = 'male' | 'female';
@@ -132,8 +133,19 @@ export function bodyUrlForTier(url: string, tier: string | null | undefined, ktx
   // owner-picks-1208 (art.phoneKtx2): the full-size KTX2 phone file where the body has one; else the halved phone file, as before
   if (url === KIT_BODY_URL.male) return (ktx2 && KIT_BODY_PHONE_KTX2_URL.male) || KIT_BODY_MOBILE_URL.male;
   if (url === KIT_BODY_URL.female) return (ktx2 && KIT_BODY_PHONE_KTX2_URL.female) || KIT_BODY_MOBILE_URL.female;
-  return url;
+  // quality pass 8 (#54, perf.heroPhoneFile, ships 0): the forge hero's phone file; off (and every other file) = `url`, as before
+  return forgeHeroFileFor(url, tier);
 }
+
+/** The bodies that have a phone file, for a check that reads a page's requests (lib/qa/bodyFiles.ts): the full file, its phone files, who
+ *  wears it. Kept here so no other file has to name a body's file. */
+export const PLAYER_BODY_FILES: readonly { full: string; phone: string[]; who: string }[] = [
+  { who: 'the owner\'s scan', full: SCAN_BODY_URL, phone: [SCAN_BODY_MOBILE_URL] },
+  ...(['male', 'female'] as const).map((b) => ({
+    who: `the ${b} kit body`, full: KIT_BODY_URL[b], phone: [KIT_BODY_MOBILE_URL[b], KIT_BODY_PHONE_KTX2_URL[b]].filter((f): f is string => !!f),
+  })),
+  { who: 'the coach body', full: COACH_BODY_URL, phone: [COACH_BODY_MOBILE_URL] },
+];
 
 export function urlForHeroBody(kind: HeroBodyKind): string {
   return kind === 'scan' ? SCAN_BODY_URL : KIT_BODY_URL[kind === 'kit-female' ? 'female' : 'male'];

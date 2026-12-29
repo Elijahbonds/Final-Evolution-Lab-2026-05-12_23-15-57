@@ -6,13 +6,13 @@
 // exercise.test.ts.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { mix, ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { buildPoseClip, type PoseKey } from '../poseClip';
 import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, handleV2Keys, mirrorKey, type V2Key } from './basketball';
-import { run, at, other, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
+import { run, at, other, plainMids, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, STICK, oneLegLand, runStep, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, runStep, walkBack } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -50,10 +50,10 @@ const pikeFeetUp: Builder = (scene, sk) => {
  *  landing (the arms swing back as the knees dip and through again), the last landing stuck for a two-count; walk back. */
 const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
-  return run(scene, sk, 'ex_broad_jump_double', 5.6, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
-    at(DIPPED(d), 1.1), at(PUSH(d + 0.06), 1.24), at(FLIGHT(d * 1.5, 0.16), 1.4), at(LANDED(2 * d), 1.6, true), at(LANDED(2 * d), 2.5, true), at(STANDING(2 * d), 2.9, true),
-    ...walkBack(2 * d, 2.9),
+  return run(scene, sk, 'ex_broad_jump_double', 5.8, [
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
+    at({ ...mix(LANDED(d), DIPPED(d), 0.5), rel: undefined, hands: { Left: [-0.28, 0.66, d - 0.02], Right: [0.28, 0.66, d - 0.02] }, poles: bothDir(0.4, 0.1, -0.9) }, 1.13), at(DIPPED(d), 1.27), at(SWING(d), 1.375), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    ...walkBack(2 * d, 3.14, 0.4, 0.45, 0, 0.05).map((k, i) => (i ? k : { ...k, feet: { Left: k.feet!.Left, Right: LANDED(2 * d).feet!.Right } })),   // (the foot that has not stepped yet stays on its spot)
   ]);
 };
 
@@ -201,21 +201,20 @@ export function rolledHips(pitch: number, roll: number): Deg3 {
  *  into a side plank, the left arm reaching to the ceiling; back down to the plank; another push-up; and the turn to the
  *  other side. */
 const pushupT: Builder = (scene, sk) => {
-  const feet = both(0.11, TOE_ANKLE, -0.90);
-  const top: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-  const bottom: Pose = { ...top, bones: { ...top.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+  const top: Pose = HIGH_PLANK;
+  const bottom: Pose = LOW_PLANK;
   /** u in 0..1: the turn on the `base` hand, the other arm sweeping up to the ceiling */
   const turned = (base: Side, u: number): Pose => {
     const up = other(base), k = base === 'Right' ? 1 : -1, ph = u * Math.PI / 2;
     const roll = k * u * 90;
     const xs = (x: number) => k * x;
     return {
-      bones: { Hips: rolledHips(70, roll), Spine: [0, 0, 0], Neck: [-30 + 24 * u, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] },
-      feet: { [base]: [xs(0.11 + 0.08 * u), TOE_ANKLE - 0.04 * u, -0.90], [up]: [xs(-0.11 + 0.12 * u), TOE_ANKLE - 0.03 * u, -0.90 + 0.10 * u] } as Pair,
+      bones: { Hips: rolledHips((HIGH_PLANK.bones!.Hips as Deg3)[0], roll), Spine: [0, 0, 0], Neck: [-30 + 24 * u, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] },
+      feet: { [base]: [xs(0.11 + 0.08 * u), PLANK_ANKLE - 0.12 * u, -0.853], [up]: [xs(-0.11 + 0.12 * u), PLANK_ANKLE - 0.11 * u, -0.853 + 0.10 * u] } as Pair,
       kneePoles: { Left: [-k * Math.sin(ph), -Math.cos(ph), 0.1], Right: [-k * Math.sin(ph), -Math.cos(ph), 0.1] },
       hands: { [base]: [xs(0.24), 0.05, 0.44], [up]: [xs(0.24 - 0.48 * Math.cos(ph)), 0.05 + 1.40 * Math.sin(ph), 0.44] } as Pair,
       poles: { [base]: [xs(0.6), 0.2, -0.7], [up]: [xs(-0.6 * Math.cos(ph)), 0.2 + 0.8 * Math.sin(ph), -0.5] } as Pair,
-      hipsY: -0.58, hipsX: xs(0.17 * Math.sin(ph)),
+      hipsY: HIGH_PLANK.hipsY, hipsZ: HIGH_PLANK.hipsZ, hipsX: xs(0.17 * Math.sin(ph)),
     };
   };
   const side = (base: Side, t0: number): ExKey[] => [
@@ -658,7 +657,7 @@ const bandShoulderSink: Builder = (scene, sk) => {
 /** ex_high_plank_row (the high plank with a band row) — the high plank, the feet a little wide, the body still: one hand rows the
  *  band (not drawn) to the ribs and sets back down, then the other. */
 const highPlankRow: Builder = (scene, sk) => {
-  const P: Pose = { ...HIGH_PLANK, feet: both(0.24, TOE_ANKLE, -0.90) };
+  const P: Pose = { ...HIGH_PLANK, feet: both(0.24, PLANK_ANKLE, -0.853) };
   return alternating(scene, sk, 'ex_high_plank_row', { a: P, b: { ...P, bones: { ...P.bones, Spine: [0, 6, 0] }, hands: both(0.22, 0.40, 0.26), poles: bothDir(0.3, 1, -0.6) }, t: [0.7, 0.3, 0.8, 0.3] });
 };
 
@@ -677,9 +676,8 @@ const kneelCableTriceps: Builder = (scene, sk) => {
  *  its middle so the hands land a step round (about 25°) and the feet hop a little the other way; then back, then round the other way and back. (flag in demo.ts: the
  *  source goes all the way round the clock; the loop goes a step each way and back.) */
 const clockPushup: Builder = (scene, sk) => {
-  const feet = both(0.11, TOE_ANKLE, -0.90);
-  const top: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-  const low: Pose = { ...top, bones: { ...top.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+  const top: Pose = HIGH_PLANK;
+  const low: Pose = LOW_PLANK;
   const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.20, 0.50), poles: bothDir(0.6, 0, -0.8), hipsY: -0.50 };
   // turned `deg` (+ round to the body's right) about the vertical through the middle of the body: the hands land a step round
   // and the feet hop a little the other way, as the source's outside foot does. (Turned about the feet, the hands and head went
@@ -716,13 +714,24 @@ const splitHamFold: Builder = (scene, sk) => {
 const sprintSpot: Builder = (scene, sk) => {
   const set: Pose = { bones: { Hips: [36, 0, 0], Spine: [6, 0, 0], Neck: [-20, 0, 0], RightFoot: [26, 0, 0], LeftFoot: [-14, 0, 0] }, feet: { Left: [-0.12, ANKLE, 0.20], Right: [0.12, ANKLE + 0.10, -0.24] }, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.02, -0.40, -0.18], Right: [-0.02, -0.18, 0.26] }, poles: bothDir(0.2, -0.6, -0.6), hipsY: -0.18, hipsZ: -0.02 };
   const step = (sd: Side, lean: number): Pose => {
-    const p = stride(sd, { [`${sd}UpLeg`]: [-70, 0, 0], [`${sd}Leg`]: [100, 0, 0], [`${sd}Foot`]: [10, 0, 0] }, 0.02);
-    return { ...p, bones: { ...p.bones, Hips: [lean, 0, 0], Spine: [4, 0, 0], Neck: [-8 - lean / 3, 0, 0] } as Record<string, Deg3> };
+    const p = stride(sd, { [`${sd}UpLeg`]: [-70, 0, 0], [`${sd}Leg`]: [100, 0, 0], [`${sd}Foot`]: [10, 0, 0] }, -0.06);   // (the standing foot's ball on the floor: at +0.02 the smaller body hung 2 cm over it)
+    // CLIP-FIX (2026-12-28, class B2): the driving knee was keyed by bone angles and the standing foot by an ankle target. A
+    // half-way key takes a target only one of its two keys has from the LATER key, so each foot came up over 0.25 s, stopped,
+    // and was on the floor again 0.125 s later (4.1 m/s in one frame, 5.6 times the frames either side). The raised ankle is a
+    // target too now (where the angles put it: 0.45 m up, under the knee), and the half-way keys are plain mixes with half-way elbow poles (exerciseBody plainMids): up and down
+    // at one pace, both feet off the floor for an instant between steps, as in a sprint.
+    return { ...p, feet: { ...p.feet, [sd]: [sx(sd, 0.09), 0.45, 0.13 - lean * 0.006] } as Pair, bones: { ...p.bones, Hips: [lean, 0, 0], Spine: [4, 0, 0], Neck: [-8 - lean / 3, 0, 0] } as Record<string, Deg3> };
   };
-  return run(scene, sk, 'ex_sprint_spot', 3.6, [
+  const arms = (u: number): Pair => { const m = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; return { Left: m([-0.05, -0.56, 0.02], set.rel!.Left!), Right: m([0.05, -0.56, 0.02], set.rel!.Right!) }; };
+  const keys = [
     at(set, 0, true), at(set, 0.5, true), at(step('Right', 26), 0.75), at(step('Left', 22), 1.0), at(step('Right', 18), 1.25), at(step('Left', 14), 1.5),
-    at(step('Right', 12), 1.75), at(step('Left', 10), 2.0), at(STANDING(0.04), 2.5, true), at(set, 3.2, true),
-  ]);
+    at(step('Right', 12), 1.75), at(step('Left', 10), 2.0), at(STANDING(0.04), 2.5, true),
+    // (back to the stance in two steps, one foot down while the other travels: both had slid there together)
+    at({ ...mix(STANDING(0.04), set, 0.25), hands: undefined, rel: arms(0.25), feet: { Left: [-0.13, ANKLE + 0.09, 0.12], Right: STANDING(0.04).feet!.Right } }, 2.66),
+    at({ ...mix(STANDING(0.04), set, 0.5), hands: undefined, rel: arms(0.5), feet: { Left: set.feet!.Left, Right: STANDING(0.04).feet!.Right } }, 2.82),
+    at({ ...mix(STANDING(0.04), set, 0.75), hands: undefined, rel: arms(0.75), feet: { Left: set.feet!.Left, Right: [0.13, ANKLE + 0.14, -0.10] } }, 3.0), at(set, 3.2, true),
+  ];
+  return loop(scene, sk, 'ex_sprint_spot', 3.6, plainMids(keys, 3.6));
 };
 
 /** ex_spider_crawl (the spider crawl, as its card reads: it travels) — low on the hands and feet, the hips low and level: the

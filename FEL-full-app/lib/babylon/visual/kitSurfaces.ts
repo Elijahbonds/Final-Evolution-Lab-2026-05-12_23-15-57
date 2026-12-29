@@ -165,6 +165,10 @@ export function surfaceKitMesh(scene: Scene, mesh: AbstractMesh, kit: string, mo
   const kind = surfaceFor(kit, model, mat.name);
   if (!kind || !boxUv2(mesh, kind, KIT_SCALE[kit])) return null;
   if (!done.has(mat)) { done.add(mat); dressMaterial(scene, mat, kind); }
+  // lane/magic-fx repair (2026-12-28): Babylon's fragment shader takes the tangent frame (vTBN) for a detail map, its vertex shader sends one only for a bump map.
+  // A model with tangents and no bump map (the mini-arena's walls, columns, banners, statue, tree) so had a shader that never compiled: it was not drawn at
+  // all, and the scene was never ready. Nothing reads those tangents, so they go, and the shader works the frame out itself.
+  if (!mat.bumpTexture && mesh.isVerticesDataPresent(VertexBuffer.TangentKind)) (mesh as { removeVerticesData?: (kind: string) => void }).removeVerticesData?.(VertexBuffer.TangentKind);
   return kind;
 }
 

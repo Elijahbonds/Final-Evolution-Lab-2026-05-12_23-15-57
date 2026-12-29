@@ -687,6 +687,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
         if (!wipedOut) judgeRide(ctx, false);   // IMPROVE (item 9): the ride the horn ends is judged too
         // phase 10: the session is WON on a ridden barrel or the score par — it ended 'SESSION_END' with no win before
         const won = barrels >= 1 || tricks.score >= SURF_WIN_SCORE;
+        animTree?.finish(won);   // ANIM-WIRING
         console.info(`[SURF-END] ${won ? 'win' : 'complete'} barrels ${barrels} score ${tricks.score} heat ${heat.total}`);
         // IMPROVE (2026-10-06, item 9): the heat on the end card — its total (best three waves), how many were judged, the best
         return ctx.end(won ? 'win' : 'complete', tricks.score, { bestFlow: Math.round(flow), barrels, tricksLanded: tricks.landed, bestCombo: tricks.bestCombo, tricksFound: style.found, trickBook: style.total, specials: style.specials, pumps, heat: heat.total, waves: heat.waveCount, bestWave: heat.waves[0] ?? 0 });

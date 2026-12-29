@@ -3,6 +3,7 @@
 // client over /api/v1/camp/*: Certify (the curriculum assessments), Plans
 // (the intake: goal → milestones → lock → activate), Session (record a
 // facilitated session and read the deltas), Templates (export / import / fork).
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { readToast } from '@/components/ui/fel/toast';
@@ -399,13 +400,13 @@ function SessionTab({ plans, onChange }: { plans: Plan[]; onChange: () => Promis
         )}
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" placeholder="One honest note: the one thing that changed or did not" />
         <button onClick={record} disabled={busy} className="flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ClipboardList className="h-3.5 w-3.5" />} Record session</button>
-        <p className="text-[12px] text-fel-white-50">The mentee&apos;s games since the last record attach automatically; PRQ and movement deltas and the resiliency log are computed on the server.</p>
+        <p className="text-[12px] text-fel-white-50">The mentee&apos;s games since the last record attach automatically; {prqRealOn() ? 'movement' : 'PRQ and movement'} deltas and the resiliency log are computed on the server.</p>
       </div>
       {rows.map((s) => (
         <div key={s.id} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-xs">
           <p className="text-fel-white-80">{new Date(s.date).toLocaleString()} · {s.moduleKeys.join(', ') || 'no modules'} · {s.gameSessionIds.length} game{s.gameSessionIds.length === 1 ? '' : 's'}</p>
           {s.resiliency && <p className="mt-1 text-fel-white-50">Resiliency: {s.resiliency.attempts} attempts, {s.resiliency.failures} failures, retry rate {Math.round(s.resiliency.retryRate * 100)}%{s.resiliency.returnedAfterLoss != null ? `, ${s.resiliency.returnedAfterLoss ? 'came back after the last loss' : 'has not returned since the last loss'}` : ''}</p>}
-          {s.prqDelta && Object.keys(s.prqDelta).length > 0 && <p className="mt-1 text-fel-white-50">PRQ Δ: {Object.entries(s.prqDelta).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ')}</p>}
+          {!prqRealOn() && s.prqDelta && Object.keys(s.prqDelta).length > 0 && <p className="mt-1 text-fel-white-50">PRQ Δ: {Object.entries(s.prqDelta).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ')}</p>}
           {s.notes && <p className="mt-1 italic text-fel-white-60">“{s.notes}”</p>}
         </div>
       ))}

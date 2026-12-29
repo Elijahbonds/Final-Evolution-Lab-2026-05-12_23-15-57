@@ -21,7 +21,7 @@
  * table), so this system neither swings nor dodges for a body in the 'grind' state.
  */
 
-import { combatEnergyOn } from './barsTuning';
+import { combatEnergyOn, LOCK_COMBO_WINDOW_SEC, ULTIMATE_HOLD_SEC } from './barsTuning';
 import { DriveStore } from './drive';
 import { GuardHeavyBuffer, pickDriveTier, type DriveTierPick } from './tiers';
 import { MOVES, pickTarget, stickDirTo, lungeFor, DASH_ATTACK_SEC, type Body2, type StickDir } from '@/lib/babylon/core/HordeDynamics';
@@ -30,9 +30,11 @@ import { ratingsFrom, routeFor } from '@/lib/babylon/core/FighterStyle';
 import { threatLandsIn } from '@/lib/babylon/core/RivalCombatBrain';
 import {
   neutralInput, spendPool, wishDir, type ActorId, type AdventureBus, type AdventureEvents, type AdventureActor, type AdventureStepContext, type AdventureSystem,
-  type CameraHint, type LockTarget, type MoveInput, type Vec3,
+  type CameraHint, type DamageEvent, type LockTarget, type MoveInput, type Vec3,
 } from '../contracts';
 import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } from './damage';
+import { chargeMult, chargeStep, DODGE_CANCEL_SEC, AFTER_DODGE_SEC, formMove, PLANT_KEEP, stepIn, strikeFormsOn, strikeNoteOf, withStartup } from './strikeForms';   // lane/fight-moves
+import { faceFoeOn, noteTarget } from './fightNotes';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
 import {
@@ -40,7 +42,7 @@ import {
 } from './lock';
 import { ProjectilePool } from './projectiles';
 import { drainStamina, spendStaminaSwing, tickStamina } from './stamina';
-import { ADVENTURE_MOVES, pressString, swingSec, type AdventureMove, type StrikeInput } from './strings';
+import { ADVENTURE_MOVES, pressString, stickStrike, stickStrikesOn, stickWay, STICK_MEDIUM_STAMINA, swingSec, throwStick, type AdventureMove, type StrikeInput } from './strings';
 import { AIR, GUARD, LOCK, POISE, STAMINA, SUBSTITUTION } from './tuning';
 import { SwarmDirector, inPicture, roomPass, type RoomBody } from './swarm';   // lane/lock-swarm
 import { lockAimOn, swarmOn, swarmRolesOn } from './swarmTuning';
@@ -112,6 +114,10 @@ export interface CombatSystem extends AdventureSystem {
   takeWarp(id: ActorId): Vec3 | null;
   /** Seconds a combat verb holds the body (A1 should skip its own steering while > 0; contract request). */
   moveLockOf(id: ActorId): number;
+  /** lane/open-fire: seconds into the strike this body is swinging, -1 when none (the swing's sound). */
+  swingAtOf(id: ActorId): number;
+  /** lane/open-fire: guard + dash (the vanish) refused so far, and why the last time. It refused in silence. */
+  vanishRefusal(id: ActorId): { n: number; why: 'energy' | 'cooldown' } | null;
   /** Weak points by actor (bosses), for lock-on and the view's reticle. */
   readonly partsOf: PartsOf;
   readonly projectiles: ProjectilePool;
@@ -164,7 +170,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   const driveStore = new DriveStore();
   const guardHeavyBuf = new Map<ActorId, GuardHeavyBuffer>();
   const armedDriveTier = new Map<ActorId, DriveTierPick>();
-  const comboCounts = new Map<ActorId, number>();
+  const comboCounts = new Map<ActorId, { n: number; leftSec: number }>();   // lane/open-fire: landed hits in a row, and the window's seconds left
+  const vanishNo = new Map<ActorId, { n: number; why: 'energy' | 'cooldown' }>();   // lane/open-fire
   const superEvents: SuperEvent[] = [];
   const pushSuper = (id: string, actorId: ActorId, targetId: ActorId | null, phase: SuperEvent['phase']): void => {
     if (superEvents.length < 32) superEvents.push({ id, actorId, targetId, phase });
@@ -330,7 +337,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         if (!buf) { buf = new GuardHeavyBuffer(); guardHeavyBuf.set(a.id, buf); }
         buf.onHeavyPressWhileGuard(now);
       }
-      if (buf) buf.tick(dt, input.guardHeld, input.attackHeavy);
+      if (buf) buf.tick(dt, input.guardHeld, input.attackHeavyHeld ?? input.attackHeavy);   // lane/open-fire: the button HELD, not its press edge
     }
 
     // Lock toggle and the flick.
@@ -356,10 +363,15 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     }
     const wish = wishDir(input);
     const locked = !!(a.lock && a.lock.hard);
+    const note = strikeNoteOf(a);   // lane/fight-moves: a kept press reads the stick it is thrown with
+    note.stickX = wish.mag > 0 ? wish.x : 0; note.stickZ = wish.mag > 0 ? wish.z : 0; note.heldHeavy = input.attackHeavy || !!input.attackHeavyHeld;
     if (gesture === 'tap' && input.guardHeld) {
       // Substitution (DefenseSystem): guard + dash, armed for a beat, paid in energy up front.
       if (fs.subCooldownSec <= 0 && a.stunSec <= 0 && spendPool(a.stats.energy, SUBSTITUTION.energyCost)) {
         fs.subArmedSec = SUBSTITUTION.armedSec;
+      } else if (a.stunSec <= 0) {   // lane/open-fire: say why
+        const why = fs.subCooldownSec > 0 ? 'cooldown' : 'energy', v = vanishNo.get(a.id);
+        if (v) { v.n++; v.why = why; } else vanishNo.set(a.id, { n: 1, why });
       }
     } else if (gesture === 'tap') {
       const r = startDodge(a, fs, locked ? 'roll' : 'dash', wish.x, wish.z, ctx.bus);
@@ -377,11 +389,46 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     if (onRail) return;   // X / Y on a rail are A1's tricks
     if (input.attackLight) press(ctx, a, fs, 'light', wish);
+    if (holdForUltimate(ctx, a, fs, input, wish)) return;   // lane/open-fire
     if (input.attackHeavy) press(ctx, a, fs, 'heavy', wish);
   }
 
+  /**
+   * lane/open-fire: the drive bar FILLS. drive.ts had every gain (a clean hit, a parry, a dodge, a hit taken) and nothing called one: the
+   * bar was seeded once, ran down and never came back, so after the first special there was never another. A drive move pays nothing back.
+   */
+  function gainDrive(e: DamageEvent, me: ActorId | null): void {
+    if (!me || !combatEnergyOn()) return;
+    if (e.targetId === me) {
+      if (e.outcome === 'parried') driveStore.onParry(me, e.tSec);
+      else if (e.outcome === 'dodged' && e.sourceId) driveStore.onPerfectDodge(me, e.tSec);
+      else if (e.outcome === 'hit' && e.amount > 0) driveStore.onTakeCleanHit(me, e.tSec);
+    } else if (e.sourceId === me && e.source === 'strike' && e.outcome === 'hit' && e.amount > 0 && !e.via?.startsWith('drive:')) {
+      const id = (e.via ?? '').split('+')[0];
+      driveStore.onCleanHit(me, { heavy: ADVENTURE_MOVES[id as keyof typeof ADVENTURE_MOVES]?.weight === 'heavy', comboCount: comboCounts.get(me)?.n ?? 0, targetId: e.targetId, targetHpAfter: 1, moveId: id, nowSec: e.tSec });
+    }
+  }
+
+  /**
+   * lane/open-fire: GUARD + HEAVY with a full drive waits for the button: held to the ultimate's 0.6 s it is the ultimate, let go
+   * sooner it is the heavy (special, finisher) it always was. Before, the swing started on the press with 0 s held, so the ultimate
+   * could not be asked for on any device. Without a full drive (or with the energy switch off) nothing waits. True = the press is spoken for.
+   */
+  const holding = new Set<ActorId>();
+  function holdForUltimate(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, input: MoveInput, wish: { x: number; z: number; mag: number }): boolean {
+    if (input.attackHeavyHeld === undefined || !combatEnergyOn() || a.kind !== 'player' || a.id !== localId(ctx)) return false;
+    if (input.attackHeavy && input.guardHeld && driveStore.canSpend(a.id, 3)) { holding.add(a.id); return true; }
+    if (!holding.has(a.id)) return false;
+    const heldSec = guardHeavyBuf.get(a.id)?.heldSec ?? 0;
+    if (a.stunSec <= 0 && input.attackHeavyHeld && input.guardHeld && heldSec < ULTIMATE_HOLD_SEC - 1e-9) return true;
+    holding.delete(a.id);
+    press(ctx, a, fs, 'heavy', wish);
+    return true;
+  }
+
   function press(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput, wish: { x: number; z: number; mag: number }): void {
-    if (a.stunSec > 0 || fs.rollSec > 0) return;
+    if (a.stunSec > 0) return;
+    if (fs.rollSec > 0) { strikeNoteOf(a).pending = kind; return; }   // lane/fight-moves: kept, thrown as the dodge ends (it was dropped)
     if (fs.homingSec > 0) { fs.homingSec = 0; fs.moveLockSec = 0; fs.afterDashSec = DASH_ATTACK_SEC; }
     const stick = wish.mag > 0 ? { x: wish.x, z: wish.z } : null;
     if (fs.move && fs.moveT < fs.move.cancelAtSec) {
@@ -389,6 +436,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const t = aimTarget(ctx, a, stick);
       const dir: StickDir = t ? stickDirTo(stick, yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z)) : 'n';
       fs.queue.push(kind === 'heavy' ? 'Y' : 'A', dir, fs.localSec);
+      const n = t ?? (stick && stickStrikesOn() ? aimTarget(ctx, a, null) : null);   // lane/fight-moves: the stick strike it asks for (nobody that way = of the one it fights)
+      strikeNoteOf(a).keptWay = n ? stickWay(stick, yawTo(a.pos.x, a.pos.z, n.pos.x, n.pos.z)) : 'n';
       return;
     }
     startSwing(ctx, a, fs, kind, stick, null);
@@ -408,21 +457,53 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     return i >= 0 ? bodyActors[i] : null;
   }
 
+  /**
+   * lane/open-fire: STICK BACK + HEAVY is the special, and without a lock it could not be thrown: a pulled-back stick finds nobody in its
+   * cone, the body turns the way it is pulled, and the press read as a push forward (the rush). With enough meter, an opener pulled away
+   * from a foe in reach is aimed at that foe. Without the meter nothing changes.
+   */
+  function awayFrom(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, stick: { x: number; z: number }): AdventureActor | null {
+    const s = supersOf(superMode).special;
+    if (!combatUltimatesOn(superMode) || combatEnergyOn() || a.stats.special < s.cost01 - 1e-6 || !fs.book.opensAt(fs.localSec)) return null;
+    const o = aimTarget(ctx, a, null);
+    if (!o || Math.hypot(o.pos.x - a.pos.x, o.pos.z - a.pos.z) - o.radius > s.reachM) return null;
+    return stickDirTo(stick, yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z)) === 'b' ? o : null;
+  }
+
   function startSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput,
     stick: { x: number; z: number } | null, queuedDir: StickDir | null): void {
-    const cost = kind === 'heavy' ? STAMINA.heavy : STAMINA.light;
-    if (!spendStaminaSwing(a, fs, cost)) return;
-    const t = aimTarget(ctx, a, stick);
+    let t = aimTarget(ctx, a, stick) ?? (kind === 'heavy' && stick ? awayFrom(ctx, a, fs, stick) : null);   // lane/open-fire: awayFrom
+    // lane/fight-moves (knob combat.stickStrikesV1): the stick picks a foe first; with nobody that way it names a strike at the one being fought
+    // (it used to swing at the empty air, away from them)
+    if (!t && stick && stickStrikesOn()) {
+      const n = aimTarget(ctx, a, null);
+      if (n && stickStrike(kind, stickWay(stick, yawTo(a.pos.x, a.pos.z, n.pos.x, n.pos.z)), { link: fs.book.opensAt(fs.localSec) ? 1 : fs.book.history.length + 1, air: fightStateOf(n).airSec > 0, airborne: a.state === 'air', afterDash: fs.afterDashSec > 0 })) t = n;
+    }
     const tfs = t ? fightStateOf(t) : null;
     const dist = t ? Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : Infinity;
     const lineYaw = t ? yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z) : a.facingYaw;
     const dir = queuedDir ?? stickDirTo(stick, lineYaw);
     const air = !!(t && tfs && tfs.airSec > 0 && Math.abs(t.pos.y - a.pos.y) <= AIR.verticalReachM);
-    const move = pressString(fs.book, kind, dir, fs.localSec, {
+    // ── lane/fight-moves (knob combat.stickStrikesV1): the eight strikes only a stick direction reaches (strings.ts STICK_STRIKES) ──
+    const way = queuedDir !== null ? strikeNoteOf(a).keptWay : t ? stickWay(stick, lineYaw) : 'n';
+    const byStick = t && stickStrikesOn() ? stickStrike(kind, way, { link: fs.book.opensAt(fs.localSec) ? 1 : fs.book.history.length + 1, air, airborne: !air && a.state === 'air', afterDash: fs.afterDashSec > 0 }) : null;
+    const cost = kind === 'heavy' ? STAMINA.heavy : byStick ? STICK_MEDIUM_STAMINA : STAMINA.light;
+    if (!spendStaminaSwing(a, fs, cost)) return;
+    let move = byStick ? throwStick(fs.book, byStick, kind, fs.localSec) : pressString(fs.book, kind, dir, fs.localSec, {
       air, airborne: !air && a.state === 'air', close: dist < 0.9, afterDash: fs.afterDashSec > 0,
     });
+    // ── lane/fight-moves (knob combat.strikeFormsV1): off the run, out of a dodge, the charge, and the step in to where the limb touches ──
+    const forms = strikeFormsOn(), note = strikeNoteOf(a);
+    let step: { m: number; startupSec: number } | null = null;
+    if (forms) {
+      const id = formMove(kind, { opener: fs.book.history.length === 1, air, airborne: a.state === 'air', speedMps: Math.hypot(a.vel.x, a.vel.z), afterDodge: note.afterDodge > 0 });
+      if (id && !byStick && !(fs.afterDashSec > 0 && !note.afterDodge)) move = ADVENTURE_MOVES[id];   // a press right out of a dash stays the dash attack (the book's rush; the move list names it), not the kick off the run
+      if (t) { step = stepIn(Math.max(0, dist - t.radius), move); move = withStartup(move, step.startupSec); }
+    }
+    note.afterDodge = 0; note.pending = null; note.charge = 0; note.charging = false; note.canCharge = forms && kind === 'heavy' && !air && a.state === 'ground'; note.stepped = false;
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
+    noteTarget(a, t);   // lane/fight-moves: the body turns to them (combat/fightLook.ts)
     armedSuper.delete(a.id);
     armedDriveTier.delete(a.id);
     const useDriveForActor = combatEnergyOn() && a.kind === 'player' && a.id === localId(ctx);
@@ -446,7 +527,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
           inHang: (a.state as string) === 'hang',
         });
         if (tierPick && driveStore.spend(a.id, tierPick.segments)) {
-          armedDriveTier.set(a.id, tierPick);
+          armedDriveTier.set(a.id, tierPick); note.canCharge = false;   // (a drive move is not charged on top: join of open-fire's held button and fight-moves' charge)
           buf.clearBuffer();
         }
       }
@@ -459,7 +540,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         ultimateUsed: superLedger.spent(`${a.id}>${t ? t.id : '-'}`), ultimateLicensed: !!t,
       });
       if (sup) {
-        armedSuper.set(a.id, sup);
+        armedSuper.set(a.id, sup); note.canCharge = false;   // (nor is a super)
         if (sup.tier === 'ultimate') superLedger.spend(`${a.id}>${t!.id}`);
         pushSuper(sup.id, a.id, t ? t.id : null, 'start');
       }
@@ -467,8 +548,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (t && !(a.lock && a.lock.hard)) a.lock = { actorId: t.id, sinceSec: ctx.tSec, hard: false };
     // The lunge: close on a far target during the startup (HordeDynamics.lungeFor).
     if (t) {
-      const l = lungeFor(Math.max(0, dist - t.radius), MOVES[move.id]);
+      const l = step ? step.m : lungeFor(Math.max(0, dist - t.radius), MOVES[move.id]);
       if (l > 0.05) {
+        note.stepped = !!step;   // lane/fight-moves: the feet plant on the hit (advanceSwing); at 0 a string begun far off coasts on through the foe (fights are 12 % longer without that: docs/handoff/fight-moves.md)
         const v = l / Math.max(0.05, move.startupSec);
         requestPlanarVel(a, Math.sin(lineYaw) * v, Math.cos(lineYaw) * v);
         fs.moveLockSec = Math.max(fs.moveLockSec, move.startupSec);
@@ -524,6 +606,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         if (driveTier.finisher) { spec.finisher = true; spec.staggerSec = Math.max(spec.staggerSec, 1.0); }
         if (driveTier.tier === 'ultimate') { spec.launch = true; spec.staggerSec = Math.max(spec.staggerSec, 1.2); }
       }
+      if (strikeNoteOf(a).charge > 0) { spec.mult *= chargeMult(strikeNoteOf(a).charge); }   // lane/fight-moves: the charged heavy
       if (o === primary) {
         if (fs.counterSec > 0) { spec.mult *= GUARD.riposteMult; fs.counterSec = 0; }
         fs.landed.push(move.route);
@@ -553,7 +636,10 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   function advanceSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, adt: number): void {
     const move = fs.move;
     if (!move) return;
-    fs.moveT += adt;
+    const note = strikeNoteOf(a);   // lane/fight-moves: a held heavy waits at the top of its wind-up
+    fs.moveT = note.canCharge && !fs.moveHitDone ? chargeStep(note, fs.moveT, move.startupSec, adt) : fs.moveT + adt;
+    if (note.charging) { requestPlanarVel(a, 0, 0); fs.moveLockSec = Math.max(fs.moveLockSec, 0.05); }
+    if (note.stepped && fs.moveT >= move.startupSec) { note.stepped = false; requestPlanarVel(a, a.vel.x * PLANT_KEEP, a.vel.z * PLANT_KEEP); }   // the feet plant on the hit
     if (!fs.moveHitDone && fs.moveT >= move.startupSec) {
       fs.moveHitDone = true;
       resolveSwing(ctx, a, fs, move);
@@ -565,7 +651,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const q = pastCancel ? fs.queue.take(fs.localSec) : null;
       fs.move = null;
       if (a.lock && !a.lock.hard) a.lock = null;
-      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', null, q.dir);
+      // lane/fight-moves: a kept press goes where the stick points now, as a fresh one does; nobody there = the nearest, as before
+      const s = strikeNoteOf(a), stick = Math.hypot(s.stickX, s.stickZ) > 0 ? { x: s.stickX, z: s.stickZ } : null;
+      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', faceFoeOn() && stick && aimTarget(ctx, a, stick) ? stick : null, q.dir);
     }
   }
 
@@ -718,7 +806,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     drainSupers(out) { for (const e of superEvents) out.push(e); superEvents.length = 0; return out; },
 
-    comboOf(id) { return comboCounts.get(id) ?? 0; },
+    comboOf(id) { return comboCounts.get(id)?.n ?? 0; },
 
     driveOf(id) { return driveStore.valueOf(id); },
 
@@ -732,6 +820,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     /** The same number as the actor's `moveLockSec` (contracts v2; A1 reads the field). Kept for the test arena. */
     moveLockOf(id) { return warpOf.get(id)?.moveLockSec ?? 0; },
+    vanishRefusal(id) { return vanishNo.get(id) ?? null; },
+    swingAtOf(id) { const f = warpOf.get(id); return f?.move ? f.moveT : -1; },
 
     setRings(next) { rings = next; if (win) win.rings = next; },
     winState() { return win; },
@@ -741,12 +831,21 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (bus !== ctx.bus) {
         offRevive?.();
         bus = ctx.bus;
-        offRevive = bus.on('revive', (e) => { revives.push({ actorId: e.actorId, byId: e.byId, hpRatio: e.hpRatio }); });
+        const offRev = bus.on('revive', (e) => { revives.push({ actorId: e.actorId, byId: e.byId, hpRatio: e.hpRatio }); });
+        // lane/open-fire: the combo count was read (comboOf) and never written. A landed hit adds one; being hit ends the string.
+        const offHit = bus.on('damage', (e) => {
+          if (e.outcome !== 'hit' || !(e.amount > 0)) return;
+          if (e.sourceId && (e.source === 'strike' || e.source === 'spell')) { const c = comboCounts.get(e.sourceId); if (c) { c.n++; c.leftSec = LOCK_COMBO_WINDOW_SEC; } else comboCounts.set(e.sourceId, { n: 1, leftSec: LOCK_COMBO_WINDOW_SEC }); }
+          comboCounts.delete(e.targetId);
+        });
+        const offDrive = bus.on('damage', (e) => gainDrive(e, opts.localPlayerId ?? null));
+        offRevive = () => { offRev(); offHit(); offDrive(); };
         win = winStateOf(ctx.bus);
         win.rings = rings;
       }
       // quality pass 17: the win record's clock, and the HUD's way to it (it has only the actor table)
       if (win) { win.nowSec = ctx.tSec; linkWinState(world.actors, win); }
+      for (const [id, c] of comboCounts) { c.leftSec -= dt; if (c.leftSec <= 0) comboCounts.delete(id); }   // lane/open-fire
       // A revive A3 completed since the last step: hp back (this system's field), the get-up is A1's state machine.
       for (const r of revives) {
         const a = world.actors.get(r.actorId);
@@ -788,6 +887,13 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         const adt = dt * ctx.timeScaleOf(a.id);
         const m = stepDodgeMotion(a, fs, world, adt);
         if (m === 'arrived') fs.afterDashSec = DASH_ATTACK_SEC;
+        const note = strikeNoteOf(a);   // lane/fight-moves: a press kept during a dodge is thrown as its push ends
+        note.afterDodge = fs.rollSec > 0 && strikeFormsOn() ? AFTER_DODGE_SEC : Math.max(0, note.afterDodge - adt);
+        if (note.pending && a.stunSec > 0) note.pending = null;
+        if (note.pending && fs.rollSec <= (strikeFormsOn() ? DODGE_CANCEL_SEC : 0)) {
+          const kind = note.pending; fs.rollSec = 0; fs.moveLockSec = 0; note.pending = null;
+          startSwing(ctx, a, fs, kind, note.stickX || note.stickZ ? { x: note.stickX, z: note.stickZ } : null, null);
+        }
         advanceSwing(ctx, a, fs, adt);
         upkeepLock(ctx, a, fs, adt);
       }
@@ -832,7 +938,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     dispose() {
       offRevive?.(); offRevive = null; bus = null; revives.length = 0; win = null; rings = [];
-      monsters.clear(); bosses.clear(); swarm.clear(); room.length = 0; aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear();
+      monsters.clear(); bosses.clear(); swarm.clear(); room.length = 0; aims.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear(); holding.clear(); vanishNo.clear();
     },
   };
   return system;
