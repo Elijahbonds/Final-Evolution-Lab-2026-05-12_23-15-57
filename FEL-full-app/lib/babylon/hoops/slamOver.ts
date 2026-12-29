@@ -43,6 +43,14 @@ export function slamBallMps(ball: AbstractMesh): number { const at = (ball.metad
  *  is no harder to block. `at`: that ball in the world as of the last draw, `root`: where the body stood then. Null outside a slam. */
 export interface SlamPlayBall { frame: number; at: Vector3; root: Vector3 }
 export function slamPlayBall(ball: AbstractMesh): SlamPlayBall | null { const p = (ball.metadata as { felSlamPlay?: SlamPlayBall } | null | undefined)?.felSlamPlay; return p && ball.parent && slamReach() && ball.getScene().getFrameId() - p.frame <= 1 ? p : null; }
+/** A missed slam: the play has the ball come off the iron from where the plain arm would have let it go, so it bounces to the same place and the board goes to the same body; the picture starts at the hand,
+ *  `drawn`, and joins the play's ball over this long (s). `assumption:` */
+export const SLAM_MISS_SEC = 0.3;
+export function slamMissDrawn(ball: AbstractMesh, drawn: Vector3, from: Vector3): void {
+  const scene = ball.getScene(), off = drawn.subtract(from), add = off.clone(); let t = 0, on = false;
+  const put = scene.onBeforeActiveMeshesEvaluationObservable.add(() => { t += scene.getEngine().getDeltaTime() / 1000; const k = 1 - t / SLAM_MISS_SEC; if (k <= 0 || ball.parent || ball.isDisposed()) { scene.onBeforeActiveMeshesEvaluationObservable.remove(put); scene.onAfterRenderObservable.remove(back); return; } off.scaleToRef(k * k, add); ball.position.addInPlace(add); on = true; });
+  const back = scene.onAfterRenderObservable.add(() => { if (on) { ball.position.subtractInPlace(add); on = false; } });
+}
 /** Seconds for each metre the ball still has to climb over the iron after it is let go. `assumption:` by measurement: 4 to 7 frames above the ring in place of 16 to 28. */
 export const SLAM_LIP_PACE = 0.35;
 export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);
