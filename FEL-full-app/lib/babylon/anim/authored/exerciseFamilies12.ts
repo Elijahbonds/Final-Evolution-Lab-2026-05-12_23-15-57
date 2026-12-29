@@ -31,7 +31,7 @@ const BAR_GRIP: Record<string, Deg3> = { LeftHand: [0, 0, -85], RightHand: [0, 0
 const pikeHandsUp: Builder = (scene, sk) => {
   const top: Pose = { bones: { Hips: [112, 0, 0], Spine: [0, 0, 0], Neck: [-14, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: both(0.13, TOE_ANKLE + 0.04, -0.56), kneePoles: bothDir(0, 0, 1), handsAt: both(0.22, 0.47, 0.56), poles: bothDir(0.6, 0, -0.8), hipsY: -0.03, hipsZ: -0.38 };
   const low: Pose = { ...top, bones: { ...top.bones, Hips: [120, 0, 0], Neck: [-22, 0, 0] }, poles: bothDir(1, 0.3, -0.4), hipsY: -0.22, hipsZ: -0.22 };
-  return rep(scene, sk, 'ex_pike_pushup_hands_up', top, low, 1.0, 0.15, 0.9, 0.45);
+  return rep(scene, sk, 'ex_pike_pushup_hands_up', top, low, 1.0, 0.15, 0.9, 0.45, { palm: 0.44 });
 };
 
 /** ex_pike_pushup_feet_up (Feet-Elevated Pike Push-Up) — the toes on a box behind (demo.ts PROP_SHAPES feetbox), the hands on
@@ -40,7 +40,7 @@ const pikeHandsUp: Builder = (scene, sk) => {
 const FEET_BOX_TOP = 0.44;
 const pikeFeetUp: Builder = (scene, sk) => {
   const top: Pose = { bones: { Hips: [146, 0, 0], Spine: [0, 0, 0], Neck: [-10, 0, 0], LeftFoot: [40, 0, 0], RightFoot: [40, 0, 0] }, feet: both(0.13, FEET_BOX_TOP + TOE_ANKLE + 0.02, -0.52), kneePoles: bothDir(0, 0, 1), hands: both(0.22, 0.05, 0.46), poles: bothDir(0.6, 0, -0.8), hipsY: -0.02, hipsZ: 0.16 };
-  const low: Pose = { ...top, bones: { ...top.bones, Hips: [154, 0, 0], Neck: [-18, 0, 0] }, poles: bothDir(1, 0.3, -0.4), hipsY: -0.20, hipsZ: 0.26 };
+  const low: Pose = { ...top, bones: { ...top.bones, Hips: [154, 0, 0], Neck: [-18, 0, 0] }, poles: bothDir(1, 0.4, -0.4), hipsY: -0.185, hipsZ: 0.26 };
   return rep(scene, sk, 'ex_pike_pushup_feet_up', top, low, 1.2, 0.15, 0.9, 0.45);
 };
 
@@ -67,17 +67,17 @@ const lateralStepStick: Builder = (scene, sk) => {
   // one foot in the air on the way out (the weight on the other), then both down wide as the step lands
   const lift = (s: Side, x: number): Pose => {
     const st = other(s);
-    return { bones: { ...STAND, Hips: [6, 0, 0], [`${s}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { [st]: [x + sx(st, 0.12), ANKLE, z], [s]: [x + sx(s, 0.30), ANKLE + 0.12, z] } as Pair, kneePoles: { [st]: [sx(st, 0.1), 0, 1], [s]: [sx(s, 0.3), 0, 1] } as Pair, hands: { Left: [x - 0.24, 0.86, z + 0.06], Right: [x + 0.24, 0.86, z + 0.06] }, poles: HANG_POLES, hipsY: -0.04, hipsX: x + sx(st, 0.06), hipsZ: z - 0.06 };
+    return { bones: { ...STAND, Hips: [6, 0, 0], [`${s}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { [st]: [x + sx(st, 0.09), ANKLE, z], [s]: [x + sx(s, 0.30), ANKLE + 0.12, z] } as Pair, kneePoles: { [st]: [sx(st, 0.1), 0, 1], [s]: [sx(s, 0.3), 0, 1] } as Pair, hands: { Left: [x - 0.24, 0.86, z + 0.06], Right: [x + 0.24, 0.86, z + 0.06] }, poles: HANG_POLES, hipsY: -0.04, hipsX: x + sx(st, 0.06), hipsZ: z - 0.06 };
   };
   const wide = (s: Side, x0: number): Pose => {
     const st = other(s), x1 = x0 + sx(s, d);
-    return { bones: { Hips: [14, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [-12, 0, 0], RightFoot: [-12, 0, 0] }, feet: { [st]: [x0 + sx(st, 0.12), ANKLE, z], [s]: [x1 + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { Left: [-0.3, 0, 1], Right: [0.3, 0, 1] }, hands: { Left: [(x0 + x1) / 2 - 0.26, 0.80, z + 0.16], Right: [(x0 + x1) / 2 + 0.26, 0.80, z + 0.16] }, poles: bothDir(0.4, -0.6, -0.4), hipsY: -0.14, hipsX: (x0 + x1) / 2 + sx(s, 0.10), hipsZ: z - 0.08 };
+    return { bones: { Hips: [14, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [-12, 0, 0], RightFoot: [-12, 0, 0] }, feet: { [st]: [x0 + sx(st, 0.09), ANKLE, z], [s]: [x1 + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { Left: [-0.3, 0, 1], Right: [0.3, 0, 1] }, hands: { Left: [(x0 + x1) / 2 - 0.26, 0.80, z + 0.16], Right: [(x0 + x1) / 2 + 0.26, 0.80, z + 0.16] }, poles: bothDir(0.4, -0.6, -0.4), hipsY: -0.14, hipsX: (x0 + x1) / 2 + sx(s, 0.10), hipsZ: z - 0.08 };
   };
   const stick = (s: Side, x: number): Pose => {
     const p = oneLegLand(s, x, z, 0.4), o = other(s);
     return { ...p, bones: { ...p.bones, [`${o}Foot`]: [-6, 0, 0] } as Record<string, Deg3>, feet: { ...p.feet, [o]: [x + sx(o, 0.20), ANKLE + 0.16, z - 0.06] } as Pair, kneePoles: { ...p.kneePoles, [o]: [sx(o, 0.2), 0, 1] } as Pair };
   };
-  const stand = (x: number): Pose => STANDING(z, x);
+  const stand = (x: number): Pose => ({ ...STANDING(z, x), feet: { Left: [x - 0.09, ANKLE, z], Right: [x + 0.09, ANKLE, z] } });
   return run(scene, sk, 'ex_lateral_step_stick', 4.8, [
     at(stand(0), 0, true), at(lift('Right', 0), 0.35), at(wide('Right', 0), 0.6), at(stick('Right', d), 0.85, true), at(stick('Right', d), 1.75, true), at(stand(d), 2.15, true),
     at(lift('Left', d), 2.5), at(wide('Left', d), 2.75), at(stick('Left', 0), 3.0, true), at(stick('Left', 0), 3.9, true),

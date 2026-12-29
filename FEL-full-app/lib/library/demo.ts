@@ -1438,7 +1438,7 @@ export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepb
   | 'pullbar' | 'lowbar' | 'dipbars' | 'dipbench' | 'legcurl' | 'proneincline' | 'decline' | 'preacher' | 'wall' | 'calfstep' | 'wallback' | 'rowseat' | 'dowel' | 'cphbench' | 'roller' | 'rollerseat'
   | 'doorpost' | 'doorway' | 'seatwall' | 'rollerthigh' | 'rollerquad' | 'rollerback' | 'rollerlow' | 'rollerit' | 'rollershin' | 'wallhinge' | 'wallhead' | 'lowbarfeet' | 'hyper45' | 'legpress' | 'hackpad' | 'rollerlat' | 'cphlong'
   | 'feetbox' | 'lowstep' | 'rowbench' | 'kneelbench' | 'rails' | 'ramp' | 'lyingpad'
-  | 'rings' | 'ballside' | 'ballbelly' | 'hamraise' | 'waistbar' | 'rollershins' | 'seatroller' | 'rollerneck' | 'ballkneel' | 'ballhips' | 'highbench' | 'ballback' | 'ballcalves' | 'ballshoulders' | 'ballfeet' | 'bike' | 'recumbent' | 'rower' | 'headhigh' | 'neckbench' | 'neckbenchprone' | 'donkey' | 'heelblock' | 'hyperpad';
+  | 'forearmbench' | 'rings' | 'ballside' | 'ballbelly' | 'hamraise' | 'waistbar' | 'rollershins' | 'seatroller' | 'rollerneck' | 'ballkneel' | 'ballhips' | 'highbench' | 'ballback' | 'ballcalves' | 'ballshoulders' | 'ballfeet' | 'bike' | 'recumbent' | 'rower' | 'headhigh' | 'neckbench' | 'neckbenchprone' | 'donkey' | 'heelblock' | 'hyperpad';
 /** A plain box (metres, the body's frame: +x its right, +y up, +z its front; rx tips it about x — NEGATIVE RAISES ITS +z (FRONT) END on the stage
  *  (measured 2026-12-26 on the preacher pad; this line said the −z end, and the pad was authored to it, backwards).
  *  (The stage puts the body's +x at its own −x: the spawned root carries the importer's mirror.) */
@@ -1486,7 +1486,7 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   // DEMO-LOOPS: a dowel planted beside the body (a single-leg hinge's support)
   dowel: [{ w: 0.03, h: 1.10, d: 0.03, x: 0.42, y: 0.55, z: 0.20 }],
   // the Copenhagen's bench: under the top knee, the shin hanging past its far edge (exerciseSignature.ts cph)
-  cphbench: [{ w: 0.50, h: 0.46, d: 0.30, y: 0.23, z: -0.31 }],
+  cphbench: [{ w: 0.50, h: 0.41, d: 0.30, y: 0.205, z: -0.31 }],
   // foam rollers (exerciseSignature.ts): under the calves, and under the seat
   roller: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: 0.56, cyl: true }],
   rollerseat: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.04, cyl: true }],
@@ -1537,6 +1537,8 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   // step and the bench of the donkey calf raise; the block under the heels; the high pad the legs hang off
   // (exerciseGymRest.ts) the knee pad and ankle roller of the glute-ham bench; a waist-high bar; the roller under the shins, a seated foot and the neck; the
   // ball a kneeling body hugs and the one under the hips; the high flat bench
+  // the bench under the forearms of the kneeling wrist curl: its far edge behind the wrists
+  forearmbench: [{ w: 0.95, h: 0.44, d: 0.26, y: 0.22, z: 0.50 }],
   // two rings on their straps (each a short handle); the ball at the right hand of a kneeling body
   rings: [{ w: 0.035, h: 0.035, d: 0.16, x: -0.27, y: 1.12, z: 0.02 }, { w: 0.035, h: 0.035, d: 0.16, x: 0.27, y: 1.12, z: 0.02 }, { w: 0.012, h: 1.30, d: 0.03, x: -0.29, y: 1.78, z: 0.02 }, { w: 0.012, h: 1.30, d: 0.03, x: 0.29, y: 1.78, z: 0.02 }],
   ballbelly: [{ w: 0.44, h: 0.44, d: 0.44, y: 0.22, z: 0.07, ball: true }],

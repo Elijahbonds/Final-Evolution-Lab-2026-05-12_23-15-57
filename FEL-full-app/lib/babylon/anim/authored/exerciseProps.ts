@@ -124,7 +124,7 @@ function seatedCalf(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function standingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const hips: Pair = { Left: [0.04, -0.42, 0.08], Right: [-0.04, -0.42, 0.08] };
   const p = (k: number): Pose => ({ bones: { ...STAND, RightUpLeg: [6, 0, 0], RightLeg: [k, 0, 0], RightFoot: [k > 60 ? 30 : 0, 0, 0] }, feet: { Left: [-0.09, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: hips, poles: bothDir(1, -0.2, 0), hipsY: 0 });
-  return run(scene, sk, 'ex_standing_leg_curl', 2.2, [at(p(6), 0, true), at(p(118), 0.8, true), at(p(118), 1.1, true)], true);
+  return run(scene, sk, 'ex_standing_leg_curl', 2.2, [at(p(22), 0, true), at(p(118), 0.8, true), at(p(118), 1.1, true)], true);
 }
 
 // ── hip thrusts and bridges ───────────────────────────────────────────────────────────────────────────────────────────

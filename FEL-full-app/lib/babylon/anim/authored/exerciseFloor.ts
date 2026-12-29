@@ -182,7 +182,7 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
   // the lying hamstring stretch: on the back, the right leg straight up held behind the thigh, the left long on the floor
   lyinghams: [{ ...LIE_BACK, bones: { ...LIE_BACK.bones, Neck: [12, 0, 0], RightUpLeg: [-82, 0, 0], RightLeg: [4, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0] }, hands: { Right: [0.14, 0.52, 0.02], Left: [0.04, 0.50, 0.02] }, poles: bothDir(1, 0, -0.3) }],
   // lying face down, the forehead on the stacked hands, breathing (crocodile breathing)
-  prone: [PRONE],
+  prone: [{ ...PRONE, hands: both(0.16, 0.08, 0.60), poles: bothDir(1, 0.3, 0.2) }],
   // seated on the floor, the legs long, folded forward reaching for the feet
   pike: [{ bones: { Hips: [36, 0, 0], Spine: [16, 0, 0], Spine1: [8, 0, 0], Neck: [6, 0, 0], LeftUpLeg: [-124, 0, 3], RightUpLeg: [-124, 0, -3], LeftLeg: [2, 0, 0], RightLeg: [2, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, hands: both(0.13, 0.14, 0.66), poles: bothDir(0.8, 0, -0.5), hipsY: -0.80 }],
   // the wide straddle: seated, the legs long and wide, reaching forward between them

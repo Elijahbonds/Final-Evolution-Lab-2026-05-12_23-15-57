@@ -42,7 +42,7 @@ function benchLegs(name: string, raise: boolean): Builder {
 const seatedLegTuck: Builder = (scene, sk) => {
   const p = (u: number): Pose => ({
     bones: { Hips: [-40 + 22 * u, 0, 0], Spine: [4 + 8 * u, 0, 0], Neck: [10, 0, 0], LeftUpLeg: [-34 - 80 * u, 0, 4], RightUpLeg: [-34 - 80 * u, 0, -4], LeftLeg: [6 + 100 * u, 0, 0], RightLeg: [6 + 100 * u, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] },
-    kneePoles: bothDir(0.1, 0.3, 1), hands: both(0.21, 0.47, -0.16), poles: bothDir(0.4, 0, -1), hipsY: SEAT_Y,
+    kneePoles: bothDir(0.1, 0.3, 1), hands: both(0.21, 0.50, -0.16), poles: bothDir(0.4, 0, -1), hipsY: SEAT_Y,
   });
   return rep2(scene, sk, 'ex_seated_leg_tuck', p(0), p(1), 0.8, 0.3, 0.9, 0.3);
 };

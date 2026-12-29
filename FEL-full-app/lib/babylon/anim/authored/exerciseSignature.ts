@@ -137,10 +137,10 @@ function boxJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   return run(scene, sk, 'ex_box_jump', 4.4, [
     at(STANDING(z0), 0, true), at(DIPPED(z0), 0.42, true), at(SWING(z0), 0.54), at(PUSH(z0), 0.66), at(FLIGHT(0.16, 0.42), 0.86), at(LANDED(zb, 0, top), 1.1, true), at(LANDED(zb, 0, top), 1.5, true),
     // (steps down backwards, one foot at a time, each straight down behind the box's edge: they went 10 cm through it)
-    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE + top + 0.08, 0.10] }, hipsY: top - 0.08, hipsZ: zb - 0.14 }, 2.3),
-    at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, -0.18] }, hipsY: top - 0.36, hipsZ: zb - 0.30 }, 2.75, true),
-    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + top + 0.04, 0.02], Right: [0.12, ANKLE, -0.18] }, hipsY: 0, hipsZ: -0.16 }, 3.1), at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + 0.14, -0.14], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.18 }, 3.35),
-    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.16 }, 3.6, true), at(STANDING(z0), 3.95, true),
+    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE + top + 0.08, 0.10] }, hipsY: top - 0.08, hipsZ: zb - 0.14 }, 2.42),
+    at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, -0.18] }, hipsY: top - 0.36, hipsZ: zb - 0.30 }, 3.0, true),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + top + 0.04, 0.02], Right: [0.12, ANKLE, -0.18] }, hipsY: 0, hipsZ: -0.16 }, 3.32), at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + 0.14, -0.14], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.18 }, 3.55),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.16 }, 3.82, true), at(STANDING(z0), 4.15, true),
   ]);
 }
 
@@ -194,6 +194,13 @@ function lateralHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
     at(oneLegStand('Left', 0.02, 0.04), 3.52, true), at({ ...mix(oneLegStand('Left', 0.02, 0.04), STANDING(0.04), 0.5), feet: { Left: [-0.09, ANKLE, 0.04], Right: [0.11, ANKLE + 0.17, 0.08] } }, 3.67), at(STANDING(0.04), 3.82, true),
   ]);
 }
+/** From standing in front of the low box back up onto it, in the keys from `t` on: the foot goes straight up before it goes over the edge, the toes held up. */
+const backOnto = (z1: number, top: number, t: number): ExKey[] => [
+    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.14, ANKLE, z1] } }, t, true),
+    // (the foot goes straight up in front of the box before it goes over it)
+    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.12, 0.44] }, hipsZ: z1 - 0.10 }, t + 0.35), at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.08, 0.20] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.05, hipsZ: 0.36 }, t + 0.55),
+    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.015, 0.02] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.10, hipsZ: 0.30 }, t + 0.7, true), at({ ...STANDING(0, 0, top), feet: { Left: [-0.12, ANKLE + top + 0.10, 0.14], Right: [0.12, ANKLE + top + 0.01, 0] }, bones: { ...STAND, RightFoot: [-12, 0, 0] }, hipsY: 0.36, hipsZ: 0.06 }, t + 1.2), at(STANDING(0, 0, top), t + 1.5, true),
+];
 /** ex_drop_landing — standing on a low box (demo.ts PROP_SHAPES stepbox), step off forward (not a jump), land on both feet
  *  and stick; step back up. */
 function dropLanding(scene: Scene, sk: Skeleton): AnimationGroup | null {
@@ -204,9 +211,7 @@ function dropLanding(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const keys = dense([
     at(STANDING(0, 0, top), 0, true),
     at({ ...STANDING(0, 0, top), bones: { ...STAND, RightUpLeg: [-34, 0, 0], RightLeg: [30, 0, 0] }, feet: { Left: [-0.12, ANKLE + top, 0] }, hipsZ: 0.02 }, 0.5, true),
-    at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at(LANDED(z1), 1.9, true), at(STANDING(z1), 2.3, true),
-    at({ ...STANDING(z1), feet: { Left: [-0.12, ANKLE, z1], Right: [0.12, ANKLE + top, 0.02] }, hipsY: 0.10, hipsZ: 0.30 }, 3.0, true),
-    at(STANDING(0, 0, top), 3.8, true),
+    at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at(LANDED(z1), 1.9, true), ...backOnto(z1, top, 2.3),
   ], 4.6);
   const i = keys.findIndex((e) => Math.abs(e.t - 0.675) < 1e-6);
   keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
@@ -219,10 +224,7 @@ function depthJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
     at(STANDING(0, 0, top), 0, true),
     at({ ...STANDING(0, 0, top), bones: { ...STAND, RightUpLeg: [-34, 0, 0], RightLeg: [30, 0, 0] }, feet: { Left: [-0.12, ANKLE + top, 0] }, hipsZ: 0.02 }, 0.5, true),
     at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at({ ...STANDING(z1), bones: { ...STAND, LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: { Left: [-0.14, ANKLE + 0.07, z1], Right: [0.14, ANKLE + 0.07, z1] }, hipsY: 0.07 }, 1.36),
-    at(FLIGHT(z1, 0.30), 1.60, true), at(LANDED(z1), 1.92, true), at(LANDED(z1), 2.5, true), at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.14, ANKLE, z1] } }, 2.9, true),
-    // (the foot goes straight up in front of the box before it goes over it)
-    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.12, 0.44] }, hipsZ: z1 - 0.10 }, 3.25), at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.08, 0.20] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.05, hipsZ: 0.36 }, 3.45),
-    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.015, 0.02] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.10, hipsZ: 0.30 }, 3.6, true), at({ ...STANDING(0, 0, top), feet: { Left: [-0.12, ANKLE + top + 0.10, 0.14], Right: [0.12, ANKLE + top + 0.01, 0] }, bones: { ...STAND, RightFoot: [-12, 0, 0] }, hipsY: 0.36, hipsZ: 0.06 }, 4.1), at(STANDING(0, 0, top), 4.4, true),
+    at(FLIGHT(z1, 0.30), 1.60, true), at(LANDED(z1), 1.92, true), at(LANDED(z1), 2.5, true), ...backOnto(z1, top, 2.9),
   ], 5.0);
   const i = keys.findIndex((e) => Math.abs(e.t - 0.675) < 1e-6);
   keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
@@ -248,7 +250,7 @@ function snapDown(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  PROP_SHAPES dowel); the left hand hangs. */
 function supportedSlRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const dowel: V3 = [0.42, 0, 0.20];
-  const top: Pose = { bones: { ...STAND, RightUpLeg: [10, 0, 0], RightLeg: [12, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.04, -0.50, 0.06] }, handsAt: { Right: [dowel[0], 0.98, dowel[2]] }, poles: bothDir(0.5, -0.6, -0.3), hipsY: 0 };
+  const top: Pose = { bones: { ...STAND, RightUpLeg: [8, 0, 0], RightLeg: [28, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.04, -0.50, 0.06] }, handsAt: { Right: [dowel[0], 0.98, dowel[2]] }, poles: bothDir(0.5, -0.6, -0.3), hipsY: 0 };
   const low: Pose = { bones: { Hips: [70, 0, 0], Spine: [2, 0, 0], Neck: [-32, 0, 0], RightUpLeg: [2, 0, 0], RightLeg: [4, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.05, -0.52, 0.02] }, handsAt: { Right: [dowel[0], 0.72, dowel[2]] }, poles: bothDir(0.5, -0.6, -0.3), hipsY: -0.08, hipsZ: -0.10 };
   return run(scene, sk, 'ex_supported_sl_rdl', 3.0, [at(top, 0, true), at(low, 1.2, true), at(low, 1.5, true), at(top, 2.6, true)], true);
 }
@@ -359,7 +361,7 @@ function cph(drop: number): Pose {
   return {
     bones: { Hips: [0, -90, 90], Spine: [0, 0, -12 + drop * 10], Spine1: [0, 0, -8], Neck: [0, 0, -4], LeftFoot: [10, 0, 0], RightFoot: [-6, 0, 0] },
     feet: { Left: [-0.02, 0.16, 0.54], Right: [0.04, 0.10, 0.86 - drop * 0.06] }, kneePoles: { Left: [0.2, 1, 1], Right: [1, 0, 0] },
-    hands: { Right: [0.24, 0.07, -0.50], Left: [0.04, 0.50 - drop * 0.12, 0.10] }, poles: { Right: [0, -1, 0.1], Left: [1, 0, 0] }, hipsY,
+    hands: { Right: [0.24, 0.07, -0.50], Left: [0.06, 0.52 - drop * 0.12, 0.10] }, poles: { Right: [0, -1, 0.1], Left: [1, 0, 0] }, hipsY,
   };
 }
 const turnP = (p: Pose): Pose => {
@@ -378,7 +380,7 @@ const copenhagenRaise = (scene: Scene, sk: Skeleton) => run(scene, sk, 'ex_copen
 function calfSmr(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const p = (u: number): Pose => ({
     bones: { Hips: [-52, 0, 0], Spine: [12, 0, 0], Neck: [20, 0, 0], LeftFoot: [-4, 0, 0], RightFoot: [-4, 0, 0] },
-    feet: both(0.11, 0.21, 0.86 + u * 0.14), kneePoles: bothDir(0, 1, 0.2), handsAt: both(0.22, 0.06, -0.30 + u * 0.14), poles: bothDir(0.3, 0, -1), hipsY: -0.72, hipsZ: u * 0.14,
+    feet: both(0.11, 0.21, 0.86 + u * 0.14), kneePoles: bothDir(0, 1, 0.2), handsAt: both(0.22, 0.06, -0.19), poles: bothDir(0.3, 0, -1), hipsY: -0.72, hipsZ: u * 0.14,
   });
   return run(scene, sk, 'ex_calf_smr', 3.0, [at(p(0), 0, true), at(p(1), 1.4, true)], true);
 }
@@ -387,7 +389,7 @@ function calfSmr(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function piriformisSmr(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const p = (u: number): Pose => ({
     bones: { Hips: [-40, 0, -6], Spine: [10, 0, 0], Neck: [16, 0, 0], RightFoot: [0, 0, 0] },
-    feet: { Left: [-0.14, ANKLE, 0.46 + u * 0.06], Right: [-0.06, 0.53, 0.36 + u * 0.06] }, kneePoles: { Left: [-0.1, 1, 0.4], Right: [1, 0.3, 0.2] }, handsAt: both(0.24, 0.06, -0.34 + u * 0.06), poles: bothDir(0.3, 0, -1), hipsY: -0.70, hipsZ: u * 0.06,
+    feet: { Left: [-0.14, ANKLE, 0.49], Right: [-0.06, 0.53, 0.36 + u * 0.06] }, kneePoles: { Left: [-0.1, 1, 0.4], Right: [1, 0.3, 0.2] }, handsAt: both(0.31, 0.06, -0.24), poles: bothDir(0.3, 0, -1), hipsY: -0.70, hipsZ: u * 0.06,
   });
   return run(scene, sk, 'ex_piriformis_smr', 2.4, [at(p(0), 0, true), at(p(1), 1.2, true)], true);
 }

@@ -2,6 +2,19 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, thirteenth entry: 13 demos repaired, 10 much better
+
+**What a player notices.** Feet, hands and benches where they belong in demos people see often. Now clean on both bodies: the vertical jump and the single-leg RDL (the free toe scraped the floor), the supported single-leg RDL,
+the box jump (a jerk stepping down), the drop landing (the foot went 11 cm through the box), the single-leg pogo, the lateral step and stick, the hands-elevated pike push-up (the hands were 15 cm in the bench), the hack
+squat, the standing leg curl, the calf and piriformis rolls, lying face down. Much less, still listed: the split jump's slide 53 -> 15 cm, the prone Y-T's hands 91 -> 16 cm, the pogos and lateral hops 9-22 -> 4-6 cm, the dot
+drill 30 -> 10 cm, the Copenhagen raise.
+
+**Lists:** form 367 -> 354 loops; motion 62; contact pass left out 224. Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** box jump 3.6 -> 3.82 s to the last step down; the Copenhagen's bench 46 -> 41 cm; the wrist curl's bench is its own, 26 cm deep instead of 34.
+**Changed guard (flag).** The calf roll is on the guard's list of loops that move less on purpose: the hands stay planted and the body rolls over them; they slid 14 cm along the floor.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
 
 **What a player notices.** Ring dips, skating, sledgehammer swings, the lying bent-leg groin stretch, the side-lying floor stretch, the chest stretch and the balance on the ball, the ball torso rotation (and the

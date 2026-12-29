@@ -120,7 +120,7 @@ export function buildExJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
     { t: 0, bones: { ...STAND }, feet: STANCE, hands: HANG, poles: HANG_POLES, hipsY: 0, hold: true },
     { t: 0.45, bones: { Hips: [24, 0, 0], Spine: [12, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: STANCE, kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.62, -0.30), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.28, hold: true },
     // take-off: arms driven up, legs long, toes pointed — the body leaves the floor (hipsY > 0, no foot targets)
-    { t: 0.68, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-4, 4), LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, hands: both(0.20, 2.05 + 0.10, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 },
+    { t: 0.68, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-4, 4), LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, feet: { Left: [STANCE.Left![0], ANKLE + 0.10, STANCE.Left![2]], Right: [STANCE.Right![0], ANKLE + 0.10, STANCE.Right![2]] }, hands: both(0.20, 2.05 + 0.10, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 },
     { t: 0.88, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-10, 14), LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, hands: both(0.22, 2.0 + 0.24, 0.14), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.24, hold: true },
     { t: 1.1, bones: { Hips: [0, 0, 0], Spine: [2, 0, 0], ...legs(-14, 18), LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, hands: both(0.24, 1.70 + 0.06, 0.20), poles: bothDir(0.6, -0.2, -0.6), hipsY: 0.06 },
     // land: soft knees, hips back, arms forward

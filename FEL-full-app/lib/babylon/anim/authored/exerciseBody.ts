@@ -101,7 +101,7 @@ function sumoDeadlift(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_sl_rdl — the single-leg Romanian deadlift: standing on the left, the trunk tips forward as the right leg reaches long
  *  behind, one line from the head to the heel; the hands hang toward the floor. */
 function slRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top: Pose = { bones: { ...STAND, RightUpLeg: [10, 0, 0], RightLeg: [12, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [-0.09, -0.52, 0.08], Right: [0.09, -0.52, 0.08] }, poles: HANG_POLES, hipsY: 0 };
+  const top: Pose = { bones: { ...STAND, RightUpLeg: [8, 0, 0], RightLeg: [28, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [-0.09, -0.52, 0.08], Right: [0.09, -0.52, 0.08] }, poles: HANG_POLES, hipsY: 0 };
   const low: Pose = { bones: { Hips: [76, 0, 0], Spine: [2, 0, 0], Neck: [-34, 0, 0], RightUpLeg: [2, 0, 0], RightLeg: [4, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [-0.07, -0.53, 0.04], Right: [0.07, -0.53, 0.04] }, poles: HANG_POLES, hipsY: -0.08, hipsZ: -0.10 };
   return run(scene, sk, 'ex_sl_rdl', 3.0, [at(top, 0, true), at(low, 1.2, true), at(low, 1.5, true), at(top, 2.6, true)], true);
 }
@@ -379,7 +379,10 @@ function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
     return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.08), -0.40, -0.16], [back]: [sx(back, 0.06), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
   };
   const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
-  return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(air, 0.6), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(air, 1.7)]);
+  // (the feet leave the floor straight up and come down straight onto their new spots: they were dragged half a metre along it)
+  const off = (front: Side): Pose => { const p = low(front), up = (f?: V3): V3 => [f![0], f![1] + 0.07, f![2] * 0.92]; return { ...air, feet: { Left: up(p.feet!.Left), Right: up(p.feet!.Right) }, kneePoles: p.kneePoles, hipsY: 0.02 }; };
+  const over: Pose = { ...air, feet: both(0.13, ANKLE + 0.17, 0.02), kneePoles: bothDir(0.1, 0, 1) };
+  return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(off('Left'), 0.5), at(over, 0.68), at(off('Right'), 0.86), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(off('Right'), 1.6), at(over, 1.78), at(off('Left'), 1.96)]);
 }
 
 /** ex_sl_jump — a one-leg vertical jump: on the left, the right knee up; dip, jump, land soft on the same foot. */
@@ -401,7 +404,8 @@ export function hops(scene: Scene, sk: Skeleton, name: string, places: [number, 
     const free: Record<string, Deg3> = oneLeg ? { RightUpLeg: [-40, 0, 0], RightLeg: [76, 0, 0], RightFoot: [20, 0, 0] } : {};
     keys.push({ t, bones: { Hips: [8, 0, 0], Spine: [4, 0, 0], ...free, LeftFoot: [-10, 0, 0], ...(oneLeg ? {} : { RightFoot: [-10, 0, 0] }) }, feet, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.0, -0.36, 0.14], Right: [0.0, -0.36, 0.14] }, poles: bothDir(0.3, -0.6, -0.6), hipsY: -0.10, hipsX: x, hipsZ: z, hold: true });
     const [nx, nz] = places[(i + 1) % n];
-    keys.push({ t: t + period / n / 2, bones: { Hips: [2, 0, 0], Spine: [2, 0, 0], ...free, LeftUpLeg: [-6, 0, 0], LeftLeg: [10, 0, 0], LeftFoot: [26, 0, 0], ...(oneLeg ? {} : { RightUpLeg: [-6, 0, 0], RightLeg: [10, 0, 0], RightFoot: [26, 0, 0] }) }, rel: { Left: [0.0, -0.30, 0.18], Right: [0.0, -0.30, 0.18] }, poles: bothDir(0.3, -0.6, -0.6), hipsY: height, hipsX: (x + nx) / 2, hipsZ: (z + nz) / 2 });
+    keys.push({ t: t + period / n / 2, bones: { Hips: [2, 0, 0], Spine: [2, 0, 0], ...free, LeftUpLeg: [-6, 0, 0], LeftLeg: [10, 0, 0], LeftFoot: [26, 0, 0], ...(oneLeg ? {} : { RightUpLeg: [-6, 0, 0], RightLeg: [10, 0, 0], RightFoot: [26, 0, 0] }) }, rel: { Left: [0.0, -0.30, 0.18], Right: [0.0, -0.30, 0.18] }, poles: bothDir(0.3, -0.6, -0.6), hipsY: height, hipsX: (x + nx) / 2, hipsZ: (z + nz) / 2, ...(oneLeg ? { feet: { Left: [(x + nx) / 2 - 0.08, ANKLE + 0.09 + height, (z + nz) / 2 + 0.06] } as Pair, kneePoles: bothDir(0.1, 0, 1) }
+      : x !== nx || z !== nz ? { feet: { Left: [(x + nx) / 2 - 0.13, ANKLE + 0.09 + height, (z + nz) / 2 + 0.08], Right: [(x + nx) / 2 + 0.13, ANKLE + 0.09 + height, (z + nz) / 2 + 0.08] } as Pair, kneePoles: bothDir(0.1, 0, 1) } : {}) });
   });
   return loop(scene, sk, name, period, keys);
 }
