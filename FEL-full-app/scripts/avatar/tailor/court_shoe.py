@@ -52,7 +52,7 @@ def court(lod=1.0):
     rim = [top, top + Tn * pad * .62 + nn * pad * .10, top + Tn * pad * .95 - nn * pad * .55, top + Tn * pad * .60 - nn * pad * 1.35, top - Tn * pad * .5 - nn * pad * 1.75, top - up * (.004 + .020 * ank)[:, None] - nn * pad * 1.3]; rim = rim if hi else [rim[i] for i in (0, 1, 3, 5)]; M['rim'] = grid(np.array(rim), np.tile(u, (len(rim), 1)), np.tile(np.linspace(0, 1, len(rim))[:, None], (1, n)))
     for s, nm in ((1, 'moon_out'), (-1, 'moon_in')): M[nm] = moon(L, s, hi)
     # the heel tab over the two crescents' meeting line, folded over the collar
-    a = np.array([-1, -.94, -.5, 0, .5, .94, 1]) if hi else np.array([-1, 0, 1.]); w_ = lambda q: .62 + .16 * np.cos(q * math.pi); T = np.array([.0, .2, .45, .7, .9, .97]) if hi else np.array([.0, .35, .7, .97]); G = []
+    a = np.array([-1, -.94, -.5, 0, .5, .94, 1]); w_ = lambda q: .62 + .16 * np.cos(q * math.pi); T = np.array([.0, .2, .45, .7, .9, .97]) if hi else np.array([.0, .35, .7, .97]); G = []
     for q in T: kk = a * w_(q); uu = L.of_k(kk); G.append(L.S(uu, q) + L.n(uu, np.clip(q, .01, .99)) * np.where(np.abs(a) > .97, .0004, .0033)[:, None])
     e_ = L.S(L.of_k(a * w_(1.)), 1.); G += [e_ + up * .0050 + np.array([0, 0, -.0012]), e_ + up * .0054 + np.array([0, 0, .0052]), e_ - up * .0080 + np.array([0, 0, .0098])]; T = np.r_[T, 1.06, 1.14, 1.3]; M['tab'] = grid(np.array(G), np.tile(a * .5 + .5, (len(G), 1)), np.tile(T[:, None] / 1.3, (1, len(a))), close=False)
     # the tongue: thick, standing up behind the laces

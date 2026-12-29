@@ -88,7 +88,7 @@ describe('the skin under the trousers, and what of them is drawn', () => {
   it('the open jacket leaves the strip between its fronts, and covers the back whole', () => { expect(Array.from(insideJacket([0, 1.25, 0.12, 0.08, 1.2, 0.12, 0.14, 1.25, 0.09, 0, 1.25, -0.12, 0.42, 1.39, 0]))).toEqual([0, 0, 1, 1, 1]); });
   it('of a tee under the jacket only the front strip, the neck and the hem are drawn; other pieces whole', () => {
     const P = [[0, 1.2, 0.1], [0.03, 1.2, 0.1], [0, 1.25, 0.1], [0.15, 1.45, 0], [0.18, 1.4, 0], [0.2, 1.42, 0], [0.1, 0.93, 0.1], [0.12, 0.93, 0.1], [0.1, 0.99, 0.1]].flat(), ind = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    expect(withoutCovered(ind, Array(9).fill(2), P, [1])).toEqual([0, 1, 2, 6, 7, 8]); expect(withoutCovered(ind, Array(9).fill(2), P, [0])).toEqual(ind);
+    expect(withoutCovered(ind, Array(9).fill(2), P, [1])).toEqual([0, 1, 2, 6, 7, 8]); expect(withoutCovered([6, 7, 7], Array(9).fill(2), P, [1], [1])).toEqual([]); expect(withoutCovered(ind, Array(9).fill(2), P, [0])).toEqual(ind);
   });
   it('and it is drawn in under the jacket, but for that strip; other pieces stay where they are', () => {
     const P = [0, 1.2, 0.1, 0.1, 1.2, 0.1, 0, 1.2, -0.1], N = [0, 0, 1, 0, 0, 1, 0, 0, -1], r = Array.from(sunkUnder(P, N, [2, 2, 3], [1])); expect(r[2]).toBeCloseTo(0.1, 5); expect(r[5]).toBeCloseTo(0.091, 5); expect(r[8]).toBeCloseTo(-0.091, 5); expect(Array.from(sunkUnder(P, N, [2, 2, 3], [0]))[5]).toBeCloseTo(0.1, 5);
