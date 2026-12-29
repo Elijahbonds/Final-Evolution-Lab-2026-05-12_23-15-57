@@ -22,6 +22,9 @@ interface Cell { x: number; y: number; w: number; h: number; repU: number; repV:
 
 const CELL = 256;
 const PAD = 2;
+/** Largest atlas packed in memory before it is downscaled for upload. */
+export const ATLAS_PACK_MAX_W = 1024;
+export const ATLAS_PACK_MAX_H = 4096;
 
 async function pixelsOf(tex: Texture | null): Promise<{ data: Uint8Array; w: number; h: number } | null> {
   if (!tex) return null;
@@ -108,6 +111,13 @@ export async function joinBodyParts(scene: Scene, parts: readonly AbstractMesh[]
   atlasH = Math.max(atlasH, cy);
   // power-of-two height
   let H = 1; while (H < atlasH) H *= 2;
+
+  // Refuse an oversized atlas before allocating it. The cast body's tiled hair needs 1024 x 4096 here (16 MiB) and is
+  // uploaded smaller below; anything larger leaves the agent with its unjoined parts.
+  if (!Number.isFinite(H) || atlasW > ATLAS_PACK_MAX_W || H > ATLAS_PACK_MAX_H) return null;
+  for (const cell of cells.values()) {
+    if (cell.x < 0 || cell.y < 0 || cell.x + cell.w > atlasW || cell.y + cell.h > H) return null;
+  }
 
   const atlas = new Uint8Array(atlasW * H * 4);
   let anyAlphaTest = false;

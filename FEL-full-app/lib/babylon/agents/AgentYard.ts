@@ -19,7 +19,7 @@ import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
 import { ageLabel, displayNameOf } from '@/lib/agents/agentDisplayNames';
 import { TAG_H, TAG_W, nameTagLift, nameTagLiftShare, nameTagNameOnly, nameTagScale } from './agentNameTag';
-import { buildFelAgentBody, type FelAgentBody } from './agentFelBody';
+import { buildFelAgentBody, retainFelTextures, type FelAgentBody } from './agentFelBody';
 import { felBodyKindFor, type FelLod } from './agentFelLod';
 
 /**
@@ -282,6 +282,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
 
   // FEL BODIES: loaded after the yard stands; the simple figure stays until its body is ready, and stays if it fails.
   let disposed = false;
+  const releaseFelTextures = retainFelTextures(scene);
   const felObs = scene.onBeforeRenderObservable.add(() => {
     const cam = scene.activeCamera;
     if (!cam) return;
@@ -360,6 +361,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
       for (const m of members) { m.fel?.dispose(); m.fel = null; m.body.dispose(); }
       for (const e of extra) { e.material?.dispose(); e.dispose(); }
       root.dispose();
+      releaseFelTextures();
     },
   };
 }

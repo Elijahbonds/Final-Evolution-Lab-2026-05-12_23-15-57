@@ -8,18 +8,17 @@
  * opens the real page, a way back) and the Coast's door (coast/door.ts: hrefs carrying ?from= and ?spot=).
  *
  * ITS OWN SWITCH, OFF BY DEFAULT. The open-world spec's switch (world.openWorld / WORLD_OPEN_WORLD_ENABLED) was never
- * built, so this link has its own: world.agentOfficeDoor, server twin AGENT_OFFICE_DOOR_ENABLED (only '1' is on).
+ * built, so this link has its own, AGENT_OFFICE_DOOR_ENABLED (only the exact value '1' on the server turns it on).
  * With it off nothing is built. No existing switch is read or changed here.
  *
  * The office keeps its own owner gate (yardAccess.ts): the door only leads to the page, and the page still answers 404
  * to anyone who is not the owner.
  *
- * Pure: no Babylon, no DOM beyond reading the address when there is one.
+ * Pure: no Babylon, no DOM.
  */
 
 import { yardGate, yardHeart, PATH_Z, HUB_MAX_X } from './yardLayout';
 
-export const AGENT_OFFICE_DOOR_KNOB = 'world.agentOfficeDoor';
 export const AGENT_OFFICE_DOOR_ENV = 'AGENT_OFFICE_DOOR_ENABLED';
 /** Ships off. */
 export const AGENT_OFFICE_DOOR = 0;
@@ -30,24 +29,18 @@ export const AGENT_OFFICE_ROUTE = '/owner/agent-yard';
 export const OPEN_WORLD_ROUTE = '/owner/agent-yard';
 export const AGENT_OFFICE_DOOR_SPOT = 'agent-office-door';
 
-/** The server twin: only '1' (or 'true') is on. */
+/** The server switch: only the exact value '1' turns the doorway on. Read on the server page only. */
 export function agentOfficeDoorEnvOn(env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}): boolean {
-  const v = (env[AGENT_OFFICE_DOOR_ENV] ?? '').trim().toLowerCase();
-  return v === '1' || v === 'true';
+  try {
+    return env[AGENT_OFFICE_DOOR_ENV] === '1';
+  } catch {
+    return false;
+  }
 }
 
-/**
- * Is the doorway on? The address's ?world.agentOfficeDoor= wins, then the server twin, then the shipped default (off).
- * `knob` lets a caller hand in the feel panel's value.
- */
-export function agentOfficeDoorOn(opts: { search?: string; env?: Record<string, string | undefined>; knob?: number } = {}): boolean {
-  try {
-    const s = opts.search ?? (typeof window !== 'undefined' ? window.location.search : '');
-    const q = new URLSearchParams(s).get(AGENT_OFFICE_DOOR_KNOB);
-    if (q !== null && q !== '' && Number.isFinite(Number(q))) return Number(q) >= 0.5;
-  } catch { /* no address to read */ }
-  if (agentOfficeDoorEnvOn(opts.env)) return true;
-  return (opts.knob ?? AGENT_OFFICE_DOOR) >= 0.5;
+/** Is the doorway on? Only the boolean the server page passes down turns it on. The address cannot. */
+export function agentOfficeDoorOn(opts: { enabled?: boolean } = {}): boolean {
+  return opts?.enabled === true;
 }
 
 export interface OfficeDoorway {
@@ -80,19 +73,48 @@ export function inDoorRing(x: number, z: number, d: OfficeDoorway = officeDoorwa
   return Math.hypot(x - d.ring[0], z - d.ring[1]) <= d.ringR;
 }
 
-/** The page the doorway opens: the office, told where the walker came from so the way back can land them there. */
-export function officeEntryHref(spot: string = AGENT_OFFICE_DOOR_SPOT): string {
-  return `${AGENT_OFFICE_ROUTE}?${new URLSearchParams({ from: 'world', spot }).toString()}`;
+/** Limits on the incoming link values. The only doorway spot is the agent office door. */
+export const OFFICE_FROM_MAX = 16;
+export const OFFICE_SPOT_MAX = 32;
+
+export function isAllowedOfficeSpot(spot: unknown): spot is string {
+  return typeof spot === 'string' && spot.length > 0 && spot.length <= OFFICE_SPOT_MAX && spot === AGENT_OFFICE_DOOR_SPOT;
 }
 
-/** The way back out of the office, landing beside the doorway. */
+/**
+ * The doorway link values in an address, or null when any of them is too long or not one this doorway writes.
+ * An address with no spot (an older link) is read as the agent office door.
+ */
+export function officeLinkQuery(search: string): { readonly from: 'world' | 'agent-office'; readonly spot: string } | null {
+  try {
+    const q = new URLSearchParams(search);
+    const froms = q.getAll('from'), spots = q.getAll('spot');
+    if (froms.length !== 1 || spots.length > 1) return null;
+    const from = froms[0];
+    if (from.length > OFFICE_FROM_MAX || (from !== 'world' && from !== 'agent-office')) return null;
+    const spot = spots.length ? spots[0] : AGENT_OFFICE_DOOR_SPOT;
+    if (spot.length > OFFICE_SPOT_MAX || !isAllowedOfficeSpot(spot)) return null;
+    return { from, spot };
+  } catch {
+    return null;
+  }
+}
+
+/** The page the doorway opens: the office, told where the walker came from so the way back can land them there. */
+export function officeEntryHref(spot: string = AGENT_OFFICE_DOOR_SPOT): string {
+  const s = isAllowedOfficeSpot(spot) ? spot : AGENT_OFFICE_DOOR_SPOT;
+  return `${AGENT_OFFICE_ROUTE}?${new URLSearchParams({ from: 'world', spot: s }).toString()}`;
+}
+
+/** The way back out of the office, landing beside the doorway. The server switch alone decides whether a doorway is there. */
 export function officeExitHref(spot: string = AGENT_OFFICE_DOOR_SPOT): string {
-  return `${OPEN_WORLD_ROUTE}?${new URLSearchParams({ from: 'agent-office', spot, 'world.agentOfficeDoor': '1' }).toString()}`;
+  const s = isAllowedOfficeSpot(spot) ? spot : AGENT_OFFICE_DOOR_SPOT;
+  return `${OPEN_WORLD_ROUTE}?${new URLSearchParams({ from: 'agent-office', spot: s }).toString()}`;
 }
 
 /** True when the office was opened through the doorway. */
 export function cameFromWorld(search: string): boolean {
-  try { return new URLSearchParams(search).get('from') === 'world'; } catch { return false; }
+  return officeLinkQuery(search)?.from === 'world';
 }
 
 export type XZ = readonly [number, number];

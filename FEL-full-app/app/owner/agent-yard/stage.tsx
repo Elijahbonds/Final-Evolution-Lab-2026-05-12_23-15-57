@@ -44,7 +44,7 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage() {
+export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const doorway = useRef<DoorwayHandle | null>(null);
@@ -126,7 +126,7 @@ export function AgentYardStage() {
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
     // THE OPEN-WORLD LINK: the doorway at the gate, only while its own switch is on (off by default).
-    const door = agentOfficeDoorOn();
+    const door = agentOfficeDoorOn({ enabled: doorEnabled });
     setDoorOn(door);
     if (door) doorway.current = buildOfficeDoorway(h.scene);
     setCounts(y.counts);
@@ -135,7 +135,7 @@ export function AgentYardStage() {
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
     // opened through the doorway from the world: stand at the gate, facing the ranks
-    if (agentOfficeDoorOn() && cameFromWorld(window.location.search)) {
+    if (door && cameFromWorld(window.location.search)) {
       const g = y.gate;
       h.view('walk', { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z });
     }
@@ -160,11 +160,13 @@ export function AgentYardStage() {
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
       doorway.current?.dispose();
       doorway.current = null;
+      // a roster change may have replaced the first yard in this scene; that one holds the textures now
+      if (yard.current && yard.current !== y) yard.current.dispose();
       y.dispose();
       h.dispose();
       engine.dispose();
     };
-  }, [built]);
+  }, [built, doorEnabled]);
 
   const look = useCallback((where: 'yard' | 'close' | 'walk' | 'courts' | 'map') => {
     const h = proto.current, y = yard.current;
@@ -176,12 +178,12 @@ export function AgentYardStage() {
       // here the yard is a walk, not a cut. WASD takes you down the path and in among the bodies.
       const g = y?.gate;
       // with the doorway switch on, start inside the doorway's walk-up ring (3 m toward the town), so the card is up
-      const sx = g && agentOfficeDoorOn() ? officeDoorway().ring[0] : g?.pos.x;
+      const sx = g && agentOfficeDoorOn({ enabled: doorEnabled }) ? officeDoorway().ring[0] : g?.pos.x;
       h.view('walk', g ? { x: sx ?? g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
       return;
     }
     if (y) yardCamera(h, y, where === 'close');
-  }, []);
+  }, [doorEnabled]);
 
   const taken = survey ? new Date(survey.takenMs) : null;
   return (

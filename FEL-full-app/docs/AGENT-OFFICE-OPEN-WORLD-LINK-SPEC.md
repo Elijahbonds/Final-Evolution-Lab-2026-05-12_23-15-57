@@ -49,8 +49,9 @@ the Venice hub's town, on the owner-only page `/owner/agent-yard`. This pass add
 Its switch, `world.openWorld` / `WORLD_OPEN_WORLD_ENABLED`, was never built: no file in the repository reads it, and
 `lib/adventure/world/openWorld.ts` does not exist. So the link cannot sit behind that switch, and it gets its own.
 
-**The switch.** `world.agentOfficeDoor` (address or feel panel) with the server twin `AGENT_OFFICE_DOOR_ENABLED`
-(only `1` turns it on), in the new file `lib/agents/agentOfficeDoor.ts`. Default **off**. No existing switch default
+**The switch.** The server-only `AGENT_OFFICE_DOOR_ENABLED` (only the exact value `1` turns it on), in
+`lib/agents/agentOfficeDoor.ts`. The owner page reads it after `requireYardOwner()` and passes the boolean through the
+loader to the stage. The address cannot turn it on, and the doorway links carry no switch. Default **off**. No existing switch default
 changes.
 
 **The doorway.** Modelled on the city's service doors (`cityServices.ts`, `cityServiceLinks.ts`: a lit doorway, a

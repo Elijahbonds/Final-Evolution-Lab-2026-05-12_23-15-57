@@ -10,7 +10,9 @@ export interface DecodedImage { readonly bmp: ImageBitmap; readonly w: number; r
 
 export async function decodeGlbBaseColors(url: string): Promise<Map<string, DecodedImage>> {
   const out = new Map<string, DecodedImage>();
-  const buf = await (await fetch(url)).arrayBuffer();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('body file did not load: ' + res.status);
+  const buf = await res.arrayBuffer();
   const dv = new DataView(buf);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
   const jsonLen = dv.getUint32(12, true);
@@ -23,15 +25,20 @@ export async function decodeGlbBaseColors(url: string): Promise<Map<string, Deco
     const webp = t.extensions?.EXT_texture_webp?.source;
     return webp ?? t.source ?? null;
   };
-  for (const m of json.materials ?? []) {
-    const img = imageOfTexture(m.pbrMetallicRoughness?.baseColorTexture?.index);
-    if (img === null) continue;
-    const im = json.images[img];
-    if (im.bufferView === undefined) continue;
-    const bv = json.bufferViews[im.bufferView];
-    const bytes = new Uint8Array(buf, binStart + (bv.byteOffset ?? 0), bv.byteLength);
-    const bmp = await createImageBitmap(new Blob([bytes], { type: im.mimeType ?? 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    out.set(String(m.name).toLowerCase(), { bmp, w: bmp.width, h: bmp.height });
+  try {
+    for (const m of json.materials ?? []) {
+      const img = imageOfTexture(m.pbrMetallicRoughness?.baseColorTexture?.index);
+      if (img === null) continue;
+      const im = json.images[img];
+      if (im.bufferView === undefined) continue;
+      const bv = json.bufferViews[im.bufferView];
+      const bytes = new Uint8Array(buf, binStart + (bv.byteOffset ?? 0), bv.byteLength);
+      const bmp = await createImageBitmap(new Blob([bytes], { type: im.mimeType ?? 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      out.set(String(m.name).toLowerCase(), { bmp, w: bmp.width, h: bmp.height });
+    }
+  } catch (e) {
+    for (const img of out.values()) img.bmp.close();
+    throw e;
   }
   return out;
 }

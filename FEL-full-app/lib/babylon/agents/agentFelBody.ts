@@ -12,7 +12,7 @@
  */
 
 import '@babylonjs/loaders/glTF';
-import { Mesh, Quaternion, SceneLoader, TransformNode, Vector3, type AbstractMesh, type AssetContainer, type Scene, type Skeleton } from '@babylonjs/core';
+import { Mesh, Quaternion, SceneLoader, TransformNode, Vector3, type AbstractMesh, type PBRMaterial, type RawTexture, type AssetContainer, type Scene, type Skeleton } from '@babylonjs/core';
 import { finishHeroOne } from '@/lib/babylon/core/heroOne';
 import { useSelfHostedKtx2 } from '@/lib/babylon/core/ktx2Decoder';
 import type { AgentState } from '@/lib/agents/agentState';
@@ -47,37 +47,105 @@ async function containerFor(scene: Scene, kind: FelBodyKind, lod: FelLod): Promi
   return p;
 }
 
-interface Joined { mesh: Mesh }
-const atlasByKind = new Map<FelBodyKind, import('@babylonjs/core').RawTexture>();
-const decodedCache = new Map<FelBodyKind, Promise<Map<string, DecodedImage> | null>>();
-function decodedFor(kind: FelBodyKind): Promise<Map<string, DecodedImage> | null> {
-  let p = decodedCache.get(kind);
+interface Joined { mesh: Mesh; material: PBRMaterial }
+
+/** The decoded images, atlases and joined templates of one scene. Released when the last yard in that scene is disposed. */
+interface FelTextureCache {
+  readonly atlases: Map<FelBodyKind, RawTexture>;
+  readonly decoded: Map<FelBodyKind, Promise<Map<string, DecodedImage> | null>>;
+  readonly joins: Map<AssetContainer, Promise<Joined | null>>;
+  yards: number;
+  released: boolean;
+}
+const textureCaches = new WeakMap<Scene, FelTextureCache>();
+
+function cacheFor(scene: Scene): FelTextureCache {
+  let c = textureCaches.get(scene);
+  if (!c) {
+    c = { atlases: new Map(), decoded: new Map(), joins: new Map(), yards: 0, released: false };
+    textureCaches.set(scene, c);
+  }
+  return c;
+}
+
+function closeImages(d: Map<string, DecodedImage> | null): void {
+  if (!d) return;
+  for (const img of d.values()) { try { img.bmp.close(); } catch { /* already closed */ } }
+  d.clear();
+}
+
+function freeCache(scene: Scene, c: FelTextureCache): void {
+  if (c.released) return;
+  c.released = true;
+  if (textureCaches.get(scene) === c) textureCaches.delete(scene);
+  for (const p of c.joins.values()) {
+    void p.then((j) => {
+      if (!j) return;
+      j.mesh.dispose(false, false);
+      j.material.dispose(false, false);
+    });
+  }
+  for (const tex of c.atlases.values()) tex.dispose();
+  c.atlases.clear();
+  // a join still packing reads the decoded images, so close them once every join has finished
+  const joins = [...c.joins.values()];
+  const decoded = [...c.decoded.values()];
+  void Promise.allSettled([...joins, ...decoded]).then(async () => {
+    for (const d of decoded) closeImages(await d);
+  });
+  c.joins.clear();
+  c.decoded.clear();
+}
+
+/** A yard in this scene starts using its FEL textures. Returns the call that ends that use. */
+export function retainFelTextures(scene: Scene): () => void {
+  const c = cacheFor(scene);
+  c.yards += 1;
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    c.yards -= 1;
+    // the yard rebuilds by disposing and mounting a new one in the same turn: let the new one keep the textures
+    queueMicrotask(() => { if (c.yards === 0) freeCache(scene, c); });
+  };
+}
+
+function decodedFor(c: FelTextureCache, kind: FelBodyKind): Promise<Map<string, DecodedImage> | null> {
+  let p = c.decoded.get(kind);
   if (!p) {
     p = decodeGlbBaseColors(FEL_BODY_BASE[kind]).catch(() => null);
-    decodedCache.set(kind, p);
+    c.decoded.set(kind, p);
   }
   return p;
 }
-const joinedCache = new WeakMap<AssetContainer, Promise<Joined | null>>();
-function joinedFor(scene: Scene, c: AssetContainer, kind: FelBodyKind, lod: FelLod): Promise<Joined | null> {
-  let p = joinedCache.get(c);
+
+function joinedFor(scene: Scene, cache: FelTextureCache, c: AssetContainer, kind: FelBodyKind, lod: FelLod): Promise<Joined | null> {
+  let p = cache.joins.get(c);
   if (!p) {
-    p = decodedFor(kind).then((d) => joinBodyParts(scene, c.meshes, AGENT_MESH + 'fel_joined_' + kind + '_l' + lod, d)).then((j) => {
+    p = decodedFor(cache, kind).then((d) => cache.released || scene.isDisposed ? null : joinBodyParts(scene, c.meshes, AGENT_MESH + 'fel_joined_' + kind + '_l' + lod, d)).then((j) => {
       if (!j) return null;
+      // the yard went away while this was packing: nothing will draw it
+      if (cache.released || scene.isDisposed) {
+        j.mesh.dispose(false, false);
+        j.material.dispose(false, false);
+        j.atlas.dispose();
+        return null;
+      }
       // the template is never drawn itself; each agent draws its own clone on its own skeleton
       j.mesh.setEnabled(false);
       // LOD2 and LOD3 of one body pack the same parts in the same order, so the second copy can draw with the first
       // copy's atlas and drop its own. That saves one atlas per body.
-      const shared = atlasByKind.get(kind);
+      const shared = cache.atlases.get(kind);
       if (shared && shared !== j.atlas && j.mesh.material) {
         (j.mesh.material as unknown as { albedoTexture: unknown }).albedoTexture = shared;
         j.atlas.dispose();
       } else if (!shared) {
-        atlasByKind.set(kind, j.atlas);
+        cache.atlases.set(kind, j.atlas);
       }
-      return { mesh: j.mesh };
+      return { mesh: j.mesh, material: j.material };
     }).catch((e) => { console.warn('[agent-office] could not join the FEL body parts: ' + ((e as Error)?.message ?? e)); return null; });
-    joinedCache.set(c, p);
+    cache.joins.set(c, p);
   }
   return p;
 }
@@ -147,8 +215,9 @@ function drawsOf(meshes: readonly AbstractMesh[]): number {
  * Resolves null when neither copy loads, so the caller leaves the simple figure standing.
  */
 export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: { id: string; kind: FelBodyKind; state: AgentState }): Promise<FelAgentBody | null> {
+  const cache = cacheFor(scene);
   const [near, far] = await Promise.all([containerFor(scene, o.kind, 2), containerFor(scene, o.kind, 3)]);
-  if (scene.isDisposed || parent.isDisposed()) return null;
+  if (scene.isDisposed || parent.isDisposed() || cache.released) return null;
   if (!near && !far) return null;
   const key = o.id.replace(/[^a-z0-9]+/gi, '_');
   const root = new TransformNode(`${AGENT_MESH}fel_${key}`, scene);
@@ -176,11 +245,11 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
   make(far ?? near, far ? 3 : 2);
   for (const c of copies) {
     const src = c.lod === 2 ? (near ?? far) : (far ?? near);
-    joins.set(c, src ? joinedFor(scene, src, o.kind, c.lod) : Promise.resolve(null));
+    joins.set(c, src ? joinedFor(scene, cache, src, o.kind, c.lod) : Promise.resolve(null));
   }
   await Promise.all([...joins.entries()].map(async ([c, jp]) => {
     const j = await jp;
-    if (!j || scene.isDisposed) return;
+    if (!j || scene.isDisposed || cache.released) return;
     const mesh = j.mesh.clone(AGENT_MESH + 'fel_' + key + '_l' + c.lod + '_joined', j.mesh.parent, false)!;
     mesh.skeleton = c.skeleton;
     mesh.parent = c.meshes.find((m) => m.getTotalVertices() > 0)?.parent ?? c.root;

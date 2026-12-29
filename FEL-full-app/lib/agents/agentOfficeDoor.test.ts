@@ -8,16 +8,15 @@ import { PATH_Z, yardGate } from './yardLayout';
 describe('the agent office door switch', () => {
   it('ships off', () => {
     expect(AGENT_OFFICE_DOOR).toBe(0);
-    expect(agentOfficeDoorOn({ search: '' })).toBe(false);
-    expect(agentOfficeDoorOn({ search: '', env: {} })).toBe(false);
+    expect(agentOfficeDoorOn()).toBe(false);
+    expect(agentOfficeDoorOn({})).toBe(false);
   });
 
-  it('turns on only for its own address value or its server twin set to 1', () => {
-    expect(agentOfficeDoorOn({ search: '?world.agentOfficeDoor=1' })).toBe(true);
-    expect(agentOfficeDoorOn({ search: '?world.agentOfficeDoor=0', env: { AGENT_OFFICE_DOOR_ENABLED: '1' } })).toBe(false);
+  it('turns on only when the server passes its flag', () => {
+    expect(agentOfficeDoorOn({ enabled: true })).toBe(true);
+    expect(agentOfficeDoorOn({ enabled: false })).toBe(false);
     expect(agentOfficeDoorEnvOn({ AGENT_OFFICE_DOOR_ENABLED: '1' })).toBe(true);
     expect(agentOfficeDoorEnvOn({ AGENT_OFFICE_DOOR_ENABLED: 'yes' })).toBe(false);
-    expect(agentOfficeDoorOn({ search: '', env: {}, knob: 1 })).toBe(true);
   });
 });
 
@@ -37,7 +36,7 @@ describe('the doorway and its links', () => {
 
   it('opens the office with from and spot, and comes back the same way', () => {
     expect(officeEntryHref()).toBe('/owner/agent-yard?from=world&spot=agent-office-door');
-    expect(officeExitHref()).toBe('/owner/agent-yard?from=agent-office&spot=agent-office-door&world.agentOfficeDoor=1');
+    expect(officeExitHref()).toBe('/owner/agent-yard?from=agent-office&spot=agent-office-door');
     expect(cameFromWorld('?from=world&spot=agent-office-door')).toBe(true);
     expect(cameFromWorld('')).toBe(false);
   });
