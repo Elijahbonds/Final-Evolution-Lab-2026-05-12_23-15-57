@@ -21,6 +21,9 @@ import { spawnMeshyProp } from '@/lib/babylon/visual/meshyProps';
 import { mountVeniceDunkDressing } from '@/lib/babylon/nexus/veniceBoardwalk';
 import { groundTexture, TILE_M, type GroundKind } from '@/lib/babylon/visual/groundTextures';
 import { feel } from '@/lib/feel-panel/feel';
+import { sceneModeId } from '@/lib/babylon/scene/lookPolicy';
+import { v2BoardwalkLookOn } from '@/lib/babylon/scene/visualV2Switches';
+import { applyV2VeniceAsphaltDetail } from './visualV2Boardwalk';
 import { courtsRect, v1Area, v1Spots } from './hubWorld';
 import { mountCourtsDressing, VENICE_LOOK_V2 } from './courtsDressing';
 import { groundDiv, groundTint, VENICE_GROUND_V2 } from './groundV2';   // look pass C4 (venue.veniceGroundV2)
@@ -75,6 +78,10 @@ export function mountCourtsView(scene: Scene, parent: TransformNode | null = nul
         const t = groundTexture(scene, kind, 512);
         t.uScale = Math.max(1, w / TILE_M[kind]); t.vScale = Math.max(1, d / TILE_M[kind]);
         m.albedoTexture = t; m.albedoColor = Color3.FromHexString(LIT_TINT[kind] ?? hex); m.roughness = ROUGH[kind] ?? 0.9; texs.push(t);
+        if (kind === 'concrete' && v2BoardwalkLookOn(sceneModeId(scene))) {
+          const asphaltV2 = applyV2VeniceAsphaltDetail(scene, m, { widthM: w, lengthM: d, preservePaintedAlbedo: true, hubBudget: true });
+          mats.push(asphaltV2 as unknown as typeof m);
+        }
       } else {
         // the sea: dark, smooth, the sky in it (the scene's environment light)
         m.albedoColor = Color3.FromHexString(hex); m.roughness = 0.16; m.environmentIntensity = 0.9;
