@@ -12,14 +12,14 @@ import { bindFrame } from './bindFrame';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { FootGlide, GLIDE_KNEE_ON } from './footGlide';
-import { GUIDE_ARM_ON, mountAnimPolish } from './animPolish';
+import { EASE_PACE_ON, GUIDE_ARM_ON, mountAnimPolish } from './animPolish';
 import { SHOULDER_CLIPS_ON, SHOULDER_PACK, cleanerFor, setCleanPack, swapsClips, type CleanPack } from './cleanClips';
 import { COURT_GAMES } from './clipScope';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 const ROOT = join(__dirname, '..', '..', '..'), PACK = JSON.parse(readFileSync(join(ROOT, 'public/models/clips/clean/shoulder.json'), 'utf8')) as CleanPack;
-const KNOBS = ['anim.glideKneeOn', 'anim.guideArmOn', 'anim.shoulderClipsOn'] as const, DEG = 180 / Math.PI;
+const KNOBS = ['anim.glideKneeOn', 'anim.guideArmOn', 'anim.easePaceOn', 'anim.shoulderClipsOn'] as const, DEG = 180 / Math.PI;
 const set = (v: number) => { setFeelUser(true); setFeelSession(null); for (const k of KNOBS) setFeelOverride(k, v); setCleanPack(SHOULDER_PACK, PACK); };
 afterEach(() => { resetFeelForTests(); });
 const between = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * DEG;
@@ -35,9 +35,9 @@ const clipsOf = async (b: Body) => { const an = new CharacterAnimator(b.scene, [
 const rest = (sk: Skeleton) => { for (const [n, x] of bindFrame(sk).bind) { n.rotationQuaternion = x.q.clone(); n.position.copyFrom(x.p); } };
 const pose = (b: Body, g: AnimationGroup, sec: number) => { rest(b.sk); const fps = g.targetedAnimations[0].animation.framePerSecond, len = (g.to - g.from) / fps; for (const t of g.targetedAnimations) (t.target as unknown as Record<string, unknown>)[t.animation.targetProperty] = (t.animation.evaluate(g.from + Math.min(len, sec) * fps) as Quaternion).clone(); };
 
-/** The two cuts are the game's own play (joint turns only, scripts/probes/motion-bar/play-ext.mjs): a stumble after an ankle breaker, the end of a hesitation, a reverse layup. */
-interface Cut { chain: { p: number[]; q: number[]; s: number[] }[]; bones: { name: string; p: number[]; s: number[] }[]; root: number[][]; hips: number[][]; legs: number[][]; names: string[]; q: number[][]; ball: number[][]; hand: (string | null)[] }
-const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Two.fixture.json'), 'utf8')) as { stumble: Cut; hesi: Cut; finish: Cut };
+/** The two cuts are the game's own play (joint turns only, scripts/probes/motion-bar/play-ext.mjs): a stumble after an ankle breaker, the end of a hesitation, a reverse layup out of a dribble, a layup's gather as the ball leaves the hand. */
+interface Cut { chain: { p: number[]; q: number[]; s: number[] }[]; bones: { name: string; p: number[]; s: number[] }[]; root: number[][]; hips: number[][]; legs: number[][]; names: string[]; q: number[][]; ball: number[][]; hand: (string | null)[]; clip: string[] }
+const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Two.fixture.json'), 'utf8')) as { stumble: Cut; hesi: Cut; finish: Cut; letgo: Cut };
 const V = (a: number[], o = 0) => new Vector3(a[o], a[o + 1], a[o + 2]), Q = (a: number[], o = 0) => new Quaternion(a[o], a[o + 1], a[o + 2], a[o + 3]).normalize();
 /** The body as it stood in that game: its joints' places and the nodes over its hips. */
 function stand(b: Body, c: Cut) {
@@ -58,17 +58,17 @@ async function hesi(modeId: string, v: number): Promise<{ turns: Quaternion[][];
   c.root.forEach((r, f) => { s.at(r, c.hips[f]); LEGS.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.legs[f], k * 4); }); s.settle(); glide.apply(); b.scene.render(); });
   polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { turns, feet };
 }
-/** The reverse layup with the polish pass over it: the free arm as drawn, how far the free wrist is from the ball at its nearest, is the pose put back after the draw. */
-async function finish(modeId: string, v: number): Promise<{ arm: Quaternion[][]; gap: number; put: boolean }> {
-  set(v); const b = await body(modeId), c = CUTS.finish, s = stand(b, c), ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, b.scene), ARMS = ['RightArm', 'RightForeArm', 'RightHand'];
-  const g = { isPlaying: true, name: 'bball_layup_reverse', weight: 1, stop() { /* */ }, dispose() { /* */ }, targetedAnimations: [{ target: b.node('Hips') }] }; Object.defineProperty(b.scene, 'animationGroups', { value: [g], configurable: true });
-  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root, ball }), all = () => ARMS.map((n) => b.node(n).rotationQuaternion!.clone()), arm: Quaternion[][] = []; let gap = 9, put = true;
-  b.scene.onAfterRenderObservable.add(() => { arm.push(all()); gap = Math.min(gap, Vector3.Distance(b.node('RightHand').getAbsolutePosition(), ball.getAbsolutePosition())); }, undefined, true);
+/** The reverse layup with the polish pass over it: both arms as drawn, how far the free wrist is from the ball at its nearest, is the pose put back after the draw. */
+async function finish(modeId: string, v: number, name: 'finish' | 'letgo' = 'finish'): Promise<{ arm: Quaternion[][]; other: Quaternion[][]; gap: number; put: boolean }> {
+  set(v); const b = await body(modeId), c = CUTS[name], s = stand(b, c), ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, b.scene), ARMS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'];
+  const g = { isPlaying: true, name: '', weight: 1, stop() { /* */ }, dispose() { /* */ }, targetedAnimations: [{ target: b.node('Hips') }] }; Object.defineProperty(b.scene, 'animationGroups', { value: [g], configurable: true });
+  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root, ball }), all = () => ARMS.map((n) => b.node(n).rotationQuaternion!.clone()), arm: Quaternion[][] = [], other: Quaternion[][] = []; let gap = 9, put = true;
+  b.scene.onAfterRenderObservable.add(() => { const q = all(); arm.push(q.slice(0, 3)); other.push(q.slice(3)); gap = Math.min(gap, Vector3.Distance(b.node('RightHand').getAbsolutePosition(), ball.getAbsolutePosition())); }, undefined, true);
   c.root.forEach((r, f) => {
-    s.at(r, c.hips[f]); c.names.forEach((n, k) => { if (n !== 'Hips') b.node(n).rotationQuaternion = Q(c.q[f], k * 4); }); ball.setParent(null); s.settle(); ball.position = V(c.ball[f]); ball.rotationQuaternion = Quaternion.Identity(); if (c.hand[f]) ball.setParent(b.node(c.hand[f]!)); ball.computeWorldMatrix(true);
+    g.name = c.clip[f]; s.at(r, c.hips[f]); c.names.forEach((n, k) => { if (n !== 'Hips') b.node(n).rotationQuaternion = Q(c.q[f], k * 4); }); ball.setParent(null); s.settle(); ball.position = V(c.ball[f]); ball.rotationQuaternion = Quaternion.Identity(); if (c.hand[f]) ball.setParent(b.node(c.hand[f]!)); ball.computeWorldMatrix(true);
     const before = all(); b.scene.render(); put = put && all().every((q, i) => q.equalsWithEpsilon(before[i], 1e-9));
   });
-  polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { arm, gap, put };
+  polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { arm, other, gap, put };
 }
 const place = (b: Body, n: string) => { b.root.computeWorldMatrix(true); for (const x of b.root.getDescendants(false)) (x as TransformNode).computeWorldMatrix?.(true); return b.node(n).getAbsolutePosition(); };
 /** The upper arm's turn about its own length against the chest, from the rest pose (degrees). */
@@ -81,7 +81,7 @@ const same = (a: Quaternion[][], b: Quaternion[][]) => a.length === b.length && 
 
 describe('the switches', () => {
   it('ship at 0, one row each, and only 1v1 and 3v3 have them', () => {
-    expect([GLIDE_KNEE_ON, GUIDE_ARM_ON, SHOULDER_CLIPS_ON]).toEqual([0, 0, 0]); for (const k of KNOBS) { const r = FEEL_KNOBS.filter((x) => x.id === k); expect(r, k).toHaveLength(1); expect(r[0].def, k).toBe(0); expect(existsSync(join(ROOT, r[0].source!.split(' ')[0])), k).toBe(true); }
+    expect([GLIDE_KNEE_ON, GUIDE_ARM_ON, EASE_PACE_ON, SHOULDER_CLIPS_ON]).toEqual([0, 0, 0, 0]); for (const k of KNOBS) { const r = FEEL_KNOBS.filter((x) => x.id === k); expect(r, k).toHaveLength(1); expect(r[0].def, k).toBe(0); expect(existsSync(join(ROOT, r[0].source!.split(' ')[0])), k).toBe(true); }
     expect([...COURT_GAMES].sort()).toEqual(['onevone', 'threevthree']);
   });
 });
@@ -96,6 +96,10 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
   }, 120000);
   it('the reverse layup: the free arm turns to the ball at its joints, gets as near, and is put back after the draw', async () => {
     const off = await finish(mode, 0), on = await finish(mode, 1); expect(most(off.arm)).toBeGreaterThan(100); expect(most(on.arm)).toBeLessThan(35); expect(on.gap).toBeLessThan(off.gap + 0.05); expect(on.put).toBe(true);
+  }, 120000);
+  it('the arm that let the ball go catches up with the move at the move\'s own pace, not in one jump', async () => {
+    const off = await finish(mode, 0, 'letgo'), on = await finish(mode, 1, 'letgo'); expect(most(off.other)).toBeGreaterThan(75); expect(most(on.other)).toBeLessThan(40); expect(on.put).toBe(true);
+    const n = off.other.length - 1; on.other[n].forEach((q, i) => expect(between(q, off.other[n][i])).toBeLessThan(3));   // (and it has caught up)
   }, 120000);
   it('the hooks, the post-up and the ankle slip: no upper arm turned past a shoulder, the hands and every other bone where they were, the same length', async () => {
     set(0); const a = await body(mode), was = await clipsOf(a); set(1); const b = await body(mode), now = await clipsOf(b);
@@ -116,7 +120,8 @@ describe.each([['the Dunk Contest', 'dunk', 'DunkMode'], ['the Dunk Duel', 'dunk
     const src = readFileSync(join(ROOT, 'lib/babylon/modes', `${file}.ts`), 'utf8'); expect(src).not.toMatch(/FootGlide\.for/); if (file !== 'DunkMode') expect(src).not.toMatch(/mountAnimPolish/);
     const legs = [await stumble(modeId, 0), await stumble(modeId, 1)]; expect(same(legs[0].turns, legs[1].turns)).toBe(true);
     const lock = [await hesi(modeId, 0), await hesi(modeId, 1)]; expect(same(lock[0].turns, lock[1].turns)).toBe(true);
-    const arms = [await finish(modeId, 0), await finish(modeId, 1)]; expect(same(arms[0].arm, arms[1].arm)).toBe(true);
+    const arms = [await finish(modeId, 0), await finish(modeId, 1)]; expect(same(arms[0].arm, arms[1].arm) && same(arms[0].other, arms[1].other)).toBe(true);
+    const go = [await finish(modeId, 0, 'letgo'), await finish(modeId, 1, 'letgo')]; expect(same(go[0].arm, go[1].arm) && same(go[0].other, go[1].other)).toBe(true);
     set(1); const b = await body(modeId); expect(swapsClips(b.scene)).toBe(false); expect(await cleanerFor(b.scene, b.sk)).toBeNull();
   }, 120000);
 });

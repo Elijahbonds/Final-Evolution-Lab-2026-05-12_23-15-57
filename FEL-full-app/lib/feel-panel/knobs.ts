@@ -1764,6 +1764,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On a layup the free hand goes to the side of the ball. 0: its wrist is pulled there in a straight line, past the shoulder, and the arm can spin 60 to 146 degrees in one frame (the reverse layup, the gather). 1: shoulder and elbow turn to the ball over the same ten frames, the elbow on the side a real one has. Drawn only: the ball, the shot and every press are the same.',
   },
   {
+    id: 'anim.easePaceOn', label: '1v1 and 3v3: an arm that was held back for a frame catches up in a jump (0) / at the pace of the move (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/animPolish.ts EASE_PACE_ON',
+    hint: 'The drawing pass holds a bone that jumps and lets it catch up. 0: the arm that has just let go of the ball is held for one frame and then catches up at 50 to 90 degrees a frame. 1: it catches up at the pace the move has, plus 12 degrees a frame. Drawn only: the ball, the shot and every press are the same.',
+  },
+  {
     id: 'anim.shoulderClipsOn', label: '1v1 and 3v3: hook shots, post-up and ankle slip with one arm wrung round at the shoulder (0) / with the elbow where a real one is (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/cleanClips.ts SHOULDER_CLIPS_ON',
     hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
