@@ -27,12 +27,14 @@ export const inGameKitOn = (): boolean => feel('ui.inGameKit', IN_GAME_KIT) >= 0
 /** The hosts' mode ids (what each hands BootSplash) whose in-game screens are on the kit. The four hoops modes first (1v1, 3v3,
  *  3-Point, the Dunk); then, each after its pause was pictured in real play with Restart and Quit tapped (2026-12-27), hosts whose
  *  score bar was already the kit's: the dunk duel, football, the kart, the dogfight, the three boards and the carnival.
- *  NOT here, each for a pictured reason: the karate run (its fighters' health bars draw over the sheet), Spot the Scene (its stage is
- *  232 px tall on an upright phone, shorter than the sheet, and Restart left the sheet up), the free run (the rig could not start it,
- *  so nobody has seen it). */
+ *  2026-12-29, the last three, each after the reason it was held back was fixed and its pause pictured in real play: the karate run
+ *  (its bar no longer lifts over the sheet while paused), Spot the Scene (its stage is 232 px tall on an upright phone, shorter than
+ *  the sheet, so there the sheet covers the screen; the host has no BootSplash and draws the shared sheet itself), the free run
+ *  (the rig answered Havok's file with an empty object, so it never started there; it does now). */
 export const IN_GAME_KIT_MODES: ReadonlySet<string> = new Set([
   'onevone', 'threevthree', 'threepoint', 'dunk',
   'dunkduel', 'football', 'velocitykart', 'aeroaces', 'skateboard', 'snowboard_slalom', 'surf', 'carnival',
+  'karate', 'who_scene_it', 'freerun',
 ]);
 
 /** Whether this mode's pause and countdown are the kit's. Pure but for the default read. */

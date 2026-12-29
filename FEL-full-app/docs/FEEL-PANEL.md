@@ -10749,10 +10749,16 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 | Orbit | 66 / 66 | the same |
 | Night Rooftop, night on | about 137 / 111 | 94 / 90 |
 | Rec Gym | 69 / 69 | the same: its set is already three draws |
-| Lot Court | 69 / 69 | the same |
-| Night Run | 70 / 70 | the same |
+| Lot Court | 69 / 69 (71 / 69 over 6 s) | the same |
+| Night Run | 70 / 70 (72 / 71 on one load of three) | the same |
 
 The last three came with #944 and were counted on `lane/join-12` (2026-12-28). In 3-Point (row 264) they draw 182 / 131, 185 / 133 and 182 / 134.
+
+Counted again on 2026-12-29 at `a2221eedf` (the same probe; the control first: Orbit 66 / 66 and Venice 99 / 93, as above). 1v1, 3 s: Rec Gym
+69 / 69, Lot Court 69 / 69, Night Run 72 / 71 on the first load and 70 / 70 on the second. 1v1, 6 s: Orbit 66 / 66, Rec Gym 69 / 69, Lot Court
+71 / 69, Night Run 70 / 70. The worst frame moves by two draws between loads on these courts (not explained), so the test holds the worst seen.
+3v3 (row 208), 3 s: Rec Gym 176 / 178, Lot Court 176 / 179, Night Run 177 / 180; Venice the same day 199 / 184. `courtPhoneSet.test.ts` now
+holds the three set courts to the 3v3 row too. `_perf-sweep.mts` sideways is in `docs/SPEC-COURT-LOCATIONS.md`, "Three more courts".
 
 3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
 the row, all its trees and lights in view; a new court fails there until it has been counted.
