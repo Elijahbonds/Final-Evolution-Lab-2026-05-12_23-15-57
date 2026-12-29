@@ -18,7 +18,7 @@ neck, and the abs. Neck Press is also still open to young players, where the oth
 **Changed tests (flag).** `search.test.ts` used Decline Reverse Crunch as its exercise with no demo (red on e8fb49948: it has one since the ninth entry); now Suspended Reverse Crunch, with one more check. `generator.test.ts`
 lets these two entries carry the owner's words.
 
-**Sha and CI:** result to follow here.
+**Sha:** cc7a1150d. **CI:** running; result to follow here.
 
 ## 2026-12-29, ninth entry: 31 more approved exercises have a demo (146 -> 115 without one)
 
