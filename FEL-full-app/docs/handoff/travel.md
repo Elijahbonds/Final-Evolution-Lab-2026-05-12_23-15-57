@@ -1,5 +1,18 @@
 # Hand-off: lane/travel
 
+## 2026-12-28, late: one world without seams, the survey and the plan (`docs/WORLD-SEAMS.md`)
+Every way between places, timed, with what is lost, the dead ends and a one-page plan. `world.seams` does not exist yet.
+**Repaired, on: the ways back that were lost.** City, Coast, then a sport or the Sanctuary, and the boat still goes to the city; the Sanctuary sets you down beside its sign on the Coast; the story
+keeps the city as its way out after the Sanctuary; a Coast sport left mid-game goes to the Coast; tiebreak goes back to its door; a game from the city map's list comes back to where you stood; a game's
+header names the place it goes to. `origin.test.ts`. Changed test: `doorsFinish.test.ts`, the two addresses the garden's link has now.
+**Next:** step 2 of the plan, `runMode` on a given engine and the zone manager, City and Coast first.
+**Repaired, on: the switch-on had made the city slow to open.** Looking for room for the ramps froze its load for 8 s on this computer, 33 s with the processor slowed four times. It was in
+`49d337bb` and `ae8d1da5`; **any branch that took those needs this commit too.** Same twelve ramps, a hundredth of the work. The city now opens in 11 to 15 s on that slowed profile (was 42).
+`cityRamps.test.ts` counts the questions asked.
+Gate on `49d337bb` (the switch-on): 238 script suites green, types clean, 37954 unit tests passed; one more (`ciSuiteRunner`, where a tool is installed) failed only in the separate
+copy the run used and passes in the lane's checkout. GitHub's check was still running.
+
+
 ## 2026-12-28, night: a hover, a cruise and a bank of its own (`travel.poses`, off until the owner has seen the film), and walls you slow down for (on)
 **Poses.** Four clips from the authored clip tools: hover, cruise, bank left, bank right (the right one mirrored). Until now one falling pose, arms hanging, served for
 every way of flying. Film: `travel-film/poses.jpg`, top row today, bottom row new: hover, cruise, a turn to the right, a turn to the left. The camera is put near for the film; in play

@@ -16,29 +16,41 @@ export const SKYFIELD_STRIP: TravelPiece = { id: 'travel.strip.skyfield', kind: 
 /** How far from the rack a kicker may stand (m), looked at in steps. */
 const LOOK = { from: 10, to: 60, step: 2 } as const;
 
+const WAYS = [[0, 1, 0], [1, 0, Math.PI / 2]] as const;
+/** The places looked at round a rack, nearest first. */
+const AROUND_RACK: ReadonlyArray<readonly [number, number]> = (() => {
+  const at: Array<readonly [number, number]> = [];
+  for (let dx = -LOOK.to; dx <= LOOK.to; dx += LOOK.step) for (let dz = -LOOK.to; dz <= LOOK.to; dz += LOOK.step) if (Math.hypot(dx, dz) >= LOOK.from) at.push([dx, dz]);
+  return at.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+})();
+
 export function cityRamps(racks: readonly BikeRack[], clear: (x: number, z: number) => boolean, rings: ReadonlyArray<readonly [number, number]>): TravelPiece[] {
   const out: TravelPiece[] = [];
+  // Asking whether a point is clear of the whole city is dear (it once froze the city's load for 8 s), so: the cheap questions first, the dear
+  // one last and once a point, and the nearest places before the far ones.
+  const known = new Map<number, boolean>();
+  const open = (x: number, z: number): boolean => {
+    if (!onStreet(x, z) || inSquare(x, z)) return false;
+    const k = Math.round((x + 4000) * 100) * 1e7 + Math.round((z + 4000) * 100);   // to the centimetre
+    let v = known.get(k);
+    if (v === undefined) known.set(k, (v = clear(x, z)));
+    return v;
+  };
   const usable = (x: number, z: number, dx: number, dz: number): boolean => {
+    if (!rings.every(([a, b]) => Math.hypot(a - x, b - z) > KICKER.ringM) || !out.every((r) => Math.hypot(r.at[0] - x, r.at[2] - z) > 40)) return false;
     const half = KICKER.width / 2 + 0.5;
     for (let s = -KICKER.length / 2 - KICKER.runUpM; s <= KICKER.length / 2 + KICKER.landM; s += 1) for (const w of [-half, 0, half]) {
-      const px = x + dx * s + dz * w, pz = z + dz * s + dx * w;
-      if (!clear(px, pz) || !onStreet(px, pz) || inSquare(px, pz)) return false;
+      if (!open(x + dx * s + dz * w, z + dz * s + dx * w)) return false;
     }
-    return rings.every(([a, b]) => Math.hypot(a - x, b - z) > KICKER.ringM) && out.every((r) => Math.hypot(r.at[0] - x, r.at[2] - z) > 40);
+    return true;
   };
   for (const r of racks) {
-    let best: TravelPiece | null = null, bd = Infinity;
-    for (let dx = -LOOK.to; dx <= LOOK.to; dx += LOOK.step) for (let dz = -LOOK.to; dz <= LOOK.to; dz += LOOK.step) {
-      const d = Math.hypot(dx, dz);
-      if (d < LOOK.from || d >= bd) continue;
-      const x = r.x + dx, z = r.z + dz;
-      for (const [ux, uz, yaw] of [[0, 1, 0], [1, 0, Math.PI / 2]] as const) {
-        if (!usable(x, z, ux, uz)) continue;
-        best = { id: `travel.kicker.${r.stop}`, kind: 'ramp', at: [x, 0, z], yaw, length: KICKER.length, width: KICKER.width, rise: KICKER.rise };
-        bd = d; break;
-      }
+    for (const [dx, dz] of AROUND_RACK) {
+      const x = r.x + dx, z = r.z + dz, way = WAYS.find(([ux, uz]) => usable(x, z, ux, uz));
+      if (!way) continue;
+      out.push({ id: `travel.kicker.${r.stop}`, kind: 'ramp', at: [x, 0, z], yaw: way[2], length: KICKER.length, width: KICKER.width, rise: KICKER.rise });
+      break;
     }
-    if (best) out.push(best);
   }
   return out;
 }
