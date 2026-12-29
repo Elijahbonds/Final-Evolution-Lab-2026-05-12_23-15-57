@@ -24,8 +24,9 @@ function hub(save = playthroughSaveCh2()) {
   return { s, stand, press, spells: () => s.save.player.spells };
 }
 
-it('ships off: no trainer, and the partner button beside that spot is the partner\'s', () => {
-  expect(STORY_TRAINER).toBe(0);
+it('ships on (owner 2026-12-29); at 0 there is no trainer, and the partner button beside that spot is the partner\'s', () => {
+  expect(STORY_TRAINER).toBe(1);
+  on(0);
   const { s, stand, press } = hub();
   expect(s.trainer).toBeNull();
   stand(TRAINER_AT.x + 1, TRAINER_AT.z);

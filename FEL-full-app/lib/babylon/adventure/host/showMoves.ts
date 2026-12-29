@@ -1,5 +1,5 @@
 /**
- * YOUR MOVES IN THE CITY AND ON THE COAST (lane/open-fire). A PROPOSAL, OFF: today Venice, Lanternside and the coast throw every fight
+ * YOUR MOVES IN THE CITY AND ON THE COAST (lane/open-fire). On (owner 2026-12-29: "On everywhere"). The older rule: Venice, Lanternside and the coast threw every fight
  * press away on purpose (VeniceHubMode walkOnly: "Venice has no fights"; CoastZoneMode zoneMoveOnly). `world.showMoves` 0 keeps that rule
  * exactly: nothing here is built and no press gets through.
  *

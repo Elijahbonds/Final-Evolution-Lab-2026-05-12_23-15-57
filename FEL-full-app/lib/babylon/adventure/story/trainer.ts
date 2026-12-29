@@ -1,5 +1,5 @@
 /**
- * THE TRAINER (lane/open-fire). `story.trainer`, 0 as shipped: nothing here is built and the story teaches what it taught before (your
+ * THE TRAINER (lane/open-fire). `story.trainer` (on, owner 2026-12-29). At 0 nothing here is built and the story teaches what it taught before (your
  * partner's bolt in Chapter 1, slow-time in Chapter 2, and no other spell, ever).
  *
  * At 1 every spell can be had in normal play, one at a time:
@@ -17,7 +17,7 @@ import { fusionTierFor, type AdventureSave, type MoveInput, type Vec3 } from '..
 import { chapterDoneFlag } from './flags';
 import { SPELL_NAMES } from './names';
 
-export const STORY_TRAINER = 0;
+export const STORY_TRAINER = 1;
 export const trainerOn = (): boolean => feel('story.trainer', STORY_TRAINER) >= 0.5;
 
 /** Where the trainer stands: the hub's plaza, between the home dais and the landing. [TUNE] new */
