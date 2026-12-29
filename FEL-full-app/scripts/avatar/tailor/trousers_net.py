@@ -23,15 +23,15 @@ def outer_seams(g):
 def spread(P, F, k=4):
     """Points all over a surface: k steps along each edge of every triangle, as weights of its corners."""
     c = np.array([(i / k, j / k, 1 - (i + j) / k) for i in range(k + 1) for j in range(k + 1 - i)]); return np.einsum('ck,fkx->fcx', c, P[F]).reshape(-1, 3), np.repeat(F, len(c), 0), np.tile(c, (len(F), 1))
-def over(m, P, F, a, b, gap=.0006, most=.006):
+def over(m, P, F, a, b):
     """A patch lies over the cloth, never in it: where a fold of the net stands through it, it is lifted, but for its edges, which are sewn down."""
-    near_ = m['F'][cKDTree(P[F].mean(1)).query(m['P'][m['F']].mean(1))[0] < .05]; q = spread(m['P'], near_, 5)[0]; mid = np.ones((a, b)); up = np.zeros(a * b)
+    gap, most, reach, side = (.0006, .006, .008, .0025) if b > 3 else (.0025, .020, .024, .006); near_ = m['F'][cKDTree(P[F].mean(1)).query(m['P'][m['F']].mean(1))[0] < .06]; q = spread(m['P'], near_, 5 if b > 3 else 10)[0]; mid = np.ones((a, b)); up = np.zeros(a * b)
     if b > 3: mid[:, [0, -1]] = 0
     if b > 5: mid[[0, -1]] = 0
     mid = mid.ravel(); n = vnormals(P, F)
     for _ in range(5):
         x = P + n * up[:, None]; s, ids, w = spread(x, F); ok = (w * mid[ids]).sum(1) > .6; s, ids, w = s[ok], ids[ok], w[ok]; sn = (n[ids] * w[..., None]).sum(1); sn /= np.linalg.norm(sn, axis=1, keepdims=True)
-        i = cKDTree(q).query(s)[1]; h = ((q[i] - s) * sn).sum(1); flat = np.linalg.norm(q[i] - s - sn * h[:, None], axis=1); hit = (flat < .0025) & (h > -gap) & (h < .008); need = np.zeros(len(P)); [np.maximum.at(need, ids[hit, k], (h[hit] + gap) * w[hit, k]) for k in range(3)]; up = np.minimum(up + need * mid, most)
+        i = cKDTree(q).query(s)[1]; h = ((q[i] - s) * sn).sum(1); flat = np.linalg.norm(q[i] - s - sn * h[:, None], axis=1); hit = (flat < side) & (h > -gap) & (h < reach); need = np.zeros(len(P)); [np.maximum.at(need, ids[hit, k], (h[hit] + gap) * w[hit, k]) for k in range(3)]; up = np.minimum(up + need * mid, most)
     return P + n * up[:, None]
 def laid_on(g, m, side, rows, cols, lift, chart, zone):
     """A patch on the leg round its outer seam. rows: seam fractions; cols: metres from the seam, front negative; lift(r, c) metres off the cloth."""
@@ -46,7 +46,7 @@ def seam_at(g, side, y): _, _, _, ys, l = outer_seams(g)[(side, 'front')]; o = n
 def tapes(g, m, fine):
     out = []
     for si, side in enumerate('LR'):
-        _, l = seam_at(g, side, .5); r = np.linspace((W_ + .001) / l, 1 - .001 / l, 46 if fine else 15); w = TAPE_W / 2; c = np.array([-w - .0004, -w, 0, w, w + .0004]) if fine else np.array([-w, 0, w]); L = np.tile([-.0008, .0020, .0026, .0020, -.0008] if fine else [.0022, .0034, .0022], (len(r), 1)); out.append(laid_on(g, m, side, r, c, L, np.stack([np.tile(c + w + .002 + si * .034, len(r)), np.repeat((1 - r) * l, len(c))], 1), TAPE))
+        _, l = seam_at(g, side, .5); r = np.linspace((W_ + .001) / l, 1 - .001 / l, 46 if fine else 26); w = TAPE_W / 2; c = np.array([-w - .0004, -w, 0, w, w + .0004]) if fine else np.array([-w, 0, w]); L = np.tile([-.0008, .0020, .0026, .0020, -.0008] if fine else [.0036, .0050, .0036], (len(r), 1)); out.append(laid_on(g, m, side, r, c, L, np.stack([np.tile(c + w + .002 + si * .034, len(r)), np.repeat((1 - r) * l, len(c))], 1), TAPE))
     return merged(out)
 def cargo(g, m, fine):
     """A bellows pocket over the outer seam with a flap: two laid-on pieces a leg."""
@@ -71,6 +71,17 @@ def on_the_foot(d, m, under):
     P = m['P']; low = smoothstep(.135, .06, P[:, 1]); fr = smoothstep(.00, .06, P[:, 2]); k = (.45 * low * fr)[:, None]; W = m['W'] * (1 - k)
     for S_, s in (('Left', 1), ('Right', -1)): W[:, B[S_ + 'Foot']] += (k[:, 0] * (P[:, 0] * s > 0))
     M = posed(d.b['rig'], key_poses()['idle']); x = skin(P, m['W'], M); m['W'] = dense_w(*top4(W)); m['P'] = unskin(x, m['W'], M); shaded(d, m)
+def sock(who): q = Glb(FILE(who)).prim(f'Kit_shoes_{who}'); F = q['idx']; return q['p'], F[(q['p'][F][:, :, 1] > .105).all(1)], dense_w(q['j'], q['w'])      # the ribbed sock over the shoe's collar: thicker than the shin the leg was draped on
+def cover(d, m, other, gap, most=.014):
+    """Nothing of what is worn inside comes through a triangle's face, not only its corners: a phone's net is wide."""
+    w = m['w']; f = np.unique(w, return_index=True)[1]; F = w[m['F']]; F = F[(m['P'][f][F][:, :, 1] < .32).all(1) & (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; Po, Fo, Wo = other; use = np.unique(Fo); sub = spread(Po, Fo, 3); up = np.zeros(len(f)); n0 = vnormals(m['P'][f], F); Wq = np.einsum('nk,nkb->nb', sub[2], Wo[sub[1]])
+    for turn in range(3):
+        need = np.zeros(len(f)); P = m['P'][f] + n0 * up[:, None]
+        for L in key_poses().values():
+            M = posed(d.b['rig'], L); q = skin(sub[0], Wq, M); p, n = skin(P, m['W'][f], M, n0); c, ids, b = spread(p, F, 6); cn = (n[ids] * b[..., None]).sum(1); cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-9); dd, i = cKDTree(c).query(q); h = ((q - c[i]) * cn[i]).sum(1); flat = np.sqrt(np.maximum(dd ** 2 - h ** 2, 0)); hit = (flat < .005) & (h > -gap) & (h < .02)
+            for k in range(3): np.maximum.at(need, ids[i[hit], k], np.where(b[i[hit], k] > .12, h[hit] + gap, 0))
+        up = np.minimum(up + need, most)
+    m['P'] = m['P'] + (n0 * up[:, None])[w]; shaded(d, m); print(f'  clear of the sock at {(up > .0005).sum()} points, most {up.max() * 1000:.0f} mm')
 def dress_legs(d, g, who, tier):
     fine = tier == 'desk'; h, edge, most = T_SIZE[tier]
     while True:
@@ -78,7 +89,7 @@ def dress_legs(d, g, who, tier):
         if len(a['F']) <= most: break
         h *= 1.03
     wear(d, g, a, 2 if fine else 4); a['lift_ok'] = np.array([ch >= 0 for ch in a['chart']]); sh = worn_shoes(d, who); on_the_foot(d, a, sh); off_the_skin(d, a, *((.0036, .010) if fine else (.0060, .020)))
-    clear_of(d, a, (sh.P, sh.F, sh.W), .0035 if fine else .0055, .024, where=lambda P, f: smoothstep(.19, .15, P[:, 1]), smooth_=3); under_tops(d, a, who)      # (further in than the edges the skin is not drawn: finishedClothes.ts)
+    clear_of(d, a, (sh.P, sh.F, sh.W), .0035 if fine else .0055, .024, where=lambda P, f: smoothstep(.19, .15, P[:, 1]), smooth_=3); cover(d, a, sock(who), .0015 if fine else .0025); under_tops(d, a, who)      # (further in than the edges the skin is not drawn: finishedClothes.ts)
     wear_rows = np.array([(nm, r)[0] == 'waist' and r >= 1 for nm, r in a['row']]); a['zone'] = np.where(wear_rows, BAND_, LEG); inner = np.array([nm in ('waist', 'hem') and ch < 0 for (nm, r), ch in zip(a['row'], a['chart'])]); a['zone'] = np.where(inner & ~wear_rows, INNER, a['zone'])
     fr = wear_rows[a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; cols = [x for x in COLS if x in a]; q = {x: a[x][src] for x in cols}; q['zone'][:len(a['P'])] = np.where(wear_rows, LEG, q['zone'][:len(a['P'])]); left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in cols}, F=back[F])
     n = len(g['panels']); t, c = tapes(g, a, fine), cargo(g, a, fine); t['Id'][:] = n; c['Id'][:] = n + 1; full = merged([q, t, c]); full['w'] = weld_ids(full['P'], 2e-6); q['w'] = weld_ids(q['P'], 2e-6); a_, b_ = len(q['F']), len(t['F']); return full, q, dict(tape=[a_, b_], cargo=[a_ + b_, len(c['F'])])
