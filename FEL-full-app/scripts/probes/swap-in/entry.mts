@@ -1,6 +1,7 @@
 // swap-in: ../grade-rig/sweep-entry.mjs's page (the REAL mode through runMode) for a chosen player: ?who=<name in ../hero-closet/players.mts> answers the
 // two reads the spawn makes (the closet, the body) here, so ../_perf-sweep.mts and ../one-look/shots.mts measure and picture that player's body. No ?who=: a guest,
-// as the sweep's own page. ?who=rival-<name>: the usual player against that one opponent, and the probes' close-ups look at the opponent (lane/rivals-one).
+// as the sweep's own page. ?who=rival-<name>: the usual player against that one opponent, and the probes' close-ups look at a second one of him beside the court, in his own colours;
+// CLOSE=match looks at the one who plays, in the side's colour (lane/rivals-one). ?who=rival-<a>_<b>_<c>: those three, for the 3v3.
 // ?feel=<json> as there. Read-only: nothing here ships.
 import { answers, PLAYERS } from '../hero-closet/players.mts';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
@@ -10,7 +11,7 @@ import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
 import { MODE_CAST } from '@/lib/babylon/core/athleteRoster';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 
-const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z]+)$/.exec(asked)?.[1], who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
+const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z_]+)$/.exec(asked)?.[1]?.split('_'), who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
 // WHO IS IN THE PICTURE: the game falls back to today's body without a word on the screen, so a picture asked with a finished body on reads the file off
 // the body it looks at, and shots.mts saves nothing when it is not that one (a round of six once showed today's people in both rows).
@@ -18,7 +19,7 @@ const away: string[] = [], asks = (k: string): number => Number((W.__feel as Rec
 for (const k of ['warn', 'error'] as const) { const own = console[k].bind(console); console[k] = (...a: unknown[]) => { own(...a); const l = a.join(' '); if (/FEL-HERO\] today's body|FEL-CHAR\].*unavailable/.test(l)) { away.push(l); console.log(`[FEL-ONE] ${l}`); } }; }
 W.__inPicture = (): { file: string; wrong: string | null } => {
   let n = W.__FEL_DEV__?.hero?.() as { parent: unknown; metadata?: { felBodyFile?: string } } | null; while (n && !n.metadata?.felBodyFile && n.parent) n = n.parent as typeof n;
-  const file = n?.metadata?.felBodyFile ?? 'today', want = rival ? (asks('art.rivalsOne') >= 0.5 ? new RegExp(`/rivals-one/${rival}/`) : null) : asks('art.heroOne') >= 2 ? /\/players\/(hero|cast|owner)-one\// : null;
+  const file = n?.metadata?.felBodyFile ?? 'today', want = rival ? (asks('art.rivalsOne') >= 0.5 ? new RegExp(`/rivals-one/(${rival.join('|')})/`) : null) : asks('art.heroOne') >= 2 ? /\/players\/(hero|cast|owner)-one\// : null;
   return { file, wrong: want && !want.test(file) ? `the body in the picture is ${file}` : want && away.length ? `somebody was turned away: ${away[0]}` : null };
 };
 const real = window.fetch.bind(window), json = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
@@ -31,8 +32,9 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 void (async () => {
   if (q.get('feel')) { const o = JSON.parse(q.get('feel')!) as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) setFeelOverride(k, Number(v)); W.__feel = o; }
   const def = MODES[q.get('mode') ?? 'onevone']; if (!def) { W.__err = 'no mode'; return; }
-  if (rival) {      // the mode's cast is that one person, on this page only; and the dev hook's "hero" is the opponent once he stands there
-    (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = [rival]; type Node = { parent: Node | null; metadata?: unknown };
+  let turn = 0;
+  if (rival) {      // the mode's cast is that one person (or those, one after another as they are spawned), on this page only; and the dev hook's "hero" is the opponent once he stands there
+    (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = new Proxy(rival, { get: (t, k, r) => (typeof k === 'string' && /^\d+$/.test(k) ? t[turn++ % t.length] : Reflect.get(t, k, r)) }); type Node = { parent: Node | null; metadata?: unknown };
     const t = setInterval(() => { const dev = W.__FEL_DEV__; if (W.__phase !== 'playing' || !dev?.hero) return; const mine = dev.hero() as Node | null, under = (n: Node | null): boolean => { for (; n; n = n.parent) if (n === mine) return true; return false; };
       const other = (dev.scene.meshes as (Node & { skeleton?: unknown; isEnabled(): boolean })[]).find((m) => m.skeleton && m.isEnabled() && !under(m)); if (!other) return; let top: Node = other; while (top.parent) top = top.parent; clearInterval(t); dev.hero = () => top; }, 100);
   }

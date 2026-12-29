@@ -117,7 +117,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
         // (the page's timers stand still, so the wait for new shaders is asked from here: a picture taken before they are ready shows the step before)
         const said = await p.evaluate(`(() => { const scene = window.__FEL_DEV__.scene; let said; { ${js} } return String(said); })()`) as string; let waits = 0;
         while (waits < 60 && !(await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); e.beginFrame(); s.render(); e.endFrame(); return s.meshes.every((m) => !m.isEnabled() || !m.isVisible || !m.material || m.isReady(true)); })()`))) { waits++; await new Promise((q) => setTimeout(q, 500)); }
-        const t = await p.evaluate(`(() => { const said = ${JSON.stringify(`${said} (waited ${waits})`)}; return Promise.resolve((${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: 0 })})).then((q) => ({ ...q, said: String(said) })); })()`) as { pics: Record<string, string>; said: string };
+        const t = await p.evaluate(`(() => { const said = ${JSON.stringify(`${said} (waited ${waits})`)}; return Promise.resolve((${CLOSE_JS})(${JSON.stringify({ close: CLOSE.filter((k) => !k.startsWith('match')), shares: SHARES, cost: 0 })})).then((q) => ({ ...q, said: String(said) })); })()`) as { pics: Record<string, string>; said: string };
         for (const [k, u] of Object.entries(t.pics)) fs.writeFileSync(`${OUT}/${name}-${label}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log(`${name} ${label} at ${sec()}: ${t.said}`);
       }
     }

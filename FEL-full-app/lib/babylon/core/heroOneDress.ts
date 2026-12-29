@@ -183,8 +183,8 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
   if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
-  const own_ = (id as { signature?: { accent: string; side: 'Left' | 'Right' } }).signature;   // (an opponent's own pieces: rivalsOne.ts)
-  if (R) wearOnSkin(root, R.body, id.accessories ?? [], own_?.accent ?? colours.accent, phone, scene, own_?.side ?? 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
+  const pieces = (id as { signature?: { accent: string; side: 'Left' | 'Right' } }).signature;   // (an opponent's own pieces: rivalsOne.ts)
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], pieces?.accent ?? colours.accent, phone, scene, pieces?.side ?? 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
 /** Which of the one skin's vertices a top covers: the file's own jersey (its `Body_under`), or the garment worn in its place. */
