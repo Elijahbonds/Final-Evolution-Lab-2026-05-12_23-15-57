@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { takeSurvey } from '@/lib/agents/surveyRun';
 import { emptySurvey } from '@/lib/agents/survey';
-import { isYardUnclaimedEnabled, requireYardOwner } from '@/lib/agents/yardAccess';
+import { isYardFreshnessEnabled, isYardUnclaimedEnabled, requireYardOwner } from '@/lib/agents/yardAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export async function GET() {
   try {
     // the unclaimed list is worked out only when the owner's switch asks for it, so with it off the
     // branch names of work outside the convention never leave this process
-    return NextResponse.json(await takeSurvey({ unclaimed: isYardUnclaimedEnabled() }));
+    return NextResponse.json(await takeSurvey({ unclaimed: isYardUnclaimedEnabled(), freshness: isYardFreshnessEnabled() }));
   } catch (e) {
     const s = emptySurvey(Date.now());
     return NextResponse.json({ ...s, notes: [...s.notes, `survey failed: ${(e as Error).message}`] });

@@ -73,6 +73,17 @@ export function isYardUnclaimedEnabled(): boolean {
   return envOn(process.env.AGENT_YARD_UNCLAIMED_ENABLED);
 }
 
+/**
+ * HOW FRESH ANY OF THIS IS. Default OFF, its own switch.
+ *
+ * On, the survey also reports when the clone last fetched, so the panel can say an AGE instead of a wall-clock read
+ * time and can tell apart a current read of an old clone — the case where every other signal in the yard is green
+ * and all of the facts are about the past.
+ */
+export function isYardFreshnessEnabled(): boolean {
+  return envOn(process.env.AGENT_YARD_FRESHNESS_ENABLED);
+}
+
 export async function requireYardOwner(): Promise<boolean> {
   if (isLocalDev()) return true;
   if (!isAgentYardEnabled()) return false;

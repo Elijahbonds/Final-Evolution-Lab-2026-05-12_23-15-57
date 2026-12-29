@@ -299,6 +299,58 @@ eye on, and that trade is the owner's to make. The information is no longer lost
 | `scripts/probes/agent-yard/unclaimed.mts` | The real page — and it runs `for-each-ref` **itself** as a control, so the feature's output is checked against git rather than believed. |
 
 
+
+## How fresh any of this is (owner, 2026-12-29) — DEFAULT OFF
+
+`AGENT_YARD_FRESHNESS_ENABLED=1`. Its own switch. Off, the clone time is not read, not sent, and the panel keeps the
+wall-clock read line it always had.
+
+**Two ways this yard could lie with a straight face**, and it had words for neither.
+
+**1. The read stops.** The page polls every thirty seconds and a failed poll is deliberately quiet — one dropped
+request is not worth a banner. But the panel showed the read time as a **wall clock**: `read 09:41:03`. A clock time
+does not look stale; it looks like a fact. A route that started refusing an hour ago left a confident yard — every
+desk lit, every plate crisp — under a timestamp the eye reads as current. Now it shows an **age**, counts the failed
+reads, and says so: `read 51m ago — the last 102 reads failed`.
+
+**2. The clone is behind — the dangerous one.** The survey reads local git and never fetches, on purpose. So the
+yard can be a *perfectly fresh read of a three-day-old clone*. Every other signal is green: the read is seconds old,
+no note, no error. The agents it shows simply stopped being where they are three days ago.
+
+> On its first run this found that **this repository's own clone was 4.1 hours behind** (`FETCH_HEAD` 06:19, read
+> 10:25). Every yard screenshot taken this session was a current read of facts four hours old.
+
+So the overall level is the **worse of the two**. A two-second-old read of a stale clone is stale, and saying
+"read 2s ago" about it would be true and misleading at once.
+
+### What it will not do
+
+It never fetches, and it never suggests anything fetch automatically. Measuring staleness must not cure it: a survey
+that fetched to find out how stale it was would destroy what it was measuring and break the yard's standing rule
+that nothing here gains new reach. The words are `fetch, then look again` — addressed to a person.
+
+**Unknown is its own answer.** A clone that has never fetched has no `FETCH_HEAD`, so the time is undefined — and
+that is reported as *"no way to tell when this clone was last fetched"*, at level `aging`, never `fresh`. Silence
+reading as "fine" is the exact failure this file exists to remove; it must not reappear as a missing value.
+
+The age advances on a ten-second timer of its own. If it only re-rendered on a successful poll, a dead route would
+freeze `read 30s ago` on screen for ever — the same lie, reintroduced by the render path.
+
+| Threshold | Value | Why |
+| --- | --- | --- |
+| `READ_AGING_MS` | 90s | three missed ticks: once is nothing, three times is a pattern |
+| `READ_STALE_MS` | 5m | ten missed ticks — a photograph, not a window |
+| `CLONE_AGING_MS` | 1h | an hour behind is an ordinary working session |
+| `CLONE_STALE_MS` | 12h | half a day and the fleet has moved on without the yard |
+
+| File | What it is |
+| --- | --- |
+| `lib/agents/freshness.ts` | Pure: times in, words out. No clock, no git, no fetch. |
+| `lib/agents/freshness.test.ts` | 17 tests, including that unknown can never come out `fresh` and a clock stepping backwards never reports the future. |
+| `scripts/agent-yard-freshness-tests.ts` | 21 fences, including that the survey still never fetches and the ticking clock only runs when the switch is on. |
+| `scripts/probes/agent-yard/freshness.mts` | **Kills the survey route** and waits out three polls, so the lie has to fail to appear. Stats `FETCH_HEAD` itself as a control. |
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.

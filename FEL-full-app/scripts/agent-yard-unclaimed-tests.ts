@@ -32,8 +32,11 @@ const raw = (f: string) => readFileSync(join(ROOT, f), 'utf8');
 {
   const route = read('app/api/owner/agents/route.ts');
   const run = read('lib/agents/surveyRun.ts');
+  // Checks the PROPERTY, not the whole argument list. The first version pinned the exact single-argument call and
+  // went red the moment a second option (freshness) was added beside it — a guard that fails on an unrelated,
+  // correct change is noise, and the thing worth asserting is that the route gates this on the switch.
   ok('off: the route asks for it only when the switch is on',
-    /takeSurvey\(\{ unclaimed: isYardUnclaimedEnabled\(\) \}\)/.test(route));
+    /takeSurvey\(\{[^}]*unclaimed: isYardUnclaimedEnabled\(\)/.test(route));
   ok('off: the survey computes it only when asked — the branch names never leave the process otherwise',
     /o\.unclaimed\s*\n?\s*\?\s*unclaimedBranches\(/.test(run) || /const unclaimed = o\.unclaimed/.test(run));
   ok('off: the panel renders off the survey field itself, so there is nothing sent-but-hidden',

@@ -194,6 +194,12 @@ export interface FleetSurvey {
    * by tests this change was not to rewrite, and a required field would break them.
    */
   readonly unclaimed?: readonly UnclaimedBranch[];
+  /**
+   * When this clone last fetched (epoch ms), from FETCH_HEAD's mtime. Absent unless AGENT_YARD_FRESHNESS_ENABLED is
+   * set, and absent when it cannot be told — which lib/agents/freshness.ts reports as "no way to tell" rather than
+   * letting an absent value read as fresh.
+   */
+  readonly fetchedMs?: number;
 }
 
 /** An empty survey: what the yard shows when no survey has been taken. Every agent offline, and it says why. */

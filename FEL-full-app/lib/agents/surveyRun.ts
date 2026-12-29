@@ -11,6 +11,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { FLEET } from './fleet';
@@ -28,6 +29,8 @@ export interface SurveyOpts {
   readonly now?: () => number;
   /** Work out the branches no body is showing. Off unless the owner's switch asks for it. */
   readonly unclaimed?: boolean;
+  /** Report when the clone was last fetched, so the yard can say how stale its facts are. Off by default. */
+  readonly freshness?: boolean;
 }
 
 export const DEFAULT_AGAINST = 'origin/lane/finish-release';
@@ -105,11 +108,32 @@ export async function takeSurvey(o: SurveyOpts = {}): Promise<FleetSurvey> {
    * `shown` is what actually got a body — the lane workers above — so a lane branch past the cap or outside the
    * window is reported rather than falling between the two lists.
    */
+  /**
+   * WHEN THE CLONE WAS LAST FETCHED. git writes FETCH_HEAD on every fetch, so its mtime is when this clone last
+   * heard from the remote. Reading a file's mtime is the whole measurement: no fetch, no network, no ref written —
+   * the survey's read-only promise is intact, and asking git to fetch in order to find out how stale it is would
+   * both break that promise and destroy the thing being measured.
+   *
+   * Undefined when it cannot be told (a clone that has never fetched has no FETCH_HEAD). Undefined is reported as
+   * undefined; freshness.ts turns that into words rather than letting silence read as "fine".
+   */
+  const fetchedMs = await (async () => {
+    if (!o.freshness) return undefined;
+    try {
+      const dir = (await git(['rev-parse', '--git-dir'])).trim();
+      const head = path.isAbsolute(dir) ? path.join(dir, 'FETCH_HEAD') : path.join(cwd, dir, 'FETCH_HEAD');
+      return (await stat(head)).mtimeMs;
+    } catch (e) {
+      notes.push(`fetch time unknown: ${(e as Error).message.split('\n')[0]}`);
+      return undefined;
+    }
+  })();
+
   const unclaimed = o.unclaimed
     ? unclaimedBranches(rows, Math.floor(nowMs / 1000), {
         shown: new Set(liveWorkers.map((w) => branchName(w.row.ref))),
       })
     : undefined;
 
-  return { takenMs: nowMs, against: branchName(against), facts, laneWorkers, notes, unclaimed };
+  return { takenMs: nowMs, against: branchName(against), facts, laneWorkers, notes, unclaimed, fetchedMs };
 }

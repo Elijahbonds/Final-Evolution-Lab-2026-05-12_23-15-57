@@ -12,6 +12,7 @@ import type { FocusView } from '@/lib/babylon/agents/agentFocus';
 import { YARD_SORTS, YARD_SORT_LABEL, sortYardRows, type YardSort } from '@/lib/agents/yardSort';
 import { LOG_CAP, logCoverage, moveWords, recordMoves, type LogEntry } from '@/lib/agents/yardLog';
 import { unclaimedWords } from '@/lib/agents/unclaimed';
+import { staleCloneWarning, yardFreshness } from '@/lib/agents/freshness';
 import { agoWords } from '@/lib/agents/agentState';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
@@ -82,7 +83,7 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage({ interact = false, log = false }: { interact?: boolean; log?: boolean }) {
+export function AgentYardStage({ interact = false, log = false, freshness = false }: { interact?: boolean; log?: boolean; freshness?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const yard = useRef<YardHandle | null>(null);
@@ -106,6 +107,10 @@ export function AgentYardStage({ interact = false, log = false }: { interact?: b
    * honestly claim to speak for; the log itself only knows what it saw.
    */
   const [changes, setChanges] = useState<readonly LogEntry[]>([]);
+  /** Consecutive polls that failed since the last good one. Zero on every success. */
+  const [failedReads, setFailedReads] = useState(0);
+  /** Re-renders the freshness line while nothing else changes, so an age cannot sit still and look current. */
+  const [, setClockTick] = useState(0);
   const watchingSince = useRef<number>(Date.now());
 
   // the survey first: the yard is built from it, so a reload shows the fleet as git has it now
@@ -136,11 +141,15 @@ export function AgentYardStage({ interact = false, log = false }: { interact?: b
       try {
         next = (await (await fetch('/api/owner/agents')).json()) as FleetSurvey;
       } catch {
-        return;                                   // a missed tick is not news; the readout keeps its last read time
+        // One dropped request is still not news — but it is COUNTED. Silently keeping the last read time is how a
+        // route that started refusing an hour ago leaves a confident yard under a timestamp that reads as current.
+        setFailedReads((n) => n + 1);
+        return;
       }
       const y = yard.current, h = proto.current;
       if (!alive || !y || !h || !next?.facts) return;
       setSurvey(next);
+      setFailedReads(0);
       if (y.rosterKey === rosterKeyOf(next)) {
         const r = y.refresh(next, next.takenMs);
         setCounts(r.counts);
@@ -238,7 +247,20 @@ export function AgentYardStage({ interact = false, log = false }: { interact?: b
     if (v) focusCamera(h, v);
   }, []);
 
+  /**
+   * The freshness line is the one thing that must keep moving when nothing else does. If it only re-rendered on a
+   * successful poll, a dead route would freeze "read 30s ago" on screen for ever — the exact lie this phase exists
+   * to remove, reintroduced by the render path. Only mounted when the switch is on.
+   */
+  useEffect(() => {
+    if (!freshness) return;
+    const t = setInterval(() => setClockTick((n) => n + 1), 10_000);
+    return () => clearInterval(t);
+  }, [freshness]);
+
   const taken = survey ? new Date(survey.takenMs) : null;
+  const fresh = survey && freshness ? yardFreshness(survey.takenMs, survey.fetchedMs, Date.now(), failedReads) : null;
+  const freshTone = fresh?.level === 'stale' ? 'text-fel-gold' : fresh?.level === 'aging' ? 'text-fel-white-70' : 'text-fel-white-60';
   const shown = interact ? sortYardRows(rows, sort) : rows;
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black text-white">
@@ -251,9 +273,18 @@ export function AgentYardStage({ interact = false, log = false }: { interact?: b
           </button>
         </div>
         {taken ? (
-          <p className="text-xs text-fel-white-60">
-            git, against {survey?.against} · read {taken.toLocaleTimeString()}
-          </p>
+          <>
+            <p className={`text-xs ${freshTone}`}>
+              {/* an AGE, not a wall clock: "read 51m ago" cannot be misread as current, and "09:41:03" can */}
+              git, against {survey?.against} · {fresh ? fresh.readWords : `read ${taken.toLocaleTimeString()}`}
+            </p>
+            {fresh ? (
+              <p className={`text-xs ${fresh.cloneLevel === 'fresh' ? 'text-fel-white-50' : 'text-fel-gold'}`}>
+                {fresh.cloneWords}
+                {staleCloneWarning(fresh) ? <><br />{staleCloneWarning(fresh)}</> : null}
+              </p>
+            ) : null}
+          </>
         ) : <p className="text-xs text-fel-white-60">reading git…</p>}
 
         {counts ? (
