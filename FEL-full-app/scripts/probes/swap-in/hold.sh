@@ -4,7 +4,7 @@
 #   SITE=<dir> OUT=<dir> /home/user/wt/gate-run.sh 890 bash scripts/probes/swap-in/hold.sh 'perf-him|dunk|portrait,landscape|fresh|{"art.heroOne":3}' ...
 #   PAR=3 jobs at once; KEEP=1 keeps the built page; a job already done (its .done file) is skipped, so the same call finishes a round over several holds
 set -u
-P=$(cd "$(dirname "$0")/.." && pwd); cd "${APP:-$P/../..}"; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OUT"; echo "hold $(date +%T)"
+P=$(cd "$(dirname "$0")/.." && pwd); cd "${APP:-$P/../..}"; PORT=${PORT:-3986}; T0=$(( $(date +%s) - ${T0SHIFT:-0} )); mkdir -p "$OUT"; echo "hold $(date +%T)"
 # (APP=<another checkout>/FEL-full-app measures that one's game with these probes)
 # (a kept page is built again when the game's code or the player list is newer than it)
 { [ -n "${KEEP:-}" ] && [ -s "$SITE/si.html" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts public/models/players -newer "$SITE/si.html" -type f -print -quit)" ]; } || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4

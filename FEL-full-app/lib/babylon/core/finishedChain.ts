@@ -15,7 +15,7 @@ export const CHAIN_SLACK = 0.235;
 export const CHAIN_THICK = 0.0031;
 /** Off the cloth or the skin it lies on. assumption: enough that a raised arm's folds stay under it. */
 export const CHAIN_OFF = 0.005;
-const CELL = 0.016, POINTS = 56, STEPS = 240, EVERY = 0.009;
+const CELL = 0.016, POINTS = 56, STEPS = 240, EVERY = 0.009, SPAN = 4;
 
 /** Points every few millimetres over the triangles round the neck, from the meshes of `on`: a phone's shirt has corners 3 cm apart, too far to rest a chain on. */
 export function lieOf(on: readonly { P: ArrayLike<number>; I: ArrayLike<number>; J: ArrayLike<number>; W: ArrayLike<number> }[], k: NeckFrame): Lie {
@@ -34,10 +34,11 @@ export function lieOf(on: readonly { P: ArrayLike<number>; I: ArrayLike<number>;
   });
   return { P, N, add: (i, w, f) => { const { I, J, W } = on[B[i * 4]], t = B[i * 4 + 1], s = B[i * 4 + 2], r = B[i * 4 + 3]; [1 - s - r, s, r].forEach((g, q) => { const v = I[t + q] * 4; for (let e = 0; e < 4; e++) w[J[v + e]] += W[v + e] * g * f; }); } };
 }
-/** The four joints that count most, onto the ends of J and W. */
+/** The four joints that count most, onto the ends of J and W, less what the fifth counts: where the fourth and the fifth change places along the chain
+ *  both are at nothing. (Cut off sharp, one link followed the upper arm and the next the head, and the chain stepped a centimetre aside between them.) */
 function four(w: Float64Array, J: number[], W: number[]): void {
-  const o = [0, 0, 0, 0], h = [0, 0, 0, 0]; for (let i = 0; i < w.length; i++) for (let r = 0; r < 4; r++) if (w[i] > h[r]) { o.splice(r, 0, i); h.splice(r, 0, w[i]); o.pop(); h.pop(); break; }
-  const s = h[0] + h[1] + h[2] + h[3] || 1; for (let r = 0; r < 4; r++) { J.push(o[r]); W.push(h[r] / s); }
+  const o = [0, 0, 0, 0, 0], h = [0, 0, 0, 0, 0]; for (let i = 0; i < w.length; i++) for (let r = 0; r < 5; r++) if (w[i] > h[r]) { o.splice(r, 0, i); h.splice(r, 0, w[i]); o.pop(); h.pop(); break; }
+  const flat = h[0] - h[4] > 1e-6 ? h[4] : 0, s = h[0] + h[1] + h[2] + h[3] - 4 * flat || 1; for (let r = 0; r < 4; r++) { J.push(o[r]); W.push((h[r] - flat) / s); }
 }
 const NONE: number[] = [];
 class Grid {
@@ -61,11 +62,16 @@ export function hang(S: Lie, k: NeckFrame, joints: number, slack = CHAIN_SLACK):
     // (it lies still where it touches: links do not slide sideways down a shoulder)
     for (let i = 0; i < n; i++) { const was = [...p[i]]; out(p[i], i, s % 3 === 0); if (Math.hypot(p[i][0] - was[0], p[i][1] - was[1], p[i][2] - was[2]) > 1e-6) for (let j = 0; j < 3; j++) old[i][j] += (p[i][j] - old[i][j]) * 0.15; }
   }
-  // (where it steps off the collar on to the neck the chain spans the step, it does not climb it; the last rounds leave it rounded)
-  for (let r = 0; r < 26; r++) { const q = p.map((_, i) => [0, 1, 2].map((j) => (p[(i + n - 1) % n][j] + 2 * p[i][j] + p[(i + 1) % n][j]) / 4)); q.forEach((x, i) => { p[i] = x; if (r < 22) out(p[i], i, true); }); }
+  // (where it steps off the collar on to the neck the chain spans the step, it does not climb it: what lifts one point lifts its neighbours too, less
+  //  the further off they are; the last rounds leave it rounded)
+  for (let r = 0; r < 30; r++) {
+    const q = p.map((_, i) => [0, 1, 2].map((j) => (p[(i + n - 1) % n][j] + 2 * p[i][j] + p[(i + 1) % n][j]) / 4)); q.forEach((x, i) => { p[i] = x; }); if (r > 26) continue;
+    const lift = p.map((x, i) => { const y = [...x]; out(y, i, true); return y.map((v, j) => v - x[j]); }), size = lift.map((d) => Math.hypot(d[0], d[1], d[2]));
+    for (let i = 0; i < n; i++) { let best = 0, by = i; for (let o = -SPAN; o <= SPAN; o++) { const g = size[(i + o + n) % n] * (1 - Math.abs(o) / (SPAN + 1)); if (g > best) { best = g; by = (i + o + n) % n; } } if (best > 0) for (let j = 0; j < 3; j++) p[i][j] += (lift[by][j] * best) / size[by]; }
+  }
   const J: number[] = [], W: number[] = [], at = p.map((q) => G.near(q[0], q[1], q[2])), w = new Float64Array(joints);
   // moved by what lies under it and by its neighbours', so two links never go different ways
-  for (let i = 0; i < n; i++) { w.fill(0); let some = false; for (let o = -4; o <= 4; o++) { const b = at[(i + o + n) % n], f = 5 - Math.abs(o); if (b >= 0) { some = true; S.add(b, w, f); } } if (!some) { const b = at.find((q) => q >= 0) ?? -1; if (b >= 0) S.add(b, w, 1); } four(w, J, W); }
+  for (let i = 0; i < n; i++) { w.fill(0); let some = false; for (let o = -7; o <= 7; o++) { const b = at[(i + o + n) % n], f = 8 - Math.abs(o); if (b >= 0) { some = true; S.add(b, w, f); } } if (!some) { const b = at.find((q) => q >= 0) ?? -1; if (b >= 0) S.add(b, w, 1); } four(w, J, W); }
   return { P: p, J, W };
 }
 /** The loop as many links long as asked: a smooth curve through its points, the joints blended with it. */
