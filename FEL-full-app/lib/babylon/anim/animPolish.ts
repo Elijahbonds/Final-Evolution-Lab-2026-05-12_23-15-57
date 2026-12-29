@@ -130,15 +130,15 @@ export const FINISH_STEP_M = 0.06;
  * lane/motion-3v3-2: THE GUIDE ARM SPUN AT THE SHOULDER. On a layup the free hand is folded 6 to 15 cm from its own shoulder, and the pass above pulls its wrist to
  * the ball in a straight line: past the shoulder, where the arm's direction turns half round in a frame or two and the upper arm with it (61 to 146 degrees in a
  * frame, in the reverse layup and the gather). At 1 the arm goes there by turning at its joints: the whole reach is solved with the elbow on the side a real one
- * has, and shoulder and elbow turn to it, at most GUIDE_ARM_STEP of the way a frame (ten frames, what the pull took), and back the same way.
+ * has, and shoulder and elbow turn to it, at most GUIDE_ARM_STEP of the way a frame (seven frames; the pull took ten), and back the same way.
  * Feel knob `anim.guideArmOn`, 1v1 and 3v3 only.
  */
 export const GUIDE_ARM_ON = 0;
-export const GUIDE_ARM_STEP = 0.1;
+export const GUIDE_ARM_STEP = 0.15;
 /** The reach itself follows a ball that sweeps past him at most this many degrees a frame at the shoulder. */
 export const GUIDE_ARM_TURN_DEG = 24;
-/** …and it lets go of a ball that is behind the shoulder, where no arm follows: the reach's part to the front, from none of it (first) to all of it (second). */
-export const GUIDE_ARM_BEHIND: readonly [number, number] = [-0.2, 0.1];
+/** The arm goes all the way to the ball once the pull's weight is past this (a part of a TURN leaves the hand far off: three quarters of it, half a metre). */
+export const GUIDE_ARM_ALL_AT = 0.4;
 export const FINISH_SIDE_SHARE = 0.6;
 export const FINISH_CLIP_RE = /layup|finger_roll|floater|euro|reverse|hook|runner|scoop|mikan|up_and_under/;
 /** The palm's centre: this far on from the wrist along the forearm (m; the hoops rig has no finger bones). The rig probe's PALM_M. */
@@ -557,10 +557,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const near = (q: Quaternion, to: Quaternion): Quaternion => (Quaternion.Dot(q, to) < 0 ? q.scale(-1) : q.clone());
   /** GUIDE_ARM_ON: this arm turned to the ball at its joints. `target`: the wrist's spot this frame, or null while the arm goes back. */
   const turnArm = (a: PArm, target: Vector3 | null, kept: boolean): void => {
-    let ahead = 1;
-    if (target) { const f = chestFront(), p = a.shoulder.getAbsolutePosition(), dx = target.x - p.x, dy = target.y - p.y, dz = target.z - p.z; ahead = Math.max(0, Math.min(1, ((dx * f.x + dz * f.z) / (Math.hypot(dx, dy, dz) || 1) - GUIDE_ARM_BEHIND[0]) / (GUIDE_ARM_BEHIND[1] - GUIDE_ARM_BEHIND[0]))); }
-    if (ahead <= 0) target = null;
-    a.turn += Math.max(-GUIDE_ARM_STEP, Math.min(GUIDE_ARM_STEP, (target ? a.w * ahead : 0) - a.turn));
+    a.turn += Math.max(-GUIDE_ARM_STEP, Math.min(GUIDE_ARM_STEP, (target ? Math.min(1, a.w / GUIDE_ARM_ALL_AT) : 0) - a.turn));
     if (a.turn <= 1e-3 && a.outS && (qDeg(a.outS, lq(a.shoulder)) > 1 || qDeg(a.outE!, lq(a.elbow)) > 1 || (!!a.outH && qDeg(a.outH, lq(a.hand)) > 1))) a.turn = 1.1e-3;   // (not back on the clip yet)
     if (a.turn <= 1e-3) { a.turn = 0; a.toS = a.toE = a.fromS = a.fromE = a.outS = a.outE = a.outH = a.fromH = null; return; }
     save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept);
