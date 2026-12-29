@@ -79,11 +79,11 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
       for (const g of set) { expect(g.jointNames.length).toBe(22); for (let v = 0; v < g.weights.length; v += 4) expect(g.weights[v] + g.weights[v + 1] + g.weights[v + 2] + g.weights[v + 3]).toBeCloseTo(1, 3); }
     });
   });
-  it('every rival has the carried garments on its own body: a top, and court shorts where it wore baggy ones, sharing the kit set\'s folds', () => {
+  it('every rival has the carried garments on its own body: a top and shorts, sharing the kit set\'s folds', () => {
     const who = readdirSync('public/models/rivals').filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => f.slice(0, -4)); expect(who.length).toBe(24);
     for (const w of who) for (const phone of [false, true]) {
       const set = read(rivalSetUrl(`/models/rivals/${w}.glb`, phone)!), names = new Set(glbMeshNames(`public/models/rivals/${w}.glb`));
-      expect(set.length, w).toBe(names.has('Kit_shorts_shorts_baggy') ? 2 : 1);
+      expect(set.map((g) => g.slot).sort(), w).toEqual(['shorts', 'tops']);
       for (const g of set) {
         expect(names.has(g.target), `${w} ${g.target}`).toBe(true); expect(g.fabric?.color).toBeTruthy();
         if (phone) expect(g.indices.length / 3).toBeLessThanOrEqual(g.slot === 'shorts' ? 560 : 860); else { expect(g.tailored?.share?.[0]).toMatch(/fel-kit-(fe)?male\.tailored\.glb$/); expect(g.fabric?.normal ?? null).toBeNull(); }

@@ -13,10 +13,13 @@ import { MaterialPluginBase, RegisterClass, ShaderLanguage } from '@babylonjs/co
 import type { AbstractEngine, AbstractMesh, BaseTexture, Material, Nullable, Scene, Skeleton, SubMesh, TransformNode, UniformBuffer } from '@babylonjs/core';
 import { findBone } from '../anim/boneLookup';
 
-export type ClothKind = 'jersey' | 'tee' | 'shorts';
+export type ClothKind = 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat';
+/** Cloth on the legs folds with the thighs, cloth on the trunk with the arms and the crouch. */
+const onLegs = (c: ClothKind): boolean => c === 'shorts' || c === 'joggers';
 /** metres between two repeats of the weave, how deep it bites, how dark its holes are. assumption: sizes of real athletic cloth, depth by eye. */
 export const KNIT: Readonly<Record<ClothKind, { pitch: number; bite: number; dark: number }>> = {
   jersey: { pitch: 0.0026, bite: 0.55, dark: 0.34 }, tee: { pitch: 0.0011, bite: 0.30, dark: 0.10 }, shorts: { pitch: 0.0017, bite: 0.30, dark: 0.12 },
+  joggers: { pitch: 0.0012, bite: 0.22, dark: 0.08 }, sweat: { pitch: 0.0012, bite: 0.22, dark: 0.08 },
 };
 const ease = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const deg = 180 / Math.PI;
@@ -124,8 +127,8 @@ export class ClothFoldsPlugin extends MaterialPluginBase {
   hardBindForSubMesh(ubo: UniformBuffer, scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
     if (!this.on) return;
     const sk = (subMesh.getMesh() as AbstractMesh).skeleton, w = sk ? weightsOf(sk, scene) : NONE, k = KNIT[this.cloth];
-    if (this.cloth === 'shorts') ubo.updateFloat4('felFoldA', w.liftL, w.liftR, w.trailL, w.trailR); else ubo.updateFloat4('felFoldA', w.armL, w.armR, w.crouch, w.crouch);
-    ubo.updateFloat4('felKnit', this.side, k.pitch, k.bite, k.dark); ubo.updateFloat4('felKnitB', this.cloth === 'jersey' ? 0 : this.cloth === 'tee' ? 1 : 2, this.middle, 1, 0);
+    if (onLegs(this.cloth)) ubo.updateFloat4('felFoldA', w.liftL, w.liftR, w.trailL, w.trailR); else ubo.updateFloat4('felFoldA', w.armL, w.armR, w.crouch, w.crouch);
+    ubo.updateFloat4('felKnit', this.side, k.pitch, k.bite, k.dark); ubo.updateFloat4('felKnitB', this.cloth === 'jersey' ? 0 : this.cloth === 'shorts' ? 2 : 1, this.middle, 1, 0);
     if (this.foldTex) ubo.setTexture('felFoldTex', this.foldTex);
   }
 }
