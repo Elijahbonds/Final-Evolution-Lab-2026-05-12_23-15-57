@@ -1,5 +1,25 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-29, tenth entry: Neck Press and Leg Lift are what the owner says they are
+
+Owner, 2026-12-29: **Neck Press** is standing, an upright isometric press with the hand against the head and the neck neutral. **Leg Lift** is lying on the back, a straight-leg raise with the lower back flat on the
+floor. Wellness wording only.
+
+**What a player notices.** Neck Press showed the cue card and told people to press a bar overhead; it now shows one hand, then the other, held against a still head, and says so. Leg Lift showed a standing leg curl with a
+crunch's words; it now lies down and raises both straight legs (new loop `ex_leg_raise_floor`), and says so.
+
+**Where.** `scripts/library/ownerEntries.ts` holds both, so a re-import of the seed keeps them; `apply-coach-muscles.ts` wrote them into the two seed files. Neck Press also moved from the overhead presses to the neck family
+and lost its barbell, so no plan or search offers it as a press. The seed's photo link is dropped on both: it shows the other movement.
+
+**assumption:** the hand goes to the side of the head, one side at a time, 2 x 10 s (was 4 x 6-8 with a bar); the leg lift raises both legs together.
+**For the owner to decide (not changed, the muscles are the owner's):** Neck Press still lights the chest, shoulders and triceps, and Leg Lift the glutes and hamstrings. The like exercises already approved light the
+neck, and the abs. Neck Press is also still open to young players, where the other neck exercises are adults only.
+
+**Changed tests (flag).** `search.test.ts` used Decline Reverse Crunch as its exercise with no demo (red on e8fb49948: it has one since the ninth entry); now Suspended Reverse Crunch, with one more check. `generator.test.ts`
+lets these two entries carry the owner's words.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, ninth entry: 31 more approved exercises have a demo (146 -> 115 without one)
 
 **What a player notices.** On an exercise ball: the crunch, the crunch with the legs on it, the hip bridge, the push-up. The bike, the recumbent bike, the rower and the trail run. The dip machine, the reverse
@@ -17,7 +37,7 @@ machine (pistol, toe raise, hip raise, leg press), the donkey calf raise, the re
 **assumption:** the kettlebell military press to the side and the para press are the one-arm press from the shoulder; the donkey calf raise is shown with no partner.
 **Not drawn:** the machines' handles, the ball and seat as they roll or slide (so the ball pull-in and the ball leg curl keep the cue card), the bar of the Jefferson squat, the clean-grip front squat and the Smith lifts.
 
-**Sha:** 98e989e56. **CI:** running; result to follow here.
+**Sha:** 98e989e56. **CI:** one unit test red of 38,694 (the search test's example, repaired in the tenth entry); types and lint green; headless suites and build did not run.
 
 ## 2026-12-29, eighth entry: the weights are in the hands (`library.heldGear` 1)
 
@@ -121,7 +141,7 @@ Barbell Hack Squat, Reverse Machine Flyes. A band hip adduction showed the leg g
 
 **New loops** (`exerciseStrength.ts`, `exerciseOly.ts`), clean on both guards on both bodies. The deadlift is worked out from the body's own lengths; its bar drifts 2 cm.
 
-**For the owner to decide:** is "Neck Press" the bench press lowered to the neck, or a standing press? Its words say standing, its name says the bench. It
+**Answered 2026-12-29, see the tenth entry.** Was: is "Neck Press" the bench press lowered to the neck, or a standing press? Its words say standing, its name says the bench. It
 shows the cue card until then. "Leg Lift" has crunch words and a standing leg curl for a demo: not touched, someone should say what it is.
 
 **Tests changed:** `demo.test.ts`: three lines said a goblet or front squat plays `ex_squat`; they name the new loops now, and a new test holds 14 of these pairs.

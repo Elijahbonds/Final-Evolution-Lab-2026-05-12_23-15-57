@@ -58,6 +58,10 @@ describe('the loop an entry plays (demoFor)', () => {
     expect(clip('deadlift', 'trap-bar-deadlift', 'trap-bar')).toBe('ex_deadlift_trap');
     expect(clip('squat', 'front-squat', 'barbell')).toBe('ex_squat_front');
     expect(clip('squat', 'front-squat-clean-grip', 'barbell')).toBe('ex_squat_clean_grip');   // (the cue card until 2026-12-29: the clean's rack was no pose yet)
+    // the owner's two (2026-12-29): the neck press is a still press into the hand, standing; the leg lift is lying, straight legs
+    const file = loadLibraryFiles(), entry = (id: string) => file.find((e) => e.id === id)!;
+    expect(demoFor(entry('neck-press'))).toEqual({ clip: 'ex_neck_hold_side', hold: null }); expect(entry('neck-press').equipment).toEqual([]);
+    expect(demoFor(entry('leg-lift'))).toEqual({ clip: 'ex_leg_raise_floor', hold: null }); expect(entry('leg-lift').setup).toContain('lower back flat on the floor');
     // the ball, the bikes and the rower, and a machine's lift is the machine's
     expect(clip('flexion', 'ball-crunch', 'stability-ball')).toBe('ex_ball_crunch');
     expect(clip('push-up', 'push-ups-feet-ball', 'stability-ball')).toBe('ex_pushup_ball');

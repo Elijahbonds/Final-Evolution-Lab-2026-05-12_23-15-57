@@ -1283,6 +1283,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_plank_press_up', () => buildExerciseClip('ex_plank_press_up', scene, skeleton)],
     ['ex_oblique_crunch', () => buildExerciseClip('ex_oblique_crunch', scene, skeleton)],
     // the third batch (exerciseGymMore.ts; the squat jerk in exerciseOly.ts, the clean-grip front squat in exerciseStrength.ts)
+    ['ex_leg_raise_floor', () => buildExerciseClip('ex_leg_raise_floor', scene, skeleton)],
     ['ex_ball_crunch', () => buildExerciseClip('ex_ball_crunch', scene, skeleton)],
     ['ex_crunch_ball_legs', () => buildExerciseClip('ex_crunch_ball_legs', scene, skeleton)],
     ['ex_bridge_ball', () => buildExerciseClip('ex_bridge_ball', scene, skeleton)],

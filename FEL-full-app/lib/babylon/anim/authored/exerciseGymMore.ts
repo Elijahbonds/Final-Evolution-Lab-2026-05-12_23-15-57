@@ -113,8 +113,12 @@ const wallLean = (u: number): Pose => ({
   handsAt: both(0.17, 1.54, 0.60), poles: bothDir(0.2, -1, 1), hipsY: -0.10 - 0.02 * u, hipsZ: 0.14 + 0.03 * u,
 });
 
+/** On the back, the legs long, the arms and the lower back flat on the floor: both straight legs rise to the ceiling and lower slowly to just above the floor. */
+const legRaise = (deg: number): Pose => ({ ...LIE_BACK, bones: { Hips: [-90, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0], LeftUpLeg: [-deg, 0, 2], RightUpLeg: [-deg, 0, -2], LeftLeg: [3, 0, 0], RightLeg: [3, 0, 0], LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, hands: both(0.30, 0.05, -0.02), poles: bothDir(0.6, 0.3, 0), hipsY: -0.84 });
+
 export const GYM_MORE_BUILDERS: readonly [string, Builder][] = [
   two('ex_ball_crunch', ballCrunch(0), ballCrunch(1), [0.8, 0.3, 1.0, 0.3]), two('ex_crunch_ball_legs', legsOnBall(0), legsOnBall(1), [0.8, 0.3, 1.0, 0.3]), two('ex_bridge_ball', ballBridge(-62), ballBridge(-93), [0.9, 0.5, 1.1, 0.3]),
+  two('ex_leg_raise_floor', legRaise(10), legRaise(82), [1.2, 0.3, 1.8, 0.3]),
   ['ex_pushup_ball', (scene, sk) => pushVariant(scene, sk, 'ex_pushup_ball', DECLINE_TOP, DECLINE_LOW)],
   ['ex_bike', pedal('ex_bike', UPRIGHT_BIKE, { y: 0.41, z: 0.10, r: 0.15, x: 0.14 }, (a) => 6 - 10 * Math.cos(a), bothDir(0, 0.2, 1))],
   ['ex_bike_recumbent', pedal('ex_bike_recumbent', RECUMBENT, { y: 0.42, z: 0.58, r: 0.14, x: 0.14 }, () => 0, bothDir(0, 1, 0.3))], ['ex_row_machine', rower],
