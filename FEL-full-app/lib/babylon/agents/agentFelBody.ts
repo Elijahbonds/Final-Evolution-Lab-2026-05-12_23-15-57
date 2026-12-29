@@ -12,13 +12,16 @@
  */
 
 import '@babylonjs/loaders/glTF';
-import { Quaternion, SceneLoader, TransformNode, Vector3, type AbstractMesh, type AssetContainer, type Scene, type Skeleton } from '@babylonjs/core';
+import { Mesh, Quaternion, SceneLoader, TransformNode, Vector3, type AbstractMesh, type AssetContainer, type Scene, type Skeleton } from '@babylonjs/core';
 import { finishHeroOne } from '@/lib/babylon/core/heroOne';
 import { useSelfHostedKtx2 } from '@/lib/babylon/core/ktx2Decoder';
 import type { AgentState } from '@/lib/agents/agentState';
 import { isFrozen, phaseOf, poseAt } from './agentPose';
 import { AGENT_MESH } from './agentBody';
 import { felBodyUrl, felLodForDistance, type FelBodyKind, type FelLod } from './agentFelLod';
+import { joinBodyParts } from './agentFelMerge';
+import { decodeGlbBaseColors, type DecodedImage } from './agentFelTextures';
+import { FEL_BODY_BASE } from './agentFelLod';
 
 const containers = new WeakMap<Scene, Map<string, Promise<AssetContainer | null>>>();
 
@@ -44,12 +47,49 @@ async function containerFor(scene: Scene, kind: FelBodyKind, lod: FelLod): Promi
   return p;
 }
 
+interface Joined { mesh: Mesh }
+const atlasByKind = new Map<FelBodyKind, import('@babylonjs/core').RawTexture>();
+const decodedCache = new Map<FelBodyKind, Promise<Map<string, DecodedImage> | null>>();
+function decodedFor(kind: FelBodyKind): Promise<Map<string, DecodedImage> | null> {
+  let p = decodedCache.get(kind);
+  if (!p) {
+    p = decodeGlbBaseColors(FEL_BODY_BASE[kind]).catch(() => null);
+    decodedCache.set(kind, p);
+  }
+  return p;
+}
+const joinedCache = new WeakMap<AssetContainer, Promise<Joined | null>>();
+function joinedFor(scene: Scene, c: AssetContainer, kind: FelBodyKind, lod: FelLod): Promise<Joined | null> {
+  let p = joinedCache.get(c);
+  if (!p) {
+    p = decodedFor(kind).then((d) => joinBodyParts(scene, c.meshes, AGENT_MESH + 'fel_joined_' + kind + '_l' + lod, d)).then((j) => {
+      if (!j) return null;
+      // the template is never drawn itself; each agent draws its own clone on its own skeleton
+      j.mesh.setEnabled(false);
+      // LOD2 and LOD3 of one body pack the same parts in the same order, so the second copy can draw with the first
+      // copy's atlas and drop its own. That saves one atlas per body.
+      const shared = atlasByKind.get(kind);
+      if (shared && shared !== j.atlas && j.mesh.material) {
+        (j.mesh.material as unknown as { albedoTexture: unknown }).albedoTexture = shared;
+        j.atlas.dispose();
+      } else if (!shared) {
+        atlasByKind.set(kind, j.atlas);
+      }
+      return { mesh: j.mesh };
+    }).catch((e) => { console.warn('[agent-office] could not join the FEL body parts: ' + ((e as Error)?.message ?? e)); return null; });
+    joinedCache.set(c, p);
+  }
+  return p;
+}
+
 interface Copy {
   readonly lod: FelLod;
   readonly root: TransformNode;
   readonly meshes: AbstractMesh[];
   readonly skeleton: Skeleton | null;
   draws: number;
+  /** The parts joined into one mesh with one atlas (one draw), once that is done. */
+  joined?: Mesh;
 }
 
 export interface FelAgentBody {
@@ -115,6 +155,9 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
   root.parent = parent;
 
   const copies: Copy[] = [];
+  // ONE DRAW PER BODY: join each copy's parts into one mesh with one atlas, shared by every agent of that body and
+  // detail level (the join is made once per container).
+  const joins = new Map<Copy, Promise<Joined | null>>();
   const make = (c: AssetContainer | null, lod: FelLod): void => {
     if (!c) return;
     const inst = c.instantiateModelsToScene((n) => `${AGENT_MESH}fel_${key}_l${lod}_${n}`, false, { doNotInstantiate: true });
@@ -131,6 +174,25 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
   };
   make(near ?? far, near ? 2 : 3);
   make(far ?? near, far ? 3 : 2);
+  for (const c of copies) {
+    const src = c.lod === 2 ? (near ?? far) : (far ?? near);
+    joins.set(c, src ? joinedFor(scene, src, o.kind, c.lod) : Promise.resolve(null));
+  }
+  await Promise.all([...joins.entries()].map(async ([c, jp]) => {
+    const j = await jp;
+    if (!j || scene.isDisposed) return;
+    const mesh = j.mesh.clone(AGENT_MESH + 'fel_' + key + '_l' + c.lod + '_joined', j.mesh.parent, false)!;
+    mesh.skeleton = c.skeleton;
+    mesh.parent = c.meshes.find((m) => m.getTotalVertices() > 0)?.parent ?? c.root;
+    mesh.isPickable = false;
+    mesh.setEnabled(true);
+    // match the parts' winding: the glTF root's mirror makes the loader flip it
+    const src0 = c.meshes.find((m) => m.getTotalVertices() > 0);
+    if (src0 instanceof Mesh) mesh.sideOrientation = src0.sideOrientation;
+    for (const m of c.meshes) if (m.getTotalVertices() > 0) m.setEnabled(false);
+    c.joined = mesh;
+    c.draws = 1;
+  }));
 
   // stand the body at its real height: measure the near copy and scale to about 1.8 m if the file is in other units
   const rests = copies.map((c) => restOf(c.skeleton));
@@ -161,8 +223,9 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
       // arms hang down at rest in these files; a negative arm pitch swings the hand forward to the desk
       // these files rest in a T-pose, arms out sideways: swing them down about the forward axis first, then pitch
       // them toward the desk by the pose's arm angle
-      turn(rest, 'LeftArm', ARM_DOWN - p.armIn * 2.2, 0, 0);
-      turn(rest, 'RightArm', ARM_DOWN + p.armIn * 2.2, 0, 0);
+      // then swing the arm forward toward the desk by the pose's own arm angle (negative swings forward)
+      turn(rest, 'LeftArm', ARM_DOWN - p.armIn * 2.2, 0, p.armL * ARM_FWD);
+      turn(rest, 'RightArm', ARM_DOWN + p.armIn * 2.2, 0, -p.armR * ARM_FWD);
       const fore = state === 'working' || state === 'blocked' ? -0.9 : -0.15;
       turn(rest, 'LeftForeArm', fore);
       turn(rest, 'RightForeArm', fore);
@@ -190,7 +253,7 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
     updateLod(d: number) { const want = felLodForDistance(d, lod); if (want !== lod) show(want); },
     dispose() {
       scene.onBeforeRenderObservable.remove(obs);
-      for (const c of copies) { for (const m of c.meshes) m.dispose(); c.skeleton?.dispose(); c.root.dispose(); }
+      for (const c of copies) { c.joined?.dispose(false, false); for (const m of c.meshes) m.dispose(); c.skeleton?.dispose(); c.root.dispose(); }
       root.dispose();
     },
   };
