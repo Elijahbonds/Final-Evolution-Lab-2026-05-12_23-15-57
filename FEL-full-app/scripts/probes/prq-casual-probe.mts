@@ -58,7 +58,7 @@ if (!process.env.SHEET) {
     const ready = await p.goto(BASE + s.path, { waitUntil: 'domcontentloaded', timeout: 240_000 }).then(() => p.waitForSelector('[data-splash-phase="ready"]', { timeout: 240_000 })).then(() => true, (e) => { console.log(String(e).split('\n')[0], p.url()); return false; });
     if (!ready) { await p.screenshot({ path: join(SHOTS, `stuck-${s.id}.jpg`), type: 'jpeg', quality: 60 }).catch(() => {}); say(false, `${s.id}: did not reach its start card`); await c.close(); continue; }
     await p.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
-    await p.locator('[data-body-line], [data-hoops-player-link]').last().scrollIntoViewIfNeeded().catch(() => {});
+    await p.evaluate(() => { for (const e of document.querySelectorAll<HTMLElement>('div,pre')) if (/vram ~/.test(e.textContent ?? '') && !e.querySelector('canvas,button')) e.style.display = 'none'; });   // the development build's own frame readout
     await p.waitForTimeout(1200);
     const line = (await p.locator('[data-body-line]').count()) ? await p.locator('[data-body-line]').innerText() : '';
     await p.screenshot({ path: join(SHOTS, `${s.id}.jpg`), type: 'jpeg', quality: 80 });

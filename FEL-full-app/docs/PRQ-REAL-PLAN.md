@@ -153,7 +153,7 @@ challenge, online and party runs return before anything is asked.
 | Steal reach | 1.60 m | 1.61 | 1.62 |
 | Blocks, over a one-second spread of jump times | 31.1 in 100 | 31.6 | 32.1 |
 
-**What the screen says**, on the start card under "Your hoops player", read from the run itself: "From your body rating: Finishing +8, Speed +4, Defense +8", or "Your body rating changes nothing in this
+**What the screen says**, under START on the card, read from the run itself: "From your body rating: Finishing +8, Speed +4, Defense +8", or "Your body rating changes nothing in this
 game yet. A rating over 75 adds a little." With no test: nothing.
 
 **The owner's try, for one visit, while the switch is 0.** Signed in, open `/play/onevone?playtest=1&mybody=me` (or `/play/threevthree?...`) for your own results, `mybody=99` for a body rated 99

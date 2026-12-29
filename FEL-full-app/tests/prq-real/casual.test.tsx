@@ -15,7 +15,7 @@ vi.mock('@/lib/prq-real/server', () => ({ loadPrqReal: async () => ({ who: 'adul
 
 import { GET } from '@/app/api/prq/real/route';
 import { GET as TRY } from '@/app/api/prq/try/route';
-import { HoopsPlayerLink } from '@/components/games/hoops-player-link';
+import { BodyLine } from '@/components/prq-real/body-line';
 import { COMPETITIVE_PARAMS } from '@/lib/babylon/core/playFrame';
 import { formedRun } from '@/lib/babylon/hoops/evoCourt';
 import { ARCHETYPE_IDS } from '@/lib/babylon/hoops/evolutions';
@@ -158,7 +158,11 @@ describe('what the start card says', () => {
     await run(LOW);
     expect(saidLine()).toBe('Your body rating changes nothing in this game yet. A rating over 75 adds a little.');
   });
-  it('at 0 the card is as it was; the server’s first frame never holds the place', () => {
-    expect(renderToStaticMarkup(createElement(HoopsPlayerLink, { modeId: 'onevone' }))).toBe('<div data-hoops-player-link="true" class="mt-2 flex min-h-11 items-center justify-center"></div>');
+  it('nothing said is nothing drawn, and the line stands beside START, not inside Settings', async () => {
+    await run(HIGH);
+    expect(renderToStaticMarkup(createElement(BodyLine))).toBe('');
+    const card = readFileSync('components/games/boot-splash.tsx', 'utf8');
+    expect(card.indexOf('<BodyLine />')).toBeGreaterThan(card.indexOf('TAP TO START'));
+    expect(card.indexOf('<BodyLine />')).toBeLessThan(card.indexOf('data-splash-options'));
   });
 });
