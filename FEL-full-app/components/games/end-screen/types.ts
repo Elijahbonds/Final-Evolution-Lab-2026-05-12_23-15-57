@@ -153,6 +153,8 @@ export interface EndScreenProps {
   sideCards?: React.ReactNode;
   /** Tests and the dev fixture: the clock the card reads "today" from. */
   now?: () => number;
+  /** Tests, the dev fixture and the picture probe: the More sheet (ui.endActionsMore) open when the card mounts. */
+  initialMoreOpen?: boolean;
   /** Tests and the dev fixture: force reduced motion (instant reveal) regardless of the device. */
   reducedMotion?: boolean;
   /** The run was staked in a Triumph Arena duel (?arena=): its record waits for the Arena's answer, and a refused score

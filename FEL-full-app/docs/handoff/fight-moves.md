@@ -1,5 +1,9 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-29, later: OFF again by default (owner), and never in Karate Endless
+
+`combat.modeStrikesV1` and `modeDodgesV1` ship 0, built: `docs/OWNER-DECISIONS.md`, "Karate Endless". The note below is how they were switched on earlier the same day.
+
 ## 2026-12-29: SWITCHED ON: the new strikes and dodges in the horde, versus, mixed, Showdown and Duel (the commit that carries this note; CI: see its check on GitHub)
 
 `combat.modeStrikesV1` and `combat.modeDodgesV1` 0 -> 1: constant, knob row, panel page and test together, nothing else, so it can be taken back alone (or set both to 0). The owner said yes in this lane's

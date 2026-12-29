@@ -1,5 +1,18 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, last: Karate Endless is locked and has no way to the new effects
+
+**The owner:** leave it off; Karate Endless is a locked mode, do not change its files; the new effects are for the other fighting modes only, behind their switches. It had been filmed at the owner's request; its film, its trial switch and the crack drawn for it are taken out again. `fightOneOn` answers no for it
+whatever `fx.fightOne` says, and a test holds that. No commit of this lane touches a file of the mode's own.
+
+**What does reach it, through files it shares** (repairs from 2026-12-28, for the owner to know): on a phone a slam leaves its crack again; kit models that did not draw at all draw (`visual/kitSurfaces.ts`: columns, banners, statue, tree and wall where they stand); the scene can become ready, so its phone skins can load.
+
+**Kept from the trial, for the four modes:** one special that lands on several rivals within 0.2 s gives the first the full cuts, the second 0.6, the rest a flash each (first values, by eye). One rival at a time looks as it did.
+
+**The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62).
+
+**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9.
+
 ## 2026-12-29, later: the fight modes switched ON
 
 **Switch.** `fx.fightOne` 0 to **1**: the owner's answer to the question with sheet 3 was "All of them" (`docs/OWNER-DECISIONS.md`). Constant, knob row, tests and table together. To take it back, set it to 0. `origin/lane/finish-release` at `d781142a` is merged first.
@@ -11,7 +24,7 @@ and none of them spends a particle (Karate VS may hold five). On this machine: `
 
 **Not measured:** the frame time of the fight modes with it on (draws and meshes were, see below); a real phone.
 
-**Karate, the endless horde, is not switched on.** It shares the drawing, but the yes named four modes and the horde was neither filmed nor counted. It has a switch of its own, `fx.hordeOne`, at **0**, still to be asked.
+**Karate Endless** shares the drawing and is left out: see the entry above.
 
 ## 2026-12-29: the fight modes fit their phone rows with `fx.fightOne` on
 

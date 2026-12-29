@@ -1,5 +1,5 @@
 /**
- * lane/lock-swarm (2026-12-28): The Hundred's crowd takes turns (knob `combat.hordeTurns`, on since 2026-12-29; 0 = as it was). Pure rules; KarateEndlessMode draws.
+ * lane/lock-swarm (2026-12-28): The Hundred's crowd takes turns (knob `combat.hordeTurns`, 0 = as it was). Pure rules; KarateEndlessMode draws.
  * As it was: a body with no free slot shuffled 0.34 s at arm's length and pressed again, so the pack stood shoulder to shoulder on the hero, and
  * two or three could square up on the same frame, one of them behind the camera. With the knob: a body with no slot backs off to a ring and
  * circles there until a slot is free, starts are a beat apart, and one you cannot see shows its red arrow first. The caps, wind-ups, damage,
@@ -7,7 +7,7 @@
  */
 import { feel } from '@/lib/feel-panel/feel';
 
-export const HORDE_TURNS_ON = 1;
+export const HORDE_TURNS_ON = 0;
 export const hordeTurnsOn = (): boolean => feel('combat.hordeTurns', HORDE_TURNS_ON) >= 1;
 
 /** [TUNE] ringM: where the waiting ones stand (by their number, in turn). backMps: how fast they step out. startGapSec: between two wind-ups. spare: how many may be stepping in beyond the free slots.

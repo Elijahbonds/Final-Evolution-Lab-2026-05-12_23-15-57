@@ -13,7 +13,8 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreValue, hudColor, type HudTone } from './tv-hud';
+import { HUD_CLEAR_CORNER, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
+import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { PhotoFinishPrint } from './photo-finish';   // WAVE 3 (lane/w3-present): the photo-finish end image
 import { PHOTO_HOLD_MS } from '@/lib/babylon/racing/photoFinish';
 
@@ -167,7 +168,45 @@ export function makeSprintHost(modeKey: string, title: string) {
 
         {/* TV HUD (A9.13, lane/vis-race phase 2): every readout on the shared system — same keys, same gates, same slots. */}
         <HudFrame>
-          {phase === 'playing' && (
+          {/* ui.scoreBarsOne (2026-12-29, owner: "Same arrangement as the other 13 modes"): the kit's bar. The clock is this mode's
+              score, so it is the left end; the pacer and sub-13 gaps sit between; the distance and the phase are the right end. The
+              small print (speed, top speed, the rival), the last split, the false starts and the controls hint are one row under
+              the bar, in one column with it (so a bar that wraps to two rows pushes the row down instead of covering it). At 0 the column at the top-left, as it was. */}
+          {phase === 'playing' && scoreBarsOneOn() && (
+            <div {...HUD_CLEAR_CORNER} className="absolute inset-x-0 top-0 z-20 flex flex-col">
+              <HudTopBar flow gap>
+                <Scorebug data-hud="sprint-clock"><ScoreValue value={`${String(hud.clock ?? 0)}s`} tone="score" pop={false} /></Scorebug>
+                {typeof hud.gap === 'string' && hud.gap && (
+                  <div data-hud-bar-mid="gaps" className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                    <HudChip tone={hud.gap.startsWith('+') ? 'good' : 'danger'} size="value" style={{ fontWeight: 800 }}>PACER {hud.gap}</HudChip>
+                    {typeof hud.sub13 === 'string' && hud.sub13 && (
+                      <HudChip tone={hud.sub13.startsWith('+') ? 'good' : 'text'} alpha={hud.sub13.startsWith('+') ? 1 : 0.5} size="value" style={{ fontWeight: 800 }}>SUB-13 {hud.sub13}</HudChip>
+                    )}
+                  </div>
+                )}
+                <HudChip data-hud="sprint-leg" size="value" alpha={0.85}>{String(hud.distance ?? '')} · {String(hud.phase ?? '')}</HudChip>
+              </HudTopBar>
+              <div data-hud-under-bar className="flex items-start justify-between gap-2 px-4">
+                <div className="flex min-w-0 flex-col items-start gap-1">
+                  <HudPlate className="px-2 py-1">
+                    <HudText as="div" size="caption" alpha={0.6}>
+                      speed {String(hud.speed ?? 0)} m/s · top {String(hud.top ?? 0)} · rival {String(hud.rival ?? '')}
+                    </HudText>
+                  </HudPlate>
+                  {typeof hud.split === 'string' && hud.split && <HudChip tone="info" size="body">{hud.split}</HudChip>}
+                  {Number(hud.falseStarts) > 0 && (
+                    <HudChip tone="danger" size="body">false starts {String(hud.falseStarts)} · {String(hud.falseStartRule ?? '')}</HudChip>
+                  )}
+                </div>
+                {typeof hud.hint === 'string' && hud.hint && !hud.photoSrc && (
+                  <HudPlate className="max-w-[45%] shrink-0 px-2 py-1 text-right">
+                    <HudText size="caption" alpha={0.8}>{hud.hint}</HudText>
+                  </HudPlate>
+                )}
+              </div>
+            </div>
+          )}
+          {phase === 'playing' && !scoreBarsOneOn() && (
             <div className="absolute left-4 top-4 z-20 flex flex-col items-start gap-1">
               <HudPlate className="px-3 py-1.5">
                 <ScoreValue value={`${String(hud.clock ?? 0)}s`} tone="score" pop={false} />
@@ -197,7 +236,7 @@ export function makeSprintHost(modeKey: string, title: string) {
           <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} className={hud.photoSrc ? 'top-[24%]' : undefined} />
 
           {/* IMPROVE (2026-10-06): the hint the mode always sent — the controls, explained on screen */}
-          {phase === 'playing' && typeof hud.hint === 'string' && hud.hint && !hud.photoSrc && (
+          {phase === 'playing' && !scoreBarsOneOn() && typeof hud.hint === 'string' && hud.hint && !hud.photoSrc && (
             <HudPlate className="absolute right-4 top-4 z-20 max-w-[45%] px-2 py-1 text-right">
               <HudText size="caption" alpha={0.8}>{hud.hint}</HudText>
             </HudPlate>

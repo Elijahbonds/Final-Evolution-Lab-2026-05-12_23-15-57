@@ -131,7 +131,7 @@ const snatchBalance: Builder = (scene, sk) => {
 
 /** From the rack (lane/workout-moves, 2026-12-28): a short straight dip, a hard drive with the legs, and the bar finished overhead: pressed out on long
  *  legs (`push`), caught in a quarter squat (`power`), in a split (`split`), or only the dip and drive (`dip`). `behind`: from the upper back. */
-function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind = false): Builder {
+function fromRack(name: string, how: 'push' | 'power' | 'full' | 'split' | 'dip', behind = false): Builder {
   const rel: Pair = behind ? { Left: [-0.17, -0.02, -0.08], Right: [0.17, -0.02, -0.08] } : { Left: [-0.03, -0.06, 0.15], Right: [0.03, -0.06, 0.15] };
   const rack: Pose = { ...receivedOf('clean', 'stand'), rel, ...(behind ? { poles: bothDir(0.3, -1, -0.3) } : {}) }, over: Pair = { Left: [0.0, 0.60, -0.02], Right: [0.0, 0.60, -0.02] }, long = bothDir(1, 0.1, -0.1);
   const dip: Pose = { ...rack, bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [-2, 0, 0] }, hipsY: -0.11 };
@@ -144,12 +144,12 @@ function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind 
     keys.push(at(drive, 0.62));
     if (how === 'push') { keys.push(at(up, 0.98, true), at(up, 1.4, true)); t = 1.4; }
     else {
-      const c: Pose = { ...receivedOf('clean', how), rel: over, poles: long, feet: how === 'power' ? FEET : { Left: [-0.15, ANKLE, 0.34], Right: [0.15, 0.14, -0.44] } };
+      const c: Pose = { ...receivedOf('clean', how), rel: over, poles: long, feet: how !== 'split' ? FEET : { Left: [-0.15, ANKLE, 0.34], Right: [0.15, 0.14, -0.44] } };
       if (how === 'split') {   // the feet leave together; coming back, the front one steps in first, then the back one
         const fly: Pose = { ...c, bones: { ...STAND, RightFoot: [16, 0, 0] }, feet: { Left: [-0.15, ANKLE + 0.09, 0.31], Right: [0.15, 0.25, -0.40] }, rel: { Left: [0.0, 0.52, 0.0], Right: [0.0, 0.52, 0.0] }, hipsY: -0.10 };
         const front: Pose = { ...c, feet: { Left: FEET.Left, Right: c.feet!.Right }, hipsY: -0.12, hipsZ: -0.10 };
         keys.push(at({ ...fly, feet: { Left: [-0.15, ANKLE + 0.10, 0.08], Right: [0.15, ANKLE + 0.15, 0.04] }, rel: { Left: [0.0, 0.38, 0.04], Right: [0.0, 0.38, 0.04] }, hipsY: 0.0 }, 0.75), at({ ...fly, feet: { Left: [-0.15, ANKLE + 0.10, 0.24], Right: [0.15, 0.27, -0.20] }, rel: { Left: [0.0, 0.46, 0.02], Right: [0.0, 0.46, 0.02] }, hipsY: -0.05 }, 0.85), at(fly, 0.94), at(c, 1.05, true), at(c, 1.3, true), at({ ...c, feet: { Left: [-0.15, ANKLE + 0.07, 0.20], Right: c.feet!.Right }, hipsY: -0.16, hipsZ: -0.05 }, 1.5), at(front, 1.7, true), at({ ...front, feet: { Left: FEET.Left, Right: [0.15, 0.20, -0.18] }, hipsY: -0.05, hipsZ: -0.03 }, 2.0), at(up, 2.35, true), at(up, 2.55, true)); t = 2.55;
-      } else { keys.push(at(c, 0.88, true), at(c, 1.2, true), at(up, 1.8, true), at(up, 2.1, true)); t = 2.1; }
+      } else { const d = how === 'full' ? 0.12 : 0; keys.push(at(c, 0.88 + d, true), at(c, 1.2 + d, true), at(up, 1.8 + 3 * d, true), at(up, 2.1 + 3 * d, true)); t = 2.1 + 3 * d; }
     }
     keys.push(at(rack, t + 0.8, true)); t += 1.3;
   }
@@ -158,7 +158,7 @@ function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind 
 
 export const OLY_BUILDERS: readonly [string, Builder][] = [
   ['ex_bb_push_press', fromRack('ex_bb_push_press', 'push')], ['ex_bb_push_press_behind', fromRack('ex_bb_push_press_behind', 'push', true)], ['ex_bb_power_jerk', fromRack('ex_bb_power_jerk', 'power')],
-  ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
+  ['ex_bb_squat_jerk', fromRack('ex_bb_squat_jerk', 'full')], ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
   ['ex_bb_clean', lift('ex_bb_clean', 'clean', 'floor', 'full')],
   ['ex_bb_power_clean', lift('ex_bb_power_clean', 'clean', 'floor', 'power')],
   ['ex_bb_hang_clean', lift('ex_bb_hang_clean', 'clean', 'hang', 'full')],

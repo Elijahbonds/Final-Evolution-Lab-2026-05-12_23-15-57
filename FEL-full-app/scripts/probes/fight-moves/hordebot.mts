@@ -1,5 +1,6 @@
 // HORDE BOT (lane/fight-moves): the horde really running, a pad bot that walks in, strings A / B / Y, dodges a blow about to land (and every 70 frames in the crowd) and strikes out of it.
 // `combat.modeStrikesV1` 0 beside 1 on the same seeds; per run: knock-outs, waves, blows taken, downs. Bundle first with film.mts JOB=bundle.
+// FEEL='{"combat.modeStrikesV1":1,...}' TAG=name sets any knobs instead of ON: Karate Endless is to play the same bout whatever the shared fight switches say (owner, 2026-12-29).
 //   SITE= SEED0=1 RUNS=2 FRAMES=2400 ON=0|1 PORT=4005 npx tsx scripts/probes/fight-moves/hordebot.mts
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -13,7 +14,7 @@ await new Promise((r) => setTimeout(r, 700));
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 for (let s = Number(E.SEED0 ?? 1), i = 0; i < Number(E.RUNS ?? 2); i++, s++) {
   const page = await (await browser.newContext({ viewport: { width: 160, height: 90 } })).newPage(); await page.addInitScript('window.__name = (f) => f');
-  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?mode=karate&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'combat.modeStrikesV1': ON }))}`);
+  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?mode=karate&perf=off&feel=${encodeURIComponent(E.FEEL ?? JSON.stringify({ 'combat.modeStrikesV1': ON }))}`);
   await page.waitForFunction('window.__phase === "ready" || window.__phase === "playing"', null, { timeout: 90000 });
   for (let k = 0; k < 24 && await page.evaluate('window.__phase') !== 'playing'; k++) { await page.evaluate(`for (const btn of ['START', 'A']) for (const pressed of [true, false]) window.__bus.emit({ t: 'button', btn, pressed })`); await new Promise((r) => setTimeout(r, 400)); }
   await page.evaluate(`window.__VC_CFG = { startPaused: false, seed: ${s} }`); await page.evaluate(fs.readFileSync(path.join(HERE, '../_vclock-page.js'), 'utf8'));
@@ -32,7 +33,7 @@ for (let s = Number(E.SEED0 ?? 1), i = 0; i < Number(E.RUNS ?? 2); i++, s++) {
       if (++f >= ${FRAMES} || window.__phase !== 'playing') { scene.onAfterRenderObservable.remove(obs); done(JSON.stringify({ f, phase: window.__phase, tally: md.perfTally && md.perfTally(), neo: md.karateNeo && { wave: md.karateNeo.wave, hp: md.karateNeo.hp, hits: md.karateNeo.hitsTaken, downs: md.karateNeo.downs, dodged: md.karateNeo.dodged, swings: md.karateNeo.dyn.swings, best: md.karateNeo.flow.best, missed: md.karateNeo.flow.whiffBreaks, hurt: md.karateNeo.flow.hurtBreaks, drops: md.karateNeo.flow.drops } })); }
     });
   })`);
-  console.log(`${ON ? 'on ' : 'off'} seed ${s} ${got}`);
+  console.log(`${E.TAG ?? (ON ? 'on ' : 'off')} seed ${s} ${got}`);
   await page.close();
 }
 await browser.close(); server.kill(); process.exit(0);

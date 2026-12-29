@@ -4595,7 +4595,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
   },
   {
-    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
@@ -4959,6 +4959,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The storm wall is drawn behind the fight only, no longer between you and it, the court is wet and catches a low cool light from behind the foe, and the stand-ins get a cool edge. No lamp and no draw added; the red wind-up marks stay the brightest thing on the floor. Works with either body.',
   },
   {
+    id: 'story.brStormClear', label: 'Adventure battle royale on a computer: the storm no longer turns what is behind it black (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR',
+    hint: 'A repair, the same as for the Chapter 2 fights. On a computer the pass that darkens corners took the see-through storm for a solid wall. The storm itself, its circle and its harm are unchanged. A phone has no such pass.',
+  },
+  {
     id: 'story.seeThrough', label: 'Story: a hoop or a fence between the camera and you fades out (1) / it hides you (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/host/seeThrough.ts STORY_SEE_THROUGH',
     hint: 'On the Chapter 2 courts the camera can sit behind a hoop or the chain-link fence and lose you. With this on, what stands between the camera and you fades out and comes back when the way is clear. The camera, the hoop, the fence and the shots are unchanged.',
@@ -5320,14 +5325,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
-    id: 'combat.modeStrikesV1', label: 'Horde, versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeStrikesV1', label: 'Versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_STRIKES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In the horde, versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush. Karate Endless is locked and stays as it was.',
   },
   {
-    id: 'combat.modeDodgesV1', label: 'Horde, versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeDodgesV1', label: 'Versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_DODGES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are. Karate Endless is locked and stays as it was.',
   },
   {
     id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
@@ -6209,7 +6214,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
     hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
   },
-  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): on by the owner after the films, 2026-12-29; lockFeet waits at 0 for its clips ──
+  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): the lock, its view, the arrow and the KO burst are on by the owner, 2026-12-29; the crowd rules and the Hundred's turns are built and off by the owner, the same day; lockFeet waits at 0 for its clips ──
   {
     id: 'combat.lockAim', group: 'Combat · lock and crowds', label: 'Lock-on: goes where you point and at who is about to strike, passes on after a knock-out, helps spells aim (1) / as before (0)',
     min: 0, max: 1, step: 1, def: 1, unit: '',
@@ -6230,15 +6235,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     id: 'combat.swarm', group: 'Combat · lock and crowds', label: 'Crowds: enemies take turns, hold rings round you, close the gaps, and rush only after a call (1) / as before (0)',
-    min: 0, max: 1, step: 1, def: 1, unit: '',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ON',
-    hint: '1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
+    hint: 'Built, off by default (owner, 2026-12-29). 1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
   },
   {
     id: 'combat.swarmRoles', group: 'Combat · lock and crowds', label: 'Crowds: runners, throwers, a guard in front of them and a leader (1) / everyone alike (0)',
-    min: 0, max: 1, step: 1, def: 1, unit: '',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ROLES_ON',
-    hint: 'Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
+    hint: 'Built, off by default (owner, 2026-12-29). Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
   },
   {
     id: 'combat.edgeWarn', group: 'Combat · lock and crowds', label: 'Crowds: an arrow at the edge of the screen for an enemy about to strike from outside the picture (1) / off (0)',
@@ -6247,7 +6252,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = a small arrow on the side it comes from, with a sound from that side, while an enemy you cannot see winds up. 0 = no arrow.',
   },
   {
-    id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 1, min: 0, max: 1, step: 1, unit: '',
+    id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 0, min: 0, max: 1, step: 1, unit: '',
     hint: '1 = waiting fighters step back to a ring and circle, wind-ups start a beat apart, and one behind you shows a red arrow first. 0 = they press at arms length as before.',
   },
   // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28), the fight modes ON (owner, 2026-12-29) ──
@@ -6265,11 +6270,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
-  },
-  {
-    id: 'fx.hordeOne', label: 'Karate, the endless horde: the same shapes for hits (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
-    source: 'lib/babylon/visual/magicFx/switches.ts FX_HORDE_ONE',
-    hint: 'Waits for the owner to see it filmed with a crowd of rivals. 0 = the star and the sparks.',
   },
   {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
@@ -6356,6 +6356,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.ladderHoldBackoff', label: 'Phone quality ladder: hold the longer wait while quality keeps flapping (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
+  },
+  {
+    // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
+    id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
+    source: 'lib/ui/inGameKit.ts END_ACTIONS_MORE',
+    hint: 'Quality plan phase 3 (Q18). On: Play again is the one main button; All modes and Home sit under it; More opens Challenge a friend, Share proof and the way back to Venice, the city or the coast. Every button is 48 px tall and keeps the controller focus ring. Off: the six pills in two rows, exactly as before. Read when the end card opens.',
+  },
+  {
+    // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "Same arrangement as the other 13 modes"); 0 = each bar as before
+    id: 'ui.scoreBarsOne', label: 'Big Air, sprint, Brain Brawl, the timing games, the Duel: score left, clock or round right (1) / each as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
+    source: 'lib/ui/inGameKit.ts SCORE_BARS_ONE',
+    hint: 'Quality plan phase 3 (slice 8). On: the five modes that wrote their own top row draw it like the other 13: the score at the left end, the clock or the round at the right end, the mode\'s own readouts between or under. Off: each exactly as before. Words and numbers do not change. The Duel only shows this row when its fight bars are off.',
   },
 
 ];

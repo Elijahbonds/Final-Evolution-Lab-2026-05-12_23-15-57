@@ -1153,6 +1153,11 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
+  it('lane/ch2-light: the battle royale storm repair is one switch, its constant in its file, on', () => {
+    const k = FEEL_KNOB_BY_ID.get('story.brStormClear')!; expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR');
+    expect(readFileSync('lib/babylon/adventure/host/stormClear.ts', 'utf8')).toMatch(/export const BR_STORM_CLEAR = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.brStormClear').length).toBe(1);
+  });
+
   it('lane/ch2-light: the fight light and the see-through post and fence are two switches of Chapter 2, constants in their files, on (a repair: the fights went black on a computer)', () => {
     for (const [id, file, name] of [['story.ch2FightLight', 'lib/babylon/adventure/world/ch2/fightLight.ts', 'STORY_CH2_FIGHT_LIGHT'], ['story.seeThrough', 'lib/babylon/adventure/host/seeThrough.ts', 'STORY_SEE_THROUGH']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!; expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Story · chapter 2']); expect(k.label, id).not.toMatch(/'/); expect(k.source, id).toBe(`${file} ${name}`);
@@ -1566,19 +1571,19 @@ describe('the feel knob catalogue', () => {
     }
   });
 
-  it('the lock-on and the crowds (lane/lock-swarm): seven rows beside their constants, in their own group: on since 2026-12-29 (owner), the footwork waits at 0 for its clips', () => {
+  it('the lock-on and the crowds (lane/lock-swarm): seven rows beside their constants, in their own group: the lock, its view and the arrow on, the crowd rules built and off (owner, 2026-12-29), the footwork waits at 0 for its clips', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Combat · lock and crowds');
     expect(rows.map((x) => x.id)).toEqual(['combat.lockAim', 'combat.lockCam', 'combat.lockFeet', 'combat.swarm', 'combat.swarmRoles', 'combat.edgeWarn', 'combat.hordeTurns']);
     for (const k of rows) {
-      expect([k.def, k.min, k.max, k.step], k.id).toEqual([k.id === 'combat.lockFeet' ? 0 : 1, 0, 1, 1]);
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual([['combat.lockAim', 'combat.lockCam', 'combat.edgeWarn'].includes(k.id) ? 1 : 0, 0, 1, 1]);
       expect(k.label + k.hint, k.id).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
-  it('magic, strikes and the four fight modes ship 1 (owner, 2026-12-28 and 29), the endless horde 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
+  it('magic, strikes and the four fight modes ship 1 (owner, 2026-12-28 and 29), the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Magic · effects');
-    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 1], ['fx.hordeOne', 0], ['fx.amount', 1]]);
+    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 1], ['fx.amount', 1]]);
     for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
   });
 });

@@ -81,3 +81,46 @@ describe('the pad', () => {
     expect(padIntents(idle, padFrame(pad([1])))).toEqual(['back']);
   });
 });
+
+// Q18 (owner, decision card 2026-12-29): the tray is one main action, two others and More; More opens a sheet that is a column.
+describe('spatial focus on the new tray and inside More', () => {
+  // a phone upright, as measured on the rig (390 x 844):
+  //   [          primary 0          ]
+  //   [          next 1             ]
+  //   [modes 2][ home 3 ][ more 4 ]
+  const phone: Rect[] = [R(30, 600, 330, 48), R(30, 656, 330, 56), R(30, 720, 104, 48), R(142, 720, 106, 48), R(256, 720, 104, 48)];
+  it('down from Play again reaches the row under it, and More is one step right of Home', () => {
+    expect(spatialNext(phone, 0, 'down')).toBe(1);
+    expect(spatialNext(phone, 1, 'down')).toBe(2);
+    expect(spatialNext(phone, 2, 'right')).toBe(3);
+    expect(spatialNext(phone, 3, 'right')).toBe(4);
+    expect(spatialNext(phone, 4, 'right')).toBe(4);   // the edge: no wrap
+    expect(spatialNext(phone, 4, 'left')).toBe(3);
+    expect(spatialNext(phone, 4, 'up')).toBe(1);
+    expect(spatialNext(phone, 1, 'up')).toBe(0);
+  });
+  // a phone held sideways (844 x 390): one row, the main action first
+  //   [primary 0][      next 1      ][modes 2][home 3][more 4]
+  it('sideways it is one row: Right walks primary, Next, All modes, Home, More; Left walks back', () => {
+    const side: Rect[] = [R(50, 300, 170, 48), R(228, 300, 250, 48), R(486, 300, 110, 48), R(604, 300, 80, 48), R(692, 300, 80, 48)];
+    let at = 0; const seen = [0];
+    for (let i = 0; i < 4; i++) { at = spatialNext(side, at, 'right'); seen.push(at); }
+    expect(seen).toEqual([0, 1, 2, 3, 4]);
+    for (let i = 0; i < 4; i++) at = spatialNext(side, at, 'left');
+    expect(at).toBe(0);
+  });
+  // inside More: a column of full-width buttons (the sheet's actions, Close last)
+  it('inside More: Down walks the column to Close and stops; Up walks back to the first action', () => {
+    const sheet: Rect[] = [R(40, 300, 310, 48), R(40, 356, 310, 48), R(40, 412, 310, 48), R(40, 468, 310, 48)];
+    let at = 0;
+    for (let i = 0; i < 5; i++) at = spatialNext(sheet, at, 'down');
+    expect(at).toBe(3);
+    for (let i = 0; i < 5; i++) at = spatialNext(sheet, at, 'up');
+    expect(at).toBe(0);
+    expect(spatialNext(sheet, 1, 'left')).toBe(1);   // nothing sideways in a column
+  });
+  it('B and Escape are "back" (the card closes More with it before it leaves)', () => {
+    expect(keyIntent('Escape')).toBe('back');
+    expect(padIntents({ a: false, b: false, up: false, down: false, left: false, right: false }, { a: false, b: true, up: false, down: false, left: false, right: false })).toEqual(['back']);
+  });
+});
