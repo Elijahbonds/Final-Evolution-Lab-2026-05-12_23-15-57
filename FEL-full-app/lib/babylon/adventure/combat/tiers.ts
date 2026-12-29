@@ -63,6 +63,8 @@ export class GuardHeavyBuffer {
   private heavyHeldWhileGuarding = false;
   private holdSec = 0;
   private bufferedHeavyAtSec = -Infinity;
+  /** lane/open-fire: seconds the heavy has been held with the guard up. */
+  get heldSec(): number { return this.holdSec; }
 
   onHeavyPressWhileGuard(nowSec: number): void {
     this.heavyHeldWhileGuarding = true;

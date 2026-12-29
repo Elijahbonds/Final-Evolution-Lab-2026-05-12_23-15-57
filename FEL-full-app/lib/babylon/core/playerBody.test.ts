@@ -96,10 +96,12 @@ describe('the doors', () => {
     const MAY = new Set(['lib/babylon/core/heroBody.ts', 'lib/babylon/core/demoModels.ts', 'lib/babylon/core/playerBody.ts', 'lib/babylon/core/CharacterLibrary.ts', 'lib/babylon/core/kitGarmentSet.ts',
       'lib/babylon/core/athleteRoster.ts', 'lib/babylon/scene/phoneTextureCap.ts', 'lib/library/demoWarm.ts', 'lib/nexus-studio/castLayer.ts',
       'lib/outfits/registry.ts']);   // the outfit list names the finished body as a set, not offered; wear.ts dresses nobody in it
+    MAY.add('lib/babylon/adventure/story/trainerView.ts');   // lane/open-fire (story.trainer, 0): the story's trainer, who is not a player either; held to that below
     const PICKS = /\b(urlForHeroBody|planPlayerBody|KIT_BODY_URL|KIT_BODY_MOBILE_URL|SCAN_BODY_URL|COACH_BODY_URL|HERO_ONE_URL|HERO_ONE_MOBILE_URL|HERO_WOMAN_URL|HERO_WOMAN_MOBILE_URL)\b/;
     expect(ALL.length).toBeGreaterThan(500);
     expect(ALL.filter((f) => !MAY.has(f) && f !== 'lib/babylon/core/heroOne.ts' && f !== 'lib/babylon/core/castOne.ts' && PICKS.test(code(f)))).toEqual([]);
     const cast = code('lib/nexus-studio/castLayer.ts'); expect(cast).toMatch(/DEFAULT_HERO_URL, \{\s*wears: id,/); expect(cast.match(/urlForHeroBody\(/g)).toHaveLength(1); expect(cast).toMatch(/urlForHeroBody\(id\.body\), \{\s*identity: false, role: 'opponent'/);
+    const trainer = code('lib/babylon/adventure/story/trainerView.ts'); expect(trainer.match(/\bspawn\(/g)).toHaveLength(1); expect(trainer).toMatch(/spawn\(scene, HERO_WOMAN_MOBILE_URL, \{[^}]*role: 'opponent', identity: false/); expect(trainer).not.toMatch(/HERO_ONE|HERO_WOMAN_URL|spawnPlayer|playerLook|resolveIdentity/);
     // the finished body's files are spelled in one place
     expect(ALL.filter((f) => /players\/(hero-one\/hero-one|cast-one\/cast-one)(\.mobile)?\.glb/.test(code(f)))).toEqual(['lib/babylon/core/playerBody.ts']);
   });

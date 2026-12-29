@@ -50,7 +50,7 @@ const L1 = (): FelInput => ({ t: 'button', btn: 'L1', pressed: true });
 // Fixed slot colors — the whole point of a uniform rig: A is always this
 // cyan, Y is always this gold, everywhere, the same way a real controller's
 // face buttons never change color between games.
-const SLOT_COLOR = { A: '#22d3ee', B: '#ff6b3d', X: '#a78bfa', Y: '#ffd75e' } as const;
+export const SLOT_COLOR = { A: '#22d3ee', B: '#ff6b3d', X: '#a78bfa', Y: '#ffd75e' } as const;
 
 const inert = (): VerbButton => ({ label: '', color: '#4b5563', emit: null });
 /** Build a 4-slot config from up to 4 {slot, label, emit, hold} entries; any

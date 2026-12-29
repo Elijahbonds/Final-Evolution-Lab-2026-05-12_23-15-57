@@ -17,7 +17,11 @@
 
 import type { CharacterAnimator } from './CharacterAnimator';
 
-export type NetAnimState = 'ready' | 'shuffle_left' | 'shuffle_right' | 'swing' | 'serve' | 'block';
+export type NetAnimState = 'ready' | 'shuffle_left' | 'shuffle_right' | 'swing' | 'serve' | 'block' | 'won' | 'lost';
+/** ANIM-WIRING (2026-12-28): WHICH contact the swing beat is. Every volleyball touch played the overhead spike — a dig and a set
+ *  read as three spikes in a row — and every tennis ball the forehand, on both sides of the body. The mode names the touch;
+ *  a sport with no clip for it plays its swing. */
+export type NetTouch = 'bump' | 'set' | 'spike' | 'forehand' | 'backhand' | 'smash';
 
 /** The sport's clip set — tennis and volleyball author their own ready, shuffles, swing, serve and block. */
 export interface NetClipSet {
@@ -29,6 +33,12 @@ export interface NetClipSet {
   serve: string;
   /** The block (volleyball); the swing when the sport has no block. */
   block: string;
+  /** ANIM-WIRING: the swing beat's own clip per touch (absent: `swing`). `from01` starts the clip that far in, and `contactSec` is
+   *  then the time left to its contact (absent: the clip's own, NET_CONTACT_SEC). */
+  touch?: Partial<Record<NetTouch, { clip: string; from01?: number; contactSec?: number }>>;
+  /** ANIM-WIRING: the point's reactions, played once on a body that stands still (absent: none). */
+  won?: string;
+  lost?: string;
 }
 
 export interface NetAnimInput {
@@ -39,12 +49,16 @@ export interface NetAnimInput {
   swing: boolean;
   serve: boolean;
   block: boolean;
+  /** Which contact `swing` is (read as the beat starts). */
+  touch?: NetTouch;
+  /** ANIM-WIRING: the point just ended — a latch like the beats, under them AND under the shuffle: a player who moves moves. */
+  point?: 'won' | 'lost' | null;
 }
 
-export interface NetClipChoice { state: NetAnimState; clip: string; loop: boolean; fadeSec: number }
+export interface NetClipChoice { state: NetAnimState; clip: string; loop: boolean; fadeSec: number; from01?: number }
 
-const FADE: Record<NetAnimState, number> = { ready: 0.2, shuffle_left: 0.15, shuffle_right: 0.15, swing: 0.08, serve: 0.1, block: 0.06 };
-const LOOP: Record<NetAnimState, boolean> = { ready: true, shuffle_left: true, shuffle_right: true, swing: false, serve: false, block: false };
+const FADE: Record<NetAnimState, number> = { ready: 0.2, shuffle_left: 0.15, shuffle_right: 0.15, swing: 0.08, serve: 0.1, block: 0.06, won: 0.18, lost: 0.22 };
+const LOOP: Record<NetAnimState, boolean> = { ready: true, shuffle_left: true, shuffle_right: true, swing: false, serve: false, block: false, won: false, lost: false };
 
 const clipOf = (state: NetAnimState, c: NetClipSet): string => {
   switch (state) {
@@ -54,9 +68,14 @@ const clipOf = (state: NetAnimState, c: NetClipSet): string => {
     case 'swing': return c.swing;
     case 'serve': return c.serve;
     case 'block': return c.block;
+    case 'won': return c.won ?? c.ready;
+    case 'lost': return c.lost ?? c.ready;
   }
 };
-const pick = (state: NetAnimState, c: NetClipSet): NetClipChoice => ({ state, clip: clipOf(state, c), loop: LOOP[state], fadeSec: FADE[state] });
+const pick = (state: NetAnimState, c: NetClipSet, touch?: NetTouch): NetClipChoice => {
+  const own = state === 'swing' && touch ? c.touch?.[touch] : undefined;
+  return { state, clip: own?.clip ?? clipOf(state, c), loop: LOOP[state], fadeSec: FADE[state], ...(own?.from01 ? { from01: own.from01 } : {}) };
+};
 
 /** The single decision: rally context in, clip choice out. Pure. Beats outrank the loops; a swing outranks a serve
  *  outranks a block (the mode never holds two, the order only settles a same-frame race). */
@@ -67,8 +86,10 @@ export function chooseNetClip(i: NetAnimInput, c: NetClipSet): NetClipChoice {
   else if (i.block) state = 'block';
   else if (i.move < 0) state = 'shuffle_left';
   else if (i.move > 0) state = 'shuffle_right';
+  else if (i.point === 'won' && c.won) state = 'won';
+  else if (i.point === 'lost' && c.lost) state = 'lost';
   else state = 'ready';
-  return pick(state, c);
+  return pick(state, c, i.touch);
 }
 
 /** Where a finished beat settles: re-chosen from the context with its OWN trigger cleared, so a swing that ran out
@@ -78,6 +99,7 @@ export function settleNetAfter(st: NetAnimState, i: NetAnimInput, c: NetClipSet)
     case 'swing': return chooseNetClip({ ...i, swing: false }, c);
     case 'serve': return chooseNetClip({ ...i, serve: false }, c);
     case 'block': return chooseNetClip({ ...i, block: false }, c);
+    case 'won': case 'lost': return chooseNetClip({ ...i, point: null }, c);
     default: return chooseNetClip(i, c);
   }
 }
@@ -112,7 +134,7 @@ export class NetAnimTree {
       this.onSettle?.(st);
       this.enter(settleNetAfter(st, this.lastInput ?? EMPTY_INPUT, this.clips));
     };
-    this.animator.play(c.clip, onEnd ? { loop: c.loop, fadeSec: c.fadeSec, onEnd } : { loop: c.loop, fadeSec: c.fadeSec });
+    this.animator.play(c.clip, onEnd ? { loop: c.loop, fadeSec: c.fadeSec, onEnd, ...(c.from01 ? { from01: c.from01 } : {}) } : { loop: c.loop, fadeSec: c.fadeSec });
     this.current = st;
   }
   /** A beat must be re-playable: call when a NEW beat of the same kind lands (a second swing in a three-touch rally). */
@@ -127,15 +149,28 @@ export class NetAnimTree {
 
 const EMPTY_INPUT: NetAnimInput = { move: 0, swing: false, serve: false, block: false };
 
+/** Seconds into each clip where the racket / hand meets the ball — a serve, and the opponent's stroke, start this long before it. */
+export const NET_CONTACT_SEC: Record<string, number> = {
+  tennis_swing: 0.3, tennis_backhand: 0.3, tennis_serve: 0.6, volleyball_spike: 0.38, volleyball_block: 0.25, volleyball_bump: 0.2, volleyball_set: 0.2,
+};
+/** The smash is the serve's overhead stroke without its toss: entered at the trophy (0.4 s of the serve's 0.9), 0.2 s before contact. */
+export const SMASH_FROM01 = 0.4 / 0.9;
 /** Tennis: the authored racket set. No block — a volley is the swing. */
 export const TENNIS_CLIPS: NetClipSet = {
   ready: 'tennis_ready', shuffleLeft: 'tennis_shuffle_left', shuffleRight: 'tennis_shuffle_right',
   swing: 'tennis_swing', serve: 'tennis_serve', block: 'tennis_swing',
+  touch: { backhand: { clip: 'tennis_backhand' }, smash: { clip: 'tennis_serve', from01: SMASH_FROM01, contactSec: 0.2 } },
+  won: 'party_yes', lost: 'party_slump',
 };
 /** Volleyball: the authored net set. The overhand serve is the spike motion. */
 export const VOLLEYBALL_CLIPS: NetClipSet = {
   ready: 'volleyball_ready', shuffleLeft: 'volleyball_shuffle_left', shuffleRight: 'volleyball_shuffle_right',
   swing: 'volleyball_spike', serve: 'volleyball_spike', block: 'volleyball_block',
+  touch: { bump: { clip: 'volleyball_bump' }, set: { clip: 'volleyball_set' } },
+  won: 'party_yes', lost: 'party_slump',
 };
-/** Seconds into each beat where the racket / hand meets the ball — a serve launches the ball on this beat. */
-export const NET_CONTACT_SEC: Record<string, number> = { tennis_swing: 0.3, tennis_serve: 0.6, volleyball_spike: 0.38, volleyball_block: 0.25 };
+/** How long the beat for `touch` runs before the hand meets the ball. */
+export function netContactSec(c: NetClipSet, touch?: NetTouch): number {
+  const own = touch ? c.touch?.[touch] : undefined;
+  return own?.contactSec ?? NET_CONTACT_SEC[own?.clip ?? c.swing] ?? 0;
+}

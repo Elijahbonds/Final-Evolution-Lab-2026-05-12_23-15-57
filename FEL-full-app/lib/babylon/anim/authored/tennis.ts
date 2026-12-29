@@ -6,6 +6,7 @@
 //
 //   tennis_ready — split-step bounce, racket hand front-right (loop)
 //   tennis_swing — forehand: take-back, contact out front, wrap over the left shoulder
+//   tennis_backhand — two hands, taken across the left side, finished high on the right (ANIM-WIRING)
 //   tennis_serve — trophy, contact overhead, follow through low left
 // Yaw convention (measured 2026-09-03): +yaw turns the RIGHT shoulder FORWARD (+z).
 // A right-hander's backswing/take-back therefore keys NEGATIVE yaw so the racket
@@ -14,7 +15,7 @@ import type { Scene, Skeleton, AnimationGroup } from '@babylonjs/core';
 import { buildPoseClip, type Deg3 } from '../poseClip';
 import { strafeBones, STRAFE_PHASES } from './locomotion';
 
-export const TENNIS_CLIPS = ['tennis_ready', 'tennis_swing', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right'] as const;
+export const TENNIS_CLIPS = ['tennis_ready', 'tennis_swing', 'tennis_backhand', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right'] as const;
 type V3 = [number, number, number];
 
 const RACKET_READY: V3 = [0.32, 1.03, 0.27];
@@ -41,6 +42,22 @@ export function buildTennisSwing(scene: Scene, sk: Skeleton): AnimationGroup | n
     { t: 0.3,  bones: { Hips: [0, 14, 0], Spine: [14, 14, 0], Neck: [0, -8, 0], LeftUpLeg: [-15, 0, 10], RightUpLeg: [-18, 0, -9], LeftLeg: [16, 0, 0], RightLeg: [24, 0, 0] },  hands: { Right: [0.36, 1.06, 0.50], Left: [-0.06, 1.04, 0.30] }, poles: { Right: [0.8, -0.5, 0.2] }, hipsY: -0.07 },
     // the wrap: racket high over the left shoulder, chest square to the net, back heel up
     { t: 0.6,  bones: { Hips: [0, 50, 0], Spine: [8, 40, 0], Neck: [0, -20, 0], LeftUpLeg: [-12, 0, 8], RightUpLeg: [-8, 0, -6], LeftLeg: [10, 0, 0], RightLeg: [36, 0, 0], RightFoot: [-30, 0, 0] }, hands: { Right: [-0.34, 1.66, 0.04], Left: [-0.10, 1.10, 0.18] }, poles: { Right: [-0.5, -0.6, -0.6] }, hipsY: -0.03 },
+  ]);
+}
+
+/** ANIM-WIRING (2026-12-28): the BACKHAND. A ball on the left of the body was hit with the forehand, the racket hand reaching across
+ *  empty air on the other side. Two-handed: the right shoulder turns forward and both hands take the racket past the left hip,
+ *  contact out in front of the left foot, finished high over the right shoulder. It starts in the ready. Contact 0.3 s. */
+export function buildTennisBackhand(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  return buildPoseClip(scene, sk, 'tennis_backhand', 0.66, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [14, 0, 0], LeftUpLeg: [-22, 0, 14], RightUpLeg: [-22, 0, -14], LeftLeg: [34, 0, 0], RightLeg: [34, 0, 0] }, hands: { Right: RACKET_READY, Left: FREE_READY }, hipsY: -0.06 },
+    // unit turn: the back of the right shoulder to the net, both hands past the left hip
+    { t: 0.15, bones: { Hips: [0, 38, 0], Spine: [14, 30, 0], Neck: [0, -34, 0], LeftUpLeg: [-26, 0, 12], RightUpLeg: [-20, 0, -12], LeftLeg: [34, 0, 0], RightLeg: [24, 0, 0] }, hands: { Right: [-0.34, 1.00, -0.02], Left: [-0.42, 1.02, -0.08] }, poles: { Right: [0.3, -0.8, 0.5], Left: [-0.7, -0.5, -0.5] }, hipsY: -0.09 },
+    // contact out front of the left hip
+    { t: 0.3,  bones: { Hips: [0, 2, 0], Spine: [16, 2, 0], Neck: [0, -4, 0], LeftUpLeg: [-20, 0, 10], RightUpLeg: [-20, 0, -10], LeftLeg: [26, 0, 0], RightLeg: [22, 0, 0] }, hands: { Right: [-0.12, 1.04, 0.50], Left: [-0.20, 1.05, 0.44] }, poles: { Right: [0.6, -0.7, 0.1], Left: [-0.7, -0.6, 0.0] }, hipsY: -0.07 },
+    // the finish: both hands high over the right shoulder
+    { t: 0.5,  bones: { Hips: [0, -34, 0], Spine: [6, -28, 0], Neck: [0, 24, 0], LeftUpLeg: [-10, 0, 8], RightUpLeg: [-14, 0, -8], LeftLeg: [24, 0, 0], RightLeg: [12, 0, 0], LeftFoot: [-22, 0, 0] }, hands: { Right: [0.36, 1.58, 0.18], Left: [0.26, 1.54, 0.22] }, poles: { Right: [0.8, -0.3, 0.3], Left: [-0.3, -0.7, 0.6] }, hipsY: -0.03 },
+    { t: 0.66, bones: { Hips: [0, -20, 0], Spine: [10, -14, 0], Neck: [0, 12, 0], LeftUpLeg: [-16, 0, 11], RightUpLeg: [-18, 0, -11], LeftLeg: [28, 0, 0], RightLeg: [24, 0, 0] }, hands: { Right: [0.34, 1.32, 0.26], Left: [0.16, 1.28, 0.28] }, poles: { Right: [0.8, -0.5, 0.0], Left: [-0.5, -0.8, 0.2] }, hipsY: -0.05 },
   ]);
 }
 

@@ -1,5 +1,5 @@
 // The view binders on a headless Babylon scene (NullEngine), and the purity rule: the sim files import no Babylon.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
@@ -9,6 +9,7 @@ import { createArena, makeActor } from './testArena';
 import { MONSTERS, createMonsterActor } from './monsters/defs';
 import { createMagicSystem } from '../magic/index';
 import { bindMagicView } from '../magic/view';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 function scene(): Scene {
   const s = new Scene(new NullEngine());
@@ -17,6 +18,9 @@ function scene(): Scene {
 }
 
 describe('adventure views', () => {
+  // The drawings before the magic pass (`fx.magicOne`, `fx.hitsOne` at 0). They ship at 1 since 2026-12-28: visual/magicFx/magicFx.test.ts holds the same things for those.
+  beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const k of ['fx.magicOne', 'fx.hitsOne']) expect(setFeelOverride(k, 0), k).not.toBeNull(); });
+  afterEach(() => resetFeelForTests());
   it('the combat view draws the lock, the tells and the shots, fires juice on hits, and cleans up', () => {
     const sc = scene();
     const ar = createArena();

@@ -172,10 +172,10 @@ function approach(scene: Scene, sk: Skeleton, name: string, two: boolean, o: { r
   };
   const runIn = (s: Side, t: number): ExKey => at(stride(s, { [`${s}UpLeg`]: [-56, 0, 0], [`${s}Leg`]: [80, 0, 0], [`${s}Foot`]: [10, 0, 0] }, 0.03), t);
   const armsBack: Pair = both(0.24, 0.66, -0.34);
-  const pen: Pose = { bones: { Hips: [18, 0, 0], Spine: [6, 0, 0], Neck: [-10, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [-16, 0, 0] }, feet: { Left: [-0.12, ANKLE + 0.11, 0.02], Right: [0.12, ANKLE, 0.72] }, kneePoles: bothDir(0.1, 0, 1), hands: armsBack, poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.26, hipsZ: 0.36 };
+  const pen: Pose = { bones: { Hips: [18, 0, 0], Spine: [6, 0, 0], Neck: [-10, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [-16, 0, 0] }, feet: { Left: [-0.12, ANKLE + 0.11, 0.02], Right: [0.12, ANKLE, 0.72] }, kneePoles: bothDir(0.1, 0, 1), hands: armsBack, poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.26, hipsZ: 0.36 };
   const plant: Pose = two
     ? { bones: { Hips: [26, 0, 0], Spine: [10, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: { Left: [-0.13, ANKLE, 0.86], Right: [0.13, ANKLE, 0.80] }, kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.62, 0.40), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.32, hipsZ: 0.78 }
-    : { bones: { Hips: [16, 0, 0], Spine: [6, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-0.11, ANKLE, 0.98], Right: [0.12, ANKLE + 0.06, 0.70] }, kneePoles: bothDir(0.1, 0, 1), hands: both(0.26, 0.70, 0.62), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.18, hipsZ: 0.86 };
+    : { bones: { Hips: [16, 0, 0], Spine: [6, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-2, 0, 0] }, feet: { Left: [-0.11, ANKLE, 0.98], Right: [0.12, ANKLE + 0.05, 0.70] }, kneePoles: bothDir(0.1, 0, 1), hands: both(0.26, 0.70, 0.62), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.18, hipsZ: 0.86 };
   const z0 = two ? 0.83 : 0.98;
   // CLIP-FIX (2026-12-28): the arms in the air were keyed 0.30 m ahead of the START, not of the take-off: 0.59 m (two feet) to
   // 0.72 m (one) BEHIND the hips, out of reach, so the arms were thrown up and back 27 degrees and whipped there from the push.
@@ -197,7 +197,7 @@ function approach(scene: Scene, sk: Skeleton, name: string, two: boolean, o: { r
   let t = 0;
   if (o.runIn) { lead.push(runIn('Left', 0), runIn('Right', 0.3), runIn('Left', 0.6), runIn('Right', 0.9)); t = 1.35; }
   else {
-    lead.push(at(Z(stand(z1)), 0, true)); t = 0.5;
+    lead.push(at(Z(stand(z1)), 0, true), at(Z(stand(z1)), 0.12, true)); t = 0.5;
     const feet = { Left: z1, Right: z1 };
     for (let k = 0; k < extra; k++) {
       const s: Side = (extra - k) % 2 === 0 ? 'Right' : 'Left';
@@ -214,16 +214,16 @@ function approach(scene: Scene, sk: Skeleton, name: string, two: boolean, o: { r
     t += 0.15;
     // the lean into the penultimate: the left heel already peeling up as the hips go forward over it
     const w = stand(0.02);
-    lead.push(at(Z({ ...w, feet: { Left: [-0.12, ANKLE + 0.06, 0.02], Right: [0.12, ANKLE, feet.Right] }, bones: { ...STAND, Hips: [12, 0, 0], Spine: [4, 0, 0], LeftFoot: [18, 0, 0] }, hipsZ: 0.10 }), t - 0.2));
+    lead.push(at(Z({ ...w, feet: { Left: [-0.12, ANKLE + 0.08, 0.005], Right: [0.12, ANKLE, feet.Right] }, bones: { ...STAND, Hips: [12, 0, 0], Spine: [4, 0, 0], LeftFoot: [18, 0, 0] }, hipsZ: 0.10 }), t - 0.2));
   }
   const zb = z0 + 0.12;
   // the touchdown: the balls of the feet meet the floor, the legs long, just before the landing sinks (a waypoint: without
   // it the hips' spline overshot the landing and the toes went through the floor)
-  const touchdown: Pose = { bones: { Hips: [6, 0, 0], Spine: [2, 0, 0], LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, feet: both(0.13, ANKLE + 0.05, z0 + 0.12), kneePoles: bothDir(0.15, 0, 1), hands: both(0.24, 1.30, z0 + 0.36), poles: bothDir(0.6, -0.2, -0.5), hipsY: -0.02, hipsZ: z0 + 0.10 };
+  const touchdown: Pose = { bones: { Hips: [6, 0, 0], Spine: [2, 0, 0], LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, feet: both(0.13, ANKLE + (two ? 0.05 : 0.085), z0 + 0.12), kneePoles: bothDir(0.15, 0, 1), hands: both(0.24, 1.30, z0 + 0.36), poles: bothDir(0.6, -0.2, -0.5), hipsY: -0.02, hipsZ: z0 + 0.10 };
   // the push: the take-off feet still down on their balls as the legs drive long, the arms swinging up (the last contact)
   const push: Pose = two
-    ? { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, feet: { Left: [-0.13, ANKLE + 0.06, 0.86], Right: [0.13, ANKLE + 0.06, 0.80] }, kneePoles: bothDir(0.15, 0, 1), hands: both(0.24, 1.40, 0.90), poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.0, hipsZ: 0.84 }
-    : { bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], LeftFoot: [16, 0, 0], RightUpLeg: [-60, 0, -4], RightLeg: [80, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-0.11, ANKLE + 0.06, 0.98] }, kneePoles: { Left: [-0.1, 0, 1] }, hands: both(0.24, 1.40, 1.04), poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.02, hipsZ: 0.96 };
+    ? { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, feet: { Left: [-0.13, ANKLE + 0.06, 0.88], Right: [0.13, ANKLE + 0.06, 0.82] }, kneePoles: bothDir(0.15, 0, 1), hands: both(0.24, 1.40, 0.90), poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.0, hipsZ: 0.84 }
+    : { bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], LeftFoot: [16, 0, 0], RightUpLeg: [-60, 0, -4], RightLeg: [80, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-0.11, ANKLE + 0.06, 0.98], Right: [0.11, 0.50, 1.18] } /* (the driving foot named, on its way up: it was set down again) */, kneePoles: bothDir(0.1, 0, 1), hands: both(0.24, 1.40, 1.04), poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.02, hipsZ: 0.96 };
   // CLIP-FIX (2026-12-28, class B): the arms half-way from the plant to the push. Without this key `run` put the half-way hands
   // 10 cm ABOVE the push's (a hand travelling over 0.18 m is lifted like a stepping foot), on a line past the shoulder: the elbows
   // flicked out wide (hands 11 to 14 m/s in one frame, peaks of 15 to 19). The hands pass low beside the hips, a little ahead.
@@ -270,7 +270,7 @@ function wakeUp(scene: Scene, sk: Skeleton): AnimationGroup | null {
   // CLIP-FIX (2026-12-28, class B; exerciseWarmup.ts `through` / `descend`, the same numbers): an arc key half-way into the arm
   // swing (the hands pass low beside the hips) and one half-way down to the landing (the hands in front of the chest). Without
   // them `run` lifted the half-way hands 10 cm over both ends and the elbows flicked wide (hands 11.6 m/s in one frame).
-  const swing: Pose = { ...DIP, bones: { ...DIP.bones, Hips: [8, 0, 0], Spine: [2, 0, 0] }, hands: both(0.24, 1.40, 0.10), hipsY: -0.02 };
+  const swing: Pose = { ...DIP, bones: { ...DIP.bones, Hips: [8, 0, 0], Spine: [2, 0, 0] }, hands: both(0.24, 1.38, 0.42), poles: bothDir(0.6, -0.4, -0.3), hipsY: -0.02 };
   const through: Pose = { ...mix(DIP, swing, 0.5), hands: both(0.25, 0.80, 0.16), poles: bothDir(0.3, 0.3, -0.9) };
   const descend: Pose = { ...mix(peak, landing, 0.5), hands: both(0.24, 1.40, 0.30), poles: bothDir(0.6, -0.4, -0.4) };
   keys.push(at(pogoDown, 8.1), at(TALL, 8.5, true), at(DIP, 9.0, true), at(through, 9.1), at(swing, 9.2), at(takeoff, 9.32), at(peak, 9.52, true), at(descend, 9.71), at(landing, 9.9, true), at(landing, 10.5, true), at(TALL, 11.0, true));

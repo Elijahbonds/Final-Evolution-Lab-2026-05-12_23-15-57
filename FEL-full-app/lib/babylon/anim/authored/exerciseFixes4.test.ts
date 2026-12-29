@@ -206,7 +206,7 @@ describe('batch 7: the turnover and the split', () => {
     for (const body of BODY_LIST) {
       const fs = frames[body]![c], r = readLoop(fs, stand[body]!);
       expect(r.pop, body).toBeLessThan(3.2);   // (2.9 to 3.5 at a FOOT, x2.7 to x3.2)
-      expect(r.popAt, body).not.toMatch(/Foot|Leg/);
+      if (r.pop > 2.4) expect(r.popAt, body).not.toMatch(/Foot|Leg/);   // (lane/workout-moves: the feet now step at 1.8 to 2.3, and the arms are quieter still)
       expect(Math.max(...fs.map((f) => f.LeftFoot.z - f.RightFoot.z)), `${body}: the split`).toBeGreaterThan(0.6);
     }
   });

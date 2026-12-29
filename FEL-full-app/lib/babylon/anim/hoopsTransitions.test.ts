@@ -36,6 +36,17 @@ describe('anim/hoopsTransitions — the rule, over every hoops clip pair', () =>
 describe('anim/hoopsTransitions — the tree plays through the rule', () => {
   type Play = { clip: string; loop: boolean; fadeSec: number };
   const BASE: AnimTreeInput = { speed01: 0, crossover: false, nearestDefender: 5, hasBall: true, shooting: false, dunking: false, driving: false, defending: false, bracing: false, staggered: false };
+  it('ANIM-WIRING: a man who sets off leaves his standing loop at once; a slow shuffle still waits the hold out', () => {
+    const go = (speedMps: number): number => {
+      const plays: string[] = []; let t = 1000; const clock = vi.spyOn(performance, 'now').mockImplementation(() => t);
+      const tree = new BasketballAnimTree({ play: (c: string) => { plays.push(c); return null; }, setPlaybackScale: () => undefined, clipNames: new Set() } as never);
+      tree.update({ ...BASE, hasBall: false, speedMps: 0 });
+      let n = 0; do { t += 1000 / 60; n++; tree.update({ ...BASE, hasBall: false, speed01: 0.9, speedMps }); } while (plays.length < 2 && n < 60);
+      clock.mockRestore(); return n;
+    };
+    expect(go(3.5)).toBe(1);
+    expect(go(0.9)).toBeGreaterThanOrEqual(Math.floor(MIN_HOLD_SEC * 60));
+  });
   it('a speed that flickers across the gait thresholds never changes the loop faster than the hold, and every change fades long', () => {
     const plays: Play[] = [];
     const tree = new BasketballAnimTree({ play: (clip: string, o: { loop?: boolean; fadeSec?: number }) => { plays.push({ clip, loop: !!o.loop, fadeSec: o.fadeSec ?? 0 }); return null; }, setPlaybackScale: () => {} } as never);

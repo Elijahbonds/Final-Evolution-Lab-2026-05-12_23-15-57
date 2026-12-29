@@ -6,7 +6,7 @@
 // Owner decision (2026-10-25): raise coverage only with correct, authored loops — never a near-miss. Each loop here is
 // the movement its entries name; a prop it leans on or sits on is drawn (demo.ts PROP_SHAPES, by exerciseProps.data.ts).
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, RACK, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, HIGH_PLANK, LOW_PLANK, STAND, HANG, HANG_POLES, RACK, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { MORE_UPPER, alternating, oneArm } from './exerciseMore';
 import { run, at } from './exerciseBody';
 
@@ -146,8 +146,8 @@ const DECLINE_SKULL = {
 const BENCH_FREE: Pose = { rel: { Left: [0.12, 0.06, 0.30] }, poles: { Left: [-0.6, 0.2, 0] } };
 
 // ── push-up variations ───────────────────────────────────────────────────────────────────────────────────────────────
-const PUSH_TOP: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, TOE_ANKLE, -0.90), kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-const PUSH_LOW: Pose = { ...PUSH_TOP, bones: { ...PUSH_TOP.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+const PUSH_TOP: Pose = HIGH_PLANK;
+const PUSH_LOW: Pose = LOW_PLANK;
 /** A loop through poses, each move solved at two eased in-between keys (a planted hand or foot stays planted). */
 function chain(scene: Scene, sk: Skeleton, name: string, dur: number, steps: [Pose, number, boolean?][]): AnimationGroup | null {
   const ease = (u: number) => u * u * (3 - 2 * u);
