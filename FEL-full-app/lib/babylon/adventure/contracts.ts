@@ -693,6 +693,8 @@ export interface AdventureWorld {
   bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
   /** lane/travel: (x, z) is ground nobody may stand on (the sea, the hills behind the city). Absent = none. Read by `flow` movement. */
   edge?(x: number, z: number): boolean;
+  /** lane/world-change (world.changeStory): raised stone stands between these two bodies: no swing goes through it. Absent = none. */
+  walled?(a: Vec3, b: Vec3): boolean;
 }
 
 /** What a system gets each fixed step. */

@@ -578,6 +578,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (d - o.radius > range) continue;
       if (Math.abs(o.pos.y - a.pos.y) > vReach + o.height * 0.5) continue;
       if (d > 0.3 && Math.abs(wrap(yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z) - aimYaw)) > half) continue;
+      if (ctx.world.walled?.(a.pos, o.pos)) continue;   // lane/world-change: raised stone is cover, both ways
       hits.push(o);
       const score = o === target ? -1 : d;
       if (score < primaryD) { primaryD = score; primary = o; }
@@ -727,6 +728,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       if (d - o.radius > atk.range) continue;
       if (Math.abs(o.pos.y - a.pos.y) > vReach + o.height * 0.5) continue;
       if (atk.kind !== 'nova' && d > 0.3 && Math.abs(wrap(yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z) - lineYaw)) > half) continue;
+      if (ctx.world.walled?.(a.pos, o.pos)) continue;   // lane/world-change
       applyHit(ctx.bus, ctx.tSec, a, o, spec);
     }
   }

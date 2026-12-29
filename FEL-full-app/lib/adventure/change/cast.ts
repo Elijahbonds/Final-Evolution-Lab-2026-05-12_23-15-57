@@ -109,6 +109,8 @@ export interface CasterOptions {
   /** What shape a spell id has (magic.spells). */
   shapeOf: (spellId: string) => string | undefined;
   onEvent?: (e: ChangeEvent) => void;
+  /** Is this cast an attack although nothing is locked (a foe stands ahead)? Then its bolt flies level, and ice makes no path. Stone still rises: it is cover. */
+  atFoe?: (a: AdventureActor) => boolean;
   /** A blow lands here, before the ground answers: what stands there may break (breaks.ts). True = something did. */
   strike?: (src: Source, x: number, z: number, force: number) => boolean;
 }
@@ -141,6 +143,7 @@ export class ChangeCaster {
     }
     if (shape !== 'bolt' || a.lock) return;   // at a foe a spell is an attack
     if (el === 'ice') {
+      if (this.o.atFoe?.(a)) return;
       const s = pathFor(this.o.place, a.pos.x, a.pos.z, a.facingYaw);
       if (s && this.put(s, 'path', ['floe'])) this.spent.add(id);
     } else if (el === 'earth') {
@@ -241,7 +244,7 @@ export class ChangeCaster {
         w.mine = this.o.mine(b.ownerId); w.el = b.spec.element ?? 'light'; w.force = FALL.boltForce;
         const a = this.o.actorOf(b.ownerId);
         if (w.mine && this.spent.has(b.ownerId)) { b.active = false; w.live = false; continue; }   // it went into the ground at the hand
-        if (w.mine && a && !a.lock && place.cls !== 'still' && b.spec.element) {
+        if (w.mine && a && !a.lock && !this.o.atFoe?.(a) && place.cls !== 'still' && b.spec.element) {
           const flat = Math.hypot(b.vx, b.vz) || 1;
           // at the ground that really lies there, up or down a hill (level aim sailed off Reef Rock's top and faded in the air)
           if (a.grounded) { const n = FALL.groundM / flat, y = this.topAt(b.x + b.vx * n, b.z + b.vz * n); b.vy = -flat * Math.max(-FALL.steepest, Math.min(FALL.steepest, (b.y - y) / FALL.groundM)); }

@@ -133,6 +133,11 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
 3. **First to prove:** foes. They walk straight, so a wall would hold them: `wayRound` in lock-swarm's brain, a foe past a wall in 5 s, and
    scripted fights before and after, so stone is cover and not a way to win for free. Built on `lane/join-13` once this branch is in it.
 
+**Built 2026-12-29, all OFF; where it differs from the lines above.** No hole is cut in the story's floor: the arena where the groups roam is paved with
+the old court, so a hole there would cut the court. Marks there, and in the city and Venice, are painted by the magic effects' own two draws
+(`change/marksPen.ts`), so the story costs one draw of ours (a stone) and not four. The walk is bent after the foe has decided it
+(`change/story/foes.ts`), so the crowd rules are untouched. Ice paths need water: there is none there. Slice 3's save of craters was dropped: they last three minutes.
+
 ## 9. For the owner (the coordinator answered all three the recommended way on 2026-12-28; the owner may overrule)
 
 1. **How long should craters and stone stay?** Recommended: stone 20 seconds, craters 3 minutes, brought-back land for ever.

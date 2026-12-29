@@ -16,6 +16,7 @@ import { EffectsKit } from '@/lib/babylon/visual/EffectsKit';
 import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';
 import { ChangeCaster, type ChangeEvent } from '@/lib/adventure/change/cast';
 import { changeUi } from '@/lib/adventure/change/ui';
+import { mountShared } from '@/lib/adventure/change/shared/sharedOn';
 import { ChangeField } from '@/lib/adventure/change/state';
 import { QUAD_M } from '@/lib/adventure/change/patch';
 import { mountChangeView, type ChangeView } from '@/lib/adventure/change/view';
@@ -122,7 +123,8 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
       if (e.ops.includes('crater') && e.kind === 'land') { burst(e, 'dust', 1.6, '#cbb189'); o.juice?.shake(0.08, 160); }
     },
   });
-  const offTick = host.onTick(() => { field.step(host.tSec, bodies()); caster.step(host.player); });
+  const shared = mountShared(field, 'coast', false);   // world.changeShared (0 = null)
+  const offTick = host.onTick(() => { field.step(host.tSec, bodies()); caster.step(host.player); shared?.step(); });
   function* bodies(): Iterable<{ x: number; z: number }> { for (const a of host.world.actors.values()) yield a.pos; }
 
   // which 2 m squares are out of the drawn land, by piece
@@ -188,6 +190,6 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
       const e = host.player.stats.energy;
       changeUi.set(host.magic.selectedSlot(host.playerId), e.max > 0 ? e.cur / e.max : 0);
     },
-    dispose() { o.ground.grade(null); o.dressing.look(null); o.dressing.fade(null); offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
+    dispose() { o.ground.grade(null); o.dressing.look(null); o.dressing.fade(null); offTick(); shared?.dispose(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
   };
 }

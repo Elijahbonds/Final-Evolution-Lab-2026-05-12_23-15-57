@@ -1,5 +1,44 @@
 # Hand-off: world-change
 
+## 2026-12-29: the last three phases are built, all three OFF
+
+| Switch | 1 gives the player | What it waits for |
+|---|---|---|
+| `world.changeStory` 0 | between chapters, their own spells change World 1's field and last arena | the owner's look; a hand on a pad in a real fight |
+| `world.changeSoft` 0 | flowers, frost, puddles and chalk in Venice and Lanternside, for seconds | `world.showMoves` (0, lane/open-fire): magic is not cast there without it. On a phone (value 2): a row with a free draw |
+| `world.changeShared` 0 | the party stands on the same changed ground on the Coast (and in the city) | a party server built from this branch and started with `NETD_GROUND_ON=1`: the owner's to do. Nothing was deployed |
+
+**The story.** Earth raises a wall, a ramp when running, a pillar in the air, for 20 s; the other spells leave their mark. Only on the two wide floors, never
+while a chapter runs (a chapter starts on clean ground), never on a spawn, a gate, a challenge's circle or a cover. No craters: the arena is the old court.
+HEAVY stays the heavy strike. Nothing lent, nothing saved.
+
+**Foes and stone, on the real host**
+| | before (nothing bent) | now |
+|---|---|---|
+| a foe with a wall between you | held at it for good (12 s run) | in reach within 5 s (swarm, skitter, brute) |
+| shut in by four walls | would be safe | the stone cracks after 2 s of pressing; at you within 8 s |
+| on a pillar | out of reach | they bring it down |
+| 80 s of scripted fights | took 220, gave 1,460 | hiding behind walls: took 180, gave 1,260 |
+
+No swing goes through a wall, theirs or yours, and what a foe throws breaks on it. A ring blast and a cone still pass through.
+
+**The shared ground.** Three pages on netd's own party rules (loopback, no socket): the same ground to 2 mm within a quarter of a second, whatever each
+page's clock; when there are too many changes every page drops the same ones; a late friend is told what is there. Party only, blocks kept, nothing
+recorded, every change checked again on arrival. What you break and the colour you bring back stay your own.
+
+**Files of other lanes touched (small, and answering as before with the switches at 0):** `contracts.ts` and `hostWorld.ts` (`walled`, `indoors`, both optional),
+`monsters/brain.ts` and `combat/index.ts` (three lines: no swing through stone), `storyMap.ts`, `showMoves.ts`, `cityRooms.ts`, `AdventureMode.ts`,
+`party/social/client.ts` (one frame name), `server/netd/src/{party,partyRules,partyServer}.ts` and two new files there.
+
+**Not done or not checked**
+- The partner does not go round stone: it waits behind it until the stone goes.
+- Seen in a browser: the story, phone size and computer size, on a machine without a graphics card. NOT seen: `world.changeSoft` and two real pages of one
+  party. Nothing timed on a real phone.
+- netd's own suite (`server/netd/test`) was not run here: its packages are not installed. Its rules are tested from the app's suite.
+- `assumption:` the numbers in `OPEN`, `WAY`, `AT_FOE` and `STREET`, and the marks' colours, are first cuts nobody has played.
+
+Film: `npx tsx scripts/probes/world-change/story-film.mts <new folder> --size=phone|desk`.
+
 ## 2026-12-29: `world.restore` is finished behind its switch, and OFF (ready to merge)
 
 The owner decides the player switch-ons in one review (asked for on 2026-12-29). To switch it on: `WORLD_RESTORE` in `zoneGrey.ts`, `def` in its knob row

@@ -163,7 +163,7 @@ export class MonsterBrain {
       case 'idle':
       case 'pursue': {
         if (this.reactionLeft > 0) { this.reactionLeft -= dt; return null; }
-        const a = this.forced ?? (this.mayAttack && (!this.gate || this.gate.since >= SWARM.startGapSec) ? this.pickAttack(dist) : null);
+        const a = this.forced ?? (this.mayAttack && !world.walled?.(self.pos, target.pos) && (!this.gate || this.gate.since >= SWARM.startGapSec) ? this.pickAttack(dist) : null);
         // Ask for a token only with a swing in hand: a token taken on a miss would never be given back.
         const tokenOk = !!a && (!this.usesTokens || this.hasToken || tokens.take(target.id, this.tokenCap));
         if (a && tokenOk) {

@@ -1143,6 +1143,15 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.changeStory` **0** (`lib/adventure/change/story/storyChangeOn.ts` `WORLD_CHANGE_STORY`; lane/world-change, NEW, ships OFF, needs
+  `fx.magicOne`): with no chapter running, your own spells change World 1's field and last arena: earth raises a wall, a ramp (running) or a pillar
+  (in the air) for 20 s, the others leave a mark; no craters. Foes walk round stone and break it when there is no way round. 0 = nothing built.
+- `world.changeSoft` **0** (`lib/adventure/change/soft/softChangeOn.ts` `WORLD_CHANGE_SOFT`; lane/world-change, NEW, ships OFF, needs
+  `world.showMoves` and `fx.magicOne`): 1 = computers, 2 = phones too: spells leave flowers, frost, a puddle or chalk for seconds on open level
+  street in Venice and Lanternside. Nothing dug, raised, burnt or broken. 0 = nothing built.
+- `world.changeShared` **0** (`lib/adventure/change/shared/sharedOn.ts` `WORLD_CHANGE_SHARED`; lane/world-change, NEW, ships OFF, needs a party
+  server started with `NETD_GROUND_ON=1`): your party stands on the same changed ground on the Coast (and in the city with `world.changeSoft`).
+  0 = nothing built, nothing sent.
 - `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
   grey hollows (the southern dunes, Reef Rock, Gull Key); the land, palms and rocks are grey and no brush grows; light brings the colour back for good (save flag
   `coast.colour`). Finished 2026-12-29, waits for the owner's review. 0 = all in colour, nothing painted.

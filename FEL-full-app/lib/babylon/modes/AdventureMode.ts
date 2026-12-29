@@ -110,6 +110,7 @@ import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PH
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
+import { mountStoryChange, type StoryChange } from '@/lib/adventure/change/story/storyChangeOn';   // lane/world-change (world.changeStory, 0 = null)
 
 /** The yard keeps its own progress under this prefix, so a try-out never writes the player's real save. */
 export const YARD_SAVE_PREFIX = 'yard:';
@@ -586,6 +587,8 @@ interface StoryState {
   art: StoneriseArt | null;
   /** lane/adv-phone (perf.storyPhoneScene): the phone's scene measures; null on a desktop or with the knob at 0. */
   spp: StoryPhonePerf | null;
+  /** lane/world-change (world.changeStory): what the party's magic leaves on the open ground; null = off. */
+  change: StoryChange | null;
   /** lane/env-restore (world.lifeOn): World 1's life level; null with the switch off and no `?world.life=` (nothing mounted). */
   life: WorldLife | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
@@ -745,7 +748,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
     trainerView: session.trainer ? mountTrainerView(scene) : null,   // lane/open-fire
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp, change: null,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -803,6 +806,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   SoundKit.startAmbient('wind');
   session.start();
   mountStoryRoam(scene, host, session.map, () => session.runner.running);   // quality pass 18: null, nothing built, while both advRoam switches are 0
+  S.change = mountStoryChange(scene, host, session.map, { chapterRunning: () => session.runner.running, shake: (a, ms) => ctx.juice.shake(a, ms), say: (l) => S.notes.say(l) });   // lane/world-change: after the roaming, whose walks it bends round stone
   if (!S.chapterTitle && session.runner.chapterId) { const c = chapterById(session.runner.chapterId); S.chapterTitle = c?.title ?? null; S.placeholder = !!c?.placeholder; }
 
   // THE PROBE SEAM (the story's state for a Playwright check)
@@ -948,7 +952,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       // the trees land after the first second (the dressing): re-read them every 2 s; the blocks never move
       T.cam.sec += dt;
       if (T.cam.sec >= 2) { T.cam.sec = 0; T.cam.all = meshCamBoxes(scene, (n) => STORY_TALL_PROP.test(n), [...T.cam.blocks]); }
-      if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
+      if (keepEyeClear(ctx.camera, me.pos, boxesNear(T.change?.field.list.length ? [...T.cam.all, ...T.change.camBoxes()] : T.cam.all, me.pos.x, me.pos.z, 24, T.cam.near))) T.cam.pulls++;
     }
     aimSeeThrough(ctx.camera.position, me.pos);   // lane/monster-bar (story.seeThrough): what stands between is drawn with holes
     T.fovBoost += (rig.fovBoostDeg - T.fovBoost) * (1 - Math.exp(-FOV_EASE * Math.max(0, dt)));
@@ -1030,6 +1034,7 @@ function closeStory(T: StoryState): void {
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
+  T.change?.dispose(); T.change = null;   // lane/world-change
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
   koBurstTracker.clear();
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.trainerView?.dispose(); T.sfx?.dispose(); T.notes.dispose();
