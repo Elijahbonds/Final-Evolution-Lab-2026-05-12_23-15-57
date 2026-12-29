@@ -17,7 +17,9 @@ seen no film of these modes. Film: `modes-versus` (versus, today beside new). Th
 range. So the reach is a picture: nobody stands, hits or misses differently.
 
 **Bot fights, off -> on** (`modebots.ts`, 1,500 matches a side on fresh seeds): versus 62.8 -> 62.7 % won, mixed 56.9 -> 57.1 % (±1.8), length the same. In Showdown and Duel nothing but the picture changes,
-so there is nothing to compare. The horde, really running (`hordebot.mts`, 40 s, first three waves): 29 knock-outs in every run and no blow taken, off and on; these waves are too easy to show a difference, and later waves were not measured.
+so there is nothing to compare. the horde, really running
+(`hordebot.mts`, 4 runs a side, 40 s each, the first three waves): 29 knock-outs in every run, off and on; blows taken 1 and 2 in all. **But the best hit streak was shorter: 18 -> 11 on average.** The cause is not found
+(a bot that dodges every 70 frames and strikes out of it; the score came out the same). Look at that before `modeStrikesV1` goes on in the horde. Later, harder waves were not measured.
 
 **Two faults found on the way, repaired:**
 - the turn that aims a strike (on since `d8ec58f1`) could stay in part on a body whose guard clip does not move the hips; it now comes off before the animations run;
