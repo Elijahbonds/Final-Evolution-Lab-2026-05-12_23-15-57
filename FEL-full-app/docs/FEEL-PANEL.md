@@ -570,6 +570,9 @@ The owner has not felt this yet.
 
   What it does not mend: through the middle of the swing the lead arm is still 8 to 15 cm in the chest, at every place the elbow can go, because the
   chest turns past the hands (105 degrees by the contact). That needs the hands or the chest moved, and with them the bat.
+  In the real Derby (seed 7, him and her, `bat-ext.mjs`): through the stance and the whole swing the fists are within 0.9 mm and the bat within 1.2 mm
+  of today's, and the ball and the result are identical. In the 0.15 s blend back to the stance the fists take another way (up to 4 cm, the bat up to
+  15 cm); the bat's biggest jump there falls from 71 to 33 degrees in a frame.
   The wrist and the back of the hand turn with the arm, about the fist. **assumption:** the turn tables are found by search on these two bodies and
   judged by eye. Measure: `npx tsx scripts/probes/motion-bar/bat-arms.ts on=1`; in the real Derby: `scripts/probes/motion-bar/bat-ext.mjs`.
 
