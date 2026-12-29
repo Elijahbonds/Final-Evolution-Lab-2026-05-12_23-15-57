@@ -3,13 +3,14 @@
 // joints turned in one drawn frame.
 //   build the page with play-entry.mjs, then (the slip wants three deep at a high handle, so the probe's own page says yes: MB_SLIP in moves-build below):
 //   PHONE=1 VIEW=390x844 WD_OFF=1 EXT=scripts/probes/motion-bar/moves-ext.mjs TAG=phone MB_MOVES=cut,layup,hook,slip,dunk node scripts/probes/hoops-gap/drive.mjs threevthree|onevone ext <out>
+// MB_EVERY=1 a picture every frame, MB_FROM=30 the first frame that becomes one.
 // Writes <out>/moves-<mode>-<TAG>/<move>-NN.jpg (the near camera), <move>-game-NN.jpg, and moves.json.
 import fs from 'node:fs';
 import path from 'node:path';
 export default async function ({ ev, runFrames, say, result, OUT }) {
   const MODE = process.argv[2], LIST = (process.env.MB_MOVES ?? 'cut,layup,hook,slip,dunk').split(','), dir = path.join(OUT, `moves-${MODE}-${process.env.TAG || 'run'}`), EVERY = Number(process.env.MB_EVERY ?? 4); fs.mkdirSync(dir, { recursive: true });
-  await runFrames(30);
-  await ev(([MODE, quiet]) => {
+  await runFrames(30); await ev(() => window.__FEL_DEV__.scene.metadata.perfGrade?.playTo(99));
+  await ev(([MODE, quiet, layers]) => {
     const dev = window.__FEL_DEV__, scene = dev.scene, S = scene.metadata[MODE], top = (n) => { while (n && n.parent) n = n.parent; return n; }, clean = (x) => String(x).replace(/^mixamorig:?/, '').replace(/(_c\d+)+$/, '').replace(/_p\d+$/, '');
     const me = top(dev.hero()), BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'];
     const body = (root) => { const sk = scene.skeletons.find((s) => s.bones.some((b) => { const t = b.getTransformNode(); return t && t.isDescendantOf(root); })); const by = new Map(sk.bones.map((b) => b.getTransformNode()).filter(Boolean).map((n) => [clean(n.name), n])); return { root, by }; };
@@ -22,7 +23,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...r) { const d = gid.call(this, x, y, w, h, ...r); if (w === 64 && h === 64) d.data.fill(128); return d; };   // the black-picture watchdog
     let probe = null, back = null, take = false; const V3 = me.position.constructor;
     scene.onBeforeRenderObservable.add(() => {
-      take = M.on && M.c++ % M.every === 0; draw = take; if (!take || M.cam === 'game') return;
+      take = M.on && M.c++ % M.every === 0 && M.c > M.from; draw = take; if (!take || M.cam === 'game') return;
       if (!probe) { probe = scene.activeCamera.clone('movesCam'); probe.detachControl && probe.detachControl(); probe.parent = null; probe.lockedTarget = null; probe.fov = innerHeight > innerWidth ? 1.15 : 0.75; probe.minZ = 0.1; }
       const h = M.of.by.get('Hips').getAbsolutePosition(), at = new V3(h.x, Math.max(0.95, h.y + 0.1), h.z), eye = new V3(h.x + (h.x > 0 ? -3.1 : 3.1), at.y + 0.55, h.z + 1.6);
       back = scene.activeCamera; if (probe.setPosition) { probe.setTarget(at); probe.setPosition(eye); } else { probe.position.copyFrom(eye); probe.setTarget(at); } scene.activeCamera = probe; probe.getViewMatrix(true);
@@ -35,16 +36,23 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
       }
       if (back) { scene.activeCamera = back; back = null; } draw = false;
     }, undefined, true);
+    if (layers) {   // MB_LAYERS=1: which layer turned an arm: my four arm bones after the clips (label 0) and after every observer that changed them, and where the elbows and wrists are
+      const sk = body(me), arm = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((n) => sk.by.get(n)), read = () => arm.slice(0, 4).flatMap((t) => { const q = t.rotationQuaternion; return [q.x, q.y, q.z, q.w]; }); M.labels = ['clips']; M.rows = []; let last = read();
+      const at = () => [...arm.slice(1, 2), ...arm.slice(3)].flatMap((n) => { n.computeWorldMatrix(true); const p = n.getAbsolutePosition(), r = me.getAbsolutePosition(); return [p.x - r.x, p.y - r.y, p.z - r.z].map((v) => Math.round(v * 1e3) / 1e3); });
+      const put = (id, force) => { const q = read(); if (M.on && (force || q.some((v, i) => Math.abs(v - last[i]) > 2e-4))) M.rows.push([M.turn.length, id, ...q.map((v) => Math.round(v * 1e4) / 1e4), ...at()]); last = q; };
+      const wrap = (obs, name, first) => { const go = obs.notifyObservers; obs.notifyObservers = function (...a) { if (first) put(0, true); for (const ob of [...this._observers]) if (!ob.__w) { const f = ob.callback, id = M.labels.push(`${name}: ${String(f).replace(/\s+/g, ' ').slice(0, 160)}`) - 1; ob.__w = true; ob.callback = function (...b) { const r = f.apply(this, b); put(id); return r; }; } return go.apply(this, a); }; };
+      wrap(scene.onAfterAnimationsObservable, 'afterAnimations', true); wrap(scene.onBeforeRenderObservable, 'beforeRender'); wrap(scene.onBeforeCameraRenderObservable, 'beforeCamera');
+    }
     M.free = (root) => { const p = root.position; return [p.x, p.z]; };
     M.put = (root, x, z) => { root.position.x = x; root.position.z = z; };
     M.steer = (tx, tz, mag) => { const p = me.getAbsolutePosition(); window.__hg.steer(tx - p.x, tz - p.z, mag); return Math.hypot(tx - p.x, tz - p.z); };
     M.away = (keep = 0) => { foes().slice(keep).forEach((f, i) => M.put(f, 5.2 - i * 0.9, 9.5)); mates().forEach((f, i) => M.put(f, -5.2 + i, 9.5)); };
     M.playing = () => { let b = '', w = 0; for (const r of [me, ...foes()]) for (const g of scene.animationGroups) if (g.isPlaying && g.weight !== 0 && /ankle_slip/.test(g.name) && g.targetedAnimations[0]?.target?.isDescendantOf?.(r)) return foes().indexOf(r); return -1; };
-  }, [MODE, process.env.NODRAW === '1']);
+  }, [MODE, process.env.NODRAW === '1', process.env.MB_LAYERS === '1']);
   const emit = (e) => ev((e) => window.__bus.emit(e), e), btn = (b, on) => emit({ t: 'button', btn: b, pressed: on }), trig = (side, v) => emit({ t: 'trigger', side, value: v }), stop = () => ev(() => window.__hg.stick(0, 0));
   const logs = (from, re) => ev(([a, re]) => (window.__LOG || []).filter((l) => l.f >= a && new RegExp(re).test(l.m)).map((l) => l.m.slice(0, 120)), [from, re]), now = () => ev(() => window.__frameNo);
   const mine = async () => { for (let k = 0; k < 14; k++) { await ev(() => window.__mv.S.offense()); await runFrames(50); if (await ev((m) => m === 'onevone' ? window.__mv.S.possession() === 'mine' : window.__mv.S.carrier() === 'me', MODE)) return true; } return false; };
-  const start = (cam) => ev(([cam, e]) => { const M = window.__mv; Object.assign(M, { on: true, every: e, c: 0, cam, pics: [], turn: [], clips: [], was: null }); }, [cam, EVERY]);
+  const start = (cam) => ev(([cam, e, f]) => { const M = window.__mv; Object.assign(M, { on: true, every: e, from: f, c: 0, cam, pics: [], turn: [], clips: [], was: null, rows: [] }); }, [cam, EVERY, Number(process.env.MB_FROM ?? 0)]);
   const act = {   // each: set up, start(), press, let it play
     async cut(cam) { await ev(() => { const M = window.__mv; M.away(1); M.put(M.me, -0.6, 6.5); M.put(M.foes()[0], -0.2, 4.6); }); for (let k = 0; k < 12; k++) { await ev(() => window.__mv.steer(0, 0, 0.9)); await runFrames(2); } await start(cam); await ev(() => window.__hg.flick('upleft')); for (let k = 0; k < 24; k++) { await ev(() => window.__mv.steer(1.6, 0, 0.9)); await runFrames(2); } await stop(); return 'crossover|between|behind|HANDLE|STICK'; },
     async layup(cam) { await ev(() => { const M = window.__mv; M.away(1); M.put(M.me, 1.9, 5); M.put(M.foes()[0], 5, 9); }); let d = 99; for (let k = 0; k < 160 && d > 2.2; k++) { d = await ev(() => window.__mv.steer(0, -0.6, 0.72)); await runFrames(1); } await start(cam); await btn('X', true); await runFrames(24); await btn('X', false); await runFrames(40); await stop(); await runFrames(20); return 'finish|layup'; },
@@ -59,9 +67,10 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
   for (let rep = 0; rep < Number(process.env.MB_REPS ?? 1); rep++) for (const name of LIST) for (const cam of (process.env.MB_CAMS ?? 'near,game').split(',')) {   // MB_REPS with NODRAW=1: numbers only, each move that many times
     let f0 = 0, re = '', got = null; for (let go = 0; go < 4 && !(got && got.clips.some((c) => IS[name].test(c))); go++) {   // (a try whose move did not come, a replay or a bump, is played again)
       if (!(await mine())) { say(`${name}: no possession`); continue; } await ev(() => window.__mv.look(window.__mv.me)); f0 = await now(); re = await act[name](cam);
-      got = await ev(() => { const M = window.__mv; M.on = false; return { pics: M.pics, turn: M.turn, clips: M.clips }; }); await runFrames(100); } if (!got) continue; const tag = (cam === 'near' ? name : `${name}-${cam}`) + (rep ? `.${rep}` : '');
+      got = await ev(() => { const M = window.__mv; M.on = false; return { pics: M.pics, turn: M.turn, clips: M.clips, labels: M.labels, rows: M.rows }; }); await runFrames(100); } if (!got) continue; const tag = (cam === 'near' ? name : `${name}-${cam}`) + (rep ? `.${rep}` : '');
     for (const old of fs.readdirSync(dir)) if (new RegExp(`^${tag}-\\d+\\.jpg$`).test(old)) fs.unlinkSync(path.join(dir, old));
     if (process.env.NODRAW !== '1') got.pics.forEach((p, i) => fs.writeFileSync(path.join(dir, `${tag}-${String(i).padStart(2, '0')}.jpg`), Buffer.from(p.split(',')[1], 'base64')));
+   if (got.rows?.length) fs.writeFileSync(path.join(dir, `${tag}-layers.json`), JSON.stringify({ labels: got.labels, rows: got.rows, clips: got.clips, turn: got.turn }));
     const w = got.turn.map((t, i) => [...t, i, got.clips[i]]).sort((a, b) => b[0] - a[0]).slice(0, 3); all[tag] = { worst: w, clips: got.clips.filter((c, i) => c !== got.clips[i - 1]), turn: got.turn, log: await logs(f0, re) }; fs.writeFileSync(path.join(dir, 'moves.json'), JSON.stringify(all));
     say(`${tag}: ${got.pics.length} pictures; fastest joint ${w.map((x) => `${x[0]} ${x[1]} f${x[2]} ${x[3]}`).join(' | ')}; clips ${all[tag].clips.join(' > ')}; log ${all[tag].log.slice(0, 4).join(' || ')}`);
   }
