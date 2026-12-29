@@ -5389,6 +5389,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = adds lock bracket ticks, distance readout, combo hit counter, capped hit popups and a perfect-block chime. 0 = today’s lock ring, unchanged.',
   },
   {
+    id: 'combat.lockRingLow', group: 'Combat · bars and supers', label: 'Lock ring lies under the foe (1) / hangs in front of it, over a small one or a flyer its face (0)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/host/lockRing.ts COMBAT_LOCK_RING_LOW',
+    hint: '1 = the ring that marks a locked foe lies flat round its feet, or just below one in the air, as wide as its body. A lock on a weak point keeps the ring where it was, on the point. What the lock picks and where blows go is unchanged.',
+  },
+  {
     id: 'combat.energy', group: 'Combat · bars and supers', label: 'Drive meter and Guard plus Heavy tier moves (off by default)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_ENERGY_ON',

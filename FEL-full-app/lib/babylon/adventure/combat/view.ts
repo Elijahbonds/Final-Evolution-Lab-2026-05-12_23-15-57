@@ -21,6 +21,8 @@ import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { ActorId, AdventureActor, AdventureBus, Element } from '../contracts';
 import type { CombatSystem, Telegraph } from './index';
 import { lockPoint } from './lock';
+import { COMBAT_LOCK_RING_LOW, layRing } from '../host/lockRing';   // lane/monster-bar
+import { feel } from '@/lib/feel-panel/feel';
 import { classifyHitReaction } from './reactFx';
 import { formatLockDistance, HitPopupPool, PerfectBlockTracker, ViewComboCounter } from './lockHud';
 import {
@@ -531,6 +533,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
       reticle.setEnabled(!!p);
       if (p) {
         reticle.position.set(p.x, p.y, p.z);
+        layRing(reticle, !lock!.part && feel('combat.lockRingLow', COMBAT_LOCK_RING_LOW) >= 0.5 ? actors.get(lock!.actorId) ?? null : null);   // lane/monster-bar: under the foe, not over its face
         reticle.material = lock!.part ? reticlePart : reticleBody;
       }
       const nowMs = getNowMs();

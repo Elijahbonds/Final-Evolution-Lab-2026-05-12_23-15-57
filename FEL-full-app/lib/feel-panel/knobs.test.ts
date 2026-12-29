@@ -1152,6 +1152,11 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.monsterOne').length).toBe(1);
   });
 
+  it('lane/monster-bar: the lock ring under the foe is a switch, its constant in its file, shipped off', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.lockRingLow')!; expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/lockRing.ts COMBAT_LOCK_RING_LOW');
+    expect(readFileSync('lib/babylon/adventure/host/lockRing.ts', 'utf8')).toMatch(/export const COMBAT_LOCK_RING_LOW = 0;/); expect(FEEL_KNOBS.filter((x) => x.id === 'combat.lockRingLow').length).toBe(1);
+  });
+
   it('lane/monster-bar: a foe drawn facing its target is a switch of Chapter 2, shipped off', () => {
     const k = FEEL_KNOB_BY_ID.get('story.foeFacing')!; expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Story · chapter 2']); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/foeFacing.ts STORY_FOE_FACING');
     expect(readFileSync('lib/babylon/adventure/host/foeFacing.ts', 'utf8')).toMatch(/export const STORY_FOE_FACING = 0;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.foeFacing').length).toBe(1);
