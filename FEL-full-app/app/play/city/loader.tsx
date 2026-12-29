@@ -24,14 +24,14 @@ export function CityComingSoon() {
   );
 }
 
-export function CityLoader({ signedIn, flags }: { signedIn: boolean; flags?: ServiceFlags }) {
+export function CityLoader({ signedIn, flags, storeOpen }: { signedIn: boolean; flags?: ServiceFlags; /** lane/homes-cities: the Build Store would let this visitor in */ storeOpen?: boolean }) {
   // the knob is the player's (feel panel), read on the client; null until read, so neither the city nor the card flashes first
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => { setOn(cityShellOn()); }, []);
   // the way back is here, outside the client-only stage, so it is in the server's HTML from the first paint (Venice's lesson)
   return (
     <>
-      {on === true && <Stage signedIn={signedIn} flags={flags} />}
+      {on === true && <Stage signedIn={signedIn} flags={flags} storeOpen={storeOpen} />}
       {on === false && <CityComingSoon />}
       <Link href="/play" data-testid="city-back" aria-label="Back to Play"
         className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">

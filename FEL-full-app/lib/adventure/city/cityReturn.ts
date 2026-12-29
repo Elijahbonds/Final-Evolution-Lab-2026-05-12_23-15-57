@@ -32,6 +32,7 @@ import { STORMSIDE_IDS, relightFromCityHref } from './cityRestoreLinks';   // la
 import { LIFE_IDS } from './cityLifeLinks';   // lane/city-c8: and the life places'
 import { ERRAND_IDS } from './cityErrands';   // lane/city-c9
 import { STREET_SPOTS } from '@/lib/homes/streetSites';
+import { STORE_SPOT } from './storeDoor';   // lane/homes-cities: and the Build Store's door
 import { HOME_SPOT } from '@/lib/homes/plotCell';   // lane/homes-cities: and your own door
 
 export const CITY_ROUTE = ROUTE;
@@ -55,7 +56,7 @@ const local = (): StoreLike | null => { try { return typeof window !== 'undefine
 
 /** The spots a city arrival can name: Venice's four courts (and the camera hoop's id), the boat, the Lamplit Gate, and the city's
  *  (lane/city-c2: and its doors, whichever switch is on: a way back is never refused). */
-export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, ...SERVICE_IDS, ...HOUSE_IDS, ...ARTS_IDS, ...SPORTS_IDS, ...EDGES_IDS, ...STORMSIDE_IDS, ...LIFE_IDS, ...ERRAND_IDS, HOME_SPOT, ...STREET_SPOTS];   // lane/city-c5: SPORTS_IDS (lane/city-c6: edges)   // lane/city-c7: STORMSIDE_IDS   // lane/city-c8: LIFE_IDS   // lane/city-c9: ERRAND_IDS (the Laundromat, the Photo Booth, the Mailbox)
+export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, STORE_SPOT, ...SERVICE_IDS, ...HOUSE_IDS, ...ARTS_IDS, ...SPORTS_IDS, ...EDGES_IDS, ...STORMSIDE_IDS, ...LIFE_IDS, ...ERRAND_IDS, HOME_SPOT, ...STREET_SPOTS];   // lane/city-c5: SPORTS_IDS (lane/city-c6: edges)   // lane/city-c7: STORMSIDE_IDS   // lane/city-c8: LIFE_IDS   // lane/city-c9: ERRAND_IDS (the Laundromat, the Photo Booth, the Mailbox)
 export const isCitySpot = (id: string | null | undefined): id is string => !!id && CITY_SPOT_IDS.includes(id);
 /** The spots that are Venice's own (Venice's code puts you there). */
 export const isVeniceSpot = (id: string): boolean => (V1_SPOT_IDS as readonly string[]).includes(id) || id === PIER_SPOT_ID || id === STORY_SPOT_ID;

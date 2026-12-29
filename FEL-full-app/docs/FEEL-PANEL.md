@@ -10771,6 +10771,7 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 
 | knob | ships | what it does |
 |---|---|---|
+| `city.storeDoor` (group "City · homes") | **0** | 1 = the Build Store's door on Soundcheck Row: it opens as you walk up, and its card goes in to `/play/build-store`; while the store's own server switch is off, or for somebody its page would turn away, it says "Opens soon". 0 = the plain wall, nothing made |
 | `homes.on` (group "City · homes") | **0** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
 | `homes.build` | **0** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
 | `homes.city` | **0** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
