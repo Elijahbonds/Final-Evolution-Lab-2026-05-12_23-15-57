@@ -2,6 +2,18 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, eighteenth entry: the direction-change drills
+
+**What a player notices.** The 5-10-5 shuttle and the slide-run-slide really run now: real steps off the pushing foot, the arms turned with the body (they reached across the trunk, because the body was turned and the arms were not), the hand
+straight down to the line and up off it, and a squared-up moment in the middle of the turn instead of a knee bent sideways. In the T drill every short step leaves the floor.
+Shuttle: feet 39 -> 18 cm of slide, no sideways knee (25 degrees before). Slide-run-slide 24 -> 20, nothing through the floor. T drill 68 -> 33.
+
+**Lists:** form 345 loops, three of them milder; motion 60 -> 58 (both running drills are off it); contact pass left out 202 -> 201. Nothing raised, nothing added.
+**New test file:** `lib/babylon/anim/authored/exerciseTurn.test.ts` (2). It fails when the arms are not turned with the body. No existing test file was edited.
+**Tuned numbers, from -> to (flag):** the shuttle takes 4.0 -> 6.5 s and the slide-run-slide about a second longer: a stride is 0.30 s, it was 0.20.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, seventeenth entry: the stops, and arms that swing across from the legs
 
 **What a player notices.** In the sprint start and the decel to stick the arm in front was on the same side as the leg in front; nobody runs like that. Now it is the arm across from it, in the jump stop too. The steps of all three push off
@@ -13,7 +25,7 @@ their own spots: decel to stick 16 -> 8 cm of slide, jump stop 16 -> 5. The thre
 **Tuned numbers, from -> to (flag):** decel to stick lands at 1.15 -> 1.46 s, jump stop 1.08 -> 1.48 s, the three-step decel's plant 0.70 -> 0.74 s.
 **Rules from here (owner's coordinator, 2026-12-29):** no merges into this branch either; new features ship off; existing test files stay as they are.
 
-**Sha:** e2fc8b3c7. **CI:** running; result to follow here.
+**Sha:** e2fc8b3c7. **CI:** all green on 0632917b8, the build included.
 
 ## 2026-12-29, sixteenth entry: the sprint start, the approach jumps, and 21 loops back on the floor-contact pass
 

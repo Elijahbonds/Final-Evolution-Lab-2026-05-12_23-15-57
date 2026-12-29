@@ -5,8 +5,8 @@
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement. Same kit, same pipeline as
 // the library's 480 (exerciseKit: targets in the final frame, `rel` from the posed shoulder, every loop closes).
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, HANG, HANG_POLES, SQUAT_FEET, KNEES_OUT, STANCE, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
-import { run, at, sx, other, stride } from './exerciseBody';
+import { ANKLE, STAND, HANG, HANG_POLES, SQUAT_FEET, KNEES_OUT, STANCE, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { run, at, dense, sx, other, stride } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -158,7 +158,14 @@ function tDrill(scene: Scene, sk: Skeleton): AnimationGroup | null {
   for (let i = 1; i <= 2; i++) { const x = L - (L * i) / 2; add(stanceAt(x - W - 0.12, F, x + W - 0.06, F), 0.16); add(stanceAt(x - W, F, x + W, F), 0.16); }
   // backpedal to the start: short steps back, the trunk over the feet
   for (let i = 1; i <= 4; i++) { const z = F - (F * i) / 4; const lead = i % 2 === 1; add(stanceAt(-W, z + (lead ? -0.08 : 0), W, z + (lead ? 0 : -0.08), { bones: { Hips: [22, 0, 0] } }), 0.22); }
-  return run(scene, sk, 'ex_t_drill', t + 0.3, seq.map(([p, tt], i) => at(p, tt, i === 0)));
+  // every step is a step: half-way from one key to the next a foot that moves is off the floor (the short ones were pushed along it)
+  const D = t + 0.3, keys = dense(seq.map(([p, tt], i) => at(p, tt, i === 0)), D);
+  seq.forEach(([p], i) => {
+    const n = (seq[i + 1] ?? seq[0])[0], half = keys[2 * i + 1];
+const moved = (['Left', 'Right'] as const).filter((k) => Math.hypot(p.feet![k]![0] - n.feet![k]![0], p.feet![k]![2] - n.feet![k]![2]) > 0.03);
+    for (const k of moved) { const a = p.feet![k]!, b = n.feet![k]!; half.feet![k] = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + (moved.length > 1 ? 0.08 : 0.11), (a[2] + b[2]) / 2]; }
+  });
+  return loop(scene, sk, 'ex_t_drill', D, keys);
 }
 
 /** ex_approach_one / ex_approach_two — run in place on the beat; then the push: a long, low penultimate step (the right

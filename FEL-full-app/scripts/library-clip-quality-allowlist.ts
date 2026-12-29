@@ -25,7 +25,6 @@ import type { FailKind } from '../lib/babylon/anim/authored/clipQuality';
 export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> = {
   // ---- A ONE-FRAME POP (48; eight fixed 2026-12-27)
   ex_rebound_chin: { fails: ['pop'], why: 'pop 14.7 m/s (x3.9) at RightHand@14. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_slide_run_slide: { fails: ['pop'], why: 'pop 8.1 m/s (x4.4) at RightLeg@29. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_combo_cross_between: { fails: ['pop'], why: 'pop 7.3 m/s (x7.6) at RightHand@1. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_cross_layup: { fails: ['pop'], why: 'pop 6.1 m/s (x3.9) at RightHand@33. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
@@ -34,7 +33,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_rip_through: { fails: ['pop'], why: 'pop 3.2 m/s (x3.2) at LeftHand@12. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
-  ex_shuttle_5105: { fails: ['pop', 'trunk'], why: 'pop 16.6 m/s (x8.7) at LeftLeg@76; arm in the trunk 7% of the loop (nearest 0.015 m). KEY SPACING: a foot or knee target changes sides inside one or two frames. HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   // ---- AN ARM IN THE TRUNK (34; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend; four on 2026-12-27 before this batch, four in it)
   ex_decline_skull_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_decline_fly_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
@@ -92,4 +90,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 60;
+export const KNOWN_FAILING_CEILING = 58;

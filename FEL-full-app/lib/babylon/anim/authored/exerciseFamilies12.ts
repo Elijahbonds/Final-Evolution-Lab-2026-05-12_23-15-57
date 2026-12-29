@@ -12,7 +12,7 @@ import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, ha
 import { run, at, other, plainMids, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, runStep, walkBack, THROUGH } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, stepDown, stepOff, walkBack, THROUGH } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -309,18 +309,23 @@ function slides(x0: number, dir: 1 | -1, n: number, w: number, t0: number, dt: n
   }
   return keys;
 }
-/** Running steps sideways (toward `dir`), the body turned to face the way it runs: from x0 to x1 in `n` strides. */
-function runAcross(x0: number, x1: number, n: number, t0: number, dt: number): ExKey[] {
+/** yawPose, the arms turned with the body too: `rel` is said in the room's axes, so a body turned sideways reached across its own trunk. */
+const yawAll = (p: Pose, deg: number): Pose => { const q = yawPose({ ...p, hands: p.rel }, deg); return { ...yawPose(p, deg), rel: q.hands }; };
+/** Running steps sideways (toward `dir`), the body turned to face the way it runs: from x0 to x1 in `n` strides, each long off the pushing foot and then
+ *  down on the next one (exerciseSignature.ts stepOff, stepDown). */
+function runAcross(x0: number, x1: number, n: number, t0: number, dt: number, turn = 0.3): ExKey[] {   // `turn`: seconds to face that way and push off
   const dir = Math.sign(x1 - x0), yaw = dir > 0 ? 90 : -90, len = Math.abs(x1 - x0) / n;
   const keys: ExKey[] = [];
   for (let i = 1; i <= n; i++) {
     const s: Side = i % 2 ? 'Right' : 'Left';
     // authored running toward +z from 0, then turned to run along x and moved to x0
-    const step = runStep(s, len * i, len * (i - 1));
-    keys.push(at(movePose(yawPose(step, yaw), x0, 0.06), t0 + dt * i));
+    const put = (p: Pose): Pose => movePose(yawAll(p, yaw), x0, 0.06);
+    keys.push(at(put(stepOff(other(s), len * (i - 1))), t0 + turn + dt * (i - 1)), at(put(stepDown(s, len * i, 0.13, 0.16)), t0 + turn + dt * (i - 0.5)));
   }
   return keys;
 }
+/** how long runAcross takes */
+const runTime = (n: number, dt: number, turn = 0.3): number => turn + dt * (n - 0.5);
 
 /** ex_slide_run_slide (Slide-Run-Slide) — two defensive slides to the left; beaten, the hips open and the athlete turns and
  *  runs three steps; square up and slide twice more, ahead of the cone; then the same back to the right. (The cones are not
@@ -331,10 +336,11 @@ const slideRunSlide: Builder = (scene, sk) => {
     const keys = slides(x0, dir, 2, W, t0, 0.32);
     let x = x0 + dir * 2 * W, t = t0 + 0.64;
     const x1 = x + dir * 0.90;
-    keys.push(...runAcross(x, x1, 3, t, 0.2));
-    x = x1; t += 0.6;
-    keys.push(at(DEF(x + dir * 0.05, 0.06, 0.30, 0.30), t + 0.25, true));
-    t += 0.25;
+    keys.push(...runAcross(x, x1, 3, t, 0.3));
+    x = x1; t += runTime(3, 0.3);
+    const def = DEF(x + dir * 0.05, 0.06, 0.30, 0.30), up = (v?: V3): V3 => [v![0] - dir * 0.02, v![1] + 0.07, v![2]];
+    keys.push(at({ ...def, feet: { Left: up(def.feet!.Left), Right: up(def.feet!.Right) }, hipsY: -0.16 }, t + 0.24), at(def, t + 0.38, true));   // (the feet come round light and land in the stance)
+    t += 0.38;
     keys.push(...slides(x + dir * 0.05, dir, 2, W, t, 0.32));
     return { keys, x: x + dir * 0.05 + dir * 2 * W, t: t + 0.64 };
   };
@@ -355,13 +361,22 @@ const shuttle5105: Builder = (scene, sk) => {
   const plant = (x: number, dir: 1 | -1): Pose => {
     const s: Side = dir > 0 ? 'Right' : 'Left', o = other(s);
     const p: Pose = { bones: { Hips: [52, 0, 0], Spine: [14, 0, 0], Neck: [-26, 0, 0], [`${s}Foot`]: [-20, 0, 0], [`${o}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.10), ANKLE + 0.02, 0.30], [o]: [sx(o, 0.16), ANKLE + 0.05, -0.30] } as Pair, kneePoles: bothDir(0.3, 0, 1), hands: { [s]: [sx(s, 0.30), 0.10, 0.36], [o]: [sx(o, 0.24), 0.70, 0.0] } as Pair, poles: { [s]: [sx(s, 0.6), 0, -0.6], [o]: [sx(o, 0.6), -0.6, -0.3] } as Pair, hipsY: -0.48, hipsZ: 0.0 };
-    return movePose(yawPose(p, dir > 0 ? 90 : -90), x, 0.06);
+    return movePose(yawAll(p, dir > 0 ? 90 : -90), x, 0.06);
   };
   const keys: ExKey[] = [at(stance, 0, true), at(stance, 0.4, true)];
-  keys.push(...runAcross(0, D, 2, 0.4, 0.2), at(plant(D + 0.1, 1), 1.0, true), at(plant(D + 0.1, 1), 1.25, true));
-  keys.push(...runAcross(D, -D, 4, 1.25, 0.2), at(plant(-D - 0.1, -1), 2.25, true), at(plant(-D - 0.1, -1), 2.5, true));
-  keys.push(...runAcross(-D, 0, 2, 2.5, 0.2), at({ ...STICK(0.06), hipsX: 0.0 }, 3.1, true), at(stance, 3.6, true));
-  return run(scene, sk, 'ex_shuttle_5105', 4.0, keys);
+  let t = 0.4;
+  const go = (x0: number, x1: number, n: number, turn: number): void => { keys.push(...runAcross(x0, x1, n, t, 0.3, turn)); t += runTime(n, 0.3, turn); };
+  /** the plant with the touching hand still, or again, a forearm over the line: it goes straight down to it and straight up off it */
+  const over = (x: number, dir: 1 | -1): Pose => { const p = plant(x, dir), s: Side = dir > 0 ? 'Right' : 'Left', h = p.hands![s]!; return { ...p, hands: { ...p.hands, [s]: [h[0], h[1] + 0.20, h[2]] }, hipsY: (p.hipsY ?? 0) + 0.09 }; };
+  const line = (x: number, dir: 1 | -1): void => { keys.push(at(over(x, dir), t + 0.22), at(plant(x, dir), t + 0.38, true), at(plant(x, dir), t + 0.6, true), at(over(x, dir), t + 0.74)); t += 0.74; };
+  // up off the line and square to the front, both feet light, before the first step the other way: turned straight round, the hand was dragged off the
+  // line and a knee bent sideways
+  const square = (x: number): void => { keys.push(at(movePose({ ...stance, feet: { Left: [-0.17, ANKLE + 0.07, 0.03], Right: [0.17, ANKLE + 0.07, 0.03] }, hipsY: -0.22 }, x, 0), t + 0.28)); };
+  go(0, D, 2, 0.3); line(D + 0.1, 1); square(D);
+  go(D, -D, 4, 0.56); line(-D - 0.1, -1); square(-D);
+  go(-D, 0, 2, 0.56);
+  keys.push(at({ ...STICK(0.06), hipsX: 0.0 }, t + 0.4, true), at(stance, t + 0.85, true));
+  return run(scene, sk, 'ex_shuttle_5105', t + 1.2, keys);
 };
 
 /** ex_hill_sprint (the hill sprint) — sprinting up a short slope (demo.ts PROP_SHAPES ramp), shown in place: the body leans
