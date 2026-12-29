@@ -37,7 +37,9 @@ function pose(where: Where, flex: number, up: boolean, one: boolean): Pose {
 
 /** a rep: lowered (the weight rolled down) → curled up, a beat → lowered */
 function wristCurl(name: string, where: Where, up: boolean, one = false): Builder {
-  return (scene, sk) => run(scene, sk, name, 2.4, [at(pose(where, -36, up, one), 0, true), at(pose(where, 44, up, one), 0.9, true), at(pose(where, 44, up, one), 1.2, true), at(pose(where, -36, up, one), 2.1, true)], true);
+  // (palms down, the weight is lifted by the BACK of the hand: the beat at the top is bent back, not hanging toward the palm, 2026-12-29)
+  const low = pose(where, up ? -36 : 36, up, one), top = pose(where, up ? 44 : -40, up, one);
+  return (scene, sk) => run(scene, sk, name, 2.4, [at(low, 0, true), at(top, 0.9, true), at(top, 1.2, true), at(low, 2.1, true)], true);
 }
 
 /** ex_wrist_roller — standing, the arms straight out in front at shoulder height, both hands on the roller: the wrists take

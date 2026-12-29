@@ -14,13 +14,15 @@ export interface Hold {
   /** the bar is fixed to the room (a pull-up bar, a rack): it never moves */ fixed?: boolean;
   /** the load drawn is a full-size plate (a squat, a deadlift, a bench press) */ big?: boolean;
   /** the bar turns or tips with the trunk (a twist, a side bend): the hands are turned to it, but it is not held level and square */ loose?: boolean;
+  /** the wrists do the lift (a wrist curl): the bend the loop's keys give them is kept, not flattened */ wrists?: boolean;
   /** the wrist bent back under the load, degrees (the bar on the back) */ back?: number;
 }
 const T = (names: string, h: Hold): [string, Hold][] => names.trim().split(/\s+/).map((n) => [`ex_${n}`, h]);
 const ROWS: [string, Hold][] = [
   // a bar, overhand
   ...T('hinge deadlift sumo_deadlift bench_press bench_press_close floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug bb_push_press bb_power_jerk bb_split_jerk bb_jerk_balance bb_squat_jerk bb_jerk_dip shrug_behind', { kind: 'bar', thumb: 'in', big: true }),
-  ...T('kickstand_rdl row chest_row upright_row front_raise front_raise_overhead pushdown straight_arm_pulldown press seated_press z_press press_behind_neck bradford_press bradford_seated skull_crusher skull_behind skull_chin incline_triceps pulldown_behind decline_skull triceps_overhead seated_triceps wrist_curl_down', { kind: 'bar', thumb: 'in' }),
+  ...T('kickstand_rdl row chest_row upright_row front_raise front_raise_overhead pushdown straight_arm_pulldown press seated_press z_press press_behind_neck bradford_press bradford_seated skull_crusher skull_behind skull_chin incline_triceps pulldown_behind decline_skull triceps_overhead seated_triceps', { kind: 'bar', thumb: 'in' }),
+  ...T('wrist_curl_down', { kind: 'bar', thumb: 'in', wrists: true }),
   ...T('squat_bar box_squat_bar bulgarian_bar step_up_bar walking_lunge_bar lunge_bar reverse_lunge_bar good_morning_seat carry_yoke bb_push_press_behind side_split_squat_bar kneel_squat kneel_jump_squat', { kind: 'bar', thumb: 'in', back: 40, big: true }),
   ...T('pullup pullup_eccentric pullup_rear dead_hang scap_pullup hang_leg_raise hang_pike sternum_chin', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('hang_one', { kind: 'bell', thumb: 'in', fixed: true, hands: 'Right' }), ...T('chinup_one', { kind: 'bell', thumb: 'out', fixed: true, hands: 'Right' }), ...T('bike', { kind: 'bar', thumb: 'in', fixed: true }),
@@ -34,7 +36,8 @@ const ROWS: [string, Hold][] = [
   // both hands on one kettlebell's handle
   ...T('deadlift_kb', { kind: 'bar', thumb: 'in', grip: 0.055 }),
   // a bar, underhand
-  ...T('curl concentration_bar preacher_curl spider_curl drag_curl seated_curl incline_curl wrist_curl lying_cable_curl', { kind: 'bar', thumb: 'out' }),
+  ...T('curl concentration_bar preacher_curl spider_curl drag_curl seated_curl incline_curl lying_cable_curl', { kind: 'bar', thumb: 'out' }),
+  ...T('wrist_curl', { kind: 'bar', thumb: 'out', wrists: true }),
   ...T('chinup', { kind: 'bar', thumb: 'out', fixed: true }),
   // a bar on a cable comes down to the body (marked fixed, the pulldown stood still)
   ...T('pulldown', { kind: 'bar', thumb: 'in' }),

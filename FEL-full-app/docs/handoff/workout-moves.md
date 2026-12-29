@@ -2,6 +2,27 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, nineteenth entry: the carries walk, two frozen wrist curls, jumps that leave the floor
+
+**What a player notices.** The Farmer's Walk, the Rickshaw Carry and the Yoke Walk really walk: four short steps forward and four back, each foot put down once. Before, the farmer's walk slid its feet 40 cm a step on the spot, and
+the **yoke walk stood dead still**. The seated barbell wrist curls (palms up and palms down, six approved exercises) **bend the wrist again**: they had been frozen since the hands were turned round the bar (this lane's own fault,
+from the weights-in-the-hands work). Palms down, the pause is now at the top of the lift. The bench dip's heels stay on the floor.
+Also cleaner, though no approved exercise shows them yet: squat thrust, burpee, power layup, catch-and-shoot hop, pull-up jumper, double broad jump and the other carries (feet leave and meet the floor over their own spot).
+
+**How two frozen loops got past the checks.** The form and motion checks look for slides, sinks and jumps, and a body that stands still has none. New probe `scripts/probes/workout-moves/still.ts <0..2>` lists every loop that does not move
+(1,052 looked at: only holds, a balance and the stomach vacuum are left). New test file `lib/babylon/anim/authored/exerciseStill.test.ts` (14): against the code before this entry 9 of the 14 fail. No existing test file was edited.
+
+**Numbers changed.** Carries: 1.2 to 1.4 s on the spot -> 4.8 s, steps of 34 cm, half a second each. Bench dip feet 66 -> 62 cm out. Squat thrust and burpee: feet back in 0.47 s (was 0.41). Power layup stance 44 -> 38 cm wide.
+`assumption:` a carry walks back the way it came, backwards, as the walking lunge already does here; a turn would need its own loop.
+
+**Lists:** form 345 -> 335 loops, two of the rest milder; contact pass left out 201 -> 200; motion 58. Nothing raised, nothing added.
+**Seen on the real library screen (phone size):** Farmer's Walk, Yoke Walk, Rickshaw Carry, both barbell wrist curls, Bench Dips. The rest in stills only.
+**Not done:** the farmer's walk, yoke and rickshaw show no load in the hands.
+**Checks here:** types clean; form 9, motion 14, gear 4, library 30/30; near tests 2,066 passed, 1 failed (see next line; it passes alone, 3 of 3). An existing test caught the first squat-thrust repair (the knee at 6.3 m/s, limit 6): the loop was slowed.
+**A test that can fail on a busy machine:** `exerciseTurn.test.ts` and `exerciseRun.test.ts` (this lane's, already pushed) read a clip that is still playing, so a stall of a quarter second moves the pose on past the frame asked for and one
+frame can fail (reproduced with a 250 ms stall; with the clip paused it passes). The cure is one `g.pause()` in each and loosens nothing. Not done: existing test files are not to be edited without a yes.
+**GitHub:** running; result to follow here.
+
 ## 2026-12-29, eighteenth entry: the direction-change drills
 
 **What a player notices.** The 5-10-5 shuttle and the slide-run-slide really run now: real steps off the pushing foot, the arms turned with the body (they reached across the trunk, because the body was turned and the arms were not), the hand
@@ -12,7 +33,7 @@ Shuttle: feet 39 -> 18 cm of slide, no sideways knee (25 degrees before). Slide-
 **New test file:** `lib/babylon/anim/authored/exerciseTurn.test.ts` (2). It fails when the arms are not turned with the body. No existing test file was edited.
 **Tuned numbers, from -> to (flag):** the shuttle takes 4.0 -> 6.5 s and the slide-run-slide about a second longer: a stride is 0.30 s, it was 0.20.
 
-**Sha:** 145b53358. **CI:** running; result to follow here.
+**Sha:** 145b53358. **CI:** 424daa765 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
 
 ## 2026-12-29, seventeenth entry: the stops, and arms that swing across from the legs
 

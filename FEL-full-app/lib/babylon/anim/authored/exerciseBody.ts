@@ -263,16 +263,20 @@ function burpee(scene: Scene, sk: Skeleton, name: string, jump: boolean): Animat
   // in one frame), and the half-way keys either side carried the feet 12 cm higher still (`run` lifts a travelling foot). The
   // hips now pop up as the feet leave (0.55 m), the feet skim low (0.16 m) and the half-way keys are plain.
   const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [56, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.13, 0.24, -0.46), kneePoles: bothDir(0, -0.6, 0.8), hipsY: -0.40 };
-  const keys = [at(STANDING, 0, true), at(SQUAT_DOWN, 0.39, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(SQUAT_DOWN, 1.46, true)];
+  const stand: Pose = { ...STANDING, feet: both(0.16, ANKLE, 0.10) };   // (as wide as the squat: 3 cm narrower at the top, they slid)
+  const keys = [at(stand, 0, true), at(SQUAT_DOWN, 0.39, true), at(KICK, 0.68), at(PLANK_BACK, 0.86, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(SQUAT_DOWN, 1.46, true)];
   const landed: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 };
-  if (jump) keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at(landed, 2.3));
+  if (jump) keys.push(at({ ...stand, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at(landed, 2.3));
   const dur = jump ? 2.8 : 2.1;
   const d = dense(keys, dur);
+  // CLIP-FIX (2026-12-29): the toes dragged 18 cm back before the feet had left the squat, and in again: each foot comes off over its own spot first.
   const mid = (t: number): number => d.findIndex((e) => Math.abs(e.t - t) < 1e-6);
-  for (const t of [0.505, 0.71, 1.135, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: mix(d[i - 1], d[i + 1], 0.5).feet }; }
+  for (const t of [0.535, 0.77, 1.135, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: mix(d[i - 1], d[i + 1], 0.5).feet }; }
   // (leaving and reaching the squat the ankles ride 5 cm higher than the plain mix: the feet are turning over there, and at the
   // mix's 0.13 m the toes cut 4 cm into the floor)
-  for (const t of [0.505, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: both(0.145, 0.23, -0.14) }; }
+  for (const t of [0.535, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: both(0.145, 0.23, -0.14) }; }
+  for (const t of [0.456, 1.404]) { const m = mix(SQUAT_DOWN, d[mid(t < 1 ? 0.535 : 1.34)], 0.5); d.push(at({ ...m, bones: { ...m.bones, LeftFoot: [-50, 0, 0], RightFoot: [-50, 0, 0] }, feet: both(0.155, ANKLE + 0.10, 0.05), kneePoles: bothDir(0.3, -0.2, 1) }, t)); }
+  d.sort((a, b) => a.t - b.t);
   if (jump) {
     // CLIP-FIX (2026-12-28, class B): half-way down from the jump `run` lifted the hands 10 cm ABOVE the overhead reach (a hand
     // travelling over 0.18 m is lifted like a stepping foot): they hung up there, then fell 0.9 m in three frames with the elbows

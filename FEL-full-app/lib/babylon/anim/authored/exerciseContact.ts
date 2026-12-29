@@ -376,6 +376,11 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
       for (let f = 0; f <= N; f++) { const w = soft[f % N]; if (w < 1e-4 * m) continue; pose(f); reach(f, `${s}Arm`, `${s}ForeArm`, `${s}Hand`, P[hand].add(out.scale(w))); }
     }
   }
+  /** the bend a loop's keys give a wrist at frame f (the hand bone's z, degrees), eased from key to key */
+  function bendAt(s: Side, f: number): number {
+    const z = (e: ExKey) => e.bones?.[`${s}Hand`]?.[2] ?? 0; let i = 0; while (i < keys.length - 2 && frameOf(keys[i + 1].t) <= f) i++;
+    const a = keys[i], b = keys[i + 1] ?? a; return z(a) + (z(b) - z(a)) * smooth(f, frameOf(a.t), Math.max(frameOf(a.t) + 1, frameOf(b.t)));
+  }
   function hands(held: ReturnType<typeof holdOf>): void {
     const spots: Record<Side, { from: number; to: number; at: Vector3; head: Vector3; up: number }[]> = { Left: [], Right: [] };
     const target = (e: ExKey, s: Side): V3 | undefined => (e.rel?.[s] ? undefined : e.handsAt?.[s] ?? e.hands?.[s]);   // (a lying base pose carries hands on the floor; a loop that keys them from the shoulder means those)
@@ -449,6 +454,8 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
           const t = held!.thumb, g1 = t === 'in' ? X.scale(-out) : t === 'out' ? X.scale(out) : t === 'front' ? F.clone() : off(U.scale(Vector3.Dot(b, F)).subtract(F.scale(Vector3.Dot(b, U))), X).normalize();
           let h = held!.kind === 'bar' ? off(b, g1).normalize() : b.clone();
           if (held!.back) h = spin(h, about(g1, (Vector3.Dot(spin(b, about(g1, 0.1)), F) < Vector3.Dot(b, F) ? 1 : -1) * held!.back / 57.3));
+          // (a wrist curl IS the bend: the hand turned in line with the forearm stood dead still, 2026-12-29)
+          if (held!.wrists) { const n = spin(n0, turned(h, g1).multiply(bindInv[hand])), a = (bendAt(s, f) * (t === 'out' ? -out : out)) / 57.3; h = h.scale(Math.cos(a)).add(n.scale(Math.sin(a))).normalize(); }
           want.push(turned(h, g1)); share.push(1);
         } else { want.push(null); share.push(0); }
       }

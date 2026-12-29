@@ -4,11 +4,10 @@
 export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop' | 'over' | 'flip' | 'jerk' | 'kick';
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
-export const KEEP_CEILING = 201;
-export const FORM_CEILING = 345;
+export const KEEP_CEILING = 200;
+export const FORM_CEILING = 335;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
-  ex_carry: { footSlide: 0.427 },
   ex_jumping_jack: { footSlide: 0.252 },
   ex_bird_dog: { footSlide: 0.079, handSlide: 0.083 },
   ex_quad_stretch: { footSlide: 0.358 },
@@ -185,9 +184,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_flow_halfsplit_lizard_pigeon: { footSlide: 0.108, handSlide: 0.585, sink: 0.068, over: 56.039 },
   ex_flow_frog_butterfly_ninety: { footSlide: 0.417, handSlide: 0.25, sink: 0.12, floatSec: 0.7, over: 93.519 },
   ex_flow_ninety_butterfly_squat: { footSlide: 0.051, handSlide: 0.25, sink: 0.12, floatSec: 0.7, over: 78.991 },
-  ex_carry_rack: { footSlide: 0.41 },
-  ex_carry_overhead: { footSlide: 0.41 },
-  ex_carry_suitcase: { footSlide: 0.41 },
   ex_curtsy_lunge: { footSlide: 0.073 },
   ex_heel_touch: { handSlide: 0.189 },
   ex_vup: { floatSec: 1.6 },
@@ -197,8 +193,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_plank_bear_leg: { sink: 0.111, over: 19.714 },
   ex_plank_bear_knee: { over: 11.954 },
   ex_bear_tap: { handSlide: 0.094, sink: 0.111 },
-  ex_squat_thrust: { footSlide: 0.178 },
-  ex_burpee: { footSlide: 0.178 },
+  ex_burpee: { footSlide: 0.057 },
   ex_seal_jack: { footSlide: 0.252 },
   ex_high_knees: { footSlide: 0.066 },
   ex_power_skip: { footSlide: 0.063 },
@@ -226,7 +221,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_lying_leg_curl: { prop: 0.081 },
   ex_bridge_sl: { handSlide: 0.12 },
   ex_slider_curl: { footSlide: 0.097 },
-  ex_bench_dip: { footSlide: 0.052 },
   ex_hand_release: { sink: 0.041 },
   ex_calf_raise_step_sl: { floatSec: 0.5 },
   ex_spiderman_pushup: { footSlide: 0.088 },
@@ -249,9 +243,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_lateral_skip: { footSlide: 0.131 },
   ex_copenhagen_knee: { prop: 0.104 },
   ex_copenhagen_raise_knee: { sink: 0.231, prop: 0.101 },
-  ex_catch_shoot_hop: { footSlide: 0.333 },
-  ex_pullup_jumper: { footSlide: 0.067 },
-  ex_power_layup: { footSlide: 0.187, sink: 0.054, floatSec: 0.334, jerk: 34.027 },
+  ex_power_layup: { footSlide: 0.052 },
   ex_open_book_rock: { handSlide: 0.098, sink: 0.059 },
   ex_kneeling_reach_rock: { footSlide: 0.331, handSlide: 0.031, over: 10.492 },
   ex_launch: { footSlide: 0.083 },
@@ -314,8 +306,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_prone_yt: { handSlide: 0.155 },
   ex_inverted_row_feet_up: { floatSec: 0.467 },
   ex_pulldown_hk_one: { over: 12.4 },
-  ex_carry_goblet: { footSlide: 0.41 },
-  ex_carry_hug: { footSlide: 0.41 },
   ex_quick_feet: { footSlide: 0.176, sink: 0.079, flip: 31.488, kick: 0.612 },
   ex_dot_drill: { footSlide: 0.096 },
   ex_side_plank_short: { sink: 0.117 },
@@ -329,7 +319,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_copenhagen_long: { prop: 0.139 },
   ex_rollout_knees: { handSlide: 0.044 },
   ex_pike_pushup_feet_up: { sink: 0.041 },
-  ex_broad_jump_double: { footSlide: 0.059, sink: 0.055 },
+  ex_broad_jump_double: { footSlide: 0.048 },
   ex_spiderman_lunge_walk: { footSlide: 0.374, handSlide: 0.103, sink: 0.041, over: 39.902, jerk: 41.164 },
   ex_bird_dog_row: { prop: 0.106 },
   ex_rollout_bench: { prop: 0.082 },

@@ -52,9 +52,13 @@ const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
   // (a rebound lands with the arms already coming down past the hips)
   const rebound: Pose = { ...LANDED(d), rel: undefined, hands: { Left: [-0.26, 0.66, d + 0.10], Right: [0.26, 0.66, d + 0.10] }, poles: bothDir(0.3, 0.3, -0.9) };
+  // (each foot leaves the floor over its own spot and comes down over the next: blended straight between the floor and the air, the toes dragged 6 cm
+  // at each take-off and cut 5 cm under the floor at the last landing)
+  const OFF = (z: number): Pose => ({ ...FLIGHT(z + 0.17, 0.10), feet: both(0.13, ANKLE + 0.18, z + 0.13), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.23, 1.44, z + 0.52], Right: [0.23, 1.44, z + 0.52] } });
+  const DOWN = (z: number): Pose => ({ ...LANDED(z), bones: { ...LANDED(z).bones, Hips: [14, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, rel: undefined, hands: { Left: [-0.27, 1.10, z + 0.26], Right: [0.27, 1.10, z + 0.26] }, feet: both(0.14, ANKLE + 0.08, z), hipsY: -0.06, hipsZ: z - 0.10 });
   return run(scene, sk, 'ex_broad_jump_double', 5.8, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(rebound, 0.98),
-    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(OFF(0), 0.71), at(FLIGHT(d * 0.5, 0.16), 0.8), at(DOWN(d), 0.93), at(rebound, 1.0),
+    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(OFF(d), 1.55), at(FLIGHT(d * 1.5, 0.16), 1.64), at(DOWN(2 * d), 1.77), at(LANDED(2 * d), 1.86, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
     ...walkBack(2 * d, 3.14),
   ]);
 };

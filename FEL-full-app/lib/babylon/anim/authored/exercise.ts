@@ -28,7 +28,7 @@ import {
 } from './exerciseKit';
 import { MORE_BUILDERS } from './exerciseMore';
 import { FLOOR_BUILDERS } from './exerciseFloor';
-import { ATHLETIC_BUILDERS } from './exerciseAthletic';
+import { ATHLETIC_BUILDERS, carry } from './exerciseAthletic';
 import { BODY_BUILDERS } from './exerciseBody';
 import { PROP_BUILDERS } from './exerciseProps';
 import { VARIANT_BUILDERS } from './exerciseVariants';
@@ -163,17 +163,9 @@ export function buildExMarch(scene: Scene, sk: Skeleton): AnimationGroup | null 
   return loop(scene, sk, 'ex_march', 1.6, [{ ...mid, t: 0 }, { ...side(1), t: 0.4, hold: true }, { ...mid, t: 0.8 }, { ...side(-1), t: 1.2, hold: true }]);
 }
 
-/** ex_carry — a loaded carry walked in place: tall, the arms long and still at the sides (farmer's carry, suitcase). */
+/** ex_carry — the farmer's carry: tall, the arms long and still at the sides, short steps forward and back (exerciseAthletic.ts carry). */
 export function buildExCarry(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const step = (s: 1 | -1, t: number): ExKey => ({
-    t, bones: { ...STAND, Spine: [0, 0, 0], LeftUpLeg: [-22 * s, 0, 0], RightUpLeg: [22 * s, 0, 0], LeftLeg: [s > 0 ? 20 : 6, 0, 0], RightLeg: [s > 0 ? 6 : 20, 0, 0] },
-    hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9), hipsY: -0.01,
-  });
-  const pass = (t: number, s: 1 | -1): ExKey => ({
-    t, bones: { ...STAND, Spine: [0, 0, 0], [`${s > 0 ? 'Right' : 'Left'}UpLeg`]: [-28, 0, 0], [`${s > 0 ? 'Right' : 'Left'}Leg`]: [40, 0, 0] } as Record<string, Deg3>,
-    hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9), hipsY: 0.0,
-  });
-  return loop(scene, sk, 'ex_carry', 1.2, [step(1, 0), pass(0.3, 1), step(-1, 0.6), pass(0.9, -1)]);
+  return carry(scene, sk, 'ex_carry', { hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9) });
 }
 
 /** ex_jumping_jack — hop the feet wide as the arms sweep overhead, and back (jumping jack). */

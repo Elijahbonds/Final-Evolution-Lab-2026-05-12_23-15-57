@@ -1395,6 +1395,8 @@ export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_supine_butterfly', 
  *  front, both (the T-drill) from three-quarters. */
 export const TRAVEL_CLIPS: Readonly<Record<string, 'forward' | 'lateral' | 'both'>> = {
   // DEMOS-FIX: the walking lunges (two steps forward and the walk back); the lateral bear crawl
+  // (the loaded carries: four steps forward and four back)
+  ex_carry: 'forward', ex_carry_rack: 'forward', ex_carry_overhead: 'forward', ex_carry_suitcase: 'forward', ex_carry_goblet: 'forward', ex_carry_hug: 'forward', ex_carry_yoke: 'forward',
   ex_walking_lunge: 'forward', ex_walking_lunge_bar: 'forward', ex_walking_lunge_bw: 'forward', ex_bear_lateral: 'lateral', ex_knee_hug_walk: 'forward',
   ex_approach_one: 'forward', ex_approach_two: 'forward', ex_approach_jump_one_step: 'forward', ex_approach_jump_two_step: 'forward', ex_approach_jump_three_step: 'forward', ex_approach_jump_one_foot: 'forward',
   ex_decel_stick: 'forward', ex_jump_stop: 'forward', ex_broad_jump_stick: 'forward', ex_two_point_start: 'forward', ex_power_layup: 'forward', ex_catch_shoot_hop: 'forward',

@@ -226,7 +226,7 @@ export function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): An
 /** ex_bench_dip (/ _bent) — the hands on a bench edge behind, the legs long (or bent) in front: lower the hips toward the floor
  *  by bending the elbows straight back, press up. */
 function benchDip(scene: Scene, sk: Skeleton, name: string, bent: boolean): AnimationGroup | null {
-  const feet = bent ? both(0.13, ANKLE, 0.40) : both(0.12, 0.07, 0.66);
+  const feet = bent ? both(0.13, ANKLE, 0.40) : both(0.12, 0.07, 0.62);   // (at 0.66 the straight legs did not reach: the heels came 5 cm off the floor at the top)
   const legBones: Record<string, Deg3> = bent ? {} : { LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] };
   const top: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], ...legBones }, feet, kneePoles: bothDir(0.1, 1, 0.4), handsAt: both(0.22, BENCH_TOP + 0.02, -0.30), poles: bothDir(0, 0, -1), hipsY: -0.46, hipsZ: -0.18 };
   const low: Pose = { ...top, bones: { Hips: [4, 0, 0], Spine: [2, 0, 0], ...legBones }, hipsY: -0.74, hipsZ: -0.16 };
