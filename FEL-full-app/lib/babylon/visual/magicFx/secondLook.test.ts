@@ -1,4 +1,4 @@
-// lane/magic-fx, the second look: `fx.clearOne` (wind in flight, wind's ring, the dodge) and `fx.auraOne` (the fight modes' aura as a meter). Both ship 0.
+// lane/magic-fx, the second look: `fx.clearOne` (wind in flight, wind's ring, the dodge) and `fx.auraOne` (the fight modes' aura as a meter). Both ship 1 (owner, 2026-12-29, "Yes to the picks").
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreeCamera, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
@@ -26,9 +26,9 @@ const wrote = (k: FxKit, draw: () => void, lum = 0.4): { n: number; dark: number
 };
 
 describe('the switches', () => {
-  it('ship 0, beside their constants, in a group of their own', () => {
-    expect(FEEL_KNOBS.filter((k) => k.group === 'Magic · second look').map((k) => [k.id, k.def])).toEqual(IDS.map((id) => [id, 0]));
-    for (const id of IDS) { const k = FEEL_KNOB_BY_ID.get(id)!, [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = 0;`); expect(k.label + k.hint).not.toMatch(/'/); }
+  it('ship 1, beside their constants, in a group of their own', () => {
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Magic · second look').map((k) => [k.id, k.def])).toEqual(IDS.map((id) => [id, 1]));
+    for (const id of IDS) { const k = FEEL_KNOB_BY_ID.get(id)!, [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = 1;`); expect(k.label + k.hint).not.toMatch(/'/); }
   });
 });
 

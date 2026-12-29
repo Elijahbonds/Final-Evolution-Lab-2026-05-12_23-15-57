@@ -10850,12 +10850,12 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 | `fx.fightOne` | 1 (owner, 2026-12-29; 0 = as before) | Karate VS, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
-Group "Magic · second look" (2026-12-29), not seen by the owner yet:
+Group "Magic · second look" (2026-12-29), on since the owner's "Yes to the picks" the same day:
 
 | knob | ships | what it does |
 |---|---|---|
-| `fx.clearOne` | 0 (as now) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
-| `fx.auraOne` | 0 (the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
+| `fx.clearOne` | 1 (owner, 2026-12-29; 0 = as before) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
+| `fx.auraOne` | 1 (owner, 2026-12-29; 0 = the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
 
 Group "Magic · third look" (2026-12-29), not seen by the owner yet:
 

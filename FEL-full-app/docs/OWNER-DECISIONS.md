@@ -3926,5 +3926,6 @@ Asked about everything the lanes had built and left off, with a pick for each, t
 10. Smoother arms and legs in 1v1 and 3v3: on.
 
 - Each lane turns its own on, on top of `lane/join-17`, and brings its own proof: world-integrate 1 to 5, cloth-bar 6 and 7, magic-fx 8, motion-3v3-3 9 and 10. Until such a lane is joined, its switches ship **0** here.
+- 8 is done here, not by its lane: the lane's own chat with the owner last said "Do not turn any switch on", before this answer, and still holds the question open. The aura was looked at in all four fight modes at phone size (`docs/handoff/magic-fx.md`, sheet 8), not on a real phone.
 - Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
 - Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.

@@ -1,6 +1,6 @@
 /**
  * THE MAGIC PASS'S SWITCHES (lane/magic-fx, 2026-12-28; owner: "Do a magic pass/ special effects pass"). Group "Magic · effects". 0 = as before.
- * The first three ship 1: the owner approved spells and strikes on 2026-12-28 (docs/OWNER-DECISIONS.md) and the four fight modes on 2026-12-29. They are read each frame, so a slider moves them live; nothing is built while they are 0.
+ * The first five ship 1: the owner approved spells and strikes on 2026-12-28 (docs/OWNER-DECISIONS.md) and the four fight modes on 2026-12-29, and the clearer wind and dodge and the aura the same day ("Yes to the picks", item 8). They are read each frame, so a slider moves them live; nothing is built while they are 0.
  */
 import { feel } from '@/lib/feel-panel/feel';
 import { isLockedMode } from '../../scene/lookPolicy';
@@ -11,10 +11,10 @@ export const FX_MAGIC_ONE = 1;
 export const FX_HITS_ONE = 1;
 /** The fighting modes' hits, slams, smoke and weapon streaks (combat/combatFx.ts, combat/weaponTrail.ts). */
 export const FX_FIGHT_ONE = 1;
-/** The three the films could hardly show (wind in flight, wind's ring, the dodge), with a dark edge. Not seen by the owner yet. */
-export const FX_CLEAR_ONE = 0;
-/** The fight modes' aura as a meter one can read, drawn by the kit. Not seen by the owner yet. */
-export const FX_AURA_ONE = 0;
+/** The three the films could hardly show (wind in flight, wind's ring, the dodge), with a dark edge. */
+export const FX_CLEAR_ONE = 1;
+/** The fight modes' aura as a meter one can read, drawn by the kit. */
+export const FX_AURA_ONE = 1;
 /** A strike's streak follows the fist or foot that lands it. Not seen by the owner yet. */
 export const FX_LIMB_ONE = 0;
 /** Hot air over fire magic, computers only. Not seen by the owner yet. */
