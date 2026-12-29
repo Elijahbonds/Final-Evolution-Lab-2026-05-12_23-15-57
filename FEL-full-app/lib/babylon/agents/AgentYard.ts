@@ -18,7 +18,7 @@ import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPie
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
 import { ageLabel, displayNameOf } from '@/lib/agents/agentDisplayNames';
-import { TAG_H, TAG_W, nameTagScale } from './agentNameTag';
+import { TAG_H, TAG_W, nameTagLift, nameTagNameOnly, nameTagScale } from './agentNameTag';
 import { buildFelAgentBody, type FelAgentBody } from './agentFelBody';
 import { felBodyKindFor, type FelLod } from './agentFelLod';
 
@@ -40,6 +40,8 @@ const PLATE_Y = 2.42;
 interface PlateHandle {
   readonly mesh: Mesh;
   repaint(name: string, line: string, stateHex: string, age?: string): void;
+  /** Show the name alone, drawn larger (far tags), or the name with its status line. Repaints only on a change. */
+  setNameOnly(on: boolean): void;
 }
 
 export interface YardMember {
@@ -155,7 +157,10 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
     Texture.BILINEAR_SAMPLINGMODE,      // … so say so in the sampling mode too, or the texture is incomplete
   );
   const c = tex.getContext() as CanvasRenderingContext2D;
+  let last: [string, string, string, string] = [name, line, stateHex, age];
+  let nameOnly = false;
   const paint = (nm: string, ln: string, hex: string, ag = '') => {
+  last = [nm, ln, hex, ag];
   c.clearRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = '#100e14';                       // opaque: a translucent plate washed out against the sky
   c.fillRect(0, 0, PLATE_PX_W, PLATE_PX_H);
@@ -163,12 +168,23 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   c.fillRect(0, 0, 22, PLATE_PX_H);
   const [top, bottom] = plateText(nm, ln);
   c.fillStyle = '#f5f3f0';
-  c.font = 'bold 80px sans-serif';
   c.textBaseline = 'top';
-  c.fillText(top, 50, 26, PLATE_PX_W - 80);
-  c.fillStyle = '#b9b2c2';
-  c.font = '52px sans-serif';
-  c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
+  if (nameOnly) {
+    // far away: the name alone, as large as the plate allows, so the back ranks still read
+    // shrink only as far as needed so a long lane name fits whole instead of being cut
+    let px = 132;
+    c.font = `bold ${px}px sans-serif`;
+    while (px > 64 && c.measureText(top).width > PLATE_PX_W - 90) { px -= 6; c.font = `bold ${px}px sans-serif`; }
+    c.textBaseline = 'middle';
+    c.fillText(top, 50, PLATE_PX_H / 2 + 6, PLATE_PX_W - 80);
+    c.textBaseline = 'top';
+  } else {
+    c.font = 'bold 80px sans-serif';
+    c.fillText(top, 50, 26, PLATE_PX_W - 80);
+    c.fillStyle = '#b9b2c2';
+    c.font = '52px sans-serif';
+    c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
+  }
   if (ag) {
     // the age of its newest commit, small in the top-right corner
     c.fillStyle = '#d6d0de';
@@ -200,7 +216,15 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   q.material = mat;
   q.isPickable = false;
   q.billboardMode = Mesh.BILLBOARDMODE_Y;
-  return { mesh: q, repaint: paint };
+  return {
+    mesh: q,
+    repaint: paint,
+    setNameOnly(on: boolean) {
+      if (on === nameOnly) return;
+      nameOnly = on;
+      paint(last[0], last[1], last[2], last[3]);
+    },
+  };
 }
 
 /** Mounts the whole yard. `now` is passed in so a probe can pin the clock and get the same picture every run. */
@@ -244,10 +268,15 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     if (!cam) return;
     const eye = cam.globalPosition;
     for (const m of members) {
-      const q = plates.get(m.def.id)?.mesh;
-      if (!q) continue;
-      const k = nameTagScale(Vector3.Distance(eye, q.getAbsolutePosition()));
+      const pl = plates.get(m.def.id);
+      const q = pl?.mesh;
+      if (!pl || !q) continue;
+      const d = Vector3.Distance(eye, q.getAbsolutePosition());
+      const k = nameTagScale(d);
       q.scaling.set(k, k, 1);
+      // stagger by rank and by place in the rank, so neighbouring tags sit at different heights
+      q.position.y = PLATE_Y + nameTagLift(m.station.rank, m.station.slot, k);
+      pl.setNameOnly(nameTagNameOnly(d));
     }
   });
 

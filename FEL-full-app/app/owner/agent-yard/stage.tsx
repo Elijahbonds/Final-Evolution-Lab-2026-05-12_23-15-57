@@ -10,7 +10,7 @@ import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/proto
 import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
-import { agentOfficeDoorOn, cameFromWorld, officeExitHref } from '@/lib/agents/agentOfficeDoor';
+import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
 import { buildOfficeDoorway, type DoorwayHandle } from '@/lib/babylon/agents/agentOfficeDoorView';
 
 /**
@@ -49,6 +49,8 @@ export function AgentYardStage() {
   const proto = useRef<ProtoHandle | null>(null);
   const doorway = useRef<DoorwayHandle | null>(null);
   const [doorOn, setDoorOn] = useState(false);
+  // THE WALK-UP CARD: up while the walker stands in the doorway's ring, only while the switch is on.
+  const [atDoor, setAtDoor] = useState(false);
   const yard = useRef<YardHandle | null>(null);
   // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
   // tear the hub down and put the camera back where it started, every thirty seconds.
@@ -145,6 +147,12 @@ export function AgentYardStage() {
     const t = setInterval(() => {
       const s = h.stats();
       setStats({ drawCalls: s.drawCalls, textureMb: s.textureMb, fps: s.fps });
+      if (door) {
+        const cam = h.scene.activeCamera;
+        const walking = !!cam && cam.name === 'vh_walk';
+        const inside = walking && !!cam && inDoorRing(cam.position.x, cam.position.z);
+        setAtDoor((was) => (was === inside ? was : inside));
+      }
     }, 400);
     return () => {
       clearInterval(t);
@@ -205,6 +213,14 @@ export function AgentYardStage() {
           <p className="text-xs">
             <a className="rounded bg-fel-wash-15 px-2 py-1" href={officeExitHref()}>Back to the open world</a>
           </p>
+        ) : null}
+
+        {doorOn && atDoor ? (
+          <div className="rounded-lg border border-fel-wash-15 bg-black/80 p-3" data-testid="agent-office-walk-up">
+            <p className="font-bold">Agent Office</p>
+            <p className="text-xs text-fel-white-60">The agents at their desks, each with a name tag.</p>
+            <a className="mt-2 inline-block rounded bg-fel-wash-15 px-3 py-1 text-sm font-semibold" href={officeEntryHref()}>Agent office</a>
+          </div>
         ) : null}
 
         <div className="flex gap-2 pt-1">

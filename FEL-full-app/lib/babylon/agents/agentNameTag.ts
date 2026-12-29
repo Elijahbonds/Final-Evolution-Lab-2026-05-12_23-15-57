@@ -14,7 +14,7 @@ export const TAG_H = 0.75;
 export const TAG_REF_M = 24;
 /** Scale limits. [TUNE] */
 export const TAG_SCALE_MIN = 1;
-export const TAG_SCALE_MAX = 2.0;
+export const TAG_SCALE_MAX = 2.6;
 
 /** The scale a tag takes at a distance from the camera (m). */
 export function nameTagScale(distanceM: number): number {
@@ -27,4 +27,21 @@ export function nameTagScale(distanceM: number): number {
 export function nameTagScreenShare(distanceM: number): number {
   if (!Number.isFinite(distanceM) || distanceM <= 0) return 1;
   return (nameTagScale(distanceM) * TAG_REF_M) / distanceM;
+}
+
+/** Past this distance from the camera a tag drops its status line and shows the name alone, drawn larger. [TUNE] */
+export const TAG_STATUS_HIDE_M = 34;
+
+/** True when a tag at this distance should show only the name. */
+export function nameTagNameOnly(distanceM: number): boolean {
+  return Number.isFinite(distanceM) && distanceM > TAG_STATUS_HIDE_M;
+}
+
+/**
+ * How far a tag is lifted (m) so neighbouring tags do not overlap from the raised camera: neighbours in a rank, and
+ * the ranks in front of and behind it, sit at different heights. The lift grows with the tag's own scale.
+ */
+export function nameTagLift(rank: number, slot: number, scale: number): number {
+  const step = Math.max(0, rank) * 0.75 + Math.max(0, slot) * 1.0;
+  return step * (Number.isFinite(scale) && scale > 0 ? scale : 1);
 }
