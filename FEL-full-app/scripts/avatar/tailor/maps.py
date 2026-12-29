@@ -51,7 +51,8 @@ def needlework(g, sh, rows):
                 w = max(.0009, soft); h += -.0007 * bump(x, 0, w) + .0005 * smoothstep(.0065, .005, np.abs(x)) + stitch(.0052); sh_ *= 1 - .30 * bump(x, 0, w * 1.3)
             elif nm in ('neck', 'arm', 'waist') or ribbed:
                 D = B_[nm]; w = max(.0008, soft); h += -.0007 * bump(x, D, w) + stitch(D + .003); sh_ *= 1 - .34 * bump(x, D + .0006, w * 1.6); tr = smoothstep(D + texel * .6, D - texel * .6, x)
-                if texel < .0011: h += .00016 * np.cos(at * 2 * math.pi / (.0030 if nm in ('neck', 'arm') else .0046)) * tr
+                if g['kind'] == 'gi': h += sum(stitch(c) for c in (.006, .014, .022, .030, .038)) * tr; sh_ *= 1 - .05 * tr      # a lapel is several layers, sewn through in rows
+                elif texel < .0011: h += .00016 * np.cos(at * 2 * math.pi / (.0030 if nm in ('neck', 'arm') else .0046)) * tr
             else:
                 D = B_[nm]; h += stitch(D - .001) + stitch(D - .0065) + .0004 * smoothstep(D, D - .0015, x); sh_ *= 1 - .22 * bump(x, D, max(.0012, soft * 1.5))
             H.ravel()[k] += h; S.ravel()[k] = np.minimum(S.ravel()[k], sh_); trim.ravel()[k] = np.maximum(trim.ravel()[k], tr)

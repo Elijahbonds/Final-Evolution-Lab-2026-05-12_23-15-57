@@ -25,6 +25,8 @@ const SHOTS: Shot[] = [
   ['up', 'dunk_finish_tomahawk@0.45', 'Spine', 0.1, 2.6, 30, -0.1],
   ['run', 'run@0.3', 'Hips', 0.05, 2.6, 55, 0.05],
   ['shot', 'jumpshot@0.45', 'Spine', 0.05, 2.4, -30, 0.0],
+  ['both', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 0, 0.0],
+  ['bothback', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 200, 0.0],
 ];
 /** ROLE=opponent RIVAL=colt: look at the opponent instead of the player, and make every rival that one (its own file and its own carried clothes). */
 const ROLE = process.env.ROLE ?? 'player', RIVAL = process.env.RIVAL ?? '';
@@ -102,17 +104,20 @@ for (const sideFile of SIDES) {
     
 if (RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await p.route(new RegExp(`/${dir}/[a-z]+\\.[a-z0-9.]*glb`), (r) => { const f = `public/${dir}/${new URL(r.request().url()).pathname.split('/').pop()!.replace(/^[a-z]+/, RIVAL)}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'model/gltf-binary' }) : r.continue(); });
   if (file) await p.route(/\/models\/players\/(hero|cast)-one\/(hero|cast)-one(\.mobile)?\.glb/, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));   // SIDES=hero@/abs/file.glb: the finished player from a file on this disk
-    await p.goto(`${PAGE}?mode=onevone&perf=off${process.env.QUERY ?? ''}&feel=${encodeURIComponent(JSON.stringify({ ...FEEL, ...(name.startsWith('tailored') ? { 'art.clothTailored': 1 } : { 'art.clothTailored': 0 }), ...(/^hero/.test(name) ? { 'art.heroOne': 1 } : /^cast/.test(name) ? { 'art.castOne': 1 } : {}) }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=onevone&perf=off${process.env.QUERY ?? ''}&feel=${encodeURIComponent(JSON.stringify({ ...FEEL, ...(name === 'today' ? { 'art.clothTailored': 0 } : { 'art.clothTailored': 1 }), ...(/arms/.test(name) ? { 'art.clothArms': 1 } : {}), ...(/sway/.test(name) ? { 'art.clothMove': 1 } : {}), ...(/^hero/.test(name) ? { 'art.heroOne': 1 } : /^cast/.test(name) ? { 'art.castOne': 1 } : {}) }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
     const r = await p.evaluate(RIG(P)) as { P: string | null; bodies: unknown[]; tris: number[]; noClip: string[]; parts: string[] }; if (r.P) { P = r.P; fs.writeFileSync(`${OUT}/pose-${PROFILE}.json`, P); }
     say(`${side} bodies ${JSON.stringify(r.bodies)} tris ${r.tris} noClip ${r.noClip} hero-one files ${got}`); info[side] = { ...r, P: undefined, files: got }; await settle(p, 14); pics[side] = {};
     if (ONLY.length) SHOTS.sort((a, c) => ONLY.indexOf(a[0]) - ONLY.indexOf(c[0]));   // in the order asked for, so what matters most is not lost to the clock
+    // a side called sway or swayrest: the clothes held at a run's largest lag (hips and both arms moving along +x), or at rest, since nobody moves on this stage
+    if (/sway/.test(side) && !/rest/.test(side)) await p.evaluate(`(() => { const m = window.__FEL_DEV__.scene.metadata, fix = (o, k, v) => Object.defineProperty(o, k, { get: () => v, set() {} }); for (const l of m.felClothSway) { fix(l, 'x', ${process.env.LAG ?? 0.04}); fix(l, 'z', 0); } for (const a of m.felClothMove) for (const s of [a.L, a.R]) { fix(s.p, 0, ${process.env.LAG ?? 0.028}); fix(s.p, 1, 0); fix(s.p, 2, 0); } })()`);
     for (const s of SHOTS) { if ((ONLY.length && !ONLY.includes(s[0])) || (side.includes('~') && !['waist', 'face'].includes(s[0]))) continue; const ok = await p.evaluate(CAMERA(s)) as string; if (ok !== 'ok') { say(`${side} ${s[0]}: ${ok}`); continue; }
       if (cams[s[0]]) await p.evaluate(`(() => { const R = window.__RIG, c = ${cams[s[0]]}; R.cam = c ? { p: R.V.FromArray(c.p), t: R.V.FromArray(c.t) } : null; })()`); else cams[s[0]] = await p.evaluate(`(() => { const q = window.__RIG.cam; return JSON.stringify(q ? { p: q.p.asArray(), t: q.t.asArray() } : null); })()`) as string;
       pics[side][s[0]] = await grab(p); await sharp(pics[side][s[0]]).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${s[0]}-${side}.jpg`);
       if (process.env.REQ) fs.writeFileSync(`${OUT}/${PROFILE}-${s[0]}-${side}.png`, pics[side][s[0]]); say(`${side} ${s[0]}`);
+      if (process.env.ASK) say(JSON.stringify(await p.evaluate(process.env.ASK)));
       if (process.env.STATE) say(JSON.stringify(await p.evaluate(STATE))); }
     if (process.env.REQ) fs.writeFileSync(`${OUT}/req-${side}.txt`, [...new Set(all)].sort().join('\n'));
   } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 500)}`); } finally { await ctx.close().catch(() => undefined); }

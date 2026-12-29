@@ -15,7 +15,7 @@
 import { WEARABLES } from '../../closet/wearable-catalog';
 import type { KitSlot } from './kit';
 import { feel } from '../../feel-panel/feel';
-import { clothTailoredOn } from './clothTailored';
+import { clothGiOn, clothTailoredOn } from './clothTailored';
 
 export type SportKit = Readonly<Record<KitSlot, string>>;
 
@@ -35,6 +35,7 @@ const FIELD: SportKit = { tops: 'top_bonds', shorts: 'shorts_court', shoes: 'sho
 export const BASEBALL_JERSEY = 'top_baseball';
 const BASEBALL: SportKit = { tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight' };
 const BASEBALL_SEWN: SportKit = { ...BASEBALL, tops: BASEBALL_JERSEY };
+const COMBAT_GI: SportKit = { tops: 'top_gi', shorts: 'pants_gi', shoes: 'shoes_evo' };   // lane/cloth-bar: art.clothGi, the karate match alone
 const FOOTBALL: SportKit = { tops: 'top_football', shorts: 'shorts_court', shoes: 'shoes_flight' };   // the Meshy football jersey (kit pack)
 
 /** Every mode without its own row wears this — the court fit, the body's most complete read. */
@@ -68,6 +69,7 @@ export function sportKitDefault(modeId: string | null | undefined): SportKit {
   const kit = (modeId && SPORT_KIT_DEFAULTS[modeId]) || FALLBACK_KIT;
   if (modeId && BASKETBALL_MODES.has(modeId) && feel('kit.newJerseys', NEW_JERSEYS) >= 1) return { ...kit, tops: BASKETBALL_JERSEY };
   if (kit === BASEBALL && clothTailoredOn()) return BASEBALL_SEWN;   // lane/cloth-bar (2026-12-29): the garment job the note above waits for; the tailor's shirt holds in the batting stance
+  if (clothGiOn(modeId)) return COMBAT_GI;
   return kit;
 }
 
@@ -80,6 +82,10 @@ const HOOPS_GUEST: GuestColours = { jersey: '#00E5FF', shorts: '#0b1220' };
 export const GUEST_COLOURS: Readonly<Record<string, GuestColours>> = {
   dunkduel: HOOPS_GUEST, carnival: HOOPS_GUEST, football: { jersey: '#b2ccd8', shorts: '#0b1220' },
 };
+
+/** The colours a guest wears in a mode, or none: a gi is white on the player (the rival keeps the red his mode gives him). */
+export const guestColours = (modeId: string | null | undefined): GuestColours | undefined => (!modeId ? undefined : clothGiOn(modeId) ? GI_WHITE : GUEST_COLOURS[modeId]);
+const GI_WHITE: GuestColours = { jersey: '#f1efe8', shorts: '#f1efe8' };
 
 /** Ids the catalogue sells for the three kit slots — what a table entry must be drawn from. */
 export function catalogueKitIds(): ReadonlySet<string> {
