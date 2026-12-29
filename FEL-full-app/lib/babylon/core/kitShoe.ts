@@ -20,7 +20,7 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t, ease =
 /** The upper's rows from the sole to the collar, metres on the male kit body: x from the ankle outwards, y from the shoe's lowest point, z along the foot from the ankle. */
 const FRONT = [0.176, 0.1755, 0.166, 0.146, 0.123, 0.101, 0.080, 0.063, 0.051], BACK = [-0.088, -0.090, -0.090, -0.089, -0.088, -0.086, -0.084, -0.083, -0.083];
 const HIGH = { front: [0.028, 0.043, 0.058, 0.070, 0.080, 0.090, 0.101, 0.114, 0.127], side: [0.028, 0.039, 0.050, 0.061, 0.071, 0.082, 0.094, 0.107, 0.119], back: [0.028, 0.041, 0.053, 0.066, 0.079, 0.092, 0.106, 0.121, 0.135] };
-const WIDE = [1, 1.02, 1.01, 0.98, 0.95, 0.92, 0.9, 0.9, 0.92], SHIN = [0, 0, 0, 0, 0.04, 0.14, 0.3, 0.46, 0.6];
+const WIDE = [1, 1.02, 1.01, 0.98, 0.95, 0.92, 0.9, 0.9, 0.92], SHIN = [0, 0, 0.01, 0.04, 0.08, 0.13, 0.19, 0.25, 0.31];   // the collar gives with the shin, its front half as much: a leaning shin folded it there
 /** The whole shoe on that body: outer edge from the ankle, height, its ends along the foot. */
 export const SHOE = { out: 0.062, high: 0.150, back: -0.092, front: 0.184 };
 export interface ShoePoint { p: [number, number, number]; toe: number; shin: number }
@@ -29,7 +29,7 @@ const last = (z: number): { half: number; mid: number } => { const t = ease(-0.0
 const ring = (u: number, front: number, back: number, k: number): [number, number] => {
   const a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mid = (front + back) / 2, z = mid + Math.sign(s) * Math.abs(s) ** 0.86 * (front - back) / 2, w = last(z); return [w.mid + Math.sign(c) * Math.abs(c) ** 0.8 * w.half * k, z]; };
 const row = (v: number): { i: number; t: number } => { const q = Math.min(8, Math.max(0, v / 0.0775)), i = Math.min(7, Math.floor(q)); return { i, t: q - i }; }, at = (a: readonly number[], r: { i: number; t: number }): number => mix(a[r.i], a[r.i + 1], r.t);
-const upper = (u: number, v: number): ShoePoint => { const r = row(v), [x, z] = ring(u, at(FRONT, r), at(BACK, r), at(WIDE, r)), s = Math.sin(u * Math.PI * 2), y = mix(at(HIGH.side, r), at(s > 0 ? HIGH.front : HIGH.back, r), s * s); return { p: [x, y, z], toe: ease(0.075, 0.135, z), shin: at(SHIN, r) }; };
+const upper = (u: number, v: number): ShoePoint => { const r = row(v), [x, z] = ring(u, at(FRONT, r), at(BACK, r), at(WIDE, r)), s = Math.sin(u * Math.PI * 2), y = mix(at(HIGH.side, r), at(s > 0 ? HIGH.front : HIGH.back, r), s * s); return { p: [x, y, z], toe: ease(0.075, 0.135, z), shin: at(SHIN, r) * (s > 0 ? 1 - 0.5 * s * s : 1) }; };
 /** Pure: where the corner at (u, v) of the grid belongs. `high`: how high in the old shoe it was, 0 sole to 1 top: two parts share a row of the sheet, and are a hand apart. */
 export function shoePoint(u: number, v: number, high: number): ShoePoint {
   if (v < 0.6) return upper(u, v);
@@ -38,7 +38,7 @@ export function shoePoint(u: number, v: number, high: number): ShoePoint {
     const k = v < 0.7 ? 0 : v < 0.8 ? 1 : 2, tread = k === 2; const [x, z] = ring(u, [0.183, 0.184, 0.178][k], [-0.091, -0.092, -0.088][k], [1.10, 1.12, 1.05][k]);
     return { p: [x, [0.038, 0.020, 0][k] + (tread ? 0.004 : 0) * ease(0.11, 0.17, z), z], toe: ease(0.075, 0.135, z), shin: 0 };
   }
-  if (u < 0.31 && high > 0.52) { const t = (v - 0.84) / 0.16, x = u / 0.15 - 1; return { p: [-0.005 + x * mix(0.021, 0.024, t), mix(0.112, 0.139, t) - 0.004 * x * x, mix(0.052, 0.046, t) - 0.010 * x * x], toe: 0, shin: mix(0.4, 0.6, t) }; }   // the tongue
+  if (u < 0.31 && high > 0.52) { const t = (v - 0.84) / 0.16, x = u / 0.15 - 1; return { p: [-0.005 + x * mix(0.021, 0.024, t), mix(0.112, 0.139, t) - 0.004 * x * x, mix(0.052, 0.046, t) - 0.010 * x * x], toe: 0, shin: mix(0.15, 0.2, t) }; }   // the tongue
   // a lace: a bar across the front of the upper, on it
   const n = Math.min(3, Math.max(0, Math.round((v - 0.86) / 0.04))), edge = v - (0.84 + 0.04 * n) > 0.02 ? 0.35 : -0.35, c = upper(0.25, 0.0775 * (4.0 + n * 0.95 + edge)); return { p: [c.p[0] + (u > 0.6 ? 0.021 : -0.021), c.p[1] + 0.0015, c.p[2] - 0.004], toe: c.toe, shin: c.shin };
 }

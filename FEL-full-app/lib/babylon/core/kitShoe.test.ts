@@ -1,7 +1,7 @@
 // art.kitShoe on the SHIPPED files: the kit's shoe put back in shape, on every kind of body and distance copy, and never in a locked mode.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { FreeCamera, NullEngine, Scene, SceneLoader, Vector3, VertexBuffer } from '@babylonjs/core';
+import { FreeCamera, NullEngine, Scene, SceneLoader, Space, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -40,6 +40,16 @@ describe('art.kitShoe: the kit shoe back in shape', () => {
     expect(Array.from(b.m.getVerticesData(VertexBuffer.UVKind)!)).toEqual(Array.from(a.m.getVerticesData(VertexBuffer.UVKind)!)); expect(b.m.getTotalIndices() + b.sole.getTotalIndices()).toBe(a.m.getTotalIndices() + a.sole.getTotalIndices());
     expect(b.sole.isVisible).toBe(true); expect(b.sock.getTotalVertices()).toBe(a.sock.getTotalVertices());
     const w = b.m.getVerticesData(VertexBuffer.MatricesWeightsKind)!; for (let v = 0; v < w.length; v += 4) expect(w[v] + w[v + 1] + w[v + 2] + w[v + 3]).toBeCloseTo(1, 4);
+  });
+  it.each([35, -35])('the ankle bent %i degrees: no edge is crushed, and the shoe tears less than the file\'s', (deg) => {
+    const edges = (m: Mesh, I: ArrayLike<number>): { low: number; high: number; crushed: number } => {
+      const at = (): Float64Array => Float64Array.from(skinnedWorld(m)!.P), rest = at(), nodes = m.skeleton!.bones.filter((b) => /Foot/.test(b.name)).map((b) => b.getTransformNode()!), was = nodes.map((q) => q.rotationQuaternion!.clone());
+      for (const q of nodes) q.rotate(Vector3.Right(), (deg * Math.PI) / 180, Space.WORLD); m.skeleton!.bones.forEach((b) => b.getTransformNode()!.computeWorldMatrix(true)); m.skeleton!.prepare(true); const bent = at(); nodes.forEach((q, i) => { q.rotationQuaternion = was[i]; });
+      const len = (P: Float64Array, x: number, y: number): number => Math.hypot(P[x * 3] - P[y * 3], P[x * 3 + 1] - P[y * 3 + 1], P[x * 3 + 2] - P[y * 3 + 2]), r: number[] = []; for (let t = 0; t < I.length; t += 3) for (const [x, y] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) { const l = len(rest, x, y); if (l > 0.004) r.push(len(bent, x, y) / l); }
+      return { low: Math.min(...r), high: Math.max(...r), crushed: r.filter((q) => q < 0.7).length / r.length }; };
+    turn(0); const a = shoeOf(FILES[0], 'flight', 'onevone'), old = edges(a.m, a.m.getIndices()!); turn(1); const b = shoeOf(FILES[0], 'flight', 'onevone'), now = edges(b.m, b.m.getIndices()!); if (process.env.SAY) console.log(deg, old, now);
+    expect(Math.abs(old.high - 1)).toBeGreaterThan(0.2);   // the bend reached the shoe
+    expect(now.crushed).toBeLessThanOrEqual(old.crushed); expect(now.crushed).toBeLessThan(0.01); expect(now.high).toBeLessThan(old.high);
   });
   it('the loaded file is not touched: the next body in a locked mode still has the old shoe', () => { turn(1); shoeOf(FILES[1], 'evo', 'onevone'); const held = size(shoeOf(FILES[1], 'evo', 'dunk').m); expect(held[0].wide).toBeGreaterThan(0.155); });
   it('the toe is one smooth cap: neighbours on a row are close, and each row stands over the one below', () => {
