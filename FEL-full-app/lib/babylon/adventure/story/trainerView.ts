@@ -1,48 +1,86 @@
 /**
- * The trainer, drawn (lane/open-fire; the rules are trainer.ts): a plain capsule figure with a cap and a clipboard, and a ring on the floor
- * where the lesson is. One vertex-painted mesh, one draw, no texture: a stand-in in the friend's manner (world/ch2/view.ts) until the owner
- * says who they are. It turns to the player when they are near.
+ * The trainer, drawn (lane/open-fire; the rules are trainer.ts): one of the finished players (docs/CAST-ONE.md), in a trainer's own colours,
+ * and a ring on the floor where the lesson is. No name and no line: who they are is the owner's to say. They turn to you when you are near,
+ * keep their eyes on you, and throw an open hand once when you learn something, the way a spell is thrown. The body is asked for when you come near the plaza and put away
+ * (not thrown away) when you are far. If the file will not load the ring stays and the lesson still works.
  */
-import { Color3, Color4, Mesh, MeshBuilder, StandardMaterial, VertexBuffer, type Scene } from '@babylonjs/core';
+import { Mesh, Quaternion, Vector3, type Scene, type TransformNode } from '@babylonjs/core';
+import { defaultFace, SKIN_TONES } from '@/lib/closet/wearable-catalog';
+import { boneNode } from '../../anim/boneLookup';
+import { CharacterLibrary, type SpawnedCharacter } from '../../core/CharacterLibrary';
+import { dressHeroOne } from '../../core/heroOneDress';
+import { ownMaterials } from '../../core/mirrorLook';
+import { HERO_WOMAN_MOBILE_URL } from '../../core/playerBody';
+import type { PlayerIdentity } from '../../core/playerIdentity';
 import type { Vec3 } from '../contracts';
+import { Gear, gearMaterial, lin } from '../host/gearGeo';
 import { TRAINER_AT, TRAINER_REACH_M } from './trainer';
 
-const paint = (m: Mesh, hex: string): Mesh => {
-  const c = Color4.FromHexString(`${hex}FF`), n = m.getTotalVertices(), a = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = 1; }
-  m.setVerticesData(VertexBuffer.ColorKind, a, false);
-  return m;
+/** The trainer's look. `assumption:` navy, black and gold, until the owner says who this is. */
+export const TRAINER_LOOK: PlayerIdentity = {
+  proportions: null, face: { ...defaultFace(), skinTone: SKIN_TONES[5] ?? SKIN_TONES[4] }, palette: { jersey: '#1F3557', shorts: '#14181F', shoes: '#ECE7DC', accent: '#E0A63A' }, jersey: null, wardrobe: {}, custom: true, body: 'kit-female',
 };
+/** Metres: the body comes at `near` and is put away at `far`; `turn` is how near you are when they turn to you; `show` the seconds the throw is given; `back` the seconds the arms take to come down. [TUNE] new */
+export const TRAINER_BODY = { near: 40, far: 60, turn: 8, show: 0.8, back: 0.4 } as const;
+/** The clips this body ever plays: only these are built. */
+const CLIPS = new Set(['idle_stand', 'karate_mc_cross']);
 
-export interface TrainerView { sync(player: Readonly<Vec3>): void; dispose(): void }
+const STANCE = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'];
+
+export interface TrainerView {
+  sync(player: Readonly<Vec3>, dt?: number): void;
+  /** A lesson was taken: they show the throw. */
+  taught(): void;
+  /** Resolves when the body stands there, or could not be had (null). */
+  body(): Promise<SpawnedCharacter | null> | null;
+  dispose(): void;
+}
 
 export function mountTrainerView(scene: Scene): TrainerView {
-  const at = (m: Mesh, x: number, y: number, z: number): Mesh => { m.position.set(x, y, z); return m; };
-  const ring = at(paint(MeshBuilder.CreateTorus('trainer_part', { diameter: TRAINER_REACH_M * 2, thickness: 0.07, tessellation: 40 }, scene), '#FFD166'), 0, 0.03, 0);
-  ring.scaling.y = 0.3;
-  const board = at(paint(MeshBuilder.CreateBox('trainer_part', { width: 0.3, height: 0.4, depth: 0.03 }, scene), '#F8FAFC'), 0.2, 0.98, 0.36);
-  board.rotation.x = -0.5;
-  const mesh = Mesh.MergeMeshes([
-    ring, board,
-    at(paint(MeshBuilder.CreateCapsule('trainer_part', { height: 1.5, radius: 0.29 }, scene), '#2F6F8F'), 0, 0.75, 0),
-    at(paint(MeshBuilder.CreateSphere('trainer_part', { diameter: 0.4, segments: 10 }, scene), '#C9A26B'), 0, 1.62, 0),
-    at(paint(MeshBuilder.CreateCylinder('trainer_part', { height: 0.14, diameterTop: 0.36, diameterBottom: 0.43, tessellation: 18 }, scene), '#B23A3A'), 0, 1.8, 0),
-    at(paint(MeshBuilder.CreateBox('trainer_part', { width: 0.34, height: 0.03, depth: 0.24 }, scene), '#B23A3A'), 0, 1.75, 0.26),
-  ], true, true)!;
-  mesh.name = 'story_hub_trainer'; mesh.isPickable = false;
-  const mat = new StandardMaterial('story_hub_trainer_mat', scene);
-  mat.specularColor = new Color3(0.06, 0.06, 0.06);
-  mesh.material = mat;
-  mesh.position.set(TRAINER_AT.x, TRAINER_AT.y, TRAINER_AT.z);
-  mesh.rotation.y = Math.atan2(-TRAINER_AT.x, -8 - TRAINER_AT.z);   // toward the home dais
+  const gold = lin('#FFD166'), n = 48, r = TRAINER_REACH_M;
+  // a flat painted ring: a lathe whose section is a low hump
+  const ring: Mesh = new Gear().turn([{ y: 0.012, x: r - 0.05, c: gold }, { y: 0.03, x: r - 0.02, c: gold }, { y: 0.03, x: r + 0.02, c: gold }, { y: 0.012, x: r + 0.05, c: gold }], { seg: n }).mesh('story_hub_trainer_ring', scene);
+  const mat = gearMaterial('story_hub_trainer_mat', scene, 0.7);
+  ring.material = mat; ring.position.set(TRAINER_AT.x, TRAINER_AT.y, TRAINER_AT.z); ring.freezeWorldMatrix();
+  const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile', eye = new Vector3();
+  let char: SpawnedCharacter | null = null, asked: Promise<SpawnedCharacter | null> | null = null, gone = false, hands = 0, back = 0, close = false;
+  /** Hips and legs as they stood. The throw is trunk and arms only: its own footwork pinches the ankles, and the standing clip moves no leg
+   *  back afterwards. Written after the clips, while the throw and its fade last. */
+  let stance: { n: TransformNode; q: Quaternion; p: Vector3 }[] = [];
+  const hold = scene.onAfterAnimationsObservable.add(() => { if (hands > 0 || back > 0) for (const l of stance) { l.n.rotationQuaternion?.copyFrom(l.q); l.n.position.copyFrom(l.p); } });
+  let yaw = Math.atan2(-TRAINER_AT.x, -8 - TRAINER_AT.z);   // toward the home dais
+  // the phone's file on every device: the computer's brings about 227 MB of pictures (measured), too much for somebody who stands on the plaza
+  const ask = (): Promise<SpawnedCharacter | null> => CharacterLibrary.spawn(scene, HERO_WOMAN_MOBILE_URL, {
+    position: new Vector3(TRAINER_AT.x, TRAINER_AT.y, TRAINER_AT.z), yawRad: yaw, role: 'opponent', identity: false, startClip: 'idle_stand', modeId: 'adventure', name: 'trainer', clipFilter: (c) => CLIPS.has(c),
+  }).then((c) => {
+    if (gone) { c.dispose(); return null; }
+    ownMaterials(c.root, c.meshes);   // the player may wear the same file: nothing here may reach their body
+    try { dressHeroOne(c, TRAINER_LOOK, scene, 'mobile'); } catch (e) { console.warn('[ADV] trainer look', (e as Error)?.message ?? e); }
+    if (!phone) scene.getMeshByName(`${c.root.name}_contact`)?.setEnabled(false);   // the plaza has the sun's real shadow; the soft disc under it read as a second one
+    c.secondary?.setLookTarget(() => (close ? eye : null));
+    char = c; return c;
+  }).catch((e) => { console.warn('[ADV] trainer body', (e as Error)?.message ?? e); return null; });
   return {
-    sync(p) {
+    sync(p, dt = 1 / 60) {
       const dx = p.x - TRAINER_AT.x, dz = p.z - TRAINER_AT.z, d = Math.hypot(dx, dz);
-      if (d > 8 || d < 0.3) return;
-      const want = Math.atan2(dx, dz); let e = want - mesh.rotation.y;
+      if (!asked && d < TRAINER_BODY.near) asked = ask();
+      if (!char) return;
+      if (char.root.isEnabled() ? d > TRAINER_BODY.far : d < TRAINER_BODY.near) char.root.setEnabled(d < TRAINER_BODY.near);
+      if (hands > 0 && (hands -= dt) <= 0) { char.animator.play('idle_stand', { loop: true, fadeSec: 0.25 }); back = TRAINER_BODY.back; }
+      else if (back > 0) back -= dt;
+      close = d < TRAINER_BODY.turn; eye.set(p.x, p.y + 1.6, p.z);
+      if (!close || d < 0.3) return;
+      let e = Math.atan2(dx, dz) - yaw;
       while (e > Math.PI) e -= Math.PI * 2; while (e < -Math.PI) e += Math.PI * 2;
-      mesh.rotation.y += e * 0.1;
+      yaw += e * (1 - Math.exp(-6 * Math.min(0.1, dt)));
+      char.root.rotation.y = yaw;
     },
-    dispose() { mesh.dispose(); mat.dispose(); },
+    taught() {
+      if (!char) return;
+      if (hands <= 0 && back <= 0) stance = STANCE.flatMap((b) => { const n = boneNode(char!.skeleton, b); return n?.rotationQuaternion ? [{ n, q: n.rotationQuaternion.clone(), p: n.position.clone() }] : []; });
+      hands = TRAINER_BODY.show; char.animator.play('karate_mc_cross', { loop: false, fadeSec: 0.12 });
+    },
+    body: () => asked,
+    dispose() { gone = true; scene.onAfterAnimationsObservable.remove(hold); char?.dispose(); char = null; ring.dispose(); mat.dispose(); },
   };
 }

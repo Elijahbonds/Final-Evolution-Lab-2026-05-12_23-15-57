@@ -891,8 +891,8 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   T.combatView.sync();
   T.magicView.sync();
   if (s.trainer) {   // lane/open-fire (story.trainer): the lesson, said and heard
-    T.trainerView?.sync(h.player.pos);
-    for (const e of s.trainer.drain()) { T.notes.say(trainerWords(e)); T.sfx?.lesson(e.kind === 'learned'); }
+    T.trainerView?.sync(h.player.pos, dt);
+    for (const e of s.trainer.drain()) { T.notes.say(trainerWords(e)); T.sfx?.lesson(e.kind === 'learned'); if (s.trainer.near()) T.trainerView?.taught(); }
   }
   T.note = T.notes.update(dt) ?? s.trainer?.line() ?? null;   // lane/open-fire
   if (T.sfx) { ctx.camDirector.forwardFlatToRef(TMP_FWD); T.sfx.update(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z), s.paused); }

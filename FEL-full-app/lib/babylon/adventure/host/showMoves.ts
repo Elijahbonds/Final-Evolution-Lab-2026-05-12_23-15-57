@@ -16,8 +16,9 @@ import type { SpellLoadout } from '../magic/cast';
 import { loadAdventureSave } from '../save';
 import type { AdventureHost } from './AdventureHost';
 import { showMovesOn } from './showMovesOn';
-import { TARGET_SPOTS, TrainingTargets, withTargets, type TargetPlace } from './targets';
+import { TARGET_SPOTS, TRAINING_CORNERS, TrainingTargets, withTargets, type TargetPlace } from './targets';
 import { mountTargetsView } from './targetsView';
+import { mountTrainingCorner } from './trainingCorner';
 import type { WorldSource } from './hostWorld';
 
 /** The place's own filter, then the show moves let back through. `atSpot`: a walk-up card has the buttons. */
@@ -38,14 +39,14 @@ export function storySpells(): SpellLoadout {
 }
 
 /** The place's ground: with the targets standing on it as solid posts, or as it is with the knob at 0. */
-export const showGround = (source: WorldSource, place: TargetPlace): WorldSource => (showMovesOn() ? withTargets(source, TARGET_SPOTS[place]) : source);
+export const showGround = (source: WorldSource, place: TargetPlace): WorldSource => (showMovesOn() ? withTargets(source, TARGET_SPOTS[place], TRAINING_CORNERS[place].bench) : source);
 
 export interface ShowMoves { sync(dt: number, camYaw: number): void; dispose(): void }
 
 /** The views and the sound of the moves in a place that has none, or null with the knob at 0. */
 export function mountShowMoves(scene: Scene, host: AdventureHost, place: TargetPlace, ground: WorldSource, juice: { hitStop(ms?: number): void; shake(amp?: number, ms?: number): void }): ShowMoves | null {
   if (!showMovesOn()) return null;
-  const targets = new TrainingTargets(host, TARGET_SPOTS[place], (x, z) => ground.groundY(x, z)), targetsView = mountTargetsView(scene, host, targets);
+  const targets = new TrainingTargets(host, TARGET_SPOTS[place], (x, z) => ground.groundY(x, z)), targetsView = mountTargetsView(scene, host, targets), corner = mountTrainingCorner(scene, host, place, (x, z) => ground.groundY(x, z));
   const at = { scene, bus: host.bus, actors: host.world.actors, localPlayerId: host.playerId };
   const combat = bindCombatView({ ...at, combat: host.combat, juice: { hitStop: () => {}, shake: () => {} } });
   const magic = bindMagicView({ ...at, magic: host.magic, juice: juice as never });
@@ -53,7 +54,7 @@ export function mountShowMoves(scene: Scene, host: AdventureHost, place: TargetP
   const sfx = mountStorySfx({ bus: host.bus, combat: host.combat, playerId: host.playerId, partnerId: () => null, actor: (id) => host.world.actors.get(id), ambient: false },
     (name, o) => { if (!/\.(step|jump|land|wallrun|mount|sprint)/.test(o.tag)) storyPlay(name, o); });
   return {
-    sync(dt, camYaw) { combat.sync(); magic.sync(); sfx?.update(dt, camYaw); targetsView.sync(dt); },
-    dispose() { combat.dispose(); magic.dispose(); sfx?.dispose(); targetsView.dispose(); targets.dispose(); },
+    sync(dt, camYaw) { combat.sync(); magic.sync(); sfx?.update(dt, camYaw); targetsView.sync(dt); corner.sync(dt); },
+    dispose() { combat.dispose(); magic.dispose(); sfx?.dispose(); targetsView.dispose(); corner.dispose(); targets.dispose(); },
   };
 }

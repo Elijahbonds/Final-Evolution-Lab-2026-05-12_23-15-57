@@ -19,7 +19,8 @@ import { AdventureHost } from './AdventureHost';
 import { createInputMapper } from './inputMap';
 import { headlessScene } from './fireKit';
 import { LEAN, mountTargetsView } from './targetsView';
-import { TARGET_BODY, TARGET_SPOTS, TrainingTargets, withTargets, type TargetPlace } from './targets';
+import { BENCH, FRAME, TARGET_BODY, TARGET_SPOTS, TRAINING_CORNERS, TrainingTargets, withTargets, type TargetPlace } from './targets';
+import { mountTrainingCorner, watcherSeats } from './trainingCorner';
 import type { WorldSource } from './hostWorld';
 
 vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -54,6 +55,38 @@ describe.each(['venice', 'city', 'coast'] as const)('the targets in %s', (id) =>
       for (let i = 1; i < p.ways.length; i++) expect(toWay(s, p.ways[i - 1], p.ways[i])).toBeGreaterThan(2);
       for (const o of spots) if (o !== s) expect(Math.hypot(o.x - s.x, o.z - s.z)).toBeGreaterThan(2.5);
     }
+  });
+
+  it('has a bench and two people who keep their distance, on open ground, out of every ring and off the walks', () => {
+    const { bench, watchers } = TRAINING_CORNERS[id], c = Math.abs(Math.cos(bench.yaw)), s = Math.abs(Math.sin(bench.yaw));
+    const posts = [-1, 1].flatMap((a) => [-1, 1].map((b) => ({ x: bench.x + a * FRAME.half * c + b * FRAME.deep / 2 * s, z: bench.z + a * FRAME.half * s + b * FRAME.deep / 2 * c })));
+    expect(watchers.length).toBe(2);
+    for (const o of [bench, ...posts, ...watchers]) {
+      for (let a = 0; a < 8; a++) expect(p.ok(o.x + Math.cos(a) * 0.8, o.z + Math.sin(a) * 0.8), `${o.x},${o.z}`).toBe(true);
+      for (const r of p.rings) expect(Math.hypot(r.at[0] - o.x, r.at[1] - o.z), r.id).toBeGreaterThan(r.radius + 0.8);
+      for (let i = 1; i < p.ways.length; i++) expect(toWay(o, p.ways[i - 1], p.ways[i])).toBeGreaterThan(1.5);
+    }
+    for (const w of watchers) for (const t of spots) expect(Math.hypot(w.x - t.x, w.z - t.z)).toBeGreaterThan(4.5);   // past the longest strike and its lunge
+    const seats = watcherSeats(id, (x, z) => p.source.groundY(x, z) ?? 0);
+    expect(new Set(seats.map((q) => q.body)).size).toBe(2);
+    for (const q of seats) expect(Math.sin(q.yaw) * (spots[0].x - q.pos[0]) + Math.cos(q.yaw) * (spots[0].z - q.pos[2])).toBeGreaterThan(4);   // looking at the bag
+    // the bench and the posts are solid; the ground beside them is the place's own
+    const g = withTargets(p.source, spots, bench), at = (x: number, z: number) => p.source.groundY(x, z) ?? 0;
+    expect(g.groundY(bench.x, bench.z)).toBeCloseTo(at(bench.x, bench.z) + BENCH.high, 5);
+    for (const q of posts) expect(g.groundY(q.x, q.z)).toBeGreaterThan(at(q.x, q.z) + 2);
+    expect(g.groundY(bench.x + 3 * c, bench.z + 3 * s)).toBe(p.source.groundY(bench.x + 3 * c, bench.z + 3 * s));
+  });
+
+  it('draws the mats, the bench and the frame as one mesh with no texture, and clears up', () => {
+    const scene = headlessScene(), host = new AdventureHost({ world: p.source, save: { ...emptyAdventureSave(0), partner: null }, playerSpawn: { pos: { x: spots[0].x + 400, y: 0, z: spots[0].z }, yaw: 0 } });
+    const corner = mountTrainingCorner(scene, host, id, p.source.groundY);
+    corner.sync(1 / 60);
+    expect(corner.people()).toBeNull();   // nobody is loaded while you are far
+    expect(scene.meshes.map((m) => m.name)).toEqual(['show_gear']);
+    expect(scene.meshes[0].getTotalIndices() / 3).toBeLessThan(12000);
+    expect(scene.textures.filter((t) => /show_gear/.test(t.name)).length).toBe(0);
+    corner.dispose(); expect(scene.meshes.length).toBe(0);
+    host.dispose(); scene.dispose();
   });
 
   it('is left alone by your partner', () => {
