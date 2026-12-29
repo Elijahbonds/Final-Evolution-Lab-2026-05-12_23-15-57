@@ -92,6 +92,11 @@ const nextConfig = {
       source: '/coach/business/fees/',
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
     },
+    // The owner-only Mini Control page, including its 404 responses, must not be cached.
+    ...['/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/'].map((source) => ({
+      source,
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    })),
     ];
   },
   // HOTFIX (2026-09-24): the Abacus platform's error reporter is gone. With NEXT_OUTPUT_MODE=standalone this hook

@@ -218,6 +218,45 @@ describe('Mini Control collector', () => {
     }
   });
 
+  for (const scenario of ['repeated failed conversions', 'viewer leaves during conversion'] as const) {
+    it.runIf(linux)('removes temporary captures after every cycle: ' + scenario, async () => {
+      const b = sandbox();
+      const heartbeat = join(b.out, 'viewer-heartbeat');
+      writeFileSync(heartbeat, '');
+      const override = (name: string, lines: string[]) => {
+        writeFileSync(join(b.root, 'bin', name), ['#!/bin/bash', ...lines, ''].join('\n'));
+        chmodSync(join(b.root, 'bin', name), 0o755);
+      };
+      override('sips', scenario === 'repeated failed conversions'
+        ? ['echo conversion >> "$HOME/conversions"', 'exit 1']
+        : [
+            'echo conversion >> "$HOME/conversions"',
+            'touch -t 200001010000 "$HOME/Claude/mini-control/viewer-heartbeat"',
+            'exit 0',
+          ]);
+      // Record the directory at the end of each cycle, while the collector is still running.
+      override('sleep', [
+        'out="$HOME/Claude/mini-control"',
+        'left=$(find "$out" -maxdepth 1 -name ".collect-*" | wc -l | tr -d " ")',
+        'frame=0; [ -e "$out/screen.jpg" ] && frame=1',
+        'echo "$left $frame" >> "$HOME/cycles"',
+        '[ "$STUB_EXPIRE_VIEWER" = 1 ] && touch "$HOME/Claude/mini-control/viewer-heartbeat"',
+        'exec /bin/sleep 0.2',
+      ]);
+      const loop = b.start({ MINI_CONTROL_SCREEN: '1', STUB_EXPIRE_VIEWER: scenario === 'viewer leaves during conversion' ? '1' : '0' });
+      try {
+        await until(() => count(join(b.home, 'cycles')) >= 3);
+        expect(count(join(b.home, 'conversions'))).toBeGreaterThanOrEqual(3);
+        const cycles = readFileSync(join(b.home, 'cycles'), 'utf8').trim().split('\n');
+        for (const cycle of cycles) expect(cycle).toBe('0 0');
+        expect(b.snap().screen.available).toBe(false);
+      } finally {
+        await loop.stop();
+      }
+      expect(readdirSync(b.out).filter((name) => name.startsWith('.collect-'))).toEqual([]);
+    });
+  }
+
   it.runIf(linux)('refuses arguments and symbolic links, and does not read a linked lock holder', () => {
     const b = sandbox();
     expect(b.run({}, [join(b.root, 'other')]).status).not.toBe(0);

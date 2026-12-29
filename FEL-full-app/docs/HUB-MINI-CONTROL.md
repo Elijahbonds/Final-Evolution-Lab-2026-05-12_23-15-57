@@ -19,16 +19,15 @@ Status: local lane `lane/hub-mini-control`, switched OFF, owner only. Not merged
 - `HUB_MINI_CONTROL_ENABLED` must be exactly `1`. Default off. Any other value, or an error reading it, is off.
 - The caller must be an admin session (`requireAdmin()`), in every mode, including local development.
 - Both API routes also require the browser header `Sec-Fetch-Site: same-origin`. A missing header or any other value is a 404.
-  Browsers send this header only to secure contexts (HTTPS or localhost), so the page needs one of those.
+  **Serve Mini Control only on localhost or over HTTPS.** Browsers send `Sec-Fetch-Site` only in secure contexts.
+  Do not serve or open Mini Control over plain HTTP on the home network: the API requests would carry no such header
+  and would get a 404, and plain HTTP would leave the traffic unencrypted. For phone access, use HTTPS.
 - Any refusal is a 404, never a 403. API refusals carry `Cache-Control: no-store`.
 - The page and both routes set `dynamic = 'force-dynamic'`, `revalidate = 0`, `fetchCache = 'force-no-store'`.
-  The page's own HTML responses get Next's default dynamic caching header, not the plain `no-store` that the board
-  lane added through `next.config.js`: adding a header rule there would change the exact list that two existing
-  passion-7 tests pin, and this lane may not edit existing tests.
-
-  **Open (Cyber MC-4):** before turning the page on, either get an Elijah card to add a `next.config.js` no-store rule
-  for `/owner/agent-yard/mini-control` and `/owner/agent-yard/mini-control/` and update those two tests, or measure
-  the production-build response headers and keep the default only if they are already no-store.
+  `next.config.js` sends `Cache-Control: no-store` for exactly `/owner/agent-yard/mini-control` and
+  `/owner/agent-yard/mini-control/`, including while the page is switched off (Cyber MC-4). Elijah approved adding
+  these two paths to the pinned lists in `tests/passion-7/fee-card-page.test.tsx` and
+  `tests/passion-7/fee-card-slash.test.ts`. No other existing test is covered by that approval.
 
 ## What the page shows
 
@@ -74,11 +73,16 @@ Even with capture on, the collector captures only while the owner has the page o
    `osascript` (`display notification`). It does not repeat the notification on every frame. When the heartbeat
    expires, the next viewing session shows a new notification. If the notification command is missing or fails,
    the collector does not capture. The script cannot tell whether macOS or the user has muted notifications, so check
-   the Mini's notification settings before enabling capture.
+   the Mini's notification settings before enabling capture. Focus mode can hide this one-time notification, so AM
+   checks that it actually appears on the Mini before screen capture is turned on.
 4. When capture is off, the heartbeat has expired, or capture fails, the collector deletes its own `screen.jpg`.
+   If capture or downscaling fails, or the viewer leaves during capture, the collector immediately deletes the
+   temporary capture. At the end of every cycle, before sleeping, it removes any remaining temporary files.
 5. An exit trap deletes `screen.jpg` and temporary files whenever the collector stops normally, fails, or receives
-   SIGTERM, SIGINT or SIGHUP. Stop it with one of those signals. SIGKILL or a power loss cannot run the trap; the next
-   collector start deletes any leftover frame, and the server still refuses frames older than 60 seconds.
+   SIGTERM, SIGINT or SIGHUP. Stop it with one of those signals. SIGKILL or a power loss cannot run the trap and can
+   leave the last frame behind. AM then confirms the collector is no longer running and removes
+   `~/Claude/mini-control/screen.jpg` and any `.collect-*` temporary files. The next collector start also deletes
+   leftovers, and the server still refuses frames older than 60 seconds.
 6. The server refuses a screen image if its capture time or file modification time is more than 60 seconds old,
    and also if the viewer heartbeat has expired.
 
@@ -110,8 +114,7 @@ The simplest safe design for v1 is that the hub reads the snapshot from a direct
 
 There is no route that accepts a snapshot, so there is no write path and no upload token to protect.
 
-Limit: this only works when the hub server runs on the Mini (for example the hub served from the Mini on the home
-network). The live hub at go.finalevolutiongroup.com runs elsewhere and cannot read the Mini's disk. For the live
+Limit: this only works when the hub server runs on the Mini, reached on localhost or through HTTPS. The live hub at go.finalevolutiongroup.com runs elsewhere and cannot read the Mini's disk. For the live
 hub, a later version needs one of:
 
 - Push: the Mini sends the snapshot over HTTPS to a new ingest route, with a dedicated Mini token kept only in the
@@ -134,7 +137,7 @@ NODE_ENV is not production. The page labels it "Sample data".
    model is loaded, and writes to its fixed output directory. Review the viewer heartbeat and how the collector
    would be scheduled.
 4. Snapshot contents: the host and disk use fixed labels; job names and the lock holder are fixed categories; source fields are fixed values.
-5. The page path under `/owner/agent-yard/` and the page cache header difference noted above.
+5. The page path under `/owner/agent-yard/` and the page's scoped no-store headers. Serve the page only on localhost or over HTTPS.
 6. Any future push ingest route and its token handling. Follow the push checklist in Cyber's review memo.
 7. Before enabling, AM confirms read-only that exactly one account is an admin (Cyber MC-6). Keep
    `HUB_MINI_CONTROL_SAMPLE` unset in every deployed environment.

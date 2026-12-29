@@ -207,6 +207,11 @@ if [ "$INDICATED" = true ] && viewer_present; then
 fi
 if [ "$SCREEN_OK" != true ]; then
   rm -f -- "$OUT/screen.jpg"
+  # Discard a failed, empty or abandoned capture now, including the full-size image after a failed downscale.
+  if [ -n "$SCREEN_TMP" ]; then
+    rm -f -- "$SCREEN_TMP"
+    SCREEN_TMP=""
+  fi
 fi
 
 export MC_NOW="$NOW" MC_PAGE="$PAGE" MC_TOTAL="$TOTAL_BYTES" MC_FREE="$FREE_P" MC_INACT="$INACT_P" \
@@ -387,6 +392,17 @@ else
 fi
 mv -f -- "$TMP" "$OUT/snapshot.json"
 TMP=""
+
+# End of every cycle: remove any unpublished temporary files before sleeping, without waiting for the collector to exit.
+if [ -n "$SCREEN_TMP" ]; then
+  rm -f -- "$SCREEN_TMP"
+  SCREEN_TMP=""
+fi
+shopt -s nullglob
+for leftover in "$OUT"/.collect-*; do
+  if [ -f "$leftover" ] || [ -L "$leftover" ]; then rm -f -- "$leftover"; fi
+done
+shopt -u nullglob
 }
 
 if [ "$LOOP" = 0 ]; then
