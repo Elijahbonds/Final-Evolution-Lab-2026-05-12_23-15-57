@@ -84,6 +84,17 @@ export function isYardFreshnessEnabled(): boolean {
   return envOn(process.env.AGENT_YARD_FRESHNESS_ENABLED);
 }
 
+/**
+ * REACHING A BODY WITHOUT A MOUSE. Default OFF, its own switch.
+ *
+ * On, `j`/`k` move a cursor through the readout in whatever order it is sorted, Enter walks the camera to the agent
+ * under it, Escape returns to the whole yard, and each move is announced in a live region. Not the arrow keys: both
+ * cameras in this scene already bind those (lib/babylon/agents/agentKeys.ts).
+ */
+export function isYardKeysEnabled(): boolean {
+  return envOn(process.env.AGENT_YARD_KEYS_ENABLED);
+}
+
 export async function requireYardOwner(): Promise<boolean> {
   if (isLocalDev()) return true;
   if (!isAgentYardEnabled()) return false;

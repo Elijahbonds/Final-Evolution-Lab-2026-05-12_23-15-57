@@ -13,6 +13,7 @@ import { YARD_SORTS, YARD_SORT_LABEL, sortYardRows, type YardSort } from '@/lib/
 import { LOG_CAP, logCoverage, moveWords, recordMoves, type LogEntry } from '@/lib/agents/yardLog';
 import { unclaimedWords } from '@/lib/agents/unclaimed';
 import { staleCloneWarning, yardFreshness } from '@/lib/agents/freshness';
+import { announce, stepFocus, yardKeyAction } from '@/lib/babylon/agents/agentKeys';
 import { agoWords } from '@/lib/agents/agentState';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
@@ -83,7 +84,7 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage({ interact = false, log = false, freshness = false }: { interact?: boolean; log?: boolean; freshness?: boolean }) {
+export function AgentYardStage({ interact = false, log = false, freshness = false, keys = false }: { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const yard = useRef<YardHandle | null>(null);
@@ -109,6 +110,16 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
   const [changes, setChanges] = useState<readonly LogEntry[]>([]);
   /** Consecutive polls that failed since the last good one. Zero on every success. */
   const [failedReads, setFailedReads] = useState(0);
+  /**
+   * THE KEYBOARD CURSOR, separate from `focused`. Moving the cursor says who is under it; only Enter travels. A
+   * reader going down thirty agents should not take thirty camera flights, and for anyone listening rather than
+   * looking, a camera move is noise.
+   */
+  const [cursor, setCursor] = useState<string | null>(null);
+  /** What a live region reads out. Re-announced on every move, including onto the same row. */
+  const [said, setSaid] = useState('');
+  /** The handler is installed once; this keeps it reading the live cursor rather than the one it closed over. */
+  const cursorRef = useRef<string | null>(null);
   /** Re-renders the freshness line while nothing else changes, so an age cannot sit still and look current. */
   const [, setClockTick] = useState(0);
   const watchingSince = useRef<number>(Date.now());
@@ -258,13 +269,69 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
     return () => clearInterval(t);
   }, [freshness]);
 
+  /**
+   * The keyboard moves through the readout IN THE ORDER IT IS DRAWN, so it composes with the sort rather than
+   * fighting it: switch to `who needs me` and `j` walks the blocked agents first. The rendered order is held in a
+   * ref because the handler is installed once and must not be rebuilt on every sort change or refresh.
+   */
+  const orderRef = useRef<readonly YardRow[]>([]);
+  useEffect(() => {
+    if (!keys) return;
+    const onKey = (e: KeyboardEvent) => {
+      const act = yardKeyAction({
+        key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey,
+        target: e.target as { tagName?: string; isContentEditable?: boolean } | null,
+      });
+      if (!act) return;                                  // not ours: leave the press entirely alone
+      e.preventDefault();
+      const order = orderRef.current;
+      const ids = order.map((r) => r.id);
+      if (act === 'clear') {
+        setCursor(null);
+        setFocused(null);
+        const h = proto.current, y = yard.current;
+        if (h && y) yardCamera(h, y);                    // back to the whole yard
+        setSaid('back to the whole yard');
+        return;
+      }
+      if (act === 'focus') {
+        if (cursorRef.current) {
+          focusRow(cursorRef.current);
+          const r = order.find((x) => x.id === cursorRef.current);
+          setSaid(r ? `looking at ${r.name}` : 'nobody selected');
+        } else {
+          setSaid('nobody selected');
+        }
+        return;
+      }
+      const next = stepFocus(ids, cursorRef.current, act === 'next' ? 1 : -1);
+      setCursor(next);
+      const i = next === null ? -1 : ids.indexOf(next);
+      setSaid(announce(i === -1 ? null : order[i], { index: i, of: ids.length }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [keys, focusRow]);
+
+  cursorRef.current = cursor;
   const taken = survey ? new Date(survey.takenMs) : null;
   const fresh = survey && freshness ? yardFreshness(survey.takenMs, survey.fetchedMs, Date.now(), failedReads) : null;
   const freshTone = fresh?.level === 'stale' ? 'text-fel-gold' : fresh?.level === 'aging' ? 'text-fel-white-70' : 'text-fel-white-60';
   const shown = interact ? sortYardRows(rows, sort) : rows;
+  // the keyboard walks the list as DRAWN, so sorting and the keys compose instead of disagreeing
+  orderRef.current = shown;
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black text-white">
       <canvas ref={ref} className="h-full w-full touch-none outline-none" aria-label="The agent yard" tabIndex={0} />
+      {keys ? (
+        /*
+          Every cursor move is read out here. aria-live="assertive" rather than "polite": the reader asked for this
+          by pressing a key, so it should interrupt — a polite region queues behind whatever else is speaking and
+          answers the press several agents too late. The region is always in the DOM; only its text changes, because
+          a live region added at the same moment as its text is often not announced at all.
+        */
+        <p className="sr-only" role="status" aria-live="assertive" aria-atomic="true">{said}</p>
+      ) : null}
       <div className={`absolute left-3 top-3 ${open ? 'max-h-[94vh] w-[23rem] overflow-y-auto' : 'w-auto max-w-sm'} space-y-2 rounded-lg bg-fel-backdrop-70 p-3 text-sm`}>
         <div className="flex items-baseline gap-2">
           <p className="font-bold">The agent yard</p>
@@ -286,6 +353,10 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
             ) : null}
           </>
         ) : <p className="text-xs text-fel-white-60">reading git…</p>}
+
+        {keys ? (
+          <p className="text-xs text-fel-white-50">j / k to move · enter to look · esc for the whole yard</p>
+        ) : null}
 
         {counts ? (
           <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs">
@@ -333,8 +404,11 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
               </>
             );
             const lit = focused === r.id ? 'bg-fel-wash-15' : '';
+            // the keyboard cursor is marked apart from the camera's subject: you can read down the list without
+            // moving the view, so "where I am" and "what I am looking at" are genuinely two different things
+            const onCursor = keys && cursor === r.id ? ' ring-1 ring-fel-cyan' : '';
             return (
-              <li key={r.id} className={`rounded ${lit}`}>
+              <li key={r.id} className={`rounded ${lit}${onCursor}`} aria-current={keys && cursor === r.id ? 'true' : undefined}>
                 {interact ? (
                   // a button, not a clickable <li>: the list is as reachable by keyboard as the yard is by mouse
                   <button type="button" className="flex w-full gap-2 px-1 py-0.5 text-left" onClick={() => focusRow(r.id)}>

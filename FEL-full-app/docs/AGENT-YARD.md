@@ -351,6 +351,61 @@ freeze `read 30s ago` on screen for ever — the same lie, reintroduced by the r
 | `scripts/probes/agent-yard/freshness.mts` | **Kills the survey route** and waits out three polls, so the lie has to fail to appear. Stats `FETCH_HEAD` itself as a control. |
 
 
+
+## Reaching a body without a mouse (owner, 2026-12-29) — DEFAULT OFF
+
+`AGENT_YARD_KEYS_ENABLED=1`. Its own switch. Off, no key listener is installed at all and there is no live region.
+
+| Key | What it does |
+| --- | --- |
+| `j` / `k` | move a cursor down and up the readout, **in whatever order it is sorted** |
+| `Enter` | walk the camera to the agent under the cursor |
+| `Escape` | back to the whole yard, cursor cleared |
+
+### Why not the arrow keys
+
+Both cameras in this scene already own them. The Venice walk camera binds `keysUp = [87, 38]` — W *and* ArrowUp —
+and WASD with it (`lib/adventure/venice/protoScene.ts:135`), and the yard's own `ArcRotateCamera` takes the arrows
+through `attachControl`. An arrow would move the cursor **and** swing the camera on one press: the reader loses their
+place and their view at once.
+
+That was read out of the source rather than assumed from Babylon's defaults, and the probe then checks it both ways
+on the running page — it presses `j` and requires the camera's `alpha`, `beta` and `radius` not to move at all, then
+holds `ArrowLeft` and requires that they **do**. The arrows were avoided, not taken away.
+
+### Browsing is not travelling
+
+`j`/`k` move the cursor and say who is under it. They do **not** fly the camera; `Enter` does. Reading down thirty
+agents should not mean thirty camera flights, and for anyone listening to this rather than looking at it a camera
+move is noise. So the cursor and the camera's subject are two pieces of state with two different marks — a ring for
+"where I am", a filled row for "what I am looking at".
+
+The cursor walks the list **as drawn**, so it composes with the sort instead of fighting it: switch to `who needs me`
+and `j` walks the blocked agents first.
+
+### Heard, not only seen
+
+Every move is announced in a live region: `5 of 30, Asset Pipeline, working, hub/textures, 12m`. It is
+`aria-live="assertive"`, not polite — the reader asked for this by pressing a key, and a polite region queues behind
+whatever else is speaking and answers several agents too late. The region is **always in the DOM** and only its text
+changes; a live region inserted at the same moment as its text frequently goes unannounced. The row under the cursor
+also carries `aria-current`, so it is not marked in colour alone.
+
+### What it refuses to swallow
+
+A held modifier is never ours, so `Cmd-K`, `Ctrl-J` and every browser shortcut keep working. Neither is a press while
+someone is typing (`input`, `textarea`, `select`, `contenteditable`). Any key that is not ours returns before
+anything is prevented. A cursor naming an agent that a refresh has just removed starts again from the end the reader
+was heading towards, rather than throwing or doing nothing.
+
+| File | What it is |
+| --- | --- |
+| `lib/babylon/agents/agentKeys.ts` | Pure: a key event in, an intention out. No Babylon, no DOM. |
+| `lib/babylon/agents/agentKeys.test.ts` | 19 tests, including that no arrow and no WASD letter is ever claimed. |
+| `scripts/agent-yard-keys-tests.ts` | 22 fences, one of which re-reads `protoScene.ts` to confirm the camera bindings this design is built around still exist. |
+| `scripts/probes/agent-yard/keys.mts` | The real page: the conflict check in both directions, Enter's travel, Escape's return, and that the keys do nothing with the switch off. |
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.
