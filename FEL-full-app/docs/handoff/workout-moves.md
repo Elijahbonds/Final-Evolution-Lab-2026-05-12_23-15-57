@@ -12,7 +12,7 @@ palms stay put.
 **Numbers changed.** Handstand push-up 16 cm lower at the top, hands 3 cm wider and nearer the wall.
 **Lists:** form 301 -> 297; contact pass left out 197 -> 196; motion 57. **Seen** in stills only.
 **Checks here:** types clean; near tests with the library's folder 2,113 passed; form 9, motion 14, gear 4, library 30/30.
-**Sha:** SHA25. **CI:** running; result to follow here.
+**Sha:** caf74bc62. **CI:** running; result to follow here.
 
 ## 2026-12-29, twenty-fourth entry: one weight in both hands, and a bar that lies on the body
 
