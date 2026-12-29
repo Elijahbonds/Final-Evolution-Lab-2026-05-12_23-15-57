@@ -47,7 +47,7 @@ export function DownloadButton({
         type="button"
         onClick={download}
         disabled={busy}
-        className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:border-white/40 disabled:opacity-60"
+        className="rounded-md border border-fel-wire-15 px-3 py-1.5 text-xs font-semibold text-fel-white-80 transition-colors hover:border-white/40 disabled:opacity-60"
       >
         {busy ? 'Preparing…' : label}
       </button>

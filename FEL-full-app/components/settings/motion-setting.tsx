@@ -81,20 +81,20 @@ export function MotionSetting({ compact = false, className = '' }: { compact?: b
         onClick={(e) => { e.currentTarget.blur(); if (chip.next) pick(chip.next); }}
         aria-label={chip.ariaLabel}
         title={t(url ? 'settings.motion.titleLink' : chip.reduced ? 'settings.motion.titleReduced' : 'settings.motion.titleFull')}
-        className={`${className} inline-flex min-h-11 items-center rounded-full border px-3 text-[12px] font-black tracking-wider transition ${chip.reduced ? 'border-white/60 bg-white/10 text-white' : 'border-white/30 text-white/70 hover:bg-white/10'}`}>
+        className={`${className} inline-flex min-h-11 items-center rounded-full border px-3 text-[12px] font-black tracking-wider transition ${chip.reduced ? 'border-white/60 bg-fel-wash-10 text-white' : 'border-fel-wire-30 text-white/70 hover:bg-fel-wash-10'}`}>
         {chip.text}
       </button>
     );
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5" role="group" aria-labelledby="motion-setting-heading">
+    <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5" role="group" aria-labelledby="motion-setting-heading">
       <h3 id="motion-setting-heading" className="fel-heading mb-1 text-[20px] font-bold text-white">{t('settings.motion.heading')}</h3>
       <p className={`mb-4 ${lineSize(t('settings.motion.body'), 'text-xs')} text-fel-dim`}>{t('settings.motion.body')}</p>
       <div className="flex flex-wrap gap-2">
         {MOTION_PREFS.map((p) => (
           <button key={p} type="button" onClick={() => pick(p)} aria-pressed={p === pref}
-            className={`min-h-11 rounded-md border px-4 py-2 text-xs font-bold transition-colors ${p === pref ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-white/15 text-white/60 hover:bg-white/[0.05] hover:text-white'}`}>
+            className={`min-h-11 rounded-md border px-4 py-2 text-xs font-bold transition-colors ${p === pref ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-15 text-fel-white-60 hover:bg-white/[0.05] hover:text-white'}`}>
             {LABEL[p]}
           </button>
         ))}

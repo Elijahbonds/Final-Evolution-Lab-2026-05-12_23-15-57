@@ -32,6 +32,7 @@ import {
 import type { LightRigHandle } from '../../../scene/LightRig';
 import { RIM_RADIUS } from '../../../core/courtDims';
 import { useSelfHostedKtx2 } from '../../../core/ktx2Decoder';
+import { paintedCopy } from '../../../visual/paintedCopy';
 import { boxProjectUVs, splitTopsAndSides, DRESS_MODELS } from '../dress';
 import type { StoryWorldSpec } from '../story/spec';
 import {
@@ -108,8 +109,8 @@ class SwayPlugin extends MaterialPluginBase {
   isCompatible(): boolean { return true; }
   getUniforms() { return { ubo: [{ name: 'w1SwayT', size: 1, type: 'float' }, { name: 'w1SwayAmp', size: 1, type: 'float' }, { name: 'w1SwayH', size: 1, type: 'float' }] }; }
   bindForSubMesh(ubo: UniformBuffer): void { ubo.updateFloat('w1SwayT', this.t); ubo.updateFloat('w1SwayAmp', this.amp); ubo.updateFloat('w1SwayH', this.height); }
-  getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType !== 'vertex') return null;
+  getCustomCode(shaderType: string, shaderLanguage?: number): Record<string, string> | null {
+    if (shaderType !== 'vertex' || shaderLanguage === 1) return null;   // quality pass 27: GLSL only; 1 = ShaderLanguage.WGSL (WebGPU): no code, the kit stands still
     return {
       // the higher a vertex sits on the model, the further it moves (the trunk's base and a rock's foot stay put)
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `{
@@ -341,7 +342,7 @@ export function mountStonerise(scene: Scene, o: StoneriseOpts): StoneriseArt {
   for (const [i, y, tile, drift] of (phone ? [[0, -34, 140, 0.0035]] : [[0, -34, 140, 0.0035], [1, -58, 230, 0.002]]) as Array<[number, number, number, number]>) {
     const g = MeshBuilder.CreateGround(`w1art_cloudsea${i}`, { width: 1400, height: 1400 }, scene);
     const m = new StandardMaterial(`w1art_cloudsea${i}_m`, scene);
-    const t = i === 0 ? cloudTex : cloudTex.clone();
+    const t = i === 0 ? cloudTex : paintedCopy(cloudTex, scene);   // lane/magic-fx repair (2026-12-28): it was .clone(), a blank canvas, so this layer was never drawn
     t.uScale = t.vScale = 1400 / tile;
     m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.diffuseTexture.hasAlpha = true;
     m.emissiveColor = new Color3(0.78, 0.82, 0.9); m.diffuseColor = new Color3(0.35, 0.35, 0.35); m.specularColor = Color3.Black();

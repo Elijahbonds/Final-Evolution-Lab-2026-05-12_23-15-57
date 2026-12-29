@@ -38,7 +38,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { replayBrainBrawl } from '@/lib/babylon/modes/BrainBrawlMode';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
-import { HudChip, HudFrame, HudText, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
+import { HudChip, HudFrame, HudText, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, type HudTone, hudMomentTone, hudTextColor } from './tv-hud';
 import { useReplayInPlace } from './replay-in-place';
 import { CATEGORIES, CATEGORY_COLOR, type Category } from '@/lib/babylon/core/BrainBrawlCore';
 
@@ -166,7 +166,7 @@ function PromptText({ text }: { text: string }) {
   return (
     <>
       <span className="block">{keep(m[1])}</span>
-      <span data-bb="prompt-aside" className="block whitespace-nowrap text-[0.85em] font-semibold text-white/75">{keep(m[2])}</span>
+      <span data-bb="prompt-aside" className="block whitespace-nowrap text-[0.85em] font-semibold text-fel-white-75">{keep(m[2])}</span>
     </>
   );
 }
@@ -267,7 +267,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
   const banner = phase === 'playing' && typeof hud.banner === 'string' ? hud.banner : '';
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/tv-hud): the readouts in the shared frame; the room (bubbles, pops) and the challenge card keep
@@ -328,14 +328,14 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
         <div data-bb="card" className="absolute inset-x-0 bottom-1.5 flex flex-col items-center px-2 font-display sm:bottom-2 sm:px-3">
           {/* between the lecterns (at ~18 % and ~82 % of the width) and under the wheel's rim (~44 % down): 40 % wide on a stage */}
           <div className="flex w-full max-w-[620px] flex-col items-center gap-1 rounded-2xl p-1 sm:w-[40%] sm:min-w-[400px] sm:gap-1.5 sm:p-1.5" style={{ background: 'rgba(7, 5, 26, 0.75)' }}>
-            {revealed && banner && <div data-bb="banner" className="fel-heading fel-panel px-4 py-1 text-center text-base font-black text-white sm:text-xl">{banner}</div>}
+            {revealed && banner && <div data-bb="banner" className="fel-heading fel-panel px-4 py-1 text-center text-base font-black text-white sm:text-xl" style={{ color: hudTextColor(hudMomentTone(banner)) }}>{banner}</div>}
             <div className="fel-panel flex w-full items-center gap-2 px-3 py-1 sm:px-4">
               <span className="shrink-0 font-bold tracking-widest" style={{ ...hudType('caption'), color: catColor }}>{hud.roundKind === 'review' ? <>REVIEW · {hnode(hud.reviewOf, '')}</> : <>{hnode(hud.category, '')} · TIER {hnode(hud.tier, 1)}</>}</span>
               {/* the host's call while the card is up — the WHOLE line, wrapped when it is long (POLISH-2 N3: it was cut to "That is a
                   no, I am afrai…") */}
               <span data-bb="host-line" className="min-w-0 flex-1 whitespace-normal break-words text-center leading-tight" style={{ ...hudType('caption'), color: HOST_COLOR }}>{hostSay ? `🎙 ${hostSay}` : ''}</span>
               {/* the clock as a bar: it drains in step with the number, red in the last third */}
-              <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-white/10 sm:w-20">
+              <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-fel-wash-10 sm:w-20">
                 {clockFrac !== null && <span className="block h-full rounded-full transition-[width] duration-300 ease-linear" style={{ width: `${Math.round(clockFrac * 100)}%`, background: hudColor(clockFrac < 0.34 ? 'danger' : 'you') }} />}
               </span>
             </div>
@@ -364,7 +364,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
                         {seats.map((s) => <span key={s} className="rounded px-1 font-bold" style={{ ...hudType('caption'), background: SEAT[s], color: hudColor('ink') }}>{seatName(s)}</span>)}
                         {isAnswer && <span className="text-base font-black sm:text-xl" style={{ color: hudColor('good') }}>✓</span>}
                         {wrongPick && <span className="text-base font-black sm:text-xl" style={{ color: hudColor('danger') }}>✗</span>}
-                        {duel && !revealed && <span className="text-sm text-white/55">{o.dpad}</span>}
+                        {duel && !revealed && <span className="text-sm text-fel-white-55">{o.dpad}</span>}
                       </span>
                     </button>
                   );
@@ -394,7 +394,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
       {/* banner: under the wheel's rim, over the host's head (the spin, the landing, the pick, the finish) — the reveal's rides the card */}
       {banner && !revealed && (
         <div data-bb="banner" className="pointer-events-none absolute inset-x-0 top-[45%] flex flex-col items-center gap-2 px-4 text-center font-display">
-          <span className="fel-heading fel-panel whitespace-pre px-5 py-1.5 text-xl font-black text-white sm:px-6 sm:py-2 sm:text-3xl" style={{ color: hud.phase === 'spin' && typeof hud.categoryColor === 'string' && hud.categoryColor ? hud.categoryColor : undefined }}>{banner}</span>
+          <span className="fel-heading fel-panel whitespace-pre px-5 py-1.5 text-xl font-black text-white sm:px-6 sm:py-2 sm:text-3xl" style={{ color: hud.phase === 'spin' && typeof hud.categoryColor === 'string' && hud.categoryColor ? hud.categoryColor : hudTextColor(hudMomentTone(banner)) }}>{banner}</span>
           {!cardUp && typeof hud.hint === 'string' && hud.hint && <HudChip alpha={0.7} size="body">{hud.hint}</HudChip>}
           {/* IMPROVE (2026-10-06, #10): the duel's handicap, on the pick */}
           {hud.phase === 'pick' && duel && typeof hud.handicap === 'string' && hud.handicap && <span data-bb="handicap" className="fel-panel px-3 py-1 font-bold tracking-wider" style={{ ...hudType('body'), color: hudColor('score') }}>{hud.handicap}</span>}
@@ -414,7 +414,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
           <div className="fel-panel w-full max-w-[420px] px-5 py-3">
             <div className="grid gap-1.5">
               {hud.board.map((r, i) => (
-                <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-black/40 px-3 py-1.5">
+                <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-fel-backdrop-40 px-3 py-1.5">
                   <HudText size="value" tone={i === 0 ? 'you' : 'them'}>{r.name}</HudText>
                   <HudText size="label" alpha={0.7} className="truncate">{r.line}</HudText>
                   <ScoreValue value={r.score} size="stat" pop={false} />

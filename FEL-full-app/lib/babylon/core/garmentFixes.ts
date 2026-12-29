@@ -31,6 +31,8 @@ import type { AbstractMesh, FloatArray, IndicesArray, Skeleton } from '@babylonj
 import type { KitSlot } from './kit';
 import { isShrunk } from './bodyMask';
 import { liftScaleOf } from './fitTight';
+import { feel } from '@/lib/feel-panel/feel';
+import { urlLook } from '../scene/QualityTier';   // ?art.clothWhole=1 for one load
 
 export const SNEAKER_ROUGHNESS = 0.85;
 /** A shoe taller than this (m, sole bottom to top, rest pose) is a boot and gets its shaft folded. */
@@ -366,6 +368,20 @@ export function ensureGarmentUVs(mesh: AbstractMesh): boolean {
  * A polygon offset on the garment's material pulls it in front of the skin at the same depth; the geometry is untouched.
  */
 export const GARMENT_Z_OFFSET = -4;
+/**
+ * WHOLE SHIRTS FROM A GAME CAMERA (lane/phone-cloth, 2026-12-28; `art.clothWhole`, on; 0 = the offset above, as before). That offset is a
+ * polygon offset FACTOR: it moves each triangle toward the camera by 4 times the depth one PIXEL of it spans. Close up a pixel is under a
+ * millimetre and the pull is nothing. On a phone in 1v1 a player is ~180 pixels tall, a pixel is about a centimetre, and a triangle that
+ * turns away from the camera is pulled forward by several: the shorts through the shirt over them, a sleeve's far side through its near one,
+ * the shirt through a braid that hangs in front of it. Those are the specks (measured on frozen phone frames of 1v1, 3v3 and skate: the
+ * holes go with the offset at 0 and stay without any ink). Since KIT-GLITCH (2026-11-12, below) the garments really stand 13 and 20 mm
+ * off the skin, which is what the offset stood in for. With the switch on a garment has no offset: whatever is in front is in front.
+ * creator/clothes/tailored.ts found the same on its own cloth and never used the factor. Read when a body is dressed.
+ */
+export const CLOTH_WHOLE = 1;
+export const clothWholeOn = (): boolean => (urlLook('art.clothWhole') ?? feel('art.clothWhole', CLOTH_WHOLE)) >= 0.5;
+/** The polygon offset factor a kit garment (and a code-built one) wears now. */
+export const garmentZOffset = (): number => (clothWholeOn() ? 0 : GARMENT_Z_OFFSET);
 /** metres each garment surface moves out along its bind normals: the hips protrude furthest through the 188-vertex short;
  * the tee's hem and shoulder blades were still pierced at 8 mm (karate strip test, 2026-09-05) */
 export const GARMENT_INFLATE: Record<'tops' | 'shorts', number> = { tops: 0.013, shorts: 0.02 };
@@ -396,7 +412,8 @@ export function metresPerBind(ibms: readonly ArrayLike<number>[], mi: ArrayLike<
 
 export function liftOffBody(mesh: AbstractMesh, slot: 'tops' | 'shorts'): void {
   const mat = mesh.material;
-  if (mat && mat.zOffset !== GARMENT_Z_OFFSET) mat.zOffset = GARMENT_Z_OFFSET;
+  const z = garmentZOffset();
+  if (mat && mat.zOffset !== z) mat.zOffset = z;
   if (!(mesh instanceof Mesh) || inflated.has(mesh)) return;
   inflated.add(mesh);
   // the patches that survive the offset are the body protruding through the coarse garment (188-vertex short): the

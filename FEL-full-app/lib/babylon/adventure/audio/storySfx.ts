@@ -1,3 +1,6 @@
+import { SoundKit } from '../../audio/SoundKit';
+import { phase6AudioAllowed } from '../../audio/phase6/phase6Guard';
+import { classifyAdventureHit, combatLayersOn, playCombatImpact, playTelegraphReleaseCue } from '../../audio/phase6/combatImpactSfx';
 /**
  * THE STORY'S SOUND (improve pass phase 5, lane/improve-world, 2026-11-22; docs/IMPROVE-10-PHASE-AUDIT.md §2.5, finding #8).
  *
@@ -20,7 +23,10 @@
  * PURE: no Babylon, no audio. The mode hands in the bus, two read-outs and `play`. `story.sfxOn` 0 builds none of it (today).
  */
 
+import { combatLockHudOn, PERFECT_BLOCK_CHIME } from '../combat/barsTuning';
+import { feel } from '@/lib/feel-panel/feel';
 import type { ActorId, AdventureActor, AdventureBus, Element, MovementState } from '../contracts';
+import { COMBAT_FEEL_RELEASE_CUE, combatFeelOn } from '../combat/barsTuning';
 
 /** story.sfxOn: 1 = the story's sound effects; 0 = the wind bed and the spoken lines only (before this pass). */
 export const STORY_SFX_ON = 1;
@@ -64,7 +70,21 @@ export interface StorySfxSource {
   actor(id: ActorId): AdventureActor | undefined;
   /** Seconds a combat verb holds the player (CombatSystem.moveLockOf): rising from 0 is a swing. */
   swingLock(): number;
+  /** lane/open-fire: seconds into the strike being swung, -1 when none. A swing with nobody near has no lunge, so no hold: it was silent. */
+  swingAt?(): number;
+  /** lane/open-fire: what the body is holding (written into `d`): guard, sprint, a flight burst and cruise had no sound at all. */
+  doing?(d: Doing): void;
+  /** lane/open-fire: the partner's order now. */
+  command?(): string;
 }
+export interface Doing { guard: boolean; sprint: boolean; airDash: boolean; burst: boolean; cruise: boolean }
+
+/** lane/open-fire: the start of each held move, once. Quiet: under a strike (0.2) but for the burst. [TUNE] new numbers */
+export const VERB_CUES = {
+  guard: ['swish', 0.14, 0.7], sprint: ['whoosh', 0.14, 1], airDash: ['whoosh', 0.2, 1.35], burst: ['whoosh', 0.3, 1.1], cruise: ['powerUp', 0.18, 0.5], climb: ['whoosh', 0.16, 0.9], sink: ['whoosh', 0.12, 0.65], command: ['uiTick', 0.2, 0.9],
+} as const satisfies Record<string, readonly [StoryCue, number, number]>;
+/** A climb (or a sink) in flight is heard when it passes this (m/s), and again only after it has been level. [TUNE] new */
+export const CLIMB_MPS = 4;
 
 /** A runner event, as much as the soundscape reads (story/chapter.ts RunnerEvent). */
 export type StoryRunnerEvent =
@@ -84,6 +104,11 @@ export class StorySfx {
   private gustWait: number;
   private lastVy = 0;
   private lastSwing = 0;
+  private lastSwingAt = -1;
+  private readonly was: Doing = { guard: false, sprint: false, airDash: false, burst: false, cruise: false };
+  private readonly now: Doing = { guard: false, sprint: false, airDash: false, burst: false, cruise: false };
+  private climbing = 0;
+  private lastCommand: string | null = null;
   private yaw = 0;
   private t = 0;
   private readonly later: Later[] = [];
@@ -120,6 +145,15 @@ export class StorySfx {
         if (k <= 0) return;
         const big = Math.min(1, Math.max(0, e.amount) / 30), mine = e.targetId === this.src.playerId, pan = this.panAt(at);
         const tag = e.source === 'partner' ? 'hit.partner' : e.source === 'spell' ? 'hit.spell' : 'hit';
+        if (combatLayersOn() && phase6AudioAllowed('adventure')) {
+          const p6Kind = classifyAdventureHit(e.outcome, e.amount);
+          const g = p6Kind ? SoundKit.phase6Graph() : null;
+          if (p6Kind && g) {
+            const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: p6Kind, gainScale: (0.65 + 0.35 * big) * k, pan, targetId: e.targetId }, this.rand);
+            if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            return;
+          }
+        }
         switch (e.outcome) {
           case 'hit': this.cue('impact', (0.3 + 0.45 * big) * k, (mine ? 0.8 : 1.1) + this.rand() * 0.1, tag, pan); break;
           case 'blocked': this.cue('clang', 0.28 * k, 1.2, 'block', pan); break;
@@ -176,6 +210,26 @@ export class StorySfx {
     } else if (e.kind === 'chapter') this.cue('score', 0.55, 0.9, 'chapter');
   }
 
+  /** lane/lock-swarm: the crowd, heard: a call before a rush, a crowd scattered, a leader down, and one about to strike from off the screen
+   *  (from its own side). Silent with combat.swarm and combat.edgeWarn at 0. */
+  swarm(kind: 'call' | 'scatter' | 'broken' | 'warn', actorId: ActorId): void {
+    if (kind === 'call') { this.cue('thud', 0.4, 0.7, 'swarm.call'); this.after(0.22, 'thud', 0.42, 0.7, 'swarm.call'); this.after(0.44, 'exhaust', 0.34, 0.8, 'swarm.call'); }
+    else if (kind === 'scatter') this.cue('whoosh', 0.3, 0.7, 'swarm.scatter');
+    else if (kind === 'broken') { this.cue('impact', 0.4, 0.55, 'swarm.broken'); this.after(0.18, 'whoosh', 0.3, 0.6, 'swarm.broken'); }
+    else { const a = this.src.actor(actorId), k = this.near(a); if (k > 0 && a) this.cue('exhaust', 0.3 * k, 1.5, 'swarm.warn', this.panAt(a)); }
+  }
+
+  /** #14 Wind-up -> strike release cue (gated behind fel.combat.feel; silent when OFF). */
+  tellRelease(actorId: ActorId, feelOverride?: boolean): void {
+    if (!combatFeelOn(feelOverride)) return;
+    const a = this.src.actor(actorId), k = this.near(a);
+    if (k <= 0 || !a) return;
+    this.cue(COMBAT_FEEL_RELEASE_CUE.cue, COMBAT_FEEL_RELEASE_CUE.volume * k, COMBAT_FEEL_RELEASE_CUE.pitch, COMBAT_FEEL_RELEASE_CUE.tag, this.panAt(a));
+  }
+
+  /** lane/open-fire: a spell learned (true), or put in another slot. */
+  lesson(learned: boolean): void { if (learned) this.cue('score', 0.3, 1.2, 'learn'); else this.cue('uiTick', 0.2, 1.1, 'slot'); }
+
   /** The party went through a gate (the story runtime's warp). */
   warp(): void { this.cue('whoosh', 0.35, 0.6, 'gate'); this.cue('powerUp', 0.2, 1.1, 'gate'); }
 
@@ -207,9 +261,11 @@ export class StorySfx {
       } else this.grindAcc = 0;
       this.lastVy = me.vel.y;
       // a swing: the combat verb's hold rising from nothing
-      const lock = this.src.swingLock();
-      if (lock > 0 && !(this.lastSwing > 0)) this.cue('whoosh', 0.2, 1.3 + this.rand() * 0.15, 'swing');
-      this.lastSwing = lock;
+      const lock = this.src.swingLock(), at = this.src.swingAt?.() ?? -1;
+      const started = at >= 0 && (this.lastSwingAt < 0 || at < this.lastSwingAt - 0.1);   // a new strike, or the next one of a string
+      if (started || (lock > 0 && !(this.lastSwing > 0))) this.cue('whoosh', 0.2, 1.3 + this.rand() * 0.15, 'swing');
+      this.lastSwing = lock; this.lastSwingAt = at;
+      this.verbs(me);
       // the partner's steps, quieter and quicker
       const q = this.src.partnerId ? this.src.actor(this.src.partnerId) : undefined;
       if (q && q.grounded && q.state === 'ground') {
@@ -231,6 +287,39 @@ export class StorySfx {
       this.gustWait = AMBIENT.gustMin + this.rand() * AMBIENT.gustSpan;
       this.cue('wave', 0.25, 1.6, 'amb.gust', this.rand() * 1.2 - 0.6);
     }
+  }
+
+  /** lane/open-fire: the held moves, heard as they start, and the partner's new order. */
+  private verbs(me: AdventureActor): void {
+    if (this.src.doing) {
+      this.src.doing(this.now);
+      for (const k of ['guard', 'sprint', 'airDash', 'burst', 'cruise'] as const) { if (this.now[k] && !this.was[k]) this.verb(k); this.was[k] = this.now[k]; }
+    }
+    const up = me.state === 'flight' ? me.vel.y : 0;
+    const way = Math.abs(up) > CLIMB_MPS ? Math.sign(up) : Math.abs(up) < 1 ? 0 : this.climbing;
+    if (way !== this.climbing) { this.climbing = way; if (way) this.verb(way > 0 ? 'climb' : 'sink'); }
+    const c = this.src.command?.() ?? null;
+    if (c !== this.lastCommand) { if (this.lastCommand !== null && c) this.verb('command'); this.lastCommand = c; }
+  }
+  private verb(k: keyof typeof VERB_CUES): void { const [name, volume, pitch] = VERB_CUES[k]; this.cue(name, volume, pitch, k); }
+
+  /** #17 Perfect-block chime, gated on story.sfxOn and fel.combat.lockHud. */
+  perfectBlock(actorId?: ActorId, lockHudOverride?: boolean): boolean {
+    if (!(feel('story.sfxOn', 1) >= 0.5)) return false;
+    if (!combatLockHudOn(lockHudOverride)) return false;
+    const a = actorId ? this.src.actor(actorId) : this.src.actor(this.src.playerId);
+    this.cue(PERFECT_BLOCK_CHIME.cue, PERFECT_BLOCK_CHIME.volume, PERFECT_BLOCK_CHIME.pitch, PERFECT_BLOCK_CHIME.tag, this.panAt(a));
+    return true;
+  }
+
+  /** Phase 6 Audio (#34 / Q-5): fire crisp release chime on wind-up -> strike transition (silent if interrupted or muted). */
+  telegraphRelease(actorId: string): void {
+    if (!combatLayersOn() || !phase6AudioAllowed('adventure')) return;
+    const a = this.src.actor(actorId), k = this.near(a);
+    if (k <= 0 || !a) return;
+    const g = SoundKit.phase6Graph();
+    if (!g) return;
+    playTelegraphReleaseCue(g.ctx, g.sfx, { boss: a.kind === 'boss', gainScale: k, pan: this.panAt(a) });
   }
 
   dispose(): void { for (const f of this.off.splice(0)) f(); this.later.length = 0; }

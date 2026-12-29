@@ -1,7 +1,7 @@
 // The hub's gates and quests on core/StoryHub (Phase B): World 1 open, World 2 sealed by StoryHub's flight rule (and
 // with nowhere to go yet), World 3 sealed; the quest manifest validates through StoryHub's validateQuestManifest.
 import { describe, expect, it } from 'vitest';
-import { buildStoryMap } from '../world/story/storyMap';
+import { buildStoryMap, storyWorlds } from '../world/story/storyMap';
 import { HubGates, storyQuests, validateStoryQuests } from './gates';
 import { STORY_INDEX, chapterById } from './data';
 
@@ -15,9 +15,15 @@ describe('HubGates (StoryHub GateSystem)', () => {
     expect(gates.at({ x: 0, y: 0, z: -8 }, { flight: false, reached: all })).toBeNull();
   });
 
-  it('World 2 (the upper level) is sealed by the flight rule before flight, and leads nowhere after it', () => {
+  it('World 2 (the upper level) is sealed by the flight rule before flight; after it, it opens on World 2 once Chapter 2 is reached', () => {
     expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: false, reached: all })).toMatchObject({ open: false, shut: 'flight' });
-    expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: all })).toMatchObject({ open: false, shut: 'nowhere' });
+    // story.ch2 ships 1 (owner 2026-12-25): the gate leads to World 2's start, and stays shut until the story reaches Chapter 2
+    expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: all })).toMatchObject({ gate: { id: 'gate.w2', to: { worldId: 'w2', spawnId: 'w2.start' } }, open: true, shut: null });
+    expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: (id) => id === 'ch01' })).toMatchObject({ open: false, shut: 'unreached' });
+    // with the knob at 0 (the story as it was) it leads nowhere, as before
+    const off = new HubGates(buildStoryMap(storyWorlds(false)));
+    expect(off.at({ x: 0, y: 8, z: 30 }, { flight: false, reached: all })).toMatchObject({ open: false, shut: 'flight' });
+    expect(off.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: all })).toMatchObject({ open: false, shut: 'nowhere' });
   });
 
   it('World 3 is sealed (no chapter yet); a gate whose chapter is not reached stays shut', () => {

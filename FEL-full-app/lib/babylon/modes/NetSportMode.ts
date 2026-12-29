@@ -28,7 +28,7 @@ import { mountOcean } from '../visual/OceanSurface';   // VIS-COURT: the living 
 import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrary';
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay } from '../anim/clipRegistry';
-import { NetAnimTree, TENNIS_CLIPS, VOLLEYBALL_CLIPS, NET_CONTACT_SEC, type NetClipSet } from '../anim/netTree';
+import { NetAnimTree, TENNIS_CLIPS, VOLLEYBALL_CLIPS, NET_CONTACT_SEC, netContactSec, type NetClipSet, type NetTouch } from '../anim/netTree';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
 import { readPlaceLook } from '../nexus/placeLooks';
 import { mountStudioFor, studioIntroOr, studioLookFor, studioMood, studioReplayAngles, type StudioExtras } from '@/lib/nexus-studio/runtime';   // NEXUS STUDIO §13.3: a dev-only ?venue= for Volleyball (null without one, in production, and for Tennis: no target row)
@@ -311,6 +311,41 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
   const clips: NetClipSet = { ...(o.cfg.touchesPerSide > 1 ? VOLLEYBALL_CLIPS : TENNIS_CLIPS), swing: o.swingClip };
   let meTree: NetAnimTree, foeTree: NetAnimTree;
   let meSwing = false, meServe = false, meBlock = false, foeSwing = false;
+  // ANIM-WIRING (2026-12-28): the bodies answer what the game says happened. Measured on the running rig before this: the dig, the
+  // set and the attack were one spike; both setters touched the ball and crossed the court in their standing loop; a missed block
+  // and a net touch, a locked-out swing, a shanked dig and every miss of theirs had no movement at all; their stroke began 0.3 s
+  // AFTER the ball had left; the player's toss rose off a body standing still; nobody reacted to a point. Visual only: no
+  // timing, grade, roll or position reads any of this.
+  let meTouch: NetTouch | undefined, foeTouch: NetTouch | undefined, mePoint: 'won' | 'lost' | null = null, foePoint: 'won' | 'lost' | null = null;
+  let setterTree: NetAnimTree | null = null, foeSetterTree: NetAnimTree | null = null, setterTouch = false, foeSetterTouch = false;
+  let meServeCued = false;
+  /** The ball their body has already begun to play (the stroke starts its contact time before the ball lands). */
+  let foeCuedFor: Shot | null = null, setCuedFor: Shot | null = null;
+  /** A ball this far to the left of the body is a backhand (m). TUNE (new, visual only). */
+  const BACKHAND_M = 0.15;
+  const strokeFor = (body: SpawnedCharacter, ballX: number): NetTouch => ((ballX - body.root.position.x) * Math.cos(body.root.rotation.y) < -BACKHAND_M ? 'backhand' : 'forehand');
+  function mySwing(touch: NetTouch): void { meTouch = touch; meTree.clearBeat('swing'); meSwing = true; }
+  function pointReactions(side: 0 | 1): void {
+    mePoint = side === 0 ? 'won' : 'lost'; foePoint = side === 0 ? 'lost' : 'won';
+    meTree?.clearBeat('won', 'lost'); foeTree?.clearBeat('won', 'lost');
+  }
+  /** Their stroke, begun so that the racket / the hands arrive with the ball. A ball going out or into the net, or out of reach, is let go. */
+  function cueFoe(): void {
+    if (!shot || awaitingHuman || pendingFault || foeCuedFor === shot || shot.to.z >= 0) return;
+    const no = rally.touches + 1, kind: NetTouch = VOLLEY ? volleyTouchFor(no, o.cfg.touchesPerSide) : strokeFor(foe, shot.to.x);
+    if ((1 - flightT) * shot.duration > netContactSec(clips, kind)) return;
+    foeCuedFor = shot;
+    if (VOLLEY && foeSetter && kind === 'set') { foeSetterTree?.clearBeat('swing'); foeSetterTouch = true; return; }
+    if (reachOf(foeFoot.x, shot.to.x) > MAX_REACH_M) return;
+    foeTouch = kind; foeTree.clearBeat('swing'); foeSwing = true;
+  }
+  /** A setter's clips: the shuffle while the feet cover ground, the set as the ball arrives. */
+  function stepSetter(c: SpawnedCharacter, tree: NetAnimTree, at: Vector3, touching: boolean, dt: number): void {
+    const p = c.root.position, k = Math.min(1, dt * 3.5), dx = (at.x - p.x) * k, dz = (at.z - p.z) * k;
+    p.x += dx; p.z += dz; p.y = 0;
+    const moving = Math.hypot(dx, dz) > 0.4 * dt;   // 0.4 m/s: under it the walk's easing tail stands
+    tree.update({ move: moving ? (dx * Math.cos(c.root.rotation.y) >= 0 ? 1 : -1) : 0, swing: touching, serve: false, block: false, touch: 'set' });
+  }
   /** The serve's toss: where the ball left the hand (null when no toss is up). */
   let serveFrom: Vector3 | null = null;
   /** phase 6: where the foe's feet are (x across the court); it runs to the landing at a skill-scaled speed */
@@ -485,6 +520,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     if (o.energy) {
       energy[side] = Math.min(ENERGY_MAX, energy[side] + ENERGY_RALLY_WON);
     }
+    pointReactions(side);   // ANIM-WIRING
     const result = tennisScore ? tennisScore.award(side) : volleyScore!.award(side);
     if (tennisScore) server = serverAfter(server, result as 'point' | 'game' | 'match');   // Tennis #2: the serve changes ends with the game
     if (tiebreakScore) server = tiebreakScore.serverFor(0);   // TENNIS-TIEBREAK-FOLD: the player serves point one, then two each
@@ -520,6 +556,8 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
 
     if (result === 'match' || result === 'set') {
       ended = true;
+      // ANIM-WIRING: update() stops here, so the last point's reactions start now (they are played under the end card)
+      meTree.update({ move: 0, swing: false, serve: false, block: false, point: mePoint }); foeTree.update({ move: 0, swing: false, serve: false, block: false, point: foePoint });
       if (side === 0) gameWinPunch(ctx, netPop);   // A+ P0: was juice.impact(..., { slow: true }) — the forbidden slowMo; same punch without it
       else ctx.juice.flash('#FF3366', 260);
       flash(ctx, side === 0 ? 'GAME! — YOU WIN' : 'YOU LOSE', 2500);
@@ -666,7 +704,8 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     const body = serveBy === 0 ? me : foe;
     const from = new Vector3(body.root.position.x, 1.5, (serveBy === 0 ? 1 : -1) * o.cfg.halfLength * 0.92);
     ball.position.copyFrom(from);
-    serveFrom = from; tossT = 0; tossMisses = 0; foeServeCued = false;
+    serveFrom = from; tossT = 0; tossMisses = 0; foeServeCued = false; meServeCued = false;
+    mePoint = null; foePoint = null; meSwing = false; foeSwing = false;   // ANIM-WIRING: the last point is over for the bodies too
     SoundKit.play('uiTick', { pitch: serveBy === 0 ? 1.2 : 0.9, volume: 0.4 });
     if (serveBy === 0) { publishBands(ctx, TOSS_SEC / 0.45); flash(ctx, VOLLEY ? 'SERVE — A AS THE TOSS FALLS' : 'SERVE — SWING AS THE TOSS FALLS', 1100); }
     else flash(ctx, 'THEIR SERVE', 700);
@@ -683,7 +722,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     const at = ball.getAbsolutePosition();
     const from = new Vector3(at.x, at.y, at.z);
     serveFrom = null;
-    meTree.clearBeat('serve'); meServe = true;
+    if (!meServeCued) { meServeCued = true; meTree.clearBeat('serve'); meServe = true; }   // ANIM-WIRING: normally begun under the toss (stepToss)
     showShot(ctx, auto ? 'LATE SERVE' : `SERVE · ${q.toUpperCase()}`, 500, { shotMeterT: 0, shotMeterBands: '' });
     SoundKit.play('uiTick', { pitch: q === 'perfect' ? 1.6 : 1.1, volume: 0.5 });
     if (q === 'perfect') { ctx.juice.scorePop(from, 'PERFECT!', '#00E5FF'); ctx.feel.impact(0.3); }
@@ -718,11 +757,14 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
       if (tossT >= TOSS_SEC) aiServe(ctx);
       return;
     }
+    // ANIM-WIRING: the player's arm goes up with the toss, the same beat theirs has: the clip began ON the press, so the ball had
+    // left 0.6 s before the racket reached it, and the toss rose off a body standing still
+    if (!meServeCued && tossT >= TOSS_SEC - (NET_CONTACT_SEC[clips.serve] ?? 0)) { meServeCued = true; meTree.clearBeat('serve'); meServe = true; }
     // the meter spans the whole toss (its bands were published for a window TOSS_SEC long), contact at the right edge
     const mq = quantiseMeter(tossT / TOSS_SEC);
     if (mq !== meterQ) { meterQ = mq; ctx.setHud({ shotMeterT: mq }); }
     if (tossDropped(tossT)) {
-      if (tossMisses < TOSS_RETRIES) { tossMisses++; tossT = 0; meterQ = -1; flash(ctx, VOLLEY ? 'TOSS AGAIN — A AS IT FALLS' : 'TOSS AGAIN — SWING AS IT FALLS', 900); }
+      if (tossMisses < TOSS_RETRIES) { tossMisses++; tossT = 0; meServeCued = false; meterQ = -1; flash(ctx, VOLLEY ? 'TOSS AGAIN — A AS IT FALLS' : 'TOSS AGAIN — SWING AS IT FALLS', 900); }
       else humanServeStrike(ctx, 'late', true);
     }
   }
@@ -840,7 +882,9 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     if (rally.touch() === 'fault') { awardPoint(ctx, 0, 'FOUR TOUCHES'); return; }
     if (aiCrosses) rally.cross();
 
-    if (!setterTakes) { foeTree.clearBeat('swing'); foeSwing = true; }   // IMPROVE #9: the setter's touch is not the attacker's swing
+    // IMPROVE #9: the setter's touch is not the attacker's swing. ANIM-WIRING: cueFoe began the stroke before the ball arrived;
+    // this is the ball it had no time to (a flight shorter than the stroke)
+    if (foeCuedFor !== shot) { if (setterTakes) { foeSetterTree?.clearBeat('swing'); foeSetterTouch = true; } else { foeTouch = aiIsVolley ? aiTouch : strokeFor(foe, ball.position.x); foeTree.clearBeat('swing'); foeSwing = true; } }
     SoundKit.play('uiTick', { pitch: 0.9, volume: 0.35 });
     EffectsKit.burst(ctx.scene, ball.getAbsolutePosition(), 'sparks');
 
@@ -903,6 +947,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     if (incomingTouch !== 'spike') { refuse(ctx, 'BLOCK THE SPIKE, NOT THE DIG'); return; }          // you cannot block a dig
     blockSpent = true;
     blockCooldown = BLOCK_COOLDOWN_SEC;
+    meTree.clearBeat('block'); meBlock = true;   // ANIM-WIRING: every committed block goes up — the miss and the net touch had no movement
 
     const dt = (flightT - 1) * shot.duration;
     const q = gradeSwing(dt);
@@ -950,7 +995,6 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     // punishing for the wrong reason. This is the shape the benchmark has: a
     // read that is worth making and hard to make.
     if (!stuffed && (q === 'good' || q === 'perfect')) {
-      meTree.clearBeat('block'); meBlock = true;
       EffectsKit.burst(ctx.scene, at, 'sparks');
       touchFx(at, me.root.position, q, 'block');   // VIS-COURT
       showShot(ctx, 'BLOCK · TOUCH', 500);
@@ -965,7 +1009,6 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     }
 
     // A stuff: straight back down on their side, and the point.
-    meTree.clearBeat('block'); meBlock = true;
     EffectsKit.burst(ctx.scene, at, 'sparks');
     touchFx(at, me.root.position, 'perfect', 'block');   // VIS-COURT: a stuff is the hardest contact on the court
     ctx.juice.scorePop(at, 'STUFF!', '#00E5FF');
@@ -1015,6 +1058,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     // player out of this ball; further out it is refused as before (TennisPlay.earlyPress). Tennis only.
     if (!VOLLEY && timing === 'miss' && earlyPress(dt) === 'lock') {
       lockedShot = shot;
+      mySwing(strokeFor(me, ball.position.x));   // ANIM-WIRING: he swung, and missed
       refuse(ctx, 'TOO EARLY — LOCKED OUT OF THIS BALL');
       return;
     }
@@ -1034,6 +1078,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     if (VOLLEY && incomingTouch === 'spike' && volleyTouchFor(rally.touches + 1, o.cfg.touchesPerSide) === 'bump') {
       const dug = degradeDig(q, 1, HUMAN_SPIKE_SHANK);
       if (dug === 'miss') {
+        mySwing('bump');   // ANIM-WIRING: the dig that was shanked
         rallyFlow = Math.max(0, rallyFlow - FLOW_TOUCH); ctx.setHud({ flow: rallyFlow, kinetic: rallyFlow >= FLOW_KINETIC ? 'KINETIC' : '' });
         console.info(`[NET-SWING] shank timing ${timing} dt ${dt.toFixed(3)} reach ${lastReach.toFixed(2)}`);
         awardPoint(ctx, 1, 'KILL — YOUR DIG SHANKED');
@@ -1077,7 +1122,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     if (rally.touch() === 'fault') { awardPoint(ctx, 1, 'TOO MANY TOUCHES'); return; }
     if (crosses) rally.cross();
 
-    meTree.clearBeat('swing'); meSwing = true;
+    mySwing(isVolley ? touchKind : aerial ? 'smash' : strokeFor(me, ball.position.x));
     SoundKit.play('uiTick', { pitch: q === 'perfect' ? 1.6 : 1.1, volume: 0.5 });
     const swingPos = ball.getAbsolutePosition();
     // M107 swing juice: a crisp pop + hit-impact on a perfectly-timed contact so
@@ -1216,14 +1261,14 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
       neverBindPose(me.animator, clips.ready); installSafePlay(me.animator, `${o.modeId}-me`);
       ctx.groundLock?.track(me.root, me.skeleton);
       meTree = new NetAnimTree(me.animator, clips);
-      meTree.onSettle = (st) => { if (st === 'swing') meSwing = false; else if (st === 'serve') meServe = false; else if (st === 'block') meBlock = false; };
+      meTree.onSettle = (st) => { if (st === 'swing') meSwing = false; else if (st === 'serve') meServe = false; else if (st === 'block') meBlock = false; else if (st === 'won' || st === 'lost') mePoint = null; };
 
       foe = await CharacterLibrary.spawn(ctx.scene, o.heroUrl, {
         position: new Vector3(0, 0, -o.cfg.halfLength * 0.85), tint: '#ff2d78', startClip: clips.ready });
       neverBindPose(foe.animator, clips.ready); installSafePlay(foe.animator, `${o.modeId}-foe`);
       ctx.groundLock?.track(foe.root, foe.skeleton);
       foeTree = new NetAnimTree(foe.animator, clips);
-      foeTree.onSettle = (st) => { if (st === 'swing') foeSwing = false; else if (st === 'serve') foeServe = false; };
+      foeTree.onSettle = (st) => { if (st === 'swing') foeSwing = false; else if (st === 'serve') foeServe = false; else if (st === 'won' || st === 'lost') foePoint = null; };
       // VIS-COURT: each racket arm's swing draws a streak (the right hand, extended along the forearm)
       const arm = (c: SpawnedCharacter): { hand: TransformNode; fore: TransformNode } | null => {
         try {
@@ -1246,6 +1291,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
           setter = c;
           neverBindPose(c.animator, clips.ready);
           installSafePlay(c.animator, `${o.modeId}-setter`);
+          setterTree = new NetAnimTree(c.animator, clips); setterTree.onSettle = (st) => { if (st === 'swing') setterTouch = false; };   // ANIM-WIRING
           ctx.groundLock?.track(c.root, c.skeleton);
         }));
         // IMPROVE #9: THEIR setter, mirrored on their side — one opponent body bumped, set and spiked while the player
@@ -1259,9 +1305,11 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
           foeSetter = c;
           neverBindPose(c.animator, clips.ready);
           installSafePlay(c.animator, `${o.modeId}-foe-setter`);
+          foeSetterTree = new NetAnimTree(c.animator, clips); foeSetterTree.onSettle = (st) => { if (st === 'swing') foeSetterTouch = false; };   // ANIM-WIRING
           ctx.groundLock?.track(c.root, c.skeleton);
         }));
       }
+      setterTouch = foeSetterTouch = meServeCued = false; mePoint = foePoint = null; meTouch = foeTouch = undefined; foeCuedFor = setCuedFor = null;   // ANIM-WIRING
       meSwing = meServe = meBlock = foeSwing = foeServe = false; serveFrom = null; foeFoot.x = 0; rallyFlow = 0;
       server = 0; serveBy = 0; tossT = 0; tossMisses = 0; foeServeCued = false; aimRX = 0;
       setCall = 'high'; quickSet = false; quickSpike = false; blockCooldown = 0; meterQ = -1; meterIncoming = ''; blockShown = '';
@@ -1460,7 +1508,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
         if (!VOLLEY && ctx.camera) holdHeroInPortrait(ctx.camera, ctx.scene.getEngine().getAspectRatio(ctx.camera), me.root.position, ctx.camDirector.inIntro);   // lane/tiebreak-cam: upright only, keep the player in (netPortraitCam.ts)
         const bodyRightX = Math.cos(me.root.rotation.y);
         // the tree owns the clips: the shuffle INTENT in the body frame, plus the beat latches — fed every frame, every phase
-        meTree.update({ move: step ? (step * bodyRightX > 0 ? 1 : -1) : 0, swing: meSwing, serve: meServe, block: meBlock });
+        meTree.update({ move: step ? (step * bodyRightX > 0 ? 1 : -1) : 0, swing: meSwing, serve: meServe, block: meBlock, touch: meTouch, point: mePoint });
         // phase 6: the foe's FEET — toward the incoming landing while the ball comes to them, back toward the middle after
         {
           // IMPROVE #9: their own bump is their SETTER's ball — the attacker holds and waits for the set
@@ -1472,11 +1520,16 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
           foeFoot.x = Math.max(-o.cfg.halfWidth * 0.95, Math.min(o.cfg.halfWidth * 0.95, foeFoot.x + stepF));
           foe.root.position.x = foeFoot.x;
           const foeRightX = Math.cos(foe.root.rotation.y);
-          foeTree.update({ move: Math.abs(stepF) > 0.002 ? (stepF * foeRightX > 0 ? 1 : -1) : 0, swing: foeSwing, serve: foeServe, block: false });
+          foeTree.update({ move: Math.abs(stepF) > 0.002 ? (stepF * foeRightX > 0 ? 1 : -1) : 0, swing: foeSwing, serve: foeServe, block: false, touch: foeTouch, point: foePoint });
         }
       }
 
       if (splittingNow > 0) splittingNow = Math.max(0, splittingNow - dt);
+
+      // the setters' walk (IMPROVE #9: both sides'). ANIM-WIRING: stepped above the rest's return — they froze between points, mid-stride
+      // on their way home — and driven by their own trees (they stood in the ready loop through every step and every set)
+      if (setter?.root && setterTree) stepSetter(setter, setterTree, setterAt, setterTouch, dt);
+      if (foeSetter?.root && foeSetterTree) stepSetter(foeSetter, foeSetterTree, foeSetterAt, foeSetterTouch, dt);
 
       if (restSec > 0) {
         // VIS-COURT: the broadcast intro holds the first serve (the toss is a timed press: left to run it would play the
@@ -1484,20 +1537,6 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
         if (!ctx.camDirector.inIntro) restSec -= dt;
         if (restSec <= 0) serve(ctx);
         return;
-      }
-      if (setter?.root) {
-        const p = setter.root.position;
-        const k = Math.min(1, dt * 3.5);
-        p.x += (setterAt.x - p.x) * k;
-        p.z += (setterAt.z - p.z) * k;
-        p.y = 0;
-      }
-      if (foeSetter?.root) {   // IMPROVE #9: the same walk for theirs
-        const p = foeSetter.root.position;
-        const k = Math.min(1, dt * 3.5);
-        p.x += (foeSetterAt.x - p.x) * k;
-        p.z += (foeSetterAt.z - p.z) * k;
-        p.y = 0;
       }
       if (blockCooldown > 0) blockCooldown = Math.max(0, blockCooldown - dt);
       // IMPROVE #7: the block's cooldown on the HUD as a ready chip (it only showed as a refusal AFTER the press);
@@ -1517,6 +1556,13 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
       }
       const p = shotAt(shot, flightT);
       ball.position.set(p.x, p.y, p.z);
+      cueFoe();   // ANIM-WIRING
+      // ANIM-WIRING: our setter goes to where the bump comes down as it goes up (theirs always has), and her hands are up as the ball
+      // reaches them — she used to set a ball two metres away and walk to it afterwards
+      if (VOLLEY && setter && awaitingHuman && rally.touches === 1) {
+        setterAt.set(shot.to.x, 0, shot.to.z);
+        if (setCuedFor !== shot && (0.88 - flightT) * shot.duration <= netContactSec(clips, 'set')) { setCuedFor = shot; setterTree?.clearBeat('swing'); setterTouch = true; }
+      }
       // The setter takes the second touch. After a bump the ball stays on our side;
       // one player was bumping, setting, and spiking. The setter moves to the ball and sets.
       if (o.cfg.touchesPerSide > 1 && setter && awaitingHuman && rally.touches === 1 && flightT >= 0.88 && flightT < 1) {

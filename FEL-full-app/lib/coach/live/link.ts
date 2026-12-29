@@ -7,9 +7,11 @@
 // DISCONNECTED_GRACE_MS, RESTARTS_MAX). No media server, no paid service.
 //
 //   TRACKS     the coach's page offers: its mic (sendrecv audio) and a recvonly video slot. The client's page answers,
-//              putting its mic on the audio slot and — only when the door allowed video (a verified adult who chose it)
-//              — its camera on the video slot. So only the coach ever offers, and the client's camera is never asked
-//              for when it is not going to be sent.
+//              putting its mic on the audio slot. The video slot is answered INACTIVE with no track: a session starts
+//              with the stick figure and the rep count only (owner, 2026-12-26). The client's camera goes on that slot
+//              only through setVideo, which lib/coach/live/videoSender.ts calls once BOTH people have agreed, and
+//              setVideo(null) takes it off again at once. So only the coach ever offers, and no video track exists for
+//              the link until both agree.
 //   CHANNELS   two data channels, negotiated on fixed ids so neither side waits for the other to open one:
 //                ctl   id 0, reliable and ordered — JSON control messages (lib/coach/live/wire.ts Ctl);
 //                pose  id 1, unordered, no retransmits — 105-byte pose frames (a late frame is worth nothing).
@@ -47,13 +49,24 @@ export interface Signaller {
   stop(): void;
 }
 
-export interface LinkOptions {
+export interface LinkOptions<M = Ctl> {
   role: LiveRole;
   iceServers: RTCIceServer[];
   signaller: Signaller;
-  /** The mic (both sides) and, on the client's page when allowed, the camera. */
-  local: { audio: MediaStreamTrack | null; video: MediaStreamTrack | null };
-  onCtl(m: Ctl, via: 'direct' | 'relay'): void;
+  /** The mic (both sides). There is no camera here: video is added later, by setVideo, only when both have agreed. */
+  local: { audio: MediaStreamTrack | null };
+  /**
+   * Reads one control message off the wire (the direct channel's text, or the relay's JSON); null = drop it.
+   * Default: the 1-to-1 parser (wire.ts parseCtl). A group session passes its own (lib/group-sessions/wire.ts).
+   */
+  parse?: (raw: unknown) => M | null;
+  /**
+   * `false`: this link has no video slot at all. The coach's offer carries no video transceiver, setVideo does nothing
+   * and a video track that arrives anyway is not kept. A group session's links pass it (its rule: never athlete video).
+   * Left out: the 1-to-1 link, exactly as before.
+   */
+  video?: false;
+  onCtl(m: M, via: 'direct' | 'relay'): void;
   onPose(buf: ArrayBuffer, via: 'direct' | 'relay'): void;
   onRemote(stream: MediaStream): void;
   onMode(mode: LinkMode): void;
@@ -62,7 +75,7 @@ export interface LinkOptions {
   timers?: { relayAfterMs?: number; connectTimeoutMs?: number };
 }
 
-export class LiveLink {
+export class LiveLink<M = Ctl> {
   private pc: RTCPeerConnection | null = null;
   private ctl: RTCDataChannel | null = null;
   private pose: RTCDataChannel | null = null;
@@ -78,8 +91,17 @@ export class LiveLink {
   private batchTimer: ReturnType<typeof setInterval> | null = null;
   private remote = new MediaStream();
   private closed = false;
+  /** The client's camera track, while both people agree to video. null at every other time. */
+  private video: MediaStreamTrack | null = null;
+  /** The coach was asked for a fresh offer while one was still open; it is made when that one settles. */
+  private wantOffer = false;
 
-  constructor(private readonly o: LinkOptions) {}
+  /** The caller's parser, else the 1-to-1 one (M is Ctl whenever `parse` is left out). */
+  private readonly parse: (raw: unknown) => M | null;
+
+  constructor(private readonly o: LinkOptions<M>) {
+    this.parse = (o.parse ?? parseCtl) as (raw: unknown) => M | null;
+  }
 
   get currentMode(): LinkMode { return this.mode; }
   get peer(): RTCPeerConnection | null { return this.pc; }
@@ -92,7 +114,7 @@ export class LiveLink {
   }
 
   /** Send a control message: the direct channel when it is open, else the relay once the session is relaying. */
-  sendCtl(m: Ctl): boolean {
+  sendCtl(m: M): boolean {
     const s = JSON.stringify(m);
     if (s.length > CTL_MAX_CHARS) return false;
     if (this.ctl?.readyState === 'open') { this.ctl.send(s); return true; }
@@ -111,9 +133,29 @@ export class LiveLink {
     return 'dropped';
   }
 
+  /**
+   * The client's page only: put its camera on the video slot, or take it off (null). Taking it off is immediate:
+   * the sender's track is cleared in this call, before anything is awaited, so no further picture leaves the phone
+   * whatever happens to the renegotiation that follows. The coach's page ignores this call.
+   */
+  setVideo(track: MediaStreamTrack | null): void {
+    if (this.o.role !== 'client' || this.closed || this.o.video === false) return;
+    this.video = track;
+    const pc = this.pc;
+    const slot = pc?.getTransceivers().find((t) => t.receiver.track?.kind === 'video');
+    if (!pc || !slot) return;               // no offer yet: the answer reads this.video when it is made
+    void slot.sender.replaceTrack(track).catch(() => {});
+    if (!track) { try { slot.direction = 'inactive'; } catch { /* a closed link */ } }
+    void this.o.signaller.send({ kind: 'renegotiate' });
+  }
+
+  /** Is a camera track on the link right now? (The client's page; always false on the coach's.) */
+  get sendingVideo(): boolean { return this.video !== null; }
+
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.video = null;
     void this.o.signaller.send({ kind: 'bye' });
     this.teardown();
     this.o.signaller.stop();
@@ -127,21 +169,26 @@ export class LiveLink {
     this.restarts = 0;
     this.remoteGen = -1;
     this.pendingIce = [];
+    this.wantOffer = false;
+    // A new link starts without video. The other person has just joined or left, so their yes is gone
+    // (lib/coach/live/videoConsent.ts 'gone'); the page's sender stops its track on the same signal.
+    this.video = null;
     this.remote = new MediaStream();
     const pc = new RTCPeerConnection({ iceServers: this.o.iceServers.length ? this.o.iceServers : [{ urls: ['stun:stun.l.google.com:19302'] }] });
     this.pc = pc;
     if (this.o.role === 'coach') {
       const a = this.o.local.audio;
       pc.addTransceiver(a ?? 'audio', { direction: a ? 'sendrecv' : 'recvonly' });
-      pc.addTransceiver('video', { direction: 'recvonly' });
+      if (this.o.video !== false) pc.addTransceiver('video', { direction: 'recvonly' });
     }
     this.ctl = pc.createDataChannel('ctl', { negotiated: true, id: 0, ordered: true });
     this.pose = pc.createDataChannel('pose', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
     this.pose.binaryType = 'arraybuffer';
-    this.ctl.onmessage = (e) => { const m = parseCtl(e.data); if (m) this.o.onCtl(m, 'direct'); };
+    this.ctl.onmessage = (e) => { const m = this.parse(e.data); if (m) this.o.onCtl(m, 'direct'); };
     this.ctl.onopen = () => this.onDirect();
     this.pose.onmessage = (e) => { if (e.data instanceof ArrayBuffer) this.o.onPose(e.data, 'direct'); };
     pc.ontrack = (ev) => {
+      if (this.o.video === false && ev.track.kind === 'video') return;
       if (!this.remote.getTracks().includes(ev.track)) this.remote.addTrack(ev.track);
       this.o.onRemote(this.remote);
     };
@@ -183,7 +230,14 @@ export class LiveLink {
         if (hello && this.o.role === 'coach') void this.offer(false);
         return;
       }
-      if (d.kind === 'ctl') { const m = parseCtl(d.m); if (m) this.o.onCtl(m, 'relay'); return; }
+      if (d.kind === 'renegotiate') {
+        // The client's video started or stopped. Only the coach offers; an offer still open is followed by another.
+        if (this.o.role !== 'coach' || !this.pc) return;
+        if (this.pc.signalingState === 'stable') void this.offer(false);
+        else this.wantOffer = true;
+        return;
+      }
+      if (d.kind === 'ctl') { const m = this.parse(d.m); if (m) this.o.onCtl(m, 'relay'); return; }
       if (d.kind === 'pose') {
         if (!Array.isArray(d.b)) return;
         for (const s of d.b.slice(0, 64)) { const buf = typeof s === 'string' ? fromBase64(s) : null; if (buf) this.o.onPose(buf, 'relay'); }
@@ -203,6 +257,7 @@ export class LiveLink {
         if (gen !== this.gen || pc.signalingState !== 'have-local-offer') return;
         await pc.setRemoteDescription({ type: 'answer', sdp: String(d.sdp ?? '') });
         for (const c of this.pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+        if (this.wantOffer) { this.wantOffer = false; void this.offer(false); }
       } else if (d.kind === 'ice' && d.candidate && typeof d.candidate === 'object') {
         if (gen !== (this.o.role === 'coach' ? this.gen : this.remoteGen)) return;
         const c = d.candidate as RTCIceCandidateInit;
@@ -212,14 +267,16 @@ export class LiveLink {
     } catch { /* a bad message never takes the session down */ }
   }
 
-  /** The client's answer carries its mic, and its camera only when it was handed one. */
+  /** The client's answer carries its mic, and its camera only while both people agree to video (setVideo). */
   private async attachLocal(pc: RTCPeerConnection): Promise<void> {
     for (const t of pc.getTransceivers()) {
       const kind = t.receiver.track?.kind;
-      const track = kind === 'audio' ? this.o.local.audio : kind === 'video' ? this.o.local.video : null;
-      if (t.sender.track === track) continue;
-      await t.sender.replaceTrack(track);
-      t.direction = kind === 'video' ? (track ? 'sendonly' : 'inactive') : track ? 'sendrecv' : 'recvonly';
+      const track = kind === 'audio' ? this.o.local.audio : kind === 'video' ? this.video : null;
+      if (t.sender.track !== track) await t.sender.replaceTrack(track);
+      // The video slot says what is true NOW: consent may have been taken back while the line above was waiting.
+      const want: RTCRtpTransceiverDirection = kind === 'video' ? (this.video ? 'sendonly' : 'inactive') : track ? 'sendrecv' : 'recvonly';
+      if (kind === 'video' && !this.video && t.sender.track) await t.sender.replaceTrack(null);
+      if (t.direction !== want) t.direction = want;
     }
   }
 

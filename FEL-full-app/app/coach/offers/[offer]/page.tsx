@@ -24,7 +24,7 @@ export default async function OfferPage({ params }: { params: { offer: string } 
   if (!userId) redirect(loginPath(`${OFFERS_PATH}/${row.key}`));
   const adult = await isVerifiedAdult(prisma, userId);
   return (
-    <div className="min-h-screen bg-[#050505] px-4 py-12">
+    <div className="min-h-screen bg-fel-bg px-4 py-12">
       <OfferCard copy={copy} adult={adult} />
     </div>
   );

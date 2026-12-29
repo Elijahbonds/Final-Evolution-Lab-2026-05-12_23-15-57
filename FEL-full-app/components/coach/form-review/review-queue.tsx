@@ -35,7 +35,7 @@ interface Detail { review: { id: string; aspect: number; reps: ScoredRep[]; flag
 
 const CHIP: Record<string, string> = {
   clean: 'border-fel-emerald/40 text-fel-emerald', flagged: 'border-[#FFB020]/60 bg-[#FFB020]/10 text-[#FFB020]',
-  minor: 'border-white/25 text-white/75', unread: 'border-white/10 text-fel-quiet',
+  minor: 'border-fel-wire-25 text-white/75', unread: 'border-fel-wire-10 text-fel-quiet',
 };
 
 /** The trend's last few scores as a tiny bar row (estimated; a sorting aid, like the scores). */
@@ -92,7 +92,7 @@ function Opened({ item, api, onReviewed }: { item: QueueItemView; api: string; o
       {pick && d.review.tracks ? <PoseReplay tracks={d.review.tracks} aspect={d.review.aspect} rep={pick.rep} best={pick.best} />
         : <p className="text-xs text-fel-dim">No replay kept for this set (replays are kept 90 days).</p>}
       {d.review.flags.length > 1 && (
-        <ul className="space-y-1 text-xs text-white/70">
+        <ul className="space-y-1 text-xs text-fel-white-70">
           {d.review.flags.map((f) => (
             <li key={f.rep}><button type="button" onClick={() => setFocus(f.rep)} className="text-left hover:text-white">{f.reason}{f.worst ? ' · worst' : ''}</button></li>
           ))}
@@ -114,14 +114,14 @@ function Opened({ item, api, onReviewed }: { item: QueueItemView; api: string; o
           ))}
           <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, REPLY_NOTE_MAX))} rows={2} maxLength={REPLY_NOTE_MAX}
             placeholder={REVIEW_COPY.notePlaceholder} aria-label="Note to your athlete" data-reply-note
-            className="w-full resize-y rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white" />
+            className="w-full resize-y rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 py-1.5 text-sm text-white" />
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || !note.trim()} onClick={() => void reply(false)} data-reply-send
               className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-fel-cyan px-3 text-sm font-bold text-black disabled:opacity-40">
               <Send className="h-4 w-4" /> {REVIEW_COPY.sendNote}
             </button>
             <button type="button" disabled={busy} onClick={() => void reply(true)} data-reply-mark
-              className="min-h-11 rounded-lg border border-white/15 px-3 text-sm text-white/75 disabled:opacity-40">Mark reviewed</button>
+              className="min-h-11 rounded-lg border border-fel-wire-15 px-3 text-sm text-fel-white-75 disabled:opacity-40">Mark reviewed</button>
           </div>
         </div>
       ) : (
@@ -156,22 +156,22 @@ export function FormReviewQueue({ api = FORM_REVIEW_QUEUE_API }: { api?: string 
         <div className="text-xs text-fel-gold" data-review-count>{waiting.length} to review</div>
       </div>
       {!data.available ? (
-        <p className="text-sm text-white/50" data-review-not-ready>Clients can film a set from Today and read their flags now. Sending sets here opens soon.</p>
+        <p className="text-sm text-fel-white-50" data-review-not-ready>Clients can film a set from Today and read their flags now. Sending sets here opens soon.</p>
       ) : (
         <>
           <div className="flex gap-1 rounded-lg bg-white/[0.03] p-1 text-xs">
             {(['unreviewed', 'reviewed'] as const).map((t) => (
               <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}
-                className={`min-h-9 flex-1 rounded-md ${tab === t ? 'bg-fel-cyan/15 text-fel-cyan' : 'text-white/50'}`}>
+                className={`min-h-9 flex-1 rounded-md ${tab === t ? 'bg-fel-cyan/15 text-fel-cyan' : 'text-fel-white-50'}`}>
                 {t === 'unreviewed' ? `To review (${waiting.length})` : 'Reviewed'}
               </button>
             ))}
           </div>
-          {shown.length === 0 && <p className="text-sm text-white/50">{tab === 'unreviewed' ? 'Nothing waiting. Sets your athletes film from Today land here, the flagged rep first.' : 'No reviewed sets in the last two weeks.'}</p>}
+          {shown.length === 0 && <p className="text-sm text-fel-white-50">{tab === 'unreviewed' ? 'Nothing waiting. Sets your athletes film from Today land here, the flagged rep first.' : 'No reviewed sets in the last two weeks.'}</p>}
           {shown.map((it) => {
             const top = it.flags[0];
             return (
-              <div key={it.id} className="rounded-lg border border-white/6 bg-white/[0.03] p-3" data-review-item={it.id}>
+              <div key={it.id} className="rounded-lg border border-fel-wire-6 bg-white/[0.03] p-3" data-review-item={it.id}>
                 <button type="button" onClick={() => setOpen((o) => (o === it.id ? null : it.id))} aria-expanded={open === it.id} className="block w-full text-left">
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
@@ -179,7 +179,7 @@ export function FormReviewQueue({ api = FORM_REVIEW_QUEUE_API }: { api?: string 
                       <span className={`mt-0.5 block text-sm font-semibold ${top ? 'text-[#FFB020]' : 'text-fel-emerald'}`} data-review-flag>
                         {top ? top.reason : `${it.reps} reps, no flags`}{it.flags.length > 1 ? ` · +${it.flags.length - 1} more` : ''}
                       </span>
-                      <span className="mt-0.5 block text-xs text-white/50">
+                      <span className="mt-0.5 block text-xs text-fel-white-50">
                         {it.setScore !== null ? `Set ${it.setScore}/100 · ` : ''}{it.reps} reps · {MOVEMENT_SPECS[it.movement].label} · {it.trend.line} <TrendBars points={it.trend.points} />
                       </span>
                     </span>

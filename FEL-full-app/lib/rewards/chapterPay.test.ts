@@ -60,11 +60,15 @@ describe('earned-only looks: worn, never sold', () => {
       expect(all).toContain(l.itemId);
     }
   });
-  it('ids are unique; the chapter and friends looks stay placeholders until the owner names them', () => {
+  // 2026-12-25: the owner named Chapter 2's look ("Stormside Headband"), so it is no longer a placeholder; every other chapter and
+  // friends look still must be. (Was: every chapter and friends look matches /^\[PLACEHOLDER\] /.)
+  it('ids are unique; the chapter and friends looks stay placeholders until the owner names them (ch02 is named)', () => {
     const ids = ALL_EARNED_LOOKS.map((l) => l.itemId);
     expect(new Set(ids).size).toBe(ids.length);
     for (const l of ALL_EARNED_LOOKS) {   // the training and closet looks were named by the owner 2026-12-22
       if (l.from === 'training' || l.from === 'closet') expect(l.name).not.toMatch(/\[/);
+      else if (l.itemId === 'earned_ch02_headband') expect(l.name).toBe('Stormside Headband');
+      else if (l.itemId === 'earned_ch01_wristband') expect(l.name).toBe('Stonerise Wristband');   // owner 2026-12-25 (decision card); was a placeholder
       else expect(l.name).toMatch(/^\[PLACEHOLDER\] /);
     }
     expect(FRIENDS_LADDER.map((r) => r.friends)).toEqual([1, 3, 5, 10]);

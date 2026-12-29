@@ -29,12 +29,12 @@ export function ProjectsSheet({ open, shelf, onNew, onOpen, onDelete, onExport, 
   }, [onClose]);
   const objects = open.venues.reduce((n, v) => n + v.objects.length, 0);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose} data-own-input>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-fel-backdrop-60 sm:items-center" onClick={onClose} data-own-input>
       <div role="dialog" aria-modal="true" aria-labelledby="studio-projects-title" data-testid="studio-projects"
         className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border p-5 sm:rounded-2xl" style={{ background: C.surface, borderColor: C.line }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3">
           <h2 id="studio-projects-title" className={`${TYPE.heading} text-white`}>Projects</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close projects" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/5" style={{ color: C.dim }}><X className="h-5 w-5" aria-hidden /></button>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close projects" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-fel-wash-5" style={{ color: C.dim }}><X className="h-5 w-5" aria-hidden /></button>
         </div>
         <button type="button" onClick={onNew} data-testid="projects-new" data-fel-primary
           className="fel-press mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-sans text-[15px] font-bold" style={{ background: 'linear-gradient(180deg, #4df0ff 0%, var(--fel-accent, #00E5FF) 55%, #00c8e0 100%)', color: '#050505' }}>

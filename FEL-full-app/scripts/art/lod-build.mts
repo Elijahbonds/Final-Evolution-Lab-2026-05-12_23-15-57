@@ -134,8 +134,8 @@ function shippedBodies(): string[] {
 }
 /** lane/cast-one: the finished characters (scripts/avatar/hero-one): the two of the cast and any that make.mts --install put there (its made.json beside it). `--finished` builds only theirs. */
 function finishedBodies(): string[] {
-  const dir = path.join(PUBLIC, 'models/players'), made = fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'made.json'))).sort();
-  return ['hero-one', 'cast-one', ...made].map((n) => `/models/players/${n}/${n}.glb`).filter((u) => fs.existsSync(path.join(PUBLIC, u)));
+  const made = (set: string): string[] => { const dir = path.join(PUBLIC, 'models', set); return fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'made.json'))).sort().map((n) => `/models/${set}/${n}/${n}.glb`) : []; };
+  return ['/models/players/hero-one/hero-one.glb', '/models/players/cast-one/cast-one.glb', ...made('players'), ...made('rivals-one')].filter((u) => fs.existsSync(path.join(PUBLIC, u)));
 }
 
 async function selftest(): Promise<void> {

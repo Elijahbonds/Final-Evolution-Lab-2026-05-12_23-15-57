@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { GameProps } from '@/components/games/game-shell';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { prqDisplay } from '@/lib/prq-display';   // QA P0-01: the badge prints the measured PRQ
 import { QUIZ_CATEGORIES, QUIZ_BANK, type QuizQuestion } from '@/lib/quiz-data';
 import { passesIpScreen } from './who-scene-it-game';
@@ -18,6 +19,7 @@ const DIFF_POINTS: Record<string, number> = { hard: 30, medium: 20, easy: 10 }; 
 type Phase = 'intro' | 'spin' | 'question' | 'reveal' | 'done';
 
 export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gamepad }: GameProps) {
+  const prqBadge = shownPrq ?? (prqRealOn() ? null : prqDisplay(null));   // PRQ-REAL: at 1 the body rating the shell hands in, or nothing
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
   const [score, setScore] = useState(0);
@@ -228,28 +230,28 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
   const acc = answered > 0 ? Math.round((correct / answered) * 100) : 0;
 
   return (
-    <div className="relative mx-auto min-h-[70vh] max-w-[960px] overflow-hidden rounded-lg border border-white/10 bg-[radial-gradient(circle_at_50%_20%,rgba(168,85,247,0.18),#050505_70%)] p-4">
+    <div className="relative mx-auto min-h-[70vh] max-w-[960px] overflow-hidden rounded-lg border border-fel-wire-10 bg-[radial-gradient(circle_at_50%_20%,rgba(168,85,247,0.18),#050505_70%)] p-4">
       <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(0,229,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(0,229,255,0.2)_1px,transparent_1px)] [background-size:36px_36px]" />
 
       {/* HUD */}
       <div className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between rounded-lg bg-[#0F0F13]/85 px-4 py-2.5 ring-1 ring-white/10">
         <div className="text-center">
           <div className="font-mono text-[28px] font-bold leading-none text-[#A855F7]">{score}</div>
-          <div className="text-[12px] uppercase tracking-wider text-white/50">Score</div>
+          <div className="text-[12px] uppercase tracking-wider text-fel-white-50">Score</div>
         </div>
         <div className="text-center">
           <div className={`font-mono text-[28px] font-bold leading-none ${timeLeft <= 15 ? 'text-[#FF3366] fel-pulse' : 'text-white'}`}>
             {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
           </div>
-          <div className="text-[12px] uppercase tracking-wider text-white/50">Clock</div>
+          <div className="text-[12px] uppercase tracking-wider text-fel-white-50">Clock</div>
         </div>
         <div className="text-center">
           <div className="font-mono text-[28px] font-bold leading-none text-[#00FF9D]">{acc}%</div>
-          <div className="text-[12px] uppercase tracking-wider text-white/50">Accuracy</div>
+          <div className="text-[12px] uppercase tracking-wider text-fel-white-50">Accuracy</div>
         </div>
         <div className="hidden text-right sm:block">
-          <div className="font-mono text-xs" style={{ color: (shownPrq ?? prqDisplay(null)).color }}>{(shownPrq ?? prqDisplay(null)).badge}</div>
-          <div className="font-mono text-[12px] text-white/50">DIFF: {difficulty().toUpperCase()}</div>
+          {prqBadge && <div className="font-mono text-xs" style={{ color: prqBadge.color }}>{prqBadge.badge}</div>}
+          <div className="font-mono text-[12px] text-fel-white-50">DIFF: {difficulty().toUpperCase()}</div>
         </div>
       </div>
 
@@ -257,7 +259,7 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
         {phase === 'intro' && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center">
             <h2 className="fel-heading text-4xl font-bold text-white">BRAIN BRAWL</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-white/60">
+            <p className="mx-auto mt-2 max-w-md text-sm text-fel-white-60">
               120 seconds. Spin the wheel, answer under pressure. Accuracy raises the difficulty — and the payout. Speed earns bonus points.
             </p>
             <button
@@ -272,7 +274,7 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
         <div className={phase === 'spin' || phase === 'intro' ? 'mt-4' : 'hidden'}>
           <canvas ref={canvasRef} className="mx-auto" style={{ width: 300, height: 300 }} />
           {phase === 'spin' && !spinRef.current?.spinning && (
-            <p className="mt-2 text-center font-mono text-xs text-white/50">Landing…</p>
+            <p className="mt-2 text-center font-mono text-xs text-fel-white-50">Landing…</p>
           )}
         </div>
 
@@ -292,9 +294,9 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
                 >
                   {category?.label?.toUpperCase()} · {question.difficulty.toUpperCase()}
                 </span>
-                <span className={`font-mono text-lg font-bold ${qTime <= 3 ? 'text-[#FF3366]' : 'text-white/70'}`}>{qTime.toFixed(1)}s</span>
+                <span className={`font-mono text-lg font-bold ${qTime <= 3 ? 'text-[#FF3366]' : 'text-fel-white-70'}`}>{qTime.toFixed(1)}s</span>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fel-wash-10">
                 <div className="h-full rounded-full transition-all" style={{ width: `${(qTime / qMax) * 100}%`, background: category?.color ?? '#00E5FF' }} />
               </div>
               <h3 className="mt-5 text-lg font-semibold leading-snug text-white">{question.q}</h3>
@@ -314,11 +316,11 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
                             ? 'border-[#00FF9D] bg-[#00FF9D]/15 text-[#00FF9D]'
                             : isPicked
                               ? 'border-[#FF3366] bg-[#FF3366]/15 text-[#FF3366]'
-                              : 'border-white/10 bg-[#16161A] text-white/50'
-                          : 'border-white/10 bg-[#16161A] text-white/85 hover:border-[#A855F7]/60 hover:bg-[#A855F7]/10'
+                              : 'border-fel-wire-10 bg-[#16161A] text-fel-white-50'
+                          : 'border-fel-wire-10 bg-[#16161A] text-fel-white-85 hover:border-[#A855F7]/60 hover:bg-[#A855F7]/10'
                       }`}
                     >
-                      <span className="mr-2 font-mono text-xs text-white/50">{String.fromCharCode(65 + i)}</span>
+                      <span className="mr-2 font-mono text-xs text-fel-white-50">{String.fromCharCode(65 + i)}</span>
                       {opt}
                     </button>
                   );

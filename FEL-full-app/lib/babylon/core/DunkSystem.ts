@@ -82,6 +82,10 @@ export const SPIN_720: DunkTrick = { id: 'spin720', label: '720', dir: 'right', 
 /** The 360 can become a 720 until this far through its turn (the second revolution needs the rest of the window). */
 export const SPIN_720_UPGRADE_BY = 0.55;
 
+/** AUT 360 (owner, 2026-12-25): the 360 with both hands on the ball from the floor to the ring, off two feet. The 360's own press with the two-hand slam's
+ *  stick held (up): one hand is the scoop, two hands is this; it lives in its whole take only (core/WholeDunk AUT_TAKE, knob anim.wholeAutOn, ships 0). (difficulty and window cost: proposed, the owner's to set) */
+export const AUT_360: DunkTrick = { id: 'aut360', label: 'AUT 360', dir: 'right', btn: 'B', clip: 'dunk_360_scoop', difficulty: 3.2, windowCost: 0.36 };
+
 /** Trick id by its clip (the replay re-fires clips; the posture layer wants the trick). */
 export const DUNK_TRICK_ID_BY_CLIP: Record<string, string> = Object.fromEntries([...DUNK_TRICKS, SPIN_720].map((t) => [t.clip, t.id]));
 
@@ -159,12 +163,13 @@ export function runwayTrickById(id: RunwayTrick['id']): RunwayTrick { return RUN
 export const RUN_COMMIT_TEACH = 'GO UP';
 /** Runway tricks thrown from standing, not on the run. */
 export const STANDING_ONLY = new Set(['selflob']);
-export function runwayTeachLine(s: { distToLine: number; speed: number; ballThrown: boolean; committed?: boolean; dubble?: boolean }): string {
+export function runwayTeachLine(s: { distToLine: number; speed: number; ballThrown: boolean; committed?: boolean; dubble?: boolean; also?: string }): string {
   if (s.ballThrown) return 'CATCH IT — take it to the rim';
   if (s.dubble) return 'DUBBLE UP — A to go up over him · the ball comes off his head in the air';   // DUNK MOTION phase 10
   const moves = RUNWAY_TRICKS.filter((t) => t.teach && !STANDING_ONLY.has(t.id))
     .map((t) => `${t.btn}${t.dir ? `+${t.dir.toUpperCase()}` : ''} ${t.teach}`);
   if (!s.committed) moves.unshift(`Y ${RUN_COMMIT_TEACH}`);
+  if (s.also) moves.push(s.also);   // lane/motion-dunks: the between-the-legs on the last steps, while its switch is on
   return `${moves.join(' · ')} — then release to jump`;
 }
 /** A dunk that catches its own toss (or a passer's) is judged on top of the flight. */
@@ -196,6 +201,7 @@ export const DUNK_CUES: Record<string, DunkCue> = {
   // flush (Wilkins). Fired at the rise, its 0.6 s capture was over by the hang and the flight waited 0.4 s for the slam.
   windmill:    { fire: 'rise', last: 'hang', facing: 'faceRim' },   // phase 6: the circle at real speed (0.85 s) needs the flight from the rise; paced to the slam
   spin360:     { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 1 },   // the turn needs the flight: rise → carry-up
+  aut360:      { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 1 },   // the 360's own beats
   spin720:     { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 2 },   // phase 10b: the 360 thrown again — two turns in the same window
   eastbay:     { fire: 'rise', last: 'hang',    facing: 'faceRim' },                 // a 1.5 s body: it has to start early
   tomahawk:    { fire: 'hang', last: 'preSlam', facing: 'faceRim' },
@@ -319,10 +325,14 @@ const TAU = Math.PI * 2;
 /** A turn's plan: `turns` whole turns in all (the target is turns·2π), leaving yaw `y0` at rate `v0` (rad per clip second) at
  *  `from` — 0 and 0 for a turn from standing — and landed inside SPIN_LAND_FRAC of the window to `until`. `prev` is the plan it grew
  *  out of (the 360 a 720 extended), `start` where the whole turn began. */
-export interface SpinRecord { turns: number; from: number; until: number; y0?: number; v0?: number; prev?: SpinRecord; start?: number }
+/** THE OWNER'S TURN (lane/motion-dunks): fast as the feet leave, nearly stopped as he looks for the ring. Measured on his 360 scoop: 24 % of the turn from
+ *  take-off to the ring by a fifth of the way, 57 % by two fifths, 78 % by two thirds. 1.6 gives 23, 60 and 91. It needs no hold at the end
+ *  (SPIN_LAND_FRAC): nine tenths of the way through 1 degree is left. */
+export const TURN_EASE = 1.6;
+export interface SpinRecord { turns: number; from: number; until: number; y0?: number; v0?: number; prev?: SpinRecord; start?: number; /** the pace of the turn: undefined = even (as it was), TURN_EASE = the owner's */ ease?: number }
 export class DunkSpin {
   private turns = 0; private from = 0; private until = 0; private yawNow = 0; private settling = false;
-  private y0 = 0; private v0 = 0; private prev: SpinRecord | undefined; private start0: number | undefined;
+  private y0 = 0; private v0 = 0; private prev: SpinRecord | undefined; private start0: number | undefined; private ease: number | undefined;
   get yaw(): number { return this.yawNow; }
   /** A turn is in progress or still settling. */
   get active(): boolean { return this.turns !== 0 || this.settling; }
@@ -330,9 +340,11 @@ export class DunkSpin {
     const r: SpinRecord = { turns: this.turns, from: this.from, until: this.until };
     if (this.y0 || this.v0) { r.y0 = this.y0; r.v0 = this.v0; }
     if (this.prev) { r.prev = this.prev; r.start = this.start0; }
+    if (this.ease) r.ease = this.ease;
     return r;
   }
-  start(turns: number, from: number, until: number): void {
+  start(turns: number, from: number, until: number, ease?: number): void {
+    this.ease = ease;
     this.turns = turns; this.from = from; this.until = Math.max(from + 0.05, until); this.settling = false;
     this.y0 = 0; this.v0 = 0; this.prev = undefined; this.start0 = undefined;
   }
@@ -360,11 +372,11 @@ export class DunkSpin {
     // The turn is finished inside SPIN_LAND_FRAC of its window and the rest is a settled, rim-facing beat before the
     // carry-up. Same wind-up, same eased catch, just not spread over the reach.
     // (phase 10b: written as the cubic Hermite from (y0, v0) to the whole turn at rest — with y0 = v0 = 0 it IS that smoothstep.)
-    const d = (rec.until - rec.from) * SPIN_LAND_FRAC;
-    const u = Math.min(1, Math.max(0, (t - rec.from) / d));
+    const e = rec.ease ?? 1, d = (rec.until - rec.from) * (rec.ease ? 1 : SPIN_LAND_FRAC);
+    const x = Math.min(1, Math.max(0, (t - rec.from) / d)), u = rec.ease ? 1 - (1 - x) ** e : x;
     const u2 = u * u, u3 = u2 * u, k = 3 * u2 - 2 * u3;
     if (u >= 1 || k >= 1) return 0;   // a completed turn IS rim-facing: 0, not 2π (nothing to unwind)
-    return (2 * u3 - 3 * u2 + 1) * (rec.y0 ?? 0) + (u3 - 2 * u2 + u) * d * (rec.v0 ?? 0) + k * rec.turns * TAU;
+    return (2 * u3 - 3 * u2 + 1) * (rec.y0 ?? 0) + (u3 - 2 * u2 + u) * (d / e) * (rec.v0 ?? 0) + k * rec.turns * TAU;
   }
   /** Drive from the flight's clip time. */
   update(t: number): number {
@@ -446,6 +458,7 @@ export const SIGNATURE_DUNKS: readonly SignatureDunk[] = [
   // legs, the right hand. And the 720 — two whole turns before the slam — first thrown by Taurian "Air Up There" Fontenette (AND1, 2006).
   { id: 'cartwheel_eastbay', runway: 'cartwheel', air: ['eastbay'], name: 'THE CARTWHEEL EASTBAY', by: 'FLIGHT NIGHT', nod: 1.6 },
   { id: '720', air: ['spin720'], name: 'THE 720', by: 'FLIGHT NIGHT', nod: 1.4 },
+  { id: 'aut360', air: ['aut360'], name: 'AUT 360', by: 'FLIGHT NIGHT', nod: 0.6 },
   // THE CHAINS (owner, 2026-09-16). Named combinations, in the order they have to be thrown — a signature is a
   // sequence, not a set, so throwing the same two the other way round is a combo but not THIS combo.
   { id: 'btb_btl', air: ['behindback', 'betweenlegs'], name: 'BEHIND THE BACK BETWEEN THE LEGS', by: 'FLIGHT NIGHT', nod: 1.4 },

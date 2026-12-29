@@ -10,6 +10,9 @@
 import { useEffect, useState } from 'react';
 import { Trophy, TrendingUp, Medal, Loader2 } from 'lucide-react';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { BodyMarkLine, useBodyMark } from '@/components/prq-real/mark';
 import { ladderPrizesShown, LADDER_PRIZES_PAUSED_LINE } from '@/lib/ladder-payouts';
 
 export interface Entry { userId?: string; name?: string; bestScore: number; rank?: number; isMe?: boolean }
@@ -20,6 +23,8 @@ export function LadderView() {
   const [current, setCurrent] = useState<{ season: Season | null; entries: Entry[] } | null>(null);
   const [past, setPast] = useState<Past[]>([]);
   const [prq, setPrq] = useState<PrqDisplay | null>(null);   // QA P0-01: the measured PRQ, never the seeded profile number
+  const [body, setBody] = useState<BodyWho | null>(null);   // PRQ-REAL: at prq.realOn 1 your own body rating stands here, nobody else's
+  const real = prqRealOn(), mark = useBodyMark(body);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -33,6 +38,7 @@ export function LadderView() {
       setCurrent({ season: cur?.season ?? null, entries: (cur?.entries ?? []).map((e: Entry, i: number) => ({ ...e, rank: i + 1 })) });
       setPast(res?.seasons ?? []);
       setPrq(prof ? readPrqDisplay(prof) : null);
+      if (prqRealOn()) setBody(readBodyWho(prof));
       setState('ready');
     }).catch(() => { if (live) setState('error'); });
     return () => { live = false; };
@@ -40,16 +46,19 @@ export function LadderView() {
 
   return (
     <main className="mx-auto max-w-[900px] px-4 py-6">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="fel-heading text-3xl font-bold">MASTERY LADDER</h1>
-        {prq && (
-          <div className="flex items-center gap-2 font-mono text-sm" style={{ color: prq.color }}>
+      {/* VISUAL-PASS-3: on a 390 px phone the title and the PRQ badge shared one line and both broke in two ("MASTERY / LADDER",
+          "PRQ — · NOT / MEASURED"). Each keeps to one line now; when both do not fit, the badge goes under the title. */}
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="fel-heading whitespace-nowrap text-3xl font-bold">MASTERY LADDER</h1>
+        {real && <BodyMarkLine mark={mark} ask />}
+        {!real && prq && (
+          <div className="flex items-center gap-2 whitespace-nowrap font-mono text-sm" style={{ color: prq.color }}>
             <TrendingUp className="h-4 w-4" /> {prq.badge}
           </div>
         )}
       </div>
       {state === 'loading' && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#00E5FF]" /></div>}
-      {state === 'error' && <p className="text-white/60">The ladder could not load. Try again in a moment.</p>}
+      {state === 'error' && <p className="text-fel-white-60">The ladder could not load. Try again in a moment.</p>}
       {state === 'ready' && <LadderBoard current={current} past={past} />}
     </main>
   );
@@ -67,36 +76,36 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
   const pool = (n: number | undefined, tail: string) => (prizesShown && typeof n === 'number' ? ` · ${n.toLocaleString('en-US')} ${tail}` : '');
   return (
     <>
-          <section className="mb-8 rounded-lg border border-white/10 bg-white/[0.03] p-4">
-            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-white/50">
+          <section className="mb-8 rounded-lg border border-fel-wire-10 bg-white/[0.03] p-4">
+            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-fel-white-50">
               <Trophy className="h-4 w-4 text-[#FFD700]" /> This week{current?.season ? ` · ${current.season.mode}${pool(current.season.prizePool, 'LC pool')}` : ''}
             </div>
-            {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-white/50">{LADDER_PRIZES_PAUSED_LINE}</p>}
+            {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-fel-white-50">{LADDER_PRIZES_PAUSED_LINE}</p>}
             {!current?.season ? (
-              <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from the Arena to open it.</p>
+              <p className="text-fel-white-60">No season is open this week yet. Play a ranked mode and enter from Practice Duels to open it.</p>
             ) : current.entries.length === 0 ? (
-              <p className="text-white/60">The board is empty. The first entry sets the bar.</p>
+              <p className="text-fel-white-60">The board is empty. The first entry sets the bar.</p>
             ) : (
               <ol className="divide-y divide-white/5">
                 {current.entries.slice(0, 20).map((e) => (
-                  <li key={`${e.userId ?? e.name}-${e.rank}`} className={`flex items-center justify-between py-2 font-mono text-sm ${e.isMe ? 'text-[#00E5FF]' : 'text-white/80'}`}>
-                    <span className="flex items-center gap-3"><span className="w-6 text-right text-white/50">{e.rank}</span>{e.name ?? 'Anon'}{e.isMe ? ' · you' : ''}</span>
+                  <li key={`${e.userId ?? e.name}-${e.rank}`} className={`flex items-center justify-between py-2 font-mono text-sm ${e.isMe ? 'text-[#00E5FF]' : 'text-fel-white-80'}`}>
+                    <span className="flex items-center gap-3"><span className="w-6 text-right text-fel-white-50">{e.rank}</span>{e.name ?? 'Anon'}{e.isMe ? ' · you' : ''}</span>
                     <span className="tabular-nums">{e.bestScore.toLocaleString('en-US')}</span>
                   </li>
                 ))}
               </ol>
             )}
-            {me && <p className="mt-3 font-mono text-xs text-white/50">Your standing: #{me.rank} of {current?.entries.length}</p>}
+            {me && <p className="mt-3 font-mono text-xs text-fel-white-50">Your standing: #{me.rank} of {current?.entries.length}</p>}
           </section>
           <section>
-            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-white/50"><Medal className="h-4 w-4 text-[#A855F7]" /> Recent seasons</div>
-            {past.length === 0 ? <p className="text-white/60">No season has finalized yet.</p> : (
+            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-fel-white-50"><Medal className="h-4 w-4 text-[#A855F7]" /> Recent seasons</div>
+            {past.length === 0 ? <p className="text-fel-white-60">No season has finalized yet.</p> : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {past.map((s) => (
-                  <div key={s.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                    <div className="mb-2 font-mono text-xs text-white/50">{new Date(s.weekStart).toLocaleDateString()} · {s.mode}{pool(s.prizePool, 'LC')}</div>
+                  <div key={s.id} className="rounded-lg border border-fel-wire-10 bg-white/[0.03] p-3">
+                    <div className="mb-2 font-mono text-xs text-fel-white-50">{new Date(s.weekStart).toLocaleDateString()} · {s.mode}{pool(s.prizePool, 'LC')}</div>
                     <ol className="space-y-1 font-mono text-sm">
-                      {s.winners.map((w) => (<li key={w.rank} className="flex justify-between text-white/80"><span>#{w.rank} {w.name}{w.isMe ? ' · you' : ''}</span><span className="tabular-nums">{w.bestScore.toLocaleString('en-US')}{prizesShown && typeof w.prize === 'number' ? ` · +${w.prize} LC` : ''}</span></li>))}
+                      {s.winners.map((w) => (<li key={w.rank} className="flex justify-between text-fel-white-80"><span>#{w.rank} {w.name}{w.isMe ? ' · you' : ''}</span><span className="tabular-nums">{w.bestScore.toLocaleString('en-US')}{prizesShown && typeof w.prize === 'number' ? ` · +${w.prize} LC` : ''}</span></li>))}
                     </ol>
                   </div>
                 ))}

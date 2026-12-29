@@ -23,14 +23,14 @@ function StationRow({ s, prev }: { s: MyStation; prev: MyStation | null }) {
   return (
     <li className="rounded-lg bg-white/[0.04] p-3" data-my-station={s.id} data-vs={v.vsLast ?? 'none'}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm text-white/80">{stationName(s)}</span>
+        <span className="text-sm text-fel-white-80">{stationName(s)}</span>
         <span className="font-mono text-lg font-black tabular-nums text-white">{formatValue(s.kind, s.best)}</span>
       </div>
-      <div className="mt-0.5 flex justify-between gap-2 text-xs text-white/50">
+      <div className="mt-0.5 flex justify-between gap-2 text-xs text-fel-white-50">
         <span>{s.attempts.map((a) => (a === null ? 'X' : formatValue(s.kind, a))).join(' · ')}{s.touchCm != null ? ` · touch ${formatValue('approach', s.touchCm)}` : ''}</span>
         {s.rank && <span className="shrink-0">{ordinal(s.rank)} of {s.of}</span>}
       </div>
-      {v.vsLine ? <div className="mt-1 text-xs text-white/70" data-my-station-vs>{v.vsLine}</div> : null}
+      {v.vsLine ? <div className="mt-1 text-xs text-fel-white-70" data-my-station-vs>{v.vsLine}</div> : null}
     </li>
   );
 }
@@ -42,8 +42,8 @@ function StationRow({ s, prev }: { s: MyStation; prev: MyStation | null }) {
  */
 export function MyCombines({ available, events }: { available: boolean; events: readonly MyCombine[] }) {
   const lead = say(ATHLETE_PAGE_LINE);
-  if (!available) return <div data-my-combines="soon"><p className="fel-card rounded-xl p-4 text-sm text-white/70">{MINE_COMING_SOON} Your own tests work today.</p><DarkInstead links={MINE_SOON_INSTEAD} /></div>;
-  if (!events.length) return <p className="fel-card rounded-xl p-4 text-sm text-white/70" data-my-combines="none">{MINE_NONE}</p>;
+  if (!available) return <div data-my-combines="soon"><p className="fel-card rounded-xl p-4 text-sm text-fel-white-70">{MINE_COMING_SOON} Your own tests work today.</p><DarkInstead links={MINE_SOON_INSTEAD} /></div>;
+  if (!events.length) return <p className="fel-card rounded-xl p-4 text-sm text-fel-white-70" data-my-combines="none">{MINE_NONE}</p>;
   const newest = [...events].sort((a, b) => b.createdAt - a.createdAt);
   const top = newest[0];
   const first = top.stations.find((x) => x.best !== null) ?? null;
@@ -53,7 +53,7 @@ export function MyCombines({ available, events }: { available: boolean; events: 
         <ResultCard reveal={false} fill view={stationView(first, previousStation(newest, top.id, first.id), { label: MINE_PROGRESS, href: PROGRESS_HREF })}
           details={<p className={LOOK.detail}>{top.name} · {new Date(top.createdAt).toLocaleDateString()}. {NO_ACCURACY_LINE}</p>} />
       ) : null}
-      {lead && <p className="text-sm text-white/60">{lead}</p>}
+      {lead && <p className="text-sm text-fel-white-60">{lead}</p>}
       {newest.map((e) => (
         <section key={e.id} className="fel-card space-y-3 rounded-xl p-4" data-my-combine={e.id}>
           <header>

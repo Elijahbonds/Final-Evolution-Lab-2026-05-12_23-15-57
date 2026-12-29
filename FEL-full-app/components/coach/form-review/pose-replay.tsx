@@ -50,8 +50,8 @@ function Pane({ image, aspect, colour, label, highlight }: { image: Lm[] | null;
   return (
     <div className="min-w-0 flex-1">
       <canvas ref={ref} width={W} height={H} role="img" aria-label={`${label}: skeleton replay`} data-replay-canvas={label}
-        className="mx-auto block h-auto w-full max-w-[240px] rounded-lg bg-black/40" />
-      <p className="mt-1 text-center text-xs font-semibold text-white/70">{label}</p>
+        className="mx-auto block h-auto w-full max-w-[240px] rounded-lg bg-fel-backdrop-40" />
+      <p className="mt-1 text-center text-xs font-semibold text-fel-white-70">{label}</p>
     </div>
   );
 }
@@ -74,12 +74,12 @@ export function PoseReplay({ tracks, aspect, rep, best }: { tracks: readonly Pos
   const ring = useMemo(() => faultJoints(rep.fault, rep.side), [rep.fault, rep.side]);
   const none = useMemo(() => [] as number[], []);
   if (!main || !n) {
-    return <p className="rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-white/50" data-replay-missing>No replay kept for rep {rep.n} (replays are kept 90 days).</p>;
+    return <p className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-30 p-3 text-xs text-fel-white-50" data-replay-missing>No replay kept for rep {rep.n} (replays are kept 90 days).</p>;
   }
   const frame = main.frames[Math.min(i, n - 1)];
   const cmpFrame = cmp && cmp.length ? cmp[Math.min(cmp.length - 1, Math.round((i / Math.max(1, n - 1)) * (cmp.length - 1)))] : null;
   return (
-    <figure data-pose-replay={rep.n} className="rounded-xl border border-white/10 bg-black/30 p-2">
+    <figure data-pose-replay={rep.n} className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-2">
       <div className="flex gap-2">
         <Pane image={frame} aspect={aspect} colour={SKELETON_COLOURS.fault} label={rep.label} highlight={ring} />
         {cmpFrame && best ? <Pane image={cmpFrame} aspect={aspect} colour={SKELETON_COLOURS.clean} label={best.label} highlight={none} /> : null}
@@ -87,7 +87,7 @@ export function PoseReplay({ tracks, aspect, rep, best }: { tracks: readonly Pos
       {n > 1 ? (
         <div className="mt-2 flex items-center gap-2">
           <button type="button" data-replay-play onClick={() => setPlaying((p) => !p)} aria-pressed={playing}
-            className="min-h-11 min-w-16 rounded-full border border-white/20 px-4 text-sm font-semibold text-white">{playing ? 'Pause' : 'Play'}</button>
+            className="min-h-11 min-w-16 rounded-full border border-fel-wire-20 px-4 text-sm font-semibold text-white">{playing ? 'Pause' : 'Play'}</button>
           <input type="range" aria-label="Scrub the rep" min={0} max={n - 1} step={1} value={Math.min(i, n - 1)}
             onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="min-h-11 min-w-0 flex-1" />
         </div>

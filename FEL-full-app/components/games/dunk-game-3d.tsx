@@ -19,6 +19,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -719,7 +720,7 @@ function DunkScene({
         qteResult: s.qteResult, combo: s.combo, comboMult: s.comboMult,
         prqPops,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
         crowdFlash: s.crowdFlash.alpha,
         tossType: s.tossType, modifier: s.modifier, modifierArmed: s.modifierArmed,
@@ -823,7 +824,7 @@ export default function Dunk3D(props: GameProps) {
     <div
       ref={canvasRef}
       onClick={() => canvasRef.current?.focus()}
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(168,85,247,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(168,85,247,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -861,11 +862,11 @@ export default function Dunk3D(props: GameProps) {
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
             <div className="flex items-center gap-5 px-5 py-1.5 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(168,85,247,0.25)' }}>
               <span className="text-2xl font-bold text-[#A855F7]">{hud.pScore.toFixed(1)}</span>
-              <span className="text-[12px] text-white/60 font-mono">DUNK · FIRST TO 21</span>
+              <span className="text-[12px] text-fel-white-60 font-mono">DUNK · FIRST TO 21</span>
               <span className="text-2xl font-bold text-[#FF3366]">{hud.aiScore.toFixed(1)}</span>
             </div>
-            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               <span style={{ color: '#FFD700' }}>{hud.style}</span>
               <span style={{ color: '#00E5FF' }}>{hud.tossType.toUpperCase()}</span>
@@ -902,7 +903,7 @@ export default function Dunk3D(props: GameProps) {
                       <path d={path} stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     <div className="text-[12px] font-bold tracking-widest" style={{ color }}>{label}</div>
-                    <div className="text-[12px] font-mono text-white/50 leading-none">{hint}</div>
+                    <div className="text-[12px] font-mono text-fel-white-50 leading-none">{hint}</div>
                   </button>
                 );
               })}
@@ -912,8 +913,8 @@ export default function Dunk3D(props: GameProps) {
           {/* Charge meter */}
           {hud.phase === 'charge' && (
             <div className="absolute left-1/2 bottom-24 -translate-x-1/2 w-56">
-              <div className="text-center text-xs font-mono text-white/70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>CHARGE</div>
-              <div className="relative h-3 rounded bg-black/60 overflow-hidden">
+              <div className="text-center text-xs font-mono text-fel-white-70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>CHARGE</div>
+              <div className="relative h-3 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="h-full rounded" style={{ width: `${hud.charge * 100}%`, background: 'linear-gradient(to right,#00E5FF,#A855F7)' }} />
               </div>
             </div>
@@ -941,7 +942,7 @@ export default function Dunk3D(props: GameProps) {
                     }}
                   >
                     <span className="text-[12px] font-bold tracking-wider" style={{ color: active ? '#00E5FF' : 'rgba(255,255,255,0.75)' }}>{label}</span>
-                    {device !== 'touch' && <span className="text-[12px] font-mono text-white/50 leading-none">{key}</span>}
+                    {device !== 'touch' && <span className="text-[12px] font-mono text-fel-white-50 leading-none">{key}</span>}
                   </button>
                 );
               })}
@@ -952,7 +953,7 @@ export default function Dunk3D(props: GameProps) {
           {hud.phase === 'airborne' && hud.qteActive && (
             <div className="absolute left-1/2 top-[42%] -translate-x-1/2 text-center">
               <div className="text-2xl font-bold text-[#FFD700] mb-1" style={{ textShadow: '0 0 16px rgba(255,215,0,0.6)' }}>SLAM!</div>
-              <div className="relative h-2 w-40 rounded bg-black/60 overflow-hidden mx-auto">
+              <div className="relative h-2 w-40 rounded bg-fel-backdrop-60 overflow-hidden mx-auto">
                 <div className="absolute inset-y-0 bg-[#00FF9D]/40" style={{ left: '30%', width: '40%' }} />
                 <div className="absolute inset-y-0 w-1 bg-[#FFD700]" style={{ left: `${Math.min(hud.qteT / hud.qteWindow, 1) * 100}%` }} />
               </div>
@@ -1042,12 +1043,12 @@ export default function Dunk3D(props: GameProps) {
         <div className="absolute inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(5,5,8,0.82)', backdropFilter: 'blur(6px)' }}>
           <div className="rounded-xl px-6 py-5 text-center" style={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(168,85,247,0.25)' }}>
             <div className="text-sm font-bold text-[#A855F7] mb-3">CONTROLS — FLIGHT NIGHT</div>
-            <div className="text-xs text-white/70 space-y-1 font-mono">
+            <div className="text-xs text-fel-white-70 space-y-1 font-mono">
               {(device === 'touch' ? MODE_BINDINGS['basketball_dunk'].touch : MODE_BINDINGS['basketball_dunk'].desktop).map((b, i) => (
                 <div key={i}><span className="text-white">{b.key}</span> — {b.label}</div>
               ))}
             </div>
-            <div className="mt-3 text-[12px] text-white/50">{device === 'touch' ? 'TAP TO START' : 'PRESS ANY KEY TO START'}</div>
+            <div className="mt-3 text-[12px] text-fel-white-50">{device === 'touch' ? 'TAP TO START' : 'PRESS ANY KEY TO START'}</div>
           </div>
         </div>
       )}

@@ -21,7 +21,7 @@ export default async function CoachBusinessPage() {
     <div className="min-h-screen bg-fel-bg pb-20">
       {askYear ? <div className="mx-auto max-w-3xl px-4 pt-4"><SellerBirthYearPrompt next="/coach/business" /></div> : null}
       {isCoachFeeCardEnabled() ? (
-        <p className="mx-auto max-w-3xl px-4 pt-4 text-base text-white/75">
+        <p className="mx-auto max-w-3xl px-4 pt-4 text-base text-fel-white-75">
           <Link href={FEE_CARD_LINK.href} className="underline" data-fee-card-link>{FEE_CARD_COPY.businessLink}</Link>
         </p>
       ) : null}

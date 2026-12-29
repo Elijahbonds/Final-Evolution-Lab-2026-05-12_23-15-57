@@ -92,7 +92,7 @@ export type ArenaStartVerdict =
 
 /** The words for an answer the room could not get (after every retry): the start may or may not have gone in. */
 export const ARENA_START_UNKNOWN =
-  "Couldn't confirm your START with the Arena. Press START again: if it went through, the same attempt is picked up.";
+  "Couldn't confirm your START with Practice Duels. Press START again: if it went through, the same attempt is picked up.";
 
 export function arenaStartVerdict(r: ArenaPostResult): ArenaStartVerdict {
   const b = r.body ?? {};
@@ -104,13 +104,13 @@ export function arenaStartVerdict(r: ArenaPostResult): ArenaStartVerdict {
   // no answer, or a server error after every retry: the outcome is unknown — never "nothing was used"
   if (r.status === null || r.status >= 500) return { kind: 'retry', line: ARENA_START_UNKNOWN };
   // anything else is the Arena's final word (closed, expired, too late, already scored, pre-house-beat, not a player…)
-  return { kind: 'refused', line: text(b.detail) ?? `The Arena said no (${r.status}).` };
+  return { kind: 'refused', line: text(b.detail) ?? `Practice Duels said no (${r.status}).` };
 }
 
 /** What the room does with FINISH's answer. */
 export type ArenaFinishVerdict = { kind: 'sent'; score: number | null } | { kind: 'unsent'; line: string; final: boolean };
 export const ARENA_FINISH_UNSENT =
-  "Your set didn't reach the Arena — it's kept on this device. SEND AGAIN, or reopen this duel before it expires and it is sent then.";
+  "Your set didn't reach Practice Duels — it's kept on this device. SEND AGAIN, or reopen this duel before it expires and it is sent then.";
 
 export function arenaFinishVerdict(r: ArenaPostResult): ArenaFinishVerdict {
   const b = r.body ?? {};
@@ -120,7 +120,7 @@ export function arenaFinishVerdict(r: ArenaPostResult): ArenaFinishVerdict {
   if (r.status === 409 && b.error === 'ALREADY_FINISHED') return { kind: 'sent', score: num(b.score) };
   if (r.status === null || r.status >= 500) return { kind: 'unsent', line: ARENA_FINISH_UNSENT, final: false };
   // a refusal a retry cannot change (the list refused, the duel closed or expired): said as the Arena said it
-  return { kind: 'unsent', line: `Your set was refused by the Arena: ${text(b.detail) ?? r.status}.`, final: true };
+  return { kind: 'unsent', line: `Your set was refused by Practice Duels: ${text(b.detail) ?? r.status}.`, final: true };
 }
 
 // ── the set kept on the device until the Arena has it ─────────────────────────────────────────────────────────────

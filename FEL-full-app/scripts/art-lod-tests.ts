@@ -38,8 +38,8 @@ interface BodyRec { sha256: string; triangles: number; levels: Record<string, Le
 async function main(): Promise<void> {
   const manifest = JSON.parse(fs.readFileSync(path.join(APP, 'lib/babylon/config/bodyLods.json'), 'utf8')) as { bodies: Record<string, BodyRec>; levels: unknown };
   const rivals = fs.readdirSync(path.join(PUBLIC, 'models/rivals')).filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => `/models/rivals/${f}`);
-  const players = path.join(PUBLIC, 'models/players'), made = fs.readdirSync(players).filter((n) => fs.existsSync(path.join(players, n, 'made.json')));
-  const finished = ['hero-one', 'cast-one', ...made].map((n) => `/models/players/${n}/${n}.glb`);   // lane/cast-one: the finished characters carry the same set
+  const made = (set: string): string[] => { const dir = path.join(PUBLIC, 'models', set); return fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'made.json'))).map((n) => `/models/${set}/${n}/${n}.glb`) : []; };
+  const finished = ['/models/players/hero-one/hero-one.glb', '/models/players/cast-one/cast-one.glb', ...made('players'), ...made('rivals-one')];   // lane/cast-one: the finished characters carry the same set
   const shipped = ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb', ...rivals, ...finished];
 
   ok(`the 2 kit bodies, the ${rivals.length} rivals and the ${finished.length} finished characters each have a LOD record`, () => {
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   // the LOD files are only ever beside a body that has a record (no orphan the phone could be sent to)
   ok('no LOD file without a record', () => {
     const orphans: string[] = [];
-    for (const dir of ['models/candidates', 'models/rivals', 'models/players/hero-one', 'models/players/cast-one']) for (const f of fs.readdirSync(path.join(PUBLIC, dir))) {
+    for (const dir of ['models/candidates', 'models/rivals', ...new Set(finished.map((u) => path.dirname(u).slice(1)))]) for (const f of fs.readdirSync(path.join(PUBLIC, dir))) {
       if (!/\.lod[1-3]\.glb$/.test(f)) continue;
       const url = `/${dir}/${f}`; if (!manifest.bodies[lodSourceOf(url)]) orphans.push(url);
     }

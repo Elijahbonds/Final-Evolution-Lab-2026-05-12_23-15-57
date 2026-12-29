@@ -24,7 +24,7 @@ export function SquadSection({ data }: { data: ProfileV2Data }) {
             </>
           ) : (
             <>
-              <p className="flex items-start gap-2 text-[14px] text-white/50"><Swords className="mt-0.5 h-4 w-4 shrink-0 text-[#C79BFF]" aria-hidden />No duels yet. Send a challenge and your record starts here.</p>
+              <p className="flex items-start gap-2 text-[14px] text-fel-white-50"><Swords className="mt-0.5 h-4 w-4 shrink-0 text-[#C79BFF]" aria-hidden />No duels yet. Send a challenge and your record starts here.</p>
               {/* EVERY-SCREEN P8b: the empty state leads on, with the section's own label */}
               <Link href="/multiplayer" className="mt-1 inline-flex min-h-11 items-center text-[14px] font-bold text-[#C79BFF] hover:underline">Challenge someone →</Link>
             </>
@@ -33,8 +33,8 @@ export function SquadSection({ data }: { data: ProfileV2Data }) {
             <ul className="mt-3 divide-y divide-white/[0.06]">
               {opponents.filter((o) => o !== rival).slice(0, 5).map((o) => (
                 <li key={o.name + o.lastAt} className="flex items-center justify-between gap-3 py-2 text-[14px]">
-                  <span className="min-w-0 truncate text-white/75">{o.name}</span>
-                  <span className="shrink-0 font-sans tabular-nums tabular-nums text-white/60">{o.wins}W {o.losses}L{o.draws ? ` ${o.draws}D` : ''}</span>
+                  <span className="min-w-0 truncate text-fel-white-75">{o.name}</span>
+                  <span className="shrink-0 font-sans tabular-nums tabular-nums text-fel-white-60">{o.wins}W {o.losses}L{o.draws ? ` ${o.draws}D` : ''}</span>
                 </li>
               ))}
             </ul>
@@ -53,7 +53,7 @@ export function SquadSection({ data }: { data: ProfileV2Data }) {
               ))}
             </dl>
           ) : (
-            <p className="mt-2 text-[14px] text-white/50">Share a score from any game’s finish card to dare a friend.</p>
+            <p className="mt-2 text-[14px] text-fel-white-50">Share a score from any game’s finish card to dare a friend.</p>
           )}
         </Card>
       </div>

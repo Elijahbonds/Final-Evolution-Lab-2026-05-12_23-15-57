@@ -61,14 +61,14 @@ function GateShell({ children }: { children: ReactNode }) {
   // moved up: the rig measured a layout shift of 0.154 on /play/mirror)
   return (
     <div className="flex min-h-[60vh] items-start justify-center p-6 pt-10">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] p-5">{children}</div>
+      <div className="w-full max-w-sm rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-5">{children}</div>
     </div>
   );
 }
 
 const primaryBtn = 'w-full rounded-xl bg-[#00E5FF] py-3 text-[15px] font-bold text-black disabled:opacity-50';
-const quietBtn = 'w-full rounded-xl border border-white/15 bg-transparent py-3 text-[14px] font-semibold text-white/70 disabled:opacity-50';
-const fieldCls = 'w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-[15px] text-white outline-none';
+const quietBtn = 'w-full rounded-xl border border-fel-wire-15 bg-transparent py-3 text-[14px] font-semibold text-white/70 disabled:opacity-50';
+const fieldCls = 'w-full rounded-xl border border-fel-wire-15 bg-fel-backdrop-30 px-4 py-3 text-[15px] text-white outline-none';
 
 /** The copy/share link row, shared between the fresh-request screen and the still-pending screen. */
 function LinkToShare({ token }: { token: string }) {
@@ -89,12 +89,12 @@ function LinkToShare({ token }: { token: string }) {
   // a sign-in wall they were not warned about.
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-[12px] leading-snug text-white/55">
+      <p className="text-[12px] leading-snug text-fel-white-55">
         FEL doesn&apos;t send this anywhere — copy the link and send it yourself, the same way you&apos;d share anything
         else from your phone (a text, a DM, however&apos;s easiest). They confirm it from their own FEL account (free
         to make) — opening it yourself won&apos;t confirm it.
       </p>
-      <div className="break-all rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white/70">{url}</div>
+      <div className="break-all rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-[12px] text-fel-white-70">{url}</div>
       <button type="button" onClick={copy} className={quietBtn}>
         {copied ? 'Copied' : 'Copy link'}
       </button>
@@ -172,7 +172,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
   if (stage === 'loading') {
     return (
       <GateShell>
-        <p className="text-[14px] text-white/60">Checking…</p>
+        <p className="text-[14px] text-fel-white-60">Checking…</p>
       </GateShell>
     );
   }
@@ -180,7 +180,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
   if (stage === 'error') {
     return (
       <GateShell>
-        <p className="text-[14px] text-white/60">Couldn&apos;t load this. Try again when your connection is back.</p>
+        <p className="text-[14px] text-fel-white-60">Couldn&apos;t load this. Try again when your connection is back.</p>
         <button type="button" onClick={retryStatus} className={`${quietBtn} mt-3`}>
           Try again
         </button>
@@ -195,7 +195,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
     return (
       <GateShell>
         <h2 className="text-[20px] font-black leading-tight text-white" data-pending-by="coach">Waiting on {status.pending.guardianName}</h2>
-        <p className="mt-2 text-[13.5px] leading-snug text-white/70">
+        <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">
           Your coach or camp asked {status.pending.guardianName} on {new Date(status.pending.requestedAt).toLocaleDateString()},
           and they have the link. Once {status.pending.guardianName} confirms it, this unlocks.
         </p>
@@ -210,7 +210,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
     return (
       <GateShell>
         <h2 className="text-[20px] font-black leading-tight text-white">Waiting on {status.pending.guardianName}</h2>
-        <p className="mt-2 text-[13.5px] leading-snug text-white/70">
+        <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">
           You asked on {new Date(status.pending.requestedAt).toLocaleDateString()}. Once they use the link below,
           this unlocks — no need to ask again.
         </p>
@@ -226,7 +226,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
     return (
       <GateShell>
         <h2 className="text-[20px] font-black leading-tight text-white">Almost there</h2>
-        <p className="mt-2 text-[13.5px] leading-snug text-white/70">
+        <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">
           Send this link to {guardianName || 'your parent or guardian'}. Once they confirm it, you&apos;re in.
         </p>
         <LinkToShare token={sentToken} />
@@ -238,7 +238,7 @@ export function GuardianConsentGate({ children }: { children: ReactNode }) {
   return (
     <GateShell>
       <h2 className="text-[20px] font-black leading-tight text-white">Ask a parent or guardian</h2>
-      <p className="mt-2 text-[13.5px] leading-snug text-white/70">
+      <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">
         {status?.status === 'revoked'
           ? 'A guardian consent on your account was withdrawn. Ask again so a camp plan your coach builds with you can go live.'
           : "Because you're under 18 (or haven't told us your birth year yet), a parent or guardian needs to say it's OK before a camp plan your coach builds with you can go live. This is safety, not a paywall — it's free either way."}

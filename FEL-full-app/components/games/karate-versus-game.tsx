@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { createDragonMoment, triggerDragonMoment, updateDragonMoment, drawDragonOverlay, applyDragonZoom } from '@/lib/camera-director';
@@ -287,7 +288,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
       }
 
       ctx.fillStyle = 'rgba(0,229,255,0.8)'; ctx.font = '12px "JetBrains Mono", monospace';
-      ctx.textAlign = 'right'; ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 90);
+      ctx.textAlign = 'right'; ctx.fillText(oldPrqLine(prq, gradeRef.current.label), W - 14, 90);
 
       if (roundMsgTimer > 0) {
         ctx.fillStyle = '#FFF'; ctx.font = 'bold 46px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
@@ -320,10 +321,10 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#160A0A]" style={{ aspectRatio: '16/9' }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#160A0A]" style={{ aspectRatio: '16/9' }}>
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">RIVAL ROUNDS</h2>
             <p className="max-w-md text-sm text-gray-300">
               Best of 3 vs the Champion. <span className="text-[#00FF9D]">SPACE</span> strikes — punish gold wind-ups. Hold <span className="text-[#00E5FF]">↓</span> to block incoming red attacks and build power. Full power? <span className="text-[#FFD700]">↑</span> unleashes the Dragon Palm.

@@ -9,6 +9,10 @@ import { Maximize2, Minimize2, ArrowLeft, Loader2 } from 'lucide-react';
 import { GAME_LOADING } from '@/components/games/game-loading';
 import type { PrqGrade } from '@/lib/prq';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { markAsBadge, readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { useBodyMark } from '@/components/prq-real/mark';
+import { gradeForPlay, oldPrqGain, scoreForPlay } from '@/lib/prq-real/play';   // lane/prq-real: at prq.realOn 1 no seeded PRQ reaches a game
 import { PhysicalGamepadPoller } from '@/lib/gamepad-bridge';
 import { getScheme } from '@/lib/input-schemes';
 import { isBabylon } from '@/components/three/flags';
@@ -46,17 +50,29 @@ import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder ph
 import { liveFeedClientOn } from '@/lib/nexus-studio/liveFeedSwitch';   // finish-p8: live Studio publications (off by default)
 import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
+import { coastReturnHref } from '@/lib/adventure/coast/spotReturn';   // lane/travel: and to the Coast's spot (leaving mid-game went to Play)
+import { leaveLabel } from '@/lib/adventure/coast/door';
 import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
 import { perfLiveSnapshot } from '@/lib/performance-grade/live';   // lane/perf-grade
 import { perfGradeOn } from '@/lib/performance-grade/switches';   // lane/perf-grade
+// quality pass 5 (#48, #50): the Teammate / Form grade and the challenges, two added side cards, each behind its own switch (both 0)
+import { FocusGradeCard } from '@/components/progress/focus-grade-card';
+import { ChallengesCard } from '@/components/progress/challenges-card';
+import { CHALLENGE_MODES } from '@/lib/progress/challenges';
+import { challengesOn, focusGradeOn } from '@/lib/progress/switches';
+import { ReputationRunFeed } from '@/components/reputation/when-on';   // quality pass 14: the end card counts an accepted run toward Reputation (rep.reputation, 0 = off)
+import { TournamentRunFeed } from '@/components/tournaments/when-on';   // quality pass 21: the end card counts an accepted run as the next bracket game of a solo tournament (tourney.solo, 0 = off)
+import { tournamentsOn } from '@/lib/tournaments/switches';
+import { reputationOn } from '@/lib/reputation/switches';
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
 } from '@/lib/carnival-run';
 import { withRef } from '@/lib/rewards/shareRef';   // lane/rewards-a (L8): the sharer's ?ref= on the challenge link
 import { ShareFelCard } from '@/components/rewards/share-fel-card';   // lane/rewards-a (L8): Share FEL + Friends you brought
+import { Title } from '@/components/ui/fel/title';
 /** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
 const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -147,7 +163,7 @@ export function GameShell(props: {
   gameProps?: Record<string, unknown>;
 }) {
   return (
-    <Suspense fallback={<div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#050505]"><Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" /><p className="text-[16px] text-white/60">{GAME_LOADING}</p></div>}>
+    <Suspense fallback={<div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#050505]"><Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" /><p className="text-[16px] text-fel-white-60">{GAME_LOADING}</p></div>}>
       <GameShellInner {...props} />
     </Suspense>
   );
@@ -171,7 +187,7 @@ function GameShellInner({
   const router = useRouter();
   // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
   const [leaveHref, setLeaveHref] = useState('/play');
-  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
+  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? coastReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
   // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
   const [court, setCourt] = useState('venice');
   useEffect(() => { setCourt(readPickedCourt()); }, []);
@@ -190,6 +206,7 @@ function GameShellInner({
   const shareRun = searchParams.has('share');
   // QA P0-01: `display` is what the header badge prints (the measured PRQ, lib/prq-display); prq / grade stay the modes'
   // difficulty inputs.
+  const [body, setBody] = useState<BodyWho | null>(null), realPrq = prqRealOn(), bodyBadge = markAsBadge(useBodyMark(body));
   const [profile, setProfile] = useState<{ prq: number; grade: PrqGrade; display: PrqDisplay } | null>(null);
   // Ship pass 2, Phase 4: the profile request failing (offline, server down)
   // used to leave the shell empty and silent — no game, no message. Measured
@@ -336,7 +353,8 @@ function GameShellInner({
       .then((j) => {
         if (!live) return;
         if (j?.grade) {
-          setProfile({ prq: j?.prq ?? 50, grade: j.grade, display: readPrqDisplay(j) });
+          if (prqRealOn()) setBody(readBodyWho(j));   // PRQ-REAL: the badge is the body rating; it never holds the game back
+          setProfile({ prq: scoreForPlay(j?.prq ?? 50), grade: gradeForPlay(j.grade), display: readPrqDisplay(j) });   // only the game reads prq and grade; the badge reads display
           // QA-H2: who is signed in; a finish a reload cut off is re-sent once that is known, and only that user's
           // (the server finishes a runId once: never paid twice)
           finishUser.current = typeof j?.profile?.userId === 'string' ? j.profile.userId : null;
@@ -408,7 +426,7 @@ function GameShellInner({
               // lane/rewards-a (L4, R15 / rw4 "stop showing the profile +N shards"): rewards.endCardProfileShards 0 = no shards tile
               shards: endCardShards(j?.shards ?? 0),
               credits: j?.credits ?? 0,
-              prqDelta: j?.prqDelta ?? 0,
+              prqDelta: oldPrqGain(j?.prqDelta ?? 0),
               prqAfter: j?.prqAfter ?? 0,
               grade: j?.grade,
               season: j?.season ?? null,
@@ -753,7 +771,7 @@ function GameShellInner({
   // The header itself is unchanged (CSS hides its tools upright); the menu draws its own BODY and graphics controls.
   const compact = useCompactHeader();
   const menuTools = compact.menu && !fullBleed && !streamOn
-    ? <MenuGameTools body={<BodyControl />} graphics={<GraphicsToggle id="fel-graphics-menu" />} prq={profile?.display}
+    ? <MenuGameTools body={<BodyControl />} graphics={<GraphicsToggle id="fel-graphics-menu" />} prq={realPrq ? bodyBadge : profile?.display}
         fullscreen={{ available: fsAvailable, on: fsOn, toggle: onFullscreen }} />
     : undefined;
 
@@ -762,7 +780,7 @@ function GameShellInner({
       {/* Sideways on a phone, the header is a fifth of the screen spent on a back link. It goes; the way out
           lives on the stage instead, where a thumb already is. */}
       <CompactHeaderStyle />
-      <header data-game-chrome ref={headerRef} {...compact.header} className={`sticky top-0 z-40 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md ${fullBleed || streamOn ? 'hidden' : ''}`}>
+      <header data-game-chrome ref={headerRef} {...compact.header} className={`sticky top-0 z-40 border-b border-fel-wire-10 bg-[#050505]/85 backdrop-blur-md ${fullBleed || streamOn ? 'hidden' : ''}`}>
         {/* PHONE-FIRST-SCREEN (2026-10-17): the row WRAPS. It needs ~600 px in one line, and a 393 px phone squeezed its
             items into 3-4 line stacks and still ran 104 px off the right edge (graphics select and full screen cut off).
             Wrapped, a phone gets two rows: Home · title · BODY, then PRQ · graphics · full screen (measured natural widths
@@ -773,13 +791,13 @@ function GameShellInner({
           <Link
             href={leaveHref === '/play' ? '/' : leaveHref}
             data-testid="game-header-back"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-fel-wire-10 px-2.5 py-1.5 text-xs font-medium text-fel-white-60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : 'Venice'}
+            <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : leaveLabel(leaveHref)}
           </Link>
           <div className="min-w-0">
-            <h1 className="fel-heading text-xl font-bold leading-none text-white">{title}</h1>
-            <p className="font-mono text-[12px] text-white/50">{headerVenue(mode, venue, court)}</p>
+            <Title kind="sheet">{title}</Title>
+            <p className="font-mono text-[12px] text-fel-white-50">{headerVenue(mode, venue, court)}</p>
           </div>
           {/* BODY CONTROL, for every mode at once. It is an input device, not a mode feature — poseControl maps
               a body to the same FelInput a gamepad produces and emitToLive posts it to whichever bus is running,
@@ -788,12 +806,15 @@ function GameShellInner({
               header to one more row (117 -> 169 px on a 390 x 844 phone) and the stage shrank under the player mid-countdown (layout
               shift 0.006 -> 0.05 in 3v3, measured). A harness game holds its place from the first frame, so the header never moves. */}
           <div className="ml-auto flex items-center gap-3">
+            {/* PRQ-REAL (prq.realOn 1): your body rating, or nothing. First in the pushed-right group, so its arrival moves nothing;
+                not under 640 px, where that row is full (there it is in the game's menu) */}
+            {bodyBadge && <span data-game-body className="hidden whitespace-nowrap rounded-md border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-cyan sm:inline">{bodyBadge.badge}</span>}
             {stageFitOn && isBabylon(mode) ? <span data-fel-pause-slot className="grid h-11 w-11 shrink-0 place-items-center"><PauseButton /></span> : <PauseButton />}
             <BodyControl />
           </div>
           {/* EVERY-SCREEN P2: the badge's place is held while the profile loads (it arrived late and the wrapped row
               moved under it: layout shift on every game screen) */}
-          {profile ? (
+          {realPrq ? null : profile ? (
             <span
               className="whitespace-nowrap rounded-md border px-2.5 py-1 font-mono text-xs"
               style={{ borderColor: `${profile.display.color}55`, color: profile.display.color }}
@@ -809,7 +830,7 @@ function GameShellInner({
               type="button"
               onClick={onFullscreen}
               aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-              className="grid h-11 w-11 place-items-center rounded-md border border-white/10 text-white/50
+              className="grid h-11 w-11 place-items-center rounded-md border border-fel-wire-10 text-fel-white-50
                          transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
             >
               {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -838,8 +859,8 @@ function GameShellInner({
             <Link
               href={leaveHref}
               aria-label="Leave the game"
-              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
-                         bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-fel-wire-15
+                         bg-fel-backdrop-50 text-fel-white-70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -849,8 +870,8 @@ function GameShellInner({
                 type="button"
                 onClick={onFullscreen}
                 aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
-                           bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
+                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-fel-wire-15
+                           bg-fel-backdrop-50 text-fel-white-70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
               >
                 {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
@@ -859,7 +880,7 @@ function GameShellInner({
         )}
         {!profile && unreachable && (
           <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-center">
-            <p className="font-mono text-sm text-white/80">Can&apos;t reach the server. Check your connection, then try again.</p>
+            <p className="font-mono text-sm text-fel-white-80">Can&apos;t reach the server. Check your connection, then try again.</p>
             <button type="button" onClick={() => setProfileTry((n) => n + 1)} className="rounded-md border border-[#00E5FF]/60 px-4 py-2 font-mono text-sm text-[#00E5FF]">RETRY</button>
           </div>
         )}
@@ -869,7 +890,7 @@ function GameShellInner({
             <PauseActionsContext.Provider value={pauseActions}>
             <ReplayInPlaceContext.Provider value={registerReplay}>
               <ThreeDErrorBoundary key={gameKey}>
-                <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
+                <Game grade={profile.grade} prq={profile.prq} prqDisplay={realPrq ? bodyBadge ?? undefined : profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
               </ThreeDErrorBoundary>
             </ReplayInPlaceContext.Provider>
             </PauseActionsContext.Provider>
@@ -877,7 +898,7 @@ function GameShellInner({
         ) : !unreachable ? (
           <div role="status" className="flex h-[60vh] flex-col items-center justify-center gap-3">
             <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" />
-            <p className="text-[16px] text-white/60">{GAME_LOADING}</p>
+            <p className="text-[16px] text-fel-white-60">{GAME_LOADING}</p>
           </div>
         ) : null}
 
@@ -911,7 +932,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
+              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{focusGradeOn() && !arenaRefused && <FocusGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{challengesOn() && !arenaRefused && CHALLENGE_MODES.includes(mode) && <ChallengesCard mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} />}{reputationOn() && !arenaRefused && <ReputationRunFeed mode={mode} run={result} live={perfLiveAtEnd.current} recap={recap} versusPlayer={Boolean(arenaMatchId)} />}{tournamentsOn() && !arenaRefused && !arenaMatchId && <TournamentRunFeed mode={mode} run={result} recap={recap} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />

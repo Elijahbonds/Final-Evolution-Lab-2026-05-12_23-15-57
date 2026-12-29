@@ -9,6 +9,7 @@ import { isCoachStoreEnabled } from '@/lib/flags';
 import { isStoreCoach } from '@/lib/coach-store/gate';
 import { isMissingTable, logStoreUnavailable } from '@/lib/coach-store/gate';
 import { reviewHref, reviewRole, reviewStudioOpen } from '@/lib/coach-store/reviewLink';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Video review' };
@@ -32,7 +33,7 @@ export default async function ReviewPage({ params }: { params: { bookingId: stri
   if (!role) notFound();
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-black text-white">Video review</h1>
+      <Title className="mb-4">Video review</Title>
       <ReviewStudio bookingId={booking.id} coach={role === 'coach'} />
     </main>
   );

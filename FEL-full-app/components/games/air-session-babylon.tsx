@@ -14,7 +14,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { BoostGauge } from './boost-hud';
-import { HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, hudColor } from './tv-hud';
+import { HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, hudColor, hudMomentTone } from './tv-hud';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 // Which harness currently owns a given canvas. React mounts effects twice in
@@ -178,7 +178,7 @@ export function makeAirHost(modeKey: string, title: string) {
 
     const readout = landingReadout(hud.banner, hud.best, airborne);
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
         {/* TV HUD (A9.13, lane/tv-hud): every readout on the shared system — same keys, same gates, same slots. */}
         <HudFrame>
@@ -206,7 +206,7 @@ export function makeAirHost(modeKey: string, title: string) {
               )}
             </div>
             {readout.banner && (
-              <HudText as="div" size="value" tone="you" className="mt-2">{readout.banner}</HudText>
+              <HudChip size="value" tone={hudMomentTone(readout.banner)} className="mt-2">{readout.banner}</HudChip>
             )}
             {typeof hud.note === 'string' && hud.note && (
               <HudText as="div" size="label" tone="heat" className="mt-1">{hud.note}</HudText>

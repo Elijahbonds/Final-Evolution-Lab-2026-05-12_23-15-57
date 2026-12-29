@@ -1,0 +1,37 @@
+{
+  "name": "kite",
+  "role": "opponent",
+  "note": "Athletic wing, bun.",
+  "sex": "woman",
+  "age": 24,
+  "build": "athletic",
+  "roots": {
+    "african": 10,
+    "european": 15,
+    "asian": 75
+  },
+  "skin": "light",
+  "eyes": "dark brown",
+  "expression": "focused",
+  "face": {
+    "shape": "diamond",
+    "brows": "natural",
+    "brow_shape": "straight",
+    "cheekbones": 2,
+    "eye_tilt": 2,
+    "nose_bridge": -2,
+    "jaw_width": 1,
+    "lips": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 67,
+    "main": "#ec3d93",
+    "side": "#26262b",
+    "trim": "white",
+    "shorts": "#26262b"
+  }
+}

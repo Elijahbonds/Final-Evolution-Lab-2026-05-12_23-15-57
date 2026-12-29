@@ -13,10 +13,11 @@ import type { DoorsOn } from './cityDoors';
 import { LIFE_STANDS, type ExtraStands, type LifeStand } from './cityLifePeople';
 import { cityLifeTimeOn, cityLifeSpotsOn, cityVehiclesOn, cityWeatherPick, routineStands, type RoutineSpot } from './cityTime';
 import { mountCityTime, type CityTime } from './cityTimeView';
-import { bikeRacks, rideUi, RACK_RING_R, FLAT_EPS, type BikeRack, type RideHere } from './cityVehicles';
+import { bikeRacks, rideUi, RACK_RING_R, type BikeRack, type RideHere } from './cityVehicles';
 import { cityErrands, ERRAND_RING_R, type ErrandPlace } from './cityErrands';
 import { mountRideView, type Rider, type RideView } from './cityRideView';
-import type { WeatherPick } from '@/lib/envWeather/plan';
+import type { TravelPiece } from '@/lib/adventure/travel/templates';   // lane/travel
+import type { Sky, WeatherPick } from '@/lib/envWeather/plan';
 import { doorsOnList } from './cityDoors';
 import { cityServiceDoors } from './cityServices';
 import { cityArtsDoors } from './cityArts';
@@ -37,6 +38,8 @@ export interface LifeTwoPlan {
   extra: ExtraStands | undefined;
   racks: BikeRack[];
   errands: readonly ErrandPlace[];
+  /** lane/travel (`travel.flow`): the kickers near the racks (none with the knob at 0). */
+  ramps?: readonly TravelPiece[];
   /** The racks' and the errand places' walk-ups (the page's cards read them by id). */
   spots: Spot[];
 }
@@ -119,6 +122,8 @@ export interface LifeTwo {
   /** The ride's pace for movement (undefined: the run, today). */
   rideTop(): number | undefined;
   hour(): number | null;
+  /** quality pass 28 (read only): the sky the weather drew last frame (lib/envWeather state), or null with no weather mounted. */
+  sky(): Sky | null;
   stats(): Record<string, unknown>;
   dispose(): void;
 }
@@ -132,19 +137,11 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
     ? mountCityTime(scene, { lights: w.lights, phone: w.tier === 'mobile', clock: plan.clock, pick: plan.pick, blockRain: plan.blockRain })
     : null;
   const view: RideView | null = plan.racks.length || plan.errands.length || plan.vehicles
-    ? mountRideView(scene, parent, { tier: w.tier, streamOn: w.streamOn, racks: plan.racks, places: plan.errands, rider: w.rider, vehicles: plan.vehicles })
+    ? mountRideView(scene, parent, { tier: w.tier, streamOn: w.streamOn, racks: plan.racks, places: plan.errands, rider: w.rider, vehicles: plan.vehicles, ...(plan.ramps?.length ? { ramps: plan.ramps } : {}) })
     : null;
   if (!time && !view) return null;
   const standById = new Map<string, LifeStand>([...LIFE_STANDS, ...(plan.extra?.stands ?? [])].map((s) => [s.id, s]));
-  let hereSec = HERE_EVERY_S, here: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity, flat: true };
-  const flatAt = (x: number, z: number): boolean => {
-    try {
-      const y = [w.groundY(x + 0.5, z), w.groundY(x - 0.5, z), w.groundY(x, z + 0.5), w.groundY(x, z - 0.5)];
-      if (y.some((v) => v === null)) return false;
-      const [a, b, c, d] = y as number[];
-      return Math.abs(a - b) <= 2 * FLAT_EPS && Math.abs(c - d) <= 2 * FLAT_EPS;
-    } catch { return false; }
-  };
+  let hereSec = HERE_EVERY_S, here: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity };
   return {
     stream: (x, z) => view?.stream(x, z),
     frame(dt, x, z) {
@@ -153,13 +150,14 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
       if (hereSec >= HERE_EVERY_S) {
         hereSec = 0;
         const stands = w.peopleStands().map((id) => standById.get(id)).filter((s): s is LifeStand => !!s);
-        here = { inRoom: w.inRoom(), inVenicePark: w.inVenicePark(x, z), peopleM: peopleDistance(x, z, stands), flat: flatAt(x, z) };
+        here = { inRoom: w.inRoom(), inVenicePark: w.inVenicePark(x, z), peopleM: peopleDistance(x, z, stands) };
       }
       view.frame(dt, x, z, here);
     },
     setOn: (on) => view?.setOn(on),
     rideTop: () => view?.top(),
     hour: () => (time && plan.clock ? time.hour() : null),
+    sky: () => time?.weather?.state().sky ?? null,   // quality pass 28: read only
     stats: () => ({ time: time ? { hour: plan.clock ? time.hour() : null, pick: plan.pick, blockRain: plan.blockRain, weather: !!time.weather } : null, ride: view?.stats() ?? null, here }),
     dispose() { view?.dispose(); time?.dispose(); rideUi.reset(); },
   };

@@ -27,7 +27,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 export function arenaRefusal(status: number, body: unknown): Refusal | null {
   if (!REFUSED.has(status)) return null;
   const b = obj(body);
-  return { error: str(b.error) ?? 'REFUSED', line: str(b.detail) ?? 'The Arena did not accept this score.' };
+  return { error: str(b.error) ?? 'REFUSED', line: str(b.detail) ?? 'Practice Duels did not accept this score.' };
 }
 
 /** The Story node did not complete (app/api/story/complete: the verdict, or `{ error }`). */
@@ -64,7 +64,7 @@ export function StoryRefusedPanel({ refusal }: { refusal: Refusal }) {
   return (
     <div data-story="refused" data-story-error={refusal.error} className="mt-3 rounded-lg border border-[#FFB020]/30 bg-[#FFB020]/10 p-3 text-center">
       <p className="text-xs font-bold text-[#FFB020]">STORY NODE NOT COMPLETE</p>
-      <p className="mt-1 text-sm text-white/80">{refusal.line}</p>
+      <p className="mt-1 text-sm text-fel-white-80">{refusal.line}</p>
     </div>
   );
 }

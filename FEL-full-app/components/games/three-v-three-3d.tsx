@@ -17,6 +17,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -497,7 +498,7 @@ function ThreeVThreeScene({
         phase: s.phase, bar: s.bar, passTimer: s.passTimer, timeLeft: s.timeLeft,
         openLane: s.openLane, shotIsOpen: s.shotIsOpen, playName: s.playName,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -657,7 +658,7 @@ export default function ThreeVThree3D(props: GameProps) {
     <div
       ref={canvasRef}
       onClick={() => canvasRef.current?.focus()}
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -683,11 +684,11 @@ export default function ThreeVThree3D(props: GameProps) {
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
             <div className="flex items-center gap-5 px-5 py-1.5 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}>
               <span className="text-2xl font-bold text-[#00E5FF]">{hud.myScore}</span>
-              <span className="text-[12px] text-white/60 font-mono">3V3 · TO {TARGET} · {Math.ceil(hud.timeLeft)}s</span>
+              <span className="text-[12px] text-fel-white-60 font-mono">3V3 · TO {TARGET} · {Math.ceil(hud.timeLeft)}s</span>
               <span className="text-2xl font-bold text-[#FF3366]">{hud.aiScore}</span>
             </div>
-            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               <span style={{ color: '#00FF9D' }}>{hud.assists} AST</span>
             </div>
@@ -711,13 +712,13 @@ export default function ThreeVThree3D(props: GameProps) {
                   <button
                     key={lane}
                     onClick={() => bridge()?.choose(lane)}
-                    className={`px-5 py-3 rounded-lg font-bold text-sm transition ${lane === hud.openLane && Math.floor(hud.passTimer * 6) % 2 === 0 ? 'bg-[#00FF9D]/40 text-[#00FF9D] ring-1 ring-[#00FF9D]/50 animate-pulse' : 'bg-black/60 text-white border border-white/20'}`}
+                    className={`px-5 py-3 rounded-lg font-bold text-sm transition ${lane === hud.openLane && Math.floor(hud.passTimer * 6) % 2 === 0 ? 'bg-[#00FF9D]/40 text-[#00FF9D] ring-1 ring-[#00FF9D]/50 animate-pulse' : 'bg-fel-backdrop-60 text-white border border-fel-wire-20'}`}
                   >
                     {lane === 0 ? '←' : lane === 1 ? '↑' : '→'}
                   </button>
                 ))}
               </div>
-              <div className="h-1.5 w-48 mx-auto rounded-full bg-black/60 overflow-hidden">
+              <div className="h-1.5 w-48 mx-auto rounded-full bg-fel-backdrop-60 overflow-hidden">
                 <div className="h-full rounded-full bg-[#FFD700]" style={{ width: `${Math.max(0, hud.passTimer / PASS_WINDOW) * 100}%` }} />
               </div>
             </div>
@@ -727,7 +728,7 @@ export default function ThreeVThree3D(props: GameProps) {
           {hud.phase === 'shot' && (
             <div className="absolute left-1/2 bottom-20 -translate-x-1/2 w-64">
               <div className="mx-auto mb-2 w-fit rounded px-3 py-1 text-center text-xs font-mono text-white" style={{ background: '#0a0a14', border: '1px solid rgba(255,255,255,0.18)' }}>{hud.shotIsOpen ? 'OPEN LOOK — KNOCK IT DOWN' : 'CONTESTED'}</div>
-              <div className="relative h-3 rounded bg-black/60 overflow-hidden">
+              <div className="relative h-3 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="absolute inset-y-0 bg-[#00FF9D]/30" style={{ left: `${(SHOT_TARGET - (hud.shotIsOpen ? sweet * 1.4 : sweet)) * 100}%`, width: `${(hud.shotIsOpen ? sweet * 1.4 : sweet) * 200}%` }} />
                 <div className="absolute inset-y-0 w-0.5 bg-[#FFD700]" style={{ left: `${SHOT_TARGET * 100}%` }} />
                 <div className="h-full rounded" style={{ width: `${hud.bar * 100}%`, background: Math.abs(hud.bar - SHOT_TARGET) < (hud.shotIsOpen ? sweet * 1.4 : sweet) ? '#00FF9D' : '#00E5FF' }} />
@@ -736,7 +737,7 @@ export default function ThreeVThree3D(props: GameProps) {
           )}
 
           {prompt && hud.phase !== 'pass' && (
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-white/90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-fel-white-90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
               {prompt}
             </div>
           )}
@@ -748,8 +749,8 @@ export default function ThreeVThree3D(props: GameProps) {
           )}
 
           <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto !hidden">
-            <button onClick={() => bridge()?.pass()} className="h-11 w-14 rounded-full border border-[#00E5FF]/60 bg-black/50 text-xs font-bold text-[#00E5FF]">PASS</button>
-            <button onClick={() => bridge()?.shoot()} className="h-11 w-16 rounded-full border border-[#FFD700]/60 bg-black/50 text-xs font-bold text-[#FFD700]">SHOOT</button>
+            <button onClick={() => bridge()?.pass()} className="h-11 w-14 rounded-full border border-[#00E5FF]/60 bg-fel-backdrop-50 text-xs font-bold text-[#00E5FF]">PASS</button>
+            <button onClick={() => bridge()?.shoot()} className="h-11 w-16 rounded-full border border-[#FFD700]/60 bg-fel-backdrop-50 text-xs font-bold text-[#FFD700]">SHOOT</button>
           </div>
         </div>
       )}
@@ -761,12 +762,12 @@ export default function ThreeVThree3D(props: GameProps) {
         <div className="absolute inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(5,5,8,0.82)', backdropFilter: 'blur(6px)' }}>
           <div className="rounded-xl px-6 py-5 text-center" style={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(0,229,255,0.25)' }}>
             <div className="text-sm font-bold text-[#00E5FF] mb-3">CONTROLS — THREES</div>
-            <div className="text-xs text-white/70 space-y-1 font-mono">
+            <div className="text-xs text-fel-white-70 space-y-1 font-mono">
               {(device === 'touch' ? MODE_BINDINGS['basketball_3v3'].touch : MODE_BINDINGS['basketball_3v3'].desktop).map((b, i) => (
                 <div key={i}><span className="text-white">{b.key}</span> — {b.label}</div>
               ))}
             </div>
-            <div className="mt-3 text-[12px] text-white/50">{device === 'touch' ? 'TAP TO START' : 'PRESS ANY KEY TO START'}</div>
+            <div className="mt-3 text-[12px] text-fel-white-50">{device === 'touch' ? 'TAP TO START' : 'PRESS ANY KEY TO START'}</div>
           </div>
         </div>
       )}

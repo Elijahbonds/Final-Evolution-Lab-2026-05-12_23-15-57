@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export default function DevMirrorShotsPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <CoachView />
     </div>
   );

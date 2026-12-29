@@ -20,10 +20,10 @@ export function CoachLiftedOptIn({ initial }: { initial: boolean }) {
     } finally { setBusy(false); }
   };
   return (
-    <div className="mt-3 border-t border-white/10 pt-3" data-testid="coach-lifted-optin">
-      <p className="text-[12px] text-white/60">{COACH_LIFTED_PRIVACY_COPY}</p>
+    <div className="mt-3 border-t border-fel-wire-10 pt-3" data-testid="coach-lifted-optin">
+      <p className="text-[12px] text-fel-white-60">{COACH_LIFTED_PRIVACY_COPY}</p>
       <button type="button" disabled={busy} onClick={() => { void flip(); }}
-        className="mt-2 min-h-11 rounded-md border border-white/25 px-3 text-[13px] font-bold text-white/90 disabled:opacity-50">
+        className="mt-2 min-h-11 rounded-md border border-fel-wire-25 px-3 text-[13px] font-bold text-fel-white-90 disabled:opacity-50">
         {on ? 'Hide my Lifted count from my public card' : 'Show my Lifted count on my public card'}
       </button>
     </div>

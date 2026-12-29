@@ -43,6 +43,8 @@ const INIT = `(() => {
   // reads a 64×64 2-D image in the hoops modes. Control: a NODRAW + WD_OFF run plays the same frames as the drawn run of the seed.
   if (${NODRAW} && ${process.env.WD_OFF === '1'}) { const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...rest) { const d = gid.call(this, x, y, w, h, ...rest); if (w === 64 && h === 64) d.data.fill(128); return d; }; }
   if (${NODRAW}) for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) if (typeof C.prototype[k] === 'function') C.prototype[k] = function () {}; }
+  // motion-clips-2: LOAD_NODRAW=1 — no draw calls until window.__drawOn is set (the ext sets it). A mode that loads 20 and more bodies while it draws (karate) never got to READY on the software renderer. Textures, mips and clears run.
+  if (${process.env.LOAD_NODRAW === '1'}) { window.__drawOn = false; for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays']) { const o = C.prototype[k]; if (typeof o === 'function') C.prototype[k] = function (...a) { if (window.__drawOn) return o.apply(this, a); }; } } }
   // hoops-p05: A DETERMINISTIC CLOCK. Two runs of one build and seed played different 1v1 sequences (p04b: the first difference was the
   // spawn's groundSnap, 0.031 vs 0.025 m — the idle clip had run a different time by then, because frames rendered during the async load
   // advanced the clock). So: (1) until __go(), a frame advances the clock by LOAD_DT_MS (≈ 0: load time cannot move a clip, an AI tick or
@@ -59,11 +61,14 @@ const INIT = `(() => {
   //    made outside one (a load's promise chain, an audio callback) never share a sequence; both restart at __go.
   //  · Date.now() and new Date() WERE THE WALL'S (the booth's run seed reads Date.now). They read the virtual clock from a fixed day.
   const realNow = performance.now.bind(performance); window.__realNow = realNow;
-  let vt = 1000; let dtMs = ${Number(process.env.LOAD_DT_MS ?? 0)};   // (a fixed start: absolute times are the same every run)
+  let virt = false; let vt = 1000; let dtMs = ${Number(process.env.LOAD_DT_MS ?? 0)};   // (a fixed start: absolute times are the same every run)
   { const RealDate = Date; const D0 = 1767225600000;   // 2026-01-01T00:00:00Z
     window.Date = class extends RealDate { constructor(...a) { if (a.length === 0) super(D0 + Math.floor(vt)); else super(...a); } static now() { return D0 + Math.floor(vt); } }; }
   const raf = window.requestAnimationFrame.bind(window);
-  performance.now = () => vt;
+  // anim-wiring (2026-12-28): the phone tier's shader pre-warm ends by its cap when a mode's scene never reads ready (volleyball), and the cap
+  // reads this clock, which stands still during the load: the page hung for ever. 3 s of wall into it the clock jumps past the cap, once.
+  let warmAt = 0; { const inf = console.info; console.info = function (...a) { if (/shader pre-warm start/.test(String(a[0]))) warmAt = realNow(); else if (/shader pre-warm /.test(String(a[0]))) warmAt = 0; return inf.apply(this, a); }; }
+  performance.now = () => { if (warmAt && !virt && realNow() - warmAt > 3000) { warmAt = 0; vt += 9000; } return vt; };
   window.__vtStep = null;
   let inFrame = false; const RN = window.__rand = { f: 0, l: 0, stacks: [], stackFrames: null };   // calls so far: in a frame / outside one
   const stream = (s) => { let t = s >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
@@ -77,7 +82,7 @@ const INIT = `(() => {
   };
   seedRandom(${SEED});
   const st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window);
-  let virt = false; let tid = 1; const timers = []; const pre = new Map();
+  let tid = 1; const timers = []; const pre = new Map();
   const runTimers = () => {
     for (let guard = 0; guard < 5000; guard++) {
       let best = -1;
@@ -113,7 +118,7 @@ const INIT = `(() => {
   window.requestAnimationFrame = (cb) => { window.__rafN.req++; const w = (ts) => { if (!tick(ts)) { window.__rafN.held++; raf(w); return; } window.__rafN.run++; const was = inFrame; inFrame = true; try { cb(vt); } finally { inFrame = was; } }; return raf(w); };
   window.__go = (seed) => {
     if (vt > 1010) console.warn('[HG-CLOCK] the load ran ' + (vt - 1000).toFixed(3) + ' ms of clock: the go time is not fixed');
-    vt = Math.max(vt, 1010); dtMs = 1000 / 60; virt = true;
+    vt = Math.max(vt, 1010); dtMs = 1000 / ${Number(process.env.PROBE_FPS || 60)}; virt = true;
     for (const [id, e] of pre) { if (e.every) { ci(e.real); timers.push({ id, due: vt + e.every, fn: e.fn, a: e.a, every: e.every }); } else { ct(e.real); timers.push({ id, due: vt, fn: e.fn, a: e.a, every: 0 }); } }
     pre.clear(); seedRandom(seed); RN.f = 0; RN.l = 0; window.__vtStep = 0;
     window.__LOG_PRE = window.__LOG.splice(0); window.__frameNo = 0; if (window.__hg && window.__hg.zero) window.__hg.zero();   // frame 0 IS the go: a frame number means the same thing on every run
@@ -124,7 +129,7 @@ const INIT = `(() => {
   for (const k of ['info', 'log', 'warn']) { const o = console[k].bind(console); console[k] = (...a) => { try { const m = a.map((x) => (typeof x === 'string' ? x : String(x))).join(' '); if (/^\\[[0-9A-Z][0-9A-Z-]*\\]/.test(m) && window.__LOG.length < 40000) window.__LOG.push({ f: window.__frameNo || 0, t: performance.now(), m: m.slice(0, 240) }); } catch (e) {} o(...a); }; }
 })()`;
 
-const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', ...(process.env.BROWSER_ARGS || '').split(' ').filter(Boolean)] });
 const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const pageErrs = []; page.on('pageerror', (e) => pageErrs.push(String(e).slice(0, 300)));
@@ -151,6 +156,7 @@ for (let i = 0; i < 900; i++) {
   if (ph && ph[1]) { say('error ' + ph[1]); break; }
   if (ph && ph[0] === 'playing') { say('the mode started by itself before the clock: this run is not deterministic'); ready = await seamOk(); break; }
   if (ph && ph[0] === 'ready' && (await seamOk())) { ready = true; break; }
+  if (process.env.LOAD_SAY && i % 40 === 39) say('loading: ' + JSON.stringify(await ev(() => [window.__phase, performance.now(), window.__rafN, window.__LOG.length, window.__LOG.slice(-2).map((x) => x.m.slice(0, 120)), (window.__FEL_DEV__?.scene?.skeletons ?? []).length]).catch((e) => String(e))));   // motion-clips-2: where a slow load is
   await new Promise((r) => setTimeout(r, 500));
 }
 if (!ready) { say('no seam ' + JSON.stringify(await ev(() => [window.__phase, window.__err]))); say(pageErrs.join('\n')); await browser.close(); process.exit(2); }

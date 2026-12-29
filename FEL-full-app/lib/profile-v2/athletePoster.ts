@@ -14,7 +14,7 @@
 //
 // Pure: no window, no Babylon. The store and the canvas work live in posterStore.ts and athlete-3d.tsx.
 
-import { HERO_ONE, HERO_ONE_BUILD } from '@/lib/babylon/core/heroOneSwitch';
+import { HERO_ONE, HERO_ONE_BUILD, OWNER_ONE } from '@/lib/babylon/core/heroOneSwitch';
 
 /** The device's own copy of the look (lib/creator/localLook.ts LOCAL_LOOK_KEY — the same string, held here so the
  *  profile's first paint does not load the Creator's modules to read one key; athletePoster.test.ts keeps them equal). */
@@ -59,7 +59,7 @@ export interface PosterKey { owner: string; stamp: string }
 
 /** Which body the pictures are of (lane/hero-closet): the day the finished body ships, or a better one replaces it, every kept picture is taken
  *  again, and yesterday's body is never shown first. Empty while it is off, so nothing kept today is dropped. */
-export function bodyMark(on: number = HERO_ONE, build: number = HERO_ONE_BUILD): string { return on >= 1.5 ? `|body${on}.${build}` : ''; }
+export function bodyMark(on: number = HERO_ONE, build: number = HERO_ONE_BUILD, own: number = OWNER_ONE): string { return (on >= 1.5 ? `|body${on}.${build}` : '') + (own >= 0.5 ? '|own' : ''); }
 
 /** The whole look hash a kept picture must match: the server stamp, the device's copy of the look, the version. */
 export function posterHash(serverStamp: string, deviceLook: string | null, body: string = bodyMark()): string {

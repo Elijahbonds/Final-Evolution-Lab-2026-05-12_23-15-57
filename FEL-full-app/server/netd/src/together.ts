@@ -28,6 +28,8 @@ export interface TogetherHelpers {
   /** Admitted, connected members who have not blocked `from` (nor been blocked by them), filtered. */
   audience(p: Party, from: Member, filter?: (m: Member) => boolean): string[];
   live(p: Party): Member[];
+  /** netd-redeploy (signed seats): party.ts PartyEnv.seat, when this netd can sign. */
+  seat?: ((room: string, peer: string) => string | null) | null;
 }
 
 const none = (): Effects => ({ out: [], close: [] });
@@ -38,7 +40,22 @@ export function madeView(p: Party): Record<string, unknown> | null {
   const m = p.made;
   return m ? { id: m.id, def: m.def, ver: m.ver, room: m.room, players: m.players.map((x) => ({ ...x })), max: MADE_MAX } : null;
 }
-const madeFrames = (p: Party, h: TogetherHelpers): Effects => ({ out: [{ to: h.live(p).map((m) => m.peer), msg: { t: 'p_made', made: madeView(p) } }], close: [] });
+/** The made room, told to every member. With a signer (netd-redeploy, signed seats) each member's own frame also carries what opens
+ *  the match room's door for THEM: `st` for their seat when they hold one, and `watch: {peer, st}` (a receive-only seat). Without a
+ *  signer it is the one frame for everybody that it always was. */
+const madeFrames = (p: Party, h: TogetherHelpers): Effects => {
+  const made = madeView(p), m = p.made, sign = h.seat;
+  if (!sign || !m) return { out: [{ to: h.live(p).map((x) => x.peer), msg: { t: 'p_made', made } }], close: [] };
+  return { out: h.live(p).map((x) => ({ to: [x.peer], msg: { t: 'p_made', made, ...madeSeats(m, x.peer, sign) } })), close: [] };
+};
+/** The receive-only peer a member watches a made room under. */
+export const madeWatcherPeer = (madeId: string, member: string): string => `w${madeId}${member}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+function madeSeats(m: MadeRoom, member: string, sign: (room: string, peer: string) => string | null): Record<string, unknown> {
+  const mine = m.players.find((x) => x.peer === member)?.seat ?? null;
+  const st = mine ? sign(m.room, mine) : null;
+  const wp = madeWatcherPeer(m.id, member), wst = sign(m.room, wp);
+  return { ...(st ? { st } : {}), ...(wst ? { watch: { peer: wp, st: wst } } : {}) };
+}
 
 /** A member left the party for good (party.ts remove): out of the city room and the made room. Frames to send, if any. */
 export function togetherGone(p: Party, peer: string, h: TogetherHelpers): Effects {
@@ -77,7 +94,8 @@ export function handleTogether(p: Party, me: Member, msg: Record<string, unknown
       const playing = s ? [...s.seats].filter(([member, seat]) => !!seat && p.members.get(member)?.connected).map(([member]) => member) : [];
       if (!s || !mode || s.resulted || now < s.at || now - s.at > WATCH_MAX_MS || !playing.length) return { out: [{ to: [peer], msg: { t: 'p_watch', none: true } }], close: [] };
       // a receive-only seat: lib/net/seats.ts isWatcherPeer (`w…`) sends nothing and runs nothing
-      return { out: [{ to: [peer], msg: { t: 'p_watch', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, playing, peer: `w${rand()}` } }], close: [] };
+      const wp = `w${rand()}`, wst = h.seat ? h.seat(s.room, wp) : null;   // netd-redeploy: the watcher's seat, signed when this netd can
+      return { out: [{ to: [peer], msg: { t: 'p_watch', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, playing, peer: wp, ...(wst ? { st: wst } : {}) } }], close: [] };
     }
     case 'p_made': {
       if (h.limited(me, 'control', now)) return err(peer, 'slow_down');
@@ -98,7 +116,7 @@ export function handleTogether(p: Party, me: Member, msg: Record<string, unknown
         p.made = { id: rand(), def: ref.def, ver: ref.ver, room: `mg-${p.code}-${rand()}`, players: [{ peer, seat: `h${rand()}` }] };
         return madeFrames(p, h);
       }
-      if (room.players.some((x) => x.peer === peer)) return { out: [{ to: [peer], msg: { t: 'p_made', made: madeView(p) } }], close: [] };
+      if (room.players.some((x) => x.peer === peer)) return { out: [{ to: [peer], msg: { t: 'p_made', made: madeView(p), ...(h.seat ? madeSeats(room, peer, h.seat) : {}) } }], close: [] };
       if (room.players.length >= MADE_MAX) return err(peer, 'full');
       let k = 1;
       while (room.players.some((x) => x.seat === `net${k}`)) k++;   // the first free seat (a player who left frees theirs)

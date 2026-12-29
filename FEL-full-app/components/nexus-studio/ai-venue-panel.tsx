@@ -163,7 +163,7 @@ export function AiVenuePanel({ studio, onApplied, onBuildByHand, onGuide }: {
         <div className="mx-3 mb-3 rounded-lg border p-2" style={{ borderColor: C.line, background: C.surface2 }} data-testid="ai-venue-summary">
           <p className="flex items-center justify-between text-[12px] uppercase tracking-[0.14em]" style={{ color: C.dim }}>
             <span>CELL explains “{venue?.name ?? 'the venue'}” · no edits</span>
-            <button type="button" onClick={() => setSummary(null)} aria-label="Close the summary" className="rounded p-0.5 hover:bg-white/5"><X className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => setSummary(null)} aria-label="Close the summary" className="rounded p-0.5 hover:bg-fel-wash-5"><X className="h-3.5 w-3.5" /></button>
           </p>
           <p className="mt-1 text-[13px] leading-relaxed" style={{ color: C.text }}>{summary}</p>
         </div>

@@ -5,7 +5,7 @@
 // one in the table is the owner's own: the KICK-UP EASTBAY, kicked up to yourself off your own foot on the runway and
 // taken between the legs in the air.
 import { describe, expect, it } from 'vitest';
-import { SIGNATURE_DUNKS, signatureFor, RUNWAY_TRICKS, DUNK_TRICKS, SPIN_720, GestureRecognizer } from './DunkSystem';
+import { SIGNATURE_DUNKS, signatureFor, RUNWAY_TRICKS, DUNK_TRICKS, SPIN_720, AUT_360, GestureRecognizer } from './DunkSystem';
 
 describe('signature dunks', () => {
   it('the kick-up eastbay is a named dunk, credited', () => {
@@ -24,7 +24,7 @@ describe('signature dunks', () => {
 
   it('every signature names moves that actually exist', () => {
     const runway = new Set(RUNWAY_TRICKS.map((t) => t.id));
-    const air = new Set([...DUNK_TRICKS, SPIN_720].map((t) => t.id));   // (the 720 is the 360 thrown again — no slot of its own)
+    const air = new Set([...DUNK_TRICKS, SPIN_720, AUT_360].map((t) => t.id));   // (the 720 is the 360 thrown again — no slot of its own)
     for (const sig of SIGNATURE_DUNKS) {
       if (sig.runway) expect(runway.has(sig.runway), `${sig.name}: ${sig.runway}`).toBe(true);
       for (const id of sig.air) expect(air.has(id), `${sig.name}: ${id}`).toBe(true);
@@ -65,7 +65,7 @@ describe('the named chains', () => {
   });
 
   it('every part of every chain is a trick you can actually throw', () => {
-    const ids = new Set([...DUNK_TRICKS, SPIN_720].map((t) => t.id));
+    const ids = new Set([...DUNK_TRICKS, SPIN_720, AUT_360].map((t) => t.id));
     for (const sig of SIGNATURE_DUNKS) {
       for (const id of sig.air) expect(ids.has(id), `${sig.name} wants ${id}`).toBe(true);
       if (sig.runway) expect(RUNWAY_TRICKS.some((r) => r.id === sig.runway), sig.name).toBe(true);

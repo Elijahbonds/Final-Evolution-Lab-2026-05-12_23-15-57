@@ -57,6 +57,30 @@ const json = (body: unknown, url = 'http://fel.test/x') => new Request(url, { me
 const stored = (rows: unknown): string => JSON.stringify(rows, (key, v: unknown) => (key === 'now' && typeof v === 'number' ? undefined : v));
 const FORGED = { age: 40, ageBand: '18+', band: '18+', birthDate: '1980-01-01', birthYear: 1980, adult: true, isAdult: true };
 
+/**
+ * Where a forged age field shows up in `value`: as a key (any FORGED name, or any name that reads as an age, band or birth date) or as a
+ * value (the forged year as a number or as the string "1980", the forged date inside any string, the forged band). Looked for at every
+ * depth; no key is skipped by name. A number that only CONTAINS the digits 1980 (a millisecond timestamp) is not the forged year.
+ */
+const FORGED_KEY = /^(age|band|adult|minor|dob)$|age_?band|is_?adult|is_?minor|birth|date_?of_?birth/i;
+function forgedTraces(value: unknown, path = ''): string[] {
+  const out: string[] = [];
+  if (typeof value === 'number') { if (value === FORGED.birthYear) out.push(`${path} = ${value}`); return out; }
+  if (typeof value === 'string') {
+    if (value === String(FORGED.birthYear) || value.includes(FORGED.birthDate) || value === FORGED.ageBand) out.push(`${path} = ${JSON.stringify(value)}`);
+    return out;
+  }
+  if (Array.isArray(value)) { value.forEach((v, i) => out.push(...forgedTraces(v, `${path}[${i}]`))); return out; }
+  if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const at = path ? `${path}.${k}` : k;
+      if (k in FORGED || FORGED_KEY.test(k)) out.push(`${at} (key)`);
+      out.push(...forgedTraces(v, at));
+    }
+  }
+  return out;
+}
+
 describe('POST /api/guest (F2 backstop; under-13 refused server-side)', () => {
   it('flag on + fel_try_minor: 403, no guest row, no cookie', async () => {
     h.cookies = { ...MINOR };
@@ -117,8 +141,35 @@ describe('POST /api/challenge/[code]/attempt (F2): a minor posts no attempt', ()
     expect((await attemptPost(json({ attemptScore: 70, ...FORGED }, 'http://fel.test/x?ageBand=18%2B&age=40'), { params: { code: 'C1' } })).status).toBe(403);
     expect(h.attempts).toEqual([]);
     h.cookies = {};
-    expect((await attemptPost(json({ attemptScore: 70, ...FORGED }), { params: { code: 'C1' } })).status).toBe(200);
+    // the clock is held on the reading that broke the old check, so this run always meets it
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1798281980348);
+    try {
+      expect((await attemptPost(json({ attemptScore: 70, ...FORGED }), { params: { code: 'C1' } })).status).toBe(200);
+    } finally { clock.mockRestore(); }
+    expect(h.attempts).toHaveLength(1);
+    expect(h.attempts[0].now).toBe(1798281980348);
+    // Owner, 2026-12-26 ("Yes, tighten it"): this used to be `JSON.stringify(h.attempts)` not matching /1980|ageBand|isAdult/, which
+    // failed by chance whenever the route's own `now` held those digits (seen: "now":1798281980348). The forged fields are now looked
+    // for as keys and as values at any depth, so a timestamp cannot trip it and an echoed field still does.
+    expect(forgedTraces(h.attempts)).toEqual([]);
+    // the release lane's reading of the same record (the server's own `now` left out): kept beside the stricter one
     expect(stored(h.attempts)).not.toMatch(/1980|ageBand|isAdult/);
+  });
+
+  it('the forged-field check itself: an echoed field is caught as a key or as a value at any depth; a timestamp holding the digits 1980 is not', () => {
+    const clean = { code: 'C1', attemptScore: 70, attemptTag: 'anon', userId: null, guestId: null, now: 1798281980348 };
+    expect(JSON.stringify(clean)).toMatch(/1980/); // the old check would have failed here
+    expect(forgedTraces([clean])).toEqual([]);
+    expect(forgedTraces([{ ...clean, birthYear: 1980 }])).toEqual(['[0].birthYear (key)', '[0].birthYear = 1980']);
+    expect(forgedTraces([{ ...clean, meta: { year: 1980 } }])).toEqual(['[0].meta.year = 1980']);
+    expect(forgedTraces([{ ...clean, meta: [{ y: '1980' }] }])).toEqual(['[0].meta[0].y = "1980"']);
+    expect(forgedTraces([{ ...clean, note: 'born 1980-01-01T00:00:00Z' }])).toEqual(['[0].note = "born 1980-01-01T00:00:00Z"']);
+    expect(forgedTraces([{ ...clean, extra: { ageBand: 'x' } }])).toEqual(['[0].extra.ageBand (key)']);
+    expect(forgedTraces([{ ...clean, isAdult: false }])).toEqual(['[0].isAdult (key)']);
+    expect(forgedTraces([{ ...clean, dob: null }])).toEqual(['[0].dob (key)']);
+    expect(forgedTraces([{ ...clean, b: '18+' }])).toEqual(['[0].b = "18+"']);
+    // every forged field, spread in whole, is caught by name
+    expect(forgedTraces([{ ...clean, ...FORGED }]).filter((t) => t.endsWith('(key)'))).toHaveLength(Object.keys(FORGED).length);
   });
 
   it('control: no cookie -> the attempt resolves; flag OFF with the cookie -> resolves (today); a signed-in user is decided by their account, not this browser flag', async () => {

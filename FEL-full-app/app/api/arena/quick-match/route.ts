@@ -48,12 +48,12 @@ export async function POST(req: NextRequest) {
   const feeLc = Number(body?.feeLc);
 
   if (!isArenaMode(mode)) {
-    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in the Arena.' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in Practice Duels.' }, { status: 400 });
   }
   // IRON-PARADISE-OUT (2026-10-03): a parked mode (lib/unlisted-modes.ts) takes no NEW quick match — its /play
   // route redirects, so neither seat could play it out. Duels opened before the parking still settle.
   if (isUnlistedMode(mode)) {
-    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in the Arena.' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in Practice Duels.' }, { status: 400 });
   }
   // MUSIC-SUITE P1 (2026-09-25, owner decision #9: "pause staking both now"): a Quick Match on a paused mode (music,
   // dance) is refused here, before the house roster or the transaction — no row, no event, neither seat's Lab Credits

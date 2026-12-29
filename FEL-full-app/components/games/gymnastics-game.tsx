@@ -27,6 +27,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { makeVaultSession, VAULT_TUNING } from '@/lib/feel/cores/vault-skin';
@@ -284,7 +285,7 @@ export default function GymnasticsGame({ grade, prq, onEnd, gamepad }: GameProps
       ctx.fillStyle = 'rgba(0,229,255,0.8)';
       ctx.font = '12px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current.label), W - 14, 24);
 
       if (!endedRef.current) raf = requestAnimationFrame(loop);
     };
@@ -299,10 +300,10 @@ export default function GymnasticsGame({ grade, prq, onEnd, gamepad }: GameProps
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#120A1C]" style={{ aspectRatio: '16/9' }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#120A1C]" style={{ aspectRatio: '16/9' }}>
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">THE VAULT</h2>
             <p className="max-w-md text-sm text-gray-300">
               Sprint the run-up by alternating <span className="text-[#FFD700]">← LEFT</span> and <span className="text-[#FFD700]">RIGHT →</span> in rhythm to build speed. Punch off the table, tap <span className="text-[#00E5FF]">↑ FLIP</span> for rotations, then press <span className="text-[#00FF9D]">↓ STICK</span> as you drop to nail the landing. Two vaults — score {WIN_SCORE}+ for gold.

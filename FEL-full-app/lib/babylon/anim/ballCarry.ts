@@ -32,7 +32,7 @@
 // stride. switchHand / toSide are a crossover path now (their old floor-point crossing is gone: plan U1/U2).
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
-import { attachBallToHand, ballGathering, gatherBallToHand, palmOffsetOf } from './ballRig';
+import { attachBallToHand, ballGathering, gatherBallToHand, lowerForPalm, palmOffsetOf, wristForPalm } from './ballRig';
 import { DEFAULT_DRIBBLE, DRIBBLE_ELBOW_HEADROOM, HOOPS_DRIBBLE, PUSHED_FLOOR_PHASE, advancePhase, clearOfBallWeight, dribbleAt, dribbleAtPushed, fitDribbleToReach, pushedBounce01, strideLockHz, type DribbleParams } from './Dribble';
 import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, type ArmChain } from './HandIK';
 import { pathFor, pathAt, cutInWindow, CONTACT_FADE_SEC, type HandlePath, type PathFrom, type PathLock, type PathMove, type PathSample } from './handlePaths';
@@ -470,7 +470,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
   // THE STROKE HAS TO FIT THE BODY. The dribble's bottom sat below where this body's hand can reach, so the solver
   // clamped it and the dribbling hand barely out-travelled the off hand riding the torso. See fitDribbleToReach.
   const lowY = lowestHandY(arm, opts.root);
-  const p = fitDribbleToReach(opts.params ?? (hoops ? HOOPS_DRIBBLE : DEFAULT_DRIBBLE), lowY);
+  const p = lowerForPalm(arm?.hand, fitDribbleToReach(opts.params ?? (hoops ? HOOPS_DRIBBLE : DEFAULT_DRIBBLE), lowY));   // lane/rig-bar: a body with fingers only
   // HOOPS-DEPTH S8 (2026-09-23): the off hand's "low beside the hip" is never below where a BENT arm reaches. It was a fixed 0.86 m,
   // under this body's straight-arm reach (~0.94 m), so at pace the solver pulled the off arm dead straight: both elbows 170-178°
   // on every dribbling frame of a live 3v3 (body smoke, filed by the carry's state — 95-106° the moment the dribble stopped).
@@ -569,7 +569,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
     if (!active) {
       if (releaseLeft > 0) {
         const k = releaseLeft / releaseTotal; releaseLeft = Math.max(0, releaseLeft - releaseDt);
-        if (arm && armW > 0) { toWorld(handLocal.x, handLocal.y, handLocal.z, handT); reachShaped(arm, handT, pole, k * armW, releaseDt, stamp); }
+        if (arm && armW > 0) { toWorld(handLocal.x, handLocal.y, handLocal.z, handT); wristForPalm(arm, handT, p.ballR, pole); reachShaped(arm, handT, pole, k * armW, releaseDt, stamp); }
         if (offArm && offW > 0) { toWorld(offLocal.x, offLocal.y, offLocal.z, offT); reachShaped(offArm, offT, offPole, k * offW, releaseDt, stamp); }
       }
       return;
@@ -590,7 +590,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
     opts.ball.position.copyFrom(world);
     if (arm && armW > 0) {
       handLocal.set(s.hand.x * sx, s.hand.y, s.hand.z + push);
-      toWorld(handLocal.x, handLocal.y, handLocal.z, handT);
+      toWorld(handLocal.x, handLocal.y, handLocal.z, handT); wristForPalm(arm, handT, p.ballR, pole);   // lane/rig-bar: a body with fingers only
       // THE ELBOWS POINT BACK (DUNK MOTION, 2026-09-23 — owner: "fix the arms when running too"). The poles here were POINTS
       // turned into directions with a HEIGHT left in them — toWorld(x, hand.y − 0.2 ≈ 0.8 m, z) − root — so the ball arm's elbow
       // was aimed mostly UP (and the off arm's, below, with its 0.85). Measured on the dunk runway (motion probe, 60 fps): both
@@ -1079,7 +1079,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
       const ch = moveArms[rigOf(h)]; if (!ch) continue;
       const w = smp.reach[h] * armW, tg = smp.handTarget[h];
       if (!(w > 1e-3) || !tg) { forgetElbowSwing(ch); continue; }   // between contacts the arm is the clip's
-      ballToWorld(tg.x, tg.y, tg.z + push, moveHandT[h]);
+      ballToWorld(tg.x, tg.y, tg.z + push, moveHandT[h]); wristForPalm(ch, moveHandT[h], p.ballR, movePole[h]);
       toWorld((h === 'right' ? 1 : -1) * BALL_ELBOW_POLE[0], BALL_ELBOW_POLE[1], BALL_ELBOW_POLE[2], movePole[h]).subtractInPlace(rp);
       reachShaped(ch, moveHandT[h], movePole[h], w, dt, stamp);
       // the let-go (a shot or a pass mid-move) fades the hand that reached hardest, from where it reached
@@ -1116,7 +1116,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
       const meetY = dribbleAtPushed(pk.meet, p).ball.y + p.ballR;
       const hy = Math.max(pk.handY0 + (meetY - pk.handY0) * e, s.ball.y + p.ballR);
       handLocal.set(s.hand.x * sx, hy, s.hand.z + pk.push);
-      toWorld(handLocal.x, handLocal.y, handLocal.z, handT);
+      toWorld(handLocal.x, handLocal.y, handLocal.z, handT); wristForPalm(arm, handT, p.ballR, pole);   // lane/rig-bar: a body with fingers only
       toWorld(sx * BALL_ELBOW_POLE[0], BALL_ELBOW_POLE[1], BALL_ELBOW_POLE[2], pole).subtractInPlace(opts.root.getAbsolutePosition());
       reachShaped(arm, handT, pole, armW, dt, stamp);
       reachedAt = stamp;
@@ -1167,7 +1167,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
         // …and the elbow's swing limit runs on the drawn frame's clock even while a held reach's fade is paused: handed a 0 dt it did not
         // run at all, so a held arm's elbow flipped free as the clip under it moved (rF, the fade's off arm: 5900–6700°/s at the hand-overs)
         const ldt = rdt > 0 ? rdt : dt;
-        if (arm && armW > 0) { toWorld(handLocal.x, handLocal.y, handLocal.z, handT); reachLettingGo(arm, handT, pole, k * armW, ldt, stamp); }   // hoops-p05: ends on the clip
+        if (arm && armW > 0) { toWorld(handLocal.x, handLocal.y, handLocal.z, handT); wristForPalm(arm, handT, p.ballR, pole); reachLettingGo(arm, handT, pole, k * armW, ldt, stamp); }   // hoops-p05: ends on the clip
         if (offArm && offW > 0) { toWorld(offLocal.x, offLocal.y, offLocal.z, offT); reachLettingGo(offArm, offT, offPole, k * offW, ldt, stamp); }
       }
       if (holdK > 1e-3 && ballHandNow()) applyHold(dt);
@@ -1228,7 +1228,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
     { const was = _mv.copyFrom(lastLocal); ballLocalOf(world, push, lastLocal); if (lastLocalAt === stamp - 1 && dt > 0) lastVel.copyFrom(lastLocal).subtractInPlace(was).scaleInPlace(1 / dt); else lastVel.setAll(0); lastLocalAt = stamp; }
     if (arm && armW > 0) {
       handLocal.set((s.hand.x + out) * sx, s.hand.y, s.hand.z + push);
-      toWorld(handLocal.x, handLocal.y, handLocal.z, handT);
+      toWorld(handLocal.x, handLocal.y, handLocal.z, handT); wristForPalm(arm, handT, p.ballR, pole);   // lane/rig-bar: a body with fingers only
       if (feel('hoops.carryStartHandOn', CARRY_START_HAND_ON) >= 0.5) {
         handT.addInPlace(startShift);   // hoops-p05b: the palm rides the same fade
         // …from where the HAND was: the held ball sits in the palm, not under the stroke's hand point (the hand bone 12 cm over the ball's

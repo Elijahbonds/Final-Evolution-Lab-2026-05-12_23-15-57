@@ -48,13 +48,13 @@ def join(ms):
     return {k: np.concatenate(v) for k, v in r.items()}
 IRIS = (.066, .0230, .0078)      # a warm dark brown; .046 read as the colour of the sky it reflected
 def IRIS_MEAN(iris): return np.array(iris or IRIS) * .75
-def eye_map(size=1024, iris=None):
+def eye_map(size=1024, iris=None, white_=1.):
     """The white (warm, veined toward the corners, dark under the upper lid), the limbal ring, an iris that is dished: its fibres, the
     lighter ring round the pupil, and the light gathered on the side away from the lamp; the pupil."""
     y, x = np.mgrid[0:size, 0:size]; u, v = (x + .5) / size, (y + .5) / size; img = np.zeros((size, size, 3)); Z = np.zeros_like(u); iris = np.array(iris or IRIS)
     for k, (cu, cv) in enumerate(EYE_UV):
         m = (v > u) if k == 0 else (v <= u); dx, dy = (u - cu) / EYE_R, (v - cv) / EYE_R; r = np.hypot(dx, dy); a = np.arctan2(dy, dx); q = np.stack([dx.ravel(), dy.ravel(), np.full(dx.size, 7. * k)], 1); f = fbm(q, 3.5, 5 + k, 3).reshape(r.shape)
-        white = np.array([.60, .545, .50]) * (1 - .16 * smoothstep(.50, 1.0, r))[..., None] + np.array([.05, -.045, -.055]) * smoothstep(.50, 1.0, np.abs(dx))[..., None]
+        white = white_ * np.array([.60, .545, .50]) * (1 - .16 * smoothstep(.50, 1.0, r))[..., None] + np.array([.05, -.045, -.055]) * smoothstep(.50, 1.0, np.abs(dx))[..., None]
         w = np.abs(noise3(q + np.array([0, 0, 40.]), 7, 9).reshape(r.shape) - .5 + .25 * (fbm(q, 14, 21, 2).reshape(r.shape) - .5)); vein = np.exp(-(w / .012) ** 2) * smoothstep(.55, .95, np.abs(dx)) * .30; white = white * (1 - vein[..., None] * np.array([.15, .7, .7]))
         ir = IRIS_R / EYE_R; t = r / ir; fib = np.stack([np.cos(a).ravel() * 20, np.sin(a).ravel() * 20, (t * 1.1).ravel()], 1); fb = fbm(fib, 1.0, 31 + k, 3).reshape(r.shape); fine = np.abs(noise3(fib * 2.6, 1.0, 77 + k).reshape(r.shape) - .5) * 2; col = iris * (.40 + .95 * fb)[..., None] * (1 - .45 * fine)[..., None]
         ring = np.exp(-((t - .52 - .05 * (fb - .5)) / .11) ** 2); col = col + iris * np.array([1.25, 1.35, 1.2]) * (ring * (.5 + .8 * fb))[..., None]; gather = smoothstep(-.2, .9, np.sin(a)) * smoothstep(.40, .75, t) * smoothstep(1.0, .82, t); col = col * (1 + 1.25 * gather)[..., None]

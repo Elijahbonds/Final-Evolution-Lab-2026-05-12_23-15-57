@@ -76,6 +76,25 @@ export const RUNWAY_TIPS: readonly string[] = [
   // dunk-next phase 1 (core/DunkBeats): the flight is a four-beat bar, and nothing on the runway said so
   'IN THE AIR — hit your tricks ON THE BEAT: tick · tick · tick · SLAM — all of them and the slam is a PERFECT FLIGHT',   // DUNK-NO-PRESS-MISS (c): the NOW! call is gone
 ];
+/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. The owner said yes to the
+ *  between-the-legs (2026-12-25); it was held back because it also started every other two-foot dunk. It starts only this one now; he saw that on film and
+ *  said yes again (2026-12-26): 0 -> 1. (Here, not in WholeDunk.ts, so the controls sheet can read it without the 3D engine.) */
+export const WHOLE_DUNK_ON = 1;
+/** With it on, down + B in the last strides is the between-the-legs (it was the kick-up there): said on the run, standing, and on the controls sheet. */
+export const WHOLE_TEACH = 'B+DOWN on the last steps BETWEEN THE LEGS';
+export const WHOLE_TIP = 'D-PAD DOWN + B on the last steps — BETWEEN THE LEGS, off two feet (earlier on the run it is the KICK-UP)';
+export const WHOLE_SHEET_ROW = { input: 'D-PAD ▼ + B', action: 'LAST STEPS: BETWEEN THE LEGS' } as const;
+/** Knob `anim.wholeScoopOn`: 1 = the contest's 360 off two feet is the owner's own 360 scoop. Shipped 0 until he saw it on film beside his own video; he said yes
+ *  (2026-12-28, by the coordinator): 0 -> 1. (Here for the controls sheet, as above.) */
+export const WHOLE_SCOOP_ON = 1;
+/** With it on, right + B in the last strides is the 360, the turn begun on the floor. THE KICK-UP IS B ON ITS OWN, all the way to the line: right + B only ever threw
+ *  it because that direction had no move of its own (core/DunkSystem runwayTrickFor), so no new button is needed. Said in the same three places. */
+export const SCOOP_TEACH = 'B+RIGHT 360';
+export const SCOOP_TIP = 'STICK or D-PAD RIGHT + B on the last steps — THE 360, off two feet, the turn starts on the floor (the KICK-UP is B on its own)';
+export const SCOOP_SHEET_ROWS = [{ input: 'STICK OR D-PAD ▶ + B', action: 'LAST STEPS: 360', touch: 'STICK ▶ + STYLE' }, { input: 'B ALONE', action: 'ON THE RUN: KICK-UP', touch: 'STYLE ALONE' }] as const;
+/** The left stick held this far to the right, and more right than up or down, calls it as the d-pad does: a phone's left thumb is on the stick (its d-pad is small and above it). */
+export const STICK_CALL = 0.6;
+export const stickCallsRight = (x: number, y: number): boolean => x >= STICK_CALL && x > Math.abs(y);
 /** Standing still this long before the first tip, then a new tip every IDLE_TIP_EVERY_SEC. */
 export const IDLE_TIP_AFTER_SEC = 3, IDLE_TIP_EVERY_SEC = 3.5;
 /** The tip for a player who has stood on the runway `idleSec` seconds, or null before the first one is due. */

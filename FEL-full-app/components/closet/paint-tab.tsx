@@ -33,6 +33,8 @@ export interface PaintTabProps {
   marks?: readonly CreatorMark[];
   onMarks?: (paint: PaintLayer[], marks: CreatorMark[], group?: string) => void;
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void;
+  /** chars.builderTabs: the Closet draws Undo and Redo in its tool row above this tab, so they are not drawn here too; unset = as before */
+  toolRowAbove?: boolean;
   /** CREATOR-PLAN phase 4d: the selection, held by the Studio when it passes these (a tap on the body places the selected
    *  layer, a drag moves a stamp over the surface); the tab keeps its own otherwise. */
   selectedId?: string | null;
@@ -54,7 +56,7 @@ const COLOUR_ROLES: Record<PaintType, readonly string[]> = {
 };
 const SECOND = '#111111', THIRD = '#FFFFFF';
 
-export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMarks, canUndo, canRedo, onUndo, onRedo, selectedId: heldId, onSelect, bar }: PaintTabProps) {
+export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMarks, canUndo, canRedo, onUndo, onRedo, selectedId: heldId, onSelect, bar, toolRowAbove }: PaintTabProps) {
   const [ownId, setOwnId] = useState<string | null>(layers[layers.length - 1]?.id ?? null);
   const selectedId = heldId !== undefined ? heldId : ownId;
   const setSelectedId = (id: string | null) => { setOwnId(id); onSelect?.(id); };
@@ -95,7 +97,7 @@ export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMark
   return (
     <div className="space-y-5">
       {bar && <TattooPanel layers={layers} selected={selected} onChange={onChange} onSelect={setSelectedId} />}
-      {bar && <h2 className="border-t border-white/10 pt-4 text-sm font-semibold text-white/80">Body paint</h2>}
+      {bar && <h2 className="border-t border-fel-line pt-4 text-sm font-semibold text-fel-soft">Body paint</h2>}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
         <div className="min-w-[140px] flex-1">
           <div className="flex items-center justify-between text-[12px] text-white/60">
@@ -107,10 +109,12 @@ export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMark
           </div>
           <p className="mt-1 text-[12px] text-white/50">The top of the list paints over the layers under it.</p>
         </div>
+        {!toolRowAbove && (<>
         <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+        </>)}
       </div>
 
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-xs transition"

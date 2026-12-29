@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { flashFor, shakeFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash and shake too
@@ -208,7 +209,7 @@ export default function SnowboardGame({ grade, prq, onEnd, gamepad }: GameProps)
       ctx.fillText('SCORE', W / 2 - 110, 57); ctx.fillText('GATES', W / 2 + 40, 57);
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       // crash pips
       ctx.textAlign = 'left';
       for (let i = 0; i < 5; i++) { ctx.fillStyle = i < st.misses ? '#FF3366' : 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.arc(24 + i * 18, 24, 6, 0, Math.PI * 2); ctx.fill(); }
@@ -234,12 +235,12 @@ export default function SnowboardGame({ grade, prq, onEnd, gamepad }: GameProps)
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">GATE CRASHER</h2>
-            <p className="mt-2 max-w-md text-center text-sm text-white/60">Carve through the gates, launch off gold ramps, and tap trick at the top of your air. Five crashes and the run is over.</p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <p className="mt-2 max-w-md text-center text-sm text-fel-white-60">Carve through the gates, launch off gold ramps, and tap trick at the top of your air. Five crashes and the run is over.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>← → — steer</span><span>SPACE — trick in the air</span>
               <span>Gates +100 with combo bonus</span><span>90s run · 1500 pts to win</span>
             </div>

@@ -15,23 +15,57 @@ import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
 
-/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. 0 → 1 on 2026-12-25:
- *  the owner saw it beside his video and said yes. */
-export const WHOLE_DUNK_ON = 1;
+export { WHOLE_DUNK_ON, WHOLE_SCOOP_ON } from './DunkAssist';
 
 /** The moments of a take, in its own seconds (life speed). */
 export interface WholeTake {
   clip: string;
+  /** The trick (DunkSystem AIR_TRICKS) this take is. */
+  trick: string;
   /** The second of the capture the clip starts at: every other number here is a capture second, as in the video. */
   t0: number;
-  /** The feet leave the floor · the last moment the trick can be called and still be the take · the slowest part begins and ends · the ball
+  /** The feet leave the floor (a call in the air goes over to the take here) · the slowest part begins and ends · the ball
    *  meets the ring · the feet are down · the take ends. */
-  off: number; callBy: number; slowFrom: number; slowTo: number; ring: number; down: number; end: number;
+  off: number; slowFrom: number; slowTo: number; ring: number; down: number; end: number;
   /** Which hand has the ball from each second on (the owner's own hands). */
   ball: readonly (readonly [number, 'Left' | 'Right'])[];
+  /** Off a lob: the moment both hands meet the ball. */
+  meet?: number;
+  /** Both hands stay on the ball, floor to ring: it sits between the palms. */
+  both?: boolean;
+  /** The ground today's jump had over the take is given up all the way to the ring (else by slowTo): his ball comes up late, so he must still be coming in. */
+  giveToRing?: boolean;
 }
-export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
+export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick: 'betweenlegs', t0: 0.2, off: 0.71, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
 
+/** The contest's 360 as the owner's 360 scoop off the dribble: the ball swung down behind him and up the far side as he turns, one hand over the top.
+ *  Its landing is his own from the between-the-legs (his clip is cut at the first foot down). */
+export const SCOOP_360: WholeTake = { clip: 'dunk_whole_scoop', trick: 'spin360', t0: 0.02, off: 0.538, slowFrom: 0.7, slowTo: 1.06, ring: 1.158, down: 1.355, end: 1.76, ball: [[0, 'Right']] };
+/** The 360 scoop off a lob, as the owner did it: both hands meet the ball in the push, a tenth of a second BEFORE the feet leave the floor (the game's own
+ *  lobs are caught at 0.62 s, near the top). It is gone over to in the crouch, LOB_SCOOP_LEAD before its first picture. */
+export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin360', t0: 0, off: 0.154, slowFrom: 0.3, slowTo: 0.63, ring: 0.73, down: 0.99, end: 1.4, ball: [[0, 'Right']], meet: 0.055 };
+/** Knob `anim.wholeLobScoopOn`: 1 = the 360 called while a lob is in the air is that take, and that ball is met early. It needs `anim.wholeDunkOn`. (new, off) */
+export const WHOLE_LOB_SCOOP_ON = 0;
+/** AUT 360: the owner's two-handed 360 off two feet, both hands on the ball up into the ring. */
+export const AUT_TAKE: WholeTake = { clip: 'dunk_whole_aut_360', trick: 'aut360', t0: 0, off: 0.343, slowFrom: 0.5, slowTo: 0.68, ring: 0.867, down: 1.19, end: 1.6, ball: [[0, 'Right']], both: true, giveToRing: true };
+/** Knob `anim.wholeAutOn`: 1 = the 360 called with the stick up (the two-hand slam's) is AUT 360. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
+export const WHOLE_AUT_ON = 0;
+/** Seconds before the take's first picture that he starts over to it · the call is refused when less than this is left to meet the ball. (new, on trial) */
+export const LOB_SCOOP_LEAD = 0.08, LOB_SCOOP_MIN_FLIGHT = 0.3;
+/** Seconds after the take-off line at which the ball is met: the run-in take joined at `life`, then this one's crouch. */
+export const lobMeetSec = (run: WholeTake, lob: WholeTake, life: number): number => Math.max(0, run.off - life - (lob.off - (lob.meet ?? 0)));
+
+/** A run comes in straight at the ring and the take a little from the side: how much of that sideways gap is left at `life` (1 .. 0). It is closed in the air, at an even speed: it was
+ *  closed while his feet were planted, and they slid 0.6 m across the floor. It starts as he leaves the floor (0.06 s before) and is gone before his body reaches the net. */
+export function sideLeft(t: WholeTake, life: number): number {
+  const a = t.off - 0.06, b = t.slowTo - 0.06, i = 0.1, o = 0.12, x = Math.min(b - a, Math.max(0, life - a)), all = b - a - (i + o) / 2, end = b - a - o;
+  return 1 - (x < i ? (x * x) / (2 * i) : x < end ? x - i / 2 : all - (b - a - x) ** 2 / (2 * o)) / all;
+}
+
+/** How much of what today's jump had over the take is still there at `life`, a call at `from` (1 .. 0). */
+export function gapLeft(t: WholeTake, from: number, life: number): number {
+  const u = Math.min(1, Math.max(0, (life - from) / ((t.giveToRing ? t.ring : t.slowTo) - from))); return t.giveToRing ? (1 - u) ** 1.2 : 1 - u * u * (3 - 2 * u);
+}
 /** The arms and the hips by their node's name, the suffix of a spawned body included (anim/matchNames.test.ts). */
 export const WHOLE_ARM_RE = /(Shoulder|Arm|Hand)(_|$)/, WHOLE_HIPS_RE = /(^|:)Hips(_|$)/;
 const ease = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
@@ -132,6 +166,13 @@ export class WholeBody {
     { const d = p(own.arm).subtract(p(own.collar)).normalize(), rise = Math.asin(Math.min(1, Math.max(-1, Vector3.Dot(d, up)))); this.turn(own.collar, Quaternion.RotationAxis(Vector3.Cross(d, up).normalize(), HANG_SHRUG - rise), k); }
     for (const s of [own, other]) { const d = p(s.knee).subtract(p(s.thigh)).normalize(), down = up.scale(-1), a = Math.acos(Math.min(1, Math.max(-1, Vector3.Dot(d, down)))), room = s === own ? HANG_THIGH[0] : HANG_THIGH[1]; if (a > room) this.turn(s.thigh, Quaternion.RotationAxis(Vector3.Cross(d, down).normalize(), a - room), k); }
   }
+  /** The head leans `rad` off a post at `from` as he goes past it: the neck alone, sideways to where it stands, the turn of the body as it is. After pose(). */
+  headAside(rad: number, from: Vector3): void {
+    const neck = this.neck ??= this.rows.find((r) => bareBoneName(r.n.name) === 'Neck')?.n ?? null; if (!neck || rad < 1e-3) return;
+    const at = neck.getAbsolutePosition(), away = new Vector3(at.x - from.x, 0, at.z - from.z); if (away.lengthSquared() < 1e-4) return;
+    this.turn(neck, Quaternion.RotationAxis(Vector3.Cross(Vector3.Up(), away).normalize(), rad), 1);
+  }
+  private neck: TransformNode | null | undefined;
   /** Turns a bone by `q` in the world, `k` of the way. The spawned bodies hang under a mirrored root, so the turn goes into the parent's space
    *  through its matrix: the axis with it, the sense the other way round in a mirror. */
   private turn(n: TransformNode, q: Quaternion, k: number): void {

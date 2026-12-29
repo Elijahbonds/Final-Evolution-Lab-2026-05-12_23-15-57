@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity, tintGuestKit, type PlayerIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, type PlayerIdentity } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -25,6 +25,15 @@ import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
 import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
 import { bodyFileForTier, lodFileFor } from './autoLod';
+import { faceMorphLoadUrl } from './faceMorphSwitch';
+import { stampSilhouette } from './heightSilhouette';
+import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
+import { clothingFabricOn, fabricLoadUrl, withoutFabric } from './clothingFabricSwitch';
+import { anatomicalSculptLoadUrl, anatomicalSculptOn, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
+import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
+import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
+import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
+import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
@@ -41,11 +50,14 @@ import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
-import { bodyFor, isHeroOneUrl, placeOf, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
-import { dressHeroOne, isDressed } from './heroOneDress';
+import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
+import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
-import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
+import { canFor, ownsCut } from './heroOneWho';
+import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMaps)
+import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -56,7 +68,7 @@ import { applyNpcVariety } from './npcVariety';   // lane/variety-presentation: 
 import { syncShape } from '../creator/shape/renderShape';   // (the Creator's own shape renderer, for the NPC builds)
 import { applyKit } from './kit';
 import { attachContactShadow } from '../visual/contactShadow';
-import { applyHairStyle, DEFAULT_HAIR_STYLE, HAIR_KEY_TO_STYLE } from './hairStyles';
+import { applyHairStyle, DEFAULT_HAIR_STYLE, HAIR_KEY_TO_STYLE, hideKitCoachHair } from './hairStyles';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
@@ -274,7 +286,54 @@ function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' =
 /** The hero for this scene's tier, falling back to the requested file if the tier's variant will not load — a
  *  texture variant can never brick a spawn (the roster's rule). */
 async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' = 'player', phoneLod = false): Promise<{ container: AssetContainer; url: string }> {
-  const tiered = heroUrlForTier(url, scene, role, phoneLod);
+  const picked = heroUrlForTier(url, scene, role, phoneLod);
+  // Quality Phase 2 face morphs: with ui.closetFaceMorphs on, a kit body loads its face-morph copy, and a kit LOD file the
+  // face-morph copy of that same LOD level; off, the file as picked.
+  const tiered = faceMorphLoadUrl(picked);
+  // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
+  const silSource = kitOfSilhouetteCopy(tiered);
+  if (silSource && isStandardFrame(playContextOf(scene.metadata))) {
+    // Quality Phase 2 clothing fabric: the plain body, in its fabric copy while ui.clothingFabric is on.
+    const plain = anatomicalSculptLoadUrl(fabricLoadUrl(silSource));
+    try { return { container: await loadContainer(scene, plain), url: plain }; }
+    catch (e) { console.warn(`[FEL-CHAR] body "${plain}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
+    if (plain !== silSource) {
+      try { return { container: await loadContainer(scene, silSource), url: silSource }; }
+      catch (e) { console.warn(`[FEL-CHAR] body "${silSource}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
+    }
+    // Quality Phase 2 clothing fabric (Cyber N-1): if the plain body will not load, fall back to non-silhouette picked/url
+    // (or silSource if both were direct .silhouette URLs), stripping .fabric when off — never load a .silhouette copy in ranked/standard-frame.
+    const fallbacks = [picked, url, silSource]
+      .map((u) => (anatomicalSculptOn() ? u : withoutAnatomicalSculpt(u)))
+      .map((u) => (clothingFabricOn() ? u : withoutFabric(u)))
+      .filter((u, i, all) => all.indexOf(u) === i && !kitOfSilhouetteCopy(u));
+    for (let i = 0; i < fallbacks.length; i++) {
+      const f = fallbacks[i];
+      if (i === fallbacks.length - 1) return { container: await loadContainer(scene, f), url: f };
+      try { return { container: await loadContainer(scene, f), url: f }; }
+      catch (e) { console.warn(`[FEL-CHAR] tier hero "${f}" unavailable, using "${url}": ${(e as Error)?.message ?? e}`); }
+    }
+    return { container: await loadContainer(scene, silSource), url: silSource };
+  }
+  if (tiered !== picked) {
+    try { return { container: await loadContainer(scene, tiered), url: tiered }; }
+    catch (e) { console.warn(`[FEL-CHAR] face-morph body "${tiered}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
+    const unfabric = withoutFabric(withoutAnatomicalSculpt(tiered));
+    if (clothingFabricOn() && unfabric !== tiered && unfabric !== picked) {
+      try { return { container: await loadContainer(scene, unfabric), url: unfabric }; }
+      catch (e) { console.warn(`[FEL-CHAR] body "${unfabric}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
+    }
+    const unsil = kitOfSilhouetteCopy(tiered);
+    if (unsil && unsil !== picked) {
+      try { return { container: await loadContainer(scene, unsil), url: unsil }; }
+      catch (e) { console.warn(`[FEL-CHAR] body "${unsil}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
+    }
+    if (picked !== url) {
+      try { return { container: await loadContainer(scene, picked), url: picked }; }
+      catch (e) { console.warn(`[FEL-CHAR] tier hero "${picked}" unavailable, using "${url}": ${(e as Error)?.message ?? e}`); }
+    }
+    return { container: await loadContainer(scene, url), url };
+  }
   if (tiered !== url) {
     try { return { container: await loadContainer(scene, tiered), url: tiered }; }
     catch (e) { console.warn(`[FEL-CHAR] tier hero "${tiered}" unavailable, using "${url}": ${(e as Error)?.message ?? e}`); }
@@ -285,13 +344,15 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
 /** lane/hero-closet: the looks the finished body turned down in a scene (a hair style its head will not take): never asked twice. */
 const heroRefused = new WeakMap<Scene, Set<string>>();
 const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefused.get(scene) ?? new Set<string>(); s.add(id.face.hairStyle); heroRefused.set(scene, s); };
+/** A match or a hub, where the look a player came in with stays on. The profile and the workouts call themselves 'library'; the Closet and the Creator name nothing. */
+const isModeScene = (scene: Scene): boolean => { const id = scene.metadata?.felModeId as unknown; return typeof id === 'string' && id !== 'library'; };
 /** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
 function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean } = {}): BodyAnswer {
   return bodyFor({
     id, place: placeOf(scene), tier: heroTierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
-    paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
+    paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && id.body !== 'scan' && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
   });
 }
 
@@ -339,6 +400,8 @@ export const CharacterLibrary = {
       const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });
       url = body.url; playerFallback = body.fallback;
       if (body.finished && body.wear === 'dress') heroLook = id;
+      // lane/swap-in (art.heroMaps): on a computer the maps nobody can read whole go up smaller; in a match, more so for a player whose own haircut hides the made one
+      if (body.finished && heroTierOf(scene) !== 'mobile') capHeroMaps(scene.getEngine(), !!heroLook && !opts.wears && isModeScene(scene) && !ownsCut(canFor(heroLook.body), heroLook.face.hairStyle, heroLook.creator?.hair?.picked));
       if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);
       // lane/cast-one (art.castOne, 0 = never): the finished woman on the live 1v1 player, a preview; today's body if her file will not load
       const cast = role === 'player' && !mirror && !opts.wears && !opts.todayBody && !body.finished ? castOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readCastOne()) : null;
@@ -444,7 +507,7 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
@@ -503,7 +566,7 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
-    if (finished) finishHeroOne(meshes, scene, heroTierOf(scene));
+    if (finished) { finishHeroOne(meshes, scene, heroTierOf(scene)); steadyShapes(meshes); }
     if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
@@ -511,6 +574,7 @@ export const CharacterLibrary = {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
+      else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
@@ -561,6 +625,7 @@ export const CharacterLibrary = {
       .map((n) => n.metadata?.gltf?.extras?.hairStyle as string | undefined)
       .find((v) => typeof v === 'string');
     if (!finished) applyHairStyle(meshes, bakedHair ? HAIR_KEY_TO_STYLE[bakedHair] ?? DEFAULT_HAIR_STYLE : DEFAULT_HAIR_STYLE);
+    hideKitCoachHair(meshes);
     // lane/variety-presentation (2026-12-08): an NPC on a basketball court gets its own build, shoes and maybe one more piece
     // (npcVariety.ts; every knob 0 = the body as before). Never the player: a body dressing itself is skipped. After the kit and the
     // hair (the shape follows the garments that are SHOWN), before the face rig and the merge (both read the finished parts).
@@ -579,6 +644,9 @@ export const CharacterLibrary = {
 
     if (role === 'player') trackPlayerBody(scene, root);
     let art: ArtPlayersHandle | null = null;   // art-p1: the body's eyes, hair highlight and brows (artPlayersMount.ts; every knob 0 = nothing)
+    let stylized: StylizedShadingHandle | null = null;   // Quality Phase 2 #11: Option B skin/hair/fabric shading (ui.stylizedShading; 0 = off)
+    let cleanRig: CleanRiggingHandle | null = null;   // Quality Phase 2 #12: floor-dip clamp & joint-volume stability (ui.cleanRigging; 0 = off)
+    let muscleDef: MuscleDeformationHandle | null = null;   // Quality Phase 2 #64: pose-driven joint & muscle deformation (ui.muscleDeformation; 0 = off)
     let merge: BodyMergeHandle | null = null;   // lane/hoops-perf: the body's parts drawn by a few meshes (bodyMerge.ts, perf.bodyMergeOn)
     // art-pipeline: the jersey's tail and the shorts' legs sway with the hips (clothSway.ts, art.clothSway; null with the knob off)
     const sway = mountClothSway(scene, skeleton, meshes);
@@ -592,6 +660,9 @@ export const CharacterLibrary = {
         livePlayers.get(scene)?.delete(root);
         if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
         merge?.dispose();   // the parts back in every list they were in, before they go
+        muscleDef?.dispose();
+        cleanRig?.dispose();
+        stylized?.dispose();
         art?.dispose();
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
@@ -621,6 +692,7 @@ export const CharacterLibrary = {
         }
       } catch (e) { console.error('[FEL-IDENTITY] GLB hero identity failed', e); }
     }
+    if (isOwnerOneUrl(effectiveUrl) && opts.identity !== false) applyProportions(spawned, ownerOneScales((opts.wears ?? await resolveIdentity().catch(() => null))?.proportions, playContextOf(scene.metadata)));   // lane/owner-one: his height, where a player's height shows
 
     animator.play(baseLoop, { loop: true });
 
@@ -639,11 +711,20 @@ export const CharacterLibrary = {
     // spawn, so a body placed on something raised was pulled down into it: the dancer spawned on the stage deck at 0.7
     // stood 0.69 m inside the podium (the PLACE eye measured it), the derby pitcher sank into his mound (0.35), and both
     // duelists stood in their 0.12 m disc. A court spawn passes y 0 and snaps exactly as before.
+    // Quality Phase 2 height silhouette: behind ui.heightSilhouette, the coach stands at 1.91 m and the builder bodies at the
+    // Height control's chosen height. Ranked and standard-frame modes stay at 1.0.
+    stampSilhouette(root, meshes, effectiveUrl, opts.modeId ?? null);
     snapToGround(root, meshes, opts.position?.y ?? 0);
     guardSharedSkinning(root.getChildMeshes(false));   // lane/models-p (F11): and the parts hung since (accessories, kit packs, variety)
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
     art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt(), animator });   // players-cc0: + the animator (the face's effort and shout cue)
+    // Quality Phase 2 item #11 (ui.stylizedShading): smooth skin shadow shapes, soft hair highlights, matte fabric and subtle rim separation on builder & coach bodies. Off: no-op.
+    stylized = mountStylizedShading(scene, root.getChildMeshes(false), effectiveUrl);
+    // Quality Phase 2 item #12 (ui.cleanRigging): floor-dip clamp + joint-volume twist guards. Off: no-op.
+    cleanRig = mountCleanRigging(scene, root, meshes, skeleton, opts.position?.y ?? 0);
+    // Quality Phase 2 item #64 (ui.muscleDeformation): pose-driven corrective joint & muscle volume preservation. Off: no-op.
+    muscleDef = mountMuscleDeformation(scene, skeleton, meshes);
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.

@@ -13,8 +13,11 @@ import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { mountFootprints, type Footprint } from '../visual/GroundDecals';
 import { boxUv2, dressMaterial, kitSurfaceOn } from '../visual/kitSurfaces';
 import { dent } from '../visual/venueStructureBuild';
+import { COURT_LOT, COURT_NIGHT_RUN, COURT_REC_GYM, decorateLot, decorateNightRun, decorateRecGym } from './courtSets';
+import { ROOFTOP_NIGHT_SKY, rooftopNightOn } from './rooftopNight';   // owner 2026-12-26: the rooftop's real night (court.rooftopNight)
+import { courtPaintFor, paintedFloorHex } from './courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)
 
-export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop'] as const;
+export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop', 'recgym', 'lot', 'nightrun'] as const;
 export type CourtLocationId = (typeof COURT_LOCATION_IDS)[number];
 
 /** The three basketball specs a location may dress. */
@@ -44,6 +47,12 @@ export interface CourtLocation {
   propSet?: string | null;
   /** Meshes and particles added after the scene builds, parented under the venue root. */
   decorate?: (scene: Scene, root: TransformNode) => void;
+  /**
+   * DARK ON PURPOSE (owner 2026-12-26): the place's backdrop is black by design (space), so a shot that is mostly backdrop is a dark
+   * FRAME and not a broken display. NexusVenue tells the black-screen watchdog (core/RenderWatchdog.ts) to judge the court's floor on
+   * such a place when the whole frame reads black. Only a place whose sky is really black says this: it is not a way to quiet the check.
+   */
+  darkBackdrop?: true;
 }
 
 const grade = { exposure: 1.15, contrast: 1.35, vignette: 0.35 };
@@ -70,6 +79,7 @@ export const COURT_LOCATIONS: Record<CourtLocationId, CourtLocation> = {
     environment: { skyTop: '#03040c', skyBottom: '#070a1a', fogColor: '#070a1a', fogDensity: 0.0, ambient: 0.55, sunDirection: [-0.3, -0.9, 0.2], sunColor: '#E4ECFF', grade },
     surround: [], propSet: '',
     decorate: decorateOrbit,
+    darkBackdrop: true,
   },
   canopy: {
     id: 'canopy', name: 'Canopy Court', sub: 'CANOPY COURT', tint: '#9be37a', thumb: 'canopy-court', ready: true,
@@ -83,7 +93,39 @@ export const COURT_LOCATIONS: Record<CourtLocationId, CourtLocation> = {
     surround: [{ kind: 'lamp', position: [-13, 0, 2] }, { kind: 'lamp', position: [13, 0, 2] }], propSet: 'night-rooftop',
     decorate: decorateRooftop,
   },
+  // ── three more courts (owner decision cards 2026-12-26/27; built in ./courtSets.ts; docs/SPEC-COURT-LOCATIONS.md "Three more courts") ──
+  // The names are plain descriptions standing in until the owner names them (docs/OWNER-DECISIONS.md lists them as [PLACEHOLDER]).
+  // The environment's sun and fill are the venue's own pair, which the hoops modes drop for their rig: the light a player sees is
+  // each court's row in scene/courtHours.ts. Indoors there is no fog and no backdrop; the sky colours are the room's fill.
+  recgym: {
+    id: 'recgym', name: 'Rec Gym', sub: 'REC GYM', tint: '#f2c230', thumb: 'rec-gym', ready: true,
+    environment: { skyTop: '#E9E3D3', skyBottom: '#CFC8B6', fogColor: '#E9E3D3', fogDensity: 0, ambient: 0.7, sunDirection: [-0.25, -1, -0.2], sunColor: '#FFF6E6', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateRecGym(scene, root),
+  },
+  lot: {
+    id: 'lot', name: 'Lot Court', sub: 'LOT COURT', tint: '#5fd0c8', thumb: 'lot-court', ready: true,
+    environment: { skyTop: '#3F8FE0', skyBottom: '#BFE0F7', fogColor: '#CFE6F5', fogDensity: 0.0009, ambient: 0.62, sunDirection: [-0.55, -1, -0.35], sunColor: '#FFF3DA', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateLot(scene, root),
+  },
+  nightrun: {
+    id: 'nightrun', name: 'Night Run', sub: 'NIGHT RUN', tint: '#3dff8e', thumb: 'night-run', ready: true,
+    environment: { skyTop: '#23242F', skyBottom: '#101116', fogColor: '#14151C', fogDensity: 0, ambient: 0.4, sunDirection: [-0.5, -0.85, -0.35], sunColor: '#E6DCFF', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateNightRun(scene, root),
+  },
 };
+
+/** The three courts of 2026-12-27 each have a switch (lib/feel-panel/knobs.ts): off, the court is not offered and not read as a pick. */
+const COURT_SWITCH: Partial<Record<CourtLocationId, () => number>> = {
+  recgym: () => feel('court.recGym', COURT_REC_GYM), lot: () => feel('court.lotCourt', COURT_LOT), nightrun: () => feel('court.nightRun', COURT_NIGHT_RUN),
+};
+/** Is a court offered: authored ready, and its switch (if it has one) on. */
+export function courtLocationOn(id: CourtLocationId): boolean {
+  const sw = COURT_SWITCH[id];
+  return COURT_LOCATIONS[id].ready && (!sw || sw() >= 0.5);
+}
 
 export function isCourtLocationId(v: unknown): v is CourtLocationId {
   return typeof v === 'string' && (COURT_LOCATION_IDS as readonly string[]).includes(v);
@@ -91,7 +133,7 @@ export function isCourtLocationId(v: unknown): v is CourtLocationId {
 
 /** Locations the picker offers. */
 export function readyCourtLocations(): CourtLocation[] {
-  return COURT_LOCATION_IDS.map((id) => COURT_LOCATIONS[id]).filter((l) => l.ready);
+  return COURT_LOCATION_IDS.filter(courtLocationOn).map((id) => COURT_LOCATIONS[id]);
 }
 
 /**
@@ -107,7 +149,8 @@ export function applyLocation<T extends NexusWebSpec>(spec: T, id: string | unde
   // renders no visible court on its own — under Venice the court seen now is the other writer's Meshy court, mounted by
   // their look pass, which forces Venice's sky and palms. Until that pass exposes a court-only mount, a location stands on
   // the spec's procedural court at the same rim (mapKey dropped), so nothing half-mounted shows.
-  return { ...spec, environment: loc.environment, props: [...court, ...(loc.surround ?? [])], mapKey: undefined };
+  const environment = loc.id === 'rooftop' && rooftopNightOn() ? { ...loc.environment, ...ROOFTOP_NIGHT_SKY } : loc.environment;
+  return { ...spec, environment, props: [...court, ...(loc.surround ?? [])], mapKey: undefined };
 }
 
 export const COURT_LOCATION_KEY = 'fel-court-location';
@@ -117,9 +160,9 @@ export function readCourtLocation(): CourtLocationId {
   try {
     if (typeof window !== 'undefined') {
       const q = new URLSearchParams(window.location.search).get('location');
-      if (isCourtLocationId(q) && COURT_LOCATIONS[q].ready) return q;
+      if (isCourtLocationId(q) && courtLocationOn(q)) return q;
       const s = window.localStorage.getItem(COURT_LOCATION_KEY);
-      if (isCourtLocationId(s) && COURT_LOCATIONS[s].ready) return s;
+      if (isCourtLocationId(s) && courtLocationOn(s)) return s;
     }
   } catch { /* private mode: Venice */ }
   return 'venice';
@@ -432,7 +475,7 @@ export function wearCourtPaint(tex: DynamicTexture, seed = 97): boolean {
   const S = tex.getSize().width;
   const px = g.getImageData?.(4, 4, 1, 1)?.data;
   if (!px) return false;
-  const base = `rgb(${px[0]},${px[1]},${px[2]})`;
+  const base = paintedFloorHex(tex) ?? `rgb(${px[0]},${px[1]},${px[2]})`;   // with its own floor the corner pixel is the apron, not the floor
   let s = seed >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const gauss = () => (r() + r() + r() - 1.5) / 1.5;
   for (let i = 0; i < 36; i++) {   // sun-faded and damp-darkened patches, broad and faint
@@ -484,7 +527,7 @@ export function dressLocationGround(scene: Scene, root: TransformNode, id: Court
     });
     const kerb = Mesh.MergeMeshes(bars, true, true);
     if (kerb) {
-      const km = new PBRMaterial(`loc_${id}_kerb_m`, scene); km.albedoColor = Color3.FromHexString(KERB_HEX); km.roughness = 0.92; km.metallic = 0; km.environmentIntensity = 0.35;
+      const km = new PBRMaterial(`loc_${id}_kerb_m`, scene); km.albedoColor = Color3.FromHexString(courtPaintFor(id)?.kerb ?? KERB_HEX); km.roughness = 0.92; km.metallic = 0; km.environmentIntensity = 0.35;
       kerb.name = `loc_${id}_kerb`; kerb.material = km; kerb.parent = holder; kerb.isPickable = false; kerb.receiveShadows = true;
       holder.onDisposeObservable.add(() => km.dispose());
     }

@@ -4,13 +4,14 @@
 // GATE 0 on every body is poseGuard.test.ts, the floor and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
-  ANKLE, HIGH_PLANK, KNEES_OUT, SQUAT_FEET, STAND, TOE_ANKLE, both, bothDir, rep, seat,
+  ANKLE, HIGH_PLANK, KNEES_OUT, SQUAT_FEET, STAND, PLANK_ANKLE, both, bothDir, rep, seat,
   type Deg3, type ExKey, type Pair, type V3,
+  mix,
 } from './exerciseKit';
 import { kneel, KNEEL_Y, alternating } from './exerciseMore';
 import { run, at } from './exerciseBody';
 import { SUPINE } from './exerciseFloor';
-import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, legs, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, legs, walkBack, THROUGH } from './exerciseSignature';
 import { SEATED_ROW } from './exerciseVariants';
 
 type Pose = Omit<ExKey, 't'>;
@@ -35,7 +36,7 @@ const boxJumpLat: Builder = (scene, sk) => {
   const air: Pose = { ...FLIGHT(zb, top + 0.12, xb * 0.5), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], ...legs(-56, 84), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] } };
   const down: Pose = { ...STANDING(zb, xb, top), feet: { Left: [0.02, ANKLE, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hipsY: top - 0.24, hipsX: xb - 0.20 };
   return run(scene, sk, 'ex_box_jump_lat', 4.4, [
-    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.45, true), at(PUSH(zb), 0.6), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
+    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at(PUSH(zb), 0.6), at({ ...mix(PUSH(zb), air, 0.5), hands: { Left: [xb * 0.25 - 0.24, 1.55, zb + 0.50], Right: [xb * 0.25 + 0.24, 1.55, zb + 0.50] } }, 0.68), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
     at(STANDING(zb, xb, top), 1.9, true), at(down, 2.6, true), at(STANDING(zb, 0.02), 3.3, true), at(STANDING(zb), 3.8, true),
   ]);
 };
@@ -62,11 +63,11 @@ const hurdleHops: Builder = (scene, sk) => {
 const sideLongJump: Builder = (scene, sk) => {
   const d = 0.80;
   const dip: Pose = { ...DIPPED(0.04), bones: { Hips: [24, 0, -6], Spine: [10, 0, -6], Neck: [-12, 0, 4], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, hipsX: -0.04 };
-  const push: Pose = { ...PUSH(0.04), bones: { Hips: [8, 0, 10], Spine: [2, 0, 6], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, hands: { Left: [0.10, 1.20, 0.22], Right: [0.50, 1.30, 0.20] }, hipsX: 0.08 };
+  const push: Pose = { ...PUSH(0.04), bones: { Hips: [8, 0, 10], Spine: [2, 0, 6], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, hands: { Left: [-0.04, 1.20, 0.44], Right: [0.50, 1.24, 0.40] }, hipsX: 0.08 };
   // (the feet flat as they meet the floor: pointed toes coming down sideways dipped through it)
   const touch: Pose = { ...LANDED(0.04, d * 0.94), bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: { Left: [d * 0.94 - 0.14, ANKLE + 0.04, 0.04], Right: [d * 0.94 + 0.14, ANKLE + 0.04, 0.04] }, hipsY: -0.04 };
   return run(scene, sk, 'ex_side_long_jump', 5.2, [
-    at(STANDING(0.04), 0, true), at(dip, 0.45, true), at(push, 0.6), at(FLIGHT(0.04, 0.18, d * 0.5), 0.82), at(touch, 0.95), at(LANDED(0.04, d), 1.06, true), at(LANDED(0.04, d), 1.8, true),
+    at(STANDING(0.04), 0, true), at(dip, 0.37, true), at({ ...SWING(0.04), hipsX: 0.02, hands: { Left: [-0.24, 0.74, 0.28], Right: [0.32, 0.74, 0.28] } }, 0.49), at(push, 0.6), at(FLIGHT(0.04, 0.18, d * 0.5), 0.82), at(touch, 0.95), at(LANDED(0.04, d), 1.06, true), at(LANDED(0.04, d), 1.8, true),
     at(STANDING(0.04, d), 2.2, true), ...walkBack(0.04, 2.2, 0.3, 0.45, d),
   ]);
 };
@@ -199,7 +200,7 @@ const GRIP: Record<string, Deg3> = { LeftHand: [0, 0, -85], RightHand: [0, 0, -8
 const boxSquatBar: Builder = (scene, sk) => {
   const feet = both(0.24, ANKLE, 0.08);
   const top: Pose = { bones: { ...STAND, ...GRIP, Hips: [4, 0, 0] }, feet, kneePoles: KNEES_OUT, rel: BAR, poles: bothDir(0.3, -1, -0.3), hipsY: 0 };
-  const box: Pose = { bones: { ...GRIP, Hips: [34, 0, 0], Spine: [6, 0, 0], Neck: [-20, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet, kneePoles: KNEES_OUT, rel: BAR, poles: bothDir(0.3, -1, -0.3), hipsY: -0.40, hipsZ: -0.26 };
+  const box: Pose = { bones: { ...GRIP, Hips: [34, 0, 0], Spine: [6, 0, 0], Neck: [-20, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet, kneePoles: KNEES_OUT, rel: BAR, poles: bothDir(0.3, -1, -0.3), hipsY: -0.35, hipsZ: -0.27 };
   return run(scene, sk, 'ex_box_squat_bar', 3.4, [at(top, 0, true), at(box, 1.2, true), at(box, 1.7, true), at(top, 2.6, true)], true);
 };
 /** ex_frankenstein_squat — the bar resting across the fronts of the shoulders, no hands: the arms straight out in front at
@@ -237,7 +238,7 @@ const zercher: Builder = (scene, sk) => {
 /** ex_renegade_row — the push-up position, feet wide, the hands on two kettlebells: one bell rows up to the ribs, the elbow
  *  close, while the other hand presses into the floor; down, then the other side. */
 const renegadeRow: Builder = (scene, sk) => {
-  const P: Pose = { ...HIGH_PLANK, feet: both(0.26, TOE_ANKLE, -0.90), hands: both(0.22, 0.14, 0.44) };
+  const P: Pose = { ...HIGH_PLANK, feet: both(0.26, PLANK_ANKLE, -0.853), hands: both(0.22, 0.14, 0.44) };
   return alternating(scene, sk, 'ex_renegade_row', {
     a: P, b: { ...P, bones: { ...P.bones, Spine: [0, 6, 0] }, hands: both(0.22, 0.42, 0.26), poles: bothDir(0.3, 1, -0.6) }, t: [0.7, 0.3, 0.8, 0.3],
   });

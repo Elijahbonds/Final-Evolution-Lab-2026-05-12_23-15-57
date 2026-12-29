@@ -21,7 +21,7 @@ function Seat({ n, name, waiting }: { n: 1 | 2; name: string; waiting: string })
     <div data-sbs-seat={n} className="flex min-w-[11rem] flex-1 flex-col items-center gap-1 rounded-2xl border-2 px-4 py-4"
       style={{ borderColor: name ? color : 'rgba(255,255,255,0.18)', background: name ? `${color}22` : 'rgba(255,255,255,0.03)' }}>
       <span className="text-3xl font-black" style={{ color }}>P{n}</span>
-      <span className={`text-sm font-black tracking-[0.2em] ${name ? 'text-white' : 'animate-pulse text-white/60'}`}>{name || waiting}</span>
+      <span className={`text-sm font-black tracking-[0.2em] ${name ? 'text-white' : 'animate-pulse text-fel-white-60'}`}>{name || waiting}</span>
     </div>
   );
 }
@@ -34,15 +34,15 @@ export function SideBySideJoin({ hud, phase, modeLabel, onStart }: { hud: Hud; p
     : !p2 ? 'P2: press A on another controller, or J on the keyboard. P1: press A again to play the AI alone.'
       : 'P1: press A to tip off.';
   return (
-    <div data-sbs-join className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" style={{ fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
+    <div data-sbs-join className="absolute inset-0 z-50 flex items-center justify-center bg-fel-backdrop-70 p-4 backdrop-blur-sm" style={{ fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
       <div className="w-full max-w-xl space-y-4 text-center text-white">
-        <p className="text-[12px] font-black tracking-[0.35em] text-white/50">SIDE BY SIDE · {modeLabel}</p>
+        <p className="text-[12px] font-black tracking-[0.35em] text-fel-white-50">SIDE BY SIDE · {modeLabel}</p>
         <h2 className="text-2xl font-black tracking-wider">TWO PLAYERS, ONE SCREEN</h2>
         <div className="flex flex-wrap justify-center gap-3">
           <Seat n={1} name={p1} waiting="PRESS A" />
           <Seat n={2} name={p2} waiting="PRESS A TO JOIN" />
         </div>
-        <p className="text-sm text-white/75" data-sbs-line>{phase === 'loading' ? 'Loading the court… you can sit down now.' : line}</p>
+        <p className="text-sm text-fel-white-75" data-sbs-line>{phase === 'loading' ? 'Loading the court… you can sit down now.' : line}</p>
         {phase === 'ready' && onStart ? (
           <button type="button" data-sbs-start onClick={onStart} className="rounded-full bg-[var(--fel-gold,#facc15)] px-5 py-2 text-sm font-black text-black">
             {p2 ? 'TIP OFF' : 'PLAY ALONE'}
@@ -87,16 +87,16 @@ export function SideBySideEnd({ result, onRematch }: { result: SbsResult | null;
   if (!result) return null;
   const solo = () => { const u = new URL(window.location.href); u.searchParams.delete(SBS_PARAM); window.location.assign(u.toString()); };
   return (
-    <div data-sbs-end className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" style={{ fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
+    <div data-sbs-end className="absolute inset-0 z-50 flex items-center justify-center bg-fel-backdrop-75 p-4 backdrop-blur-sm" style={{ fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
       <div className="w-full max-w-md space-y-4 text-center text-white">
-        <p className="text-[12px] font-black tracking-[0.35em] text-white/50">SIDE BY SIDE · FINAL</p>
+        <p className="text-[12px] font-black tracking-[0.35em] text-fel-white-50">SIDE BY SIDE · FINAL</p>
         <h2 className="text-4xl font-black" style={{ color: result.p1Won ? SBS_COLORS[0] : SBS_COLORS[1] }}>{result.p1Won ? 'P1 WINS' : 'P2 WINS'}</h2>
         <p className="text-3xl font-black tabular-nums">
           <span style={{ color: SBS_COLORS[0] }}>{result.p1}</span><span className="px-3 text-fel-quiet">–</span><span style={{ color: SBS_COLORS[1] }}>{result.p2}</span>
         </p>
         <div className="flex justify-center gap-2">
           <button type="button" data-sbs-rematch onClick={onRematch} className="rounded-full bg-[var(--fel-gold,#facc15)] px-5 py-2 text-sm font-black text-black">REMATCH</button>
-          <button type="button" onClick={solo} className="rounded-full border border-white/30 px-5 py-2 text-sm font-black">ONE PLAYER</button>
+          <button type="button" onClick={solo} className="rounded-full border border-fel-wire-30 px-5 py-2 text-sm font-black">ONE PLAYER</button>
         </div>
         <p className="text-[12px] text-fel-dim">Same seats for the rematch: press A on a controller, or tap REMATCH. A friendly game: nothing posted.</p>
       </div>
@@ -122,7 +122,7 @@ export function SideBySideOffer({ modeId }: { modeId: string }) {
   const go = () => { const u = new URL(window.location.href); u.searchParams.set(SBS_PARAM, '1'); window.location.assign(u.toString()); };
   return (
     <div className="mt-3 flex flex-col items-center gap-1" data-sbs-offer={modeId}>
-      <button type="button" onClick={go} className="rounded-full border px-3 py-1 text-[12px] font-black tracking-wider text-white/85 hover:bg-white/10"
+      <button type="button" onClick={go} className="rounded-full border px-3 py-1 text-[12px] font-black tracking-wider text-fel-white-85 hover:bg-fel-wash-10"
         style={{ borderColor: SBS_COLORS[1] }}>
         SIDE BY SIDE · 2 PLAYERS, ONE SCREEN
       </button>

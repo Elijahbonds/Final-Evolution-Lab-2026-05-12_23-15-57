@@ -25,6 +25,9 @@ import { gateContainerRig } from '../../anim/rigNormalize';
 import { boneNode } from '../../anim/boneLookup';
 import { buildCrowdClip, seatDropFor, seatTuningFor, type SeatTuning } from './crowdClips';
 import { CROWD_FRONT_KEYS, CROWD_FRONT_URLS, crowdBackBodyUrls, forgeFrontOn } from './crowdFront';
+import { anatomicalSculptLoadUrl, anatomicalSculptOn } from '../../core/anatomicalSculptSwitch';
+import { createMuscleDeformationDriver } from '../../core/muscleDeformation';
+import { muscleDeformationOn } from '../../core/muscleDeformationSwitch';
 import { FRONT_CHEER_SLOT, FRONT_CHEER_URLS, frontClipSpecs, frontLayout, loadFrontCheer, type FrontCheer } from './crowdFrontClips';
 import { frontSetLayout, frontSetSpecs, loadFrontSet } from './crowdFrontSet';
 import { CLOCK_T0, CROWD_CLIPS, CROWD_FPS, layoutClips, type ClipRange, type CrowdClipName, type CrowdClipSpec } from './crowdVat';
@@ -93,7 +96,7 @@ async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | 
       const url = backUrls[i];
       if (i >= limit) break;   // lane/watchers: only the bodies the watchers wear
       // eslint-disable-next-line no-await-in-loop
-      const c = await LoadAssetContainerAsync(url, scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
+      const c = await LoadAssetContainerAsync(anatomicalSculptLoadUrl(url), scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
       gateContainerRig(c, url);
       // '__' before the meshes reach the scene: never registered as shadow casters (crowdStands.CROWD_MESH)
       for (const m of c.meshes) m.name = `__crowd_body_${i}_${m.name}`;
@@ -217,7 +220,10 @@ async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>,
 function adoptMaterial(mat: PBRMaterial | null): PBRMaterial | null {
   if (!mat) return null;
   mat.name = 'crowd_body_mat';
-  for (const k of ['emissiveTexture', 'bumpTexture', 'metallicTexture'] as const) {
+  const dropKeys = anatomicalSculptOn()
+    ? (['emissiveTexture', 'metallicTexture'] as const)
+    : (['emissiveTexture', 'bumpTexture', 'metallicTexture'] as const);
+  for (const k of dropKeys) {
     const t = (mat as unknown as Record<string, Texture | null>)[k];
     if (t) { t.dispose(); (mat as unknown as Record<string, Texture | null>)[k] = null; }
   }
@@ -246,8 +252,9 @@ export interface BakeOverride {
 export function bakeBody(scene: Scene, sk: Skeleton, mesh: AbstractMesh, ranges: Record<CrowdClipName, ClipRange>, rows: number, over?: BakeOverride): Float32Array {
   const stride = (sk.bones.length + 1) * 16;
   const data = new Float32Array(stride * rows);
+  const deform = muscleDeformationOn() ? createMuscleDeformationDriver(sk, [mesh]) : null;
   const nodes = sk.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n);
-  const bind = nodes.map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion?.clone() ?? null, r: n.rotation.clone(), s: over ? n.scaling.clone() : null }));
+  const bind = nodes.map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion?.clone() ?? null, r: n.rotation.clone(), s: over || deform ? n.scaling.clone() : null }));
   const restore = (): void => { for (const b of bind) { b.n.position.copyFrom(b.p); if (b.q) b.n.rotationQuaternion = b.q.clone(); else b.n.rotation.copyFrom(b.r); if (b.s) b.n.scaling.copyFrom(b.s); } };
   for (const spec of over?.specs ?? CROWD_CLIPS) {
     const r = ranges[spec.name];
@@ -257,6 +264,7 @@ export function bakeBody(scene: Scene, sk: Skeleton, mesh: AbstractMesh, ranges:
     for (let i = 0; i < r.frames; i++) {
       if (own) own(i / CROWD_FPS);
       else if (group) poseAt(group, i / CROWD_FPS);
+      deform?.step();
       const m = sk.getTransformMatrices(markDirty(sk, mesh));
       data.set(m.subarray(0, stride), (r.start + 1 + i) * stride);
       if (i === 0) data.set(m.subarray(0, stride), r.start * stride);   // the pad row: a copy of the first pose

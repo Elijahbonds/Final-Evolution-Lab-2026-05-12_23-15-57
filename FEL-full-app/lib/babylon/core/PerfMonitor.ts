@@ -19,6 +19,7 @@
 import type { AbstractEngine, InternalTexture, Scene } from '@babylonjs/core';
 import { SceneInstrumentation } from '@babylonjs/core';
 import { gpuTextureBytes } from './textureBytes';
+import { drawsInstanced } from './warmShaders';
 
 // InternalTextureSource: RenderTarget 5, MultiRenderTarget 6, DepthStencil 12, Depth 14 — the pipeline's textures
 // (shadow maps, post-process targets), sized by the quality tier, not by the mode. Literal so this file stays
@@ -135,10 +136,11 @@ export class PerfMonitor {
     const mats = this.scene.materials;
     let warmed = 0;
     await Promise.all(mats.map(async (m) => {
-      const anyMat = m as unknown as { forceCompilationAsync?: (mesh: unknown) => Promise<void> };
+      const anyMat = m as unknown as { forceCompilationAsync?: (mesh: unknown, o?: { useInstances?: boolean }) => Promise<void> };
       const mesh = this.scene.meshes.find((x) => x.material === m);
       if (!anyMat.forceCompilationAsync || !mesh) return;
-      try { await anyMat.forceCompilationAsync(mesh); warmed++; } catch { /* non-fatal */ }
+      // as the mesh draws: without it the pools under the set pieces asked for a shader that cannot compile ('instanceColor' undeclared)
+      try { await anyMat.forceCompilationAsync(mesh, { useInstances: drawsInstanced(mesh) }); warmed++; } catch { /* non-fatal */ }
     }));
     console.info(`[FEL-PERF] pre-warmed ${warmed}/${mats.length} material(s)`);
     return warmed;

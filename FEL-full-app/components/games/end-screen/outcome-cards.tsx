@@ -30,9 +30,9 @@ export function NavLink({ href, id, onNavigate, className, children }: {
 
 export function MpCard({ r }: { r: EndMpResult }) {
   return (
-    <div data-recap="mp" className={`rounded-2xl border p-[0.7em] text-center ${r.tie ? 'border-white/25 bg-white/[0.05]' : r.iWon ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10' : 'border-[#FF3366]/40 bg-[#FF3366]/10'}`}>
-      <p className="text-[0.8em] font-bold tracking-wide text-white/80">FRIEND CHALLENGE</p>
-      <p className="mt-[0.2em] text-white/85">{r.tie ? 'Dead heat' : r.iWon ? 'You took it' : `${r.hostName ?? 'They'} held it`} — your best {n(r.guestScore)} vs their {n(r.hostScore)}</p>
+    <div data-recap="mp" className={`rounded-2xl border p-[0.7em] text-center ${r.tie ? 'border-fel-wire-25 bg-white/[0.05]' : r.iWon ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10' : 'border-[#FF3366]/40 bg-[#FF3366]/10'}`}>
+      <p className="text-[0.8em] font-bold tracking-wide text-fel-white-80">FRIEND CHALLENGE</p>
+      <p className="mt-[0.2em] text-fel-white-85">{r.tie ? 'Dead heat' : r.iWon ? 'You took it' : `${r.hostName ?? 'They'} held it`} — your best {n(r.guestScore)} vs their {n(r.hostScore)}</p>
     </div>
   );
 }
@@ -40,8 +40,8 @@ export function MpCard({ r }: { r: EndMpResult }) {
 export function ChallengeCard({ r, onNavigate }: { r: EndChallengeResult; onNavigate: (href: string) => void }) {
   return (
     <div data-recap="challenge" className={`rounded-2xl border p-[0.7em] text-center ${r.beat ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10' : 'border-[#FF3366]/40 bg-[#FF3366]/10'}`}>
-      <p className="text-[0.8em] font-bold tracking-wide text-white/80">FRIEND CHALLENGE</p>
-      <p className="mt-[0.2em] text-white/85">
+      <p className="text-[0.8em] font-bold tracking-wide text-fel-white-80">FRIEND CHALLENGE</p>
+      <p className="mt-[0.2em] text-fel-white-85">
         {r.beat ? 'You beat' : 'Target held'} {r.vs ?? 'the rival'} — target {n(r.targetScore)}, margin {r.margin >= 0 ? '+' : ''}{n(r.margin)}
       </p>
       {r.rematchPath && <NavLink href={r.rematchPath} id="rematch" onNavigate={onNavigate}>Send the rematch</NavLink>}
@@ -65,13 +65,13 @@ export function ArenaCard({ r, onNavigate }: { r: EndArenaResult; onNavigate: (h
         data-recap="arena"
         data-arena-practice
         className={`rounded-2xl border p-[0.7em] text-center [&_[data-arena=refused]]:!text-[0.85em] ${
-          !r.settled || r.result === 'tie' ? 'border-white/25 bg-white/[0.05]' : r.iWon ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10' : 'border-white/25 bg-white/[0.05]'
+          !r.settled || r.result === 'tie' ? 'border-fel-wire-25 bg-white/[0.05]' : r.iWon ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10' : 'border-fel-wire-25 bg-white/[0.05]'
         }`}
       >
-        <p className="text-[0.8em] font-bold tracking-wide text-white/80">{TEEN_ARENA_COPY.resultTitle}</p>
-        {r.refused ? <ArenaRefusedLine refusal={r.refused} /> : <p className="mt-[0.2em] text-white/85">{practiceResultLine(r)}</p>}
+        <p className="text-[0.8em] font-bold tracking-wide text-fel-white-80">{TEEN_ARENA_COPY.resultTitle}</p>
+        {r.refused ? <ArenaRefusedLine refusal={r.refused} /> : <p className="mt-[0.2em] text-fel-white-85">{practiceResultLine(r)}</p>}
         {r.settled && typeof r.myScore === 'number' && typeof r.oppScore === 'number' && (
-          <p className="mt-[0.2em] font-display tabular-nums text-[0.8em] text-white/65">Your {n(r.myScore)} vs the house rival&apos;s {n(r.oppScore)}</p>
+          <p className="mt-[0.2em] font-display tabular-nums text-[0.8em] text-fel-white-65">Your {n(r.myScore)} vs the house rival&apos;s {n(r.oppScore)}</p>
         )}
         <NavLink href="/arena" id="arena" onNavigate={onNavigate}>{TEEN_ARENA_COPY.resultBack}</NavLink>
       </div>
@@ -81,28 +81,28 @@ export function ArenaCard({ r, onNavigate }: { r: EndArenaResult; onNavigate: (h
     <div
       data-recap="arena"
       className={`rounded-2xl border p-[0.7em] text-center [&_[data-arena=refused]]:!text-[0.85em] ${
-        !r.settled ? 'border-white/20 bg-white/[0.04]'
-          : r.result === 'tie' ? 'border-white/25 bg-white/[0.05]'
+        !r.settled ? 'border-fel-wire-20 bg-white/[0.04]'
+          : r.result === 'tie' ? 'border-fel-wire-25 bg-white/[0.05]'
           : r.iWon ? 'border-[#00FF9D]/40 bg-[#00FF9D]/10'
           : 'border-[#FF3366]/40 bg-[#FF3366]/10'
       }`}
     >
-      <p className="text-[0.8em] font-bold tracking-wide text-white/80">TRIUMPH ARENA</p>
+      <p className="text-[0.8em] font-bold tracking-wide text-fel-white-80">PRACTICE DUELS</p>
       {r.refused ? (
         <ArenaRefusedLine refusal={r.refused} />
       ) : !r.settled ? (
-        <p className="mt-[0.2em] text-white/75">Score locked in — waiting for your opponent to finish.</p>
+        <p className="mt-[0.2em] text-fel-white-75">Score locked in — waiting for your opponent to finish.</p>
       ) : r.result === 'tie' ? (
-        <p className="mt-[0.2em] text-white/85">Tie — both entries refunded ({r.feeLc} LC each).</p>
+        <p className="mt-[0.2em] text-fel-white-85">Tie — both entries refunded ({r.feeLc} LC each).</p>
       ) : r.iWon ? (
         <p className="mt-[0.2em] font-display tabular-nums font-bold text-[#00FF9D]">You won the duel — +{r.payout} LC</p>
       ) : (
         <p className="mt-[0.2em] text-[#FF3366]">You lost this duel. Better luck next time.</p>
       )}
       {r.settled && typeof r.myScore === 'number' && typeof r.oppScore === 'number' && (
-        <p className="mt-[0.2em] font-display tabular-nums text-[0.8em] text-white/65">Your {n(r.myScore)} vs the house rival&apos;s {n(r.oppScore)}</p>
+        <p className="mt-[0.2em] font-display tabular-nums text-[0.8em] text-fel-white-65">Your {n(r.myScore)} vs the house rival&apos;s {n(r.oppScore)}</p>
       )}
-      <NavLink href="/arena" id="arena" onNavigate={onNavigate}>Back to the Arena</NavLink>
+      <NavLink href="/arena" id="arena" onNavigate={onNavigate}>Back to Practice Duels</NavLink>
     </div>
   );
 }
@@ -113,7 +113,7 @@ export function CarnivalCard({ run }: { run: CarnivalRunState }) {
       <p className="flex items-center justify-center gap-2 text-[0.85em] font-bold text-[#FFD700]">
         <PartyPopper className="h-[1em] w-[1em]" /> CARNIVAL NIGHT — STOP {run.index} OF {run.lineup.length}
       </p>
-      <p className="mt-[0.2em] font-display tabular-nums text-white/75">Running total: {n(carnivalRunTotalScore(run))}</p>
+      <p className="mt-[0.2em] font-display tabular-nums text-fel-white-75">Running total: {n(carnivalRunTotalScore(run))}</p>
     </div>
   );
 }

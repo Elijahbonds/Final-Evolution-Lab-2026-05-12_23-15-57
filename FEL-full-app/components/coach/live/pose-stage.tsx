@@ -36,12 +36,14 @@ export function PoseStage({ stream, showVideo, latest, flagUntil, aspect, label 
   const [vAspect, setVAspect] = useState<number | null>(null);
 
   useEffect(() => {
-    if (video.current && video.current.srcObject !== stream) video.current.srcObject = stream;
+    // The picture element holds the stream only while video is to be shown (both agreed, owner 2026-12-26).
+    const forVideo = showVideo ? stream : null;
+    if (video.current && video.current.srcObject !== forVideo) video.current.srcObject = forVideo;
     if (audio.current && audio.current.srcObject !== stream) {
       audio.current.srcObject = stream;
       void audio.current.play().catch(() => { /* autoplay: the Start tap is the gesture */ });
     }
-  }, [stream]);
+  }, [stream, showVideo]);
 
   useEffect(() => {
     let raf = 0;
@@ -80,7 +82,7 @@ export function PoseStage({ stream, showVideo, latest, flagUntil, aspect, label 
         <canvas ref={canvas} data-live-skeleton className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
       <audio ref={audio} autoPlay data-live-audio className="hidden" />
-      <div className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white/85">{label}</div>
+      <div className="absolute left-2 top-2 rounded-md bg-fel-backdrop-60 px-2 py-0.5 text-[12px] font-semibold text-fel-white-85">{label}</div>
     </div>
   );
 }

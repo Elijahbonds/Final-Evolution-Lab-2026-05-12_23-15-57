@@ -27,6 +27,24 @@ import { Ray, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 
+// ── A HERO BEHIND A FOE NEVER STAYS HIDDEN (lane/fight-moves, 2026-12-28) ─────────────────────────────────────────────────────────────────
+// A big foe between the camera and the hero could stay solid: it was not looked at for up to a second after it arrived (the candidate list), never
+// while it stood within 1 m of the hero (OCCLUDER_NEAR_HERO_M), and never when it was a skinned body. A mode that registers its foes' roots here
+// gets each of them faded WHOLE, however near, as soon as it covers the hero's chest or two of head, chest and hips.
+const foeRoots = new WeakMap<Scene, Set<TransformNode>>();
+/** A foe's body: it goes see-through as one while it hides the hero. Forgotten when the root is disposed. */
+export function registerFoeBody(root: TransformNode): void {
+  const scene = root.getScene(); let s = foeRoots.get(scene);
+  if (!s) foeRoots.set(scene, s = new Set());
+  const set = s; set.add(root); root.onDisposeObservable.addOnce(() => { set.delete(root); });
+}
+/** How close to the hero's own middle a foe still counts as in front of them (m). */
+export const FOE_NEAR_HERO_M = 0.15;
+/** TUNED (new): a foe clears faster than scenery (0.18 s): the hero is in a fight behind it. */
+export const FOE_FADE_SEC = 0.08;
+/** The soonest the candidate list is rebuilt when meshes come or go (checks). */
+export const OCCLUDER_CAND_SOONEST = 4;
+
 /** TUNED (new, gameplay-clean): the faded occluder's alpha (mesh.visibility). Low enough to read the hero through. */
 export const OCCLUDER_FADE_ALPHA = 0.25;
 /** TUNED (new): seconds to fade out and back in. */
@@ -57,7 +75,7 @@ export const OCCLUDER_FADE_OFF: ReadonlySet<string> = new Set(['dunk', 'onevone'
 /** Never faded, by name: the floor the hero stands on and the sky behind it. */
 const WORLD_NAME = /ground|floor|terrain|court(?!side)|water|ocean|sea\b|sky|backdrop|dome|horizon/i;
 
-interface Faded { mesh: AbstractMesh; orig: number; origVisible: boolean; instance: boolean; lastSeen: number; level: number }
+interface Faded { mesh: AbstractMesh; orig: number; origVisible: boolean; instance: boolean; lastSeen: number; level: number; foe: boolean }
 
 /** The three points of the hero that must stay in sight, by their nodes' names. A spawned body's nodes carry a suffix (`Head_c86`): matched at the end
  *  only, a hero in a match was never found and three points over his root stood in, wherever his body was. */
@@ -106,6 +124,10 @@ export class OccluderFade {
   /** The dense props (over OCCLUDER_MAX_VERTS, at most OCCLUDER_BOX_MAX_RADIUS_M): tested by their bounding box. */
   private boxed: AbstractMesh[] = [];
   private checks = 0;
+  private candAt = -OCCLUDER_CAND_REFRESH;
+  private candCount = -1;
+  private foeMeshes = new Set<number>();
+  private foeParts: [TransformNode, AbstractMesh[]][] = [];
 
   constructor(private scene: Scene, private hero: () => TransformNode | null, private modeId: string) {}
 
@@ -153,7 +175,7 @@ export class OccluderFade {
     for (const [id, f] of this.faded) {
       if (f.mesh.isDisposed()) { this.faded.delete(id); continue; }
       const want: 0 | 1 = this.t - f.lastSeen < holdSec ? 0 : 1;
-      f.level = stepLevel(f.level, want, dt, fadeSec);
+      f.level = stepLevel(f.level, want, dt, f.foe && want === 0 ? Math.min(FOE_FADE_SEC, fadeSec) : fadeSec);
       if (f.instance) f.mesh.isVisible = f.level >= 0.5 ? f.origVisible : false;
       else f.mesh.visibility = f.orig * (alpha + (1 - alpha) * f.level);
       if (want === 1 && f.level >= 1) { this.restore(f); this.faded.delete(id); }
@@ -165,9 +187,13 @@ export class OccluderFade {
     const h = this.hero();
     if (h !== this.heroNode) this.bindHero(h);
     if (!cam || !h) return;
-    if (this.checks++ % OCCLUDER_CAND_REFRESH === 0) {
-      this.cand.clear(); this.boxed = [];
+    const count = this.scene.meshes.length, since = this.checks++ - this.candAt;
+    if (since >= OCCLUDER_CAND_REFRESH || (count !== this.candCount && since >= OCCLUDER_CAND_SOONEST)) {
+      this.candAt = this.checks - 1; this.candCount = count;
+      this.cand.clear(); this.boxed = []; this.foeMeshes.clear(); this.foeParts = [];
+      for (const f of foeRoots.get(this.scene) ?? []) { const parts = f.getChildMeshes(false); this.foeParts.push([f, parts]); for (const m of parts) this.foeMeshes.add(m.uniqueId); }
       for (const m of this.scene.meshes) {
+        if (this.foeMeshes.has(m.uniqueId)) continue;   // a foe fades whole (checkFoes), never a part at a time
         if (!this.faded.has(m.uniqueId) && !this.pickable(m)) continue;   // a faded mesh stays a candidate (it reads see-through now)
         if (m.getTotalVertices() > OCCLUDER_MAX_VERTS) this.boxed.push(m); else this.cand.add(m.uniqueId);
       }
@@ -177,6 +203,7 @@ export class OccluderFade {
     const pts = this.aims.some(Boolean)
       ? this.aims.map((n) => (n ? n.getAbsolutePosition() : null))
       : [root.add(new Vector3(0, 1.6, 0)), root.add(new Vector3(0, 1.1, 0)), root.add(new Vector3(0, 0.9, 0))];
+    this.checkFoes(eye, pts);
     for (const p of pts) {
       if (!p) continue;
       const d = p.subtract(eye); const len = d.length(); if (len < OCCLUDER_NEAR_HERO_M + 0.2) continue;
@@ -199,11 +226,35 @@ export class OccluderFade {
     }
   }
 
-  private mark(m: AbstractMesh): void {
+  /** Every registered foe that covers the hero's chest, or two of the three points, is marked whole. */
+  private checkFoes(eye: Vector3, pts: readonly (Vector3 | null)[]): void {
+    for (const [root, all] of this.foeParts) {
+      if (root.isDisposed() || !root.isEnabled()) continue;
+      const parts = all.filter((m) => !m.isDisposed() && m.isEnabled() && m.getTotalVertices() > 0 && (m.isVisible || this.faded.has(m.uniqueId)));
+      let covered = 0, chest = false;
+      pts.forEach((p, i) => {
+        if (!p) return;
+        const d = p.subtract(eye), len = d.length(); if (len < 0.5) return;
+        this.ray.origin.copyFrom(eye); this.ray.direction.copyFrom(d.scaleInPlace(1 / len)); this.ray.length = Math.max(0.1, len - FOE_NEAR_HERO_M);
+        const hit = parts.some((m) => {
+          const bb = m.getBoundingInfo().boundingBox;
+          if (!this.ray.intersectsBoxMinMax(bb.minimumWorld, bb.maximumWorld)) return false;
+          const along = Vector3.Dot(bb.centerWorld.subtract(this.ray.origin), this.ray.direction);
+          if (m.skeleton || m.getTotalVertices() > OCCLUDER_MAX_VERTS) return along > 0 && along < this.ray.length;   // a body that bends is judged by its box
+          const pick = this.ray.intersectsMesh(m, false);   // (mesh.intersects wants the ray in the mesh's own space)
+          return pick.hit && pick.distance < this.ray.length;
+        });
+        if (hit) { covered++; if (i === 1) chest = true; }
+      });
+      if (chest || covered >= 2) for (const m of parts) if (this.faded.has(m.uniqueId) || (m.visibility >= 0.5 && (m.material?.alpha ?? 1) >= 0.5)) this.mark(m, true);
+    }
+  }
+
+  private mark(m: AbstractMesh, foe = false): void {
     const f = this.faded.get(m.uniqueId);
     if (f) { f.lastSeen = this.t; return; }
     const instance = m.getClassName() === 'InstancedMesh';
-    this.faded.set(m.uniqueId, { mesh: m, orig: m.visibility, origVisible: m.isVisible, instance, lastSeen: this.t, level: 1 });
+    this.faded.set(m.uniqueId, { mesh: m, orig: m.visibility, origVisible: m.isVisible, instance, lastSeen: this.t, level: 1, foe });
   }
 
   private pickable(m: AbstractMesh): boolean {

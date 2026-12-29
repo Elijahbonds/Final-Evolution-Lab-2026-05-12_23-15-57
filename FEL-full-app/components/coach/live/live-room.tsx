@@ -24,8 +24,8 @@ export function LiveRoom({ room, api = LIVE_API }: { room: string; api?: LiveRoo
     }).catch(() => { if (!gone) setRefused('Could not reach the server. Check your connection and try again.'); });
     return () => { gone = true; };
   }, [room, api.join]);
-  if (refused) return <p className="mx-auto max-w-xl px-4 py-8 text-white/80" data-live-refused>{refused}</p>;
-  if (!join) return <p className="mx-auto max-w-xl px-4 py-8 text-white/60">Opening the live session…</p>;
+  if (refused) return <p className="mx-auto max-w-xl px-4 py-8 text-fel-white-80" data-live-refused>{refused}</p>;
+  if (!join) return <p className="mx-auto max-w-xl px-4 py-8 text-fel-white-60">Opening the live session…</p>;
   return join.role === 'coach'
     ? <CoachLive room={room} join={join} signalApi={api.signal} summaryApi={api.summary} />
     : <ClientLive room={room} join={join} signalApi={api.signal} />;

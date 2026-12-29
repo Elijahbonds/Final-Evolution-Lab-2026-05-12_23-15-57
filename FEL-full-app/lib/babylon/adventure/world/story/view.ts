@@ -14,6 +14,7 @@ import type { GroundPiece } from '../pieces';
 import type { StoryMap } from './storyMap';
 import type { HubGates } from '../../story/gates';
 import { RING_ID } from '../ch2/world2';
+import { registeredMood } from '../../worlds/registry';   // quality pass 26
 
 /** Per world: the ground, the raised blocks, the walls. Placeholder palette. [PLACEHOLDER] */
 const LOOK: Readonly<Record<string, { ground: string; block: string; wall: string }>> = {
@@ -76,7 +77,7 @@ export function buildStoryView(scene: Scene, map: StoryMap, gates: HubGates): St
     owned.push(merged, merged.material);
   };
   for (const w of map.worlds.values()) {
-    const look = LOOK[w.id] ?? DEFAULT_LOOK;
+    const look = LOOK[w.id] ?? registeredMood(w.id)?.bare ?? DEFAULT_LOOK;   // quality pass 26: a registered world's own colours (none while its switch is off)
     const groups: Record<'ground' | 'block' | 'wall', Mesh[]> = { ground: [], block: [], wall: [] };
     for (const p of w.pieces) {
       if (RING_ID.test(p.id)) continue;   // lane/story-ch2: the storm wall's sections move; world/ch2/view.ts draws them

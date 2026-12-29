@@ -22,7 +22,7 @@ const tris = (g: Gltf): number => g.meshes.reduce((a, m) => a + m.primitives.red
 describe('the switch', () => {
   it('ships 0, and at 0 names no file for any mode', () => {
     expect(HERO_ONE).toBe(0);
-    for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, HERO_ONE)).toBeNull();
+    for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, 0)).toBeNull();
   });
   it('on, it reaches 1v1 only, with the phone file on a phone', () => {
     expect([heroOneUrl('onevone', 'desktop', 1), heroOneUrl('onevone', 'mobile', 1)]).toEqual([HERO_ONE_URL, HERO_ONE_MOBILE_URL]);
@@ -137,6 +137,7 @@ describe('the files', () => {
     for (const m of r.meshes) { m.refreshBoundingInfo(true, true); expect(m.alwaysSelectAsActiveMesh, m.name).toBe(true); }
     for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }
       if (/^(jersey|shorts|shoes)/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white to the lettering
+else if (/^hair/.test(mat.name)) { const e = mat.emissiveColor; expect(Math.max(e.r, e.g, e.b), mat.name).toBeLessThan(0.002); expect(e.r, mat.name).toBeGreaterThan(0); }   // or the rig's white greys black hair
 else if (/^skin/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBeNull(); expect(mat.emissiveColor.r, mat.name).toBe(0); } }   // the rig's floor, as every body's
   });
 });

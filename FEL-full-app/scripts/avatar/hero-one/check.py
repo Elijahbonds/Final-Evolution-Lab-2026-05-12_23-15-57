@@ -2,6 +2,7 @@
 # already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
 #   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
 #   python -P check.py <file.glb> --shapes              the face shapes instead: each alone, the creator's presets, and all of them at once
+#   python -P check.py --eyes                               does the eye check itself still tell an eye with a white from one without?
 #   python -P check.py <file.glb>                           the same, without the game: the built file over the recorded game poses (poses.json).
 # The game's dump stays the last word (it knows what the game hides); the file's own check is what a build can run by itself.
 # Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
@@ -106,7 +107,26 @@ def white(d, P):
         t = ib[(ib >= 0)]; t = t[d.part[t] == i]
         if best is None or len(t) > len(best): best = t
     if not len(best): return 0.0
-    u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
+    return share_white(T, U[d.F[best] - d.off[i]].mean(1))
+WHITER = 2.2      # assumption: white is at least this many times the iris's own light, and nearly without colour
+def share_white(T, u):
+    """Judged against this person's own iris, not a fixed brightness: a dark eye in a dark face has a dark white, and a pale blue eye with no white
+    at all is bright. (A white painted almost as dark as a dark iris lands on the bar.) --eyes runs it on eyes that must pass and must fail."""
+    from head import EYE_UV, IRIS_R
+    L = np.array([.2126, .7152, .0722]); lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); h, w = T.shape[:2]; y, x = np.mgrid[0:h, 0:w]
+    r = np.min([np.hypot((x + .5) / w - a, (y + .5) / h - b) for a, b in EYE_UV], 0); iris = np.median(lin(T[(r > IRIS_R * .45) & (r < IRIS_R * .80)]) @ L)
+    c = lin(T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]); return round(float(((c @ L > WHITER * iris) & (c.min(1) > .45 * c.max(1))).mean()), 2)
+def eyes_test():
+    """→ the wrong answers: eyes with a white must pass, eyes without one must fail, whatever their colour. Looked at all over the eye, not only between lids."""
+    from head import EYE_UV, EYE_R, IRIS_R, IRIS, eye_map
+    y, x = np.mgrid[0:512, 0:512]; r = np.min([np.hypot((x + .5) / 512 - a, (y + .5) / 512 - b) for a, b in EYE_UV], 0); m = (r < EYE_R * .75) & (r > 0); u = np.stack([(x[m] + .5) / 512, (y[m] + .5) / 512], 1); bad = []
+    for n, iris, w in (('brown', IRIS, 1.), ('dark brown, dark white', [.0165, .0068, .0034], .34), ('hazel', [.13, .10, .05], 1.), ('pale grey', [.16, .17, .17], 1.), ('pale blue', [.10, .16, .24], 1.)):
+        T = eye_map(512, iris, w) / 255.; none = T.copy(); none[r > IRIS_R] = np.median(T[(r > IRIS_R * .45) & (r < IRIS_R * .80)], 0); red = T.copy(); red[r > IRIS_R] = [.6, .12, .1]
+        for what, pic, ok in ((n, T, True), (n + ', no white', none, False), (n + ', red all over', red, False)):
+            s = share_white(pic, u); print(f'{what:40s} {s:.2f}', 'white' if s >= BARS['eye_white'] else 'no white'); bad += [what] if (s >= BARS['eye_white']) != ok else []
+    for n, v in (('black', .03), ('flat grey', .6)):
+        s = share_white(np.full((512, 512, 3), v), u); bad += [n] if s >= BARS['eye_white'] else []; print(f'{n:40s} {s:.2f}')
+    return bad
 SHAPES = dict(fold_cm2=1.0, crack_mm=.5, hair_mm=2.0, hair_part=.05, lid_mm=.6)      # assumption: the bars, by eye against pictures of the same faces
 def mirrored(d):
     """How much of a skin's chart is the body in a mirror: a tattoo drawn there would read backwards, and the skin's relief is lit from the wrong side."""
@@ -118,18 +138,24 @@ def shapes(path):
     for n in g.j['nodes']:
         if 'mesh' in n and n['name'] != 'Body_under': d = g.prim(n['name']); d['mat'] = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]['name']; parts[n['name']] = d
     skin = [d for k, d in parts.items() if k.startswith('Body')]; hair = [d for k, d in parts.items() if k.startswith('Hair_') and k != 'Hair_lashes']; eyes = parts['eyes']['p']; own = [k for k in (*SEVEN, *SCULPT) if any(k in d['targets'] for d in skin)]
-    miss = [k for k in SEVEN if k not in own]; P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
-    at = lambda ds, sets: np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
+    lean = any(n.get('extras', {}).get('role') in ('opponent', 'himself') for n in g.j['nodes']); miss = [] if lean else [k for k in SEVEN if k not in own];      # nobody shapes an opponent's face: his file has none of the builder's shapes, by design
+    if lean: own = []
+    P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
+    at = lambda ds, sets: np.zeros((0, 3)) if not ds else np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
     ones = {}; [ones.setdefault(k, []).append(i) for i, k in enumerate(w)]; pair = np.array([(v[0], x) for v in ones.values() for x in v[1:]])
     H0 = at(hair, {}); head = np.unique(F); N0 = vnormals(P0, F, w); c = np.array([eyes[eyes[:, 0] * s > 0].mean(0) for s in (1, -1)]); lids = [head[(np.linalg.norm(P0[head] - e, axis=1) < .0215)] for e in c]
-    def above(H, P, N): d, i = cKDTree(P[head]).query(H, k=1); return ((H - P[head][i]) * N[head][i]).sum(1), i
+    def above(H, P, N):
+        if not len(H): return np.zeros(0), None      # no hair in the file
+        d, i = cKDTree(P[head]).query(H, k=1); return ((H - P[head][i]) * N[head][i]).sum(1), i
     h0, _ = above(H0, P0, N0); near = h0 < .02; talk = {'eyeBlinkLeft': 1., 'eyeBlinkRight': 1., 'mouthSmileLeft': 1., 'mouthSmileRight': 1.}; sets = {k: {k: 1.} for k in own}
     for k, v in (('faceRound', .85), ('faceSquare', .9), ('faceHeart', .8), ('faceDiamond', .8), ('faceLong', .75)): sets[k + ' + jaw, brow'] = {k: v, 'jawOpen': 1., 'browRaise': 1.}; sets[k + ' + blink, smile'] = {k: v, **talk}
-    sets['two shapes'] = {'faceSquare': .9, 'faceLong': .75}; sets['two others'] = {'faceRound': .85, 'faceDiamond': .8}; sets['all seven'] = {k: 1. for k in SEVEN}; sets['a made-up face'] = dict(faceRound=.6, noseButton=1., lipsFull=1., eyesUpturned=1., cheeksFull=1., browRaise=.5); sets['another'] = dict(faceSquare=.8, noseAquiline=1., mouthWide=1., eyesHooded=1., jawWide=1., chinStrong=1., earsLarge=1.); out = {'missing': miss, 'worst': {}}
+    sets = {'blink, smile': talk, 'jaw, brow': {'jawOpen': 1., 'browRaise': 1.}} if lean else sets
+    if not lean: sets['two shapes'] = {'faceSquare': .9, 'faceLong': .75}; sets['two others'] = {'faceRound': .85, 'faceDiamond': .8}; sets['all seven'] = {k: 1. for k in SEVEN}; sets['a made-up face'] = dict(faceRound=.6, noseButton=1., lipsFull=1., eyesUpturned=1., cheeksFull=1., browRaise=.5); sets['another'] = dict(faceSquare=.8, noseAquiline=1., mouthWide=1., eyesHooded=1., jawWide=1., chinStrong=1., earsLarge=1.)
+    out = {'missing': miss, 'worst': {}}
     for name, q in sets.items():
         said = {k: v for k, v in q.items() if k in talk}; key = bool(said); rest.setdefault(key, cr(at(skin, said))); n0 = rest[key]; a0 = np.linalg.norm(n0, axis=1)      # a blink folds the lid by itself: what counts is what the shape adds to it
         P = at(skin, q); n = cr(P); a = np.linalg.norm(n, axis=1); fold = ((n * n0).sum(1) < 0) & (a0 > 1e-8); N = vnormals(P, F, w); r_ = dict(fold_cm2=float(a0[fold].sum() / 2 * 1e4), crack_mm=float(np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).max() * 1000) if len(pair) else 0.)
-        h, _ = above(at(hair, q), P, N); sunk = np.maximum(0, np.minimum(h0, .0005) - h)[near & (h0 > -.0005)] * 1000; r_['hair_mm'] = float(np.percentile(sunk, 99)); r_['hair_part'] = float((sunk > 1).mean())
+        h, _ = above(at(hair, q), P, N); sunk = np.maximum(0, np.minimum(h0, .0005) - h)[near & (h0 > -.0005)] * 1000; r_['hair_mm'] = float(np.percentile(sunk, 99)) if len(sunk) else 0.; r_['hair_part'] = float((sunk > 1).mean()) if len(sunk) else 0.
         R = [np.percentile(np.linalg.norm(eyes[(eyes[:, 0] * s > 0)] - e, axis=1), 90) for s, e in zip((1, -1), c)]; r_['lid_mm'] = 0. if 'eyeBlinkLeft' in q else float(max(max(0, (np.linalg.norm(P0[l] - e, axis=1).clip(max=R_ + .0002) - np.linalg.norm(P[l] - e, axis=1)).max()) for l, e, R_ in zip(lids, c, R)) * 1000)
         if len(pair) and r_['crack_mm'] > .15: j = np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).argmax(); r_['crack_mm'] = r_['crack_mm']; out['crack_at'] = P0[pair[j, 0]].round(3).tolist()
         r_ = {k: round(v, 2) for k, v in r_.items()}; bad = [k for k in r_ if r_[k] > SHAPES[k]]; print(f'  {name:32}', r_, '<-- ' + ', '.join(bad) if bad else ''); 
@@ -138,6 +164,7 @@ def shapes(path):
     out['fails'] = [k for k, v in out['worst'].items() if v[0] > SHAPES[k]] + (['missing'] if miss else [])
     out['mirrored'] = [k for k, v in {n['name']: mirrored(g.prim(n['name'])) for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith('Body')}.items() if v > .01]; out['fails'] += ['mirrored'] if out['mirrored'] else []; return out
 if __name__ == '__main__':
+    if '--eyes' in sys.argv: bad = eyes_test(); print('FAIL ' + '; '.join(bad) if bad else 'PASS'); sys.exit(1 if bad else 0)
     if '--shapes' in sys.argv: r = shapes(sys.argv[1]); print(json.dumps(r)); '--json' in sys.argv and json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w')); print('FAIL ' + ', '.join(r['fails']) if r['fails'] else 'PASS'); sys.exit(1 if r['fails'] else 0)
     d = Dump(sys.argv[1]); w = whole(d)
     if w: print(f'NOT CHECKED: this dump is not a whole person ({w})'); sys.exit(2)

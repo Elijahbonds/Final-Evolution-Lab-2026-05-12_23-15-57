@@ -150,7 +150,7 @@ describe('CT-6 / CT-7 — PadChips: no toast where the host says it already, no 
 describe('CT-14 — the night card carries the report; no banner draws over it', () => {
   it('the banner text and the low banner both yield to the card', () => {
     expect(HOST).toContain("const bannerText = !judging && !card && typeof hud.banner === 'string' ? hud.banner : '';");
-    expect(HOST).toContain('{!judging && !bannerUp && !card && <HudBanner text={bannerText} tone="you" size="score" className="top-[38%]" />}');
+    expect(HOST).toContain('{!judging && !bannerUp && !card && <HudBanner text={bannerText} size="score" className="top-[38%]" />}');   // 2026-12-28: no tone of its own, the moment rule colours it
     expect(HOST.indexOf('const card = ')).toBeLessThan(HOST.indexOf('const bannerText = '));
   });
   it('the card reads hud.nightReport, inside the card block, under the headline', () => {

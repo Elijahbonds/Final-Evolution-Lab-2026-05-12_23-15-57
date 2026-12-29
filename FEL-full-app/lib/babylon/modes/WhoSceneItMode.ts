@@ -333,6 +333,7 @@ export function makeWhoSceneItMode(): ModeDefinition {
   function openQuestion(ctx: ModeContext): void {
     picks = [-1, -1]; answerIdx = -1;
     for (let i = 0; i < MAX_PLAYERS; i++) podiumGlow?.setState(i, 'armed');   // vis-party: every ring back to its seat colour
+    for (let i = 0; i < seatCount(); i++) cast?.perform(i, 'party_think', { loop: true, fadeSec: 0.3 });   // ANIM-WIRING: they look at the picture and think
     rivalPlan = cpuSeated() ? armRival(WHO_SCENE_IT, Math.random) : null;
     if (baseFov > 0) ctx.camera.fov = baseFov * SCENE_ZOOM.start;
   }
@@ -382,6 +383,7 @@ export function makeWhoSceneItMode(): ModeDefinition {
       revealCorrect = false;
       SoundKit.play(r.timeout ? 'whistle' : 'miss'); ctx.feel.impact(0.25);
       recap.push({ venue: right, by: null, sec: null, points: 0 });
+      if (by === null) for (let i = 0; i < seatCount(); i++) if (picks[i] < 0) cast?.perform(i, 'party_shrug', { then: SPORT_CLIP.idle });   // ANIM-WIRING: time ran out on them
       const who = by !== null && choice !== null ? `${name(by)}WRONG` : 'TIME';
       hud(ctx, { banner: `${who} — it was ${right}`, reveal: q.explain ?? '' });
     }
@@ -462,6 +464,12 @@ export function makeWhoSceneItMode(): ModeDefinition {
       categories: p1?.won.length ?? 0, p2categories: p2?.won.length ?? 0,
       cpu: cpuSeated() ? 1 : 0,
     };
+    // ANIM-WIRING: the result is on the bodies too — the winner's arms go up, the beaten seat drops (they stood at ease under the title)
+    verdicts = [];
+    for (let i = 0; i < seats; i++) {
+      if (seats > 1 ? winner === i : outcome === 'win') cast?.perform(i, 'party_win_in', { then: 'party_win' });
+      else if (winner >= 0) cast?.perform(i, 'party_slump', { then: SPORT_CLIP.idle, fadeSec: 0.25 });   // (party_lose leans on a lectern this stage does not have)
+    }
     // IMPROVE (#15): the match ends on the places it asked — each venue, who took it and how fast — before the result card
     const title = seats > 1 ? (winner >= 0 ? `${m!.players[winner].name} WINS` : 'A DEAD HEAT') : `${correct} / ${total} RIGHT`;
     ctx.setHud({ board: null, boardTitle: '', prompt: '', banner: '', recap: recapRows(recap), recapTitle: title });
@@ -575,7 +583,7 @@ export function makeWhoSceneItMode(): ModeDefinition {
       // #3: verdict poses land once the buzz has had its beat
       if (verdicts.length) {
         for (const v of verdicts) v.t -= dt;
-        for (const v of verdicts.filter((x) => x.t <= 0)) cast?.perform(v.i, v.ok ? SPORT_CLIP.dunkCelebrateBig : SPORT_CLIP.karateHitReact, { then: SPORT_CLIP.idle });
+        for (const v of verdicts.filter((x) => x.t <= 0)) cast?.perform(v.i, v.ok ? 'party_yes' : 'party_facepalm', { then: SPORT_CLIP.idle });   // ANIM-WIRING: the quiz suite's own (a wrong answer took a punch)
         verdicts = verdicts.filter((x) => x.t > 0);
       }
       if (phase === 'done') {

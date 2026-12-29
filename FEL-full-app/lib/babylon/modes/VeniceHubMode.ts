@@ -23,13 +23,21 @@ import type { FelInput } from '../core/InputBus';
 import { CharacterPipeline } from '../core/characterPipeline';
 import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { applyProportions } from '../core/playerIdentity';
+import { applyDrawnHeight, shouldDrawPlayingHeight } from '../core/drawnHeight';   // quality pass 9 (one drawn height)
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type AdventureActor, type MoveInput } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
+import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire
+import { mountShowMoves, showGround, storySpells, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { placeBody } from '../adventure/world/view';
+import { Travel, type PlanePort } from '@/lib/adventure/travel/travel';
+import type { Wing } from '@/lib/adventure/travel/wing';   // lane/travel (travel.flow, 0 = nothing mounted)
+import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire: one map of keys for every place (key 2 = the travel button)
+import { travelFlowOn, travelPosesOn } from '@/lib/adventure/travel/travelTune';
+import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { buildHubWorld, courtsRect, v1Area, v1Spots, type HubWorld } from '@/lib/adventure/venice/hubWorld';
 import { mountCourtsView, type CourtsView } from '@/lib/adventure/venice/courtsView';
@@ -59,6 +67,7 @@ import {
   kitBed, lifeCue, lifeWanted, mountLife, readDeviceStory, targetLife, unmountLife, VENICE_GLOWS, VENICE_GROUPS, VENICE_SHOOTAROUND_AT,
 } from '@/lib/worldLife/worlds';
 import type { WorldLife, WorldLifeSpec } from '@/lib/worldLife/mount';
+import { mountTraverse, traverseOf, unmountTraverse } from '@/lib/adventure/traverse/traverseMount';   // quality pass 12: the traversal kit (every traverse.* switch 0 = nothing mounted)
 
 export const VENICE_MODE_ID = 'venice_hub';
 
@@ -82,7 +91,7 @@ export interface HubExtension {
 }
 /** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
 export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null }
-export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
+export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -126,6 +135,11 @@ interface St {
   storyView: StoryDoorView | null;
   /** lane/env-venice (art plan phase 7): the sea, the golden-hour sun, the ground and the palms' wind; null = every Art · Venice knob 0. */
   art: ArtVenice | null;
+  /** lane/open-fire (world.showMoves): the moves' looks and sounds here; null = off. */
+  show: ShowMoves | null;
+  /** lane/travel (travel.flow): the one button between the ways of moving; null = off, or Venice alone. */
+  travel: Travel | null;
+  offKey: (() => void) | null;
   /** lane/city-shell: the place grown round the hub (the city); null in Venice. */
   ext: HubExtensionMount | null;
   /** lane/env-restore (world.lifeOn): the life level; null with the switch off and no `?world.life=` (nothing mounted). */
@@ -150,6 +164,9 @@ function closeHub(scene: object): void {
     S.storyView?.dispose(); S.storyView = null;
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
+    S.offKey?.(); S.offKey = null; S.travel?.dispose(); S.travel = null;   // lane/travel
+    unmountTraverse(S.host);   // quality pass 12
+    S.show?.dispose(); S.show = null;
     unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
     S.move.dispose(); S.view.dispose();
   }
@@ -216,7 +233,10 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const extSpawn = ext ? ext.spawn(world) : null;   // lane/city-shell: the city's arrival (a stop, the last position, the square)
     const spawn = extSpawn ?? (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
     const rideTop = ext?.rideTop;   // lane/city-c9: the city's bike and board (absent: Venice's run exactly)
-    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
+    const place = ext ? 'city' as const : 'venice' as const;   // lane/open-fire
+    const travelOn = !!ext && travelFlowOn();   // lane/travel: the city (never inside a room)
+    const host = new AdventureHost({ world: showGround(world.source, place), save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, solidAir: true, ...(showMovesOn() ? { loadout: storySpells() } : {}), ...(travelOn ? { flow: () => !(world as { rooms?: { readonly active: boolean } }).rooms?.active } : {}), ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });   // solidAir: lane/travel
+    mountTraverse(host, world);   // quality pass 12: climb, vault, super-jump, hover board (null with every switch 0: the movement as before)
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
@@ -235,9 +255,11 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     me.root.parent = pose; me.root.position.set(0, 0, 0); me.root.rotation.set(0, 0, 0);
     void loadRatedTuning(scene.metadata).then((r) => {
       const k = ratedLookScale(r);
-      if (k !== 1 && !scene.isDisposed) applyProportions(me, { heightScale: k, buildScale: 1 });
+      // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
+      if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
-    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
+    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
+    traverseOf(host)?.bindView({ animator: me.animator, body, clip: () => move.clip });   // quality pass 12
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -247,7 +269,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
-      art, ext: null, worldLife: null,
+      art, ext: null, worldLife: null, show: mountShowMoves(scene, host, place, world.source, ctx.juice), travel: travelOn ? new Travel(() => host.player, rideUi) : null, offKey: null,
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
@@ -258,7 +280,10 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
-      walkOnly(out);
+      const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld };   // L1: the mapper calls it the guard outside its own flight
+      traverseOf(host)?.input(out);   // quality pass 12: a probe's scripted route run (dev and agent runs only)
+      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot || rideUi.getSnapshot().ride !== 'none' || !!S.ext?.plane?.flown);   // no strike from a ride or the plane (its buttons are travel's)
+      S.travel?.input(out, raw);   // lane/travel
       // a probe's scripted walk: the stick held toward the point in world space (camYaw 0: move.x = +x, move.y = +z)
       if (S.auto) {
         const dx = S.auto.x - host.player.pos.x, dz = S.auto.z - host.player.pos.z, d = Math.hypot(dx, dz);
@@ -296,6 +321,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }
     ctx.heroRef.current = body;   // the harness frames and checks the player by it (FrameGuard assertSpawned)
     hubs.open(scene, S);
+    if (S.travel || S.show) S.offKey = bindAdventureKeys((e) => ctx.input.emit(e));   // lane/travel: key 2; with world.showMoves the slot keys and Z / X too
     scene.onDisposeObservable.addOnce(() => closeHub(scene));
     placeBody(body, host.player);
     // the camera starts behind the player, looking at the courts (a cold start) or at the court they came back to
@@ -303,7 +329,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     // back from the coast: past the ring, out along the jetty to the boat
     const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
-    if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip } });   // lane/city-shell: the city's view and walk-ups (lane/city-c9: and the rider)
+    if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip } });   if (S.ext?.plane) S.travel?.usePlane(S.ext.plane); if (S.ext?.wing) S.travel?.useWing(S.ext.wing);   /* lane/travel */   // lane/city-shell: the city's view and walk-ups (lane/city-c9: and the rider)
     // lane/env-restore: the life level, from the device's story progress (read-only); a place grown round the hub may give its own
     if (lifeWanted()) {
       const venice: WorldLifeSpec = { id: 'venice', level: targetLife('venice', readOnce(readDeviceStory)), groups: [...VENICE_GROUPS], glows: VENICE_GLOWS, bed: S.sound ? kitBed(SoundKit) : null };
@@ -369,6 +395,8 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const me = h.player;
     placeBody(S.body, me);
     S.move.sync(dt);
+    traverseOf(h)?.frame(dt);   // quality pass 12: the kit's pose and the board's float, after the movement view's own
+    if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire
     S.life?.update(dt);
     S.court?.update(dt);
     S.art?.update(dt);
@@ -386,6 +414,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    S.travel?.frame(dt);   // lane/travel: before the city's ride view reads what is asked of it
     S.ext?.frame(dt);   // lane/city-shell
     S.worldLife?.update(dt);   // lane/env-restore: last, after everything that writes the light
 

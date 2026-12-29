@@ -20,10 +20,13 @@ import { routeStoryInput, settleStoryInput, storyInputState, type StoryInputStat
 import { W1_WALL } from '../world/ch1/world1';
 import { isAnchorId } from '../world/ch2/bestiary';
 import { W2_COURTS, W2_WALL, type CourtSpec } from '../world/ch2/world2';
-import { insideRing, ringRoute, rimTarget, type XZ } from './playthroughCh2';
+import { courtNear, insideRing, ringRoute, rimTarget, type XZ } from './playthroughCh2';
 import { chapterDoneFlag, FLAG_FLIGHT_UNLOCKED, FLAG_FUSION_UNLOCKED } from './flags';
 import { CH2 } from './ch2';
 import type { StoryBeat } from './format';
+
+/** quality pass 24: how far over its landing's height a scripted flight climbs before it flies the line (the hub's upper level is 8 m). */
+const FLY_OVER_M = 13;
 
 export interface PlaythroughDriver {
   /** Send this step's input (call once before each session.tick()). */
@@ -265,6 +268,105 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
     }
   };
 
+  // ── quality pass 24: Chapter 3's scaffold and the side stories (any chapter that is not Chapter 1 or 2) ──
+  // No beat ids are read here: a beat is played by its kind and the place it names, so a new side story needs no new script.
+  const spawnAt = (spawnId: string, worldId?: string): XZ & { y: number } | null => {
+    for (const w of session.map.worlds.values()) {
+      if (worldId && w.id !== worldId) continue;
+      const sp = w.spawns[spawnId];
+      if (sp) return sp.pos;
+    }
+    return null;
+  };
+  const inW2 = (q: XZ): boolean => { const a = session.map.worlds.get(CH2.worldId)?.area; return !!a && q.z >= a.minZ && q.z <= a.maxZ && q.x >= a.minX && q.x <= a.maxX; };
+  const walkTo = (key: string, to: XZ): void => {
+    const p = P();
+    if (inW2(to) && inW2(p.pos)) follow(key, () => ringRoute(p.pos, to, courtNear(to))); else towards(to.x, to.z);
+  };
+  const generic = (b: StoryBeat, bt: number, t: number): void => {
+    const p = P();
+    // a fused flight ends on foot: once down and past the travel beat, a person lets the fusion go
+    if (b.kind !== 'travel' && p.fusion.active && state() === 'ground' && t - unfuseAt > 2) { unfuseAt = t; dpad('down', true); after(2, () => dpad('down', false)); }
+    switch (b.kind) {
+      case 'travel': {
+        if (b.via === 'gate') {
+          const g = b.gateId ? session.gates.spec(b.gateId) : null;
+          if (!g) { stick(0, 0); break; }
+          if (g.pos.y < 4) { doing = `to ${g.id}`; towards(g.pos.x, g.pos.z); break; }
+          // a gate on the hub's upper level: fused, fly up, set down, walk in (Chapter 2's beat 2, the same presses)
+          doing = `up to ${g.id} (${state()})`;
+          if (state() === 'flight') {
+            const dz = g.pos.z - p.pos.z;
+            send({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, (g.pos.x - p.pos.x) * 0.2)), y: dz > 3 ? -0.8 : 0 });
+            btn('A', p.pos.y < g.pos.y + 3);
+            btn('L1', p.pos.z > g.pos.z - 6 && p.pos.y > g.pos.y + 0.4);
+          } else if (p.pos.y > g.pos.y - 1) { btn('A', false); btn('L1', false); towards(g.pos.x, g.pos.z, 0.6); }
+          else if (p.fusion.active) {
+            btn('L1', false); stick(0, 0.4);
+            if (state() === 'ground' && bt - retry > 1) { retry = bt; tap('A', 3); after(10, () => tap('A', 3)); }
+          } else stick(0, 0);
+          break;
+        }
+        // a flight to a spawn: take off, climb clear of what lies between, fly the line, let down over the landing
+        const to = spawnAt(b.to.spawnId, b.to.worldId);
+        if (!to) { stick(0, 0); break; }
+        const dz = to.z - p.pos.z, far = Math.abs(dz);
+        doing = `fly to ${b.to.spawnId} (${state()})`;
+        if (state() === 'flight') {
+          send({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, (to.x - p.pos.x) * 0.2)), y: far > 6 ? -Math.sign(dz) : 0 });
+          btn('A', far > 30 && p.pos.y < to.y + FLY_OVER_M);
+          btn('L1', far <= 14);
+        } else if (p.fusion.active) {
+          btn('L1', false); stick(0, 0);
+          if (state() === 'ground' && bt - retry > 1) { retry = bt; tap('A', 3); after(10, () => tap('A', 3)); }
+        } else stick(0, 0);
+        break;
+      }
+      case 'objective': {
+        if (b.goal.type === 'gate') { const g = session.gates.spec(b.goal.gateId); doing = `to ${b.goal.gateId}`; if (g) towards(g.pos.x, g.pos.z); else stick(0, 0); break; }
+        if (b.goal.type === 'reach') {
+          const to = spawnAt(b.goal.spawnId);
+          doing = `walk to ${b.goal.spawnId}`;
+          if (to) walkTo(`reach:${b.id}`, to); else stick(0, 0);
+          break;
+        }
+        stick(0, 0);
+        break;
+      }
+      case 'fight': case 'boss': doing = `fight ${b.id}`; fight(t); break;
+      default: stick(0, 0);
+    }
+  };
+  /** Free roam: walk to the side story that waits (leaving its spot first, as its start asks), and stand there. */
+  const toOffer = (): boolean => {
+    const off = session.side?.offer();
+    if (!off) return false;
+    doing = `to side story ${off.story.id}`;
+    const d = Math.hypot(off.pos.x - P().pos.x, off.pos.z - P().pos.z);
+    if (!leftOffer.has(off.story.id)) {
+      if (d > off.radiusM + 1) leftOffer.add(off.story.id);
+      else { towards(off.pos.x + off.radiusM + 4, off.pos.z); return true; }
+    }
+    // from another world: through that world's gate that leads to the offer's world (World 2's two gates lead home)
+    const here = worldOf(P().pos), there = worldOf(off.pos);
+    if (here && there && here !== there) {
+      let best: XZ | null = null, bd = Infinity;
+      for (const g of session.map.worlds.get(here)?.gates ?? []) {
+        if (g.to?.worldId !== there) continue;
+        const gd = Math.hypot(g.pos.x - P().pos.x, g.pos.z - P().pos.z);
+        if (gd < bd) { bd = gd; best = g.pos; }
+      }
+      if (best) { walkTo(`offer-gate:${off.story.id}`, best); return true; }
+    }
+    if (d > off.radiusM * 0.4) walkTo(`offer:${off.story.id}`, off.pos); else stick(0, 0);
+    return true;
+  };
+  const worldOf = (q: XZ): string | null => {
+    for (const w of session.map.worlds.values()) if (q.x >= w.area.minX && q.x <= w.area.maxX && q.z >= w.area.minZ && q.z <= w.area.maxZ) return w.id;
+    return null;
+  };
+  const leftOffer = new Set<string>();
+
   const driver: PlaythroughDriver = {
     mapper,
     doing: () => doing,
@@ -275,7 +377,7 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
       const t = host.tSec;
       if (b && b.id !== phaseOf) { phaseOf = b.id; phaseT = t; retry = -99; }
       const bt = t - phaseT;
-      if (!b || runner.done) { doing = 'free'; stick(0, 0); tick++; return; }
+      if (!b || runner.done) { if (!toOffer()) { doing = 'free'; stick(0, 0); } tick++; return; }
       if (runner.blocking) {
         doing = `scene ${b.id}`;
         const v = runner.view();
@@ -287,6 +389,7 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
         return;
       }
       if (runner.chapterId === CH2.chapterId) { ch2(b, bt, t); tick++; return; }   // lane/story-ch2
+      if (runner.chapterId !== 'ch01') { generic(b, bt, t); tick++; return; }   // quality pass 24: Chapter 3's scaffold, the side stories
       const p = P();
       switch (b.kind) {
         case 'objective': {
@@ -381,6 +484,8 @@ export interface PlaythroughOptions extends Partial<StorySessionOptions> {
   pick?: PartnerPick;
   /** The longest the run may take, in story seconds (it stops when the chapter is done and the party is home). */
   maxSec?: number;
+  /** Play on through every chapter the index lists: at a chapter's end the session goes on to the next (session.advance), as the page does. */
+  through?: boolean;
   now?: () => number;
   beforeRun?: (s: StorySession) => void;
   afterTick?: (s: StorySession, tick: number) => void;
@@ -422,6 +527,7 @@ export function runPlaythrough(o: PlaythroughOptions = {}): PlaythroughResult {
     if (!bossDown && p.state === 'flight') flewBeforeBoss = true;
     if (p.fusion.grantsFlight && h.save.story.flags.flightUnlocked !== true) flightGrantedEarly = true;
     o.afterTick?.(session, ticks);
+    if (o.through && session.runner.done && session.advance() === 'chapter') continue;
     if (session.runner.done && homeAt < 0) homeAt = ticks;
     if (homeAt >= 0 && ticks - homeAt > 60) { ticks++; break; }
   }

@@ -8,16 +8,34 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ControlsPanel } from './controls-panel';
 import { PausedLayer, PAUSED_HEADLINE } from './paused-layer';
 import { SplashCard } from './boot-splash';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { controlsSheet } from '@/lib/ui/controlsScreen';
 import { PANEL_MAX_LINES } from '@/lib/babylon/ui/panelLines';
 import { stripComments } from '@/lib/testing/sourceScan';
 
+// TEST CHANGED (owner, decision card 2026-12-26: "Yes, switch it on", ui.oneStartCard 0 -> 1): on the shipped card the controls
+// panel is under Options, which server markup cannot open. The five READY / LOADING reads below that expected the panel on the card
+// itself now ask for the card with the knob at 0 (`openCard`: the same markup the panel has once Options is opened); the first test
+// also says what the shipped card shows. The pause reads are unchanged.
+// TEST CHANGED (owner, in-game screens card 2026-12-26: "Yes, on for the four", ui.inGameKit 0 -> 1): the four hoops modes' shipped pause is now the in-game kit's
+// sheet (components/games/tv-hud/kit.test.tsx holds that one). The three pause reads below that describe the tap-to-resume layer
+// for dunk, the hoops hosts and onevone now ask for it with the knob at 0 (`oldPause`); what they assert is unchanged.
+const oldPause = (modeId: string): string => {
+  setFeelUser(true); setFeelSession(null); setFeelOverride('ui.inGameKit', 0);
+  try { return card('paused', modeId); } finally { resetFeelForTests(); }
+};
+const openCard = (...a: Parameters<typeof card>): string => {
+  setFeelUser(true); setFeelSession(null); setFeelOverride('ui.oneStartCard', 0);
+  try { return card(...a); } finally { resetFeelForTests(); }
+};
 const card = (phase: 'ready' | 'loading' | 'playing' | 'paused' | 'countdown', modeId = 'threevthree', controls?: string): string =>
   renderToStaticMarkup(createElement(SplashCard, { modeId, title: 'THREES', phase, onStart: () => {}, onRetry: () => {}, controls }));
 
 describe('ControlsPanel', () => {
   it('READY shows CONTROLS with the chooser, the device\'s rows and the mode\'s lines (no navigator here: the keys)', () => {
-    const html = card('ready');
+    expect(card('ready')).not.toContain('data-controls-panel');   // shipped: folded under Options
+    expect(card('ready')).toContain('data-splash-options');
+    const html = openCard('ready');
     expect(html).toContain('data-controls-panel="keys"');
     expect(html).toContain('CONTROLS');
     for (const d of ['CONTROLLER', 'KEYBOARD', 'TOUCH']) expect(html).toContain(`>${d}</button>`);
@@ -29,7 +47,7 @@ describe('ControlsPanel', () => {
     expect(html).toContain('· SQUARE (L): hold, release in the green');
     expect(html).toContain('UP AND UNDER');
     expect(html.indexOf('TAP TO START')).toBeLessThan(html.indexOf('data-controls-panel'));   // START first, then the controls
-    expect(card('loading')).toContain('data-controls-panel');
+    expect(openCard('loading')).toContain('data-controls-panel');
   });
 
   it('the old collapsed BUTTONS line is gone from the card', () => {
@@ -37,13 +55,13 @@ describe('ControlsPanel', () => {
   });
 
   it('a host\'s own line shows when the mode writes none (the board / timing hosts)', () => {
-    const html = card('ready', 'tennis', 'Aim with stick · A to swing as the ball arrives');
+    const html = openCard('ready', 'tennis', 'Aim with stick · A to swing as the ball arrives');
     expect(html).toContain('· Aim with stick');
     expect(html).toContain('· A to swing as the ball arrives');
   });
 
   it('the pause shows the same panel — spans only (no button inside the pause\'s button), no chooser, no z-index', () => {
-    const html = card('paused', 'dunk');
+    const html = oldPause('dunk');
     expect(html.startsWith('<button type="button" class="absolute inset-0 flex items-center justify-center bg-black/60">')).toBe(true);
     expect(html).toContain(PAUSED_HEADLINE);
     expect(html).toContain('data-controls-panel');
@@ -68,7 +86,7 @@ describe('ControlsPanel', () => {
     for (const hook of ['data-controls-rows', 'data-controls-lines']) {
       expect(src, hook).toMatch(new RegExp(`${hook} className="\\[zoom:var\\(--fel-controls-fit,1\\)\\]`));
     }
-    expect(card('ready')).toContain('data-controls-panel');   // and it still renders on the server (no layout effect there)
+    expect(openCard('ready')).toContain('data-controls-panel');   // and it still renders on the server (no layout effect there)
   });
 
   it('a mode with nothing to list draws nothing', () => {
@@ -97,7 +115,7 @@ describe('hoops pause — one controls list, the panel', () => {
 
   it('the pause panel carries both groups, OFFENSE then DEFENSE, every line once — and the old bottom list is gone', () => {
     for (const mode of Object.keys(HOSTS) as (keyof typeof HOSTS)[]) {
-      const html = card('paused', mode);
+      const html = oldPause(mode);
       expect(html, mode).toContain(PAUSED_HEADLINE);
       expect(html.match(/data-controls-panel=/g), mode).toHaveLength(1);
       const off = html.indexOf('data-controls-group="OFFENSE"'), def = html.indexOf('data-controls-group="DEFENSE"');
@@ -115,7 +133,7 @@ describe('hoops pause — one controls list, the panel', () => {
   });
 
   it('a long list scrolls inside the panel\'s bounded box rather than spilling off a phone', () => {
-    const html = card('paused', 'onevone');
+    const html = oldPause('onevone');
     expect(html).toMatch(/data-controls-panel="keys" class="[^"]*\bflex\b[^"]*\bmin-h-0\b[^"]*\bflex-col\b[^"]*\bmax-h-\[60vh\]/);
     // EVERY-SCREEN P10: the panel scrolls as a whole (it was the lines' own box; at 150 % and 200 % text that box cut its words)
     expect(html).toMatch(/data-controls-panel="keys" class="[^"]*\bmin-h-0\b[^"]*\boverflow-y-auto\b/);
@@ -125,6 +143,6 @@ describe('hoops pause — one controls list, the panel', () => {
     // Was: > PANEL_MAX_LINES * 2 (16).
     expect(controlsSheet('onevone', 'keys').lines.length).toBeGreaterThan(PANEL_MAX_LINES);
     // READY's panel is bounded too (26vh, 38vh from sm) — the same lines box scrolls there
-    expect(card('ready', 'onevone')).toMatch(/data-controls-panel="keys" class="[^"]*max-h-\[26vh\][^"]*sm:max-h-\[38vh\]/);
+    expect(openCard('ready', 'onevone')).toMatch(/data-controls-panel="keys" class="[^"]*max-h-\[26vh\][^"]*sm:max-h-\[38vh\]/);
   });
 });

@@ -23,7 +23,7 @@ export default async function AthleteCreatorPage() {
   const axes = userId ? await axesFor(userId).catch(() => null) : null;
   const adult = userId ? verifiedAdult(await readDobYear(prisma, userId, 'look_hold_page')) : false;
   return (
-    <div className="min-h-screen bg-[#050505] pb-20 text-white">
+    <div className="min-h-screen bg-fel-bg pb-20 text-white">
       <AthleteCreator axes={axes} profileId={String(userId ?? 'local')} adult={adult} />
     </div>
   );

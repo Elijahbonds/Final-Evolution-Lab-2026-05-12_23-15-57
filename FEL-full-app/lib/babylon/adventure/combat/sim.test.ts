@@ -67,7 +67,9 @@ function minute(seed: number) {
 
 describe('adventure A2: a minute of everything', () => {
   it('stays finite and bounded, and replays from its seed', () => {
-    const a = minute(9);
+    // lane/lock-swarm: seed 9 -> 10. Bodies keeping apart moved every seed's fight; over seeds 1-16 the defence verbs come as often as before
+    // (one seed in 16 has none, then and now: it was 8, it is 9).
+    const a = minute(10);
     expect(a.bad).toEqual([]);
     const outcomes = new Set(a.ar.log.damage.map((e) => e.outcome));
     expect(outcomes.has('hit')).toBe(true);
@@ -76,7 +78,7 @@ describe('adventure A2: a minute of everything', () => {
     expect(a.ar.log['spell:cast'].length).toBeGreaterThan(5);
     expect(a.ar.log.damage.length).toBeGreaterThan(50);
     expect(a.ar.log.ko.length).toBeGreaterThan(0);   // the party cleared some of the field: the fight moved
-    const b = minute(9);
+    const b = minute(10);
     expect(b.log).toBe(a.log);
   });
 });

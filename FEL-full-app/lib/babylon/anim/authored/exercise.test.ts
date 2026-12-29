@@ -71,16 +71,18 @@ describe('every exercise loop', () => {
     }
     expect(bad).toEqual([]);
   });
-  it('nothing goes through the floor; planted ankles stay put', () => {
-    const bad: string[] = [];
-    for (const body of BODY_LIST) for (const name of EXERCISE_CLIPS) {
-      for (const j of ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftHand', 'RightHand', 'Head', 'LeftLeg', 'RightLeg']) {
-        const low = Math.min(...track(body, name, j, 12).map((p) => p.y));
+  // (one test a body, and each frame posed once with all nine joints read off it: posed again for every joint, this took 99 s)
+  it.each(BODY_LIST)('%s: nothing goes through the floor; planted ankles stay put', (body) => {
+    const bad: string[] = [], joints = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftHand', 'RightHand', 'Head', 'LeftLeg', 'RightLeg'];
+    for (const name of EXERCISE_CLIPS) {
+      const D = dur(body, name), at12 = Array.from({ length: 13 }, (_, i) => { at(body, name, (D * i) / 12); return Object.fromEntries(joints.map((j) => [j, pos(body, j)])); });
+      for (const j of joints) {
+        const low = Math.min(...at12.map((p) => p[j].y));
         if (low < -0.035) bad.push(`${body} ${name} ${j} at ${low.toFixed(3)}`);
       }
-      if (PLANTED.includes(name)) for (const j of ['LeftFoot', 'RightFoot']) {
-        const t = track(body, name, j, 12);
-        const drift = Math.max(...t.map((p) => Vector3.Distance(p, t[0])));
+      // (lane/workout-moves: the split squat's back foot stands on its ball, and the ankle rolls over it as the hips go down: the ball is what stays)
+      if (PLANTED.includes(name)) for (const j of name === 'ex_split_squat' ? ['LeftFoot', 'RightToeBase'] : ['LeftFoot', 'RightFoot']) {
+        const drift = Math.max(...at12.map((p) => Vector3.Distance(p[j], at12[0][j])));
         if (drift > 0.04) bad.push(`${body} ${name} ${j} drifts ${drift.toFixed(3)} m`);
       }
     }
@@ -118,10 +120,12 @@ describe('the shape each exercise makes', () => {
       expect(hipsRange('ex_split_squat')).toBeGreaterThan(0.3);
       expect(hipsRange('ex_lunge')).toBeGreaterThan(0.3);
       expect(hipsRange('ex_reverse_lunge')).toBeGreaterThan(0.3);
-      // the hinge: the head travels forward and down, the hips barely drop
-      at(body, 'ex_hinge', 0); const h0 = pos(body, 'Head');
-      at(body, 'ex_hinge', ISO_HOLD_SEC.ex_hinge); const h1 = pos(body, 'Head');
-      expect(h1.z - h0.z).toBeGreaterThan(0.3); expect(h0.y - h1.y).toBeGreaterThan(0.3);
+      // the hinge: the chest folds over the hips and the hips go BACK (lane/workout-moves: they used to stay where they were while the bar swung 39 cm
+      // forward; the head is read from the hips, since the hips now travel), the hips barely drop
+      at(body, 'ex_hinge', 0); const h0 = pos(body, 'Head'), p0 = pos(body, 'Hips');
+      at(body, 'ex_hinge', ISO_HOLD_SEC.ex_hinge); const h1 = pos(body, 'Head'), p1 = pos(body, 'Hips');
+      expect((h1.z - p1.z) - (h0.z - p0.z)).toBeGreaterThan(0.3); expect(h0.y - h1.y).toBeGreaterThan(0.3);
+      expect(p0.z - p1.z).toBeGreaterThan(0.1);
       expect(hipsRange('ex_hinge')).toBeLessThan(0.15);
       // the jump: both feet leave the floor
       const feetLow = track(body, 'ex_jump', 'LeftFoot').map((p) => p.y);

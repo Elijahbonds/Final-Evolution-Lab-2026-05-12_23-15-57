@@ -14,8 +14,13 @@ import type { AdventureActor } from '../contracts';
 import type { MovementTelemetry } from './index';
 import { GEAR_CLIPS, gearFor, gearOfClip, gearRate, type RunGear } from '@/lib/babylon/anim/runGears';
 
+/** The standing pose (lane/homes-cities, a repair). `idle_stand` keys no leg: a body that stopped kept the last stride's knees, or the fall's,
+ *  so it stood with its legs folded in the air (a foot 0.4 to 0.6 m up). This one keys its own (authored/basketball.ts), and stands in the base
+ *  idle on a rig that did not build it (clipAliases). A scope that walks on this view must borrow it (clipScope.ts). */
+export const STAND_CLIP = 'bball_idle_stand';
+
 export interface MoveClip { clip: string; loop: boolean; fadeSec: number; speedRatio: number }
-export const moveClip = (): MoveClip => ({ clip: 'idle_stand', loop: true, fadeSec: 0.2, speedRatio: 1 });
+export const moveClip = (): MoveClip => ({ clip: STAND_CLIP, loop: true, fadeSec: 0.2, speedRatio: 1 });
 
 /** The suites the movement clips come from (clipScope.suiteOfClip). Core is always allowed. */
 export const MOVEMENT_CLIP_SUITES = ['freerun', 'board', 'combat'] as const;
@@ -31,21 +36,34 @@ export const HEAVY_LAND_MPS = 17, HEAVY_LAND_SEC = 0.45, HEAVY_LAND_MAX_RUN = 3;
 /** A jump lands through a soft knee for this long, unless the body is sprinting (it runs straight out). [TUNE] */
 export const LIGHT_LAND_SEC = 0.17, LIGHT_LAND_MAX_RUN = 9;
 
+/** ANIM-WIRING: a body that was down gets UP (it popped from flat to standing in one 0.2 s blend); walking off cuts it short. */
+export const GET_UP_SEC = 0.45, GET_UP_MAX_RUN = 1.5;
+
 const set = (o: MoveClip, clip: string, loop: boolean, fadeSec: number, speedRatio = 1): MoveClip => {
   o.clip = clip; o.loop = loop; o.fadeSec = fadeSec; o.speedRatio = speedRatio; return o;
 };
 
 /** The stride for a gear: the standing pose, or its clip paced to the ground. */
 function stride(o: MoveClip, g: RunGear, mps: number): MoveClip {
-  return g === 'idle' ? set(o, 'idle_stand', true, 0.2) : set(o, GEAR_CLIPS[g].clip, true, 0.15, gearRate(g, mps));
+  return g === 'idle' ? set(o, STAND_CLIP, true, 0.2) : set(o, GEAR_CLIPS[g].clip, true, 0.15, gearRate(g, mps));
+}
+
+/** lane/travel: a cruise banked past this takes the bank's shape, and keeps it down to the second (rad): no flicker between the two. [TUNE] */
+export const BANK_POSE_IN = 0.42, BANK_POSE_OUT = 0.26;
+/** The flying body: the hover, the cruise, the bank into a turn. */
+function flyClip(o: MoveClip, t: MovementTelemetry): MoveClip {
+  if (t.flight.mode !== 'cruise') return set(o, 'freerun_fly_hover', true, 0.3);
+  const b = t.flight.bank, side = b > 0 ? 'freerun_fly_bank_right' : 'freerun_fly_bank_left';
+  return Math.abs(b) > (o.clip === side ? BANK_POSE_OUT : BANK_POSE_IN) ? set(o, side, true, 0.25) : set(o, 'freerun_fly_cruise', true, 0.25);
 }
 
 /** The clip a body should be playing now. Writes into `out`, and reads the clip already there (the gears' hold band). */
 export function movementClipFor(
-  a: Pick<AdventureActor, 'state' | 'stateSec'> & Partial<Pick<AdventureActor, 'vel'>>, t: MovementTelemetry, tSec: number, out: MoveClip = moveClip(),
+  a: Pick<AdventureActor, 'state' | 'stateSec'> & Partial<Pick<AdventureActor, 'vel'>>, t: MovementTelemetry, tSec: number, out: MoveClip = moveClip(), flyPoses = false,
 ): MoveClip {
   switch (a.state) {
     case 'ground': {
+      if ((out.clip === 'karate_floor_hold' || out.clip === 'karate_get_up') && a.stateSec < GET_UP_SEC && t.speed < GET_UP_MAX_RUN) return set(out, 'karate_get_up', false, 0.1);
       const since = tSec - t.landedAt;
       if (t.landedMps >= HEAVY_LAND_MPS && since < HEAVY_LAND_SEC && t.speed < HEAVY_LAND_MAX_RUN) return set(out, 'freerun_land_heavy', false, 0.05);
       if (since < LIGHT_LAND_SEC && t.speed < LIGHT_LAND_MAX_RUN) return set(out, 'freerun_land_light', false, 0.05);
@@ -71,6 +89,7 @@ export function movementClipFor(
       return stride(out, g, t.speed);
     }
     case 'flight':
+      if (flyPoses) return flyClip(out, t);   // lane/travel (travel.poses)
       return set(out, 'freerun_air_hold', true, 0.2, t.flight.mode === 'cruise' ? 0.5 : 0.8);
     case 'riding':
       return set(out, 'prop_bike_rider', true, 0.2);
@@ -79,7 +98,7 @@ export function movementClipFor(
     case 'ko':
       return a.stateSec < 0.8 ? set(out, 'karate_knockdown', false, 0.06) : set(out, 'karate_floor_hold', true, 0.15);
     default:
-      return set(out, 'idle_stand', true, 0.2);
+      return set(out, STAND_CLIP, true, 0.2);
   }
 }
 

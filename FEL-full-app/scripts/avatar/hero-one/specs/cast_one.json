@@ -9,7 +9,7 @@
  },
  "body": {
   "size": 1.02,
-  "head": 0.945,
+  "head": 0.945, "head_big": 1.13,
   "macro": {
    "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35,
    "macrodetails/universal-female-young-maxmuscle-averageweight": 0.18
@@ -35,8 +35,8 @@
   "head/head-diamond": 0.2,
   "head/head-fat-decr": 0.4,
   "head/head-scale-vert-incr": 0.1,
-  "cheek/*-cheek-bones-incr": 0.7,
-  "cheek/*-cheek-volume-decr": 0.3,
+  "cheek/*-cheek-bones-incr": 0.2,
+  "cheek/*-cheek-volume-decr": 0.1,
   "cheek/*-cheek-inner-decr": 0.25,
   "chin/chin-width-decr": 0.2,
   "chin/chin-prominent-incr": 0.15,
@@ -239,7 +239,7 @@
   },
   "fade_side": 0.016
  },
- "brow": 2.0,
+ "brow": 0.85, "brow_line": [[0.0125, 1.594, 0.0017], [0.02, 1.5954, 0.0024], [0.028, 1.5967, 0.0024], [0.036, 1.5978, 0.0021], [0.043, 1.5977, 0.0015], [0.049, 1.5968, 0.001], [0.056, 1.5955, 0.0005]],
  "kit": {
   "number": 11,
   "main": [
@@ -262,15 +262,35 @@
   }
  },
  "open_eyes": -0.16,
- "rest": {
-  "mouthSmileLeft": 0.18,
-  "mouthSmileRight": 0.26,
-  "cheekSquintRight": 0.1,
-  "mouthPressLeft": 0.3,
-  "mouthPressRight": 0.3,
-  "browInnerUp": 0.35
- },
+ "rest": {"mouthSmileLeft": 0.2, "mouthSmileRight": 0.2, "mouthPressLeft": 0.3, "mouthPressRight": 0.3, "browInnerUp": 0.35},
  "brow_style": "eyebrow002",
- "brow_fit": "surface",
- "brow_level": 0.0036
+  "cheek": 24,
+  "split": [0.0102, 0.016],
+  "phone": { "skin": 0.652, "scalp": 0.1 },
+  "sculpt": [
+    [0, 1.566, 0.167, 0, 0.4, 1.0],
+    [0, 1.577, 0.16, 0, 0, 0.8],
+    [0, 1.588, 0.154, 0, 0, 0.3],
+    [0, 1.605, 0.146, 0, 0, 0],
+    [0.018, 1.566, 0.15, 0, 0, 0],
+    [0.022, 1.575, 0.143, 0, 0, 0],
+    [0.03, 1.575, 0.14, 0, 0, 0],
+    [0.026, 1.604, 0.14, 0, 0, 0],
+    [0, 1.557, 0.159, 0, 0, -1.44],
+    [0, 1.546, 0.161, 0, 0, -2.4],
+    [0, 1.538, 0.158, 0, 0, -2.4],
+    [0, 1.528, 0.159, 0, 0, -2.64],
+    [0.012, 1.546, 0.16, 0, 0, -2.4],
+    [0.012, 1.528, 0.157, 0, 0, -2.64],
+    [0.022, 1.54, 0.15, 0, 0, -2.4],
+    [0.032, 1.548, 0.141, 0, 0, -1.2],
+    [0, 1.516, 0.15, 0, 0, -1.8],
+    [0, 1.504, 0.151, 0, 0, -1],
+    [0.03, 1.5, 0.13, -1.6, 0.5, -0.5],
+    [0.046, 1.512, 0.111, -3.2, 0, 0],
+    [0.051, 1.543, 0.111, -2.8, 0, 0],
+    [0.058, 1.566, 0.106, -3.2, 0, 0],
+    [0.05, 1.581, 0.129, -0.8, 0, 0],
+    [0.058, 1.598, 0.112, -0.8, 0, 0]
+  ]
 }

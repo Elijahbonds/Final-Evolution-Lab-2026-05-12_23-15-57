@@ -20,6 +20,7 @@
  * Pure. [TUNE] every timer and distance.
  */
 
+import { spawnSpot } from './spawnSpot';
 import type { ActorId, AdventureActor, CameraHint, Element, Vec3 } from '../../contracts';
 import type { AdventureHost } from '../../host/AdventureHost';
 import type { MonsterArchetype } from '../../combat/monsters/defs';
@@ -27,6 +28,7 @@ import { STORY_BESTIARY, STORY_BOSSES } from '../ch1/bestiary';
 import { encounterOf, spawnOf, findSpawn, type StoryMap } from './storyMap';
 import type { EncounterSpec } from './spec';
 import type { HubGates } from '../../story/gates';
+import { worldKeeperFor, type WorldKeeper } from '../../worlds/keeper';   // quality pass 26
 import type { CutsceneFocus } from '../../story/format';
 import type { StoryPort } from '../../story/chapter';
 import { flightUnlockedIn } from '../../story/flags';
@@ -75,10 +77,15 @@ export class StoryRuntime implements StoryPort {
   private bleedOutQueued = false;
   private off: (() => void) | null = null;
   private readonly tmp: Vec3 = { x: 0, y: 0, z: 0 };
+  /** quality pass 26 (worlds.proving, ships 0): holds the party on a registered world's ground (worlds/keeper.ts). Null as shipped. */
+  private keeper: WorldKeeper | null = null;
 
   constructor(private readonly host: AdventureHost, readonly map: StoryMap, readonly gates: HubGates, private readonly hooks: StoryRuntimeHooks = {}) {}
 
-  start(): void { this.off = this.host.onTick(() => this.tick()); }
+  start(): void {
+    this.keeper = worldKeeperFor([...this.map.worlds.keys()]);   // quality pass 26: null unless the map holds a registered world
+    this.off = this.host.onTick(() => this.tick());
+  }
   dispose(): void { this.off?.(); this.off = null; }
 
   /** The view's question: what placeholder body a monster id wears. */
@@ -197,6 +204,12 @@ export class StoryRuntime implements StoryPort {
     if (this.tickN % WORLD_ENC_EVERY === 1) this.worldEncounters();
     // bleed-out: the player's, queued by the partner system's step (PLAYTHROUGH-OWN-1), is applied here like a fall
     if (this.bleedOutQueued) { this.bleedOutQueued = false; this.applyBleedOut(); }
+    // quality pass 26: a registered world's edge (no keeper while its switch is off, so this is one null test)
+    if (this.keeper) {
+      this.keeper.keep(host.player);
+      const kq = host.partnerActor;
+      if (kq && !kq.fusion.active) this.keeper.keep(kq);
+    }
     // falls
     const p = host.player;
     if (p.pos.y < this.killYAt(p.pos)) { this.respawnParty('fall'); return; }
@@ -262,9 +275,10 @@ export class StoryRuntime implements StoryPort {
     for (const m of e.monsters) {
       const def = STORY_BESTIARY[m.def];
       if (!def || this.host.world.actors.has(m.id)) continue;
-      this.host.spawnMonster(def, m.id, m.pos, { fly: !!m.fly });
+      const at = spawnSpot(m.pos, this.host.player.pos, (x, z) => this.host.world.groundY(x, z));   // lane/lock-swarm: never on top of the player
+      this.host.spawnMonster(def, m.id, at, { fly: !!m.fly });
       this.archetypes.set(m.id, def.archetype);
-      this.foeSpawn.set(m.id, { ...m.pos });
+      this.foeSpawn.set(m.id, at);
       ids.push(m.id);
     }
     let bossId: string | null = null;

@@ -102,3 +102,46 @@ export function openSlip(sealed: unknown, secret: string | undefined): ReportSli
     return null;
   }
 }
+
+// ── seat tickets (netd-redeploy, 2026-12-26; owner decision 2026-12-25: "signed seats") ─────────────────────────────────────────────
+//
+// WHY. A match room is `/?room=&peer=&mode=`: until now anyone who knew (or guessed) a room name could join it under any peer id,
+// the host's `h…` included, and the first page in a room runs the game. A SEAT TICKET is netd's own word that "this page was given
+// THIS seat in THIS room": the party's Start together, a pickup match, Watch and a made-game room each hand one out with the seat, and
+// the match room checks it at the door (relay.ts seatDecision). It is signed with the SAME secret as the party ticket
+// (PARTY_TICKET_SECRET; no new secret), under its own label, so a party ticket can never pass as a seat ticket or the other way round.
+//
+// WHAT IT CARRIES. The room, the peer id, an expiry. No account id, no name, no age: it rides the match room's URL (`&st=`), which a
+// request log may keep, so it must say nothing about a person. assumption: the room's `mode` is not bound (each page names its own
+// mode id on the URL today, and they are not all the party's ids).
+export interface SeatClaims { v: 1; room: string; peer: string; exp: number }
+
+/** How long a seat ticket opens the door for the FIRST time. The countdown is 5 s and a phone loads a 3D mode in well under a minute,
+ *  but a party member who sat a game out may press Watch at any point in it (together.ts WATCH_MAX_MS, 30 min). NEW number: 30 min. */
+export const SEAT_TTL_MS = 30 * 60_000;
+
+const signSeatBody = (body: string, secret: string): string => sign(`seat:${body}`, secret);
+
+export function signSeat(room: string, peer: string, exp: number, secret: string): string {
+  const body = b64u(Buffer.from(JSON.stringify({ v: 1, room, peer, exp })));
+  return `${body}.${signSeatBody(body, secret)}`;
+}
+
+/** The claims of a seat ticket signed by `secret`, or null (forged, malformed, a party ticket, no secret). EXPIRY IS NOT CHECKED HERE:
+ *  the door decides (a peer the room already knows may come back on an expired ticket). Never throws. */
+export function readSeat(token: unknown, secret: string | undefined): SeatClaims | null {
+  if (!secret || typeof token !== 'string' || token.length > 1024) return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const body = token.slice(0, dot);
+  const sig = Buffer.from(token.slice(dot + 1));
+  const want = Buffer.from(signSeatBody(body, secret));
+  if (sig.length !== want.length || !timingSafeEqual(sig, want)) return null;
+  try {
+    const c = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Partial<SeatClaims>;
+    if (c.v !== 1 || typeof c.room !== 'string' || typeof c.peer !== 'string' || typeof c.exp !== 'number') return null;
+    return { v: 1, room: c.room, peer: c.peer, exp: c.exp };
+  } catch {
+    return null;
+  }
+}
