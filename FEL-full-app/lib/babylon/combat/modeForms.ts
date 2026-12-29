@@ -15,7 +15,7 @@
  */
 
 import { feel } from '@/lib/feel-panel/feel';
-import type { MoveId, StrikeBtn } from '../core/HordeDynamics';
+import { MOVES, type MoveId, type StrikeBtn } from '../core/HordeDynamics';
 
 export const MODE_STRIKES_V1 = 0;
 export const MODE_DODGES_V1 = 0;
@@ -44,6 +44,12 @@ export function evadePicture(kind: 'roll' | 'dash', way: number, mirrored: boole
 export const OUT_OF_ROLL_SEC = 0.25;
 /** The move a string's opener becomes out of a roll, or null: the book answers (B stays the kick). */
 export const outOfRoll = (btn: StrikeBtn): MoveId | null => (btn === 'A' ? 'uppercutLink' : btn === 'Y' ? 'rush' : null);
+/** The horde's: a dodge ends 3 m from the crowd, where the rising punch (1.2 m of step) hits nobody and a miss ends the hit streak. With nobody in its
+ *  reach light is the rush too, as any press just out of a dash already is there. `distM`: to who the press is aimed at. */
+export const outOfDodge = (btn: StrikeBtn, distM: number, reachMult = 1): MoveId | null => {
+  const id = outOfRoll(btn), m = id && MOVES[id];
+  return m && distM > m.range * reachMult + m.lunge ? 'rush' : id;
+};
 
 /** [TUNE] The step's top speed (the Adventure's), its longest, how near two middles come, and the foe's own half-width. */
 export const REACH_MPS = 10, REACH_MAX_M = 1.1, REACH_NEAR_M = 0.95, FOE_HALF_M = 0.3;

@@ -13,7 +13,7 @@ import { GroundLock, lowHips, neverBindPose } from '../anim/importSanitizer';
 import { HERO_CAPTURE, installOpponentMotion } from '../anim/opponentMotion';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { MOVES } from '../core/HordeDynamics';
-import { evadePicture, evadeWay, MODE_DODGES_V1, MODE_STRIKES_V1, FOE_HALF_M, outOfRoll, REACH_MAX_M, REACH_NEAR_M, reachDist, reachStep } from './modeForms';
+import { evadePicture, evadeWay, MODE_DODGES_V1, MODE_STRIKES_V1, FOE_HALF_M, outOfDodge, outOfRoll, REACH_MAX_M, REACH_NEAR_M, reachDist, reachStep } from './modeForms';
 import { STRIKE_READS } from './strikeReads';
 
 const on = (id: string): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 1); };
@@ -38,6 +38,7 @@ describe('strikes', () => {
   });
   it('out of a roll: light is the rising punch, heavy the rush, and the kick stays the kick', () => {
     expect([outOfRoll('A'), outOfRoll('Y'), outOfRoll('B')]).toEqual(['uppercutLink', 'rush', null]);
+    expect([outOfDodge('A', 2), outOfDodge('A', 3.2), outOfDodge('Y', 3.2), outOfDodge('B', 3.2)]).toEqual(['uppercutLink', 'rush', 'rush', null]);   // the horde: nobody in the punch's reach
   });
   // a mode file mounts a scene and cannot be imported here: the two that rolled into an unseen strike must keep the press
   it('versus and mixed keep a press made in a roll', () => {

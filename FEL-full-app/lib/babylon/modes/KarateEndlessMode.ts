@@ -54,7 +54,7 @@
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
 import { aimTurn, STRIKE_READS, strikeSyncOn } from '../combat/strikeReads';   // lane/fight-moves
-import { evadeWay, modeStrikesOn, OUT_OF_ROLL_SEC, outOfRoll, reachDist } from '../combat/modeForms';   // lane/fight-moves
+import { evadeWay, modeStrikesOn, OUT_OF_ROLL_SEC, outOfDodge, reachDist } from '../combat/modeForms';   // lane/fight-moves
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
 import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
@@ -1052,8 +1052,9 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         foeStaggered: !!target && target.stunUntil > gameSec, inReach: !!tpC && Math.hypot(tpC.x - origin.x, tpC.z - origin.z) <= supersOf('karate').finisher.reachM, ultimateLicensed: false });
       if (sup) { hordeSuper(ctx, sup, target); return; }
     }
+    const dodgedOut = modeStrikesOn() && gameSec - dodgeEndSec < OUT_OF_ROLL_SEC && book.opensAt(gameSec) && !meAir.airborne ? outOfDodge(key, tpC ? Math.hypot(tpC.x - origin.x, tpC.z - origin.z) : 0, perks.reach * style.reachMult) : null;   // lane/fight-moves
     const move = body ? book.pressMove(body.move, key, body.onsetSec)   // P7: the body's own move, timed onset to onset
-      : modeStrikesOn() && gameSec - dodgeEndSec < OUT_OF_ROLL_SEC && book.opensAt(gameSec) && !meAir.airborne && outOfRoll(key) ? book.pressMove(MOVES[outOfRoll(key)!], key, gameSec)   // lane/fight-moves
+      : dodgedOut ? book.pressMove(MOVES[dodgedOut], key, gameSec)   // lane/fight-moves
       : book.press(key, dir, gameSec, { afterDash: gameSec - lastDashSec < 0.3, airborne: meAir.airborne, close: !!tpC && Math.hypot(tpC.x - origin.x, tpC.z - origin.z) < 1.35 });   // STORM: the rush out of a dash, the jump attacks in the air, the elbow chest to chest
     if (body) console.info(`[KE-STORM] body link ${move.id} string ${book.history.length}`);
     const reachMult = perks.reach * style.reachMult;

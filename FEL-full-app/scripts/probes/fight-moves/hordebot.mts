@@ -29,7 +29,7 @@ for (let s = Number(E.SEED0 ?? 1), i = 0; i < Number(E.RUNS ?? 2); i++, s++) {
         else if (d < 2.4 && f >= next) { tap(['A', 'A', 'B', 'Y'][Math.floor(rnd() * 4)]); next = f + 11 + Math.floor(rnd() * 10); } }
       else if (f % 40 === 0) tap('A');
       emit({ t: 'stick', side: 'L', x: sx, y: sy });
-      if (++f >= ${FRAMES} || window.__phase !== 'playing') { scene.onAfterRenderObservable.remove(obs); done(JSON.stringify({ f, phase: window.__phase, tally: md.perfTally && md.perfTally(), neo: md.karateNeo && { wave: md.karateNeo.wave, hp: md.karateNeo.hp, hits: md.karateNeo.hitsTaken, downs: md.karateNeo.downs, dodged: md.karateNeo.dodged, swings: md.karateNeo.dyn.swings, strikes: md.karateNeo.dyn.strikeSeq } })); }
+      if (++f >= ${FRAMES} || window.__phase !== 'playing') { scene.onAfterRenderObservable.remove(obs); done(JSON.stringify({ f, phase: window.__phase, tally: md.perfTally && md.perfTally(), neo: md.karateNeo && { wave: md.karateNeo.wave, hp: md.karateNeo.hp, hits: md.karateNeo.hitsTaken, downs: md.karateNeo.downs, dodged: md.karateNeo.dodged, swings: md.karateNeo.dyn.swings, best: md.karateNeo.flow.best, missed: md.karateNeo.flow.whiffBreaks, hurt: md.karateNeo.flow.hurtBreaks, drops: md.karateNeo.flow.drops } })); }
     });
   })`);
   console.log(`${ON ? 'on ' : 'off'} seed ${s} ${got}`);
