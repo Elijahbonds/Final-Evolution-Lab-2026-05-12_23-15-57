@@ -7,7 +7,7 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { emptyCreatorDoc, type CreatorCloth, type CreatorDoc } from '../../creator/look/doc';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL, hideUnderBody } from './castOne';
-import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, drawnOf, insideHoodie, insideJacket, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, sunkUnder, withoutCovered, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
+import { bringClothes, buildOf, CLOSET_CLOTHES, clothesHere, colourPoints, drawnOf, insideHoodie, insideJacket, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, sunkUnder, withoutCovered, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne, skinOf } from './heroOneDress';
 import { ATOMS } from '../creator/paint/bodyChart';
@@ -37,6 +37,16 @@ async function up(url: string, tier: string) {
   for (const m of meshes) m.name = `${m.name}_c7`;   // (as the game names a spawned body's parts)
   ownMaterials(root, meshes); finishHeroOne(meshes, scene, tier); hideUnderBody(meshes); return { scene, body: { root, skeleton: inst.skeletons[0], meshes } };
 }
+
+describe('the owner’s locked places', () => {
+  const LOCKED = ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3', 'physics_arena_soccer', 'physics_arena_3pt'];
+  it('are left as they are, and every other place is not', () => { for (const m of LOCKED) expect(clothesHere({ metadata: { felModeId: m } }), m).toBe(false); for (const m of ['onevone', 'threevthree', 'threepoint', 'karate-vs', undefined]) expect(clothesHere({ metadata: { felModeId: m } }), m).toBe(true); });
+  it.each(LOCKED)('%s: switched on, nothing is fetched and the code-built clothes are drawn whole', async (mode) => {
+    const load = fromDisk(); turn(1); const b = await up(HERO_ONE_MOBILE_URL, 'mobile'); b.scene.metadata.felModeId = mode; load.mockClear(); const d = doc([HOODIE, PANTS]);
+    await bringClothes(b.scene, d, 'kit-male', 'mobile'); dressHeroOne(b.body, player(d, 'kit-male'), b.scene, 'mobile'); expect(load).not.toHaveBeenCalled(); expect(madeOn(b.body.root)).toBeNull(); expect(madeOn(b.body.root, 'bottom')).toBeNull();
+    const built = clothMeshOf(b.body.root)!; expect(built.isVisible).toBe(true); expect(built.getTotalIndices()).toBeGreaterThan(3000);
+  });
+});
 
 describe('which clothes have a file', () => {
   it('ships off, and a hoodie in the cut the file has is the one that takes it', () => {

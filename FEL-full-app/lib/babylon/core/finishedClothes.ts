@@ -15,6 +15,7 @@ import { resolveCloth, type ResolvedCloth } from '../../creator/look/clothes';
 import type { CreatorDoc, CreatorPart } from '../../creator/look/doc';
 import { fromPipe, isOutfitPieceId } from '../../outfits/wear';
 import { feel } from '../../feel-panel/feel';
+import { isLockedMode, sceneModeId } from '../scene/lookPolicy';
 import { urlLook } from '../scene/QualityTier';   // ?art.closetClothes=1 for one load
 import { clothPartsOf } from '../creator/clothes/renderClothes';
 import { foldsOn } from './clothFolds';
@@ -26,6 +27,10 @@ import { ownMaterials } from './mirrorLook';
 
 export const CLOSET_CLOTHES = 0;
 export const closetClothesOn = (): boolean => (urlLook('art.closetClothes') ?? feel('art.closetClothes', CLOSET_CLOTHES)) >= 0.5;
+
+/** The owner's locked places play and look as they did, whatever this switch says: the two dunk contests, Karate Endless, the Physics Arena. (No finished body stands there either,
+ *  playerBody.ts; this holds even if one did.) */
+export const clothesHere = (scene: { metadata?: unknown }): boolean => { const m = sceneModeId(scene); return m !== 'dunk' && m !== 'dunkduel' && !isLockedMode(m); };
 
 export type Build = 'him' | 'her';
 type File = { url: string; phone: string };
@@ -66,7 +71,7 @@ export function madeOf(doc: Look | null | undefined, sex: string | null | undefi
 const trueColours = (p: ResolvedCloth): ResolvedCloth => (isOutfitPieceId(p.id) ? { ...p, colour: fromPipe(p.colour), colour2: p.colour2 && fromPipe(p.colour2) } : p);
 /** The look without the parts a tailored garment has itself, once its file is here: what the code-built layers are made from. */
 export function withoutTheirs(scene: Scene, doc: CreatorDoc | null, sex: string | null | undefined, tier: string): CreatorDoc | null {
-  const m = madeOf(doc, sex).find((q) => q.cargo); return doc && m && pack(scene, m.style, buildOf(sex)!, tier === 'mobile').boxed ? { ...doc, parts: doc.parts.filter((p) => !isThighBox(p)) } : doc;
+  const m = clothesHere(scene) ? madeOf(doc, sex).find((q) => q.cargo) : null; return doc && m && pack(scene, m.style, buildOf(sex)!, tier === 'mobile').boxed ? { ...doc, parts: doc.parts.filter((p) => !isThighBox(p)) } : doc;
 }
 type RGB = [number, number, number];
 const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -153,7 +158,7 @@ function pack(scene: Scene, style: string, build: Build, phone: boolean): Pack {
 /** The two bodies the files are draped on. Anyone else (the owner's scan) keeps the code-built clothes, which are cut from whoever wears them. */
 export const buildOf = (body: string | null | undefined): Build | null => (body === 'kit-female' ? 'her' : body === 'kit-male' || !body ? 'him' : null);
 /** Fetch what this look needs, so the body is dressed in one go (a spawn waits for it; without it the clothes would change under a player). */
-export async function bringClothes(scene: Scene, doc: CreatorDoc | null | undefined, sex: string | null | undefined, tier: string): Promise<void> { const b = buildOf(sex); if (b) await Promise.all(madeOf(doc, sex).map((m) => pack(scene, m.style, b, tier === 'mobile').done)); }
+export async function bringClothes(scene: Scene, doc: CreatorDoc | null | undefined, sex: string | null | undefined, tier: string): Promise<void> { const b = clothesHere(scene) ? buildOf(sex) : null; if (b) await Promise.all(madeOf(doc, sex).map((m) => pack(scene, m.style, b, tier === 'mobile').done)); }
 
 interface Body { root: TransformNode; meshes: readonly AbstractMesh[]; skeleton: Skeleton }
 interface Hung { style: string; mesh: Mesh; mat: PBRMaterial; zones: number[]; rest: Float32Array; fit: string; colours: string; whole: Uint32Array; parts: Partial<Record<'tape' | 'cargo', [number, number]>>; drawn: string }
@@ -178,7 +183,7 @@ export function drawnOf(whole: ArrayLike<number>, P: ArrayLike<number>, parts: H
 /** Put the garments on in place of their code-built pieces, or take them off (none). Called on every dressing, after the code-built clothes (creatorLook): the same
  *  look changes nothing. A file still on its way calls `then` when it is there. */
 export function wearMade(body: Body, asked: readonly MadePiece[], sex: string | null | undefined, scene: Scene, tier: string, then: () => void): void {
-  const { root } = body, build = buildOf(sex), want = build ? asked : []; let st = states.get(root); if (!want.length && !st) return;
+  const { root } = body, build = buildOf(sex), want = build && clothesHere(scene) ? asked : []; let st = states.get(root); if (!want.length && !st) return;
   if (!st) { st = { hung: new Map(), asked: '', cut: null, cutKey: '' }; states.set(root, st); root.onDisposeObservable.addOnce(() => states.delete(root)); }
   const me = st, sig = want.map((m) => m.style).join(); st.asked = sig; const on: MadePiece[] = [];
   for (const m of want) {

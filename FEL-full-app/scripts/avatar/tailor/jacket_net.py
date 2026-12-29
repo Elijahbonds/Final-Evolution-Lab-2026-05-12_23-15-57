@@ -89,7 +89,7 @@ def dress_jacket(d, g, who, tier):
     was = a['P'].copy(); sk_ = subdivide(d.R, d.F, d.W); off_the_skin(d, a, gap=.0040, most=.010); clear_of(d, a, sk_, .0045 if fine else .0070, .012 if fine else .016, own=True)
     zd = np.full(a['w'].max() + 1, 9.); [np.minimum.at(zd, a['w'][a['Id'] == i], cKDTree(resample(L_, 300, L_)[0]).query(a['UC'][a['Id'] == i])[0]) for i in (0, 1) for L_ in [g['panels'][i].U[next(q for nm, q in g['panels'][i].curves if nm == 'zip')]]]
     for _ in range(2): clear_of(d, a, sk_, .0060 if fine else .0080, .016, where=lambda P, f: smoothstep(.10, .06, zd) * smoothstep(1.10, 1.16, P[:, 1]))      # bent over, the chest comes forward past an open edge
-    for u, gap_ in ((Worn(d, FILE(who), f'Kit_shorts_{who}'), (.0034, .007)), (worn_trousers(d, who), (.0026, .006))):
+    for u, gap_ in ((Worn(d, FILE(who), f'Kit_shorts_{who}'), (.0034, .007)), (worn_trousers(d, who), (.0030, .012))):
         if u: clear_of(d, a, (u.P, u.F, u.W), *gap_, where=lambda P, f: smoothstep(LOW, LOW - .03, P[:, 1]))
     even_rib(a, was); shaded(d, a); fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
     left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in COLS}, F=back[F])
@@ -114,6 +114,7 @@ def picture_jacket(d, g, full, cloth, tier):
     if tier == 'phone': nn, base, hit = shrink(np.where(hit[..., None], nn, [0, 0, 1.]), 2), shrink(np.where(hit, base, 1.), 2), shrink(hit.astype(float), 2) > .5
     pn, pb = pictures(nn, base, hit, (90, 88) if tier == 'desk' else (84, 82)); return sh, pn, pb, (fold_picture_bytes(fold_sheet(d, al, full, cloth)) if tier == 'desk' else None)
 if __name__ == '__main__':
-    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g = pickle.load(open(opt('--sim', f'{work}/{who}.jacket.sim'), 'rb')); learn(d, g); about_the_shoulder(d, g); hold_front(d, g); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
+    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g = pickle.load(open(opt('--sim', f'{work}/{who}.jacket.sim'), 'rb')); learn(d, g); about_the_shoulder(d, g); on_the_seat(d, g, who); hold_front(d, g); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
     for tier, tag in (('desk', ''), ('phone', '.mobile')):
+        if opt('--tier', tier) != tier: continue
         full, cloth = dress_jacket(d, g, who, tier); pickle.dump((full, cloth), open(f'{work}/{who}.jacket.{tier}.net', 'wb'), -1); sh, *pics = picture_jacket(d, g, full, cloth, tier); write(f'{out}/jacket.{name}{tag}.glb', full, sh, pics, d.b['rig'], 'jacket', rough=.74)

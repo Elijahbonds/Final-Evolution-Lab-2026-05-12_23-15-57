@@ -79,6 +79,10 @@ def about_the_shoulder(d, g):
         T = np.einsum('nb,bij->nij', W, posed(d.b['rig'], K[k])); R = T[:, :3, :3]; A = A + o * np.einsum('nji,njk->nik', R, R); b = b + o * np.einsum('nji,nj->ni', R, g['poses'][k] - T[:, :3, 3])
     P = np.linalg.solve(A, b[..., None])[..., 0]; Bs, G, _ = subdivide(d.R, d.F, d.W); Nb = vnormals(Bs, G); dd, i = cKDTree(Bs).query(P); h = ((P - Bs[i]) * Nb[i]).sum(1); P = P + Nb[i] * smooth(np.maximum(.0085 - h, 0)[:, None], A_, 3, .5) * (dd < .05)[:, None]      # never nearer the skin than a thick cloth lies
     shift = smooth((skin(P, W, Mi) - raw) * r[:, None], A_, 4, .5); g['poses']['idle'] = raw + shift; g['Wl'] = W; g['Pl'] = unskin(g['poses']['idle'], W, Mi); m = np.linalg.norm(shift, axis=1) * 1000; print(f'  about the shoulder: moved {m[r > .5].mean():.0f} mm standing, most {m.max():.0f}')
+def on_the_seat(d, g, who):
+    """A tail lies on the seat and goes where it goes (make.py ride): its lowest hand's breadth takes the shares of the trousers (or, until they are made, the shorts) under it. Hung from the
+    spine alone it was cut through by the seat whenever the body arched back: every dunk, up to 4 % of what was seen of the hoodie (made_holds.py)."""
+    Mi = posed(d.b['rig'], key_poses()['idle']); f = f'{APP}/public/models/players/clothes/trousers.{ {"hero_one": "him", "cast_one": "her"}[who]}.glb'; u = Worn(d, f, 'Cloth_trousers') if os.path.exists(f) else Worn(d, FILE(who), f'Kit_shorts_{who}'); ride(g, dict(poses={'idle': skin(u.P, u.W, Mi)}, Wl=u.W)); g['Pl'] = unskin(g['poses']['idle'], g['Wl'], Mi)
 def let_down(d, m, by):
     """The waist-length hem, a little longer: it has to lie over the trousers' waistband with the arms up too. Measured in eleven poses: on a phone the front of the hem stood 8 to 23 mm above the band and the skin showed."""
     y = m['P'][:, 1]; lo = y[np.abs(m['P'][:, 0]) < .25].min(); m['P'] = m['P'].copy(); m['P'][:, 1] -= by * smoothstep(lo + .16, lo + RIB, y) * (np.abs(m['P'][:, 0]) < .27); shaded(d, m)
@@ -136,6 +140,7 @@ def write(path, m, sh, pics, rig, name=TAG, rough=.88, note={}):
     if pf: mat['occlusionTexture'] = '@folds'; im['folds'] = pf      # (not a shade: the game takes the fold picture from here and clears the slot)
     n = write_glb(path, [dict(name=f'Cloth_{name}', p=m['P'][o], n=m['N'][o], uv=uv, idx=back[m['F']], W=m['W'][o], mat=f'cloth.{name}')], [mat], im, rig); print(path, len(m['F']), 'triangles', len(m['P']), 'points', os.path.getsize(path) // 1024, 'kB', f'{sh.side:.2f} m', np.bincount(m['zone']).tolist(), flush=True)
 if __name__ == '__main__':
-    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.{TAG}.sim', 'rb')); learn(d, g); about_the_shoulder(d, g); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
+    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.{TAG}.sim', 'rb')); learn(d, g); about_the_shoulder(d, g); on_the_seat(d, g, who); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
     for tier, tag in (('desk', ''), ('phone', '.mobile')):
+        if opt('--tier', tier) != tier: continue
         full, cloth = dress(d, g, hd, who, tier); pickle.dump((full, cloth), open(f'{work}/{who}.{TAG}.{tier}.net', 'wb'), -1); sh, *pics = picture(d, g, hd, full, cloth, tier); write(f'{out}/{TAG}.{name}{tag}.glb', full, sh, pics, d.b['rig'])
