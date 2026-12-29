@@ -93,7 +93,7 @@ import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityS
 import { streetBuilding } from '@/lib/homes/cityStreet';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { boatReturnSpawn } from '@/lib/adventure/venice/coastDoor';
-import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate (world.one, ships 0)
+import { firstDrawsOf } from '../core/firstDraw';   // lane/world-integrate
 import { traverseOf } from '@/lib/adventure/traverse/traverseMount';   // lane/world-integrate
 import { WorldBudget, type GuestId } from '@/lib/adventure/world/budget';
 import { gpuTextureBytes } from '@/lib/babylon/core/textureBytes';
@@ -278,6 +278,9 @@ const groundsOf = new WeakMap<object, TwoGrounds>();
 /** Every door with a room behind it, by the switches. */
 const roomDoorsOf = (doors: DoorsOn): RoomDoor[] => [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...(cityEdgesRoomsOn() ? edgesRoomDoors(doors) : []), ...stormRoomDoors(doors), ...(cityHouseRoomsOn() ? houseRoomDoors(doors) : [])];   // lane/city-finish: the house rooms   // lane/city-c5: and the sports rooms (lane/city-c6: and the edges')   // lane/city-c7: the Corner Store's
 
+/** lane/world-integrate: the longest the city keeps you waiting off its shore while its unseen parts are drawn ahead (s). [TUNE] */
+const HOME_WAIT_SEC = 4;
+
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
   world: (venice) => { const o = cityDoorsLive(cityDoorsOn()), w = wrapCityWorld(venice, o); const q = o.street ? withStreetWorld(w, dressedPieces(cityPieces(o))) : w, all = withRoomWorld(o.home ? withHomeWorld(q) : q); if (!worldSeamsOn()) return all; const g = twoGrounds(all.source), both = { ...all, source: g.source }; groundsOf.set(both, g); return both; },   // lane/homes-cities: and your home's own solids
@@ -391,8 +394,8 @@ export const CITY_EXTENSION: HubExtension = {
     const building = new Set<WorldPlace>(), fails = new Map<WorldPlace, number>();
     /** Step 4: the Sanctuary's island, where its door is open; else the city and the Coast. */
     const places = openPlaces(sanctuaryDoorOn());
-    // lane/world-integrate (world.one): one memory budget over every place that stands in this scene
-    const budget = grounds && oneWorldOn() ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
+    // lane/world-integrate (world.seams): one memory budget over every place that stands in this scene
+    const budget = grounds ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
     const heldMb = (): number => { let b = 0; for (const t of ctx.scene.getEngine().getLoadedTexturesCache()) if (t.width) b += gpuTextureBytes(t); return b / 1048576; };
     const letGo = (id: GuestId): void => { if (id === place) return; if (id === 'coast') { coastNow?.dispose(); coastNow = null; } else { garden?.dispose(); garden = null; gardenUntil = Infinity; } budget?.gone(id); };
     let budgetSec = 0;
@@ -401,6 +404,12 @@ export const CITY_EXTENSION: HubExtension = {
     const flown = openPlaces(false);
     if (strips) plane!.hugs = true;
     if (strips) plane!.sides = openSides(hub.world.source.bounds!, 'city', flown);
+    // lane/world-integrate (world.seams): what of the city was never on a screen yet is drawn once out of sight before you are back in it (core/firstDraw)
+    let homeward: 'no' | 'on' | 'done' = grounds ? 'no' : 'done', homeFrom = 0;
+    const comeHome = (): boolean => {
+      if (homeward === 'no') { homeward = 'on'; homeFrom = host.tSec; void firstDrawsOf(ctx.scene).add([...hub.root.getChildMeshes(false), ...view.root.getChildMeshes(false)]).then(() => { homeward = 'done'; }); }
+      return homeward === 'done' || host.tSec - homeFrom > HOME_WAIT_SEC;
+    };
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
     // the Coast's water, from the city's shore on: made while the city loads (its shader cost a flight 70 ms on the phone profile), seen from your first flight
     const strait: StraitSea | null = grounds ? (() => { const mood = ctx.lights?.mood ?? 'goldenHour', L = MOODS[mood] ?? MOODS.goldenHour; const q = throughSteps(straitSteps(ctx.scene, view.root, oceanLightFor(mood, L.sunDir, L.sun, tier))); try { q.mesh.isReady(true); } catch { /* made when it is first drawn */ } return q; })() : null;
@@ -410,6 +419,7 @@ export const CITY_EXTENSION: HubExtension = {
       want: (to) => {
         if (to === 'sanctuary') gardenUntil = Infinity;
         if (budget && to !== 'city') { budget.touch(to, host.tSec); if (!guestAt(to) && !building.has(to)) { const out = budget.before(to, heldMb(), host.tSec, place); if (out) letGo(out); } }   // lane/world-integrate
+        if (to === 'city') comeHome();
         if (to === 'city' || guestAt(to) || building.has(to) || gone || (fails.get(to) ?? 0) >= 2) return;
         building.add(to);
         const made = to === 'coast' ? import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null)).then((g) => { if (gone) g?.dispose(); else coastNow = g; })
@@ -417,7 +427,7 @@ export const CITY_EXTENSION: HubExtension = {
         void made.catch((e) => { fails.set(to, (fails.get(to) ?? 0) + 1); console.warn(`[WORLD] ${to} could not be built in the city`, e); }).finally(() => { building.delete(to); });
       },
       ...(strips ? { cloudBase: true, craft: { ways: () => (plane!.mode === 'air' ? flown : null), shift: (d) => plane!.shift(d), leave: () => { if (plane!.flown) plane!.getOut(); } } } : {}),
-      ready: (to) => to === 'city' || !!guestAt(to),
+      ready: (to) => (to === 'city' ? comeHome() : !!guestAt(to)),
       broken: (to) => to !== 'city' && !guestAt(to) && (fails.get(to) ?? 0) >= 2,
       landing: (to) => (to === 'city' ? (place === 'sanctuary' ? gateSpawn() : boatReturnSpawn()) : guestAt(to)!.landing),
       change: (to, d) => {

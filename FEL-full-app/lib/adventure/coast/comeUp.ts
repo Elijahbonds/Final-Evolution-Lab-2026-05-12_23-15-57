@@ -1,0 +1,30 @@
+/**
+ * A TOWNSPERSON'S FIRST SECOND (lane/world-integrate, world.one). A body lands in a dozen parts, is joined into one a moment later (core/bodyMerge), and
+ * its first drawing holds the picture. So it waits under its spot, still switched on so that the joining goes on, until it is one body and has been drawn
+ * ahead out of sight; then it stands up, whole. No Babylon import: the body is handed in.
+ */
+/** How far under its spot it waits (m), and the longest it waits to be joined (s). [TUNE] */
+export const WAIT_BELOW_M = 60, WAIT_MERGE_SEC = 5;
+
+export interface ComeUp {
+  /** Its parts are still being joined. */
+  joining(): boolean;
+  /** Asks for the next part's shader; once a frame while it waits. The joined body draws with its parts' own shaders, so by then they are there. */
+  part?(): void;
+  /** Draws it ahead; resolves when it has been. */
+  ahead(): Promise<void>;
+  /** The body or its town is gone. */
+  gone(): boolean;
+  /** Call again next frame. */
+  next(fn: () => void): void;
+  /** The town's clock (s). */
+  now(): number;
+}
+/** Resolves once it stands (or is gone). */
+export async function comeUp(body: { position: { y: number } }, o: ComeUp): Promise<void> {
+  const y = body.position.y, from = o.now();
+  body.position.y = y - WAIT_BELOW_M;
+  while (!o.gone() && o.joining() && o.now() - from < WAIT_MERGE_SEC) { o.part?.(); await new Promise<void>((r) => o.next(r)); }
+  if (!o.gone()) await o.ahead();
+  if (!o.gone()) body.position.y = y;
+}

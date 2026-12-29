@@ -3,6 +3,53 @@
 Branch `lane/world-integrate`, from `lane/join-17` at `89e0d2d5a`. One new switch, `world.one`, ships **0**; no other default moved. What it does:
 `docs/WORLD-ONE.md`.
 
+## 2026-12-29, third pass: ready for the fifteen picks (nothing switched on here; every default is 0)
+
+For the coordinator, who makes the switch-on elsewhere. All of this was measured with the fifteen on **for the running page only** and `world.one` 0.
+
+**Without this pass the picks would have taken something away.** The Coast you fly to replaces the Coast's own page, and until now its magic, your home there, the memory
+budget and the smooth crossing asked for `world.one`. With the fifteen alone a player would have had no spells on the Coast, no home and no way to light a grey hollow. They
+follow `world.seams` (and `world.change`, `homes.coast`, `world.restore`) now. Only the sparring ring still asks for `world.one`.
+
+**A new player's evening** (`ROUTE=new node scripts/probes/world-integrate/drive.mjs ...`), phone and computer: up the path, a bush planted and kept, in and out of the house, down the
+street, into a shop and out, by the map to the beach, off the ground, the partner whistled for, over the sea in the air, a grey hollow lit and saved, home by boat. One
+page load, the same engine and body at the end, never stuck, no error but the test server's missing game API. Films: `world-integrate-film/new-player-phone.mp4`,
+`new-player-desk.mp4` (drawn frame by frame, played at the game's own pace).
+
+**Phone rows, eight ways round at every city stop, at home and along the street** (`rows.mjs`): city at most 64 draws and 41 meshes (row 76 and 56); the Coast at most 124 and 73 (row 164 and 81). None is
+over, none was raised. Textures: 141 MB at most with everything standing (230). The city itself holds about 6 MB more with the homes near, by a count that takes
+every map as uncompressed; `homes-cities.md` gives the kit's one picture as 1.4 MB. **The city's texture row (88) has no room, and this computer cannot count compressed maps as a phone does: check it on a phone.**
+
+**Speed, on against off** (`ab.mjs`: both pages in one browser, taking turns; the same page against itself differs by 0 to 1 %):
+
+| Place, phone size | Whole frame | The game's own code |
+|---|---|---|
+| Commons, Venice, Crossroads | 0 to +1 % | 0 to +5 % |
+| At your gate | +8 % | +8 % |
+| Stormside's stop | **+16 %** | +12 % (0.5 ms) |
+
+Opening the city: no difference beyond the order the two were opened in. At Stormside, one group at a time: `homes.city` **+15 %** (8 draws more), `homes.on` +4 % (3 draws more), the doors +1 %, seams,
+strip, whistle, poses and colour 0 %. **So the one switch over the 5 % bar is `homes.city`,** in sight of its own street only. This computer has no graphics card and pays for
+every triangle in its processor, so a phone may well pay less: my advice is `homes.city` waits for one look on a real phone; the other fourteen hold.
+
+**Long frames on the crossing, the fifteen on:** at most 0.30 s on the phone size (one frame), the rest 0.21 s or less; 0.33 s on the computer size, as the light spell first bursts. A townsperson's parts are now compiled one a frame while
+they wait. **Seen, not fixed, there before any of this:** the map's jump to Venice takes one frame of 1.0 to 1.4 s the first time (the park's palms and crowd drawn for the first time).
+**Seen, not fixed, `homes.city`:** running out of the store toward the lens, the camera is behind the shop's front wall and window for about a second (film, about 0:24). The street's own code; for its lane.
+
+## 2026-12-29, second pass: crossing without a hitch (`world.one`, still 0; no new switch)
+
+**What was wrong.** On the test drive single pictures took 0.5 to 0.9 s, setting off for the Coast, stepping ashore and sailing home, while the game's own
+code took 9 to 28 ms of them. The graphics driver finishes a shader's work the first time something is drawn with it, and a new place brought a dozen at once.
+**What is done.** What is about to be seen is drawn once beforehand, one new look a frame, clipped to one pixel (`lib/babylon/core/firstDraw.ts`): the Coast and
+the garden before you may come, what you never saw of the city before you sail home, the market and each townsperson as they land. A townsperson waits
+under their spot until they are one body, then stands up whole (`lib/adventure/coast/comeUp.ts`).
+**Measured, the same drive, phone profile, a computer without a graphics card:** pictures over 0.2 s after the start: 17 to 19 before, 5 now; the longest 0.92 to 1.06 s
+before, 0.31 s now; sailing home 0.78 to 0.87 s before, 0.26 s now. Draws and textures at most 119 and 141 MB, unchanged budgets.
+The drive's own clock was at fault for some of them (it stood still inside a frame, so "stop after 4 ms" loops never stopped); with that alone put right there were still
+nine up to the end of the beach, the longest 0.82 s. What is left is shaders being compiled, which this browser cannot do in the background and most phones can. **Still no real phone.**
+**Also:** in the plane on the Coast the spell buttons are put away and no spell is cast.
+`assumption:` a townsperson may take a second or two longer to appear; the city keeps you off its shore for at most 4 s while its unseen parts are drawn (not seen to matter).
+
 ## 2026-12-29: the parts act as one world (`world.one`, 0)
 
 **Connects now, in one scene with one player and no page load:** the city and Venice's park, your home and the street, the Coast with its magic, your home
@@ -24,4 +71,4 @@ textures at most 144 MB, 92 draws. A computer-size drive reads the same: 1 page 
 180 s after which an empty place is let go.
 
 **Not joined:** the story's scene (owner question in `docs/handoff/travel.md`).
-**Seen, not fixed:** the Coast's spell buttons stay on the screen while you fly the plane there. No loading screen, but the long frames above are felt as a hitch: the next thing to spread out.
+The long frames and the spell buttons over the plane: see the second pass above.
