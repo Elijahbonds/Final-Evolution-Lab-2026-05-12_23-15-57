@@ -49,8 +49,8 @@ export interface RimReachHandle {
 }
 
 const REACH_POLE_CAP = Math.PI / 2;
-/** hoops.slamReach: how fast a joint of a dunking arm may turn (degrees a second: 24 in one frame of 60; the hand's grip of the ball adds up to 5), and how long after the landing that still holds (s). */
-export const SLAM_TURN_DEG = 1440, SLAM_TURN_TAIL = 0.5;
+/** hoops.slamReach: how fast a joint of a dunking arm may turn (degrees a second: 24 in one frame of 60; the hand's grip of the ball adds up to 5), one without the ball (17: the polish layer, where it has fallen behind a quick arm, catches up at 1.75 times that arm's own pace, which is to stay under 30), and how long after the landing that still holds (s). */
+export const SLAM_TURN_DEG = 1440, SLAM_TURN_FREE_DEG = 1000, SLAM_TURN_TAIL = 0.5;
 /** lane/rig-bar: a hang by both hands, in front of the ring. `body`: how far in front of the ring's middle the head stays (m), `soft`: over how much of the way in it slows
  *  down to that (m); `slideTo`, `liftFrom`, `liftTo`, `letFrom`, `letTo`: on the flight's clock (it stands still in the hang, at 0.62 to 0.64), when he is held out in full, when he is up at arm's length, and when he
  *  is let go to his landing (`landBy`: the root has followed him out by then); `fall`: the clock's pace on the way down after a hang, which starts half an arm higher than the clip's; `straight`: how much of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the
@@ -335,9 +335,8 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const slowed = (): number => animDt(o.scene.getEngine().getDeltaTime() / 1000, o.scene.animationTimeScale);
   /** hoops.slamReach: no joint of either arm turns more than SLAM_TURN_DEG a second, from the jump to SLAM_TURN_TAIL after the landing. Where the reach let go the arm folded past the shoulder, 80 to 150 degrees in a frame. */
   const steady = (): void => {
-    if (!slamReach()) return; const holds = on && stamp - flown <= 1 && fk < 1, dt = holds ? Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000) : slowed(), up = holds || (stamp - plainAt <= SLAM_SKIP && pk > 0 && pk < 1); late = up ? 0 : late + dt; const live = up || late <= SLAM_TURN_TAIL, chained = still === stamp - 1;
-    const most = (holds ? RIM_GRIP.turnDeg : SLAM_TURN_DEG) * Math.PI / 180 * dt;   // hands on their way to the iron and on it: by the wall clock, as the hold itself runs, and a little quicker, or a finger is left in the bar
-    for (const s of ['Left', 'Right'] as const) { const a = arms[s]; if (!a) continue; [a.shoulder, a.elbow, a.hand].forEach((n, i) => { const q = n.rotationQuaternion, w0 = lastArm[s][i]; if (!q) return;
+    if (!slamReach()) return; const holds = on && stamp - flown <= 1 && fk < 1, dt = holds ? Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000) : slowed(), up = holds || (stamp - plainAt <= SLAM_SKIP && pk > 0 && pk < 1); late = up ? 0 : late + dt; const live = up || late <= SLAM_TURN_TAIL, chained = still === stamp - 1;   // hands on their way to the iron and on it: by the wall clock, as the hold itself runs, and quicker, or a finger is left in the bar
+    for (const s of ['Left', 'Right'] as const) { const a = arms[s]; if (!a) continue; const most = (holds ? RIM_GRIP.turnDeg : o.ball.parent === a.hand || (hangs && pk < 0.65) ? SLAM_TURN_DEG : SLAM_TURN_FREE_DEG) * Math.PI / 180 * dt; [a.shoulder, a.elbow, a.hand].forEach((n, i) => { const q = n.rotationQuaternion, w0 = lastArm[s][i]; if (!q) return;
       if (live && chained) { const by = 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(w0, q)))); if (by > most) Quaternion.SlerpToRef(w0, q, most / by, q); } w0.copyFrom(q); }); }
     if (handAt === stamp) { const a = arms[side]; if (a) { armWas[0].copyFrom(lastArm[side][0]); armWas[1].copyFrom(lastArm[side][1]); for (const n of [a.shoulder, a.elbow, a.hand]) n.computeWorldMatrix(true); handWas.copyFrom(a.hand.getAbsolutePosition()); } }
     still = stamp;
