@@ -47,6 +47,8 @@ export interface ExKey {
   /** a raise or a fly: the right shoulder in the final frame (the left mirrored), round which the hands swing between two keys instead of
    *  cutting the corner (cut, the elbow folded 60 degrees half-way up a lateral raise) */
   arc?: V3;
+  /** on both ends of a press: the wrists (from the shoulders) go round this far, right side, at the half-way (a bar goes round the face, not through it) */
+  bow?: V3;
 }
 
 /** An ExKey → the solver's key: hands and feet are solved with the hips at bind and THEN lowered by hipsY, so a final-
@@ -88,13 +90,14 @@ export function mix(a: Omit<ExKey, 't'>, b: Omit<ExKey, 't'>, u: number): Omit<E
     const L = v(x?.Left, y?.Left), R = v(x?.Right, y?.Right);
     return { ...(L ? { Left: L } : {}), ...(R ? { Right: R } : {}) };
   };
+  const w = a.bow && b.bow ? Math.sin(Math.PI * u) : 0, bowed = (p?: Pair): Pair | undefined => (p && w ? { ...(p.Left ? { Left: [p.Left[0] - a.bow![0] * w, p.Left[1] + a.bow![1] * w, p.Left[2] + a.bow![2] * w] as V3 } : {}), ...(p.Right ? { Right: [p.Right[0] + a.bow![0] * w, p.Right[1] + a.bow![1] * w, p.Right[2] + a.bow![2] * w] as V3 } : {}) } : p);
   const bones: Record<string, Deg3> = {};
   for (const name of new Set([...Object.keys(a.bones ?? {}), ...Object.keys(b.bones ?? {})])) {
     const x = a.bones?.[name] ?? [0, 0, 0], y = b.bones?.[name] ?? [0, 0, 0];
     bones[name] = [n(x[0], y[0]), n(x[1], y[1]), n(x[2], y[2])];
   }
   return {
-    bones, ...(arc ? { arc } : {}), hands: handPair(a.hands, b.hands), rel: pair(a.rel, b.rel), ...(a.handsAt || b.handsAt ? { handsAt: pair(a.handsAt, b.handsAt) } : {}), poles: u < 0.5 ? a.poles : b.poles, feet: pair(a.feet, b.feet),
+    bones, ...(arc ? { arc } : {}), hands: handPair(a.hands, b.hands), rel: bowed(pair(a.rel, b.rel)), ...(a.bow && b.bow ? { bow: a.bow } : {}), ...(a.handsAt || b.handsAt ? { handsAt: pair(a.handsAt, b.handsAt) } : {}), poles: u < 0.5 ? a.poles : b.poles, feet: pair(a.feet, b.feet),
     kneePoles: u < 0.5 ? a.kneePoles : b.kneePoles, hipsY: n(a.hipsY ?? 0, b.hipsY ?? 0),
     ...(a.hipsX || b.hipsX ? { hipsX: n(a.hipsX ?? 0, b.hipsX ?? 0) } : {}), ...(a.hipsZ || b.hipsZ ? { hipsZ: n(a.hipsZ ?? 0, b.hipsZ ?? 0) } : {}),
   };
@@ -215,8 +218,10 @@ export const ELBOWS_UP: Pair = bothDir(0.6, 0.6, -0.4);
 export const STAND: Record<string, Deg3> = { Hips: [0, 0, 0], Spine: [2, 0, 0], Spine1: [0, 0, 0], Neck: [0, 0, 0] };
 
 // ── the press's two ends, and the high plank (exercise.ts) ──
-export const RACK: Pair = { Left: [0.0, 0.05, 0.14], Right: [0.0, 0.05, 0.14] };
-export const OVERHEAD: Pair = { Left: [0.0, 0.62, -0.02], Right: [0.0, 0.62, -0.02] };
+export const RACK: Pair = { Left: [-0.07, -0.08, 0.15], Right: [0.07, -0.08, 0.15] };   // (a hand's width outside the shoulders, the weight at the collarbones: 13 cm higher and at the shoulders' own width it was in the face)
+/** the bar's way round the face, from the rack to over the head */
+export const ROUND_FACE: V3 = [0, 0, 0.09];
+export const OVERHEAD: Pair = { Left: [-0.02, 0.62, -0.02], Right: [0.02, 0.62, -0.02] };
 /** A straight body on its toes and hands, worked out from the leg's and trunk's lengths instead of typed in (lane/workout-moves): the ankle at
  *  `ankle` over `az`, the shoulders `shoulder` m off the floor, heel to head one line. The toes are the hinge, so every height of one push-up is the
  *  same body turned about the same spot: the legs keep their length and the knees stay straight. */
@@ -275,17 +280,17 @@ const ROW_FEET = both(0.14, ANKLE, 0.18);
 const ROW_BONES = { Hips: [48, 0, 0] as Deg3, Spine: [4, 0, 0] as Deg3, Neck: [-24, 0, 0] as Deg3, LeftLeg: [18, 0, 0] as Deg3, RightLeg: [18, 0, 0] as Deg3 };
 const PUSHDOWN_BONES = { ...STAND, Spine: [8, 0, 0] as Deg3 };
 export const UPPER = {
-  press: { a: { ...PRESS_BASE, rel: RACK, poles: bothDir(0.4, -1, 0.3), hipsY: 0 }, b: { ...PRESS_BASE, bones: { ...PRESS_BASE.bones, Neck: [4, 0, 0] as Deg3 }, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1), hipsY: 0 }, t: [0.8, 0.25, 1.0, 0.35] },
-  curl: { a: { bones: STAND, feet: STANCE, hands: both(0.22, 0.86, 0.10), poles: ELBOWS_BACK, hipsY: 0 }, b: { bones: STAND, feet: STANCE, hands: both(0.21, 1.33, 0.17), poles: bothDir(0.15, -0.8, -0.6), hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
+  press: { a: { ...PRESS_BASE, bow: ROUND_FACE, rel: RACK, poles: bothDir(0.4, -1, 0.3), hipsY: 0 }, b: { ...PRESS_BASE, bones: { ...PRESS_BASE.bones, Neck: [4, 0, 0] as Deg3 }, bow: ROUND_FACE, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1), hipsY: 0 }, t: [0.8, 0.25, 1.0, 0.35] },
+  curl: { a: { bones: STAND, feet: STANCE, hands: both(0.23, 0.875, 0.14), poles: ELBOWS_BACK, hipsY: 0 }, b: { bones: STAND, feet: STANCE, hands: both(0.21, 1.33, 0.17), poles: bothDir(0.15, -0.8, -0.6), hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
   lateral: { a: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.255, 0.867, 0.05), poles: ELBOWS_OUT, hipsY: 0 }, b: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.705, 1.38, 0.12), poles: bothDir(0.2, 0.6, -0.8), hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
-  front: { a: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.19, 0.87, 0.12), poles: ELBOWS_OUT, hipsY: 0 }, b: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.18, 1.40, 0.56), poles: ELBOWS_OUT, hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
+  front: { a: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.21, 0.875, 0.14), poles: ELBOWS_OUT, hipsY: 0 }, b: { bones: STAND, feet: STANCE, arc: SHOULDER, hands: both(0.18, 1.40, 0.56), poles: ELBOWS_OUT, hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
   // (an arm is 0.546 long in these numbers, shoulder to wrist: a hand 0.54 from the shoulder is a straight arm, 0.47 an elbow bent 55 degrees)
   row: { a: { bones: ROW_BONES, feet: ROW_FEET, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [-0.04, -0.535, 0.03] as V3, Right: [0.04, -0.535, 0.03] as V3 }, poles: ELBOWS_OUT, hipsY: -0.08 }, b: { bones: ROW_BONES, feet: ROW_FEET, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [-0.04, -0.25, -0.15] as V3, Right: [0.04, -0.25, -0.15] as V3 }, poles: bothDir(0.4, 0.5, -0.8), hipsY: -0.08 }, t: [0.7, 0.3, 0.9, 0.3] },
-  upright: { a: { bones: STAND, feet: STANCE, hands: both(0.10, 0.84, 0.14), poles: ELBOWS_OUT, hipsY: 0 }, b: { bones: STAND, feet: STANCE, hands: both(0.10, 1.36, 0.16), poles: bothDir(1, 0.5, 0), hipsY: 0 }, t: [0.8, 0.2, 0.9, 0.3] },
+  upright: { a: { bones: STAND, feet: STANCE, hands: both(0.15, 0.87, 0.18), poles: ELBOWS_OUT, hipsY: 0 }, b: { bones: STAND, feet: STANCE, hands: both(0.15, 1.34, 0.22), poles: bothDir(1, 0.5, 0), hipsY: 0 }, t: [0.8, 0.2, 0.9, 0.3] },
   tricepsOverhead: { a: { bones: STAND, feet: STANCE, rel: { Left: [0.14, 0.22, -0.14] as V3, Right: [-0.14, 0.22, -0.14] as V3 }, poles: bothDir(0.2, 1, 0.3), hipsY: 0 }, b: { bones: STAND, feet: STANCE, rel: { Left: [0.12, 0.52, 0.02] as V3, Right: [-0.12, 0.52, 0.02] as V3 }, poles: bothDir(0.2, 1, 0.3), hipsY: 0 }, t: [0.8, 0.2, 1.0, 0.3] },
   pushdown: { a: { bones: PUSHDOWN_BONES, feet: STANCE, hands: both(0.15, 1.12, 0.30), poles: ELBOWS_BACK, hipsY: 0 }, b: { bones: PUSHDOWN_BONES, feet: STANCE, hands: both(0.16, 0.86, 0.18), poles: ELBOWS_BACK, hipsY: 0 }, t: [0.7, 0.2, 0.9, 0.3] },
-  seatedPress: { a: seat({ rel: RACK, poles: bothDir(0.4, -1, 0.3) }), b: seat({ rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) }), t: [0.8, 0.25, 1.0, 0.35] },
-  seatedCurl: { a: seat({ hands: both(0.25, 0.86 + SEAT_Y, 0.08), poles: ELBOWS_BACK }), b: seat({ hands: both(0.22, 1.33 + SEAT_Y, 0.17), poles: bothDir(0.15, -0.8, -0.6) }), t: [0.8, 0.2, 1.0, 0.3] },
+  seatedPress: { a: seat({ bow: ROUND_FACE, rel: RACK, poles: bothDir(0.4, -1, 0.3) }), b: seat({ bow: ROUND_FACE, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) }), t: [0.8, 0.25, 1.0, 0.35] },
+  seatedCurl: { a: seat({ hands: both(0.39, 0.90 + SEAT_Y, 0.04), poles: ELBOWS_BACK }), b: seat({ hands: both(0.32, 1.32 + SEAT_Y, 0.18), poles: bothDir(0.15, -0.8, -0.6) }), t: [0.8, 0.2, 1.0, 0.3] },
   seatedLateral: { a: seat({ arc: SEAT_SHOULDER, hands: both(0.27, 0.875 + SEAT_Y, 0.10), poles: ELBOWS_OUT }), b: seat({ arc: SEAT_SHOULDER, hands: both(0.705, 1.38 + SEAT_Y, 0.12), poles: bothDir(0.2, 0.6, -0.8) }), t: [0.8, 0.2, 1.0, 0.3] },
   seatedTriceps: { a: seat({ rel: { Left: [0.14, 0.22, -0.14], Right: [-0.14, 0.22, -0.14] }, poles: bothDir(0.2, 1, 0.3) }), b: seat({ rel: { Left: [0.12, 0.52, 0.02], Right: [-0.12, 0.52, 0.02] }, poles: bothDir(0.2, 1, 0.3) }), t: [0.8, 0.2, 1.0, 0.3] },
   bench: { a: lie({ hands: both(0.24, 1.10, -0.44), poles: bothDir(0.7, -0.5, 0) }), b: lie({ hands: both(0.27, 0.605, -0.33), poles: bothDir(0.7, -0.7, 0.1) }), t: [1.0, 0.2, 0.9, 0.35] },

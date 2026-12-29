@@ -71,7 +71,7 @@ export class ClothSwayPlugin extends MaterialPluginBase {
   /** x: the band's top (bind-pose y), y: the band's height. */
   bandTop = 0; bandHeight = 1;
   private on = false;
-  constructor(material: Material) { super(material, PLUGIN, 270, { FEL_CLOTH_SWAY: false }); }
+  constructor(material: Material) { super(material, PLUGIN, 270, { FEL_CLOTH_SWAY: false }); this.registerForExtraEvents = true; }   // Babylon calls hardBindForSubMesh only on a plugin that asks for it (pluginHardBind.test.ts); art.clothSway is 0
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
   getClassName(): string { return 'ClothSwayPlugin'; }

@@ -88,7 +88,15 @@ import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchSta
 import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGreetLines, ships 0: draws nothing)
 import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
+// lane/homes-cities (homes.on, homes.build; ship 0): your home's cards and its build tool
+import { HomeBuildLayer, HomeCardBody, HomeChip, HomeDoorNote, isHomeSpot, useHomes } from './homeLayer';
+import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
+import { HOME_ID } from '@/lib/homes/uses';
+import { streetBuilding } from '@/lib/homes/cityStreet';
+import { homeUi } from '@/lib/homes/ui';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0 = the deck and the page as before)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
+import { worldStage } from '@/lib/adventure/world/stage';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -121,6 +129,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
   const together = useTogetherOn();   // lane/city-c10: city.presence, read on the client
+  const homes = useHomes(signedIn);   // lane/homes-cities
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -139,6 +148,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     const def = MODES[MODE_KEY];
     if (!canvas) return;
     if (!def) { setErr('the city is not registered'); return; }
+    // lane/travel (world.seams, ships 0): the place lives on the lasting stage, so flying to the next one changes the page and not the picture
+    if (worldSeamsOn()) {
+      const stage = worldStage();
+      busRef.current = stage.bus;
+      return stage.attach('city', canvas.parentElement!, canvas.nextSibling, {
+        guest: !signedIn, onPhase: (p, d) => { setPhase(p); if (p === 'error') setErr(String(d)); }, go: (href) => router.push(href), warm: (href) => router.prefetch(href),
+      });
+    }
     const bus = new InputBus();
     busRef.current = bus;
     let stop: (() => void) | null = null;
@@ -187,8 +204,10 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const edge = door || svc || art || sport ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true, edgesHighpine: true });   // lane/city-c6
   const life = door || svc || art || sport || edge ? undefined : lifeDoorById(spot?.id, c2.doors);   // lane/city-c8
   const arch = door || svc || art || sport || edge || life ? undefined : darkArchById(spot?.id, c2.doors);
+  const atHome = homes.on && isHomeSpot(spot?.id);   // lane/homes-cities
+  const street = c2.doors.street ? streetSpot(spot?.id) : null;   // lane/homes-cities
   const errand = errandById(spot?.id), rack = !!spot?.id.startsWith('ride.rack.');   // lane/city-c9
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life && !errand && !rack ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life && !errand && !rack && !atHome && !street ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
@@ -206,7 +225,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
   const crowd = party.members.filter((m) => m.connected).length;
   const canPartyStart = !!spot && !!partyMode && isHost(party) && crowd >= 2;
-  const cardUp = !!spot && phase === 'playing' && !mapOpen && !fade.dark;
+  const cardUp = !!spot && !homes.building && phase === 'playing' && !mapOpen && !fade.dark;
   const district = CITY_DISTRICTS.find((d) => d.id === city.district);
 
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
@@ -288,7 +307,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   };
   // lane/city-c4b: a button of a house card; a promo for a place of the city takes you there (fast travel to its stop)
   const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
-  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
+  // lane/homes-cities: a home thing's page opens directly (its own gate decides); the way back is your own door
+  const openFrom = (from: string, href: string, game: boolean) => { if (!cityPageOpen(href)) return; writeCityReturn(from, href, Date.now()); markBack(from); router.push(game ? cityNavigationHref(`${href}?from=city&spot=${from}`, signedIn) : href); };
+  const openStreet = () => { const b = streetBuilding(street), o = b ? cityOpensSplit(b.opens).open[0] : undefined; if (street && o) openFrom(street, o.href, !!o.game); };
+  const openHome = (href: string, game: boolean) => openFrom(HOME_ID, href, game);
+  const primary = () => (street ? openStreet() : atHome ? (homeUi.getSnapshot().live ? homeUi.ask({ do: 'use' }) : homeUi.getSnapshot().useAt === 'hoop' ? homeUi.ask({ do: 'shoot' }) : undefined) : inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -297,21 +320,25 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Lanternside: walk the city; step into a gold ring to play" tabIndex={0} />
       {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-base">The city did not load. {err}</p>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Heading into Lanternside…</p>}
-      {phase === 'playing' && (
+      {phase === 'playing' && !homes.building && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
           <RideChip on={two.vehicles && !(touch && travelDeck)} />{/* lane/city-c9 */}
           {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
+          <HomeChip build={homes.build} />{/* lane/homes-cities */}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold">
             <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
           </button>
         </div>
       )}
+      {!cardUp && phase === 'playing' && !homes.building && !mapOpen && <div className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm"><HomeDoorNote /></div>}{/* lane/homes-cities */}
       {cardUp && spot && (
-        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
+        <div data-testid="city-walkup" className={homes.seated ? `absolute inset-x-4 ${touch ? 'bottom-[14.75rem] landscape:bottom-2' : 'bottom-6'} z-10 mx-auto flex max-w-[17rem] items-center justify-between gap-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-2 pl-4 backdrop-blur` : `absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>{/* lane/homes-cities: on a seat, a low bar at the foot: your face and feet stay clear */}
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
-          <div className="mt-2 flex flex-col gap-2">
+          <div className={homes.seated ? 'shrink-0' : 'mt-2 flex flex-col gap-2'}>
+            {atHome && spot && <HomeCardBody inside={homes.indoors} build={homes.build} signedIn={signedIn} onOpen={openHome} />}{/* lane/homes-cities */}
+            {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} />}{/* lane/homes-cities */}
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
             {lamplit && <button type="button" data-testid="city-lamplit" onClick={enterLamplit} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
             {stonerise && <button type="button" data-testid="city-stonerise" onClick={enterStonerise} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
@@ -378,13 +405,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
           </div>
         </div>
       )}
+      {homes.building && phase === 'playing' && !mapOpen && <HomeBuildLayer />}{/* lane/homes-cities */}
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       <PeopleLine on={phase === 'playing' && !mapOpen} />{/* quality pass 13 */}
       <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !mapOpen && !cardUp && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

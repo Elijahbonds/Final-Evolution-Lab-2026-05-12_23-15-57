@@ -50,7 +50,7 @@ describe('Chapter 1, start to finish, headless', () => {
     expect(worldAt(s.map, s.host.player.pos)).toBe('hub');
     expect(save.story.checkpoint).toEqual({ worldId: 'hub', spawnId: 'hub.landing' });
     expect(save.story.worldsVisited).toEqual(['w1', 'hub']);
-    expect(save.player.spells.known).toEqual([`bolt.${save.partner!.element}`]);   // the partner's element, learned in the story
+    expect(save.player.spells.known).toEqual([`bolt.${save.partner!.element}`, 'partner.surge']);   // the partner's element, learned in the story; and what the first fusion's bond teaches (story.trainer, on 2026-12-29)
     expect(save.story.flags['ch01.stance']).toBe('lead');                            // the choice the script moved to
   });
 

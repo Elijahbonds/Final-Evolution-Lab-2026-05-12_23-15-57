@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { canPublishCard } from '@/lib/creator/card-service';
+import { prqCoachSignalsOn } from '@/lib/prq-real/knob';   // 1: the Walk of Fame orders by games won, not by the old PRQ
 import { rateLimit, clientKeyFromHeaders } from '@/lib/rate-limit';
 import { readCityLifeCards, readDailyCard, type DailyCardDeps, type DailyChallengeRow, type LifeCardRow, type LifeCardsDeps } from '@/lib/adventure/city/cityLife-server';
 import { challengeVersionLive } from '@/lib/social/challenge-sign';   // lane/city-finish: the daily card's link must be playable
@@ -25,7 +26,7 @@ const SELECT = { ownerId: true, slug: true, displayName: true, accent: true, mod
 function deps(): LifeCardsDeps {
   return {
     byModes: (modes, take) => prisma.creatorCard.findMany({ where: { published: true, mode: { in: [...modes] } }, orderBy: [{ topScore: 'desc' }, { updatedAt: 'desc' }], take, select: SELECT }) as Promise<LifeCardRow[]>,
-    byPrq: (take) => prisma.creatorCard.findMany({ where: { published: true }, orderBy: [{ prq: 'desc' }, { updatedAt: 'desc' }], take, select: SELECT }) as Promise<LifeCardRow[]>,
+    byPrq: (take) => prisma.creatorCard.findMany({ where: { published: true }, orderBy: [prqCoachSignalsOn() ? { wins: 'desc' } : { prq: 'desc' }, { updatedAt: 'desc' }], take, select: SELECT }) as Promise<LifeCardRow[]>,
     bySlugs: (slugs) => prisma.creatorCard.findMany({ where: { published: true, slug: { in: [...slugs] } }, take: slugs.length, select: SELECT }) as Promise<LifeCardRow[]>,
     mayShow: (ownerId) => canPublishCard(prisma, ownerId),
   };

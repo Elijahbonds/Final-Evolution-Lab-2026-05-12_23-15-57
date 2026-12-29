@@ -38,9 +38,16 @@ async function decorDraws(id: keyof typeof COURT_LOCATIONS, on: number): Promise
 }
 
 /** Everything else in 1v1's worst phone frame on that court (the bodies, the ink, the shadow bake, the ground, the kit, the HUD marks): the frame's real
- *  draws less its decor's (scripts/probes/phone-cloth/cloth.mts, 844x390 and 390x844, the worse of the two; the rooftop with its night look on). */
-const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81, recgym: 66, lot: 66, nightrun: 66 };
+ *  draws less its decor's (scripts/probes/phone-cloth/cloth.mts, 844x390 and 390x844, the worse of the two; the rooftop with its night look on).
+ *  The three set courts, counted again on 2026-12-29 (the same probe, 3 s and 6 s of play, sideways / upright; the control first: Orbit 66 / 66 and
+ *  Venice 99 / 93, as pinned): Rec Gym 69 / 69 in both; Lot Court 69 / 69 in 3 s and 71 / 69 in 6 s; Night Run 72 / 71, then 70 / 70 twice. The worst
+ *  frame moves by two draws from one load to the next on these courts, so each holds the worst seen: 69 less 3 of set, 71 less 3, 72 less 4. */
+const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81, recgym: 66, lot: 68, nightrun: 68 };
 const ROW = budget.modes.onevone.budget.drawCalls;
+/** The same for 3v3 on the three set courts (cloth.mts, 3 s of play, sideways / upright, 2026-12-29: Rec Gym 176 / 178, Lot Court 176 / 179, Night Run
+ *  177 / 180; Venice the same day 199 / 184): the worse of the two less the set's draws. The four older courts have no 3v3 count here. */
+const REST_3V3: Readonly<Record<string, number>> = { recgym: 175, lot: 176, nightrun: 176 };
+const ROW_3V3 = budget.modes.threevthree.budget.drawCalls;
 
 /** The three courts of courtSets bake their whole set into their own few draws, so there is nothing to merge: their pieces are counted as they stand
  *  (the crowd is not in this count: its bodies load later, and REST holds their two draws). */
@@ -62,11 +69,13 @@ describe('a picked court on a phone (perf.courtPhoneSet)', () => {
       expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
     }, 30_000);
   }
-  for (const id of SET_COURTS) it(`${id}: its whole set in view, the frame is inside 1v1's row of ${ROW}`, () => {
+  for (const id of SET_COURTS) it(`${id}: its whole set in view, the frame is inside 1v1's row of ${ROW} and 3v3's of ${ROW_3V3}`, () => {
     const names = setDraws(id), n = names.length;
     expect(n).toBeGreaterThan(0); expect(n, names.join(' ')).toBeLessThanOrEqual(4);   // lit, unlit, contact shadows, the phone lights
     expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
+    expect(REST_3V3[id] + n, `3v3: ${n} draws of decor`).toBeLessThanOrEqual(ROW_3V3);
   });
+  it('the three set courts are counted in 3v3 too', () => { expect(Object.keys(REST_3V3).sort()).toEqual([...SET_COURTS].sort()); });
   it('control: a draw a piece, as before, is over the row on the two courts with trees and on the rooftop', async () => {
     for (const id of ['blossom', 'canopy', 'rooftop'] as const) { expect(REST[id] + await decorDraws(id, 0), id).toBeGreaterThan(ROW); engine?.dispose(); }
   });

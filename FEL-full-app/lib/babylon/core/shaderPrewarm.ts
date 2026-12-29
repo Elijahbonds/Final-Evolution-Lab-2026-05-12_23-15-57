@@ -106,3 +106,23 @@ export async function prewarmScene(scene: Pick<Scene, 'isReady' | 'isDisposed'>,
   }
   return done(r === true, r === false);
 }
+
+/** lane/travel: how long one slice may hold the page while a place is built behind the one being played (ms). [TUNE] */
+export const PREWARM_SLICE_MS = 4;
+/**
+ * The same asking, mesh by mesh, a few milliseconds a frame: for a place built BEHIND the one being played (core/stageGate.ts), where asking the whole
+ * scene at once would hold the playing one for half a second. prewarmScene runs after it and finds nearly everything done. Never throws.
+ */
+export async function prewarmInSlices(
+  scene: Pick<Scene, 'isDisposed'> & { meshes: ReadonlyArray<{ isReady(complete?: boolean): boolean; isDisposed(): boolean; subMeshes?: unknown[] | null }> },
+  wait: () => Promise<void>, now: () => number = () => performance.now(), budgetMs = PREWARM_SLICE_MS,
+): Promise<number> {
+  let slices = 1, t = now();
+  for (const m of [...scene.meshes]) {
+    if (scene.isDisposed) break;
+    if (m.isDisposed() || !m.subMeshes?.length) continue;
+    try { m.isReady(true); } catch { /* left to fail where it always did */ }
+    if (now() - t >= budgetMs) { await wait(); slices++; t = now(); }
+  }
+  return slices;
+}

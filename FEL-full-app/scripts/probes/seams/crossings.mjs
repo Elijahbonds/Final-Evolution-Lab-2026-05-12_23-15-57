@@ -1,6 +1,7 @@
 // lane/travel, world seams: how long each crossing takes today, and what a place weighs. Leaves and enters as the pages do.
 //   ENTRY=../seams/entry.ts node scripts/probes/hoops-gap/build.mjs <site> seams
 //   PORT=3997 node scripts/probes/seams/crossings.mjs <site> <out.json> <phone|desk> <place,place,...>
+//   +place in the list builds it BEHIND the one playing and counts the playing one's long frames.
 // The software renderer makes shader and texture work slower than any graphics chip; phone also slows the processor 4 times. Files come from this
 // computer, so no download time is in it. Compare places with one another, not with a real phone. Read-only.
 import fs from 'node:fs';
@@ -24,7 +25,7 @@ if (phone) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlin
 const rows = [];
 for (const m of list.split(',')) {
   bytes = 0;
-  const r = await Promise.race([page.evaluate((q) => window.__cross(q), m), new Promise((ok) => setTimeout(() => ok({ mode: m, err: 'over 150 s' }), 150000))]);
+  const r = await Promise.race([page.evaluate((q) => (q[0] === '+' ? window.__behind(q.slice(1)) : window.__cross(q)), m), new Promise((ok) => setTimeout(() => ok({ mode: m, err: 'over 150 s' }), 150000))]);
   rows.push({ ...r, fileMB: Math.round(bytes / 104857.6) / 10 }); console.log(kind, JSON.stringify(rows.at(-1)));
   fs.writeFileSync(out, JSON.stringify(rows, null, 1));
 }

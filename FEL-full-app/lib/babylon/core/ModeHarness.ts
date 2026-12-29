@@ -47,7 +47,9 @@ import type { BackdropFamily } from '../visual/Backdrops';
 import { FrameGuard, assertSpawned } from './FrameGuard';
 import { OccluderFade, OCCLUDER_FADE_OFF } from './OccluderFade';   // gameplay-clean (2026-10-28): what blocks the view of the hero goes see-through
 import { watchCanvasFit } from './canvasFit';       // M95 (Pass 2): cap DPR + backing-pixel budget
-import { prewarmScene, prewarmWanted } from './shaderPrewarm';
+import { prewarmInSlices, prewarmScene, prewarmWanted } from './shaderPrewarm';
+import { setMaskOnePerFrame } from './bodyMask';
+import type { StageGate } from './stageGate';   // lane/travel: a place built behind another (absent: as before)
 import { installLoadProgress, LoadStallClock } from './loadProgress';   // FIRST-DUNK-BUDGET: the load watchdog watches the download
 import { beginLoadMarks } from './loadMarks';   // lane/improve-hoops phase 3: where a load's time goes (logging only)
 import { setSignedOutVisitor } from './visitor';   // FIRST-DUNK-BUDGET: a known guest is not asked for what a guest is refused
@@ -306,6 +308,8 @@ export interface HarnessOpts {
    *  NOTHING is recorded — the creator record's session, completion and time are not written (and the host's result sink is a
    *  no-op). Absent (every other host) = a real run, exactly as before. */
   editorPlay?: boolean;
+  /** lane/travel (world.seams, docs/WORLD-SEAMS.md): built behind another place, and taking over from it (stageGate.ts). Absent = as before. */
+  gate?: StageGate;
 }
 
 /** COUCH (FN-0): what runMode holds in place of a body subscription in a couch room — it never listens at all. */
@@ -421,7 +425,8 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   const input = opts.input ?? new InputBus();
   // lane/variety-presentation: the game's sweat (every body, by minutes of live play) is the floor the hero's effort sweat draws on
   let gameSweat: GameSweatHandle | null = null;
-  SoundKit.setActiveMode(def.modeId);
+  const gate = opts.gate, whenLive = (fn: () => void): void => { if (gate) gate.whenLive(fn); else fn(); };   // lane/travel
+  whenLive(() => SoundKit.setActiveMode(def.modeId));
   const sweat = wave2Look(def.modeId) ? mountSweat(scene, () => heroRef.current, () => phase === 'playing', () => gameSweat?.skinFloor ?? 0) : null;   // A9.14
   applyBroadcastTonemap(lights.pipeline, def.modeId, tier);   // lane/variety-presentation (pres.broadcastTonemap, shipped 0): before load compiles
 
@@ -464,7 +469,8 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     perf.setPlaying(p === 'playing');
     // M67: publish readiness for the smoke test. 'loaded' vs 'playing' matters —
     // a smoke test that greenlights on 'loaded' would pass a mode that never starts.
-    if (p === 'loading') setReady(def.modeId, 'loading');
+    if (gate && !gate.live) { /* lane/travel: the mark is the playing place's */ }
+    else if (p === 'loading') setReady(def.modeId, 'loading');
     else if (p === 'ready') setReady(def.modeId, 'loaded');
     else if (p === 'playing') setReady(def.modeId, 'playing');
     else if (p === 'ended') setReady(def.modeId, 'ended');
@@ -700,8 +706,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   // nothing that retains a disposed mount. The full handle stays development-only.
   const probeHandle = devOrAgentHooks() ? devHandle : undefined;
   const devWindow = window as unknown as { __FEL_DEV__?: unknown };
-  if (probeHandle) devWindow.__FEL_DEV__ = probeHandle;
-  else delete devWindow.__FEL_DEV__;
+  whenLive(() => {
+    if (probeHandle) devWindow.__FEL_DEV__ = probeHandle;
+    else delete devWindow.__FEL_DEV__;
+  });
   // finish-p9: a Studio round's diagnostics (fps, load, frame) are the editor's, not the game's: tagged apart (unset = as before)
   setDiagMode(opts.editorPlay === true ? `studio:${def.modeId}` : def.modeId);
   // a lost WebGL context is the one failure the player cannot recover from by playing on
@@ -739,6 +747,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     try {
       replayTrack.length = 0;
       fieldSet?.dispose(); fieldSet = null; fieldFx?.dispose(); fieldFx = null;
+      if (gate && !gate.live) setMaskOnePerFrame(scene, true);   // lane/travel: the clothes are fitted a step a frame
       await def.load(ctx);
       fieldFx = mountFieldPhoneFx(scene, def.modeId);
       fieldSet = mountFieldPhoneSet(scene, def.modeId);   // lane/field-perf: phone tier, the modes of FIELD_SETS only (null elsewhere)
@@ -774,7 +783,9 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // phase is still 'loading' — and AFTER the 20 s watchdog above is cleared, so it cannot trip it; it has its own cap
       // (shaderPrewarm.ts) and READY comes either way. Phone tier only; dev keeps warmAll after READY (below).
       lm.mark('postload');
-      if (prewarmWanted(tier)) {
+      const behind = !!gate && !gate.live;   // lane/travel: being built behind the place on screen
+      if (behind) await prewarmInSlices(scene, () => new Promise<void>((go) => requestAnimationFrame(() => go())));
+      if (prewarmWanted(tier) || behind) {
         console.info('[FEL-PERF] shader pre-warm start');
         const warm = await prewarmScene(scene, { renderFrame: () => { engine.beginFrame(); scene.render(); engine.endFrame(); }, effectsReady: () => engine.areAllEffectsReady() });
         // ship-ready (2026-10-17): capHit, not timedOut — a scene that turned ready but lost its warm frames to the cap was not reported
@@ -786,7 +797,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       lm.mark('ready');
       // HOOPS-SOUND (phase 11a, 2026-11-12): a mode with recorded sound (the court modes) fetches it now, after READY, so it never
       // slows the load; every cue plays its synth until its files are in (audio/samples.ts sampleBankFor). Sound never fails a load.
-      try { void SoundKit.useSampleBank(sampleBankFor(def.modeId)); } catch { /* the synths play */ }
+      whenLive(() => { try { void SoundKit.useSampleBank(sampleBankFor(def.modeId)); } catch { /* the synths play */ } });
       // M67: pre-warm every material now, on the loading→ready boundary, so a
       // first-visibility shader compile never hitches mid-play. Dev-only work.
       if (DEV) void perf.warmAll();
@@ -794,7 +805,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // lighting if it goes black, and surface the error phase if unrecoverable.
       renderWatchdog?.disarm();
       renderWatchdog = new RenderWatchdog(scene, engine, camera, () => phase === 'playing', (m) => { reportDiag('load', `render watchdog: ${m}`); setPhase('error', m); });
-      renderWatchdog.arm();
+      if (!gate || gate.live) renderWatchdog.arm(); else gate.whenLive(() => renderWatchdog?.arm());
       return true;
     } catch (e) {
       clearTimeout(watchdog);
@@ -1057,8 +1068,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     ring = mountPlayerRing(scene, root, { color: card?.accent ?? '#22d3ee', icon: readPlayerIcon(), harness: true, radius, y });
     ring.setPlayVisible(!def.hideRingInPlay || phase !== 'playing');
   };
+  gate?.whenLive(() => { if (phase === 'ready') { firstInput(); wake(); } });   // lane/travel: taking over from another place: play from this moment
   let lastPausedRender = Number.NEGATIVE_INFINITY;   // IMPROVE (2026-10-06, 3PT #18): see core/pausedRender
   engine.runRenderLoop(() => {
+    if (gate && !gate.live) return;
     const dt = engine.getDeltaTime() / 1000;
     hitch.frame(phase === 'playing', camDirector.inIntro, engine.getDeltaTime());   // S1 HITCH: the frame that ended here, and the intro's end
     ringFollow();
@@ -1120,7 +1133,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
 
   return () => {
     unwatchFit();
-    agentBridge()?.detach();   // M69
+    if (!gate?.handedOver) agentBridge()?.detach();   // M69 (lane/travel: a place handed over leaves the page's one of each to the next)
     renderWatchdog?.disarm();
     frameGuard?.stop();
     occluderFade?.dispose();
@@ -1128,10 +1141,12 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     store.unmount();     // …and its card goes (a stale writer — a later mount took over — does nothing)
     unsub?.();
     input.stop();
-    SoundKit.stopAmbient();   // M43: silence the ambient bed on teardown
-    exitBed();                // PIPELINES: the page gets its soundtrack stage back
-    SoundKit.setActiveMode(null);   // Phase 6 Audio (Q-1/Q-2): clear active mode + restore shipped limiter
-    try { void SoundKit.useSampleBank(null); } catch { /* nothing to release */ }   // HOOPS-SOUND: the next mode hears its own synths
+    if (!gate?.handedOver) {
+      SoundKit.stopAmbient();   // M43: silence the ambient bed on teardown
+      exitBed();                // PIPELINES: the page gets its soundtrack stage back
+      SoundKit.setActiveMode(null);   // Phase 6 Audio (Q-1/Q-2): clear active mode + restore shipped limiter
+      try { void SoundKit.useSampleBank(null); } catch { /* nothing to release */ }   // HOOPS-SOUND: the next mode hears its own synths
+    }
     VoiceKit.stopAll(0.1);    // THE MIC: whatever a mode left on the mic goes with it
     juice.dispose();
     qaRestore?.();
@@ -1145,7 +1160,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     hitch.dispose();      // S1 HITCH
     perfStats?.dispose(); // PERF-LAG (before the engine goes: a mount left before play still reports its wait)
     readout?.dispose();   // DEVICE-PERF
-    clearReady();         // M67
+    if (!gate?.handedOver) clearReady();         // M67
     unink();              // M59
     backdrop.dispose();   // M61
     letterbox.dispose();  // A9.12
@@ -1160,7 +1175,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     lights.dispose();
     scene.dispose();
     engine.dispose();
-    setSignedOutVisitor(false);   // /try's known-guest flag is mount-scoped; leaving the mode must not guest-lock the app.
+    if (!gate?.handedOver) setSignedOutVisitor(false);   // /try's known-guest flag is mount-scoped; leaving the mode must not guest-lock the app.
     // OOM-HYGIENE (2026-09-07): Babylon 9's floating-origin helper keeps a module-level `getScene` closure over the LAST
     // RENDERED scene (Materials/floatingOriginMatrixOverrides — every scene.render rebinds it, nothing ever clears it). It
     // was the one strong root left on a disposed dojo after an in-page exit (heap snapshot, karate_vs: 339 MB retained

@@ -5804,6 +5804,7 @@ record must be re-run (`PORT=3909 /home/user/wt/gate-run.sh 900 scripts/probes/c
 |---|---|---|
 | `city.veniceCull` | 1 | all of Venice while it is streamed in (before) |
 | `city.veniceBatch` | 1 | Venice's meshes as Venice builds them (needs the cull: it rides its look) |
+| `city.veniceFar` | 1 | each of Venice's small still things as its own mesh, and its watchers drawn to 360 m (needs the cull) |
 
 Flags:
 - No tuned number changed: `VENICE_HIDE_M` 360 and `VENICE_SHOW_M` 320 are as city-shell tuned them; no budget row moved.
@@ -9388,7 +9389,7 @@ easier to reach than before: the owner's call.
 |---|---|---|
 | `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
 | `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
-| `library.heldGear` | 0 | 1: on an exercise's Demo, what the hands hold is drawn: the barbell, dumbbells, kettlebells or cable handle the exercise lists (plain shapes of our own, no file, no texture), carried by the closed hands. An exercise that lists none draws nothing. 0: hands closed on nothing. The hands close on every loop in `exerciseHold.ts` either way. |
+| `library.heldGear` | 1 | 1: on an exercise's Demo, what the hands hold is drawn: the barbell, dumbbells, kettlebells or cable handle the exercise lists (plain shapes of our own, no file, no texture), carried by the closed hands. An exercise that lists none, or whose own weight is another kind than the loop would draw (a rope, one weight in both hands), draws nothing, nor do the eight loops in `heldGear.ts` GEARLESS. On since 2026-12-29 (owner). 0: hands closed on nothing. The hands close on every loop in `exerciseHold.ts` either way. |
 
 ## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
 
@@ -10647,8 +10648,8 @@ Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_
 | `combat.dodgeFormsV1` | 1 | On, owner 2026-12-28. A locked dodge takes the shape of its way: no stick = backstep, sideways = sidestep, any other way = a roll over hand, shoulder and back, off the ground = a tuck. The numbers are `DODGE_FORMS` in `adventure/combat/dash.ts`. |
 | `combat.strikeFormsV1` | 1 | On, owner 2026-12-28. Attacks off a run and out of a dodge, a heavy that charges while held, and a step in that ends where the fist touches. The numbers and every cancel window are written down in `adventure/combat/strikeForms.ts`. |
 | `combat.stickStrikesV1` | 1 | On, owner 2026-12-28. Eight strikes no button reached, on a stick direction with light or heavy: sideways goes round, away turns or rises, toward goes straight. The table is `STICK_STRIKES` in `adventure/combat/strings.ts`. The light ones hit for 13 and cost 18 stamina. |
-| `combat.modeStrikesV1` | 0 | New feel, off until the owner has seen the film. In the horde, versus, mixed, Showdown and Duel a strike in range is drawn in to where it touches (a picture: hits and misses stay); in the first three a press in a roll waits for its end and is the rising punch (light) or the rush (heavy). |
-| `combat.modeDodgesV1` | 0 | New look, pictures only, off until the owner has seen the film. In the same modes a dodge is a roll or lunge ahead, a sidestep or a step back, by the way it travels. |
+| `combat.modeStrikesV1` | 0 | Built, off by default (owner, 2026-12-29). In versus, mixed, Showdown and Duel (not in Karate Endless: locked) a strike in range is drawn in to where it touches (a picture: hits and misses stay); in the first two a press in a roll waits for its end and is the rising punch (light) or the rush (heavy). |
+| `combat.modeDodgesV1` | 0 | Built, off by default (owner, 2026-12-29). Pictures only. In the same modes a dodge is a roll or lunge ahead, a sidestep or a step back, by the way it travels. |
 | `combat.strikeSyncV1` | 1 | A repair, pictures only. In the horde, versus, mixed, Showdown and Duel a strike is out, and points at the foe, on the frame it lands; Showdown and Duel play each strike's own clip. The measured clips are `combat/strikeReads.ts`, the pacing `anim/combatTree.ts`. 0 = as before. |
 | `combat.faceFoeV1` | 1 | New feel, on. With no hard lock a standing fighter turns to who it swings at, and a press kept inside a string goes to the foe the stick points at. 0 = it swings the way it stood, and the kept press goes to the nearest. |
 
@@ -10690,13 +10691,13 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `combat.lockAim` | 0 | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
-| `combat.lockCam` | 0 | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
+| `combat.lockAim` | **1** | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
+| `combat.lockCam` | **1** | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
 | `combat.lockFeet` | 0 | Side steps and back steps while locked, facing the enemy in the air and in free flight too. Side pace 6 to 4.5 m/s, back pace 6 to 3.9 m/s |
-| `combat.swarm` | 0 | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
-| `combat.swarmRoles` | 0 | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
-| `combat.edgeWarn` | 0 | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
-| `combat.hordeTurns` | 0 | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
+| `combat.swarm` | 0 | Built, off by default (owner, 2026-12-29). Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
+| `combat.swarmRoles` | 0 | Built, off by default (owner, 2026-12-29). Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
+| `combat.edgeWarn` | **1** | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
+| `combat.hordeTurns` | 0 | Stays 0: The Hundred is Karate Endless, "exactly as it is" (owner, 2026-12-29). At 1: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
 
 Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
 harmless light; U / O pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
@@ -10708,7 +10709,7 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 |---|---|---|
 | `fx.magicOne` | 1 (owner, 2026-12-28; 0 = as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
 | `fx.hitsOne` | 1 (owner, 2026-12-28; 0 = as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
-| `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
+| `fx.fightOne` | 1 (owner, 2026-12-29; 0 = as before) | Karate VS, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
@@ -10732,6 +10733,12 @@ they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on 
 Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
 or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 
+## The real PRQ: coaches and what to do next (lane `prq-coach`, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.coachSignals` | **1** (owner said yes) | 1 = the coach's board says what a test did since the last one, which test is due and whose planned week is done, only for athletes who share; the Profile shows one "What to do next"; a creator card's colour and the Walk of Fame stop reading the old PRQ. 0 = none of it. Pages follow the shipped number (`lib/prq-real/shipped.ts`), not this panel (`docs/PRQ-REAL-PLAN.md` section 10) |
+
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |
@@ -10750,10 +10757,16 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 | Orbit | 66 / 66 | the same |
 | Night Rooftop, night on | about 137 / 111 | 94 / 90 |
 | Rec Gym | 69 / 69 | the same: its set is already three draws |
-| Lot Court | 69 / 69 | the same |
-| Night Run | 70 / 70 | the same |
+| Lot Court | 69 / 69 (71 / 69 over 6 s) | the same |
+| Night Run | 70 / 70 (72 / 71 on one load of three) | the same |
 
 The last three came with #944 and were counted on `lane/join-12` (2026-12-28). In 3-Point (row 264) they draw 182 / 131, 185 / 133 and 182 / 134.
+
+Counted again on 2026-12-29 at `a2221eedf` (the same probe; the control first: Orbit 66 / 66 and Venice 99 / 93, as above). 1v1, 3 s: Rec Gym
+69 / 69, Lot Court 69 / 69, Night Run 72 / 71 on the first load and 70 / 70 on the second. 1v1, 6 s: Orbit 66 / 66, Rec Gym 69 / 69, Lot Court
+71 / 69, Night Run 70 / 70. The worst frame moves by two draws between loads on these courts (not explained), so the test holds the worst seen.
+3v3 (row 208), 3 s: Rec Gym 176 / 178, Lot Court 176 / 179, Night Run 177 / 180; Venice the same day 199 / 184. `courtPhoneSet.test.ts` now
+holds the three set courts to the 3v3 row too. `_perf-sweep.mts` sideways is in `docs/SPEC-COURT-LOCATIONS.md`, "Three more courts".
 
 3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
 the row, all its trees and lights in view; a new court fails there until it has been counted.
@@ -10764,6 +10777,20 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
+
+### homes-cities: your home in Stormside (lane/homes-cities, 2026-12-28)
+
+Built and tested, all 0: the owner decides these switch-ons in one review (2026-12-29).
+
+| knob | ships | what it does |
+|---|---|---|
+| `homes.on` (group "City · homes") | **0** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
+| `homes.build` | **0** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
+| `homes.city` | **0** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
+| `homes.doors` | **0** | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
+| `homes.nexus` | **0** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
+| `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
+
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
 
 The switch ships off. The three timings are first values nobody has felt.
@@ -10803,7 +10830,8 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 |---|---|---|
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
-| `travel.poses` | 0 | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
+| `travel.poses` | 0 (waits for the owner's review) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
+| `world.seams` | 0 | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
 | `travel.whistle` | 0 | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
 
 First numbers, for the owner to feel: `carryDecay` 6 m/s² (flight faster than its own 14 m/s eases down to it), `edgeFloorM` 1.5 m (the air kept over the sea
@@ -10822,3 +10850,15 @@ corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if 
 
 New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
 or the collisions changes, and no draw is added.
+| `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
+| `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
+| `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
+
+### The battle royale's storm, the same fault (lane/ch2-light, 2026-12-29)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.brStormClear` | **1** (new) | 1: on a computer the see-through storm stays out of the depth the corner-darkening reads. 0: as before |
+
+Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
+at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.

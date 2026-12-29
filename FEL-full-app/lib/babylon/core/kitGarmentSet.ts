@@ -22,7 +22,8 @@ import { Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
-import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
+import { isFrozenArena, isLockedMode, sceneModeId } from '../scene/lookPolicy';
+import { inLockedMode } from './runningMode';
 import { lodSourceOf } from './lodSpec';
 import { kitOfFaceMorphCopy } from './faceMorphSwitch';
 import { heightSilhouetteOn, kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
@@ -316,13 +317,13 @@ export function yieldToBrowser(): Promise<void> {
 /** Start fetching (and parsing) the sets a body file takes, before the body itself is loaded, so they arrive with it instead of
  *  after it. CharacterLibrary.loadContainer calls this first. Never throws. */
 export function prefetchGarmentSets(url: string, knobs = garmentSetKnobs()): void {
-  try { for (const u of [...garmentSetsFor(url, knobs), ...tailoredFor(url)]) void fetchSet(u); } catch { /* the load below fetches again */ }
+  try { for (const u of [...garmentSetsFor(url, knobs), ...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u); } catch { /* the load below fetches again */ }
 }
 
 /** CharacterLibrary.loadContainer's hook: the sets this body takes under the knobs, applied to the container. Never throws.
  *  Each garment goes in on its own turn of the browser (yieldToBrowser), so no input waits behind the whole swap. */
 export async function loadGarmentSets(container: AssetContainer, url: string, knobs = garmentSetKnobs()): Promise<void> {
-  const urls = [...garmentSetsFor(url, knobs), ...(isFrozenArena(sceneModeId(container.scene)) ? [] : tailoredFor(url))];
+  const urls = [...garmentSetsFor(url, knobs), ...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))];
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;

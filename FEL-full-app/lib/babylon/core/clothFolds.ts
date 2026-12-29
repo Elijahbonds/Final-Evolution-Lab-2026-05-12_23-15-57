@@ -63,7 +63,7 @@ export class ClothFoldsPlugin extends MaterialPluginBase {
   /** the chart's side in metres, and one over the bind space's half width in which left turns into right */
   side = 1; middle = 25;
   private foldTex: Nullable<BaseTexture> = null; private on = false;
-  constructor(material: Material) { super(material, PLUGIN, 262, { FEL_CLOTH_KNIT: false, FEL_CLOTH_FOLDS: false }); }
+  constructor(material: Material) { super(material, PLUGIN, 262, { FEL_CLOTH_KNIT: false, FEL_CLOTH_FOLDS: false }); this.registerForExtraEvents = true; }   // lane/cloth-bar (2026-12-29): Babylon calls hardBindForSubMesh only on a plugin that asks for it. Without this the numbers below never reached the shader (a weave of pitch 0)
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
   get folds(): Nullable<BaseTexture> { return this.foldTex; }
@@ -108,7 +108,7 @@ export class ClothFoldsPlugin extends MaterialPluginBase {
             vec4 f = texture2D(felFoldTex, q) * 2.0 - 1.0; float s = smoothstep(-1.0, 1.0, vFelSide);
             bend += f.xy * mix(felFoldA.y, felFoldA.x, s) + f.zw * mix(felFoldA.w, felFoldA.z, s);
           #endif
-          vec2 r = m / felKnit.y, fw = max(abs(dFdx(r)), abs(dFdy(r))); float seen = 1.0 - smoothstep(0.22, 0.5, max(fw.x, fw.y)), hole, gx, gy;
+          vec2 r = m / max(felKnit.y, 1e-4), fw = max(abs(dFdx(r)), abs(dFdy(r))); float seen = 1.0 - smoothstep(0.22, 0.5, max(fw.x, fw.y)), hole, gx, gy;
           if (felKnitB.x < 0.5) {                                      // eyelets, every other row half a step on
             vec2 g = r; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 e = fract(g) - 0.5; float d2 = dot(e, e); hole = exp(-d2 * 16.0); gx = 2.0 * e.x * hole * 4.0; gy = 2.0 * e.y * hole * 4.0;
           } else if (felKnitB.x < 1.5) {                               // a fine rib of small Vs

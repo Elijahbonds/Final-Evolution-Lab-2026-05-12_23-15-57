@@ -17,7 +17,7 @@ const I = Object.fromEntries(FORM_BONES.map((b, i) => [b, i])) as Record<FormBon
 export interface FormLoop { n: number; p: Float32Array; r: Float32Array; s: Float32Array }
 export interface FormBody { name: string; stand: FormLoop; /** the bone of each skin point */ skin: number[] }
 /** A box of the prop the stage draws (lib/library/demo.ts PROP_SHAPES), its x already the body's. */
-export interface FormBox { w: number; h: number; d: number; x?: number; y: number; z: number; rx?: number; cyl?: boolean }
+export interface FormBox { w: number; h: number; d: number; x?: number; y: number; z: number; rx?: number; cyl?: boolean; ball?: boolean }
 
 export interface FormReading {
   /** seconds */ sec: number;
@@ -83,6 +83,7 @@ function turnVec(M: number[]): V {
 function inBox(b: FormBox, v: V): number {
   const a = b.rx ?? 0, dx = v[0] - (b.x ?? 0), dy = v[1] - b.y, dz = v[2] - b.z, c = Math.cos(a), s = Math.sin(a);
   const y = dy * c + dz * s, z = -dy * s + dz * c;
+  if (b.ball) return Math.max(0, b.h / 2 - Math.hypot(dx, dy, dz));
   if (b.cyl) { const r = b.h / 2 - Math.hypot(y, z); return Math.abs(dx) < b.w / 2 ? Math.max(0, r) : 0; }
   return Math.max(0, Math.min(b.w / 2 - Math.abs(dx), b.h / 2 - Math.abs(y), b.d / 2 - Math.abs(z)));
 }

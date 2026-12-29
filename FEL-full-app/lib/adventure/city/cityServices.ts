@@ -17,7 +17,7 @@
  */
 
 import { CITY_RING_R } from './cityLayout';
-import { cityPieces, type Building } from './cityBlocks';
+import { cityPieces, type Building, type PieceContent } from './cityBlocks';
 import { archSlotOf } from './cityArches';
 import { doorFrame, type DoorsOn } from './cityDoors';
 import { SERVICE_CARDS, allHouseCards, type ServiceCard } from './cityServiceLinks';
@@ -42,11 +42,40 @@ export const BACK_OUT: ReadonlyArray<readonly [dx: number, dz: number]> = [[0, 9
 /** Is (x, z) clear of every solid the city builds (buildings and props), with half a metre to spare? Pure: the same data the sim
  *  stands on (cityWorld.citySolids). */
 export function clearAt(x: number, z: number, o: DoorsOn, m = 0.6): boolean {   // lane/city-c4a: exported, the arts doors' ways back use it too (lane/city-c4b: `m`, the margin, C3's 0.6 by default)
-  for (const p of cityPieces(o)) {
-    for (const b of p.buildings) if (!b.open && x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m) return false;
-    for (const q of p.props) if (Math.hypot(q.x - x, q.z - z) < m + 0.4) return false;
-  }
+  const near = m <= CELL_REACH - 0.4 ? solidsNear(cityPieces(o), x, z) : allSolids(cityPieces(o));
+  for (const b of near.buildings) if (x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m) return false;
+  for (const q of near.props) if (Math.hypot(q.x - x, q.z - z) < m + 0.4) return false;
   return true;
+}
+
+// The load of the city asks clearAt some 1,500 times (racks, errands, kickers), and each question used to read every solid of the city: about
+// 0.6 s on a computer in the first run of the code, more on a phone (lane/join-16, 2026-12-29). So the solids lie in a grid, each in every cell it reaches
+// into with CELL_REACH to spare; the answer is the same (cityServices.test.ts asks both ways).
+const CELL_M = 16, CELL_REACH = 2.5;
+interface Solids { buildings: PieceContent['buildings'][number][]; props: PieceContent['props'][number][] }
+const NO_SOLIDS: Solids = { buildings: [], props: [] }, grids = new WeakMap<readonly PieceContent[], Map<number, Solids>>(), whole = new WeakMap<readonly PieceContent[], Solids>();
+const cellOf = (i: number, k: number): number => (i + 4096) * 8192 + (k + 4096);
+function allSolids(pieces: readonly PieceContent[]): Solids {
+  let w = whole.get(pieces);
+  if (!w) whole.set(pieces, (w = { buildings: pieces.flatMap((p) => p.buildings.filter((b) => !b.open)), props: pieces.flatMap((p) => p.props) }));
+  return w;
+}
+function solidsNear(pieces: readonly PieceContent[], x: number, z: number): Solids {
+  let grid = grids.get(pieces);
+  if (!grid) {
+    grids.set(pieces, (grid = new Map()));
+    const g = grid, put = (minX: number, maxX: number, minZ: number, maxZ: number, add: (c: Solids) => void): void => {
+      for (let i = Math.floor((minX - CELL_REACH) / CELL_M); i <= Math.floor((maxX + CELL_REACH) / CELL_M); i++) for (let k = Math.floor((minZ - CELL_REACH) / CELL_M); k <= Math.floor((maxZ + CELL_REACH) / CELL_M); k++) {
+        let c = g.get(cellOf(i, k));
+        if (!c) g.set(cellOf(i, k), (c = { buildings: [], props: [] }));
+        add(c);
+      }
+    };
+    const all = allSolids(pieces);
+    for (const b of all.buildings) put(b.minX, b.maxX, b.minZ, b.maxZ, (c) => c.buildings.push(b));
+    for (const q of all.props) put(q.x, q.x, q.z, q.z, (c) => c.props.push(q));
+  }
+  return grid.get(cellOf(Math.floor(x / CELL_M), Math.floor(z / CELL_M))) ?? NO_SOLIDS;
 }
 
 /** lane/city-c4b: the house doors' ways back (C3's, with two nearer straight-out spots first tried after C3's three). */

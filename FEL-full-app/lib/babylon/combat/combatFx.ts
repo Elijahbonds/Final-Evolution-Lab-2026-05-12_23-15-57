@@ -17,7 +17,7 @@
 // (visual/ParticleBudget) and the tier the harness recorded on the scene; the sprites are procedural (fxPaint.ts).
 // Everything pooled is built once at mount and warmed there, so the first hit of a match never compiles a shader.
 
-import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { fightOneOn as fightOneIn } from '../visual/magicFx/switches';   // lane/magic-fx
 import { FightHits } from '../visual/magicFx/fightHits';
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
@@ -221,6 +221,7 @@ interface Aura {
 interface Ghost { ps: ParticleSystem; pts: Vector3[]; at: number }
 
 export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): CombatFx {
+  const fightOneOn = (): boolean => fightOneIn((scene.metadata as { felModeId?: string } | null)?.felModeId);   // lane/magic-fx
   const md = scene.metadata as { felTier?: string } | null;
   const tier: FxTier = opts.tier ?? (md?.felTier === 'mobile' || md?.felTier === 'high' ? md.felTier : 'desktop');
   const owned: { dispose(): void }[] = [];

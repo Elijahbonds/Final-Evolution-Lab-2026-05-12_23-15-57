@@ -40,7 +40,7 @@ describe('the result card', () => {
 
   it('local (a teen, or play without saving): nothing to save; sign-up only to rematch; says it stayed here', () => {
     const html = card({ viewer: 'local' });
-    expect(html).toContain('This result stays on this phone. Nothing was sent.');
+    expect(html).toContain('This result stays on this device. Nothing was sent.');
     expect(html).toContain('SIGN UP TO REMATCH');
     expect(html).not.toContain('SAVE MY RESULT');
   });
