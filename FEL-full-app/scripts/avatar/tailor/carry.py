@@ -55,6 +55,7 @@ if __name__ == '__main__':
             nets_[k] = [carried(d, r, G[sex, k][1][i]) for i in (0, 2)]
         for i in (0, 1):
             for k in nets_: off_the_skin(r, nets_[k][i], *((.0028, .009) if i == 0 else (.0055, .020)))
+            room_for_arms(r, nets_[top][i])
             lie_over(r, nets_['shorts'][i], [nets_[top][i]])
         for k, node, slot, item in kinds:
             for i, tier in enumerate(('', '.mobile')):
