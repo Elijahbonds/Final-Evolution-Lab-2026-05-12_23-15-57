@@ -3238,7 +3238,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     // rows because that lane's test holds its own rows to the end of this group.
     id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
-    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night, and since 2026-12-29 in Spot the Scene and Free Run. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call

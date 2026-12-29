@@ -26,18 +26,29 @@ export const ON_KIT: Record<string, string | string[]> = {
   'aero-aces-babylon.tsx': 'aeroaces',
   'board-babylon.tsx': ['skateboard', 'snowboard_slalom', 'surf'],   // one host, three modes (makeBoardHost's modeKey)
   'carnival-babylon.tsx': 'carnival',
+  // 2026-12-29: two more, each after the reason it was held back was fixed and its kit pause pictured in real play
+  // (quality-p4/sheets/1-pause-*.jpg)
+  'freerun-babylon.tsx': 'freerun',
+  'who-scene-it-babylon.tsx': 'who_scene_it',
 };
 /** Hosts that hand BootSplash a mode id that is not a string in the file (the board host's modeKey). */
 const SPLASH_BY_PROP: Record<string, RegExp> = {
   'board-babylon.tsx': /<BootSplash\s+modeId=\{modeKey\}/,
+  // Spot the Scene has no BootSplash (it draws its own READY card): it hands the shared pause sheet its mode itself
+  'who-scene-it-babylon.tsx': /<PauseSheet onResume=\{tapStart\} kit=\{\{ modeId: 'who_scene_it', title: 'SPOT THE SCENE'/,
 };
+/** THE ONE HOST WITH NO BootSplash (Spot the Scene, 2026-12-29). Nothing draws the shared pause for it, so it draws the SHARED pieces
+ *  itself: the kit's PauseSheet with the switch on, the tap-to-resume PausedLayer with it off (pausedLayer.scan.test.ts holds that
+ *  line). Exactly these, and nothing hand-made: no headline, countdown or end frame of its own. A new host cannot join this list
+ *  (the test below holds it to this one file). */
+const SHARED_SCREENS_BY_HOST: Record<string, string[]> = { 'who-scene-it-babylon.tsx': ['<PauseSheet', '<PausedLayer'] };
 
 /** BAR ONLY: the score bar is the kit's HudTopBar (the same row, class for class); the pause and countdown are still the older shared
- *  layer. Three left, each pictured or tried on 2026-12-27 (docs/QUALITY-PLAN.md 7.3): the karate run's fighters' health bars draw over
- *  the sheet; Spot the Scene's stage is shorter than the sheet on an upright phone and Restart left the sheet up; the free run would
- *  not start on the rig, so it has not been seen. A host moves UP to ON_KIT with pictures. */
+ *  layer. Spot the Scene and the free run were here until 2026-12-29 and are on the kit now. Below: the karate run, which stays (its pause is
+ *  the owner's "exactly as it is", 2026-12-29), the timing games, the sprint, Big Air, Brain Brawl and the Duel. A host moves UP to ON_KIT with pictures. */
 export const BAR_ON_KIT = [
-  'freerun-babylon.tsx', 'karate-babylon.tsx', 'who-scene-it-babylon.tsx',
+  // (the free run and Spot the Scene moved up to ON_KIT on 2026-12-29)
+  'karate-babylon.tsx',   // stays: "Leave Karate Endless exactly as it is; don't touch it" (owner, 2026-12-29)
   // 2026-12-29 (owner: "Same arrangement as the other 13 modes"): the last five hand-written bars, behind ui.scoreBarsOne. Each keeps
   // its old row for the switch at 0: Big Air's and the sprint's column in the host (a column is not a bar), the other three's row
   // in components/games/score-bars-before.tsx (held class for class by tests/quality/score-bars-one.test.tsx)
@@ -51,7 +62,9 @@ export const NOT_YET = ['karate-vs-babylon.tsx', 'mixedcombat-babylon.tsx', 'sho
 const NOT_YET_MAX = 3;
 
 /** Hand-made <button>s left inside an on-kit host (the Dunk's SKIP / RUN IT BACK / CHALLENGE chips and its night card). Only shrinks. */
-const HAND_BUTTONS_MAX: Record<string, number> = { 'dunk-babylon.tsx': 4 };
+// Spot the Scene (on the kit since 2026-12-29): its four answer cards, CONTINUE, the player-count ◀ PLAY ▶, its own READY card and RETRY.
+// They were there before it joined; they are slice 9's (the hand-written buttons), not this guard's to hide.
+const HAND_BUTTONS_MAX: Record<string, number> = { 'dunk-babylon.tsx': 4, 'who-scene-it-babylon.tsx': 7 };
 /** Blocks an on-kit host still draws by itself while paused (3-Point's shot-input picker, over the tap-to-resume layer while the
  *  switch is 0; with the kit on it is handed to the sheet instead). Only shrinks. */
 const PAUSED_BLOCKS_MAX: Record<string, number> = { 'three-point-babylon.tsx': 1 };
@@ -127,12 +140,37 @@ describe.each(Object.entries(ON_KIT))('%s is on the in-game kit', (file, modeId)
     expect((src.match(/<\/HudTopBar>/g) ?? []).length).toBe(1);
   });
   it('leaves the pause, the countdown and the end frame to the shared screens', () => {
-    expect(ownScreens(src)).toEqual([]);
+    expect(ownScreens(src).sort()).toEqual([...(SHARED_SCREENS_BY_HOST[file] ?? [])].sort());
     expect(pausedBlocks(src)).toBeLessThanOrEqual(PAUSED_BLOCKS_MAX[file] ?? 0);
     expect(src).toMatch(SPLASH_BY_PROP[file] ?? new RegExp(`<BootSplash\\s+modeId="${modeId}"`));
   });
   it('adds no hand-made button', () => {
     expect(handButtons(src)).toBeLessThanOrEqual(HAND_BUTTONS_MAX[file] ?? 0);
+  });
+});
+
+describe('the last ones on the kit\'s pause (2026-12-29): what held each back', () => {
+  it('the karate run keeps the pause it has (owner, 2026-12-29: "exactly as it is"): not on the list, and its host asks nothing of the kit\'s pause', () => {
+    const src = code(read('karate-babylon.tsx'));
+    expect(IN_GAME_KIT_MODES.has('karate')).toBe(false); expect(src).not.toContain('inGameKitFor'); expect(src).not.toContain('PauseSheet');
+    expect(src).toContain('<HudTopBar gap={3} style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>');
+  });
+  it('the enemies\' overhead health bars (a page overlay at z 28, over the sheet\'s z 25) are not drawn under a sheet', () => {
+    const bars = readFileSync(path.resolve(GAMES, '../../lib/babylon/combat/overheadBars.ts'), 'utf8');
+    expect(bars).toContain("root.setAttribute('data-fel-overlay', 'overhead-bars');");
+    expect(Number(/z-index:(\d+);/.exec(bars)![1])).toBeGreaterThan(25);   // why the rule is needed
+    const css = readFileSync(path.resolve(GAMES, '../../app/game-surface.css'), 'utf8');
+    expect(css).toMatch(/div:has\(> \[data-hud-sheet\]\) > \[data-fel-overlay="overhead-bars"\] \{\s*visibility: hidden;\s*\}/);
+  });
+  it('Spot the Scene: the shared sheet with the switch on, the shared layer with it off; over the screen where the stage is shorter than the sheet', () => {
+    const src = code(read('who-scene-it-babylon.tsx'));
+    expect(src).toContain("const kitPause = inGameKitFor('who_scene_it');");
+    expect(src).toContain("{phase === 'paused' && kitPause && <PauseSheet onResume={tapStart} kit={{ modeId: 'who_scene_it', title: 'SPOT THE SCENE', accent: 'var(--fel-cyan)', screen: box.height < HUD_SHEET_MIN_STAGE_PX }} />}");
+    expect(src).toContain("{phase === 'paused' && !kitPause && <PausedLayer onResume={tapStart} modeId=\"who_scene_it\" />}");
+    // Restart over a finished match starts the new rounds on this stage (no remount): the pause is let go with the host's START
+    expect(src).toContain("if (ok && phaseRef.current === 'paused') busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });");
+    expect(src).not.toMatch(/<BootSplash\b/);   // why it draws them itself; the day it has a splash, it leaves SHARED_SCREENS_BY_HOST
+    expect(Object.keys(SHARED_SCREENS_BY_HOST)).toEqual(['who-scene-it-babylon.tsx']);
   });
 });
 

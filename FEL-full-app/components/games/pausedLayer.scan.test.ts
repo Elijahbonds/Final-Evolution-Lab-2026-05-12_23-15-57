@@ -150,7 +150,13 @@ describe('one paused layer (plan step 4a)', () => {
         if (s.inside !== null) missing.push(`${f}: BootSplash is rendered only sometimes, inside ${JSON.stringify(s.inside)}`);
       }
       // CONTROLS SCREEN (2026-10-06): the layer may carry the mode (its CONTROLS panel) — its tap is still tapStart
-      if (!found.length && !/\{phase === 'paused' && <PausedLayer onResume=\{tapStart\}( modeId="[a-z_]+")? \/>\}/.test(src)) {
+      // TEST CHANGED (2026-12-29, Spot the Scene on the in-game kit's pause): a host with no BootSplash had to draw the layer on
+      // every pause. It may now draw the two SHARED pauses instead, one for each state of ui.inGameKit: the kit's sheet with the
+      // switch on, the same layer with it off, both resumed by tapStart. A host that draws only one of the two is still missing.
+      const layerAlways = /\{phase === 'paused' && <PausedLayer onResume=\{tapStart\}( modeId="[a-z_]+")? \/>\}/.test(src);
+      const sheetOrLayer = /\{phase === 'paused' && kitPause && <PauseSheet onResume=\{tapStart\} kit=\{\{ modeId: '[a-z_]+'/.test(src)
+        && /\{phase === 'paused' && !kitPause && <PausedLayer onResume=\{tapStart\} modeId="[a-z_]+" \/>\}/.test(src);
+      if (!found.length && !layerAlways && !sheetOrLayer) {
         missing.push(`${f}: runs a mode with no BootSplash and no PausedLayer — a pause would freeze it with no word`);
       }
     }

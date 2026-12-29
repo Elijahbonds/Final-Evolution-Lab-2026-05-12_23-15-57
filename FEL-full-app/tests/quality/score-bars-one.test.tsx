@@ -73,9 +73,35 @@ describe('the one arrangement (ui.scoreBarsOne 1): score left, clock or round ri
     expect(renderToStaticMarkup(h(HudTopBar, null, 'x'))).not.toContain('data-bb');
   });
   it('the timing games: score, combo, beat | FLOW, block | round, clock', () => {
-    const bar = between(read('timing-babylon.tsx'), '<HudTopBar fixed>', '</HudTopBar>');
+    // TEST CHANGED (2026-12-29): the locator was '<HudTopBar fixed>'; the bar now also carries its measuring ref, the wrap class and
+    // its layer (below), so the locator is the opening of the same tag. Every assertion about the row is as it was.
+    const bar = between(read('timing-babylon.tsx'), '<HudTopBar fixed ', '</HudTopBar>');
     inOrder(bar, ['data-hud-bar-end="score"', '{scoreCell}{comboCell}{beatCell}', '{flowCell}{blockCell}', 'data-hud-bar-end="clock"', '{roundCell}{clockCell}']);
     expect(bar).not.toMatch(/gap-3|gap-2\b/);   // spacing in px only: the row must not grow with the phone's text size
+  });
+  it('the timing games, 2026-12-29: a bar that fits is the one row; one that does not keeps its ends and puts FLOW and the block chip under', () => {
+    const timing = read('timing-babylon.tsx');
+    expect(timing).toContain("<HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''} style={HUD_OVER_CINEMA_BARS}>");
+    // not wrapped: the two cells are the bar's own children, between the two ends, as before
+    expect(timing).toContain("{barFit.wrapped ? <div {...{ [HUD_BAR_MID_ATTR]: '' }} className={HUD_BAR_MID_WRAPPED}>{flowCell}{blockCell}</div> : <>{flowCell}{blockCell}</>}");
+    // what hangs under a one-row bar (the host's blocks at top-12 and top-14, the bar's later siblings) moves down only while the bar
+    // is two rows: the class is the wrapped bar's own
+    expect((timing.match(/className="absolute [^"]*\btop-1[24]\b/g) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect(timing).toContain('<HudFrame>');
+    // measured when the bar's words or numbers change, not on every frame: every cell's content is in the key
+    const key = between(timing, 'const barFit = useHudBarFit([', "].join('|'));");
+    for (const k of ['hud.round', 'hud.clock', 'flow >= 0', 'hud.kinetic', 'hud.blockReady', 'hud.score', 'hud.combo', 'hud.beatPulse']) expect(key, k).toContain(k);
+    // the old row (the switch at 0) is not measured, lifted or wrapped: it is as it was
+    expect(timing).toContain('if (!scoreBarsOneOn()) return <ScoreBarBefore host="timing">{roundCell}{clockCell}{flowCell}{blockCell}{scoreCell}{comboCell}{beatCell}</ScoreBarBefore>;');
+  });
+  it('the sprint, 2026-12-29: SUB-13 when behind is the HUD\'s faint step (4.5:1 on the plate), not 0.5 (4.0 to 4.3:1); ahead it is green, as before', () => {
+    const sprint = read('sprint-babylon.tsx');
+    const bar = between(sprint, '<HudTopBar flow gap>', '</HudTopBar>');
+    expect(bar).toContain("<HudChip tone={hud.sub13.startsWith('+') ? 'good' : 'text'} alpha={hud.sub13.startsWith('+') ? 1 : HUD_TEXT_ALPHA.faint} size=\"value\" style={{ fontWeight: 800 }}>SUB-13 {hud.sub13}</HudChip>");
+    expect(bar).not.toMatch(/alpha=\{[^}]*0\.5\}/);
+    // the column of the switch at 0 keeps its 0.5: that arrangement is as it was
+    const old = between(sprint, "{phase === 'playing' && !scoreBarsOneOn() && (", 'IMPROVE (2026-10-06): the last called split');
+    expect(old).toContain("alpha={hud.sub13.startsWith('+') ? 1 : 0.5}");
   });
   it('Big Air: the score | ATTEMPT n · phase; NEXT, COMBO, BEST, the trick\'s name, the note and the judges under the bar', () => {
     const air = read('air-session-babylon.tsx');
