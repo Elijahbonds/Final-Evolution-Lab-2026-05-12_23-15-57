@@ -2587,6 +2587,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the Coast lends you four spells and a slam. Ice freezes a path over the sea, earth raises a wall (standing), a ramp (running) or a pillar (in the air), fire scorches and melts ice, light grows flowers, and a slam leaves a crater. It all mends by itself: stone 20 s, ice 30 s, craters 3 minutes. Houses, people, animals and the games grounds are never touched. Read when the place loads.',
   },
   {
+    id: 'world.changeStory', label: 'Story worlds: your spells change the open ground between chapters (1) / they do not (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/adventure/change/story/storyChangeOn.ts WORLD_CHANGE_STORY',
+    hint: 'Needs fx.magicOne. On, with no chapter running, on World 1\'s field and last arena: your earth spell with no foe locked raises a wall, a ramp when you run or a pillar when you jump, for 20 seconds; the others leave their mark. Restless foes walk round stone, and break it if you shut yourself in. No craters there. Read when the place loads.',
+  },
+  {
+    id: 'world.changeReact', label: 'Changes act on each other, the dark hides you, and light wakes the old lamps on Palm Key (1) / they do not (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/change/reactOn.ts WORLD_CHANGE_REACT',
+    hint: 'Works with world.change, world.changeStory or world.changeSoft. On: water puts out scorch and a burning bush, fire dries a puddle, wind sweeps marks away, lightning runs through puddles that touch. In the story a foe loses you while you stand in a dark patch 5 m off or more. On the Coast five old lamps stand on Palm Key: light wakes them, and a lit one gives back energy. Read when the place loads.',
+  },
+  {
+    id: 'world.changeShared', label: 'Your party stands on the same changed ground (1) / each player has their own (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/change/shared/sharedOn.ts WORLD_CHANGE_SHARED',
+    hint: 'Needs a party server started with NETD_GROUND_ON=1; with any other you play alone, quietly. On, the ice, stone, craters and marks your party makes are there on every member\'s page, on the Coast and (with world.changeSoft) in Venice and Lanternside. Party only, never strangers, never recorded. What you break and the colour you bring back stay your own. Read when the place loads.',
+  },
+  {
     id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneGrey.ts WORLD_RESTORE',
     hint: 'Needs world.change. On: the southern dunes, Reef Rock and Gull Key have lost their colour and no brush grows there. Touch one with light and the colour runs out from that spot, bushes spring up and flowers open. It stays for good, in the Adventure save. Read when the place loads.',
@@ -4659,6 +4674,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'world.showMoves', label: 'Venice, Lanternside and the coast: your strikes, guard and spells play for show (1) / no fights there (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · moves',
     source: 'lib/babylon/adventure/host/showMovesOn.ts WORLD_SHOW_MOVES',
     hint: 'At 1 the strikes, the guard and the spells you know play there with their look and their sound. A punching bag and two torso trainers stand near where you arrive and take real hits, with a bench, a frame and two onlookers beside them. Nobody there is a fighter, so no person is hit or frightened, and nothing is earned. On touch the strikes get buttons. At a walk-up card the buttons belong to the card. Read when the place loads.',
+  },
+  {
+    id: 'world.changeSoft', label: 'Venice and Lanternside: your spells leave soft marks that mend (1 = computers, 2 = phones too) / nothing (0)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'City · moves',
+    source: 'lib/adventure/change/soft/softChangeOn.ts WORLD_CHANGE_SOFT',
+    hint: 'Needs world.showMoves and fx.magicOne. On, a spell with no target meets the street ahead and leaves flowers, frost, a puddle or chalk for seconds, only on open level street: never on a building, a bench or a room\'s floor. Nothing is dug, raised, burnt or broken. 2 waits for a phone row with room: a mark keeps one of the effects\' two draws awake. Read when the place loads.',
   },
   // ── lane/perf-grade (owner 2026-12-17: the Performance Grade, every mode, 1v1 included). Group "Performance grade". perf.grade is the
   // whole grade; each mode has its own switch, 1 only where a played rig run proved it (docs/FEEL-PANEL.md "perf-grade"). 0 = no card,

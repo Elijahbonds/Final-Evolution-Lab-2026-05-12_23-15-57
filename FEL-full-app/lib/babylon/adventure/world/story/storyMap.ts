@@ -7,7 +7,7 @@
  * Pure: data and lookups, no Babylon.
  */
 
-import { validateRailNetwork, type AdventureWorld, type RailNetwork, type Vec3, type WallSegment } from '../../contracts';
+import { validateRailNetwork, type AdventureActor, type AdventureWorld, type RailNetwork, type Vec3, type WallSegment } from '../../contracts';
 import { clearBetween, groundYOf, type GroundPiece } from '../pieces';
 import type { WorldSource } from '../../host/hostWorld';
 import { buildHub, HUB_ID } from '../hub/hub';
@@ -52,11 +52,19 @@ export function buildStoryMap(worlds: StoryWorldSpec[] = storyWorlds()): StoryMa
   return { hubId: HUB_ID, worlds: byId, pieces, rails, walls, bounds };
 }
 
+/** lane/world-change (world.changeStory): what the party's magic has raised on this map. Set while its field is mounted. */
+export interface StoryGroundChange { over(x: number, z: number, y: number): number; clear(a: Vec3, b: Vec3): boolean; walled(a: Vec3, b: Vec3): boolean; roundStone(self: AdventureActor, move: { x: number; y: number }, target: AdventureActor): void }
+const changes = new WeakMap<StoryMap, StoryGroundChange>();
+/** Null takes it away again. A map with none answers exactly from its pieces. */
+export function setStoryGroundChange(map: StoryMap, c: StoryGroundChange | null): void { if (c) changes.set(map, c); else changes.delete(map); }
+
 /** The host's view of the map: ground and sight from every world's pieces. */
 export function storyWorldSource(map: StoryMap): WorldSource {
   return {
-    groundY: (x, z) => groundYOf(map.pieces, x, z),
-    clear: (a, b) => clearBetween(map.pieces, a, b),
+    groundY: (x, z) => { const y = groundYOf(map.pieces, x, z), c = changes.get(map); return c && y !== null ? c.over(x, z, y) : y; },
+    clear: (a, b) => clearBetween(map.pieces, a, b) && (changes.get(map)?.clear(a, b) ?? true),
+    walled: (a, b) => changes.get(map)?.walled(a, b) ?? false,
+    roundStone: (self, move, target) => changes.get(map)?.roundStone(self, move, target),
     rails: map.rails,
     walls: map.walls,
     bounds: map.bounds,

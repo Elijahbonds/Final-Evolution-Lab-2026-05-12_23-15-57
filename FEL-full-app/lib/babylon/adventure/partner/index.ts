@@ -300,6 +300,7 @@ export function createPartnerSystem(opts: PartnerSystemOptions): PartnerSystem {
 
       // 5. the brain
       const out = brain.think({ self: partner, player, world: ctx.world, command, playerDowned: playerDown.downed }, dt);
+      ctx.world.roundStone?.(partner, out.move, (brain.targetId ? ctx.world.actors.get(brain.targetId) : undefined) ?? player);   // lane/world-change (world.changeStory)
       const slot = ctx.inputs.get(partnerId);
       if (slot) copyMoveInput(out, slot);
     },

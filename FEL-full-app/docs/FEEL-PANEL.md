@@ -1143,8 +1143,21 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.changeStory` **0** (`lib/adventure/change/story/storyChangeOn.ts` `WORLD_CHANGE_STORY`; lane/world-change, NEW, ships OFF, needs
+  `fx.magicOne`): with no chapter running, your own spells change World 1's field and last arena: earth raises a wall, a ramp (running) or a pillar
+  (in the air) for 20 s, the others leave a mark; no craters. Foes walk round stone and break it when there is no way round. 0 = nothing built.
+- `world.changeSoft` **0** (`lib/adventure/change/soft/softChangeOn.ts` `WORLD_CHANGE_SOFT`; lane/world-change, NEW, ships OFF, needs
+  `world.showMoves` and `fx.magicOne`): 1 = computers, 2 = phones too: spells leave flowers, frost, a puddle or chalk for seconds on open level
+  street in Venice and Lanternside. Nothing dug, raised, burnt or broken. 0 = nothing built.
+- `world.changeReact` **0** (`lib/adventure/change/reactOn.ts` `WORLD_CHANGE_REACT`; lane/world-change, NEW, ships OFF): changes act on each other
+  (water puts out scorch and a burning bush, fire dries a puddle, wind sweeps marks, lightning runs through touching puddles); in the story a dark patch
+  hides you from foes 5 m off or more; five old lamps on Palm Key wake to light and give back energy. 0 = nothing built.
+- `world.changeShared` **0** (`lib/adventure/change/shared/sharedOn.ts` `WORLD_CHANGE_SHARED`; lane/world-change, NEW, ships OFF, needs a party
+  server started with `NETD_GROUND_ON=1`): your party stands on the same changed ground on the Coast (and in the city with `world.changeSoft`).
+  0 = nothing built, nothing sent.
 - `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
-  grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+  grey hollows (the southern dunes, Reef Rock, Gull Key); the land, palms and rocks are grey and no brush grows; light brings the colour back for good (save flag
+  `coast.colour`). Finished 2026-12-29, waits for the owner's review. 0 = all in colour, nothing painted.
 - `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
   palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
   crates and the ring are not there.

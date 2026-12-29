@@ -33,6 +33,8 @@ export interface Stamp {
   src: Source;
   /** Made at, gone at (s). */
   t0: number; until: number;
+  /** Shared ground only (shared/): when it was made by its maker's clock (ms), so every page drops the same one when there are too many. */
+  ord?: number;
 }
 
 /** Ground no change may touch. homes-cities fills it with homes and placed things, travel with roads, strips and docks. */
@@ -48,6 +50,8 @@ export const ICE_EDGE_M = 0.7;
 export const ICE_EDGE_DROP = 0.77;
 /** Stone whose foot is lower than this stands in water. */
 export const STEPPING_Y = -0.4;
+/** How far from a stone's face a body is stopped where a place asks for it (the story): its middle would go in to the shoulders. */
+export const BODY_PAD_M = 0.3;
 export const RIM_OUT = 1.5;
 export const RIM_UP = 0.18;
 /** A bowl in dry land is never lower than this (it fills to the ankle; wading stops at -0.85). */
@@ -95,7 +99,7 @@ function stoneTop(s: Stamp, x: number, z: number, a: number): number {
 /** Metres from (x, z) to a frozen path's middle line. */
 const floeDist = (s: Stamp, x: number, z: number): number => Math.hypot(across(s, x, z), Math.max(0, Math.abs(along(s, x, z)) - s.len / 2));
 
-export type NewStamp = Omit<Stamp, 'id' | 't0' | 'until'>;
+export type NewStamp = Omit<Stamp, 'id' | 't0' | 'until' | 'ord'>;
 export type AddResult = { ok: true; stamp: Stamp; renewed: boolean } | { ok: false; why: 'keep-out' | 'no-life' };
 export interface Body { x: number; z: number }
 
@@ -111,6 +115,9 @@ export class ChangeField {
   private readonly cells = new Map<number, Stamp[]>();
   private readonly held = new Set<string>();
   private n = 0;
+  /** Shared ground only: gives each change its `ord`; and is told what a blow melted. */
+  order: (() => number) | null = null;
+  onMelt: ((s: Stamp) => void) | null = null;
 
   constructor(private readonly keepOuts: readonly KeepOut[] = [], private readonly by = 'me') {}
 
@@ -142,7 +149,7 @@ export class ChangeField {
         && Math.abs(s.len - d.len) < 1.5 && (s.len < 0.5 || Math.abs(Math.sin(s.yaw - d.yaw)) < 0.25));
       if (near) { near.until = Math.max(near.until, now + life); near.h = Math.max(near.h, d.h); near.r = Math.max(near.r, d.r); this.index(); return { ok: true, stamp: near, renewed: true }; }
     }
-    const s: Stamp = { ...d, id: `${this.by}:${this.n++}`, t0: now, until: now + life };
+    const s: Stamp = { ...d, id: `${this.by}:${this.n++}`, t0: now, until: now + life, ...(this.order ? { ord: this.order() } : {}) };
     this.put(s);
     return { ok: true, stamp: s, renewed: false };
   }
@@ -152,7 +159,7 @@ export class ChangeField {
     this.stamps = [...this.stamps.filter((o) => o.id !== s.id), s];
     const fam = familyOf(s.k), kin = this.stamps.filter((o) => familyOf(o.k) === fam);
     if (kin.length > CAPS[fam]) {
-      kin.sort((a, b) => a.t0 - b.t0 || (a.id < b.id ? -1 : 1));
+      kin.sort((a, b) => (a.ord ?? a.t0) - (b.ord ?? b.t0) || (a.id < b.id ? -1 : 1));
       const drop = kin.find((o) => !this.held.has(o.id)) ?? kin[0];
       this.stamps = this.stamps.filter((o) => o !== drop);
     }
@@ -167,8 +174,17 @@ export class ChangeField {
 
   /** The ice within `r` of (x, z) goes, unless someone stands on it; frost too. */
   melt(x: number, z: number, r: number): number {
-    return this.remove((s) => (s.k === 'floe' && !this.held.has(s.id) && floeDist(s, x, z) <= s.r + r)
-      || (s.k === 'glaze' && Math.hypot(s.x - x, s.z - z) <= s.r + r));
+    const hit = (s: Stamp): boolean => (s.k === 'floe' && !this.held.has(s.id) && floeDist(s, x, z) <= s.r + r)
+      || (s.k === 'glaze' && Math.hypot(s.x - x, s.z - z) <= s.r + r);
+    if (this.onMelt) for (const s of this.stamps) if (hit(s)) this.onMelt(s);
+    return this.remove(hit);
+  }
+
+  /** Flat marks taken away by a blow (react.ts): never a hole, stone or ice. */
+  wipe(match: (s: Stamp) => boolean): number {
+    const hit = (s: Stamp): boolean => familyOf(s.k) === 'mark' && match(s);
+    if (this.onMelt) for (const s of this.stamps) if (hit(s)) this.onMelt(s);
+    return this.remove(hit);
   }
 
   /** Move the clock; what has ended goes. `bodies`: who stands here now (the ice under them stays). */
@@ -187,7 +203,7 @@ export class ChangeField {
     this.rev++;
     this.cells.clear();
     for (const s of this.stamps) {
-      const R = reachOf(s);
+      const R = reachOf(s) + BODY_PAD_M;   // a body's half is asked about too (over's `pad`)
       for (let j = Math.floor((s.z - R) / CELL_M); j <= Math.floor((s.z + R) / CELL_M); j++) for (let i = Math.floor((s.x - R) / CELL_M); i <= Math.floor((s.x + R) / CELL_M); i++) {
         const k = cellKey(i, j), c = this.cells.get(k);
         if (c) c.push(s); else this.cells.set(k, [s]);
@@ -213,14 +229,14 @@ export class ChangeField {
     return Math.max(base + rim * (1 - clamp01(bowl / 0.1)) - bowl, Math.min(base, BOWL_FLOOR_Y));
   }
 
-  /** What you stand on at (x, z), given the land there: raised stone, ice, or the land. */
-  over(x: number, z: number, y: number): number {
+  /** What you stand on at (x, z), given the land there: raised stone (grown by `pad`: a body stops that far from its face), ice, or the land. */
+  over(x: number, z: number, y: number, pad = 0): number {
     const c = this.cells.get(cellAt(x, z));
     if (!c) return y;
     let best = y;
     for (const s of c) {
       const f = familyOf(s.k);
-      if (f === 'stone') { if (inStone(s, x, z)) best = Math.max(best, stoneTop(s, x, z, amountOf(s, this.t))); }
+      if (f === 'stone') { if (inStone(s, x, z, pad)) best = Math.max(best, stoneTop(s, x, z, amountOf(s, this.t))); }
       else if (f === 'ice' && this.t < s.until) {
         const d = floeDist(s, x, z);
         // it rises too: a body knee-deep on the last path's edge is lifted, not shut in by a sill it cannot step up
