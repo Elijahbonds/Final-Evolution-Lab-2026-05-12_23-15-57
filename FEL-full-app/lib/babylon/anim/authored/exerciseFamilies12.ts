@@ -187,9 +187,9 @@ const birdDogRow: Builder = (scene, sk) => {
  *  floor just past its end, the hands on it: the hips extend and the bar rolls forward, the arms long and passing overhead as
  *  far as the line holds; roll it back on the same path. */
 const rolloutBench: Builder = (scene, sk) => {
-  const legs = { feet: both(0.12, 0.50, -0.58), kneePoles: bothDir(0, -1, 0.1) };
-  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.30), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.10, hipsZ: -0.14 };
-  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.12), poles: bothDir(0.3, 1, 0), hipsY: -0.36, hipsZ: 0.30 };
+  const legs = { feet: both(0.12, 0.52, -0.58), kneePoles: bothDir(0, -1, 0.1) };
+  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.30), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.06, hipsZ: -0.14 };
+  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.12), poles: bothDir(0.3, 1, 0), hipsY: -0.30, hipsZ: 0.30 };
   return run(scene, sk, 'ex_rollout_bench', 3.6, [at(start, 0, true), at(start, 0.3, true), at(out, 1.6, true), at(out, 2.0, true), at(start, 3.2, true)], true);
 };
 
@@ -499,8 +499,8 @@ const speedLayup: Builder = (scene, sk) => {
  *  hands on the handles: press up through the balls of the feet until the body is long, hold a second, and lower until the
  *  thighs are level with the platform. */
 const lyingMachineSquat: Builder = (scene, sk) => {
-  const feet = both(0.16, ANKLE, 0.42), hands: Pair = { Left: [0.02, 0.02, 0.06], Right: [-0.02, 0.02, 0.06] };
-  const top: Pose = { bones: { Hips: [-34, 0, 0], Spine: [0, 0, 0], Neck: [18, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0.3, 0, 1), rel: hands, poles: bothDir(0.5, -1, 0), hipsY: -0.12, hipsZ: -0.12 };
+  const feet = both(0.16, ANKLE, 0.42), hands: Pair = { Left: [0.0, -0.02, 0.14], Right: [0.0, -0.02, 0.14] };
+  const top: Pose = { bones: { Hips: [-34, 0, 0], Spine: [0, 0, 0], Neck: [18, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0.3, 0, 1), rel: hands, poles: bothDir(0.5, -1, 0), hipsY: -0.17, hipsZ: -0.08 };
   const low: Pose = { ...top, bones: { ...top.bones, Hips: [-30, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, hipsY: -0.50, hipsZ: -0.38 };
   return rep(scene, sk, 'ex_lying_machine_squat', low, top, 1.0, 0.8, 1.2, 0.3);
 };
@@ -687,7 +687,7 @@ const highPlankRow: Builder = (scene, sk) => {
  *  head (the cable is not drawn): the forearms sweep forward in a half circle until the elbows lock and the arms are level
  *  with the floor; a beat; back slow, the elbows parked. */
 const kneelCableTriceps: Builder = (scene, sk) => {
-  const base: Pose = { bones: { Hips: [82, 0, 0], Spine: [2, 0, 0], Neck: [-30, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, feet: both(0.12, 0.09, -0.52), kneePoles: bothDir(0, -1, 0.1), hipsY: -0.40, hipsZ: -0.10 };
+  const base: Pose = { bones: { Hips: [72, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, feet: both(0.12, 0.09, -0.52), kneePoles: bothDir(0, -1, 0.1), hipsY: -0.40, hipsZ: -0.10 };
   const bent: Pose = { ...base, hands: both(0.10, 0.66, 0.44), poles: bothDir(0.15, -1, 0.3) };
   const long: Pose = { ...base, hands: both(0.10, 0.56, 0.98), poles: bothDir(0.15, -1, 0.3) };
   return rep(scene, sk, 'ex_kneel_cable_triceps', bent, long, 0.8, 0.4, 1.1, 0.3);

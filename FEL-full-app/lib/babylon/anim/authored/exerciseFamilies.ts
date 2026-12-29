@@ -137,7 +137,7 @@ const kneeCircles: Builder = (scene, sk) => {
     kneePoles: bothDir(0.06 * Math.cos(a) * dir, 0, 1), rel: ON_HIPS, poles: HIPS_POLES,
     hipsY: -0.10 - 0.02 * Math.sin(a), hipsX: 0.05 * Math.cos(a) * dir, hipsZ: -0.03 * Math.sin(a),
   });
-  return run(scene, sk, 'ex_circle_knee', 8.0, [at(TALL, 0, true), ...circle((a) => p(a, 1), 0.8, 0.13), ...circle((a) => p(a, -1), 4.0, 0.13), at(TALL, 7.4, true)]);
+  return run(scene, sk, 'ex_circle_knee', 8.0, [at({ ...TALL, feet }, 0, true), ...circle((a) => p(a, 1), 0.8, 0.13), ...circle((a) => p(a, -1), 4.0, 0.13), at({ ...TALL, feet }, 7.4, true)]);
 };
 
 /** ex_circle_hip (standing hip circles) — on the right leg, the hands on the hips: the left knee comes up to hip height and draws
@@ -156,7 +156,7 @@ const hipCircles: Builder = (scene, sk) => {
   const keys = dense([
     at(both2, 0, true), ...circle((a) => knee(1, a), 0.6, 0.15), at(both2, 4.4, true), ...circle((a) => knee(-1, a), 5.0, 0.15),
   ], 9.0);
-  for (const [t, leg, x] of [[4.3, 'Left', -0.105], [8.8, 'Right', 0.105]] as const) {
+  for (const [t, leg, x] of [[0.3, 'Left', -0.105], [4.3, 'Left', -0.105], [4.7, 'Right', 0.105], [8.8, 'Right', 0.105]] as const) {
     const i = keys.findIndex((e) => Math.abs(e.t - t) < 1e-6);
     keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.25, 0.07] } };
   }

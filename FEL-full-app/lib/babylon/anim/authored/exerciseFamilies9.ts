@@ -36,8 +36,10 @@ const boxJumpLat: Builder = (scene, sk) => {
   const air: Pose = { ...FLIGHT(zb, top + 0.12, xb * 0.5), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], ...legs(-56, 84), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] } };
   const down: Pose = { ...STANDING(zb, xb, top), feet: { Left: [0.02, ANKLE, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hipsY: top - 0.24, hipsX: xb - 0.20 };
   return run(scene, sk, 'ex_box_jump_lat', 4.4, [
-    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at(PUSH(zb), 0.6), at({ ...mix(PUSH(zb), air, 0.5), hands: { Left: [xb * 0.25 - 0.24, 1.55, zb + 0.50], Right: [xb * 0.25 + 0.24, 1.55, zb + 0.50] } }, 0.68), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
-    at(STANDING(zb, xb, top), 1.9, true), at(down, 2.6, true), at(STANDING(zb, 0.02), 3.3, true), at(STANDING(zb), 3.8, true),
+    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at({ ...PUSH(zb), feet: both(0.13, ANKLE + 0.09, zb + 0.015) }, 0.6), at({ ...mix(PUSH(zb), air, 0.5), feet: { Left: [xb * 0.25 - 0.13, ANKLE + 0.32, zb], Right: [xb * 0.25 + 0.06, ANKLE + 0.44, zb] }, kneePoles: bothDir(0.1, 0, 1), hands: { Left: [xb * 0.25 - 0.24, 1.55, zb + 0.50], Right: [xb * 0.25 + 0.24, 1.55, zb + 0.50] } }, 0.68), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
+    // (each foot goes out over the box's edge before it goes down: straight to the floor, it went 17 cm through the corner)
+    at(STANDING(zb, xb, top), 1.9, true), at({ ...STANDING(zb, xb, top), feet: { Left: [0.10, ANKLE + top + 0.07, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hipsY: top - 0.10, hipsX: xb - 0.06 }, 2.2), at(down, 2.6, true),
+    at({ ...STANDING(zb, 0.10), feet: { Left: [0.02, ANKLE, zb], Right: [xb - 0.10, ANKLE + top + 0.15, zb] }, hipsY: -0.02, hipsX: 0.08 }, 2.88), at({ ...STANDING(zb, 0.02), feet: { Left: [0.02, ANKLE, zb], Right: [0.10, ANKLE + top + 0.03, zb] } }, 3.08), at({ ...STANDING(zb, 0.02), feet: { Left: [0.02, ANKLE, zb], Right: [0.14, ANKLE, zb] } }, 3.3, true), at({ ...STANDING(zb, 0), feet: { Left: [-0.06, ANKLE + 0.06, zb], Right: [0.13, ANKLE, zb] } }, 3.52), at(STANDING(zb), 3.8, true),
   ]);
 };
 
@@ -58,6 +60,11 @@ const hurdleHops: Builder = (scene, sk) => {
   return run(scene, sk, 'ex_hurdle_hops', end + 0.4, keys);
 };
 
+/** Side steps from x back to the middle: the near foot out, then the other one in, each lifted. (`walkBack` moves both feet sideways at once: they shuffled along the floor.) */
+const sideBack = (z: number, x0: number, t0: number, n = 3, dt = 0.8): ExKey[] => Array.from({ length: n }, (_, i): ExKey[] => {
+  const a = x0 * (1 - i / n), b = x0 * (1 - (i + 1) / n), t = t0 + i * dt, k = (hx: number, l: number, ly: number, r1: number, ry: number): Pose => ({ ...STANDING(z, hx), feet: { Left: [l - 0.12, ANKLE + ly, z], Right: [r1 + 0.12, ANKLE + ry, z] }, hipsY: -0.02 });
+  return [at(k(a * 0.85 + b * 0.15, (a + b) / 2, 0.08, a, 0), t + dt * 0.25), at(k((a + b) / 2, b, 0, a, 0), t + dt * 0.5), at(k(a * 0.15 + b * 0.85, b, 0, (a + b) / 2, 0.08), t + dt * 0.75), at(i === n - 1 ? STANDING(z, b) : k(b, b, 0, b, 0), t + dt, i === n - 1)];
+}).flat();
 /** ex_side_long_jump — an athletic stance: leaning to the right, a dip and a long jump sideways to the right, the arms
  *  leading, landing facing the same way on both feet, held; then walk back. */
 const sideLongJump: Builder = (scene, sk) => {
@@ -68,7 +75,7 @@ const sideLongJump: Builder = (scene, sk) => {
   const touch: Pose = { ...LANDED(0.04, d * 0.94), bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], Neck: [-6, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: { Left: [d * 0.94 - 0.14, ANKLE + 0.04, 0.04], Right: [d * 0.94 + 0.14, ANKLE + 0.04, 0.04] }, hipsY: -0.04 };
   return run(scene, sk, 'ex_side_long_jump', 5.2, [
     at(STANDING(0.04), 0, true), at(dip, 0.37, true), at({ ...SWING(0.04), hipsX: 0.02, hands: { Left: [-0.24, 0.74, 0.28], Right: [0.32, 0.74, 0.28] } }, 0.49), at(push, 0.6), at(FLIGHT(0.04, 0.18, d * 0.5), 0.82), at(touch, 0.95), at(LANDED(0.04, d), 1.06, true), at(LANDED(0.04, d), 1.8, true),
-    at(STANDING(0.04, d), 2.2, true), ...walkBack(0.04, 2.2, 0.3, 0.45, d),
+    at(STANDING(0.04, d), 2.2, true), ...sideBack(0.04, d, 2.2),
   ]);
 };
 
@@ -190,7 +197,7 @@ const supineThrowOne: Builder = (scene, sk) => {
   const back: Pose = { ...SUP, rel: { Right: [0.0, 0.04, -0.58], Left: left }, poles: { Right: [0.3, 1, 0], Left: [-0.6, 0.3, 0] } };
   const mid: Pose = { ...SUP, bones: { ...SUP.bones, Hips: [-62, 0, 0], Spine: [12, 0, 0], Neck: [14, 0, 0] }, rel: { Right: [-0.02, 0.56, -0.04], Left: left }, poles: { Right: [0.8, 0.3, 0], Left: [-0.6, 0.3, 0] } };
   const up: Pose = { ...SUP, bones: { ...SUP.bones, Hips: [-40, 0, 0], Spine: [16, 0, 0], Neck: [6, 0, 0] }, rel: { Right: [-0.06, 0.04, 0.56], Left: [0.06, -0.20, 0.24] }, poles: { Right: [0.6, -0.6, 0], Left: [-0.6, -0.4, 0] } };
-  return run(scene, sk, 'ex_supine_throw_one', 3.4, [at(back, 0, true), at(back, 0.4, true), at(mid, 0.62), at(up, 0.85, true), at(up, 1.4, true), at(mid, 2.1), at(back, 2.8, true)], true);
+  return run(scene, sk, 'ex_supine_throw_one', 3.4, [at(back, 0, true), at(back, 0.4, true), at(mid, 0.68), at(up, 0.98, true), at(up, 1.45, true), at(mid, 2.1), at(back, 2.8, true)], true);
 };
 
 // ── squats ────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -2,6 +2,19 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-first entry: limbs out of the bench and the box, small foot drags
+
+**What a player notices.** 25 loops, each shown by approved exercises. The free foot goes round the box, not through its corner (lateral box jump, stride jump crossover, single-leg push-off); arms and hands hang beside the bench, not in it
+(incline front raise, lying dumbbell curl, wrist curls over a bench, kneeling triceps, bench leg raises and tucks, rollout from a bench, leg curl). Hops, butt kicks, knee and hip circles and the side long jump's walk back lift their feet.
+Elbows and wrists that bent past a person's range are eased (elbow circles, dancer's stretch, lying machine squat).
+
+**Lists:** form 318 -> 307, twelve of the rest milder; contact pass left out 197; motion 58. Nothing raised, nothing added.
+**Numbers changed.** Supine one-arm throw 0.23 -> 0.30 s from the middle to the release; side long jump's way back in three side steps of 27 cm; lying machine squat's top 3 cm lower.
+**New probe:** `scripts/probes/workout-moves/names.ts` (which approved exercises show a loop).
+**Seen on the real library screen (phone size):** stride jump crossover, lateral box jump, incline front raise, lying dumbbell curl, wrist curl over a bench, rollout from a bench, kneeling triceps. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** SHA21. **CI:** running; result to follow here.
+
 ## 2026-12-29, twentieth entry: split lifts, jumps, sleds, crawls and standing hip work
 
 **What a player notices.** Lifters come up out of a split one foot at a time (split clean, split snatch, clean and jerk, the two kettlebell split lifts). Jumps leave the floor cleanly (tuck, star, split jump, dumbbell vertical swing, kneeling

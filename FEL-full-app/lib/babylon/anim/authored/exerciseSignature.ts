@@ -182,7 +182,7 @@ function slHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.40;
   return run(scene, sk, 'ex_sl_hop_stick', 3.8, [
     at(oneLegStand('Right', 0, 0), 0, true), at(oneLegLand('Right', 0, 0, 0), 0.45, true), at(oneLegPush('Right', 0, 0), 0.58), at(oneLegAir('Right', 0, d / 2), 0.74), at(oneLegLand('Right', 0, d, 1), 0.95, true), at(oneLegLand('Right', 0, d, 1), 1.75, true),
-    at(oneLegStand('Right', 0, d), 2.15, true), at(STANDING(d), 2.6, true), at(STANDING(d / 2, 0, 0, d / 2, d), 2.95), at(STANDING(0, 0, 0, 0, d / 2), 3.27), at({ ...STANDING(0), feet: { Left: [-0.12, ANKLE + 0.14, 0], Right: [0.10, ANKLE, 0] } }, 3.42), at(oneLegStand('Right', 0, 0), 3.62, true),
+    at(oneLegStand('Right', 0, d), 2.15, true), at({ ...STANDING(d), feet: { Left: [-0.12, ANKLE + 0.13, d], Right: [0.10, ANKLE, d] } }, 2.4), at(STANDING(d), 2.6, true), at(STANDING(d / 2, 0, 0, d / 2, d), 2.95), at(STANDING(0, 0, 0, 0, d / 2), 3.27), at({ ...STANDING(0), feet: { Left: [-0.12, ANKLE + 0.14, 0], Right: [0.10, ANKLE, 0] } }, 3.42), at(oneLegStand('Right', 0, 0), 3.62, true),
   ]);
 }
 /** ex_lateral_hop_stick — on the right leg, a hop sideways to the right, stick; then on the left leg a hop back, stick. */

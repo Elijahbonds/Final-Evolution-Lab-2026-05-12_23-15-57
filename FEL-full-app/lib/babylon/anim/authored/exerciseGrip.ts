@@ -28,7 +28,7 @@ function pose(where: Where, flex: number, up: boolean, one: boolean): Pose {
   }
   if (where === 'bench') {
     // kneeling square to a bench, leaning over it, the forearms across its top, the hands over the far edge
-    const p: Pose = { bones: { Hips: [42, 0, 0], Spine: [12, 0, 0], Neck: [-24, 0, 0], ...w }, hands: both(0.14, 0.53, 0.74), poles, hipsY: 0 };
+    const p: Pose = { bones: { Hips: [42, 0, 0], Spine: [12, 0, 0], Neck: [-24, 0, 0], ...w }, hands: both(0.14, 0.53, 0.82), poles, hipsY: 0, hipsZ: 0.05 };
     return kneel(p, ['Left', 'Right']);
   }
   // standing tall, the bar held behind the seat at arm's length, palms facing back

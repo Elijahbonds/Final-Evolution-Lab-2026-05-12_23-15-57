@@ -102,7 +102,7 @@ function bulgarian(scene: Scene, sk: Skeleton, name: string, bar: boolean): Anim
 // ── leg machines and benches ─────────────────────────────────────────────────────────────────────────────────────────
 /** ex_lying_leg_curl — face down on a bench, the knees just off its end: the heels curl up toward the glutes and lower. */
 function lyingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const base: Pose = { bones: { Hips: [90, 0, 0], Spine: [-4, 0, 0], Neck: [-24, 0, 0], LeftUpLeg: [0, 0, 3], RightUpLeg: [0, 0, -3], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.20, 0.42, 0.58), poles: bothDir(0.6, -0.2, -0.6), hipsY: -0.40 };
+  const base: Pose = { bones: { Hips: [90, 0, 0], Spine: [-4, 0, 0], Neck: [-24, 0, 0], LeftUpLeg: [0, 0, 3], RightUpLeg: [0, 0, -3], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.24, 0.42, 0.58), poles: bothDir(0.6, -0.2, -0.6), hipsY: -0.40 };
   const curl = (k: number): Pose => ({ ...base, bones: { ...base.bones, LeftLeg: [k, 0, 0], RightLeg: [k, 0, 0] } });
   return run(scene, sk, 'ex_lying_leg_curl', 2.4, [at(curl(4), 0, true), at(curl(112), 0.9, true), at(curl(112), 1.2, true)], true);
 }
