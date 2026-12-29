@@ -34,7 +34,7 @@ import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { reachElbowPole, shapeReach } from './HandIK';
 import { courtGame } from './clipScope';
-import { holdable, kneePoleToRef, kneeSide, kneeSideOn, legReachOn } from './legSink';
+import { holdable, kneePoleToRef, kneeSide, kneeSideOn, legReachOn, putElsewhere } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
@@ -206,6 +206,9 @@ export const BALL_JUMP_M = 0.25;
 export const takeFrames = (gap: number): number => Math.max(2, Math.min(TAKE_FRAMES, Math.ceil(gap / TAKE_DEG)));
 /** The fastest an arm catches up (degrees in a sixtieth of a second), unless its own recent pace and the easing's on top are faster. */
 export const CATCH_UP_DEG = 40;
+/** …and the fastest an arm is drawn at all while the switch is on: what is over it comes in the next frame. */
+export const ARM_TOP_DEG = 45;
+const armPace = (recent: readonly number[], easeDegS: number): number => Math.min(ARM_TOP_DEG * 60, Math.max(CATCH_UP_DEG * 60, medianOf(recent) + easeDegS));
 const medianOf = (v: readonly number[]): number => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 
 // ── pure: the carry (lane/motion-bar, 2026-12-24) ────────────────────────────────────────────────────────────────────────────────
@@ -504,7 +507,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const rp = root.getAbsolutePosition(), rootY = rp.y;   // the CACHED root (never forced: see the restore list)
     const rise = air.at(rootY, dt);   // lane/motion-bar: a body in the air has its floor that much further down (a foot locked in mid-air in every jump shot)
     const step = rootSeen ? Math.hypot(rp.x - lastRoot.x, rp.z - lastRoot.z) : 0; lastRoot.copyFrom(rp); rootSeen = true;
-    const placed = step > TELEPORT_M;
+    const placed = putElsewhere(scene, step, dt, TELEPORT_M);
     const rsx = rootSeen2 ? rp.x - lastRootX : 0, rsz = rootSeen2 ? rp.z - lastRootZ : 0; lastRootX = rp.x; lastRootZ = rp.z; rootSeen2 = true;
     const yaw = Math.atan2(root.getWorldMatrix().m[8], root.getWorldMatrix().m[10]);
     const fwd = _fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -695,9 +698,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     for (let k = 0; k < snapBones.length; k++) {
       const n = snapBones[k], m = snapMem[k]; const q = lq(n);
       if (taking && m.inQ && m.outQ && ballAncestors.has(n) && armBones.has(n)) {
-        const now = qDeg(m.inQ, q) / dt, gap = qDeg(m.outQ, q); if (!m.take && gap > 1 && (snapPace(now, m.pace, false, ease) !== Infinity || gap > (now + ease) * dt)) m.take = takeFrames(gap);
+        const now = qDeg(m.inQ, q) / dt, gap = qDeg(m.outQ, q); if (!m.take && gap > 1 && (snapPace(now, m.pace, false, ease) !== Infinity || gap > Math.min(now + ease, ARM_TOP_DEG * 60) * dt)) m.take = takeFrames(gap);
         m.pace.push(now); if (m.pace.length > SNAP_WINDOW) m.pace.shift(); m.inQ.copyFrom(q);
-        const most = Math.max(CATCH_UP_DEG * 60, medianOf(m.pace) + ease) * dt;   // (a ball that swings on meanwhile is followed no faster than an arm goes)
+        const most = armPace(m.pace, ease) * dt;   // (a ball that swings on meanwhile is followed no faster than an arm goes)
         if (!m.take || gap < 1 || (m.take <= 1 && gap <= most)) { m.take = 0; m.outQ.copyFrom(q); continue; }
         save(n, true); Quaternion.SlerpToRef(m.outQ, q, Math.min(1 / m.take, most / gap), m.outQ); if (m.take > 1) m.take--; n.rotationQuaternion = m.outQ.clone(); eased++; took = true; easedNodes.push(n); continue;
       }
@@ -705,7 +708,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       if (!m.inQ || !m.outQ || ballAncestors.has(n)) { m.inQ = (m.inQ ?? new Quaternion()).copyFrom(q); m.outQ = (m.outQ ?? new Quaternion()).copyFrom(q); m.pace.length = 0; continue; }
       const now = qDeg(m.inQ, q) / dt; const gap = qDeg(m.outQ, q);
       let pace = snapPace(now, m.pace, gap > 0.5, ease); if (own && pace !== Infinity) pace = Math.min(pace, now + ease);   // lane/motion-3v3-2
-      if (taking && pace !== Infinity && armBones.has(n)) pace = Math.min(pace, Math.max(CATCH_UP_DEG * 60, medianOf(m.pace) + ease));   // lane/motion-3v3-3
+      if (taking && armBones.has(n)) pace = pace === Infinity ? ARM_TOP_DEG * 60 : Math.min(pace, armPace(m.pace, ease));   // lane/motion-3v3-3
       m.pace.push(now); if (m.pace.length > SNAP_WINDOW) m.pace.shift();
       m.inQ.copyFrom(q);
       if (pace === Infinity || gap <= pace * dt) { m.outQ.copyFrom(q); continue; }

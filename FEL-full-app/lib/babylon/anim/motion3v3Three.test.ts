@@ -11,7 +11,8 @@ import { findBone } from './boneLookup';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { RISE_FIRST_ON } from './riseFirst';
-import { LEG_REACH_ON } from './legSink';
+import { LEG_REACH_ON, putElsewhere } from './legSink';
+import { FootGlide } from './footGlide';
 import { MoveLegs, PELVIS_EASE_ON } from './moveLegs';
 import { TAKE_BALL_ON, TAKE_FRAMES, mountAnimPolish, takeFrames } from './animPolish';
 import { FootPlant } from './basketballTree';
@@ -109,6 +110,18 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
   it('the planted leg keeps its own knee: turned out over the foot, it is not brought round to the front of the body', async () => {
     for (const lock of [false, true]) { const off = (await knee(mode, 0, lock)).worst, on = (await knee(mode, 1, lock)).worst; console.info(mode, lock ? 'lock' : 'planter', off.toFixed(1), on.toFixed(1)); expect(off).toBeGreaterThan(on * 1.3); expect(on).toBeLessThan(lock ? 12 : 10); }
   }, 120_000);
+  it('a plant he runs past is let go of from where the foot is: the knee does not bend all at once at the end', async () => {
+    const run = async (v: number) => {
+      set(v); const b = await body(mode), an = new CharacterAnimator(b.scene, []), f = new FootPlant(b.sk, b.root as Mesh), t: Quaternion[][] = []; registerAuthoredClips(an, b.scene, b.sk); an.play('bball_defend_stance', { loop: true, fadeSec: 0 }); for (let i = 0; i < 10; i++) b.scene.render(); f.plant(); const s = f.debugFoot!;
+      for (let i = 0; i < 26; i++) { b.root.position.z += 0.07; b.scene.render(); f.update(1 / 60); t.push(PARTS.map((x) => b.node(x).rotationQuaternion!.clone())); } b.scene.dispose(); b.engine.dispose(); return t.map((r) => [r[PARTS.indexOf(`${s}Leg`)], r[PARTS.indexOf(`${s}UpLeg`)]]);
+    };
+    const worst = (t: Quaternion[][]) => Math.max(...t.slice(3).flatMap((r, i) => r.map((q, k) => between(q, t[i + 2][k])))), off = worst(await run(0)), on = worst(await run(1)); console.info(mode, 'plant', off.toFixed(1), on.toFixed(1)); expect(on).toBeLessThan(12); expect(off).toBeGreaterThan(20);
+  }, 120_000);
+  it('a body put 68 cm further on in one frame takes its feet along', async () => {
+    const put = async (v: number) => { set(v); const b = await body(mode), g = new FootGlide(b.scene, b.sk, b.root), t: Quaternion[][] = []; for (let i = 0; i < 40; i++) { if (i === 30) b.root.position.z += 0.68; b.scene.render(); t.push(PARTS.map((x) => b.node(x).rotationQuaternion!.clone())); } g.dispose(); b.scene.dispose(); b.engine.dispose(); return most(t, /Leg$/, 28); };
+    const off = await put(0), on = await put(1); console.info(mode, 'put', off.toFixed(1), on.toFixed(1)); expect(on).toBeLessThan(15); expect(off).toBeGreaterThan(on + 20);
+    const { scene, engine } = await body(mode); expect([putElsewhere(scene, 0.68, 1 / 60, 0.8), putElsewhere(scene, 0.2, 1 / 60, 0.8), putElsewhere(scene, 0.68, 1 / 10, 0.8), putElsewhere(scene, 0.9, 1 / 10, 0.8)]).toEqual([true, false, false, true]); scene.dispose(); engine.dispose();
+  }, 120_000);
   it('a steal straight into an in-and-out: the hips and the legs go over to the move, not in one frame, and end in the same place', async () => {
     const play = async (v: number) => {
       set(v); const b = await body(mode), an = new CharacterAnimator(b.scene, []); registerAuthoredClips(an, b.scene, b.sk); const legs = MoveLegs.for(b.scene, b.sk, (n) => an.groupFor(n)), hips = b.node('Hips'), h: number[] = [], t: Quaternion[][] = [];
@@ -139,6 +152,6 @@ describe.each([['the Dunk Contest', 'dunk'], ['the Dunk Duel', 'dunkduel'], ['Ka
     set(0); const a = upInto(await body(mode), 'bball_block_reach'); set(1); const b = upInto(await body(mode), 'bball_block_reach'); expect(b).toEqual(a);
     const raw = (d: Awaited<ReturnType<typeof drawn>>) => JSON.stringify([d.turns.map((r) => r.map((q) => [q.x, q.y, q.z, q.w])), d.at.map((p) => [p.x, p.y, p.z]), d.gap]); for (const c of ['gather', 'scoop', 'sprint'] as const) expect(raw(await drawn(mode, 1, c)) === raw(await drawn(mode, 0, c)), c).toBe(true);
     for (const lock of [false, true]) expect(await knee(mode, 1, lock)).toEqual(await knee(mode, 0, lock));
-    set(1); const l = await body(mode); expect(swapsClips(l.scene)).toBe(false); expect(await cleanerFor(l.scene, l.sk)).toBeNull();
+    set(1); const l = await body(mode); expect(swapsClips(l.scene)).toBe(false); expect(putElsewhere(l.scene, 0.68, 1 / 60, 0.8)).toBe(false); expect(await cleanerFor(l.scene, l.sk)).toBeNull();
   }, 120_000);
 });

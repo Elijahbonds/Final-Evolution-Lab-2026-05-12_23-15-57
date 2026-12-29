@@ -730,7 +730,8 @@ export class FootPlant {
     this.target.set(a.x + (l.pin.x - a.x) * w, a.y, a.z + (l.pin.z - a.z) * w);   // the clip keeps its height
     if (kneeSideOn() || legReachOn(this.mesh.getScene())) {   // lane/motion-dunks: only as far as the leg reaches, and with the leg's own knee
       l.hip.computeWorldMatrix(true); l.knee.computeWorldMatrix(true); l.ankle.computeWorldMatrix(true); const h = l.hip.getAbsolutePosition(), k = l.knee.getAbsolutePosition(), an = l.ankle.getAbsolutePosition(), u = holdable(h, an, l.pin, w, Vector3.Distance(h, k) + Vector3.Distance(k, an));
-      this.target.set(an.x + (l.pin.x - an.x) * u, an.y, an.z + (l.pin.z - an.z) * u); if (u < 1e-3) return;
+      this.target.set(an.x + (l.pin.x - an.x) * u, an.y, an.z + (l.pin.z - an.z) * u); if (u < w && w > 0 && legReachOn(this.mesh.getScene())) { const c = u / w; l.pin.set(an.x + (l.pin.x - an.x) * c, l.pin.y, an.z + (l.pin.z - an.z) * c); }   // lane/motion-3v3-3: a pin he has run past comes along with the foot, so the fade starts from the foot and not from a spot far behind it (the knee went from 28 to 85 degrees in the fade's last frame)
+      if (u < 1e-3) return;
       const own = kneeSide(h, k, an, this.target); if (own.length() > KNEE_POLE_MEMORY_M) { plantLeg(l.hip, l.knee, l.ankle, this.target, own.normalize()); return; }
     }
     plantLeg(l.hip, l.knee, l.ankle, this.target, this.mesh.forward);

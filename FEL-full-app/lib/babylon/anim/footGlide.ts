@@ -28,7 +28,7 @@ import type { Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { courtGame } from './clipScope';
 import { plantLeg } from './FootPlanting';
-import { kneeSide, kneeSideOn, legPole } from './legSink';
+import { kneeSide, kneeSideOn, legPole, putElsewhere } from './legSink';
 import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';
 import { noteTurn } from './footUndo';
@@ -227,7 +227,7 @@ export class FootGlide {
     // further under the root; without this the layer held the feet 7 cm under the ROOT and a jump shot flew with its knees bent. Only the
     // cleaned clips let the legs hang (anim.cleanClipsOn, 0): off, `rise` is 0 and nothing here changes.
     const rise = this.air.at(rootY, dt), up = rise > 0;
-    const placed = rootStep > GLIDE_TELEPORT_M;
+    const placed = putElsewhere(this.scene, rootStep, dt, GLIDE_TELEPORT_M);
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
     // PASS-2 (anim.stopPlant): braking latches when the body, under STOP_PLANT_FROM_MPS, slows harder than STOP_PLANT_DECEL_MPS2; it lets
     // go once the body is still or speeds up again (read only with the knob on: off, none of this runs)

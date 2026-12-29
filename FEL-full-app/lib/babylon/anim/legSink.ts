@@ -50,10 +50,15 @@ export const kneeSideOn = (): boolean => feel('anim.polishKnee', KNEE_SIDE) >= 0
  *   - the planter and the plant lock pointed the knee at the front of the BODY, off the leg's own by up to 140 degrees in a turn, and the thigh turned round in the
  *     frame they took the foot or let it go (54 to 77 degrees in the spin layup, 57 in the crossover run, 138 at a catch);
  *   - in a sprint the foot lock held a foot the hips had already run past: the leg snapped straight for one frame, and the knee bent back 53 to 70 degrees in the next.
+ *   - a body the game puts 68 cm further on in one frame kept its feet where they had been (a move under 80 cm was not taken for one), the legs pulled out straight;
+ *   - a plant he had run past was let go of from far behind him, all of it in the fade's last frame (`FootPlant.pinLeg`).
  * It is what `anim.polishKnee` does, without that knob's other parts (no carry, no change in how a foot is let go).
  */
 export const LEG_REACH_ON = 0;
 export const legReachOn = (scene: Scene): boolean => feel('anim.legReachOn', LEG_REACH_ON) >= 0.5 && courtGame(scene);
+/** Has the game put this body down elsewhere (`step` m in one frame of `dt` s)? Over `far` always; with the switch on also a shorter move no runner makes. */
+export const PUT_M = 0.4, PUT_MPS = 15;
+export const putElsewhere = (scene: Scene, step: number, dt: number, far: number): boolean => step > far || (step > PUT_M && step > PUT_MPS * dt && legReachOn(scene));
 /** Where the clip's knee stands off the line from hip to ankle (m, world), turned as that line turns to `to`. Nothing for a leg without a line. */
 export function kneeSide(hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3): Vector3 {
   const a = ankle.subtract(hip), b = to.subtract(hip), k = knee.subtract(hip); if (a.lengthSquared() < 1e-8 || b.lengthSquared() < 1e-8) return Vector3.Zero();
