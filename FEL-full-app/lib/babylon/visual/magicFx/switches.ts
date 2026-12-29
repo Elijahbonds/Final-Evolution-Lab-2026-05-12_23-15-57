@@ -3,6 +3,7 @@
  * The first three ship 1: the owner approved spells and strikes on 2026-12-28 (docs/OWNER-DECISIONS.md) and the four fight modes on 2026-12-29. They are read each frame, so a slider moves them live; nothing is built while they are 0.
  */
 import { feel } from '@/lib/feel-panel/feel';
+import { LOCKED_MODE } from '../lockedMode';
 
 /** Spells and mind powers in the Adventure and the Battle Royale: the charge in the hand, the flight, the landing, the mark it leaves. */
 export const FX_MAGIC_ONE = 1;
@@ -10,11 +11,18 @@ export const FX_MAGIC_ONE = 1;
 export const FX_HITS_ONE = 1;
 /** The fighting modes' hits, slams, smoke and weapon streaks (combat/combatFx.ts, combat/weaponTrail.ts). */
 export const FX_FIGHT_ONE = 1;
+/** The three the films could hardly show (wind in flight, wind's ring, the dodge), with a dark edge. Not seen by the owner yet. */
+export const FX_CLEAR_ONE = 0;
+/** The fight modes' aura as a meter one can read, drawn by the kit. Not seen by the owner yet. */
+export const FX_AURA_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
 export const FX_AMOUNT = 1;
 
 export const magicOneOn = (): boolean => feel('fx.magicOne', FX_MAGIC_ONE) >= 0.5;
 export const hitsOneOn = (): boolean => feel('fx.hitsOne', FX_HITS_ONE) >= 0.5;
 /** `modeId` is the scene's own (`metadata.felModeId`): Karate Endless ('karate') is a locked mode (owner, 2026-12-29) and never has them, whatever the switch says. */
-export const fightOneOn = (modeId?: string): boolean => modeId !== 'karate' && feel('fx.fightOne', FX_FIGHT_ONE) >= 0.5;
+export const fightOneOn = (modeId?: string): boolean => modeId !== LOCKED_MODE && feel('fx.fightOne', FX_FIGHT_ONE) >= 0.5;
+export const clearOneOn = (): boolean => feel('fx.clearOne', FX_CLEAR_ONE) >= 0.5;
+/** Never in Karate Endless, as above. */
+export const auraOneOn = (modeId?: string): boolean => modeId !== LOCKED_MODE && feel('fx.auraOne', FX_AURA_ONE) >= 0.5;
 export const fxAmount = (): number => feel('fx.amount', FX_AMOUNT);
