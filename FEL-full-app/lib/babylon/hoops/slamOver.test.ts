@@ -101,7 +101,7 @@ describe('hoops.slamOver', () => {
     const b = await dunk(i, 2, undefined, 0, 1, 0, null, 0, -1), h = b.hands; let fro = 0; for (let j = 2; j < h.length; j++) { const u = h[j].subtract(h[j - 1]), v = h[j - 1].subtract(h[j - 2]); if (Vector3.Dot(u, v) < 0) fro = Math.max(fro, Math.min(u.length(), v.length())); }
     const a = await dunk(i, 0, undefined, 0, 1, 0, null, 0, -1);
     expect(h.length).toBeGreaterThan(10); expect(fro, 'there and back again (m)').toBeLessThan(0.05);
-    expect(b.drops.length).toBeGreaterThan(5); expect(Math.max(...b.drops), 'and it comes down with him about as fast as today (m a frame)').toBeLessThan(Math.max(...a.drops) + 0.11);
+    expect(b.drops.length).toBeGreaterThan(5); expect(Math.max(...b.drops), 'and it comes down with him about as fast as today (m a frame)').toBeLessThan(Math.max(...a.drops) + 0.05);
   }, 60_000);
   it('he does not come down on anybody', async () => {
     const free = await dunk(0, 2), today = (await dunk(0, 0)).roots.at(-1)!, end = free.roots.at(-1)!, man = new Vector3(end.x, 0, end.z), b = await dunk(0, 2, undefined, 0, 1, 0, man), flat = (p: Vector3): number => Math.hypot(p.x - man.x, p.z - man.z);

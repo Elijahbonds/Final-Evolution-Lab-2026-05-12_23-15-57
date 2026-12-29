@@ -20,7 +20,7 @@ import { feel } from '../../feel-panel/feel';
 import { seenIron } from './seenIron';
 import { HELD_MPS, HELD_OVER_MPS } from './ballCarry';
 import { lagToward, WRIST_LAG_TAU } from '../core/DunkHands';
-import { markSlam, slamReach, type SlamPlayBall, SLAM_HAND_MPS, SLAM_LIFT, SLAM_FOLLOW, SLAM_PULL, SLAM_STAND, SLAM_WRIST, slamPull } from '../hoops/slamOver';
+import { markSlam, slamReach, type SlamPlayBall, SLAM_HAND_MPS, SLAM_LIFT, SLAM_FOLLOW, SLAM_LET_GO, SLAM_PULL, SLAM_STAND, SLAM_WRIST, slamPull } from '../hoops/slamOver';
 
 export interface RimReachOpts {
   scene: Scene; skeleton: Skeleton; root: TransformNode; ball: AbstractMesh;
@@ -199,7 +199,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     placed = w > 0.001 || gk > 0 || flying; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
     if ((flying || gt > 0 || gt2 > 0) && fingers()) { undo ??= []; for (const s of ['Left', 'Right'] as const) for (const n of [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand]) if (n.rotationQuaternion) undo.push([n, n.rotationQuaternion.clone()]); }
     if (flying) hold(); else if (slamReach() && stamp - plainAt <= SLAM_SKIP && pk > 0 && pk < 1) { if (!placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); placed = true; } todays(dt); rise(dt); if (o.ball.parent && o.ball.parent === arms[side]?.hand) w = Math.max(w, slamPull(pk)); } else risen = riseV = 0;
-    if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; lower(); return; }
+    if (w <= 0.001 && gk <= 0) { if (hangs && !hanging && slamReach()) easeOff(); if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; lower(); return; }
     const arm = arms[side]; if (!arm) return;
     const other = arms[side === 'Left' ? 'Right' : 'Left'];
     arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
@@ -235,6 +235,11 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (slam && arm.shoulder.rotationQuaternion && arm.elbow.rotationQuaternion) { armWas[0].copyFrom(arm.shoulder.rotationQuaternion); armWas[1].copyFrom(arm.elbow.rotationQuaternion); }
     if (along !== null && gripAt) layHand(arm, gripAt, gk); if (along !== null && grip2At) { second(other); if (other) layHand(other, grip2At, gk2); }
     lower();
+  };
+  /** hoops.slamReach, coming down from a hang: when the reach ends the arm still trails the landing's clip (25 cm), and that went in one cut (the hand 73 cm in a frame). The rest of it goes over the next frames. */
+  const easeOff = (): void => {
+    const a = arms[side], f = SLAM_LET_GO[stamp - handAt - 1] ?? 0; if (!a || f <= 0 || !a.shoulder.rotationQuaternion || !a.elbow.rotationQuaternion) return;
+    [a.shoulder, a.elbow].forEach((n, i) => { Quaternion.SlerpToRef(n.rotationQuaternion!, armWas[i], f, n.rotationQuaternion!); armWas[i].copyFrom(n.rotationQuaternion!); });
   };
   /** The free hand comes down beside him: the hang's clip keeps both hands up, and turned with him that one went through the net. */
   const lower = (): void => {

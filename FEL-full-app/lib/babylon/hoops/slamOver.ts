@@ -20,6 +20,8 @@ export const SLAM_STAND = { head: 0.36, shoulder: 0.42, least: 0.3, soft: 0.1, r
 /** The slam's finish, once the ball is gone (from this point of the flight at the earliest): the hand and the elbow of both arms this far out in front of the ring's middle (m), over this long (s), and back to the clip's own over `back` once
  *  he is down (s). The ball is 0.12 and comes down the middle. `assumption:` by replay. */
 export const SLAM_FOLLOW = { from: 0.5, out: 0.27, soft: 0.05, sec: 0.08, back: 0.2 } as const;
+/** After a hang, how much of the arm's last pose is left in each of the next drawn frames once the reach has ended. `assumption:` by replay of six recorded hangs. */
+export const SLAM_LET_GO: readonly number[] = [0.6, 0.35, 0.15];
 /** The reach: it begins and is all there at these points of the flight (the let-go is 0.55; today's own reach runs from 0.33 to 0.51, and a hand wound up behind him came two frames too late), and how soon the hand
  *  has what its clip is short of the ring (s). `assumption:` by replay. */
 export const SLAM_PULL = { from: 0.22, to: 0.46, tau: 0.025 } as const;
