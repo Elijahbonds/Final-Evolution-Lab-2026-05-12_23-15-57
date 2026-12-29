@@ -81,7 +81,7 @@ export function skinLight(made: number, contrast: number): number { return Math.
 export const SKIN_BLOOD = { from: 1.12, full: 1.26, most: 1.6 } as const;
 /** The deepest skins have to show their forms by the light ON them, not by a paler colour: a softer, warm shine off the sky and a little more of the light
  *  thrown back by the court. All of it at the deepest swatch, none from a brown one up (`until`, the tone's own light). assumption: by eye, in the 1v1's low sun. */
-export const DEEP_LIGHT = { until: 0.10, glow: 3.0, fill: 1.45, warm: [1.18, 0.98, 0.80] } as const;
+export const DEEP_LIGHT = { until: 0.10, glow: 3.0, fill: 1.45, warm: [1.18, 0.98, 0.80], /** the brightest that shine gets: at three times the sky the sun in the reflection picture broke out as orange sparks on shoulder and neck (Dunk Contest, 2026-12-29) */ most: 0.14 } as const;
 
 /** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
  *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
@@ -384,6 +384,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         {
           float deepSkin = 1.0 - smoothstep(0.03, ${DEEP_LIGHT.until.toFixed(3)}, felHpLum(felHpTone.rgb)) * step(1e-4, felHpTone.w);
           finalRadianceScaled *= mix(vec3(1.0), ${DEEP_LIGHT.glow.toFixed(2)} * vec3(${DEEP_LIGHT.warm.map((v) => v.toFixed(2)).join(', ')}), deepSkin);
+          float deepShine = max(finalRadianceScaled.r, max(finalRadianceScaled.g, finalRadianceScaled.b)) / ${DEEP_LIGHT.most.toFixed(2)};
+          finalRadianceScaled *= mix(1.0, pow(1.0 + deepShine * deepShine * deepShine, -1.0 / 3.0), deepSkin);
           finalIrradiance *= mix(1.0, ${DEEP_LIGHT.fill.toFixed(2)}, deepSkin);
         }
         #endif

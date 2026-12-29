@@ -146,7 +146,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         bl = np.array(who['brow_line'], float); x_ = np.abs(q[:, 0]); mid = np.interp(x_, bl[:, 0], bl[:, 1]); half = np.interp(x_, bl[:, 0], bl[:, 2]); v = (q[:, 1] - mid) / half; lean = np.interp(x_, [bl[0, 0], bl[-1, 0]], [1.1, .15]); s_ = np.sign(q[:, 0])
         band = smoothstep(1.55, .10, np.abs(v) + .45 * f3) * smoothstep(bl[0, 0] - .0030, bl[0, 0] + .0060, x_ - .0015 * v ** 2) * smoothstep(bl[-1, 0], bl[-1, 0] - .012, x_) * (n[:, 2] > 0)
         across = (q[:, 1] - lean * x_) / np.sqrt(1 + lean ** 2); along = (x_ + lean * q[:, 1]) / np.sqrt(1 + lean ** 2); hair_ = np.exp(-(np.abs(noise3(np.stack([across * 1700, along * 190, s_ * 40 + q[:, 2] * 60], 1), 1.0, 191) - .5) / .20) ** 2)
-        k = np.clip(np.clip(band * who.get('brow', 1.6), 0, 1) * (.45 + .60 * hair_), 0, .92); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * hair_ * 1.3e-4; crop = np.maximum(crop, .5 * k); brows = None
+        fill = who.get('brow_fill', .45); k = np.clip(np.clip(band * who.get('brow', 1.6), 0, 1) * (fill + (1.05 - fill) * hair_), 0, .95); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * hair_ * 1.3e-4; crop = np.maximum(crop, .5 * k); brows = None
     if brows is not None:
         bp, bf, bu, bi = brows; V2, F2, U2 = bp, bf, bu
         if any(who.get(k_) for k_ in ('brow_level', 'brow_up', 'brow_tall', 'brow_thin')):      # the inner ends lifted by this many metres, the arch and the tail left alone: a calm brow at rest

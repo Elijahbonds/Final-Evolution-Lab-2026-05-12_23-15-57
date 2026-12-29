@@ -55,6 +55,13 @@ export const LOB_SCOOP_LEAD = 0.08, LOB_SCOOP_MIN_FLIGHT = 0.3;
 /** Seconds after the take-off line at which the ball is met: the run-in take joined at `life`, then this one's crouch. */
 export const lobMeetSec = (run: WholeTake, lob: WholeTake, life: number): number => Math.max(0, run.off - life - (lob.off - (lob.meet ?? 0)));
 
+/** A run comes in straight at the ring and the take a little from the side: how much of that sideways gap is left at `life` (1 .. 0). It is closed in the air, at an even speed: it was
+ *  closed while his feet were planted, and they slid 0.6 m across the floor. It starts as he leaves the floor (0.06 s before) and is gone before his body reaches the net. */
+export function sideLeft(t: WholeTake, life: number): number {
+  const a = t.off - 0.06, b = t.slowTo - 0.06, i = 0.1, o = 0.12, x = Math.min(b - a, Math.max(0, life - a)), all = b - a - (i + o) / 2, end = b - a - o;
+  return 1 - (x < i ? (x * x) / (2 * i) : x < end ? x - i / 2 : all - (b - a - x) ** 2 / (2 * o)) / all;
+}
+
 /** How much of what today's jump had over the take is still there at `life`, a call at `from` (1 .. 0). */
 export function gapLeft(t: WholeTake, from: number, life: number): number {
   const u = Math.min(1, Math.max(0, (life - from) / ((t.giveToRing ? t.ring : t.slowTo) - from))); return t.giveToRing ? (1 - u) ** 1.2 : 1 - u * u * (3 - 2 * u);

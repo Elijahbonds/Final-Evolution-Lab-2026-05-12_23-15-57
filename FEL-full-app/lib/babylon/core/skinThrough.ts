@@ -12,14 +12,34 @@ export const SKIN_THROUGH_PLUGIN = 'FELSkinThrough';
 const LINE = 'finalDiffuse\\+=diffuseTransmissionBase;';
 export const throughPattern = (): RegExp => new RegExp(LINE, 'g');
 
+/**
+ * lane/cast-one (2026-12-29): the character ramp's edge light (scene/felCharRamp.ts) is one cream for everything it lands on: at a deep skin's outline it was
+ * brighter than the skin itself and stood round neck, shoulder and armpit as a grey line (found by turning each light off in the Dunk Contest). On a finished
+ * body's skin that edge now takes the skin's colour too: all of it from this skin up (the tan every account starts with, so that look is as it was), less
+ * below it. The look's cool accent (scene/felCyanRim.ts) keeps its own colour and gives up to RIM_COOL of itself on the deepest. `assumption:` that starting colour
+ * and that share, by eye. The plugin runs after both of theirs (its place, 321, is behind them).
+ */
+export const RIM_FULL_AT: readonly [number, number, number] = [0.54, 0.24, 0.11];
+export const RIM_COOL = 0.6;
+/** Pure: how much of the edge light a skin colour gives back. */
+export function rimOnSkin(albedo: readonly [number, number, number]): [number, number, number] { return albedo.map((v, i) => Math.min(1, Math.max(0, v / RIM_FULL_AT[i]))) as [number, number, number]; }
+const RIM = `
+        #if defined(FEL_CHAR_RAMP) && !defined(UNLIT)
+        finalDiffuse -= felRampRim * felRim * (1.0 - clamp(surfaceAlbedo / vec3(${RIM_FULL_AT.map((v) => v.toFixed(3)).join(', ')}), 0.0, 1.0));
+        #endif
+        #if defined(FEL_CYAN_RIM) && !defined(UNLIT)
+        finalDiffuse -= felCyanRim * felCyW * ${RIM_COOL.toFixed(2)} * (1.0 - clamp(surfaceAlbedo.g / ${RIM_FULL_AT[1].toFixed(3)}, 0.0, 1.0));
+        #endif
+`;
+
 export class SkinThroughPlugin extends MaterialPluginBase {
   constructor(m: Material) { super(m, SKIN_THROUGH_PLUGIN, 321, {}); this._enable(true); }
   isCompatible(): boolean { return true; }
   getClassName(): string { return 'SkinThroughPlugin'; }
-  /** One line for both languages: the engine's line is the same text in its GLSL and its WGSL shader, and so is what replaces it. */
+  /** The first, one line for both languages: the engine's line is the same text in its GLSL and its WGSL shader, and so is what replaces it. */
   getCustomCode(type: string, shaderLanguage?: number): Record<string, string> | null {
     const read = shaderLanguage === undefined || shaderLanguage === 0 || shaderLanguage === 1;   // 0 GLSL, 1 WGSL: never a language it was not read in
-    return read && type === 'fragment' ? { [`!${LINE}`]: 'finalDiffuse+=diffuseTransmissionBase*surfaceAlbedo;' } : null;
+    return read && type === 'fragment' ? { [`!${LINE}`]: 'finalDiffuse+=diffuseTransmissionBase*surfaceAlbedo;', ...(shaderLanguage === 1 ? {} : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: RIM }) } : null;
   }
 }
 RegisterClass('BABYLON.SkinThroughPlugin', SkinThroughPlugin);   // Material.clone builds plugins by name

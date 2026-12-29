@@ -241,7 +241,7 @@
   },
   "fade_side": 0.012, "ear_clear": [0.80, 1.0]
  },
- "brow": 1.3, "brow_line": [[0.0125, 1.5938, 0.0023], [0.02, 1.5952, 0.00324], [0.028, 1.5965, 0.00324], [0.036, 1.5976, 0.00283], [0.043, 1.5975, 0.00203], [0.049, 1.5966, 0.00135], [0.056, 1.5953, 0.00068]],
+ "brow": 2.0, "brow_fill": 0.66, "brow_line": [[0.0125, 1.5945, 0.0027], [0.02, 1.5957, 0.0037], [0.028, 1.5968, 0.0037], [0.036, 1.5976, 0.0032], [0.043, 1.5974, 0.0023], [0.049, 1.5965, 0.0015], [0.056, 1.5952, 0.0008]],
  "kit": {
   "number": 11,
   "main": [
@@ -263,8 +263,8 @@
    "jersey": 1.12
   }
  },
- "open_eyes": -0.16,
- "rest": {"mouthSmileLeft": 0.2, "mouthSmileRight": 0.2, "mouthPressLeft": 0.3, "mouthPressRight": 0.3, "browInnerUp": 0.35},
+ "body_split": 0.0132, "open_eyes": -0.06,
+ "rest": {"mouthSmileLeft": 0.36, "mouthSmileRight": 0.36, "mouthPressLeft": 0.12, "mouthPressRight": 0.12, "browInnerUp": 0.5},
  "brow_style": "eyebrow002",
   "cheek": 24,
   "split": [0.0102, 0.016],
