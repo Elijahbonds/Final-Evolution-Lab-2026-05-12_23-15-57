@@ -1130,6 +1130,11 @@ Group **Coast · zone**. All new; each off restores phase B.
   from the same seven Kenney models (no new file; 126 props, +6,312 triangles at the worst place, against a 42,900 guard): undergrowth behind the dunes, a back grove, scree on Reef Rock, brush on
   Gull Key, tall marker rocks down both wading lines. Its look numbers are `GROUND_LOOK` and `MARKER` in that file. NOT yet seen;
   its triangle cost is measured in `zoneDressing.test.ts`. Read at load: reload to apply.
+- `coast.postsInDeck` **0** (`lib/adventure/coast/zoneView.ts` `COAST_POSTS_IN_DECK`; quality wave 11, NEW, ships OFF): the dock's and
+  the bridge's posts are built as boxes inside the decks' one mesh, tinted dark through the vertices, not as a second thin-instanced
+  draw with its own material. One draw and one material fewer on the Coast; the same boxes, the same triangles. It is what makes
+  room for `coast.events`' marker (the place counts 87 draws of 87). The posts wear the plank texture tinted, not the flat brown:
+  NOT yet seen. `scripts/coast-zone-budget-tests.ts` still counts 7 fixed draws: it does not know this switch.
 - `coast.assetDetail` **0** (`lib/adventure/coast/zoneAssets.ts` `COAST_ASSET_DETAIL`; open-world pass phase 5, NEW, ships OFF): the
   Coast's built things, detailed with small coloured boxes merged into the meshes that already draw (no new file, texture or draw):
   each house gets a plinth, windows with frames and flower boxes, a step, an awning and a chimney; the boat gets cabin windows, rails,

@@ -206,3 +206,16 @@ Built, not proven: nothing was played or seen. Row 12 above says "no wall-run"; 
 - **The height cap grows by the wall-jump's rise** (`wallRunGainCap`, 1 m) when the switch is on. Nothing in the city was checked
   against the larger cap.
 
+## Wave 11 (2026-12-28, branch `lane/quality-wave11`): pass 25's draw-count finding on the Coast
+
+Built, not proven: nothing was seen.
+
+- **The finding (wave 8):** the Coast's place counts 87 draws of 87, so `coast.events`' one marker has no room (88).
+- **A draw freed, behind `coast.postsInDeck` (0):** the dock's and the bridge's posts are built as boxes inside the decks' one
+  mesh, tinted dark through the vertices, not drawn as a second thin-instanced mesh with its own material
+  (`lib/adventure/coast/zoneView.ts`). Measured headless: one mesh and one material fewer, the same triangles, every post where it
+  stood. With it on the place is 86, and 87 with the marker.
+- **Not done:** `scripts/coast-zone-budget-tests.ts` still counts 7 fixed draws whatever the switch says (an existing guard, not
+  edited here). The day both switches ship on, its `FIXED_DRAWS` has to read this one.
+- **To look at:** the posts wear the plank texture tinted dark, not the flat brown. Whether that reads as the same posts is unseen.
+

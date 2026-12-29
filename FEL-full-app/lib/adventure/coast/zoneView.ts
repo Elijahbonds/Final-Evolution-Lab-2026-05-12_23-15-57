@@ -46,6 +46,9 @@ import {
 
 /** coast.streamOn: 1 = stream the 64 m pieces (new); 0 = every piece at full detail (the control). */
 export const COAST_STREAM_ON = 1;
+/** coast.postsInDeck (quality wave 11): 1 = the dock's and the bridge's posts are part of the decks' one mesh (a draw freed: new,
+ *  unseen); 0 = the posts are their own thin-instanced draw, as shipped. */
+export const COAST_POSTS_IN_DECK = 0;
 /** Terrain spacing (m) in the full ring and elsewhere. 64 / 32 and 64 / 8: the coarse edge points are the fine ones' subset. */
 export const FINE_DIV = 32;
 export const COARSE_DIV = 8;
@@ -231,7 +234,7 @@ export const COAST_STREAM_SLICED = 0;
 // 2.2-3.8 s). Kept as a knob for a phone with parallel shader compiles to try.
 export const COAST_PREWARM_LATE = 0;
 
-export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): ZoneView {
+export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean; /** coast.postsInDeck */ postsInDeck?: boolean }): ZoneView {
   const root = new TransformNode('coast_zone', scene);
   const mats: (StandardMaterial | PBRMaterial)[] = [], texs: Texture[] = [];
 
@@ -347,6 +350,16 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   postMat.diffuseColor = Color3.FromHexString('#5E4630'); postMat.specularColor = Color3.Black(); mats.push(postMat);
   const deckParts: Mesh[] = [];
   const postMats: Matrix[] = [];
+  // quality wave 11 (coast.postsInDeck): the posts as boxes in the decks' own mesh, tinted dark through the vertices, so the
+  // dock, the bridge, their rails AND their posts are ONE draw (the posts were a second: a thin-instanced box with its own
+  // material). The same boxes in the same places, 12 triangles each either way.
+  const POST_TINT = new Color4(0.62, 0.52, 0.42, 1), WHITE = new Color4(1, 1, 1, 1);
+  const tint = (m: Mesh, c: Color4): Mesh => {
+    const n = m.getTotalVertices(), a = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = 1; }
+    m.setVerticesData(VertexBuffer.ColorKind, a, false);
+    return m;
+  };
   // each deck in 1 m segments along its length, each at the deck's walking surface there (zoneLayout deckSurfaceY: on the sand,
   // rising through the shallows, level over the water), so the boards are where the feet are; one merged mesh for all of them
   const zMid = (d: (typeof DECKS)[number]) => (d.minZ + d.maxZ) / 2;
@@ -371,18 +384,27 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
       for (let x = d.minX + 0.3; x <= d.maxX - 0.2; x += 3.2) {
         const y = deckSurfaceY(d, terrainY(x, zMid(d)));
         const bottom = Math.min(terrainY(x, side), y) - 0.3, top = y + 1.0, h = top - bottom;
+        if (opts.postsInDeck) {
+          const pb = MeshBuilder.CreateBox(`coast_post_${d.id}_${postMats.length}`, { width: 0.22, height: h, depth: 0.22 }, scene);
+          pb.position.set(x, bottom + h / 2, side);
+          deckParts.push(tint(pb, POST_TINT));
+        }
         postMats.push(Matrix.Compose(new Vector3(0.22, h, 0.22), Quaternion.Identity(), new Vector3(x, bottom + h / 2, side)));
       }
     }
   }
+  if (opts.postsInDeck) for (const m of deckParts) if (!m.isVerticesDataPresent(VertexBuffer.ColorKind)) tint(m, WHITE);   // one mesh: every part carries a colour
   const deckMesh = Mesh.MergeMeshes(deckParts, true, true)!;
   deckMesh.name = 'coast_decks'; deckMesh.material = woodMat; deckMesh.isPickable = false; deckMesh.receiveShadows = true; deckMesh.parent = root;
   // the plank tile: one tile a segment along, two across (the box UVs run 0..1 per face)
   planks.uScale = 1; planks.vScale = 2;
-  const post = MeshBuilder.CreateBox('coast_posts', { size: 1 }, scene);
-  post.material = postMat; post.isPickable = false; post.parent = null;
-  const pbuf = new Float32Array(postMats.length * 16); postMats.forEach((m, i) => m.copyToArray(pbuf, i * 16));
-  post.thinInstanceSetBuffer('matrix', pbuf, 16, true);
+  let post: Mesh | null = null;
+  if (!opts.postsInDeck) {
+    post = MeshBuilder.CreateBox('coast_posts', { size: 1 }, scene);
+    post.material = postMat; post.isPickable = false; post.parent = null;
+    const pbuf = new Float32Array(postMats.length * 16); postMats.forEach((m, i) => m.copyToArray(pbuf, i * 16));
+    post.thinInstanceSetBuffer('matrix', pbuf, 16, true);
+  }
 
   // the boat from Venice, moored at the dock's seaward end, its bow out to sea (west)
   const boat = buildBoat(scene, !!opts.detail);
@@ -530,7 +552,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
     dispose() {
       for (const list of masters.values()) for (const m of list) m.dispose();
       for (const m of fine.values()) m.dispose();
-      post.dispose();
+      post?.dispose();
       foam?.dispose();
       for (const t of texs) t.dispose();
       for (const m of mats) m.dispose();
