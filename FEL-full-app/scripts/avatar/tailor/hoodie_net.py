@@ -24,7 +24,7 @@ class OnNet:
 def front_place(p):
     """The front piece's middle line: x of the middle, and the flat height of a height on the reference body."""
     c = np.abs(p.X[:, 0]) < .012; o = np.argsort(p.X[c, 4]); return p.U[c, 0].mean(), lambda y: float(np.interp(y, p.X[c, 4][o], p.U[c, 1][o]))
-POCKET = dict(low=HEM_Y + RIB + .004, high=1.128, wide=.128, top=.078, turn=.16)      # metres on the reference body; the hand openings run from `turn` of the height up to the top corner
+POCKET = dict(low=HEM_Y + RIB + .004, high=1.128 + (.122 if SHORT else 0), wide=.116 if SHORT else .128, top=.074 if SHORT else .078, turn=.16)      # metres on the reference body; the hand openings run from `turn` of the height up to the top corner
 def pocket_half(t): return np.interp(t, [0, POCKET['turn'], 1], [POCKET['wide'], POCKET['wide'], POCKET['top']]) - .010 * np.sin(np.clip((t - POCKET['turn']) / (1 - POCKET['turn']), 0, 1) * math.pi)      # a soft hollow curve, as they are cut
 def pocket(g, m, fine):
     p = g['panels'][0]; cx, Y = front_place(p); y0, y1 = Y(POCKET['low']), Y(POCKET['high']); H = y1 - y0; rd = OnNet(m, 0); nx, ny = (14, 10) if fine else (6, 5)
@@ -124,12 +124,12 @@ def picture(d, g, hd, full, cloth, tier):
     if tier == 'phone': nn, base, hit = shrink(np.where(hit[..., None], nn, [0, 0, 1.]), 2), shrink(np.where(hit, base, 1.), 2), shrink(hit.astype(float), 2) > .5
     q = (90, 88) if tier == 'desk' else (84, 82); pn, pb = pictures(nn, base, hit, q); return sh, pn, pb, (fold_picture_bytes(fold_sheet(d, al, full, cloth)) if tier == 'desk' else None)
 def fold_picture_bytes(a): f = io.BytesIO(); Image.fromarray(a, 'RGBA').save(f, 'WEBP', quality=88, alpha_quality=80, method=6, exact=True); return f.getvalue()
-def write(path, m, sh, pics, rig):
+def write(path, m, sh, pics, rig, name=TAG, rough=.88, note={}):
     """Points in the order of their colour zones; the file says how many there are of each (extras.felCloth)."""
-    o = np.argsort(m['zone'], kind='stable'); back = np.empty(len(o), int); back[o] = np.arange(len(o)); uv = sh.uv(m['Id'], m['UC'])[o]; pn, pb, pf = pics; mat = {'name': 'cloth.hoodie', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': '@base', 'metallicFactor': 0, 'roughnessFactor': .88}, 'normalTexture': '@normal', 'extras': {'felCloth': {'zones': np.bincount(m['zone'], minlength=6).tolist(), 'side': round(sh.side, 4)}}}; im = {'base': pb, 'normal': pn}
+    o = np.argsort(m['zone'], kind='stable'); back = np.empty(len(o), int); back[o] = np.arange(len(o)); uv = sh.uv(m['Id'], m['UC'])[o]; pn, pb, pf = pics; mat = {'name': f'cloth.{name}', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': '@base', 'metallicFactor': 0, 'roughnessFactor': rough}, 'normalTexture': '@normal', 'extras': {'felCloth': {'zones': np.bincount(m['zone'], minlength=6).tolist(), 'side': round(sh.side, 4), **note}}}; im = {'base': pb, 'normal': pn}
     if pf: mat['occlusionTexture'] = '@folds'; im['folds'] = pf      # (not a shade: the game takes the fold picture from here and clears the slot)
-    n = write_glb(path, [dict(name='Cloth_hoodie', p=m['P'][o], n=m['N'][o], uv=uv, idx=back[m['F']], W=m['W'][o], mat='cloth.hoodie')], [mat], im, rig); print(path, len(m['F']), 'triangles', len(m['P']), 'points', os.path.getsize(path) // 1024, 'kB', f'{sh.side:.2f} m', np.bincount(m['zone']).tolist(), flush=True)
+    n = write_glb(path, [dict(name=f'Cloth_{name}', p=m['P'][o], n=m['N'][o], uv=uv, idx=back[m['F']], W=m['W'][o], mat=f'cloth.{name}')], [mat], im, rig); print(path, len(m['F']), 'triangles', len(m['P']), 'points', os.path.getsize(path) // 1024, 'kB', f'{sh.side:.2f} m', np.bincount(m['zone']).tolist(), flush=True)
 if __name__ == '__main__':
-    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.hoodie.sim', 'rb')); learn(d, g); about_the_shoulder(d, g); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
+    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.{TAG}.sim', 'rb')); learn(d, g); about_the_shoulder(d, g); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
     for tier, tag in (('desk', ''), ('phone', '.mobile')):
-        full, cloth = dress(d, g, hd, who, tier); pickle.dump((full, cloth), open(f'{work}/{who}.hoodie.{tier}.net', 'wb'), -1); sh, *pics = picture(d, g, hd, full, cloth, tier); write(f'{out}/hoodie.{name}{tag}.glb', full, sh, pics, d.b['rig'])
+        full, cloth = dress(d, g, hd, who, tier); pickle.dump((full, cloth), open(f'{work}/{who}.{TAG}.{tier}.net', 'wb'), -1); sh, *pics = picture(d, g, hd, full, cloth, tier); write(f'{out}/{TAG}.{name}{tag}.glb', full, sh, pics, d.b['rig'])
