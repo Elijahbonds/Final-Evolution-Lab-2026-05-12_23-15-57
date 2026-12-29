@@ -9519,6 +9519,40 @@ PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same  
 WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
 ```
 
+## hoops-p4-fix: two faults in hoops phase 4 (lane/hoops-p4-fix, 2026-12-27)
+
+No new knob, and nothing changes while these two stay at 0.
+
+| knob | ships | what changed at 1 |
+|---|---|---|
+| `hoops.handChangeSmoothOn` | 0 (as before) | A crossing starts from the arms as they are drawn. It started from the end of the crossing before: 55 degrees in one frame in a bench test, now 25 at most. When a crossing ends, the arms are followed home instead of let go |
+| `hoops.shotBodyFeelOn` | 0 (as before) | The foot hold moves the whole drawn body with its bones and the ball in the hand; it moved one mesh, the face of a finished player. The ball held after a release stays in the hand; it stood in the air and the hand went 10 cm into it in a jump shot |
+
+Not changed, for whoever switches `hoops.shotBodyFeelOn` on: the foot hold slows the body for one frame only. A body that strides on at 7 cm a frame is drawn 5.5 cm back and then moves at 7 cm a frame again, and it comes
+forward those 5.5 cm in one frame when the foot lifts.
+
+## hoops-p4-fix: a dunk's ball goes over the ring with the hand (lane/hoops-p4-fix, 2026-12-27)
+
+Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. They wait for the owner's eye on the film.
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.slamReach` | 0 | 1 = the hand brings the ball over the ring: the reach arrives with the dunk, the wrist lays back under the ball, and the body goes up by what the arm lacks. 0 = as today: the arm trails behind its own clip and lets go with the wrist 17 to 44 cm under the ring (six recorded flights). At 1 the same six let go with the wrist 0 to 9 cm under it, the ball over it. Not for a hang by both hands, which has its own way up |
+| `hoops.slamOver` | 0 | 1 = after the let-go the ball goes straight through. 0 = as today: it sits above the ring for 16 to 28 frames (about a third of a second) |
+
+The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_PULL.tau` 0.025 s (it was 0.04),
+`SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_BALL_MPS` 16 m/s (a held ball is kept to 8.1 to 8.4 everywhere else, and in a dunk it trailed up to 65 cm behind the hand), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
+touched. The dunk contest has its own reach and is not touched.
+
+Since then (2026-12-27): `hoops.slamReach` is drawn only. The body stands higher, but a block in a dunk still meets the ball where it would be with the switch at 0 (`slamOver.slamPlayBall`, read as `dunkBall` in both modes), so nobody is harder to
+block. The lift is eased (`SLAM_LIFT.ease` 30 m/s², `assumption:`; it stopped dead at the top). The 3v3 opponents reach for the ring too while it is on; before, their arm only played the clip. A teammate's slam in the 3v3 has no flight of its own
+(the ball leaves his hands at the catch), so neither switch changes it.
+
+The body in front of the ring (2026-12-28, `hoops.slamReach` still 0). The flight carries every running dunker in under the ring: at the let-go his head is 5 to 30 cm from its axis (six recorded flights), which only ever worked because today's ball
+waits up there until he is gone; dropped at once, it came down through his head and chest. At 1 he stops in front of it, on the side he came from (`SLAM_STAND`: his head 32 to 37 cm out on all six while the ball goes through, 35 or more from there to the floor), and reaches over: the ball clears his body by 5 cm or more in all 24 flights measured (today's body, the owner's, the shortest and the tallest drawn). The reach
+starts earlier (`SLAM_PULL` 0.22 to 0.46 of the flight; today's 0.33 to 0.51), or a hand wound up behind him came two frames late. From the let-go on the root goes with him, so he lands where he is drawn, 57 to 73 cm nearer the court than today; never
+nearer than 0.9 m to anybody he would not have come down on without it. The shoulder of his other arm is kept 0.22 m out as well (he turns it in to the ring as he slams), what the run-up's leftover speed moves him after the pose is made is allowed for (7 cm a frame, live), and that
+speed ends at feet-down in the 1v1: it slid him 25 cm on, back under the ring. The slam finishes down in front of the net (`SLAM_FOLLOW`: once the ball is gone, the hand and elbow of both arms 0.27 m out, until he is down): they swung on across under it, and the ball brushed them. Until the let-go the body the plays read flies within 4 cm of today's, and every possession starts from its fixed spots. All numbers `assumption:` by replay.
 | `perf.heroPhoneFile` | **0** | a request for `fel-hero.glb` loads that file on every device | on a phone it loads `fel-hero.mobile.glb` (same body, smaller pictures: 2.24 MB against 3.17 MB) |
 | `perf.ladderHoldBackoff` | **0** | the phone quality ladder as shipped | once the wait before quality steps back up has grown to 2 minutes, it stays there until the phone has been calm for 2 minutes |
 
@@ -9540,6 +9574,15 @@ and device scale 1 (`lib/qa/shotPlan.ts`); the split of the plan's 1.5 ms across
 (`lib/qa/modeBudgets.ts`); the wording of the local model's prompts (`lib/qa/visionReview.ts`).
 
 Tests: `lib/qa/*.test.ts` (9 files) and `lib/babylon/core/heroPhoneFile.test.ts`.
+
+Dunks that end in a hang on the rim (2026-12-29, all three switches still 0). Every take before this had the hang switched off, and with it on `hoops.slamReach` was broken: he rose up to 3.7 m over the ring. Fixed, and each fault has a kept test in `slamOver.test.ts`:
+the lift no longer adds up while he hangs; the dunk hand holds still; the arm fades back to the landing over three frames (`SLAM_LET_GO` 0.6 / 0.35 / 0.15, `assumption:` by replay); the ball leaves the net on the side away from him after a hang too; and he stays in front
+of the ring while the animator eases the hips to their rest (`CharacterAnimator.riseFor`), which also covers the finger hang of `anim.rigExtras`. Measured live in the 1v1, seven hangs, three of them reverses: hand 9 cm under to 4 cm over the ring at the let-go (today 41 to 15 cm under), head 31 cm
+or more in front of the ring's middle (today 7 to 15). Without `anim.rigExtras` the hand hangs beside the net, just under the ring; it does not hold the iron.
+
+The Dunk Contest is not touched by these switches (owner 2026-12-29: it stays as it is). `slamOver.contest.test.ts` replays its dribble, gather, rise, let-go and net at five settings and finds the same numbers.
+
+ON since the owner's yes (2026-12-29), for the 1v1 and the 3v3 only: `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship at 1. 0 brings back the old dunk.
 
 ## quality pass 10 (2026-12-23, docs/PASS-LEDGER.md)
 

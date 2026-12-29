@@ -33,6 +33,7 @@
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { attachBallToHand, ballGathering, gatherBallToHand, lowerForPalm, palmOffsetOf, wristForPalm } from './ballRig';
+import { slamBallMps } from '../hoops/slamOver';   // hoops.slamReach
 import { DEFAULT_DRIBBLE, DRIBBLE_ELBOW_HEADROOM, HOOPS_DRIBBLE, PUSHED_FLOOR_PHASE, advancePhase, clearOfBallWeight, dribbleAt, dribbleAtPushed, fitDribbleToReach, pushedBounce01, strideLockHz, type DribbleParams } from './Dribble';
 import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, type ArmChain } from './HandIK';
 import { pathFor, pathAt, cutInWindow, CONTACT_FADE_SEC, type HandlePath, type PathFrom, type PathLock, type PathMove, type PathSample } from './handlePaths';
@@ -840,7 +841,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
       const rootStep = Vector3.Distance(_hr, heldPrevRoot);
       const bones = armOf[held];
       if (rootStep < 0.5 && bones.length === drawnLocals.length && bones.every((n) => n.rotationQuaternion)) {
-        const cap = Math.max(HELD_MPS * passDt, rootStep + HELD_OVER_MPS * passDt);
+        const cap = Math.max(HELD_MPS * passDt, rootStep + HELD_OVER_MPS * passDt, slamBallMps(opts.ball) * passDt);
         opts.ball.computeWorldMatrix(true);
         if (Vector3.Distance(opts.ball.getAbsolutePosition(), heldPrevBall) > cap) {
           const to = bones.map((n, i) => (_q0[i] ??= new Quaternion()).copyFrom(n.rotationQuaternion!));

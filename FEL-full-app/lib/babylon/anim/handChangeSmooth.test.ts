@@ -3,6 +3,7 @@ import {
   HAND_CHANGE_MAX_ARM_TURN_DEG,
   HAND_CHANGE_REST_GAP_SEC,
   HandChangeSmoothLayer,
+  mountHandChangeSmooth,
   quatAngleDeg,
   crossingWeights,
   type ArmChainTrack,
@@ -77,5 +78,22 @@ describe('#19 Smooth hand changes (hoops.handChangeSmoothOn)', () => {
     }
     expect(HAND_CHANGE_REST_GAP_SEC).toBe(1.5);
     expect(count).toBeLessThanOrEqual(3);
+  });
+
+  it('the next crossing starts from the arms as they are drawn, not from the end of the crossing before (lane/hoops-p4-fix)', () => {
+    const names = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'], nodes: Record<string, { name: string; rotationQuaternion: { x: number; y: number; z: number; w: number } }> = {};
+    const pose = (deg: number): void => { for (const n of names) { const [x, y, z, w] = yRot(deg); nodes[n] = Object.assign(nodes[n] ?? { name: n }, { rotationQuaternion: { x, y, z, w } }); } };
+    pose(0); let draw: () => void = () => {}, hand: 'Left' | 'Right' = 'Left', t = 0;
+    const h = mountHandChangeSmooth({ scene: { onBeforeRenderObservable: { add: (f) => { draw = f; return 1; }, remove() {} } }, skeleton: { bones: names.map((name) => ({ name, getTransformNode: () => nodes[name] })) }, readCarry: () => ({ active: true, hand, speedMps: 3, timeSec: t }), serverOn: true });
+    let last: Quat4 | null = null, worst = 0;
+    const frame = (deg: number): Quat4 => { t += 1 / 60; pose(deg); draw(); const q = nodes.LeftArm.rotationQuaternion, now: Quat4 = [q.x, q.y, q.z, q.w]; if (last) worst = Math.max(worst, quatAngleDeg(last, now)); last = now; return now; };
+    for (let i = 0; i < 10; i++) frame(0); hand = 'Right'; for (let i = 0; i < 30; i++) frame(0);
+    for (let i = 0; i <= 80; i += 4) expect(quatAngleDeg(frame(i), yRot(i)), 'between two crossings the arms are the game\'s own').toBeLessThan(0.01);
+    hand = 'Left'; for (let i = 0; i < 30; i++) frame(80);
+    expect(h.crossings).toBe(2); expect(worst).toBeLessThan(25.01); expect(quatAngleDeg(last!, yRot(80))).toBeLessThan(0.01);
+    // the clip swaps its arms in the same frame as the hand: held to the limit from the first frame, and followed home after the crossing
+    worst = 0; hand = 'Right'; for (let i = 0; i < 30; i++) frame(-100); expect(worst).toBeLessThan(25.01); expect(quatAngleDeg(last!, yRot(-100))).toBeLessThan(0.01);
+    // a pose that moves too far on the last frames of a crossing does not jump when the crossing ends
+    worst = 0; hand = 'Left'; for (let i = 0; i < 12; i++) frame(-100); for (let i = 0; i < 30; i++) frame(60); expect(worst).toBeLessThan(25.01); expect(quatAngleDeg(last!, yRot(60))).toBeLessThan(0.01);
   });
 });

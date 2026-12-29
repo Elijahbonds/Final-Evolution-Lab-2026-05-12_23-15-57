@@ -3900,3 +3900,12 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 - **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
   had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
 - **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
+
+## The new dunks go on in 1v1 and 3v3 (owner 2026-12-29, chat, about 07:45Z)
+
+Asked "Do you want me to turn on the new dunks in 1v1 and 3v3?", with the sheets of the hang, the reverse and the 3v3 opponent and three caveats beside them, the owner answered: **"Yes"** (as the coordinator passed it on).
+
+- `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship **1**: the hand is over the ring when it lets go, the ball goes straight through, and it falls clear of him.
+- Only 1v1 and 3v3. The Dunk Contest and the Dunk Duel do not read them (their dunk is unchanged), and the locked modes (`scene/lookPolicy.ts` LOCKED_MODES, the Physics Arena) stay as they were at any value.
+- The caveats: in a hang his hand is beside the net just under the ring and does not grip the iron; the ball can still brush him for a moment in some hangs and in the reverse; a 3v3 teammate still only hops.
+- `anim.rigExtras` and `anim.hangTurn` stay **0** for now. The answer about the hang ("Turned to the court") was to switch them on together with `hoops.madeBallClear`; they wait until the grip is shown clean with this dunk.
