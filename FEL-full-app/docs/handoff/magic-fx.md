@@ -1,5 +1,27 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, evening: the aura's look at phone size (preview only, every new switch still 0)
+
+A note from the coordinator (18:39Z) says the owner answered "Yes to the picks": `fx.clearOne` and `fx.auraOne` to 1, and `lane/join-17` merged in here. The owner's own last words IN THIS SESSION were "Do not turn any switch on" and no merge, so **neither is done**: the owner is asked here. The look itself was done.
+
+Sheet 8: the four fight modes, 844 x 390, meter at 30, 65 and 100%, effects (`fx.amount`) at 1 and at its lowest, 0.3; light wood (Karate VS, Showdown, Mixed Combat) and dark floor (the Duel). `scripts/probes/magic-fx/aura-look.mjs` flips the switch in one running fight.
+
+- Reads as a meter: yes, 30, 65 and full are told apart at a glance, on both floors, and at low effects the same.
+- Hides the feet or the marks: no. The feet, the player's ring and the floor's red marks stay in view; today's column covers the body.
+- Weakest: gold on light wood is the palest pair, and two fighters toe to toe mix their flames.
+- Mixed Combat's 30 and 65% pictures at full effects were taken before the round began, so they show no aura on either side.
+
+Cost of a frame at full meter, both looks painted on the same frozen frame, quickest of 9 and 9, against today's column:
+
+| | effects 1 | effects 0.3 |
+|---|---|---|
+| Karate VS | -2.1% | -2.7% |
+| Showdown | -3.5% | -2.2% |
+| Duel | -1.6% | +1.0% |
+| Mixed Combat | -0.7% | +1.1% |
+
+Inside the 5% everywhere. Draws and meshes were counted before (the entry of this morning): every row kept. Software renderer, not a real phone.
+
 ## 2026-12-29, afternoon: what the owner's switch-by-switch review was still missing
 
 No game code changed; every switch is as it was (the four new ones 0).
