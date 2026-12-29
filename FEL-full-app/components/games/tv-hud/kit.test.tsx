@@ -236,6 +236,12 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
       expect(on('text', court, HUD_TEXT_ALPHA.faint)).toBeGreaterThan(AA);
     }
   });
+  it('the sprint\'s SUB-13 chip when behind (2026-12-29): the text tone at 0.5 was under AA on the plate over the bright courts; the faint step is not', () => {
+    // CONTROL (known bad): the old 0.5 measures 4.0 to 4.3:1 over the gym floor and the sand
+    for (const court of [GYM, BRIGHT]) { expect(on('text', court, 0.5)).toBeLessThan(AA); expect(on('text', court, 0.5)).toBeGreaterThan(3.9); }
+    for (const court of [GYM, BRIGHT, DARK]) expect(on('text', court, HUD_TEXT_ALPHA.faint)).toBeGreaterThanOrEqual(AA);
+    expect(HUD_TEXT_ALPHA.faint).toBe(0.62);
+  });
   it('the side, score, success and quiet tones: AA over both', () => {
     for (const tone of ['you', 'them', 'score', 'good', 'info'] as HudTone[]) for (const court of [BRIGHT, DARK]) expect(on(tone, court), tone).toBeGreaterThan(AA);
   });
