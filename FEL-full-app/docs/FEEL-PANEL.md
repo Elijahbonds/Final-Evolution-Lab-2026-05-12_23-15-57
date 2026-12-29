@@ -9414,8 +9414,8 @@ Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm S
 Since 2026-12-29, all inside `art.monsterOne`: the Downpour stands taller between blows (trunk +0.15 m, head top 3.38 to 3.45 m for 3.25 to 3.31 m; the
 fight's 3.2 m is untouched); its heap is gone 0.53 s after it breaks up, for 0.80 s; the Storm Skitter's lamp turns to the player and follows him over the
 drop (drawn only), where he used to see its back.
-On phones the soft dark under the Downpour is 2.6 m wide at 0.85, for 3.6 m at 0.75 (it is blended over the floor right in front of the camera; measured 1.2 % of a
-frame on software graphics, 0.0 to 2.1). A computer keeps 3.6 m.
+Phone cost, 2026-12-29, software graphics, both bodies by turns in one fight, whole frames: Drizzle's fight +0.8 % (0.3 to 1.3), the Downpour +4.8 % (3.9 to 5.3).
+Tried on the Downpour and not kept, because nothing was gained: one bone a point, a cheaper sum in its shader, a smaller soft dark under it (4.7, 3.6 to 5.7).
 The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
 
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
