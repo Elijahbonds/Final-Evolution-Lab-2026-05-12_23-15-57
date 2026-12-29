@@ -5579,7 +5579,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     id: 'prq.coachSignals', group: 'PRQ · the real rating', label: 'Test news for coaches, what to do next, card colour from games: off (0) / on (1)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/prq-real/shipped.ts PRQ_COACH_SIGNALS',
     hint: '1 = the coach board says what a test did since the last one, what is due and whose week is done, only for athletes who share; the Profile names one next step; a card colour stops reading the old PRQ. Pages follow the shipped number, not this panel.',
   },

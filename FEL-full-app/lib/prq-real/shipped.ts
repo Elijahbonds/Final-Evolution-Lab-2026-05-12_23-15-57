@@ -3,4 +3,4 @@
 export const PRQ_REAL_ON = 1;
 // The shipped default of prq.coachSignals: what a test did, back on the coach's board; "What to do next" on the Profile; a card's colour from games
 // alone. 0 = none of the three, until the owner has seen them.
-export const PRQ_COACH_SIGNALS = 0;
+export const PRQ_COACH_SIGNALS = 1;
