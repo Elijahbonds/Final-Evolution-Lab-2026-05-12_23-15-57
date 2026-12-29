@@ -7,7 +7,7 @@ import { fabricLoadUrl, withoutFabric } from './clothingFabricSwitch';
 import { anatomicalSculptLoadUrl, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 
 /** ui.closetFaceMorphs: 1 = the face presets drive the 3D builder body and the coach hairstyle is offered; 0 = today. */
-export const CLOSET_FACE_MORPHS = 0;
+export const CLOSET_FACE_MORPHS = 1;
 
 export function faceMorphsOn(): boolean {
   try { return feel('ui.closetFaceMorphs', CLOSET_FACE_MORPHS) >= 0.5; } catch { return CLOSET_FACE_MORPHS >= 0.5; }

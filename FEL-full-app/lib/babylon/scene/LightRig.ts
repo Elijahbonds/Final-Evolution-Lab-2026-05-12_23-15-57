@@ -42,6 +42,7 @@ import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
+import { isStoryMark } from './storyMarks';   // lane/monster-bar
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
 import { felBloomForMood, felBloomOn } from './felBloom';   // FEL Look slice 8 (look.felBloom, 0 = today)
@@ -276,7 +277,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   const classify = (mesh: AbstractMesh): void => {
     if (!mesh.name || mesh.name.startsWith('__')) return;
     if (RECEIVER_HINTS.test(mesh.name)) { mesh.receiveShadows = true; return; }
-    if (NEVER_CAST.test(mesh.name)) return;
+    if (NEVER_CAST.test(mesh.name) || isStoryMark(mesh.name, sceneModeId(scene))) return;
     if (phoneSkipsCaster(mesh.name, tier)) return;   // phone-perf: a phone's map skips parts hidden in a bigger part's shadow, and HUD pieces (phoneCasters.ts)
     // hoops-p08: and the sock (phoneCasters.ts), by its material — a cloned part is added before its material is set, so it is asked
     // again on the next frame and taken back out

@@ -18,12 +18,13 @@
 //   · `add`: a new mesh `Kit_<slot>_<item>` on the target garment's skeleton and parent, wearing a copy of its material renamed
 //     `<jersey|shorts>.<item>` (the Closet's tint lands by that prefix).
 // With both knobs at 0 nothing is fetched and nothing changes. A set that fails to load leaves the body exactly as it was.
-import { Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs/core';
+import { Mesh, PBRMaterial, Texture, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
+import { findBone } from '../anim/boneLookup';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { isFrozenArena, isLockedMode, sceneModeId } from '../scene/lookPolicy';
-import { inLockedMode } from './runningMode';
+import { runningMode } from './runningMode';
 import { lodSourceOf } from './lodSpec';
 import { kitOfFaceMorphCopy } from './faceMorphSwitch';
 import { heightSilhouetteOn, kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
@@ -34,7 +35,7 @@ import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
 import { lastTierDecision } from '../scene/graphicsSetting';
-import { clothTailoredOn, dressTailored, rivalSetUrl, tailoredSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
+import { UNSEWN_MODES, clothGiOn, clothTailoredOn, dressTailored, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -88,7 +89,7 @@ export interface SetGarment {
   fabric?: SetFabricMaps;
   /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
   /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
-  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat';
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean;
     /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
@@ -166,6 +167,19 @@ function vertexData(g: SetGarment, sk: Skeleton): VertexData | null {
   vd.matricesIndices = g.joints.map((j) => map[j] ?? 0); vd.matricesWeights = g.weights;
   return vd;
 }
+/**
+ * lane/cloth-bar (2026-12-29): a set's garment is stored in the bind space of ONE mesh of the body (its `target`), and another item of the slot may be stored at another scale: `top_bonds` has 4.0 units a metre where
+ * `top_lab`, which the T-shirt was measured for, has 3.0 (3.5 and 2.2 on the woman). Put on as it was, the T-shirt came out a quarter too small in every mode that wears `top_bonds`: the city, tennis, golf, track. Its points
+ * are taken through the one bind into the other, so the bones carry them to the same place on the body. The same bind, or a body without the bones: as they are.
+ */
+export function rebind(positions: Float32Array, from: Skeleton, to: Skeleton): Float32Array {
+  const a = findBone(from, 'Hips'), b = findBone(to, 'Hips'); if (!a || !b || from === to) return positions;
+  const m = a.getAbsoluteInverseBindMatrix().multiply(b.getAbsoluteInverseBindMatrix().clone().invert()), e = m.asArray();
+  if (e.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-4)) return positions;
+  const out = new Float32Array(positions.length), p = new Vector3();
+  for (let i = 0; i < positions.length; i += 3) { Vector3.TransformCoordinatesFromFloatsToRef(positions[i], positions[i + 1], positions[i + 2], m, p); out[i] = p.x; out[i + 1] = p.y; out[i + 2] = p.z; }
+  return out;
+}
 const KIND_OF = /^Kit_(tops|shorts|shoes)_([A-Za-z0-9_-]+)$/;
 
 /** Put a parsed set into a loaded kit-body container. Returns what changed (names), for the console and the tests. */
@@ -180,6 +194,7 @@ export function applyGarmentSet(container: AssetContainer, set: readonly SetGarm
         const k = KIND_OF.exec(m.name);
         if (!k || k[1] !== g.slot || !g.items.includes(k[2]) || !(m instanceof Mesh) || !m.skeleton) continue;
         const vd = vertexData(g, m.skeleton); if (!vd) continue;
+        if (g.tailored && m !== target) vd.positions = rebind(vd.positions as Float32Array, target.skeleton, m.skeleton);
         const geo = m.geometry;
         if (geo && seen.has(geo)) { m.refreshBoundingInfo(); done.replaced.push(m.name); continue; }
         if (geo) {
@@ -289,7 +304,16 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
 }
 
 /** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
+/** No sewn clothes at all in this mode: a locked one, or one whose stance tears them (clothTailored.ts UNSEWN_MODES). */
+export const noSewnIn = (modeId: string | null | undefined): boolean => isLockedMode(modeId) || (!!modeId && UNSEWN_MODES.has(modeId));
 const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; return u ? [u] : []; };
+/** lane/cloth-bar: and what one mode alone wears: football and baseball their shirts, the karate match its gi (art.clothGi; a rival's takes the place of the clothes above). `sets` is what tailoredFor gave, nothing in a
+ *  locked mode, and then nothing is added. */
+export function withModeSets(sets: readonly string[], url: string, modeId: string | null | undefined): string[] {
+  if (noSewnIn(modeId) || !clothTailoredOn()) return [...sets];
+  const gi = clothGiOn(modeId), rival = gi ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null, own = uniformSetUrl(url, kitBodyOf(url), modeId) ?? (gi ? giSetUrl(url, kitBodyOf(url)) : null);
+  return [...sets.filter((u) => !rival || !u.includes('/rivals/')), ...(rival ? [rival] : []), ...(own ? [own] : [])];
+}
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);
@@ -317,13 +341,13 @@ export function yieldToBrowser(): Promise<void> {
 /** Start fetching (and parsing) the sets a body file takes, before the body itself is loaded, so they arrive with it instead of
  *  after it. CharacterLibrary.loadContainer calls this first. Never throws. */
 export function prefetchGarmentSets(url: string, knobs = garmentSetKnobs()): void {
-  try { for (const u of [...garmentSetsFor(url, knobs), ...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u); } catch { /* the load below fetches again */ }
+  try { for (const u of [...garmentSetsFor(url, knobs), ...(noSewnIn(runningMode()) ? [] : tailoredFor(url))]) void fetchSet(u); } catch { /* the load below fetches again */ }
 }
 
 /** CharacterLibrary.loadContainer's hook: the sets this body takes under the knobs, applied to the container. Never throws.
  *  Each garment goes in on its own turn of the browser (yieldToBrowser), so no input waits behind the whole swap. */
 export async function loadGarmentSets(container: AssetContainer, url: string, knobs = garmentSetKnobs()): Promise<void> {
-  const urls = [...garmentSetsFor(url, knobs), ...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))];
+  const urls = withModeSets([...garmentSetsFor(url, knobs), ...(noSewnIn(sceneModeId(container.scene)) ? [] : tailoredFor(url))], url, sceneModeId(container.scene));
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;

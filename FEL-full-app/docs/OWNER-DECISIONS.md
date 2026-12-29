@@ -3164,6 +3164,9 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+- **The four storm monsters' designs (2026-12-26): "Yes the monster designs are good."** The Downpour (an old hoop), Drizzle (a lost sneaker), Gust (a
+  torn umbrella) and Storm Skitter (a walking street lamp) are built to those designs. The approval is for the designs only: `art.monsterOne` stays 0
+  until the owner has seen each one move in the real fight and says yes to switching it on. (Recorded by lane/monster-bar from the coordinator's relay.)
 
 ## 2026-12-26: rim landing, courts, a second Dunk Contest place, three lifts, faces and arms
 
@@ -3732,6 +3735,14 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+
+## Locked, and one open question: the Dunk Contest, 2026-12-29
+
+- **"The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."** The new rigging and the sculpted bodies are kept out of
+  the contest and the Dunk Duel, whatever their switches say (`LOCKED_DUNK_MODES`; `tests/feet-floor/dunk-locked.test.ts` compares every joint).
+  `assumption:` the Dunk Duel is locked with it; the coordinator agreed.
+- **Open, his to answer with the switch-on of `art.heroOne`:** the finished bodies' shoes stand 3 to 12 cm in the court in the contest. The fix
+  (`art.heroFloor`) is on in every other mode and stays off there, because it moves the body and so today's dunk.
 ## 2026-12-28: one world without seams
 
 Owner, passed on by the coordinator the same day: "Make sure the world and its places are integrated seamlessly". lane/travel leads. The survey and the plan are in
@@ -3878,3 +3889,42 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
   Its files are not changed, and nothing new that lives in shared code reaches it: not the new hit effects, not the new clothes, not the repaired outline at the eyes (one list: `LOCKED_MODES` in
   `lib/babylon/scene/lookPolicy.ts`). Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
+
+## Karate Endless fix, and the release waits until Friday (owner 2026-12-29, chat, 6:42 AM PT)
+
+**"the small Karate Endless fix is approved to ship; the magic-and-effects chat is packaging it as its own commit, so don't change Karate here. Don't move main to a049c921b; the release line waits until Friday. Keep going on your remaining work on your branch."**
+
+- The small Karate Endless fix is `docs/handoff/karate-endless-lock-for-main.patch`. It ships as `lane/magic-fx`'s own commit. No other branch carries it: in `lane/join-17` Karate Endless is as on `main` (`17afe2b79`).
+- `main` is not moved to `a049c921b` (`lane/finish-release` with the version before this one). The release line waits until Friday, 1 January 2027. Until then `lane/join-17` stays a branch: no pull request into
+  `lane/finish-release`, nothing to `main`.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
+- **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
+
+## The new dunks go on in 1v1 and 3v3 (owner 2026-12-29, chat, about 07:45Z)
+
+Asked "Do you want me to turn on the new dunks in 1v1 and 3v3?", with the sheets of the hang, the reverse and the 3v3 opponent and three caveats beside them, the owner answered: **"Yes"** (as the coordinator passed it on).
+
+- `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship **1**: the hand is over the ring when it lets go, the ball goes straight through, and it falls clear of him.
+- Only 1v1 and 3v3. The Dunk Contest and the Dunk Duel do not read them (their dunk is unchanged), and the locked modes (`scene/lookPolicy.ts` LOCKED_MODES, the Physics Arena) stay as they were at any value.
+- The caveats: in a hang his hand is beside the net just under the ring and does not grip the iron; the ball can still brush him for a moment in some hangs and in the reverse; a 3v3 teammate still only hops.
+- `anim.rigExtras` and `anim.hangTurn` stay **0** for now. The answer about the hang ("Turned to the court") was to switch them on together with `hoops.madeBallClear`; they wait until the grip is shown clean with this dunk.
+
+## The one review: "Yes to the picks" (owner 2026-12-29, the coordinator's chat, about 18:28Z)
+
+Asked about everything the lanes had built and left off, with a pick for each, the owner answered **"Yes to the picks"** (as the coordinator passed it on). The picks:
+
+1. Homes and the street: on.
+2. Flying with your partner: on.
+3. The new flying positions: on.
+4. From the city to the Coast without a loading screen: on.
+5. Colour comes back to the world: on.
+6. The karate gi: on, in Karate VS only (never in Karate Endless).
+7. Hems that trail behind the body: on. The raised sleeves: on in 1v1 only. The knit waits for a look on a real computer.
+8. The clearer wind and dodge: on. The aura: on after a look on a phone.
+9. Feet in step with the dribble in 3v3: on.
+10. Smoother arms and legs in 1v1 and 3v3: on.
+
+- Each lane turns its own on, on top of `lane/join-17`, and brings its own proof: world-integrate 1 to 5, cloth-bar 6 and 7, magic-fx 8, motion-3v3-3 9 and 10. Until such a lane is joined, its switches ship **0** here.
+- Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
+- Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.

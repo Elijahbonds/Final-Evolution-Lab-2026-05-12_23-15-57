@@ -3,7 +3,7 @@ const FACE = { skinTone: '#C68642', faceShape: 'Oval', hairStyle: 'Fade', hairCo
 const WEAR = { headwear: null, tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight', accessory: null };
 export interface Who { doc?: Record<string, unknown>;  face?: Partial<typeof FACE>; equipped?: Partial<Record<keyof typeof WEAR, string | null>>; jersey?: { number: number; name: string }; palette?: Record<string, string>; body?: string; frame?: Record<string, number>; hair?: Record<string, unknown>; guest?: boolean }
 export const PLAYERS: Record<string, Who> = {
-  guest: { guest: true },
+  guest: { guest: true }, guest0: { guest: true, body: 'kit-female' },
   fresh: {},
   // three kits and skin tones
   red: { face: { skinTone: '#4A2C17' }, palette: { jersey: '#B0202A', shorts: '#B0202A', shoes: '#F2F2F2', accent: '#FFD700' }, jersey: { number: 23, name: 'ACE' } },
@@ -18,12 +18,14 @@ export const PLAYERS: Record<string, Who> = {
   owner: { body: 'scan' },
   // owns things and never picked a colour: they show as themselves (lane/builder-bar)
   owned: { equipped: { tops: 'top_bonds', shoes: 'shoes_evo' } }, owned0: { body: 'kit-female', equipped: { shorts: 'shorts_glitch', shoes: 'shoes_evo' } },
+  // one face slider moved, and the coach's coily hair (lane/art-on: what only the face-morph copy of a body has)
+  slider: { doc: { v: 1, parts: [], paint: [], colours: {}, shape: { face: { noseWidth: 0.8 }, body: {} }, flags: {} } }, coily: { doc: { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { coachCoily: true } } },
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
   // her in the fitted hijab (lane/cast-one: the hood on a changed head)
   hijab0: { body: 'kit-female', face: { hairStyle: 'Hijab' } },
-  ...(process.env.WHO_FILE ? JSON.parse(process.getBuiltinModule('node:fs').readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // (asked of node, not imported: the test page carries this list into the browser too) more players, by name: { "built": { "doc": … } }
+  ...(process.env.WHO_FILE ? JSON.parse((process as unknown as { getBuiltinModule(n: string): typeof import('node:fs') }).getBuiltinModule('node:fs').readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // (no import of fs: the probe page of swap-in/entry.mts bundles this file for the browser) more players, by name: { "built": { "doc": … } }
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {
   const doc = w.doc ? w.doc : w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;

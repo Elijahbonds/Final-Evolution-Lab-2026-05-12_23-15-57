@@ -1,16 +1,16 @@
 // lane/fel-quality-phase2-clothing-fabric: fabric copies load only while ui.clothingFabric is on, and a ranked or standard-frame
 // load whose plain body fails never falls back to a silhouette copy.
 import { readFileSync, statSync } from 'node:fs';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
 import { faceFarLodUrl, faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
 import { garmentSetsFor } from '@/lib/babylon/core/kitGarmentSet';
 import { isBuilderBodyUrl, isCoachBodyUrl, kitOfSilhouetteCopy } from '@/lib/babylon/core/heightSilhouetteSwitch';
-import { CLOTHING_FABRIC, fabricCopyOf, fabricLoadUrl, sourceOfFabricCopy } from '@/lib/babylon/core/clothingFabricSwitch';
+import { fabricCopyOf, fabricLoadUrl, sourceOfFabricCopy } from '@/lib/babylon/core/clothingFabricSwitch';
 
 const realLoad = SceneLoader.LoadAssetContainerAsync.bind(SceneLoader);
 const asked: string[] = [];
@@ -26,10 +26,11 @@ beforeAll(() => {
     return realLoad('', kitData, scene, undefined, '.glb');
   }) as never);
 });
+beforeEach(() => onlyPhase2());
 afterEach(() => { resetFeelForTests(); asked.length = 0; fail = new Set(); });
 
-const fabricOn = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.clothingFabric', 1); };
-const silOn = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.heightSilhouette', 1); };
+const fabricOn = () => { onlyPhase2('ui.clothingFabric'); setFeelOverride('ui.phoneFullBodies', 1); };
+const silOn = () => { onlyPhase2('ui.heightSilhouette'); };
 
 function glbJson(file: string) {
   const b = readFileSync(file);
@@ -47,18 +48,14 @@ function garmentMats(file: string, re: RegExp) {
 }
 
 describe('clothing fabric', () => {
-  it('ships off by default and leaves the other builder switches off', () => {
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.clothingFabric')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.heightSilhouette')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')?.def).toBe(0);
+  it('ships as the owner turned it on (2026-12-26), and at 0 every body loads its own file', () => {
+    expectShipped('ui.clothingFabric', 'ui.heightSilhouette', 'ui.closetFaceMorphs', 'ui.closetBuilderTabs');
     const u = '/models/candidates/fel-kit-male.glb';
     expect(fabricLoadUrl(u)).toBe(u);
     expect(faceMorphLoadUrl(u, false)).toBe(u);
   });
 
-  it('loads fabric copies of the kit bodies, the coach body, the garment sets and the top packs while on', () => {
+  it('loads fabric copies of the kit bodies, the coach body, and the garment sets while on', () => {
     fabricOn();
     const bodies = [
       '/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb',
@@ -80,7 +77,7 @@ describe('clothing fabric', () => {
       '/models/kits/sets/fel-kit-male.shorts1p.fabric.glb',
       '/models/kits/sets/fel-kit-male.jerseys.fabric.glb',
     ]);
-    for (const u of ['/models/kits/sets/fel-kit-male.shorts1p.fabric.glb', '/models/kits/sets/fel-kit-female.jerseys.fabric.glb', '/models/kits/top_baseball.fabric.glb', '/models/kits/top_football.fabric.glb']) {
+    for (const u of ['/models/kits/sets/fel-kit-male.shorts1p.fabric.glb', '/models/kits/sets/fel-kit-female.jerseys.fabric.glb']) {
       expect(statSync(`public${u}`).size).toBeGreaterThan(0);
     }
     silOn();
@@ -93,6 +90,25 @@ describe('clothing fabric', () => {
       '/models/kits/sets/fel-kit-male.shorts1p.silhouette.fabric.glb',
       '/models/kits/sets/fel-kit-male.jerseys.silhouette.fabric.glb',
     ]);
+  });
+
+  // lane/art-on (2026-12-27): PR 909's copies printed a gold crest on every top, also one picked plain, and wiped the two printed jerseys to grey weave
+  it('adds no mark to a shirt: no file a player can load carries the crest, and the printed baseball and football jerseys keep their own print', () => {
+    fabricOn();
+    for (const top of ['baseball', 'football']) expect(fabricLoadUrl(`/models/kits/top_${top}.glb`)).toBe(`/models/kits/top_${top}.glb`);
+    const files = ['', '.mobile'].map((t) => `/models/coach/fel-elijah-coach.prep2${t}.glb`);
+    for (const sex of ['male', 'female']) {
+      files.push(`/models/kits/sets/fel-kit-${sex}.jerseys.glb`);
+      for (const t of ['', '.mobile', '.mobile-ktx2', '.lod1', '.lod2', '.lod3']) for (const face of ['', '.face']) files.push(`/models/candidates/fel-kit-${sex}${t}${face}.glb`);
+    }
+    const seen = new Set<string>();
+    for (const u of files) for (const sculpt of [0, 1]) {
+      setFeelOverride('ui.anatomicalSculpt', sculpt); const url = faceMorphLoadUrl(u, false); expect(url).toContain('.fabric'); if (seen.has(url)) continue; seen.add(url);
+      const js = glbJson(`public${url}`), tops = js.materials.filter((m: any) => /jersey|top_/i.test(m.name) && m.pbrMetallicRoughness?.baseColorTexture);
+      expect(tops.length, url).toBeGreaterThan(0); expect(tops.filter((m: any) => m.emissiveTexture), url).toEqual([]);
+      expect(js.images.filter((i: any) => /_gold$/.test(i.name ?? '')), url).toEqual([]);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(files.length);
   });
 
   it('gives the kit tops and shorts, the sets, the packs and the coach garments albedo, normal and ORM maps', () => {

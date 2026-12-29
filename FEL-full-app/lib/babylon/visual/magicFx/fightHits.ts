@@ -4,6 +4,7 @@
  */
 import type { Scene, TransformNode } from '@babylonjs/core';
 import { BODY, GLOW } from './batch';
+import { drawAura, type AuraState } from './fightAura';
 import { clamp01, fxKitFor, h01, outCubic, type FxDef, type FxKit, type Painter } from './kit';
 import { lookOf, type Look } from './palette';
 import { SLAM } from './worldMarks';
@@ -41,7 +42,11 @@ export class FightHits implements Painter {
   debris(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(CHUNKS, lookOf(tint ?? '#6b5a48'), at.x, at.y, at.z, 0, 0, 1, 0, k); }
   /** Gone from here, there now: the shape of the body left along the way, faint where it left and full where it lands. */
   blink(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, tint?: string): void { const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), l = lookOf(tint ?? '#cfe8ff'); if (d > 0.2) this.kit.start(FLICKER, l, from.x, from.y, from.z, from.y, dx, 0, dz, d); this.puff({ x: to.x, y: to.y + 0.3, z: to.z }, 0.9, tint); }
-  air(): void { /* its hits are the kit's own */ }
+  private readonly auras = new Map<string, AuraState>();
+  /** The fighter's meter this tick, 0 to 1; 0 takes it away. */
+  aura(key: string, x: number, y: number, z: number, level: number, hex: string): void { const a = this.auras.get(key); if (level <= 0) { this.auras.delete(key); return; } if (a) { a.x = x; a.y = y; a.z = z; a.level = level; a.hex = hex; } else this.auras.set(key, { x, y, z, level, hex }); }
+  /** (its hits are the kit's own) */
+  air(k: FxKit): void { let i = 3; for (const a of this.auras.values()) drawAura(k, a, i += 7); }
   dispose(): void { this.off(); }
 }
 

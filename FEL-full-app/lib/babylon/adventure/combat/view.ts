@@ -21,6 +21,8 @@ import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { ActorId, AdventureActor, AdventureBus, Element } from '../contracts';
 import type { CombatSystem, Telegraph } from './index';
 import { lockPoint } from './lock';
+import { COMBAT_LOCK_RING_LOW, RING, layRing, markUnder } from '../host/lockRing';   // lane/monster-bar
+import { feel } from '@/lib/feel-panel/feel';
 import { classifyHitReaction } from './reactFx';
 import { bindSwarmView, type SwarmSound } from '../host/swarmView';   // lane/lock-swarm
 import { formatLockDistance, HitPopupPool, PerfectBlockTracker, ViewComboCounter } from './lockHud';
@@ -412,6 +414,12 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   const hitPopups = new HitPopupPool();
   const perfectBlock = new PerfectBlockTracker();
   let lockBrackets: Mesh[] | null = null;
+  let quiet: Mesh | null = null;   // lane/monster-bar: the ring while a danger mark lies under it (and under a flyer on a phone), thinner and dimmer; made when first needed
+  const quietRing = (): Mesh => {
+    const m = MeshBuilder.CreateTorus('adv_lock_reticle_quiet', { diameter: 0.9, thickness: RING.thinM, tessellation: 24 }, scene);
+    m.isPickable = false; m.material = mat('adv_lock_quiet', '#e6fbff', RING.quiet); owned.push(m); return m;
+  };
+
   let perfectRingMesh: Mesh | null = null;
   let lastSyncMs = getNowMs();
   const ensureLockBrackets = (): Mesh[] => {
@@ -544,10 +552,16 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
       const me = actors.get(o.localPlayerId);
       const lock = me?.lock && me.lock.hard ? me.lock : null;
       const p = lock ? lockPoint(lock, worldLike, combat.partsOf, lp) : null;
-      reticle.setEnabled(!!p);
+      reticle.setEnabled(!!p); if (!p) quiet?.setEnabled(false);
       if (p) {
         reticle.position.set(p.x, p.y, p.z);
+        const under = !lock!.part && feel('combat.lockRingLow', COMBAT_LOCK_RING_LOW) >= 0.5 ? actors.get(lock!.actorId) ?? null : null;
+        layRing(reticle, under);   // lane/monster-bar: under the foe, not over its face
         reticle.material = lock!.part ? reticlePart : reticleBody;
+        const edgeOn = under?.grounded === false && (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile';   // under a flyer it is seen from the side, on a phone a bright white bar
+        if (under && (edgeOn || markUnder(under.pos, under.radius + RING.roomM, actors.values(), (id) => combat.telegraphOf(id)))) {   // a danger mark under it wins
+          quiet ??= quietRing(); quiet.position.copyFrom(reticle.position); quiet.scaling.copyFrom(reticle.scaling); quiet.setEnabled(true); reticle.setEnabled(false);
+        } else quiet?.setEnabled(false);
       }
       const nowMs = getNowMs();
       const dtView = Math.max(0, Math.min(0.1, (nowMs - lastSyncMs) / 1000));

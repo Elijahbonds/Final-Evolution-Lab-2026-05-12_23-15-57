@@ -1,5 +1,50 @@
 # Hand-off: magic-fx
 
+**In `lane/join-17` (2026-12-29):** Karate Endless is exactly as on `main` (`17afe2b79`). The small fix for it (`karate-endless-lock-for-main.patch`: the two guarded lines, `visual/lockedMode.ts`, its test) is NOT in that branch: the owner approved it to ship as this lane's own commit, so it comes from here. None of this lane's new effects reach the mode (`visual/magicFx/karateLocked.test.ts`; one list: `scene/lookPolicy.ts` `LOCKED_MODES`).
+
+## 2026-12-29, noon: the last two unbuilt items (switched OFF), and a fix `main` is waiting for
+
+**Read first: `docs/handoff/magic-fx-questions.md`.** `main` and `lane/finish-release` took this lane at `4d20e0b60`, before Karate Endless was put back. So **the three repairs reach Karate Endless there.** Whether the fix goes ahead of the rest is the owner's call; the patch is ready
+(`karate-endless-lock-for-main.patch`).
+
+**The two joins are done already, on the release branch, by the join session:** `castLook.ts` reads `SPELL_POSE`, and `zoneChangeOn.ts` calls `drawChange`. This branch still has the stand-in table. When the two meet, KEEP THE RELEASE'S `castLook.ts`. A trial merge in git's own memory (nothing written) conflicts in three files only:
+`docs/OWNER-DECISIONS.md`, `lib/feel-panel/knobs.ts` and `knobs.test.ts`, all rows added side by side; `elements.ts` joins by itself.
+
+**New, both 0**
+- `fx.limbOne`: a strike's streak follows the fist or foot that lands it, not whichever end is fastest. The table is `lane/fight-moves`' own (14 clips, compared with the release's `strikeReads.ts`: no difference); a test compares them wherever that file is present. NOT filmed: the strike clips are not on this branch's body.
+- `fx.heatOne`: fire spells tell the game's own heat pass (`scene/HeatHaze.ts`) where it is hot. Computers only, never with reduced motion. Seen on the computer tier: hardly visible. I would leave it off.
+
+**Measured:** wind's bolt, phone, whole flight, one frame with and without the kit: 2.5% as it is, 2.6% with `fx.clearOne`. The dodge was not measured.
+
+**Mended:** GitHub was red at `481b7fbd4` and `fc60aaff8`, on type-check only: `scripts/probes/magic-fx/br-entry.tsx`, a film page written after my own check had run. Mended at `073d37d19`. No game code was wrong.
+
+**Film tool:** `TIER=desktop VIEWS=big` is the computer tier in the game, filmed for the first time (fire wave and cone: good).
+
+**Tests.** New file `magicFx/thirdLook.test.ts` (7); no existing test changed. On this machine, over the final files: `tsc --noEmit` clean, vitest in four parts 38,741 passed, 73 not run, 0 failed, the combat, fight and feel suites 9 of 9.
+
+## 2026-12-29, morning: Karate Endless put back, and the last phases (new looks switched OFF)
+
+**Karate Endless is exactly as it was.** The owner: it "must look and play exactly as it did before". The three repairs of 2026-12-28 that reached it through shared files (the phone's slam crack, the kit models that did not draw, and with them the scene that never became ready)
+now leave it alone: `lib/babylon/visual/lockedMode.ts` is asked in `combat/combatFx.ts`, `visual/kitSurfaces.ts` and the switches. The other modes keep the repairs. Compared with a build of the release from before this lane (`d781142a`), same seed, two fights each: the same things do not draw in both
+(banner, column, statue, tree, wall, the crack), meshes 66 and 67 before, 68 and 67 now, draws 158 and 162 before, 161 and 162 now. Frame-by-frame positions differ, as they do between two runs of the OLD build. The mode's own files were never touched. Held by `lockedMode.test.ts`.
+
+**New, both at 0, never in Karate Endless, not seen by the owner yet** (sheet 6: "today" above, "new" below)
+- `fx.clearOne`: the three the films could hardly show. Wind in flight and wind's ring get a dark edge and more width; the dodge leaves a body's shape (head, shoulders, legs), not a mist. First values, by eye.
+- `fx.auraOne`: the fight modes' aura as a meter. An arc round the feet as long as the meter is full, flames on the lit part, two threads when full; what is in front of the body stays faint, so the fighter is no longer behind a column. On a phone it is part of the kit's one mesh, and it needs no particles. Worst frame over 1,800 frames, phone sideways, draws / meshes, with it on, and in brackets the shipped build as counted the same way earlier: Karate VS 131 / 55 (131 / 55), Showdown 97 / 43 (98 / 44), Duel 99 / 42 (102 / 43), Mixed Combat 106 / 45 (107 / 45). No errors, every row kept. One run each.
+
+**Filmed, nothing to mend:** the Battle Royale (`br.mts`, new: the real stage and match; the moments are sent over its bus, so it shows the drawing, not a bot casting) and two more places of the story (`film.mts` with `BEAT=b03-court` or `b05-storm` and `SPOT=here`). Water, fire, ice and lightning read on the pale island, grey paving and dark green, by day and at dusk.
+The finisher's picture in the Battle Royale missed (the rival was out by then).
+
+**Correction, skate park:** the entry of 2026-12-28 says the fault "hid the skate park's rails, half-pipe and obstacles". That was read from the model files. Photographed now at two moments, before and after the repair, the Venice skate park looks the same: nothing was missing there. It holds only for a place that uses those kit models.
+
+**Not done, and why**
+- The casting poses from `lane/fight-moves`, and the one line in `lane/world-change`: neither has landed, and the owner asked for no merges. The line is in the entry of 2026-12-28.
+- Distortion (heat haze, computers only): never built; it would add a full-screen pass.
+- `origin/lane/finish-release` was NOT merged this time. It has moved on since `d781142a`.
+- A real phone.
+
+**Tests.** All new ones are in new files, no existing test was changed: `lockedMode.test.ts` (4), `magicFx/secondLook.test.ts` (9). On this machine: `tsc --noEmit` clean, vitest in four parts 38,734 passed, 73 not run, 0 failed, the combat, fight and feel suites 9 of 9.
+
 ## 2026-12-29, last: Karate Endless is locked and has no way to the new effects
 
 **The owner:** leave it off; Karate Endless is a locked mode, do not change its files; the new effects are for the other fighting modes only, behind their switches. It had been filmed at the owner's request; its film, its trial switch and the crack drawn for it are taken out again. `fightOneOn` answers no for it
@@ -11,7 +56,7 @@ whatever `fx.fightOne` says, and a test holds that. No commit of this lane touch
 
 **The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62).
 
-**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9.
+**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9. GitHub wholly green at `25af5ade`, `ac705ee8` and `5246dcf3` (the last code commit).
 
 ## 2026-12-29, later: the fight modes switched ON
 

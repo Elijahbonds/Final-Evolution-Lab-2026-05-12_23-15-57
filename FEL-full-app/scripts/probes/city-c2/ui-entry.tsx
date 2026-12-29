@@ -13,6 +13,7 @@ import { Atom, Building2, MapPin, Sprout, Swords, Users } from 'lucide-react';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 import { CityLoader } from '@/app/play/city/loader';
+import { CoastLoader } from '@/app/play/coast/loader';   // lane/homes-cities: ?view=coast
 import { SanctuaryLoader } from '@/app/play/sanctuary/loader';
 import { Chip } from '@/components/ui/fel/chip';
 import { CompactDoors } from '@/components/shell/compact-doors';
@@ -79,6 +80,7 @@ const view = q.get('view') ?? 'city';
 const root = createRoot(document.getElementById('root')!);
 W.__view = view;
 if (view === 'city') root.render(createElement(CityLoader, { signedIn: true }));
+else if (view === 'coast') root.render(createElement(CoastLoader, { signedIn: true }));
 else if (view === 'chips') root.render(createElement(Chips));
 else if (view === 'sanctuary') root.render(createElement(SanctuaryLoader, { signedIn: true } as never));
 else if (view === 'end') root.render(createElement(EndScreen, endProps as never));

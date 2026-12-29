@@ -83,7 +83,7 @@ export function clearOfIron(p: V3, rim: V3, ringR: number, ballR: number): V3 {
   return { x: rim.x + ux * r, y: rim.y + ky * c, z: rim.z + uz * r };
 }
 
-export function startFlush(release: V3, rim: V3, ringR: number, ballR: number, throwV = FLUSH_THROW_V, maxFall = NET_MAX_FALL): FlushState {   // NET EXIT (2026-09-17): a bigger slam throws it harder
+export function startFlush(release: V3, rim: V3, ringR: number, ballR: number, throwV = FLUSH_THROW_V, maxFall = NET_MAX_FALL, liftPace = 1): FlushState {   // NET EXIT (2026-09-17): a bigger slam throws it harder
   const dx = release.x - rim.x, dz = release.z - rim.z, r0 = Math.hypot(dx, dz);
   const ux = r0 > 1e-4 ? dx / r0 : 0, uz = r0 > 1e-4 ? dz / r0 : 1;   // no offset: the court side (+z)
   const rIn = Math.min(r0, Math.max(0, ringR - ringClearance(ballR) - 0.012));   // inside the ring with daylight
@@ -107,7 +107,7 @@ export function startFlush(release: V3, rim: V3, ringR: number, ballR: number, t
     lift[HUMP_N] = 0;   // off the lip at the base height (the ball is inside the ring by then)
   }
   const peak = Math.max(...lift);
-  const lipSec = FLUSH_LIP_SEC * Math.min(1, Math.max(0.4, (r0 - rIn) / 0.2)) + peak * 1.0;
+  const lipSec = FLUSH_LIP_SEC * Math.min(1, Math.max(0.4, (r0 - rIn) / 0.2)) + peak * liftPace;   // `liftPace`: seconds for each metre it has to climb over the iron (hoops.slamOver: a slam's, not a float's)
   return { phase: 'lip', t: 0, pos: { ...from }, vel: { x: 0, y: 0, z: 0 }, ux, uz, lipSec, lift, throwV, maxFall: Math.max(maxFall, throwV), ...base };
 }
 

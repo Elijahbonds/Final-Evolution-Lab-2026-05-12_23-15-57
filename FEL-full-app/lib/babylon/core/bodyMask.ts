@@ -24,6 +24,7 @@
 // is prepared and the shoe's late fold has landed) and again whenever applyKit changes what is shown. The GLB and the
 // container's geometry are untouched: the body takes a unique geometry once, and its loaded indices are kept on the mesh
 // so every re-mask starts from the full body.
+import { skinFloats } from './skinFloats';
 import { BoundingInfo, Matrix, Vector3 } from '@babylonjs/core';
 import { clothingFabricOn } from './clothingFabricSwitch';
 import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@babylonjs/core';
@@ -32,7 +33,7 @@ import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { bakedHideStill } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { feel } from '../../feel-panel/feel';
-import { TAILORED_EDGE, TAILORED_REACH, isTailored, outsideIndices } from './clothTailored';   // lane/cloth-bar: the tailor's garments are worn as made
+import { TAILORED_EDGE, TAILORED_REACH, isTailored, outsideIndices, tuckShorts, wholeIndices } from './clothTailored';   // lane/cloth-bar: the tailor's garments are worn as made
 import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
 /** How far under a garment (from its open edge, metres) the skin must be before it is hidden. Tops and shorts leave a
@@ -664,9 +665,9 @@ function fitToBind(mesh: Mesh, body: Mesh, target: Float32Array, delta: Float32A
 /** World positions and normals of a skinned mesh in the pose its skeleton holds now (the vertex shader's math). */
 export function skinnedWorld(mesh: Mesh, positions?: ArrayLike<number>): { P: Float32Array; N: Float32Array } | null {
   const sk = mesh.skeleton;
-  const pos = positions ?? mesh.getVerticesData('position'), nrm = mesh.getVerticesData('normal'), mi = mesh.getVerticesData('matricesIndices'), mw = mesh.getVerticesData('matricesWeights');
+  const pos = positions ?? mesh.getVerticesData('position'), nrm = mesh.getVerticesData('normal'), mi = skinFloats(mesh, 'matricesIndices'), mw = skinFloats(mesh, 'matricesWeights');
   if (!sk || !pos || !nrm || !mi || !mw) return null;
-  const mie = mesh.getVerticesData('matricesIndicesExtra'), mwe = mesh.getVerticesData('matricesWeightsExtra');
+  const mie = skinFloats(mesh, 'matricesIndicesExtra'), mwe = skinFloats(mesh, 'matricesWeightsExtra');
   const M = sk.getTransformMatrices(mesh);
   const W = mesh.computeWorldMatrix(true).m;
   const n = pos.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
@@ -755,6 +756,16 @@ export function nextAfterRender(scene: Scene, cb: () => void): void {
 /** RUNUP-STALL-6: the most frames a paced fitting waits out its body's first draw. */
 export const FIRST_DRAW_WAIT_MAX = 3;
 
+/** lane/travel: in a scene that fits its bodies one a frame, may this body's accessories be measured in this frame? One body's are. */
+const measured = new WeakMap<object, number>();
+export function mayMeasureNow(scene: Scene): boolean {
+  if (!maskPaced.has(scene)) return true;
+  const f = frameOf(scene);
+  if (measured.get(scene) === f) return false;
+  measured.set(scene, f);
+  return true;
+}
+
 function queueMask(scene: Scene, job: () => void): void {
   let q = maskQueues.get(scene);
   if (q) { q.push(job); return; }
@@ -827,6 +838,11 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   scene.onAfterRenderObservable.addOnce(run);
 }
 
+/** Where a body's joints are (world metres), and whether any of them has gone further than a cloth's own gap. */
+const MOVED_M = 0.004;
+function jointsNow(body: Mesh): number[] { const out: number[] = []; for (const b of body.skeleton?.bones ?? []) { const p = b.getTransformNode()?.getAbsolutePosition(); if (p) out.push(p.x, p.y, p.z); } if (!out.length) { const p = body.getAbsolutePosition(); out.push(p.x, p.y, p.z); } return out; }
+const jointsMoved = (a: number[], b: number[]): boolean => a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > MOVED_M);
+
 /** Mask now (the skeleton must hold a pose — after a render). Returns the result, or null when nothing could be measured. */
 export function maskBodyNow(body: Mesh, meshes: AbstractMesh[], why?: Record<string, number>): MaskResult | null {
   // RUNUP-STALL-5: the fitting's steps, run to the end in this call (exactly the work, and the order, it always did)
@@ -845,10 +861,15 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   const meta = body.metadata as typeof md;
   if (isShrunk(body)) return null;   // mid spawn-in: the margins are world metres and the body is millimetres tall (see isShrunk)
   const bodySkin = skinnedWorld(body); if (!bodySkin) return null;
+  const stood = jointsNow(body);
   meshes = withSiblings(body, meshes);
   try { fitShortsUnderTop(body, bodySkin, meta.felBodyIndices0!, meshes); } catch (e) { console.warn(`[FEL-KIT] waistband fit skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   yield;   // RUNUP-STALL-5: step 1 done (the body's skin)
   if (body.isDisposed()) return null;
+  // The tailor's clothes have no baked hide, so theirs is measured here, and in a paced scene (the Dunk Contest, the Coast) that is a frame after the skin: a player who
+  // ran in between had his shirt and shorts held against the place he stood before, nothing was found covered, and his thighs came through (scripts/probes/clothes-check).
+  // So the skin is read again when he has moved. Only for those clothes: a locked mode wears none and measures as it did.
+  if (meshes.some((m) => m.isVisible && isTailored(m)) && jointsMoved(stood, jointsNow(body))) Object.assign(bodySkin, skinnedWorld(body));
   const bySlot = new Map<string, MaskSurface[]>(), ownCut = new Set<string>();   // ownCut (lane/cloth-bar): slots worn by the tailor's garments
   for (const m of meshes) {
     const slot = maskSlotOf(m.name); if (!slot || !m.isVisible || m.isDisposed() || !(m as Mesh).skeleton) continue;
@@ -858,14 +879,14 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     // flare in the mask). A shoe is measured AS flared: the shin under its collar is only hidden deep below the rim, so nothing
     // can slide out, and the flared collar is what closes the Achilles strip (GPU: the male boot's back view 936 px flared vs
     // 1757 px un-flared at the hang).
-    const s = skinnedWorld(m as Mesh, slot === 'shoes' ? undefined : (m as { __felFlare0?: Float32Array }).__felFlare0); const ind = (m as Mesh).getIndices(); if (!s || !ind) continue;
+    const s = skinnedWorld(m as Mesh, slot === 'shoes' ? undefined : (m as { __felFlare0?: Float32Array }).__felFlare0); const ind = wholeIndices(m); if (!s || !ind) continue;
     (bySlot.get(slot) ?? bySlot.set(slot, []).get(slot)!).push({ P: s.P, N: s.N, ind: isTailored(m) ? ind.slice(0, outsideIndices(m, ind.length)) : ind });
     if (isTailored(m)) ownCut.add(slot);
   }
   yield;   // RUNUP-STALL-5: step 2 done (the garments' skins)
   if (body.isDisposed()) return null;
   try { trimTubesUnderTops(body, bySlot.get('tops') ?? []); } catch (e) { console.warn(`[FEL-KIT] accessory trim skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
-  const mi = body.getVerticesData('matricesIndices'), mw = body.getVerticesData('matricesWeights');
+  const mi = skinFloats(body, 'matricesIndices'), mw = skinFloats(body, 'matricesWeights');
   const bones = body.skeleton!.bones;
   const bodyBoneWeight = (v: number, re: RegExp) => { if (!mi || !mw) return 0; let w = 0; for (let k = 0; k < 4; k++) if (mw[v * 4 + k] > 0 && re.test(bones[mi[v * 4 + k]]?.name ?? '')) w += mw[v * 4 + k]; return w; };
   // lane/perf-carry (kit.bakedHide): applyKit already put the baked hide for exactly these garments on the body before its first
@@ -904,6 +925,8 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
       }
     } catch (e) { console.warn(`[FEL-KIT] layer gap skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   }
+  // lane/cloth-bar: the tailor's shorts are not drawn where his shirt lies well over them
+  { const over = meshes.some((m) => maskSlotOf(m.name) === 'tops' && m.isVisible && !m.isDisposed() && isTailored(m)); for (const m of meshes) if (maskSlotOf(m.name) === 'shorts' && m.isVisible && !m.isDisposed() && isTailored(m)) tuckShorts(m as Mesh, over); }
   shareBodyBounds(body, meshes);   // after the shoe's late fold, which refreshed its own box
   if (!baked) {   // (baked: the body already wears these indices, set by applyKit before the first frame)
     if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin

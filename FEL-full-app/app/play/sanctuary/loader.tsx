@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { GameLoading } from '@/components/games/game-loading';
 import { cityBackFor } from '@/lib/adventure/city/cityLinks';   // lane/city-c2: opened from the city's Garden Gate, the way out is the city
+import { sailTo } from '@/lib/adventure/world/sail';   // lane/travel (world.seams): out through the haze, without a page
 import { sanctuaryBackFor } from '@/lib/sanctuary/door';   // lane/sanctuary-finish: opened from the Coast's gate sign or the story's end card
 
 // The Babylon stage is client-only (WebGL); the page stays a server component (its metadata and the session read).
@@ -22,7 +23,7 @@ export function SanctuaryLoader({ signedIn }: { signedIn: boolean }) {
     <>
       <Stage signedIn={signedIn} />
       {city ? (
-        <Link href={city.href} data-testid={city.label === 'City' ? 'sanctuary-back-city' : 'sanctuary-back-door'} aria-label={city.label === 'City' ? 'Back to the city' : `Back to the ${city.label === 'Coast' ? 'Coast' : 'story'}`} className={cls}>
+        <Link href={city.href} onClick={(e) => { if (city.label !== 'Story' && sailTo(city.label === 'City' ? 'city' : 'coast')) e.preventDefault(); }} data-testid={city.label === 'City' ? 'sanctuary-back-city' : 'sanctuary-back-door'} aria-label={city.label === 'City' ? 'Back to the city' : `Back to the ${city.label === 'Coast' ? 'Coast' : 'story'}`} className={cls}>
           <ChevronLeft aria-hidden className="h-5 w-5" /> {city.label}
         </Link>
       ) : (

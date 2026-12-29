@@ -1,26 +1,23 @@
 // lane/fel-quality-phase2-height-silhouette: coach at 1.91 m, builder height in metres, athletic builder proportions, lighter LOD hair.
 import { readFileSync, statSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NullEngine, Scene, SceneLoader, Vector3 } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
 import { faceFarLodUrl, faceLodSetOf, faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
 import { COSMETIC_CLAMP, clampCosmetic, playScales } from '@/lib/babylon/core/playFrame';
 import { applyProportions } from '@/lib/babylon/core/playerIdentity';
 import type { SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
-import {
-  BUILDER_STANDING_M, COACH_STANDING_M, HEIGHT_SILHOUETTE, SILHOUETTE_HEIGHT_M, SILHOUETTE_HEIGHT_SCALE,
-  chosenBuilderHeightM, heightScaleForMetres, kitOfSilhouetteCopy, silhouetteCopyOf, silhouetteLoadUrl,
-} from '@/lib/babylon/core/heightSilhouetteSwitch';
+import { BUILDER_STANDING_M, COACH_STANDING_M, SILHOUETTE_HEIGHT_M, SILHOUETTE_HEIGHT_SCALE, chosenBuilderHeightM, heightScaleForMetres, kitOfSilhouetteCopy, silhouetteCopyOf, silhouetteLoadUrl } from '@/lib/babylon/core/heightSilhouetteSwitch';
 import { measuredStandingHeight, stampSilhouette } from '@/lib/babylon/core/heightSilhouette';
 import { garmentSetsFor } from '@/lib/babylon/core/kitGarmentSet';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.heightSilhouette', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.heightSilhouette'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const glb = (f: string) => `data:model/gltf-binary;base64,${readFileSync(f).toString('base64')}`;
 let n = 0;
@@ -35,11 +32,8 @@ async function load(file: string, meta: Record<string, unknown> = {}): Promise<S
 const C = 'public/models/candidates/';
 
 describe('height silhouette', () => {
-  it('adds one new switch that is off by default and leaves the existing switches off', () => {
-    expect(HEIGHT_SILHOUETTE).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.heightSilhouette')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')?.def).toBe(0);
+  it('is one switch, as the owner turned it on (2026-12-26), and at 0 the height range and the files are the ones of before', () => {
+    expectShipped('ui.heightSilhouette', 'ui.closetFaceMorphs', 'ui.closetBuilderTabs');
     expect([...COSMETIC_CLAMP.height]).toEqual([0.96, 1.04]);
     expect(clampCosmetic(1.2, 'height')).toBe(1.04);
     expect(silhouetteLoadUrl('/models/candidates/fel-kit-male.glb')).toBe('/models/candidates/fel-kit-male.glb');

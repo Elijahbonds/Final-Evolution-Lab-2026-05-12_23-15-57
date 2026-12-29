@@ -10,6 +10,7 @@
  *                 while off screen; a "!" over each one whose quest is on offer
  */
 
+import { throughSteps } from './steps';
 import {
   Color3, Color4, DynamicTexture, Mesh, MeshBuilder, SceneLoader, StandardMaterial, TransformNode, Vector3, Vector4, VertexBuffer, VertexData,
   type Scene,
@@ -68,7 +69,10 @@ const paint = (m: Mesh, hex: string): Mesh => {
 
 /** `heavyAfterSec`: the market kit and the townsfolk's bodies (the town's two downloads) start this long after the zone's first
  *  frame, not during its load (coast-d d1: loading them with the zone made it playable about 5 s later on the rig). */
-export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneTownView {
+export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneTownView { return throughSteps(zoneTownSteps(scene, o)); }
+
+/** lane/travel (world.seams): the same build, able to stop between its steps. */
+export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): Generator<void, ZoneTownView> {
   const root = new TransformNode('coast_town', scene);
   const mats: StandardMaterial[] = [], texs: DynamicTexture[] = [];
   const vcMat = new StandardMaterial('coast_town_mat', scene); vcMat.specularColor = new Color3(0.1, 0.1, 0.1); mats.push(vcMat);
@@ -84,6 +88,7 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
     roof.rotation.x = Math.PI / 4; roof.position.set(cx, base + h.h, cz); parts.push(roof);
     const door = paint(MeshBuilder.CreateBox(`${h.id}_door`, { width: 1.2, height: 2.1, depth: 0.12 }, scene), '#5B3A29');
     door.position.set(cx, terrainY(cx, h.minZ) + 1.05, h.minZ - 0.05); parts.push(door);
+    yield;
   }
   // the sports markers
   const markerAt = (s: SportSpot): [number, number, number] => [s.at[0], terrainY(s.at[0], s.at[1]), s.at[1]];
@@ -115,7 +120,9 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
     }
   }
   if (o.detail) for (const b of townDetails({ sports: o.sports })) parts.push(buildDetailBox(scene, b));
+  yield;
   const town = Mesh.MergeMeshes(parts, true, true)!;
+  yield;
   town.name = 'coast_town_built'; town.material = vcMat; town.isPickable = false; town.receiveShadows = true; town.parent = root;
   town.freezeWorldMatrix();
 
@@ -126,6 +133,7 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
   street.updateMeshPositions((pos) => { for (let i = 0; i < pos.length; i += 3) pos[i + 1] = terrainY(cxs + pos[i], STREET.z + pos[i + 2]) + 0.04; }, true);
   street.position.set(cxs, 0, STREET.z);
   const tile = groundTextureFor(scene, 'concrete', len / TILE_M.concrete, (STREET.halfWidth * 2) / TILE_M.concrete); texs.push(tile);
+  yield;
   const sm = new StandardMaterial('coast_street_mat', scene); sm.diffuseTexture = tile; sm.diffuseColor = Color3.FromHexString('#D9D2C3'); sm.specularColor = Color3.Black(); mats.push(sm);
   street.material = sm; street.isPickable = false; street.receiveShadows = true; street.parent = root;
 
@@ -154,6 +162,7 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
     atlas.update();
   }
 
+  yield;
   // the market strip: the shipped boardwalk kit, once
   const kitAt = new TransformNode('coast_market', scene); kitAt.parent = root;
   kitAt.position.set(MARKET.x, terrainY(MARKET.x, MARKET.z) - 0.05, MARKET.z);

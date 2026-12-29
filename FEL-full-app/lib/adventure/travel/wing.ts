@@ -65,6 +65,9 @@ export class Wing {
     } else this.mode = this.mode === 'carry' ? 'beside' : 'carry';
   }
 
+  /** The world round you was changed (world.seams): it comes along at your side, or under you, as it was. */
+  shift(d: { x: number; y: number; z: number }): void { this.pos.x += d.x; this.pos.y += d.y; this.pos.z += d.z; }
+
   sendAway(): void { if (this.mode !== 'away') { this.mode = 'leaving'; this.t = 0; } }
 
   step(me: WingRider, dt: number): void {

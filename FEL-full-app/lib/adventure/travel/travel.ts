@@ -53,6 +53,9 @@ export class Travel {
 
   useWing(w: Wing | null): void { this.wing = w; }
 
+  /** A place where no board comes out (the garden): the button is not offered there, and does nothing. */
+  boardless = false;
+
   /** Each sim step, after the place has cleared the presses it does not use: `raw` is the input before that. */
   input(out: MoveInput, raw: { fuse: boolean; descendHeld: boolean }): void {
     out.descendHeld = raw.descendHeld;   // the mapper only says it in flight
@@ -69,7 +72,7 @@ export class Travel {
       if (!on.grounded && on.state === 'air') on.wantsFlight = true;   // falling: you are flying while it comes (the sim takes off by itself)
       return;
     }
-    if (!this.ride) return;
+    if (!this.ride || this.boardless) return;
     const r = this.ride.getSnapshot();
     if (this.me().state === 'flight') this.ready = !this.ready;
     else if (r.ride !== 'none') this.ride.request('none');
@@ -84,8 +87,9 @@ export class Travel {
     const r = this.ride?.getSnapshot() ?? { ride: 'none' as const, boardOk: false };
     const p = this.plane, inPlane = !!p?.flown, flying = me.state === 'flight';
     if ((flying || inPlane) && r.ride !== 'none') this.ride!.request('none');
+    if (this.boardless) this.ready = false;
     if (this.ready && me.grounded) { this.ready = false; if (r.boardOk) this.ride!.request('board'); }
-    this.ui.set({ on: true, way: inPlane ? 'plane' : w?.carrying ? 'partner' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null, wing: !w || inPlane || (me.grounded && !w.carrying) ? null : w.mode === 'away' || w.mode === 'leaving' ? 'call' : 'here' });
+    this.ui.set({ on: true, way: inPlane ? 'plane' : w?.carrying ? 'partner' : flying ? 'fly' : r.ride === 'none' ? 'foot' : r.ride, air: me.state === 'air', board: !!this.ride && !this.boardless && !inPlane && (flying || r.boardOk), ready: this.ready, plane: inPlane ? p!.refused : p && !flying && p.near(me.pos) ? 'near' : null, wing: !w || inPlane || (me.grounded && !w.carrying) ? null : w.mode === 'away' || w.mode === 'leaving' ? 'call' : 'here' });
   }
 
   dispose(): void { this.ready = false; this.ui.reset(); }

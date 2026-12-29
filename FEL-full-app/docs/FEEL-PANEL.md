@@ -1143,8 +1143,21 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.changeStory` **0** (`lib/adventure/change/story/storyChangeOn.ts` `WORLD_CHANGE_STORY`; lane/world-change, NEW, ships OFF, needs
+  `fx.magicOne`): with no chapter running, your own spells change World 1's field and last arena: earth raises a wall, a ramp (running) or a pillar
+  (in the air) for 20 s, the others leave a mark; no craters. Foes walk round stone and break it when there is no way round. 0 = nothing built.
+- `world.changeSoft` **0** (`lib/adventure/change/soft/softChangeOn.ts` `WORLD_CHANGE_SOFT`; lane/world-change, NEW, ships OFF, needs
+  `world.showMoves` and `fx.magicOne`): 1 = computers, 2 = phones too: spells leave flowers, frost, a puddle or chalk for seconds on open level
+  street in Venice and Lanternside. Nothing dug, raised, burnt or broken. 0 = nothing built.
+- `world.changeReact` **0** (`lib/adventure/change/reactOn.ts` `WORLD_CHANGE_REACT`; lane/world-change, NEW, ships OFF): changes act on each other
+  (water puts out scorch and a burning bush, fire dries a puddle, wind sweeps marks, lightning runs through touching puddles); in the story a dark patch
+  hides you from foes 5 m off or more; five old lamps on Palm Key wake to light and give back energy. 0 = nothing built.
+- `world.changeShared` **0** (`lib/adventure/change/shared/sharedOn.ts` `WORLD_CHANGE_SHARED`; lane/world-change, NEW, ships OFF, needs a party
+  server started with `NETD_GROUND_ON=1`): your party stands on the same changed ground on the Coast (and in the city with `world.changeSoft`).
+  0 = nothing built, nothing sent.
 - `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
-  grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+  grey hollows (the southern dunes, Reef Rock, Gull Key); the land, palms and rocks are grey and no brush grows; light brings the colour back for good (save flag
+  `coast.colour`). Finished 2026-12-29, waits for the owner's review. 0 = all in colour, nothing painted.
 - `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
   palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
   crates and the ring are not there.
@@ -9346,6 +9359,51 @@ Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes 
 a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
 `--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
 
+### The story's monsters, sculpted (lane/monster-bar, 2026-12-26; owner: the monsters must stand beside the best in games)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.monsterOne` | **0** | 1 = the storm-born that have a finished body wear it in Chapter 2. First the Downpour: an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. One mesh, one material, one draw; its own clips for waking, standing, walking, both blows, a hit, being open and being beaten, all paced by the fight's own timings. 0 = the stand-ins exactly as before, and no file is fetched. The hit shape, the timings, the damage and the steering are the same either way: nothing of it is read by the simulation. A file that fails to load or fails the creature gate leaves the stand-in. |
+
+New numbers, looks only, flagged for the owner's eye (`lib/babylon/creatures/monsterMotion.ts`, `monsterOne.ts`): the ease between two clips 0.10 s into
+a blow, 0.22 s into the open stand, 0.28 s back to standing, 0.18 s and 0.12 s into waking and the defeat; the walk is a full walk from 0.9 m/s;
+the storm's wall lights softly once when it rises, when the overhead lands and when it falls (+0.42 at most, a third of it left after 0.35 s;
+none with reduced motion).
+It lies as a heap until the player is 30 m away (its notice range, 20 m, is untouched). Beaten, it finishes its own 2.05 s even though the next scene has begun,
+then goes back into the court in 0.9 s; if it stands between the camera and the player it turns see-through in 0.15 s and starts to go down after 0.75 s.
+It stands 5% larger than it was sculpted (3.27 m at rest, 3.4 m reared up; the hit shape stays 3.2 m tall and 1.1 m round). It casts a shadow on a
+computer, not on a phone.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.ch2FightLight` | **0**, 1 since `lane/ch2-light` | 1 = the storm lights its own fights, whichever body the foe wears: the storm's wall is drawn behind the fight only (between the camera and the fight it was what turned the floor black), the court is wet and catches a low cool light from behind the foe, the stand-ins get a cool edge. No lamp, no draw added. |
+| `story.seeThrough` | **0**, 1 since `lane/ch2-light` | 1 = a hoop's post between the camera and the player is drawn with fine holes, so it never hides you. The camera, the hoop and the shots are unchanged. |
+
+New numbers (`world/ch2/fightLight.ts`, `host/seeThrough.ts`), looks only: the low light 9 m behind the foe and 5 m up; the court's cool light 0.05, its
+streak 0.55, its sheen 0.20; the stand-in's edge 0.55; the see-through cone 1.7 m wide at the player, 0.3 m at the eye, one point in twelve left standing.
+
+Added to the three above (lane/monster-bar, 2026-12-26):
+
+| Knob | Ships | What it does |
+| --- | --- | --- |
+| `story.foeFacing` | **0** | 1 = the drawn body of a foe turns to whoever it is after, you or your partner. A blow turns a foe the way it was pushed, so you fought its back. The fight's own facing (guard, lock points, where a blow lands) is unchanged. |
+
+`host/foeFacing.ts`, looks only: turns at 4.5 rad/s at most, held through a strike. Changed since the lines above: the court's streak 0.55 to 0.30 (it
+read as pink beside the red danger mark), and half the court's light once no foe is up. A beaten sculpted body that would stand before the player drops
+flat in 0.26 s and is under the court 0.16 s later, in place of the see-through it had. On a computer the see-through things of the fight stay out of
+the depth the corner-darkening reads (`story.ch2FightLight`).
+
+Changed again, looks only (lane/monster-bar, 2026-12-26):
+- `story.seeThrough`: the hoop that stands between the camera and the player now fades out whole in 0.16 s and comes back the same way (it had
+  fine holes in a cone, whose edge read as grain on the arriving board). It goes when the line from the eye to the player passes within 0.9 m of it and
+  comes back past 1.25 m (`host/seeThrough.ts` SEE).
+- `art.monsterOne`, the Downpour: thrown up, it hangs in a clip of its own (1.5 s) and lands in another (0.8 s, squash and dust); before, it held its
+  stunned pose in the air. It is drawn at least 1.8 m from the player (its fight place is unchanged). Beaten, it comes apart into 20 pieces that
+  part 2.4 m/s to either side of the camera's line, and the court takes them from 0.36 s on; before, it dropped flat (`creatures/crumble.ts` CRUMBLE).
+  A small one in the player's way goes under in 0.34 s.
+- `art.monsterOne` on phones: up to three of a kind are drawn as one skinned mesh (`creatures/monsterPack.ts`).
+- The sculpted bodies stay out of a computer's corner-darkening; a soft dark disc under each (3.6 m / 0.75 under the Downpour) keeps it on the floor.
+
 ## rig-bar-drop: two ways down from the rim (group "Art · players", lane/rig-bar-drop, 2026-12-26)
 
 | knob | ships | what it does |
@@ -9355,6 +9413,43 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## art-on: the owner's quality phase 2, switched on (group "Look", lane/art-on, 2026-12-26)
+
+The owner, 2026-12-26: "Turn it on". The eight switches of PR #909, as they ship now. They act on today's bodies (kit, coach, crowd); a finished body (`art.heroOne`, `art.castOne`, `art.ownerOne`)
+spawns exactly as with all of them at 0.
+
+| knob | was | ships | what it does, and what was mended before it went on |
+|---|---|---|---|
+| `ui.cleanRigging` | 0 | 1 | Shoes stand on the floor instead of in it. Mended: the twist limit was counted from zero, not from the resting pose, and folded every leg; the surplus turn goes to the wrist or the foot, so no hand or foot leaves its place (the twist limit, over 991 library clips and 299 match clips: 0 cm); the upper arms are not held; the hips rise 6 cm at most and the knees take the rest, or a landing lost its crouch (`HIPS_LIFT_M`, `LOW_HIPS_M`: by measure, not yet felt); the lift is taken back on the next frame; downhill the floor goes with the body. It also seats a ball in the left hand as in the right (24 cm across the palm frame), for everybody alike The layers after it level the feet in a low stance: how far is read at the end of the frame and counted in on the next (`SOLE_EASE_SEC` 0.12, by eye), or the soles hung 2.5 cm over the floor in the 1v1 |
+| `ui.cleanRigging`, `ui.anatomicalSculpt`, `art.heroFloor` in the Dunk Contest, the Dunk Duel, the Physics Arena and Karate Endless (in the last two `ui.stylizedShading` too) | on | never | (lane/feet-floor, 2026-12-29) The owner: the Venice dunk and the dunk contest stay locked, "leave today's dunk as it is". Neither rigging layer is put on a body there, the body is today's file and not its sculpted copy, and the left hand holds the ball where it did, whatever the switches say (`LOCKED_DUNK_MODES`): every joint bit for bit as before (`tests/feet-floor/dunk-locked.test.ts`). Found while checking: both had moved it. assumption: the Dunk Duel is locked with the contest. The Physics Arena is frozen ("Fixes only, no new features") and Karate Endless is locked ("Leave Karate Endless exactly as it is; don't touch it") |
+| `art.heroFloor` | (new) | 1 | (lane/feet-floor, 2026-12-28) Only where a finished body is shown (`art.heroOne`, which ships 0). Its shoes are made 28 mm under the body; a spawn lifts it by that and the mode puts it back on 0, so it stood 3 cm in the court and 6 to 20 in a stance. Now the floor is one place's for every body: toes under it come up at the ankle (`TOES_UP_MAX` 45 degrees, never past level), then the hips and knees take the rest. Over the 1v1's 186 clips the lowest corner of the shoes: middle -6.0 cm, now -0.1 (`scripts/probes/art-on/floor.mts`). `HEEL_BACK` 0.45, `SIDE` 0.3, `TIP_AHEAD` 0.6: where a shoe touches, from the two bodies' own shoes |
+| `ui.stylizedShading` | 0 | 1 | Computers only (2026-12-29): on the emulated phone 3v3 was 6 % slower with it and its slowest frames 10 % (three runs each; 1v1 and the Dunk level), so phones keep today's shading (`ui.phoneLight`). Softer light shapes on skin, hair and cloth. Mended: a copied material lost the player's skin, hair and kit; and the colour a player picked stays the colour he sees (it was 15 % lighter on a middle skin, 30 % on hair, 12 % on cloth). Tuned for that: skin `rampStrength` 0.78 → 0.55, `warmShadowLift` 0.085 → 0.04, a new `level` (skin 0.55, hair and cloth 0.6), hair `hairHighlight` 0.24 → 0 and `rimStrength` 0.24 → 0.05 (`scripts/probes/art-on/tone.py`) |
+| `ui.muscleDeformation` | 0 | 0 | Stays off: joints keep their volume in a deep bend, but nobody could see it in the pictures, and the stretch moves a hand up to 2.7 cm and a foot up to 2.3 cm from where the move has them (`scripts/probes/art-on/muscle.mts`) |
+| `ui.closetBuilderTabs` | 0 | 1 | Ten builder tabs in the Closet. Mended: the face scan and Randomise are in the Body and Features tabs; with `art.builderBar` on, that builder's own tabs stay |
+| `ui.closetFaceMorphs` | 0 | 1 | The face controls move the face on the body. A phone in a match loads the bigger file only for a look that uses it, and only for the player himself; its 17 MB are the coach's coily hairstyle alone, so a player who wears that gets its colour map (5.6 MB) and the maps of the six kit hairstyles go (8.4 MB) A slider at its end now goes 1.6 to 2.6 times as far as the shape was sculpted (`FACE_TRAVEL`, by eye): nose width 2.3 → 5.5 mm a side, mouth width 2.1 → 5.5, lips 3.1 → 6.9 forward, nose length 3.7 → 7.4, eye tilt 1.5 → 3.3 |
+| `ui.clothingFabric` | 0 | 0 | Stays off: close up in the Closet the weave reads as a crumpled towel (its threads are about ten times too thick, its folds are in the picture, not on the body). To come back as a fine even knit. Mended on the way: the copies printed a gold crest on every top, also one picked plain: out of every file that loads here (`scripts/avatar/plain-shirts.py`; the `.silhouette.` copies still carry it, so run it over them before `ui.heightSilhouette` goes on). The baseball and football jerseys keep their own print: their copies had wiped it |
+| `ui.anatomicalSculpt` | 0 | 1 | Relief on the coach's body and the crowd, on computers. Kit players have no such file at these settings |
+| `ui.heightSilhouette` | 0 | 0 | Stays off: it takes players in casual modes from 96 to 104 % of the frame to 83 to 119 %, and stands the coach body at 1.91 m; the frame is a decision in force |
+| `ui.phoneLight` | new | 0 | The soft shading on phones too. Waits for a try on a real phone: the numbers above come from an emulated one that draws in software. The owner's try, his account only, one visit, unpaid and unscored: `/play/threevthree?playtest=1&phonelight=1`, beside the same address without `&phonelight=1` |
+| `ui.phoneFullBodies` | new | 0 | 0 = a phone loads the light files (1v1: 137 MB of textures, today 135). 1 = the full copies there too: 261 MB, over the 156 MB row |
+## The phone's monsters: one painted map (lane/monster-bar, 2026-12-26)
+
+`art.monsterOne` (0 = today, unchanged). With it on, a phone draws the four storm-born bodies with their own light material
+(`lib/babylon/creatures/stormLean.ts`): one map with hollows, cracks and glow painted in, lit at the corners, drawn before the court. A computer
+keeps the four maps. The look numbers are `LEAN` in that file; the paint's strength is at the top of `scripts/creatures/storm/phone.mts`.
+Given up on a phone: relief that moves with the light, and shadows falling on the body. The court's wet pattern (`story.ch2FightLight`) is one
+small map made once. What looks down at the court catches a little red light on a computer too (`STORM_BOUNCE` 0 → 0.42), so raised hands are not black.
+
+On a phone the bodies are also kept out of the shadow map (`lib/babylon/scene/phoneCasters.ts`, by name; the soft dark under their feet stands in),
+and their files were thinned: `relay.py` (fewer points for the same triangles) and `lighter.mts` (the flattest stone first). Triangles before → after:
+Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm Skitter 1,357 → 1,084. No knob of their own.
+Since 2026-12-29, all inside `art.monsterOne`: the Downpour stands taller between blows (trunk +0.15 m, head top 3.38 to 3.45 m for 3.25 to 3.31 m; the
+fight's 3.2 m is untouched); its heap is gone 0.53 s after it breaks up, for 0.80 s; the Storm Skitter's lamp turns to the player and follows him over the
+drop (drawn only), where he used to see its back.
+Phone cost, 2026-12-29, software graphics, both bodies by turns in one fight, whole frames: Drizzle's fight +0.8 % (0.3 to 1.3), the Downpour +4.8 % (3.9 to 5.3).
+Tried on the Downpour and not kept, because nothing was gained: one bone a point, a cheaper sum in its shader, a smaller soft dark under it (4.7, 3.6 to 5.7).
+The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
 
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
 
@@ -9426,6 +9521,40 @@ PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same  
 WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
 ```
 
+## hoops-p4-fix: two faults in hoops phase 4 (lane/hoops-p4-fix, 2026-12-27)
+
+No new knob, and nothing changes while these two stay at 0.
+
+| knob | ships | what changed at 1 |
+|---|---|---|
+| `hoops.handChangeSmoothOn` | 0 (as before) | A crossing starts from the arms as they are drawn. It started from the end of the crossing before: 55 degrees in one frame in a bench test, now 25 at most. When a crossing ends, the arms are followed home instead of let go |
+| `hoops.shotBodyFeelOn` | 0 (as before) | The foot hold moves the whole drawn body with its bones and the ball in the hand; it moved one mesh, the face of a finished player. The ball held after a release stays in the hand; it stood in the air and the hand went 10 cm into it in a jump shot |
+
+Not changed, for whoever switches `hoops.shotBodyFeelOn` on: the foot hold slows the body for one frame only. A body that strides on at 7 cm a frame is drawn 5.5 cm back and then moves at 7 cm a frame again, and it comes
+forward those 5.5 cm in one frame when the foot lifts.
+
+## hoops-p4-fix: a dunk's ball goes over the ring with the hand (lane/hoops-p4-fix, 2026-12-27)
+
+Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. They wait for the owner's eye on the film.
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.slamReach` | 0 | 1 = the hand brings the ball over the ring: the reach arrives with the dunk, the wrist lays back under the ball, and the body goes up by what the arm lacks. 0 = as today: the arm trails behind its own clip and lets go with the wrist 17 to 44 cm under the ring (six recorded flights). At 1 the same six let go with the wrist 0 to 9 cm under it, the ball over it. Not for a hang by both hands, which has its own way up |
+| `hoops.slamOver` | 0 | 1 = after the let-go the ball goes straight through. 0 = as today: it sits above the ring for 16 to 28 frames (about a third of a second) |
+
+The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_PULL.tau` 0.025 s (it was 0.04),
+`SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_BALL_MPS` 16 m/s (a held ball is kept to 8.1 to 8.4 everywhere else, and in a dunk it trailed up to 65 cm behind the hand), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
+touched. The dunk contest has its own reach and is not touched.
+
+Since then (2026-12-27): `hoops.slamReach` is drawn only. The body stands higher, but a block in a dunk still meets the ball where it would be with the switch at 0 (`slamOver.slamPlayBall`, read as `dunkBall` in both modes), so nobody is harder to
+block. The lift is eased (`SLAM_LIFT.ease` 30 m/s², `assumption:`; it stopped dead at the top). The 3v3 opponents reach for the ring too while it is on; before, their arm only played the clip. A teammate's slam in the 3v3 has no flight of its own
+(the ball leaves his hands at the catch), so neither switch changes it.
+
+The body in front of the ring (2026-12-28, `hoops.slamReach` still 0). The flight carries every running dunker in under the ring: at the let-go his head is 5 to 30 cm from its axis (six recorded flights), which only ever worked because today's ball
+waits up there until he is gone; dropped at once, it came down through his head and chest. At 1 he stops in front of it, on the side he came from (`SLAM_STAND`: his head 32 to 37 cm out on all six while the ball goes through, 35 or more from there to the floor), and reaches over: the ball clears his body by 5 cm or more in all 24 flights measured (today's body, the owner's, the shortest and the tallest drawn). The reach
+starts earlier (`SLAM_PULL` 0.22 to 0.46 of the flight; today's 0.33 to 0.51), or a hand wound up behind him came two frames late. From the let-go on the root goes with him, so he lands where he is drawn, 57 to 73 cm nearer the court than today; never
+nearer than 0.9 m to anybody he would not have come down on without it. The shoulder of his other arm is kept 0.22 m out as well (he turns it in to the ring as he slams), what the run-up's leftover speed moves him after the pose is made is allowed for (7 cm a frame, live), and that
+speed ends at feet-down in the 1v1: it slid him 25 cm on, back under the ring. The slam finishes down in front of the net (`SLAM_FOLLOW`: once the ball is gone, the hand and elbow of both arms 0.27 m out, until he is down): they swung on across under it, and the ball brushed them. Until the let-go the body the plays read flies within 4 cm of today's, and every possession starts from its fixed spots. All numbers `assumption:` by replay.
 | `perf.heroPhoneFile` | **0** | a request for `fel-hero.glb` loads that file on every device | on a phone it loads `fel-hero.mobile.glb` (same body, smaller pictures: 2.24 MB against 3.17 MB) |
 | `perf.ladderHoldBackoff` | **0** | the phone quality ladder as shipped | once the wait before quality steps back up has grown to 2 minutes, it stays there until the phone has been calm for 2 minutes |
 
@@ -9447,6 +9576,15 @@ and device scale 1 (`lib/qa/shotPlan.ts`); the split of the plan's 1.5 ms across
 (`lib/qa/modeBudgets.ts`); the wording of the local model's prompts (`lib/qa/visionReview.ts`).
 
 Tests: `lib/qa/*.test.ts` (9 files) and `lib/babylon/core/heroPhoneFile.test.ts`.
+
+Dunks that end in a hang on the rim (2026-12-29, all three switches still 0). Every take before this had the hang switched off, and with it on `hoops.slamReach` was broken: he rose up to 3.7 m over the ring. Fixed, and each fault has a kept test in `slamOver.test.ts`:
+the lift no longer adds up while he hangs; the dunk hand holds still; the arm fades back to the landing over three frames (`SLAM_LET_GO` 0.6 / 0.35 / 0.15, `assumption:` by replay); the ball leaves the net on the side away from him after a hang too; and he stays in front
+of the ring while the animator eases the hips to their rest (`CharacterAnimator.riseFor`), which also covers the finger hang of `anim.rigExtras`. Measured live in the 1v1, seven hangs, three of them reverses: hand 9 cm under to 4 cm over the ring at the let-go (today 41 to 15 cm under), head 31 cm
+or more in front of the ring's middle (today 7 to 15). Without `anim.rigExtras` the hand hangs beside the net, just under the ring; it does not hold the iron.
+
+The Dunk Contest is not touched by these switches (owner 2026-12-29: it stays as it is). `slamOver.contest.test.ts` replays its dribble, gather, rise, let-go and net at five settings and finds the same numbers.
+
+ON since the owner's yes (2026-12-29), for the 1v1 and the 3v3 only: `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship at 1. 0 brings back the old dunk.
 
 ## quality pass 10 (2026-12-23, docs/PASS-LEDGER.md)
 
@@ -10712,6 +10850,22 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 | `fx.fightOne` | 1 (owner, 2026-12-29; 0 = as before) | Karate VS, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
+Group "Magic · second look" (2026-12-29), not seen by the owner yet:
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.clearOne` | 0 (as now) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
+| `fx.auraOne` | 0 (the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
+
+Group "Magic · third look" (2026-12-29), not seen by the owner yet:
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.limbOne` | 0 (the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
+| `fx.heatOne` | 0 (off) | Hot air bends the picture over fire spells, through the fire pits' own heat pass. Computers only, never with reduced motion; read when a place loads |
+
+Karate Endless is locked: none of these reach it (`LOCKED_MODES` in `lib/babylon/scene/lookPolicy.ts`).
+
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
 warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55% (each piece of a cone or a wave by where IT stands), and pieces within 4.6 m of the eye thin out. A wide
 see-through floor (World 1's paving) is told to draw first while the kit is up, or it would be painted over every effect standing on it. Another fighter's blow is drawn at 60%. Nothing is built while the switches are 0. The shapes are painted by code on one
@@ -10744,8 +10898,15 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 | knob | ships | what it does |
 |---|---|---|
 | `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
+| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+| `art.clothTailored` (group "Art · players") | see the row in `knobs.ts` | At 1 the court jersey, the two T-shirts and the court shorts of the two kit bodies come from the tailor (`scripts/avatar/tailor`): cut flat, sewn, draped, with thick edges, seams and folds. Reload to change. 0 = as before. |
+| `art.closetClothes` (group "Art · players") | **0** | Only on the finished bodies. At 1 a hoodie (long, or to the waist for her) or a pair of full-length trousers from the Closet or an outfit is a garment from the tailor (`scripts/avatar/tailor/hoodie.py`, `trousers.py`), a jacket worn about half open is the track jacket (`jacket.py`), and low or ankle-high shoes are the court shoe (`court_shoe.py`), in the colours the player picked; every other cut and piece stays code-built. 0 = as before, and nothing is fetched. Reload to change. |
 | `art.clothWhole` (group "Art · players") | **1 (a repair)** | A shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Up close it is a little cleaner too (looked at from 1.1 m, in the Closet, and in a jumper, a layup, a dunk and a crouch: no skin through cloth). The finished players bring their own cloth and never had the pull. Read when a body is dressed. 0 = as before |
 | `art.clothTailored` (group "Art · players") | **1 (the owner, 2026-12-29)** | At 1 the court jersey, the two T-shirts and the court shorts of the two kit bodies, and the shirts and shorts of the 24 rivals, come from the tailor (`scripts/avatar/tailor`): cut flat, sewn, draped, with thick edges, seams and folds. Reload to change. 0 = as before. |
+| `art.clothKnit` (group "Art · players") | **0 (new, for the owner to look at)** | Computers: the weave at its true size, and folds that answer a crouch and raised arms (`core/clothFolds.ts`). It was built with `art.clothTailored` and on with it, but its numbers never reached the shader, so nobody has seen it. 0 = the picture as it has been; the idle shader no longer runs |
+| `art.clothArms` (group "Art · players") | **0 (new, for the owner to look at)** | The web of T-shirt or jersey that hung between a raised arm and the flank is drawn in as the arm rises, left and right apart (`core/clothArms.ts`). An arm that hangs changes nothing. One small file a body, fetched only with the switch on. Far opponents on a phone keep the old sleeve |
+| `art.clothMove` (group "Art · players") | **0 (new, for the owner to look at)** | The last 17 cm of a sewn shirt and 14 cm of its shorts trail the hips, and each sleeve trails its own arm; outward only (`core/clothSway.ts`). The older `art.clothSway` stays as it was |
+| `art.clothGi` (group "Art · players") | **0 (new, for the owner to look at)** | The one-on-one karate match alone: both fighters barefoot in a gi with stitched lapels and a tied belt, white on the player, red on the rival, who then comes from the six of the karate cast. Karate Endless is not touched (`core/clothTailored.ts`, `scripts/avatar/tailor/gi.py`) |
 
 1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
 
@@ -10789,6 +10950,13 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 | `homes.city` | **0** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
 | `homes.doors` | **0** | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
 | `homes.nexus` | **0** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
+| `homes.upstairs` | **0** | 1 = "Second floor" in the build tool: stairs you walk up, rooms upstairs, a roof you can land on. 0 = one floor, as before |
+| `homes.unlocks` | **0** | 1 = the second floor (chapter 1, or 2 training weeks) and the coast plot (chapter 2, or 4 weeks) are earned; never coins, and never taken back. 0 = open |
+| `homes.visits` | **0** | 1 = you may open your door to your party; a member taps Visit and your house stands on their plot until one of you ends it. Party only, nothing typed, nothing kept. Needs the party server redeployed (`p_home`) and, to see each other, `city.presence` |
+| `homes.coast` | **0** | 1 = a second plot on the Coast, behind the beach north of the town, facing the sea: a home of its own, kept beside the first. 0 = the Coast exactly as it was |
+| `homes.night` | **0** | 1 = the windows of your home and the street glow in the evening and at night. 0 = daylight glass at every hour |
+| `homes.doorsFolk` | **0** | 1 = one person at the desk of the older rooms you walk into, by day (needs `homes.doors`). 0 = an empty desk, as before |
+| `homes.cornerDoor` | **0** | 1 = the Corner Store is walked into as well (needs `homes.doors`). 0 = its card and a fade, as before |
 | `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
 
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
@@ -10830,6 +10998,7 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 |---|---|---|
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
+| `travel.coastStrip` | 0 (waits for the owner's review) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
 | `travel.poses` | 0 (waits for the owner's review) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
 | `world.seams` | 0 | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
 | `travel.whistle` | 0 | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
@@ -10850,6 +11019,39 @@ corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if 
 
 New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
 or the collisions changes, and no draw is added.
+
+## The lock ring off the face (lane/monster-bar, 2026-12-29; the coordinator's request)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `combat.lockRingLow` | **0** (new) | 1: the ring that marks a locked foe lies flat round its feet, or just under one in the air, as wide as its body. A weak point keeps the ring on the point. 0: in front of the foe, turned to the camera, as before |
+
+`RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
+While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1. On a phone it is always so under a foe in the air (the coordinator,
+2026-12-29): there it is seen from the side and read as a bright white bar. The danger disc and the lock ring throw no shadow, with no switch; the locked modes and the dunk contests
+judge those names as they did (`lib/babylon/scene/storyMarks.ts`).
+| `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
+| `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
+| `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
+
+### The battle royale's storm, the same fault (lane/ch2-light, 2026-12-29)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.brStormClear` | **1** (new) | 1: on a computer the see-through storm stays out of the depth the corner-darkening reads. 0: as before |
+
+Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
+at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.
+
+## The battle royale's edge (lane/br-edge, 2026-12-29; the coordinator's order, a fault in the running game)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `combat.brIslandEdge` | **1** (new) | 1: no body ends a step past the island's edge. 0: as before, one jump over the 4 m rim and a fall without end |
+
+The place is the ground's own edge (160 m) less the movement system's own 0.5 m (`SIDE_KEEP_M`): the middle of the rim's top. A run still stops at the rim
+(159 m) and a flyer at 158 m. The rule is the movement system's (`keepIn`), asked for by the royale alone. Read when a match is made; online every page has
+the default. The game server (`server/netd`) only passes messages on and carries none of these rules.
 
 ## motion-3v3: the foot after a dribble cut (lane/motion-3v3, measured live 2026-12-29)
 
@@ -10982,11 +11184,11 @@ npx tsx scripts/probes/motion-bar/cut-sheet.mts ...                             
 | `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
 
-### The battle royale's storm, the same fault (lane/ch2-light, 2026-12-29)
+## The lock ring off the face (lane/monster-bar, 2026-12-29; the coordinator's request)
 
 | Knob | Default | What it does |
 |---|---|---|
-| `story.brStormClear` | **1** (new) | 1: on a computer the see-through storm stays out of the depth the corner-darkening reads. 0: as before |
+| `combat.lockRingLow` | **0** (new) | 1: the ring that marks a locked foe lies flat round its feet, or just under one in the air, as wide as its body. A weak point keeps the ring on the point. 0: in front of the foe, turned to the camera, as before |
 
-Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
-at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.
+`RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
+While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1.

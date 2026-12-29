@@ -19,6 +19,7 @@
 import type { ActorId, AdventureActor, AdventureBus, Element, MoveInput } from '@/lib/babylon/adventure/contracts';
 import type { ProjectilePool } from '@/lib/babylon/adventure/combat/projectiles';
 import { RIM_OUT, type ChangeField, type NewStamp, type Stamp } from './state';
+import type { Reaction } from './react';
 import { resultOf, type Material, type Op, type PlaceClass, type Source, type StampKind } from './table';
 
 /** What the rules ask of a place. */
@@ -53,7 +54,7 @@ export const RAISE = {
   stepTopY: 0.45, footY: -1.05,
 } as const;
 /** A bolt with no target: it meets level ground this far ahead (standing), and comes down this steeply from the air. */
-export const FALL = { groundM: 8, airSlope: 1.1, boltForce: 0.5, airForce: 0.85 } as const;
+export const FALL = { groundM: 8, steepest: 1.1, airSlope: 1.1, boltForce: 0.5, airForce: 0.85 } as const;
 export const CRATER = { bolt: { r: 1.9, h: 0.4 }, slamR: [2.2, 3.1] as const, slamH: [0.4, 0.66] as const, slamFallM: [1.5, 6] as const, minR: 1.2, propGap: 0.5 } as const;
 export const SLAM = { downMps: 27, armVy: 3, keepRun: 0.15, minAirM: 0.5 } as const;
 /** The mark each op leaves: its radius (m). */
@@ -109,6 +110,10 @@ export interface CasterOptions {
   /** What shape a spell id has (magic.spells). */
   shapeOf: (spellId: string) => string | undefined;
   onEvent?: (e: ChangeEvent) => void;
+  /** Is this cast an attack although nothing is locked (a foe stands ahead)? Then its bolt flies level, and ice makes no path. Stone still rises: it is cover. */
+  atFoe?: (a: AdventureActor) => boolean;
+  /** What the blow does to the marks lying there, before its own is laid (react.ts, world.changeReact). Absent = nothing. */
+  react?: (src: Source, x: number, z: number, ops: readonly Op[]) => Reaction;
   /** A blow lands here, before the ground answers: what stands there may break (breaks.ts). True = something did. */
   strike?: (src: Source, x: number, z: number, force: number) => boolean;
 }
@@ -141,6 +146,7 @@ export class ChangeCaster {
     }
     if (shape !== 'bolt' || a.lock) return;   // at a foe a spell is an attack
     if (el === 'ice') {
+      if (this.o.atFoe?.(a)) return;
       const s = pathFor(this.o.place, a.pos.x, a.pos.z, a.facingYaw);
       if (s && this.put(s, 'path', ['floe'])) this.spent.add(id);
     } else if (el === 'earth') {
@@ -168,6 +174,7 @@ export class ChangeCaster {
     if (broke && src === 'earth') ops.length = 0;
     let last: Stamp | null = null;
     const done: Op[] = [];
+    for (const q of this.o.react?.(src, x, z, ops).reached ?? []) field.add({ k: 'charge', x: q.x, z: q.z, y, r: q.r, len: 0, yaw: 0, h: 0, src }, soft);
     for (const op of ops) {
       if (op === 'melt') { if (field.melt(x, z, 0.4)) done.push(op); continue; }
       if (op === 'crater') {
@@ -241,9 +248,10 @@ export class ChangeCaster {
         w.mine = this.o.mine(b.ownerId); w.el = b.spec.element ?? 'light'; w.force = FALL.boltForce;
         const a = this.o.actorOf(b.ownerId);
         if (w.mine && this.spent.has(b.ownerId)) { b.active = false; w.live = false; continue; }   // it went into the ground at the hand
-        if (w.mine && a && !a.lock && place.cls !== 'still' && b.spec.element) {
-          const flat = Math.hypot(b.vx, b.vz), up = b.y - this.topAt(b.x, b.z);
-          if (a.grounded) b.vy = -flat * Math.min(0.6, up / FALL.groundM);
+        if (w.mine && a && !a.lock && !this.o.atFoe?.(a) && place.cls !== 'still' && b.spec.element) {
+          const flat = Math.hypot(b.vx, b.vz) || 1;
+          // at the ground that really lies there, up or down a hill (level aim sailed off Reef Rock's top and faded in the air)
+          if (a.grounded) { const n = FALL.groundM / flat, y = this.topAt(b.x + b.vx * n, b.z + b.vz * n); b.vy = -flat * Math.max(-FALL.steepest, Math.min(FALL.steepest, (b.y - y) / FALL.groundM)); }
           else { b.vy = -flat * FALL.airSlope; w.force = FALL.airForce; }
         }
       }

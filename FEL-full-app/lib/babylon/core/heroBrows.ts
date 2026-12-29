@@ -18,7 +18,7 @@ import { BoundingInfo, Color3, Engine, Mesh, MorphTarget, MorphTargetManager, PB
 import type { AbstractMesh, Observer, Scene, Skeleton } from '@babylonjs/core';
 import { BROW_BODY_VERTS, BROW_VERTS, BROW_TRIS, BROW_SHAPE, LID_MARGINS } from './heroBrowsData';
 import { findBone } from '../anim/boneLookup';
-import { faceMorphsOn } from './faceMorphSwitch';
+import { faceMorphsIn } from './cleanRiggingSwitch';
 
 /** The brow card stands at least this far off the skin (Head-bone units ≈ m): the rival's card dips 0.8 mm into the kit's skin. */
 export const BROW_MIN_LIFT = 0.0007;
@@ -144,7 +144,7 @@ function presetBrowMaterial(scene: Scene, style: BrowPresetStyle): PBRMaterial {
 /** Wear the Thick or Bold brow card on this body's brow mesh while ui.closetFaceMorphs is on. The choice is kept on the body so
  *  brows attached later take it too. Off, or any other preset: the brow card as it is. */
 export function styleBrowPreset(meshes: readonly AbstractMesh[], preset: string | null | undefined): void {
-  const style: BrowPresetStyle | null = faceMorphsOn() && (preset === 'Thick' || preset === 'Bold') ? preset : null;
+  const style: BrowPresetStyle | null = faceMorphsIn(meshes[0]?.getScene?.()) && (preset === 'Thick' || preset === 'Bold') ? preset : null;
   const seen = new Set<AbstractMesh>();
   const visit = (m: AbstractMesh) => {
     if (seen.has(m)) return;
@@ -250,7 +250,7 @@ export function attachBrows(scene: Scene, meshes: readonly AbstractMesh[], skele
     const m = skinnedPart(scene, `__felBrows_${body.uniqueId}`, body, headIdx, pos, nrm, uv, BROW_TRIS);
     m.material = browMat;
     const preset = (body.metadata as { felBrowPreset?: BrowPresetStyle | null } | null)?.felBrowPreset;
-    if (faceMorphsOn() && (preset === 'Thick' || preset === 'Bold')) m.material = presetBrowMaterial(scene, preset);
+    if (faceMorphsIn(scene) && (preset === 'Thick' || preset === 'Bold')) m.material = presetBrowMaterial(scene, preset);
     if (mgr) {
       const tm = new MorphTargetManager(scene);
       for (let t = 0; t < mgr.numTargets; t++) {

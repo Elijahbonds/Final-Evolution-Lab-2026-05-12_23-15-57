@@ -1,0 +1,10 @@
+// lane/homes-cities (homes.upstairs): a phone's worst draws and meshes, eight ways round, at a home of two floors: the street, the ground floor, upstairs. The city's row is 76 / 56.
+// FEEL='{"homes.on":1,"homes.build":1,"homes.city":1,"homes.upstairs":1,"homes.night":1}' node play.mjs <out> upcost.steps.mjs phone
+const W = (x, z) => [333 + z, 288 - x], Tn = (x, z, t) => [[x, z], [z, -x], [-x, -z], [-z, x]][t];
+export default async (P) => {
+  await P.open('spot=sts.home&daypart=evening'); await P.warp(...W(1, -1), Math.PI); await P.frames(40);
+  await P.page.evaluate(() => { const h = window.__HOME__; h.ask({ do: 'open', place: 'in' }); }); await P.frames(6); await P.page.evaluate(() => { const h = window.__HOME__; h.ask({ do: 'edit', e: { do: 'storey', on: true } }); h.ask({ do: 'close' }); }); await P.frames(30); P.log('floors', (await P.ui()).floors);
+  const at = async (n) => { await P.frames(40); const r = await P.page.evaluate(() => { const s = window.__HOME__.scene(), e = s.getEngine(), p = window.__CITY__.state(), out = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, o = s.onBeforeActiveMeshesEvaluationObservable.add(() => { const c = s.activeCamera; c.position.set(p.x - Math.sin(a) * 6, p.y + 2.6, p.z - Math.cos(a) * 6); c.setTarget(new c.position.constructor(p.x, p.y + 1.4, p.z)); c.getViewMatrix(true); s.updateTransformMatrix(true); }); s.render(); const was = e._drawCalls.current; s.render(); out.push([e._drawCalls.current - was, s.getActiveMeshes().length]); s.onBeforeActiveMeshesEvaluationObservable.remove(o); } return { y: +p.y.toFixed(1), draws: Math.max(...out.map((q) => q[0])), meshes: Math.max(...out.map((q) => q[1])) }; }); P.log(n, JSON.stringify(r)); };
+  await at('ground floor'); const s = (await P.doc()).items.find((i) => i.k === 'stairs'), to = (z) => { const [a, b] = Tn(0, z, s.t); return W(s.at[0] + a, s.at[2] + b); };
+  await P.warp(...to(2.7), 0); await P.frames(20); await P.walk(...to(-2.9), 200); await at('upstairs'); await P.warp(...W(1, 10), Math.PI); await at('yard'); await P.warp(352, 300, -2.1); await at('street');
+};

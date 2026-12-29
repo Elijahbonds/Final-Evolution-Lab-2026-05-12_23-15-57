@@ -4,6 +4,7 @@
 //   SIDES=red:0,red:2       a side is <player>:<art.heroOne>
 //   FORM=0.6                the bodies' form light (look.bodyFormLight: the owner approved 0.6; the branch's own default is 0.3)
 //   STRIP=<file.json>       after the last side, on its frozen body: {"shot":"face","looks":[<Who>,...]} dressed one after another
+//   PLACE=lot              another court (?location=), for a colour in daylight
 //   PAGE=http://127.0.0.1:3985/zone.html PROFILE=desktop|portrait OUT=<dir> npx tsx scripts/probes/hero-closet/shots.mts
 import { chromium, type Page } from 'playwright-core';
 import fs from 'node:fs';
@@ -118,7 +119,7 @@ for (const side of SIDES) {
   const p = await ctx.newPage(); p.setDefaultTimeout(400000);
   p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (QUICK && /SHADER ERROR/.test(m.text())) { say(`${side} ${m.text().slice(0, 700)}`); process.exit(3); } if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
   try {
-    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6), ...JSON.parse(process.env.FEEL ?? '{}') }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6), ...JSON.parse(process.env.FEEL ?? '{}') }))}${process.env.PLACE ? `&location=${process.env.PLACE}` : ''}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });

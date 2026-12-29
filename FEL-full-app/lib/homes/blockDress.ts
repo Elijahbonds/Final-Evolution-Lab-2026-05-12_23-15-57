@@ -38,7 +38,9 @@ export function roofThings(b: Building): RoofThing[] {
 const mul = (c: RGB, k: number): RGB => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
 
 
-export function dressBuilding(solid: Layer, glow: Layer, b: Building, marks: readonly Mark[] = []): void {
+/** `night` 0 day .. 1 night (homes.night): the shop windows and two in three of the others are lit, the rest go dark; the same ones every time. */
+export function dressBuilding(solid: Layer, glow: Layer, b: Building, marks: readonly Mark[] = [], night = 0): void {
+  const pane = (day: number[], k: number, u: number, y: number, shop = false): [number, number, number] => { const lit = shop || (Math.abs(Math.round(u * 7) * 31 + Math.round(y * 3) * 17 + Math.round(b.minX)) % 3) > 0, to = lit ? [1, 0.83 - 0.1 * k, 0.5 - 0.1 * k] : [0.14, 0.18, 0.28]; return [0, 1, 2].map((i) => day[i] + (to[i] - day[i]) * night) as [number, number, number]; };
   const seed = hashOf(b.id), L = LOOKS[seed % LOOKS.length], wall = toneRgb(PAINTS[L[0]].hex), base = toneRgb(PAINTS[L[1]].hex), trim = toneRgb(PAINTS[L[2]].hex), top = toneRgb(ROOFS[L[5]].hex), o = DRESS.off;
   const floors = Math.max(1, Math.round((b.h - 0.6) / DRESS.floor)), fh = (b.h - 0.2) / floors, X0 = b.minX - o, X1 = b.maxX + o, Z0 = b.minZ - o, Z1 = b.maxZ + o, shutters = (seed >> 5) % 3 === 0, boxes = (seed >> 7) % 3 === 0, bare = markedSides(b, marks), shop = seed % 5 < 3, skirt = floors > 1 && (seed >>> 9) % 5 < 2, cloth = toneRgb(PAINTS[[4, 16, 11, 9, 5, 14][(seed >>> 11) % 6]].hex), cream: RGB = [0.95, 0.92, 0.85];
   // each side as its own flat frame: `u` runs along it, `out` away from it
@@ -54,7 +56,7 @@ export function dressBuilding(solid: Layer, glow: Layer, b: Building, marks: rea
       for (let i = 0; i < bays; i++) {
         const u0 = i * bw + 0.16, u1 = (i + 1) * bw - 0.16;
         if (i === shut) face(solid, (u0 + u1) / 2 - 0.85, (u0 + u1) / 2 + 0.85, 0.06, y1, 0.03, 1, [0.5, 0.52, 0.55], [0.66, 0.68, 0.7], 2);
-        else { quad(glow, [P(u0, y0, 0.02), P(u1, y0, 0.02), P(u1, y1, 0.02), P(u0, y1, 0.02)], [nx, 0, nz], 10, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [[0.32, 0.42, 0.48], [0.32, 0.42, 0.48], [0.6, 0.76, 0.84], [0.6, 0.76, 0.84]]); face(solid, (u0 + u1) / 2 - 0.03, (u0 + u1) / 2 + 0.03, y0, y1, 0.045, 7, trim); face(solid, u0, u1, 0.32, y0, 0.05, 7, mul(cloth, 0.7)); }
+        else { quad(glow, [P(u0, y0, 0.02), P(u1, y0, 0.02), P(u1, y1, 0.02), P(u0, y1, 0.02)], [nx, 0, nz], 10, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [[0.32, 0.42, 0.48], [0.32, 0.42, 0.48], [0.6, 0.76, 0.84], [0.6, 0.76, 0.84]].map((c, i) => pane(c, i > 1 ? 1 : 0, u0, y0, true))); face(solid, (u0 + u1) / 2 - 0.03, (u0 + u1) / 2 + 0.03, y0, y1, 0.045, 7, trim); face(solid, u0, u1, 0.32, y0, 0.05, 7, mul(cloth, 0.7)); }
         face(solid, i * bw - 0.02, i * bw + 0.16, 0.06, y1 + 0.1, 0.06, 7, trim); if (i === bays - 1) face(solid, len - 0.16, len + 0.02, 0.06, y1 + 0.1, 0.06, 7, trim);
       }
       face(solid, 0, len, y1, y1 + 0.52, 0.07, 7, mul(cloth, 0.62)); face(solid, 0, len, y1 + 0.52, y1 + 0.6, 0.08, 7, trim);
@@ -72,7 +74,7 @@ export function dressBuilding(solid: Layer, glow: Layer, b: Building, marks: rea
         if (bays > 3 && ((seed >> (i + side)) & 7) === 0) continue;   // a blind bay here and there
         const wide = f === 0, w = Math.min(bw - 0.9, wide ? 1.9 : 1.15) / 2, u = (i + 0.5) * bw, y0 = y + (wide ? 0.7 : 0.95), y1 = y + Math.min(fh - 0.45, wide ? 2.6 : 2.4), t = 0.09;
         const sky = (q: number): RGB => [0.3 + 0.36 * q, 0.48 + 0.32 * q, 0.58 + 0.32 * q];
-        quad(glow, [P(u - w, y0, 0.02), P(u + w, y0, 0.02), P(u + w, y1, 0.02), P(u - w, y1, 0.02)], [nx, 0, nz], 10, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [sky(0.05), sky(0.05), sky(0.75), sky(0.75)]);
+        quad(glow, [P(u - w, y0, 0.02), P(u + w, y0, 0.02), P(u + w, y1, 0.02), P(u - w, y1, 0.02)], [nx, 0, nz], 10, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [sky(0.05), sky(0.05), sky(0.75), sky(0.75)].map((c, i) => pane(c, i > 1 ? 1 : 0, u, y0)));
         face(solid, u - w - t, u - w, y0, y1, 0.05, 7, trim); face(solid, u + w, u + w + t, y0, y1, 0.05, 7, trim); face(solid, u - w - t, u + w + t, y1, y1 + t * 1.3, 0.06, 7, trim); if (wide) face(solid, u - 0.03, u + 0.03, y0, y1, 0.045, 7, trim); else face(solid, u - w, u + w, (y0 + y1) / 2 - 0.03, (y0 + y1) / 2 + 0.03, 0.045, 7, trim);
         shelf(u - w - 0.16, u + w + 0.16, y0 - 0.1, y0, 0.16, trim);
         if (f && shutters) for (const s of [-1, 1]) face(solid, u + s * (w + 0.3) - 0.2, u + s * (w + 0.3) + 0.2, y0, y1, 0.055, 1, mul(top, 0.95));
