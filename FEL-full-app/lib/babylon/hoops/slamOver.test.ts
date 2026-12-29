@@ -113,6 +113,11 @@ describe('hoops.slamOver', () => {
     const b = await dunk(i, 0, 'hero-one/hero-one.rig.glb', 1, 1, 0, null, 0, -2);
     expect(b.steps.length).toBeGreaterThan(10); expect(Math.max(...b.steps), 'the hips\' longest step in the hang (m a frame)').toBeLessThan(0.12);
   }, 60_000);
+  it.each([[0], [2], [3], [5]])('flight %s: with fingers and a hang to come he slams as every other body does, then takes the iron in one go', async (i) => {
+    const b = await dunk(i, 2, 'hero-one/hero-one.rig.glb', 1, 1, 0, null, 0, -2), step = (v: Vector3[]): number => Math.max(...v.slice(1).map((q, j) => Vector3.Distance(q, v[j])));
+    expect(b.out, 'let go at the ring, not half a metre short of it').toBeLessThan(0.36); expect(b.over, 'and over the iron').toBeGreaterThan(0.02);
+    expect(step(b.hands), 'the holding hand, a frame (it swung out by a metre)').toBeLessThan(0.12); expect(Math.max(...b.steps), 'the hips, a frame').toBeLessThan(0.08);
+  }, 60_000);
   it('he does not come down on anybody', async () => {
     const free = await dunk(0, 2), today = (await dunk(0, 0)).roots.at(-1)!, end = free.roots.at(-1)!, man = new Vector3(end.x, 0, end.z), b = await dunk(0, 2, undefined, 0, 1, 0, man), flat = (p: Vector3): number => Math.hypot(p.x - man.x, p.z - man.z);
     expect(flat(b.roots.at(-1)!), 'as far from him as there is room for, or as today').toBeGreaterThan(Math.min(0.85, flat(today) - 0.03)); expect(flat(b.roots.at(-1)!)).toBeGreaterThan(0.3);

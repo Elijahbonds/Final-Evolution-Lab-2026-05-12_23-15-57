@@ -227,14 +227,14 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (other) other.shoulder.computeWorldMatrix(true);
     const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, fingers() && !plain ? chest() : bodyFrontWorld(o.skeleton, o.root));
     // a hand wound up behind him points away from the ring, and the shaping below lets go of an aim near a half turn (the arm flew back to its clip for one frame, 76 cm): with the ball in the hand the arm goes on from
-    // where it was last drawn; so too all through a hang, whose clip holds the hand far from the ring (it flew off by 0.8 m and came back in steps, to and fro for a quarter of a second)
-    const on2 = slam && (carried || hangs) && handAt === stamp - 1; if (on2) { arm.shoulder.rotationQuaternion?.copyFrom(armWas[0]); arm.elbow.rotationQuaternion?.copyFrom(armWas[1]); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true); }
+    // where it was last drawn; so too all through a hang, whose clip holds the hand far from the ring (it flew off by 0.8 m and came back in steps, to and fro for a quarter of a second), and while the fingers take the iron
+    const goesOn = slam || (slamReach() && gk > 0), on2 = goesOn && (carried || hangs) && handAt === stamp - 1; if (on2) { arm.shoulder.rotationQuaternion?.copyFrom(armWas[0]); arm.elbow.rotationQuaternion?.copyFrom(armWas[1]); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true); }
     const shaped = shapeReach(sh, on2 ? arm.elbow.getAbsolutePosition() : el, on2 ? arm.hand.getAbsolutePosition() : hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
     // a hanging arm is all but straight, where "which way the elbow points" flips on a millimetre and the forearm and hand spin with it: it keeps the side it took hold with
     if (along !== null && elbowTo) { Vector3.TransformNormalToRef(elbowTo, o.root.getWorldMatrix(), poleW); Vector3.LerpToRef(shaped.pole, poleW, gk, shaped.pole); }
-    reachArm(arm, shaped.target, shaped.pole, 1); if (slam) { if (carried) cock(arm, Math.min(1, w), 0); arm.hand.computeWorldMatrix(true); handWas.copyFrom(arm.hand.getAbsolutePosition()); handAt = stamp; }
+    reachArm(arm, shaped.target, shaped.pole, 1); if (slam && carried) cock(arm, Math.min(1, w), 0); if (goesOn) { arm.hand.computeWorldMatrix(true); handWas.copyFrom(arm.hand.getAbsolutePosition()); handAt = stamp; }
     limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);   // no one-frame upper-arm roll at full extension
-    if (slam && arm.shoulder.rotationQuaternion && arm.elbow.rotationQuaternion) { armWas[0].copyFrom(arm.shoulder.rotationQuaternion); armWas[1].copyFrom(arm.elbow.rotationQuaternion); }
+    if (goesOn && arm.shoulder.rotationQuaternion && arm.elbow.rotationQuaternion) { armWas[0].copyFrom(arm.shoulder.rotationQuaternion); armWas[1].copyFrom(arm.elbow.rotationQuaternion); }
     if (along !== null && gripAt) layHand(arm, gripAt, gk); if (along !== null && grip2At) { second(other); if (other) layHand(other, grip2At, gk2); }
     lower();
   };
@@ -290,6 +290,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const dir = new Vector3(outW.x * Math.sqrt(1 - sin * sin) + sideW.x * sin, 0, outW.z * Math.sqrt(1 - sin * sin) + sideW.z * sin); return { dir, palm: dir.scale(-1), spot: new Vector3(), off: -1 };   // from outside, over the top, the palm to the ring's middle
   };
   /** One frame of the flight: the body is held out in front of the iron and up at arm's length under it, and in the hang both hands take their places. */
+  let took = 1; const tookFrom = new Vector3();   // out of a slam into the hold: from where the slam has his hips, over RIM_GRIP.into
   const hold = (): void => {
     const L = arms.Left!, R = arms.Right!; raise(null); for (const a of [L, R]) for (const q of [a.shoulder, a.elbow, a.hand]) q.computeWorldMatrix(true);
     const near: TransformNode[] = []; for (let q: TransformNode | null = head; q && q !== hips; q = q.parent as TransformNode | null) near.unshift(q); for (const q of near) q.computeWorldMatrix(true);
@@ -297,7 +298,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const facing = Vector3.Dot(chest(), outW) < -RIM_GRIP.face; let up = -9, was = -9;
     for (const [a, b] of [[L, R], [R, L]]) { const s = a.shoulder.getAbsolutePosition(), e = a.elbow.getAbsolutePosition(); at2.copyFrom(s).addInPlace(moveW); const u = hangFrom(at2, Vector3.Distance(s, e) + Vector3.Distance(e, a.hand.getAbsolutePosition()), ringAt((free && (a === free ? left : carry)) || gripFor(a, b), grip), alongOf(a.hand)!, want2); if (a === free) was = u; else up = Math.max(up, u); }
     if (free && was > up) up += (was - up) * (1 - smooth(RIM_GRIP.slide, RIM_GRIP.slide + RIM_TURN.low, turning));   // the arm that let go is off the bar before he settles under the one that holds: dropping at once drew its hand through
-    moveW.y = up * h.up; raise(moveW); liftAt = stamp; byHands = true;
+    moveW.y = up * h.up; if (took < 1) { took = Math.min(1, took + Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000) / RIM_GRIP.into); Vector3.LerpToRef(tookFrom, moveW, smooth(0, 1, took), moveW); } raise(moveW); liftAt = stamp; byHands = true;
     if (hanging && !gripAt && facing) { hungBy = true;
       const a = arms[side]!, b = side === 'Left' ? R : L; gripAt = gripFor(a, b); grip2At = gripFor(b, a); inv.copyFrom(Matrix.Invert(o.root.getWorldMatrix())); const front = outW.scale(-1);
       const pole = (x: ArmChain, y: ArmChain, to: Hold): Vector3 => { for (const q of [x.shoulder, y.shoulder]) q.computeWorldMatrix(true); return Vector3.TransformNormal(reachElbowPole(x.shoulder.getAbsolutePosition(), y.shoulder.getAbsolutePosition(), ringAt(to, grip), front), inv); };
@@ -365,11 +366,13 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     settle() { if (wrote) raise(null); },
     hang(on, left) { hanging = on && fingers(); if (on) hangs = true; leftMs = left ?? Infinity; },
     fly(k, reverse, hangMayCome = true) {
-      if (stamp - flown > 3 || k < fk - 0.01) on = false; const here = !reverse && fingers() && (on || hangMayCome);   // a dunk that cannot hang is flown as every other body flies it: held out, he let the ball go 25 cm further out, and it came down on him after he had landed
+      if (stamp - flown > 3 || k < fk - 0.01) on = false; const slamming = slamReach() && !on && (o.ball.parent === arms.Left?.hand || o.ball.parent === arms.Right?.hand), here = !reverse && fingers() && (on || (hangMayCome && !slamming));   // hoops.slamReach: he slams it as every other body does, and takes hold of the iron once the ball has left his hand
+        // a dunk that cannot hang is flown as every other body flies it: held out, he let the ball go 25 cm further out, and it came down on him after he had landed
       onRim(here && k >= RIM_GRIP.liftFrom && k < 1); if (!here) { on = false; plainAt = stamp; const again = k < pk || k <= 0; if (again) { short0 = 0; outBy = 0; outGo = 0; slipH = slipS = 0; hangs = false; } pk = k; if (slamReach()) heldOff(k, again); if (slamReach() && k < 1 && (o.ball.parent === arms.Left?.hand || o.ball.parent === arms.Right?.hand)) markSlam(o.ball); return; }
-      const r = o.root, p = r.position; if (!on) { into = k < 0.1 ? 1 : 0; hungBy = false; outBy = 0; turning = -1; free = carry = null; } const first = !on; flown = stamp; fk = k; on = true; into = Math.min(1, into + o.scene.getEngine().getDeltaTime() / 1000 / RIM_GRIP.into);
+      const slammed = !on && slamReach() && stamp - plainAt <= 2 && k >= RIM_GRIP.liftFrom;   // out of a slam: held out from the first frame, on the side he came in by (the root is past the ring's middle by now)
+      const r = o.root, p = r.position; if (!on) { into = k < 0.1 || slammed ? 1 : 0; hungBy = false; outBy = 0; turning = -1; free = carry = null; took = slammed ? 0 : 1; if (slammed) tookFrom.copyFrom(up0); } const first = !on; flown = stamp; fk = k; on = true; into = Math.min(1, into + o.scene.getEngine().getDeltaTime() / 1000 / RIM_GRIP.into);
       if (first) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; faced = r.rotation.y; }
-      if (first || k < RIM_GRIP.liftFrom) {      // the way he comes in by, off the ring's middle; right under it: the way he looks
+      if (slammed) sideW.set(outW.z, 0, -outW.x); else if (first || k < RIM_GRIP.liftFrom) {      // the way he comes in by, off the ring's middle; right under it: the way he looks
         const x = p.x - iron.at.x, z = p.z - iron.at.z, l = Math.hypot(x, z), c = o.court; if (l > 0.15) outW.set(x / l, 0, z / l); else if (first) outW.set(-Math.sin(faced), 0, -Math.cos(faced));
         if (c) { const d = Vector3.Dot(outW, c); if (d < 0.1) outW.addInPlace(c.scale(0.1 - d)).normalize(); } sideW.set(outW.z, 0, -outW.x);
       }
