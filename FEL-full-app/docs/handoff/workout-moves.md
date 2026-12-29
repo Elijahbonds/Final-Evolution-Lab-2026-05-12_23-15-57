@@ -2,6 +2,18 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-third entry: four floor loops
+
+The spider crawl's planted hand and foot stay down while the body passes over them (the foot slid 43 cm, now 9; nothing goes through the floor). The tuck crunch's arms lie across the chest, not 9 cm into the floor. The groin
+stretch's leg lifts clear before it opens. The seated calf stretch folds the resting hip less (40 -> 21 degrees past a person's range).
+**Numbers changed.** Spider crawl 0.6 -> 0.9 s a step, both feet on one line 30 cm out (40 in front, 16 behind before).
+**Lists:** form 304 -> 302; motion 58 -> 57; contact pass 197. Nothing raised, nothing added. **Seen** in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** SHA23. **CI:** running; result to follow here.
+
+**What is left on this lane, buildable without the owner:** 40-odd loops shown by approved exercises are still a little over one limit (`rank.ts`), most by 1 to 4 cm; 60 weighted exercises still show empty hands (`bare.ts`), most needing one weight
+drawn in both hands or a bar across the body. **Waiting for a yes:** the five `CALMER` names (twentieth entry), the `g.pause()` line in two tests (nineteenth), merging `lane/finish-release` once #965 is in.
+
 ## 2026-12-29, twenty-second entry: the weights in the hands of 82 more exercises
 
 **What a player notices.** 142 of the 335 approved exercises done with a barbell, dumbbells or a kettlebell were shown with empty, open hands: nearly every clean and snatch, the one-arm lifts, the good mornings, the reverse raises. Now 60 are.

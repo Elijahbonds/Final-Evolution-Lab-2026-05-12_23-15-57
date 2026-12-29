@@ -398,7 +398,7 @@ const crunchOverhead: Builder = (scene, sk) => {
 const crunchTuck: Builder = (scene, sk) => {
   const p = (u: number): Pose => ({
     ...LIE_BACK, bones: { ...LIE_BACK.bones, Spine: [20 * u, 0, 0], Spine1: [14 * u, 0, 0], Neck: [10 + 6 * u, 0, 0], LeftUpLeg: [-88, 0, 2], RightUpLeg: [-88, 0, -2], LeftLeg: [24, 0, 0], RightLeg: [24, 0, 0] },
-    rel: { Left: [0.30, -0.12, 0.10], Right: [-0.30, -0.10, 0.12] }, hands: undefined, poles: bothDir(0.8, -0.2, 0.4),
+    rel: { Left: [0.30, 0.15, 0.10], Right: [-0.30, 0.17, 0.12] }, hands: undefined, poles: bothDir(0.9, 0.4, 0.4),
   });
   return run(scene, sk, 'ex_crunch_tuck', 2.1, [at(p(0), 0, true), at(p(1), 0.7, true), at(p(1), 1.0, true), at(p(0), 1.8, true)], true);
 };

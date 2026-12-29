@@ -48,7 +48,7 @@ function lyingLegSwing(name: string, across: boolean): Builder {
     : { hands: { Right: [0.50, 0.24, 0.10], Left: [-0.30, 0.04, -0.20] }, poles: { Right: [1, 0.2, 0], Left: [-0.6, 0.3, 0] } };
   const right = (u: number): Pose => ({
     ...LIE_BACK, ...arms,
-    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-2 - 22 * u, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
+    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-9 - 16 * u, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
   });
   // (the stage's floor camera looks at the body's left side: the leg that swings OUT is the left one, toward the camera — the
   // right one swung away behind the body on the contact sheet; the leg that crosses is the right one, coming toward it)
@@ -178,7 +178,7 @@ const sitSquat: Builder = (scene, sk) => {
 const seatCalfStretch: Builder = (scene, sk) => {
   const p = (lean: number): Pose => ({
     bones: { Hips: [26 + lean, 0, 0], Spine: [14, 0, 0], Spine1: [8, 0, 0], Neck: [-8, 0, 0], RightUpLeg: [-114 - lean, 0, -3], RightLeg: [3, 0, 0], RightFoot: [-22, 0, 0] },
-    feet: { Left: [-0.20, ANKLE, 0.38] }, kneePoles: { Left: [-0.3, 1, 0.5] }, hands: { Right: [0.12, 0.27, 0.80], Left: [-0.20, 0.42, 0.34] }, poles: { Right: [0.8, 0, -0.5], Left: [-1, 0, -0.2] }, hipsY: -0.80,
+    feet: { Left: [-0.24, ANKLE, 0.58] }, kneePoles: { Left: [-0.4, 1, 0.5] }, hands: { Right: [0.12, 0.27, 0.80], Left: [-0.20, 0.42, 0.34] }, poles: { Right: [0.8, 0, -0.5], Left: [-1, 0, -0.2] }, hipsY: -0.80,
   });
   return run(scene, sk, 'ex_seat_calf_stretch', 4.6, [at(p(0), 0, true), at(p(8), 1.4, true), at(p(8), 3.0, true)], true);
 };

@@ -5,7 +5,7 @@ export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop'
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
 export const KEEP_CEILING = 197;
-export const FORM_CEILING = 304;
+export const FORM_CEILING = 302;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
   ex_jumping_jack: { footSlide: 0.252 },
@@ -249,7 +249,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_stretch_side_reach: { footSlide: 0.046 },
   ex_kb_split_jerk_one: { footSlide: 0.082 },
   ex_kb_split_snatch_one: { footSlide: 0.043, sink: 0.042 },
-  ex_crunch_tuck: { sink: 0.089 },
   ex_bench_leg_raise: { prop: 0.057 },
   ex_bench_leg_pull_in: { prop: 0.057 },
   ex_seated_leg_tuck: { prop: 0.056 },
@@ -269,9 +268,8 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_hamstring_smr: { handSlide: 0.201 },
   ex_quad_smr: { handSlide: 0.221, sink: 0.043 },
   ex_upper_back_smr: { footSlide: 0.161 },
-  ex_lying_leg_out: { footSlide: 0.088 },
   ex_runner_stretch: { over: 29.601 },
-  ex_seat_calf_stretch: { over: 39.79 },
+  ex_seat_calf_stretch: { over: 21.445 },
   ex_it_band_smr: { sink: 0.099 },
   ex_plank_long_knee: { footSlide: 0.083, sink: 0.044, over: 14.459 },
   ex_bear_lateral: { footSlide: 0.499 },
@@ -309,6 +307,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_clock_pushup: { footSlide: 0.075 },
   ex_hk_hip_shift: { over: 13.917 },
   ex_sprint_spot: { footSlide: 0.202 },
-  ex_spider_crawl: { footSlide: 0.43, handSlide: 0.041, sink: 0.059, over: 18.177 },
+  ex_spider_crawl: { footSlide: 0.086, over: 13.949 },
   ex_combo_cross_between: { footSlide: 0.489, sink: 0.077, over: 14.636, jerk: 38.674 },
 };

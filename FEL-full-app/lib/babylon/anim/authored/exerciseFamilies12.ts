@@ -768,8 +768,8 @@ const spiderCrawl: Builder = (scene, sk) => {
     const o = other(lead);
     return {
       bones: { Hips: [80, 0, 0], Spine: [0, 0, 0], Neck: [-38, 0, 0], [`${lead}Foot`]: [-10, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>,
-      feet: { [lead]: [sx(lead, 0.40), ANKLE + 0.02, zb - 0.10], [o]: [sx(o, 0.16), TOE_ANKLE + 0.02, zb - 0.40] } as Pair,
-      kneePoles: { [lead]: [sx(lead, 1), 0.3, 0.3], [o]: [0, -1, 0.2] } as Pair,
+      feet: { [lead]: [sx(lead, 0.30), ANKLE + 0.02, zb - 0.10], [o]: [sx(o, 0.30), TOE_ANKLE + 0.02, zb - 0.40] } as Pair,   // (one line for both: 0.40 wide in front and 0.16 behind, the planted foot slid across between them)
+      kneePoles: { [lead]: [sx(lead, 1), 0.3, 0.3], [o]: [sx(o, 0.6), -0.75, 0.3] } as Pair,
       hands: { [o]: [sx(o, 0.28), 0.05, zb + 0.62], [lead]: [sx(lead, 0.28), 0.05, zb + 0.62 - S] } as Pair,
       poles: { [o]: [sx(o, 0.7), 0.2, -0.6], [lead]: [sx(lead, 0.7), 0.2, -0.6] } as Pair,
       hipsY: -0.52, hipsZ: zb,
@@ -779,8 +779,16 @@ const spiderCrawl: Builder = (scene, sk) => {
   const sides: Side[] = ['Left', 'Right', 'Left'];
   const z0 = -S;
   const fwd = sides.map((sd, k) => pose(sd, z0 + k * S));
-  const keys = [...fwd, ...fwd.slice(1, -1).reverse()].map((p, i) => at(p, i * 0.6, true));
-  return run(scene, sk, 'ex_spider_crawl', keys.length * 0.6, keys, true);
+  const at4 = [...fwd, ...fwd.slice(1, -1).reverse()], dt = 0.9;
+  // (the hand and the foot that travel leave the floor over their own spots first; the other two do not move)
+  const keys = at4.flatMap((p, i): ExKey[] => {
+    const n = at4[(i + 1) % at4.length], step = (u: number, up: number): Pose => {
+      const m = mix(p, n, u), go = (a: Pair, b: Pair, y: number): Pair => Object.fromEntries((['Left', 'Right'] as const).map((s) => { const f = a[s]!, g = b[s]!, far = Math.hypot(f[0] - g[0], f[2] - g[2]) > 0.05; return [s, [f[0] + (g[0] - f[0]) * u, f[1] + (g[1] - f[1]) * u + (far ? y : 0), f[2] + (g[2] - f[2]) * u]]; })) as Pair;
+      return { ...m, feet: go(p.feet!, n.feet!, up + 0.04), hands: go(p.hands!, n.hands!, up), kneePoles: go(p.kneePoles!, n.kneePoles!, 0) };
+    };
+    return [at(p, i * dt, true), at(step(0.04, 0.05), i * dt + dt * 0.22), at(step(0.36, 0.08), i * dt + dt * 0.45), at(step(0.66, 0.08), i * dt + dt * 0.64), at(step(0.95, 0.05), i * dt + dt * 0.84)];
+  });
+  return loop(scene, sk, 'ex_spider_crawl', at4.length * dt, keys, { pivot: true });
 };
 
 export const FAMILY12_BUILDERS: readonly [string, Builder][] = [
