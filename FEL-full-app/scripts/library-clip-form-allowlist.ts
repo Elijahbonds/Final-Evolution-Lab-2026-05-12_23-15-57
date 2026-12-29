@@ -4,8 +4,8 @@
 export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop' | 'over' | 'flip' | 'jerk' | 'kick';
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
-export const KEEP_CEILING = 197;
-export const FORM_CEILING = 301;
+export const KEEP_CEILING = 196;
+export const FORM_CEILING = 297;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
   ex_jumping_jack: { footSlide: 0.252 },
@@ -213,7 +213,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_leopard_crawl: { footSlide: 0.088, handSlide: 0.045 },
   ex_step_up_lat: { footSlide: 0.056, prop: 0.162 },
   ex_lying_leg_curl: { prop: 0.061 },
-  ex_bridge_sl: { handSlide: 0.12 },
   ex_slider_curl: { footSlide: 0.097 },
   ex_hand_release: { sink: 0.041 },
   ex_calf_raise_step_sl: { floatSec: 0.5 },
@@ -265,9 +264,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_hurdle_hops: { footSlide: 0.054, sink: 0.048 },
   ex_side_long_jump: { footSlide: 0.06, jerk: 24.354 },
   ex_kneel_jump_squat: { footSlide: 0.096 },
-  ex_hamstring_smr: { handSlide: 0.201 },
-  ex_quad_smr: { handSlide: 0.221, sink: 0.043 },
-  ex_upper_back_smr: { footSlide: 0.161 },
+  ex_quad_smr: { sink: 0.043 },
   ex_runner_stretch: { over: 29.601 },
   ex_seat_calf_stretch: { over: 21.445 },
   ex_it_band_smr: { sink: 0.099 },
@@ -302,7 +299,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_change_pace_dribble: { footSlide: 0.056 },
   ex_cross_layup: { footSlide: 0.206, jerk: 24.932 },
   ex_speed_layup: { footSlide: 0.147 },
-  ex_handstand_pushup: { handSlide: 0.24, sink: 0.12 },
   ex_clock_pushup: { footSlide: 0.075 },
   ex_hk_hip_shift: { over: 13.917 },
   ex_sprint_spot: { footSlide: 0.202 },

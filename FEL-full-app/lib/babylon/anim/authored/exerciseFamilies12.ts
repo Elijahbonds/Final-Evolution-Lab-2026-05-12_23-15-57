@@ -603,7 +603,7 @@ const antiGravityPress: Builder = (scene, sk) => {
  *  hands on the floor a little wider than the shoulders, the body long: lowered slow until the head almost touches the floor,
  *  and pushed back up until the elbows are nearly locked. */
 const handstandPushup: Builder = (scene, sk) => {
-  const top: Pose = { bones: { Hips: [178, 0, 0], Spine: [0, 0, 0], Neck: [14, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.10, 1.96, 0.62), kneePoles: bothDir(0, 0, -1), hands: both(0.26, 0.05, 0.40), poles: bothDir(1, 0, -0.3), hipsY: 0.18, hipsZ: 0.52 };
+  const top: Pose = { bones: { Hips: [178, 0, 0], Spine: [0, 0, 0], Neck: [14, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.10, 1.80, 0.62), kneePoles: bothDir(0, 0, -1), hands: both(0.29, 0.05, 0.48), poles: bothDir(1, 0, -0.3), hipsY: 0.02, hipsZ: 0.52 };   // (0.18: the hands hung 17 cm over the floor at the top)
   const low: Pose = { ...top, feet: both(0.10, 1.62, 0.62), poles: bothDir(1, 0.2, -0.1), hipsY: -0.16 };
   return rep(scene, sk, 'ex_handstand_pushup', top, low, 1.6, 0.2, 1.0, 0.4);
 };

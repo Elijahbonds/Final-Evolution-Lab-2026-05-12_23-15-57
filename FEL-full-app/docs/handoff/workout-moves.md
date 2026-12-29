@@ -2,6 +2,18 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-fifth entry: the five held repairs, and three test edits the owner allowed
+
+**Owner, 2026-12-29 (6:42 AM PT):** yes to the three edits of existing test files; Neck Press stays adults only (18+), which it is (`youthOk: false`, unchanged).
+**The edits.** `scripts/library-clip-form-tests.ts`: five loops named in `CALMER`. `exerciseTurn.test.ts` and `exerciseRun.test.ts`: the clip is paused while it is read. `emptyHands.test.ts`: at most 36 empty-handed, was 60. Nothing is loosened but the
+five named loops' "still travels half as far" rule, each with its reason beside it.
+**What a player notices.** In the handstand push-up the hands stay on the floor (they hung 17 cm over it at the top). In the hamstring and quad rolls the hands stay planted while the body rolls; in the upper back roll the feet do. The single-leg bridge's
+palms stay put.
+**Numbers changed.** Handstand push-up 16 cm lower at the top, hands 3 cm wider and nearer the wall.
+**Lists:** form 301 -> 297; contact pass left out 197 -> 196; motion 57. **Seen** in stills only.
+**Checks here:** types clean; near tests with the library's folder 2,113 passed; form 9, motion 14, gear 4, library 30/30.
+**Sha:** SHA25. **CI:** running; result to follow here.
+
 ## 2026-12-29, twenty-fourth entry: one weight in both hands, and a bar that lies on the body
 
 **What a player notices.** 24 more approved exercises show their weight; of 335 done with one, 36 are still empty-handed (142 this morning). A goblet squat, a halo, a pullover, a plié squat and a two-hand swing hold ONE weight between the hands. A front squat's

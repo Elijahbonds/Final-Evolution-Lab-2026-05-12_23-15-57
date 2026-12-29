@@ -109,7 +109,7 @@ const kneelJumpSquat: Builder = (scene, sk) => {
 const hamstringSmr: Builder = (scene, sk) => {
   const p = (u: number): Pose => ({
     bones: { Hips: [-50, 0, 0], Spine: [10, 0, 0], Neck: [18, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] },
-    feet: both(0.11, 0.12, 0.96 - u * 0.20), kneePoles: bothDir(0, 1, 0.1), handsAt: both(0.22, 0.06, -0.30 - u * 0.20), poles: bothDir(0.3, 0, -1), hipsY: -0.70, hipsZ: -u * 0.20,
+    feet: both(0.11, 0.12, 0.96 - u * 0.20), kneePoles: bothDir(0, 1, 0.1), handsAt: both(0.22, 0.06, -0.35), poles: bothDir(0.3, 0, -1), hipsY: -0.70, hipsZ: -u * 0.20,
   });
   return run(scene, sk, 'ex_hamstring_smr', 3.4, [at(p(0), 0, true), at(p(1), 1.6, true)], true);
 };
@@ -118,7 +118,7 @@ const hamstringSmr: Builder = (scene, sk) => {
 const quadSmr: Builder = (scene, sk) => {
   const p = (u: number): Pose => ({
     bones: { Hips: [76, 0, 0], Spine: [-4, 0, 0], Neck: [-26, 0, 0], LeftFoot: [40, 0, 0], RightFoot: [40, 0, 0] },
-    feet: both(0.11, 0.16, -0.84 + u * 0.22), kneePoles: bothDir(0, -1, 0), handsAt: both(0.16, 0.05, 0.44 + u * 0.22), poles: bothDir(0.4, -1, -0.3), hipsY: -0.70, hipsZ: u * 0.22,
+    feet: both(0.11, 0.16, -0.84 + u * 0.22), kneePoles: bothDir(0, -1, 0), handsAt: both(0.16, 0.05, 0.55), poles: bothDir(0.4, -1, -0.3), hipsY: -0.70, hipsZ: u * 0.22,
   });
   return run(scene, sk, 'ex_quad_smr', 3.4, [at(p(0), 0, true), at(p(1), 1.6, true)], true);
 };
@@ -128,7 +128,7 @@ const upperBackSmr: Builder = (scene, sk) => {
   const crossed: Pair = { Left: [0.30, 0.04, 0.12], Right: [-0.30, 0.06, 0.14] };
   const p = (u: number): Pose => ({
     bones: { Hips: [-96, 0, 0], Spine: [-4, 0, 0], Neck: [32, 0, 0] },   // (the upper back ON the roller: at -74 it hung 20 cm over it)
-    feet: both(0.16, ANKLE, 0.42 + u * 0.16), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.58, hipsZ: u * 0.16,
+    feet: both(0.16, ANKLE, 0.50), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.58, hipsZ: u * 0.16,
   });
   return run(scene, sk, 'ex_upper_back_smr', 3.4, [at(p(0), 0, true), at(p(1), 1.6, true)], true);
 };

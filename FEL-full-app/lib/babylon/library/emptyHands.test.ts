@@ -11,7 +11,7 @@ describe('the weights are in the hands', () => {
   it('few approved lifts are shown empty-handed, and fewer over time', () => {
     const bare = weighted.filter((e) => !gearFor(demoFor(e)!.clip, e.equipment));
     expect(weighted.length).toBeGreaterThan(300);
-    expect(bare.length).toBeLessThanOrEqual(60);
+    expect(bare.length).toBeLessThanOrEqual(36);
   });
   it('a clean and a snatch hold a bar, a one-arm lift holds one bell in the hand that lifts', () => {
     for (const c of ['ex_bb_clean', 'ex_bb_power_clean', 'ex_bb_snatch', 'ex_bb_split_snatch', 'ex_good_morning']) expect(gearFor(c, ['barbell']), c).toBe('bar');

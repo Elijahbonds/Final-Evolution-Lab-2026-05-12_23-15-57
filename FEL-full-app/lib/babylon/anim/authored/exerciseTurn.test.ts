@@ -20,7 +20,7 @@ const RUNS = ['ex_shuttle_5105', 'ex_slide_run_slide'];
 type Row = Record<'Hips' | 'LeftHand' | 'RightHand' | 'LeftFoot' | 'RightFoot' | 'LeftUpLeg' | 'RightUpLeg', Vector3>;
 function read(clip: string): Row[] {
   const bind = sk.bones.map((b) => b.getTransformNode()).filter((n) => !!n).map((n) => ({ n: n!, p: n!.position.clone(), q: (n!.rotationQuaternion ?? Quaternion.Identity()).clone() }));
-  const g = buildExerciseClip(clip, scene, sk)!; g.start(false, 1, g.from, g.to, false);
+  const g = buildExerciseClip(clip, scene, sk)!; g.start(false, 1, g.from, g.to, false); g.pause();   // (left playing, a stalled machine moves the pose on past the frame asked for)
   const out: Row[] = [];
   for (let f = g.from; f <= g.to; f++) {
     g.goToFrame(f); scene.render();

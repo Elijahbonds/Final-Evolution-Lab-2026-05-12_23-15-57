@@ -147,8 +147,8 @@ function bridgeMarch(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 /** ex_bridge_sl — the single-leg glute bridge: the right leg long and lifted, the left foot drives the hips up. */
 function bridgeSl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const down: Pose = { ...BRIDGE_DOWN, feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.42, 0.86] }, kneePoles: bothDir(0.1, 1, 0.2) };
-  const up: Pose = { ...BRIDGE_UP, feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.62, 0.90] }, kneePoles: bothDir(0.1, 1, 0.4) };
+  const down: Pose = { ...BRIDGE_DOWN, hands: both(0.30, 0.04, -0.27), feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.42, 0.86] }, kneePoles: bothDir(0.1, 1, 0.2) };
+  const up: Pose = { ...BRIDGE_UP, hands: both(0.30, 0.04, -0.27), feet: { Left: [-0.14, ANKLE, 0.50], Right: [0.14, 0.62, 0.90] }, kneePoles: bothDir(0.1, 1, 0.4) };
   return run(scene, sk, 'ex_bridge_sl', 2.4, [at(down, 0, true), at(up, 0.8, true), at(up, 1.2, true)], true);
 }
 /** ex_bridge_feetup — the bridge with the feet on a bench in front. */
