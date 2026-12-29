@@ -1,5 +1,7 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+**For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) once its check is green; the result goes here. Later commits are for the next version.
+
 ## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
 
 **What a player notices.** The glute-ham raise, the bodyweight triceps press on a bar, the depth jump (two entries), the jerk balance, the decline pullover, the decline press to skull crusher, the high-bench curl, the lying
@@ -10,7 +12,7 @@ two-arm throw, foam rolling for the shins, the foot and the neck, hugging the ba
 **assumption:** the depth jump leap is the depth jump; the log lift is the clean and press; the leverage deadlift is the trap-bar one (the handles at the sides).
 **Not drawn:** the thrown ball, the log, the plates.
 
-**Sha and CI:** result to follow here.
+**Sha:** c0df46110. **CI:** running; result to follow here.
 
 ## 2026-12-29, tenth entry: Neck Press and Leg Lift are what the owner says they are
 
