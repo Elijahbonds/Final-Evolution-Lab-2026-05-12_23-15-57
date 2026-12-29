@@ -43,6 +43,7 @@ import { HostClock } from '../host/clock';
 import { AdventureCamera } from '../host/camera';
 import { HostWorld } from '../host/hostWorld';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
+import { brIslandEdge } from './edge';   // lane/br-edge
 import { buildBRMap, brWorldSource, type BRMap } from './map';
 import { createZone, createZoneSystem, inStorm, zoneSecondsLeft, type ZoneState, type ZoneSystem } from './zone';
 import { createBondSystem, spendShard, type BondSystem } from './bond';
@@ -114,6 +115,8 @@ export interface BRMatchOptions {
   /** Every body passes through this as it enters the world (the ownership test's write tracker). */
   instrument?: (a: AdventureActor) => AdventureActor;
   onError?: (e: unknown) => void;
+  /** lane/br-edge: false = the island's edge holds nobody, as before (the tests' other side). Absent = the switch (edge.ts). */
+  edge?: boolean;
 }
 
 export interface BRResult {
@@ -240,6 +243,7 @@ export class BRMatch {
       seed: forkSeed(this.seed, 'movement'),
       flight: { ceilingY: ZONE_START.ceilingY },
       bounds: this.map.bounds,
+      keepIn: o.edge === false ? null : brIslandEdge(),   // lane/br-edge
     });
     this.combat = createCombatSystem({ localPlayerId: this.playerId ?? undefined, seed: forkSeed(this.seed, 'combat'), supers: 'adventure_br' });   // lane/combat-hud: the BR's super table
     this.magic = createMagicSystem({ loadoutOf: (a) => this.byId.get(a.id)?.kit.spells ?? null });

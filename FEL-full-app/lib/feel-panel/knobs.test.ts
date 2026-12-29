@@ -612,6 +612,11 @@ describe('the feel knob catalogue', () => {
     expect(def('perf.hoopsShaderWarm')).toBe(HOOPS_SHADER_WARM); expect(HOOPS_SHADER_WARM).toBe(1);
   });
 
+  it('lane/br-edge: the island edge is one switch, its constant in its file, on (a repair)', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.brIslandEdge')!; expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/br/edge.ts BR_ISLAND_EDGE');
+    expect(readFileSync('lib/babylon/adventure/br/edge.ts', 'utf8')).toMatch(/export const BR_ISLAND_EDGE = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'combat.brIslandEdge').length).toBe(1);
+  });
+
   it('lane/touch-2k: the 1v1 touch switches ship ON (owner card v14, 2026-12-03), each 0 the deck before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.retreatScreenRead')).toBe(HOOPS_RETREAT_SCREEN); expect(HOOPS_RETREAT_SCREEN).toBe(1);   // touch only: the pad and keys as before
