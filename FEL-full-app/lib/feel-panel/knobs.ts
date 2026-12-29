@@ -4116,6 +4116,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. In 1v1 only: no other mode shows it. Read when a body is spawned: reload to change.',
   },
   {
+    // lane/cloth-bar (2026-12-29): ships 0; the owner is being asked
+    id: 'closet.starterNoPick', label: 'The clothes a new account is born in give way to the uniform of a mode (1) / they count as a pick and hide it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/starterPick.ts STARTER_NO_PICK',
+    hint: 'A signed-in player who never dressed: at 1 they wear the numbered jersey in 1v1, the football shirt, the gi (where it is on). Slot by slot: anything else from the Closet wins, and a colour they picked tints the uniform. Somebody who chose the starter tee on purpose cannot be told apart. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, and nothing changes where a place has no uniform. Reload to change.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
