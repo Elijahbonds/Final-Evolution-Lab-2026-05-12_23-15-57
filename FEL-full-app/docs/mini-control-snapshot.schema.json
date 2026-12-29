@@ -27,10 +27,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "const": "Mac Mini"
         }
       }
     },
@@ -120,9 +117,11 @@
       "description": "Floors: heavy job 16000 MiB, ship 24336 MiB",
       "properties": {
         "volume": {
-          "type": [
-            "string",
-            "null"
+          "enum": [
+            "Data volume",
+            "System",
+            "Disk",
+            null
           ]
         },
         "totalMiB": {
@@ -191,7 +190,17 @@
             "type": "object",
             "properties": {
               "name": {
-                "type": "string"
+                "description": "A label of 1 to 40 letters, digits, dots, underscores or hyphens, or the fixed fallback \"job N\".",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,40}$"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^job [0-9]+$"
+                  }
+                ]
               },
               "state": {
                 "enum": [
@@ -221,9 +230,15 @@
           ]
         },
         "holder": {
-          "type": [
-            "string",
-            "null"
+          "description": "A label of 1 to 40 letters, digits, dots, underscores or hyphens, or the fixed fallback \"held\".",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,40}$"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "since": {

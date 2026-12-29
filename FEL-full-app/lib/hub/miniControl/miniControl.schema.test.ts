@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, symlinkSync, utimesSync, mkdirSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { diskState, parseSnapshot, swapPrecheck } from './schema';
 import { sampleSnapshot } from './samples';
-import { readMiniControl, readScreenImage, sampleKind } from './source';
+import { markViewerPresent, readMiniControl, readScreenImage, sampleKind } from './source';
 
 describe('snapshot schema', () => {
   it('accepts the sample snapshots unchanged in their key figures', () => {
@@ -34,7 +34,7 @@ describe('snapshot schema', () => {
     expect(s.memory.usedMiB).toBeNull();
     expect(s.model.loaded).toBeNull();
     expect(s.disk.freeMiB).toBeNull();
-    expect(s.jobs.items[0]).toEqual({ name: 'bad[31mname', state: 'queued', since: null });
+    expect(s.jobs.items[0]).toEqual({ name: 'job 1', state: 'queued', since: null });
   });
 });
 
@@ -110,10 +110,132 @@ describe('snapshot source', () => {
     // A leftover image is not served without a snapshot that marks the screen as available.
     expect(await readScreenImage(env)).toBeNull();
     writeFileSync(join(dir, 'snapshot.json'), JSON.stringify({ ...sampleSnapshot('normal'), sample: false }));
+    expect(await readScreenImage(env)).toBeNull(); // no owner viewing
+    await markViewerPresent({ ...env, HUB_MINI_CONTROL_ENABLED: '1' });
     expect((await readScreenImage(env))!.contentType).toBe('image/jpeg');
     const off = { ...sampleSnapshot('normal'), sample: false };
     off.screen.available = false;
     writeFileSync(join(dir, 'snapshot.json'), JSON.stringify(off));
     expect(await readScreenImage(env)).toBeNull();
+  });
+});
+
+describe('Cyber r2: labels, screen expiry and safe file reads', () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
+  async function fixture() {
+    const dir = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    const env = { NODE_ENV: 'test', HUB_MINI_CONTROL_ENABLED: '1', HUB_MINI_CONTROL_SNAPSHOT_DIR: dir };
+    const snap = { ...sampleSnapshot('normal'), sample: false };
+    writeFileSync(join(dir, 'snapshot.json'), JSON.stringify(snap));
+    writeFileSync(join(dir, 'screen.jpg'), jpeg);
+    await markViewerPresent(env);
+    const save = () => writeFileSync(join(dir, 'snapshot.json'), JSON.stringify(snap));
+    return { dir, env, snap, save };
+  }
+
+  it('replaces free text with fixed labels or numbered fallbacks', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSnapshot('below-floor')));
+    raw.host.name = 'private-person-computer';
+    raw.disk.volume = '/Users/private-person/disk';
+    raw.jobs.items = [
+      { name: 'lane-1.build_2', state: 'queued' },
+      { name: 'person@example.com', state: 'queued' },
+      { name: 'a'.repeat(41), state: 'queued' },
+      { name: ' trailing', state: 'queued' },
+      { name: 'line\n', state: 'queued' },
+    ];
+    raw.heavyLock.holder = 'private holder text';
+    const s = parseSnapshot(raw)!;
+    expect(s.host.name).toBe('Mac Mini');
+    expect(s.disk.volume).toBe('Disk');
+    expect(s.jobs.items.map((j) => j.name)).toEqual(['lane-1.build_2', 'job 2', 'job 3', 'job 4', 'job 5']);
+    expect(s.heavyLock.holder).toBe('held');
+
+    raw.disk.volume = '/System/Volumes/Data';
+    raw.heavyLock.holder = 'lane-build';
+    expect(parseSnapshot(raw)!.disk.volume).toBe('Data volume');
+    expect(parseSnapshot(raw)!.heavyLock.holder).toBe('lane-build');
+    raw.disk.volume = '/';
+    expect(parseSnapshot(raw)!.disk.volume).toBe('System');
+  });
+
+  it('refuses screen frames older than 60 seconds, missing capture times, and expired viewers', async () => {
+    const f = await fixture();
+    expect((await readScreenImage(f.env))!.contentType).toBe('image/jpeg');
+
+    const old = new Date(Date.now() - 61000);
+    f.snap.screen.capturedAt = old.toISOString();
+    f.save();
+    expect(await readScreenImage(f.env)).toBeNull();
+    expect((await readMiniControl(f.env)).snapshot!.screen.available).toBe(false);
+
+    f.snap.screen.capturedAt = null;
+    f.save();
+    expect(await readScreenImage(f.env)).toBeNull();
+
+    f.snap.screen.capturedAt = new Date(Date.now() + 60000).toISOString();
+    f.save();
+    expect(await readScreenImage(f.env)).toBeNull();
+
+    f.snap.screen.capturedAt = new Date().toISOString();
+    f.save();
+    utimesSync(join(f.dir, 'screen.jpg'), old, old);
+    expect(await readScreenImage(f.env)).toBeNull();
+
+    const now = new Date();
+    utimesSync(join(f.dir, 'screen.jpg'), now, now);
+    expect((await readScreenImage(f.env))!.contentType).toBe('image/jpeg');
+    const expired = new Date(Date.now() - 16000);
+    utimesSync(join(f.dir, 'viewer-heartbeat'), expired, expired);
+    expect(await readScreenImage(f.env)).toBeNull();
+  });
+
+  it('refuses symbolic links, directories and oversized files', async () => {
+    const f = await fixture();
+    const target = join(f.dir, 'other');
+    writeFileSync(target, jpeg);
+    // Keep the original fixture files under different names by using separate fixture directories.
+    const g = await fixture();
+    const linkDir = join(g.dir, 'links');
+    mkdirSync(linkDir);
+    symlinkSync(join(f.dir, 'snapshot.json'), join(linkDir, 'snapshot.json'));
+    expect((await readMiniControl({ ...f.env, HUB_MINI_CONTROL_SNAPSHOT_DIR: linkDir })).reason).toBe('unreadable');
+
+    const parent = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    symlinkSync(f.dir, join(parent, 'dir'));
+    expect((await readMiniControl({ ...f.env, HUB_MINI_CONTROL_SNAPSHOT_DIR: join(parent, 'dir') })).reason).toBe('unreadable');
+
+    const screenDir = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    const screenEnv = { ...f.env, HUB_MINI_CONTROL_SNAPSHOT_DIR: screenDir };
+    writeFileSync(join(screenDir, 'snapshot.json'), JSON.stringify(f.snap));
+    symlinkSync(target, join(screenDir, 'screen.jpg'));
+    await markViewerPresent(screenEnv);
+    expect(await readScreenImage(screenEnv)).toBeNull();
+
+    const h = await fixture();
+    writeFileSync(join(h.dir, 'screen.jpg'), Buffer.concat([jpeg, Buffer.alloc(4 * 1024 * 1024)]));
+    expect(await readScreenImage(h.env)).toBeNull();
+    writeFileSync(join(h.dir, 'snapshot.json'), ' '.repeat(64 * 1024 + 1));
+    expect((await readMiniControl(h.env)).reason).toBe('unreadable');
+
+    const d = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    mkdirSync(join(d, 'snapshot.json'));
+    expect((await readMiniControl({ ...f.env, HUB_MINI_CONTROL_SNAPSHOT_DIR: d })).reason).toBe('unreadable');
+  });
+
+  it('writes a private heartbeat and does not follow a heartbeat symbolic link', async () => {
+    const f = await fixture();
+    expect(statSync(join(f.dir, 'viewer-heartbeat')).mode & 0o777).toBe(0o600);
+
+    const dir = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    const env = { ...f.env, HUB_MINI_CONTROL_SNAPSHOT_DIR: dir };
+    const missing = join(dir, 'missing');
+    symlinkSync(missing, join(dir, 'viewer-heartbeat'));
+    await markViewerPresent(env);
+    expect(existsSync(missing)).toBe(false);
+
+    const off = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
+    await markViewerPresent({ ...env, HUB_MINI_CONTROL_SNAPSHOT_DIR: off, HUB_MINI_CONTROL_ENABLED: '0' });
+    expect(existsSync(join(off, 'viewer-heartbeat'))).toBe(false);
   });
 });

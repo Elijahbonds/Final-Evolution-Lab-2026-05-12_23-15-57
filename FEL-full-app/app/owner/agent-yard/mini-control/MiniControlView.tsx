@@ -156,7 +156,7 @@ function ScreenCard({ s, tick }: { s: MiniControlSnapshot; tick: number }) {
         <img src={'/api/owner/mini-control/screen?t=' + tick} alt="Latest screen image of the Mac Mini"
           className="h-auto w-full rounded-xl border border-zinc-800 bg-black" width={s.screen.width ?? 1280} height={s.screen.height ?? 800} />
       ) : (
-        <p className="text-sm text-zinc-300">No screen image yet.</p>
+        <p className="text-sm text-zinc-300">No recent screen image. Screen capture is off by default and runs only while this page is open.</p>
       )}
       <p className="mt-2 text-xs text-zinc-300">
         {s.screen.capturedAt ? 'Captured ' + when(s.screen.capturedAt) + '. ' : ''}Refreshes every 5 seconds while this page is open.

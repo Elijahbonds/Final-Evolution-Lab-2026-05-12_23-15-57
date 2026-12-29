@@ -24,6 +24,10 @@ Status: local lane `lane/hub-mini-control`, switched OFF, owner only. Not merged
   lane added through `next.config.js`: adding a header rule there would change the exact list that two existing
   passion-7 tests pin, and this lane may not edit existing tests.
 
+  **Open (Cyber MC-4):** before turning the page on, either get an Elijah card to add a `next.config.js` no-store rule
+  for `/owner/agent-yard/mini-control` and `/owner/agent-yard/mini-control/` and update those two tests, or measure
+  the production-build response headers and keep the default only if they are already no-store.
+
 ## What the page shows
 
 Live memory (used, available, swap, pressure), CPU and GPU use, free disk against the heavy-job floor (16,000 MiB)
@@ -41,14 +45,39 @@ There is no endpoint that changes anything.
 `docs/mini-control-snapshot.schema.json`; TypeScript types in `lib/hub/miniControl/types.ts`; validator in
 `lib/hub/miniControl/schema.ts`. Unknown fields are dropped, bad values become null, strings lose control characters.
 
+## Screen capture and viewer heartbeat
+
+Screen capture is **off by default**. It needs the separate setting `MINI_CONTROL_SCREEN=1` on the collector.
+Even then, the collector captures only while the owner has the page open:
+
+1. After the owner check, the page and each poll of `/api/owner/mini-control` update the modification time of
+   `viewer-heartbeat` (mode 600) in the snapshot directory. The page polls every 5 seconds while visible.
+2. The collector captures only if that file is a regular file no more than 15 seconds old.
+3. When capture is off, the heartbeat has expired, or capture fails, the collector deletes its own `screen.jpg`.
+   The collector should run about every 5 seconds so that an old frame is removed soon after the page closes.
+4. The server refuses a screen image if its capture time or file modification time is more than 60 seconds old,
+   and also if the viewer heartbeat has expired.
+
+No LaunchAgent or permission is installed by this lane. **Installing a LaunchAgent or granting macOS Screen Recording
+permission requires AM and an Elijah card.** Turning on screen capture requires its own Elijah card. Screen frames
+stay off the live hub by default.
+
+## Output labels
+
+The host is always shown as "Mac Mini". The disk is shown as "Data volume", "System" or "Disk". Job names and the
+heavy-lock holder pass through only if they match `^[A-Za-z0-9._-]{1,40}$`; otherwise they become "job N" or "held".
+Both the collector and the server validator apply these rules.
+
 ## Data path (v1): read a local file, no upload
 
 The simplest safe design for v1 is that the hub reads the snapshot from a directory on the same machine:
 
-1. `scripts/mini-control/collect.sh` on the Mini writes `snapshot.json` and `screen.jpg` into
-   `~/Claude/mini-control` (files mode 600, written to a temporary name and moved into place). Committed, not run.
-2. The hub reads them from the directory named by `HUB_MINI_CONTROL_SNAPSHOT_DIR` (absolute path). Reads are capped
-   (64 KiB snapshot, 4 MiB image), file names are fixed, and the image must start with JPEG bytes.
+1. `scripts/mini-control/collect.sh` on the Mini writes `snapshot.json` and, only when enabled, `screen.jpg` into
+   the fixed directory `~/Claude/mini-control` (directory mode 700, files mode 600). It takes no arguments and refuses
+   symbolic links. It has not been run on the Mac Mini.
+2. The hub reads them from the directory named by `HUB_MINI_CONTROL_SNAPSHOT_DIR` (absolute path; set it to the
+   collector's fixed directory). Reads use `O_NOFOLLOW`, check the open file, and are capped
+   (64 KiB snapshot, 4 MiB image). File names are fixed, and the image must start with JPEG bytes.
 
 There is no route that accepts a snapshot, so there is no write path and no upload token to protect.
 
@@ -71,10 +100,12 @@ NODE_ENV is not production. The page labels it "Sample data".
 
 1. Auth on the snapshot and screen routes: switch exactly '1' plus admin session, 404 otherwise, no-store.
 2. Screen image exposure: a screenshot of the Mini can show anything on its screen (terminals, messages, tokens).
-   It is served only to the owner with no-store and nosniff, but consider redaction, capture only on demand, or
-   turning capture off (`MINI_CONTROL_SCREEN=0`).
-3. The collector script: it runs screencapture, reads process lists and the lock holder text, and writes to the
-   output directory. Confirm it is read-only apart from its own output, and review how it would be scheduled.
-4. Snapshot contents: host name, job names and lock holder are shown to the owner; confirm none can carry secrets.
+   Capture is off by default, limited to while the owner is viewing, and frames expire after 60 seconds.
+3. The collector script: it runs screencapture only under the conditions above, asks the local model server which
+   model is loaded, and writes to its fixed output directory. Review the viewer heartbeat and how the collector
+   would be scheduled.
+4. Snapshot contents: the host and disk use fixed labels; job names and the lock holder are filtered to short labels.
 5. The page path under `/owner/agent-yard/` and the page cache header difference noted above.
-6. Any future push ingest route and its token handling.
+6. Any future push ingest route and its token handling. Follow the push checklist in Cyber's review memo.
+7. Before enabling, AM confirms read-only that exactly one account is an admin (Cyber MC-6). Keep
+   `HUB_MINI_CONTROL_SAMPLE` unset in every deployed environment.

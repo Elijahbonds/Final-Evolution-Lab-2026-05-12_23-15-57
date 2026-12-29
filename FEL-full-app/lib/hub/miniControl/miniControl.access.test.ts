@@ -143,3 +143,40 @@ describe('view-only', () => {
     expect(live + view).not.toMatch(/method:\s*['"](POST|PUT|PATCH|DELETE)/);
   });
 });
+
+describe('viewer heartbeat requires the owner', () => {
+  it('is written only for the enabled owner page and snapshot poll', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'mini-control-heartbeat-'));
+    const beat = join(dir, 'viewer-heartbeat');
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', '');
+    vi.stubEnv('HUB_MINI_CONTROL_SNAPSHOT_DIR', dir);
+    const api = await import('@/app/api/owner/mini-control/route');
+    const page = await import('@/app/owner/agent-yard/mini-control/page');
+
+    vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
+    requireAdmin.mockResolvedValue({ role: 'admin' });
+    expect((await api.GET()).status).toBe(404);
+    await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(fs.existsSync(beat)).toBe(false);
+
+    vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
+    requireAdmin.mockResolvedValue(null);
+    expect((await api.GET()).status).toBe(404);
+    await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(fs.existsSync(beat)).toBe(false);
+
+    requireAdmin.mockResolvedValue({ role: 'admin' });
+    await api.GET(new Request('http://localhost/api/owner/mini-control', { headers: { 'sec-fetch-site': 'cross-site' } }));
+    expect(fs.existsSync(beat)).toBe(false);
+
+    await page.default();
+    expect(fs.existsSync(beat)).toBe(true);
+    const old = new Date(Date.now() - 60000);
+    fs.utimesSync(beat, old, old);
+    await api.GET(new Request('http://localhost/api/owner/mini-control', { headers: { 'sec-fetch-site': 'same-origin' } }));
+    expect(Date.now() - fs.statSync(beat).mtimeMs).toBeLessThan(10000);
+  });
+});

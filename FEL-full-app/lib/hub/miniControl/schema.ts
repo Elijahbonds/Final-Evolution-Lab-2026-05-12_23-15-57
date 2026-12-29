@@ -33,6 +33,16 @@ function bool(v: unknown): boolean | null {
 function oneOf<T extends string>(v: unknown, allowed: readonly T[]): T | null {
   return typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : null;
 }
+const LABEL = /^[A-Za-z0-9._-]{1,40}$/;
+/** Raw value checked against the allowlist; nothing is trimmed or truncated into a valid label. */
+function label(v: unknown): string | null {
+  return typeof v === 'string' && v.length <= 40 && LABEL.test(v) ? v : null;
+}
+function volumeLabel(v: unknown): string | null {
+  if (v === '/System/Volumes/Data' || v === 'Data volume') return 'Data volume';
+  if (v === '/' || v === 'System') return 'System';
+  return v === null || v === undefined ? null : 'Disk';
+}
 const sub = (o: Obj, k: string): Obj => (isObj(o[k]) ? (o[k] as Obj) : {});
 
 const MODEL_IDS = Object.keys(MODELS) as ModelId[];
@@ -58,7 +68,7 @@ export function parseSnapshot(input: unknown): MiniControlSnapshot | null {
     version: MINI_CONTROL_SCHEMA_VERSION,
     capturedAt,
     sample: input.sample === true,
-    host: { name: str(sub(input, 'host').name, 64) },
+    host: { name: 'Mac Mini' },
     memory: {
       totalMiB: int(memory.totalMiB),
       usedMiB: int(memory.usedMiB),
@@ -76,7 +86,7 @@ export function parseSnapshot(input: unknown): MiniControlSnapshot | null {
       source: str(gpu.source, 40),
     },
     disk: {
-      volume: str(disk.volume, 80),
+      volume: volumeLabel(disk.volume),
       totalMiB: int(disk.totalMiB),
       freeMiB: int(disk.freeMiB),
     },
@@ -89,15 +99,15 @@ export function parseSnapshot(input: unknown): MiniControlSnapshot | null {
     jobs: {
       running: int(jobs.running),
       queued: int(jobs.queued),
-      items: items.slice(0, 20).filter(isObj).map((j) => ({
-        name: str(j.name, 80) ?? 'unnamed job',
+      items: items.slice(0, 20).filter(isObj).map((j, i) => ({
+        name: label(j.name) ?? ('job ' + (i + 1)),
         state: oneOf(j.state, JOB_STATES) ?? 'queued',
         since: iso(j.since),
       })),
     },
     heavyLock: {
       held: bool(lock.held),
-      holder: str(lock.holder, 80),
+      holder: bool(lock.held) === true ? (label(lock.holder) ?? 'held') : (lock.holder === null || lock.holder === undefined ? null : (label(lock.holder) ?? 'held')),
       since: iso(lock.since),
     },
     screen: {

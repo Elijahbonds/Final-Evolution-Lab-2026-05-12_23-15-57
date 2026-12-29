@@ -1,9 +1,12 @@
 /**
- * WHERE THE HUB READS THE LATEST MINI SNAPSHOT. Server-only, read-only.
+ * WHERE THE HUB READS THE LATEST MINI SNAPSHOT. Server-only.
  *
  * v1 design (docs/HUB-MINI-CONTROL.md, "Data path"): the hub reads files from a directory on the same machine,
  * named by HUB_MINI_CONTROL_SNAPSHOT_DIR. The Mini-side collector writes snapshot.json and screen.jpg there.
- * Nothing is uploaded, and there is no route that accepts a snapshot, so there is no write path to protect.
+ * Nothing is uploaded, and there is no route that accepts a snapshot.
+ *
+ * The only write here is viewer-heartbeat: after the owner check, the page and the snapshot route record that the
+ * owner has the page open. The collector captures the screen only while that file is fresh.
  *
  *   HUB_MINI_CONTROL_SNAPSHOT_DIR   absolute directory holding snapshot.json and screen.jpg
  *   HUB_MINI_CONTROL_SAMPLE         local preview only: 'normal' or 'below-floor' serves made-up sample data
@@ -12,7 +15,8 @@
  * Reads are capped (snapshot 64 KiB, screen 4 MiB) and the screen file name is fixed, so no request can choose a path.
  */
 import 'server-only';
-import { readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, open } from 'node:fs/promises';
 import path from 'node:path';
 import { diskState, parseSnapshot, snapshotAgeSeconds, STALE_AFTER_SECONDS, swapPrecheck } from './schema';
 import { sampleSnapshot, type SampleKind } from './samples';
@@ -20,8 +24,12 @@ import type { MiniControlResponse, MiniControlSnapshot } from './types';
 
 export const SNAPSHOT_FILE = 'snapshot.json';
 export const SCREEN_FILE = 'screen.jpg';
+export const HEARTBEAT_FILE = 'viewer-heartbeat';
+export const SCREEN_MAX_AGE_SECONDS = 60;
+export const HEARTBEAT_MAX_AGE_SECONDS = 15;
 const MAX_SNAPSHOT_BYTES = 64 * 1024;
 const MAX_SCREEN_BYTES = 4 * 1024 * 1024;
+const CLOCK_SKEW_MS = 5000;
 
 type Env = Record<string, string | undefined>;
 
@@ -40,6 +48,79 @@ function snapshotDir(env: Env): string | null {
   return typeof d === 'string' && d.length > 0 && path.isAbsolute(d) ? d : null;
 }
 
+async function requireRealDir(dir: string): Promise<void> {
+  const st = await lstat(dir);
+  if (!st.isDirectory() || st.isSymbolicLink()) throw new Error('snapshot directory is not a safe directory');
+}
+
+/** Opens without following a symbolic link, checks the open file, and reads at most max + 1 bytes. */
+async function readBounded(dir: string, name: string, max: number): Promise<{ body: Buffer; mtimeMs: number }> {
+  await requireRealDir(dir);
+  const h = await open(path.join(dir, name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const st = await h.stat();
+    if (!st.isFile() || st.size > max) throw new Error('snapshot file is not a regular file within the size limit');
+    const chunks: Buffer[] = [];
+    const buf = Buffer.alloc(Math.min(max + 1, 64 * 1024));
+    let total = 0;
+    while (total <= max) {
+      const want = Math.min(buf.length, max + 1 - total);
+      const { bytesRead } = await h.read(buf, 0, want, total);
+      if (bytesRead === 0) break;
+      total += bytesRead;
+      if (total > max) throw new Error('snapshot file exceeds the size limit');
+      chunks.push(Buffer.from(buf.subarray(0, bytesRead)));
+    }
+    return { body: Buffer.concat(chunks, total), mtimeMs: st.mtimeMs };
+  } finally {
+    await h.close();
+  }
+}
+
+function fresh(time: number, now: number, seconds: number): boolean {
+  return Number.isFinite(time) && time - now <= CLOCK_SKEW_MS && now - time <= seconds * 1000;
+}
+
+/**
+ * Records that the owner has Mini Control open. Call only after requireMiniControlOwner() returned true.
+ * Best effort: if it cannot be written, the collector sees no fresh heartbeat and does not capture.
+ */
+export async function markViewerPresent(env: Env = process.env, now: number = Date.now()): Promise<void> {
+  try {
+    if (env.HUB_MINI_CONTROL_ENABLED !== '1') return;
+    if (sampleKind(env)) return;
+    const dir = snapshotDir(env);
+    if (!dir) return;
+    await requireRealDir(dir);
+    const h = await open(
+      path.join(dir, HEARTBEAT_FILE),
+      constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+      0o600,
+    );
+    try {
+      const st = await h.stat();
+      if (!st.isFile() || st.nlink !== 1) return;
+      await h.chmod(0o600);
+      const t = new Date(now);
+      await h.utimes(t, t);
+    } finally {
+      await h.close();
+    }
+  } catch {
+    // Monitoring data still loads; screen capture stays off without a heartbeat.
+  }
+}
+
+async function viewerPresent(dir: string, now: number): Promise<boolean> {
+  try {
+    const st = await lstat(path.join(dir, HEARTBEAT_FILE));
+    return st.isFile() && !st.isSymbolicLink() && st.mtimeMs <= now + CLOCK_SKEW_MS
+      && now - st.mtimeMs <= HEARTBEAT_MAX_AGE_SECONDS * 1000;
+  } catch {
+    return false;
+  }
+}
+
 type Loaded = { snapshot: MiniControlSnapshot | null; reason: MiniControlResponse['reason']; sample: boolean };
 
 async function loadSnapshot(env: Env, now: number): Promise<Loaded> {
@@ -47,11 +128,9 @@ async function loadSnapshot(env: Env, now: number): Promise<Loaded> {
   if (kind) return { snapshot: sampleSnapshot(kind, now), reason: 'ok', sample: true };
   const dir = snapshotDir(env);
   if (!dir) return { snapshot: null, reason: 'no_snapshot', sample: false };
-  const file = path.join(dir, SNAPSHOT_FILE);
   try {
-    const st = await stat(file);
-    if (!st.isFile() || st.size > MAX_SNAPSHOT_BYTES) return { snapshot: null, reason: 'unreadable', sample: false };
-    const parsed = parseSnapshot(JSON.parse(await readFile(file, 'utf8')));
+    const { body } = await readBounded(dir, SNAPSHOT_FILE, MAX_SNAPSHOT_BYTES);
+    const parsed = parseSnapshot(JSON.parse(body.toString('utf8')));
     return parsed ? { snapshot: parsed, reason: 'ok', sample: false } : { snapshot: null, reason: 'unreadable', sample: false };
   } catch (e) {
     const code = (e as { code?: string }).code;
@@ -60,8 +139,14 @@ async function loadSnapshot(env: Env, now: number): Promise<Loaded> {
 }
 
 export async function readMiniControl(env: Env = process.env, now: number = Date.now()): Promise<MiniControlResponse> {
-  const { snapshot, reason } = await loadSnapshot(env, now);
+  const { snapshot, reason, sample } = await loadSnapshot(env, now);
   const ageSeconds = snapshot ? snapshotAgeSeconds(snapshot.capturedAt, now) : null;
+  if (snapshot && !sample && snapshot.screen.available) {
+    const captured = snapshot.screen.capturedAt === null ? NaN : Date.parse(snapshot.screen.capturedAt);
+    if (!fresh(captured, now, SCREEN_MAX_AGE_SECONDS)) {
+      snapshot.screen = { available: false, capturedAt: null, width: null, height: null };
+    }
+  }
   return {
     snapshot,
     reason,
@@ -76,19 +161,20 @@ export async function readMiniControl(env: Env = process.env, now: number = Date
 export interface ScreenImage { body: Buffer; contentType: 'image/jpeg' | 'image/svg+xml' }
 
 /** The latest screen image, or null. In sample mode a drawn stand-in image marked as sample data. */
-export async function readScreenImage(env: Env = process.env): Promise<ScreenImage | null> {
+export async function readScreenImage(env: Env = process.env, now: number = Date.now()): Promise<ScreenImage | null> {
   const kind = sampleKind(env);
   if (kind) return { body: Buffer.from(sampleScreenSvg(kind), 'utf8'), contentType: 'image/svg+xml' };
   const dir = snapshotDir(env);
   if (!dir) return null;
-  // Serve the image only while the latest valid snapshot says a screen capture is available.
-  const latest = await loadSnapshot(env, Date.now());
+  // Serve the image only while the owner is viewing and the latest valid snapshot says a fresh capture is available.
+  if (!(await viewerPresent(dir, now))) return null;
+  const latest = await loadSnapshot(env, now);
   if (!latest.snapshot || !latest.snapshot.screen.available) return null;
-  const file = path.join(dir, SCREEN_FILE);
+  const captured = latest.snapshot.screen.capturedAt === null ? NaN : Date.parse(latest.snapshot.screen.capturedAt);
+  if (!fresh(captured, now, SCREEN_MAX_AGE_SECONDS)) return null;
   try {
-    const st = await stat(file);
-    if (!st.isFile() || st.size > MAX_SCREEN_BYTES || st.size < 4) return null;
-    const body = await readFile(file);
+    const { body, mtimeMs } = await readBounded(dir, SCREEN_FILE, MAX_SCREEN_BYTES);
+    if (body.length < 4 || !fresh(mtimeMs, now, SCREEN_MAX_AGE_SECONDS)) return null;
     // JPEG magic bytes only; anything else is refused.
     if (!(body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff)) return null;
     return { body, contentType: 'image/jpeg' };
