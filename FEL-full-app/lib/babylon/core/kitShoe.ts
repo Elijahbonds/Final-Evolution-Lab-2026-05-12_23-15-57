@@ -52,11 +52,24 @@ export function measureShoe(P: ArrayLike<number>, of: readonly number[], ankle: 
 }
 /** Pure: a point of the pattern on this body, in the file's own units. */
 export function onBody(b: ShoeBody, p: readonly [number, number, number]): [number, number, number] { return [b.ankle[0] + b.side * p[0] * b.k[0], b.floor + p[1] * b.k[1], b.ankle[2] + b.back + (p[2] - SHOE.back) * b.k[2]]; }
-/** Pure: a corner of the sock, drawn in to just inside the collar round the ankle; one that is already inside stays. */
-export function sockPoint(b: ShoeBody, p: readonly [number, number, number]): [number, number, number] {
-  const x = (p[0] - b.ankle[0]) * b.side / b.k[0], z = (p[2] - b.ankle[2] - b.back) / b.k[2] + SHOE.back, h = (p[1] - b.floor) / b.k[1], v = row(0.62), front = at(FRONT, v), back = at(BACK, v), mid = (front + back) / 2, w = last(mid), dx = (x - w.mid) / (w.half * at(WIDE, v)), dz = (z - mid) / ((front - back) / 2), d = Math.hypot(dx, dz), most = 0.88;
-  if (d <= most) return [p[0], p[1], p[2]]; const q = onBody(b, [w.mid + dx / d * most * w.half * at(WIDE, v), h, mid + dz / d * most * (front - back) / 2]); return [q[0], p[1], q[2]];
+/** The sock's three rings, metres on the male kit body: height from the shoe's lowest point, half its width, its front and back from the ankle, how much of it is the shin's. Its top
+ *  stands 15 mm over the back of the collar (22 mm higher than the file's), so the skin always ends inside it. */
+const SOCK = [{ y: 0.078, w: 0.037, f: 0.071, b: -0.081, shin: 0.2 }, { y: 0.108, w: 0.0355, f: 0.038, b: -0.076, shin: 0.55 }, { y: 0.150, w: 0.0345, f: 0.029, b: -0.073, shin: 0.95 }], SOCK_X = 0.0015;
+/** Pure: a corner of the sock on ring `y` (0 low to 2 top) at `turn` round the leg (0 = the outer side, .25 the front), and the shin's share of it. `room`: room for a far copy, whose few corners cut across the leg. */
+export function sockPoint(y: number, turn: number, room = 0): ShoePoint {
+  const i = Math.min(1, Math.max(0, Math.floor(y))), t = Math.min(1, Math.max(0, y - i)), a = SOCK[i], b = SOCK[i + 1], q = (k: keyof typeof a): number => mix(a[k], b[k], t), c = Math.cos(turn * Math.PI * 2), z = Math.sin(turn * Math.PI * 2);
+  return { p: [SOCK_X + Math.sign(c) * Math.abs(c) ** 0.8 * (q('w') + room), q('y'), (q('f') + q('b')) / 2 + Math.sign(z) * Math.abs(z) ** 0.86 * ((q('f') - q('b')) / 2 + room)], toe: 0, shin: q('shin') };
 }
+/** Pure: the full sock's corners by number, 0-65, or null for a far copy. It is two tubes of three rings by eleven corners, in order, both going round the same way; the loader hands them over
+ *  as they are or one by one along the 80 faces. Believed only if the corners it calls one are in one place. */
+export function sockCorners(P: ArrayLike<number>): number[] | null {
+  const n = P.length / 3; if (n === 66) return Array.from({ length: 66 }, (_, v) => v); if (n !== 240) return null; const out: number[] = [];
+  for (const foot of [0, 33]) for (const ring of [0, 11]) for (let c = 0; c < 10; c++) { const a = foot + ring + c; out.push(a, a + 11, a + 1, a + 1, a + 11, a + 12); }
+  const first = new Map<number, number>(); return out.every((q, v) => { const f = first.get(q); if (f === undefined) { first.set(q, v); return true; } return Math.hypot(P[v * 3] - P[f * 3], P[v * 3 + 1] - P[f * 3 + 1], P[v * 3 + 2] - P[f * 3 + 2]) < 1e-3 * (Math.abs(P[f * 3]) + Math.abs(P[f * 3 + 1]) + 1e-6); }) ? out : null;
+}
+/** Pure: ring and turn of a corner of the full sock, and (`sockNear`) of a far copy's, by where it is. */
+export const sockAt = (corner: number, side: 1 | -1): { y: number; turn: number } => { const k = (corner % 11) / 10; return { y: Math.floor((corner % 33) / 11), turn: side > 0 ? k : 0.5 - k }; };
+const sockNear = (x: number, y: number, z: number): { y: number; turn: number } => { const h = y <= SOCK[1].y ? (y - SOCK[0].y) / (SOCK[1].y - SOCK[0].y) : 1 + (y - SOCK[1].y) / (0.128 - SOCK[1].y); return { y: Math.min(2, Math.max(0, h)), turn: Math.atan2(z + 0.02, x) / (Math.PI * 2) }; };
 
 const mended = new WeakSet<AbstractMesh>();
 const slotOf = (m: Mesh, name: string): { i: number; at: Vector3 } | null => { const b = findBone(m.skeleton!, name); if (!b) return null; return { i: (b as unknown as { _index: number | null })._index ?? m.skeleton!.bones.indexOf(b), at: Matrix.Invert(b.getAbsoluteInverseBindMatrix()).getTranslation() }; };
@@ -71,7 +84,16 @@ export function mendKitShoe(shoe: AbstractMesh, sock: AbstractMesh | undefined):
   const out = new Float32Array(P.length), ji = new Float32Array(n * 4), jw = new Float32Array(n * 4);
   for (let v = 0; v < n; v++) { const s = sides[v], b = bodies[s], q = shoePoint(uv[v * 2], uv[v * 2 + 1], (P[v * 3 + 1] - b.floor) / (b.k[1] * SHOE.high), s === 1); out.set(onBody(b, q.p), v * 3); ji.set([j[s].foot!.i, j[s].toe!.i, j[s].shin!.i, 0], v * 4); const t = q.toe * (1 - q.shin); jw.set([1 - t - q.shin, t, q.shin, 0], v * 4); }
   put(shoe, out, I, N0); shoe.setVerticesData(VertexBuffer.MatricesIndicesKind, ji, false); shoe.setVerticesData(VertexBuffer.MatricesWeightsKind, jw, false); mended.add(shoe);
-  if (sock instanceof Mesh) { const p = sock.getVerticesData(VertexBuffer.PositionKind), a = sock.getVerticesData(VertexBuffer.MatricesIndicesKind), w = sock.getVerticesData(VertexBuffer.MatricesWeightsKind), i = sock.getIndices(); if (p && a && w && i) { const o = new Float32Array(p.length); for (let v = 0; v < p.length / 3; v++) o.set(sockPoint(bodies[sideAt(a, w, v)], [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]), v * 3); put(sock, o, i, sock.getVerticesData(VertexBuffer.NormalKind)); mended.add(sock); } }
+  if (sock instanceof Mesh) {
+    const p = sock.getVerticesData(VertexBuffer.PositionKind), a = sock.getVerticesData(VertexBuffer.MatricesIndicesKind), w = sock.getVerticesData(VertexBuffer.MatricesWeightsKind), i = sock.getIndices();
+    if (p && a && w && i) {
+      const c = p.length / 3, of = sockCorners(p), o = new Float32Array(p.length), oi = new Float32Array(c * 4), ow = new Float32Array(c * 4);
+      for (let v = 0; v < c; v++) {
+        const s = sideAt(a, w, of ? of.indexOf(of[v] < 33 ? 12 : 57) : v), b = bodies[s], at = of ? sockAt(of[v], b.side) : sockNear((p[v * 3] - b.ankle[0]) * b.side / b.k[0], (p[v * 3 + 1] - b.floor) / b.k[1], (p[v * 3 + 2] - b.ankle[2] - b.back) / b.k[2] + SHOE.back), q = sockPoint(at.y, at.turn, of ? 0 : 0.012);
+        o.set(onBody(b, q.p), v * 3); oi.set([j[s].foot!.i, j[s].shin!.i, 0, 0], v * 4); ow.set([1 - q.shin, q.shin, 0, 0], v * 4); }
+      put(sock, o, i, sock.getVerticesData(VertexBuffer.NormalKind)); sock.setVerticesData(VertexBuffer.MatricesIndicesKind, oi, false); sock.setVerticesData(VertexBuffer.MatricesWeightsKind, ow, false); mended.add(sock);
+    }
+  }
   return true;
 }
 /** New places and normals on this clone alone; corners in one place share a normal, facing the way the file's faces did. */
