@@ -190,7 +190,14 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   const below = new Set<TransformNode>();
   const rise = (b: TransformNode): void => {
     below.add(b);
+    const parts = b.getChildMeshes().filter((m) => m.material && m.isVisible && m.isEnabled());
     void comeUp(b, {
+      part: () => {
+        const m = parts.shift(), e = scene.getEngine(), was = e.currentRenderPassId;
+        if (!m || m.isDisposed()) return;
+        e.currentRenderPassId = scene.activeCamera?.renderPassId ?? was;   // the picture's own pass: a shader is kept by pass
+        try { m.isReady(true); } catch { /* left to fail where it always did */ } finally { e.currentRenderPassId = was; }
+      },
       joining: () => bodyMergeState(scene, b) === 'pending', ahead: () => o.ahead!(b.getChildMeshes().filter((m) => m.layerMask !== 0)),
       gone: () => disposed || b.isDisposed(), next: (fn) => { scene.onBeforeRenderObservable.addOnce(fn); }, now: () => t,
     }).finally(() => { below.delete(b); });

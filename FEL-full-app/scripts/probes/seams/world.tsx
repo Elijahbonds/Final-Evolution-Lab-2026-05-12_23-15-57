@@ -26,6 +26,7 @@ for (const [k, v] of Object.entries(JSON.parse(q.get('feel') ?? '{}'))) setFeelO
 /** How long Next takes to bring the next page's buttons (ms): the page's own code is fetched while you fly. */
 const GAP = Number(q.get('gap') ?? 250);
 W.__stage = worldStage; W.__seam = seamOf; W.__travelUi = travelUi; W.__sail = sailTo; W.__back = (href: string) => { window.history.pushState(null, '', href); W.__quiet = true; nav.go(href); };   // __back: the browser's own way to a page, the stage not asked
+W.__eng = () => EngineStore.LastCreatedScene?.getEngine() ?? null;
 W.__adv = () => (EngineStore.LastCreatedScene?.metadata as { adventure?: { state(): unknown } } | null)?.adventure?.state() ?? null;
 
 /** ?story=explore | continue: a device save of that kind, before the story's page reads it. */

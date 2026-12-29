@@ -93,7 +93,6 @@ import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityS
 import { streetBuilding } from '@/lib/homes/cityStreet';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { boatReturnSpawn } from '@/lib/adventure/venice/coastDoor';
-import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate (world.one, ships 0)
 import { firstDrawsOf } from '../core/firstDraw';   // lane/world-integrate
 import { traverseOf } from '@/lib/adventure/traverse/traverseMount';   // lane/world-integrate
 import { WorldBudget, type GuestId } from '@/lib/adventure/world/budget';
@@ -389,8 +388,8 @@ export const CITY_EXTENSION: HubExtension = {
     const building = new Set<WorldPlace>(), fails = new Map<WorldPlace, number>();
     /** Step 4: the Sanctuary's island, where its door is open; else the city and the Coast. */
     const places = openPlaces(sanctuaryDoorOn());
-    // lane/world-integrate (world.one): one memory budget over every place that stands in this scene
-    const budget = grounds && oneWorldOn() ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
+    // lane/world-integrate (world.seams): one memory budget over every place that stands in this scene
+    const budget = grounds ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
     const heldMb = (): number => { let b = 0; for (const t of ctx.scene.getEngine().getLoadedTexturesCache()) if (t.width) b += gpuTextureBytes(t); return b / 1048576; };
     const letGo = (id: GuestId): void => { if (id === place) return; if (id === 'coast') { coastNow?.dispose(); coastNow = null; } else { garden?.dispose(); garden = null; gardenUntil = Infinity; } budget?.gone(id); };
     let budgetSec = 0;
@@ -399,8 +398,8 @@ export const CITY_EXTENSION: HubExtension = {
     const flown = openPlaces(false);
     if (strips) plane!.hugs = true;
     if (strips) plane!.sides = openSides(hub.world.source.bounds!, 'city', flown);
-    // lane/world-integrate (world.one): what of the city was never on a screen yet is drawn once out of sight before you are back in it (core/firstDraw)
-    let homeward: 'no' | 'on' | 'done' = oneWorldOn() ? 'no' : 'done', homeFrom = 0;
+    // lane/world-integrate (world.seams): what of the city was never on a screen yet is drawn once out of sight before you are back in it (core/firstDraw)
+    let homeward: 'no' | 'on' | 'done' = grounds ? 'no' : 'done', homeFrom = 0;
     const comeHome = (): boolean => {
       if (homeward === 'no') { homeward = 'on'; homeFrom = host.tSec; void firstDrawsOf(ctx.scene).add([...hub.root.getChildMeshes(false), ...view.root.getChildMeshes(false)]).then(() => { homeward = 'done'; }); }
       return homeward === 'done' || host.tSec - homeFrom > HOME_WAIT_SEC;

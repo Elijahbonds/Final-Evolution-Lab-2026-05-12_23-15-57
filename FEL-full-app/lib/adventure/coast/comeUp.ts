@@ -9,6 +9,8 @@ export const WAIT_BELOW_M = 60, WAIT_MERGE_SEC = 5;
 export interface ComeUp {
   /** Its parts are still being joined. */
   joining(): boolean;
+  /** Asks for the next part's shader; once a frame while it waits. The joined body draws with its parts' own shaders, so by then they are there. */
+  part?(): void;
   /** Draws it ahead; resolves when it has been. */
   ahead(): Promise<void>;
   /** The body or its town is gone. */
@@ -22,7 +24,7 @@ export interface ComeUp {
 export async function comeUp(body: { position: { y: number } }, o: ComeUp): Promise<void> {
   const y = body.position.y, from = o.now();
   body.position.y = y - WAIT_BELOW_M;
-  while (!o.gone() && o.joining() && o.now() - from < WAIT_MERGE_SEC) await new Promise<void>((r) => o.next(r));
+  while (!o.gone() && o.joining() && o.now() - from < WAIT_MERGE_SEC) { o.part?.(); await new Promise<void>((r) => o.next(r)); }
   if (!o.gone()) await o.ahead();
   if (!o.gone()) body.position.y = y;
 }

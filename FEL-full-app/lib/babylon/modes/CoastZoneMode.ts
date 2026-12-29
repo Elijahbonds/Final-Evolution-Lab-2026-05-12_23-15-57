@@ -429,9 +429,9 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
 
   const townOn = on('coast.townOn', COAST_TOWN_ON), sportsOn = on('coast.sportsOn', COAST_SPORTS_ON), questsOn = townOn && on('coast.questsOn', COAST_QUESTS_ON);
   setZoneGrow(on('coast.zoneGrow', COAST_ZONE_GROW));
-  // lane/world-integrate (world.one): what the zone's own page has and a guest left out until now: magic that changes its ground, and your home here
-  const one = oneWorldOn(), first = one ? firstDrawsOf(scene) : null, changeField = one && worldChangeOn() ? coastField(on('coast.seaGlass', COAST_SEA_GLASS)) : null;
-  const homeHere = one && homesCoastOn() && mayHave('coast', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), false).open;
+  // lane/world-integrate what the zone's own page has and a guest left out until now: magic that changes its ground (world.change), and your home here (homes.coast). Only the sparring ring asks for world.one
+  const one = oneWorldOn(), first = firstDrawsOf(scene), changeField = worldChangeOn() ? coastField(on('coast.seaGlass', COAST_SEA_GLASS)) : null;
+  const homeHere = homesCoastOn() && mayHave('coast', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), false).open;
   layCoastPlot(homeHere ? COAST_PLOT.rect : null);
   const letGo = (): void => { if (changeField) dropGroundChange(changeField); if (homeHere) layCoastPlot(null); };
   scene.onDisposeObservable.addOnce(letGo);
@@ -446,7 +446,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   const view = await build(zoneViewSteps(scene, { streamOn: on('coast.streamOn', COAST_STREAM_ON), sliced: true, later: true, prewarm: false, ocean: oceanOn ? (light ? { light } : {}) : null, rich: on('coast.richGround', COAST_RICH_GROUND), detail, oneFar: !!changeField }));
   await nextFrame();
   if (scene.isDisposed) { view.dispose(); return null; }
-  const town = townOn ? await build(zoneTownSteps(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm: false, detail, ...(first ? { ahead: (m) => first.add(m) } : {}) })) : null;
+  const town = townOn ? await build(zoneTownSteps(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm: false, detail, ahead: (m) => first.add(m) })) : null;
   await nextFrame();
   // the market and the townsfolk come once you are down: nobody sees them from up here, and their bodies are the zone's dearest arrival
   if (town) { const tick = town.update.bind(town); town.update = (dt) => tick(inTheAir(host.player) ? 0 : dt); }
@@ -496,7 +496,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   await nextFrame();
   if (homeWorld && rider) S.home = mine(() => mountCoastHome({ scene, parent: new TransformNode('coast_home', scene), tier: (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop', player: host.player, world: homeWorld.home, build: homesBuildOn(), body: rider.body, rider, away: () => !shown, recam: () => { const p = host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, p.y, p.z), new Vector3(p.x + Math.sin(y) * 6, p.y + 1, p.z + Math.cos(y) * 6)); } }));
   const spar = one ? mine(() => mountSparring(scene, host, (l) => changeUi.say(l))) : null, foes = changeField && one ? new StoneFoes(host, changeField, terrainY) : null, hands = changeField ? new Hands(host.loadout) : null;
-  if (first) { await first.add(root.getChildMeshes(false)); if (scene.isDisposed) return null; }   // drawn once out of sight, a look a frame, before you may come
+  await first.add(root.getChildMeshes(false)); if (scene.isDisposed) return null;   // drawn once out of sight, a look a frame, before you may come
   let tFoes = host.tSec;
   const offFoes = foes ? host.onTick(() => { const dt = host.tSec - tFoes; tFoes = host.tSec; if (shown) foes.step(dt); }) : null;
   return {

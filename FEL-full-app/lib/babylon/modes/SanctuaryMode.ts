@@ -23,7 +23,6 @@ import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { oceanLightFor } from '@/lib/babylon/visual/OceanSurface';
 import { prewarmInSlices } from '../core/shaderPrewarm';
 import { firstDrawsOf } from '../core/firstDraw';   // lane/world-integrate
-import { oneWorldOn } from '@/lib/adventure/world/oneWorld';
 import { MOODS } from '../scene/moods';
 import type { WorldSource } from '../adventure/host/hostWorld';
 import { drawOwnHeight } from '../core/ownHeight';   // lane/travel
@@ -687,7 +686,7 @@ export async function mountGardenGuest(ctx: ModeContext, host: AdventureHost, ne
   sweep();
   sea.mesh.setEnabled(true);
   await prewarmInSlices({ isDisposed: false, meshes: root.getChildMeshes(false) }, nextFrame);
-  if (oneWorldOn() && !scene.isDisposed) await firstDrawsOf(scene).add(root.getChildMeshes(false));   // lane/world-integrate
+  if (!scene.isDisposed) await firstDrawsOf(scene).add(root.getChildMeshes(false));   // lane/world-integrate
   if (scene.isDisposed) return null;
   let shown = false;
   const stand: { x: number; z: number } = { x: ISLE_LANDING.pos.x, z: ISLE_LANDING.pos.z };

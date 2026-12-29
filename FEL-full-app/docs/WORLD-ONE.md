@@ -10,9 +10,14 @@ The switch that makes the open world's parts act as one. Ships **0**. Built on `
 Not included, each still its own switch: `world.restore` (the owner keeps it off), `world.changeShared` (needs the party server),
 `travel.whistle`, `travel.poses`, `traverse.*`.
 
+## What comes with `world.seams` alone, and what waits for `world.one`
+
+The Coast you fly to replaces the Coast's own page, so whatever that page has must be there with `world.seams` alone: its magic (`world.change`, `world.restore`),
+your home (`homes.coast`), the memory budget and the smooth crossing follow those switches and not `world.one`. Only the sparring ring, and the switches counted above, are `world.one`'s.
+
 ## What it adds between them
 
-| Seam | Before | With `world.one` |
+| Seam | Before | Now |
 | --- | --- | --- |
 | Magic on the Coast you flew to | only on the Coast's own page | ice, stone, burn, bloom and slam change the ground there too |
 | Your spells | the city's | the Coast's five are lent on arrival; yours are handed back, untouched, when you leave |

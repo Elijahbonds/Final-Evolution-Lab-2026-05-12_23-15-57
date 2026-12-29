@@ -37,6 +37,10 @@ describe('a townsperson comes up', () => {
     s.joining = false; await frame(); expect([b.position.y, s.drawn]).toEqual([2 - WAIT_BELOW_M, 1]);
     s.let(); await frame(); expect(b.position.y).toBe(2);
   });
+  it('asks for one part a frame while it waits, and stops when it is one body', async () => {
+    const { s, o, frame } = town(); let asked = 0; void comeUp({ position: { y: 2 } }, { ...o, part: () => { asked++; } });
+    expect(asked).toBe(1); await frame(); await frame(); expect(asked).toBe(3); s.joining = false; await frame(); await frame(); expect(asked).toBe(3);
+  });
   it('one that is never joined comes up all the same', async () => {
     const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o);
     for (let i = 0; i <= WAIT_MERGE_SEC * 2 + 1; i++) await frame(); s.let(); await frame(); expect([b.position.y, s.drawn]).toEqual([2, 1]);
