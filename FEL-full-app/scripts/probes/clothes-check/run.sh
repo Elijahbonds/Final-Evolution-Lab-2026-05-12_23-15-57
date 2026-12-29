@@ -9,7 +9,7 @@
 #
 # A mode added to the registry is in the round by itself. A look at the pictures is still part of the step: a rule finds skin through cloth, not a sleeve that hangs wrong.
 set -u
-P=$(cd "$(dirname "$0")/.." && pwd); cd "$P/../.."; PORT=${PORT:-4391}; T0=$(date +%s); mkdir -p "$OUT/site"; echo "hold $(date +%T)"; PIDS=()
+P=$(cd "$(dirname "$0")/.." && pwd); cd "$P/../.."; PORT=${PORT:-4391}; T0=${T0:-$(date +%s)}; mkdir -p "$OUT/site"; echo "hold $(date +%T)"; PIDS=()
 MODES=${MODES:-$(sed -n '/^export const MODES/,/^};/p' lib/babylon/modes/registry.ts | grep -oE '^  [a-z_0-9]+:' | tr -d ' :' | paste -sd,)}
 [ -n "${PUB:-}" ] && for f in "$PUB"/*; do ln -sfn "$f" "$OUT/site/$(basename "$f")"; done
 [ -s "$OUT/site/si.html" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts -newer "$OUT/site/si.html" -type f -print -quit)" ] || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$OUT/site" si || exit 4
