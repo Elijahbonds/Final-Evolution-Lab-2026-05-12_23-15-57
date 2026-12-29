@@ -4632,6 +4632,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
   },
   {
+    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_UPSTAIRS',
+    hint: 'Waits for the owner with the other homes switches. Needs homes.on and homes.build.',
+  },
+  {
+    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_UNLOCKS',
+    hint: 'Never coins. Second floor: chapter 1 or 2 training weeks. Coast plot: chapter 2 or 4 weeks (lib/homes/unlocks.ts NEEDS).',
+  },
+  {
     id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
     hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',

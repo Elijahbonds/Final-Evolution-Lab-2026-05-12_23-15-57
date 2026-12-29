@@ -13,6 +13,10 @@ export const HOMES_CITY = 0;
 export const HOMES_DOORS = 0;
 /** homes.nexus: 1 = the Buildings shelf in Nexus Studio (the same templates, and your own home). A project that holds buildings reads either way. */
 export const HOMES_NEXUS = 0;
+/** homes.upstairs: 1 = a second floor with stairs you walk up, and building on it. Needs homes.build to make one. */
+export const HOMES_UPSTAIRS = 0;
+/** homes.unlocks: 1 = a second floor and the coast plot are earned by story chapters or training weeks (unlocks.ts). 0 = open to everyone who has the switch. */
+export const HOMES_UNLOCKS = 0;
 /** homes.account: 1 = a home may also be kept on the account. 0 until the owner answers (docs/HOMES-CITIES-PLAN.md section 12). */
 export const HOMES_ACCOUNT = 0;
 
@@ -23,4 +27,6 @@ export const homesBuildOn = (): boolean => homesOn() && (feel('homes.build', HOM
 export const homesCityOn = (): boolean => feel('homes.city', HOMES_CITY) >= 0.5 || preview();
 export const homesDoorsOn = (): boolean => feel('homes.doors', HOMES_DOORS) >= 0.5 || preview();
 export const homesNexusOn = (): boolean => feel('homes.nexus', HOMES_NEXUS) >= 0.5 || preview();
+export const homesUpstairsOn = (): boolean => homesOn() && feel('homes.upstairs', HOMES_UPSTAIRS) >= 0.5;
+export const homesUnlocksOn = (): boolean => homesOn() && feel('homes.unlocks', HOMES_UNLOCKS) >= 0.5;
 export const homesAccountOn = (): boolean => homesOn() && feel('homes.account', HOMES_ACCOUNT) >= 0.5;

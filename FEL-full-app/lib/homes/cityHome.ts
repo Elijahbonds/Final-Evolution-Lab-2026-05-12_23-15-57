@@ -12,20 +12,21 @@ import type { Spot } from '@/lib/adventure/venice/layout';
 import { WALKUP_DWELL, WALKUP_HOLD } from '@/lib/adventure/venice/hubSolids';
 import { readDeviceStory } from '@/lib/worldLife/worlds';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
-import { LEVEL_H, buildName, cloneBuild, edgePoint, floorCells, frontDoor, insideAt, type BuildDoc } from './doc';
+import { LEVEL_H, buildName, cloneBuild, edgePoint, floorCells, frontDoor, insideAt, levelOf, type BuildDoc, type Level } from './doc';
 import { SHELVES, THINGS, THING_KINDS, type ThingDef, type ThingUse } from './catalog';
 import { itemBox, turnXZ } from './plan';
 import { WALK, mountWalkIn, type WalkIn } from './walkIn';
 import { buildThing } from './build';
 import { HOME_ID, USES, useSpotId, usedItemOf } from './uses';
 import type { HubRider } from '@/lib/babylon/modes/VeniceHubMode';
-import { PLOT, PLOT_RECT, homeDoorSpot, homePieces, sightPieces, toPlot, toWorld, type HomeWorldHook } from './plot';
+import { PLOT, PLOT_RECT, homeDoorSpot, homeFloor, sightPieces, storeyPieces, toPlot, toWorld, type HomeWorldHook } from './plot';
 import { homeSkin, homeView, heldView, loadHomeKit, markerView, type HeldView, type HomeSkin, type HomeView, type MarkerView } from './view';
 import { SWITCHED, hasSeat, liveLabel, nameOf, seatAt } from './live';
 import { mountSitter, type SeatPlace } from './sit';
 import { SEAT_CAM, frameAll, seatView, seatedPoints } from './seatCam';
 import { segmentHitsBlock } from '@/lib/babylon/adventure/world/pieces';
 import { PAINTS } from './lists';
+import { nextStorey, storeys } from './upstairs';
 import { loadHome, storeHome, type HomeSave } from './save';
 import { homeTemplate } from './templates';
 import { BuildTool, type Place } from './tool';
@@ -96,8 +97,15 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   const used = new Set<string>(), sitter = mountSitter(o.scene, o.rider);
 
   // ── what stands in the way ──
-  const solidNow = (): void => { o.world.set(homePieces(home())); };
-  o.world.set(homePieces(save.home));
+  /** The floor you are on (upstairs.ts): what is solid, what is drawn and what you can use are that floor's. */
+  let storey = 0, cellsNow = floorCells(save.home), cellsOf = save.home;
+  const solidNow = (): void => { const d = home(), q = storeyPieces(d, storey); o.world.set(q.feet, homeFloor(d, storey), q.sight); };
+  const climb = (): void => {
+    const d = home(), p = o.player.pos, [x, z] = toPlot(p.x, p.z); if (d !== cellsOf) { cellsOf = d; cellsNow = floorCells(d); }
+    const n = Math.hypot(p.x - PLOT.x, p.z - PLOT.z) > 40 ? 0 : nextStorey(d, cellsNow, storey, x, p.y, z);
+    if (n !== storey) { storey = n; solidNow(); }
+  };
+  solidNow();
 
   // ── drawing ──
   const findTrophies = (): void => { trophies = trophiesOf({ flags: readDeviceStory()?.flags ?? null, mastery: homeUi.mastery }); };
@@ -135,7 +143,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     const d = home(), inside = isIn(), cells = floorCells(d), out: Spot[] = [];
     for (const i of d.items) {
       const def: ThingDef = THINGS[i.k];
-      if (!def.use || insideAt(d, cells, i.at[0], i.at[2], 0) !== inside) continue;
+      if (!def.use || insideAt(d, cells, i.at[0], i.at[2], 0) !== inside || (inside && levelOf(i.at[1]) !== storey)) continue;
       if (def.use === 'hoop') { const [ox, oz] = turnXZ(0, HOOP_SPOT.out, i.t); out.push(spotOf(useSpotId(i.id), USES.hoop.title, toWorld(i.at[0] + ox, i.at[2] + oz), HOOP_SPOT.r)); continue; }   // anywhere you would shoot from
       const b = itemBox(i, true), at = toWorld((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
       out.push(spotOf(useSpotId(i.id), def.use === 'seat' || def.use === 'lamp' ? nameOf(i.k) : USES[def.use].title, at, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2 + (SWITCHED.has(i.k) || hasSeat(i.k) ? LIVE_REACH : USE_REACH)));
@@ -158,7 +166,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
 
   // ── the tool ──
   const inputs: Array<() => void> = [];
-  const shelfOrder = SHELVES.filter((s) => s.id !== 'shops').flatMap((s) => THING_KINDS.filter((k) => THINGS[k].shelf === s.id));
+  const shelfOrder = SHELVES.filter((s) => s.id !== 'shops').flatMap((s) => THING_KINDS.filter((k) => THINGS[k].shelf === s.id && !THINGS[k].fixed));
   const nextThing = (by: number): void => {
     if (!tool) return;
     const ok = shelfOrder.filter((k) => { const w = (THINGS[k] as ThingDef).where; return !w || (w === 'in') === (tool!.place === 'in'); }), i = tool.held && tool.fresh ? ok.indexOf(tool.held.k) : by > 0 ? -1 : 0;
@@ -166,7 +174,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   };
   const open = (p: Place): void => {
     if (tool || !o.build || !yard || !walk && p === 'in' || (p === 'in') !== isIn()) return;
-    sitter.up(); used.clear(); tool = new BuildTool(save.home, p);
+    sitter.up(); used.clear(); tool = new BuildTool(save.home, p, p === 'in' ? (storey as Level) : 0);
     o.body?.setEnabled(false);
     const [x, z] = world2place(p, o.player.pos.x, o.player.pos.z);
     tool.aim(p === 'in' ? x : Math.max(-10, Math.min(10, x)), p === 'in' ? z - 3 : Math.max(-8, Math.min(10, z)));
@@ -187,7 +195,8 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   function settle(): void {
     dirty = dirtyIn = true; setDoor(); solidNow();
     // never left standing inside something you just put down
-    const p = o.player.pos, stuck = homePieces(save.home).some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
+    const p = o.player.pos, stuck = (storey > 0 && storey < 4 && storeys(save.home) <= storey) || storeyPieces(save.home, storey).feet.some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
+    if (stuck) storey = 0;
     if (stuck) o.player.warp = { x: door.back[0], y: 0, z: door.back[1] };
   }
   /** A point of the picture (0..1) on the floor, in the plot's metres. */
@@ -227,6 +236,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
       case 'redo': t.redo(); break;
       case 'edit': t.apply(a.e); break;
       case 'wall': t.chooseWall(); break;
+      case 'floor': if (t.place === 'in' && t.goTo(a.to)) { t.aim(t.aimX, t.aimZ); dirtyIn = true; } break;
       case 'template': { const n = homeTemplate(a.id).make(); save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: n }); t.aim(t.aimX, t.aimZ); break; }
       case 'bring': save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: cloneBuild(a.doc) }); t.aim(t.aimX, t.aimZ); break;
       case 'spare': if (save.spare) { const s = save.spare; save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: s }); } break;
@@ -248,7 +258,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   function publish(): void {
     const t = tool, d = home(), m = t?.mark(), c = t?.chosen ?? null, it = c ? d.items.find((i) => i.id === c) : undefined, pt = c && !it ? d.parts.find((p) => p.id === c) : undefined;
     const s: HomeUiState = {
-      ready: !!kit, building: t?.place ?? null, held: t?.held ? { k: t.held.k, col: t.held.col, fresh: t.fresh } : null,
+      ready: !!kit, building: t?.place ?? null, level: t?.level ?? 0, floors: storeys(d), held: t?.held ? { k: t.held.k, col: t.held.col, fresh: t.fresh } : null,
       chosen: it ? { id: it.id, k: it.k, thing: true, col: it.col, m: 0 } : pt ? { id: pt.id, k: pt.p, thing: false, col: pt.col, m: pt.m } : null,
       brush: t?.brush ?? null, ok: m?.ok ?? true, why: m?.why ?? null, said: t?.said ?? null, used: Math.round((t?.used ?? 0) * 100) / 100, canUndo: !!t?.h.canUndo, canRedo: !!t?.h.canRedo, spare: !!save.spare, kept, name: buildName(d), trophies, useAt: useHere, at: isIn() ? 'in' : shown && inYard() ? 'yard' : null, live: hereLive(), shots: { ...shots, flying: !!fly },
     };
@@ -291,7 +301,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   const poseOf = (cam: Camera): Pose => ({ pos: cam.position.clone(), look: cam.position.add(cam.getDirection(Vector3.Forward()).scale(3)) });
   const faceSeat = (at: SeatPlace): void => {
     const cam = camNow(); if (!cam?.setTarget) return;
-    const aspect = o.scene.getEngine().getAspectRatio(cam), pts = seatedPoints(at), solid = sightPieces(home()).filter((p) => !(at.x > p.minX && at.x < p.maxX && at.z > p.minZ && at.z < p.maxZ));   // all but the seat itself
+    const aspect = o.scene.getEngine().getAspectRatio(cam), pts = seatedPoints(at), solid = sightPieces(home(), (storey < 4 ? storey : 0) as Level).filter((p) => !(at.x > p.minX && at.x < p.maxX && at.z > p.minZ && at.z < p.maxZ));   // all but the seat itself
     const v = seatView(at.pose, at.yaw, aspect < 1, (yaw, pitch) => { const c = frameAll(pts, yaw, pitch, cam.fov, aspect), eye = { x: c.pos[0], y: c.pos[1], z: c.pos[2] }; let n = 0; for (const [i, p] of pts.entries()) if (solid.some((w) => segmentHitsBlock({ x: p[0], y: p[1], z: p[2] }, eye, w))) n += i < 2 ? 3 : i < 4 ? 0.4 : 1; return n; });   // the head first, then the feet; hands may be behind a table
     gazeFrom = lastPose ?? poseOf(cam); gazeT = 0; seatAtNow = at; turn = v.yaw; steep = v.pitch; gazing = true; eye2.x = eye2.y = 0;
   };
@@ -358,7 +368,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   };
 
   // PROBES ONLY (dev, or an agent run on a loopback host)
-  const seam = devOrAgentHooks() && typeof window !== 'undefined' ? { ask: (a: HomeAsk) => homeUi.ask(a), ui: () => homeUi.getSnapshot(), doc: () => home(), scene: () => o.scene, warp: (x: number, z: number, y: number) => { o.player.warp = { x, y: 0, z }; o.player.facingYaw = y; o.recam(); }, spots: () => list().map((s) => ({ id: s.id, x: s.at[0], z: s.at[1] })) } : null;
+  const seam = devOrAgentHooks() && typeof window !== 'undefined' ? { ask: (a: HomeAsk) => homeUi.ask(a), ui: () => homeUi.getSnapshot(), doc: () => home(), scene: () => o.scene, warp: (x: number, z: number, y: number) => { o.player.warp = { x, y: 0, z }; o.player.facingYaw = y; o.recam(); }, air: (x: number, y: number, z: number) => { const p = o.player.pos; p.x = x; p.y = y; p.z = z; const a = o.player as { grounded?: boolean; state?: string }; a.grounded = false; a.state = 'air'; }, spots: () => list().map((s) => ({ id: s.id, x: s.at[0], z: s.at[1] })) } : null;
   if (seam) (window as unknown as { __HOME__?: unknown }).__HOME__ = seam;
 
   return {
@@ -372,8 +382,8 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
       retry -= dt;
       if (!asked && retry <= 0 && on && (far < HOME_LOAD_M || inside)) load();
       if (yard && want !== shown) { shown = want; yard.root.setEnabled(want); house?.root.setEnabled(want && !walk?.ready); if (want) dirty = true; }
-      nearDoor();
-      if (walk) { const c = o.scene.activeCamera?.globalPosition, own = tool?.place === 'yard' || !c; walk.frame(dt, p.x, p.z, own ? p.x : c!.x, own ? p.z : c!.z); }   // building outside, the camera hangs over the roof: the house stays whole
+      climb(); nearDoor();
+      if (walk) { const c = o.scene.activeCamera?.globalPosition, own = tool?.place === 'yard' || !c; walk.frame(dt, p.x, p.z, own ? p.x : c!.x, own ? p.z : c!.z, tool?.place === 'in' ? tool.level : storey); }   // building outside, the camera hangs over the roof: the house stays whole
       if (tool) {
         const t = tool;
         if ((t.place === 'in') !== inside) { close(); }

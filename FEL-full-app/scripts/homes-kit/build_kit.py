@@ -558,6 +558,32 @@ def _(p): p.box(-0.3, 0.3, 0, 0.16, -0.3, 0.3, slot=PAINT, row='fabric', b=0.075
 def _(p):   # your partner's basket
     p.lathe([(0, 0), (0.55, 0), (0.62, 0.1), (0.6, 0.24), (0.52, 0.26), (0.45, 0.14), (0, 0.13)], 20, slot=PAINT, row='fabric'); p.lathe([(0, 0.12), (0.42, 0.13), (0.38, 0.2), (0, 0.22)], 18, slot=LIGHT, row='fabric')
 
+@piece('stairs')
+def _(p):   # one floor to the next: the foot at +z, 14 steps up to 3.2 m, a rail each side
+    n, d, w, r = 14, 4.0, 0.75, 3.2 / 14
+    for i in range(n):
+        z1 = d / 2 - d * i / n; z0 = d / 2 - d * (i + 1) / n; y = r * (i + 1)
+        p.box(-w + 0.06, w - 0.06, y - 0.05, y, z0 - 0.02, z1 + 0.025, slot=PAINT, row='wood', b=0.012, seg=1)
+        p.quad([(-w + 0.06, y - r, z1), (w - 0.06, y - r, z1), (w - 0.06, y - 0.05, z1), (-w + 0.06, y - 0.05, z1)], slot=LIGHT, row='wood')
+        for s in (-1, 1):   # the side under each step, to the floor
+            x = s * (w - 0.03); q = [(x, 0, z1), (x, 0, z0), (x, y, z0), (x, y, z1)]; p.quad(q if s > 0 else q[::-1], slot=TRIM, row='wood')
+            if i % (2 if not PHONE else 4) == 1: p.box(x - 0.022, x + 0.022, y - 0.02, y + 0.88, (z0 + z1) / 2 - 0.022, (z0 + z1) / 2 + 0.022, slot=TRIM, b=0.006, seg=1, grain='up')
+    p.quad([(w - 0.03, 0, -d / 2), (-w + 0.03, 0, -d / 2), (-w + 0.03, 3.2, -d / 2), (w - 0.03, 3.2, -d / 2)], slot=TRIM, row='wood')
+    for s in (-1, 1):
+        x = s * (w - 0.03); p.bar((x, r + 0.88, d / 2 - 0.12), (x, 3.2 + 0.88, -d / 2 + 0.12), 0.034, slot=TRIM)
+        p.box(x - 0.05, x + 0.05, 0, r + 1.0, d / 2 - 0.16, d / 2 - 0.06, slot=TRIM, row='wood', b=0.02, grain='up')
+
+@piece('stairs_rail', floor_shade=False)
+def _(p):   # round the opening upstairs: both sides and the end over the foot; you step off at -z
+    w, e = 0.70, 1.95
+    def run(a, b, n):
+        (x0, z0), (x1, z1) = a, b; h = 0.035
+        p.box(min(x0, x1) - h, max(x0, x1) + h, 0.92, 1.0, min(z0, z1) - h, max(z0, z1) + h, slot=TRIM, row='wood', b=0.015)
+        for i in range(n): k = (i + 0.5) / n; x, z = x0 + (x1 - x0) * k, z0 + (z1 - z0) * k; p.box(x - 0.022, x + 0.022, 0, 0.93, z - 0.022, z + 0.022, slot=TRIM, b=0.006, seg=1, grain='up')
+    k = 1 if not PHONE else 0
+    run((-w, -e), (-w, e), 7 + 5 * k); run((w, -e), (w, e), 7 + 5 * k); run((-w, e), (w, e), 3 + 2 * k)
+    for x, z in ((-w, -e), (w, -e), (-w, e), (w, e)): p.box(x - 0.055, x + 0.055, 0, 1.08, z - 0.055, z + 0.055, slot=TRIM, row='wood', b=0.02, grain='up')
+
 CITY_FROM = len(KIT)   # every piece from here on goes into the city's own file: a home never loads it
 # ── the city's buildings: fronts and signs ───────────────────────────────────────────────────────────────────────────────
 @piece('shop_window')

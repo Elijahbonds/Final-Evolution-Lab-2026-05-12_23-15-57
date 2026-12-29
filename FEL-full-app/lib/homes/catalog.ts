@@ -55,6 +55,8 @@ export interface ThingDef {
   top?: number;
   /** It may stand on a thing with a top. */
   small?: boolean;
+  /** The home's own: never on a shelf, never thrown away (the stairs: upstairs.ts puts them there). */
+  fixed?: boolean;
   /** It hangs on a wall, its back to it. */
   wall?: boolean;
   /** Its use (uses.ts). */
@@ -134,10 +136,11 @@ export const THINGS = t({
   clothes_rail: { name: 'Clothes rail', shelf: 'shops', w: 1.75, d: 0.6, h: 1.65, col: 13, where: 'in' },
   card_case: { name: 'Card counter', shelf: 'shops', w: 1.85, d: 0.65, h: 1.04, col: 19, where: 'in' },
   big_screen: { name: 'Big screen', shelf: 'shops', w: 2.2, d: 0.45, h: 1.86, col: 18, where: 'in' },
+  stairs: { name: 'Stairs', shelf: 'living', w: 1.5, d: 4, h: 4.1, col: 18, where: 'in', fixed: true },
 });
 export type ThingKind = keyof typeof THINGS;
 export const THING_KINDS = Object.keys(THINGS) as ThingKind[];
 /** A door part's own leaf: a kit piece by itself, so it can swing (walkIn.ts). */
 export const DOOR_LEAF: Readonly<Partial<Record<PartKind, 'door_leaf' | 'shop_leaf'>>> = { wall_door: 'door_leaf', shop_door: 'shop_leaf' };
 /** Kit pieces that are neither placed parts nor things: drawn by build.ts itself. */
-export const KIT_EXTRAS = ['post', 'door_leaf', 'shop_leaf', 'trophy_ribbon', 'trophy_star', 'trophy_empty'] as const;
+export const KIT_EXTRAS = ['post', 'door_leaf', 'shop_leaf', 'trophy_ribbon', 'trophy_star', 'trophy_empty', 'stairs_rail'] as const;

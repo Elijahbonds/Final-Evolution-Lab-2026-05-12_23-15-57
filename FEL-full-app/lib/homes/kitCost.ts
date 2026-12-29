@@ -52,6 +52,8 @@ export const KIT_COST: Readonly<Record<string, number>> = {
   ball_rack: 936,
   cushion: 56,
   partner_bed: 136,
+  stairs: 398,
+  stairs_rail: 288,
   shop_window: 416,
   shop_door: 280,
   shop_leaf: 100,

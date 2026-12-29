@@ -15,9 +15,11 @@ import { HOME_TEMPLATES } from '@/lib/homes/templates';
 import { shelfPicture } from '@/lib/homes/shelfOrder';
 import { USES, usedItemOf } from '@/lib/homes/uses';
 import { homeUi, type HomeAsk } from '@/lib/homes/ui';
-import { homesBuildOn, homesOn } from '@/lib/homes/knobs';
+import { homesBuildOn, homesOn, homesUnlocksOn, homesUpstairsOn } from '@/lib/homes/knobs';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
+import { mayHave, type Earned } from '@/lib/homes/unlocks';
+import { readDeviceStory } from '@/lib/worldLife/worlds';
 import { MODE_INFO } from '@/lib/game-data';
 import { SoonLines } from './soonLines';
 import { getSoundtrackPlayer } from '@/lib/soundtrack/client';
@@ -36,6 +38,7 @@ export function useHomes(signedIn: boolean): { on: boolean; build: boolean; buil
     fetch('/api/mastery').then((r) => (r.ok ? r.json() : null)).then((j: { mastery?: Record<string, { tierIndex?: number }> } | null) => {
       if (live && j?.mastery) homeUi.mastery = Object.entries(j.mastery).map(([mode, v]) => ({ mode, name: MODE_INFO[mode]?.name ?? mode, tier: Number(v?.tierIndex) || 0 })).filter((m) => m.tier > 0);
     }).catch(() => { /* the wall says how to bring them */ });
+    if (homesUnlocksOn()) fetch('/api/training-days').then((r) => (r.ok ? r.json() : null)).then((j: { weeks?: { weeksDone?: number } } | null) => { if (live && typeof j?.weeks?.weeksDone === 'number') homeUi.weeks = j.weeks.weeksDone; }).catch(() => { /* the story is the other road */ });
     return () => { live = false; };
   }, [s.on, signedIn]);
   const ui = useHomeUi(), building = s.on && !!ui.building;
@@ -167,7 +170,8 @@ export function HomeBuildLayer() {
   const ui = useHomeUi();
   const [tab, setTab] = useState<Tab>('living');
   const [sure, setSure] = useState<string | null>(null);
-  const place = ui.building;
+  const place = ui.building, [upstairs, setUpstairs] = useState(false), [more, setMore] = useState<Earned>({ open: true, line: null });
+  useEffect(() => { if (!place || !homesUpstairsOn()) return; setUpstairs(true); setMore(mayHave('upstairs', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), ui.floors > 1)); }, [place, ui.floors]);
   useEffect(() => { setTab(place === 'yard' ? 'build' : 'living'); setSure(null); }, [place]);
 
   // the keyboard's own keys (moving and turning arrive through the mode, as a pad's do)
@@ -228,6 +232,7 @@ export function HomeBuildLayer() {
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-w-3xl">
         <div className="pointer-events-auto ml-auto flex w-fit gap-2 p-3">
+          {place === 'in' && ui.floors > 1 && <button type="button" data-testid="home-floor-go" onClick={() => ask({ do: 'floor', to: ui.level ? 0 : 1 })} className={small}>{ui.level ? 'Go downstairs' : 'Go upstairs'}</button>}
           <button type="button" aria-label="Look from another side" data-testid="home-spin" onClick={() => ask({ do: 'spin', by: Math.PI / 2 })} className={small}><Rotate3d aria-hidden className="h-5 w-5" /></button>
           <button type="button" aria-label="Undo" data-testid="home-undo" disabled={!ui.canUndo} onClick={() => ask({ do: 'undo' })} className={small}><Undo2 aria-hidden className="h-5 w-5" /></button>
           <button type="button" aria-label="Redo" data-testid="home-redo" disabled={!ui.canRedo} onClick={() => ask({ do: 'redo' })} className={small}><Redo2 aria-hidden className="h-5 w-5" /></button>
@@ -241,7 +246,7 @@ export function HomeBuildLayer() {
               {(cur.k in THINGS) && <button type="button" aria-label="Turn it" data-testid="home-turn" onClick={() => ask({ do: 'turn' })} className={small}><RotateCw aria-hidden className="h-5 w-5" /></button>}
               {ui.held && <button type="button" aria-label={ui.held.fresh ? 'Back on the shelf' : 'Leave it where it was'} data-testid="home-drop" onClick={() => ask({ do: 'drop' })} className={small}><X aria-hidden className="h-5 w-5" /></button>}
               {ui.held && <button type="button" data-testid="home-place" aria-disabled={!ui.ok} onClick={() => ask({ do: 'press' })} className={`inline-flex min-h-[48px] items-center gap-1 rounded-xl px-5 text-base font-bold ${ui.ok ? 'bg-fel-them text-black' : 'bg-fel-wash-10 text-fel-white-70'}`}>Set down</button>}
-              {!ui.held && ui.chosen && <button type="button" aria-label="Take it away" data-testid="home-take" onClick={() => ask({ do: 'take' })} className={small}><Trash2 aria-hidden className="h-5 w-5" /></button>}
+              {!ui.held && ui.chosen && ui.chosen.k !== 'stairs' && <button type="button" aria-label="Take it away" data-testid="home-take" onClick={() => ask({ do: 'take' })} className={small}><Trash2 aria-hidden className="h-5 w-5" /></button>}
               {!ui.held && ui.chosen?.thing && <button type="button" data-testid="home-lift" onClick={() => ask({ do: 'lift' })} className="inline-flex min-h-[48px] items-center gap-1 rounded-xl bg-fel-them px-4 text-base font-bold text-black"><Hand aria-hidden className="h-5 w-5" /> Move</button>}
             </div>
             <Swatches id="paint" list={PAINTS} on={cur.col} pick={(col) => ask({ do: 'paint', col })} />
@@ -261,7 +266,11 @@ export function HomeBuildLayer() {
               {tab === 'build' && (
                 <div className="flex snap-x gap-2 overflow-x-auto pb-1">
                   {place === 'yard' && [flatTile('floor', true, 'Bigger house'), flatTile('floor', false, 'Smaller house')]}
-                  {(place === 'yard' ? [...EDGE, ...YARD] : INNER).map((p) => <Tile key={p} on={brushIs(p)} label={place === 'in' && p === 'wall' ? 'Wall between rooms' : p === 'wall' ? 'Plain wall' : PARTS[p].name} testId={`home-part-${p}`} onClick={() => ask({ do: 'brush', b: brushIs(p) ? null : { kind: 'edge', p } })}><Picture k={p} size="h-14 w-14" /></Tile>)}
+                  {place === 'in' && ui.level > 0 && [flatTile('floor', true, 'More floor'), flatTile('floor', false, 'Less floor')]}
+                  {upstairs && !more.open && <p data-testid="home-storey-locked" className="w-[180px] shrink-0 snap-start self-center text-sm font-bold text-fel-white-80">{more.line}</p>}
+                  {upstairs && more.open && ui.floors < 2 && <Tile on={false} label="Second floor" testId="home-storey-on" onClick={() => ask({ do: 'edit', e: { do: 'storey', on: true } })}><Picture k="stairs" size="h-14 w-14" /></Tile>}
+                  {upstairs && ui.floors > 1 && <Tile on={sure === 'storey'} label={sure === 'storey' ? 'Tap again: all of upstairs goes' : 'Take second floor away'} testId="home-storey-off" onClick={() => { if (sure === 'storey') { ask({ do: 'edit', e: { do: 'storey', on: false } }); setSure(null); } else setSure('storey'); }}><span aria-hidden className="grid h-14 w-14 place-items-center rounded-lg border-2 border-dashed border-fel-wire-30 text-2xl font-bold text-fel-white-70">−</span></Tile>}
+                  {(place === 'yard' ? [...EDGE, ...YARD] : ui.level ? [...INNER, ...EDGE.filter((p) => p !== 'wall' && p !== 'wall_door')] : INNER).map((p) => <Tile key={p} on={brushIs(p)} label={place === 'in' && p === 'wall' && !ui.level ? 'Wall between rooms' : p === 'wall' ? 'Plain wall' : PARTS[p].name} testId={`home-part-${p}`} onClick={() => ask({ do: 'brush', b: brushIs(p) ? null : { kind: 'edge', p } })}><Picture k={p} size="h-14 w-14" /></Tile>)}
                   {place === 'yard' && [flatTile('path', true, 'Path'), flatTile('path', false, 'Take path away')]}
                 </div>
               )}
@@ -298,4 +307,4 @@ function Choices({ list, id, pick }: { list: ReadonlyArray<{ name: string }>; id
   return <div className="flex flex-wrap gap-2">{list.map((f, i) => <button key={f.name} type="button" data-testid={`home-${id}-${i}`} onClick={() => pick(i)} className="min-h-[44px] rounded-xl border border-fel-wire-15 bg-fel-wash-5 px-4 text-sm font-bold text-white">{f.name}</button>)}</div>;
 }
 /** Is this thing on this shelf, here? */
-function fits(k: ThingKind, shelf: Shelf, place: 'in' | 'yard'): boolean { const d: ThingDef = THINGS[k]; return shelf !== 'shops' && d.shelf === shelf && (!d.where || (d.where === 'in') === (place === 'in')); }
+function fits(k: ThingKind, shelf: Shelf, place: 'in' | 'yard'): boolean { const d: ThingDef = THINGS[k]; return !d.fixed && shelf !== 'shops' && d.shelf === shelf && (!d.where || (d.where === 'in') === (place === 'in')); }
