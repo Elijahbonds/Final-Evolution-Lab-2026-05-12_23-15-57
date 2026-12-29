@@ -11,6 +11,7 @@ import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
 import type { SetGarment } from './kitGarmentSet';
 import { foldsOn } from './clothFolds';
+import { insideOn } from './clothInside';
 
 /** art.clothTailored: 1 = jersey, T-shirts and court shorts from the tailor on the two kit bodies and the rivals (shipped; the owner's yes of 2026-12-29, docs/OWNER-DECISIONS.md); 0 = as before. */
 export const CLOTH_TAILORED = 1;
@@ -46,6 +47,8 @@ export function rivalSetUrl(url: string, phone: boolean): string | null {
   const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
   return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
+/** Pure: is this set file a gi's? */
+export const isGiSet = (setUrl: string): boolean => setUrl.includes('.gi.');
 /** Pure: a rival's gi: the six of the karate cast have one (gi.py --rivals); a body without a set keeps its clothes. */
 export const rivalGiUrl = (url: string, phone: boolean): string | null => { const u = rivalSetUrl(url, phone); return u && GI_CAST.has(/rivals\/([a-z]+)/.exec(url)![1]) ? u.replace('.tailored', '.gi.tailored') : null; };
 export const GI_CAST: ReadonlySet<string> = new Set(['grit', 'blaze', 'rook', 'nyx', 'zeal', 'orbit']);
@@ -107,6 +110,7 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
     if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false)).isEnabled = clothKnitOn();
     else if (!g.fabric.normal) mat.bumpTexture = null;
     if (g.tailored.dyed) mat.albedoColor = Color3.White();   // the cloth has its own colour, trousers too (a rival's shorts are tinted dark)
+    if (isGiSet(setUrl)) insideOn(mat);   // the inside of a sleeve in the cloth's own colour (clothInside.ts)
     mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
     letGo(container, before);
   }
