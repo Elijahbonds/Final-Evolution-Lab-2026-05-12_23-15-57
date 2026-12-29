@@ -3852,3 +3852,24 @@ What was built from each answer is written under this heading by the commit that
     top row is hidden behind the black band above its picture, before and after.
   - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
     `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.
+
+## Three answers, owner 2026-12-29 (chat, about 03:45Z)
+
+1. **The dunk contest stays as it is.** "No tomahawk swap in the Dunk Contest. The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."
+   No lane changes `DunkMode.ts`, `WholeDunk.ts`, `DunkAssist.ts` or their tests, and no shared change may alter how the contest's dunk moves, until the owner reopens it.
+   Held by this: the tomahawk, the 360 between the legs, the iron guard and the gym.
+   Asked back about item 4 of the "Switch-ons" above, the owner answered: "Yes, keep the 720, the 360 windmill and the one-foot 360 out of the Dunk Contest. The Dunk
+   Contest stays locked. The 360 already on main stays as it is." So `lane/motion-dunks-one` (PR #957) is not merged, `anim.spinBodyOn` stays 0, and
+   `anim.wholeScoopOn` stays 1.
+2. **Coach alerts:** yes, the new coach alerts and the "What to do next" card are ON in the next version (`prq.coachSignals` 1), since it removes the old alerts.
+3. **Deploys:** "No automatic live deploys. Each live deploy still needs the owner's own go." And: "local and PR work only": agents work on branches and pull requests.
+
+Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
+(`combat.modeStrikesV1`, `combat.modeDodgesV1`), and the new hit effects in the four fight modes (`fx.fightOne`).
+
+Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorded them. Where they differ from the "Switch-ons" above, these count:
+
+- **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
+  owner decides them in one review. No home is kept on an account.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
