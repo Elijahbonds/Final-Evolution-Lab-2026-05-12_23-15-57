@@ -142,8 +142,7 @@ export function resolveFaceWeights(i: FaceMorphInput): number[] {
  * faceMorphList's rule. applyFaceMorphs pushes it onto each target by the target's own name, so a morph baked in phase 5
  * is driven the moment it is in the GLB.
  */
-export function resolveFaceWeightMap(i: FaceMorphInput): Record<string, number> {
-  const on = faceMorphsOn();
+export function resolveFaceWeightMap(i: FaceMorphInput, on: boolean = faceMorphsOn()): Record<string, number> {
   const presets = on ? COACH_FEATURE_WEIGHTS : { brows: BROW_WEIGHTS, ...FEATURE_WEIGHTS };
   const w: FaceWeights = {
     ...(FACE_SHAPE_WEIGHTS[i.faceShape ?? ''] ?? {}), ...(presets.brows[i.brows ?? ''] ?? {}),
@@ -185,19 +184,19 @@ const mgrOf = (m: AbstractMesh): MorphMgr | null | undefined => (m as AbstractMe
  * since phase 4c, a map by name (resolveFaceWeightMap): every target whose name is a face morph (faceMorphList's rule) is
  * set, 0 when the map does not name it. Targets the rule refuses — the Creator's own `felShape` bulk — are never touched.
  */
-export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Record<string, number>, travel: Readonly<Record<string, number>> = {}): number {
+export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Record<string, number>, travel: Readonly<Record<string, number>> = {}, on: boolean = faceMorphsOn()): number {
   let applied = 0;
   const byName = !Array.isArray(weights);
   for (const m of meshes) {
     const mgr = mgrOf(m);
     if (!mgr || mgr.numTargets === 0) continue;
-    if (faceMorphsOn()) (mgr as MorphMgr & { useTextureToStoreTargets?: boolean }).useTextureToStoreTargets = true;
+    if (on) (mgr as MorphMgr & { useTextureToStoreTargets?: boolean }).useTextureToStoreTargets = true;
     for (let t = 0; t < mgr.numTargets; t++) {
       const target = mgr.getTarget(t);
       if (byName) {
         if (isFaceMorphName(target.name)) {
           const v = (weights as Record<string, number>)[target.name] ?? 0;
-          target.influence = faceMorphsOn() ? clampFaceWeight(target.name, v) * (travel[target.name] ?? 1) : clamp01(v);
+          target.influence = on ? clampFaceWeight(target.name, v) * (travel[target.name] ?? 1) : clamp01(v);
         }
         continue;
       }

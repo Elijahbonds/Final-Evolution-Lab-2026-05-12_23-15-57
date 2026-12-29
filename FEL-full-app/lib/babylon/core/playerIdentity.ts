@@ -10,6 +10,7 @@ import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
 import { FACE_TRAVEL, applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { faceMorphsIn } from './cleanRiggingSwitch';
 import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
@@ -348,10 +349,11 @@ export function applyIdentity(
   // IMPROVE (2026-10-06): the Creator doc's face values win over the Closet sliders, per morph. CREATOR-PLAN phase 4c: by
   // NAME (resolveFaceWeightMap), so a morph phase 5 bakes into the body is driven without a code change.
   const doc = id.creator ?? null;
+  const faceOn = faceMorphsIn(spawn.meshes[0]?.getScene?.());   // (not in a mode whose looks are locked)
   applyFaceMorphs(spawn.meshes, resolveFaceWeightMap({
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
-  }), FACE_TRAVEL);
+  }, faceOn), FACE_TRAVEL, faceOn);
   styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the

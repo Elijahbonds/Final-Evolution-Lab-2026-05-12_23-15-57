@@ -25,7 +25,7 @@ import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
 import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
 import { bodyFileForTier, lodFileFor } from './autoLod';
-import { faceMorphLoadUrl, faceMorphsOn, kitOfFaceMorphCopy } from './faceMorphSwitch';
+import { faceMorphLoadUrl, kitOfFaceMorphCopy } from './faceMorphSwitch';
 import { lookNeedsFaceCopy } from './faceMorphs';
 import { stampSilhouette } from './heightSilhouette';
 import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
@@ -34,7 +34,7 @@ import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCo
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
 import { phoneLightTry } from './phoneLightTry';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
-import { movesLocked, heroFloorOn } from './cleanRiggingSwitch';
+import { faceMorphsIn, movesLocked, heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
 import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
@@ -322,10 +322,10 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   // face-morph copy of that same LOD level; off, the file as picked.
   // lane/art-on (ui.phoneFullBodies 0): on a phone outside the builder, only for a player whose look uses it (the look is already read by now: spawn asked which body).
   const light = lightBodies(scene);
-  const look = light && faceMorphsOn() && role === 'player' ? await resolveIdentity().catch(() => null) : null;
+  const look = light && faceMorphsIn(scene) && role === 'player' ? await resolveIdentity().catch(() => null) : null;
   // the owner's lock on the contest, the Physics Arena and Karate Endless (cleanRiggingSwitch.movesLocked): the body as it is today, not its sculpted copy, whose resting joints are up to 0.002 mm off
   const own = (u: string): string => (movesLocked(scene) ? withoutAnatomicalSculpt(u) : u);
-  const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn()));
+  const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsIn(scene)));
   // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
   const silSource = kitOfSilhouetteCopy(tiered);
   if (silSource && isStandardFrame(playContextOf(scene.metadata))) {
