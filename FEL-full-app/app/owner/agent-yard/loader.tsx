@@ -8,6 +8,6 @@ const Stage = dynamicImport(() => import('./stage').then((m) => m.AgentYardStage
   loading: () => <div className="h-screen bg-black" />,
 });
 
-export function AgentYardLoader() {
-  return <Stage />;
+export function AgentYardLoader({ doorEnabled = false }: { doorEnabled?: boolean }) {
+  return <Stage doorEnabled={doorEnabled === true} />;
 }

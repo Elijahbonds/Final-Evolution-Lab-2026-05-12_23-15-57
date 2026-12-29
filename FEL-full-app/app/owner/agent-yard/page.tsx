@@ -21,5 +21,7 @@ export const metadata: Metadata = {
 
 export default async function AgentYardPage() {
   if (!(await requireYardOwner())) notFound();
-  return <AgentYardLoader />;
+  // the doorway is switched on by the server alone, and only by the exact value '1'
+  const doorEnabled = process.env.AGENT_OFFICE_DOOR_ENABLED === '1';
+  return <AgentYardLoader doorEnabled={doorEnabled} />;
 }
