@@ -167,6 +167,11 @@ describe('no street cage on the three courts', () => {
   it('the 3-a-side cage, graffiti walls and street lamps are the pieces left out; the rings, benches and players are not', () => {
     for (const n of ['court_cage_frame', 'court_cage_link_L', 'court_cage_link_B', 'court_graffiti_3', 'pole_stb_masts', 'lhead_stb_heads']) expect(STREET_SET_OUTDOORS.test(n), n).toBe(true);
     for (const n of ['court_benches', 'court_boombox', 'court_duffel', 'court_team_ring_0', 'venue_ground', 'prop_hoop_0', 'ball', '__court_recgym_lit']) expect(STREET_SET_OUTDOORS.test(n), n).toBe(false);
+    // a graffiti wall is a plinth, a slab and two painted faces, and the faces carry PlacePack's own prefix: all four go, or the pictures hang in the air
+    for (const n of ['court_graffiti_3_plinth', 'court_graffiti_3_core', 'wall_graffiti_court_graffiti_3_0', 'wall_graffiti_court_graffiti_3_1']) expect(STREET_SET_OUTDOORS.test(n), n).toBe(true);
+    expect(STREET_SET_OUTDOORS.test('wall_graffiti_venice_0')).toBe(false);   // another place's wall is not this set's
+    const pack = readFileSync(join(__dirname, '..', 'visual', 'PlacePack.ts'), 'utf8');
+    for (const n of ['`${name}_plinth`', '`wall_graffiti_${name}_${side}`', '`${name}_core`']) expect(pack, n).toContain(n);
     // the names are the street set's own
     const street = readFileSync(join(__dirname, '..', 'court', 'streetballDressing.ts'), 'utf8');
     for (const n of ['court_cage_frame', 'court_cage_link_', 'court_graffiti_', 'pole_stb_masts', 'lhead_stb']) expect(street, n).toContain(n);
