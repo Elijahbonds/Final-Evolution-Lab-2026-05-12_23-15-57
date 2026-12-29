@@ -36,4 +36,5 @@ def in_a_fold(P, W, F, nets, sides=8):
                 fold = (size >= 6) & (near[:, 0] > 0) & (near[:, 1] < .30 * near[:, 0]) & (bare_ == 0); fold[0] = False      # (no open air at its side either: that is an arm, not a hole)
                 gone[np.unique(t[fold[lb]])] = True; gone &= deep
             if gone.sum() > was: hot[k_].add(i_)
+    _, at_ = np.unique(P.round(6), axis=0, return_inverse=True); at_ = at_.ravel()[F]; near_ = np.zeros(at_.max() + 1, bool); near_[at_[gone]] = True; gone |= deep & near_[at_].any(1)      # and the faces round them: the body is rounded off afterwards, and what was hidden by a hair came out again
     print(f'  skin seen through a fold: {gone.sum()} faces left out'); return gone
