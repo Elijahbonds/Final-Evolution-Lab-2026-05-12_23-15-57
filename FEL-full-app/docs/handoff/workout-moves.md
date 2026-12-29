@@ -20,7 +20,7 @@ Clock push-up 1.25 -> 1.2 s a rep. Kneeling jump squat landing 40 -> 34 cm wide.
 Exact question: **may those five names be added to the `CALMER` list, so that planted hands and feet can stay planted?**
 **Seen on the real library screen (phone size):** bear crawl, backward drag, clean and jerk, kneeling jump squat, thigh abductor, rhomboid roll. The rest in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. Two existing tests caught pops in the sprint and the kettlebell split jerk: the sprint is as it was, the split step back to its height.
-**Sha:** SHA20. **CI:** running; result to follow here.
+**Sha:** 1c928172e. **CI:** running; result to follow here.
 
 ## 2026-12-29, overlap with #965 (`claude/bold-mayer-in5glq`, "Exercise clips round 2"), read at 27a9b0f08
 
