@@ -44,6 +44,16 @@ function solidMesh(scene: Scene, name: string, s: Solid): Mesh {
 function buildShape(scene: Scene, key: string, inner: TransformNode, shape: AgentShape): { bake: PartsBake; nodes: Map<string, TransformNode> } {
   const nodes = new Map<string, TransformNode>([['pose', inner]]);
   const parts: Mesh[] = [];
+  /**
+   * The part materials are SCRATCH. bakeParts reads each part's colour into the one mesh's vertex colours and then
+   * disposes the parts — but a mesh's dispose does not take its material with it, so every one of these outlived the
+   * body that needed it, in a scene the yard only borrows.
+   *
+   * Measured, not reasoned about: a census of the hub scene before and after standing the yard down found ~460
+   * `__agent_m_*` materials still in it. They are kept here so they can be disposed the moment the bake has read
+   * them, which is the last instant anything needs them.
+   */
+  const scratch: StandardMaterial[] = [];
   try {
     for (const n of shape.nodes) {
       const t = new TransformNode(`${AGENT_MESH}${key}_${n.name}`, scene);
@@ -54,7 +64,9 @@ function buildShape(scene: Scene, key: string, inner: TransformNode, shape: Agen
     shape.solids.forEach((s, i) => {
       const m = solidMesh(scene, `${AGENT_MESH}${key}_p${i}`, s);
       const pal = shape.palette[s.col] ?? { hex: '#a8a29e' };
-      m.material = partMat(scene, pal.hex, pal.glow ?? 0);
+      const pm = partMat(scene, pal.hex, pal.glow ?? 0);
+      scratch.push(pm);
+      m.material = pm;
       m.parent = nodes.get(s.node) ?? inner;
       m.position.set(s.c[0], s.c[1], s.c[2]);
       if (s.rot) m.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
@@ -62,12 +74,16 @@ function buildShape(scene: Scene, key: string, inner: TransformNode, shape: Agen
     });
   } catch (e) {
     for (const m of parts) m.dispose();
+    for (const m of scratch) m.dispose();
     throw e;
   }
   // `own` matters: without a name, bakeParts hands back ONE material shared by every baked body in the scene
   // (bodyBake.bakedMaterial), so recolouring one agent's lamp would recolour the whole yard — and the foes too, in a
   // scene that has them. Each body owns its material, and `bake.dispose()` then disposes it.
-  return { bake: bakeParts(scene, inner, parts, { name: `${AGENT_MESH}${key}_b`, own: key }), nodes };
+  const bake = bakeParts(scene, inner, parts, { name: `${AGENT_MESH}${key}_b`, own: key });
+  // the bake has read every part's colour into the mesh's vertices, so the scratch materials are done
+  for (const m of scratch) m.dispose();
+  return { bake, nodes };
 }
 
 export interface AgentBodyOpts {

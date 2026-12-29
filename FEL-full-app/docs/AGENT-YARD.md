@@ -406,6 +406,69 @@ was heading towards, rather than throwing or doing nothing.
 | `scripts/probes/agent-yard/keys.mts` | The real page: the conflict check in both directions, Enter's travel, Escape's return, and that the keys do nothing with the switch off. |
 
 
+
+## The yard is a guest: leaving the hub scene as it was found (owner, 2026-12-29)
+
+No switch on this one — it is a **guard and a fix**, not a feature, so there is nothing for a flag to turn off.
+
+The yard mounts into the Venice hub's own scene. It does not own that scene and does not create it, and it is
+**rebuilt from scratch on every roster change** — a lane branch appearing or going quiet is enough. So anything it
+fails to clean up is not leaked once; it is leaked on a loop, in a tab left open all day.
+
+### What the census found
+
+A census of the live hub scene before and after standing the yard down:
+
+| | mounted | stood down | |
+| --- | --- | --- | --- |
+| meshes | 313 | 229 | cleaned |
+| transform nodes | 461 | 82 | cleaned |
+| **materials** | **577** | **493** | **~460 `__agent_m_*` left behind** |
+| **textures** | **69** | **69** | **all 28 `__agent_plate_*` left behind** |
+
+Two real leaks, both in the yard's own code:
+
+- **The part materials were scratch and nobody freed them.** `partMat` makes a `StandardMaterial` per part;
+  `bakeParts` reads each part's colour into the one mesh's vertex colours and disposes the parts — but **a mesh's
+  dispose does not take its material with it**. They are now disposed the instant the bake has read them, which is
+  the last moment anything needs them. That also cut the *mounted* material count from 577 to 172, so it is a live
+  memory win and not only a teardown one.
+- **`material.dispose()` leaves its textures.** Each nameplate carries a 1024×256 `DynamicTexture`. The call is now
+  `dispose(false, true)`.
+
+The shared baking code was **not** touched. `bakedMaterial` names its materials `sanct_baked_*`, so the `__agent_m_*`
+survivors were never from `lib/sanctuary/bodyBake.ts` — reading that before editing is what kept this fix out of a
+module the garden body and the story's foes also use.
+
+### The mistake inside the measurement
+
+> The first version of this probe diffed *mounted* against *stood-down* and called "nothing increased" clean. **That
+> cannot detect a leak at all** — a leaked object's count is the *same* in both censuses, not higher. It reported
+> `0 left behind` in green while 28 textures and ~460 materials sat in the scene.
+
+The check is now direct rather than differential: after a stand-down, **nothing carrying the yard's own `__agent_`
+prefix may remain**, of any kind. Every object the yard makes is named with that prefix, which is the whole reason a
+leak here is findable without a baseline census of a hub that has never had a yard in it — something the page cannot
+give, since the yard mounts on load.
+
+An earlier probe had confirmed the **mesh** count was unchanged across nine rebuilds. That measured one of the six
+things a mount adds, and the leak was in two of the other five. Counting only what you already suspect is how this
+repository has been surprised before.
+
+### Not a leak, though it looks like one
+
+`agent_yard_cam` is still in the scene after `yard.dispose()`. That is correct: the camera belongs to the **page**,
+not to the yard, and is deliberately reused across rebuilds (`existing ?? new`). When the page unmounts it disposes
+the proto handle and the engine, and the camera goes with the scene.
+
+| File | What it is |
+| --- | --- |
+| `lib/babylon/agents/sceneCensus.ts` | Pure, no Babylon import: counts a scene by name **as a multiset**, because Babylon holds many objects of one name and a set diff would hide nine leaked copies behind the one legitimately left. |
+| `lib/babylon/agents/sceneCensus.test.ts` | 16 tests, including the nine-of-ten-disposed case a set diff reads as no change. |
+| `scripts/agent-yard-leak-tests.ts` | 20 fences holding both fixes in place, and recording why the differential check was wrong. |
+| `scripts/probes/agent-yard/leak.mts` | The live measurement, over three full cycles. Imports the census rather than reimplementing it. |
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.

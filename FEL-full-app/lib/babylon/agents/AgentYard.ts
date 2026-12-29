@@ -317,7 +317,9 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     },
     dispose() {
       for (const m of members) m.body.dispose();
-      for (const e of extra) { e.material?.dispose(); e.dispose(); }
+      // (false, true): dispose the TEXTURES too. Babylon's material.dispose() leaves them, and each nameplate carries a
+      // 1024x256 DynamicTexture — a census found all 28 still in the hub scene after the yard had been stood down.
+      for (const e of extra) { e.material?.dispose(false, true); e.dispose(); }
       root.dispose();
     },
   };
