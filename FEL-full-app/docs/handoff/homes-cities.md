@@ -1,5 +1,42 @@
 # homes-cities: hand-off
 
+**Take this: `27458c4c0`** (branch `lane/homes-cities`, with `lane/join-15` merged in). `homes.on`, `homes.build`, `homes.city`, `homes.nexus` are 1 in it. `homes.doors` and `homes.account` are 0.
+
+## 2026-12-29, switched on: homes, building, the street and the Nexus shelf; and room for them on a phone
+
+The owner's yes: docs/OWNER-DECISIONS.md, 2026-12-29, item 5, on the condition that the bed and the chair were mended. They are (`6-use.jpg`, below).
+
+**Room in the Commons** (`city.veniceFar`, new, on; `16-commons-room.jpg`: top before, bottom after). Draws / active meshes at the stop, a full turn, the plane parked beside you; row 76 / 56, not raised:
+
+| | Before | After | Free |
+|---|---|---|---|
+| Sideways | 75 / 55 | **65 / 45** | 11 / 11 |
+| Upright | 74 / 53 | **64 / 43** | 12 / 13 |
+
+My street and your home cost nothing there: the same 75 / 55 with them off. It was Venice, 200 to 300 m off in the haze. Its posts, poles, benches, bushes, low palms and the pier are now one mesh from
+80 m; its watchers and gulls, about three pixels tall, are not drawn past 230 m. The same view off and on: 0.1 % of pixels differ at the stop, 0.4 % at the seam street, the player's own movement included.
+A partner out in the city was **not** counted again here; lane/travel measured it at 2 to 4 draws, so it fits by the sum.
+Round my own places, upright: at most 62 / 39 (the cafe's door).
+
+**The garden opposite your gate** has mown grass, a stone path to the old tree and round it, flowers, benches, leaves on its hedges and boards on its gate. As solid as before.
+
+**What a player meets the first time** (`15-first-visit.jpg`, `firstvisit.steps.mjs`, phone size, the switches as they ship):
+
+| Checked | Found |
+|---|---|
+| First arrival in the city, signed out | Nothing of homes is loaded until you come near Stormside; nothing is stored |
+| Your gate, your door, in, out | On foot, no card. Looking round stores nothing |
+| Change something, close the page in the house, come back | The change is there; you stand outside your door |
+| All five homes, and a full one (room left 0 %) | In and out of each |
+| All eleven street buildings | In and out of each; ten keepers' cards reached by the probe's straight walk, the library's is behind its tables (the walking test reaches it) |
+| Teens | **By reading, not run:** nothing here asks an age. No free text, no visitors, nothing sent; the pages behind the cards keep their own gates |
+
+**Tests changed, and why:** the three that held the switches at 0 now hold them at 1, and that 0 still asks for nothing. **New:** `gardenDress`, `cityVeniceFar`.
+**New numbers [TUNE]:** `PLANT`; `VENICE_FAR_M` 80, `VENICE_FAR_HYST_M` 10, `VENICE_CROWD_M` 230.
+**Not checked:** a real phone, a pad, night.
+**For the owner, not switched on:** `homes.doors` (sheet 13): walk into thirteen of the older rooms.
+**Seen after the owner's yes:** the neighbour blocks' shop fronts and roofs (sheet 14) and the garden come with `homes.city`.
+
 ## 2026-12-29, last: the street's shop fronts and roofs, carried into the neighbour blocks
 
 Behind `homes.city`, 0. Film: `14-neighbour-blocks.jpg`. The picture idea from sheet 6's review.
