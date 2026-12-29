@@ -1,0 +1,44 @@
+/**
+ * Visual Upgrade V2 P1 — Smoked-Glass UI Tokens & Switch-Gated Attribute Helpers.
+ *
+ * Switches (all default 0):
+ * - `ui.v2MenuGlass`      — Home & Menus smoked-glass surface
+ * - `ui.v2ArenaHubGlass`  — Arena Hub smoked-glass surface
+ * - `hud.v2UnifiedType`   — Unified HUD typography & <=14.3% top-HUD safe zone
+ *
+ * With switches off, returns empty objects so DOM and CSS remain identical to main.
+ */
+import {
+  v2ArenaHubGlassOn,
+  v2MenuGlassOn,
+  v2UnifiedHudOn,
+} from '@/lib/babylon/scene/visualV2Switches';
+
+export const V2_GLASS_TOKENS = {
+  surfaceDark: '#070A10',
+  surfaceElevated: '#0D1320',
+  surfaceBorder: 'rgba(0, 229, 255, 0.22)',
+  accentCyan: '#00E5FF',
+  accentGold: '#FFD700',
+  textPrimary: '#F1F5F9',
+  textMuted: '#CBD5E1',
+  minBodyPx: 15,
+  minTapPx: 44,
+  maxTransitionMs: 250,
+  maxTopHudVh: 14.3,
+} as const;
+
+export function v2MenuGlassProps(pathname?: string | null): Record<string, string> {
+  if (!v2MenuGlassOn(pathname)) return {};
+  return { 'data-fel-v2-menu-glass': '1' };
+}
+
+export function v2ArenaHubGlassProps(pathname?: string | null): Record<string, string> {
+  if (!v2ArenaHubGlassOn(pathname)) return {};
+  return { 'data-fel-v2-arena-glass': '1' };
+}
+
+export function v2HudTypeProps(modeId?: string | null, pathname?: string | null): Record<string, string> {
+  if (!v2UnifiedHudOn(modeId, pathname)) return {};
+  return { 'data-fel-v2-hud': '1' };
+}
