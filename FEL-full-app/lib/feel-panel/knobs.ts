@@ -1847,6 +1847,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/baseballBat.ts BAT_GRIP_BACK_M',
     hint: 'A hidden bat is drawn again once the fists close to this. Lower = it appears later in the blend into the stance, with the hands nearer together.',
   },
+  // lane/bat-elbow (2026-12-29): the lead elbow pointed behind him, through the chest (anim/authored/batArms.ts)
+  {
+    id: 'anim.batElbowOn', label: 'Batter: lead arm through his chest (0) / in front of it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/anim/authored/batArms.ts BAT_ELBOW_ON',
+    hint: 'Read when a body spawns (a new game): Derby and the three innings, stance and swing. 0: the lead upper arm goes across through the chest, 15 cm deep, and the shoulder folds in. 1: both elbows turned about the line from shoulder to fist. The fists, the bat, the timing and the ball are the same in every frame.',
+  },
   // VENUE-QUALITY v1 (box overlay 2026-10-31, switch-on 2026-11-03)
   {
     id: 'venue.veniceHoopsV1', label: 'Venice sand for 1v1 / 3v3 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
