@@ -6,7 +6,7 @@
 // fit, no inseam shade, no made-up weave, no depth offset. This file says which set a body takes, which mesh wears one, and puts its
 // pictures on. One set per body for computers, a lighter one (fewer triangles, half-size pictures) for phones and far copies.
 import { PBRMaterial, Texture } from '@babylonjs/core';
-import type { AbstractMesh, AssetContainer, BaseTexture, Mesh, Scene } from '@babylonjs/core';
+import type { AbstractMesh, AssetContainer, BaseTexture, IndicesArray, Mesh, Scene } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
 import type { SetGarment } from './kitGarmentSet';
@@ -21,6 +21,13 @@ export const clothTailoredOn = (): boolean => (urlLook('art.clothTailored') ?? f
 export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): string | null {
   if (!body || /\.lod[23]\b/.test(url) || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
   return `/models/kits/sets/fel-kit-${body}.tailored${/\.(mobile|lod\d)\b|\.mobile-ktx2/.test(url) ? '.mobile' : ''}.glb`;
+}
+/** The modes whose own shirt the tailor made (uniforms.py): only they fetch it. */
+export const UNIFORM_MODES: ReadonlySet<string> = new Set(['football', 'baseball', 'derby']);
+/** Pure: the shirts of football and baseball for a kit body, beside its tailored set and in their modes only. */
+export function uniformSetUrl(url: string, body: 'male' | 'female' | null, modeId: string | null | undefined): string | null {
+  const own = modeId && UNIFORM_MODES.has(modeId) ? tailoredSetUrl(url, body) : null;
+  return own ? own.replace('.tailored', '.uniforms.tailored') : null;
 }
 /** Pure: the carried set of a rival (scripts/avatar/tailor/carry.py): the light one on phones and for its first far copy; the farther copies keep
  *  their own few triangles. Null for any other file. */
@@ -79,6 +86,17 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
 }
 /** How many indices of this mesh are its outside (a tailored garment's turned-in edges come last; any other mesh: all). */
 export function outsideIndices(m: { metadata?: unknown }, count: number): number { const t = (m.metadata as { felTailored?: { inner?: number } } | null | undefined)?.felTailored; return t?.inner ? Math.max(0, count - t.inner * 3) : count; }
+/** All of a garment's triangles, also while some are not drawn (tuckShorts). */
+export const wholeIndices = (m: AbstractMesh): IndicesArray | null => (m.metadata as { felTuck0?: IndicesArray } | null | undefined)?.felTuck0 ?? m.getIndices();
+/** The part of the tailor's shorts that lies well under his shirts (the file says which triangles: `tuck`, first and count) is not drawn while one is worn, and is again under any
+ *  other top. A belly that folds forward goes past the waistband, which showed as slits in the shirt. Returns whether it is left out now. */
+export function tuckShorts(shorts: Mesh, underTailoredTop: boolean): boolean {
+  const meta = shorts.metadata as { felTailored?: SetGarment['tailored']; felTuck0?: IndicesArray } | null, t = meta?.felTailored?.tuck; if (!meta || !t || !t[1]) return false;
+  if (underTailoredTop === !!meta.felTuck0) return underTailoredTop;
+  if (!underTailoredTop) { shorts.setIndices(meta.felTuck0!, null, false); shorts.metadata = { ...meta, felTuck0: undefined }; return false; }
+  const all = Array.from(shorts.getIndices() ?? []); shorts.makeGeometryUnique(); shorts.metadata = { ...meta, felTuck0: all };
+  shorts.setIndices([...all.slice(0, t[0] * 3), ...all.slice((t[0] + t[1]) * 3)], null, false); return true;
+}
 /** Real cloth stands further off a leg or an arm than the old, body-shaped garments did: skin this far under a tailored garment is still under it (bodyMask.MASK_REACH is 4.5 cm). */
 export const TAILORED_REACH = 0.08;
 /** And it rides with the skin at its edges, so a narrower band of skin has to stay drawn beside a hem, a cuff or an arm hole (bodyMask.TOP_EDGE_MARGIN is 5 cm). */

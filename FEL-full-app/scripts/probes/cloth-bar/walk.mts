@@ -20,10 +20,13 @@ if (process.env.DUMP) {
   await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, r = window.__LODAB.recs.find((q) => q.body.__fel.role === 'player'), B = r.body.skeleton.bones.map((b) => [b.name, b.getTransformNode()]), o = window.__dump = {}; let last = -1; s.onAfterRenderObservable.add(() => { const g = window.__g || 0; if (g < last + .125) return; last = g; o['live_${MODE}@' + g.toFixed(2)] = Object.fromEntries(B.map(([k, n]) => [k, (n.rotationQuaternion ?? n.rotation.toQuaternion()).asArray().map((x) => Math.round(x * 1e4) / 1e4)])); }); })()`);
   await p.waitForFunction((n) => ((window as any).__g ?? 0) > n, N, { polling: 1000, timeout: 1200000 }); fs.writeFileSync(process.env.DUMP, JSON.stringify(await p.evaluate('JSON.stringify(window.__dump)')) + '\n'); console.log('errors', errors); await b.close(); process.exit(0);
 }
+const REPLAY = Number(process.env.REPLAY ?? 0); let asked = false;   // REPLAY=<game s>: ask the mode's own replay director for the last three seconds then, and picture that
 const pics: Buffer[] = []; let next = 1, said = 0;
 for (let i = 0; pics.length < N && i < 4000; i++) {
   const [g, replay] = await p.evaluate(() => [(window as any).__g ?? 0, !!(window as any).__FEL_DEV__?.scene?.metadata?.felReplay?.director?.playing] as [number, boolean]);
-  if (g >= next || (replay && g > said + 0.7)) {
+  if (REPLAY && !asked && g >= REPLAY) { asked = true; next = g + 1e6; await p.evaluate('void window.__FEL_DEV__.scene.metadata.felReplay.director.play({ lastSeconds: 3 })'); continue; }
+  if (REPLAY && asked && !replay && said) break;
+  if (g >= next || (replay && g > said + (REPLAY ? 0.35 : 0.7))) {
     if (replay) said = g; next = Math.max(next, g) + (g >= next ? EVERY : 0);
     const url = await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), c = e.getRenderingCanvas(), h = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw); e.beginFrame(); s.render(); e.endFrame(); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', .9); e.setHardwareScalingLevel(h); return u; })()`) as string;
     const img = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(`${OUT}/${MODE}-${PROFILE}-${String(pics.length).padStart(2, '0')}${replay ? '-replay' : ''}.jpg`, img); pics.push(img); console.log(MODE, PROFILE, pics.length, 'game s', g.toFixed(1), replay ? 'REPLAY' : '');

@@ -1,5 +1,45 @@
 # cloth-bar: notes
 
+## 2026-12-29, fourth entry: the new clothes are switched on
+
+`art.clothTailored` ships **1** (the owner's yes, `docs/OWNER-DECISIONS.md`): @@SHA@@. **DONE.** Jersey, T-shirt and shorts for him, her and the 24 rivals; football and baseball shirts for him and her. How to make more: **`docs/TAILOR.md`**.
+
+**Asked for, and what came of it**
+
+| Asked | Result |
+|---|---|
+| Specks of skin or cloth at her cuffs and at the throat on a phone | Gone. The skin mask read a collar only at its corners, 3 cm apart on a phone; it reads the whole edge now, with a test that fails without the fix |
+| The bunched back of the arm hole in a sprint | The shirt's side is taken in where the arm presses. The elbow still passes through the flank in that clip, as it always has |
+| Give back the 1.7 MB on a phone | Given back and more, against the old clothes in the same match: 1v1 135.5 MB (old 136.1), 3v3 169.0 (172.0), Dunk 201.0 (204.0), 3-Point 161.9 (164.3). Draws and our work a frame are level within the noise of the test machine |
+| The "board" under a chest (lane outfits' finding) | The fault was in `sim.py` and is repaired for every garment. My shirts barely showed it: 3 to 7 mm off the breastbone before and after (the hoodie: 60 to 84). Between the shoulder blades 5 to 21 mm, the hollow of the back up to 38 mm on her, both ways |
+| Fit to the final bodies (`795f1049f`) | Their shape is unchanged from what I had, so the fit stands |
+
+**Found by watching it move, and fixed:** in the Dunk Contest the shorts came up to 8 cm through the back of the shirt when the body arched. A shirt's tail now rides on the seat and the hips, and 48
+poses read off live play joined the 64 the tailor sews for.
+
+**Looked at with the switch on, in motion:** 1v1 (phone, replay camera too), 3v3 (phone with the replay camera, computer), 3-Point (phone), Dunk Contest (phone and computer), the Closet (phone and computer, real app on a
+local throwaway database). Him and her, and many more than three opponents. The profile loads the new clothes without an error, but see below.
+
+In a deep defensive bend, seen by the replay camera, the waistband showed as slits in the T-shirt's belly. The part of the shorts that lies under a tailored shirt is no longer drawn while one is worn (`tuckShorts`),
+and comes back under any other top.
+
+**Tests:** 38,712 unit tests green with the switch on (before the tail fix; the clothes' own suites again after it). CI: @@CI@@ Changed: "ships off" is now "ships on". New: the edge test above.
+
+**For other lanes**
+
+- The profile's character card stayed EMPTY for three minutes in a production build on this machine, with the new clothes on and with them off: not the clothes. Software graphics here; look on a real device.
+- The replay camera in 3v3 films from behind a post for most of a clip (I asked the director for a replay; the angle was its own).
+- `scripts/avatar/hero-one/poses.json` is still the old recording (entry two); `tailor/poses.json` has the poses the game plays now.
+
+**Not right yet:** a T-shirt sleeve is wide when both arms go up (3-Point shows it most). A small skin speck by the armpit on the finished bodies' T-shirt. **Not checked:** a real phone; the 3-Point Contest on a computer.
+
+**The sports uniforms** (`uniforms.py`): football (two sleeve stripes, the player's number and name) and baseball (button band, piping) hang on the T-shirt's drape, in a file of their own that only football,
+baseball and the derby fetch. Filmed on a phone in play. Football: 149.0 MB of pictures (old 151.0), same draws, 8.4 ms (8.8). The baseball shirt is the default in its modes again: it had been taken
+off in September because the old one tore in the batting stance; this one holds through the stance and the swing. Changed test: that guard now asks for the new shirt with the clothes on, and still forbids
+the old one with them off. The derby is not timed (the timing tool gives no row for it).
+
+**Left, not started:** a karate gi. It is a new garment (a wrapped jacket and trousers), not a new picture on this drape, and no mode wears one today. The tank of the wardrobe list is the jersey's cut.
+
 ## 2026-12-29, third entry: every rival dressed, and a warm-up set for lane outfits
 
 State: first proof handed in, rivals done, sweatshirt and joggers cut. Not DONE: the tank and the hood are left, and the owner's look.

@@ -812,3 +812,7 @@ royale's mode and the coast's mode.
 **lane/fight-moves (2026-12-28), port 4005.** Better attacks, dodges and rolls: `lib/babylon/adventure/combat/{strings,dash,defense,drive,stamina,fightLook,fightNotes,strikeForms}.ts`, `lib/babylon/adventure/body/fightBody.ts`,
 `lib/babylon/core/{EvadeMoves,DodgeRead}.ts`, `lib/babylon/combat/{arsenal,schools,bodyFight}.ts`, `lib/babylon/anim/authored/fightMoves.ts`, `scripts/probes/fight-moves/**`; marked lines only in
 `adventure/movement/{view,index}.ts`, `adventure/combat/index.ts` and `adventure/magic/index.ts`.
+
+| Lane | Branch | Worktree | Files |
+|---|---|---|---|
+| **cloth-bar** | `lane/cloth-bar` (from `origin/lane/finish-release` at `55284e756`; owner 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution") | its own computer; port 4007 | New: `scripts/avatar/tailor/`, `docs/handoff/cloth-bar.md`. How every garment is cut, sewn, folded and shaded. It does not edit `scripts/avatar/hero-one/{garments,cloth,body,weights}.py` |

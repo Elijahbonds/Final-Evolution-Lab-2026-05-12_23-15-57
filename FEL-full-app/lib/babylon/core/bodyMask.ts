@@ -32,7 +32,7 @@ import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { bakedHideStill } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { feel } from '../../feel-panel/feel';
-import { TAILORED_EDGE, TAILORED_REACH, isTailored, outsideIndices } from './clothTailored';   // lane/cloth-bar: the tailor's garments are worn as made
+import { TAILORED_EDGE, TAILORED_REACH, isTailored, outsideIndices, tuckShorts, wholeIndices } from './clothTailored';   // lane/cloth-bar: the tailor's garments are worn as made
 import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
 /** How far under a garment (from its open edge, metres) the skin must be before it is hidden. Tops and shorts leave a
@@ -833,7 +833,7 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     // flare in the mask). A shoe is measured AS flared: the shin under its collar is only hidden deep below the rim, so nothing
     // can slide out, and the flared collar is what closes the Achilles strip (GPU: the male boot's back view 936 px flared vs
     // 1757 px un-flared at the hang).
-    const s = skinnedWorld(m as Mesh, slot === 'shoes' ? undefined : (m as { __felFlare0?: Float32Array }).__felFlare0); const ind = (m as Mesh).getIndices(); if (!s || !ind) continue;
+    const s = skinnedWorld(m as Mesh, slot === 'shoes' ? undefined : (m as { __felFlare0?: Float32Array }).__felFlare0); const ind = wholeIndices(m); if (!s || !ind) continue;
     (bySlot.get(slot) ?? bySlot.set(slot, []).get(slot)!).push({ P: s.P, N: s.N, ind: isTailored(m) ? ind.slice(0, outsideIndices(m, ind.length)) : ind });
     if (isTailored(m)) ownCut.add(slot);
   }
@@ -879,6 +879,8 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
       }
     } catch (e) { console.warn(`[FEL-KIT] layer gap skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   }
+  // lane/cloth-bar: the tailor's shorts are not drawn where his shirt lies well over them
+  { const over = meshes.some((m) => maskSlotOf(m.name) === 'tops' && m.isVisible && !m.isDisposed() && isTailored(m)); for (const m of meshes) if (maskSlotOf(m.name) === 'shorts' && m.isVisible && !m.isDisposed() && isTailored(m)) tuckShorts(m as Mesh, over); }
   shareBodyBounds(body, meshes);   // after the shoe's late fold, which refreshed its own box
   if (!baked) {   // (baked: the body already wears these indices, set by applyKit before the first frame)
     if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
