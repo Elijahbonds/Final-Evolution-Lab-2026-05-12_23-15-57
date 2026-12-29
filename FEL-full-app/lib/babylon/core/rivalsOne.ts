@@ -21,7 +21,7 @@ export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone,
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   tusk: { sex: 'man', skin: '#634334', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full' },
   wisp: { sex: 'woman', skin: '#C09D86', hair: 'Long Layered', hairColour: '#17110E' },
-  fable: { sex: 'man', skin: '#C09D86', hair: 'Cropped', hairColour: '#8E8C88', beard: 'stubble' },
+  fable: { sex: 'man', skin: '#C09D86', hair: 'Cropped', hairColour: '#8E8C88' },
   // assumption: the nearest style of the game's own hair library to what each wears today
   ace: { sex: 'man', skin: '#634334', hair: 'Waves', hairColour: '#0B0B0B' },
   blaze: { sex: 'man', skin: '#CAAA96', hair: 'Taper', hairColour: '#7A3418' },
