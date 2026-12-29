@@ -1,5 +1,31 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-29, eighth entry: the weights are in the hands (`library.heldGear` 1)
+
+Owner, 2026-12-29: yes (docs/OWNER-DECISIONS.md on lane/decisions-1229, "Switch-ons", item 7). Default, panel row and docs changed together.
+
+**What a player notices.** A barbell, dumbbell, kettlebell or cable lift shows its weight, held in closed fists, on phone and computer. Film: `workout-moves-film/5-gear-in-hands.jpg` (the real library screen).
+
+**Every pair of loop and weight was measured on both bodies and looked at** (161 pairs, the female body in stills; twelve on the real screen at phone and computer size). Before the repairs 68 of 174 pairs went through
+something. Repaired in the movement, so they are better without the weight too: weights at the sides hang clear of the thighs; the press starts at the collarbones and goes round the face; the clean and
+snatch pulls pass in front of the hips; the seated and incline curls clear the bench; the walking lunge no longer glides back to its start on both feet.
+
+**New guard** `scripts/library-gear-tests.ts` (18 s, runs in ci-suite): no weight more than 3 cm in the body, 2.5 in the bench, 1.5 in the floor; bars level; fists along the bar. Eleven pairs are
+listed just over a limit (3.2 to 4.1 cm at a thigh or the head, and two bars that tip or turn because the exercise does). The list only shrinks.
+
+**These show no weight, on purpose:**
+- Eight loops (`heldGear.ts` GEARLESS): incline curl with a bar; chest-supported row with a bar; renegade row (dumbbells, kettlebells); kneeling jump squat with a bar; single-leg box squat (dumbbells, kettlebells); lateral step-down with dumbbells.
+- Exercises whose own weight is another kind than the loop would draw (`heldGearKnob.ts`): rope and V-bar attachments; one weight held in both hands (overhead and goblet lifts, kettlebell deadlift); one-sided kettlebell
+  carries and squats; the calf raise that stands on a dumbbell; neutral-grip cable lifts.
+
+**The hash test** (`library-demo.lit.test.tsx`, PINNED_AT_ZERO) holds, unchanged, with both its switches set off by the test itself; a new test covers the switch on.
+
+**Tuned numbers, from -> to:** press rack: hands 0 -> 7 cm outside the shoulders, 5 cm above -> 8 cm below them; the clean's rack 5 above -> 6 below; the walking lunge's way back 2.4 -> 4.0 s, in steps.
+**Lists:** form 371 -> 367 loops, contact pass left out 227 -> 224, motion 62.
+
+**Not checked:** phone frame time with the weights drawn (at most six small shapes, no texture, no file).
+**Sha:** 55a6e7232, merged with lane/finish-release as c2bc71635. **CI:** running; result to follow here.
+
 ## 2026-12-29, seventh entry: merged with lane/finish-release; both lanes' loop repairs reconciled
 
 **Please take this merge as it is; do not merge the exercise files by hand.** While this lane worked, eight batches of loop repairs landed on lane/finish-release. Seven files

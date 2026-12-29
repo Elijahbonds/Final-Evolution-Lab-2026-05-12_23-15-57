@@ -1497,9 +1497,9 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 
-  it('the gear in an exercise demo\'s hands ships 0 until the owner has seen the film, beside its constant (lane/workout-moves)', () => {
+  it('the gear in an exercise demo\'s hands ships 1 (owner, 2026-12-29: yes), beside its constant (lane/workout-moves)', () => {
     const k = FEEL_KNOB_BY_ID.get('library.heldGear')!;
-    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Library · demo']);
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Library · demo']);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });

@@ -60,7 +60,7 @@ export interface ExerciseStageProps {
   speed?: number;
   paused?: boolean;
   onPhase?: (p: Phase | null) => void;
-  /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 0) what its hands hold is drawn (a bar, dumbbells,
+  /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 1) what its hands hold is drawn (a bar, dumbbells,
    *  kettlebells); left out or off, the hands close and nothing is drawn. */
   equipment?: readonly string[];
 }

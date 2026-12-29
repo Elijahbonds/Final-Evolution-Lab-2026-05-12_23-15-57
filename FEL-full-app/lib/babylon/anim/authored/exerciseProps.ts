@@ -196,7 +196,7 @@ const PULLDOWN = {
 };
 /** The bar comes down behind the head to the top of the back: the trunk leans forward a little, the elbows straight down. */
 const PULLDOWN_BEHIND = { ...PULLDOWN, a: { ...PULLDOWN.a, bones: { ...SEATED.bones, Hips: [10, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, rel: both(0.22, 0.495, -0.02) }, b: { ...PULLDOWN.b, bones: { ...SEATED.bones, Hips: [12, 0, 0] as Deg3, Neck: [16, 0, 0] as Deg3 }, rel: both(0.18, 0.06, -0.11), poles: bothDir(0.7, -1, -0.1) } };
-const PULLDOWN_CLOSE = { ...PULLDOWN, a: { ...PULLDOWN.a, rel: { Left: [0.04, 0.50, 0.06] as V3, Right: [-0.04, 0.50, 0.06] as V3 } }, b: { ...PULLDOWN.b, rel: { Left: [0.06, -0.04, 0.16] as V3, Right: [-0.06, -0.04, 0.16] as V3 }, poles: bothDir(0.3, -1, -0.5) } };
+const PULLDOWN_CLOSE = { ...PULLDOWN, a: { ...PULLDOWN.a, bow: [0, 0, 0.07] as V3, rel: { Left: [0.04, 0.50, 0.06] as V3, Right: [-0.04, 0.50, 0.06] as V3 } }, b: { ...PULLDOWN.b, bow: [0, 0, 0.07] as V3, rel: { Left: [0.06, -0.04, 0.18] as V3, Right: [-0.06, -0.04, 0.18] as V3 }, poles: bothDir(0.3, -1, -0.5) } };
 function rep2(scene: Scene, sk: Skeleton, name: string, p: { a: Pose; b: Pose; t: [number, number, number, number] }, pivot = true): AnimationGroup | null {
   const [down, hold, up, rest] = p.t;
   return run(scene, sk, name, down + hold + up + rest, [at(p.a, 0, true), at(p.b, down, true), at(p.b, down + hold, true), at(p.a, down + hold + up, true)], pivot);
@@ -263,8 +263,8 @@ function handRelease(scene: Scene, sk: Skeleton): AnimationGroup | null {
 // ── curls and rows on an incline, a prone pad, a preacher pad ─────────────────────────────────────────────────────────
 /** On a 45° incline bench (exerciseKit INCLINED): the arms hang straight down behind the trunk line; the curl. */
 const INCLINE_CURL = {
-  a: { ...INCLINED, rel: both(0.05, -0.52, 0.0), poles: bothDir(0.2, 0, -1), hipsY: INCLINE_Y },
-  b: { ...INCLINED, rel: both(0.03, -0.20, 0.20), poles: bothDir(0.2, -1, -0.2), hipsY: INCLINE_Y },
+  a: { ...INCLINED, rel: both(0.23, -0.485, 0.03), poles: bothDir(0.2, 0, -1), hipsY: INCLINE_Y },
+  b: { ...INCLINED, rel: both(0.10, -0.20, 0.20), poles: bothDir(0.2, -1, -0.2), hipsY: INCLINE_Y },
   t: [0.8, 0.2, 1.0, 0.3] as [number, number, number, number],
 };
 /** Chest down on a pad inclined ~38° (the prone incline / chest-supported bench), the feet on the floor behind. */
@@ -272,7 +272,7 @@ const PRONE_PAD: Pose = { bones: { Hips: [52, 0, 0], Spine: [0, 0, 0], Neck: [-3
 const PAD = (rel: Pair, poles: Pair): Pose => ({ ...PRONE_PAD, rel, poles });
 const PAD_HANG = both(0.04, -0.52, 0.0);
 const SPIDER_CURL = { a: PAD(PAD_HANG, bothDir(0.2, 0, -1)), b: PAD(both(0.02, -0.24, 0.18), bothDir(0.2, -1, -0.2)), t: [0.8, 0.2, 1.0, 0.3] as [number, number, number, number] };
-const CHEST_ROW = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.02, -0.26, -0.22), bothDir(0.4, 0.6, -0.8)), t: [0.7, 0.3, 0.9, 0.3] as [number, number, number, number] };
+const CHEST_ROW = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.06, -0.31, -0.20), bothDir(0.4, 0.6, -0.8)), t: [0.7, 0.3, 0.9, 0.3] as [number, number, number, number] };
 const PAD_Y = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.24, 0.30, 0.42), bothDir(0.4, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 const PAD_T = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.52, -0.06, 0.02), bothDir(0.2, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 /** chest down on the pad, the arms long: only the shoulder blades move, back and together */
