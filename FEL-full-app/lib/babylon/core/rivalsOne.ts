@@ -45,7 +45,7 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   zeal: { sex: 'man', skin: '#C09D86', hair: 'Swept', hairColour: '#4A2F1E' },
 };
 /** Only people whose files are there. The tests hold the two together. */
-export const RIVALS_BUILT: readonly string[] = [];
+export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable'];
 export const RIVAL_LOOKS: Readonly<Record<string, RivalLook>> = Object.fromEntries(RIVALS_BUILT.map((k) => [k, RIVAL_PLANS[k]]));
 const DIR = '/models/rivals-one/', TODAY = /^\/models\/rivals\/([a-z]+)\.glb$/, MINE = /^\/models\/rivals-one\/([a-z]+)\/\1(?:\.mobile)?\.glb$/;
 /** Pure: the finished file for one of today's opponents, or null (knob off, another sport, nobody built yet, any other body). */
