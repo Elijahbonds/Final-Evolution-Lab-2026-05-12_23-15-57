@@ -10,7 +10,7 @@ export const FX_MAGIC_ONE = 1;
 export const FX_HITS_ONE = 1;
 /** The fighting modes' hits, slams, smoke and weapon streaks (combat/combatFx.ts, combat/weaponTrail.ts). */
 export const FX_FIGHT_ONE = 1;
-/** The same in Karate's endless horde. Its own switch: the owner's yes named the four modes above, and the horde has not been filmed. */
+/** The same in Karate's endless horde. Its own switch: the owner's yes named the four modes above, and the horde waits for its own. */
 export const FX_HORDE_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
 export const FX_AMOUNT = 1;

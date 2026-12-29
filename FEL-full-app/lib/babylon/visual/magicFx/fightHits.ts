@@ -14,6 +14,8 @@ const HOW: Readonly<Record<Kind, { def: FxDef; r: number; look: Look }>> = {
   light: { def: HIT_LIGHT, r: 1, look: BLOW }, medium: { def: HIT_LIGHT, r: 1.35, look: BLOW }, heavy: { def: HIT_HEAVY, r: 1, look: BLOW }, special: { def: HIT_FINISH, r: 1, look: BLOW },
   guard: { def: HELD, r: 0.85, look: GUARD }, break: { def: BROKEN, r: 1, look: BLOW }, parry: { def: PARRY, r: 0.72, look: GUARD },
 };
+/** Specials landing within this many seconds of one another are one blow on a crowd. */
+const SAME_MOMENT = 0.2;
 /** How much of the glow is left where it is painted into the body (phones). First value, by eye. */
 const FOLD = 0.6;
 /** Keeps the scene's kit alive for a mode with no view of its own, and draws a hit with it. */
@@ -22,11 +24,19 @@ export class FightHits implements Painter {
   constructor(scene: Scene) { this.kit = fxKitFor(scene); this.off = this.kit.add(this); if (this.kit.phone) this.kit.pen.fold = FOLD; }
   /** `at` the contact, `from` the striker: the blow runs on from him; a guard faces him. */
   hit(at: { x: number; y: number; z: number }, from: { x: number; z: number } | null, kind: Kind, tint?: string): void {
-    const h = HOW[kind]; let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
+    const h = this.room(kind); let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
     this.kit.start(h.def, tint ? lookOf(tint) : h.look, at.x - dx * off, at.y, at.z - dz * off, Math.max(0, at.y - 1.2), dx * back, back > 0 ? 0.1 : 0, dz * back, h.r);
+  }
+  private lastAt = -1; private many = 0;
+  /** One special that lands on a whole crowd: the first rival has the full crossing cuts, the second smaller ones, the rest a flash each, or eight of them hide everyone they hit. */
+  private room(kind: Kind): { def: FxDef; r: number; look: Look } {
+    const h = HOW[kind]; if (kind !== 'special') return h; const t = this.kit.now; this.many = this.lastAt >= 0 && t - this.lastAt < SAME_MOMENT ? this.many + 1 : 0; this.lastAt = t;
+    return this.many === 0 ? h : this.many === 1 ? { ...h, r: h.r * 0.6 } : { def: HIT_LIGHT, r: 1.5, look: h.look };
   }
   /** A body thrown on the floor. */
   slam(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(SLAM, tint ? lookOf(tint) : BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.1 * k); }
+  /** The crack a slam leaves, for a phone whose row has no room for a mesh of its own. */
+  crack(at: { x: number; y: number; z: number }, k: number): void { this.kit.start(CRACK, BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.6 * k); }
   /** Smoke: a few soft lobes that swell and thin, never a grey ball. */
   puff(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(PUFF, lookOf(tint ?? '#e4ddd0'), at.x, at.y, at.z, Math.max(0, at.y - 0.6), 0, 1, 0, k); }
   /** Chunks of what gave way. */
@@ -37,6 +47,9 @@ export class FightHits implements Painter {
   dispose(): void { this.off(); }
 }
 
+/** As dark, as wide and as long as combatFx's own crack; r = metres across. */
+const CRACK: FxDef = { life: 6, reach: true, ground(k, f, u) { k.pen.flat(BODY, 'crack', f.x, f.gy + 0.014, f.z, f.r, f.seed * 1.7, INK, 0.95 * clamp01((1 - u) * 1.6)); } };
+const INK = [0.06, 0.045, 0.04] as const;
 const PUFF: FxDef = { life: 0.6, air(k, f, u) { const n = k.phone ? 4 : 7, a = clamp01((1 - u) * 1.3) * Math.min(1, u * 10) * 0.6; for (let i = 0; i < n; i++) { const th = i / n * Math.PI * 2 + f.seed, q = f.r * (0.12 + 0.42 * outCubic(u)), s = f.r * (0.4 + 0.45 * u) * (0.8 + 0.4 * h01(f.seed, i)); k.pen.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', f.x + Math.cos(th) * q, f.y + u * 0.35 * f.r + 0.15 * h01(f.seed, i + 5), f.z + Math.sin(th) * q, s, s, th + u, i % 3 ? f.look.main : f.look.core, a); } } };
 const CHUNKS: FxDef = { life: 0.95, air(k, f, u) { const n = k.phone ? 7 : 14, t = u * f.life, a = clamp01((1 - u) * 4); for (let i = 0; i < n; i++) { const th = h01(f.seed, i) * Math.PI * 2, v = 1.2 + 2.2 * h01(f.seed, i + 20), y = f.y + (1.4 + 2.4 * h01(f.seed, i + 40)) * t - 5.5 * t * t; if (y > f.gy) k.pen.rock(f.x + Math.cos(th) * v * t, y, f.z + Math.sin(th) * v * t, (0.09 + 0.15 * h01(f.seed, i + 60)) * Math.min(1.5, f.r), t * 9 + i, t * 7, i, i % 2 ? f.look.main : f.look.deep, a); } } };
 /** r = how far it went. The ghosts go out one after another, from where it left. */

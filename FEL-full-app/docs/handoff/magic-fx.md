@@ -1,5 +1,20 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, later still: Karate Endless filmed with the effects, waiting for the owner
+
+The owner asked for the film. It is sheet 3 now (`3-karate-endless-phone.jpg`; the sheet of the four fight modes, which was answered, is in git at `25af5ade`). `fx.hordeOne` is still **0**.
+
+**Found in the film and mended** (only seen with the kit on)
+- One special that lands on eight rivals drew eight full crossing cuts, which hid everyone it hit. Now the first has them full, the second at 0.6, the rest a flash each, when they land within 0.2 s of one another. First values, by eye. **This rule holds in the four switched-on modes too**; one rival at a time looks as it did.
+- The horde's phone row is full (72 meshes), and the kit made it 73. The slam's crack there is drawn by the kit now, so it is one mesh fewer all fight long. Only in the horde and only on a phone.
+
+**Cost**, whole fights of about 2,600 frames, phone sideways, two each way, counted before the change to the specials (which adds no mesh and no draw): draws 174 and 164 without, 165 and 163 with (row 185). Meshes over the row of 72: **145 and 0 frames without, 2 and 2 with**; the 76 at the top comes both ways.
+So the horde can go over its row today, without these effects.
+
+**The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62), Karate Endless 149 / 66 with the kit not built.
+
+**Not filmed:** a special on eight rivals after the change (the fights differ, and none came up); a test holds it. On this machine: `tsc --noEmit` clean, vitest in four parts 38,722 passed, 72 skipped, 1 todo, 0 failed, the combat, fight and feel suites 9 of 9.
+
 ## 2026-12-29, later: the fight modes switched ON
 
 **Switch.** `fx.fightOne` 0 to **1**: the owner's answer to the question with sheet 3 was "All of them" (`docs/OWNER-DECISIONS.md`). Constant, knob row, tests and table together. To take it back, set it to 0. `origin/lane/finish-release` at `d781142a` is merged first.

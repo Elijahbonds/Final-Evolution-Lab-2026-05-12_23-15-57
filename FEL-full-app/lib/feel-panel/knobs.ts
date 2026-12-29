@@ -5999,7 +5999,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'fx.hordeOne', label: 'Karate, the endless horde: the same shapes for hits (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_HORDE_ONE',
-    hint: 'Waits for the owner to see it filmed with a crowd of rivals. 0 = the star and the sparks.',
+    hint: 'Filmed 2026-12-29; waits for the owner to say yes. 0 = the star and the sparks.',
   },
   {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
