@@ -353,7 +353,8 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
     zoneUi.setSpot(spotNow);
     if (S.wayOn) zonePos.set(me.pos.x, me.pos.z, me.facingYaw);
     if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
-    coastGateFrame(ctx.scene, down ? me.pos.x : NOWHERE, down ? me.pos.z : NOWHERE);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
+    if (!down) coastGateFrame(ctx.scene, NOWHERE, NOWHERE);
+    else coastGateFrame(ctx.scene, me.pos.x, me.pos.z);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
     // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
     if (S.herd) {
       const seenM = feel('coast.logSeenM', COAST_LOG_SEEN_M), meetM = feel('coast.logMeetM', COAST_LOG_MEET_M);

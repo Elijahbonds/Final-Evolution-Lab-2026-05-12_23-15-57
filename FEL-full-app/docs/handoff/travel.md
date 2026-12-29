@@ -23,6 +23,8 @@ used and passes in the lane's checkout.
    loads and seen from your first flight; its far end is further out than the haze over the streets (220 to 1500 m).
 **Longest hold with it, same measure:** 94, 107, 112 ms in three runs; one of 166 ms was the city's own courtside crowd being built, which also comes with nothing of this running (141). The city alone
 that hour: 79, 85, 95, and once 138. The bar (50 beyond) holds for what is mine.
+**Gate:** 241 script suites, none failed (11 skipped without a database); types clean; 39292 unit tests passed in the full run and one failed, `doorsFinish` (it reads the text of a call I had
+reworded); the code was put right, not the test, and it passes with its neighbours.
 **Not done:** the slow way round, a start on the Coast's own address. It is a big job: the city would have to be built into the Coast's scene, or the Coast's page would have to load the city first.
 
 ## 2026-12-29, morning: the Coast is part of the city's own scene, and the boat takes the same water (`world.seams`, still 0)
