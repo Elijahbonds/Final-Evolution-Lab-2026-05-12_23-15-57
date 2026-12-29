@@ -6301,6 +6301,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Quality plan phase 3 (slice 8). On: the five modes that wrote their own top row draw it like the other 13: the score at the left end, the clock or the round at the right end, the mode\'s own readouts between or under. Off: each exactly as before. Words and numbers do not change. The Duel only shows this row when its fight bars are off.',
   },
 
+  {
+    // quality plan Q21 (phase 2): ships 0 until the owner has looked at the pictures; 0 = the long page as before
+    id: 'ui.profileFirst', label: 'Profile: athlete, this week and one next step first, the rest in tabs (1) / every block one under the other, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts PROFILE_FIRST',
+    hint: 'Quality plan Q21. On: the Profile opens on your athlete, this week\'s four numbers and one next step; stats, badges, squad and highlights are tabs, one shown at a time; who can see your profile stays in view under them. Off: every block one under the other. Nothing is removed either way. Read when the page loads.',
+  },
+
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

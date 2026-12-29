@@ -32,6 +32,8 @@ export interface TabHero {
   primary?: ReactNode;
   /** at most a couple of secondary doors (Chip with href) */
   chips?: ReactNode;
+  /** Q21 (ui.profileFirst): on a phone, less picture above the headline. Left out: the tall hero, as before. */
+  snug?: boolean;
 }
 
 export function TabPage({
@@ -57,7 +59,7 @@ export function TabPage({
     // fell to 4.35:1 in the P4 audit), and the hero is the light there anyway
     <div className="relative min-h-screen bg-fel-bg pb-28 md:pb-12" style={hero ? undefined : { backgroundImage: 'var(--fel-page-glow)' }}>
       {hero && (
-        <HeroHeader image={hero.image} imagePosition={hero.imagePosition} media={hero.media} eyebrow={eyebrow} title={title} line={lede}>
+        <HeroHeader image={hero.image} imagePosition={hero.imagePosition} media={hero.media} eyebrow={eyebrow} title={title} line={lede} snug={hero.snug}>
           {hero.primary}
           {hero.chips}
           {aside}

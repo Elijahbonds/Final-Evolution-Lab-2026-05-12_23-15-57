@@ -16,10 +16,17 @@ const HEIGHT = {
   /** a sub-page */
   short: 'min-h-[240px] md:min-h-[280px]',
 } as const;
+/** `snug` (Q21, ui.profileFirst): a tab's hero on a phone with less empty picture above the headline, so the page's first
+ *  blocks are on the first screen; the same on a phone held sideways. On a tablet or a computer it is the tall hero, unchanged. */
+// (the classes are written out whole: Tailwind only makes a class it can read in the source)
+const SNUG = {
+  box: 'min-h-[300px] md:min-h-[440px] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0',
+  top: 'pt-10 md:pt-28 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4',
+} as const;
 
 export function HeroHeader({
   image, imagePosition = 'center', media, eyebrow, title, line, children, height = 'tall', accent = 'var(--fel-accent)',
-  priority = true, as: Tag = 'header', testId, dockSpace = false, fitShortLandscape = false,
+  priority = true, as: Tag = 'header', testId, dockSpace = false, fitShortLandscape = false, snug = false,
 }: {
   /** a public/ image path (credited in lib/credits/credits.ts) */
   image?: string;
@@ -41,16 +48,18 @@ export function HeroHeader({
   /** look-screens A3 (ui.firstRunCard): on a phone held sideways the headline takes the phone's display size and less top room, so
    *  the actions (PLAY NOW) are on the first screen. false: as before. */
   fitShortLandscape?: boolean;
+  /** Q21: on a phone, less picture above the headline (see SNUG). false: as before. */
+  snug?: boolean;
 }) {
   return (
-    <Tag data-fel-hero data-testid={testId} className={`relative flex w-full flex-col overflow-hidden ${HEIGHT[height]}`}>
+    <Tag data-fel-hero data-testid={testId} className={`relative flex w-full flex-col overflow-hidden ${snug ? SNUG.box : HEIGHT[height]}`}>
       {image && (
         <Image src={image} alt="" fill priority={priority} sizes="100vw" className="z-0 object-cover" style={{ objectPosition: imagePosition }} />
       )}
       {media && <div aria-hidden className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">{media}</div>}
       <div aria-hidden className="pointer-events-none absolute inset-0 z-0" style={{ background: 'var(--fel-scrim)' }} />
       {/* data-couch-scale (P5): on a TV driven by a pad or a remote, the headline and actions zoom with the page column */}
-      <div data-couch-scale className={`relative z-10 mx-auto mt-auto flex w-full max-w-[1080px] flex-col gap-3 px-5 pt-28 ${dockSpace ? 'pb-28' : 'pb-7'} md:pb-9${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.box}` : ''}`}>
+      <div data-couch-scale className={`relative z-10 mx-auto mt-auto flex w-full max-w-[1080px] flex-col gap-3 px-5 ${snug ? SNUG.top : 'pt-28'} ${dockSpace ? 'pb-28' : 'pb-7'} md:pb-9${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.box}` : ''}`}>
         {eyebrow && <p className={TYPE.label} style={{ color: accent }}>{eyebrow}</p>}
         <Title kind="hero" className={`max-w-[14ch] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.title}` : ''}`}>{title}</Title>
         {line && <p className={`${TYPE.small} max-w-md text-fel-soft`}>{line}</p>}
