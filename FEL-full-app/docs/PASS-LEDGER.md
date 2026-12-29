@@ -300,3 +300,14 @@ Built, not proven: nothing was seen.
 - **Not seen:** the rider on a flying mount, the camera at 82 m, the sea plane and the sky from up there, the streaming at flight
   speed. **Not built:** a partner in the hub or the city (neither has one), so no mount or flight there.
 
+## Wave 17 (2026-12-28, branch `lane/quality-wave17`): the grapple's line
+
+Built, not proven: nothing was seen.
+
+- Wave 14's grapple pulled the body with nothing drawn. The hub now draws **one thin unlit line** from the player's chest to the
+  lip for the length of the pull (`lib/adventure/traverse/traverseGrappleView.ts`; three one-line calls in `VeniceHubMode.ts`).
+  One mesh, one material, no texture; one draw while a grapple is on, none otherwise. No new switch: nothing is registered with
+  `traverse.grapple` 0.
+- A stand-in: a straight line with no hook, no hand pose and no sag. Its thickness and colour are guesses.
+- The Venice hub's place budget was not re-counted for the one extra draw while a grapple is on.
+

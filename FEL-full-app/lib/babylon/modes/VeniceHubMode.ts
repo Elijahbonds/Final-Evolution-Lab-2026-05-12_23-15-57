@@ -67,6 +67,9 @@ import {
   kitBed, lifeCue, lifeWanted, mountLife, readDeviceStory, targetLife, unmountLife, VENICE_GLOWS, VENICE_GROUPS, VENICE_SHOOTAROUND_AT,
 } from '@/lib/worldLife/worlds';
 import type { WorldLife, WorldLifeSpec } from '@/lib/worldLife/mount';
+// quality wave 17: the grapple's line (nothing registered with traverse.grapple 0)
+import { grappleOn } from '@/lib/adventure/traverse/traverseGrapple';
+import { closeGrappleLine, grappleLineFrame, mountGrappleLine } from '@/lib/adventure/traverse/traverseGrappleView';
 import { mountTraverse, traverseOf, unmountTraverse } from '@/lib/adventure/traverse/traverseMount';   // quality pass 12: the traversal kit (every traverse.* switch 0 = nothing mounted)
 
 export const VENICE_MODE_ID = 'venice_hub';
@@ -165,6 +168,7 @@ function closeHub(scene: object): void {
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
     S.offKey?.(); S.offKey = null; S.travel?.dispose(); S.travel = null;   // lane/travel
+    closeGrappleLine(S.host);   // quality wave 17
     unmountTraverse(S.host);   // quality pass 12
     S.show?.dispose(); S.show = null;
     unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
@@ -260,6 +264,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }).catch(() => { /* today's height */ });
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
     traverseOf(host)?.bindView({ animator: me.animator, body, clip: () => move.clip });   // quality pass 12
+    mountGrappleLine(host, scene, { grapple: () => traverseOf(host)?.kit.grapple, feet: () => host.player.pos }, grappleOn() && !!traverseOf(host));   // quality wave 17
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -397,6 +402,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     S.move.sync(dt);
     traverseOf(h)?.frame(dt);   // quality pass 12: the kit's pose and the board's float, after the movement view's own
     if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire
+    grappleLineFrame(h);   // quality wave 17
     S.life?.update(dt);
     S.court?.update(dt);
     S.art?.update(dt);
