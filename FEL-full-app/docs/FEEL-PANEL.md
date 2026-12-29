@@ -10706,7 +10706,8 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 |---|---|---|
 | `fx.magicOne` | 1 (owner, 2026-12-28; 0 = as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
 | `fx.hitsOne` | 1 (owner, 2026-12-28; 0 = as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
-| `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
+| `fx.fightOne` | 1 (owner, 2026-12-29; 0 = as before) | Karate VS, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
+| `fx.hordeOne` | 0 (as before) | The same in Karate, the endless horde. Not filmed yet, so not switched on with the other four |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the

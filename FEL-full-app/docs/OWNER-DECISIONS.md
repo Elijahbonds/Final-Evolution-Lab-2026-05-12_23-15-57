@@ -3749,3 +3749,5 @@ A dunk that ends in a hang on the rim lifted the player far above it; it is aske
 - **When the trainer goes on** (`story.trainer`): **"After the phone fix"**, then on every device at once. The card said the hub plaza draws 39 meshes on a phone against a limit of 34. That limit was the
   training yard's; the story's own is 52, and the plaza is inside it (72 draws of 86, 44 meshes of 52, 36 MB of 48, worst of twelve directions, sideways). So nothing had to be fixed and it is on.
 - **Kicks:** **"Yes, stick back + light"**. The switch is lane/fight-moves' `combat.stickStrikesV1`; open-fire's own copy goes at the join.
+
+**Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.

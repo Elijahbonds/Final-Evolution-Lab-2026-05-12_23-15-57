@@ -1,6 +1,6 @@
 // The fight's hit language (lane/vis-combat, 2026-10-13): the tables first, then the mount on a NullEngine scene.
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { HIT_KINDS, HIT_LOOK, TIER_SCALE, auraLook, mountCombatFx, planHit, type HitKind } from './combatFx';
 import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
@@ -8,6 +8,9 @@ import { EffectsKit } from '../visual/EffectsKit';
 import { PARTICLE_BUDGET, committedParticles, particleBudget } from '../visual/ParticleBudget';
 
 installOffscreenShim();
+// The drawing before the magic pass (`fx.fightOne` 0), kept as the way back. 1 ships since 2026-12-29 (owner): visual/magicFx/magicFx.test.ts holds the same things for it.
+beforeEach(() => { setFeelUser(true); setFeelSession(null); setFeelOverride('fx.fightOne', 0); });
+afterEach(() => { resetFeelOverride('fx.fightOne'); setFeelUser(false); });
 
 describe('the hit table', () => {
   it('a bigger blow is a bigger flash and more sparks: light < medium < heavy < special', () => {

@@ -1,8 +1,21 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, later: the fight modes switched ON
+
+**Switch.** `fx.fightOne` 0 to **1**: the owner's answer to the question with sheet 3 was "All of them" (`docs/OWNER-DECISIONS.md`). Constant, knob row, tests and table together. To take it back, set it to 0. `origin/lane/finish-release` at `d781142a` is merged first.
+
+**What a player notices** in Karate VS, Showdown, the Duel and Mixed Combat: hits, guards, parries, slams, smoke, debris and the blink in the same shapes as the Adventure's, and the whole sheet a blade or a staff cuts. Auras and the crack a slam leaves are as they were.
+
+**Tests.** `combat/combatFx.test.ts` and the weapon streak's tests describe the sparks and the thin streak from before, so they set the switch to 0 themselves; no line in them is removed or loosened. New in `magicFx.test.ts`: on a phone every kind of blow, a slam, a blink, debris and a puff are drawn,
+and none of them spends a particle (Karate VS may hold five). On this machine: `tsc --noEmit` clean; the whole of vitest in four parts 38,720 passed, 72 skipped, 1 todo, 0 failed; the combat, fight and feel suites 9 of 9.
+
+**Not measured:** the frame time of the fight modes with it on (draws and meshes were, see below); a real phone.
+
+**Karate, the endless horde, is not switched on.** It shares the drawing, but the yes named four modes and the horde was neither filmed nor counted. It has a switch of its own, `fx.hordeOne`, at **0**, still to be asked.
+
 ## 2026-12-29: the fight modes fit their phone rows with `fx.fightOne` on
 
-GitHub: green at `e250df51` (the switch-on) and at `a45d0c2b` (with the release branch merged). `origin/lane/finish-release` at `299bf39a` is merged since.
+GitHub: green at `e250df51` (the switch-on) and at `a45d0c2b` (with the release branch merged). `origin/lane/finish-release` at `299bf39a` is merged since. Green too at `4d20e0b6`, which holds everything below. `fx.fightOne` is not among the owner's ten answers of 2026-12-29, so it stays 0 and is still to be asked, with sheet 3.
 
 **Changed, seen only with `fx.fightOne` 1 on a phone:** the glow is painted into the solid layer (`Pen.fold`, 0.6 of its strength: a first value, by eye), so the kit is one mesh and one draw there, not two. Computers and the Adventure are as they were. Sheet 3 is filmed again with it.
 Test: one mesh on a phone, two on a computer.
