@@ -13,8 +13,8 @@ export const RIVALS_ONE = 0;
 export function readRivalsOne(): number { const u = urlLook('art.rivalsOne'); return u !== null && Number.isFinite(u) ? u : feel('art.rivalsOne', RIVALS_ONE); }
 
 /** Where they may play: basketball, because the finished bodies wear a basketball kit. Other sports dress their people from the kit system, which
- *  these bodies do not take yet. */
-export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'dunk', 'dunkduel', 'threepoint'];
+ *  these bodies do not take yet. The dunk contests are left out: they are locked (owner, 2026-12-28). */
+export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'threepoint'];
 export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; hairColour: string; beard?: string }
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {

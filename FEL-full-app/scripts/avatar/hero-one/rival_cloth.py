@@ -38,7 +38,7 @@ def hung(d, m, name):
 def known(d, f, under=None):
     """The drape with its weights learnt (make.py keeps the bare drape), kept beside it. A shirt's tail rides on the shorts, as the tailor has it."""
     w = f[:-4] + '.learnt'
-    if os.path.exists(w) and os.path.getmtime(w) >= os.path.getmtime(f): return pickle.load(open(w, 'rb'))
+    if os.path.exists(w) and (not os.path.exists(f) or os.path.getmtime(w) >= os.path.getmtime(f)): return pickle.load(open(w, 'rb'))
     g = pickle.load(open(f, 'rb')); learn(d, g); under and ride(g, under); pickle.dump(g, open(w, 'wb'), -1); return g
 def rival_clothes(r, who, work, size):
     """r: the body as cloth.Dress holds it. → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
@@ -52,7 +52,8 @@ def rival_clothes(r, who, work, size):
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
         room_for_arms(r, m[top])
         clear(r, m['shorts'], .004 if i == 0 else .006)
-        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
+        if top == 'tee': clear(r, m[top], .003 if i == 0 else .005, .020, ('Arm', 'ForeArm'), 'cuff', (.28, .20))
+        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .14).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
             paint = lambda: K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
@@ -63,22 +64,36 @@ def rival_clothes(r, who, work, size):
                 if b['kind'] == 'yoke' and k != 'shorts': lin = lin * yoke(sh, g[k], b)[..., None]      # a polo's darker shoulders
             m[k]['uv'] = uv; inner_last(m[k]); out[tier].append((m[k], dict(base=np.clip(np.round(srgb(lin) * 255), 0, 255).astype(np.uint8), normal=nm, orm=orm)))
     return top, out
-def clear(r, m, gap, most=.030):
-    """A big man's thigh can still come through the hem, because evening the let-out takes some of it back: here the evening may only ever add."""
-    w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); leg = lambda W, s: W[:, B[s + 'UpLeg']] + W[:, B[s + 'Leg']]
-    Q, G, WQ = subdivide(r.R, r.F, r.W); near = (Q[:, 1] > P[:, 1].min() - .05) & (Q[:, 1] < P[:, 1].max() + .05)
-    for L in [clip_pose(k) for k in _q] + list(key_poses().values()):
-        M = posed(r.b['rig'], L); q = skin(Q, WQ, M); nq = vnormals(q, G); p = skin(P, W, M)
-        for s in ('Left', 'Right'):
-            a = np.flatnonzero(near & (leg(WQ, s) > .5)); mine = np.flatnonzero(leg(W, s) > .5); dd, i = cKDTree(q[a]).query(p[mine]); h = ((p[mine] - q[a][i]) * nq[a][i]).sum(1); need[mine] = np.maximum(need[mine], np.where((dd < .05) & (np.abs(h) > dd * .5), gap - h, 0))
-    hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'hem']])]; need = np.clip(need, 0, most) * smoothstep(.12, .07, cKDTree(hem).query(P)[0]); o = need.copy()
+GAME = [np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES]) for q in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poses.json'))).values()]
+def give_way(P, W, idx, weld, cov, nets, most=.040):
+    """Skin no opening shows never needs to be where it was: wherever it would come out through his clothes in a move of the game it is drawn in at rest, so the
+    cloth can hang as it was cut. cov: how far each point lies under the cloth from its nearest edge. → P"""
+    w = np.unique(weld, return_inverse=True)[1]; f = np.unique(w, return_index=True)[1]; F = w[idx]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; p, v = P[f], W[f]; deep = smoothstep(.030, .055, cov[f]); mine = np.flatnonzero(deep > 0); need = np.zeros(len(p)); arm = lambda x: sum(x[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm'))
+    for M in GAME:
+        q = skin(p, v, M); n = vnormals(q, F); q, n = q[mine], n[mine]
+        for m in nets:
+            c = skin(m['P'], m['W'], M); nc = vnormals(c, m['w'][m['F']], None) if len(m['w']) != len(c) else vnormals(c, m['F'], m['w']); dd, i = cKDTree(c).query(q, k=6); h = ((q[:, None] - c[i]) * nc[i]).sum(-1); ok = (dd < .06) & ((n[:, None] * nc[i]).sum(-1) > .25) & (np.abs(arm(v[mine])[:, None] - arm(m['W'])[i]) < .75); need[mine] = np.maximum(need[mine], np.where(ok.any(1), np.where(ok, h, -1).max(1) + .004, 0))
+    need = np.clip(need, 0, most); A = adjacency(F, len(p)); o = need.copy()
+    for _ in range(10): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
+    print(f'  skin under the clothes drawn in at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm'); return P - vnormals(p, F)[w] * (o * deep)[w][:, None]
+def clear(r, m, gap, most=.030, limb=('UpLeg', 'Leg'), edge='hem', reach=(.12, .07)):
+    """A big man's thigh can still come through the hem, and his arm through the sleeve, because evening the let-out takes some of it back: here the evening may only ever add."""
+    w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); leg = lambda W, s: sum(W[:, B[s + b]] for b in limb)
+    Q, G, WQ = subdivide(r.R, r.F, r.W); near = (Q[:, 1] > P[:, 1].min() - .05) & (Q[:, 1] < P[:, 1].max() + .05); at = [np.flatnonzero(near & (leg(WQ, s) > .5)) for s in ('Left', 'Right')]; mine = [np.flatnonzero(leg(W, s) > .5) for s in ('Left', 'Right')]
+    for M in [posed(r.b['rig'], L) for L in [clip_pose(k) for k in _q] + list(key_poses().values())] + GAME:
+        q = skin(Q, WQ, M); nq = vnormals(q, G); p = skin(P, W, M)
+        for a, b in zip(at, mine): dd, i = cKDTree(q[a]).query(p[b]); h = ((p[b] - q[a][i]) * nq[a][i]).sum(1); need[b] = np.maximum(need[b], np.where((dd < .05) & (np.abs(h) > dd * .5), gap - h, 0))
+    hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == edge]])]; need = np.clip(need, 0, most) * smoothstep(*reach, cKDTree(hem).query(P)[0]); o = need.copy()
     for _ in range(14): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
-    m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the thigh at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
+    m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the {limb[0]} at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
 def underarm(r, m, step=.10, reach=.11):
     """Under a sleeve the cloth goes from the arm's to the chest's within one stitch, and a raised arm pulls that stitch a foot long: here it goes over a hand's breadth."""
     w = m['w']; n = w.max() + 1; f = np.unique(w, return_index=True)[1]; W, P = m['W'][f], m['P'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, n); arm = W[:, B['LeftArm']] + W[:, B['RightArm']]; e = np.r_[F[:, :2], F[:, 1:], F[:, ::2]]; jump = np.abs(arm[e[:, 0]] - arm[e[:, 1]]) > step
     if not jump.any(): return
-    at = P[np.unique(e[jump])]; k = smoothstep(reach, reach * .35, cKDTree(at).query(P)[0])[:, None]; V = W.copy(); long_ = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1).mean()
+    at = P[np.unique(e[jump])]; k = smoothstep(reach, reach * .35, cKDTree(at).query(P)[0])[:, None]; low = np.zeros(n)
+    for side, x in (('Left', 1), ('Right', -1)):      # only the underside: over the shoulder the sleeve goes with the arm, or the arm comes out through it
+        J = r.b['rig'].at; o = J[B[side + 'Arm']]; a = J[B[side + 'ForeArm']] - o; a /= np.linalg.norm(a); u = np.array([0, 1., 0]) - a * a[1]; u /= np.linalg.norm(u); q = P[:, 0] * x > 0; low[q] = smoothstep(.0, -.035, (P[q] - o) @ u)
+    k = k * low[:, None]; V = W.copy(); long_ = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1).mean()
     for _ in range(int((.038 / long_) ** 2 * 2) + 1): V = V * (1 - k) + smooth(V, A, 1, .6) * k
     V = dense_w(*top4(V)); M = posed(r.b['rig'], key_poses()['idle']); X = skin(m['P'], m['W'], M); m['W'] = V[w]; m['P'] = unskin(X, m['W'], M); shaded(r, m)
 def tucked(r, m, top, up):

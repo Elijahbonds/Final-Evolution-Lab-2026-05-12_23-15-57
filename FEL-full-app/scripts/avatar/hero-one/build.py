@@ -63,10 +63,11 @@ while not CLOTHES:      # a loose shirt on a broad back has more cloth: it is cu
 if not CLOTHES: print('jersey', len(mj['F']), 'triangles at', round(wide * 1000, 2), 'mm')
 
 # ── the skin that is left ──
-cov = covered(d, [J, H], b); arm_ = sum(b['W'][:, B[s_ + 'Arm']] + b['W'][:, B[s_ + 'ForeArm']] for s_ in ('Left', 'Right')); bare = ~(cov[b['idx']] > (.034 + (.030 * smoothstep(.10, .45, arm_)[b['idx']] if CLOTHES else 0))).all(1);      # one looks a hand's width up a loose sleeve: the arm is there
+cov = covered(d, [J, H], b); arm_ = sum(b['W'][:, B[s_ + 'Arm']] + b['W'][:, B[s_ + 'ForeArm']] for s_ in ('Left', 'Right')); bare = ~(cov[b['idx']] > (.034 + (.045 * smoothstep(.10, .45, arm_)[b['idx']] if CLOTHES else 0))).all(1);      # one looks a hand's width up a loose sleeve: the arm is there
 feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
-N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; sink = np.zeros(weld.max() + 1); sink[weld] = smoothstep(.009, .024, cw) * (C[:, 1] > 1.0); sink = smooth(sink, adjacency(weld[b['idx']], len(sink)), 5, .6)[weld]; P = b['p'] - N0 * (.008 * sink)[:, None]
+N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; sink = np.zeros(weld.max() + 1); sink[weld] = smoothstep(.009, .024, cw) * (C[:, 1] > 1.0); sink = smooth(sink, adjacency(weld[b['idx']], len(sink)), 5, .6)[weld]; P = b['p'] - N0 * ((.012 if CLOTHES else .008) * sink)[:, None]
 if CLOTHES: low_ = np.zeros(weld.max() + 1); low_[weld] = smoothstep(.002, .014, cw) * (C[:, 1] <= 1.0) * (C[:, 1] > .40); P = P - N0 * (.012 * smooth(low_, adjacency(weld[b['idx']], len(low_)), 2, .5)[weld])[:, None]      # he never changes his clothes: the thigh gives way inside the leg of the shorts, so a stride does not bring it out
+if CLOTHES: from rival_cloth import give_way; P = cached('giveway', lambda: give_way(P, b['W'], b['idx'], weld, cov, [m for v in WORN.values() for m, _ in v]), 'rival_cloth.py', on=SHAPE, by=(P,))
 # above: under the cloth it slopes down, but not at the edge itself: there the turned-in edge must meet skin that is still up, or the fold shows as a ragged dark band
 tm = lambda n, lo, hi: target_mask(b, n, lo, hi)
 masks = {'lips': tm(['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], .22, .55), 'nose': tm(['nose/nose-volume-incr', 'nose/nose-point-width-incr'], .2, .8), 'eyes': tm(['eyes/l-eye-height2-incr', 'eyes/r-eye-height2-incr'], .1, .6), 'cheek': tm(['cheek/l-cheek-volume-incr', 'cheek/r-cheek-volume-incr'], .2, .9), 'ears': tm(['ears/l-ear-scale-incr', 'ears/r-ear-scale-incr'], .42, .72)}
@@ -167,7 +168,7 @@ CLOTHF0 = {'extensions': {'KHR_materials_specular': {'specularFactor': .16}}}   
 mat = lambda n, t, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'metallicRoughnessTexture': f'@{t}_orm', 'roughnessFactor': 1, 'metallicFactor': 0}, 'normalTexture': f'@{t}_n', 'occlusionTexture': f'@{t}_orm', **k}
 rnd = lambda v: [round(float(x), 4) for x in v]; mean = lambda im: rnd(linear(im[..., :3].reshape(-1, 3)[::7].astype(float) / 255).mean(0)); keys = kit_keys(who); HAIR = 'hair.' + who['hair']['style']
 def dress_note(what, scale=None):      # what lane hero-closet needs to colour a file by name (heroOneDress.ts reads extras.felDress). `sat`: which of the three painted colours is the saturated one there: the jersey itself (main) on the kit, the flash (trim) on the shoes
-    return {'extras': {'felDress': what}}
+    return {'extras': {'felDress': {k: v for k, v in what.items() if k != 'print' or v}}}      # a shirt with no place for a number says nothing about one: an empty note turned every opponent away at the spawn
 prn = lambda f=lambda r: r: {k: rnd(f(v)) for k, v in at.print.items()}
 flat = lambda n, t, r, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'roughnessFactor': r, 'metallicFactor': 0}, **k}
 hair_mat = {**flat(HAIR, 'hair', .85 if not braided else .62, alphaMode='MASK', alphaCutoff=.42, doubleSided=True), 'extensions': {'KHR_materials_specular': {'specularFactor': .16 if braided else .10}}, 'normalTexture': '@hair_n', **dress_note({'hair': rnd(who['hair']['ink'])})}

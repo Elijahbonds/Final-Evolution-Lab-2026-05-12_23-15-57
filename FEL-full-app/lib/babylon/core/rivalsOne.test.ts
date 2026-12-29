@@ -7,7 +7,7 @@ import { HAIR_STYLE_NODE } from './hairStyles';
 import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';
 
 const built = Object.keys(RIVAL_LOOKS), DIR = 'public/models/rivals-one';
-interface Doc { nodes: { name?: string; mesh?: number; extras?: Record<string, unknown> }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { indices: number }[] }[]; skins: { joints: number[] }[]; accessors: { count: number }[] }
+interface Doc { nodes: { name?: string; mesh?: number; extras?: Record<string, unknown> }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { indices: number }[] }[]; skins: { joints: number[] }[]; accessors: { count: number }[]; materials: { name: string; extras?: { felDress?: { print?: Record<string, unknown> } } }[] }
 const docOf = (f: string): Doc => { const b = readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as Doc; };
 const tris = (g: Doc): number => g.meshes.reduce((s, m) => s + m.primitives.reduce((a, p) => a + g.accessors[p.indices].count / 3, 0), 0);
 
@@ -19,7 +19,7 @@ describe('art.rivalsOne', () => {
   it('on, it changes only built people, only in basketball, with the phone file on a phone', () => {
     for (const a of ATHLETE_ROSTER) { const has = built.includes(a.key);
       expect(rivalOneUrl(a.url, 'onevone', 'desktop', 1)).toBe(has ? `/models/rivals-one/${a.key}/${a.key}.glb` : null); expect(rivalOneUrl(a.url, 'threevthree', 'mobile', 1)).toBe(has ? `/models/rivals-one/${a.key}/${a.key}.mobile.glb` : null);
-      for (const m of ['karate', 'soccer', 'brainbrawl', '', null, undefined]) expect(rivalOneUrl(a.url, m, 'desktop', 1)).toBeNull(); }
+      for (const m of ['dunk', 'dunkduel', 'karate', 'soccer', 'brainbrawl', '', null, undefined]) expect(rivalOneUrl(a.url, m, 'desktop', 1)).toBeNull(); }
     for (const u of ['/models/fel-hero.glb', '/models/players/hero-one/hero-one.glb', '/models/rivals/nobody.glb', '', null]) expect(rivalOneUrl(u, 'onevone', 'desktop', 1)).toBeNull();
     expect(rivalOneKey('/models/players/cast-one/cast-one.glb')).toBeNull(); expect(rivalOneKey(null)).toBeNull();
   });
@@ -42,6 +42,8 @@ describe.each(built)('%s', (k) => {
   });
   it('has the 22 joints, is inside the triangle and size limits, and carries nothing only the builder uses', () => {
     for (const g of [desk, phone]) { expect(g.skins[0].joints).toHaveLength(22); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).not.toContain('faceRound'); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).toContain('eyeBlinkLeft'); expect(g.nodes.some((n) => n.name === 'Body_under')).toBe(false); }
+    // (an empty print note threw at the spawn in a browser only, where a number is drawn: everyone fell back to today's body)
+    for (const g of [desk, phone]) for (const m of g.materials) { const p = m.extras?.felDress?.print; expect(p === undefined || ['front', 'back', 'name'].every((n) => p[n]), m.name).toBe(true); }
     expect(tris(desk)).toBeLessThanOrEqual(80000); expect(tris(phone)).toBeLessThanOrEqual(29062); expect(readFileSync(`${DIR}/${k}/${k}.mobile.glb`).length).toBeLessThanOrEqual(2236296);
   });
 });

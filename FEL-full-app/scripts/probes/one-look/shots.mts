@@ -85,6 +85,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    const who = await p.evaluate('window.__inPicture ? window.__inPicture() : null') as { file: string; wrong: string | null } | null;   // (../swap-in/entry.mts: a fall-back body is never saved as the new one)
+    if (who?.wrong) { console.log(`${name} FAILED, nothing saved: ${who.wrong}`); continue; } if (who) console.log(`${name} shows ${who.file}`);
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
       ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);

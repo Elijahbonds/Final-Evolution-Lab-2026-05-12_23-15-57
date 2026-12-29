@@ -12,6 +12,15 @@ import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/f
 
 const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z]+)$/.exec(asked)?.[1], who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
+// WHO IS IN THE PICTURE: the game falls back to today's body without a word on the screen, so a picture asked with a finished body on reads the file off
+// the body it looks at, and shots.mts saves nothing when it is not that one (a round of six once showed today's people in both rows).
+const away: string[] = [], asks = (k: string): number => Number((W.__feel as Record<string, number> | undefined)?.[k] ?? 0);
+for (const k of ['warn', 'error'] as const) { const own = console[k].bind(console); console[k] = (...a: unknown[]) => { own(...a); const l = a.join(' '); if (/FEL-HERO\] today's body|FEL-CHAR\].*unavailable/.test(l)) { away.push(l); console.log(`[FEL-ONE] ${l}`); } }; }
+W.__inPicture = (): { file: string; wrong: string | null } => {
+  let n = W.__FEL_DEV__?.hero?.() as { parent: unknown; metadata?: { felBodyFile?: string } } | null; while (n && !n.metadata?.felBodyFile && n.parent) n = n.parent as typeof n;
+  const file = n?.metadata?.felBodyFile ?? 'today', want = rival ? (asks('art.rivalsOne') >= 0.5 ? new RegExp(`/rivals-one/${rival}/`) : null) : asks('art.heroOne') >= 2 ? /\/players\/(hero|cast|owner)-one\// : null;
+  return { file, wrong: want && !want.test(file) ? `the body in the picture is ${file}` : want && away.length ? `somebody was turned away: ${away[0]}` : null };
+};
 const real = window.fetch.bind(window), json = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;

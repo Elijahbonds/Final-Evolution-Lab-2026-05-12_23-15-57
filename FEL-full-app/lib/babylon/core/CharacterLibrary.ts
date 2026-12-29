@@ -516,7 +516,7 @@ export const CharacterLibrary = {
     root.scaling.setAll(opts.scale ?? 1);
 
     const rival = rivalOneKey(effectiveUrl), finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl) || rival !== null;   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
-    if (finished) markFinished(root);
+    if (finished) markFinished(root, effectiveUrl);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
