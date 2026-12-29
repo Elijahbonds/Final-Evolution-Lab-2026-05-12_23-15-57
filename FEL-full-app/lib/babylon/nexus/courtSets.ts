@@ -314,7 +314,9 @@ function indoorFloor(scene: Scene, holder: TransformNode, gm: PBRMaterial): void
 /** The 3-a-side street set that these three courts do not have: the chain-link cage (posts, rail, wire), the graffiti walls and the
  *  street lamps of court/streetballDressing.ts. That set is built by the mode AFTER the venue, on every court; its team rings, benches
  *  and boombox stay. This names the pieces left out. */
-export const STREET_SET_OUTDOORS = /^(court_cage_|court_graffiti_|pole_stb_|lhead_stb)/;
+export const STREET_SET_OUTDOORS = /^(court_cage_|court_graffiti_|wall_graffiti_court_graffiti_|pole_stb_|lhead_stb)/;
+// (`wall_graffiti_court_graffiti_<seed>_<side>`, 2026-12-29: a graffiti wall's two painted faces are named by visual/PlacePack buildGraffitiStage with a
+//  `wall_graffiti_` prefix, so the first pattern hid the wall's plinth and slab and left its two pictures hanging in the gym, the car park and the hall.)
 
 /** No street cage on these courts (indoors there is none; in the car park it would fence the hoop off from its vehicle): its pieces are hidden as they arrive (the mode mounts them after the venue), for the first
  *  ten seconds of frames, then the watch ends. Nothing of the mode's is disposed or edited; with the court gone they show again. */
@@ -438,12 +440,12 @@ export function decorateLot(scene: Scene, root: TransformNode): void {
   const k = new SetKit(scene, 'lot'), back = backLine(f), r = lcg(19);
   const skin = lotVehicleSkin(feel('court.lotPartnerSkin', COURT_LOT_PARTNER_SKIN) >= 0.5);
   const TAR = '#5C5F64', STEEL = '#6A6E75', GY = -0.04;
-  // the lot: blacktop to the horizon, bays painted behind the court and down the far side
-  k.floor([260, 260], [0, GY, 0], TAR);
   // blacktop is rough: a computer's floor mirror (scene/GlossyFloor, look.glossyCourtOnes) is not laid on it, or the court is a wet blue
   // looking-glass in a dry lot. The mark goes with the set.
   const tarmac = root.getChildMeshes(false).find((m) => m.name === 'venue_ground');
   if (tarmac) { tarmac.metadata = { ...(tarmac.metadata as object | null ?? {}), [MATTE_FLOOR_KEY]: true }; holder.onDisposeObservable.add(() => { if (!tarmac.isDisposed() && tarmac.metadata) delete (tarmac.metadata as Record<string, unknown>)[MATTE_FLOOR_KEY]; }); }
+  // the lot: blacktop to the horizon, bays painted behind the court and down the far side
+  k.floor([260, 260], [0, GY, 0], TAR);
   for (let i = -7; i <= 7; i++) { if (Math.abs(i) < 2) continue; k.box([0.12, 0.012, 5], [i * 2.7, GY + 0.01, back - 16], '#D9D9D2'); }
   for (let i = 0; i < 9; i++) k.box([5, 0.012, 0.12], [f.x0 - 15.5, GY + 0.01, f.z0 - 2 + i * 2.7], '#D9D9D2');
   k.box([44, 0.012, 0.12], [0, GY + 0.01, back - 13.5], '#E2B93B'); k.box([0.12, 0.012, 30], [f.x0 - 13, GY + 0.01, f.z0 + 9], '#E2B93B');
