@@ -46,7 +46,7 @@ the other sports, a computer's: 132 torn before, 2 after. The gi on her: 43 of 5
 **Tuned numbers, by eye:** `yoke` soft .3 (the drape's share), gap 7 mm, room 13 mm under the arm; for the gi soft 1, no room, ending at .24 to .34 m along the arm. `arms.py` ROOM for the T-shirt .032 to .009: the web a raised arm used to
 draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
 
-**The two questions about `lane/join-17` (read at `0dcc4207`; measured in a scratch copy, not merged: that waits for the owner's word here).** Five moments of every clip, phone, him and her, this lane's new shirts in both columns:
+**The two questions about `lane/join-17` (read at `0dcc4207`, so with `63a99bfa`; measured in a scratch copy, not merged: that waits for the owner's word here).** Five moments of every clip, phone, him and her, this lane's new shirts in both columns:
 
 | | join-17's rules alone | with this lane's arms-out cut on top |
 |---|---|---|
@@ -58,6 +58,9 @@ draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
 - **The 2 cm** is enough for the football shirt and not for the gi on her: its cloth stands further off, and an arm across the chest is no pose to measure it in. A bigger number is not the cure. With the arms out it is not asked at all: the gi, the
   T-shirt, the football and the baseball shirt no longer go through that rule. It still serves the jersey and may stay.
 - **So keep both.** One place clashes in `skinnedWorld` (below); `armsOutHide` needs none of the new rules, because with the arms out no cuff lies on the ribs and no hand beside the shorts.
+- **The strip on her sleeve, running in the Dunk Contest, seen from behind: not reproduced.** Looked at by eye on a phone in that contest (no contest file touched), her in the sewn T-shirt, `run` at .1, .35, .6 and .85 and `bball_mc_dribble_run` at .5:
+  whole in all five with this lane's shirt and the arms-out cut, but whole in the old shirt as well, so this does not prove it mended. The frozen poses are dressed standing; the strip may need the moment she was dressed in. Please look at yours
+  again once this lane is in, and send the clip and moment if it is still there.
 - **Big Air** was the derby's shoulder. The same mend cures the arm across the body; the one moment of the fall is left.
 
 **Open, for the owner, in this lane's own chat:** the coordinator passed on "Yes to the picks" (gi in Karate VS, trailing hems, raised arms in 1v1) with a merge of `lane/join-17` and changed tests. This lane's standing word is features off, no
