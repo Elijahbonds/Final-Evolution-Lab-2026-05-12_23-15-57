@@ -9481,6 +9481,13 @@ and device scale 1 (`lib/qa/shotPlan.ts`); the split of the plan's 1.5 ms across
 
 Tests: `lib/qa/*.test.ts` (9 files) and `lib/babylon/core/heroPhoneFile.test.ts`.
 
+Dunks that end in a hang on the rim (2026-12-29, all three switches still 0). Every take before this had the hang switched off, and with it on `hoops.slamReach` was broken: he rose up to 3.7 m over the ring. Fixed, and each fault has a kept test in `slamOver.test.ts`:
+the lift no longer adds up while he hangs; the dunk hand holds still; the arm fades back to the landing over three frames (`SLAM_LET_GO` 0.6 / 0.35 / 0.15, `assumption:` by replay); the ball leaves the net on the side away from him after a hang too; and he stays in front
+of the ring while the animator eases the hips to their rest (`CharacterAnimator.riseFor`), which also covers the finger hang of `anim.rigExtras`. Measured live in the 1v1, seven hangs, three of them reverses: hand 9 cm under to 4 cm over the ring at the let-go (today 41 to 15 cm under), head 31 cm
+or more in front of the ring's middle (today 7 to 15). Without `anim.rigExtras` the hand hangs beside the net, just under the ring; it does not hold the iron.
+
+The Dunk Contest is not touched by these switches (owner 2026-12-29: it stays as it is). `slamOver.contest.test.ts` replays its dribble, gather, rise, let-go and net at five settings and finds the same numbers.
+
 ## quality pass 10 (2026-12-23, docs/PASS-LEDGER.md)
 
 Audit Phase 11, first third: a repeatable dressing kit, and one Lanternside district taken as far as code can take it. Group

@@ -2649,7 +2649,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.slamReach', label: 'A dunk takes the ball over the ring in the hand: the reach is on time, the wrist lays back, the body goes as high as the arm needs (1) / the hand lets go under the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts SLAM_REACH',
-    hint: '1v1 and 3v3, both teams, standing and running, every dunk without a hang by both hands. The arm trailed behind its own clip and today\'s jump leaves even a straight arm short of the ring. On: the hand arrives with the dunk and the body rises by what the arm lacks, 35 cm at the most; no bone is stretched. The time and the make chance stay as they are.',
+    hint: '1v1 and 3v3, both teams, standing and running, every dunk, with a hang on the rim or without. Not the Dunk Contest. The arm trailed behind its own clip and today\'s jump leaves even a straight arm short of the ring. On: the hand arrives with the dunk and the body rises by what the arm lacks, 35 cm at the most; no bone is stretched. The time and the make chance stay as they are.',
   },
   {
     id: 'hoops.slamOver', label: 'A dunked ball goes straight through the ring (1) / it floats above the ring for a third of a second first (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
