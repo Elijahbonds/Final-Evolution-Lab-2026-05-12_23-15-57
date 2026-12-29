@@ -36,10 +36,10 @@ function nearest(p: Vector3, [a, b, c]: [Vector3, Vector3, Vector3]): Vector3 {
 }
 
 describe('art.kitShoe: the kit shoe back in shape', () => {
-  it('is off as shipped, and stays off in the locked modes at any value', () => {
-    expect(KIT_SHOE).toBe(0); for (const id of ['dunk', 'dunkduel', 'karate']) expect(oldShoeMode(id)).toBe(true); for (const id of ['onevone', 'threevthree', 'threepoint', 'karate-vs', null]) expect(oldShoeMode(id)).toBe(false);
+  it('ships on, a repair (the coordinator, 2026-12-29), and stays off in the locked modes at any value', () => {
+    expect(KIT_SHOE).toBe(1); for (const id of ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3']) expect(oldShoeMode(id)).toBe(true); for (const id of ['onevone', 'threevthree', 'threepoint', 'karate-vs', null]) expect(oldShoeMode(id)).toBe(false);
     turn(0); const was = Array.from(shoeOf(FILES[0], 'evo', 'dunk').P); turn(1);
-    for (const mode of ['dunk', 'dunkduel', 'karate']) expect(Array.from(shoeOf(FILES[0], 'evo', mode).P)).toEqual(was);
+    for (const mode of ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3']) expect(Array.from(shoeOf(FILES[0], 'evo', mode).P)).toEqual(was);
   });
   it.each(FILES.flatMap((f) => (['evo', 'flight'] as const).map((k) => [f, k] as const)))('%s %s: as narrow as a shoe, as long and as high as it was, the same sheet and faces', (f, k) => {
     turn(0); const a = shoeOf(f, k, 'onevone'), was = size(a.m); turn(1); const b = shoeOf(f, k, 'onevone'), now = size(b.m);

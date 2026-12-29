@@ -4045,7 +4045,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/closet-clothes (2026-12-29)
-    id: 'art.kitShoe', label: 'The kit shoe every player and rival wears: put back in shape (1) / crumpled at the toes, as in the files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    id: 'art.kitShoe', label: 'The kit shoe every player and rival wears: put back in shape (1) / crumpled at the toes, as in the files (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/kitShoe.ts KIT_SHOE',
     hint: 'The low shoe of the kit bodies (not the finished ones) has its inner side pushed out and its toe crumpled in every body file. At 1 it is put back row by row as a player is dressed: same length, height, outer side, sole and colours, and its sock with it. No extra draws or downloads. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena keep the old shoe at any value. Takes a new match, or ?art.kitShoe=1 for one load.',
   },

@@ -10,8 +10,8 @@ import { findBone } from '../anim/boneLookup';
 import { isLockedMode, sceneModeId } from '../scene/lookPolicy';
 import { urlLook } from '../scene/QualityTier';
 
-/** art.kitShoe: 1 = the mended shoe; 0 = the file's own, as before. */
-export const KIT_SHOE = 0;
+/** art.kitShoe: 1 = the mended shoe; 0 = the file's own. On since 2026-12-29, a repair. */
+export const KIT_SHOE = 1;
 export const kitShoeOn = (): boolean => (urlLook('art.kitShoe') ?? feel('art.kitShoe', KIT_SHOE)) >= 0.5;
 /** Locked by the owner, picture for picture: the Dunk Contest and the Dunk Duel, and what scene/lookPolicy.ts locks (Karate Endless, the Physics Arena). They keep the file's own shoe. */
 export const oldShoeMode = (id: string | null): boolean => id === 'dunk' || id === 'dunkduel' || isLockedMode(id);
