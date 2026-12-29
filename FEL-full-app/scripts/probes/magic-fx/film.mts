@@ -66,7 +66,7 @@ const want = (E.ACTS ?? 'all').split(','), acts = ACTS.filter((a) => want.includ
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const log: Record<string, unknown>[] = [];
 async function boot(v: string, feel: Record<string, number>): Promise<{ page: Page; done: () => Promise<void> }> {
-  const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch }); await ctx.addInitScript('window.__name = (f) => f');
+  const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch, reducedMotion: E.CALM ? 'reduce' : 'no-preference' }); await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 300))); page.on('console', (m) => { const t = m.text(); if (/shader|GLSL|FXKIT/i.test(t) || (m.type() === 'error' && !/404|Failed to load/.test(t))) console.log('PAGE', t.slice(0, 400)); });
   await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${E.BEAT ?? 'b05-rail'}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
   const press = (sel: string) => (V.touch ? page.locator(sel).first().tap() : page.locator(sel).first().click()).catch(() => {});
@@ -77,6 +77,7 @@ async function boot(v: string, feel: Record<string, number>): Promise<{ page: Pa
   await page.waitForTimeout(Number(E.SETTLE ?? 6000)); console.log('boot', v, JSON.stringify(await page.evaluate(TAKE)), `${Math.round((Date.now() - T0) / 1000)}s`);
   return { page, done: () => ctx.close() };
 }
+// CALM=1: the device asks for reduced motion.
 // PRE=<page code>: run once after the boot, its answer printed (a measurement before the film).
 try {
   for (const v of (E.VIEWS ?? 'desktop').split(',')) {
