@@ -3826,6 +3826,26 @@ What was built from each answer is written under this heading by the commit that
   - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
     `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.
 
+## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
+
+The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:
+
+1. **13 to 17 year olds CAN message their coach once a parent has given consent.** The thread is not closed to teens outright.
+2. **The consent that unlocks it is the existing coach-training parent consent** (`lib/coach/coachConsent.ts`), not the camp-plan
+   consent.
+
+What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-coach-thread-party-text`):
+
+- A coach thread, and every other reader and writer of its words, asks the coach loop's own teen gate (`lib/coach/teenGate.ts`).
+  A verified adult: open. Under 13: closed, as before. 13 to 17: open only when the most recently requested guardian consent is
+  accepted, not withdrawn, and was asked under the coach-training wording.
+- A camp-only consent, a withdrawn consent, a pending one and a failed read all leave the thread closed.
+- A coach's words to a teen stay presets only, on the server. The teen's own messages are theirs to write.
+- **`COACH_TRAINING_CONSENT_SINCE` is still null, so every 13 to 17 thread is closed today.** It opens for a teen when the
+  coach-training wording is live on the guardian's screen and that date is set: the owner's step (the four go-live steps in
+  `lib/consent/guardianGate.ts`). No agent sets it.
+- Under-13 rules and the party text rules are unchanged.
+
 ## Eight answers on the quality waves (owner, 2026-12-28, by multiple choice)
 
 1. **Fix both child-safety gaps now**, in a small branch of their own off `lane/finish-release`: a coach thread must not open before
