@@ -30,9 +30,10 @@ for r, mode in enumerate(modes):
         if im: sheet.paste(im, (x, y))
         else: d.text((x + 8, y + H // 2), 'no picture', fill='#888', font=font)
         if '180' in k: continue
-        n = q.get('hero' if 'hero' in k else 'other') or {}; red = (n.get('share', 0) > MAX_SHARE and n.get('through', 0) >= MIN_POINTS) or n.get('armGone', 0) > MIN_ARM or n.get('inside', 0) > MAX_INSIDE
+        n = q.get('hero' if 'hero' in k else 'other') or {}; red = (n.get('seenShare', n.get('share', 0)) > MAX_SHARE and n.get('seen', n.get('through', 0)) >= MIN_POINTS) or n.get('armGone', 0) > MIN_ARM or n.get('inside', 0) > MAX_INSIDE
         if 'hero' in k and q.get('body') is False and not q.get('failed'): q['failed'] = 'another body than the one asked for'
         note = 'FAILED' if q.get('failed') else f"skin through {n['share'] * 100:.1f}% {n['worstMm']}mm" if 'share' in n else 'no clothes read'
+        if n.get('through') and 'seen' in n: note += f", seen {n['seen']} of {n['through']}"
         if n.get('armGone'): note += f", arm -{n['armGone']}"
         if n.get('inside', 0) > 0.001: note += f", in {n['inside'] * 100:.1f}%"
         d.text((x + 2, y + H + 3), note, fill='#ff5555' if red or q.get('failed') else '#9fd39f' if 'share' in n else '#888', font=font)
