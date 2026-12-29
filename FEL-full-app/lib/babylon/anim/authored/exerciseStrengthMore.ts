@@ -131,7 +131,7 @@ export const STRENGTH_MORE_BUILDERS: readonly [string, Builder][] = [
   // from the forearms the elbows straighten over hands that stay where they are
   two('ex_plank_press_up', FOREARM, { ...FOREARM, ...plank(0.53), feet: FOREARM.feet, hands: FOREARM.hands, poles: bothDir(0.2, 0, -1) }, [0.8, 0.3, 1.1, 0.3]),
   ['ex_oblique_crunch', obliqueCrunch], ['ex_sissy_squat', sissy], ['ex_around_world', worlds],
-  two('ex_incline_triceps', ON_INCLINE({ Left: [0.08, 0.52, -0.11], Right: [-0.08, 0.52, -0.11] }, bothDir(0.3, 0.6, 0.8)), ON_INCLINE({ Left: [0.08, 0.16, -0.36], Right: [-0.08, 0.16, -0.36] }, bothDir(0.3, 1, 0.2)), [1.0, 0.2, 0.9, 0.3]),
+  two('ex_incline_triceps', ON_INCLINE({ Left: [0.08, 0.52, -0.11], Right: [-0.08, 0.52, -0.11] }, bothDir(0.3, 0.6, 0.8)), ON_INCLINE({ Left: [0.08, 0.27, -0.33], Right: [-0.08, 0.27, -0.33] }, bothDir(0.3, 1, 0.2)), [1.0, 0.2, 0.9, 0.3]),
   two('ex_skull_behind', lie({ hands: both(0.12, 1.08, -0.52), poles: bothDir(0.2, 0.6, 0.6) }), lie({ hands: both(0.11, 0.70, -0.82), poles: bothDir(0.15, 1, 0.1) }), [1.0, 0.2, 0.9, 0.35]),
   two('ex_skull_chin', lie({ hands: both(0.12, 1.10, -0.46), poles: bothDir(0.2, 0.2, 1) }), lie({ hands: both(0.11, 0.80, -0.57), poles: bothDir(0.25, 0.5, 1) }), [0.9, 0.2, 0.9, 0.35]),
 ];

@@ -235,7 +235,7 @@ const raisePullover: Builder = (scene, sk) => {
  *  touch the chest, the elbows flaring out, then press back up. */
 const tatePress: Builder = (scene, sk) => rep(scene, sk, 'ex_tate_press',
   lie({ hands: both(0.24, 1.08, -0.40), poles: bothDir(1, 0.1, 0) }),
-  lie({ hands: both(0.09, 0.70, -0.36), poles: bothDir(1, 0.3, 0) }), 1.0, 0.3, 0.9, 0.3);
+  lie({ hands: both(0.12, 0.79, -0.36), poles: bothDir(1, 0.3, 0) }), 1.0, 0.3, 0.9, 0.3);
 /** ex_jm_press — lying on a flat bench, a close grip, the bar over the upper chest: it lowers toward the chin, the elbows
  *  bending forward toward the feet (half a skull crusher, half a close-grip press), and presses back. */
 const jmPress: Builder = (scene, sk) => rep(scene, sk, 'ex_jm_press',

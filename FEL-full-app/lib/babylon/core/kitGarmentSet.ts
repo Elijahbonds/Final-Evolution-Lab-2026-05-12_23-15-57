@@ -32,6 +32,8 @@ import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
+import { lastTierDecision } from '../scene/graphicsSetting';
+import { clothTailoredOn, dressTailored, rivalSetUrl, tailoredSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -72,6 +74,8 @@ export interface SetFabricMaps {
   color: { bytes: Uint8Array; mime: string } | null;
   normal: { bytes: Uint8Array; mime: string } | null;
   orm: { bytes: Uint8Array; mime: string } | null;
+  /** lane/cloth-bar: how the folds of two other poses differ from the standing ones (clothFolds.ts); computers only */
+  folds?: { bytes: Uint8Array; mime: string } | null;
 }
 
 export interface SetGarment {
@@ -81,6 +85,10 @@ export interface SetGarment {
   joints: Float32Array; weights: Float32Array; jointNames: string[]; indices: Uint32Array;
   /** Quality Phase 2 clothing fabric: the set garment's own fabric maps, when the set file carries them. */
   fabric?: SetFabricMaps;
+  /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
+  /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat';
+    /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -123,9 +131,10 @@ export function parseGarmentSet(buf: ArrayBuffer): SetGarment[] {
     const color = img(pbr?.baseColorTexture?.index);
     const normal = img(mat?.normalTexture?.index);
     const orm = img(pbr?.metallicRoughnessTexture?.index);
-    const fabric = color || normal || orm ? { color, normal, orm } : undefined;
+    const folds = img(mat?.extras?.felFolds);
+    const fabric = color || normal || orm ? { color, normal, orm, ...(folds ? { folds } : {}) } : undefined;
     out.push({
-      ...(fabric ? { fabric } : {}),
+      ...(fabric ? { fabric } : {}), ...(g.tailored ? { tailored: g.tailored } : {}),
       name: mesh.name, target: g.target, mode: g.mode, slot: g.slot, items: g.items ?? [], material: g.material,
       positions: read(p.attributes.POSITION), normals: read(p.attributes.NORMAL),
       uv: p.attributes.TEXCOORD_0 != null ? read(p.attributes.TEXCOORD_0) : null, uv2: p.attributes.TEXCOORD_1 != null ? read(p.attributes.TEXCOORD_1) : null,
@@ -182,7 +191,7 @@ export function applyGarmentSet(container: AssetContainer, set: readonly SetGarm
         done.replaced.push(m.name);
       }
       // kit-tight: the one-piece short's darker inseam panel (inseamShade.ts, kit.inseamShade; 0 = none)
-      if (g.slot === 'shorts') {
+      if (g.slot === 'shorts' && !g.tailored) {
         const shorts = container.meshes.filter((m) => m instanceof Mesh && done.replaced.includes(m.name)) as Mesh[];
         try { applyInseamShade(shorts, g.uv, g.indices, joiningShare(g.joints, g.weights, g.jointNames, g.positions), container.scene); } catch (e) { console.warn(`[FEL-KIT] inseam shade skipped: ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
       }
@@ -278,6 +287,8 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
   }
 }
 
+/** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
+const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; return u ? [u] : []; };
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);
@@ -305,23 +316,25 @@ export function yieldToBrowser(): Promise<void> {
 /** Start fetching (and parsing) the sets a body file takes, before the body itself is loaded, so they arrive with it instead of
  *  after it. CharacterLibrary.loadContainer calls this first. Never throws. */
 export function prefetchGarmentSets(url: string, knobs = garmentSetKnobs()): void {
-  try { for (const u of garmentSetsFor(url, knobs)) void fetchSet(u); } catch { /* the load below fetches again */ }
+  try { for (const u of [...garmentSetsFor(url, knobs), ...tailoredFor(url)]) void fetchSet(u); } catch { /* the load below fetches again */ }
 }
 
 /** CharacterLibrary.loadContainer's hook: the sets this body takes under the knobs, applied to the container. Never throws.
  *  Each garment goes in on its own turn of the browser (yieldToBrowser), so no input waits behind the whole swap. */
 export async function loadGarmentSets(container: AssetContainer, url: string, knobs = garmentSetKnobs()): Promise<void> {
-  const urls = garmentSetsFor(url, knobs);
+  const urls = [...garmentSetsFor(url, knobs), ...(isFrozenArena(sceneModeId(container.scene)) ? [] : tailoredFor(url))];
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;
+    for (const g of set) if (g.tailored?.share && g.fabric && !g.fabric.normal) { const from = (await fetchSet(g.tailored.share[0]))?.find((q) => q.name === g.tailored!.share![1])?.fabric; if (from) g.fabric = { ...g.fabric, normal: from.normal, ...(from.folds ? { folds: from.folds } : {}) }; }   // lane/cloth-bar
     const r = { replaced: [] as string[], added: [] as string[] };
     for (const g of set) {
       await yieldToBrowser();
       mark('fel-kit:set-apply', `${u.split('/').pop()} ${g.name}`);
       try {
         const one = applyGarmentSet(container, [g]);
-        if (g.fabric) applySetFabric(container, g, [...one.replaced, ...one.added], u);
+        if (g.tailored) dressTailored(container, g, [...one.replaced, ...one.added], u);
+        else if (g.fabric) applySetFabric(container, g, [...one.replaced, ...one.added], u);
         r.replaced.push(...one.replaced); r.added.push(...one.added);
       } catch (e) { console.warn(`[FEL-KIT] garment set ${u} skipped ${g.name}: ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
       mark('fel-kit:set-applied', `${u.split('/').pop()} ${g.name}`);

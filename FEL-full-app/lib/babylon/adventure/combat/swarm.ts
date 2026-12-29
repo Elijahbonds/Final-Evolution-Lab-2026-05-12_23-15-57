@@ -40,7 +40,7 @@ const roleOf = (d: MonsterDef): SwarmRole => (d.keepAwayM > 0 ? 'thrower' : d.we
 
 /** How many of a crowd of `n` may attack at once on a tier (0 = the Adventure). */
 export function turnsFor(n: number, tier = 0): number {
-  const base = n >= 12 ? SWARM.turns[2] : n >= 6 ? SWARM.turns[1] : SWARM.turns[0];
+  let base: number = SWARM.turns[0]; for (let i = 1; i < SWARM.turnsAt.length; i++) if (n >= SWARM.turnsAt[i]) base = SWARM.turns[i];
   return Math.max(1, base + Math.round(tier * SWARM.turnsPerTier));
 }
 
@@ -136,7 +136,7 @@ export class SwarmDirector {
     this.crowds.length = 0;
     for (const m of this.all) this.free(m);
   }
-  private free(m: SwarmMember): void { const b = m.brain; b.mayAttack = true; b.holding = false; b.tokenCap = ATTACK_TOKENS; b.gate = null; m.turn = false; m.warn = 0; }
+  private free(m: SwarmMember): void { const b = m.brain; b.mayAttack = true; b.holding = false; b.tokenCap = ATTACK_TOKENS; b.gate = null; b.speedMult = 1; m.turn = false; m.warn = 0; }
 
   /** Before the brains step. `viewYawOf` = the view's yaw for a person, null for anyone else (a partner has no screen). */
   step(world: AdventureWorld, dt: number, roles: boolean, viewYawOf: (id: ActorId) => number | null): void {
@@ -229,6 +229,7 @@ export class SwarmDirector {
       const m = L[i], b = m.brain;
       b.tokenCap = 99;   // the turns are the tokens now
       b.gate = c;        // and no two start on the same beat
+      b.speedMult = n < SWARM.turnsAt[1] ? SWARM.smallPace : 1;
       if (m.turn) {
         if (m.rushIn > 0) { m.rushIn -= dt; b.mayAttack = false; b.holding = true; this.hold(m, T, m.ang, SWARM.ringM[0], 1); continue; }
         b.holding = false;

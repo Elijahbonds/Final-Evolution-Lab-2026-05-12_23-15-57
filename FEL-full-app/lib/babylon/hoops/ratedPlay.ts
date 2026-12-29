@@ -22,7 +22,7 @@
 import type { ShotStyle } from '../core/BasketballCore';
 import type { Blocker } from './blocks';
 import { isJumpShot, type ManRead } from './rulebook';
-import { nudgeAthlete, prqCasualOn } from '../../prq-real/casual';   // lane/prq-real: a real body result in a casual run (prq.casualOn, 0)
+import { NO_BODY, bodyLine, bodyTry, nudgeAthlete, prqCasualOn, sayLine } from '../../prq-real/casual';   // lane/prq-real: a real body result in a casual run (prq.casualOn, 0)
 import {
   HOOPS_RATING_IDS, HOOPS_POSITIONS, HEIGHT_DEFAULT_IN, TODAY_TUNING, clampHeight, heightLookScale, ratingFreeRun, ratingsOn, runContextOf,
   tuningFor, type HoopsAthlete, type HoopsPosition, type HoopsTuning,
@@ -104,13 +104,16 @@ export async function loadRatedTuning(
   fetcher: typeof fetch | undefined = typeof fetch !== 'undefined' ? fetch : undefined,
   timeoutMs = RATED_LOAD_TIMEOUT_MS,
 ): Promise<RatedRun> {
+  sayLine(null);   // lane/prq-coach: the start card's line about the body rating belongs to one run
   if (ratingFreeRun(search) || runContextOf(metadata).ratingFree) return { ...TODAY_RUN, why: 'ratingFree' };
   if (new URLSearchParams(search).has('agent')) return { ...TODAY_RUN, why: 'agent' };
   if (!ratingsOn() || !fetcher) return { ...TODAY_RUN, why: 'off' };
   try {
     // lane/prq-real: asked beside the builder's route and under the same clock; no answer is no nudge. At 0 nothing is asked or loaded.
-    const body = prqCasualOn()
-      ? Promise.race([import('../../prq-real/client').then((m) => m.bodyRatings(fetcher)), new Promise<[]>((res) => setTimeout(() => res([]), timeoutMs))]).catch(() => [])
+    // The owner's own account may try it for one visit from the address, in a playtest run (casual.ts bodyTry).
+    const ask = prqCasualOn() ? null : bodyTry(search);
+    const body = prqCasualOn() || ask
+      ? Promise.race([import('../../prq-real/mark').then((m) => m.casualBody(fetcher, ask)), new Promise<typeof NO_BODY>((res) => setTimeout(() => res(NO_BODY), timeoutMs))]).catch(() => NO_BODY)
       : null;
     const answer = await Promise.race([
       fetcher('/api/v1/creator/hoops', { credentials: 'same-origin' }).then(async (r) => (r.ok ? r.json() : r.status === 401 ? 'guest' : null)),
@@ -118,7 +121,8 @@ export async function loadRatedTuning(
     ]);
     if (answer === 'guest') return { ...TODAY_RUN, why: 'guest' };
     const built = athleteFromView((answer as { hoops?: unknown } | null)?.hoops);
-    const athlete = built && body ? nudgeAthlete(built, await body) : built;
+    const known = built && body ? await body : NO_BODY, athlete = built && body ? nudgeAthlete(built, known.ratings) : built;
+    if (built && athlete && body) sayLine(bodyLine(built, athlete, known));
     if (!athlete) return { ...TODAY_RUN, why: 'failed' };
     return { tuning: tuningFor(athlete, { ratingFree: false }), heightIn: athlete.heightIn, why: 'rated', athlete };
   } catch {

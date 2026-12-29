@@ -21,7 +21,7 @@ import type { Command, Op } from './commands';
 import { applyOps } from './commands';
 import { AI_LIMITS, AI_OBJECT_KEYS, AI_VENUE_KEYS, compileAiEdits, reviewAiEdits, sanitizeAiEdits, type AiEdit, type AiProjectCtx } from './aiEdits';
 import { AI_MODE_LIMITS, compileAiModeEdits, describeModeEdit, sanitizeAiModeEdits, type AiModeEdit } from './aiModeEdits';
-import { catalogItem } from './catalog';
+import { aiCatalogItem } from './catalog';
 import { LIMITS, activeVenue, newProject, newVenue, sanitizeProject, type StudioObject, type StudioProject, type StudioVenue } from './doc';
 import { ARCHETYPES, describeMode, modeProblems, type StudioModeDef } from './modeDef';
 import { playWithBot, playedToEnd } from './modeBot';
@@ -262,7 +262,7 @@ function venueDropReason(e: Json, op: string): string {
   if (op === 'venue') return 'no setting the Studio can read (check the names and the allowed values)';
   if (op === 'place' || op === 'row') {
     const item = own(e, 'item');
-    if (typeof item !== 'string' || !catalogItem(item)) return `no catalog item (${show(item)}): only the listed catalog ids can be placed`;
+    if (typeof item !== 'string' || !aiCatalogItem(item)) return `no catalog item (${show(item)}): only the listed catalog ids can be placed`;
     return op === 'place' ? 'no position: "at" is [x, z] in metres' : 'no line: "from" and "to" are [x, z] in metres';
   }
   if (op === 'clear') return `unknown type (${show(own(e, 'type'))})`;

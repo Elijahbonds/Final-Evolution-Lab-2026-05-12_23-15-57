@@ -5,6 +5,8 @@
 // is a single undo step until it loses focus. §11: with more than one object selected, the group's panel — its make-up and the
 // actions that take the whole selection in one step (duplicate, copy, hide, lock, turn, delete, save as a stamp).
 
+import { anyTemplate } from '@/lib/homes/allTemplates';   // lane/homes-cities
+import { PAINTS, ROOFS } from '@/lib/homes/lists';
 import { Copy, Film, Trash2, Clapperboard, ClipboardCopy, Eye, EyeOff, Lock, Unlock, RotateCcw, RotateCw, PackagePlus } from 'lucide-react';
 import {
   BACKDROPS, DECAL_KINDS, FIXTURE_ROLES, GROUND_KINDS, INTROS, LIMITS, MOODS, REPLAY_ANGLES,
@@ -52,7 +54,7 @@ export interface GroupActions {
 }
 
 const KIND_NAME: Record<StudioObject['type'], string> = {
-  fixture: 'light', crowdStand: 'stand', decal: 'mark', cameraMark: 'camera mark', specProp: 'dressing prop', kitProp: 'kit prop', meshyProp: 'scan',
+  fixture: 'light', crowdStand: 'stand', decal: 'mark', cameraMark: 'camera mark', specProp: 'dressing prop', kitProp: 'kit prop', meshyProp: 'scan', building: 'building',
 };
 
 /** Pure: a group's make-up, most first ("4 lights · 2 stands · 1 kit prop"). */
@@ -150,6 +152,18 @@ function ObjectFields({ venue, object: o, run, seal, onDelete, onDuplicate }: In
               {o.tint && <ColorField label="Tint" value={o.tint} disabled={lock} onChange={(c) => set({ tint: c }, 'tint')} onDone={seal} />}
             </span>
           </Row>
+        </>
+      )}
+      {/* lane/homes-cities: a building's colours, by name, from the home's own lists */}
+      {o.type === 'building' && (
+        <>
+          <Row label="Template"><span className="text-[12px]" style={{ color: C.dim }}>{o.doc ? 'A home of your own' : anyTemplate(o.template)?.name ?? o.template}</span></Row>
+          {([['Walls', 'wall', PAINTS], ['Frames', 'trim', PAINTS], ['Roof', 'roof', ROOFS]] as const).map(([label, key, list]) => (
+            <Row key={key} label={label}>
+              <Select label={label} value={o[key] === undefined ? 'own' : String(o[key])} disabled={lock} options={[{ value: 'own', label: 'As the template' }, ...list.map((p, i) => ({ value: String(i), label: p.name }))]}
+                onChange={(v) => set({ [key]: v === 'own' ? undefined : Number(v) }, key)} />
+            </Row>
+          ))}
         </>
       )}
       {o.type === 'meshyProp' && <Row label="Scan"><code className="text-[12px]" style={{ color: C.dim }}>/models/meshy/{o.key}.glb</code></Row>}

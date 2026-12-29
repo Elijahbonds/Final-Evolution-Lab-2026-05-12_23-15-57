@@ -100,12 +100,12 @@ and no published correction for that gap exists, so none is applied.
 
 The owner said "Yes" to all three on 2026-12-27 (`docs/OWNER-DECISIONS.md`). Used exactly as written:
 
-- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
-- "Body weight, only to show a lift against it. Stays on this phone."
+- "Compare me with: women / men / both. Stays on this device. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this device."  (owner 2026-12-29: "device" in place of "phone", everywhere the words stand)
 - Privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
 
 Both questions are optional and only for adults; until answered, the middle of men and women. The privacy line follows the shipped `prq.realOn`
-(`lib/prq-real/shipped.ts`), so page and feature go live together. On a computer the words still say "this phone": kept as approved, flagged.
+(`lib/prq-real/shipped.ts`), so page and feature go live together.
 
 ## 6. Who, and what the reader reads (steps 3 and 4)
 
@@ -134,10 +134,32 @@ most: 2 of 6, and no overall. The overall needs that entry form (section 8, ques
 
 ## 7. In the game (step 6, `prq.casualOn` 0, `prq.casualPoints` 10)
 
-A real Jump, Speed or Strength over 75 adds a few points to one of the hoops ratings the builder already has: Jump to finishing, Speed to speed,
-Strength to defense (assumption: the mapping, and 10 points at 99, a quarter of the way from 50 to 90). Same bands, same ceiling of 90. 75 and under,
-no result, signed out, no answer in time, or a teen: exactly today, never less. Ranked, staked, arena, challenge, online and party runs return
-before anything is asked. Today only Jump can add anything: Speed has no table, and no saved result rates Strength yet. The owner can try it with the panel in a playtest run.
+A Jump, Speed, Agility or Strength rating over 75 adds a few points to one of the hoops ratings the builder already has: Jump to finishing, the higher of Speed and Agility to
+speed, Strength to defense (assumption: the mapping, and 10 points at 99, a quarter of the way from 50 to 90). Same bands, same ceiling of 90. 75 and under, no result, signed out, no
+answer in time, or a teen: exactly today, never less. The run rates what the person's own page rates: the account's results and the tests typed on this device, against the group they chose.
+Agility was added on 2026-12-29 because no sprint has a table, so Speed alone could never add anything.
+
+**Where it reaches.** Casual 1v1 and 3v3 only. 3-Point, Dunk and Dunk Duel read no player rating at all today, not even the builder's, so a body adds nothing there. Ranked, staked, arena,
+challenge, online and party runs return before anything is asked.
+
+**How big it is** (`scripts/probes/hoops-builder/bands.mts`, a standard player):
+
+| | Today, and any rating up to 75 | Body rating 87 | Body rating 99 |
+|---|---|---|---|
+| Top speed | 6.40 m/s | 6.45 | 6.50 |
+| Ground covered in the first second | 5.39 m | 5.42 | 5.46 |
+| Slide on defense | 4.35 m/s | 4.42 | 4.48 |
+| Layups a decent thumb makes through a close defender | 51 in 100 | 52 | 53 |
+| Steal reach | 1.60 m | 1.61 | 1.62 |
+| Blocks, over a one-second spread of jump times | 31.1 in 100 | 31.6 | 32.1 |
+
+**What the screen says**, under START on the card, read from the run itself: "From your body rating: Finishing +8, Speed +4, Defense +8", or "Your body rating changes nothing in this
+game yet. A rating over 75 adds a little." With no test: nothing.
+
+**The owner's try, for one visit, while the switch is 0.** Signed in, open `/play/onevone?playtest=1&mybody=me` (or `/play/threevthree?...`) for your own results, `mybody=99` for a body rated 99
+everywhere, `mybody=75` for the middle. It is a playtest run: it pays nothing and records no score. The server allows it only for an account named by a setting that already names the owner:
+`FEEL_PANEL_USERS`, `FEL_SCAN_OWNER_EMAILS`, or the owner / admin role (`lib/prq-real/mayTry.ts`). Anyone else plays today's numbers and reads "This try is not open for your account."
+Leaving the page ends it: nothing is kept. Pictures: `scripts/probes/prq-casual-probe.mts`. Tests: `tests/prq-real/casual.test.tsx`.
 
 ### Where the old PRQ, which starts from random numbers, moves play today
 
@@ -203,13 +225,14 @@ version back.
 A teen, a child under 13, an account without a birth year, and anyone looking at someone else: nothing in any of these places. Tests: `tests/prq-real/places.test.tsx`, `switch.test.tsx`. Pictures:
 `scripts/probes/prq-places-probe.mts`.
 
+One place was missed and is fixed since (lane `prq-coach`): the "Progression" panel on a public card showed the old number with a Verified mark. At `prq.realOn` 1 it shows what was earned only.
+
 Left as they are, for the owner:
 
-- The card's rarity colour is still worked out from the old stored number.
-- Course and assessment texts in `lib/curriculum/blueprint.ts` still teach PRQ attributes.
-- The session message to the Nexus gateway still carries `prqAfter`.
+- The card's rarity colour: section 10, behind `prq.coachSignals`. The course texts: reworded there too.
+- The session message to the Nexus gateway still carries `prqAfter`. The receiver is not in this repository, so whether it accepts a message without it cannot be checked
+  here; the app's own route turns a missing one into 0, which a receiver could read as a score of nothing. Nothing is sent while `NEXT_PUBLIC_NEXUS_ENABLED` is unset.
 - `prq.casualOn` stays 0: body results change no game yet, casual ones included.
-- Wording: "Stays on this phone." is also what a computer shows. The approved words were kept exactly. A question for the owner, not a change.
 
 ### What a PRIMED or ELITE account loses in play
 
@@ -227,3 +250,23 @@ The old number starts at 40 to 70 for each of eight skills, at random. A new acc
 
 Nothing is lost in the hoops, combat, board and adventure modes: no band is handed to them today. Two ways to soften it, if wanted: leave Karate Endless reading the old band until the real rating
 can feed it, or open Sweep, Breaker and Storm to everyone there.
+
+## 10. What a coach reads, and what to do next (lane `prq-coach`, 2026-12-28): `prq.coachSignals`, ships 1
+
+| At 1 | What it is | Where |
+|---|---|---|
+| The coach's board: "Tests and planned sessions" | A test that went up, or down, past its own normal error since the last one (the same test, the same way of measuring, news for 14 days); the test that has waited longest for its retest; every planned session of the last 7 days done. A missed week keeps the line the board already had. One row an athlete, two lines, six rows | `lib/prq-real/coachSignals.ts`, `lib/coach/testSignalsServer.ts`, `components/coach/test-signals.tsx`, `GET /api/coach/test-signals` |
+| "What to do next" on the Profile | One card or none: the next test while there are fewer than three ratings, then a retest that came, then the program for the lowest rating, then a test never taken | `lib/prq-real/nextMove.ts`, `components/prq-real/next-move.tsx` |
+| A creator card's colour | Games won and best score only, the same thresholds with the old PRQ at 0. The Walk of Fame orders by games won | `lib/creator/cardColour.ts` |
+
+Whose results a coach reads: an athlete on their live roster, a verified adult, with a live `coach_view` grant for that coach. A camera number also needs the live movement-save opt-in. Hand-timed
+results come only from that coach's own combines, push-ups only from their own programs. The week's sessions need the live roster and the coaching age rule, so no teen today. Never read: the daily
+jump check (readiness has its own row and rule), pain, health, and anything typed on the athlete's phone, which no server has. No rating and no comparison reaches a coach.
+
+assumption: 14 days as the length of news is the board's own "current" window. The retest dates are section 4's.
+
+The program for a rating: Vertical Jump for Jump; Athletic Foundation for Speed, Agility, Strength and Movement. Where the programs are not open, the plan builder is offered in the person's own words,
+and never to somebody who already has a plan, because a new one replaces it. Endurance has no workout: the programs are light on it, and the builder files it under "Fitness and fat loss", which a
+body rating must not point at. A new name for that goal would open it (`ASK` in `nextMove.ts`).
+
+Look at it: `next dev`, then `/dev/prq?place=next&who=fresh`. Tests: `tests/prq-real/coach-signals.test.tsx`. Pictures: `scripts/probes/prq-next-probe.mts`.

@@ -69,7 +69,7 @@ const viaDrive = (id: string) => (r: Run): boolean => r.has('damage', (p) => p.s
 
 const spellMoves: Move[] = STARTER_SPELLS.filter((s) => s.mind !== 'slowTime').map((s): Move => ({
   id: `spell ${s.id}`, group: 'magic', needs: ['cast'],
-  prep: (r) => { equip(r, s.id); if (s.requires?.fusionTier) r.place.bond(s.requires.fusionTier >= 2 ? 40 : 10); r.tick(2); },
+  prep: (r) => { if (s.requires?.fusionTier) { r.place.bond(s.requires.fusionTier >= 2 ? 40 : 10); r.tick(2); } equip(r, s.id); r.tick(2); },   // the bond first: it teaches its spell into a free slot (story.trainer), and the slot is picked after
   play: (r) => { r.hold('cast'); r.tick(50); r.release('cast'); r.tick(20); },
   ok: cast(s.id),
   shut: (r) => (!r.place.loadout().known.includes(s.id) ? 'the story has not taught it' : (s.requires?.fusionTier ?? 0) > r.me.fusion.tier ? 'the bond is not deep enough' : null),

@@ -33,6 +33,7 @@
 import { BoundingInfo, Matrix, Mesh, Vector3, type AbstractMesh, type InstancedMesh, type Scene, type TransformNode } from '@babylonjs/core';
 import { THIN_HIDE_MASK } from '@/lib/babylon/scene/thinLodBatch';
 import { feel } from '@/lib/feel-panel/feel';
+import { VENICE_CROWD_M, mountVeniceFar } from './cityVeniceFar';   // lane/homes-cities: its small still things as one mesh
 
 /** city.veniceCull: 1 = from the city, Venice's pieces past the hide distance from the camera are not drawn; 0 = the whole of Venice
  *  while its root is shown (today). Measured inside the `city` row at every place with it on (docs/FEEL-PANEL.md "city-cull"). */
@@ -97,6 +98,7 @@ export function veniceCulled(nearM: number, hideM: number, wasHidden: boolean, h
 /** Pure: the cull may touch this mesh — Venice's own (under its hub's root) or its watchers (the crowd is not parented to the root),
  *  never a palm or a thin-LOD batch (those own their layer). */
 export function veniceCullable(name: string, underRoot: boolean): boolean {
+  if (/^venice_mid_tree_palmShort/.test(name)) return underRoot;   // lane/homes-cities: the planters' low palms are plain shapes, no thin-LOD batch's
   if (/palm|^__felThin_/i.test(name)) return false;
   return underRoot || /^__crowd_venice/.test(name);
 }
@@ -119,7 +121,8 @@ export interface VeniceCull {
 interface Batch { key: string; twin: Mesh; members: AbstractMesh[]; far: Set<AbstractMesh>; data: Float32Array; drawn: number }
 
 /** Mount the cull for Venice's hub root (and, with `batch`, the one-mesh sets). Restores every piece it hid when off or disposed. */
-export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number, batch = false): VeniceCull {
+export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number, batch = false, still = false): VeniceCull {
+  const one = still ? mountVeniceFar(scene, root) : null;   // lane/homes-cities (city.veniceFar)
   const mine = new Map<AbstractMesh, number>();   // hidden by this cull → the layer it had
   let list: AbstractMesh[] = [], seen = -1, frames = 0, looks = 0, lastX = NaN, lastZ = NaN, on = false;
   let batches: Batch[] = [];
@@ -174,13 +177,14 @@ export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number
     batches = keep;
   };
   const rescan = (): void => {
-    const all = scene.meshes.filter((m) => !twins.has(m) && veniceCullable(m.name, under(m)));
+    const all = scene.meshes.filter((m) => !twins.has(m) && m !== one?.mesh && veniceCullable(m.name, under(m)));
     if (batch) {
       regroup(all.filter((m) => under(m)));
       const inSet = new Set<AbstractMesh>();
       for (const b of batches) for (const m of b.members) inSet.add(m);
       list = all.filter((m) => !inSet.has(m));
     } else list = all;
+    one?.scan(list.filter((m) => under(m) && (m.layerMask !== THIN_HIDE_MASK || mine.has(m))));
     seen = scene.meshes.length;
   };
   const xz: number[] = [];
@@ -227,6 +231,7 @@ export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number
   const park = (): void => {
     for (const m of [...mine.keys()]) show(m);
     for (const b of batches) { b.twin.isVisible = false; b.far.clear(); }
+    one?.off();
   };
   return {
     frame(camX, camZ, nowOn) {
@@ -235,13 +240,15 @@ export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number
       if (on && !moved && ++frames % VENICE_CULL_EVERY !== 0) return;
       on = true; lastX = camX; lastZ = camZ; looks++;
       if (scene.meshes.length !== seen || looks % 30 === 0) rescan();   // the deferred dressing, the life and the watchers land later
+      one?.look((m) => near(m, camX, camZ), hideM);
       for (const m of list) {
         if (m.isDisposed()) { mine.delete(m); continue; }
-        if (veniceCulled(near(m, camX, camZ), hideM, mine.has(m))) hide(m); else show(m);
+        if (one?.has(m)) { hide(m); continue; }
+        if (veniceCulled(near(m, camX, camZ), one && /^(__crowd_venice|venice_gulls)/.test(m.name) ? VENICE_CROWD_M : hideM, mine.has(m))) hide(m); else show(m);
       }
       for (const b of batches) fill(b, camX, camZ);
     },
     stats: () => ({ pieces: list.length, hidden: mine.size, looks, batches: batches.length, copies: batches.reduce((a, b) => a + (b.twin.isVisible ? b.drawn : 0), 0) }),
-    dispose() { park(); for (const b of batches) drop(b); batches = []; list = []; },
+    dispose() { park(); one?.dispose(); for (const b of batches) drop(b); batches = []; list = []; },
   };
 }

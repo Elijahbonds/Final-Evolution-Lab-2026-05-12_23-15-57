@@ -1,0 +1,4 @@
+// lane/homes-cities: the street's insides, one after another. IDS=cafe,barber,... node play.mjs <out> rooms.steps.mjs phone (FEEL with homes.city 1)
+export default async (P) => { const ids = (process.env.IDS ?? 'cafe,barber,store').split(','); await P.open(`spot=sts.street.${ids[0]}&daypart=${process.env.PART ?? 'midday'}`); await P.page.waitForFunction(() => window.__CITY__.state().street?.drawn, null, { timeout: 12000 });
+  for (const id of ids) { const s = (await P.page.evaluate(() => window.__CITY__.spots())).find((q) => q.id === `sts.street.${id}`); await P.warp(s.x, s.z, 0); await P.frames(30); await P.tap('street-enter'); await P.frames(50); await P.shot(`in-${id}`); P.log(id, (await P.city()).room, JSON.stringify((await P.city()).street)); await P.tap('street-exit'); await P.frames(40); }
+};

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromiumExe } from '../_chromium.mts';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..'), OUT = path.resolve(process.argv[2]), PORT = 4003;
+const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..'), OUT = path.resolve(process.argv[2]), PORT = Number(process.env.PORT ?? 4003);
 const sizes = (process.argv.find((a) => a.startsWith('--sizes='))?.split('=')[1] ?? 'phone,side,desk').split(',');
 const SITE = path.join(OUT, 'site'), PAGE = path.join(SITE, 'play/adventure');
 fs.mkdirSync(PAGE, { recursive: true });
@@ -32,7 +32,7 @@ await Promise.all(sizes.map(async (size) => {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   await page.addInitScript('window.__name = (f) => f');
   const shot = async (n: string) => { await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, `${size}-${n}.jpg`), type: 'jpeg', quality: 72 }); };
-  const feel = encodeURIComponent(JSON.stringify({ 'story.trainer': 1, 'combat.stickStrikesV1': 1 }));
+  const feel = encodeURIComponent(JSON.stringify({ 'story.trainer': Number(process.argv.find((a) => a.startsWith('--trainer='))?.split('=')[1] ?? 1), 'combat.stickStrikesV1': 1 }));
   await page.goto(`${U}?after=ch02&feel=${feel}`, { waitUntil: 'load' });
   await page.waitForSelector('[data-testid="adventure-start"]:not([disabled])', { timeout: 75000 })
     .catch(async (e) => { await shot('failed'); console.log(size, 'NO START', errors, (await page.evaluate('document.body.innerText') as string).slice(0, 300)); throw e; });
@@ -52,6 +52,21 @@ await Promise.all(sizes.map(async (size) => {
   const feet = (when: string) => page.evaluate(`(() => { const s = window.__FEL_DEV__.scene, k = s.skeletons.find((q) => { const b = q.bones.find((v) => /Hips$/.test(v.name)), n = b && b.getTransformNode(), p = n && n.getAbsolutePosition(); return p && Math.hypot(p.x - 9, p.z + 15) < 0.3; });
     const g = (q) => k.bones.find((b) => new RegExp(q + '$').test(b.name)).getTransformNode().getAbsolutePosition(), l = g('LeftFoot'), r = g('RightFoot'), h = g('Hips'); return 'feet apart ' + Math.hypot(l.x - r.x, l.z - r.z).toFixed(3) + ' m, off the hips ' + Math.hypot((l.x + r.x) / 2 - h.x, (l.z + r.z) / 2 - h.z).toFixed(3) + ' m'; })()`).then((v) => console.log(size, 'TRAINER', when, v));
   await feet('standing (0.168 and under 0.04 is right)');
+  // what the trainer costs, looking all round: twelve directions, each frame drawn with the body and without it
+  if (process.argv.includes('--cost')) {
+    await page.waitForTimeout(12000);
+    console.log(size, 'PICTURES', await page.evaluate('window.__texMb()'));
+    console.log(size, 'TRAINER COST', await page.evaluate(`new Promise((done) => { const s = window.__FEL_DEV__.scene, P = WebGL2RenderingContext.prototype, h = s.metadata.adventure.session.host, p = h.player.pos; let n = 0, f = 0;
+      for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { n++; return o.apply(this, a); }; }
+      const cam = s.activeCamera, r = Math.hypot(cam.position.x - p.x, cam.position.z - p.z), y = cam.position.y, rows = [], names = {};
+      const near = (m) => { const c = m.skeleton && m.getBoundingInfo().boundingBox.centerWorld; return c && Math.hypot(c.x - 9, c.z + 15) < 0.6; };
+      const body = s.meshes.filter(near), keep = body.map((m) => m.layerMask), show = (on) => body.forEach((m, i) => { m.isVisible = on; m.layerMask = on ? keep[i] : 0; });
+      const look = s.onBeforeRenderObservable.add(() => { const a = Math.floor(f / 8) * Math.PI / 6, v = cam.position.clone(); cam.position.set(p.x + Math.sin(a) * r, y, p.z + Math.cos(a) * r); cam.setTarget(v.set(p.x, p.y + 1.2, p.z)); cam.computeWorldMatrix(true); });
+      const o = s.onAfterRenderObservable.add(() => { const i = Math.floor(f / 8), q = f % 8; if (q === 3) { rows[i] = [n, s.getActiveMeshes().length]; const A = s.getActiveMeshes(); names[i] = []; for (let k = 0; k < A.length; k++) names[i].push(A.data[k].name); show(false); } if (q === 7) { rows[i].push(n, s.getActiveMeshes().length); show(true); } n = 0; if (++f < 96) return;
+        s.onAfterRenderObservable.remove(o); s.onBeforeRenderObservable.remove(look); const w = (k) => Math.max(...rows.map((x) => x[k])), worst = rows.findIndex((x) => x[1] === w(1));
+        done('worst of 12: with ' + w(0) + ' draws, ' + w(1) + ' meshes; without ' + w(2) + ' draws, ' + w(3) + ' meshes | all ' + JSON.stringify(rows) + ' | body ' + body.map((m) => m.name).join() + ' | worst view ' + names[worst].join()); }); })`));
+    return;
+  }
   // the lesson on the frame clock: the note and the trainer's throw last under two seconds, which a slow machine never shows
   await page.evaluate('window.__VC_CFG = { startPaused: false, seed: 7 }'); await page.evaluate(vclock);
   for (const [name, cam] of [['hands', null], ['close', [-1.7, 1.5, 2.3]]] as const) {
@@ -63,12 +78,6 @@ await Promise.all(sizes.map(async (size) => {
     fs.writeFileSync(path.join(OUT, `${size}-${name}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
   }
   await page.evaluate('new Promise((r) => { let n = 0; const s = window.__FEL_DEV__.scene, o = s.onAfterRenderObservable.add(() => { if (++n > 150) { s.onAfterRenderObservable.remove(o); r(); } }); })'); await feet('after the throw');
-  // what the trainer costs: the same frames with the body shown and hidden
-  console.log(size, 'TRAINER COST', await page.evaluate(`new Promise((done) => { const s = window.__FEL_DEV__.scene, P = WebGL2RenderingContext.prototype; let n = 0, f = 0;
-    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { n++; return o.apply(this, a); }; }
-    const body = s.transformNodes.concat(s.meshes).filter((m) => !m.parent && Math.hypot(m.position.x - 9, m.position.z + 15) < 0.05 && m.getChildMeshes().length > 2), tex = new Map();
-    for (const r of body) for (const m of r.getChildMeshes()) for (const t of m.material ? m.material.getActiveTextures() : []) { const i = t.getInternalTexture && t.getInternalTexture(); if (i) tex.set(i.uniqueId, i.width * i.height * (i.format && i.format > 1000 ? 1 : 4) * 1.33 / 1048576); }
-    const seen = []; const o = s.onAfterRenderObservable.add(() => { f++; if (f === 20 || f === 40) seen.push(n + ' draws, ' + s.getActiveMeshes().length + ' meshes'); n = 0; if (f === 21) s.meshes.forEach((m) => { if (!/ring$/.test(m.name)) { const c = m.skeleton ? m.getBoundingInfo().boundingBox.centerWorld : null; if (c && Math.hypot(c.x - 9, c.z + 15) < 0.6) { m.isVisible = false; m.layerMask = 0; } } }); if (f === 41) { s.onAfterRenderObservable.remove(o); done('shown ' + seen[0] + ' | hidden ' + seen[1] + ' | its pictures about ' + Math.round([...tex.values()].reduce((a, v) => a + v, 0)) + ' MB'); } }); })`));
   console.log(size, 'LESSON:', await note()); await shot('learned');
   console.log(size, 'known', await game('return h.loadout.known.join(" ") + " | " + h.loadout.equipped.join(" ")'), errors.length ? errors : '');
 }));

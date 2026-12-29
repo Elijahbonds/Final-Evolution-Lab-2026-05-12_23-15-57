@@ -1,8 +1,13 @@
 // The weapon streak (lane/vis-combat, 2026-10-13): when it is drawn, how it fades, and the mount on a NullEngine scene.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FreeCamera, MeshBuilder, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { TRAIL_LEAD_SEC, TRAIL_LOOK, mountWeaponTrail, trailStep, trailWanted } from './weaponTrail';
 import { ARSENAL } from './arsenal';
+
+// The drawing before the magic pass (`fx.fightOne` 0), kept as the way back. 1 ships since 2026-12-29 (owner): visual/magicFx/magicFx.test.ts holds the same things for it.
+beforeEach(() => { setFeelUser(true); setFeelSession(null); setFeelOverride('fx.fightOne', 0); });
+afterEach(() => { resetFeelOverride('fx.fightOne'); setFeelUser(false); });
 
 describe('when a swing leaves a streak', () => {
   it('only while it is fast: the end of the wind-up, the active window — never the guard, the recovery or no swing', () => {

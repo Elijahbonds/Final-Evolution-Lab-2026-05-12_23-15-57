@@ -69,7 +69,7 @@ export const INTAKE_COPY = {
   intro: 'A short postural assessment of how you move, from your own camera. It points you to a free program that fits what it sees.',
   howItWorks: [
     'The camera is your choice: the screen asks before it turns on.',
-    'Your video and pose stay on this phone and are never uploaded; only the scores show, in this tab.',
+    'Your video and pose stay on this device and are never uploaded; only the scores show, in this tab.',
     'Opening the free program page tells us which program page you opened, nothing more.',
     'When you finish, come back to this page in the same tab to see your next step.',
   ],

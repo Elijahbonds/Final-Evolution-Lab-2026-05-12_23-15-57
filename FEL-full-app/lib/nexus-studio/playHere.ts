@@ -63,8 +63,8 @@ export function gizmoSize(o: { touchGizmo: boolean; touch: boolean }): GizmoSize
 // ── edit while playing ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The presentation layers a running round takes on its next frame (runtime.ts mountStudioExtras' `swap`). */
-export type LiveLayer = 'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather' | 'scripts';
-export const LIVE_LAYERS: readonly LiveLayer[] = ['meshy', 'fixtures', 'decals', 'crowd', 'weather', 'scripts'];
+export type LiveLayer = 'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather' | 'scripts' | 'buildings';
+export const LIVE_LAYERS: readonly LiveLayer[] = ['meshy', 'fixtures', 'decals', 'crowd', 'weather', 'scripts', 'buildings'];
 
 /**
  * Why a running round restarts. Each is something the MODE built once, at the start of the round:
@@ -111,6 +111,7 @@ export function livePlan(prev: StudioVenueExport, next: StudioVenueExport): Live
   if (!same(prev.decals, next.decals)) swap.add('decals');
   if (!same(prev.crowd, next.crowd)) swap.add('crowd');
   if (!same(prev.weather, next.weather)) swap.add('weather');
+  if (!same(prev.buildings ?? [], next.buildings ?? [])) swap.add('buildings');   // lane/homes-cities
   if (!same(prev.scripts ?? [], next.scripts ?? [])) swap.add('scripts');
   // the subject mark centres the fixtures' lights: a fixtures re-capture takes it
   if (!same(prev.subject, next.subject)) swap.add('fixtures');

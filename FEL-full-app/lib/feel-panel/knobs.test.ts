@@ -21,7 +21,8 @@ import { NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY } from '@/lib
 import { GAME_SWEAT, GAME_SWEAT_FULL_MIN } from '@/lib/babylon/visual/gameSweat';   // variety-presentation
 import { INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP } from '@/lib/babylon/scene/presentationCams';   // variety-presentation
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
-import { CLOTH_WHOLE } from '@/lib/babylon/core/garmentFixes';   // phone-cloth (2026-12-28)
+import { CLOTH_WHOLE } from '@/lib/babylon/core/garmentFixes';
+import { CLOTH_TAILORED } from '@/lib/babylon/core/clothTailored';   // phone-cloth (2026-12-28)
 import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
 import { VENUE_PROBE_TIERS } from '@/lib/babylon/scene/QualityTier';   // depth-light (depth pass phase 3)
@@ -598,6 +599,7 @@ describe('the feel knob catalogue', () => {
     expect(def('art.heroBrows')).toBe(HERO_BROWS); expect(def('art.rivalFit')).toBe(RIVAL_FIT); expect(def('art.inkHeadOff')).toBe(INK_HEAD_OFF);
     expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([0, 1, 1, 1, 1, 1]);
     expect(def('art.clothWhole')).toBe(CLOTH_WHOLE);   // phone-cloth
+    expect(def('art.clothTailored')).toBe(CLOTH_TAILORED);   // cloth-bar
     // players-cc0 (owner 2026-12-07, "close the gap" → "Both"): the CC0 face rig and its life, 0 on each = the face before the lane
     expect(def('art.faceRig')).toBe(FACE_RIG); expect(def('art.faceLife')).toBe(FACE_LIFE);
     // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
@@ -1497,9 +1499,9 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 
-  it('the gear in an exercise demo\'s hands ships 0 until the owner has seen the film, beside its constant (lane/workout-moves)', () => {
+  it('the gear in an exercise demo\'s hands ships 1 (owner, 2026-12-29: yes), beside its constant (lane/workout-moves)', () => {
     const k = FEEL_KNOB_BY_ID.get('library.heldGear')!;
-    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Library · demo']);
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Library · demo']);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
@@ -1555,7 +1557,7 @@ describe('the feel knob catalogue', () => {
 
   // test changed (2026-12-28, lane/prq-on, the switch-on): prq.realOn's default was 0. The casual-games edge stays 0: nobody asked for it yet.
   it('the real PRQ (owner 2026-12-27): on, its casual edge off, each beside its constant, in its own group', () => {
-    for (const [id, want] of [['prq.realOn', [1, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
+    for (const [id, want] of [['prq.realOn', [1, 0, 1, 1]], ['prq.coachSignals', [1, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([...want, 'PRQ · the real rating']);
       expect(k.label + k.hint).not.toMatch(/'/);
@@ -1564,19 +1566,19 @@ describe('the feel knob catalogue', () => {
     }
   });
 
-  it('the lock-on and the crowds (lane/lock-swarm): seven rows, all ship 0 beside their constants, in their own group', () => {
+  it('the lock-on and the crowds (lane/lock-swarm): seven rows beside their constants, in their own group: on since 2026-12-29 (owner), the footwork waits at 0 for its clips', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Combat · lock and crowds');
     expect(rows.map((x) => x.id)).toEqual(['combat.lockAim', 'combat.lockCam', 'combat.lockFeet', 'combat.swarm', 'combat.swarmRoles', 'combat.edgeWarn', 'combat.hordeTurns']);
     for (const k of rows) {
-      expect([k.def, k.min, k.max, k.step], k.id).toEqual([0, 0, 1, 1]);
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual([k.id === 'combat.lockFeet' ? 0 : 1, 0, 1, 1]);
       expect(k.label + k.hint, k.id).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
-  it('magic and strikes ship 1 (owner, 2026-12-28), the fight modes 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
+  it('magic, strikes and the four fight modes ship 1 (owner, 2026-12-28 and 29), the endless horde 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Magic · effects');
-    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 0], ['fx.amount', 1]]);
+    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 1], ['fx.hordeOne', 0], ['fx.amount', 1]]);
     for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
   });
 });

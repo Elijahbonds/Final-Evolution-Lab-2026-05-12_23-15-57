@@ -199,7 +199,7 @@ function sideBend(scene: Scene, sk: Skeleton): AnimationGroup | null {
   // the weighted hand, so the right shoulder rose over the hips and the hanging wrist was keyed through the hip (4.1 cm from the
   // spine line on 32% of the loop). It now leans TOWARD the weight, as the line above says, and the wrist slides down outside the
   // thigh. The free hand was a wrist riding the shoulder across the belly; it is a hand on the hip (a fixed point on the body).
-  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.03, -0.50, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
+  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.09, -0.52, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
   return loop(scene, sk, 'ex_side_bend', 3.0, [at(0, 0), at(32, 1.0), at(32, 1.3), at(-10, 2.2)]);
 }
 

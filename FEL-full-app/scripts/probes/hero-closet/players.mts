@@ -23,6 +23,8 @@ export const PLAYERS: Record<string, Who> = {
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
+  // her in the fitted hijab (lane/cast-one: the hood on a changed head)
+  hijab0: { body: 'kit-female', face: { hairStyle: 'Hijab' } },
   ...(process.env.WHO_FILE ? JSON.parse((process as unknown as { getBuiltinModule(n: string): typeof import('node:fs') }).getBuiltinModule('node:fs').readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // (no import of fs: the probe page of swap-in/entry.mts bundles this file for the browser) more players, by name: { "built": { "doc": … } }
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {

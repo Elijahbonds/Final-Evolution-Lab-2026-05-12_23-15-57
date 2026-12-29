@@ -12,7 +12,8 @@
   "head": 0.945, "head_big": 1.13,
   "macro": {
    "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35,
-   "macrodetails/universal-female-young-maxmuscle-averageweight": 0.18
+   "macrodetails/universal-female-young-maxmuscle-averageweight": 0.18,
+      "breast/female-young-averagemuscle-averageweight-mincup-averagefirmness": 0.4
   },
   "shape": {
    "arms/*-upperarm-scale-horiz-decr": 0.45,
@@ -56,6 +57,7 @@
   "eyes/*-eye-epicanthus-in": 0.1,
   "eyes/*-eye-height2-decr": 0.15,
   "eyebrows/eyebrows-angle-up": 0,
+  "ears/*-ear-scale-decr": 0.5,
   "forehead/forehead-scale-vert-decr": 0.3,
   "neck/neck-scale-horiz-decr": 0.3,
   "neck/neck-scale-depth-decr": 0.2
@@ -237,9 +239,9 @@
    ],
    "hang": 0.0036
   },
-  "fade_side": 0.016
+  "fade_side": 0.012, "ear_clear": [0.80, 1.0]
  },
- "brow": 0.85, "brow_line": [[0.0125, 1.594, 0.0017], [0.02, 1.5954, 0.0024], [0.028, 1.5967, 0.0024], [0.036, 1.5978, 0.0021], [0.043, 1.5977, 0.0015], [0.049, 1.5968, 0.001], [0.056, 1.5955, 0.0005]],
+ "brow": 2.0, "brow_fill": 0.66, "brow_line": [[0.0125, 1.5945, 0.0027], [0.02, 1.5957, 0.0037], [0.028, 1.5968, 0.0037], [0.036, 1.5976, 0.0032], [0.043, 1.5974, 0.0023], [0.049, 1.5965, 0.0015], [0.056, 1.5952, 0.0008]],
  "kit": {
   "number": 11,
   "main": [
@@ -261,12 +263,12 @@
    "jersey": 1.12
   }
  },
- "open_eyes": -0.16,
- "rest": {"mouthSmileLeft": 0.2, "mouthSmileRight": 0.2, "mouthPressLeft": 0.3, "mouthPressRight": 0.3, "browInnerUp": 0.35},
+ "body_split": 0.0132, "open_eyes": -0.06,
+ "rest": {"mouthSmileLeft": 0.36, "mouthSmileRight": 0.36, "mouthPressLeft": 0.12, "mouthPressRight": 0.12, "browInnerUp": 0.5},
  "brow_style": "eyebrow002",
   "cheek": 24,
   "split": [0.0102, 0.016],
-  "phone": { "skin": 0.652, "scalp": 0.1 },
+  "phone": { "skin": 0.628, "scalp": 0.3 },
   "sculpt": [
     [0, 1.566, 0.167, 0, 0.4, 1.0],
     [0, 1.577, 0.16, 0, 0, 0.8],
