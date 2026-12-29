@@ -34,6 +34,7 @@ import { POST as readPOST } from '@/app/api/coach/messages/read/route';
 import { COACH_TRAINING_CONSENT_SINCE } from '@/lib/coach/coachConsent';
 import { coachReplyFor } from '@/lib/coach/coachReply';
 import { QUEUE_PRESETS } from '@/lib/coach/queue';
+import { COACH_THREAD_REFUSAL } from '@/lib/coach/teenGate';
 import { readTeenGate } from '@/lib/coach/teenGateServer';
 import { clientThreadOpen, clientThreadState, openClientIds, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '@/lib/coach/threadConsent';
 import { todayBehindConsent } from '@/lib/coach/todayConsent';
@@ -89,8 +90,8 @@ describe('THE EDGE: the client\'s user record is missing, an accepted coach-trai
   });
 
   it('POST /api/coach/messages and mark-read refuse the coach, a preset as typed words, and nothing is written', async () => {
-    for (const body of [PRESET, 'Meet me after practice']) expect((await say('p-ghost', body)).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
-    expect((await markRead('p-ghost', 'coach-1')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+    for (const body of [PRESET, 'Meet me after practice']) expect((await say('p-ghost', body)).json).toEqual(COACH_THREAD_REFUSAL);
+    expect((await markRead('p-ghost', 'coach-1')).json).toEqual(COACH_THREAD_REFUSAL);
     expect(writesOf(h.spy)).toEqual([]);
   });
 
@@ -144,7 +145,7 @@ describe('RETAINED: existing accounts are judged exactly as before', () => {
     expect(await clientThreadState(db(), 'teen-ok')).toBe('closed');
     cc.since = null;
     expect(await clientThreadState(db(), 'teen-ok')).toBe('closed');
-    expect((await say('p-teen-ok', PRESET)).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+    expect((await say('p-teen-ok', PRESET)).json).toEqual(COACH_THREAD_REFUSAL);
   });
 
   it('an EXISTING account with no birth year of its own still takes the year from its accepted consent (not the edge: the row exists)', async () => {

@@ -71,6 +71,7 @@ import { POST as readPOST } from '@/app/api/coach/messages/read/route';
 import { GET as unreadGET } from '@/app/api/coach/messages/unread/route';
 import { resetReadMarkerProbe } from './messageReads';
 import { QUEUE_PRESETS } from './queue';
+import { COACH_THREAD_REFUSAL } from './teenGate';
 
 /** A guardian consent asked under the coach-training wording (after the suite's go-live day) and accepted. */
 const coachConsent = (o: Partial<{ id: string; menteeId: string; requestedAt: Date; acceptedAt: Date | null; revokedAt: Date | null }> = {}) =>
@@ -191,16 +192,35 @@ describe('the thread before guardian consent (client under 18, or age unknown)',
     const read = await threadGET(get('p1'));
     expect(read.status, `${as} read`).toBe(403);
     const body = await read.json();
-    expect(body).toEqual({ error: 'guardian_consent_required' });
+    const expected = as === 'coach' ? COACH_THREAD_REFUSAL : { error: 'guardian_consent_required' };
+    expect(body).toEqual(expected);
     expect(JSON.stringify(body)).not.toMatch(/msg \d/);
     const write = await threadPOST(postThread({ programId: 'p1', body: 'Meet me after practice.' }));
     expect(write.status, `${as} write`).toBe(403);
-    expect((await write.json()).error).toBe('guardian_consent_required');
+    const written = await write.json();
+    expect(written.error).toBe(expected.error);
+    expect(written).toEqual(expected);
     const mark = await readPOST(post({ programId: 'p1' }));
     expect(mark.status, `${as} mark read`).toBe(403);
+    const marked = await mark.json();
+    expect(marked).toEqual(expected);
+    if (as === 'coach') {
+      for (const refusal of [body, written, marked]) expect(JSON.stringify(refusal)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
+    }
     expect(h.creates).toBe(0);
     expect(h.executed).toEqual([]);
   };
+
+  it('a camp plan drafted a program for a 15-year-old: the coach cannot write, and is not told why', async () => {
+    const year = new Date().getUTCFullYear();
+    const as = (id: string) => { h.session = { user: { id } }; };
+    const say = async () => { const n = h.messages.length; const r = await threadPOST(postThread({ programId: 'p1', body: 'hi' })); return { status: r.status, json: await r.json(), written: h.messages.length - n }; };
+    h.consents = [];
+    h.dobYear = year - 15; as('coach');
+    const r = await say();
+    expect(r).toMatchObject({ status: 403, written: 0, json: { error: 'thread_not_open' } });
+    expect(JSON.stringify(r.json)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
+  });
 
   it('a 15-year-old client with no consent: neither the teen nor the coach reads, writes or marks read', async () => {
     h.consents = [];

@@ -34,6 +34,7 @@ import { GET as programGET } from '@/app/api/coach/programs/[id]/route';
 import { COACH_TRAINING_CONSENT_SINCE } from '@/lib/coach/coachConsent';
 import { coachReplyFor } from '@/lib/coach/coachReply';
 import { QUEUE_PRESETS } from '@/lib/coach/queue';
+import { COACH_THREAD_REFUSAL } from '@/lib/coach/teenGate';
 import { clientThreadOpen, clientThreadState, openClientIds, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '@/lib/coach/threadConsent';
 import { todayBehindConsent } from '@/lib/coach/todayConsent';
 import { openUnreadCounts } from '@/lib/coach/unreadOpen';
@@ -176,7 +177,7 @@ describe('TODAY: the coach-training wording is not live, so every 13 to 17 threa
   it('the teen who WOULD be open after go-live is refused on every route today, and nothing is written', async () => {
     cc.since = null;
     expect((await say('p-teen-coach', 'Can we move Thursday?', 'teen-coach')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
-    expect((await say('p-teen-coach', PRESET)).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+    expect((await say('p-teen-coach', PRESET)).json).toEqual(COACH_THREAD_REFUSAL);
     expect((await markRead('p-teen-coach', 'teen-coach')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
     expect((await loadOne('p-teen-coach', 'teen-coach')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
     expect((await todayBehindConsent(db(), 'teen-coach', today('p-teen-coach'))).closed).toBe(true);
@@ -203,8 +204,8 @@ describe('POST /api/coach/messages (owner\'s answer 1: a consented teen can mess
   it('a camp-only consent, a withdrawn one, a pending one, none, no birth year, under 13: closed to BOTH sides', async () => {
     for (const c of ['teen-camp', 'teen-withdrawn', 'teen-pending', 'teen-none', 'eighteen', 'blank', 'kid']) {
       expect((await say(`p-${c}`, 'hello coach', c)).json, `${c} as the client`).toEqual({ error: THREAD_CONSENT_REQUIRED });
-      expect((await say(`p-${c}`, PRESET)).json, `${c} as the coach, a preset`).toEqual({ error: THREAD_CONSENT_REQUIRED });
-      expect((await say(`p-${c}`, TYPED)).json, `${c} as the coach, typed`).toEqual({ error: THREAD_CONSENT_REQUIRED });
+      expect((await say(`p-${c}`, PRESET)).json, `${c} as the coach, a preset`).toEqual(COACH_THREAD_REFUSAL);
+      expect((await say(`p-${c}`, TYPED)).json, `${c} as the coach, typed`).toEqual(COACH_THREAD_REFUSAL);
       expect((await markRead(`p-${c}`, c)).status, `${c} mark read`).toBe(403);
     }
     expect(writesOf(h.spy)).toEqual([]);

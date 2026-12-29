@@ -6,6 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
+import { POST as reviewPOST } from '@/app/api/coach/review/route';
 
 const h = vi.hoisted(() => ({ user: null as string | null, spy: null as any }));
 
@@ -31,6 +33,7 @@ import { NextRequest } from 'next/server';
 import { POST as messagesPOST } from '@/app/api/coach/messages/route';
 import { GET as programGET } from '@/app/api/coach/programs/[id]/route';
 import { QUEUE_PRESETS } from '@/lib/coach/queue';
+import { COACH_THREAD_REFUSAL } from '@/lib/coach/teenGate';
 import { clientThreadState, coachWordsAllowed, openClientIds, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '@/lib/coach/threadConsent';
 import { closedToday, todayBehindConsent } from '@/lib/coach/todayConsent';
 import { openUnreadCounts } from '@/lib/coach/unreadOpen';
@@ -140,7 +143,7 @@ describe('POST /api/coach/messages: presets only to a teen\'s thread, on the ser
   });
   it('a CAMP-ONLY consent: the thread is closed to a preset as to typed words, from the coach and from the teen', async () => {
     cc.since = CAMP_ONLY;
-    for (const body of [PRESET, TYPED]) expect((await say('p-teen-ok', body)).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+    for (const body of [PRESET, TYPED]) expect((await say('p-teen-ok', body)).json).toEqual(COACH_THREAD_REFUSAL);
     expect((await say('p-teen-ok', 'Can we move Thursday?', 'teen-ok')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
     expect(writesOf(h.spy)).toEqual([]);
   });
@@ -149,8 +152,10 @@ describe('POST /api/coach/messages: presets only to a teen\'s thread, on the ser
     expect(r.status).toBe(200);
     expect(r.json.message).toMatchObject({ body: TYPED, fromCoach: true });
   });
-  it('the closed thread still answers guardian_consent_required, to a preset as to typed words', async () => {
-    for (const p of ['p-teen-none', 'p-blank']) for (const body of [PRESET, TYPED]) expect((await say(p, body)).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+  it('the closed thread still answers the coach with the neutral refusal, to a preset as to typed words', async () => {
+    for (const p of ['p-teen-none', 'p-blank']) for (const body of [PRESET, TYPED]) expect((await say(p, body)).json).toEqual(COACH_THREAD_REFUSAL);
+    expect((await say('p-teen-none', 'hello coach', 'teen-none')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
+    expect((await say('p-blank', 'hello coach', 'blank')).json).toEqual({ error: THREAD_CONSENT_REQUIRED });
     expect(writesOf(h.spy)).toEqual([]);
   });
   it('the rule is on the coach\'s words: the consented teen\'s own message is written (owner\'s answer 1: a consented teen can message their coach)', async () => {
@@ -268,21 +273,137 @@ describe('the coach-side writers that post into a thread from elsewhere (pinned 
   it('an automation with the coach\'s own text skips a teen, as a closed gate does', () => {
     before('lib/coach/automations/server.ts', /if \(!gate\.ok \|\| \(gate\.band === 'teen' && !!a\.text\)\) \{/);
   });
-  it('the team fee was already adults only (unchanged), and these six are every writer there is', () => {
+  it('the exercise review comment: the consent read and the presets check sit before the write', () => {
+    before('app/api/coach/review/route.ts', /if \(state === 'closed'\)/, 'prisma.exerciseLog.update(');
+    before('app/api/coach/review/route.ts', /if \(!coachWordsAllowed\(state, comment, QUEUE_PRESET_LINES\)\)/, 'prisma.exerciseLog.update(');
+    before('app/api/coach/review/route.ts', /const state = await clientThreadState\(prisma, program\.clientId\)/, 'prisma.exerciseLog.update(');
+  });
+  const writesCoachComment = (file: string): boolean => {
+    const s = src(file);
+    if (!s.includes('coachComment')) return false;
+    const f = ts.createSourceFile(file, s, ts.ScriptTarget.Latest, true);
+    const isComment = (name: string) => /^(?:coachComment|coachCommentAt)$/.test(name.replace(/['"]/g, ''));
+    let found = false;
+    const visit = (n: import('typescript').Node) => {
+      if ((ts.isPropertyAssignment(n) || ts.isShorthandPropertyAssignment(n)) && isComment(n.name.getText(f))) {
+        if (ts.isPropertyAssignment(n) && n.initializer.kind === ts.SyntaxKind.NullKeyword) { ts.forEachChild(n, visit); return; }
+        for (let p: import('typescript').Node | undefined = n.parent; p; p = p.parent) {
+          if (ts.isPropertyAssignment(p)) {
+            const key = p.name.getText(f).replace(/['"]/g, '');
+            if (['data', 'create', 'createMany', 'update', 'upsert'].includes(key)) { found = true; break; }
+            if (['where', 'select', 'orderBy'].includes(key)) break;
+          }
+        }
+      }
+      if (ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        if (/(?:\.|\[['"])coachComment(?:At)?\b/.test(n.left.getText(f))) found = true;
+      }
+      if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && /\b(?:UPDATE|INSERT)\b/i.test(n.text) && n.text.includes('coachComment')) found = true;
+      ts.forEachChild(n, visit);
+    };
+    visit(f);
+    return found;
+  };
+  it('the team fee was already adults only (unchanged), and these are every writer there is', () => {
     expect(src('lib/coach-business/teamFee.ts')).toMatch(/if \(!a\.adult\) \{ out\.skippedMinor\+\+; continue; \}/);
     const writers: string[] = [];
+    const commentWriters: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(path.resolve(__dirname, '../..', dir), { withFileTypes: true })) {
         const rel = `${dir}/${e.name}`;
         if (e.isDirectory()) { if (e.name !== 'generated' && e.name !== 'node_modules') walk(rel); continue; }
         if (!/\.(ts|tsx)$/.test(e.name) || /\.test\./.test(e.name)) continue;
-        if (/programMessage\.(create|createMany|upsert)\(/.test(src(rel))) writers.push(rel);
+        if (writesCoachComment(rel)) commentWriters.push(rel);
+        if (/programMessage\.(create|createMany|upsert)\(/.test(src(rel)) || writesCoachComment(rel)) writers.push(rel);
       }
     };
     walk('app'); walk('lib'); walk('server');
+    expect(commentWriters.sort()).toEqual(['app/api/coach/review/route.ts']);
     expect(writers.sort()).toEqual([
-      'app/api/coach/messages/route.ts', 'lib/coach-business/teamFee.ts', 'lib/coach/automations/server.ts', 'lib/coach/formReview/server.ts',
+      'app/api/coach/messages/route.ts',
+      'app/api/coach/review/route.ts', 'lib/coach-business/teamFee.ts', 'lib/coach/automations/server.ts', 'lib/coach/formReview/server.ts',
       'lib/coach/live/server.ts', 'lib/coach/weeklyDraft/approve.ts', 'lib/group-booking/server.ts',
     ]);
+  });
+});
+
+describe('POST /api/coach/review: the comment on an exercise follows the thread rule', () => {
+  beforeEach(() => {
+    h.spy.tables.exerciseLog = [...h.spy.tables.coachingProgram.map((p: any) => p.clientId), 'ghost', 'kid'].map((c: string) => ({
+      id: 'log-' + c, coachComment: null, coachCommentAt: null, clientSession: { program: { coachId: 'coach-1', clientId: c } },
+    }));
+    seedUser(h.spy, 'kid', THIS_YEAR - 12);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  async function review(c: string, comment: unknown, as: string | null = 'coach-1') {
+    h.user = as;
+    const res = await reviewPOST(new NextRequest('http://fel.test/api/coach/review', {
+      method: 'POST', body: JSON.stringify({ exerciseLogId: 'log-' + c, comment }), headers: { 'content-type': 'application/json' },
+    }));
+    return { status: res.status, json: await res.json() as Record<string, any> };
+  }
+  const logOf = (c: string) => h.spy.tables.exerciseLog.find((l: any) => l.id === 'log-' + c);
+
+  it('a verified adult: the coach may write any comment', async () => {
+    expect((await review('adult', TYPED)).status).toBe(200);
+    expect(logOf('adult').coachComment).toBe(TYPED);
+    expect(writesOf(h.spy)).toEqual(['exerciseLog.update']);
+  });
+  it('a consented teen, and 18 by calendar year: typed comments are refused, whole preset lines are stored', async () => {
+    for (const c of ['teen-ok', 'eighteen']) {
+      for (const text of [TYPED, PRESET + ' ' + TYPED]) {
+        const r = await review(c, text);
+        expect(r.status, c).toBe(403);
+        expect(r.json, c).toEqual({ error: THREAD_PRESETS_ONLY });
+      }
+      expect(logOf(c).coachComment).toBeNull();
+    }
+    expect(writesOf(h.spy)).toEqual([]);
+    for (const c of ['teen-ok', 'eighteen']) {
+      for (const p of Object.values(QUEUE_PRESETS).flat()) expect((await review(c, p.text)).status, p.id).toBe(200);
+      expect(logOf(c).coachComment).toBe(Object.values(QUEUE_PRESETS).flat().at(-1)!.text);
+    }
+  });
+  it('closed threads refuse typed comments and presets alike, and the coach is not told why', async () => {
+    const refused = async (c: string) => {
+      for (const text of [TYPED, PRESET]) {
+        const r = await review(c, text);
+        expect(r.status, c).toBe(403);
+        expect(r.json, c).toEqual(COACH_THREAD_REFUSAL);
+        expect(JSON.stringify(r.json)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
+      }
+    };
+    for (const c of ['teen-none', 'blank', 'ghost', 'kid']) await refused(c);
+    for (const since of [CAMP_ONLY, null]) { cc.since = since; await refused('teen-ok'); }
+    cc.since = new Date('2026-01-01');
+    h.spy.tables.guardianConsent.find((g: any) => g.menteeId === 'teen-ok').revokedAt = new Date();
+    await refused('teen-ok');
+    expect(writesOf(h.spy)).toEqual([]);
+  });
+  it('a missing adult account, which the older gate passes, is closed by the thread state', async () => {
+    // No user row: the account itself must exist before a comment is stored.
+    seedAcceptedGuardian(h.spy, 'ghost', THIS_YEAR - 15);
+    const r = await review('ghost', PRESET);
+    expect(r.status).toBe(403);
+    expect(r.json).toEqual(COACH_THREAD_REFUSAL);
+    expect(writesOf(h.spy)).toEqual([]);
+  });
+  it('a failed age read closes the review comment, even for an adult', async () => {
+    const original = h.spy.tables.user;
+    Object.defineProperty(h.spy.tables, 'user', { configurable: true, get() { throw new Error('user is offline'); } });
+    try {
+      const r = await review('adult', TYPED);
+      expect(r.status).toBe(403);
+      expect(r.json).toEqual(COACH_THREAD_REFUSAL);
+      expect(writesOf(h.spy)).toEqual([]);
+    } finally {
+      Object.defineProperty(h.spy.tables, 'user', { configurable: true, writable: true, enumerable: true, value: original });
+    }
+  });
+  it('only the program coach may comment', async () => {
+    expect((await review('adult', TYPED, null)).status).toBe(401);
+    expect((await review('adult', TYPED, 'adult')).status).toBe(403);
+    expect((await review('nobody', TYPED)).status).toBe(404);
+    expect(writesOf(h.spy)).toEqual([]);
   });
 });

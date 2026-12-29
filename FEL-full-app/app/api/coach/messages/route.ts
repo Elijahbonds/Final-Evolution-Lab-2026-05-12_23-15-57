@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { currentUserId, bad } from '@/lib/camp/server';
 import { accessRole, validateMessage } from '@/lib/coach/loop';
 import { threadGateRefusal } from '@/lib/coach/teenGateServer';
+import { COACH_THREAD_REFUSAL } from '@/lib/coach/teenGate';
 import { decorateThread, threadReadStates, type RawDb } from '@/lib/coach/messageReads';
 import { clientThreadOpen, clientThreadState, coachWordsAllowed, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '@/lib/coach/threadConsent';
 import { QUEUE_PRESETS } from '@/lib/coach/queue';
@@ -25,7 +26,10 @@ async function programFor(programId: string, userId: string) {
   if (!accessRole(p, userId)) return { error: bad('forbidden', 403) };
   // SAFETY FIX (owner 2026-12-28): a client under 18 (or of unknown age) needs the guardian's accepted consent before
   // EITHER side reads or writes this thread; lib/coach/threadConsent.ts, the same reads a camp plan's 'activate' makes
-  if (!(await clientThreadOpen(prisma, p.clientId))) return { error: bad(THREAD_CONSENT_REQUIRED, 403) };
+  if (!(await clientThreadOpen(prisma, p.clientId))) {
+    // Only the client learns why; the coach gets the neutral refusal.
+    return { error: userId === p.clientId ? bad(THREAD_CONSENT_REQUIRED, 403) : NextResponse.json(COACH_THREAD_REFUSAL, { status: 403 }) };
+  }
   return { program: p };
 }
 
@@ -73,7 +77,7 @@ export async function POST(req: NextRequest) {
   // be one of the queue's own preset lines, whole. The client's own messages are not touched by this rule.
   if (userId === r.program.coachId && userId !== r.program.clientId) {
     const state = await clientThreadState(prisma, r.program.clientId);
-    if (state === 'closed') return bad(THREAD_CONSENT_REQUIRED, 403);
+    if (state === 'closed') return NextResponse.json(COACH_THREAD_REFUSAL, { status: 403 });
     if (!coachWordsAllowed(state, text, QUEUE_PRESET_LINES)) return bad(THREAD_PRESETS_ONLY, 403);
   }
   const m = await prisma.programMessage.create({

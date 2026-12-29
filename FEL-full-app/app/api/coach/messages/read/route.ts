@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { currentUserId, bad } from '@/lib/camp/server';
 import { accessRole } from '@/lib/coach/loop';
 import { markThreadRead, type RawDb } from '@/lib/coach/messageReads';
+import { COACH_THREAD_REFUSAL } from '@/lib/coach/teenGate';
 import { clientThreadOpen, THREAD_CONSENT_REQUIRED } from '@/lib/coach/threadConsent';
 
 /**
@@ -22,6 +23,8 @@ export async function POST(req: NextRequest) {
   if (!p) return bad('not_found', 404);
   if (!accessRole(p, userId)) return bad('forbidden', 403);
   // SAFETY FIX (owner 2026-12-28): a thread that may not be read cannot be marked read (lib/coach/threadConsent.ts)
-  if (!(await clientThreadOpen(prisma, p.clientId))) return bad(THREAD_CONSENT_REQUIRED, 403);
+  if (!(await clientThreadOpen(prisma, p.clientId))) {
+    return userId === p.clientId ? bad(THREAD_CONSENT_REQUIRED, 403) : NextResponse.json(COACH_THREAD_REFUSAL, { status: 403 });
+  }
   return NextResponse.json(await markThreadRead(prisma as unknown as RawDb, p.id, userId));
 }
