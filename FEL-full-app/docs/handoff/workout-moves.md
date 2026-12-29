@@ -1,6 +1,6 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
-**For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) once its check is green; the result goes here. Later commits are for the next version.
+**For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
 ## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
 
@@ -47,7 +47,7 @@ neck, and the abs. Neck Press is also still open to young players, where the oth
 **Changed tests (flag).** `search.test.ts` used Decline Reverse Crunch as its exercise with no demo (red on e8fb49948: it has one since the ninth entry); now Suspended Reverse Crunch, with one more check. `generator.test.ts`
 lets these two entries carry the owner's words.
 
-**Sha:** cc7a1150d. **CI:** running; result to follow here.
+**Sha:** cc7a1150d. **CI:** all green on 9e8ab51df, the build included.
 
 ## 2026-12-29, ninth entry: 31 more approved exercises have a demo (146 -> 115 without one)
 
