@@ -12,6 +12,10 @@ from numba import njit
 MM = 2.0                                             # one pixel, in millimetres
 # assumption: the bars. Set between a known-good and a known-bad character; the tear bar is RETIRED_ATHLETES' (20 cm, no edge past it).
 BARS = dict(open_cm2=6.0, hem_cm2=20.0, through_cm2=4.0, torn=0, no_normal=0, eye_white=.20)
+# assumption: the bars of loose clothes (an opponent's tee and wide shorts, 2026-12-29), looser than a jersey's on two points because these are how the clothes are cut, not
+# holes in them: `lining` is cloth seen from the inside through its own trouser leg, cuff or collar, and a raised arm pulls a thread or two under a wide sleeve a little
+# further. What is not such an opening is held to the same 6 cm2 as ever, and `fold` is new: skin seen through a sleeve that has folded open, which the old check missed.
+LOOSE = dict(lining_cm2=70.0, thread_cm=24.0, fold_cm2=4.0)
 FLAT = ('eyes', 'teeth', 'hair.brows', 'lashes')     # the parts that need no normal map
 
 NOT_HIM = ('meshy_ball', 'player_ring', 'Body_under')              # hung under him in the game: the ball (parked 100 m down) and the ring on the floor; and the skin under his clothes, which no mode draws
@@ -35,6 +39,7 @@ class Dump:
         for i, p in enumerate(s.parts): f = arr(p['idx'], np.uint32).reshape(-1, 3).astype(np.int64); s.F.append(f + o); s.part.append(np.full(len(f), i)); s.off.append(o); o += len(arr(first[i], np.float32)) // 3
         s.F = np.concatenate(s.F); s.part = np.concatenate(s.part); s.poses = {k: np.concatenate([arr(x, np.float32).reshape(-1, 3) for x in v]).astype(float) for k, v in q['poses'].items()}
         kind = lambda m: 'skin' if m.startswith('skin') else 'cloth' if m.split('.')[0] in ('jersey', 'shorts', 'shoes', 'sock', 'kitsole') else 'eyes' if m.startswith('eyes') else 'other'
+        s.loose = bool(q.get('loose'))
         s.kind = np.array([kind((p['mat'] or '').lower()) for p in s.parts])
 def posed(path):
     """A dump made from a built file: every part of it on the recorded game poses."""
@@ -46,7 +51,7 @@ def posed(path):
         if m['name'].startswith('eyes'): t = g.j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; i = t.get('source', t.get('extensions', {}).get('EXT_texture_webp', {}).get('source')); v = g.j['bufferViews'][g.j['images'][i]['bufferView']]; o = v.get('byteOffset', 0); im = np.asarray(Image.open(io.BytesIO(g.bin[o:o + v['byteLength']])).convert('RGBA')); e['size'] = [im.shape[1], im.shape[0]]; e['px'] = b64(im)
         parts.append(e); W = dense_w(d['j'], d['w'])
         for k, q in Q.items(): poses[k].append(b64(skin(d['p'], W, game_pose(q, g)).astype(np.float32)))
-    return dict(parts=parts, poses=poses)
+    return dict(parts=parts, poses=poses, loose=any(n.get('extras', {}).get('role') == 'opponent' for n in g.j['nodes']))
 def views(P, F, n=8):
     """Each side: per pixel the nearest triangle (-1 = none) and which way it faces."""
     c = (P[F].reshape(-1, 3).min(0) + P[F].reshape(-1, 3).max(0)) / 2; tid = np.arange(len(F))
@@ -79,22 +84,43 @@ def hems(P, F, cloth):
         q = at[np.unique(u[lab[u[:, 0]] == l])]; span = np.ptp(q, 0)
         if .40 < q[:, 1].mean() < 1.0 and span[1] < .10 and max(span[0], span[2]) > .12: out[f[(cKDTree(q).query(m)[0] < .10) & (m[:, 1] < q[:, 1].max() + .10)]] = True
     return out
+def rims(P, F, cloth, part):
+    """The last centimetre or two of cloth round every opening of what he wears."""
+    from hlib import weld_ids; from scipy.spatial import cKDTree
+    f = np.flatnonzero(cloth); vp = np.zeros(len(P), int); vp[F.ravel()] = np.repeat(part, 3); w = np.unique(weld_ids(P) * 100 + vp, return_inverse=True)[1]; G = w[F[f]]; e = np.sort(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]), 1); e = e[e[:, 0] != e[:, 1]]; u, n = np.unique(e, axis=0, return_counts=True); at = np.zeros((w.max() + 1, 3)); at[w] = P; out = np.zeros(len(F), bool)
+    if (n == 1).any(): out[f] = cKDTree(at[np.unique(u[n == 1])]).query(P)[0][F[f]].min(1) < .018
+    return out
+def patches(on, ib, cloth, rim, depth):
+    """Each patch of `on` in a picture → (label picture, pixels, how much of the cloth right round it is the rim of an opening, whether it is cloth all round, how far it lies behind that cloth)."""
+    from scipy.ndimage import label, binary_dilation
+    b3 = np.ones((3, 3)); lb, k = label(on, b3); t = np.maximum(ib, 0); r = np.zeros((k + 1, 4)); ring = binary_dilation(on, b3) & ~on
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): q = np.roll(lb, (dy, dx), (0, 1)); z = ring & (q > 0); c = z & (ib >= 0) & cloth[t]; r[:, 0] += np.bincount(q[c], minlength=k + 1); r[:, 1] += np.bincount(q[c], rim[t[c]], minlength=k + 1); r[:, 2] += np.bincount(q[z & ~c], minlength=k + 1); r[:, 3] += np.bincount(q[c], depth[t[c]], minlength=k + 1)
+    n = np.bincount(lb.ravel(), minlength=k + 1); n[0] = 0; own = np.bincount(lb[on], depth[t[on]], minlength=k + 1) / np.maximum(n, 1); return lb, n, r[:, 1] / np.maximum(r[:, 0], 1), r[:, 2] == 0, own - r[:, 3] / np.maximum(r[:, 0], 1)
 def check(d):
     from scipy.ndimage import label
     still = next((k for k in d.poses if 'idle' in k), next(iter(d.poses))); P0, F = d.poses[still], d.F; k = d.kind[d.part]; skin, cloth = k == 'skin', k == 'cloth'; cm2 = (MM / 10) ** 2; hid = under_cloth(P0, F, skin, cloth); hem = hems(P0, F, cloth & np.array([p.get('both', False) for p in d.parts])[d.part])
     sign = np.zeros(len(d.parts))                    # the game mirrors bodies: which way is 'out' is read off each part, standing still
     for ib, fb in views(P0, F): m = ib >= 0; np.add.at(sign, d.part[ib[m]], fb[m])
-    sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., hem_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={})
+    sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., hem_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={}); LS = d.loose; thread = LOOSE['thread_cm'] / 100 if LS else .20
+    if LS: out.update(lining_cm2=0., fold_cm2=0.); rim = rims(P0, F, cloth, d.part)
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); L0 = np.linalg.norm(P0[e[:, 0]] - P0[e[:, 1]], axis=1)
     for name, P in d.poses.items():
-        L = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) - L0; out['torn'] = max(out['torn'], int((L > .20).sum())); out['worst_cm'] = max(out['worst_cm'], round(float(L.max() * 100), 1))
+        L = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) - L0; out['torn'] = max(out['torn'], int((L > thread).sum())); out['worst_cm'] = max(out['worst_cm'], round(float(L.max() * 100), 1))
         for v, (ib, fb) in enumerate(views(P, F)):
             m = ib >= 0; t = ib[m]; inside = (fb[m] * sign[d.part[t]] < 0) & (skin[t] | cloth[t]); hang = inside & hem[t]; mk = np.zeros(ib.shape, bool); mk[m] = inside & ~hang; lb, nl = label(mk, np.ones((3, 3))); a = float(np.bincount(lb[mk]).max() * cm2) if nl else 0.;      # a hole is one patch: specks along the shoes' layers do not add up to one
+            if LS:
+                a_ = 2 * np.pi * v / 8; z = P[F].mean(1) @ np.array([np.sin(a_), 0, np.cos(a_)]); on = np.zeros(ib.shape, bool); on[m] = inside; own = np.zeros(ib.shape, bool); own[m] = skin[t]; lb, n, edge, _, _ = patches(on, ib, cloth, rim, z); thr = edge >= .15; big = lambda q: (int(np.argmax(q)), round(float(q.max() * cm2), 1)) if len(q) else (0, 0.); hang = hang & False
+                i, x = big(n * thr); a = 0.
+                if x > out['lining_cm2']: out['lining_cm2'] = x; out['where']['lining_cm2'] = f'{name}, {v * 45} deg round'
+                i, x = big(n * ~thr); a = x; inside = (lb == i)[m] if i else inside
+                lb, n, edge, shut, back = patches(own, ib, cloth, rim, z); i, x = big(n * (edge < .30) * shut * (back > .003))
+                if x > out['fold_cm2']: out['fold_cm2'] = x; out['where']['fold_cm2'] = f'{name}, {v * 45} deg round'
             c_ = float(hang.sum() * cm2); b = float(hid[t].sum() * cm2)
             for key, x in (('open_cm2', a), ('hem_cm2', c_), ('through_cm2', b)):
                 if x > out[key]: out[key] = round(x, 1); part = np.bincount(d.part[t[inside & ~hang if key[0] == 'o' else hang if key[0] == 'h' else hid[t]]]).argmax(); out['where'][key] = f'{name}, {v * 45} deg round, {d.parts[part]["name"]}'
     bad = [p['name'] for p in d.parts if not p['normalMap'] and not (p['mat'] or '').lower().startswith(FLAT)]; out['no_normal'] = len(bad); out['where']['no_normal'] = bad; out['eye_white'] = white(d, P0)
-    out['fails'] = [k for k in ('open_cm2', 'hem_cm2', 'through_cm2', 'torn', 'no_normal') if out[k] > BARS[k]] + ([] if out['eye_white'] is None or out['eye_white'] >= BARS['eye_white'] else ['eye_white']); return out
+    out['fails'] = [k for k in ('open_cm2', 'hem_cm2', 'through_cm2', 'torn', 'no_normal') if out[k] > BARS[k]] + [k for k in ('lining_cm2', 'fold_cm2') if LS and out[k] > LOOSE[k]] + ([] if out['eye_white'] is None or out['eye_white'] >= BARS['eye_white'] else ['eye_white']); return out
 def white(d, P):
     """Of the eyes that show between the lids: how much is white. None: the pictures of this side could not be read (say so, do not pass it)."""
     i = next((i for i, p in enumerate(d.parts) if d.kind[i] == 'eyes'), None)
