@@ -376,7 +376,7 @@ if (isMain) {
   ok(hideM === 360 && showM === 320, `the shell's streaming distances are as tuned (hide ${hideM}, show ${showM}): the cull uses them, it does not move them`);
   ok(CITY_VENICE_CULL === 1, 'city.veniceCull ships at 1');
   ok(CITY_VENICE_BATCH === 1, 'city.veniceBatch ships at 1');
-  ok(/const cull = streamOn && cityVeniceCullOn\(\) \? mountVeniceCull\(ctx\.scene, hub\.root, VENICE_HIDE_M, cityVeniceBatchOn\(\)\) : null;/.test(mode)
+  ok(/const cull = streamOn && cityVeniceCullOn\(\) \? mountVeniceCull\(ctx\.scene, hub\.root, VENICE_HIDE_M, cityVeniceBatchOn\(\), cityVeniceFarOn\(\)\) : null;/.test(mode)
     && /cull\?\.frame\(cam\?\.x \?\? p\.x, cam\?\.z \?\? p\.z, !inPark\(p\.x, p\.z\)\);/.test(mode), 'the mode culls Venice piece by piece from the camera every frame, at the hide distance, never in the park');
   // the same picture: the city's haze (the golden hour's, thickened on Venice by look.zoneHaze) leaves ~2 % of a piece's colour at the
   // hide distance; its control: at the show distance it leaves more than twice that (what the cull still draws is seen)
