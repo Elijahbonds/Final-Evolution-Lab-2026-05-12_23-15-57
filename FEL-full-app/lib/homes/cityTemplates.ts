@@ -19,7 +19,7 @@ export interface BuildingTemplate {
   folk: readonly Folk[];
   make(): BuildDoc;
 }
-type Row = readonly [k: ThingKind, x: number, z: number, t?: Turn, col?: number];
+export type Row = readonly [k: ThingKind, x: number, z: number, t?: Turn, col?: number];
 interface Plan {
   id: string; use: BuildUse; w: number; d: number; floors: number;
   wall: { m: number; col: number }; front: { m: number; col: number }; trim: number; floor: { m: number; col: number }; roof: { kind: 'flat' | 'gable' | 'hip'; col: number };

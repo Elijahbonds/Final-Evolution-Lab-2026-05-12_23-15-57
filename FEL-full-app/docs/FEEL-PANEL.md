@@ -10779,6 +10779,7 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 | `homes.upstairs` | **0** | 1 = "Second floor" in the build tool: stairs you walk up, rooms upstairs, a roof you can land on. 0 = one floor, as before |
 | `homes.unlocks` | **0** | 1 = the second floor (chapter 1, or 2 training weeks) and the coast plot (chapter 2, or 4 weeks) are earned; never coins, and never taken back. 0 = open |
 | `homes.visits` | **0** | 1 = you may open your door to your party; a member taps Visit and your house stands on their plot until one of you ends it. Party only, nothing typed, nothing kept. Needs the party server redeployed (`p_home`) and, to see each other, `city.presence` |
+| `homes.coast` | **0** | 1 = a second plot on the Coast, behind the beach north of the town, facing the sea: a home of its own, kept beside the first. 0 = the Coast exactly as it was |
 | `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
 
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)

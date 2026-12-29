@@ -19,6 +19,8 @@ export const HOMES_UPSTAIRS = 0;
 export const HOMES_UNLOCKS = 0;
 /** homes.visits: 1 = you may open your door to your party, and visit a member whose door is open (visits.ts). Needs a party server that has `p_home`. */
 export const HOMES_VISITS = 0;
+/** homes.coast: 1 = a second plot, on the coast, with a home of its own (coastPlot.ts). Needs homes.on. */
+export const HOMES_COAST = 0;
 /** homes.account: 1 = a home may also be kept on the account. 0 until the owner answers (docs/HOMES-CITIES-PLAN.md section 12). */
 export const HOMES_ACCOUNT = 0;
 
@@ -32,4 +34,5 @@ export const homesNexusOn = (): boolean => feel('homes.nexus', HOMES_NEXUS) >= 0
 export const homesUpstairsOn = (): boolean => homesOn() && feel('homes.upstairs', HOMES_UPSTAIRS) >= 0.5;
 export const homesUnlocksOn = (): boolean => homesOn() && feel('homes.unlocks', HOMES_UNLOCKS) >= 0.5;
 export const homesVisitsOn = (): boolean => homesOn() && feel('homes.visits', HOMES_VISITS) >= 0.5;
+export const homesCoastOn = (): boolean => homesOn() && feel('homes.coast', HOMES_COAST) >= 0.5;
 export const homesAccountOn = (): boolean => homesOn() && feel('homes.account', HOMES_ACCOUNT) >= 0.5;

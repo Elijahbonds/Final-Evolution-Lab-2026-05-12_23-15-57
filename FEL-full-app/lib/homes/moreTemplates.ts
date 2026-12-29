@@ -6,12 +6,11 @@
  * it over, in the world's metres, wherever the template stands. Pure. Every place is a first-cut layout ([TUNE]).
  */
 import { cloneBuild, emptyBuild, type BuildDoc, type BuildSocket, type BuildUse, type Turn } from './doc';
-import type { PartKind, ThingKind } from './catalog';
-import { cityTemplate as T, type BuildingTemplate } from './cityTemplates';
+import type { PartKind } from './catalog';
+import { cityTemplate as T, type BuildingTemplate, type Row } from './cityTemplates';
 import type { TravelPiece } from '@/lib/adventure/travel/templates';
 import { turnXZ } from './plan';
 
-type Row = readonly [k: ThingKind, x: number, z: number, t?: Turn, col?: number, y?: number];
 interface Ground { id: string; use: BuildUse; size: [number, number]; trim: number; /** what lies on each square (null: bare ground) */ tile(x: number, z: number): readonly [PartKind, number] | null; /** a fence round it, with gates at these squares of the front */ fence?: { col: number; gates: readonly number[] }; things: readonly Row[]; sockets?: ReadonlyArray<Omit<BuildSocket, 'id'>> }
 
 /** An open place: no house, only ground and what stands on it. */
@@ -22,7 +21,7 @@ function ground(g: Ground, o: Pick<BuildingTemplate, 'name' | 'line' | 'opens'>)
     d.template = g.id; d.trim = g.trim;
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { const t = g.tile(x, z); if (t) d.parts.push({ id: id('g'), p: t[0], c: [x, 0, z], t: 0, m: 0, col: t[1] }); }
     if (g.fence) { const { col, gates } = g.fence; for (let x = 0; x < W; x++) { d.parts.push({ id: id('y'), p: 'fence', c: [x, 0, 0], t: 2, m: 0, col }); d.parts.push({ id: id('y'), p: gates.includes(x) ? 'gate' : 'fence', c: [x, 0, D - 1], t: 0, m: 0, col }); } for (let z = 0; z < D; z++) for (const [x, t] of [[0, 3], [W - 1, 1]] as const) d.parts.push({ id: id('y'), p: 'fence', c: [x, 0, z], t, m: 0, col }); }
-    for (const [k, x, z, t = 0, col = 0, y = 0] of g.things) d.items.push({ id: id('i'), k, at: [x, y, z], t, col });
+    for (const [k, x, z, t = 0, col = 0] of g.things) d.items.push({ id: id('i'), k, at: [x, 0, z], t, col });
     for (const s of g.sockets ?? []) d.sockets.push({ ...s, id: id('s') });
     return d;
   };

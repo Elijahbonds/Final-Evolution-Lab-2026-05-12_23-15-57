@@ -29,7 +29,8 @@ const useHomeUi = () => useSyncExternalStore(homeUi.subscribe, homeUi.getSnapsho
 const ask = (a: HomeAsk): void => homeUi.ask(a);
 
 /** The two switches, read on the client after mount; and the signed-in player's own mastery, asked for once, for the trophy wall. */
-export function useHomes(signedIn: boolean): { on: boolean; build: boolean; building: boolean; indoors: boolean; seated: boolean } {
+/** `account` false: a home that is not the account's (the coast's). */
+export function useHomes(signedIn: boolean, account = true): { on: boolean; build: boolean; building: boolean; indoors: boolean; seated: boolean } {
   const [s, setS] = useState({ on: false, build: false });
   useEffect(() => { setS({ on: homesOn(), build: homesBuildOn() }); }, []);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function useHomes(signedIn: boolean): { on: boolean; build: boolean; buil
     return () => { live = false; };
   }, [s.on, signedIn]);
   const ui = useHomeUi(), building = s.on && !!ui.building;
-  useHomeAccount(s.on && signedIn, building);
+  useHomeAccount(account && s.on && signedIn, building);
   return { ...s, building, indoors: ui.at === 'in', seated: s.on && !!ui.live?.seated };
 }
 
@@ -166,7 +167,7 @@ function Swatches({ list, on, pick, id }: { list: ReadonlyArray<{ name: string; 
 }
 const small = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl bg-fel-backdrop-75 px-3 text-sm font-bold text-white disabled:opacity-40';
 
-export function HomeBuildLayer() {
+export function HomeBuildLayer({ account = true }: { account?: boolean } = {}) {
   const ui = useHomeUi();
   const [tab, setTab] = useState<Tab>('living');
   const [sure, setSure] = useState<string | null>(null);
@@ -292,7 +293,7 @@ export function HomeBuildLayer() {
                     </button>
                   ))}
                   {ui.spare && <button type="button" data-testid="home-spare" onClick={() => ask({ do: 'spare' })} className="min-h-[44px] rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">Swap with the home in the spare slot</button>}
-                  <HomeAccountCopy />
+                  {account && <HomeAccountCopy />}
                 </div>
               )}
             </div>

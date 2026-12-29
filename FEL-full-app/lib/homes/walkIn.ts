@@ -19,7 +19,7 @@ import { layersView, type HomeSkin, type LayersView } from './view';
 
 /** Made ready within `ready` m of the door (let go past `drop`); the leaf opens within `open`; the melt and the swing take so many seconds. [TUNE] */
 export const WALK = { ready: 14, drop: 22, open: 2.7, melt: 0.35, swing: 0.45, angle: 1.75, lift: 0.045 } as const;
-export interface Stand { x: number; z: number; t: number }
+export interface Stand { x: number; z: number; t: number; /** its floor (absent: 0) */ y?: number }
 /** A document's point in the city, and back. */
 export const placeAt = (s: Stand, x: number, z: number): [number, number] => { const [a, b] = turnXZ(x, z, s.t); return [s.x + a, s.z + b]; };
 export const placeFrom = (s: Stand, x: number, z: number): [number, number] => turnXZ(x - s.x, z - s.z, -s.t);
@@ -60,7 +60,7 @@ export interface WalkIn {
   dispose(): void;
 }
 export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; phone: boolean; out: HomeSkin; inn(): HomeSkin; stand: Stand; name: string; doc: BuildDoc; look: Pick<BuildLook, 'trophies' | 'live' | 'skip'>; /** The house's shell is ours (true) or whoever drew it takes it back (false). */ onReady(v: boolean): void }): WalkIn {
-  const root = new TransformNode(`${o.name}_walk`, o.scene); root.parent = o.parent; root.position.set(o.stand.x, 0, o.stand.z); root.rotation.y = (o.stand.t * Math.PI) / 2;
+  const root = new TransformNode(`${o.name}_walk`, o.scene); root.parent = o.parent; root.position.set(o.stand.x, o.stand.y ?? 0, o.stand.z); root.rotation.y = (o.stand.t * Math.PI) / 2;
   root.computeWorldMatrix(true);
   let d = o.doc, look = o.look, cells = floorCells(d), door = frontDoor(d), step = 0, indoors = false, melt = 0, back = 0, swing = 0, aside = 0, tall = storeys(d) > 1, high = 0, open2 = 0;
   let shell: LayersView | null = null, room: LayersView | null = null, wall: LayersView | null = null, upper: LayersView | null = null, room2: LayersView | null = null, leaf: TransformNode | null = null, leafMeshes: Mesh[] = [];
