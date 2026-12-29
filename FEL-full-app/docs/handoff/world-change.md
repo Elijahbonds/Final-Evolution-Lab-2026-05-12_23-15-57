@@ -1,5 +1,21 @@
 # Hand-off: world-change
 
+## 2026-12-29, later: the gaps closed (every switch still OFF)
+
+- **Your partner goes round stone** (`world.changeStory`). Before, it waited behind a wall (8 s run); now it is beside you within 5 s. It never breaks a
+  stone: shut out on all sides, it waits until one goes. With no stone up its walk is the same, tick for tick. New: `AdventureWorld.roundStone` (optional).
+- **A cone and a ring blast stop at stone too**, as swings and bolts do.
+- **Soft marks seen in a browser.** The first pictures found a fault: on a city street the marks lay under the paving and only flowers showed. They now lie
+  6.2 cm over the ground (2.6 before; the story keeps 2.6), over every street layer; a test reads those heights from the city's own source.
+- **Two real pages of one party on the Coast**, through this tree's own party server on this machine: each sees the other's wall and flowers; over 1,517
+  points the ground differs by 3 mm at most. The same server without `NETD_GROUND_ON`: each plays alone, no error. Nothing was deployed.
+- netd's own socket tests ran here with the repo's stand-in for its missing package: 15 of 15 (13 before, 2 new in `ground.socket.test.ts`). With
+  `NETD_GROUND_ON=1` three of the old ones ask for the exact feature list and refuse the extra name: whoever starts netd that way keeps that in mind.
+- `scripts/probes/hoops-online/ws-shim.mjs` (probe only) had fallen behind netd, whose `/healthz` reads the open sockets: added, and it can now act as a client too.
+
+Still not checked: a real phone, a party over the internet, and two pages in the city (only the Coast was run).
+Run it: `npx tsx scripts/probes/world-change/party.mts <new folder> --job=soft|coast|city|off`.
+
 ## 2026-12-29: the last three phases are built, all three OFF
 
 | Switch | 1 gives the player | What it waits for |
@@ -20,7 +36,7 @@ HEAVY stays the heavy strike. Nothing lent, nothing saved.
 | on a pillar | out of reach | they bring it down |
 | 80 s of scripted fights | took 220, gave 1,460 | hiding behind walls: took 180, gave 1,260 |
 
-No swing goes through a wall, theirs or yours, and what a foe throws breaks on it. A ring blast and a cone still pass through.
+No swing goes through a wall, theirs or yours, and what a foe throws breaks on it.
 
 **The shared ground.** Three pages on netd's own party rules (loopback, no socket): the same ground to 2 mm within a quarter of a second, whatever each
 page's clock; when there are too many changes every page drops the same ones; a late friend is told what is there. Party only, blocks kept, nothing
@@ -31,10 +47,9 @@ recorded, every change checked again on arrival. What you break and the colour y
 `party/social/client.ts` (one frame name), `server/netd/src/{party,partyRules,partyServer}.ts` and two new files there.
 
 **Not done or not checked**
-- The partner does not go round stone: it waits behind it until the stone goes.
-- Seen in a browser: the story, phone size and computer size, on a machine without a graphics card. NOT seen: `world.changeSoft` and two real pages of one
-  party. Nothing timed on a real phone.
-- netd's own suite (`server/netd/test`) was not run here: its packages are not installed. Its rules are tested from the app's suite.
+- (The partner, the wide spells, the soft marks' pictures and two pages of one party: done later the same day, above.)
+- Seen in a browser: the story, phone size and computer size, on a machine without a graphics card. Nothing timed on a real phone.
+- (netd's own suite: run later the same day, above.)
 - `assumption:` the numbers in `OPEN`, `WAY`, `AT_FOE` and `STREET`, and the marks' colours, are first cuts nobody has played.
 
 Film: `npx tsx scripts/probes/world-change/story-film.mts <new folder> --size=phone|desk`.

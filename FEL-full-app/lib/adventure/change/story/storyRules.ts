@@ -21,7 +21,8 @@ export interface StoryRules { field: ChangeField; foes: StoneFoes; dispose(): vo
 
 export function mountStoryRules(host: AdventureHost, map: StoryMap, o: { chapterRunning: () => boolean; onEvent?: (e: ChangeEvent) => void; onCrack?: (s: Stamp) => void; by?: string }): StoryRules {
   const field = new ChangeField(storyKeepOuts(map), o.by), active = (): boolean => !o.chapterRunning(), place = storyPlace(map, field, { active });
-  setStoryGroundChange(map, { over: (x, z, y) => field.over(x, z, y, BODY_PAD_M), clear: (a, b) => field.clear(a, b), walled: (a, b) => walledBy(field, a, b) });
+  const foes = new StoneFoes(host, field, place.terrainY, o.onCrack);
+  setStoryGroundChange(map, { over: (x, z, y) => field.over(x, z, y, BODY_PAD_M), clear: (a, b) => field.clear(a, b), walled: (a, b) => walledBy(field, a, b), roundStone: (self, move, target) => foes.partner(self, move, target) });
   const atFoe = (a: AdventureActor): boolean => {
     for (const f of host.world.near(a.pos, AT_FOE.m)) {
       if (!isHostile(a, f)) continue;
@@ -36,7 +37,6 @@ export function mountStoryRules(host: AdventureHost, map: StoryMap, o: { chapter
     mine: (id) => { const a = host.world.actors.get(id); return (id === host.playerId || id === host.partnerId) && !!a && active() && place.open(a.pos.x, a.pos.z); },
     actorOf: (id) => host.world.actors.get(id), shapeOf: (id) => host.magic.spells.get(id)?.shape,
   });
-  const foes = new StoneFoes(host, field, place.terrainY, o.onCrack);
   let last = host.tSec;
   const off = host.onTick(() => {
     const dt = Math.max(0, host.tSec - last); last = host.tSec;

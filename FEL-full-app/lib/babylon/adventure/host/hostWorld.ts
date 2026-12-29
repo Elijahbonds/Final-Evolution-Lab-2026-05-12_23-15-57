@@ -18,6 +18,8 @@ export interface WorldSource {
   edge?(x: number, z: number): boolean;
   /** lane/world-change: raised stone between two bodies (AdventureWorld.walled). */
   walled?(a: Vec3, b: Vec3): boolean;
+  /** lane/world-change: AdventureWorld.roundStone. */
+  roundStone?(self: AdventureActor, move: { x: number; y: number }, target: AdventureActor): void;
   /** lane/world-change: a room has taken over the ground (a city interior): no magic marks it. */
   indoors?(): boolean;
 }
@@ -42,6 +44,7 @@ export class HostWorld implements AdventureWorld {
   clear(a: Vec3, b: Vec3): boolean { return this.src.clear(a, b); }
   edge(x: number, z: number): boolean { return this.src.edge?.(x, z) ?? false; }   // lane/travel
   walled(a: Vec3, b: Vec3): boolean { return this.src.walled?.(a, b) ?? false; }   // lane/world-change
+  roundStone(self: AdventureActor, move: { x: number; y: number }, target: AdventureActor): void { this.src.roundStone?.(self, move, target); }   // lane/world-change
   /** Bodies within r of p, hidden ones left out (a reused scratch array: see SpatialGrid). */
   near(p: Vec3, r: number): AdventureActor[] { return this.grid.near(p, r); }
 

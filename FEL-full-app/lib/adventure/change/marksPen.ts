@@ -35,13 +35,16 @@ export const PEN_FAR_M = 45;
 /** Quads this field would cost now (tests hold it under a share of the pen). */
 export function penQuads(phone: boolean): number { return (phone ? PEN_MARKS.phone : PEN_MARKS.desk) * 2 + (phone ? PEN_FLOWERS.phone : PEN_FLOWERS.desk) * 2; }
 
-export function paintMarks(k: FxKit, field: ChangeField, at: { x: number; z: number }): void {
-  let left = k.phone ? PEN_MARKS.phone : PEN_MARKS.desk, lift = 0;
+/** How far over the ground you stand on the marks lie (m). A city street is painted in layers up to 5 cm over it (cityDress, cityDressDistricts):
+ *  at the story's height the marks lay under the paving and only the flowers showed (seen in the first pictures). */
+export const OVER_M = { floor: 0.026, street: 0.062 } as const;
+export function paintMarks(k: FxKit, field: ChangeField, at: { x: number; z: number }, over: number = OVER_M.floor): void {
+  let left = k.phone ? PEN_MARKS.phone : PEN_MARKS.desk, lift = over;
   for (let q = field.list.length - 1; q >= 0 && left > 0; q--) {
     const s = field.list[q], look = LOOK[s.k];
     if (!look || Math.hypot(s.x - at.x, s.z - at.z) > PEN_FAR_M) continue;
     const a = amountOf(s, field.t); left--; lift += 0.0004;
-    for (const l of look) { k.pen.flat(BODY, l.t, s.x, s.y + 0.026 + lift, s.z, s.r * l.k, s.yaw + s.x * 1.7 + s.z, l.c, l.a * a); lift += 0.0004; }
+    for (const l of look) { k.pen.flat(BODY, l.t, s.x, s.y + lift, s.z, s.r * l.k, s.yaw + s.x * 1.7 + s.z, l.c, l.a * a); lift += 0.0004; }
   }
 }
 export function paintFlowers(k: FxKit, field: ChangeField, at: { x: number; z: number }): void {
@@ -58,9 +61,9 @@ export function paintFlowers(k: FxKit, field: ChangeField, at: { x: number; z: n
 }
 
 /** Paints a field's marks each frame until disposed. `at`: where the player is. */
-export function mountMarks(scene: Scene, field: ChangeField, at: () => { x: number; z: number }): { dispose(): void } {
+export function mountMarks(scene: Scene, field: ChangeField, at: () => { x: number; z: number }, over: number = OVER_M.floor): { dispose(): void } {
   const k = holdKit(scene), any = (): boolean => field.list.some((s) => familyOf(s.k) === 'mark');
-  const p: Painter = { ground: (kit) => { if (any()) paintMarks(kit, field, at()); }, air: (kit) => { if (any()) paintFlowers(kit, field, at()); } };
+  const p: Painter = { ground: (kit) => { if (any()) paintMarks(kit, field, at(), over); }, air: (kit) => { if (any()) paintFlowers(kit, field, at()); } };
   const off = k.add(p);
   return { dispose: off };
 }

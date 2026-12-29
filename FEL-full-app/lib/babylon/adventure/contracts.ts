@@ -695,6 +695,8 @@ export interface AdventureWorld {
   edge?(x: number, z: number): boolean;
   /** lane/world-change (world.changeStory): raised stone stands between these two bodies: no swing goes through it. Absent = none. */
   walled?(a: Vec3, b: Vec3): boolean;
+  /** lane/world-change: bend a walk (a stick in world XZ) round raised stone, in place. `target`: the body it is walking to. Absent = straight on. */
+  roundStone?(self: AdventureActor, move: { x: number; y: number }, target: AdventureActor): void;
 }
 
 /** What a system gets each fixed step. */

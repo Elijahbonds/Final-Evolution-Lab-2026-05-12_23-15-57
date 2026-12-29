@@ -157,6 +157,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   const kept = { heavy: false, magic: false, slot: null as number | null };
   changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
   let paintSec = 0, told = 0;
+  (scene.metadata ??= {}).felCoastChange = { field };   // the probe seam
   return {
     field, view, events, breaks,
     camBoxes() {

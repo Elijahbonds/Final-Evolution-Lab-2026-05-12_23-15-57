@@ -15,7 +15,7 @@ import { isHostile } from '@/lib/babylon/adventure/combat/lock';
 import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';
 import { magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
 import { ChangeCaster } from '../cast';
-import { mountMarks } from '../marksPen';
+import { OVER_M, mountMarks } from '../marksPen';
 import { mountShared } from '../shared/sharedOn';
 import { ChangeField } from '../state';
 import { softPlace } from './softPlace';
@@ -38,7 +38,7 @@ export function mountSoftChange(scene: Scene, host: AdventureHost, source: World
   });
   const shared = mountShared(field, where, true);   // world.changeShared (0 = null)
   const off = host.onTick(() => { if (field.list.length && place.cls === 'still') field.remove(() => true); field.step(host.tSec); caster.step(host.player); shared?.step(); });
-  const marks = mountMarks(scene, field, () => host.player.pos);
+  const marks = mountMarks(scene, field, () => host.player.pos, OVER_M.street);
   const api: SoftChange = { field, dispose() { off(); shared?.dispose(); caster.dispose(); marks.dispose(); } };
   (scene.metadata ??= {}).felSoftChange = api;   // the probe seam
   return api;

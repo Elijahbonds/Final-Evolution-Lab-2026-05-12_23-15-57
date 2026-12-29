@@ -97,7 +97,7 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
 ## 6. Bodies, foes, people
 
 - Foes: a wall must not be a place to hide for ever. Give the brain one question, `wayRound(from, to)`: the nearer end of the stone in
-  the way (OPEN, not built; the brain is lock-swarm's file). Stone lasts 20 s either way. OPEN: measure a foe behind a wall first.
+  the way (built 2026-12-29 for the story, §8b). Stone lasts 20 s either way.
 - In the air a block is not a wall (`movement/air.ts` `tryLand`): a jump into a stone ends on top of it. As everywhere today.
 - Vehicles and mounts use the same ground question; craters are shallow enough to run through. OPEN: rider, bike and board not run.
 - People and animals: stone never comes up under them; they step away (the herd's own `flee`); no change does damage to anyone.
