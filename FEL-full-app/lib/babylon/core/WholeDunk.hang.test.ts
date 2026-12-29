@@ -39,6 +39,10 @@ describe.each(['fel-hero.glb', 'players/hero-one/hero-one.glb'])('hanging by one
       body.restore(); expect(Math.abs(Quaternion.Dot(before, node('Hips').rotationQuaternion!))).toBeCloseTo(1, 6);
     }
   });
+  it('the head leans off a post he passes, and nothing under the neck moves', () => {
+    for (const dx of [0.3, -0.3]) { pose(0.3); const H = at('Head').clone(), neck = at('Neck').clone(), arm = at('LeftHand').clone(), post = new Vector3(neck.x + dx, 0, neck.z); body.headAside(0.14, post); const gone = at('Head').subtract(H);
+      expect(-gone.x * Math.sign(dx) / H.subtract(neck).length(), 'rad, away from the post').toBeGreaterThan(0.1); expect(Math.abs(gone.z)).toBeLessThan(0.01); expect(at('Neck').subtract(neck).length()).toBeLessThan(1e-6); expect(at('LeftHand').subtract(arm).length()).toBeLessThan(1e-6); }
+  });
   it('nothing at 0, and no step on the way in', () => {
     pose(0.3); const a = at('LeftArm').clone(); body.hang(0, 'Left', Vector3.Up()); expect(at('LeftArm').subtract(a).length()).toBeLessThan(1e-6);
     let last = a; for (let k = 0.02; k <= 1.0001; k += 0.02) { pose(0.3); body.hang(k, 'Left', Vector3.Up()); const p = at('LeftArm').clone(); expect(p.subtract(last).length()).toBeLessThan(0.02); last = p; body.restore(); }

@@ -93,14 +93,20 @@ const smooth = (a: number, b: number, x: number): number => { const k = Math.min
 const AIR_RISE_M = 0.015;
 /** A height the root keeps this long is where it stands (s). (lane/motion-bar) */
 const AIR_LEVEL_SEC = 0.5;
+/** Bodies their mode has in the air right now, by their root (a whole dunk take, modes/DunkMode): no foot of theirs is on a floor, whatever the knob says. The
+ *  slam's freeze stopped the root in mid-air, one shoe was locked there, dragged after him down the fall and let go of with a kick. (lane/motion-dunks) */
+const flownBodies = new WeakSet<TransformNode>();
+export function setBodyFlown(root: TransformNode, on: boolean): void { if (on) flownBodies.add(root); else flownBodies.delete(root); }
 /** How far a body is over where it stands: the lowest its root has been, or a height it stays at. 0 while anim.cleanClipsOn is 0. (lane/motion-bar) */
 export class AirRise {
   private last = NaN; private level = NaN; private sec = 0;
+  constructor(private readonly root: TransformNode | null = null) {}
   /** The rise this frame (m), 0 when it is on the floor. */
   at(rootY: number, dt: number): number {
     this.sec = Math.abs(rootY - this.last) < 1e-4 ? this.sec + dt : 0; this.last = rootY;
-    if (!(rootY >= this.level) || this.sec > AIR_LEVEL_SEC) this.level = rootY;
-    const rise = feel('anim.cleanClipsOn', 0) >= 0.5 ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
+    const flown = !!this.root && flownBodies.has(this.root);   // (stopped in the air by the slam is not standing there)
+    if (!(rootY >= this.level) || (this.sec > AIR_LEVEL_SEC && !flown)) this.level = rootY;
+    const rise = flown || feel('anim.cleanClipsOn', 0) >= 0.5 ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
   }
 }
 /** The clearance (m) for a foot moving at `speedMps` over the floor (pure). */
@@ -170,7 +176,7 @@ export class FootGlide {
   }
   private obs: Observer<Scene> | null;
   private readonly legs: Leg[] = [];
-  private lastRoot = new Vector3(); private rootSeen = false; private air = new AirRise();
+  private lastRoot = new Vector3(); private rootSeen = false; private readonly air: AirRise;
   /** PASS-2 (anim.stopPlant): the root's ground speed on the last frame (m/s), the braking latch and the slowest speed while it held. */
   private lastRootMps = 0; private brakingLatch = false; private brakeMinMps = Infinity;
   /** Each foot's mode and how far it was moved from where the layers before drew it on the last frame (m) — the probe's and the tests' read. */
@@ -180,6 +186,7 @@ export class FootGlide {
   get floors(): number[] { return this.legs.map((l) => l.floor); }
 
   constructor(private scene: Scene, skeleton: Skeleton, private root: TransformNode) {
+    this.air = new AirRise(root);
     for (const sd of ['Left', 'Right'] as const) {
       const hip = findBone(skeleton, `${sd}UpLeg`)?.getTransformNode(), knee = findBone(skeleton, `${sd}Leg`)?.getTransformNode(), ankle = findBone(skeleton, `${sd}Foot`)?.getTransformNode();
       if (hip && knee && ankle) this.legs.push({ hip, knee, ankle, pole: null, last: new Vector3(), seen: false, floor: NaN, s: footIdle() });

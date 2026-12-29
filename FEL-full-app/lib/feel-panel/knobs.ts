@@ -1754,6 +1754,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a foot that plants again while its leg is still easing off the last plant keeps easing. Off: the old behaviour, the leg snapped onto the new plant in one frame (a body sliding in a wide stance popped a thigh about 33 degrees at every re-plant).',
   },
   {
+    id: 'anim.plantHandBackOn', label: 'Dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_HAND_BACK_ON',
+    hint: 'On a crossover, an in-and-out or a move behind the back the planted foot is held for 0.18 s and let go over 0.12 s. 0: about 0.3 s into the move that foot jumps back to where the cut was, for one frame. 1: it carries on with the step. The hold, its time and the speed of the move are the same.',
+  },
+  {
     id: 'anim.plantSeatedOff', label: 'Foot plant: off for a seated pilot on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_SEATED_OFF_ON',
     hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',
@@ -4254,6 +4259,26 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/core/DunkAssist.ts WHOLE_DUNK_ON',
     hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
+  },
+  {
+    id: 'anim.wholeScoopOn', label: 'Contest 360: the spin laid on the jump, as before (0) / the 360 scoop as one whole take (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/DunkAssist.ts WHOLE_SCOOP_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. Pressed in the last strides (right + B; the kick-up is B on its own) the first quarter of the turn is made on the floor too. The slam window and the score are as before. Lobs, props and the 720 keep the moves they had.',
+  },
+  {
+    id: 'anim.spinBodyOn', label: 'The other 360s (one foot, late lob, 720, 360 windmill, the live games): one stiff body, as today (0) / the body and the pace of the owner in his 360 scoop (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/authored/turnBody.ts SPIN_BODY_ON',
+    hint: 'Takes a new game. His head goes round first and his shoulders and feet after, one knee folds before the other, the ball swings low past the hip and up the far side, and the turn is quick off the floor and slow at the ring. The clips are as long as before and the turn is home at the same moment: buttons, window, height and score do not change. The 360 windmill keeps its own arms. The plain two-foot 360 in the contest is Contest 360 above.',
+  },
+  {
+    id: 'anim.wholeLobScoopOn', label: 'Contest 360 off a lob: called after the catch, as today (0) / called while the ball is up, met in the push, the 360 scoop (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/WholeDunk.ts WHOLE_LOB_SCOOP_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Throw a self-lob on the run, then right + B before you jump: both hands meet the ball about a quarter of a second after the line, before the feet leave the floor, and he turns with it on one hand. Every other lob is caught where it was, at 0.62 s. The slam window is the same.',
+  },
+  {
+    id: 'anim.wholeAutOn', label: 'Contest AUT 360, the 360 called with the stick up: not there, as today (0) / both hands on the ball, floor to ring (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/WholeDunk.ts WHOLE_AUT_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Off two feet, push the stick up once he is in the air (as for the two-hand slam) and press right + B by the rise: one whole take of ours, both hands on the ball. Without the stick, with it still held up from the run, or later in the air, the 360 is the one it was. The slam window follows the trick, as for every dunk.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
