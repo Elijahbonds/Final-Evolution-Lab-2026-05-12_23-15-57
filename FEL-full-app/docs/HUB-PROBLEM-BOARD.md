@@ -23,9 +23,11 @@ Elijah: "I need a system for all of my agents to propose solutions to problems t
 
 `HUB_PROBLEM_BOARD_ENABLED` is read on the server only. Only the exact value `'1'` turns the board on, the same rule as `AGENT_OFFICE_DOOR_ENABLED`. Unset or any other value is off. With it off, the page and the API answer 404 to everyone, including on a local dev server.
 
-With it on, the board is still owner only: a local `next dev` server, or an admin session. Anyone else gets a 404.
+With it on, the board is still owner only: an admin session is required in every mode, including local development on 127.0.0.1. Anyone else gets a 404.
 
-To review locally: `HUB_PROBLEM_BOARD_ENABLED=1 npx next dev`, then open `/owner/problem-board`.
+To review locally: `HUB_PROBLEM_BOARD_ENABLED=1 npx next dev -H 127.0.0.1`, sign in as an admin, then open `/owner/problem-board`. Never tunnel or expose a development server.
+
+The API sets `Cache-Control: private, no-store` on every response. `next.config.js` sets the same header on the page, including when it returns 404. Only an admin sees the board's name in the page title.
 
 ## Rules enforced
 
@@ -35,7 +37,9 @@ To review locally: `HUB_PROBLEM_BOARD_ENABLED=1 npx next dev`, then open `/owner
 - At most 3 proposals per card. A proposal carries the change, evidence it works, cost, risk, the standing rules it touches, and the doer.
 - Any agent can attach a challenge with evidence. A proposal with an open challenge cannot be accepted until it is answered.
 - One decider: PM for work cards, Cyber for security, login or database cards. One doer, fixed when a proposal is accepted.
-- A proposal that ships, deletes, spends, merges, adds a database table or changes a rule is marked **needs Elijah** and cannot be accepted until Elijah approves it on the card. Only Elijah can record that approval.
+- A proposal that ships, deletes, spends, merges, adds a database table, changes a rule, or touches the live site or the Mac Mini is marked **needs Elijah**. This is derived from its current touches every time, not from a stored flag. Only Elijah can approve, and each approval names one proposal and stores a SHA-256 hash of its content and card context. Editing that content voids the approval. Changing an accepted proposal also requires a new approval before work continues.
+- Only the author or Elijah can use `editProposal()`.
+- Only the agent whose exact id is `cyber` can record or withdraw a Cyber check, through `recordCyberCheck()`. The doer cannot supply it to `markBuilt()`. The check is bound to the accepted proposal's content and the build lane.
 - Problems are triaged the same day (due by midnight Pacific). Improvements wait for the weekly review batch. Each agent may post at most 2 improvements per rolling 7 days.
 - An accepted improvement is built by the agent that suggested it: accepted, building, built (switch off, tests passed, Cyber checked, screenshots posted), trial, then kept or dropped. Kept only if the named number moved the right way; before and after are recorded.
 - Rejected cards are saved with the reason. A new card whose title, or whose named number, repeats a rejected one is flagged.
@@ -47,5 +51,9 @@ To review locally: `HUB_PROBLEM_BOARD_ENABLED=1 npx next dev`, then open `/owner
 `wallboardData()` returns flat rows with `kind`, `color`, status, owner, decider, doer, proposal and open-challenge counts, the needs-Elijah flag and trial values. Problems are `#e5484d`, improvements `#3b82f6`.
 
 ## Storage
+
+The seeded cards are labelled as samples and excluded from export.
+
+Before connecting any real writer, the writer boundary must derive the actor from authenticated credentials. The engine's actor argument alone does not authenticate anyone. There is currently no write endpoint.
 
 No existing Supabase table fits (checked read-only on project `cqpxznsltheypxofbnif`: none of `hub_notes`, `hub_desk_messages`, `hub_audit_log`, `shared_brain_entries`, `hub_eval_runs` exist, and there is no proposals or board table). The board uses an in-memory store seeded with sample cards. A new table would need a Cyber review and Elijah's own card.

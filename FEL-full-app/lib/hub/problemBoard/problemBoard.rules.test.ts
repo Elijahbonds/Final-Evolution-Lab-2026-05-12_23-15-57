@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Actor, BoardState, Evidence } from './types';
+import type { Actor, BoardState, Card, Evidence, RuleTouch } from './types';
 import {
+  editProposal, hasValidCyberCheck, hasValidElijahApproval, proposalContentHash, recordCyberCheck,
   BoardError, MAX_PROPOSALS_PER_CARD, acceptProposal, addChallenge, addProposal, answerChallenge, emptyBoard,
   exportHook, finishTrial, markBuilt, postImprovement, postProblem, postResult, recordElijahApproval, rejectCard,
   startBuilding, startTrial, wallboardData, PROBLEM_COLOR, IMPROVEMENT_COLOR,
@@ -10,6 +11,15 @@ const agent = (id: string): Actor => ({ id, kind: 'agent' });
 const elijah: Actor = { id: 'elijah', kind: 'owner' };
 const EV: Evidence[] = [{ kind: 'log', ref: 'local log' }];
 const T0 = Date.parse('2026-12-28T20:00:00-08:00');
+
+function approve(s: BoardState, c: Card, index = 0) {
+  const p = c.proposals[index];
+  return recordElijahApproval(s, elijah, c.id, p.id, proposalContentHash(c, p), 'approved', T0);
+}
+function cyberPass(s: BoardState, c: Card, checked = true) {
+  const p = c.proposals.find((x) => x.id === c.acceptedProposalId)!;
+  return recordCyberCheck(s, agent('cyber'), c.id, { proposalId: p.id, contentHash: proposalContentHash(c, p), checked }, T0);
+}
 
 function code(fn: () => unknown): string {
   try { fn(); } catch (e) { return e instanceof BoardError ? e.code : 'other'; }
@@ -177,8 +187,8 @@ describe('needs Elijah', () => {
       const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: [touch] }), T0);
       expect(p.needsElijah).toBe(true);
       expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
-      expect(code(() => recordElijahApproval(s, agent('pm'), c.id, 'ok', T0))).toBe('forbidden');
-      recordElijahApproval(s, elijah, c.id, 'approved', T0);
+      expect(code(() => recordElijahApproval(s, agent('pm'), c.id, p.id, proposalContentHash(c, p), 'ok', T0))).toBe('forbidden');
+      recordElijahApproval(s, elijah, c.id, p.id, proposalContentHash(c, p), 'approved', T0);
       expect(acceptProposal(s, agent('pm'), c.id, p.id, T0).status).toBe('accepted');
     });
   }
@@ -186,7 +196,7 @@ describe('needs Elijah', () => {
   it('a proposal that touches no gated rule does not need Elijah', () => {
     const s = emptyBoard();
     const c = problem(s);
-    expect(addProposal(s, agent('autopilot'), c.id, prop({ touches: ['mac_mini'] }), T0).needsElijah).toBe(false);
+    expect(addProposal(s, agent('autopilot'), c.id, prop({ touches: ['none'] }), T0).needsElijah).toBe(false);
   });
 });
 
@@ -212,10 +222,14 @@ describe('improvement build and trial', () => {
     expect(code(() => startBuilding(s, agent('lead-assistant'), i.id, 'lane/x', T0))).toBe('forbidden');
     startBuilding(s, agent('research'), i.id, 'lane/x', T0);
     expect(i.status).toBe('building');
-    const built = { switchOff: true, testsPassed: true, cyberChecked: true, screenshots: ['a.png'] };
+    const built = { switchOff: true, testsPassed: true, screenshots: ['a.png'] };
+    expect(code(() => markBuilt(s, agent('research'), i.id, built, T0))).toBe('invalid');
+    cyberPass(s, i);
     expect(code(() => markBuilt(s, agent('research'), i.id, { ...built, switchOff: false }, T0))).toBe('invalid');
     expect(code(() => markBuilt(s, agent('research'), i.id, { ...built, testsPassed: false }, T0))).toBe('invalid');
-    expect(code(() => markBuilt(s, agent('research'), i.id, { ...built, cyberChecked: false }, T0))).toBe('invalid');
+    for (const claim of [false, true]) {
+      expect(code(() => markBuilt(s, agent('research'), i.id, { ...built, cyberChecked: claim } as never, T0))).toBe('forbidden');
+    }
     expect(code(() => markBuilt(s, agent('research'), i.id, { ...built, screenshots: [] }, T0))).toBe('invalid');
     markBuilt(s, agent('research'), i.id, built, T0);
     expect(i.status).toBe('built');
@@ -231,7 +245,8 @@ describe('improvement build and trial', () => {
     const s = emptyBoard();
     const i = accepted(s);
     startBuilding(s, agent('research'), i.id, 'lane/x', T0);
-    markBuilt(s, agent('research'), i.id, { switchOff: true, testsPassed: true, cyberChecked: true, screenshots: ['a.png'] }, T0);
+    cyberPass(s, i);
+    markBuilt(s, agent('research'), i.id, { switchOff: true, testsPassed: true, screenshots: ['a.png'] }, T0);
     startTrial(s, agent('research'), i.id, 800, T0);
     expect(code(() => finishTrial(s, agent('research'), i.id, 'kept', 800, T0))).toBe('number_not_moved');
     expect(code(() => finishTrial(s, agent('research'), i.id, 'kept', 900, T0))).toBe('number_not_moved'); // lower is better
@@ -269,5 +284,197 @@ describe('wallboard data', () => {
     expect(ic).toBe(IMPROVEMENT_COLOR);
     expect(pc).not.toBe(ic);
     expect(wb.counts).toMatchObject({ problems: 1, improvements: 1 });
+  });
+});
+
+describe('Cyber review: approval bound to one proposal', () => {
+  it('approval of one proposal does not approve another existing or later proposal', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const a = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    const other = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    approve(s, c, 0);
+    const later = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    expect(c.proposals[0].elijahApproval).toMatchObject({ proposalId: a.id, contentHash: proposalContentHash(c, a) });
+    for (const p of [other, later]) expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+
+    // Copying an approval record onto another identical proposal does not transfer it.
+    other.elijahApproval = a.elijahApproval;
+    expect(code(() => acceptProposal(s, agent('pm'), c.id, other.id, T0))).toBe('needs_elijah');
+    expect(acceptProposal(s, agent('pm'), c.id, a.id, T0).acceptedProposalId).toBe(a.id);
+  });
+
+  it('requires the exact proposal and the content hash that was reviewed', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['merges'] }), T0);
+    const otherCard = problem(s);
+    expect(code(() => recordElijahApproval(s, elijah, c.id, '', proposalContentHash(c, p), undefined, T0))).toBe('invalid');
+    expect(code(() => recordElijahApproval(s, elijah, otherCard.id, p.id, proposalContentHash(c, p)))).toBe('not_found');
+    const old = proposalContentHash(c, p);
+    editProposal(s, agent('autopilot'), c.id, p.id, { change: 'A different fix' }, T0);
+    expect(code(() => recordElijahApproval(s, elijah, c.id, p.id, old, undefined, T0))).toBe('invalid');
+    expect(c.proposals[0].elijahApproval).toBeUndefined();
+  });
+
+  const edits: Parameters<typeof editProposal>[4][] = [
+    { change: 'Changed' },
+    { evidence: [{ kind: 'note', ref: 'different evidence' }] },
+    { cost: '$10' },
+    { risk: 'high' },
+    { touches: ['deletes'] },
+    { doerId: 'research' },
+  ];
+  for (const change of edits) {
+    it('an edit voids approval: ' + Object.keys(change)[0], () => {
+      const s = emptyBoard();
+      const c = problem(s);
+      const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+      approve(s, c);
+      const edited = editProposal(s, agent('autopilot'), c.id, p.id, change, T0);
+      expect(edited.elijahApproval).toBeUndefined();
+      expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+      approve(s, c);
+      expect(acceptProposal(s, agent('pm'), c.id, p.id, T0).status).toBe('accepted');
+    });
+  }
+
+  it('editing back to the original content does not restore approval', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    approve(s, c);
+    editProposal(s, agent('autopilot'), c.id, p.id, { change: 'Changed' }, T0);
+    editProposal(s, agent('autopilot'), c.id, p.id, { change: 'Fix it' }, T0);
+    expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+  });
+
+  it('detects a direct change to stored content and does not revive it after a revert', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    approve(s, c);
+    (p as { change: string }).change = 'Changed directly';
+    expect(hasValidElijahApproval(c, p)).toBe(false);
+    expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+    (p as { change: string }).change = 'Fix it';
+    expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+  });
+
+  it('only the author or Elijah edits, and an invalid edit changes nothing', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop({ touches: ['ships'] }), T0);
+    approve(s, c);
+    const before = proposalContentHash(c, p);
+    expect(code(() => editProposal(s, agent('research'), c.id, p.id, { change: 'Other' }, T0))).toBe('forbidden');
+    expect(code(() => editProposal(s, elijah, c.id, p.id, { change: 'Other', touches: [] }, T0))).toBe('invalid');
+    expect(code(() => editProposal(s, elijah, c.id, p.id, { needsElijah: false } as never, T0))).toBe('invalid');
+    expect(proposalContentHash(c, c.proposals[0])).toBe(before);
+    expect(hasValidElijahApproval(c, c.proposals[0])).toBe(true);
+  });
+
+  for (const touch of ['ships', 'deletes', 'spends', 'merges', 'rule_change', 'adds_db_table', 'live_site', 'mac_mini'] as RuleTouch[]) {
+    it('derives approval from ' + touch + ' even when the stored flag says false', () => {
+      const s = emptyBoard();
+      const c = problem(s);
+      const input = { ...prop({ touches: [touch] }), needsElijah: false, needsElijahReasons: [] };
+      const p = addProposal(s, agent('autopilot'), c.id, input, T0);
+      expect(p.needsElijah).toBe(true);
+      (p as { needsElijah: boolean }).needsElijah = false;
+      expect(wallboardData(s, T0).cards[0].needsElijah).toBe(true);
+      expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+      approve(s, c);
+      expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('ok');
+    });
+  }
+
+  it('fails closed when stored touches are unknown', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop(), T0);
+    (p.touches as RuleTouch[]).push('unknown' as RuleTouch);
+    expect(code(() => acceptProposal(s, agent('pm'), c.id, p.id, T0))).toBe('needs_elijah');
+  });
+
+  it('changing an accepted proposal blocks its result and export until approved again', () => {
+    const s = emptyBoard();
+    const c = problem(s);
+    const p = addProposal(s, agent('autopilot'), c.id, prop(), T0);
+    acceptProposal(s, agent('pm'), c.id, p.id, T0);
+    editProposal(s, agent('autopilot'), c.id, p.id, { touches: ['deletes'] }, T0);
+    expect(code(() => postResult(s, agent('autopilot'), c.id, { worked: true, summary: 'done' }, T0))).toBe('needs_elijah');
+    approve(s, c);
+    postResult(s, agent('autopilot'), c.id, { worked: true, summary: 'done' }, T0);
+    expect(exportHook(s)).toHaveLength(1);
+    (c.proposals[0] as { change: string }).change = 'Later change';
+    expect(exportHook(s)).toEqual([]);
+  });
+});
+
+describe('Cyber review: Cyber check', () => {
+  function building(s: BoardState) {
+    const c = improvement(s, 'research');
+    const p = addProposal(s, agent('research'), c.id, prop(), T0);
+    acceptProposal(s, agent('pm'), c.id, p.id, T0);
+    startBuilding(s, agent('research'), c.id, 'lane/check', T0);
+    return { c, p };
+  }
+  const built = { switchOff: true, testsPassed: true, screenshots: ['a.png'] };
+
+  it('only the Cyber agent can set or withdraw the check', () => {
+    const s = emptyBoard();
+    const { c, p } = building(s);
+    const input = { proposalId: p.id, contentHash: proposalContentHash(c, p), checked: true };
+    const others: Actor[] = [agent('research'), agent('pm'), elijah, { id: 'cyber', kind: 'owner' }, agent('Cyber'), { id: 'cyber-2', kind: 'agent' }];
+    for (const actor of others) {
+      expect(code(() => recordCyberCheck(s, actor, c.id, input, T0))).toBe('forbidden');
+      expect(code(() => markBuilt(s, actor, c.id, { ...built, cyberChecked: true } as never, T0))).toBe('forbidden');
+    }
+    expect(code(() => markBuilt(s, agent('research'), c.id, built, T0))).toBe('invalid');
+    c.build.cyberChecked = true;
+    expect(hasValidCyberCheck(c)).toBe(false);
+    expect(code(() => markBuilt(s, agent('research'), c.id, built, T0))).toBe('invalid');
+
+    expect(code(() => recordCyberCheck(s, agent('cyber'), c.id, { ...input, contentHash: 'stale' }, T0))).toBe('invalid');
+    expect(code(() => recordCyberCheck(s, agent('cyber'), c.id, { ...input, proposalId: '#0000' }, T0))).toBe('invalid');
+    cyberPass(s, c);
+    expect(code(() => recordCyberCheck(s, elijah, c.id, { ...input, checked: false }, T0))).toBe('forbidden');
+    expect(hasValidCyberCheck(c)).toBe(true);
+    markBuilt(s, agent('research'), c.id, built, T0);
+    cyberPass(s, c, false);
+    expect(code(() => startTrial(s, agent('research'), c.id, 10, T0))).toBe('invalid');
+    cyberPass(s, c);
+    startTrial(s, agent('research'), c.id, 10, T0);
+  });
+
+  it('an edit voids the Cyber check and blocks the rest of the build', () => {
+    const s = emptyBoard();
+    const { c, p } = building(s);
+    cyberPass(s, c);
+    editProposal(s, agent('research'), c.id, p.id, { change: 'Changed improvement' }, T0);
+    expect(hasValidCyberCheck(c)).toBe(false);
+    expect(c.build.cyberChecked).toBe(false);
+    expect(code(() => markBuilt(s, agent('research'), c.id, built, T0))).toBe('needs_elijah');
+    approve(s, c);
+    expect(code(() => markBuilt(s, agent('research'), c.id, built, T0))).toBe('invalid');
+    cyberPass(s, c);
+    markBuilt(s, agent('research'), c.id, built, T0);
+    c.build.lane = 'lane/different';
+    expect(code(() => startTrial(s, agent('research'), c.id, 10, T0))).toBe('invalid');
+  });
+});
+
+describe('Cyber review: sample data', () => {
+  it('labels every sample card and excludes samples from export', async () => {
+    const { seedSampleBoard } = await import('./samples');
+    const s = seedSampleBoard(emptyBoard(), T0);
+    expect(s.cards.length).toBeGreaterThan(0);
+    for (const c of s.cards) {
+      expect(c.sample).toBe(true);
+      expect(c.exportMarks).toEqual({ sharedBrainPlaybook: false, aiGymExample: false });
+      c.exportMarks = { sharedBrainPlaybook: true, aiGymExample: true };
+    }
+    expect(exportHook(s)).toEqual([]);
   });
 });

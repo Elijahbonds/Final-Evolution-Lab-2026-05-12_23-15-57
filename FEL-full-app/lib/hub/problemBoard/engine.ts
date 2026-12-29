@@ -21,6 +21,7 @@
  * Nothing here pushes, merges, deploys, deletes or spends. The board only records decisions.
  */
 
+import { createHash } from 'node:crypto';
 import type {
   Actor, BoardState, BuildRecord, Card, CardArea, Challenge, Decider, DuplicateFlag, Evidence, EvidenceKind,
   Metric, Proposal, RuleTouch,
@@ -30,8 +31,8 @@ export const MAX_PROPOSALS_PER_CARD = 3;
 export const MAX_IMPROVEMENTS_PER_AGENT_PER_WEEK = 2;
 export const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const NEEDS_ELIJAH_TOUCHES: readonly RuleTouch[] = ['ships', 'deletes', 'spends', 'merges', 'rule_change', 'adds_db_table'];
-const ALL_TOUCHES: readonly RuleTouch[] = [...NEEDS_ELIJAH_TOUCHES, 'live_site', 'mac_mini', 'security', 'none'];
+export const NEEDS_ELIJAH_TOUCHES: readonly RuleTouch[] = ['ships', 'deletes', 'spends', 'merges', 'rule_change', 'adds_db_table', 'live_site', 'mac_mini'];
+const ALL_TOUCHES: readonly RuleTouch[] = [...NEEDS_ELIJAH_TOUCHES, 'security', 'none'];
 
 export const PROBLEM_COLOR = '#e5484d';
 export const IMPROVEMENT_COLOR = '#3b82f6';
@@ -168,6 +169,84 @@ export function needsElijahFor(touches: readonly RuleTouch[]): RuleTouch[] {
   return touches.filter((t) => NEEDS_ELIJAH_TOUCHES.includes(t));
 }
 
+/** Always derived from the current touches. Never trusts the stored needsElijah field. Unknown touches fail closed. */
+export function proposalNeedsElijah(p: Proposal): boolean {
+  if (!Array.isArray(p.touches) || p.touches.length === 0) return true;
+  return p.touches.some((t) => !ALL_TOUCHES.includes(t) || NEEDS_ELIJAH_TOUCHES.includes(t));
+}
+
+/** SHA-256 over a fixed-order encoding of everything a reviewer reads. Status and review records are not content. */
+export function proposalContentHash(card: Card, p: Proposal): string {
+  const ev = (items: readonly Evidence[]) => items.map((e) => [e.kind, e.ref, e.note ?? null]);
+  const content = [
+    'fel-hub-problem-board-v1',
+    [card.id, card.kind, card.title, card.detail, card.authorId, card.ownerId, card.area, card.decider,
+      ev(card.evidence), card.blocks ?? null,
+      card.metric ? [card.metric.name, card.metric.unit ?? null, card.metric.betterWhen] : null, card.cost ?? null],
+    [p.id, p.cardId, p.authorId, p.change, ev(p.evidence), p.cost, p.risk, [...p.touches], p.doerId, p.createdAt],
+  ];
+  return createHash('sha256').update(JSON.stringify(content), 'utf8').digest('hex');
+}
+
+export function hasValidElijahApproval(card: Card, p: Proposal): boolean {
+  const a = p.elijahApproval;
+  return !!a && p.cardId === card.id && a.proposalId === p.id && a.contentHash === proposalContentHash(card, p);
+}
+
+export function hasValidCyberCheck(card: Card): boolean {
+  const c = card.build.cyberCheck;
+  const p = card.proposals.find((x) => x.id === card.acceptedProposalId);
+  if (!c || !p || card.build.cyberChecked !== true) return false;
+  return c.byId === 'cyber' && p.cardId === card.id && c.proposalId === p.id &&
+    c.lane === card.build.lane && card.doerId === p.doerId && c.contentHash === proposalContentHash(card, p);
+}
+
+/** Remove approvals and checks whose content no longer matches, so reverting an edit cannot revive them. */
+export function invalidateStaleReviews(card: Card): void {
+  for (const p of card.proposals) {
+    if (p.elijahApproval && !hasValidElijahApproval(card, p)) delete p.elijahApproval;
+  }
+  if ((card.build.cyberCheck || card.build.cyberChecked) && !hasValidCyberCheck(card)) {
+    delete card.build.cyberCheck;
+    card.build.cyberChecked = false;
+  }
+}
+
+function requiresOwnerApproval(card: Card, p: Proposal): boolean {
+  if (proposalNeedsElijah(p)) return true;
+  // An accepted proposal that was changed afterwards needs fresh owner approval, whatever its touches.
+  if (p.id === card.acceptedProposalId) {
+    return !card.acceptedContentHash || card.acceptedContentHash !== proposalContentHash(card, p) || card.doerId !== p.doerId;
+  }
+  return false;
+}
+
+function requireCurrentApproval(card: Card, p: Proposal): void {
+  invalidateStaleReviews(card);
+  if (p.cardId !== card.id) throw new BoardError('invalid', 'the proposal belongs to another card');
+  const changed = p.id === card.acceptedProposalId &&
+    (!card.acceptedContentHash || card.acceptedContentHash !== proposalContentHash(card, p) || card.doerId !== p.doerId);
+  if ((proposalNeedsElijah(p) || changed) && !hasValidElijahApproval(card, p)) {
+    const reasons = Array.isArray(p.touches) ? needsElijahFor(p.touches).join(', ') : '';
+    throw new BoardError('needs_elijah', `proposal ${p.id} needs Elijah (${reasons || (changed ? 'changed after acceptance' : 'unknown touches')}); it cannot proceed until he approves this exact proposal`);
+  }
+  if (p.id === card.acceptedProposalId && card.doerId !== p.doerId) {
+    throw new BoardError('bad_state', 'the card doer does not match the accepted proposal');
+  }
+}
+
+function requireAcceptedApproval(card: Card): Proposal {
+  if (!card.acceptedProposalId) throw new BoardError('bad_state', `${card.id} has no accepted proposal`);
+  const p = findProposal(card, card.acceptedProposalId);
+  if (p.status !== 'accepted') throw new BoardError('bad_state', `proposal ${p.id} is not accepted`);
+  requireCurrentApproval(card, p);
+  return p;
+}
+
+function requireCurrentCyberCheck(card: Card): void {
+  if (!hasValidCyberCheck(card)) throw new BoardError('invalid', 'Cyber must check the current proposal and build first');
+}
+
 // ---------- posting cards ----------
 
 export interface PostProblemInput {
@@ -302,6 +381,62 @@ export function addProposal(state: BoardState, actor: Actor, cardId: string, inp
   return p;
 }
 
+export type EditProposalInput = Partial<AddProposalInput>;
+
+/** Edit one proposal. Any content change permanently removes its approval and any Cyber check of it. */
+export function editProposal(state: BoardState, actor: Actor, cardId: string, proposalId: string, input: EditProposalInput, now = Date.now()): Proposal {
+  const card = findCard(state, cardId);
+  invalidateStaleReviews(card);
+  const p = findProposal(card, proposalId);
+  if (!actor || !(actor.kind === 'owner' || (actor.kind === 'agent' && actor.id === p.authorId))) {
+    throw new BoardError('forbidden', 'only the proposal author or Elijah can edit a proposal');
+  }
+  const open = p.status === 'open' && cardIsOpenForProposals(card);
+  const inProgress = p.status === 'accepted' && card.acceptedProposalId === p.id &&
+    (card.status === 'accepted' || card.status === 'building' || card.status === 'built' || card.status === 'trial');
+  if (!open && !inProgress) throw new BoardError('bad_state', "proposal " + p.id + " is closed to edits");
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BoardError('invalid', 'an edit is required');
+  const allowed = ['change', 'evidence', 'cost', 'risk', 'touches', 'doerId'];
+  const keys = Object.keys(input);
+  if (keys.length === 0) throw new BoardError('invalid', 'an edit needs at least one field');
+  for (const k of keys) if (!allowed.includes(k)) throw new BoardError('invalid', "cannot edit " + k);
+
+  const touches = input.touches !== undefined || 'touches' in input ? input.touches : p.touches;
+  if (!Array.isArray(touches) || touches.length === 0) throw new BoardError('invalid', 'say which standing rules it touches (or none)');
+  for (const t of touches) if (!ALL_TOUCHES.includes(t)) throw new BoardError('invalid', "unknown rule touch " + String(t));
+  const reasons = needsElijahFor(touches);
+  let doerId = p.doerId;
+  if ('doerId' in input) {
+    doerId = slug(input.doerId, 'doer');
+    if (card.kind === 'improvement' && doerId !== card.authorId) {
+      throw new BoardError('invalid', 'an improvement is built by the agent that suggested it');
+    }
+  }
+  const next: Proposal = {
+    ...p,
+    change: 'change' in input ? text(input.change, 'change', 2000) : p.change,
+    evidence: 'evidence' in input ? evidenceList(input.evidence, 'evidence', true) : p.evidence.map((e) => ({ ...e })),
+    cost: 'cost' in input ? text(input.cost, 'cost', 300) : p.cost,
+    risk: 'risk' in input ? text(input.risk, 'risk', 500) : p.risk,
+    touches: [...touches],
+    doerId,
+    needsElijah: reasons.length > 0,
+    needsElijahReasons: reasons,
+  };
+  if (proposalContentHash(card, next) === proposalContentHash(card, p)) return p;
+  delete next.elijahApproval;
+  card.proposals[card.proposals.indexOf(p)] = next;
+  if (inProgress) {
+    card.doerId = next.doerId;
+    delete card.build.cyberCheck;
+    card.build.cyberChecked = false;
+    card.exportMarks = { sharedBrainPlaybook: false, aiGymExample: false };
+  }
+  card.updatedAt = iso(now);
+  log(state, now, actor.id, 'edit_proposal', card.id, p.id);
+  return next;
+}
+
 export function addChallenge(state: BoardState, actor: Actor, cardId: string, proposalId: string, input: { reason: string; evidence: Evidence[] }, now = Date.now()): Challenge {
   requireAgent(actor);
   const card = findCard(state, cardId);
@@ -337,13 +472,31 @@ export function answerChallenge(state: BoardState, actor: Actor, cardId: string,
 
 // ---------- decisions ----------
 
-/** Elijah approves a needs-Elijah proposal on its card. Only Elijah can. */
-export function recordElijahApproval(state: BoardState, actor: Actor, cardId: string, note?: string, now = Date.now()): Card {
-  if (actor?.kind !== 'owner') throw new BoardError('forbidden', 'only Elijah can approve a needs-Elijah card');
+/** Elijah approves exactly one proposal, as identified by its id and the content hash he reviewed. */
+export function recordElijahApproval(state: BoardState, actor: Actor, cardId: string, proposalId: string, contentHash: string, note?: string, now = Date.now()): Card {
+  if (actor?.kind !== 'owner') throw new BoardError('forbidden', 'only Elijah can approve a needs-Elijah proposal');
   const card = findCard(state, cardId);
-  card.elijahApproval = { byId: actor.id, at: iso(now), ...(note ? { note: String(note).slice(0, 500) } : {}) };
+  invalidateStaleReviews(card);
+  if (typeof proposalId !== 'string' || !proposalId) throw new BoardError('invalid', 'name the exact proposal to approve');
+  const p = findProposal(card, proposalId);
+  const open = p.status === 'open' && cardIsOpenForProposals(card);
+  const inProgress = p.status === 'accepted' && card.acceptedProposalId === p.id &&
+    (card.status === 'accepted' || card.status === 'building' || card.status === 'built' || card.status === 'trial');
+  if (!open && !inProgress) throw new BoardError('bad_state', "proposal " + p.id + " cannot be approved now");
+  if (p.cardId !== card.id) throw new BoardError('invalid', 'the proposal belongs to another card');
+  const current = proposalContentHash(card, p);
+  if (typeof contentHash !== 'string' || contentHash !== current) {
+    throw new BoardError('invalid', 'the proposal content changed or no content hash was given; review it again');
+  }
+  if (!Array.isArray(p.touches) || p.touches.length === 0 || p.touches.some((t) => !ALL_TOUCHES.includes(t))) {
+    throw new BoardError('invalid', 'the proposal has unknown rule touches');
+  }
+  p.elijahApproval = Object.freeze({
+    byId: actor.id, at: iso(now), proposalId: p.id, contentHash: current,
+    ...(note ? { note: String(note).slice(0, 500) } : {}),
+  });
   card.updatedAt = iso(now);
-  log(state, now, actor.id, 'elijah_approval', card.id);
+  log(state, now, actor.id, 'elijah_approval', card.id, p.id + ' sha256:' + current);
   return card;
 }
 
@@ -355,9 +508,8 @@ export function acceptProposal(state: BoardState, actor: Actor, cardId: string, 
   if (p.status !== 'open') throw new BoardError('bad_state', `proposal ${p.id} is ${p.status}`);
   const open = openChallenges(card, p.id);
   if (open.length > 0) throw new BoardError('open_challenge', `proposal ${p.id} has ${open.length} open challenge(s); answer them first`);
-  if (p.needsElijah && !card.elijahApproval) {
-    throw new BoardError('needs_elijah', `proposal ${p.id} needs Elijah (${p.needsElijahReasons.join(', ')}); it cannot be accepted until he approves`);
-  }
+  requireCurrentApproval(card, p);
+  card.acceptedContentHash = proposalContentHash(card, p);
   p.status = 'accepted';
   for (const other of card.proposals) if (other !== p && other.status === 'open') other.status = 'rejected';
   card.acceptedProposalId = p.id;
@@ -383,7 +535,9 @@ export function rejectCard(state: BoardState, actor: Actor, cardId: string, reas
 // ---------- problem result ----------
 
 function markWorked(card: Card) {
-  card.exportMarks = { sharedBrainPlaybook: true, aiGymExample: true };
+  card.exportMarks = card.sample
+    ? { sharedBrainPlaybook: false, aiGymExample: false }
+    : { sharedBrainPlaybook: true, aiGymExample: true };
 }
 
 export function postResult(state: BoardState, actor: Actor, cardId: string, input: { worked: boolean; summary: string; evidence?: Evidence[] }, now = Date.now()): Card {
@@ -393,6 +547,7 @@ export function postResult(state: BoardState, actor: Actor, cardId: string, inpu
   if (actor?.kind !== 'owner' && !(actor?.kind === 'agent' && actor.id === card.doerId)) {
     throw new BoardError('forbidden', `only the doer ${card.doerId} posts the result`);
   }
+  requireAcceptedApproval(card);
   card.result = { byId: actor.id, worked: input.worked === true, summary: text(input.summary, 'summary', 2000), evidence: evidenceList(input.evidence, 'evidence', false), at: iso(now) };
   if (input.worked === true) {
     card.status = 'resolved';
@@ -422,20 +577,58 @@ function step(state: BoardState, card: Card, from: Card['status'], to: Card['sta
 export function startBuilding(state: BoardState, actor: Actor, cardId: string, lane: string, now = Date.now()): Card {
   const card = findCard(state, cardId);
   requireImprovementDoer(card, actor);
+  requireAcceptedApproval(card);
+  const checkedLane = text(lane, 'lane', 120);
   step(state, card, 'accepted', 'building', actor, now, 'start_building');
-  card.build.lane = text(lane, 'lane', 120);
+  card.build.lane = checkedLane;
   return card;
 }
 
-export function markBuilt(state: BoardState, actor: Actor, cardId: string, input: { switchOff: boolean; testsPassed: boolean; cyberChecked: boolean; screenshots: string[] }, now = Date.now()): Card {
+/** Only the Cyber agent records or withdraws a Cyber check. The owner and the doer cannot set it. */
+export function recordCyberCheck(state: BoardState, actor: Actor, cardId: string, input: { proposalId: string; contentHash: string; checked: boolean }, now = Date.now()): Card {
+  if (!actor || actor.kind !== 'agent' || actor.id !== 'cyber') {
+    throw new BoardError('forbidden', 'only Cyber can set the Cyber check');
+  }
+  const card = findCard(state, cardId);
+  invalidateStaleReviews(card);
+  if (card.kind !== 'improvement') throw new BoardError('bad_state', card.id + ' is not an improvement');
+  if (!['building', 'built', 'trial'].includes(card.status)) {
+    throw new BoardError('bad_state', card.id + ' is ' + card.status + '; Cyber checks a build in progress');
+  }
+  if (!input || typeof input.checked !== 'boolean') throw new BoardError('invalid', 'say whether the Cyber check passed');
+  if (!card.acceptedProposalId || input.proposalId !== card.acceptedProposalId) {
+    throw new BoardError('invalid', 'Cyber checks the exact accepted proposal');
+  }
+  const p = findProposal(card, card.acceptedProposalId);
+  const current = proposalContentHash(card, p);
+  if (input.contentHash !== current) throw new BoardError('invalid', 'the proposal content changed; review it again');
+  if (input.checked) {
+    requireAcceptedApproval(card);
+    if (!card.build.lane) throw new BoardError('bad_state', 'no build lane to check');
+    card.build.cyberCheck = Object.freeze({ byId: 'cyber' as const, at: iso(now), proposalId: p.id, contentHash: current, lane: card.build.lane });
+    card.build.cyberChecked = true;
+  } else {
+    delete card.build.cyberCheck;
+    card.build.cyberChecked = false;
+  }
+  card.updatedAt = iso(now);
+  log(state, now, actor.id, input.checked ? 'cyber_check_passed' : 'cyber_check_failed', card.id, p.id + ' sha256:' + current);
+  return card;
+}
+
+export function markBuilt(state: BoardState, actor: Actor, cardId: string, input: { switchOff: boolean; testsPassed: boolean; screenshots: string[] }, now = Date.now()): Card {
   const card = findCard(state, cardId);
   requireImprovementDoer(card, actor);
+  if ('cyberChecked' in input || 'cyberCheck' in input) {
+    throw new BoardError('forbidden', 'only Cyber can set the Cyber check');
+  }
   if (card.status !== 'building') throw new BoardError('bad_state', `${card.id} is ${card.status}; built needs building`);
+  requireAcceptedApproval(card);
   if (input.switchOff !== true) throw new BoardError('invalid', 'an improvement is built with its switch off');
   if (input.testsPassed !== true) throw new BoardError('invalid', 'the usual tests must pass before built');
-  if (input.cyberChecked !== true) throw new BoardError('invalid', 'the Cyber check must pass before built');
+  requireCurrentCyberCheck(card);
   if (!Array.isArray(input.screenshots) || input.screenshots.length === 0) throw new BoardError('invalid', 'post at least one screenshot');
-  card.build = { ...card.build, switchOff: true, testsPassed: true, cyberChecked: true, screenshots: input.screenshots.map((s) => text(s, 'screenshot', 300)) };
+  card.build = { ...card.build, switchOff: true, testsPassed: true, screenshots: input.screenshots.map((s) => text(s, 'screenshot', 300)) };
   step(state, card, 'building', 'built', actor, now, 'mark_built');
   return card;
 }
@@ -443,6 +636,9 @@ export function markBuilt(state: BoardState, actor: Actor, cardId: string, input
 export function startTrial(state: BoardState, actor: Actor, cardId: string, before: number, now = Date.now()): Card {
   const card = findCard(state, cardId);
   requireImprovementDoer(card, actor);
+  if (card.status !== 'built') throw new BoardError('bad_state', `${card.id} is ${card.status}; a trial needs built`);
+  requireAcceptedApproval(card);
+  requireCurrentCyberCheck(card);
   if (typeof before !== 'number' || !Number.isFinite(before)) throw new BoardError('invalid', 'record the before value of the named number');
   step(state, card, 'built', 'trial', actor, now, 'start_trial');
   card.trial = { before, startedAt: iso(now) };
@@ -464,6 +660,10 @@ export function finishTrial(state: BoardState, actor: Actor, cardId: string, ver
     throw new BoardError('number_not_moved', `${card.metric?.name} did not move the right way (${before} -> ${after}); the trial cannot be kept`);
   }
   if (verdict !== 'kept' && verdict !== 'dropped') throw new BoardError('invalid', 'verdict is kept or dropped');
+  if (verdict === 'kept') {
+    requireAcceptedApproval(card);
+    requireCurrentCyberCheck(card);
+  }
   card.trial = { ...card.trial, after, moved, endedAt: iso(now) };
   card.status = verdict;
   card.updatedAt = iso(now);
@@ -487,7 +687,13 @@ export interface ExportHookItem {
 /** Lists accepted-and-worked cards for the Shared Brain playbook and AI Gym. Reads only; trains nothing. */
 export function exportHook(state: BoardState): ExportHookItem[] {
   return state.cards
-    .filter((c) => c.exportMarks.sharedBrainPlaybook && c.exportMarks.aiGymExample)
+    .filter((c) => {
+      if (c.sample || !c.exportMarks.sharedBrainPlaybook || !c.exportMarks.aiGymExample) return false;
+      const p = c.proposals.find((x) => x.id === c.acceptedProposalId);
+      if (!p || p.status !== 'accepted' || p.cardId !== c.id) return false;
+      if (requiresOwnerApproval(c, p) && !hasValidElijahApproval(c, p)) return false;
+      return c.kind !== 'improvement' || hasValidCyberCheck(c);
+    })
     .map((c) => {
       const p = c.proposals.find((x) => x.id === c.acceptedProposalId);
       const result = c.kind === 'problem'
@@ -531,7 +737,7 @@ export function wallboardData(state: BoardState, now = Date.now()): WallboardDat
     id: c.id, kind: c.kind, color: c.kind === 'problem' ? PROBLEM_COLOR : IMPROVEMENT_COLOR, title: c.title,
     ownerId: c.ownerId, decider: c.decider, doerId: c.doerId ?? null, status: c.status, review: c.review, reviewDue: c.reviewDue,
     proposals: c.proposals.length, openChallenges: c.challenges.filter((x) => x.status === 'open').length,
-    needsElijah: c.proposals.some((p) => p.needsElijah && (p.status === 'open' || p.status === 'accepted')),
+    needsElijah: c.proposals.some((p) => requiresOwnerApproval(c, p) && (p.status === 'open' || p.status === 'accepted')),
     duplicate: c.duplicateOf.length > 0, metric: c.metric?.name ?? null,
     trial: { before: c.trial.before ?? null, after: c.trial.after ?? null, moved: c.trial.moved ?? null },
   }));

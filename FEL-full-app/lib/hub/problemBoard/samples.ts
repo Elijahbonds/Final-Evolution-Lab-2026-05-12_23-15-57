@@ -5,7 +5,7 @@
  */
 import type { Actor, BoardState } from './types';
 import {
-  acceptProposal, addChallenge, addProposal, finishTrial, markBuilt, postImprovement, postProblem, postResult,
+  acceptProposal, addChallenge, addProposal, finishTrial, markBuilt, proposalContentHash, recordCyberCheck, postImprovement, postProblem, postResult,
   rejectCard, startBuilding, startTrial,
 } from './engine';
 
@@ -13,6 +13,15 @@ const agent = (id: string): Actor => ({ id, kind: 'agent' });
 const HOUR = 60 * 60 * 1000;
 
 export function seedSampleBoard(state: BoardState, now = Date.now()): BoardState {
+  const existing = new Set(state.cards.map((c) => c.id));
+  seed(state, now);
+  state.cards = state.cards.map((c) => existing.has(c.id) ? c : {
+    ...c, sample: true, exportMarks: { sharedBrainPlaybook: false, aiGymExample: false },
+  });
+  return state;
+}
+
+function seed(state: BoardState, now: number): BoardState {
   const t = now - 6 * HOUR;
 
   // Problem 1: three proposals (cap reached), one with an open challenge.
@@ -97,7 +106,8 @@ export function seedSampleBoard(state: BoardState, now = Date.now()): BoardState
   }, t + 31);
   acceptProposal(state, agent('pm'), i2.id, i2a.id, t + 32);
   startBuilding(state, agent('autopilot'), i2.id, 'lane/hub-agent-list-cache', t + 33);
-  markBuilt(state, agent('autopilot'), i2.id, { switchOff: true, testsPassed: true, cyberChecked: true, screenshots: ['hub-agent-list-cache.png'] }, t + 34);
+  recordCyberCheck(state, agent('cyber'), i2.id, { proposalId: i2a.id, contentHash: proposalContentHash(i2, i2a), checked: true }, t + 33);
+  markBuilt(state, agent('autopilot'), i2.id, { switchOff: true, testsPassed: true, screenshots: ['hub-agent-list-cache.png'] }, t + 34);
   startTrial(state, agent('autopilot'), i2.id, 820, t + 35);
   finishTrial(state, agent('autopilot'), i2.id, 'kept', 610, t + 36);
 

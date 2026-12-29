@@ -46,12 +46,23 @@ describe('who may see the board (owner only)', () => {
     expect(await requireProblemBoardOwner({ HUB_PROBLEM_BOARD_ENABLED: '1' })).toBe(true);
   });
 
-  it('switch on, local dev server: the owner is let through', async () => {
-    const { requireProblemBoardOwner } = await import('./access');
-    vi.stubEnv('NODE_ENV', 'development');
-    requireAdmin.mockResolvedValue(null);
-    expect(await requireProblemBoardOwner({ HUB_PROBLEM_BOARD_ENABLED: '1' })).toBe(true);
-  });
+  for (const mode of ['development', 'production', 'test']) {
+    it(`switch on, ${mode}: only an admin is let through, including on 127.0.0.1`, async () => {
+      const { requireProblemBoardOwner } = await import('./access');
+      vi.stubEnv('NODE_ENV', mode);
+      const env = { HUB_PROBLEM_BOARD_ENABLED: '1', HOSTNAME: '127.0.0.1', HOST: '127.0.0.1' };
+      requireAdmin.mockResolvedValue(null);
+      expect(await requireProblemBoardOwner(env)).toBe(false);
+      for (const role of ['coach', 'owner', 'user']) {
+        requireAdmin.mockResolvedValue({ role });
+        expect(await requireProblemBoardOwner(env)).toBe(false);
+      }
+      requireAdmin.mockResolvedValue({ role: 'admin' });
+      expect(await requireProblemBoardOwner(env)).toBe(true);
+      requireAdmin.mockRejectedValue(new Error('session down'));
+      expect(await requireProblemBoardOwner(env)).toBe(false);
+    });
+  }
 
   it('a failing session check is refused', async () => {
     const { requireProblemBoardOwner } = await import('./access');
@@ -81,6 +92,7 @@ describe('the API route', () => {
   it('returns the board, wallboard colours and export hook to the owner when on', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '1');
+    requireAdmin.mockResolvedValue({ role: 'admin' });
     const { GET } = await import('@/app/api/owner/problem-board/route');
     const res = await GET();
     expect(res.status).toBe(200);
@@ -99,5 +111,65 @@ describe('the page', () => {
     vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '0');
     const mod = await import('@/app/owner/problem-board/page');
     await expect(mod.default()).rejects.toThrow();
+  });
+});
+
+describe('board caching and local development refusals', () => {
+  it('API responses are not stored, whether allowed or refused', async () => {
+    const { GET } = await import('@/app/api/owner/problem-board/route');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '0');
+    const off = await GET();
+    expect(off.status).toBe(404);
+    expect(off.headers.get('Cache-Control')).toBe('private, no-store');
+
+    vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '1');
+    requireAdmin.mockResolvedValue(null);
+    const denied = await GET();
+    expect(denied.status).toBe(404);
+    expect(denied.headers.get('Cache-Control')).toBe('private, no-store');
+
+    requireAdmin.mockResolvedValue({ role: 'admin' });
+    const allowed = await GET();
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get('Cache-Control')).toBe('private, no-store');
+    const body = await allowed.json();
+    expect(body.cards.every((c: { sample?: boolean }) => c.sample === true)).toBe(true);
+    expect(body.exportHook).toEqual([]);
+    for (const c of body.cards) {
+      for (const p of c.proposals) expect(p.contentHash).toMatch(/^[a-f0-9]{64}$/);
+    }
+  });
+
+  it('the page and its title require an admin in local development too', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '1');
+    const mod = await import('@/app/owner/problem-board/page');
+    expect(mod.dynamic).toBe('force-dynamic');
+    expect(mod.revalidate).toBe(0);
+    expect(mod.fetchCache).toBe('force-no-store');
+
+    requireAdmin.mockResolvedValue(null);
+    await expect(mod.default()).rejects.toThrow();
+    expect((await mod.generateMetadata()).title).toBe('Not found');
+
+    requireAdmin.mockResolvedValue({ role: 'admin' });
+    await expect(mod.default()).resolves.toBeTruthy();
+    expect((await mod.generateMetadata()).title).toBe('Problems & Improvements board');
+  });
+});
+
+describe('the board view', () => {
+  it('uses the UI kit title, readable text and a visible sample label', async () => {
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { ProblemBoardView } = await import('@/app/owner/problem-board/ProblemBoardView');
+    const { emptyBoard } = await import('./engine');
+    const { seedSampleBoard } = await import('./samples');
+    const html = renderToStaticMarkup(createElement(ProblemBoardView, { cards: seedSampleBoard(emptyBoard()).cards }));
+    expect(html).toContain('data-fel-title="page"');
+    expect(html).not.toMatch(/text-\[(?:10|11)px\]/);
+    expect(html).not.toContain('text-zinc-500');
+    expect(html).toContain('Sample data:');
   });
 });

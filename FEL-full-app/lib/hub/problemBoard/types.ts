@@ -41,6 +41,24 @@ export type RuleTouch =
 
 export type ProposalStatus = 'open' | 'accepted' | 'rejected' | 'withdrawn';
 
+/** Elijah's approval of one exact proposal and the exact content he reviewed. */
+export interface ElijahApproval {
+  readonly byId: string;
+  readonly at: string;
+  readonly proposalId: string;
+  /** SHA-256 of the proposal content and its card context. */
+  readonly contentHash: string;
+  readonly note?: string;
+}
+
+export interface CyberCheck {
+  readonly byId: 'cyber';
+  readonly at: string;
+  readonly proposalId: string;
+  readonly contentHash: string;
+  readonly lane: string;
+}
+
 export interface Proposal {
   readonly id: string;
   readonly cardId: string;
@@ -53,8 +71,10 @@ export interface Proposal {
   readonly touches: readonly RuleTouch[];
   /** The one agent that would carry it out. */
   readonly doerId: string;
+  /** Snapshots only. Every decision derives these again from touches. */
   readonly needsElijah: boolean;
   readonly needsElijahReasons: readonly RuleTouch[];
+  elijahApproval?: ElijahApproval;
   status: ProposalStatus;
   readonly createdAt: string;
 }
@@ -104,6 +124,7 @@ export interface BuildRecord {
   switchOff?: boolean;
   testsPassed?: boolean;
   cyberChecked?: boolean;
+  cyberCheck?: CyberCheck;
   screenshots: string[];
 }
 
@@ -147,7 +168,8 @@ export interface Card {
   acceptedProposalId?: string;
   /** The one doer, fixed when a proposal is accepted. */
   doerId?: string;
-  elijahApproval?: { readonly byId: string; readonly at: string; readonly note?: string };
+  /** The content of the proposal when the decider accepted it. */
+  acceptedContentHash?: string;
   rejection?: { readonly byId: string; readonly reason: string; readonly at: string };
   result?: ResultRecord;
   build: BuildRecord;
@@ -156,6 +178,8 @@ export interface Card {
   duplicateOf: DuplicateFlag[];
   /** Accepted and worked: marked for the Shared Brain playbook and as an AI Gym example. Export hook only. */
   exportMarks: { sharedBrainPlaybook: boolean; aiGymExample: boolean };
+  /** Made-up review data. Never exported to Shared Brain or AI Gym. */
+  readonly sample?: boolean;
   readonly createdAt: string;
   updatedAt: string;
 }

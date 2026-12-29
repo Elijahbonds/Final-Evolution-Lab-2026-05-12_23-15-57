@@ -9,7 +9,7 @@
  */
 import 'server-only';
 import type { BoardState } from './types';
-import { emptyBoard } from './engine';
+import { emptyBoard, invalidateStaleReviews } from './engine';
 import { seedSampleBoard } from './samples';
 
 const KEY = Symbol.for('fel.hub.problemBoard.state');
@@ -18,6 +18,7 @@ type Holder = { [KEY]?: BoardState };
 export function getBoardState(): BoardState {
   const g = globalThis as Holder;
   if (!g[KEY]) g[KEY] = seedSampleBoard(emptyBoard());
+  for (const card of g[KEY]!.cards) invalidateStaleReviews(card);
   return g[KEY]!;
 }
 

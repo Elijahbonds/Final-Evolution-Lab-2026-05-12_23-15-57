@@ -1,5 +1,6 @@
 import type { Card, Evidence } from '@/lib/hub/problemBoard/types';
-import { IMPROVEMENT_COLOR, PROBLEM_COLOR, wallboardData } from '@/lib/hub/problemBoard/engine';
+import { IMPROVEMENT_COLOR, PROBLEM_COLOR, hasValidCyberCheck, hasValidElijahApproval, needsElijahFor, proposalContentHash, proposalNeedsElijah, wallboardData } from '@/lib/hub/problemBoard/engine';
+import { Title } from '@/components/ui/fel/title';
 
 /** The Hub board view: Problems and Improvements side by side, each in its own colour. */
 
@@ -33,8 +34,8 @@ function EvidenceList({ items }: { items: readonly Evidence[] }) {
     <ul className="mt-1 space-y-0.5 text-xs text-zinc-400">
       {items.map((e, i) => (
         <li key={i}>
-          <span className="rounded bg-zinc-800 px-1 py-0.5 text-[10px] uppercase tracking-wide text-zinc-300">{e.kind.replace('_', ' ')}</span>{' '}
-          {e.ref}{e.note ? <span className="text-zinc-500"> ({e.note})</span> : null}
+          <span className="rounded bg-zinc-800 px-1 py-0.5 text-[12px] uppercase tracking-wide text-zinc-300">{e.kind.replace('_', ' ')}</span>{' '}
+          {e.ref}{e.note ? <span className="text-zinc-300"> ({e.note})</span> : null}
         </li>
       ))}
     </ul>
@@ -46,9 +47,9 @@ function ImprovementTrack({ status }: { status: string }) {
   const steps = [...IMPROVEMENT_STEPS.slice(0, 4), end];
   const idx = steps.indexOf(status as (typeof steps)[number]);
   return (
-    <ol className="mt-2 flex flex-wrap gap-1 text-[11px]" aria-label="Improvement build steps">
+    <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Improvement build steps">
       {steps.map((s, i) => (
-        <li key={s} className={`rounded px-1.5 py-0.5 ${i <= idx && idx >= 0 ? 'text-white' : 'bg-zinc-800 text-zinc-500'}`}
+        <li key={s} className={`rounded px-1.5 py-0.5 ${i <= idx && idx >= 0 ? 'text-white' : 'bg-zinc-800 text-zinc-300'}`}
           style={i <= idx && idx >= 0 ? { background: IMPROVEMENT_COLOR } : undefined}>
           {STATUS_LABEL[s] ?? s}
         </li>
@@ -60,7 +61,7 @@ function ImprovementTrack({ status }: { status: string }) {
 function CardView({ card }: { card: Card }) {
   const color = card.kind === 'problem' ? PROBLEM_COLOR : IMPROVEMENT_COLOR;
   return (
-    <article data-card-id={card.id} data-kind={card.kind} className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 shadow"
+    <article data-card-id={card.id} data-kind={card.kind} className="min-w-0 break-words rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 shadow"
       style={{ borderLeft: `5px solid ${color}` }}>
       <header className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-sm text-zinc-300">{card.id}</span>
@@ -68,6 +69,7 @@ function CardView({ card }: { card: Card }) {
           {card.kind === 'problem' ? 'Problem' : 'Improvement'}
         </span>
         <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200">{STATUS_LABEL[card.status] ?? card.status}</span>
+        {card.sample && <span className="rounded border border-amber-400/50 px-2 py-0.5 text-xs font-semibold text-amber-200">Sample</span>}
         {card.duplicateOf.length > 0 && (
           <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-300">
             Duplicate of rejected {card.duplicateOf.map((d) => `${d.rejectedCardId} (${d.matchedOn})`).join(', ')}
@@ -77,31 +79,31 @@ function CardView({ card }: { card: Card }) {
       <h3 className="mt-2 text-base font-semibold text-zinc-50">{card.title}</h3>
       {card.detail && <p className="mt-1 text-sm text-zinc-400">{card.detail}</p>}
 
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-zinc-300 sm:grid-cols-4">
-        <div><dt className="text-zinc-500">Owner</dt><dd>{card.ownerId}</dd></div>
-        <div><dt className="text-zinc-500">Decider</dt><dd>{card.decider === 'pm' ? 'PM' : 'Cyber'} <span className="text-zinc-500">({card.area})</span></dd></div>
-        <div><dt className="text-zinc-500">Doer</dt><dd>{card.doerId ?? 'Set when accepted'}</dd></div>
-        <div><dt className="text-zinc-500">{card.review === 'same_day' ? 'Triage by' : 'Weekly review by'}</dt><dd>{when(card.reviewDue)}</dd></div>
+      <dl className="mt-2 mb-3 grid h-auto auto-rows-auto grid-cols-2 gap-x-4 gap-y-2 text-xs leading-5 text-zinc-300 sm:grid-cols-4">
+        <div className="min-w-0 break-words"><dt className="text-zinc-300">Owner</dt><dd>{card.ownerId}</dd></div>
+        <div className="min-w-0 break-words"><dt className="text-zinc-300">Decider</dt><dd>{card.decider === 'pm' ? 'PM' : 'Cyber'} <span className="text-zinc-300">({card.area})</span></dd></div>
+        <div className="min-w-0 break-words"><dt className="text-zinc-300">Doer</dt><dd>{card.doerId ?? 'Set when accepted'}</dd></div>
+        <div className="min-w-0 break-words"><dt className="text-zinc-300">{card.review === 'same_day' ? 'Triage by' : 'Weekly review by'}</dt><dd>{when(card.reviewDue)}</dd></div>
       </dl>
 
       {card.kind === 'problem' && card.blocks && (
-        <p className="mt-2 text-sm text-zinc-300"><span className="text-zinc-500">Blocks: </span>{card.blocks}</p>
+        <p className="mt-3 text-sm leading-5 text-zinc-300"><span className="text-zinc-300">Blocks: </span>{card.blocks}</p>
       )}
       {card.kind === 'improvement' && card.metric && (
         <p className="mt-2 text-sm text-zinc-300">
-          <span className="text-zinc-500">Number it would move: </span>
+          <span className="text-zinc-300">Number it would move: </span>
           <span className="font-semibold" style={{ color: IMPROVEMENT_COLOR }}>{card.metric.name}</span>
           {card.metric.unit ? ` (${card.metric.unit}, ${card.metric.betterWhen} is better)` : ` (${card.metric.betterWhen} is better)`}
           {card.cost ? <span className="text-zinc-400"> · Cost: {card.cost}</span> : null}
         </p>
       )}
-      <div className="mt-1"><span className="text-xs text-zinc-500">Evidence</span><EvidenceList items={card.evidence} /></div>
+      <div className="mt-1"><span className="text-xs text-zinc-300">Evidence</span><EvidenceList items={card.evidence} /></div>
 
       {card.kind === 'improvement' && <ImprovementTrack status={card.status} />}
       {card.kind === 'improvement' && card.build.lane && (
         <p className="mt-1 text-xs text-zinc-400">
           Build lane {card.build.lane}
-          {card.build.switchOff ? ' · switch off' : ''}{card.build.testsPassed ? ' · tests passed' : ''}{card.build.cyberChecked ? ' · Cyber checked' : ''}
+          {card.build.switchOff ? ' · switch off' : ''}{card.build.testsPassed ? ' · tests passed' : ''}{hasValidCyberCheck(card) ? ' · Cyber checked' : ''}
           {card.build.screenshots.length ? ` · screenshots: ${card.build.screenshots.join(', ')}` : ''}
         </p>
       )}
@@ -114,11 +116,13 @@ function CardView({ card }: { card: Card }) {
 
       <section className="mt-3">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Proposals {card.proposals.length}/3</h4>
-        {card.proposals.length === 0 && <p className="mt-1 text-xs text-zinc-500">No proposals yet.</p>}
+        {card.proposals.length === 0 && <p className="mt-1 text-xs text-zinc-300">No proposals yet.</p>}
         <ul className="mt-1 space-y-2">
           {card.proposals.map((p) => {
             const challenges = card.challenges.filter((c) => c.proposalId === p.id);
             const open = challenges.filter((c) => c.status === 'open').length;
+            const approvalReasons = needsElijahFor(p.touches);
+            const changedAfterAcceptance = p.id === card.acceptedProposalId && card.acceptedContentHash !== proposalContentHash(card, p);
             return (
               <li key={p.id} data-proposal-id={p.id} className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -126,9 +130,9 @@ function CardView({ card }: { card: Card }) {
                   <span className="text-zinc-400">by {p.authorId}</span>
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-200">{p.status}</span>
                   <span className="text-zinc-400">doer {p.doerId}</span>
-                  {p.needsElijah && (
+                  {(proposalNeedsElijah(p) || changedAfterAcceptance) && (
                     <span className="rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-semibold text-fuchsia-300">
-                      Needs Elijah: {p.needsElijahReasons.map((r) => TOUCH_LABEL[r] ?? r).join(', ')}
+                      {hasValidElijahApproval(card, p) ? 'Elijah approved' : 'Needs Elijah'}: {[...approvalReasons.map((r) => TOUCH_LABEL[r] ?? r), ...(changedAfterAcceptance ? ['changed after acceptance'] : [])].join(', ') || 'unknown touches'}
                     </span>
                   )}
                   {open > 0 && <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-semibold text-orange-300">Open challenge: cannot be accepted yet</span>}
@@ -172,7 +176,12 @@ export function ProblemBoardView({ cards }: { cards: Card[] }) {
   return (
     <main className="min-h-screen bg-zinc-950 px-4 py-6 text-zinc-100 sm:px-8">
       <header className="mb-5">
-        <h1 className="text-2xl font-bold">Problems &amp; Improvements board</h1>
+        <Title kind="page">Problems &amp; Improvements board</Title>
+        {cards.some((c) => c.sample) && (
+          <p role="note" className="mt-3 rounded border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-200">
+            Sample data: the cards marked Sample are made-up examples. They are never exported to the Shared Brain playbook or the AI Gym.
+          </p>
+        )}
         <p className="mt-1 text-sm text-zinc-400">
           Agents post problems and improvement ideas here, propose fixes to each other, and challenge with evidence.
           One owner, one decider and one doer per card. Anything that ships, deletes, spends, merges, adds a database table or changes a rule needs Elijah.

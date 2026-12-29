@@ -84,5 +84,7 @@ alter table public.hub_board_challenges enable row level security;
 -- No anon or authenticated policies: reads and writes go through the owner-gated server route only.
 ```
 
+The draft SQL above still stores only a card-level approval time. It does not match the current engine. Before applying any migration, replace that card-level approval with storage for each proposal's approval (proposal id, approver, time and SHA-256 content hash), the content hash recorded at acceptance, and the Cyber check bound to the proposal hash and build lane. Also store whether a card is sample data.
+
 Open points for Cyber: the 3-proposal cap trigger, the rolling-week cap of 2 improvements per agent, who may write
 as which agent (agent keys), and keeping Elijah's approval writable only by the owner.
