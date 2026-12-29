@@ -20,7 +20,7 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 
 const ROOT = join(__dirname, '..', '..', '..'), PACK = JSON.parse(readFileSync(join(ROOT, 'public/models/clips/clean/shoulder.json'), 'utf8')) as CleanPack;
 const KNOBS = ['anim.glideKneeOn', 'anim.guideArmOn', 'anim.easePaceOn', 'anim.shoulderClipsOn'] as const, DEG = 180 / Math.PI;
-const set = (v: number) => { setFeelUser(true); setFeelSession(null); for (const k of KNOBS) setFeelOverride(k, v); setCleanPack(SHOULDER_PACK, PACK); };
+const set = (v: number | null) => { if (v === null) resetFeelForTests(); setFeelUser(true); setFeelSession(null); if (v !== null) for (const k of KNOBS) setFeelOverride(k, v); setCleanPack(SHOULDER_PACK, PACK); };
 afterEach(() => { resetFeelForTests(); });
 const between = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * DEG;
 async function body(modeId: string, file = 'fel-hero.glb') {
@@ -46,20 +46,20 @@ function stand(b: Body, c: Cut) {
 }
 const LEGS = ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
 /** The stumble with the foot glide over it: the leg turns it leaves, and where the ankles are (m). */
-async function stumble(modeId: string, v: number): Promise<{ turns: Quaternion[][]; feet: Vector3[] }> {
+async function stumble(modeId: string, v: number | null): Promise<{ turns: Quaternion[][]; feet: Vector3[] }> {
   set(v); const b = await body(modeId), c = CUTS.stumble, s = stand(b, c), glide = FootGlide.for(b.scene, b.sk, s.root) as unknown as { apply(): void }, turns: Quaternion[][] = [], feet: Vector3[] = [];
   c.root.forEach((r, f) => { s.at(r, c.hips[f]); LEGS.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.legs[f], k * 4); }); s.settle(); glide.apply(); turns.push(LEGS.map((n) => b.node(n).rotationQuaternion!.clone())); for (const n of ['LeftFoot', 'RightFoot']) { b.node(n).computeWorldMatrix(true); feet.push(b.node(n).getAbsolutePosition().clone()); } });
   b.scene.dispose(); b.engine.dispose(); return { turns, feet };
 }
 /** The hesitation's end with the glide and then the polish pass's foot lock over it: the leg turns as drawn. */
-async function hesi(modeId: string, v: number): Promise<{ turns: Quaternion[][]; feet: Vector3[] }> {
+async function hesi(modeId: string, v: number | null): Promise<{ turns: Quaternion[][]; feet: Vector3[] }> {
   set(v); const b = await body(modeId), c = CUTS.hesi, s = stand(b, c), glide = FootGlide.for(b.scene, b.sk, s.root) as unknown as { apply(): void }, polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root }), turns: Quaternion[][] = [], feet: Vector3[] = [];
   b.scene.onAfterRenderObservable.add(() => { turns.push(LEGS.map((n) => b.node(n).rotationQuaternion!.clone())); for (const n of ['LeftFoot', 'RightFoot']) feet.push(b.node(n).getAbsolutePosition().clone()); }, undefined, true);
   c.root.forEach((r, f) => { s.at(r, c.hips[f]); LEGS.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.legs[f], k * 4); }); s.settle(); glide.apply(); b.scene.render(); });
   polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { turns, feet };
 }
 /** The reverse layup with the polish pass over it: both arms as drawn, how far the free wrist is from the ball at its nearest, is the pose put back after the draw. */
-async function finish(modeId: string, v: number, name: 'finish' | 'letgo' = 'finish'): Promise<{ arm: Quaternion[][]; other: Quaternion[][]; gap: number; put: boolean; deep: number }> {
+async function finish(modeId: string, v: number | null, name: 'finish' | 'letgo' = 'finish'): Promise<{ arm: Quaternion[][]; other: Quaternion[][]; gap: number; put: boolean; deep: number }> {
   set(v); const b = await body(modeId), c = CUTS[name], s = stand(b, c), ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, b.scene), ARMS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'];
   const g = { isPlaying: true, name: '', weight: 1, stop() { /* */ }, dispose() { /* */ }, targetedAnimations: [{ target: b.node('Hips') }] }; Object.defineProperty(b.scene, 'animationGroups', { value: [g], configurable: true });
   const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root, ball }), all = () => ARMS.map((n) => b.node(n).rotationQuaternion!.clone()), arm: Quaternion[][] = [], other: Quaternion[][] = []; let gap = 9, put = true, deep = 0;
@@ -83,8 +83,8 @@ const most = (rows: Quaternion[][], from = 1) => Math.max(...rows.slice(from).ma
 const same = (a: Quaternion[][], b: Quaternion[][]) => a.length === b.length && a.every((r, i) => r.every((q, k) => q.x === b[i][k].x && q.y === b[i][k].y && q.z === b[i][k].z && q.w === b[i][k].w));
 
 describe('the switches', () => {
-  it('ship at 0, one row each, and only 1v1 and 3v3 have them', () => {
-    expect([GLIDE_KNEE_ON, GUIDE_ARM_ON, EASE_PACE_ON, SHOULDER_CLIPS_ON]).toEqual([0, 0, 0, 0]); for (const k of KNOBS) { const r = FEEL_KNOBS.filter((x) => x.id === k); expect(r, k).toHaveLength(1); expect(r[0].def, k).toBe(0); expect(existsSync(join(ROOT, r[0].source!.split(' ')[0])), k).toBe(true); }
+  it('ship at 1 (the owner, "Yes to the picks", 2026-12-29), one row each, and only 1v1 and 3v3 have them', () => {
+    expect([GLIDE_KNEE_ON, GUIDE_ARM_ON, EASE_PACE_ON, SHOULDER_CLIPS_ON]).toEqual([1, 1, 1, 1]); for (const k of KNOBS) { const r = FEEL_KNOBS.filter((x) => x.id === k); expect(r, k).toHaveLength(1); expect(r[0].def, k).toBe(1); expect(existsSync(join(ROOT, r[0].source!.split(' ')[0])), k).toBe(true); }
     expect([...COURT_GAMES].sort()).toEqual(['onevone', 'threevthree']);
   });
 });
@@ -126,5 +126,13 @@ describe.each([['the Dunk Contest', 'dunk', 'DunkMode'], ['the Dunk Duel', 'dunk
     const arms = [await finish(modeId, 0), await finish(modeId, 1)]; expect(same(arms[0].arm, arms[1].arm) && same(arms[0].other, arms[1].other)).toBe(true);
     const go = [await finish(modeId, 0, 'letgo'), await finish(modeId, 1, 'letgo')]; expect(same(go[0].arm, go[1].arm) && same(go[0].other, go[1].other)).toBe(true);
     set(1); const b = await body(modeId); expect(swapsClips(b.scene)).toBe(false); expect(await cleanerFor(b.scene, b.sk)).toBeNull();
+  }, 120000);
+});
+// As shipped (no switch touched), the two dunk modes are what they are on main: the same as with this lane's switches and the third part's at 0.
+describe.each([['the Dunk Contest', 'dunk'], ['the Dunk Duel', 'dunkduel']])('%s as it ships', (_name, modeId) => {
+  it('is main\'s, bit for bit: legs, foot lock, arms, clips', async () => {
+    const all = async () => [(await stumble(modeId, null)).turns, (await hesi(modeId, null)).turns, (await finish(modeId, null)).arm, (await finish(modeId, null)).other, (await finish(modeId, null, 'letgo')).arm, (await finish(modeId, null, 'letgo')).other];
+    set(null); const shipped = await all(), off = [(await stumble(modeId, 0)).turns, (await hesi(modeId, 0)).turns, (await finish(modeId, 0)).arm, (await finish(modeId, 0)).other, (await finish(modeId, 0, 'letgo')).arm, (await finish(modeId, 0, 'letgo')).other];
+    shipped.forEach((t, i) => expect(same(t, off[i]), String(i)).toBe(true)); set(null); const b = await body(modeId); expect(swapsClips(b.scene)).toBe(false); expect(await cleanerFor(b.scene, b.sk)).toBeNull();
   }, 120000);
 });

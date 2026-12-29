@@ -11057,7 +11057,7 @@ the default. The game server (`server/netd`) only passes messages on and carries
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.plantHandBackOn` | 0 | 1 = after a dribble cut in 1v1 and 3v3 (crossover, in and out, behind the back, hesitation) the planted foot goes on with the step when the cut lets it go. 0 = about 0.3 s into the move that foot jumps back to where the cut was, for one frame |
+| `anim.plantHandBackOn` | **1** (owner, "Yes to the picks", 2026-12-29) | 1 = after a dribble cut in 1v1 and 3v3 (crossover, in and out, behind the back, hesitation) the planted foot goes on with the step when the cut lets it go. 0 = about 0.3 s into the move that foot jumps back to where the cut was, for one frame |
 
 The hold (0.18 s), its fade (0.12 s) and the speed of every move are the same. The Physics Arena is frozen and keeps the old hand-over (`motionFrozen`); the
 dunk contest builds no such lock, so no value of the switch reaches it.
@@ -11087,10 +11087,10 @@ SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   
 
 | Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
 |---|---|---|
-| `anim.glideKneeOn` | 0 | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
-| `anim.guideArmOn` | 0 | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
-| `anim.easePaceOn` | 0 | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
-| `anim.shoulderClipsOn` | 0 | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
+| `anim.glideKneeOn` | **1** (owner, "Yes to the picks", 2026-12-29) | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
+| `anim.guideArmOn` | **1** (owner, "Yes to the picks", 2026-12-29) | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
+| `anim.easePaceOn` | **1** (owner, "Yes to the picks", 2026-12-29) | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
+| `anim.shoulderClipsOn` | **1** (owner, "Yes to the picks", 2026-12-29) | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
 
 Speeds, distances, timing, the ball and every press are the same. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena are not on the list of
 modes that have the switches (`clipScope.COURT_GAMES`), so no value reaches them; `motion3v3Two.test.ts` holds each of them bit for bit.

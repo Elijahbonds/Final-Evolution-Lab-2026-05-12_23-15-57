@@ -85,7 +85,7 @@ export function stopPlantOn(): boolean {
  * each way (3v3: the stumble after an ankle breaker, the closeout step, the defensive slide; no clip does it, 18 degrees a frame at most). 1 = the clip's own knee, carried
  * along as the leg turns to its new foot (legSink.kneeSide), whatever `anim.polishKnee` says. Feel knob `anim.glideKneeOn`, 1v1 and 3v3 only. The foot lands where it did.
  */
-export const GLIDE_KNEE_ON = 0;
+export const GLIDE_KNEE_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 /** (animPolish's foot lock asks too: it took the knee's side from the same middle, and turned a hesitation's thigh half round and back.) */
 export const glideKneeOn = (scene: Scene): boolean => feel('anim.glideKneeOn', GLIDE_KNEE_ON) >= 0.5 && courtGame(scene);
 /** The stop plant: the body starts to count as braking under this ground speed (m/s), slowing harder than STOP_PLANT_DECEL_MPS2 … (new) */

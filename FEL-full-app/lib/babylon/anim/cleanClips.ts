@@ -29,7 +29,7 @@ export const cleanClipsOn = (): boolean => feel('anim.cleanClipsOn', CLEAN_CLIPS
  * Mended in Blender (scripts/anim/clean/clean.py --shoulder): the elbow stays under and behind the arm, 94 degrees at most; the hands, every other bone and the
  * timing are the clip's own. A file of its own (`shoulder.json`), knob `anim.shoulderClipsOn`, 1v1 and 3v3 only. It wins over the cleaned version of the same clip.
  */
-export const SHOULDER_CLIPS_ON = 0;
+export const SHOULDER_CLIPS_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 export const SHOULDER_PACK = 'shoulder';
 export const shoulderClips = (scene: Scene): boolean => feel('anim.shoulderClipsOn', SHOULDER_CLIPS_ON) >= 0.5 && courtGame(scene);
 /**

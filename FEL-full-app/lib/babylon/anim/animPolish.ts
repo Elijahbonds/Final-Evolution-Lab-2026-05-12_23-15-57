@@ -133,7 +133,7 @@ export const FINISH_STEP_M = 0.06;
  * has, and shoulder and elbow turn to it, at most GUIDE_ARM_STEP of the way a frame (seven frames; the pull took ten), and back the same way.
  * Feel knob `anim.guideArmOn`, 1v1 and 3v3 only.
  */
-export const GUIDE_ARM_ON = 0;
+export const GUIDE_ARM_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 export const GUIDE_ARM_STEP = 0.15;
 /** The reach itself follows a ball that sweeps past him at most this many degrees a frame at the shoulder. */
 export const GUIDE_ARM_TURN_DEG = 24;
@@ -188,7 +188,7 @@ export function snapPace(now: number, recent: readonly number[], lagging: boolea
  * layup, a jump shot, a dribble move). At 1 a bone catches up at the clip's own pace and the easing's on top of it, never faster than at 0.
  * Feel knob `anim.easePaceOn`, 1v1 and 3v3 only.
  */
-export const EASE_PACE_ON = 0;
+export const EASE_PACE_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 
 /**
  * lane/motion-3v3-3, knob `anim.takeBallOn` (0 = as before), 1v1 and 3v3 only: THE HAND GOES TO THE BALL. The ball is hung on a hand from one frame to the next, and that

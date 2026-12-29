@@ -34,7 +34,10 @@ const play = (sk: Skeleton, g: AnimationGroup, sec: number) => {
 
 describe('off', () => {
   it('ships off: no suite is asked for, a body gets no swap', async () => {
-    const { scene, sk } = await body('fel-hero.glb'); expect(CLEAN_CLIPS_ON).toBe(0); expect(cleanClipsOn()).toBe(false); expect(cleanSuites(scene)).toEqual([]); expect(await cleanerFor(scene, sk)).toBeNull();
+    const { scene, sk } = await body('fel-hero.glb'); expect(CLEAN_CLIPS_ON).toBe(0); expect(cleanClipsOn()).toBe(false); expect(cleanSuites(scene)).toEqual([]);
+    // since the owner's "Yes to the picks" (2026-12-29) 1v1 and 3v3 ask for the four mended shoulder clips by themselves; nothing else, and no other mode
+    expect(await cleanerFor(scene, sk)).not.toBeNull(); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.shoulderClipsOn', 0); expect(await cleanerFor(scene, sk)).toBeNull(); resetFeelOverride('anim.shoulderClipsOn');
+    for (const m of ['dunk', 'dunkduel', 'karate', 'horse']) { const o = await body('fel-hero.glb', m); expect(await cleanerFor(o.scene, o.sk), m).toBeNull(); }
   }, 60000);
   it('the Physics Arena is frozen: never asked, whatever the knob says', async () => { on(); const { scene } = await body('fel-hero.glb', 'physics_arena'); expect(cleanSuites(scene)).toEqual([]); }, 60000);
 });
