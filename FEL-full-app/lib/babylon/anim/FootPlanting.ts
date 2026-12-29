@@ -23,6 +23,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Bone, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { motionFrozen } from './clipScope';
+import { kneePoleToRef, legReachOn } from './legSink';   // lane/motion-3v3-3
 import { localAfterWorldDelta, solveChainInFrame } from './TwoBoneIK';
 import { feel } from '../../feel-panel/feel';
 
@@ -306,6 +307,8 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
     prevClip: Vector3 | null; prevRoot: Vector3 | null; fadeLeft: number; fadeW: number; fadeTarget: Vector3; claimPin: Vector3 | null;
     /** P3: the solve's engage weight (stepEngage). */
     engage: number;
+    /** lane/motion-3v3-3 (anim.legReachOn): the leg's own knee direction last frame, for a leg that passes through straight. */
+    own?: Vector3;
     /** P4: the hip / knee rotations the layer wrote last (and on which frame), and a rotation release in flight (held pose, time left). */
     outHip: Quaternion; outKnee: Quaternion; outFrame: number; relHip: Quaternion; relKnee: Quaternion; relLeft: number };
   const legs: Leg[] = [];
@@ -439,7 +442,11 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
     leg.engage = stepEngage(leg.engage, solving, dt, engageSec);
     if (leg.engage <= 0.001) return;
     if (to !== target) target.copyFrom(to);
-    plantLeg(leg.hip, leg.knee, leg.ankle, target, engagePole(leg, opts.root.forward, leg.engage, pole), 1);
+    if (legReachOn(scene)) {   // lane/motion-3v3-3: the leg's own knee, never turned to the body's front
+      leg.hip.computeWorldMatrix(true); leg.knee.computeWorldMatrix(true); leg.ankle.computeWorldMatrix(true); const h = leg.hip.getAbsolutePosition(), k = leg.knee.getAbsolutePosition().subtract(h), a = leg.ankle.getAbsolutePosition().subtract(h);
+      k.subtractInPlace(a.scale(Vector3.Dot(k, a) / Math.max(1e-8, a.lengthSquared()))); leg.own = kneePoleToRef(k, leg.own, opts.root.forward, new Vector3()); pole.copyFrom(leg.own);
+    } else engagePole(leg, opts.root.forward, leg.engage, pole);
+    plantLeg(leg.hip, leg.knee, leg.ankle, target, pole, 1);
     leg.outHip.copyFrom(leg.hip.rotationQuaternion!); leg.outKnee.copyFrom(leg.knee.rotationQuaternion!); leg.outFrame = frameNo;   // P4: what a release holds
   }
   return {

@@ -20,6 +20,18 @@
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
+import { courtGame } from './clipScope';
+import { feel } from '../../feel-panel/feel';
+
+/**
+ * lane/motion-3v3-3, knob `anim.pelvisEaseOn` (0 = as before), 1v1 and 3v3 only: THE BODY STOOD UP IN ONE FRAME. Under a defensive reach the loop's low pelvis is
+ * written over the clip's; a handle move that starts in the middle of it (a steal, and straight into an in-and-out) let go of that pelvis, and swapped the legs to the
+ * other loop's, in one frame: the hips 31 cm up, a knee 62 degrees (3v3 seed 9). At 1 both go over: the pelvis over a tenth of a second, the legs as they do between two loops.
+ */
+export const PELVIS_EASE_ON = 0;
+export const pelvisEaseOn = (scene: Scene): boolean => feel('anim.pelvisEaseOn', PELVIS_EASE_ON) >= 0.5 && courtGame(scene);
+/** The time constant of the pelvis' way out, and how long the old loop's legs take to go (s). */
+export const PELVIS_LEFT_TAU_SEC = 0.08, PELVIS_MIX_SEC = 0.14;
 
 /** The leg bones the layer writes (the 22-bone FEL spec's names). */
 export const MOVE_LEG_BONES = ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'] as const;
@@ -94,6 +106,8 @@ export class MoveLegs {
   private readonly hips: TransformNode | null;
   private hipTracks: { pos: boolean; evaluate: (frame: number) => unknown }[] = [];
   private free = false;
+  /** lane/motion-3v3-3 (anim.pelvisEaseOn): how much of the pelvis is still the old loop's after it was let go of, and that loop. */
+  private left = 0; private pelvis: { group: AnimationGroup; tracks: { pos: boolean; evaluate: (frame: number) => unknown }[]; phase: number } | null = null;
   private readonly scratchV = new Vector3();
   private readonly scratch = new Quaternion();
   /** hoops-p05: the loop the layer is fading OUT of under a free beat (its legs, its own phase), and how far the fade has got (0..1). */
@@ -131,9 +145,11 @@ export class MoveLegs {
    *  loop is LOCKED for the move: the ball changing hands flips the tree's loop to its mirrored twin mid-move, and the twin's legs at
    *  the same phase are the other leg forward (the first probe: leg pops at every crossing). */
   begin(loopClip: string | null, free = false): void {
-    this.locked = false; this.prev = null; this.mix = 1; this.free = false;
+    const old = pelvisEaseOn(this.scene) && loopClip && this.group && this.tracks.length && this.w > 1e-3 ? { group: this.group, tracks: new Map(this.tracks.map((t) => [t.node, t.evaluate])), hipTracks: this.hipTracks, phase: this.phase } : null;   // lane/motion-3v3-3
+    this.locked = false; this.prev = null; this.mix = 1; this.setFree(false);
     if (!loopClip) return;
     const g = this.bind(loopClip, free); this.locked = !!g;
+    if (old && g) { this.prev = old; this.mix = 0; this.mixSec = PELVIS_MIX_SEC; }
     const f = (g as unknown as { animatables?: { masterFrame?: number }[] } | null)?.animatables?.[0]?.masterFrame;
     if (g && g.isPlaying && Number.isFinite(f) && g.to > g.from) this.phase = Math.min(0.999, Math.max(0, ((f as number) - g.from) / (g.to - g.from)));
   }
@@ -152,10 +168,13 @@ export class MoveLegs {
       g = this.locked ? this.group : this.bind(d.loopClip);
       if (g && !this.locked) this.locked = true;
     }
-    if (d.loopClip) this.free = !!d.free;   // (the pelvis rides only under a free beat; it keeps riding while that beat's weight fades)
+    if (d.loopClip) this.setFree(!!d.free);   // (the pelvis rides only under a free beat; it keeps riding while that beat's weight fades)
     this.target = g && !MOVE_LEGS_OFF ? legsWeightFor(d.speedMps) : 0;
-    this.w = stepLegsWeight(this.w, this.target, d.dtSec);
+    this.w = stepLegsWeight(this.w, this.target, d.dtSec); this.stepLeft(d);
     if (g) this.phase = d.reverse ? 1 - advancePhase(1 - this.phase, d.dtSec, d.rate, this.durSec(g)) : advancePhase(this.phase, d.dtSec, d.rate, this.durSec(g));
+    this.stepMix(d);
+  }
+  private stepMix(d: Omit<LegsDrive, 'loopClip'>): void {
     if (this.prev) {
       this.mix = d.dtSec > 0 ? Math.min(1, this.mix + d.dtSec / Math.max(1e-3, this.mixSec)) : this.mix;
       this.prev.phase = advancePhase(this.prev.phase, d.dtSec, d.rate, this.durSec(this.prev.group));
@@ -164,12 +183,22 @@ export class MoveLegs {
   }
   /** The move is over: fade out (the tree has restarted the loop at phase01). Keeps the phase running while it fades. */
   end(d: Omit<LegsDrive, 'loopClip'>): void {
-    this.target = 0; this.locked = false; this.prev = null; this.mix = 1;
-    this.w = stepLegsWeight(this.w, 0, d.dtSec);
+    this.target = 0; this.locked = false; if (this.prev && pelvisEaseOn(this.scene)) this.stepMix(d); else { this.prev = null; this.mix = 1; }
+    this.w = stepLegsWeight(this.w, 0, d.dtSec); this.stepLeft(d);
     if (this.group) this.phase = advancePhase(this.phase, d.dtSec, d.rate, this.durSec(this.group));
     if (this.w < 1e-3) this.w = 0;
   }
 
+  /** The pelvis rides the loop (or lets go of it). anim.pelvisEaseOn: what it has of the loop then fades, instead of going in one frame. */
+  private setFree(on: boolean): void {
+    if (on === this.free) return;
+    if (pelvisEaseOn(this.scene) && this.w > 1e-3) { if (!on && this.group) this.pelvis = { group: this.group, tracks: this.hipTracks, phase: this.phase }; this.left += on ? -this.w : this.w; }
+    this.free = on;
+  }
+  private stepLeft(d: { dtSec: number; rate: number }): void {
+    if (!this.left) return; this.left *= Math.exp(-Math.max(0, d.dtSec) / PELVIS_LEFT_TAU_SEC); if (Math.abs(this.left) < 1e-3) { this.left = 0; this.pelvis = null; return; }
+    if (this.pelvis) this.pelvis.phase = advancePhase(this.pelvis.phase, d.dtSec, d.rate, this.durSec(this.pelvis.group));
+  }
   dispose(): void { if (this.obs) { this.scene.onAfterAnimationsObservable.remove(this.obs); this.obs = null; } }
 
   private durSec(g: AnimationGroup): number {
@@ -188,7 +217,16 @@ export class MoveLegs {
       .map((ta) => ({ pos: ta.animation.targetProperty === 'position', evaluate: (frame: number) => ta.animation.evaluate(frame) })) : [];
     return g;
   }
+  /** The pelvis the body had, on its way out (`left` of it). */
+  private applyLeft(): void {
+    const p = this.pelvis, hips = this.hips; if (!p || !hips || hips.isDisposed() || !(this.left > 0)) return; const frame = p.group.from + p.phase * (p.group.to - p.group.from), w = Math.min(1, this.left);
+    for (const t of p.tracks) {
+      if (t.pos) { const v = t.evaluate(frame) as Vector3 | null; if (v) Vector3.LerpToRef(hips.position, v, w, hips.position); }
+      else { const q = t.evaluate(frame) as Quaternion | null, cur = hips.rotationQuaternion; if (q && cur) { Quaternion.SlerpToRef(cur, q, w, this.scratch); cur.copyFrom(this.scratch); } }
+    }
+  }
   private apply(): void {
+    if (this.left && !this.free) this.applyLeft();
     if (this.w <= 1e-3 || !this.group || !this.tracks.length) return;
     if (this.tracks[0].node.isDisposed()) { this.dispose(); return; }   // the body is gone (a reload rebuilt it)
     const g = this.group, frame = g.from + this.phase * (g.to - g.from);
@@ -203,7 +241,7 @@ export class MoveLegs {
       cur.copyFrom(this.scratch);
     }
     // hoops-p05: under a free beat the loop's pelvis too (its turn, its place), the old loop's fading out under a change like the legs
-    const hips = this.hips;
+    const hips = this.hips, w = this.left ? Math.min(1, Math.max(0, this.w + this.left)) : this.w;
     if (!this.free || !hips) return;
     for (const t of this.hipTracks) {
       const pt = pv ? pv.hipTracks.find((x) => x.pos === t.pos) : undefined;
@@ -211,12 +249,12 @@ export class MoveLegs {
         const v = t.evaluate(frame) as Vector3 | null; if (!v) continue;
         this.scratchV.copyFrom(v);
         if (pt) { const vp = pt.evaluate(pFrame) as Vector3 | null; if (vp) Vector3.LerpToRef(vp, v, k, this.scratchV); }
-        Vector3.LerpToRef(hips.position, this.scratchV, this.w, hips.position);
+        Vector3.LerpToRef(hips.position, this.scratchV, w, hips.position);
       } else {
         let q = t.evaluate(frame) as Quaternion | null; const cur = hips.rotationQuaternion;
         if (!q || !cur) continue;
         if (pt) { const qp = pt.evaluate(pFrame) as Quaternion | null; if (qp) { Quaternion.SlerpToRef(qp, q, k, this.scratchPrev); q = this.scratchPrev; } }
-        Quaternion.SlerpToRef(cur, q, this.w, this.scratch);
+        Quaternion.SlerpToRef(cur, q, w, this.scratch);
         cur.copyFrom(this.scratch);
       }
     }
