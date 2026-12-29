@@ -2,7 +2,7 @@
  * THE LOCK RING OFF THE FACE (lane/monster-bar, knob combat.lockRingLow, ships 0). The ring that marks a locked foe was hung in front of it, turned to the
  * camera, 0.9 m across: on a small foe or a flyer that is right over the face. With this on it lies flat under the body instead: on the ground
  * round the feet, or just below a foe that is in the air, as wide as the body needs. A lock on a weak point is unchanged: that ring says
- * where to hit. While a wind-up's red mark lies under it the ring gives way: thin and at a third of its strength, so the mark is what you see (any foe's mark). The lock itself (lock.ts: what is picked, where blows are sent) is not read or changed here.
+ * where to hit. While a wind-up's red mark lies under it the ring gives way: thin and at a third of its strength, so the mark is what you see (any foe's mark). Under a foe in the air a phone always draws it so. The lock itself (lock.ts: what is picked, where blows are sent) is not read or changed here.
  */
 import type { Mesh } from '@babylonjs/core';
 

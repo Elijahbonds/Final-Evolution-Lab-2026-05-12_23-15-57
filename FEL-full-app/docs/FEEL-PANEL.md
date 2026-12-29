@@ -10921,7 +10921,9 @@ or the collisions changes, and no draw is added.
 | `combat.lockRingLow` | **0** (new) | 1: the ring that marks a locked foe lies flat round its feet, or just under one in the air, as wide as its body. A weak point keeps the ring on the point. 0: in front of the foe, turned to the camera, as before |
 
 `RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
-While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1.
+While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1. On a phone it is always so under a foe in the air (the coordinator,
+2026-12-29): there it is seen from the side and read as a bright white bar. The danger disc and the lock ring throw no shadow, with no switch; the locked modes and the dunk contests
+judge those names as they did (`lib/babylon/scene/storyMarks.ts`).
 | `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
 | `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
