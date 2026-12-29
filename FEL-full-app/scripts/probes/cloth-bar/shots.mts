@@ -26,6 +26,8 @@ const SHOTS: Shot[] = [
   ['run', 'run@0.3', 'Hips', 0.05, 2.6, 55, 0.05],
   ['shot', 'jumpshot@0.45', 'Spine', 0.05, 2.4, -30, 0.0],
 ];
+/** ROLE=opponent RIVAL=colt: look at the opponent instead of the player, and make every rival that one (its own file and its own carried clothes). */
+const ROLE = process.env.ROLE ?? 'player', RIVAL = process.env.RIVAL ?? '';
 const FEEL = JSON.parse(process.env.FEEL ?? '{}') as Record<string, number>;
 fs.mkdirSync(OUT, { recursive: true });
 const INIT = `(() => {
@@ -40,7 +42,7 @@ const PLAY = `(() => { const dev = window.__FEL_DEV__, e = dev.scene.getEngine()
   e.onEndFrameObservable.add(() => { const L = window.__LODAB, bm = (r) => r.body.root.getChildMeshes(false).find((m) => /^Body(_|$)/.test(m.name)), done = L.recs.filter((r) => !r.body.root.isDisposed()).every((r) => { const m = bm(r); return !m || r.body.root.getChildMeshes(false).some((q) => /^Body_under/.test(q.name)) || (!L.bodyFitPending(m) && (!r.body.root.getChildMeshes(false).some((q) => /^Kit_/.test(q.name) && q.isVisible) || !!(m.metadata && m.metadata.felBodyMask))); }); window.__n = done ? (window.__n || 0) + 1 : 0; if ((performance.now() - window.__t0) / 1000 >= ${SHOT_AT} && window.__n > 3) window.__freeze = true; }); })()`;
 const RIG = (P: string | null): string => `(() => {
   const scene = window.__FEL_DEV__.scene, cam = scene.activeCamera, V = cam.position.constructor, bodies = window.__LODAB.recs.filter((r) => !r.body.root.isDisposed());
-  const role = (r) => r.body.__fel.role, me = bodies.find((r) => role(r) === 'player');
+  const role = (r) => r.body.__fel.role, actor = bodies.find((r) => role(r) === 'player'), me = bodies.find((r) => role(r) === '${ROLE}' && r.body.root.isEnabled()) ?? actor;
   const arr = (n) => { const q = n.rotationQuaternion; return [n.position.asArray(), q ? [q.x, q.y, q.z, q.w] : null, n.rotation.asArray(), n.scaling.asArray()]; };
   const bones = (r) => { const m = new Map(); for (const x of r.body.skeleton.bones) { const t = x.getTransformNode(); if (t) m.set(x.name, t); } return m; };
   let Q = null; for (const r of bodies) for (const n of bones(r).values()) if (n.rotationQuaternion && !Q) Q = n.rotationQuaternion;
@@ -52,9 +54,9 @@ const RIG = (P: string | null): string => `(() => {
     P = { bodies: bodies.map((r) => ({ role: role(r), on: r.body.root.isEnabled(), chain: chain(r.body.root).map(arr), bones: [...bones(r)].map(([k, n]) => [k, arr(n)]) })), balls: balls().map((m) => [m.name, arr(m)]), clips: {},
       cam: { p: cam.position.asArray(), t: cam.getTarget().asArray(), up: cam.upVector.asArray(), fov: cam.fov, minZ: cam.minZ } };
     // each clip's pose, read off the player's own groups (the animation's value at that frame, on top of the live pose)
-    const live = P.bodies.find((q) => q.role === 'player').bones, bm = bones(me);
-    for (const key of ${JSON.stringify([...new Set(SHOTS.map((s) => s[1]).filter((k) => k !== 'live'))])}) { const [clip, f] = key.split('@'); if (!me.body.animator.clipNames.has(clip)) { P.clips[key] = null; continue; }
-      me.body.animator.play(clip, { loop: true }); const g = me.body.animator.currentGroup; const at = g.from + (g.to - g.from) * Number(f); for (const [k, l] of live) put(bm.get(k), l);
+    const live = P.bodies.find((q) => q.role === 'player').bones, bm = bones(actor);
+    for (const key of ${JSON.stringify([...new Set(SHOTS.map((s) => s[1]).filter((k) => k !== 'live'))])}) { const [clip, f] = key.split('@'); if (!actor.body.animator.clipNames.has(clip)) { P.clips[key] = null; continue; }
+      actor.body.animator.play(clip, { loop: true }); const g = actor.body.animator.currentGroup; const at = g.from + (g.to - g.from) * Number(f); for (const [k, l] of live) put(bm.get(k), l);
       for (const ta of g.targetedAnimations) { const v = ta.animation.evaluate(at), p = ta.animation.targetProperty, n = ta.target; if (p === 'rotationQuaternion' && n.rotationQuaternion) n.rotationQuaternion.copyFrom(v); else if ((p === 'position') && n.position && v.asArray) n.position.copyFrom(v); }
       P.clips[key] = [...bm].map(([k, n]) => [k, arr(n)]); }
   }
@@ -62,7 +64,7 @@ const RIG = (P: string | null): string => `(() => {
   const R = window.__RIG = { P, scene, V, me, bones, cam: null, clip: null };
   const apply = () => {
     P.bodies.forEach((q, k) => { const r = match[k]; if (!r) return; if (r.body.root.isEnabled(false) !== q.on) r.body.root.setEnabled(q.on); const c = chain(r.body.root), b = bones(r); q.chain.forEach((l, i) => { if (c[i]) put(c[i], l); });
-      for (const [n, l] of (q.role === 'player' && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
+      for (const [n, l] of (match[k] === me && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
     for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
     const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
   };
@@ -98,7 +100,8 @@ for (const sideFile of SIDES) {
   const got: string[] = [], all: string[] = []; p.on('request', (r) => { if (!r.url().startsWith('blob:') && !r.url().startsWith('data:')) all.push(new URL(r.url()).pathname); if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
     
-if (file) await p.route(/\/models\/players\/(hero|cast)-one\/(hero|cast)-one(\.mobile)?\.glb/, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));   // SIDES=hero@/abs/file.glb: the finished player from a file on this disk
+if (RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await p.route(new RegExp(`/${dir}/[a-z]+\\.[a-z0-9.]*glb`), (r) => { const f = `public/${dir}/${new URL(r.request().url()).pathname.split('/').pop()!.replace(/^[a-z]+/, RIVAL)}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'model/gltf-binary' }) : r.continue(); });
+  if (file) await p.route(/\/models\/players\/(hero|cast)-one\/(hero|cast)-one(\.mobile)?\.glb/, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));   // SIDES=hero@/abs/file.glb: the finished player from a file on this disk
     await p.goto(`${PAGE}?mode=onevone&perf=off${process.env.QUERY ?? ''}&feel=${encodeURIComponent(JSON.stringify({ ...FEEL, ...(name.startsWith('tailored') ? { 'art.clothTailored': 1 } : {}), ...(/^hero/.test(name) ? { 'art.heroOne': 1 } : /^cast/.test(name) ? { 'art.castOne': 1 } : {}) }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
