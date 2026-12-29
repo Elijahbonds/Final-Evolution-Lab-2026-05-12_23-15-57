@@ -17,7 +17,7 @@ machine (pistol, toe raise, hip raise, leg press), the donkey calf raise, the re
 **assumption:** the kettlebell military press to the side and the para press are the one-arm press from the shoulder; the donkey calf raise is shown with no partner.
 **Not drawn:** the machines' handles, the ball and seat as they roll or slide (so the ball pull-in and the ball leg curl keep the cue card), the bar of the Jefferson squat, the clean-grip front squat and the Smith lifts.
 
-**Sha and CI:** result to follow here.
+**Sha:** 98e989e56. **CI:** running; result to follow here.
 
 ## 2026-12-29, eighth entry: the weights are in the hands (`library.heldGear` 1)
 
