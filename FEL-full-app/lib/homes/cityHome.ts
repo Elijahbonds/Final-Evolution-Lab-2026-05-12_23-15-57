@@ -23,6 +23,7 @@ import { PLOT, PLOT_RECT, homeDoorSpot, homePieces, toPlot, toWorld, type HomeWo
 import { homeSkin, homeView, heldView, loadHomeKit, markerView, type HeldView, type HomeSkin, type HomeView, type MarkerView } from './view';
 import { SWITCHED, hasSeat, liveLabel, nameOf, seatAt } from './live';
 import { mountSitter } from './sit';
+import { PAINTS } from './lists';
 import { loadHome, storeHome, type HomeSave } from './save';
 import { homeTemplate } from './templates';
 import { BuildTool, type Place } from './tool';
@@ -271,7 +272,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     if (hasSeat(i.k)) {
       if (sitter.seated()) { sitter.up(); return; }
       const p: Place = isIn() ? 'in' : 'yard', [px, pz] = world2place(p, o.player.pos.x, o.player.pos.z), s = seatAt(i, px, pz);
-      if (s) { const [x, z] = place2world(p, s.x, s.z); sitter.sit({ x, y: s.y, z, yaw: ((s.t + PLOT.t) * Math.PI) / 2, pose: s.pose }); }
+      if (s) { const [x, z] = place2world(p, s.x, s.z); sitter.sit({ x, y: s.y, z, yaw: ((s.t + PLOT.t) * Math.PI) / 2, pose: s.pose, ...(s.pose === 'lie' ? { cover: PAINTS[i.col]?.hex ?? PAINTS[11].hex } : {}) }); }
       return;
     }
     if (!SWITCHED.has(i.k)) return;

@@ -16,7 +16,7 @@ export const SEATS: Readonly<Partial<Record<ThingKind, readonly Seat[]>>> = {
   chair: [{ x: 0, z: -0.04, h: 0.51, pose: 'sit' }],
   yard_bench: [{ x: -0.4, z: 0, h: 0.47, pose: 'sit' }, { x: 0.4, z: 0, h: 0.47, pose: 'sit' }],
   stool: [{ x: 0, z: -0.02, h: 0.73, pose: 'sit' }],
-  bed: [{ x: 0.38, z: 0.2, h: 0.63, pose: 'lie' }],
+  bed: [{ x: 0.38, z: -0.08, h: 0.63, pose: 'lie' }],
 };
 /** The things you switch (its own state: false as built). */
 export const SWITCHED: ReadonlySet<ThingKind> = new Set<ThingKind>(['lamp_floor', 'lamp_table', 'stove', 'fridge']);

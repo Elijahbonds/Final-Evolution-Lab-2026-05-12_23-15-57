@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FreeCamera, NullEngine, Scene, SceneLoader, TransformNode, Vector3 } from '@babylonjs/core';
+import { FreeCamera, MeshBuilder, NullEngine, Scene, SceneLoader, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { boneNode } from '../babylon/anim/boneLookup';
 import { THINGS, THING_KINDS, type ThingDef, type ThingKind } from './catalog';
 import { SEATS, SWITCHED, liveLabel, seatAt } from './live';
-import { LIE_CLIP, SIT, SIT_CLIP, mountSitter } from './sit';
+import { COVER, LIE_CLIP, SIT, SIT_CLIP, coverShape, mountSitter } from './sit';
 import { USES } from './uses';
 import { buildHome } from './build';
 import { readKit } from './kitFile';
@@ -68,5 +68,23 @@ describe('sitting down', () => {
     s.sit({ x: 4, y: 0.63, z: 2, yaw: 0, pose: 'lie' }); settle(s);
     const h = y('Head'), hips = y('Hips'), f = y('LeftFoot'); expect(h.z).toBeLessThan(hips.z - 0.3); expect(f.z).toBeGreaterThan(hips.z + 0.5); for (const p of [h, hips, f]) { expect(p.y).toBeGreaterThan(0.6); expect(p.y).toBeLessThan(1); } expect(played).toContain(LIE_CLIP);
     settle(s, { x: 5 + SIT.step + 0.05, z: 2 }); expect(s.seated()).toBe(false); expect(model.parent).toBe(body);
+  });
+  it('draws the whole body and no ring under it in both poses, and gives both back', () => {
+    // the shoes were left out of the picture on a chair (judged by a box that does not follow the pose), and the ring cut through the body
+    const { r } = rider(), parts = model.getChildMeshes(false), ring = MeshBuilder.CreateTorus('player_ring', { diameter: 1 }, scene); expect(parts.length).toBeGreaterThan(0); parts[0].alwaysSelectAsActiveMesh = true; for (const m of parts.slice(1)) m.alwaysSelectAsActiveMesh = false;
+    for (const pose of ['sit', 'lie'] as const) {
+      body.position.set(5, 0, 2); const s = mountSitter(scene, r); s.sit({ x: 5.4, y: 0.5, z: 1.1, yaw: 0, pose, ...(pose === 'lie' ? { cover: '#3F7FA6' } : {}) }); ring.isVisible = true; settle(s);
+      expect(parts.every((m) => m.alwaysSelectAsActiveMesh), pose).toBe(true); expect(ring.isVisible, pose).toBe(false);
+      expect(scene.getMeshByName('venue_props_home_cover')?.visibility ?? 0, pose).toBe(pose === 'lie' ? 1 : 0);
+      s.up(); settle(s); expect(parts.map((m) => m.alwaysSelectAsActiveMesh), pose).toEqual(parts.map((_, i) => i === 0)); expect(ring.isVisible, pose).toBe(true); expect(scene.getMeshByName('venue_props_home_cover')).toBeNull(); s.dispose();
+    }
+    ring.dispose();
+  });
+  it('the cover lies on the mattress at its edges, over the body in the middle, on the bed and clear of the face', () => {
+    const { pos } = coverShape(), at = (x: number, z: number) => { let b = 0, d = 9; for (let i = 0; i < pos.length; i += 3) { const q = Math.hypot(pos[i] - x, pos[i + 2] - z); if (q < d) { d = q; b = pos[i + 1]; } } return b; };
+    for (const z of [-0.2, 0.3, 0.7]) { expect(at(COVER.half, z)).toBeLessThan(0.06); expect(at(0, z)).toBeGreaterThan(0.24); } expect(at(0, 0.98)).toBeGreaterThan(at(0, 0.7) + 0.06); expect(at(0, COVER.foot)).toBeLessThan(0.06);
+    const b = THINGS.bed, q = SEATS.bed![0]; expect(Math.abs(q.x) + COVER.half).toBeLessThanOrEqual(b.w / 2 + 0.02); expect(q.z + COVER.foot).toBeLessThanOrEqual(b.d / 2 + 0.05);
+    body.position.set(5, 0, 2); body.rotation.y = 0; const { r } = rider(), s = mountSitter(scene, r); s.sit({ x: 4, y: 0.63, z: 2, yaw: 0, pose: 'lie' }); settle(s); expect(y('Head').z - 2).toBeLessThan(COVER.head - 0.05);
+    for (const n of ['LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand']) { const p = y(n); expect(p.y - 0.63, n).toBeLessThan(at(p.x - 4, p.z - 2)); expect(p.z - 2, n).toBeLessThan(COVER.foot); } s.dispose();
   });
 });

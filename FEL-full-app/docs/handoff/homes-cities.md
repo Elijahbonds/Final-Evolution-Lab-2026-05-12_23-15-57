@@ -1,5 +1,22 @@
 # homes-cities: hand-off
 
+## 2026-12-29: sitting and lying, mended (the three faults seen in sheet 6)
+
+`6-use.jpg` is filmed again: both bodies, every seat of the kit, computer and phone size.
+
+| Fault | What it was | Mended |
+|---|---|---|
+| Legs without feet on a chair | Neither the pose nor the skinning. The game decides what is in the picture by a box round each part, and that box does not follow a pose: seated, the shoes counted as out of view. Phone and computer alike, both bodies | While you sit or lie, every part of the body is drawn. Given back as it was when you get up |
+| Shoes in shards, in bed | The shoe itself (`Kit_shoes_shoes_evo`, `KitSole_evo`): its underside is jagged, also on a player standing still seen from below. Any clip that shows a sole shows it, not only ours. **For the lane of the player bodies**; not touched here | In bed a cover now lies over you, in the bed's own colour, so no sole shows |
+| Skin at the belly, in bed | You looked in under the shirt's hem from the feet | The cover, and flat legs |
+| Legs in the air, in bed | Our pose | Flat on the mattress, arms along the sides |
+| The blue ring through the body | The ring stands on the floor and the hips moved | Hidden while a seat or bed is in use |
+
+The other lying and sitting clips of the game can lose parts in the same way (the same box, the same rule); they belong to their modes and were **not** checked.
+Tests: `live.test.ts`, two new (whole body and no ring in both poses, and both given back; the cover over the body, on the bed, clear of the face).
+**New numbers [TUNE]:** `COVER` (`sit.ts`); the bed's place moved 0.28 m toward the pillow (`SEATS.bed` z 0.2 to -0.08).
+**Not checked:** a real phone. The cover is stiff: it does not breathe with you.
+
 ## 2026-12-28, last: every door of ours is a doorway you walk through (first part of "the world and its places are integrated seamlessly")
 
 `docs/WORLD-SEAMS.md` was on no branch when this was written; this follows the coordinator's note. **Film:** `10-walk-street-cafe.jpg`, `11-walk-corner-home-yard.jpg`
