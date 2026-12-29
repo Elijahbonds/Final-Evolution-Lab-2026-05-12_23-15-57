@@ -124,8 +124,8 @@ export function sunkUnder(P: ArrayLike<number>, N: ArrayLike<number>, colour: Ar
 }
 /** Pure: the same for the trousers: from a hand's breadth inside the hems to inside the waistband. */
 export function insideTrousers(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] > 0.16 && P[v * 3 + 1] < 1.012); return out; }
-/** Pure: the same for the shoe and its sock: the foot and the ankle, to a hand's breadth inside the sock's top. */
-export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.19); return out; }
+/** Pure: the same for the shoe and its sock: the foot and the ankle, to the sock's top (0.226). Lower, and the skin's long triangles under the kit's own sock stay and cut through the ankle. */
+export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.225); return out; }
 const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers, jacket: insideJacket, shoes_court: insideShoes };
 const covers = new WeakMap<Mesh, Map<string, Uint8Array>>();
 /** The skin a body's tailored garments cover for certain, or null when it wears none. `skin`: the body as one skin (finishedRef). */

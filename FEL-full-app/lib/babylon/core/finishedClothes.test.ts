@@ -93,7 +93,7 @@ describe('the skin under the trousers, and what of them is drawn', () => {
   it('and it is drawn in under the jacket, but for that strip; other pieces stay where they are', () => {
     const P = [0, 1.2, 0.1, 0.1, 1.2, 0.1, 0, 1.2, -0.1], N = [0, 0, 1, 0, 0, 1, 0, 0, -1], r = Array.from(sunkUnder(P, N, [2, 2, 3], [1])); expect(r[2]).toBeCloseTo(0.1, 5); expect(r[5]).toBeCloseTo(0.091, 5); expect(r[8]).toBeCloseTo(-0.091, 5); expect(Array.from(sunkUnder(P, N, [2, 2, 3], [0]))[5]).toBeCloseTo(0.1, 5);
   });
-  it('the shoe covers the foot and the ankle, and nothing above the sock', () => { expect(Array.from(insideShoes([0.09, 0.02, 0.1, -0.09, 0.15, 0, 0.09, 0.2, 0, 0.1, 0.5, 0]))).toEqual([1, 1, 0, 0]); });
+  it('the shoe covers the foot and the ankle, and nothing above the sock', () => { expect(Array.from(insideShoes([0.09, 0.02, 0.1, -0.09, 0.15, 0, 0.09, 0.2, 0, 0.1, 0.24, 0]))).toEqual([1, 1, 1, 0]); });
   it('the tape and the pockets only for a look that has them; nothing high up under a top', () => {
     const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], P = Array.from({ length: 12 }, (_, v) => [0, v < 3 ? 1 : 0.5, 0]).flat(), parts = { tape: [2, 1] as [number, number], cargo: [3, 1] as [number, number] };
     expect(drawnOf(whole, P, parts, { tape: false, cargo: false, tuck: false })).toEqual([0, 1, 2, 3, 4, 5]); expect(drawnOf(whole, P, parts, { tape: true, cargo: false, tuck: true })).toEqual([3, 4, 5, 6, 7, 8]); expect(drawnOf(whole, P, parts, { tape: true, cargo: true, tuck: false })).toEqual(whole);

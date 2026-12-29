@@ -93,6 +93,7 @@ def uv_of(name, U):
     if name == 'tongue': v = v / 1.08
     if name.startswith('moon'): u = (u - .2167) / (.8278 - .2167)      # (the arc's own share of a turn)
     return np.stack([x + np.clip(u, 0, 1) * w, y + (1 - np.clip(v, 0, 1)) * h], 1)
+SOCK_TOP = .226
 def free_sock(lod):
     """The free pair's ribbed sock, both legs, as it stands in the character's own file, on fewer rings and columns."""
     from cloth import components
@@ -105,9 +106,11 @@ def free_sock(lod):
             s = np.abs(q_[:, 1] - y) < .006; b, bw = q_[s], wq[s]; o = (b.min(0) + b.max(0)) / 2; th = np.arctan2(b[:, 0] - o[0], b[:, 2] - o[2]); R = np.hypot(b[:, 0] - o[0], b[:, 2] - o[2]); row, rw = [], []
             for t in np.arange(n) / n * 2 * math.pi: g = np.abs((th - t + math.pi) % (2 * math.pi) - math.pi); k = g < max(.10, np.sort(g)[4]); o_ = k & (R > np.max(R[k]) - .0035); row.append([o[0] + math.sin(t) * R[o_].mean(), y, o[2] + math.cos(t) * R[o_].mean()]); rw.append(bw[o_].mean(0))
             rows.append(row); ws.append(rw)
-        rows = np.array(rows); ws = np.array(ws); ctr = rows[-1].mean(0); lip = rows[-1] + (ctr - rows[-1]) * [.10, 0, .10] - [0, .002, 0]; rows = np.concatenate([rows, lip[None]]); ws = np.concatenate([ws, ws[-1:]]); yy = np.r_[ys, .218]; g = grid(rows, np.tile(np.arange(n) / n, (len(rows), 1)), np.tile(yy[:, None], (1, n))); ws = np.concatenate([ws, ws[:, :1]], 1).reshape(-1, 22)
+        # bare-legged, the skin's long triangles came through: a band higher (the calf widens a fifth of its height there), and looser towards the top, most on a phone's few columns
+        rows = np.array(rows); ws = np.array(ws); c0 = rows.mean(1, keepdims=True); d = (rows - c0) * [1, 0, 1]; r = np.linalg.norm(d, axis=2, keepdims=True); rows = rows + d / r * (smoothstep(.12, .20, rows[..., 1]) * (.0026 if hi else .0044))[..., None]
+        o = rows[-1].mean(0); d = (rows[-1] - o) * [1, 0, 1]; up = SOCK_TOP - ys[-1]; rows = np.concatenate([rows, (rows[-1] + d / np.linalg.norm(d, axis=1, keepdims=True) * .2 * up + [0, up, .18 * up])[None]]); ws = np.concatenate([ws, ws[-1:]]); ctr = rows[-1].mean(0); lip = rows[-1] + (ctr - rows[-1]) * [.10, 0, .10] - [0, .002, 0]; rows = np.concatenate([rows, lip[None]]); ws = np.concatenate([ws, ws[-1:]]); yy = np.r_[ys, SOCK_TOP, SOCK_TOP + .0055]; g = grid(rows, np.tile(np.arange(n) / n, (len(rows), 1)), np.tile(yy[:, None], (1, n))); ws = np.concatenate([ws, ws[:, :1]], 1).reshape(-1, 22)
         if (g['N'] * (g['P'] - ctr) * [1, 0, 1]).sum(1).mean() < 0: g['F'] = g['F'][:, ::-1]; g['N'] = -g['N']
-        out.append(dict(p=g['P'], n=g['N'], W=ws, idx=g['F'], uv=np.stack([g['U'][:, 0], (g['U'][:, 1] - SOCK_LOW) / (.218 - SOCK_LOW)], 1)))
+        out.append(dict(p=g['P'], n=g['N'], W=ws, idx=g['F'], uv=np.stack([g['U'][:, 0], (g['U'][:, 1] - SOCK_LOW) / (SOCK_TOP + .0055 - SOCK_LOW)], 1)))
     return out
 FLOOR, KNEEL = -.010, .10      # as the Low-Tops (lane/outfits lowtops.py `stood`): the pair pressed together under KNEEL so the sole ends just under the bare foot, where the game's floor is
 def stood(p, n):
