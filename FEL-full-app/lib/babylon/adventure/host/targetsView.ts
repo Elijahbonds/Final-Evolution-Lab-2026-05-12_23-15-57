@@ -6,7 +6,7 @@
 import { Vector3, type AbstractMesh, type Mesh, type Scene } from '@babylonjs/core';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { AdventureHost } from './AdventureHost';
-import { Gear, dim, gearMaterial, lin, type TurnRing } from './gearGeo';
+import { Gear, dim, gearMaterial, gearName, lin, type TurnRing } from './gearGeo';
 import type { TargetSpot, TrainingTargets } from './targets';
 
 /** The swing: how fast it comes back (rad/s), how soon it rests, the push of a hit (rad/s per point of damage) and the deepest lean. [TUNE] new */
@@ -61,7 +61,7 @@ function torso(g: Gear): void {
 function build(scene: Scene, kind: TargetSpot['kind']): Mesh {
   const g = new Gear();
   if (kind === 'bag') bag(g); else torso(g);
-  return g.mesh(`training_${kind}`, scene);
+  return g.mesh(gearName(scene, `training_${kind}`), scene);
 }
 
 export interface TargetsView { sync(dt: number): void; lean(i: number): number; dispose(): void }
@@ -73,7 +73,7 @@ export function mountTargetsView(scene: Scene, host: Pick<AdventureHost, 'bus' |
   const shown = targets.bodies.map(({ spot, actor, at }, i) => {
     let mesh: AbstractMesh;
     const master = masters.get(spot.kind);
-    if (master) mesh = master.createInstance(`training_${spot.kind}_${i}`);
+    if (master) mesh = master.createInstance(gearName(scene, `training_${spot.kind}_${i}`));
     else { const m = build(scene, spot.kind); m.material = mat; masters.set(spot.kind, m); mesh = m; }
     mesh.isPickable = false;
     mesh.position.set(at.x, at.y, at.z);

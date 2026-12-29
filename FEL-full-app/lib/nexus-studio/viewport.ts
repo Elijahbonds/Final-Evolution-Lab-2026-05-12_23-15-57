@@ -55,6 +55,7 @@ export function changedLayers(prev: StudioVenueExport | null, next: StudioVenueE
   if (!same(prev.fixtures, next.fixtures)) out.add('fixtures');
   if (!same(prev.decals, next.decals)) out.add('decals');
   if (!same(prev.crowd, next.crowd)) out.add('crowd');
+  if (!same(prev.buildings ?? [], next.buildings ?? [])) out.add('buildings');   // lane/homes-cities
   if (!same(prev.cast, next.cast)) out.add('cast');
   if (!same([prev.weather, !!prev.look.sky], [next.weather, !!next.look.sky])) out.add('weather');
   // the subject mark moves the previews' frame and the capture's centre: a cheap venue-free re-run of captureVenue

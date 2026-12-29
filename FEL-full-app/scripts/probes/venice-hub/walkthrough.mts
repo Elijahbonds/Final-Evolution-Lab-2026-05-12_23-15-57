@@ -76,8 +76,11 @@ try {
           await page.getByRole('button', { name: /TAP TO START/i }).click();
           await page.locator('[data-end-screen]').waitFor({ timeout: 240000 });
           step('played the contest to its end screen');
-          await page.getByTestId('end-back-to-venice').waitFor({ timeout: 30000 });
           await page.waitForTimeout(1200);   // the end card arms its buttons after a beat (ARM_MS)
+          // the way back is under "More" since ui.endActionsMore (2026-12-29); on the tray as it was (0) it is on the card
+          const more = page.locator('[data-end-focus="more"]');
+          if (await more.count()) { await more.click(); step('opened "More"'); }
+          await page.getByTestId('end-back-to-venice').waitFor({ timeout: 30000 });
           await page.getByTestId('end-back-to-venice').click();
           step('tapped "Back to Venice"');
         }

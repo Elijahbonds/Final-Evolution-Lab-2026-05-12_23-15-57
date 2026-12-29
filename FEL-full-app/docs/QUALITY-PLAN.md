@@ -410,10 +410,16 @@ Other things seen and written down, not changed:
    sheet's card scrolls if the stage is shorter than it. **Not switched on, each for a pictured reason:** the karate run (the
    fighters' health bars draw over the sheet, and the HUD bar drew over its title); Spot the Scene (its stage is 232 px tall on an
    upright phone, shorter than the title and three buttons, and Restart left the sheet up); the free run (the rig could not start
-   it, so it has not been seen).
-8. *Next, needs you.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left
-   (Big Air, the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing
-   games), one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
+   it, so it has not been seen). *All three switched on 2026-12-29: item 12.*
+8. *Done 2026-12-29 (owner: "Same arrangement as the other 13 modes").* The last five hand-written bars, behind
+   `ui.scoreBarsOne` (ships 1; 0 is each as it was): Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD
+   draw `HudTopBar`, the score at the left end and the clock or the round at the right end. The not-yet list is down to the three
+   fighters (the combat band, its own piece). The old rows are kept for the switch: Big Air's and the sprint's column in the
+   host, the other three in `components/games/score-bars-before.tsx`. **Found:** as shipped the Duel draws the shared fight bars,
+   so the row the mock-up showed is only seen with `combat.supersDuel` 0; that row moved, and what players see in the Duel did
+   not. Old to new by mode, and what the pictures showed: `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures:
+   `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg` and `answers-bars-side-1.jpg`
+   to `-3.jpg`.
 9. *Next, needs you.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto
    `HudButton` and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
 10. *Done 2026-12-28.* Moment text (Q17; owner: "One rule: cyan call, green success, yellow points"). The rule is one file,
@@ -433,9 +439,54 @@ Other things seen and written down, not changed:
     fixture picture only). Seen in them and not changed: in 1v1 and 3v3 the rules chip can sit over the line, in Downtown the line
     sits low near the touch deck, golf's long out-of-bounds line is cut at both edges of a phone, and the shoot-out's prompt can
     sit under the line. All four are the same before and after.
-11. *Next, needs you.* End-screen actions (Q18). They are sized in em so the whole card scales with the console zoom, carry a
-    gold main action and a pad-focus ring; `HudButton` is a fixed 48 px with none of those. Moving them is a redesign of the tray,
-    not a rename, and `end-screen.test.tsx` quotes the classes.
+    *2026-12-29 (owner: "Green: they're successes").* SAVED!, SAVED IT!, STRIKE!, HIT! and CRUSHED! joined the success words, each
+    only with its "!". Where one of them is the other side's, the host is named in `MOMENT_THEIRS_IN` and the line stays a call:
+    the carnival's SAVED! (the keeper saved your shot) and HIT! (the rival hit you). Checking each SAVED line found one that had
+    been green by mistake since the 28th, the breakaway's "PARRIED CLEAR — SAVED" (the keeper parried your strike): now a call.
+    No running mode says STRIKE! or CRUSHED! (they are in a mode the registry does not load). Old to new by mode:
+    `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures: `sheets/answers-moments-phone.jpg` (to `-phone-3.jpg`) and `answers-moments-side.jpg` (to `-side-4.jpg`).
+11. *Done 2026-12-29 (owner: "One main action, two others, rest under "More"").* End-screen actions (Q18), behind
+    `ui.endActionsMore` (ships 1; 0 is the old tray, class for class). Play again (gold "Next: …" on a Game Night stop), then All
+    modes and Home (Archive map on a story run), then More: the kit's sheet with Challenge a friend, Share proof, a lane's own
+    buttons and the way back. The kit's button learned three things for it: a gold kind, a size that grows with the card's zoom
+    and never goes under 48 px, and the pad's focus ring. Measured on the rig: the tray is 26.9 % of an upright phone (was
+    35.6 %) and 20.3 % of a sideways one (was 32.1 %, or 43.5 % with a way back), inside Q18's quarter; every button 48 px (the
+    old pills were 37 px on a phone). Keyboard and pad were driven into More and out at three sizes
+    (`scripts/probes/quality-p3/end-tray.mts`). Costs, as the card said: sharing and the way back are one press further; sideways
+    the teaser's reason is one line. Tests that pinned the old tray hold the switch at 0, each named in
+    `end-screen.test.tsx`. Pictures: `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-end-tray-phone.jpg`,
+    `-phone-2.jpg`, `-side.jpg`, `-desk.jpg` (the end card is the fixture's, not earned in play).
+12. *Done 2026-12-29.* Six leftovers of the in-game pass, one commit each. No new switch.
+    - **The kit's pause in the last three modes** (the karate run, Spot the Scene, Free Run), under `ui.inGameKit` like the rest
+      (0 is the old tap-to-resume layer). *Taken back for the karate run the same day, in `lane/join-16`: the owner, "Leave Karate Endless exactly
+      as it is; don't touch it". Its host is as it was and it is not on the list.* What held each back in item 7, and what changed: *the karate run*: its HUD bar gives
+      back its lift over the fight band while the sheet is up, and the enemies' overhead health bars are not drawn under a sheet
+      (`app/game-surface.css`). *Spot the Scene*: its stage is 232 px tall on an upright phone and the sheet needs 346, so there
+      the sheet covers the screen instead of the stage (`HudSheet`'s `screen`, used wherever the stage is shorter than 346 px:
+      on the rig that is a phone either way up; on a desktop the sheet is the stage's, as in every other mode); and Restart, pressed while paused, now lets the pause go, so the sheet no longer stays up over the new
+      rounds. *Free Run*: it did not start on the rig because the rig answered the physics engine's file with an empty reply;
+      the rig lets that file through now, and the mode was seen. Spot the Scene has no start card of its own, so it draws the
+      shared sheet (switch on) or the shared layer (switch off) itself: the one named exception in `tv-hud/kit.scan.test.ts`.
+    - **The timing games' top row on a phone.** With KINETIC, a combo or the block chip the row was 60 to 120 px wider than a
+      390 px screen and the round and the clock ran off the right edge. A row that would pass the edge now keeps the score on
+      the left and the round and clock on the right, and FLOW and the block chip go to a second row under them; what hangs
+      under the bar moves down by that row (36 px). No word, number or size changed. A row that is all on screen is left as
+      it is (the plain kick row, sideways, a desktop: same positions before and after, read on the rig). The switch at 0
+      (`ui.scoreBarsOne`) is the old row, untouched.
+    - **Beach Rally's top row under the black band.** On an upright phone the intro's cinema bars (12 % of the height, top and
+      bottom) are drawn over the HUD, and the top one covered the whole row. The timing games' bar is drawn over the bars now.
+      *Seen and not changed:* the same band covers the top row in Free Run, Big Air and the sprint while it is up.
+    - **The landing's "no account needed" line** (behind `ui.p7First60Onboarding`, which ships 0): the hand-written `#C4B5FD`
+      is the readable-violet token `#CEA0FB`. On the three app surfaces it reads 9.75, 9.33 and 8.11:1 (was 11.04, 10.57, 9.18).
+    - **The money-rack pills** (3-Point's options; the note is in the 2026-12-28 tap-target commit: "44 tall to tap but 32 to
+      35 wide"): every pill is 44 px wide (read on the rig at 390 px: OFF was 51, a number 31.5 to 34), still 24 tall and 6
+      apart, so each tap box is 44 by 44 with no overlap. The six are one row that does not break: on an upright phone
+      and a desktop the label sits above it (before, the last pill dropped to a line alone). *Not on a phone held sideways:* the
+      pickers' column there is 350 px wide and already as tall as the screen, the six and the label need 400, and the extra line
+      pushed the card's last line off the bottom (pictured), so there the row is as it was (pills 31.5 to 51 px wide).
+    - **The sprint's SUB-13 chip when behind:** the text tone at 0.5 read 3.99:1 on the plate over the Rec Gym floor and 4.27
+      over the sand; it is the HUD's faint step (0.62) now, 5.23 and 5.70. Ahead it is green, as before.
+    Pictures: `/tmp/claude-0/s/283993186575/scratchpad/quality-p4/sheets/` (before and after, at 390 x 844, 844 x 390 and 1440 x 900).
 
 **Mock-up card (2026-12-28): two calls, two options each. Nothing below is built.** The pictures are fixtures drawn with the kit's
 own pieces (`scripts/probes/quality-p3/cards-fixture.tsx`), at 390 x 844; sheets
@@ -521,8 +572,8 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **ANSWERED 2026-12-26: "Yes, lighten both".** Text only, #FF3366 → #FF93AE and #A855F7 → #CEA0FB, 4.6:1 over the bright sample; fills and glows unchanged |
 | 17 | Phase 3: four tap targets under 44 px. | **ANSWERED 2026-12-26: "Yes, all four to 44 px".** Tap area enlarged, drawn size unchanged; two of the four already had an invisible 45 to 46 px area (the finding measured the drawn box) |
 | 18 | Phase 3: moment text (AND ONE, +3) was cyan in 8 modes, yellow in 5, green in 3, white in 2, and four drew it with no plate. | **ANSWERED 2026-12-28: "One rule: cyan call, green success, yellow points".** Built, always on the plate; the kind is read from the line's words. Section 7.3, slice 10 |
-| 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **A: one main action, two others, the rest under More** |
-| 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **A: one arrangement in all five**, each pictured in real play first |
+| 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **ANSWERED 2026-12-29: "One main action, two others, rest under "More"".** Built behind `ui.endActionsMore` (on). Section 7.3, slice 11 |
+| 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **ANSWERED 2026-12-29: "Same arrangement as the other 13 modes".** Built behind `ui.scoreBarsOne` (on). The Duel's shipped fight bars are not this row and did not change. Section 7.3, slice 8 |
 
 ---
 

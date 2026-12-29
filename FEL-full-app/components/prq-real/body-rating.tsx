@@ -154,7 +154,7 @@ function Hero({ b, nav }: { b: Body; nav: BodyNav }) {
       ) : (
         <>
           <p className={`${TYPE.title} text-white`}>{tried ? `${tried} of 6 tested` : 'Start with one test'}</p>
-          <p className={`${TYPE.body} mt-2 text-fel-soft`}>These are your own results, to beat your own last one. They stay on this phone.</p>
+          <p className={`${TYPE.body} mt-2 text-fel-soft`}>These are your own results, to beat your own last one. They stay on this device.</p>
         </>
       )}
       {next && (

@@ -1,0 +1,13 @@
+// lane/homes-cities: one unbroken walk, on foot, nothing pressed but the stick: street, cafe, street, home, yard. A picture every EVERY frames.
+// EVERY=20 node play.mjs <out> through.steps.mjs phone
+export default async (P) => {
+  const every = Number(process.env.EVERY ?? 20); let n = 0;
+  await P.open(`spot=sts.street.${process.env.B ?? 'cafe'}&daypart=${process.env.PARTDAY ?? 'midday'}`); await P.page.waitForFunction(() => window.__CITY__.state().street?.drawn, null, { timeout: 15000 }); await P.frames(30);
+  const S = async (tag) => { const c = await P.city(), v = await P.page.evaluate(() => { const s = window.__HOME__.scene(), c = s.activeCamera.globalPosition, m = s.meshes.filter((q) => q.isEnabled() && q.visibility < 0.99 && q.visibility > 0.01).map((q) => q.name + ':' + q.visibility.toFixed(2)); return [c.x.toFixed(1), c.y.toFixed(1), c.z.toFixed(1), m.slice(0, 6).join(' ')]; }); P.log(String(n).padStart(3), tag, c.x.toFixed(1), c.z.toFixed(1), 'street', JSON.stringify([c.street.near, c.street.indoors, c.street.people]), 'home', c.home?.indoors, 'cam', v.join(' ')); };
+  const snap = async (tag) => { await P.cut(false); await P.frames(2); await P.page.screenshot({ path: `${process.env.OUT}/${String(n).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 78 }); await P.cut(true); await S(tag); n++; };
+  const go = async (x, z, tag, max = 12, near = 0.9) => { for (let i = 0; i < max; i++) { if (i % 2 === 0) await P.page.evaluate(([a, b]) => window.__CITY__.walkToPoint(a, b), [x, z]); await P.frames(every); await snap(tag); const c = await P.city(); if (Math.hypot(c.x - x, c.z - z) < near) return true; } P.log('!! not there:', tag); return false; };
+  const spots = await P.page.evaluate(() => window.__CITY__.spots()), at = (id) => spots.find((q) => q.id === id), B = `sts.street.${process.env.B ?? 'cafe'}`, d = at(B), k = at(`${B}.desk`);
+  await snap('start'); await go(d.x, d.z + 1.6, 'to the step'); await go(d.x, d.z + 4.5, 'through the door'); await go((d.x + k.x) / 2, d.z + 5.5, 'across the room'); await go(k.x, k.z + (process.env.DZ ? +process.env.DZ : 0), 'to the keeper', 8, 1.4); await go((d.x + k.x) / 2, d.z + 5.5, 'back across'); await go(d.x, d.z + 4.3, 'back to the door'); await go(d.x, d.z - 2, 'out');
+  if (process.env.B) return;
+  const h = at('sts.home'); await go(352, 318, 'round the corner', 22, 2); await go(352, h.z, 'your gate', 22, 1.2); await go(350.4, h.z, 'your gate', 6, 0.35); await go(h.x + 1, h.z, 'your path', 10, 1); await go(h.x - 4.6, h.z, 'into your home', 10, 1); await go(h.x + 1, h.z, 'out again', 10, 1); await go(h.x + 3, h.z - 9, 'the yard', 10, 1.5);
+};

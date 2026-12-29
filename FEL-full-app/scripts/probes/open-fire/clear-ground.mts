@@ -20,7 +20,7 @@ await Promise.all(places.map(async (id) => {
     const r = await page.evaluate(`(() => {
       const s = window.__FEL_DEV__.scene, h = window.__host, R = 22, hit = [], names = {};
       for (const m of s.meshes) {
-        if (!m.isEnabled() || !m.isVisible || /^training_|^show_gear|__crowd|player|partner|ring|dome|sky|beacon|gull|ped|walker/i.test(m.name) || !m.getTotalVertices()) continue;
+        if (!m.isEnabled() || !m.isVisible || /^(__)?training_|^(__)?show_gear|__crowd|player|partner|ring|dome|sky|beacon|gull|ped|walker/i.test(m.name) || !m.getTotalVertices()) continue;
         const pos = m.getVerticesData && m.getVerticesData('position'), idx = m.getIndices && m.getIndices(); if (!pos || !idx) continue;
         const w = m.computeWorldMatrix(true).m, at = (i) => { const x = pos[i*3], y = pos[i*3+1], z = pos[i*3+2]; return [x*w[0]+y*w[4]+z*w[8]+w[12], x*w[1]+y*w[5]+z*w[9]+w[13], x*w[2]+y*w[6]+z*w[10]+w[14]]; };
         for (let t = 0; t < idx.length; t += 3) {

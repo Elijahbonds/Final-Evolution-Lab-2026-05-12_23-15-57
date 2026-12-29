@@ -1,7 +1,9 @@
 // vis-foundation-2 (A9.7 second half) — the named glossy floors reflect the players.
 import { describe, expect, it } from 'vitest';
 import { MeshBuilder, NullEngine, PBRMaterial, Scene, Vector3 } from '@babylonjs/core';
-import { GLOSSY_FLOOR_MESH, GLOSSY_FLOOR_MODES, MIRROR_RADIUS, VARNISH_ROUGHNESS, glossyFloorWanted, mirrorRatio, mirrors, mountGlossyFloor } from './GlossyFloor';
+import { TransformNode } from '@babylonjs/core';
+import { GLOSSY_FLOOR_MESH, GLOSSY_FLOOR_MODES, MATTE_FLOOR_KEY, MIRROR_RADIUS, VARNISH_ROUGHNESS, glossyFloorWanted, isMatteFloor, mirrorRatio, mirrors, mountGlossyFloor } from './GlossyFloor';
+import { decorateLot, decorateNightRun } from '../nexus/courtSets';
 import { HELD_PROBE_MODE, holdProbeMode } from '../../../tests/helpers/heldMode';
 
 const mesh = (name: string, extra: Partial<{ skeleton: unknown; isVisible: boolean; enabled: boolean }> = {}) =>
@@ -89,6 +91,28 @@ describe('mountGlossyFloor', () => {
     expect(mountGlossyFloor(s, 'mobile', null)).toBeNull();   // still never on a phone
     s.metadata.felStudioGround = 'sand';
     expect(mountGlossyFloor(s, 'desktop', null)).toBeNull();   // a named floor that is not a wooden court stays matte
+  });
+  it('a rough floor is not varnished: the car-park court marks its blacktop, and 1v1 on a computer lays no mirror on it (2026-12-29)', () => {
+    const court = (decorate: (s: Scene, r: TransformNode) => void) => {
+      const s = new Scene(new NullEngine()); (s.metadata ??= {}).felModeId = 'onevone';
+      const root = new TransformNode('venue', s), ground = MeshBuilder.CreateBox('venue_ground', { width: 16, height: 0.1, depth: 19 }, s); ground.position.z = 7.6; ground.parent = root;
+      const gm = new PBRMaterial('g', s); gm.roughness = 0.92; ground.material = gm;
+      decorate(s, root);
+      return { s, ground, gm };
+    };
+    const lot = court(decorateLot);
+    expect(isMatteFloor(lot.ground)).toBe(true);
+    expect(mountGlossyFloor(lot.s, 'desktop', null)).toBeNull(); expect(mountGlossyFloor(lot.s, 'high', null)).toBeNull();
+    expect(lot.gm.roughness).toBe(0.92); expect(lot.gm.reflectionTexture).toBeNull();
+    lot.s.getTransformNodeByName('__court_lot')!.dispose();   // the mark goes with the set
+    expect(isMatteFloor(lot.ground)).toBe(false);
+    // the control: the night court's gloss floor is unmarked and takes the mirror, as every other picked court does
+    const night = court(decorateNightRun);
+    expect(isMatteFloor(night.ground)).toBe(false);
+    const h = mountGlossyFloor(night.s, 'desktop', null)!;
+    expect(h).not.toBeNull(); expect(h.floor).toBe(night.ground); expect(night.gm.roughness).toBe(VARNISH_ROUGHNESS);
+    h.dispose();
+    expect(MATTE_FLOOR_KEY).toBe('felMatteFloor');
   });
   it('a venue without that plane (another court location) mounts nothing for it', () => {
     const s = new Scene(new NullEngine());

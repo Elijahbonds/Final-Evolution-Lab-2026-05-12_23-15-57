@@ -20,9 +20,12 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { baseballHeadline } from '@/lib/babylon/modes/baseballGame';   // BASEBALL-3INN: the card line read off the posted score
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the swing meters join the upright deck's safe-zone rule (ui.hudSafeZones)
+import { ScoreBarBefore } from './score-bars-before';
+import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { hnode } from './hud-format';
 import {
-  HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird } from './tv-hud';
+  HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird,
+  useHudBarFit, HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED, HUD_BAR_MID_ATTR, HUD_OVER_CINEMA_BARS } from './tv-hud';
 import { timingMaxCombo } from './timing-combo';
 import { timingGameResult } from '@/lib/sessions/gameResultFromSession';
 import { volleyballHeadline } from './volleyCard';
@@ -188,6 +191,8 @@ export function makeTimingHost(opts: TimingHostOpts) {
 
     const flow = typeof hud.flow === 'number' ? Number(hud.flow) : -1;
     const clock = typeof hud.clock === 'number' ? Number(hud.clock) : 0;
+    // the bar is measured again when what it says changes (not every frame): every word and number in it, and which cells are up
+    const barFit = useHudBarFit([hud.round, clock > 0 ? hud.clock : '', flow >= 0, hud.kinetic, hud.blockReady, hud.score, typeof hud.combo === 'number' && hud.combo >= 2 ? hud.combo : '', typeof hud.beatPulse].join('|'));
     return (
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
@@ -199,11 +204,19 @@ export function makeTimingHost(opts: TimingHostOpts) {
         {/* HUD bezel. GAME-HUD (2026-11-12): its spacing in px (the same 12 / 16 px as gap-3 px-4 at 100 %): the readouts
             are px, so rem spacing was the one part of the row that grew with the phone's text size, and at 150 % text it
             pushed the score 36-40 px off a 390 px phone (the every-screen scorer, /play/soccer: penalty's READY row). */}
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-[12px] px-[16px] py-3">
+        {/* ui.scoreBarsOne (2026-12-29, owner: "Same arrangement as the other 13 modes"): the kit's bar, the score (with the combo and
+            the beat) at the left end, the round and the clock at the right end, FLOW and the block chip between. At 0 the row as it
+            was: round, clock, FLOW, block, score, combo, beat. The seven cells are the same either way. */}
+        {(() => {
+          const roundCell = (<>
           {/* M42 E20: render the mode's own round label as-is (RD/SHOT/KICK/PITCH) — no dup prefix */}
           <HudChip tone="you" size="value">{hnode(hud.round, '—')}</HudChip>
+          </>);
+          const clockCell = (<>
           {/* BREAKAWAY (owner brief 2026-09-18): the shot clock and the FLOW gauge (wall runs, rebounds, slides, a fast dribble) that sets the shot's power */}
           {typeof hud.clock === 'number' && clock > 0 && <HudChip tone={clock <= 3 ? 'danger' : 'text'} size="value">⏱ {hud.clock}s</HudChip>}
+          </>);
+          const flowCell = (<>
           {/* GAME-HUD (2026-11-12): the FLOW bar 80 px (was 5rem). The HUD's type is in px, so a rem bar was the one thing in the
               row that grew with the phone's text size: at 150 % text it was 120 px and pushed the score off a 390 px phone
               (the every-screen scorer, /play/soccer: "0" and "PTS" cut off by 36-40 px). The same 80 px at 100 %. */}
@@ -213,10 +226,14 @@ export function makeTimingHost(opts: TimingHostOpts) {
                 status={typeof hud.kinetic === 'string' && hud.kinetic ? hud.kinetic : undefined} statusTone="score" />
             </HudPlate>
           )}
+          </>);
+          const blockCell = (<>
           {/* IMPROVE (2026-10-06): volleyball's block cooldown as a ready chip — it only showed as a refusal after the press. Key-gated. */}
           {typeof hud.blockReady === 'string' && hud.blockReady && (
             <HudChip tone={hud.blockReady === 'READY' ? 'good' : 'text'} alpha={hud.blockReady === 'READY' ? 1 : HUD_TEXT_ALPHA.faint} glow={hud.blockReady === 'READY'}>B BLOCK {hud.blockReady}</HudChip>
           )}
+          </>);
+          const scoreCell = (<>
           {/* M42 E20: numeric score gets " PTS"; string scores (e.g. "2 GOALS") render as-is */}
           <Scorebug>
             {typeof hud.score === 'number'
@@ -224,11 +241,15 @@ export function makeTimingHost(opts: TimingHostOpts) {
               : <ScoreValue value={hnode(hud.score, '0 PTS')} size="value" pop={false} />}
             {typeof hud.score === 'number' && <HudText size="caption" alpha={HUD_TEXT_ALPHA.muted}>PTS</HudText>}
           </Scorebug>
+          </>);
+          const comboCell = (<>
           {/* combo — the rhythm family's core readout (The Cypher publishes it
               every judgement; the bezel never drew it) */}
           {typeof hud.combo === 'number' && hud.combo >= 2 && (
             <HudChip tone="score" size="value"><ScoreValue value={`×${hud.combo}`} size="value" tone="score" /></HudChip>
           )}
+          </>);
+          const beatCell = (<>
           {/* the beat, visible: pops at each step, fades through the bar */}
           {typeof hud.beatPulse === 'number' && (
             <span
@@ -236,7 +257,22 @@ export function makeTimingHost(opts: TimingHostOpts) {
               style={{ background: hudColor('score'), opacity: 0.25 + hud.beatPulse * 0.75, transform: `scale(${0.7 + hud.beatPulse * 0.45})` }}
             />
           )}
-        </div>
+          </>);
+          if (!scoreBarsOneOn()) return <ScoreBarBefore host="timing">{roundCell}{clockCell}{flowCell}{blockCell}{scoreCell}{comboCell}{beatCell}</ScoreBarBefore>;
+          return (
+            // 2026-12-29: a bar wider than the frame (the breakaway's FLOW with KINETIC or a combo, Beach Rally's FLOW with the block
+            // chip: 60 to 120 px too wide for a 390 px phone) keeps its two ends on the first row and moves FLOW and the block chip to
+            // a second row, with what hangs under the bar moved down by that row; a bar that is all on screen is the one row it was
+            // (tv-hud/kit.tsx useHudBarFit).
+            // And the bar is drawn over the cinema bars of an intro or a replay: on an upright phone they are 85 px tall and covered
+            // the whole row (Beach Rally's opening).
+            <HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''} style={HUD_OVER_CINEMA_BARS}>
+              <div data-hud-bar-end="score" className="flex shrink-0 items-start gap-[12px]">{scoreCell}{comboCell}{beatCell}</div>
+              {barFit.wrapped ? <div {...{ [HUD_BAR_MID_ATTR]: '' }} className={HUD_BAR_MID_WRAPPED}>{flowCell}{blockCell}</div> : <>{flowCell}{blockCell}</>}
+              <div data-hud-bar-end="clock" className="flex shrink-0 items-start gap-[12px]">{roundCell}{clockCell}</div>
+            </HudTopBar>
+          );
+        })()}
 
         {/* THE ENERGY LAYER. A gauge you cannot see is not a gauge, and rackets
             you cannot count are not a threat — this is the second time in this
@@ -532,7 +568,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
             0.35 s) share ONE slot under the meters — they used to sit at their own offsets and stack in a rally. */}
         <TimingPrompt hud={hud} />
 
-        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
+        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} host="timing" />
 
         {/* WAVE 3 (lane/w3-present): the shootout's lower third — "PENALTY 3 OF 5" (or SUDDEN DEATH) slides in as each kick's round starts, with the
             tally, from the round label and the goals the mode already sends (penalty only: the key is the round label). */}

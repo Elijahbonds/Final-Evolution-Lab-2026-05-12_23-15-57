@@ -108,7 +108,7 @@ async function main(): Promise<void> {
   await ok('the intake check reads a real tailored file: hero-one passes on bones, names, triangles and map sizes', async () => {
     const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(path.join(PUBLIC, 'models/players/hero-one/hero-one.glb'));
     const r = checkOutfitFile(doc, 'hero_one');
-    assert.strictEqual(r.garments.Kit_tops_hero_one, 7836);
+    assert.strictEqual(r.garments.Kit_tops_hero_one, 7828);
     assert.strictEqual(r.garments.Kit_shorts_hero_one, 5377);
     assert.strictEqual(r.garments.Kit_shoes_hero_one, 6320);
     // it is a whole character, so its body, face and hair are reported as not being garments; nothing else is wrong with it

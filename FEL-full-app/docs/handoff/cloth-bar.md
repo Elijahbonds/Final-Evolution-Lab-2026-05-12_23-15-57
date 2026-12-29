@@ -13,8 +13,9 @@ near-black a faint sheen is left when looked at along the cloth.
 
 **Tests:** 39,089 unit tests, all 240 suites that run here, types clean. New: `clothInside.test.ts`; no existing test edited.
 
-**Not done, on purpose:** the merge of `lane/finish-release` the coordinator asked for first. The owner's standing rule in this session is no merge. The repair does not need it, and the knit repair is already on this branch.
-The same patch shows on the other sewn shirts (a pale glow on a T-shirt with the arms up); they are switched on, so I left their look alone.
+**Merged after the owner's yes (2026-12-29, 6:42 Pacific):** `lane/finish-release` at `a049c921`. Its list of locked modes (`lookPolicy.LOCKED_MODES`) now guards every garment here: Karate Endless and the Physics Arena keep
+what they had, whatever a switch says. What one mode alone wears (football, baseball, the gi) is added after that question, in `withModeSets` (`clothModeSets.test.ts`). The knit is off on both sides; here `art.clothKnit` can turn it on.
+A pale glow of the same kind shows on a sewn T-shirt with the arms up; those are switched on, so I left their look alone.
 
 ## 2026-12-29: nothing left to build here without the owner
 

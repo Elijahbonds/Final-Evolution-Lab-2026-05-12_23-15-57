@@ -1,6 +1,8 @@
 // The monster archetypes in a headless arena: each def passes its lint, each tell is readable IN THE SIM (the swing
 // lands no sooner than its wind-up after the telegraph appears), speeds come from MobSteering's presets, the caster's
 // bolt can be sidestepped, the swarm respects attack tokens, the flyer hovers and dives, and a seed replays exactly.
+import { turnsFor } from '../swarm';
+import { forceLockSwarmForTests } from '../swarmTuning';
 import { describe, expect, it } from 'vitest';
 import { STEERING_PRESETS } from '@/lib/babylon/core/MobSteering';
 import { createCombatSystem, type CombatSystem } from '../index';
@@ -83,7 +85,8 @@ describe('adventure monsters: behaviour', () => {
     expect(side.ar.log.damage.filter((e) => e.via === 'caster.bolt')).toHaveLength(0);
   });
 
-  it('the swarm surrounds but never more than the attack tokens wind up on one target at once', () => {
+  it('the swarm surrounds but never more than its turns (without them: the attack tokens) wind up on one target at once', () => { for (const on of [true, false]) {
+    forceLockSwarmForTests({ swarm: on });
     const ar = createArena();
     const c = createCombatSystem({ seed: 11 });
     ar.add(makeActor('me', { x: 0, z: 0 }, { hp: 50_000 }));
@@ -100,11 +103,11 @@ describe('adventure monsters: behaviour', () => {
       maxAt = Math.max(maxAt, n);
       total += n;
     }
-    expect(maxAt).toBeLessThanOrEqual(ATTACK_TOKENS);
+    expect(maxAt).toBeLessThanOrEqual(on ? turnsFor(6) : ATTACK_TOKENS);
     expect(maxAt).toBeGreaterThanOrEqual(2);
     expect(total).toBeGreaterThan(0);
     expect(ar.log.damage.filter((e) => e.targetId === 'me').length).toBeGreaterThan(5);
-  });
+  } forceLockSwarmForTests(null); });
 
   it('the flyer hovers above reach and dives to strike', () => {
     const { ar, c, m } = oneOnOne('flyer', 8);

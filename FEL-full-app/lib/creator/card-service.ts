@@ -12,9 +12,10 @@ import { PrismaClient } from '@/lib/generated/prisma';
 import { computeTraceablePrq } from '@/lib/prq-entries';
 import { isVerifiedAdult } from '@/lib/coach-store/adult';
 import {
-  deriveRarity, slugCandidate, safeAccent, clampCardText, isValidSlug,
+  slugCandidate, safeAccent, clampCardText, isValidSlug,
   type CardRarity,
 } from './card-core';
+import { rarityNow, withColour } from './cardColour';
 
 type Db = PrismaClient;
 
@@ -64,7 +65,7 @@ export interface CardInput {
  */
 export async function upsertMyCard(db: Db, userId: string, userName: string | null, input: CardInput) {
   const stats = await computeCardStats(db, userId);
-  const rarity: CardRarity = deriveRarity(stats);
+  const rarity: CardRarity = rarityNow(stats);
   const existing = await db.creatorCard.findFirst({ where: { ownerId: userId } });
 
   const displayName = clampCardText(input.displayName ?? existing?.displayName ?? userName ?? 'Athlete', 40) || 'Athlete';
@@ -105,7 +106,8 @@ export async function upsertMyCard(db: Db, userId: string, userName: string | nu
 }
 
 export async function getMyCard(db: Db, userId: string) {
-  return db.creatorCard.findFirst({ where: { ownerId: userId } });
+  const card = await db.creatorCard.findFirst({ where: { ownerId: userId } });
+  return card && withColour(card);
 }
 
 /**
@@ -137,7 +139,7 @@ export async function getPublicCard(db: Db, slug: string) {
   if (!(await canPublishCard(db, card.ownerId))) return null;
   // Best-effort view increment — never block the render on it.
   db.creatorCard.update({ where: { id: card.id }, data: { views: { increment: 1 } } }).catch(() => {});
-  return card;
+  return withColour(card);
 }
 
 /** Refresh a card's snapshot stats + rarity from live data (no cosmetic change). */
@@ -147,6 +149,6 @@ export async function refreshCardStats(db: Db, userId: string) {
   const stats = await computeCardStats(db, userId);
   return db.creatorCard.update({
     where: { id: existing.id },
-    data: { prq: stats.prq, topScore: stats.topScore, wins: stats.wins, rarity: deriveRarity(stats) },
+    data: { prq: stats.prq, topScore: stats.topScore, wins: stats.wins, rarity: rarityNow(stats) },
   });
 }

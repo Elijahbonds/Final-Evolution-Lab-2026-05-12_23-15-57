@@ -157,7 +157,7 @@ export default function CarnivalBabylon({ onEnd }: GameProps) {
       {/* reveal / result / finale card — A+ mission #3: title, the verb line, and the scoreboard between events */}
       {typeof hud.banner === 'string' && hud.banner && (
         <div className="absolute inset-x-0 top-[22%] flex flex-col items-center gap-2 px-4 text-center">
-          <HudBanner flow text={hud.banner} />
+          <HudBanner flow text={hud.banner} host="carnival" />
           {typeof hud.blurb === 'string' && hud.blurb && (
             <HudPlate className="px-4 py-1.5"><HudText size="value" alpha={0.9}>{hud.blurb}</HudText></HudPlate>
           )}

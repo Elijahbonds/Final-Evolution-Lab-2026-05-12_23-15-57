@@ -163,3 +163,8 @@ The two lines in `faces.ts` go in the same change; `sliderReach.test.ts` fails i
 | Long hair whose colour alone is changed | closed: the hanging part kept the old colour, on every body. A repair, so it has no switch |
 | Lips thin, the lip's bow, the mouth's height | open: three shapes the body files lack (above) |
 | Curly | open: today's hair until its own round |
+
+## From lane/cast-one, 2026-12-27: the open face shapes are in the files
+
+`mouthHigh`, `lipsBow` and `lipsThin` are in both heads on both tiers, and `eyesUpturned` / `eyesDownturned` move the OUTER corner now, so the swap in `SHAPE_TURNED` is out (same change).
+New sliders: "Mouth high", "Mouth low", "Lip bow", "Lip bow flat"; "Lips thin" has its own shape and no longer opens the mouth. assumption: how far each goes, by eye and measured (`sliderReach.test.ts`).

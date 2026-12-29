@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COLOR } from '@/lib/design/tokens';
-import { HUD_MOMENT_KINDS, HUD_MOMENT_TONE, HUD_PLATE, HUD_RGB, HudBanner, MOMENT_SUCCESS_WORDS, hudColor, hudMomentTone, hudTextColor, momentKind, type HudMomentKind } from './index';
+import { HUD_MOMENT_KINDS, HUD_MOMENT_TONE, HUD_PLATE, HUD_RGB, HudBanner, MOMENT_SUCCESS_WORDS, MOMENT_THEIRS_IN, hudColor, hudMomentTone, hudTextColor, momentKind, type HudMomentKind } from './index';
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 type RGB = readonly [number, number, number];
@@ -37,9 +37,15 @@ describe('a line\'s kind, read from its words', () => {
     // success: you got it right, no number
     ['GREEN!', 'success'], ['GREEN! — WIDE OPEN', 'success'], ['FADEAWAY — PERFECT!', 'success'], ['PERFECT PARRY!', 'success'], ['PERFECT DODGE — PUNISH!', 'success'],
     ['TOUCHDOWN!', 'success'], ['GOAL!', 'success'], ['WAVE 3 CLEAR · 12 DOWN', 'success'], ['CROWD CLEAR!', 'success'], ['CLEAN RETURN!', 'success'], ['NEW BEST · 4200', 'success'],
+    // owner, decision card 2026-12-29 ("Green: they're successes"): SAVED! and STRIKE! were 'call' here until then
+    ['SAVED!', 'success'], ['STRIKE!', 'success'], ['HIT!', 'success'], ['CRUSHED!', 'success'], ['SAVED IT!', 'success'],
+    ['SAVED! — read it perfectly', 'success'], ['GUARD IMPACT! FREE HIT!', 'success'],
+    // …and only with the "!": the same words as a plain report stay calls
+    ['SAVED', 'call'], ['SAVED — off his line', 'call'], ['STRIKE — LOOKING · 1 STRIKE', 'call'], ['STRIKE THREE — YOU\'RE OUT', 'call'], ['DIRECT HIT — ACE', 'call'],
+    ['HIT BY A SHELL', 'call'], ['YOU HIT THE ROPES!', 'call'], ['THEY HIT THE THREE', 'call'], ['DEBRIS HIT VEGA', 'call'], ['WHITTLED!', 'call'], ['STRIKE STORM', 'call'],
     // calls: what happened, what to do
     ['POSTERIZED — AND ONE!', 'call'], ['YOUR BALL', 'call'], ['ANKLES!', 'call'], ['WAVE 2', 'call'], ['WRONG WAY', 'call'], ['LOW AND FAST', 'call'], ['FIGHT!', 'call'],
-    ['PASS TO PLAYER 2', 'call'], ['DEAD HEAT!', 'call'], ['SAVED!', 'call'], ['STRIKE!', 'call'], ['OUT OF TIME · 3200', 'call'], ['412 FT', 'call'],
+    ['PASS TO PLAYER 2', 'call'], ['DEAD HEAT!', 'call'], ['OUT OF TIME · 3200', 'call'], ['412 FT', 'call'],
     // a miss, a penalty, the other side: never green or yellow
     ['MISS', 'call'], ['MISS — TOO SHORT', 'call'], ['MISSED GATE +3s', 'call'], ['ROCK! -50', 'call'], ['SPRINGBOARD — +30% off the pad', 'call'],
     ['THEY SCORE — THROUGH YOUR CONTEST', 'call'], ['THEIR TIP IN! +2', 'call'], ['THEY THREW IT DOWN', 'call'], ['RIVAL SUBSTITUTED — BEHIND YOU!', 'call'],
@@ -51,8 +57,27 @@ describe('a line\'s kind, read from its words', () => {
     for (const v of ['', '   ', null, undefined, false, {}]) expect(momentKind(v)).toBe('call');
   });
   it('the success words are the short list, and each reads as a success by itself', () => {
-    expect([...MOMENT_SUCCESS_WORDS]).toEqual(['PERFECT', 'GREEN!', 'GOAL!', 'TOUCHDOWN', 'CORRECT', 'CLEAR', 'CLEARED', 'CLEAN', 'NEW BEST', 'NEW RECORD']);
+    expect([...MOMENT_SUCCESS_WORDS]).toEqual(['PERFECT', 'GREEN!', 'GOAL!', 'TOUCHDOWN', 'CORRECT', 'CLEAR', 'CLEARED', 'CLEAN', 'NEW BEST', 'NEW RECORD', 'SAVED!', 'SAVED IT!', 'STRIKE!', 'HIT!', 'CRUSHED!']);
     for (const w of MOMENT_SUCCESS_WORDS) expect(momentKind(w), w).toBe('success');
+  });
+  it('the other side\'s lines, by host: the same words are a call where the mode says them about the rival (owner 2026-12-29)', () => {
+    expect(MOMENT_THEIRS_IN).toEqual({ carnival: ['SAVED!', 'HIT!'], timing: ['PARRIED CLEAR — SAVED'] });
+    // the carnival: the keeper saved YOUR shot, the rival hit YOU
+    expect(momentKind('SAVED!', 'carnival')).toBe('call');
+    expect(momentKind('HIT!', 'carnival')).toBe('call');
+    expect(momentKind('hit!', 'carnival')).toBe('call');
+    // …and nothing else there changes: exact lines only
+    expect(momentKind('PERFECT! +3', 'carnival')).toBe('points');
+    expect(momentKind('CLEAN RETURN!', 'carnival')).toBe('success');
+    // the timing games: YOUR save as the keeper is green, the keeper's parry of YOUR strike is not (it was green by its CLEAR)
+    expect(momentKind('SAVED!', 'timing')).toBe('success');
+    expect(momentKind('SAVED! — read it perfectly', 'timing')).toBe('success');
+    expect(momentKind('PARRIED CLEAR — SAVED')).toBe('success');   // the control: with no host named the words alone say success
+    expect(momentKind('PARRIED CLEAR — SAVED', 'timing')).toBe('call');
+    // a host that is not in the table reads the words
+    expect(momentKind('SAVED!', 'nobody')).toBe('success');
+    expect(hudMomentTone('HIT!', undefined, 'carnival')).toBe('you');
+    expect(hudMomentTone('HIT!')).toBe('good');
   });
   it('a stated kind wins over the words (a distance is the result)', () => {
     expect(hudMomentTone('412 FT')).toBe('you');
@@ -68,6 +93,14 @@ describe('HudBanner draws by the rule', () => {
     expect(style).toContain(`color:${hudColor(tone)}`);
     expect(style).toContain(`background:${HUD_PLATE.background}`);
     expect(style).toContain(`border:1px solid ${hudColor(tone, 0.45)}`);
+  });
+  it('a host named in MOMENT_THEIRS_IN draws the rival\'s line as a call, and its own successes green', () => {
+    const [, as, style] = call(html(h(HudBanner, { text: 'SAVED!', host: 'carnival' })));
+    expect(as).toBe('call');
+    expect(style).toContain(`color:${hudColor('you')}`);
+    const mine = call(html(h(HudBanner, { text: 'SAVED!', host: 'timing' })));
+    expect(mine[1]).toBe('success');
+    expect(mine[2]).toContain(`color:${hudColor('good')}`);
   });
   it('a host can state the kind', () => {
     const [, as, style] = call(html(h(HudBanner, { text: '412 FT', kind: 'points' })));

@@ -25,7 +25,8 @@ export function BodyBadge({ who, nav, source }: Props) {
   );
 }
 
-export function BodyRows({ who, nav, source }: Props) {
+/** `noNext`: the page already says what to do next (next-move.tsx). */
+export function BodyRows({ who, nav, source, noNext = false }: Props & { noNext?: boolean }) {
   const b = useBody(who, source);
   if (b.reach === 'loading') return <span aria-hidden className="fel-skeleton block h-44 w-full" />;
   return (
@@ -46,7 +47,7 @@ export function BodyRows({ who, nav, source }: Props) {
       </ul>
       <p className="mt-3 flex flex-wrap items-center gap-x-5">
         <Link href={nav.home} className={LINK}>Open your body rating</Link>
-        {b.next && <span className={`${TYPE.small} text-fel-dim`}>{nextWords(b.next, b.now)}</span>}
+        {!noNext && b.next && <span className={`${TYPE.small} text-fel-dim`}>{nextWords(b.next, b.now)}</span>}
       </p>
     </div>
   );

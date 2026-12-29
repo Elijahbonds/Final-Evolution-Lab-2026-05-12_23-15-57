@@ -24,12 +24,14 @@ export const LINE_CLAMP_STYLE: CSSProperties = {
 };
 export const PHONE_THUMB_GAP_CLASS = '[@media(orientation:landscape)_and_(max-height:520px)]:max-w-[44%]';
 
-export function HudBanner({ text, kind, tone: offRule, size = 'banner', className, flow = false, children }: {
+export function HudBanner({ text, kind, host, tone: offRule, size = 'banner', className, flow = false, children }: {
   /** The call. Empty / not a string: nothing renders. */
   text?: unknown;
   /** What kind of line it is (./moment.ts). Leave it out and the words say (a "+3" is points, PERFECT! a success, the rest a
    *  call); state it where the host's line has one fixed meaning (a distance is the result: points). */
   kind?: HudMomentKind;
+  /** The host's name in MOMENT_THEIRS_IN (./moment.ts), where a success word is the other side's (the carnival's SAVED!). */
+  host?: string;
   /** OFF THE RULE. A tone of the author's own choosing, for the Studio's dev runner only (a script picks its banner's tone).
    *  No game host may pass it: tv-hud/moment.scan.test.ts. */
   tone?: HudTone;
@@ -44,7 +46,7 @@ export function HudBanner({ text, kind, tone: offRule, size = 'banner', classNam
   const reduced = useHudReducedMotion();
   const call = typeof text === 'string' ? text : typeof text === 'number' ? String(text) : '';
   const m = hudEnter(reduced);
-  const as: HudMomentKind = kind ?? momentKind(call);
+  const as: HudMomentKind = kind ?? momentKind(call, host);
   const tone: HudTone = offRule ?? HUD_MOMENT_TONE[as];
   return (
     <div data-hud-banner className={flow ? `flex flex-col items-center text-center ${className ?? ''}` : `pointer-events-none absolute inset-x-0 ${className ?? 'top-1/3'} flex flex-col items-center px-4 text-center`}>
