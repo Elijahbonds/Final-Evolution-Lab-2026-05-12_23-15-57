@@ -1,11 +1,70 @@
 # Hand-off: lane/travel
 
+**For the owner's one review of the switch-ons. Both are built and tested, and both are OFF:**
+| Switch | What it does at 1 | Film |
+|---|---|---|
+| `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
+| `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
+
+`travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`; `lane/join-16` has both commits. `travel.test.ts` holds both at 0. `world.seams` (below) is off too.
+**Tried at 1 on the merged code, phone:** both together no errors; the partner comes, keeps up at 40 m/s, carries you and lets you off; at the Commons, the fullest stop, 64 draws and 41 meshes
+at most against the row of 76 and 56.
+**Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
+**Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
+used and passes in the lane's checkout.
+
+## 2026-12-29, step 3 of the seams: one map, one button, one height (`world.seams`, still 0; nothing changes for a player)
+**One map.** The city's map has a third tab, "Every place"; the Coast has a Map button and the M key, as the city does. You, the city and its stops, the Coast, the Sanctuary, the story. A stop picked on
+the Coast sails you there through the haze, without a page; the Sanctuary and the story still open their own pages. `lib/adventure/world/worldMap.ts`, `components/adventure/world-map.tsx`.
+**One button.** The travel button (key 2, D-pad down, the touch button) is your board on the Coast too, at the city's pace, on land and decks; at the water you step off. In the one-scene Coast a press used
+to be queued and never answered. `lib/adventure/coast/zoneBoard.ts`. Where `coast.rideRule` is on, the button keeps its older meaning there: your partner's back.
+**One height.** The Sanctuary and the story drew the standard body; now your playing height, drawing only. The online fight is left alone. `core/ownHeight.ts`.
+**Found and repaired on the way:** picking a far stop opened the haze for one frame. `oneSceneStop.test.ts`.
+**Flags.** `assumption:` where the places lie on the sheet (Coast north over 600 m of sea, Sanctuary west of it, story east); all in one file. New number: the board wants ground 0.05 m out of the sea.
+`cityDoors.test.ts` keeps the city's address out of other pages' files, so the address for a Coast opened on its own is given by the world module, as the crossings' addresses are; no existing test was changed.
+**Not checked:** a signed-in player's own height in the Sanctuary and the story (needs an account and the builder's answer; tested with stand-ins), a real phone.
+**Gate:** 241 script suites, none failed (11 skipped without a database); types and lint clean; full run 39305 unit tests passed, two failed, both `token-ratchet`: the map had hand-picked colours. They are
+tokens or map data now and that test passes with 2864 page, design and world tests; the full run was not repeated.
+**Next:** step 4, the Sanctuary as an island you can fly or sail to.
+
+## 2026-12-29, later: three repairs seen in the film
+**Film of the repaired part, phone:** `travel-film/seam-repairs-phone.mp4` (18 s; `travel.poses` and `world.seams` switched on for it).
+1. **You stay in the picture when you turn round. On for everyone** (city, Venice, Coast). While the camera swung round behind you, the look-ahead pointed sideways; on an upright phone that pushed you
+   past the edge for about a second. New number, flagged: the look-point may stand 0.55 of the half-width aside of you (`OPEN_WORLD_IN_VIEW`). Every other mode has it off. `CameraDirector.inView.test.ts`.
+2. **The grey dome is the city's own mountain** behind Highpine: a plain slope 520 m wide and 150 m high, drawn without haze. It filled the picture because you were not in it. Left as it is.
+3. **No door card from the air or from a roof. On for everyone:** shops, courts, the boat, the gates, the Coast's rings. Within 4 m of the street and not flying. `onGround.test.ts`.
+4. **Real water between the shores, only with `world.seams`:** the Coast's own water from Venice's surf and the harbour out (`lib/adventure/world/straitSea.ts`), one draw more. It is made while the city
+   loads and seen from your first flight; its far end is further out than the haze over the streets (220 to 1500 m).
+**Longest hold with it, same measure:** 94, 107, 112 ms in three runs; one of 166 ms was the city's own courtside crowd being built, which also comes with nothing of this running (141). The city alone
+that hour: 79, 85, 95, and once 138. The bar (50 beyond) holds for what is mine.
+**Gate:** 241 script suites, none failed (11 skipped without a database); types clean; 39292 unit tests passed in the full run and one failed, `doorsFinish` (it reads the text of a call I had
+reworded); the code was put right, not the test, and it passes with its neighbours.
+**Not done:** the slow way round, a start on the Coast's own address. It is a big job: the city would have to be built into the Coast's scene, or the Coast's page would have to load the city first.
+
+## 2026-12-29, morning: the Coast is part of the city's own scene, and the boat takes the same water (`world.seams`, still 0)
+**The film:** `travel-film/seam-phone.mp4`, one unbroken take, phone upright: run, board, up a ramp, fly, over the sea, the cloud, the Coast, down on the beach, along the dock, the boat's
+haze, Venice's sand. `travel-film/seam-desk.jpg` is the same on a computer. `travel.poses` was switched on for both films; it ships off.
+**Longest single frame during both clouds, phone profile slowed four times: 102 ms, against 84 ms for the city today: 18 beyond, the bar is 50.** Two runs through both clouds: 92 and 102; two of the way out alone: 89 and 94. Before: 1823 ms.
+Measured with the drawing kept out of it, because this computer draws in software; a real phone has not been tried. The film itself runs on a counted clock (one picture is one step), so it
+shows what is drawn, not how fast this computer draws it.
+**Weight on the phone profile:** over the Coast 93 draws at most (row 164), 51 meshes; textures 137 MB with both places standing (ceiling 256).
+**Light and sound:** one evening and one sun over both shores; the cloud keeps that colour; the surf never stops. At 1 a Coast opened by its own address has the same evening. `assumption:` the
+city's evening wins, because the Coast's plain day was the odd one out.
+**Everywhere, also at 0:** clothes and accessories read a body's bones once instead of once a piece (`core/skinFloats.ts`): the same fit, less waiting. `skinFloats.test.ts` holds the numbers equal.
+**Where it still breaks, plainly**
+- Start on the Coast's own address and fly to the city: the older way, two games for a moment, up to 1.8 s of standing still on the phone profile.
+- The plane turns back at the city's side. The partner does not come along. On foot and on the board the sea still ends the city.
+- The browser's Back after a crossing opens the city afresh, with its loading line.
+- The boat is a haze of about two seconds that hides everything, you too; you do not see yourself sail.
+**New numbers, first cuts:** the boat's haze 1.1 s each way, up to 1.2 m from the camera; building at most about 6 ms a turn.
+**`travel.whistle` on a phone:** nothing stands in its way: with a partner in the city the phone counted 74 draws and 50 meshes upright, 75 and 52 sideways, against 76 and 56.
+
 ## 2026-12-29: from the city to the Coast and back in one flight (`world.seams`, off until the owner has seen the film)
 **What a player notices at 1** (needs `travel.flow`). Fly out over the western sea or the northern side of the city. Haze gathers, closes for about a second, and opens over the Coast: same pace,
 same heading, still holding the same buttons. The same back: east or south off the Coast and you are over Venice's sea. No page load, no loading line, no black frame. Direct links, the boat and Back work as before.
 **Measured** (the real page components, `scripts/probes/seams/flight.mjs`): 40.0 m/s held through both clouds; the next place was standing before the haze closed. If it is late you fly on in the
 cloud until it is ready; if it cannot be built twice in a row, the ordinary page takes over.
-**Film:** `travel-film/seam-phone.jpg` (it takes the place of `plane-desk.jpg`; five sheets at most).
+**Film:** replaced by the film above.
 **How.** `lib/adventure/world/`: `crossings` (where the places lie, pure), `veil` (the cloud, one draw), `seam` (one place's end), `stage` (the canvas that outlives the page). `core/stageGate.ts` lets the
 harness build a place behind another; no other mode passes one, so every sport and the Physics Arena run as before.
 **New numbers, all first cuts:** called for at 280 m, haze from 120 m, whole at 60, change at 45; borne up to 34 m if you fly lower.

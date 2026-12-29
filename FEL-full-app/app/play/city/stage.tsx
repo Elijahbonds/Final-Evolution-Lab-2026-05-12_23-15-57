@@ -41,6 +41,10 @@ import { CITY_DISTRICTS, MAP_STONE, STONERISE_SPOT_ID } from '@/lib/adventure/ci
 import { cityHrefFor, cityLaunchChoices, cityNavigationHref, stoneriseEntryHref, writeCityReturn } from '@/lib/adventure/city/cityReturn';
 import { cityDoorsOn, cityPartySeatOn, cityReturnExitsOn, cityUi } from '@/lib/adventure/city/cityUi';
 import { CityMap } from './map';
+import { WorldMapBody } from '@/components/adventure/world-map';   // lane/travel (world.seams, ships 0)
+import type { GoId } from '@/lib/adventure/world/worldMap';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
+import { sanctuaryDoorOn } from '@/lib/sanctuary/door';
 // lane/city-c2 (phase C2): the doors' cards (their pages, the party seat), the dark arches' cards, the story's and the boat's way back
 import { cityDoorById, doorDrained, type CityDoor, type DoorsOn } from '@/lib/adventure/city/cityDoors';
 import { cityDoorsLive } from '@/lib/adventure/city/cityLife';
@@ -237,9 +241,18 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     router.push(cityNavigationHref(href, signedIn));
   };
   // lane/city-c2 (city.returnExits): the boat and the two story gates carry the city's way back; 0 = C1 (back to Venice or Play)
-  const takeBoat = () => { markBack(PIER_SPOT_ID); router.push(c2.exits ? cityCoastHref() : coastEntryHref(PIER_SPOT_ID)); };
+  const takeBoat = () => { if (worldSeamsOn() && worldStage().ferry('coast')) return;   // lane/travel: the boat sails without leaving the picture
+    markBack(PIER_SPOT_ID); router.push(c2.exits ? cityCoastHref() : coastEntryHref(PIER_SPOT_ID)); };
   const enterLamplit = () => { markBack(STORY_SPOT_ID); router.push(c2.exits ? cityStoryHref(STORY_SPOT_ID) : storyEntryHref()); };
   const enterStonerise = () => { const href = c2.exits ? cityStoryHref(STONERISE_SPOT_ID) : stoneriseEntryHref(); writeCityReturn(STONERISE_SPOT_ID, href, Date.now()); markBack(STONERISE_SPOT_ID); router.push(href); };
+  // lane/travel (world.seams): a place picked on the one map: the same boat, gates and stops as on foot
+  const goPlace = (id: GoId) => {
+    setMapOpen(false);
+    if (id === 'coast') { takeBoat(); return; }
+    if (id === 'story') { enterLamplit(); return; }
+    if (id === 'sanctuary') { const d = cityDoorById('sts.gardengate'); if (!d) return; const href = cityDoorHref(d, d.opens[0].href); writeCityReturn(d.id, href, Date.now()); markBack(d.id); router.push(cityNavigationHref(href, signedIn)); return; }
+    cityUi.travel(id.slice(5));
+  };
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
   // lane/city-c3: a service page opens directly — the page's own gate (sign-in, age, coaches only) decides, never the city
   const openService = (href: string | undefined = svcOpens[0]?.href) => {
@@ -410,7 +423,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       <PeopleLine on={phase === 'playing' && !mapOpen} />{/* quality pass 13 */}
       <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
-      {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
+      {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} world={worldSeamsOn() ? <WorldMapBody here="city" doors={{ sanctuary: c2.doors.story && sanctuaryDoorOn(), story: STORY_NAMES.mode }} onGo={goPlace} /> : null} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
       {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}

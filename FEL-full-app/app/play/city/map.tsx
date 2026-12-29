@@ -6,7 +6,7 @@
 //   Modes  the Play shelf's families, every mode one tap straight to its own page, as from the Play tab: the city is never a step
 //          in front of a game (owner card 2026-12-08).
 
-import { useSyncExternalStore, useState } from 'react';
+import { useSyncExternalStore, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { MapPin, X } from 'lucide-react';
 import { hubPos } from '@/lib/adventure/venice/hubUi';
@@ -42,8 +42,8 @@ export function quickModes(): Array<{ family: string; modes: Array<{ key: string
   })).filter((f) => f.modes.length > 0);
 }
 
-export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: { onClose: () => void; district: string | null; tab0?: 'map' | 'modes'; doors?: DoorsOn }) {
-  const [tab, setTab] = useState<'map' | 'modes'>(tab0);
+export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF, world = null }: { onClose: () => void; district: string | null; tab0?: 'map' | 'modes'; doors?: DoorsOn; /** lane/travel (world.seams): every place on one map; null = the two tabs as before */ world?: ReactNode }) {
+  const [tab, setTab] = useState<'map' | 'modes' | 'world'>(tab0);
   const me = useSyncExternalStore(hubPos.subscribe, hubPos.getSnapshot, () => null);
   const go = (id: string) => { cityUi.travel(id); onClose(); };
   const here = CITY_DISTRICTS.find((d) => d.id === district);
@@ -54,14 +54,14 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
         <button type="button" onClick={onClose} data-testid="city-map-close" aria-label="Close the map" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-fel-wire-25"><X aria-hidden className="h-5 w-5" /></button>
       </div>
       <div className="mx-auto mt-2 flex w-full max-w-2xl gap-2" role="tablist">
-        {(['map', 'modes'] as const).map((t) => (
+        {(world ? (['map', 'world', 'modes'] as const) : (['map', 'modes'] as const)).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} data-testid={`city-tab-${t}`} onClick={() => setTab(t)}
             className={`min-h-[44px] flex-1 rounded-xl px-3 text-base font-bold ${tab === t ? 'bg-fel-them text-black' : 'border border-fel-wire-25 text-white'}`}>
-            {t === 'map' ? 'Map · go to' : 'Modes'}
+            {t === 'map' ? 'Map · go to' : t === 'world' ? 'Every place' : 'Modes'}
           </button>
         ))}
       </div>
-      {tab === 'map' ? (
+      {tab === 'world' ? world : tab === 'map' ? (
         <div className="mx-auto mt-3 flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto">
           <svg data-testid="city-map-svg" viewBox={`${CITY_RECT.minX} ${CITY_RECT.minZ} ${W} ${H}`} className="w-full shrink-0 rounded-xl bg-[#1E5A86]" role="img" aria-label="The city: the sea west, the districts east of the beach">
             {CITY_DISTRICTS.map((d) => d.cells.map(([k, r]) => { const q = pieceRect(k, r); return <rect key={`${d.id}${k},${r}`} x={q.minX} y={q.minZ} width={64.5} height={64.5} fill={d.color} opacity={d.edge && !d.walkable ? 0.45 : d.id === district ? 1 : 0.8} />; }))}

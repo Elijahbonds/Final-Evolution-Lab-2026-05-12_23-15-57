@@ -21,6 +21,7 @@
  *
  * Every name is [PLACEHOLDER] until the owner names it; every number is [TUNE].
  */
+import { throughSteps } from './steps';
 
 export const PIECE_M = 64;
 /** Phase F-lite (lane/coast-f): the grid grew two columns west (x −320 … −192), of which only the north-west 2 × 2 block past
@@ -275,10 +276,13 @@ const SEA_PIECE_BELOW = SEABED_Y + 0.01;
 
 let piecesCache: Piece[] | null = null;
 /** Every piece, sampled at 4 m: its kind and its height range. */
-export function zonePieces(): Piece[] {
+export function zonePieces(): Piece[] { return piecesCache ?? throughSteps(zonePiecesSteps()); }
+/** lane/travel: the same, a piece at a time (the city works it out while you fly toward it). */
+export function* zonePiecesSteps(): Generator<void, Piece[]> {
   if (piecesCache) return piecesCache;
   const out: Piece[] = [];
   for (let j = 0; j < ZONE_ROWS; j++) for (let i = 0; i < ZONE_COLS; i++) {
+    yield;
     if (!inZonePiece(i, j)) continue;
     const rect = pieceRect(i, j);
     let lo = Infinity, hi = -Infinity;

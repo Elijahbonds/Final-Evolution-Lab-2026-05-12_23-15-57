@@ -37,6 +37,7 @@ import { spawnMeshyProp, type MeshyPropKey } from '@/lib/babylon/visual/meshyPro
 import { enrichGround, richProps } from './zoneDressing';
 // open-world pass, phase 5 (coast.assetDetail): the boat's details, merged into the boat's one mesh
 import { boatDetails } from './zoneAssets';
+import { throughSteps } from './steps';
 import { buildDetailBox } from './zoneAssetsView';
 import { drain } from './zoneGrey';   // lane/world-change (world.restore)
 import { cutIndices } from '@/lib/adventure/change/patch';   // lane/world-change
@@ -52,7 +53,7 @@ export const FINE_DIV = 32;
 export const COARSE_DIV = 8;
 /** The sea and sea-floor planes' size (m): inside the harness's 280 m sky dome, which travels with the camera too. */
 export const SEA_PLANE_M = 520;
-const WAVE_TILE_M = 8;
+export const WAVE_TILE_M = 8;
 
 export interface ZoneViewStats { fineMeshes: number; coarseMeshes: number; props: number; propMasters: number; /** sliced: jobs waiting, jobs run */ pending: number; slicedJobs: number }
 export interface ZoneView {
@@ -131,14 +132,15 @@ export function drawnY(x: number, z: number, rect: Piece['rect']): number {
 function lcg(seed: number): () => number { let v = seed >>> 0; return () => ((v = (v * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 /** A tiling wave normal map (whole cycles per tile: no seam), painted once. A headless canvas leaves it flat. */
-function waveNormals(scene: Scene): DynamicTexture {
+export function* waveNormals(scene: Scene): Generator<void, DynamicTexture> {
   const N = 256, tex = new DynamicTexture('coast_sea_waves', N, scene, true);
   const c = tex.getContext() as CanvasRenderingContext2D;
   const img = c.getImageData?.(0, 0, N, N);
   if (img) {
     const r = lcg(0xc0a57), terms = Array.from({ length: 8 }, (_, i) => ({ kx: Math.round((r() - 0.5) * (4 + i * 3)), ky: Math.round(1 + r() * (3 + i * 2)), a: 1 / (1 + i * 0.7), p: r() * Math.PI * 2 }));
     const h = new Float32Array(N * N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const w of terms) v += w.a * Math.sin(((w.kx * x + w.ky * y) / N) * Math.PI * 2 + w.p); h[y * N + x] = v; }
+    for (let y = 0; y < N; y++) { if (y % 16 === 0) yield; for (let x = 0; x < N; x++) { let v = 0; for (const w of terms) v += w.a * Math.sin(((w.kx * x + w.ky * y) / N) * Math.PI * 2 + w.p); h[y * N + x] = v; } }
+    yield;
     const d = img.data, k = 2;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const dx = h[y * N + ((x + 1) % N)] - h[y * N + ((x + N - 1) % N)], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
@@ -236,7 +238,10 @@ export const COAST_STREAM_SLICED = 0;
 // 2.2-3.8 s). Kept as a knob for a phone with parallel shader compiles to try.
 export const COAST_PREWARM_LATE = 0;
 
-export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): ZoneView {
+export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): ZoneView { return throughSteps(zoneViewSteps(scene, opts)); }
+
+/** lane/travel (world.seams): the same build, able to stop between its steps. */
+export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): Generator<void, ZoneView> {
   const root = new TransformNode('coast_zone', scene);
   const mats: (StandardMaterial | PBRMaterial)[] = [], texs: Texture[] = [];
 
@@ -246,7 +251,9 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const floor = MeshBuilder.CreateGround('coast_floor', { width: SEA_PLANE_M, height: SEA_PLANE_M }, scene);
   floor.material = floorMat; floor.position.y = SEABED_Y - 0.05; floor.isPickable = false; floor.parent = root;
 
-  const waves = waveNormals(scene); texs.push(waves);
+  yield;
+  const waves = yield* waveNormals(scene); texs.push(waves);
+  yield;
   waves.uScale = SEA_PLANE_M / WAVE_TILE_M; waves.vScale = SEA_PLANE_M / WAVE_TILE_M;
   const seaMat = new PBRMaterial('coast_sea_mat', scene);
   seaMat.albedoColor = Color3.FromHexString('#1C6F88'); seaMat.metallic = 0; seaMat.roughness = 0.12;
@@ -261,8 +268,10 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const oceanSh = opts.ocean ? oceanShade(seaMat, { foam: OCEAN_LOOK.foam, horizon: OCEAN_LOOK.horizon, shoreZ: 1e6, fade: [...OCEAN_LOOK.fade], ...(opts.ocean.light ? { light: opts.ocean.light } : {}) }) : null;
   const foam: ShoreFoam | null = opts.ocean ? mountShoreFoam(scene, root, sea) : null;
 
+  yield;
   // the terrain pieces
   const sand = groundTextureFor(scene, 'sand', PIECE_M / TILE_M.sand, PIECE_M / TILE_M.sand); texs.push(sand);
+  yield;
   const terrainMat = new StandardMaterial('coast_terrain_mat', scene);
   terrainMat.diffuseTexture = sand; terrainMat.specularColor = Color3.Black(); mats.push(terrainMat);
   const landPieces = zonePieces().filter((p) => p.kind !== 'sea');
@@ -317,7 +326,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
     g.freezeWorldMatrix();
     return g;
   };
-  for (const p of landPieces) coarse.set(p.key, buildTerrain(p, COARSE_DIV));
+  for (const p of landPieces) { coarse.set(p.key, buildTerrain(p, COARSE_DIV)); yield; }
   // lane/world-change: the far pieces stay as records of what is shown; one mesh draws those that are, its index list laid again when that
   // changes (a walk of 64 m). The triangles, normals and colours are the pieces' own.
   const far = opts.oneFar ? new Mesh('coast_t_far', scene) : null;
@@ -380,6 +389,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
         rail.position.set(x, y + 0.95, side); deckParts.push(rail);
       }
       k = e;
+      yield;
     }
     for (const side of [d.minZ + 0.08, d.maxZ - 0.08]) {
       for (let x = d.minX + 0.3; x <= d.maxX - 0.2; x += 3.2) {
@@ -389,6 +399,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
       }
     }
   }
+  yield;
   const deckMesh = Mesh.MergeMeshes(deckParts, true, true)!;
   deckMesh.name = 'coast_decks'; deckMesh.material = woodMat; deckMesh.isPickable = false; deckMesh.receiveShadows = true; deckMesh.parent = root;
   // the plank tile: one tile a segment along, two across (the box UVs run 0..1 per face)
@@ -398,12 +409,14 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const pbuf = new Float32Array(postMats.length * 16); postMats.forEach((m, i) => m.copyToArray(pbuf, i * 16));
   post.thinInstanceSetBuffer('matrix', pbuf, 16, true);
 
+  yield;
   // the boat from Venice, moored at the dock's seaward end, its bow out to sea (west)
   const boat = buildBoat(scene, !!opts.detail);
   boat.parent = root; boat.position.set(BOAT_AT[0] - 2, SEA_Y, BOAT_AT[1] + 3.4);
   const boatMat = new StandardMaterial('coast_boat_mat', scene); boatMat.specularColor = new Color3(0.2, 0.2, 0.2); mats.push(boatMat);
   boat.material = boatMat;
 
+  yield;
   // the boat spot: a ring on the dock and a sign
   const spot = ZONE_SPOTS[0];
   const ringMat = new StandardMaterial('coast_ring_mat', scene);
@@ -420,6 +433,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   st.update();
   const sm = new StandardMaterial('coast_sign_mat', scene); sm.disableLighting = true; sm.emissiveTexture = st; sign.material = sm; mats.push(sm);
 
+  yield;
   // the dressing: models load in the background; the first stream() after they land fills their buffers
   const props = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps();
   const masters = new Map<string, Mesh[]>();
@@ -491,7 +505,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const up = (key: string, t: Tier): boolean => { if (t !== 'full') return false; if (!opts.oneFar || hereI < -9 || !opts.streamOn) return true; const [i, j] = key.split(',').map(Number); return Math.max(Math.abs(i - hereI), Math.abs(j - hereJ)) <= 1; };
   const showFine = (key: string, t: Tier) => { const f = fine.get(key), on = up(key, t); f?.setEnabled(on); coarse.get(key)!.setEnabled(!(on && f)); };
   const jobsDone = { fine: 0, props: 0 };
-  let streamed = false;   // the first stream() (the load, around where you arrive) builds at once, sliced or not
+  let streamed = !!opts.later;   // the first stream() (the load, around where you arrive) builds at once, sliced or not
   const sky: AbstractMesh[] = [];
   const view: ZoneView = {
     root,
