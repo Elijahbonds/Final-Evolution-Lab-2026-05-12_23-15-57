@@ -13,7 +13,7 @@ drill 30 -> 10 cm, the Copenhagen raise.
 **Tuned numbers, from -> to (flag):** box jump 3.6 -> 3.82 s to the last step down; the Copenhagen's bench 46 -> 41 cm; the wrist curl's bench is its own, 26 cm deep instead of 34.
 **Changed guard (flag).** The calf roll is on the guard's list of loops that move less on purpose: the hands stay planted and the body rolls over them; they slid 14 cm along the floor.
 
-**Sha and CI:** result to follow here.
+**Sha:** c28a74e71. **CI:** running; result to follow here.
 
 ## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
 
