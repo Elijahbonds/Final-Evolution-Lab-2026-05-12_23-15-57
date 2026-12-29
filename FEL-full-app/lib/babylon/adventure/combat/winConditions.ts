@@ -109,24 +109,8 @@ export function shieldMultOf(mult: number | undefined): number {
   return Math.max(SHIELD.minMult, Math.min(SHIELD.maxMult, mult));
 }
 
-/**
- * QUALITY PASS 30 (wave 8 loose end of passes 16 and 17; no new switch, no new number): THE ELEMENT WEAKNESS OF AN AURA. What
- * a CAST multiplies `HitSpec.shieldMult` by: the element relation the fight already has (`elementMultiplier` in contracts.ts:
- * ELEMENT_STRONG when the cast's element is strong against the foe's, ELEMENT_WEAK the other way round, 1 for no relation),
- * read from the cast's element (a bolt's own, a partner cast's partner element) against the element the foe defends with.
- * Exactly 1 unless BOTH `advWin.shield` and `advSkills.trees` are on, for a strike or any hit that is not a cast, and for a
- * cast or a foe with no element. It scales aura only (damage.ts), never health, and `hitShield` still holds the product
- * inside SHIELD's bounds.
- *
- * NOTE for whoever tunes it: the damage a cast does is ALREADY scaled by the same relation (damage.ts `damageAmount`), and an
- * aura takes that damage. So with both switches on a strong element takes aura at ELEMENT_STRONG squared and a weak one at
- * ELEMENT_WEAK squared. Nobody has felt it.
- */
-export function auraWeakness(source: DamageSource, castElement: Element | null, foeElement: Element | null): number {
-  if (source !== 'spell' && source !== 'partner') return 1;
-  if (!shieldOn() || !skillTreesOn()) return 1;
-  return elementMultiplier(castElement, foeElement);
-}
+// Owner 2026-12-28: an element advantage counts ONCE against an aura. A cast's damage already reads the element relation
+// (damage.ts damageAmount) and an aura takes that damage, so nothing more is multiplied here (wave 8's second multiplier is gone).
 
 /** Take a hit's damage out of an aura. Returns true when this emptied it. Health is the caller's: while an aura stands it does not move. */
 export function hitShield(fs: FightState, amount: number, mult: number | undefined): boolean {

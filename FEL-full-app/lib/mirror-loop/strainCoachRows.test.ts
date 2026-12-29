@@ -91,7 +91,7 @@ describe('#59 the coach\'s set rows, read into the map', () => {
   });
 });
 
-describe('#59 the read: an existing route, the athlete\'s own, read only, only with the map switched on', () => {
+describe('#59 the read: an existing route, the athlete\'s own, read only, only with the map switched on, only for a verified adult', () => {
   it('the route exists today, is a GET for the signed-in user, and this pass did not add or touch a route', () => {
     expect(COACH_TODAY_API).toBe('/api/coach/me/today');
     const route = code('app/api/coach/me/today/route.ts');
@@ -105,9 +105,20 @@ describe('#59 the read: an existing route, the athlete\'s own, read only, only w
     const effect = /useEffect\(\(\) => \{\s*if \(!on \|\| !coachRows\) return;\s*const f = fetchImpl[\s\S]*?\}, \[on, coachRows, store, fetchImpl\]\);/.exec(panel)![0];
     expect(effect).toContain("f(COACH_TODAY_API, { cache: 'no-store' })");
     expect(effect).not.toMatch(/method|body:|POST|PUT|PATCH|DELETE/);
-    // the read is off unless a page asks for it, and no page does: an under-18's training stays on the device (owner 2026-10-07)
+    // the read is off unless a page asks for it: an under-18's training stays on the device (owner 2026-10-07)
     expect(panel).toContain('coachRows = false');
-    expect(code('app/train/page.tsx')).toContain('<StrainMapPanel />');
+    // test changed (owner 2026-12-28, "The muscle map's coach rows are for verified adults only"): this line held the page to a
+    // bare `<StrainMapPanel />` (nobody got the read). The page now passes the prop, and ONLY from the app's existing
+    // verified-adult check, read from the database, with every failure false. lib/mirror-loop/strainCoachRowsPage.test.tsx
+    // renders the page for an adult, a minor, an unknown age and a failed read.
+    const page = code('app/train/page.tsx');
+    expect(page).not.toContain('<StrainMapPanel />');
+    expect(page.match(/<StrainMapPanel\b[^>]*>/g)).toEqual(['<StrainMapPanel coachRows={await strainCoachRows} />']);
+    expect(page).toContain("import { readDobYear, verifiedAdult } from '@/lib/privacy/scanSaveGate';");
+    expect(page).toMatch(/const strainCoachRows = strainMapOn\(\)\s*\? readDobYear\(prisma, me, 'strain_coach_rows_page'\)\.then\(\(dobYear\) => verifiedAdult\(dobYear\) === true\)\.catch\(\(\) => false\)\s*: Promise\.resolve\(false\);/);
+    expect((page.match(/strainCoachRows/g) ?? []).length).toBe(2);             // set once, handed to the map once, used nowhere else
+    expect((page.match(/coachRows=/g) ?? []).length).toBe(1);
+    expect(page).not.toMatch(/dobYear\s*[<>]=?|getFullYear|isAdultAtLeast18|session\?*\.user[^;]*dob/);   // no age rule of the page's own, and never the session's word
     expect((panel.match(/COACH_TODAY_API/g) ?? []).length).toBe(2);              // the import and the one call
     expect(panel).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);
     expect(code('lib/mirror-loop/strainCoachRows.ts')).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|XMLHttpRequest|WebSocket|window|document/);

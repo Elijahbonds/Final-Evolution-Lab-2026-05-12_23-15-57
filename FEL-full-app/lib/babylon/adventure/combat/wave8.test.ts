@@ -15,7 +15,7 @@ import { EMPTY_FIGHT_ENDS, FIGHT_END_CARD_WORDS, FightEndsStore, fightEndRows, f
 import { YARD_BOSS_RING, ringsFor } from './rings';
 import { RING_LINE, bindCombatView, ringDrawCalls } from './view';
 import {
-  RING, SHIELD, WIN_RESULT, WIN_RING_OUT, WIN_SHIELD, auraWeakness, winStateOf, type FightResult, type RingDef,
+  RING, SHIELD, WIN_RESULT, WIN_RING_OUT, WIN_SHIELD, winStateOf, type FightResult, type RingDef,
 } from './winConditions';
 
 const knobs = (over: Record<string, number>): void => {
@@ -277,7 +277,7 @@ describe('wave 8: how the fights ended (advWin.result), for a card', () => {
   });
 });
 
-describe('wave 8: element weakness feeds the aura (advWin.shield and advSkills.trees together)', () => {
+describe('wave 8: element weakness and the aura (counted once, owner 2026-12-28)', () => {
   const BOTH = { 'advWin.shield': 1, 'advSkills.trees': 1 };
   /** The aura one cast of `element` takes from a foe of `foeElement`, as a share of what a cast with no element takes. */
   function auraTaken(o: Partial<HitSpec>, foeElement: AdventureActor['stats']['element']): number {
@@ -289,32 +289,6 @@ describe('wave 8: element weakness feeds the aura (advWin.shield and advSkills.t
     return 10_000 - fightStateOf(foe).shield;
   }
 
-  it('the relation is the one the fight already had (contracts.ts elementMultiplier): no new table and no new number', () => {
-    knobs(BOTH);
-    for (const a of ELEMENTS) for (const d of ELEMENTS) {
-      expect(auraWeakness('spell', a, d), `${a} on ${d}`).toBe(elementMultiplier(a, d));
-      expect(auraWeakness('partner', a, d), `${a} on ${d}`).toBe(elementMultiplier(a, d));
-    }
-    expect(auraWeakness('spell', 'fire', 'ice')).toBe(ELEMENT_STRONG);
-    expect(auraWeakness('spell', 'ice', 'fire')).toBe(ELEMENT_WEAK);
-    expect(auraWeakness('spell', null, 'ice')).toBe(1);
-    expect(auraWeakness('spell', 'fire', null)).toBe(1);
-    // never a strike, the world or the zone
-    for (const src of ['strike', 'environment', 'fall', 'zone'] as const) expect(auraWeakness(src, 'fire', 'ice')).toBe(1);
-  });
-
-  it('it is exactly 1 unless BOTH switches are on', () => {
-    expect(auraWeakness('spell', 'fire', 'ice')).toBe(1);
-    knobs({ 'advWin.shield': 1 });
-    expect(auraWeakness('spell', 'fire', 'ice')).toBe(1);
-    resetFeelForTests();
-    knobs({ 'advSkills.trees': 1 });
-    expect(auraWeakness('spell', 'fire', 'ice')).toBe(1);
-    resetFeelForTests();
-    knobs(BOTH);
-    expect(auraWeakness('spell', 'fire', 'ice')).toBe(ELEMENT_STRONG);
-  });
-
   it('through the real hit: with advWin.shield alone the aura a cast takes is what it took before this pass', () => {
     knobs({ 'advWin.shield': 1 });
     const none = auraTaken({ element: null }, 'ice');
@@ -323,19 +297,14 @@ describe('wave 8: element weakness feeds the aura (advWin.shield and advSkills.t
     expect(auraTaken({ element: 'ice' }, 'fire') / none).toBeCloseTo(ELEMENT_WEAK, 6);
   });
 
-  it('through the real hit, both on: a strong cast takes more aura, a weak one less, an unrelated or a strike the same, and the caller\'s own multiplier still applies', () => {
+  it('owner 2026-12-28: the element counts ONCE against an aura, with both switches on too', () => {
     knobs(BOTH);
     const none = auraTaken({ element: null }, 'ice');
-    const strong = auraTaken({ element: 'fire' }, 'ice'), weak = auraTaken({ element: 'ice' }, 'fire');
-    expect(strong / none).toBeCloseTo(ELEMENT_STRONG * ELEMENT_STRONG, 6);   // the damage's own element scaling, and the aura's
-    expect(weak / none).toBeCloseTo(ELEMENT_WEAK * ELEMENT_WEAK, 6);
-    expect(strong).toBeGreaterThan(none);
-    expect(weak).toBeLessThan(none);
+    expect(auraTaken({ element: 'fire' }, 'ice') / none).toBeCloseTo(ELEMENT_STRONG, 6);
+    expect(auraTaken({ element: 'ice' }, 'fire') / none).toBeCloseTo(ELEMENT_WEAK, 6);
     expect(auraTaken({ element: 'fire' }, 'earth')).toBe(none);
-    // a strike with an element (a fused player's) is not a cast: only the damage's own scaling, as before
-    const strikeNone = auraTaken({ source: 'strike', element: null }, 'ice');
-    expect(auraTaken({ source: 'strike', element: 'fire' }, 'ice') / strikeNone).toBeCloseTo(ELEMENT_STRONG, 6);
-    // the caller's shieldMult multiplies it, and the product is still held inside SHIELD's bounds
+    // the caller's shieldMult still multiplies it, held inside SHIELD's bounds
+    const strong = auraTaken({ element: 'fire' }, 'ice');
     expect(auraTaken({ element: 'fire', shieldMult: 2 }, 'ice') / strong).toBeCloseTo(2, 6);
     expect(auraTaken({ element: 'fire', shieldMult: 1000 }, 'ice') / auraTaken({ element: 'fire', shieldMult: SHIELD.maxMult }, 'ice')).toBeCloseTo(1, 6);
   });

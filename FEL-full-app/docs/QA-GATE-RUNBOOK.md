@@ -10,7 +10,7 @@ built the tools and their unit tests. Every proof in the table is still owed, an
 |---|---|---|
 | #53 | frame-time captures on a 3–4-year-old phone | tool built; **owed: a phone** |
 | #54 | a phone's network log loads the phone file, a desktop's the full file | tool built; **owed: a browser run** |
-| #55 | look effects inside 1.5 ms, texture memory inside each mode's limit, fast first play | table and registry built; **owed: the measurements** |
+| #55 | look effects inside 1.5 ms, texture memory inside each mode's limit, fast first play | table and registry built; late dressing built for one pilot (Free Run) behind `perf.lateDressing`, ships 0; **owed: the measurements** |
 | #56 | captures at 1280x800 and 390x844, compared with the last approved frames | tool built; **owed: the first capture and a person's approval** |
 | #57 | the local model flags frames, a person confirms the flags | tool built; **owed: a run on the Mac Mini and the person** |
 | #58 | the after frame picked blind for every phase | tool built; **owed: a picker and the frames** |
@@ -94,7 +94,8 @@ bodies, texture MB, particles) beside the bars every mode shares (60 / 30 fps, 1
   copy a PERF report with the effect's switch off and one with it on (same spot, one minute each); the cost is the rise in
   `cpu per frame p50` plus any rise in `frame p50` past the frame target. Write the number, the phone and the date in the row.
   `assumption:` the split of 1.5 ms across the six items (0.2 / 0.4 / 0.2 / 0.3 / 0.2 / 0.2) is the agent's; the plan gives only the total.
-- **Not built:** "stream arenas so first play starts fast" has no code in this pass. The 8 s bar and its measurement exist; the streaming does not.
+- **Arena streaming:** built as late dressing (option A below) for one pilot mode, Free Run, behind `perf.lateDressing`
+  (ships 0). See "Late dressing: built for one pilot" below. No other mode streams anything new.
 
 ### Arena streaming: a design note, not code (quality pass 30, 2026-12-28)
 
@@ -126,7 +127,102 @@ that ships 0, with the test being the same PERF report before and after. B only 
 (it is about the second game, not first play).
 
 **Owed from the owner before any of it:** which reading of "stream arenas" is meant (A, B or C), and whether a piece of the
-arena arriving after play starts is acceptable at all.
+arena arriving after play starts is acceptable at all. **Answered 2026-12-28: A, late dressing.** "The playable arena first,
+scenery and props just after. Measure first, switch off."
+
+### Late dressing: built for one pilot (quality pass 30, 2026-12-28)
+
+**Nothing here was measured on a phone or seen on a screen.** Built and tested headless. The switch ships 0.
+
+**What was built.**
+
+- `lib/babylon/core/lateDressing.ts`: the switch (`perf.lateDressing`, group "Performance · QA gate", ships **0**), a queue
+  that runs a mode's dressing steps a few milliseconds a frame (order fixed, cancel, a done promise, a clock the tests
+  own), a driver that ticks it from the scene's frames and cancels it when the scene goes, and a timing record.
+- **The pilot is Free Run (`freerun`), and only Free Run.** Its dressing is the props and the yard deck beside the course
+  (`lib/babylon/visual/freeRunDressing.ts`: AC units, signs, pipes, containers, columns). It was picked because it is the
+  one dressing in the tree that is already a single call whose handle play never reads (its handle is `dispose` and two
+  counts), it stands outside the slab on a deck 5 m below it, it has no collider, no light and nothing the camera frames
+  on, and the mode already rebuilds it after READY whenever a track is picked, so "dressing made after READY" is a path the
+  mode has always had.
+- With the switch on, the course (every piece, collider, gate and merged ground) is built in the load exactly as before.
+  The dressing is queued. Its first slice runs on the first frame after the mode has left `loading` (so never inside the
+  load or the phone's shader pre-warm). One prop a step, switched off as it is made; then **one last step** makes the signs
+  and bulbs, lays the yard, merges each material's pieces and shows the lot.
+- With the switch 0 the mode makes the same one call it always made (`mountFreeRunDressing`), now timed.
+
+**It pops.** The whole dressing appears on one frame, a moment after READY. There is no fade: a fade would turn opaque
+meshes into blended ones for its length, and nobody has seen whether the pop is noticed at all. On Free Run the first
+thing after READY is the track pick card, so the pop is expected to land while the card is up. That is a guess.
+
+**What the tests hold (`lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDressing.late.test.ts`).** Once
+whole, the late build is the one-call build mesh for mesh on all four tracks and both tiers: names, vertex and index counts,
+positions, world matrices, flags (pickable, receives shadows, frozen), materials and their colours, and the same meshes
+joined the scene under the same names (the light rig sorts shadow casters by the name a mesh has when it joins). Nothing of
+it is drawn before the last step. Stopped half way (a track changed, the mode left, the scene disposed) the rest is
+dropped and no mesh, material or frame observer is left. The one-call build is pinned by sums taken after a one-off compare
+with the file as it stood before it was cut into steps (every vertex equal).
+
+**How to measure, on a phone (the proof owed).** Free Run, the same phone, the same track, a fresh page each time:
+
+1. Switch 0. Open the mode, copy the PERF report. Note `READY … after the mode started` and `first play`. Three times.
+2. Switch 1 (Feel panel, "Performance · QA gate"), reload. The same three reads.
+3. The saving is the fall in `READY … after the mode started`. The most it can be is the dressing's own build time.
+   That time is printed on the console as `[FEL-LOAD] freerun dressing … ms inside the load` (switch 0) or `… after READY,
+   over N frames (longest frame … ms, longest step … ms)` (switch 1), and kept on `window.__felDressing`; the load's own
+   marks are on `window.__felLoadMarks` (`ready` is the READY card). `dressingSummary` in `lateDressing.ts` turns the two
+   lists into: time to playable, dressing READY waited for, dressing moved behind it, when the last piece was in. A phone's
+   console needs a cable (Safari Web Inspector, or chrome://inspect).
+4. **If `dressing … inside the load` reads a few milliseconds, the switch saves nothing worth a pop and should stay 0.**
+   That is the likeliest answer: this dressing is boxes made in code, not downloads.
+
+**What the owner must look at, Free Run, switch 1, each of the four tracks, a phone and a desktop:**
+
+- The moment after READY: do the props and the yard deck visibly snap in, and is it before or after the pick card is up?
+- Pick another track on the pick card: the old props go at once and the new ones arrive a moment later (with the switch 0
+  they swap on the same frame). Is the gap ugly?
+- The frame they land on: is there a hitch (the last step is one unsliced piece of work; `longest step` in the console
+  line is its length)? A first-time shader compile for the sign material may add to it on a phone: the phone's shader
+  pre-warm runs before READY and cannot warm a material that does not exist yet.
+- The props once in: the same brightness and the same shadows as with the switch 0.
+- Desktop, high tier only: reflections. See below.
+
+**Known differences with the switch on, none seen, all to be checked:**
+
+- **High tier reflections.** The harness takes one reflection capture of the venue as the load ends
+  (`LightRig.captureVenue`). Late dressing is not in it. Glossy surfaces will not reflect the yard props.
+- **The phone's shadow cache.** A build inside the load is in the first bake: no re-bake. The late build is expected to cost
+  one or two re-bakes when it lands (it lands in one frame so it joins the cache together). Not measured. A queue that is
+  still half made after 1 s finishes in one frame, so its loose pieces never sit long enough to join the cache one by one
+  (`LATE_DRESSING_MAX_SPREAD_MS`, held under the cache's 2 s by a test).
+- **`look.phoneShadowFit` above 0 on a phone (it ships 0).** The rig then judges a late mesh by its real size a frame after
+  it joins, and leaves out of the shadow map anything wider than 25 m, which is most of this dressing. A build inside the
+  load is judged while still empty and stays in. A track picked on the pick card already takes the late route today.
+- **The material pass.** The harness lifts every material's glow to 6 % of its colour once, as the load ends. The late
+  build gives its own meshes the same pass as they land (`liftBlackMaterialsOf`), for the load's dressing only. A finding,
+  not changed: a track picked on the pick card has never had that pass, with the switch on or off, so its dark props are
+  slightly darker than the first track's.
+
+**Still unmeasured:** every mode's READY and first play on a phone; the dressing's build time on any device; the pop; the
+hitch on the landing frame; the re-bake count; the 3 ms budget and the 1 s limit (both guesses).
+
+**Next modes, and what blocks each (read from the call sites, not measured).** The queue is one wrap; the work is proving
+that nothing play reads is inside the wrap.
+
+| Mode | Dressing call | What blocks a one-line wrap |
+|---|---|---|
+| Sprint | `buildSprintDressing` | Play reads its handle: the finish clock (`setClock`) and the starter's gun (`fireGun`, at GO). The clock and gun must be split from the rest and built in the load |
+| 3-Point | `mountShootoutDressing` | Its handle is the scoreboard and the lit racks, updated every frame; the racks light the play. Over its phone row already, so any new re-bake needs measuring first |
+| Dunk Duel | `mountDuelDressing` | The score tower and the judges' table show the score. A dunk mode: tuned, not a place to pilot |
+| Dance | `mountDanceStage` | The stage is driven by the beat every frame (`update`, `setTrack`) and is most of what the player looks at |
+| Skate (Warehouse) | `mountWarehouseDressing` | Lamps, shafts and haze: lights that change how the play reads may not arrive late |
+| Big Air | `mountBigAirEvent` | The judges' cards and the fireworks are fired by play; the kicker's layout comes from the same call |
+| Tennis, Volleyball | `mountNetCourtFx`, `buildBeach` | The beach is the ground to the horizon and the sea; the court's lines and cage are in the same builders. Needs a split first |
+| 1v1, 3v3 | `mountStreetball` (`court/mount/hoopsCourt.ts`) | Shared by four hoops modes, tuned and budgeted to the draw; the fences and benches sit beside the lines. Measure READY first: these are the slowest loads on record |
+| Every venue mode | `mountVenue` (`core/NexusVenue.ts`) | The venue is the floor, the lines and the far scenery in one call. The far scenery is the real prize and the hardest split |
+
+Already late today, so nothing to gain: the venue props (`mountVenueProps` is not awaited in Kart, Surf, Skate, Snowboard,
+Big Air, Aero and the arenas), the stands (`mountModeCrowd`), the recorded sound banks.
 
 ## #56 Screenshot regression
 

@@ -89,3 +89,11 @@ Built, every switch still 0, no new knob. Details are in the "quality pass 30" s
 - **CI scripts, first run:** 224 of 238 pass when run one by one; the other 14 need a database, `.env.example` or a helper process the sandbox blocks. The runner `scripts/ci-suite.ts` itself cannot run in the sandbox.
 
 Pass 30 (proof on real frames) is still not started.
+
+## Wave 9 (2026-12-28, branch `lane/quality-wave9`): the owner's eight answers of 2026-12-28 (`docs/OWNER-DECISIONS.md`)
+
+- An element advantage counts once against an aura (wave 8's second multiplier removed).
+- The muscle map's coach rows are read for verified adults only, and only once `mirrorLoop.strainMap` ships at 1 (a feel-panel override gives the device-only map).
+- The iPhone level-check button stays; the old "never prompts" test is reworded and a new one pins that the request happens only inside the tap.
+- Arena streaming (#55) is built as late dressing for one pilot, Free Run, behind `perf.lateDressing` (0). It pops in on one frame; nothing is measured.
+- The two child-safety fixes are on their own branch, `lane/safety-coach-thread-party-text`, off `lane/finish-release`.

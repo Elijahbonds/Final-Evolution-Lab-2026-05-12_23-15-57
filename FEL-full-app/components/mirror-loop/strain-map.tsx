@@ -3,7 +3,8 @@
 // quality pass 6, item #59: the front/back muscle map and the 7-day strain summary on Train. Behind mirrorLoop.strainMap
 // (0 = nothing drawn, nothing read, nothing stored). The workouts are the athlete's own entries, kept on this device with the
 // Mirror sets this phone already keeps; nothing is sent (lib/mirror-loop/strainMap.ts). quality pass 30: plus the sets logged for a
-// coach, read (never written) from the athlete's own Today, an existing read (lib/mirror-loop/strainCoachRows.ts).
+// coach, read (never written) from the athlete's own Today, an existing read (lib/mirror-loop/strainCoachRows.ts), for a
+// verified adult only (the `coachRows` prop, owner 2026-12-28); anyone else's map stays device-only.
 //
 // 390 px: the two figures sit side by side at half width each; every muscle is a button of its own (tap or keyboard) and the same
 // muscles are listed under the figures with their label, so nothing depends on colour or on hitting a small shape.
@@ -118,9 +119,10 @@ export function StrainMapPanel({ store, now = () => new Date(), fetchImpl, coach
   store?: StrainStorage | null; now?: () => Date;
   /** quality pass 30 (#59): tests hand a fetch in. With a test store and no fetch handed in, the coach's rows are not read. */
   fetchImpl?: typeof fetch;
-  /** Whether the coach rows may be read from the server at all. False unless the page says so, and no page says so yet: an
-   *  under-18's training stays on the device (owner 2026-10-07), and Train has no adult signal to hand in. The owner decides who
-   *  gets this read; until then the map reads nothing from the server, as pass 6 promised. */
+  /** Whether the coach rows may be read from the server at all. False unless the page says so. Verified adults only (owner
+   *  2026-12-28): the Train page hands in true only from its server check of the account's year of birth
+   *  (lib/privacy/scanSaveGate.ts readDobYear + verifiedAdult). An under-18, an unknown age and a failed check get false, so
+   *  their map reads nothing from the server and stays on the device (owner 2026-10-07). */
   coachRows?: boolean;
 }) {
   const on = strainMapOn();

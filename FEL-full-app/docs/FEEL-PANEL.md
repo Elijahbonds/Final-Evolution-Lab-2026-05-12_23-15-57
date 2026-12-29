@@ -8416,12 +8416,101 @@ draws exactly as before. Constants in `lib/babylon/combat/fightPhone.ts` and `su
 | `perf.gradeKarateEndless` | **1** | The horde's end card and grade. |
 | `combat.hordeStandUp` | **1** | A horde agent whose body is used again in a later wave stands at full height. Before, on the shipped build too, it fought waist-deep in the floor (its knockdown had lowered its hips). Looks only (`combat/hordeReuse.ts`). |
 
+| `mirrorLoop.captureGuide` | 0 | #44. On the Quick Screen camera step: the frame guide, four live set-up checks and the "match last time" outline. |
+| `mirrorLoop.capturePixels` | 0 | #44. Lets the guide read a 32 x 18 grey copy of the camera picture for the light and background checks. Needs the guide on. |
+| `mirrorLoop.rescreenReveal` | 0 | #45. On the adult result card: last vs today, front / side / back, with trust per measure. |
+| `mirrorLoop.winsFocus` | 0 | #46. On the adult result card: up to 3 wins and 1 to 2 next-focus cues. |
+| `mirrorLoop.planLinks` | 0 | #47. On Train: the last check's changes tied to the coach's plan blocks. |
+| `mirrorLoop.strainMap` | 0 | #59. On Train: the front/back muscle map and the 7-day summary. |
+| `mirrorLoop.nutritionLog` | 0 | #60. On the adult Fuel floor: the typed meal log and the four rings. |
+| `mirrorLoop.athleteBrain` | 0 | #62. On Train: the Athlete Brain as a list and a flat map. The 3D view was built in pass 30 (opened by a tap; see below). |
+
 `perf.hordePhoneCrowd` and `perf.hordePhoneSet` (no onlookers; no scenery past 25 m) stay **0**: they were not needed.
 
 **The rows, worst of 3 seeds (7, 8, 9), a super fired every 2.4 s** (the rig of "fight-perf" above, `PAD=supers STAGE_SUPERS=1 SECS=20`).
 Draws / meshes / bodies / texture MB / particles, upright · sideways; bold = over.
 
 | Mode | Row | Before | Now, supers on |
+
+**#44, the capture guide** (`lib/mirror-loop/captureGuide.ts`, `components/mirror-loop/capture-guide.tsx`). Four checks: full body
+(the existing framing check), level phone (the device's tilt sensor; the guide itself asks for nothing, and since pass 30 an
+iPhone shows one "Turn on the level check" button that asks only when tapped, owner 2026-12-28), enough light, plain background. A failed
+check shows its warning and lowers the set-up trust (none High, one Medium, two or more Low). **It never blocks the capture**: the
+layer has no control and lets taps through. A check that cannot run reads "not checked" and costs nothing. Open: the guide's trust
+is shown on the camera step and is **not yet folded into the result card's per-measure trust**; "last time" is held in the page's
+memory only, because the Quick Screen saves nothing; iPhones give no tilt reading without a permission prompt, which this does not
+show, so level reads "not checked" there.
+
+| Number | Value | |
+|---|---|---|
+| `LEVEL_ROLL_MAX_DEG` | 5 | assumption: side tilt past this fails "level". |
+| `LEVEL_LEAN_MAX_DEG` | 20 | assumption: forward/back lean from upright past this fails "level". |
+| `LIGHT_MIN_LUMA` | 60 of 255 | assumption: mean brightness under this fails "light". |
+| `BACKGROUND_BUSY_MAX` | 18 | assumption: mean neighbour difference over this, outside the body's box, fails "background". |
+| `LUMA_GRID` | 32 x 18 | assumption: the size of the grey copy. |
+| `MATCH_TOLERANCE` | 0.08 | assumption: each edge of the body's box within 8% of the frame of last time's. |
+| `DEFAULT_OUTLINE` | 0.30, 0.14 to 0.70, 0.86 | assumption: the frame guide when there is no last time. |
+| `GUIDE_HZ` | 4 | assumption: checks per second. |
+
+**#45, the reveal** (`lib/mirror-loop/rescreenReveal.ts`, `components/mirror-loop/results-loop.tsx`). "Last" is the re-screen a
+verified adult chose to keep (the existing opt-in). Each measure shows last, today, the change, and High / Medium / Low with one
+reason. Trust is the worse of the two runs; **a Low-trust change, or a measure one run did not read, is "unsure" and is never a
+win**. What it cannot do yet: the Quick Screen keeps colour bands and the jump in inches, not angles or pictures, so the grids
+carry words, not photos; a saved run has no trust rows, so it reads Medium and says so; no back view is filmed, so the back pane
+shows the grid and "nothing is read from the back yet". `JUMP_SAME_BAND_IN` 0.5 (assumption): a jump change within half an inch
+is "No change".
+
+**#46, wins and focus** (`lib/mirror-loop/plainCues.ts`, `lib/mirror-loop/wording.ts`). `MAX_WINS` 3, `MAX_FOCUS` 2, `MIN_FOCUS` 1
+(the plan's numbers). The card is titled as a postural assessment. `lib/mirror-loop/copySweep.test.ts` reads every string of the
+Mirror, Quick Screen, coach, Train and Kitchens screens: no banned word is used as a claim. Lines that say what the screen is
+not, and lines that send someone to a professional, are the owner's safety copy and are allowed. Legal and policy pages are not
+swept.
+
+**#47, the plan** (`lib/mirror-loop/planLinks.ts`, `components/mirror-loop/plan-links.tsx`). A change links to a plan block only
+through a saved row: the corrective's finding id, or the coach note the Mirror-to-program step wrote. Suggestions are made
+pending, only a coach can decide one, and the athlete's view takes approved ones only. **Suggestions are not stored or shown to a
+coach yet**: that needs either the weekly-draft tables or a new one, which is the owner's call. The approved-only path that is
+live today is the existing weekly draft. `MAX_SUGGESTIONS` 3 (assumption). A training reward is a rep streak or a cosmetic
+streak and has no field a stat could ride in.
+
+**#59, the muscle map** (`lib/mirror-loop/strainMap.ts`, `components/mirror-loop/strain-map.tsx`). 14 muscles, 7 front and 7 back.
+Fed by a workout log kept on the device (`fel.mirrorLoop.strain.v1`) and the Mirror sets the device already keeps. Since pass 30 the
+sets logged for a coach are also read from the server, for a verified adult only (owner 2026-12-28); an under-18's map stays
+device-only. See pass 30 below.
+
+| Number | Value | |
+|---|---|---|
+| `FADE_DAYS` | 4 | assumption: a session counts fully today and a quarter less each day. |
+| `WORKED_HARD_MIN` | 2 | assumption: faded effort at or over this reads "Worked hard". |
+| `RECOVERING_MIN` | 0.5 | assumption: at or over this reads "Recovering"; under it "Rested". |
+| `MIRROR_EFFORT`, `MIRROR_MINUTES` | 1, 5 | assumption: what one Mirror set counts as. |
+| `EFFORT_MAX` | 3 | Easy, Solid, Hard. |
+| `SUMMARY_DAYS` | 7 | the plan's number. |
+| `STRAIN_LOG_CAP`, `NOTE_MAX`, `SESSION_MINUTES_MAX` | 120, 140, 600 | assumption: storage limits. |
+
+**#60, the meal log** (`lib/kitchens/nutrition/{foods,parse,rings}.ts`, `components/kitchens/nutrition-log.tsx`). The parser and
+the food list are in the repo; nothing is sent anywhere. A part the list does not know, or an amount it has no weight for, is
+shown for the athlete to pick, and adds nothing until they do. The rings fill against the athlete's own numbers only; FEL sets no
+target and gives no advice. Adult floor only: the under-18 floor never shows calories. **The food list's figures (about 43 foods,
+per 100 g, and the weight of a cup, slice or piece) are from general knowledge and are an assumption: someone qualified should
+check them before this is switched on.** Limits (assumption): `PHRASE_MAX_CHARS` 400, `PARTS_MAX` 20, `QTY_MAX` 50, `GRAMS_MAX`
+2000, `ROWS_DAY_MAX` 60, `NUTRITION_DAYS_KEPT` 60; `GRAMS_PER_OZ` 28.35. Kept on the device under `fel.kitchens.nutrition.v1`.
+
+**#62, the Athlete Brain** (`lib/mirror-loop/athleteBrain.ts`, `components/mirror-loop/athlete-brain.tsx`). The graph is built and
+tested: every saved record is one point, once, and a link exists only where a saved record names another. It is shown as a list
+and a flat map of buttons, with no animation. The 3D map was built in pass 30 (`components/mirror-loop/athlete-brain-3d.tsx`,
+a stand-in look, opened by a tap; the flat map shows first). See pass 30 below.
+
+Tests: `lib/mirror-loop/*.test.ts(x)`, `lib/kitchens/nutrition/*.test.ts`, `components/mirror-loop/mirror-loop.test.tsx`.
+
+## quality pass 7 (2026-12-22, docs/PASS-LEDGER.md)
+
+Phase 5, Environments & Lighting: items #25, #26, #27, #28, #29, #30 and #68 of `docs/QUALITY-PLAN-ITEMS.md`. Group
+**"Environments · quality pass 7"**, 11 knobs. Every switch ships **0**: with it off the place is drawn by the same code as
+before. The Venice dunk contest (`dunk`, `dunkduel`) takes none of it, with any switch on. **Nothing here was seen on a
+screen.** Every colour, position and strength is a guess until the owner judges it on real frames.
+
+| Knob | Ships | What 1 does | Source |
 |---|---|---|---|
 | Karate horde | 185 / 72 / 16 / 98 / 24 | **289 / 94** / 7 / **115** / **32** · **308 / 97** / 8 / **115** / **29** | 134 / 59 / 16 / 75 / 17 · 140 / 65 / 16 / 75 / 19 |
 | Showdown | 99 / 51 / 3 / 86 / 23 | **103** / 47 / 2 / 74 / 22 · **106** / 49 / 2 / 74 / 22 | 97 / 42 / 2 / 76 / 20 · 97 / 48 / 2 / 76 / 20 |
@@ -10824,6 +10913,35 @@ or the collisions changes, and no draw is added.
 
 ## quality pass 30 (wave 8 loose ends, 2026-12-28, docs/PASS-LEDGER.md)
 
+### Late dressing: plan item #55, "arena streaming" (the owner, 2026-12-28: "Late dressing")
+
+One new switch, in the group **Performance · QA gate** (pass 8's group, which now holds three), ships **0**.
+**Not measured on any device, and not seen.** Built and tested headless.
+
+| Switch | Ships | 0 means | 1 means |
+|---|---|---|---|
+| `perf.lateDressing` | **0** | every mode builds its dressing inside its load, as before | the pilot mode (Free Run, and only Free Run) builds the course in its load, shows READY, then builds the props and the yard beside the course on the frames that follow, a few milliseconds a frame |
+
+- **Read when** a course is built (the load, and each track picked on the pick card). No reload needed, but a course
+  already standing keeps the dressing it has.
+- **It pops.** The dressing lands whole on one frame, a moment after READY. No fade.
+- **What play reads is never late:** the course pieces, their colliders, the gates, the merged ground and the lights are
+  built in the load with the switch on or off. The dressing has no collider and no light.
+- **Once it has landed** the scene holds the same meshes as with the switch 0 (the tests compare them mesh for mesh), so
+  the draw and triangle counts on Free Run's phone row do not move.
+- **Known differences with it on** (reflections on the high tier, one or two shadow re-bakes on a phone, the landing
+  frame's hitch), how to measure it on a phone, what to look at, and the next modes with what blocks each:
+  `docs/QA-GATE-RUNBOOK.md`, "#55", "Late dressing: built for one pilot".
+
+`assumption:` two numbers, neither a knob, neither measured: `LATE_DRESSING_BUDGET_MS` 3 (the work a frame may start) and
+`LATE_DRESSING_MAX_SPREAD_MS` 1000 (a build still half made after this long finishes in one frame), both in
+`lib/babylon/core/lateDressing.ts`.
+
+The switch-off path gained a timer and one console line a course build (`[FEL-LOAD] freerun dressing … ms inside the
+load`, kept on `window.__felDressing`); it builds exactly what it built.
+
+Tests: `lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDressing.late.test.ts`.
+
 ### The living world: loose ends of passes 10, 15, 18, 25 and 26
 
 **No new knob and no new switch.** Each item sits behind switches that are already on the panel, and every one still ships
@@ -10882,11 +11000,20 @@ Tests: `lib/adventure/city/cityKitProps.test.ts` (22), `lib/babylon/adventure/ro
 
 ### Mirror and coaching loose ends (pass 6: items #44, #47, #59, #62)
 
-> **Coordinator note (2026-12-28): the #59 server read is built but not connected.** `StrainMapPanel` takes `coachRows` (default
-> false) and the Train page does not pass it, so the map still reads nothing from the server for anyone, whatever the switch
-> says. Reason: an under-18's training stays on the device (owner 2026-10-07) and Train has no adult signal to hand in. The
-> owner decides who gets the read. Where the text below says the Train page makes the GET, read it as: it would, once a page
-> passes `coachRows`.
+> **Coordinator note (2026-12-28, updated the same day): the #59 server read is connected, for verified adults only.** Owner,
+> 2026-12-28: "The muscle map's coach rows are for verified adults only. Under-18s keep a device-only map."
+> `StrainMapPanel` takes `coachRows` (default false). `app/train/page.tsx` passes it from the check `/train/speed` already makes:
+> `verifiedAdult(await readDobYear(prisma, me, ...))` (`lib/privacy/scanSaveGate.ts`: the year of birth from the database, never
+> the session; more than an 18-year gap). Under 18, an exact 18-year gap, an unknown age, a missing row and a failed read are all
+> false, and false means the map makes no request. No age rule, route or gate was added or changed.
+> - **The age is read only while `mirrorLoop.strainMap` is on on the server**, which means only once the shipped constant is 1.
+>   With it 0 (as shipped) Train reads no age, exactly as before. So turning the map on from the feel panel in a browser shows
+>   the device-only map without coach rows, for an adult too: the server never saw that switch. That is the closed side.
+> - **This is a rule about what the map reads, not a lock on the route.** `GET /api/coach/me/today` still answers any signed-in
+>   account with its own Today, as it did before this pass (the Today card and the plan links read it).
+> - Tests: `lib/mirror-loop/strainCoachRowsPage.test.tsx` (the page, for an adult, minors, unknown ages and a failed read),
+>   `components/mirror-loop/strain-map-coach-read.test.tsx` (the mounted panel: no request unless told), and the pins in
+>   `lib/mirror-loop/strainCoachRows.test.ts`.
 
 **No new knob and no new switch.** Each item sits behind a `mirrorLoop.*` switch that pass 6 registered, and every one still
 ships **0**. **Nothing here was seen on a screen or a phone**: built and tested headless. No route, age gate or camera rule changed.
@@ -10895,7 +11022,7 @@ ships **0**. **Nothing here was seen on a screen or a phone**: built and tested 
 |---|---|---|
 | `mirrorLoop.captureGuide` | 0 | **#44, the set-up trust reaches the result.** The guide's High / Medium / Low is carried to the adult results in the page's memory. A measure's shown trust is the lower of its own and the set-up's, a card it lowered says so, and a measure it made Low reads "unsure" in the reveal and is not a win. |
 | `mirrorLoop.captureGuide` | 0 | **The level check on iPhones.** One named button inside the guide's box ("Turn on the level check") makes the browser's own tilt request from the tap. A "no" leaves the check "not checked". |
-| `mirrorLoop.strainMap` | 0 | **#59, sets logged for a coach.** The map also reads the athlete's own Today (`GET /api/coach/me/today`, an existing read) and counts its set rows. Read only. |
+| `mirrorLoop.strainMap` | 0 | **#59, sets logged for a coach.** For a verified adult only, the map also reads the athlete's own Today (`GET /api/coach/me/today`, an existing read) and counts its set rows. Read only. An under-18's map stays device-only. |
 | `mirrorLoop.athleteBrain` | 0 | **#62, the 3D map.** A "See it in 3D" button on the panel opens a small Babylon scene of the same graph. The flat map shows first and is what a device without 3D keeps. |
 
 **#44, the trust** (`lib/mirror-loop/setupTrust.ts`). Nothing is saved that was not saved before: the trust is a module
@@ -10914,18 +11041,22 @@ keeps is not touched: only what the cards draw is capped. A Low jump hides its i
 **The level button** (`lib/mirror-loop/levelPermission.ts`, `components/mirror-loop/level-ask.tsx`). Drawn only by the guide,
 only where the browser has a request to make (iPhone and iPad Safari), only while the level check has no reading. The tilt is
 two angles, read on the device and dropped: nothing leaves it. **This reverses a pass 6 line** ("never prompted for"), on the
-coordinator's ask. Pass 6's test still holds to the letter (`capture-guide.tsx` has no button and makes no request, because the
-button lives in its own file), but its sentence "no control at all" is now true only where no asking is needed. The button sits
+coordinator's ask, and the owner kept it (2026-12-28: "Keep the iPhone level-check button in the capture guide"). Pass 6's test
+still holds to the letter (`capture-guide.tsx` has no button and makes no request, because the button lives in its own file);
+its title now states the rule as it is (the guide itself draws no control; the only control is the level-check button, which
+asks only on a tap), and a test beside it holds that the browser's request is made only inside that button's click handler
+(`lib/mirror-loop/captureGuide.test.ts`). The sentence "no control at all" is true only where no asking is needed. The button sits
 in the guide's box at the top of the stage and may make that box taller: nobody has seen where it lands against the camera
 step's own Continue.
 - `assumption:` the words "Turn on the level check", "Your phone will ask if this page may read its tilt. It is read on this
   phone and never sent." and "Level check left off. Nothing else changes."
 
 **#59, the coach's rows** (`lib/mirror-loop/strainCoachRows.ts`). **With the switch on, the Train page makes one `GET` of the
-signed-in account's own Today, for every account, an under-18's included.** It reads rows the server already holds and sends
+signed-in account's own Today, for a verified adult only (owner 2026-12-28; see the note above). An under-18's map, and the map
+of an account whose age is unknown, makes no request.** It reads rows the server already holds and sends
 nothing new; the device's own log and Mirror sets still never leave the device. The map's old line "nothing is read from the
-server" is no longer true with this on, and the panel says so only when coach rows are present ("Also counts the sets you logged
-for your coach..."). The owner should say whether an under-18's map should make this read at all.
+server" is no longer true for an adult with this on, and the panel says so only when coach rows are present ("Also counts the
+sets you logged for your coach...").
 **It is not a full history.** That read holds the sets saved so far in the open coached session, and the last completed time of
 each of that session's exercises. A finished session whose exercises are not in the next one is not in it, so it is not on the
 map. A full 7 days needs a read that does not exist: the athlete's own completed exercise logs of the last 7 days, each with its
@@ -10951,14 +11082,17 @@ graph and nothing else.
   chunk (about 1.1 MB). No route-size guard exists for Train; the proof is the import walk, not a measured build.
 - **Letting go.** On unmount: listeners off, loop stopped, scene and engine disposed, the WebGL context given back, Babylon's
   floating-origin handle cleared. If WebGL is missing or the context is lost, the flat map comes back with one line saying so.
-- Not added to the list in `lib/babylon/core/canvasA11y.test.ts` (another area's test); the file does call `quietCanvas`.
+- Still not in the list in `lib/babylon/core/canvasA11y.test.ts`; the file does call `quietCanvas`. Adding it was tried on
+  2026-12-28 and taken back: that list also requires the text `new Engine(` or `new WebGPUEngine(`, and this file writes
+  `new B.Engine(` (Babylon is imported inside the lazy chunk as `B`), so the row fails on spelling. Listing it needs either that
+  pattern widened or the file's import reshaped; neither was done.
 - `assumption:` `BRAIN3D_MIN_DISTANCE` 1, `BRAIN3D_NODE_RADIUS` 0.3, `BRAIN3D_LINK_LENGTH` 1.8, `BRAIN3D_ITERATIONS` 120,
   `BRAIN3D_WORK_BUDGET` 4,000,000, `BRAIN3D_TAP_PX` 22, the camera (`BRAIN3D_CAMERA`: field of view 0.8, a three-quarter start),
   `BRAIN3D_TURN_RAD_S` 0.15, `BRAIN3D_SETTLE_MS` 400, and the words "See it in 3D", "Back to the flat map", "Drag sideways to
   turn it. Tap a point to open it." and "3D is not available on this device, so this is the flat map."
 - The 3D view opens on a tap and not by itself (a reversible choice: a WebGL context is made only when asked for).
-- Stale after this pass, in places this pass may not edit: the `mirrorLoop.athleteBrain` label ("as a list and a flat map") and
-  the pass 6 section above ("The 3D map is not built", "never prompted for", "Server set logs are not wired in").
+- Brought up to date on 2026-12-28: the `mirrorLoop.athleteBrain` label and hint (they now name the 3D view) and three lines of
+  the pass 6 section above (the 3D map, the level check's asking, the server set logs).
 
 **#47.** `trainingRewardFor` is still wired to no payout, and a test now holds that (`lib/mirror-loop/wave8Guards.test.ts`).
 Wiring it is an economy change and the owner's call.
