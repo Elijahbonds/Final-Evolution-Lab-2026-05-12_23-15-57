@@ -2,6 +2,7 @@
 // (lib/library/demo.ts DEMO_PROPS) reads it without importing Babylon. The stage draws the prop (demo.ts PROP_SHAPES).
 export const PROPPED_LOOPS = {
   // exerciseGymRest.ts
+  ex_ring_dip: 'rings', ex_ball_float: 'ballbelly', ex_ball_chest_stretch: 'ballside',
   ex_glute_ham_raise: 'hamraise', ex_bar_triceps: 'waistbar', ex_shin_smr: 'rollershins', ex_foot_smr: 'seatroller', ex_neck_smr: 'rollerneck', ex_hug_ball: 'ballkneel', ex_ball_back_ext: 'ballhips',
   ex_decline_pullover: 'decline', ex_decline_press_skull: 'decline', ex_high_bench_curl: 'highbench', ex_depth_jump: 'stepbox',
   // exerciseGymMore.ts

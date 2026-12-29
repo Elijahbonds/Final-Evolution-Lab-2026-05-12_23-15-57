@@ -26,7 +26,7 @@ const ROWS: [string, Hold][] = [
   ...T('hang_one', { kind: 'bell', thumb: 'in', fixed: true, hands: 'Right' }), ...T('chinup_one', { kind: 'bell', thumb: 'out', fixed: true, hands: 'Right' }), ...T('bike', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('bar_triceps', { kind: 'bar', thumb: 'in', fixed: true }), ...T('high_bench_curl', { kind: 'bar', thumb: 'out' }), ...T('row_machine rear_delt_row press_situp decline_pullover decline_press_skull', { kind: 'bar', thumb: 'in' }), ...T('toe_raise_bar pistol_bar', { kind: 'bar', thumb: 'in', back: 40, big: true }),
   // the handles of a machine; the bar astride, a hand either side of the body (not drawn: it runs front to back)
-  ...T('dip_machine bike_recumbent jefferson_squat', { kind: 'bells', thumb: 'front' }), ...T('rear_pec_deck', { kind: 'bells', thumb: 'up' }),
+  ...T('ring_dip dip_machine bike_recumbent jefferson_squat', { kind: 'bells', thumb: 'front' }), ...T('rear_pec_deck', { kind: 'bells', thumb: 'up' }),
   ...T('inverted_row inverted_row_feet_up', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('side_bend_bar seat_twist_bar', { kind: 'bar', thumb: 'in', back: 40, big: true, loose: true }),
   ...T('squat_rack', { kind: 'bells', thumb: 'up' }),

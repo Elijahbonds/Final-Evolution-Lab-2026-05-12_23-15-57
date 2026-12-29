@@ -5,7 +5,8 @@ import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { REF_HIPS_Y, REF_HIP_JOINT_Y } from '../poseClip';
 import { ANKLE, SEAT_Y, SEATED, STANCE, STAND, both, bothDir, rep, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { run, at } from './exerciseBody';
-import { SUPINE } from './exerciseFloor';
+import { SIDE, SUPINE, mirror, turn } from './exerciseFloor';
+import { dip } from './exerciseProps';
 import { decl } from './exerciseVariants';
 
 type Pose = Omit<ExKey, 't'>;
@@ -71,6 +72,41 @@ const lieThrow: Builder = (scene, sk) => {
   return run(scene, sk, 'ex_supine_throw', 2.8, [at(p(6), 0, true), at(p(6), 0.4, true), at(p(58, 0.46), 0.56), at(p(112), 0.74, true), at(p(112), 1.1, true), at(p(58, 0.46), 1.7), at(p(6), 2.3, true)], true);
 };
 
+// ── the last ones a loop can honestly show (the fifth batch) ─────────────────────────────────────────────────────────
+/** On the back, the soles together: the knees ease out toward the floor, wait, and come back a little. */
+const soles = (u: number): Pose => ({ ...SUPINE, feet: both(0.06, 0.075, 0.40), kneePoles: bothDir(1, 0.75 - 0.55 * u, 0.1) });
+/** On the side, the knees bent: the top arm goes from along the body up and over to long past the head. */
+const sideReach: Builder = (scene, sk) => {
+  const p = (h: V3, pole: V3): Pose => turn({ ...SIDE, hands: { ...SIDE.hands, Left: h }, poles: { ...SIDE.poles, Left: pole } });
+  const a = p([0.12, 0.36, 0.08], [-0.3, 0.2, 1]), m = p([0.08, 0.84, -0.42], [0.3, 0.2, 1]), b = p([0.05, 0.26, -0.98], [0.2, 1, 0.3]);
+  return run(scene, sk, 'ex_side_floor_reach', 6.0, [at(a, 0, true), at(m, 0.8), at(b, 1.6, true), at(b, 4.0, true), at(m, 4.8), at(a, 5.6, true)], true);
+};
+/** Face down over the ball, the hands on the floor: the straight legs float up level with the trunk, balance there, and lower. */
+const ballFloat = (u: number): Pose => ({ bones: { Hips: [88, 0, 0], Spine: [0, 0, 0], Neck: [-14, 0, 0], LeftFoot: [58 - 16 * u, 0, 0], RightFoot: [58 - 16 * u, 0, 0] }, feet: both(0.13, 0.175 + 0.375 * u, -0.69 - 0.125 * u), kneePoles: bothDir(0, -0.4, 1), handsAt: both(0.21, 0.055, 0.50), poles: bothDir(0.6, 0.2, -0.5), ...hipAt(0.575, 0.0, 88) });
+/** On hands and knees with one hand out on the ball: the chest sinks toward the floor and comes back. */
+const ballChest = (u: number): Pose => ({ bones: { Hips: [88 + 9 * u, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, feet: both(0.13, 0.09, -0.42), kneePoles: bothDir(0.1, -1, 0.3), handsAt: { Left: [-0.21, 0.055, 0.47], Right: [0.62, 0.56, 0.50] }, poles: { Left: [-0.7, 0.2, -0.5], Right: [0.1, -0.2, -1] }, ...hipAt(0.505, 0, 88) });
+/** Tall, both hands out in front holding the ball: the trunk turns to one side and the other, the arms going with it. */
+const ballTurn = (s: number): Pose => {
+  const r = 40 * s * RAD, w = (x: number): V3 => [x * Math.cos(r) + 0.44 * Math.sin(r), -0.12, -x * Math.sin(r) + 0.44 * Math.cos(r)];
+  return { bones: { ...STAND, Spine: [2, 22 * s, 0], Spine1: [0, 18 * s, 0], Neck: [0, 4 * s, 0] }, feet: both(0.19, ANKLE, 0.06), rel: { Left: w(-0.02), Right: w(0.02) }, poles: bothDir(0.6, -1, 0), hipsY: -0.02 };
+};
+const ballTwist: Builder = (scene, sk) => run(scene, sk, 'ex_ball_twist', 4.0, [at(ballTurn(0), 0), at(ballTurn(1), 0.8, true), at(ballTurn(1), 1.1, true), at(ballTurn(0), 2.0), at(ballTurn(-1), 2.8, true), at(ballTurn(-1), 3.1, true)], true);
+/** The long hammer from over one shoulder, over the top and down in front as the hips fold; then from the other shoulder. */
+const sledge: Builder = (scene, sk) => {
+  const legs: Pose = { feet: both(0.24, ANKLE, 0.04), kneePoles: bothDir(0.4, 0, 1) };
+  const high: Pose = { ...legs, bones: { ...STAND, Hips: [-2, 0, 0], Spine: [0, 16, 0] }, rel: { Left: [0.30, 0.10, 0.20], Right: [-0.02, 0.26, 0.04] }, poles: { Left: [-0.6, -0.8, 0.4], Right: [1, -0.4, -0.2] }, hipsY: -0.02 };
+  const over: Pose = { ...legs, bones: { ...STAND, Hips: [6, 0, 0], Spine: [2, 0, 0] }, rel: { Left: [0.12, 0.44, 0.20], Right: [-0.12, 0.44, 0.20] }, poles: bothDir(1, 0, 0.2), hipsY: -0.02 };
+  const hit: Pose = { ...legs, bones: { Hips: [44, 0, 0], Spine: [10, 0, 0], Neck: [-20, 0, 0] }, rel: { Left: [0.13, -0.38, 0.33], Right: [-0.13, -0.38, 0.33] }, poles: bothDir(1, -0.2, -0.4), hipsY: -0.16, hipsZ: -0.10 };
+  const up: Pose = { ...legs, bones: { Hips: [18, 0, 0], Spine: [4, 0, 0], Neck: [-8, 0, 0] }, rel: { Left: [0.13, -0.20, 0.38], Right: [-0.13, -0.20, 0.38] }, poles: bothDir(1, -0.4, 0), hipsY: -0.06 }, far = mirror(high);
+  return run(scene, sk, 'ex_sledge_swing', 5.2, [at(high, 0, true), at(over, 0.34), at(hit, 0.64, true), at(hit, 0.95, true), at(up, 1.5), at(far, 2.3, true), at(far, 2.6, true), at(over, 2.94), at(hit, 3.24, true), at(hit, 3.55, true), at(up, 4.1), at(high, 4.9, true)], true);
+};
+/** Low and leaning forward, gliding from one leg to the other: the free leg pushes out long to the side, the opposite arm swings through. */
+const skate: Builder = (scene, sk) => {
+  const left: Pose = { bones: { Hips: [40, 0, 0], Spine: [4, 0, 0], Neck: [-24, 0, 0] }, feet: { Left: [-0.17, ANKLE, 0.10], Right: [0.60, ANKLE + 0.04, -0.12] }, kneePoles: { Left: [-0.1, 0, 1], Right: [0.4, 0, 1] }, rel: { Left: [-0.06, -0.38, -0.32], Right: [-0.16, -0.34, 0.34] }, poles: bothDir(0.6, -0.2, -0.6), hipsX: -0.13, hipsY: -0.24, hipsZ: -0.12 };
+  const mid: Pose = { ...left, feet: both(0.17, ANKLE, 0.10), rel: both(0.06, -0.50, 0.02), kneePoles: bothDir(0.1, 0, 1), hipsX: 0 };
+  return run(scene, sk, 'ex_skate_stride', 2.6, [at(left, 0, true), at(left, 0.25, true), at(mid, 0.8), at(mirror(left), 1.3, true), at(mirror(left), 1.55, true), at(mid, 2.1)], true);
+};
+
 export const GYM_REST_BUILDERS: readonly [string, Builder][] = [
   ['ex_glute_ham_raise', (scene, sk) => run(scene, sk, 'ex_glute_ham_raise', 4.1, HAM.map(([d, t, h]) => at(hamRaise(d), t, h)), true)],
   ['ex_bar_triceps', (scene, sk) => rep(scene, sk, 'ex_bar_triceps', barLean(38, bothDir(0.1, -1, -0.2)), barLean(48, bothDir(0.1, -1, -0.2)), 1.0, 0.2, 0.8, 0.4, { pivot: true })],
@@ -80,4 +116,6 @@ export const GYM_REST_BUILDERS: readonly [string, Builder][] = [
   two('ex_decline_pullover', overHead(0), overHead(74), [1.2, 0.2, 1.1, 0.4]), ['ex_decline_press_skull', pressSkull],
   two('ex_high_bench_curl', highBench(both(0.05, -0.53, 0.0), bothDir(0.2, 0, -1)), highBench(both(0.03, -0.24, 0.18), bothDir(0.2, -1, -0.2)), [0.8, 0.2, 1.0, 0.3]),
   two('ex_stomach_vacuum', drawIn(0), drawIn(1), [1.6, 2.4, 1.4, 0.6]), two('ex_seat_biceps_stretch', slideOut(0), slideOut(1), [1.6, 1.8, 1.4, 0.4]), ['ex_supine_throw', lieThrow],
+  two('ex_supine_butterfly', soles(0), soles(1), [1.4, 2.4, 1.2, 0.4]), ['ex_side_floor_reach', sideReach], ['ex_ring_dip', (scene, sk) => dip(scene, sk, 'ex_ring_dip', false)],
+  ['ex_ball_float', (scene, sk) => run(scene, sk, 'ex_ball_float', 4.2, [at(ballFloat(0), 0, true), at(ballFloat(0.45), 0.5), at(ballFloat(1), 1.1, true), at(ballFloat(1), 2.7, true), at(ballFloat(0.45), 3.3), at(ballFloat(0), 3.8, true)], true)], two('ex_ball_chest_stretch', ballChest(0), ballChest(1), [1.4, 2.2, 1.4, 0.4]), ['ex_ball_twist', ballTwist], ['ex_sledge_swing', sledge], ['ex_skate_stride', skate],
 ];

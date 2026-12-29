@@ -2,6 +2,21 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) once its check is green; the result goes here. Later commits are for the next version.
 
+## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
+
+**What a player notices.** Ring dips, skating, sledgehammer swings, the lying bent-leg groin stretch, the side-lying floor stretch, the chest stretch and the balance on the ball, the ball torso rotation (and the
+medicine-ball full twist), the lying quad stretch, the bench sprint. 8 new loops in `exerciseGymRest.ts`; three entries use a loop already here.
+
+**Checked.** The 8 loops are clean on both bodies in both loop guards, no list grew, the weights guard passes, all 8 seen on the real screen at phone size. The ring dip's head was out of the picture there: it now has the bar dip's camera.
+**assumption:** the lying quad stretch is done alone (the seed's has a partner); the bench sprint is the stride jump crossover; the medicine-ball full twist is shown without its partner.
+
+**The 82 left** are, by what they lack: a partner (seated and lying glute, groin, hamstring and shoulder stretches); a machine or ball that has to move with the body (elliptical, stairs, ball pull-in, ball leg curl,
+suspension straps, sled harness, tire, rope); one bell passed or held in ways no loop has yet (figure 8, get-ups, windmill variants, open-palm cleans); running and jumping drills over a distance (carioca, starts, bounds).
+The cue card is the honest answer for the first two until the stage can move what it draws.
+**Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
 
 **What a player notices.** The glute-ham raise, the bodyweight triceps press on a bar, the depth jump (two entries), the jerk balance, the decline pullover, the decline press to skull crusher, the high-bench curl, the lying

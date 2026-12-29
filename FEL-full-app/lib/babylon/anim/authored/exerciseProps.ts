@@ -216,7 +216,7 @@ function invertedRow(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 /** ex_dip / ex_dip_hold — on the parallel bars, arms long: lower until the elbows are bent to a right angle and press up. */
-function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): AnimationGroup | null {
+export function dip(scene: Scene, sk: Skeleton, name: string, hold: boolean): AnimationGroup | null {
   const legs = { LeftUpLeg: [14, 0, 2] as Deg3, RightUpLeg: [14, 0, -2] as Deg3, LeftLeg: [76, 0, 0] as Deg3, RightLeg: [76, 0, 0] as Deg3, LeftFoot: [20, 0, 0] as Deg3, RightFoot: [20, 0, 0] as Deg3 };
   const top: Pose = { bones: { Hips: [6, 0, 0], Spine: [2, 0, 0], ...legs }, handsAt: both(0.27, 1.14, 0.02), poles: bothDir(0.2, 0, -1), hipsY: 0.24 };
   if (hold) return loop(scene, sk, name, 3.0, [at(top, 0, true), at({ ...top, bones: { ...top.bones, Spine1: [-2, 0, 0] } }, 1.5, true)]);
