@@ -14,7 +14,7 @@ Lying raise: starts 11 cm higher (0.36 -> 0.47 m), over the hip. Front raise wit
 **New test file:** `lib/library/weightsInHand.test.ts` (10). No existing test file edited.
 **Seen on the real library screen (phone size):** Double Kettlebell Jerk, One Arm Dumbbell Preacher Curl, Dumbbell One-Arm Upright Row, Lying One-Arm Lateral Raise, Muscle Snatch, Front Raise And Pullover. The other three in stills only.
 **Checks here:** types clean; near tests 2,129 passed; form 9, motion 14, gear 4, library 30/30.
-**Sha:** SHA. **CI:** running; result to follow here.
+**Sha:** 4f329d8ce. **CI:** running; result to follow here.
 
 **Left of the 20:** a barbell where the loop holds something else (one-arm bar lifts, Jefferson squat, incline bar curl, bar rows on a bench, the kneeling jump, the bar glute bridge, a weighted sissy squat); a landmine; a plate; a roller; hands on dumbbells on the floor.
 
