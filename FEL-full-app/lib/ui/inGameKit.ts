@@ -47,3 +47,13 @@ export function inGameKitFor(modeId: string, on: boolean = inGameKitOn()): boole
 /** ui.endActionsMore: 1 = one main action, two others, the rest under More; 0 = the tray as before. */
 export const END_ACTIONS_MORE = 1;
 export const endActionsMoreOn = (): boolean => feel('ui.endActionsMore', END_ACTIONS_MORE) >= 0.5;
+
+// ── THE LAST FIVE SCORE BARS (quality plan phase 3, slice 8; owner, decision card 2026-12-29: "Same arrangement as the other 13
+// modes") ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Knob `ui.scoreBarsOne`. 1 (shipped): Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD draw their top
+// row with the kit's HudTopBar, the score at the left end and the clock or the round at the right end, as the other 13 hosts do.
+// 0: each as it was (Big Air and the sprint a column at the top-left; the other three their hand-written rows,
+// components/games/score-bars-before.tsx). Words and numbers are the same either way.
+/** ui.scoreBarsOne: 1 = the five on the one arrangement; 0 = each as before. */
+export const SCORE_BARS_ONE = 1;
+export const scoreBarsOneOn = (): boolean => feel('ui.scoreBarsOne', SCORE_BARS_ONE) >= 0.5;

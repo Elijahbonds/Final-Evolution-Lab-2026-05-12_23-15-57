@@ -411,9 +411,15 @@ Other things seen and written down, not changed:
    fighters' health bars draw over the sheet, and the HUD bar drew over its title); Spot the Scene (its stage is 232 px tall on an
    upright phone, shorter than the title and three buttons, and Restart left the sheet up); the free run (the rig could not start
    it, so it has not been seen).
-8. *Next, needs you.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left
-   (Big Air, the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing
-   games), one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
+8. *Done 2026-12-29 (owner: "Same arrangement as the other 13 modes").* The last five hand-written bars, behind
+   `ui.scoreBarsOne` (ships 1; 0 is each as it was): Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD
+   draw `HudTopBar`, the score at the left end and the clock or the round at the right end. The not-yet list is down to the three
+   fighters (the combat band, its own piece). The old rows are kept for the switch: Big Air's and the sprint's column in the
+   host, the other three in `components/games/score-bars-before.tsx`. **Found:** as shipped the Duel draws the shared fight bars,
+   so the row the mock-up showed is only seen with `combat.supersDuel` 0; that row moved, and what players see in the Duel did
+   not. Old to new by mode, and what the pictures showed: `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures:
+   `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg` and `answers-bars-side-1.jpg`
+   to `-3.jpg`.
 9. *Next, needs you.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto
    `HudButton` and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
 10. *Done 2026-12-28.* Moment text (Q17; owner: "One rule: cyan call, green success, yellow points"). The rule is one file,
@@ -438,7 +444,7 @@ Other things seen and written down, not changed:
     the carnival's SAVED! (the keeper saved your shot) and HIT! (the rival hit you). Checking each SAVED line found one that had
     been green by mistake since the 28th, the breakaway's "PARRIED CLEAR — SAVED" (the keeper parried your strike): now a call.
     No running mode says STRIKE! or CRUSHED! (they are in a mode the registry does not load). Old to new by mode:
-    `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures: `sheets/answers-moments-phone.jpg` and `-side.jpg`.
+    `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures: `sheets/answers-moments-phone.jpg` (to `-phone-3.jpg`) and `answers-moments-side.jpg` (to `-side-4.jpg`).
 11. *Done 2026-12-29 (owner: "One main action, two others, rest under "More"").* End-screen actions (Q18), behind
     `ui.endActionsMore` (ships 1; 0 is the old tray, class for class). Play again (gold "Next: …" on a Game Night stop), then All
     modes and Home (Archive map on a story run), then More: the kit's sheet with Challenge a friend, Share proof, a lane's own
@@ -536,7 +542,7 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 17 | Phase 3: four tap targets under 44 px. | **ANSWERED 2026-12-26: "Yes, all four to 44 px".** Tap area enlarged, drawn size unchanged; two of the four already had an invisible 45 to 46 px area (the finding measured the drawn box) |
 | 18 | Phase 3: moment text (AND ONE, +3) was cyan in 8 modes, yellow in 5, green in 3, white in 2, and four drew it with no plate. | **ANSWERED 2026-12-28: "One rule: cyan call, green success, yellow points".** Built, always on the plate; the kind is read from the line's words. Section 7.3, slice 10 |
 | 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **ANSWERED 2026-12-29: "One main action, two others, rest under "More"".** Built behind `ui.endActionsMore` (on). Section 7.3, slice 11 |
-| 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **A: one arrangement in all five**, each pictured in real play first |
+| 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **ANSWERED 2026-12-29: "Same arrangement as the other 13 modes".** Built behind `ui.scoreBarsOne` (on). The Duel's shipped fight bars are not this row and did not change. Section 7.3, slice 8 |
 
 ---
 

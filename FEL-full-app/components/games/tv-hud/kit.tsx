@@ -39,17 +39,19 @@ const BAR_ALIGN: Record<HudTopBarAlign, string> = { start: 'items-start', center
 export const HUD_TOP_BAR_BOX = 'inset-x-0 top-0 flex justify-between px-4 py-3';
 
 /** The class a top bar draws with. Pure, so a test can ask it. */
-export function hudTopBarClass({ layout = 'split', align = 'start', gap = false, flow = false, className = '' }: {
-  layout?: HudTopBarLayout; align?: HudTopBarAlign; gap?: boolean | 2 | 3; flow?: boolean; className?: string;
+export function hudTopBarClass({ layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '' }: {
+  layout?: HudTopBarLayout; align?: HudTopBarAlign; gap?: boolean | 2 | 3; flow?: boolean; fixed?: boolean; className?: string;
 } = {}): string {
   if (layout === 'stack') return `absolute inset-x-0 top-3 z-20${className ? ` ${className}` : ''}`;
   const place = flow ? 'relative' : 'absolute inset-x-0 top-0';
   const row = layout === 'wrap' ? 'flex flex-wrap' : 'flex';
   const gaps = layout === 'wrap' ? ' gap-x-2 gap-y-1' : gap === 3 ? ' gap-3' : gap ? ' gap-2' : '';
+  // `fixed` (the timing games): the same 12 / 16 px as gap-3 px-4, written in px so the row does not grow with the phone's text size
+  if (fixed) return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between gap-[12px] px-[16px] py-3${className ? ` ${className}` : ''}`;
   return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between${gaps} px-4 py-3${className ? ` ${className}` : ''}`;
 }
 
-export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, className = '', style }: {
+export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '', style, 'data-bb': bb }: {
   children: ReactNode;
   layout?: HudTopBarLayout;
   align?: HudTopBarAlign;
@@ -60,9 +62,13 @@ export function HudTopBar({ children, layout = 'split', align = 'start', gap = f
   className?: string;
   /** A host's own layer order (the karate run lifts its bar over the fight band). */
   style?: CSSProperties;
+  /** Gaps and gutters in px (12 / 16), for a row whose readouts are px and must not grow with the phone's text size. */
+  fixed?: boolean;
+  /** Brain Brawl's own mark on its bar (its tests and probes find the bar by it). */
+  'data-bb'?: string;
 }) {
   return (
-    <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} className={hudTopBarClass({ layout, align, gap, flow, className })} style={style}>
+    <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} data-bb={bb} className={hudTopBarClass({ layout, align, gap, flow, fixed, className })} style={style}>
       {children}
     </div>
   );

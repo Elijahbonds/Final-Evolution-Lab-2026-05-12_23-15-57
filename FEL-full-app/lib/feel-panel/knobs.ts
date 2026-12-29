@@ -6121,6 +6121,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/inGameKit.ts END_ACTIONS_MORE',
     hint: 'Quality plan phase 3 (Q18). On: Play again is the one main button; All modes and Home sit under it; More opens Challenge a friend, Share proof and the way back to Venice, the city or the coast. Every button is 48 px tall and keeps the controller focus ring. Off: the six pills in two rows, exactly as before. Read when the end card opens.',
   },
+  {
+    // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "Same arrangement as the other 13 modes"); 0 = each bar as before
+    id: 'ui.scoreBarsOne', label: 'Big Air, sprint, Brain Brawl, the timing games, the Duel: score left, clock or round right (1) / each as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
+    source: 'lib/ui/inGameKit.ts SCORE_BARS_ONE',
+    hint: 'Quality plan phase 3 (slice 8). On: the five modes that wrote their own top row draw it like the other 13: the score at the left end, the clock or the round at the right end, the mode\'s own readouts between or under. Off: each exactly as before. Words and numbers do not change. The Duel only shows this row when its fight bars are off.',
+  },
 
 ];
 

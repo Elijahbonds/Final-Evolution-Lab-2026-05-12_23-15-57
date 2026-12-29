@@ -62,7 +62,7 @@ const FILES = [...HOSTS, 'combat-hud-band.tsx'];
  *  (The three fighters hand their line to the band; the count is the band's.) */
 const SITES: Record<string, { banners: number; byReader?: number }> = {
   'aero-aces-babylon.tsx': { banners: 1 },
-  'air-session-babylon.tsx': { banners: 0, byReader: 1 },     // the trick's name, a chip in the score column
+  'air-session-babylon.tsx': { banners: 0, byReader: 2 },     // the trick's name, a chip: under the bar (ui.scoreBarsOne 1) and in the old score column (0). Was 1 until 2026-12-29: the same chip, written once per arrangement
   'basketball-babylon.tsx': { banners: 2 },                   // one over the court on a wide screen, one in the phone's stack
   'board-babylon.tsx': { banners: 1 },
   'brainbrawl-babylon.tsx': { banners: 0, byReader: 2 },      // the show's own panel and face; the colour is the rule's

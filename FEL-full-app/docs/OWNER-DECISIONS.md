@@ -3772,3 +3772,29 @@ What was built from each answer is written under this heading by the commit that
     Enter on More opens it with the focus on its first button; up and down walk it and stop at Close; B or Escape closes
     it and the focus is back on More; a tap on the dark around it closes it too.
   - Not seen: a real phone, a real pad (the probe presses a stand-in), an end card earned in play (the fixture's).
+- **3, built 2026-12-29** behind `ui.scoreBarsOne` (ships 1; 0 is each bar as it was). Words and numbers unchanged; no
+  gameplay number touched. Old to new, by mode:
+  - **Big Air:** a column at the top-left (score with no plate, ATTEMPT line, chips, trick, note, judges) and the score
+    sheet at the top-right → a bar: the score on a plate at the left end, "ATTEMPT n · phase" on a plate at the right end.
+    Under it, in their old order, NEXT / COMBO / BEST (now on the HUD's dark plate; they were tinted, with no plate), the
+    trick's name, the note, the judges' best. The score sheet, spin dial and speed bar are under the bar at the right; on
+    an upright phone they drop below the left block (the sheet was beside the score).
+  - **The sprint:** one plate at the top-left holding the clock, "distance · phase" and the small print → a bar: the
+    clock (this mode's score) at the left end, PACER and SUB-13 between, "distance · phase" at the right end, in 14 px
+    (was 12 px). The small print (speed, top, rival), the split, the false starts and the controls hint are one row under
+    the bar. The hint no longer sits on the clock's plate (it overlapped it on a phone).
+  - **Brain Brawl:** same cells, same order; the row's gutter on a phone 8 px → 16 px (the frame's). Sideways: no change.
+  - **The timing games** (penalty, breakaway, volleyball, the rhythm and swing games): round, clock, FLOW, block, score,
+    combo, beat → score, combo, beat at the left end; FLOW and block between; round and clock at the right end. Same
+    cells, same px spacing.
+  - **The Duel:** as shipped the Duel draws the shared fight bars (`combat.supersDuel` is 1), which the card left out, so
+    **what players see in the Duel did not change**. The hand-written row the mock-up showed only draws with
+    `combat.supersDuel` 0 and `combat.bars2` 0; that row is what moved: two columns of plates with the round between →
+    rounds won "1 – 0" at the left end, the five plates in one row between, ROUND n with its clock at the right end on a
+    plate. On an upright phone the five plates wrap to four rows (the bar is 135 px tall; it was about 90).
+  - Seen in the pictures and not changed: in the fullest breakaway moment (FLOW with its KINETIC label, or a combo) the
+    timing row is wider than a 390 px phone, before and after; before, the score ran off the right edge, now the round
+    and the clock do. The plain kick row (round, clock, FLOW, points) fits both ways. On an upright phone Beach Rally's
+    top row is hidden behind the black band above its picture, before and after.
+  - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
+    `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.
