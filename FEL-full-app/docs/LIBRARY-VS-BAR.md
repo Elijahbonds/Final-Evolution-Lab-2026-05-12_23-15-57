@@ -607,3 +607,55 @@ bodies (pop 1.7, planter 0.00). The other group-session loops asked for already 
 **Still to do** (in the order asked): the other one-frame pops (approach jumps, squat jump stick, snap down, burpee, drop
 landing, `ex_butt_kicks`, fast skip, sprint on the spot, hip circle), class C, the floor flows whose flat foot slides
 (55 planter lines, untouched), and the approved exercises still on a listed loop (46 at the start of this batch).
+
+### Fixed, batches 5 to 8 (2026-12-28). Allowlist 140 -> 83 (pop 50 -> 18, trunk 37 -> 13, head 1, planter 55 -> 54)
+
+Clip data only (`lib/babylon/anim/authored/**`); the planter, the stage, the game clips and the rig are untouched. Pinned in
+`exerciseFixes4.test.ts` (93 tests). Every changed number is in the commit bodies as a feel number for the owner's eye.
+
+| Batch | Loops off the list | Cause | Fix |
+| --- | --- | --- | --- |
+| 5 | 17: squat jump stick, launch, wake-up, six approach jumps, snap down, burpee, squat thrust, drop landing, butt kicks, fast skip, sprint on the spot, hip circle | the kit's `dense()` lifts a HAND 10 cm over both ends at its half-way key when it travels over 0.18 m (right for a stepping foot, wrong for an arm swing); a half-way key between an angle-keyed and an ankle-keyed leg; a kick-back keyed with the knees under the floor | explicit arc keys through the swing; both ends keyed the same way; the kick-back raised |
+| 6 | 22: scoop, shot put, side toss (six stances each), chop and lift (half-kneeling, standing) | the half-way key between two trunk turns mixed the TURNED hand targets in a straight line, through the body | mix in the trunk's frame, turn by the half-way angle |
+| 7 | 15: barbell cleans and snatches, kettlebell cleans, snatches, split jerk and split snatch | the elbow's whole turn under the bar fell on two or three frames (the later key's poles taken whole at one half-way key); the split step stopped in the air at the kit's 12 cm lift | the turnover and the split keyed at every quarter |
+| 8 | 3: groiner, standing and seated rope crunch | the groiner's feet slid in and out along the floor; the rope crunch's hands were crossed at the throat | the feet come down onto their marks and leave straight up; each hand in front of its own shoulder |
+
+Also moved, clean before and after (the same builders): 17 other stance actions (Pallof rotate, single-arm push, rotational
+overhead) and 5 other barbell lifts (hang cleans, snatch, hang snatches).
+
+**Doubtful, for the owner's eye:** the burpee and squat-thrust kick-back still passes through a low tuck (knees now over the
+floor, were through it); `ex_rotoverhead_*` hands pass nearer the face on the way round; `ex_bb_split_snatch` and
+`ex_kb_split_snatch_one` pass the pop gate by a small margin (x2.4 against 2.5); the groiner's knee is faster on the way out
+(peak 5.3 -> 7.1 m/s) for the feet leaving straight up.
+
+**Class D, the direct stage measure on all 55 (drawn leg, stage as shipped, against the same loop built `PLANT_NONE=1`, 41
+samples, male).** Largest distance of a knee, ankle or toe from the unplanted clip:
+
+- over 0.25 m (26 loops): every flow through `spider` or `lizard`+`spider`, and `ex_flow_ninety_butterfly_squat` 0.82,
+  `ex_flow_butterfly_ninety_shinbox` 0.81, `ex_flow_pigeon_child_thread` 0.34, `ex_flow_cobra_child_pigeon` 0.32;
+- 0.115 to 0.25 m (21 loops): the kneel / ninety / pigeon / child / frog flows, `ex_pushup_t` 0.18, `ex_groiner` 0.17 (before
+  its fix). Five of these sit at the edge of the noise: `ex_flow_cobra_child_frog` and `ex_flow_cobra_child_thread` 0.12,
+  `ex_flow_dog_pigeon_ninety` and `ex_flow_bear_child_cobra` 0.13, `ex_flow_lizard_pigeon_ninety` 0.14;
+- under the noise of the measure (8 loops; the standing `ex_squat` control reads 0.13): `ex_lying_leg_out` 0.06,
+  `ex_flow_couch_lowlunge` 0.07, `ex_flow_couch_lowlunge_kneel` 0.07, `ex_slider_curl` 0.07, `ex_flow_cobra_child` 0.09,
+  `ex_kneeling_reach_rock` 0.10, `ex_upper_back_smr` 0.11, `ex_flow_catcamel_child_cobra` 0.11. These the guard flags and the
+  stage shows clean; the guard's rule is unchanged and they stay listed.
+- **The stepping reference does not read clean either:** `ex_worlds_greatest`, which the guard passes, reads 0.35 m at one
+  sample of 41 (4 samples over 5 cm). So a peak in this measure is not by itself a drag: what separates a dragged flow from
+  a stepping one is HOW LONG the leg is away (a dragged flow: 13 to 69 samples over 5 cm).
+
+**Tried and NOT committed: stepping feet in the flows' shared move (`exerciseFloor.ts between()`).** One change (a foot target
+that moves between two positions goes up off its mark, is carried 13 cm over the floor, and comes down on the next) cleared
+21 flows in the guard with no loop newly failing, and on the stage cut the samples over 5 cm in each (29 -> 4, 38 -> 5,
+61 -> 27, 48 -> 33; the peak stayed at about 0.3 m, like the stepping reference). It was dropped on the picture: both feet
+leave the floor together, so the body hangs on the hands for a quarter second (squat to spider), and a kneeling shin lifts
+off the floor (ninety to pigeon). It also moves 156 of the 162 flows, most of them clean. The patch is kept outside the repo
+for a second pass that steps ONE foot at a time and only a foot that is stood on. Three other variants measured on the way:
+stepping the hands-and-knees waypoint moves as well clears 44 of the 55 in the guard but pops a foot (2.1 m/s, x3.8) or opens a seam in 33
+flows; a hand held high until the last key pops at 7.6 m/s; a foot still coming down on the last frame reads as a seam.
+
+**Approved exercises still on a listed loop (6, none hidden; all read without a ball or a bar):** `ex_side_quad` (trunk, the
+female only: the head rests on the bottom arm, elbow 0.063 m from the spine line by design), `ex_db_vertical_swing` (the hands
+meet on purpose), `ex_lying_leg_out`, `ex_upper_back_smr`, `ex_slider_curl` (stage-clean, above), `ex_pushup_t` (the feet roll
+to their edges; stage 0.18 m, male only in the guard). `HIDDEN_DEMOS` is unchanged (`ex_landmine_180`,
+`ex_backtoss_standing`).
