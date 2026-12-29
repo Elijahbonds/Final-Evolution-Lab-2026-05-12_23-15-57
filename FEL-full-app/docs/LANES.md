@@ -793,3 +793,7 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 `~/Claude/inbox/PASTE-NOW-*.txt` (headers, SCOPE, OUT OF SCOPE, queue lines), `~/Claude/inbox/NO-REPASTE.lock`;
 `~/Claude/outbox/WEBAPP-LIVE-3a0f4edf.txt`; session notes `project_fel_economy_sessions_harden`,
 `project_fel_hoops_motion_pass`, `project_fel_book_shop_lane`; `~/Claude/outbox/creator-platform-status.md`._
+
+| Lane | Branch | Worktree | Files |
+|---|---|---|---|
+| **cloth-bar** | `lane/cloth-bar` (from `origin/lane/finish-release` at `55284e756`; owner 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution") | its own computer; port 4007 | New: `scripts/avatar/tailor/`, `docs/handoff/cloth-bar.md`. How every garment is cut, sewn, folded and shaded. It does not edit `scripts/avatar/hero-one/{garments,cloth,body,weights}.py` |
