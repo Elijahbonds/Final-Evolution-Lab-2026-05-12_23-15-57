@@ -257,6 +257,8 @@ let cityLifeIn: CityLifeInput | null = null;
 let lifeTwoNow: LifeTwo | null = null;
 /** lane/travel: the partner you whistled for (its run with you on its back). */
 let wingNow: Wing | null = null;
+/** lane/travel (world.seams): the Coast while you are on it (its board's pace, not the city's). */
+let guestNow: CoastGuest | null = null;
 
 /** lane/travel (world.seams): the switch between the city's ground and the Coast's, by the world the host was made with. */
 const groundsOf = new WeakMap<object, TwoGrounds>();
@@ -271,7 +273,7 @@ export const CITY_EXTENSION: HubExtension = {
   spawn: (world) => cityArrival(world as CityWorld),
   // lane/city-c7 (city.restore with world.lifeOn, or ?city.life=): the grade per place round Venice's spec; else Venice's own
   life: (venice) => (cityLifeIn ? cityLifeSpec(venice, cityLifeIn, lifeSwitches().coreByStory) : venice),
-  rideTop: (a) => (a.kind === 'player' ? wingNow?.rideTop() ?? lifeTwoNow?.rideTop() : undefined),   // lane/city-c9 (city.vehicles): the bike's or board's pace
+  rideTop: (a) => (a.kind === 'player' ? wingNow?.rideTop() ?? (guestNow ? guestNow.rideTop() : lifeTwoNow?.rideTop()) : undefined),   // lane/city-c9 (city.vehicles): the bike's or board's pace
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld; rider?: HubRider }) {
     const host = hub.host;
     const tier = tierOf(ctx);
@@ -375,7 +377,7 @@ export const CITY_EXTENSION: HubExtension = {
       want: (to) => {
         if (to !== 'coast' || guest || building || gone || fails >= 2) return;
         building = true;
-        void import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame)).then((g) => { if (gone) g?.dispose(); else guest = g; })
+        void import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null)).then((g) => { if (gone) g?.dispose(); else guest = g; })
           .catch((e) => { fails++; console.warn('[WORLD] the Coast could not be built in the city', e); }).finally(() => { building = false; });
       },
       ready: (to) => (to === 'coast' ? !!guest : true),
@@ -388,7 +390,7 @@ export const CITY_EXTENSION: HubExtension = {
         grounds.use(away ? guest!.source : null);
         host.world.bounds = (away ? guest!.source.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
-        guest!.show(away);
+        guest!.show(away); guestNow = away ? guest : null;
       },
     }) : null;
     const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
@@ -494,7 +496,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); guest?.dispose(); guest = null;   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); guest?.dispose(); guest = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

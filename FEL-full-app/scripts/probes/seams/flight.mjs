@@ -1,5 +1,5 @@
 // lane/travel, world seams: one unbroken flight from the city's beach to the Coast and back, on the real pages (world.tsx).
-//   PORT=3985 [EVERY=15] node scripts/probes/seams/flight.mjs <site> <outDir> <phone|desk|small> [there|journey|turn|boat]
+//   PORT=3985 [EVERY=15] node scripts/probes/seams/flight.mjs <site> <outDir> <phone|desk|small> [there|journey|turn|boat|step3]
 //   there: fly out from Venice's beach and back. journey: run, skate, take off from a ramp, fly to the Coast, land, take the boat home.
 // One drawn frame is 1/60 s for the game (a virtual clock), however long this computer takes to draw it, so pace and stops are the game's own.
 // Writes track.json (every frame: page, place, pace, height, heading, cloud, black or not) and, with EVERY, a picture every so many frames.
@@ -26,7 +26,7 @@ await ctx.addInitScript((shot) => {
   const pump = (cb) => raf((ts) => { if (window.__allow <= 0 && ts !== last) { pump(cb); return; } if (ts !== last) { last = ts; vt += 1000 / 60; window.__allow--; } cb(vt); });
   window.requestAnimationFrame = (cb) => { pump(cb); return 0; };
   window.__name = window.__name || function (f) { return f; };
-  localStorage.setItem('fel.city.pos', JSON.stringify(shot === 'turn' || shot === 'boat' ? { x: -100.5, z: -69, yaw: -Math.PI / 2, t: Date.now() } : shot === 'journey' ? { x: 296, z: -128, yaw: Math.PI / 2, t: Date.now() } : { x: -20, z: -20, yaw: -Math.PI / 2, t: Date.now() }));
+  localStorage.setItem('fel.city.pos', JSON.stringify(shot === 'turn' || shot === 'boat' || shot === 'step3' ? { x: -100.5, z: -69, yaw: -Math.PI / 2, t: Date.now() } : shot === 'journey' ? { x: 296, z: -128, yaw: Math.PI / 2, t: Date.now() } : { x: -20, z: -20, yaw: -Math.PI / 2, t: Date.now() }));
 }, shot);
 const page = await ctx.newPage(); const errs = [];
 page.on('pageerror', (e) => errs.push(e.message.slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error' || /WORLD/.test(m.text())) errs.push(m.text().slice(0, 200)); });
@@ -75,6 +75,14 @@ await page.evaluate((shot) => {
       if (shot === 'boat' && leg === 0) { if (f === 5) window.__stage().ferry('coast'); if (f > 30 && id === 'coast') { if (!at0) at0 = f; if (f === at0 + 120) window.__stage().ferry('city'); if (f > at0 + 121) leg = -1; } f++; return; }
       if (leg === -1) { if (id === 'city') { leg = 1; at0 = f + 90; } f++; return; }
       if (f >= at0 + 30) go(s, me, -40, -69); if (f > at0 + 240) window.__done ??= f; f++; return;
+    }
+    if (shot === 'step3') {   // sail to the Coast, run, take the board out, roll up the beach, then home through the map's list
+      if (leg === 0) { if (f === 5) window.__stage().ferry('coast'); if (id === 'coast' && window.__page === 'coast') { leg = 1; at0 = f + 100; } }
+      else if (leg === 1) { if (f === at0) for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p }); if (f > at0 + 10) go(s, me, 90, 24); if (me.pos.x > 84) { leg = 2; at0 = f; stop(); } }
+      else if (leg === 2) { if (f === at0 + 20) card('coast-map-open'); if (f === at0 + 140) { card('world-go-stop:market'); leg = 3; } }
+      else if (leg === 3) { if (id === 'city' && window.__page === 'city') { leg = 4; at0 = f; } }
+      else if (f === at0 + 100) card('city-map-open'); else if (f === at0 + 110) card('city-tab-world'); else if (f === at0 + 200) window.__done = f;
+      f++; return;
     }
     if (shot === 'journey') { journey(s, me, scene, id, st); f++; return; }
     // the hand: run, jump twice, climb, cruise out to sea; over the Coast turn round and fly home, down onto the sand

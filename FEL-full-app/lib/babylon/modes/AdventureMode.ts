@@ -24,6 +24,7 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
+import { drawOwnHeight } from '../core/ownHeight';   // lane/travel
 import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
 import { isFinisherAllowed } from '../adventure/combat/tiers';
 import { KoBurstTracker } from '../adventure/combat/koBurst';
@@ -721,6 +722,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   }
   if (scene.isDisposed) { session.dispose(); spp?.dispose(); art?.dispose(); dress?.dispose(); ch2v?.dispose(); view.dispose(); return; }
   const me = bodies.get(host.playerId)!;
+  if (me.char) void drawOwnHeight(scene, me.char);   // lane/travel (world.seams): your own height in the story, drawing only
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
     onTellRelease: (actorId) => T?.sfx?.tellRelease(actorId),

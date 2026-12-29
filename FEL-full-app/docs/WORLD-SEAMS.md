@@ -132,7 +132,9 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
    The sky, the sun and the sea's sound are the same on both sides. If the Coast cannot be built twice, the ordinary page takes over.
    **Still open:** opening the Coast by its own address and flying to the city from there uses the older way (two games for a moment), which stands still for up to 1.8 s on the phone profile; the plane
    turns back at the city's side; the partner does not come along; on foot and on the board the sea still ends the city; the browser's Back loads the city afresh.
-3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it; one meaning for each button; your own height everywhere.
+3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it, one meaning for the travel button, your own height
+   (**built, `world.seams` 0**: a third tab in the city's map, a Map button and M on the Coast; the board under you on the Coast's land and decks; the Sanctuary and the story draw you at your own height).
+   Left as it is: E and Q keep their garden and fight meanings in the Sanctuary and the story, where they do something else than fly.
 4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.
 6. Sports: walk onto the court, tip-off, walk off where you stood. First the four courts of Venice; every other game page follows the same road.

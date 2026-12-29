@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { friendlyLoadError, logLoadError } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
+import { BookOpen, Gem, Map as MapIcon, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
@@ -16,6 +16,13 @@ import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0)
 import { worldSeamsOn } from '@/lib/adventure/world/seam';
 import { worldStage } from '@/lib/adventure/world/stage';
+import { WorldMap } from '@/components/adventure/world-map';   // lane/travel (world.seams, ships 0)
+import { stopAddress, type GoId } from '@/lib/adventure/world/worldMap';
+import { cityStoryHref } from '@/lib/adventure/city/cityReturn';
+import { cityUi } from '@/lib/adventure/city/cityUi';
+import { STORY_SPOT_ID } from '@/lib/adventure/venice/storyDoor';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
+import { sanctuaryCoastDoorOn, sanctuaryHrefFrom } from '@/lib/sanctuary/door';
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
@@ -133,7 +140,28 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const personQuest = person?.questId ? ui.quests.find((q) => q.id === person.questId) ?? null : null;
   const questsDone = ui.quests.filter((q) => q.state === 2).length, questsTaken = ui.quests.filter((q) => q.state >= 1).length;
   const playSport = () => { if (!sport) return; writeReturn(sport, Date.now()); router.push(launchHref(sport)); };
-  const panelOpen = logOpen || questsOpen;
+  // lane/travel (world.seams): the one map, on the same key as in the city (M)
+  const oneMap = worldSeamsOn(), [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    if (!oneMap) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'm' || e.key === 'M') { setLogOpen(false); setQuestsOpen(false); setMapOpen((v) => !v); } else if (e.key === 'Escape') setMapOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [oneMap]);
+  const goPlace = (id: GoId) => {
+    setMapOpen(false);
+    if (id === 'sanctuary') { router.push(sanctuaryHrefFrom('coast')); return; }
+    if (id === 'story') { router.push(cityStoryHref(STORY_SPOT_ID)); return; }
+    if (id === 'coast') return;
+    // a stop in the city: the boat's haze, and you step out there; a Coast opened on its own goes by the page
+    const stop = id.slice(5);
+    if (worldStage().ferry('city')) cityUi.travel(stop); else router.push(stopAddress(stop));
+  };
+  const panelOpen = logOpen || questsOpen || mapOpen;
   // riding (coast.rideRule): the pad's D-pad down / the keyboard's 2 is the Adventure's mount button; this is the same press
   const pressRide = () => {
     const bus = busRef.current;
@@ -186,6 +214,13 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           Quest done: <b>{questNote.title.replace('[PLACEHOLDER] ', '')}</b>
         </p>
       )}
+      {oneMap && phase === 'playing' && !panelOpen && (
+        <button type="button" data-testid="coast-map-open" onClick={() => setMapOpen(true)} aria-label="Open the map of every place"
+          className="absolute right-[8.25rem] top-3 z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
+          <MapIcon aria-hidden className="h-5 w-5" /> <span className="max-[359px]:hidden">Map</span>{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
+        </button>
+      )}
+      {mapOpen && phase === 'playing' && <WorldMap here="coast" doors={{ sanctuary: sanctuaryCoastDoorOn(), story: STORY_NAMES.mode }} onGo={goPlace} onClose={() => setMapOpen(false)} />}
       {questsOpen && (
         <section role="dialog" aria-label="Quests" data-testid="coast-quests"
           className="absolute inset-x-4 top-[4.25rem] z-20 mx-auto max-h-[calc(100dvh-9rem)] max-w-sm overflow-y-auto rounded-2xl border border-fel-wire-15 bg-black/85 p-4 backdrop-blur">
@@ -275,7 +310,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
       {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );

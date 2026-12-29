@@ -30,6 +30,8 @@ export interface Within { at(): PlaceId; want(to: PlaceId): void; ready(to: Plac
 const BOAT_SEC = 1.1, BOAT_MPS = 9;
 /** How near the camera the boat's haze comes (m). [TUNE] */
 const HAZE_NEAR_M = 1.2;
+/** The follow camera is never further off than this (m). */
+const FAR_MOST_M = 14;
 
 const standing = new Map<PlaceId, Seam>();
 export const seamOf = (id: PlaceId): Seam | undefined => standing.get(id);
@@ -103,7 +105,8 @@ export class Seam {
     const s = b.k * b.k * (3 - 2 * b.k), here = this.id, there: PlaceId = here === 'city' ? 'coast' : 'city';
     // the swell carries you while the haze is closed: it drifts by at the boat's pace
     // it rolls right up to the camera: the planks under your feet become sand, and that is not to be seen
-    const far = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
+    // (a stop picked on the map moves the camera a frame before you: never measure the haze across the city)
+    const far = Math.min(FAR_MOST_M, Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z));
     this.veil.frame(s, c, far + (HAZE_NEAR_M - PAST_M - far) * s, BOAT_MPS * dt, this.airOf(here), this.airOf(there), 0.5);
     if (b.over && b.k <= 0) { this.boat = null; this.veil.clear(); }
   }

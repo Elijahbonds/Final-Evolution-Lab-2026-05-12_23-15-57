@@ -13,6 +13,18 @@ at most against the row of 76 and 56.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
 
+## 2026-12-29, step 3 of the seams: one map, one button, one height (`world.seams`, still 0; nothing changes for a player)
+**One map.** The city's map has a third tab, "Every place"; the Coast has a Map button and the M key, as the city does. You, the city and its stops, the Coast, the Sanctuary, the story. A stop picked on
+the Coast sails you there through the haze, without a page; the Sanctuary and the story still open their own pages. `lib/adventure/world/worldMap.ts`, `components/adventure/world-map.tsx`.
+**One button.** The travel button (key 2, D-pad down, the touch button) is your board on the Coast too, at the city's pace, on land and decks; at the water you step off. In the one-scene Coast a press used
+to be queued and never answered. `lib/adventure/coast/zoneBoard.ts`. Where `coast.rideRule` is on, the button keeps its older meaning there: your partner's back.
+**One height.** The Sanctuary and the story drew the standard body; now your playing height, drawing only. The online fight is left alone. `core/ownHeight.ts`.
+**Found and repaired on the way:** picking a far stop opened the haze for one frame. `oneSceneStop.test.ts`.
+**Flags.** `assumption:` where the places lie on the sheet (Coast north over 600 m of sea, Sanctuary west of it, story east); all in one file. New number: the board wants ground 0.05 m out of the sea.
+`cityDoors.test.ts` keeps the city's address out of other pages' files, so the address for a Coast opened on its own is given by the world module, as the crossings' addresses are; no existing test was changed.
+**Not checked:** a signed-in player's own height in the Sanctuary and the story (needs an account and the builder's answer; tested with stand-ins), a real phone.
+**Next:** step 4, the Sanctuary as an island you can fly or sail to.
+
 ## 2026-12-29, later: three repairs seen in the film
 **Film of the repaired part, phone:** `travel-film/seam-repairs-phone.mp4` (18 s; `travel.poses` and `world.seams` switched on for it).
 1. **You stay in the picture when you turn round. On for everyone** (city, Venice, Coast). While the camera swung round behind you, the look-ahead pointed sideways; on an upright phone that pushed you
