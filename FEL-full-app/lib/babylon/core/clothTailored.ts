@@ -40,8 +40,8 @@ export function uniformSetUrl(url: string, body: 'male' | 'female' | null, modeI
   const own = modeId && UNIFORM_MODES.has(modeId) ? tailoredSetUrl(url, body) : null;
   return own ? own.replace('.tailored', '.uniforms.tailored') : null;
 }
-/** art.clothGi: 1 = both fighters of the karate match wear a gi from the tailor (gi.py); 0 = a T-shirt and court shorts, as before (shipped: off until the owner has seen it). */
-export const CLOTH_GI = 0;
+/** art.clothGi: 1 = both fighters of the karate match wear a gi from the tailor (gi.py); 0 = a T-shirt and court shorts, as before (on since 2026-12-29: the owner, "Yes to the picks"). */
+export const CLOTH_GI = 1;
 /** The one mode that fetches and wears it. Karate Endless (mode id `karate`) is not in here and stays as it is. */
 export const GI_MODES: ReadonlySet<string> = new Set(['karate-vs']);
 export const clothGiOn = (modeId: string | null | undefined): boolean => !!modeId && GI_MODES.has(modeId) && clothTailoredOn() && (urlLook('art.clothGi') ?? feel('art.clothGi', CLOTH_GI)) >= 0.5;

@@ -21,6 +21,7 @@ import { MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3, VertexBuffe
 import type { AbstractEngine, AbstractMesh, Material, Mesh, Nullable, Observer, Scene, Skeleton, SubMesh, TransformNode, UniformBuffer } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
+import { isLockedMode, sceneModeId } from '../scene/lookPolicy';
 import { isTailored } from './clothTailored';   // lane/cloth-bar: art.clothMove
 
 /** art.clothSway: 1 = the garments sway (every tier); 0 = as before (shipped: off until the owner has seen it). */
@@ -35,12 +36,14 @@ export const CLOTH_SWAY_ZETA = 0.62;
 /** The share of a garment's own height, from its hem up, that sways (0 at the band's top, 1 at the hem). */
 export const CLOTH_SWAY_BAND = 0.35;
 
-// ── lane/cloth-bar (2026-12-29), `art.clothMove`, OFF as shipped ─────────────────────────────────────────────────────────────────────
+// ── lane/cloth-bar (2026-12-29), `art.clothMove`, on since the owner's "Yes to the picks" ─────────────────────────────────────────────────────────────────────
 // THE TAILOR'S CLOTHES MOVE, SLEEVES TOO. The same term on the garments of clothTailored.ts alone, with two differences. The band is a length and not a share: those shirts hang free
 // for a hand's breadth and the shorts for a little less, whatever the garment's height. And a sleeve trails its OWN arm: one more spring an arm follows the elbow, up and down as well
 // as sideways, and pushes the last centimetres of that sleeve outward along the cloth's normal, never inward. With both switches on, the tailor's garments take this one.
-/** art.clothMove: 1 = the hems and sleeves of the tailor's clothes trail the body; 0 = they stay where the bones put them (shipped). */
-export const CLOTH_MOVE_ON = 0;
+/** art.clothMove: 1 = the hems and sleeves of the tailor's clothes trail the body; 0 = they stay where the bones put them. */
+export const CLOTH_MOVE_ON = 1;
+/** Never in the two dunk contests nor in a locked mode (Karate Endless, the Physics Arena): they look as they did, whatever the switch says. No mode named (the Closet, a preview): as the switch says. */
+export const clothMoveOn = (modeId: string | null | undefined): boolean => modeId !== 'dunk' && modeId !== 'dunkduel' && !isLockedMode(modeId) && feel('art.clothMove', CLOTH_MOVE_ON) >= 0.5;
 /** Metres from the hem up that move: a shirt, shorts. assumption: by eye, like every number here. */
 export const CLOTH_MOVE_BAND = { top: 0.17, legs: 0.14 } as const;
 /** A sleeve's: metres of lag per m/s of the elbow, the largest lag, and how far up from the cuff it reaches as a share of the way from the shoulder. */
@@ -206,7 +209,7 @@ export interface ClothSwayHandle { readonly lag: SwayState; dispose(): void }
 /** Mount the sway on one spawned body: its garment materials get the plugin (once per material; a material re-dressed later by the
  *  Closet is picked up on the next check), and its spring follows the hips. Null with the knob off or a body with no hips. */
 export function mountClothSway(scene: Scene, skeleton: Skeleton, meshes: AbstractMesh[]): ClothSwayHandle | null {
-  const all = feel('art.clothSway', CLOTH_SWAY_ON) >= 0.5, move = feel('art.clothMove', CLOTH_MOVE_ON) >= 0.5 && meshes.some(isTailored);
+  const all = feel('art.clothSway', CLOTH_SWAY_ON) >= 0.5, move = clothMoveOn(sceneModeId(scene)) && meshes.some(isTailored);
   if (!all && !move) return null;
   const hips = findBone(skeleton, 'Hips')?.getTransformNode() as TransformNode | null | undefined;
   if (!hips) return null;

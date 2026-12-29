@@ -14,8 +14,8 @@ const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('art
 const read = (u: string) => { const b = readFileSync(`public${u}`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 describe('the karate gi (art.clothGi)', () => {
   afterEach(() => resetFeelForTests());
-  it('ships off, and off nothing changes', () => {
-    expect(CLOTH_GI).toBe(0); expect(clothGiOn('karate-vs')).toBe(false);
+  it('ships on (the owner, 2026-12-29), and off nothing changes', () => {
+    expect(CLOTH_GI).toBe(1); expect(clothGiOn('karate-vs')).toBe(true); setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothGi', 0); expect(clothGiOn('karate-vs')).toBe(false);
     expect(sportKitDefault('karate-vs')).toBe(SPORT_KIT_DEFAULTS['karate-vs']); expect(guestColours('karate-vs')).toBeUndefined();
     expect(whitenGi({ meshes: [] }, { palette: {} as never }, 'karate-vs')).toBe(false);
   });

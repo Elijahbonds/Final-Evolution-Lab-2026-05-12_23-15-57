@@ -1,13 +1,21 @@
 import { readFileSync } from 'node:fs';
-import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
+import { Bone, MeshBuilder, NullEngine, PBRMaterial, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
-import { CLOTH_MOVE_ON, CLOTH_SLEEVE, ClothSwayPlugin, lag3, middles, sleeveBand, stepLag3, unitsPerMetre } from './clothSway';
+import { CLOTH_MOVE_ON, CLOTH_SLEEVE, ClothSwayPlugin, clothMoveOn, lag3, middles, mountClothSway, sleeveBand, stepLag3, unitsPerMetre } from './clothSway';
 import { foldsOn } from './clothFolds';
 import { parseGarmentSet } from './kitGarmentSet';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 
 const set = (who: string, tier: string) => { const b = readFileSync(`public/models/kits/sets/fel-kit-${who}.tailored${tier}.glb`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 describe('the hems and sleeves of the sewn clothes trail the body (clothSway, art.clothMove)', () => {
-  it('ships off', () => { expect(CLOTH_MOVE_ON).toBe(0); });
+  it('ships on (the owner, 2026-12-29), but never in the two dunk contests, Karate Endless or the Physics Arena, whatever the switch says', () => {
+    expect(CLOTH_MOVE_ON).toBe(1); const held = ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3'];
+    for (const v of [null, 1]) { if (v !== null) { setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothMove', v); } for (const m of held) expect(clothMoveOn(m), m).toBe(false); for (const m of ['onevone', 'threevthree', 'karate-vs', 'city', null]) expect(clothMoveOn(m), String(m)).toBe(true); }
+    resetFeelForTests();
+    // the whole mount, on one shirt of the tailor: nothing is put on its cloth in a held mode
+    for (const m of [...held, 'onevone']) { const scene = new Scene(new NullEngine()); scene.metadata = { felModeId: m }; const hips = new TransformNode('Hips', scene), sk = new Skeleton('s', 's', scene), bone = new Bone('Hips', sk); bone.linkTransformNode(hips);
+      const top = MeshBuilder.CreateBox('Kit_tops_top_lab', {}, scene); top.material = new PBRMaterial('jersey.top_lab', scene); top.metadata = { felTailored: { cloth: 'tee', side: 1 } }; const h = mountClothSway(scene, sk, [top]); expect(h === null, m).toBe(m !== 'onevone'); h?.dispose(); scene.dispose(); }
+  });
   it('a sleeve lags against its arm, never past its limit, swings past once and comes to rest', () => {
     const s = lag3(); for (let i = 0; i < 60; i++) stepLag3(s, [0, 3, 0], 1 / 60);
     expect(s.p[1]).toBeCloseTo(-3 * CLOTH_SLEEVE.gain, 3); expect(s.p[0]).toBe(0);

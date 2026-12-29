@@ -9,8 +9,8 @@ const read = (p: string): ArrayBuffer => { const b = readFileSync(`public${p}`);
 const SETS = '/models/kits/sets/';
 
 describe('a raised arm draws its sleeve in (clothArms, art.clothArms)', () => {
-  it('ships off, and off it touches nothing', () => {
-    expect(CLOTH_ARMS).toBe(0);
+  it('ships on (the owner, 2026-12-29), and in a mode it is not for it touches nothing', () => {
+    expect(CLOTH_ARMS).toBe(1);
     const scene = new Scene(new NullEngine()), m = new Mesh('Kit_tops_top_lab', scene); m.metadata = { felTailored: { cloth: 'tee' } };
     expect(mountClothArms(scene, null as never, [m])).toBeNull(); expect(m.morphTargetManager).toBeNull();
   });

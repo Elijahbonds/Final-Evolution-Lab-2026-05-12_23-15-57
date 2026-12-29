@@ -25,8 +25,9 @@ describe('sportKitDefaults (owner decision 2026-09-05: per-sport defaults)', () 
       for (const id of [key, def.modeId]) {
         const kit = sportKitDefault(id);
         // kit-tight, owner pick (3) 2026-11-18: with kit.newJerseys on (it ships on) the court modes' top is the new basketball jersey,
-        // which the kit BODY carries (kitGarmentSet.ts); it is not a Closet item, so it is the one default allowed outside the catalogue
-        for (const slot of KIT_SLOTS) expect(ids.has(kit[slot]) || (slot === 'tops' && kit[slot] === BASKETBALL_JERSEY), `${id}.${slot}`).toBe(true);
+        // which the kit BODY carries (kitGarmentSet.ts); it is not a Closet item, so it is the one default allowed outside the catalogue,
+        // with the gi of Karate VS (art.clothGi, the owner 2026-12-29), which that mode alone fetches
+        for (const slot of KIT_SLOTS) expect(ids.has(kit[slot]) || (slot === 'tops' && kit[slot] === BASKETBALL_JERSEY) || (id === 'karate-vs' && ['top_gi', 'pants_gi'].includes(kit[slot])), `${id}.${slot}`).toBe(true);
       }
     }
     expect(sportKitDefault('no_such_mode')).toBe(FALLBACK_KIT);
@@ -40,7 +41,8 @@ describe('sportKitDefaults (owner decision 2026-09-05: per-sport defaults)', () 
     expect(karate).not.toEqual(tennis);
     expect(skate).not.toEqual(tennis);
     // the registry key and the harness modeId land on the same kit
-    expect(sportKitDefault('karate_vs')).toBe(sportKitDefault('karate-vs'));
+    // (Karate VS with its gi off: the gi asks for the running mode's own id, which the game always hands over)
+    setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothGi', 0); expect(sportKitDefault('karate_vs')).toBe(sportKitDefault('karate-vs')); resetFeelForTests();
     expect(sportKitDefault('snowboard_slalom')).toBe(sportKitDefault('snowboard'));
     expect(sportKitDefault('derby')).toBe(sportKitDefault('baseball'));
     expect(sportKitDefault('penalty')).toBe(sportKitDefault('soccer'));

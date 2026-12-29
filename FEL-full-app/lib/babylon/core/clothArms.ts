@@ -1,4 +1,4 @@
-// clothArms — a raised arm takes its sleeve with it (lane/cloth-bar, 2026-12-29; `art.clothArms`, 0 as shipped: as before).
+// clothArms — a raised arm takes its sleeve with it (lane/cloth-bar, 2026-12-29; `art.clothArms`; 0: as before).
 //
 // WHY. A shirt hangs on the bones, and bones alone cannot say what a T-shirt's sleeve does when the arm goes up: with both arms overhead it stood out like a wing, 10 to 16 cm off
 // the cloth simulation. The simulation knows the right shape. scripts/avatar/tailor/arms.py keeps how that shape differs from what the bones give, one offset a point, and this
@@ -13,8 +13,8 @@ import { findBone } from '../anim/boneLookup';
 import { sceneModeId } from '../scene/lookPolicy';
 import { unitsPerMetre } from './clothSway';
 
-/** art.clothArms: 1 = a raised arm draws its sleeve in; 0 = as before (shipped: off until the owner has seen it). */
-export const CLOTH_ARMS = 0;
+/** art.clothArms: 1 = a raised arm draws its sleeve in; 0 = as before (on since 2026-12-29: the owner, "Yes to the picks"). */
+export const CLOTH_ARMS = 1;
 /** The only mode it may show in, whatever the switch says: 1v1. */
 export const ARM_MODES: ReadonlySet<string> = new Set(['onevone']);
 export const clothArmsOn = (modeId: string | null | undefined): boolean => !!modeId && ARM_MODES.has(modeId) && feel('art.clothArms', CLOTH_ARMS) >= 0.5;
