@@ -84,48 +84,75 @@ export function visualV2Allowed(modeId: string | null | undefined, pathname?: st
 export const sceneVisualV2Allowed = (scene: { metadata?: unknown } | null | undefined): boolean =>
   !!scene && visualV2Allowed(sceneModeId(scene as Parameters<typeof sceneModeId>[0]));
 
-function safeFeel(read: () => number, def: number): boolean {
+/**
+ * Local-development only: a one-load URL value for a Visual V2 switch, `?<id>=1` or `?<id>=0`.
+ * Ignored in production builds (NODE_ENV === 'production', which covers `next build` / `next start`), where only the
+ * Feel panel override or the default (0) decides. Only the exact strings '1' and '0' count.
+ */
+export function v2UrlOverrideAllowed(): boolean {
+  return typeof process !== 'undefined' && !!process.env && process.env.NODE_ENV !== 'production';
+}
+
+function urlSwitch(id: VisualV2P1SwitchId): boolean | null {
+  if (!v2UrlOverrideAllowed()) return null;
   try {
-    return read() >= 0.5;
+    if (typeof window === 'undefined') return null;
+    const q = new URLSearchParams(window.location.search).get(id);
+    if (q === '1') return true;
+    if (q === '0') return false;
+    return null;
   } catch {
-    return def >= 0.5;
+    return null;
   }
 }
 
+/** A switch is on only when its value is exactly 1. */
+function safeFeel(read: () => number, def: number): boolean {
+  try {
+    return read() === 1;
+  } catch {
+    return def === 1;
+  }
+}
+
+/** Scene-level check for the render helpers: the scene's own mode id must pass visualV2Allowed (fail closed without one). */
+export function v2SceneAllowed(scene: { metadata?: unknown } | null | undefined): boolean {
+  return sceneVisualV2Allowed(scene);
+}
+
 export function v2LightRigOn(modeId: string | null | undefined, pathname?: string | null): boolean {
-  return visualV2Allowed(modeId, pathname) && safeFeel(() => feel('look.v2LightRig', LOOK_V2_LIGHT_RIG), LOOK_V2_LIGHT_RIG);
+  return visualV2Allowed(modeId, pathname) && (urlSwitch('look.v2LightRig') ?? safeFeel(() => feel('look.v2LightRig', LOOK_V2_LIGHT_RIG), LOOK_V2_LIGHT_RIG));
 }
 
 export function v2SkyHazeOn(modeId: string | null | undefined, pathname?: string | null): boolean {
-  return visualV2Allowed(modeId, pathname) && safeFeel(() => feel('look.v2SkyHaze', LOOK_V2_SKY_HAZE), LOOK_V2_SKY_HAZE);
+  return visualV2Allowed(modeId, pathname) && (urlSwitch('look.v2SkyHaze') ?? safeFeel(() => feel('look.v2SkyHaze', LOOK_V2_SKY_HAZE), LOOK_V2_SKY_HAZE));
 }
 
 export function v2PhoneAutoTierOn(modeId: string | null | undefined, pathname?: string | null): boolean {
-  return visualV2Allowed(modeId, pathname) && safeFeel(() => feel('look.v2PhoneAutoTier', LOOK_V2_PHONE_AUTO_TIER), LOOK_V2_PHONE_AUTO_TIER);
+  return visualV2Allowed(modeId, pathname) && (urlSwitch('look.v2PhoneAutoTier') ?? safeFeel(() => feel('look.v2PhoneAutoTier', LOOK_V2_PHONE_AUTO_TIER), LOOK_V2_PHONE_AUTO_TIER));
 }
 
 export function v2BoardwalkLookOn(modeId: string | null | undefined, pathname?: string | null): boolean {
-  return visualV2Allowed(modeId, pathname) && safeFeel(() => feel('coast.v2BoardwalkLook', COAST_V2_BOARDWALK_LOOK), COAST_V2_BOARDWALK_LOOK);
+  return visualV2Allowed(modeId, pathname) && (urlSwitch('coast.v2BoardwalkLook') ?? safeFeel(() => feel('coast.v2BoardwalkLook', COAST_V2_BOARDWALK_LOOK), COAST_V2_BOARDWALK_LOOK));
 }
 
 export function v2ArenaLookOn(modeId: string | null | undefined, pathname?: string | null): boolean {
-  return visualV2Allowed(modeId, pathname) && safeFeel(() => feel('combat.v2ArenaLook', COMBAT_V2_ARENA_LOOK), COMBAT_V2_ARENA_LOOK);
+  return visualV2Allowed(modeId, pathname) && (urlSwitch('combat.v2ArenaLook') ?? safeFeel(() => feel('combat.v2ArenaLook', COMBAT_V2_ARENA_LOOK), COMBAT_V2_ARENA_LOOK));
 }
 
-export function v2MenuGlassOn(pathname?: string | null): boolean {
-  if (visualV2RouteBlocked(pathname)) return false;
-  return safeFeel(() => feel('ui.v2MenuGlass', UI_V2_MENU_GLASS), UI_V2_MENU_GLASS);
+export function v2MenuGlassOn(modeId: string | null | undefined, pathname?: string | null): boolean {
+  if (!visualV2Allowed(modeId, pathname)) return false;
+  return (urlSwitch('ui.v2MenuGlass') ?? safeFeel(() => feel('ui.v2MenuGlass', UI_V2_MENU_GLASS), UI_V2_MENU_GLASS));
 }
 
-export function v2ArenaHubGlassOn(pathname?: string | null): boolean {
-  if (visualV2RouteBlocked(pathname)) return false;
-  return safeFeel(() => feel('ui.v2ArenaHubGlass', UI_V2_ARENA_HUB_GLASS), UI_V2_ARENA_HUB_GLASS);
+export function v2ArenaHubGlassOn(modeId: string | null | undefined, pathname?: string | null): boolean {
+  if (!visualV2Allowed(modeId, pathname)) return false;
+  return (urlSwitch('ui.v2ArenaHubGlass') ?? safeFeel(() => feel('ui.v2ArenaHubGlass', UI_V2_ARENA_HUB_GLASS), UI_V2_ARENA_HUB_GLASS));
 }
 
-export function v2UnifiedHudOn(modeId?: string | null, pathname?: string | null): boolean {
-  if (visualV2RouteBlocked(pathname)) return false;
-  if (typeof modeId === 'string' && modeId.trim() && !visualV2Allowed(modeId, pathname)) return false;
-  return safeFeel(() => feel('hud.v2UnifiedType', HUD_V2_UNIFIED_TYPE), HUD_V2_UNIFIED_TYPE);
+export function v2UnifiedHudOn(modeId: string | null | undefined, pathname?: string | null): boolean {
+  if (!visualV2Allowed(modeId, pathname)) return false;
+  return (urlSwitch('hud.v2UnifiedType') ?? safeFeel(() => feel('hud.v2UnifiedType', HUD_V2_UNIFIED_TYPE), HUD_V2_UNIFIED_TYPE));
 }
 
 // ── Automatic Phone Quality Tier (look.v2PhoneAutoTier) ──

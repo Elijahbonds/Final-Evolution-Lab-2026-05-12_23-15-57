@@ -56,7 +56,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
   const surface = rowSurface(depth);
 
   return (
-    <div {...v2MenuGlassProps()} className="space-y-2">
+    <div {...v2MenuGlassProps('play')} className="space-y-2">
       {FAMILIES.map((f, i) => {
         const isOpen = open === f.id;
         const modes = modesOf(f);

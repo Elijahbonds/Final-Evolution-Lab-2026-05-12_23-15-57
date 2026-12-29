@@ -79,8 +79,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
     expect(v2PhoneAutoTierOn('venice_hub')).toBe(false);
     expect(v2BoardwalkLookOn('venice_hub')).toBe(false);
     expect(v2ArenaLookOn('duel')).toBe(false);
-    expect(v2MenuGlassOn('/play')).toBe(false);
-    expect(v2ArenaHubGlassOn('/arena')).toBe(false);
+    expect(v2MenuGlassOn('play', '/play')).toBe(false);
+    expect(v2ArenaHubGlassOn('arena', '/arena')).toBe(false);
     expect(v2UnifiedHudOn('venice_hub', '/play/venice')).toBe(false);
   });
 
@@ -112,8 +112,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
     for (const r of blockedRoutes) {
       expect(visualV2RouteBlocked(r), r).toBe(true);
       expect(v2LightRigOn('venice_hub', r), r).toBe(false);
-      expect(v2MenuGlassOn(r), r).toBe(false);
-      expect(v2ArenaHubGlassOn(r), r).toBe(false);
+      expect(v2MenuGlassOn('play', r), r).toBe(false);
+      expect(v2ArenaHubGlassOn('arena', r), r).toBe(false);
       expect(v2UnifiedHudOn('venice_hub', r), r).toBe(false);
     }
 
@@ -122,8 +122,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
     expect(v2SkyHazeOn('coast', '/play/coast')).toBe(true);
     expect(v2BoardwalkLookOn('venice_hub', '/play/venice')).toBe(true);
     expect(v2ArenaLookOn('duel', '/play/duel')).toBe(true);
-    expect(v2MenuGlassOn('/play')).toBe(true);
-    expect(v2ArenaHubGlassOn('/arena')).toBe(true);
+    expect(v2MenuGlassOn('play', '/play')).toBe(true);
+    expect(v2ArenaHubGlassOn('arena', '/arena')).toBe(true);
   });
 
   it('resolves phone auto-tier (Low/Mid/High) from GPU + frame-time telemetry and desktop tier', () => {
@@ -148,6 +148,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
 
     const engine = new NullEngine();
     const scene = new Scene(engine);
+      scene.metadata = { felModeId: 'venice_hub' };
+      for (const id of VISUAL_V2_P1_SWITCH_IDS) setFeelOverride(id, 1);
     try {
       const fakePipelineIp = {
         toneMappingEnabled: false,
@@ -189,6 +191,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
   it('mounts linear sky dome + EXP2 haze with zero purple and restores fog on dispose', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
+      scene.metadata = { felModeId: 'venice_hub' };
+      for (const id of VISUAL_V2_P1_SWITCH_IDS) setFeelOverride(id, 1);
     try {
       scene.fogMode = Scene.FOGMODE_NONE;
       const handle = mountV2SkyHaze(scene, 'goldenHour', { profile: V2_TIER_PROFILES.low });
@@ -227,6 +231,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
 
     const engine = new NullEngine();
     const scene = new Scene(engine);
+      scene.metadata = { felModeId: 'venice_hub' };
+      for (const id of VISUAL_V2_P1_SWITCH_IDS) setFeelOverride(id, 1);
     try {
       const mat = new PBRMaterial('venice_apron', scene);
       const res = applyV2VeniceAsphaltDetail(scene, mat, {
@@ -240,7 +246,7 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
       expect(res.vScale).toBeCloseTo(60 / V2_ASPHALT_TILE_M, 4);
       expect(mat.albedoTexture).toBeNull(); // preserved painted albedo
       expect(mat.bumpTexture?.gammaSpace).toBe(false);
-      expect(mat.metallicTexture?.gammaSpace).toBe(false);
+      expect(mat.metallicTexture ?? null).toBeNull(); // hub loads the normal detail only (headroom)
       expect(mat.invertNormalMapX).toBe(false);
       expect(mat.invertNormalMapY).toBe(false);
       expect(mat.metallic).toBe(0);
@@ -273,6 +279,8 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
 
     const engine = new NullEngine();
     const scene = new Scene(engine);
+      scene.metadata = { felModeId: 'venice_hub' };
+      for (const id of VISUAL_V2_P1_SWITCH_IDS) setFeelOverride(id, 1);
     try {
       const floorMat = new PBRMaterial('dojo_floor', scene);
       const wallMat = new PBRMaterial('dojo_wall', scene);
@@ -304,16 +312,16 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
     expect(V2_GLASS_TOKENS.maxTransitionMs).toBeLessThanOrEqual(250);
     expect(V2_GLASS_TOKENS.maxTopHudVh).toBeLessThanOrEqual(14.3);
 
-    expect(v2MenuGlassProps('/play')).toEqual({});
-    expect(v2ArenaHubGlassProps('/arena')).toEqual({});
+    expect(v2MenuGlassProps('play', '/play')).toEqual({});
+    expect(v2ArenaHubGlassProps('arena', '/arena')).toEqual({});
     expect(v2HudTypeProps('venice_hub', '/play/venice')).toEqual({});
 
     setFeelOverride('ui.v2MenuGlass', 1);
     setFeelOverride('ui.v2ArenaHubGlass', 1);
     setFeelOverride('hud.v2UnifiedType', 1);
 
-    expect(v2MenuGlassProps('/play')).toEqual({ 'data-fel-v2-menu-glass': '1' });
-    expect(v2ArenaHubGlassProps('/arena')).toEqual({ 'data-fel-v2-arena-glass': '1' });
+    expect(v2MenuGlassProps('play', '/play')).toEqual({ 'data-fel-v2-menu-glass': '1' });
+    expect(v2ArenaHubGlassProps('arena', '/arena')).toEqual({ 'data-fel-v2-arena-glass': '1' });
     expect(v2HudTypeProps('venice_hub', '/play/venice')).toEqual({ 'data-fel-v2-hud': '1' });
     expect(v2HudTypeProps('dunk', '/play/dunk')).toEqual({});
     expect(v2HudTypeProps('karate', '/play/karate')).toEqual({});

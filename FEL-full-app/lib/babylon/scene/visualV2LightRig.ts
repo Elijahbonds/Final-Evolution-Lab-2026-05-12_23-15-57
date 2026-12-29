@@ -19,7 +19,8 @@ import {
 } from '@babylonjs/core';
 import type { AbstractMesh, DefaultRenderingPipeline } from '@babylonjs/core';
 import type { MoodDef, VenueMood } from './moods';
-import { v2TierProfileForScene, type V2TierProfile } from './visualV2Switches';
+import { v2ArenaLookOn, v2LightRigOn, v2SceneAllowed, v2TierProfileForScene, type V2TierProfile } from './visualV2Switches';
+import { sceneModeId } from './lookPolicy';
 
 export interface V2MoodLightPreset {
   envKind: 'golden' | 'night' | 'dojo';
@@ -181,7 +182,11 @@ export function enforceSingleAcesGradeOwner(
   scene: Scene,
   pipeline: Pick<DefaultRenderingPipeline, 'imageProcessingEnabled' | 'imageProcessing'> | null,
   mood: VenueMood,
-): { owner: 'rig'; toneMappingPasses: number; exposure: number } {
+): { owner: 'rig' | 'unchanged'; toneMappingPasses: number; exposure: number } {
+  if (!v2LightRigOn(sceneModeId(scene))) {
+    // Guarded here, not only by the caller: blocked modes (dunk, dunkduel, Karate Endless) and switch off change nothing.
+    return { owner: 'unchanged', toneMappingPasses: 0, exposure: pipeline?.imageProcessing?.exposure ?? 1 };
+  }
   const preset = v2PresetForMood(mood);
   const meta = (scene.metadata ??= {}) as Record<string, unknown>;
   meta.felGradeOwner = 'rig';
@@ -223,6 +228,9 @@ export function enforceSingleAcesGradeOwner(
  * Restores previous environmentTexture on dispose.
  */
 export function mountV2EnvironmentIBL(scene: Scene, mood: VenueMood, profile?: V2TierProfile): () => void {
+  const modeId = sceneModeId(scene);
+  // Guarded here: allowed mode, and either the light rig switch or (for the dojo) the arena look switch is exactly 1.
+  if (!v2SceneAllowed(scene) || !(v2LightRigOn(modeId) || v2ArenaLookOn(modeId))) return () => {};
   const tier = profile ?? v2TierProfileForScene(scene);
   const url = v2EnvUrl(mood, tier);
   const prev = scene.environmentTexture;
@@ -261,6 +269,10 @@ export interface V2ContactShadowRig {
 }
 
 export function createV2ContactShadowRig(scene: Scene, profile?: V2TierProfile): V2ContactShadowRig {
+  if (!v2LightRigOn(sceneModeId(scene))) {
+    // Guarded here: blocked or switch off gives an inert rig that adds nothing.
+    return { attachCharacter: () => null as unknown as Mesh, attachProp: () => null as unknown as Mesh, dispose: () => {} };
+  }
   const tier = profile ?? v2TierProfileForScene(scene);
   const root = new TransformNode('fel_v2_contact_shadows', scene);
   const owned: { dispose(): void }[] = [root];

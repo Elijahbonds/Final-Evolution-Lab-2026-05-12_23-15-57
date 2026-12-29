@@ -7,13 +7,22 @@
  */
 import { Color3, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import type { AbstractMesh } from '@babylonjs/core';
-import { v2TierProfileForScene, type V2TierProfile } from '@/lib/babylon/scene/visualV2Switches';
+import { v2BoardwalkLookOn, v2TierProfileForScene, type V2TierProfile } from '@/lib/babylon/scene/visualV2Switches';
+import { sceneModeId } from '@/lib/babylon/scene/lookPolicy';
+
+/**
+ * The Venice hub keeps its shipped palms: the hero palm v2 file is not loaded there (hub memory headroom).
+ * It stays in the pack for the Coast boardwalk look outside the hub.
+ */
+export const V2_HUB_LOADS_HERO_PALM = false;
 
 /** Confirmed P1 hero palm LOD1 asset (sha1 daa10d00), separate from dunk's palm_hero_lod1.glb. */
 export const V2_HERO_PALM_LOD1_URL = '/models/props/venice/env2/fel-palm-hero-v2-lod1-256t.glb';
 
 /** Asphalt detail tile size in metres (HANDOFF.md: Tile ≈ 3 m). */
 export const V2_ASPHALT_TILE_M = 3.0;
+/** Hub asphalt roughness when the ORM map is not loaded (about the ORM green-channel average). */
+export const V2_HUB_ASPHALT_ROUGHNESS = 0.85;
 
 export interface V2AsphaltAssetUrls {
   albedo: string;
@@ -46,6 +55,11 @@ export interface V2AsphaltApplyOptions {
   preservePaintedAlbedo?: boolean;
   /** Enforce 256_phone maps for Venice hub budget (default true). */
   hubBudget?: boolean;
+  /**
+   * Load the ORM (occlusion/roughness/metal) map. Default: not in the hub (hubBudget), yes elsewhere.
+   * The hub keeps the normal detail only, which leaves at least 0.5 MB under the 53 MB phone cap.
+   */
+  loadOrm?: boolean;
   profile?: V2TierProfile;
 }
 
@@ -62,7 +76,11 @@ export function applyV2VeniceAsphaltDetail(
   scene: Scene,
   mat: PBRMaterial,
   opts: V2AsphaltApplyOptions,
-): { dispose(): void; uScale: number; vScale: number; urls: V2AsphaltAssetUrls } {
+): { dispose(): void; uScale: number; vScale: number; urls: V2AsphaltAssetUrls; applied: boolean } {
+  // Guarded here: allowed mode and coast.v2BoardwalkLook exactly 1; otherwise the material is left as it was.
+  if (!v2BoardwalkLookOn(sceneModeId(scene))) {
+    return { uScale: 1, vScale: 1, urls: v2AsphaltUrls(opts.profile ?? v2TierProfileForScene(scene), opts.hubBudget ?? true), applied: false, dispose() {} };
+  }
   const profile = opts.profile ?? v2TierProfileForScene(scene);
   const urls = v2AsphaltUrls(profile, opts.hubBudget ?? true);
   const uScale = Math.max(1, opts.widthM / V2_ASPHALT_TILE_M);
@@ -89,24 +107,31 @@ export function applyV2VeniceAsphaltDetail(
   mat.invertNormalMapY = false; // OpenGL normal
   owned.push(normal);
 
-  const orm = new Texture(urls.orm, scene, true, true);
-  orm.uScale = uScale;
-  orm.vScale = vScale;
-  orm.gammaSpace = false; // linear
-  mat.metallicTexture = orm;
-  mat.useAmbientOcclusionFromMetallicTextureRed = true;
-  mat.useRoughnessFromMetallicTextureGreen = true;
-  mat.useMetallnessFromMetallicTextureBlue = true;
-  mat.useRoughnessFromMetallicTextureAlpha = false;
+  const loadOrm = opts.loadOrm ?? !(opts.hubBudget ?? true);
+  if (loadOrm) {
+    const orm = new Texture(urls.orm, scene, true, true);
+    orm.uScale = uScale;
+    orm.vScale = vScale;
+    orm.gammaSpace = false; // linear
+    mat.metallicTexture = orm;
+    mat.useAmbientOcclusionFromMetallicTextureRed = true;
+    mat.useRoughnessFromMetallicTextureGreen = true;
+    mat.useMetallnessFromMetallicTextureBlue = true;
+    mat.useRoughnessFromMetallicTextureAlpha = false;
+    mat.roughness = 1; // driven by ORM green channel
+    mat.ambientTextureStrength = 0.75;
+    owned.push(orm);
+  } else {
+    // Hub: no ORM map. Matte asphalt from a constant roughness.
+    mat.roughness = V2_HUB_ASPHALT_ROUGHNESS;
+  }
   mat.metallic = 0; // matte asphalt
-  mat.roughness = 1; // driven by ORM green channel
-  mat.ambientTextureStrength = 0.75;
-  owned.push(orm);
 
   return {
     uScale,
     vScale,
     urls,
+    applied: true,
     dispose() {
       for (const t of owned) {
         try { t.dispose(); } catch { /* already disposed */ }
@@ -121,6 +146,9 @@ export function applyV2VeniceAsphaltDetail(
  */
 export function applyV2PalmFrondTranslucency(meshes: readonly AbstractMesh[]): number {
   let updated = 0;
+  // Guarded here: the meshes' scene must be an allowed mode with coast.v2BoardwalkLook exactly 1.
+  const scene = meshes.find((m) => !!m)?.getScene?.() ?? null;
+  if (!scene || !v2BoardwalkLookOn(sceneModeId(scene))) return 0;
   for (const mesh of meshes) {
     const mat = mesh.material;
     if (!(mat instanceof PBRMaterial)) continue;

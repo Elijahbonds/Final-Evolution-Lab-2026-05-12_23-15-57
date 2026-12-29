@@ -6290,44 +6290,44 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // Visual Upgrade V2 P1 switches (all default 0; Venice dunk and Karate Endless excluded)
   {
-    id: 'look.v2LightRig', label: 'Visual V2 P1: time-of-day key light, prefiltered IBL, soft/contact shadows, single ACES pass (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'look.v2LightRig', label: 'Visual upgrade: time-of-day light, softer shadows and a grounded shadow under feet and props (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_LIGHT_RIG',
-    hint: 'Visual V2 P1. Ships off (0). Excludes Venice dunk, dunkduel, and Karate Endless.',
+    hint: 'Visual upgrade, first pass. Ships off (0). One colour pass owns the picture, so colours are not processed twice. Never in the Venice dunk, Dunk Duel or Karate Endless.',
   },
   {
-    id: 'look.v2SkyHaze', label: 'Visual V2 P1: linear procedural gradient sky dome and EXP2 distance haze (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'look.v2SkyHaze', label: 'Visual upgrade: smooth sky for each time of day and soft distance haze (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_SKY_HAZE',
-    hint: 'Visual V2 P1. Ships off (0). Zero purple sky lock; excludes Venice dunk and Karate Endless.',
+    hint: 'Visual upgrade, first pass. Ships off (0). No purple in the sky. Never in the Venice dunk, Dunk Duel or Karate Endless.',
   },
   {
-    id: 'look.v2PhoneAutoTier', label: 'Visual V2 P1: automatic phone quality tier (Low/Mid/High) from GPU and frame time (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'look.v2PhoneAutoTier', label: 'Visual upgrade: phones pick lighter or fuller effects from their graphics chip and speed (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_PHONE_AUTO_TIER',
-    hint: 'Visual V2 P1. Ships off (0). Auto-selects 256/512/1024 detail maps and shadow/bloom budgets.',
+    hint: 'Visual upgrade, first pass. Ships off (0). Slower phones get smaller detail pictures and fewer glow effects.',
   },
   {
-    id: 'coast.v2BoardwalkLook', label: 'Visual V2 P1: Coast & Venice hub asphalt PBR detail (256 phone hub budget) and hero palm v2 LOD1 (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'coast.v2BoardwalkLook', label: 'Visual upgrade: Coast and Venice ground gets asphalt grain and depth (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts COAST_V2_BOARDWALK_LOOK',
-    hint: 'Visual V2 P1. Ships off (0). Preserves painted court lines and stays <= 53 MB in the Venice hub.',
+    hint: 'Visual upgrade, first pass. Ships off (0). Painted court lines stay. In the Venice hub only the small grain picture is added, and the hub keeps its current palms, so the hub stays well under its phone memory limit. Never in the Venice dunk.',
   },
   {
-    id: 'combat.v2ArenaLook', label: 'Visual V2 P1: Storm Duel dojo PBR wood floor, plaster walls, dojo IBL and sky backdrop (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'combat.v2ArenaLook', label: 'Visual upgrade: Storm Duel dojo gets a wood floor, textured walls and a calm sky backdrop (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts COMBAT_V2_ARENA_LOOK',
-    hint: 'Visual V2 P1. Ships off (0). Excludes Karate Endless (/play/karate).',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in Karate Endless.',
   },
   {
-    id: 'ui.v2MenuGlass', label: 'Visual V2 P1: dark smoked-glass Home & Menu surfaces with cyan/gold palette lock (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
-    hint: 'Visual V2 P1. Ships off (0). >=15 px body, >=44 px taps, <=250 ms transitions, zero purple.',
+    hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
   },
   {
-    id: 'ui.v2ArenaHubGlass', label: 'Visual V2 P1: dark smoked-glass Arena Hub with cyan/gold cues and 44 px tap targets (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_ARENA_HUB_GLASS',
-    hint: 'Visual V2 P1. Ships off (0). Replaces crimson/purple with cyan interactive states and gold rewards.',
+    hint: 'Visual upgrade, first pass. Ships off (0). Cyan marks what you can tap, gold marks rewards.',
   },
   {
-    id: 'hud.v2UnifiedType', label: 'Visual V2 P1: unified smoked-glass HUD type and <=14.3% top-HUD safe zone (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    id: 'hud.v2UnifiedType', label: 'Visual upgrade: one readable style for the in-game display, kept to the top strip (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts HUD_V2_UNIFIED_TYPE',
-    hint: 'Visual V2 P1. Ships off (0). Excludes Venice dunk, dunkduel, and Karate Endless.',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in the Venice dunk, Dunk Duel or Karate Endless.',
   },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before

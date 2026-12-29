@@ -28,17 +28,20 @@ export const V2_GLASS_TOKENS = {
   maxTopHudVh: 14.3,
 } as const;
 
-export function v2MenuGlassProps(pathname?: string | null): Record<string, string> {
-  if (!v2MenuGlassOn(pathname)) return {};
+/** Needs the page's mode id (for example 'play'); without one, or in a blocked mode or route, nothing is added. */
+export function v2MenuGlassProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
+  if (!v2MenuGlassOn(modeId, pathname)) return {};
   return { 'data-fel-v2-menu-glass': '1' };
 }
 
-export function v2ArenaHubGlassProps(pathname?: string | null): Record<string, string> {
-  if (!v2ArenaHubGlassOn(pathname)) return {};
+/** Needs the page's mode id (for example 'arena'); without one, or in a blocked mode or route, nothing is added. */
+export function v2ArenaHubGlassProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
+  if (!v2ArenaHubGlassOn(modeId, pathname)) return {};
   return { 'data-fel-v2-arena-glass': '1' };
 }
 
-export function v2HudTypeProps(modeId?: string | null, pathname?: string | null): Record<string, string> {
+/** Needs the running mode id; without one, or in a blocked mode or route, nothing is added. */
+export function v2HudTypeProps(modeId: string | null | undefined, pathname?: string | null): Record<string, string> {
   if (!v2UnifiedHudOn(modeId, pathname)) return {};
   return { 'data-fel-v2-hud': '1' };
 }

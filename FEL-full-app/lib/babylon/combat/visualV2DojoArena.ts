@@ -5,7 +5,8 @@
  * Never mounts in KarateEndlessMode (/play/karate) or Venice dunk modes.
  */
 import { PBRMaterial, Scene, Texture } from '@babylonjs/core';
-import { v2TierProfileForScene, type V2TierProfile } from '../scene/visualV2Switches';
+import { v2ArenaLookOn, v2TierProfileForScene, type V2TierProfile } from '../scene/visualV2Switches';
+import { sceneModeId } from '../scene/lookPolicy';
 import { mountV2EnvironmentIBL } from '../scene/visualV2LightRig';
 import { mountV2SkyHaze } from '../scene/visualV2SkyHaze';
 
@@ -100,15 +101,18 @@ export function applyV2DojoFloorPbr(
   widthM: number,
   depthM: number,
   profile?: V2TierProfile,
-): { dispose(): void; uScale: number; vScale: number; urls: V2DojoTextureSet } {
+): { dispose(): void; uScale: number; vScale: number; urls: V2DojoTextureSet; applied: boolean } {
   const tier = profile ?? v2TierProfileForScene(scene);
   const urls = v2DojoFloorUrls(tier);
+  // Guarded here: allowed mode and combat.v2ArenaLook exactly 1.
+  if (!v2ArenaLookOn(sceneModeId(scene))) return { dispose() {}, uScale: 1, vScale: 1, urls, applied: false };
   const { uScale, vScale } = computeDojoFloorUvScale(widthM, depthM);
   const owned = wirePbrSet(scene, mat, urls, uScale, vScale);
   return {
     uScale,
     vScale,
     urls,
+    applied: true,
     dispose() {
       for (const t of owned) {
         try { t.dispose(); } catch { /* already disposed */ }
@@ -124,15 +128,18 @@ export function applyV2DojoWallPbr(
   widthM: number,
   heightM: number,
   profile?: V2TierProfile,
-): { dispose(): void; uScale: number; vScale: number; urls: V2DojoTextureSet } {
+): { dispose(): void; uScale: number; vScale: number; urls: V2DojoTextureSet; applied: boolean } {
   const tier = profile ?? v2TierProfileForScene(scene);
   const urls = v2DojoWallUrls(tier);
+  // Guarded here: allowed mode and combat.v2ArenaLook exactly 1.
+  if (!v2ArenaLookOn(sceneModeId(scene))) return { dispose() {}, uScale: 1, vScale: 1, urls, applied: false };
   const { uScale, vScale } = computeDojoWallUvScale(widthM, heightM);
   const owned = wirePbrSet(scene, mat, urls, uScale, vScale);
   return {
     uScale,
     vScale,
     urls,
+    applied: true,
     dispose() {
       for (const t of owned) {
         try { t.dispose(); } catch { /* already disposed */ }
@@ -147,6 +154,8 @@ export function applyV2DojoWallPbr(
  * Dojo prefiltered IBL, and EXP2 haze.
  */
 export function mountV2DojoAtmosphere(scene: Scene, profile?: V2TierProfile): () => void {
+  // Guarded here: allowed mode and combat.v2ArenaLook exactly 1.
+  if (!v2ArenaLookOn(sceneModeId(scene))) return () => {};
   const tier = profile ?? v2TierProfileForScene(scene);
   const disposeIbl = mountV2EnvironmentIBL(scene, 'dojoWarm', tier);
   const skyHandle = mountV2SkyHaze(scene, 'dojoWarm', { usePanoramaFallback: true, profile: tier });

@@ -15,7 +15,8 @@ import {
   Texture,
 } from '@babylonjs/core';
 import type { VenueMood } from './moods';
-import { v2TierProfileForScene, type V2TierProfile } from './visualV2Switches';
+import { v2ArenaLookOn, v2SceneAllowed, v2SkyHazeOn, v2TierProfileForScene, type V2TierProfile } from './visualV2Switches';
+import { sceneModeId } from './lookPolicy';
 
 export interface V2SkyHazeSpec {
   kind: 'golden' | 'night' | 'dojo' | 'daylight';
@@ -94,6 +95,11 @@ export function mountV2SkyHaze(
   mood: VenueMood,
   opts?: { usePanoramaFallback?: boolean; profile?: V2TierProfile },
 ): V2SkyHazeHandle {
+  const modeId = sceneModeId(scene);
+  // Guarded here: allowed mode, and either the sky switch or (for the dojo) the arena look switch is exactly 1.
+  if (!v2SceneAllowed(scene) || !(v2SkyHazeOn(modeId) || v2ArenaLookOn(modeId))) {
+    return { dome: null, fogMode: scene.fogMode, fogDensity: scene.fogDensity, dispose() {} };
+  }
   const spec = v2SkySpecForMood(mood);
   const profile = opts?.profile ?? v2TierProfileForScene(scene);
 
