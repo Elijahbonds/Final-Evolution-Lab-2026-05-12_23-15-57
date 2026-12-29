@@ -61,8 +61,8 @@ export function hang(S: Lie, k: NeckFrame, joints: number, slack = CHAIN_SLACK):
     // (it lies still where it touches: links do not slide sideways down a shoulder)
     for (let i = 0; i < n; i++) { const was = [...p[i]]; out(p[i], i, s % 3 === 0); if (Math.hypot(p[i][0] - was[0], p[i][1] - was[1], p[i][2] - was[2]) > 1e-6) for (let j = 0; j < 3; j++) old[i][j] += (p[i][j] - old[i][j]) * 0.15; }
   }
-  // (where it steps off the collar on to the neck the last two rounds leave the step rounded)
-  for (let r = 0; r < 7; r++) { const q = p.map((_, i) => [0, 1, 2].map((j) => (p[(i + n - 1) % n][j] + 2 * p[i][j] + p[(i + 1) % n][j]) / 4)); q.forEach((x, i) => { p[i] = x; if (r < 5) out(p[i], i, true); }); }
+  // (where it steps off the collar on to the neck the chain spans the step, it does not climb it; the last rounds leave it rounded)
+  for (let r = 0; r < 26; r++) { const q = p.map((_, i) => [0, 1, 2].map((j) => (p[(i + n - 1) % n][j] + 2 * p[i][j] + p[(i + 1) % n][j]) / 4)); q.forEach((x, i) => { p[i] = x; if (r < 22) out(p[i], i, true); }); }
   const J: number[] = [], W: number[] = [], at = p.map((q) => G.near(q[0], q[1], q[2])), w = new Float64Array(joints);
   // moved by what lies under it and by its neighbours', so two links never go different ways
   for (let i = 0; i < n; i++) { w.fill(0); let some = false; for (let o = -4; o <= 4; o++) { const b = at[(i + o + n) % n], f = 5 - Math.abs(o); if (b >= 0) { some = true; S.add(b, w, f); } } if (!some) { const b = at.find((q) => q >= 0) ?? -1; if (b >= 0) S.add(b, w, 1); } four(w, J, W); }
