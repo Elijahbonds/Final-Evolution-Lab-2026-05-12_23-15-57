@@ -8,7 +8,7 @@ Owner, 2026-12-29: both muscle labels, and Neck Press adults only (18+). In `scr
 to everyone. Under 18, or with no birth year, Neck Press is not in the search, the library page, today's plan, an import or a built program (the library's own `youthOk` rule, as for the other neck exercises).
 New test file `lib/library/ownerEntries.test.ts`. On this branch only.
 
-**Sha and CI:** result to follow here.
+**Sha:** 1a4fa5c12. **CI:** running; result to follow here.
 
 ## 2026-12-29, fourteenth entry: jumps leave the floor and land where they stand
 
