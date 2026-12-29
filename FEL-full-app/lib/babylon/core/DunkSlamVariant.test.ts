@@ -91,11 +91,14 @@ describe('DunkMode reads the stick ONLY on the live A press inside the slam wind
     expect(DUNK.split('readSlamVariant();').length - 1).toBe(1);   // the one call (the definition reads 'readSlamVariant(): void')
     expect(DUNK).toMatch(/if \(e\.t === 'button' && e\.btn === 'A' && e\.pressed && qteWindowOpen && !lob\.live && !echoA\) \{ if \(phase === 'cinematic' && slamLatch\.press\(clipTime, true\) === 'spent'\) console\.info\([^\n]*\); else \{ readSlamVariant\(\); slamNow\(ctx, clipTime\); \} \}/);
   });
-  it('slamVariantOf is read in three places only, all behind the knob, all from the stick', () => {
+  it('slamVariantOf is read in three places for the slam, all behind the knob, all from the stick, and once for AUT 360', () => {
     // test changed (Phase 7b, the coordinator's decision): the REVERSE's turn starts on the way up, so the stick is read a second
     // time — before the window, only with no trick called or armed, and it only starts the turn; the press still decides the finish
     // test changed (lane/motion-dunks, 2026-12-25): a third read, the free hand of the two-hand slam: it moves that arm and decides nothing
-    expect(DUNK.split('slamVariantOf(').length - 1).toBe(3);
+    // test changed (lane/motion-dunks, 2026-12-25): a fourth read, the 360 thrown with the two-hand stick (AUT 360): it needs that take on the body, which only
+    // its own switch builds (anim.wholeAutOn, ships 0), so with the switch off the sixteen tricks fire exactly as before
+    expect(DUNK.split('slamVariantOf(').length - 1).toBe(4);
+    expect(fn('autAsked')).toMatch(/t\.id === 'spin360' && !!whole\.aut && whole\.ok/);
     const second = fn('secondHand'); expect(second).toMatch(/slamVariantOf\(slamVariantsOn\(\), stickX, stickY, feel\('dunk\.slamPower', SLAM_POWER_ON\) >= 0\.5\) === 'power'/); expect(second).toMatch(/feel\('dunk\.twoHandUpOn', TWO_HAND_UP_ON\) >= 0\.5/);
     expect(second).not.toMatch(/(slamVariant|finishVariant|qteHit|ball\.position|root\.position)\s*=[^=]/);
     const up = fn('reverseOnTheWayUp');

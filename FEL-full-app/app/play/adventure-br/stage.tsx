@@ -13,8 +13,8 @@ import { ChevronLeft } from 'lucide-react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { buttonMap } from '@/lib/creator/cardSlot';
-import { CONTROLS_SHEET } from '@/lib/babylon/adventure/host/inputMap';
+import { MoveList } from '@/components/adventure/MoveList';   // lane/open-fire
+import { MoveNote } from '@/components/adventure/MoveNote';   // lane/open-fire
 import type { BRResult } from '@/lib/babylon/adventure/br/match';
 import { AdventureRadial } from './radial';
 import { FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
@@ -85,6 +85,7 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
       {!playing && <BackToPlayLink />}
       {playing && !view?.lobby && <Hud hud={hud} />}
+      {playing && !view?.lobby && <MoveNote text={hud.note} />}
       {net.noServer && <NoServer />}
       {net.link && view && !result && <Lobby v={view} link={net.link} quick={net.quick} />}
       {view && playing && !view.lobby && !view.dead && <OnlineHud v={view} watch={typeof hud.watch === 'string' ? hud.watch : null} out={typeof hud.out === 'number' ? hud.out : null} onNext={next} />}
@@ -130,26 +131,11 @@ function BackToPlayLink() {
   );
 }
 
-/** The controls screen: the Adventure's button map (the BR plays on the Adventure's buttons) and the mapper's sheet. */
+/** The controls screen: what is the royale's own, then every move and the buttons for it on this player's device (lane/open-fire). */
 function Controls() {
-  const rows = buttonMap('adventure');
   return (
-    <div className="max-h-[70vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3" data-testid="br-controls">
-      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-fel-white-50">BUTTONS</p>
-      <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-        {rows.map((r) => (
-          <p key={r.input + r.action} className="flex justify-between gap-2"><span className="text-fel-white-50">{r.input}</span><span className="font-bold">{r.action}</span></p>
-        ))}
-      </div>
-      <p className="mb-2 text-[12px] text-fel-white-50">Loot is picked up by walking over it · stand at a chest to open it · the storm closes in five phases · D-PAD ▲ calls your partner</p>
-      <table className="w-full text-left text-[12px]">
-        <thead className="text-fel-white-50"><tr><th className="pr-2">ACTION</th><th className="pr-2">PAD</th><th className="pr-2">KEYS</th><th>TOUCH</th></tr></thead>
-        <tbody>
-          {CONTROLS_SHEET.map((r) => (
-            <tr key={r.action} className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">{r.action}</td><td className="pr-2 text-fel-white-70">{r.pad}</td><td className="pr-2 text-fel-white-70">{r.keys}</td><td className="text-fel-white-70">{r.touch}</td></tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex w-full justify-center" data-testid="br-controls">
+      <MoveList first={<p className="mb-3 text-fel-white-60">Walk over loot to pick it up · stand at a chest to open it · the storm closes in five phases · PARTNER calls your partner · stand by a fallen teammate to help them up</p>} />
     </div>
   );
 }

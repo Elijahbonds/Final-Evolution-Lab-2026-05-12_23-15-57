@@ -69,8 +69,15 @@ describe('CharacterAnimator — a clip cut by a newer play() is retired: its end
     r.animator.play('buzz', { loop: false, fadeSec: 0.08 });
     r.animator.play('verdict', { loop: false, fadeSec: 0.08 });
     const w: number[] = [];
-    let idleIn = 0;
-    for (let f = 1; f <= 70; f++) { r.frames(1); w.push(CharacterAnimator.weightOf(r.byName('verdict'))); if (r.byName('idle_stand').isPlaying) idleIn++; }
+    // ANIM-WIRING (2026-12-28): the idle fades OUT over the blend's 5 frames with the buzz (anim.fadeKeepAll; it was dropped in one, and the
+    // body showed a pose of no clip). What this guards is that it never comes back: its weight only falls, and after the blend it is gone.
+    let idleIn = 0, idleW = 1;
+    for (let f = 1; f <= 70; f++) {
+      r.frames(1); w.push(CharacterAnimator.weightOf(r.byName('verdict')));
+      if (!r.byName('idle_stand').isPlaying) { idleW = 0; continue; }
+      const now = CharacterAnimator.weightOf(r.byName('idle_stand')); expect(now).toBeLessThan(idleW + 1e-6); idleW = now;
+      if (f > 5) idleIn++;
+    }
     expect(Math.min(...w.slice(9))).toBeGreaterThan(0.99);   // frames 10–70 (3d's first cut: 0.31 at frame 10, idle at 1 by frame 20)
     expect(idleIn).toBe(0);
     expect(r.byName('buzz').isPlaying).toBe(false);

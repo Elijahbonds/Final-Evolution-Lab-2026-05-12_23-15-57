@@ -12,7 +12,7 @@
 // REGULAR OR GOOFY, TOES OR HEELS are read off the rig every grab: the front hand is the one on the side of the foot
 // nearer the nose, and the toe edge is the side the toes point. Nothing is assumed about the stance a body was built in.
 
-import { Matrix, Vector3 } from '@babylonjs/core';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { Nullable, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { armChain, reachArm, type ArmChain } from './HandIK';
 import { findBone } from './boneLookup';
@@ -44,6 +44,9 @@ export const WALL_HANDS = { leadAhead: 0.5, leadOff: 0.3, rearBehind: 0.65, rear
 
 /** An upgrade's leftover shape fades over this long (s). [TUNE] */
 export const UPGRADE_FADE_SEC = 0.14;
+/** ANIM-WIRING (2026-12-28): the arms ease off the deck over this long (s, new) when a landing ends the grab at full hold: the hand let go in
+ *  one frame and the arm turned 151 degrees (snowboard, measured). */
+export const LET_GO_SEC = 0.18;
 const CARRY_KEYS = ['bodyYaw', 'bodyTilt', 'boardRoll', 'boardYaw', 'boardPitch', 'boardLift'] as const;
 
 export class BoardTrickLayer {
@@ -144,7 +147,22 @@ export class BoardTrickLayer {
   }
 
   /** The grabbing hand onto the deck edge — after the clip and the posture layer have posed the arm. */
+  /** The arms as the grab last left them, while they ease back onto the clip. */
+  private hold: { n: TransformNode; q: Quaternion; off: Quaternion }[] = [];
+  private holdT = 0;
   private reach(): void {
+    const g = this.pose.grab, held = !!this.overridePose?.wall || (!!g && g.weight > 0.01);
+    this.place();
+    const arms = [this.arms.Left, this.arms.Right].flatMap((a) => (a ? [a.shoulder, a.elbow] : [])).filter((n) => n.rotationQuaternion);
+    if (held) { if (this.hold.length !== arms.length) this.hold = arms.map((n) => ({ n, q: n.rotationQuaternion!.clone(), off: Quaternion.Identity() })); this.hold.forEach((h) => h.q.copyFrom(h.n.rotationQuaternion!)); this.holdT = LET_GO_SEC; return; }
+    if (this.holdT <= 0) return;
+    // what the hold and the clip disagree on as the hand lets go, taken once and faded (a blend toward a moving clip flips half way round)
+    if (this.holdT === LET_GO_SEC) for (const h of this.hold) { h.off = h.q.multiply(Quaternion.Inverse(h.n.rotationQuaternion!)); if (h.off.w < 0) h.off.scaleInPlace(-1); }
+    this.holdT -= this.scene.getEngine().getDeltaTime() / 1000;
+    const k = Math.max(0, this.holdT / LET_GO_SEC), w = k * k * (3 - 2 * k);
+    for (const h of this.hold) h.n.rotationQuaternion = Quaternion.Slerp(Quaternion.Identity(), h.off, w).multiply(h.n.rotationQuaternion!);
+  }
+  private place(): void {
     if (this.overridePose?.wall) { this.wallHands(this.overridePose.wall); return; }
     const g = this.pose.grab;
     if (!g || g.weight <= 0.01) return;

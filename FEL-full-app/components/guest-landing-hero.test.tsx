@@ -59,3 +59,24 @@ describe('the signed-out landing on / (GuestLandingHero)', () => {
     expect(on.replace(FORM_BLOCK, '')).toBe(off);
   });
 });
+
+// QUALITY-P4 (2026-12-29): the "no account needed" line (behind ui.p7First60Onboarding) wrote its colour by hand, #C4B5FD. It is the
+// readable-violet token now (--fel-violet-read, #CEA0FB). Read from the source: the line is not drawn with the switch off.
+describe('the hero writes no colour by hand for its "no account needed" line', () => {
+  it('the readable-violet token, and no hex colour in a class', async () => {
+    const { readFileSync } = await import('node:fs');
+    const path = await import('node:path');
+    const { contrastRatio, parseColor } = await import('@/lib/a11y/wcag');
+    const { BODY_CONTRAST_MIN, COLOR, COLOR_VAR, TEXT_SURFACES } = await import('@/lib/design/tokens');
+    const src = readFileSync(path.resolve(__dirname, 'guest-landing-hero.tsx'), 'utf8');
+    const line = /data-testid="p7-guest-no-account" className="([^"]*)"/.exec(src);
+    expect(line).not.toBeNull();
+    expect(line![1].split(' ')).toContain(`text-[color:var(${COLOR_VAR.violetRead})]`);
+    expect(line![1]).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(COLOR.violetRead).toBe('#cea0fb');
+    // the repo's own measure: on every app surface the token reads well over 4.5:1 (9.75, 9.33, 8.11; the old #C4B5FD was 11.04, 10.57, 9.18)
+    for (const s of TEXT_SURFACES) expect(contrastRatio(parseColor(COLOR.violetRead)!, parseColor(COLOR[s])!), s).toBeGreaterThanOrEqual(BODY_CONTRAST_MIN);
+    expect(contrastRatio(parseColor(COLOR.violetRead)!, parseColor(COLOR.bg)!)).toBeCloseTo(9.75, 1);
+    expect(contrastRatio(parseColor('#C4B5FD')!, parseColor(COLOR.bg)!)).toBeCloseTo(11.04, 1);
+  });
+});

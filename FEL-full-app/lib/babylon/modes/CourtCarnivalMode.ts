@@ -501,7 +501,7 @@ export const CourtCarnivalMode: ModeDefinition = (() => {
     const winnerBody = w === -1 ? null : rivalTookIt ? S.guestBody : S.hostBody;
     const loserBody = w === -1 ? null : rivalTookIt ? S.hostBody : S.guestBody;
     winnerBody?.beat(SPORT_CLIP.scoreCelebrate, { fadeSec: 0.12 });   // both settle back into SPORT_CLIP.idle on their own
-    loserBody?.beat(SPORT_CLIP.karateHitReact, { fadeSec: 0.08 });
+    loserBody?.beat('party_slump', { fadeSec: 0.15 });   // ANIM-WIRING: a lost event is a slump (it was a punch in the face)
     // G5: the body under those beats — the winner's chest opens, the loser's closes (they used to play on the idle's shape)
     setResult(S, w === -1 ? null : rivalTookIt ? 1 : 0);
     if (w === 0) { EffectsKit.burst(ctx.scene, ctx.camera.position, 'confetti'); SoundKit.play('crowdCheer', { volume: 0.4 }); eventWinPunch(ctx, S); }
@@ -554,7 +554,7 @@ export const CourtCarnivalMode: ModeDefinition = (() => {
     const champBody = champ === 0 ? S.hostBody : S.guestBody;
     const runnerUpBody = champ === 0 ? S.guestBody : S.hostBody;
     champBody?.beat(SPORT_CLIP.scoreCelebrate, { fadeSec: 0.12 });
-    runnerUpBody?.beat(SPORT_CLIP.karateHitReact, { fadeSec: 0.08 });
+    runnerUpBody?.beat('party_slump', { fadeSec: 0.15 });
     setResult(S, champ === 0 ? 0 : 1);
     S.fx?.finale(won); S.fx?.board({ title: won ? 'CHAMPION' : 'FINAL', rows: nightBoard(S.tally, names(S)), footer: S.practice ? 'PRACTICE' : 'GAME NIGHT' });   // vis-hoops-court
     const [n1, n2] = names(S);

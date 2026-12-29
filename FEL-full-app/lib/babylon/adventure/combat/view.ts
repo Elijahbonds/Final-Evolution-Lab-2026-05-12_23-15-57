@@ -24,6 +24,7 @@ import { lockPoint } from './lock';
 import { COMBAT_LOCK_RING_LOW, RING, layRing, markUnder } from '../host/lockRing';   // lane/monster-bar
 import { feel } from '@/lib/feel-panel/feel';
 import { classifyHitReaction } from './reactFx';
+import { bindSwarmView, type SwarmSound } from '../host/swarmView';   // lane/lock-swarm
 import { formatLockDistance, HitPopupPool, PerfectBlockTracker, ViewComboCounter } from './lockHud';
 import {
   COMBAT_FEEL_BODY_FLASH_MIX,
@@ -44,6 +45,8 @@ import {
   tellShapeFor,
   type TellShapeKind,
 } from './barsTuning';
+import { FightView } from '@/lib/babylon/visual/magicFx/fightView';   // lane/magic-fx
+import { hitsOneOn, magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
 import { winResultOn, winStateOf } from './winConditions';
 
 /** The harness's juice, as much of it as the view uses (JuiceKit satisfies it). */
@@ -69,6 +72,8 @@ export interface CombatViewOptions {
   nowMs?: () => number;
   /** #17 Optional callback fired when local player lands a perfect block while fel.combat.lockHud is ON. */
   onPerfectBlock?: (actorId: ActorId) => void;
+  /** lane/lock-swarm: a crowd's call, a scatter, a leader down, or an enemy about to strike from outside the picture: for the sound. */
+  onSwarmSound?: (kind: SwarmSound, actorId: ActorId) => void;
   /** Optional overrides for Slice 2 switches (default reads barsTuning). */
   combatReact?: boolean;
   combatLockHud?: boolean;
@@ -341,7 +346,12 @@ function createFoeTellCuePool(scene: Scene, poolSize: number): FoeTellCuePool {
 
 export function bindCombatView(o: CombatViewOptions): CombatView {
   const { scene, combat, actors } = o;
-  const burst = o.burst ?? ((s, at, kind, scale, tint) => EffectsKit.burst(s, at, kind, scale, tint));
+  const paint = o.burst ?? ((s, at, kind, scale, tint) => EffectsKit.burst(s, at, kind, scale, tint));
+  // lane/magic-fx (`fx.hitsOne`, `fx.magicOne`): hits, guards, falls and foes' shots drawn by the shared kit in place of the sparks and the yellow ball. 0 = as before.
+  let fight: FightView | null = null, kitDraws = false;
+  const one = (): boolean => { const on = hitsOneOn(); if (on) fight ??= new FightView({ scene, bus: o.bus, combat, actors, localPlayerId: o.localPlayerId }); return on; };
+  one();
+  const burst: typeof paint = (...a) => { if (!kitDraws) paint(...a); };
   const owned: { dispose(): void }[] = [];
   const mat = (name: string, hex: string, alpha = 1): StandardMaterial => {
     const m = new StandardMaterial(name, scene);
@@ -451,6 +461,9 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
     at.set(t.pos.x, t.pos.y + t.height * 0.6, t.pos.z);
     const mine = e.sourceId === o.localPlayerId, onMe = e.targetId === o.localPlayerId;
     const feelActive = combatFeelOn(o.combatFeel);
+    const spellDrawn = e.source === 'spell' && magicOneOn();   // (the spell's own splash)
+    kitDraws = one() || spellDrawn;
+    if (hitsOneOn() && !(spellDrawn && e.outcome === 'hit')) fight!.hit(e);
     switch (e.outcome) {
       case 'hit':
         burst(scene, at, 'sparks', e.finisher ? 1.6 : 1, e.element ? ELEMENT_TINT[e.element] : undefined);
@@ -503,6 +516,7 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   offs.push(o.bus.on('ko', (e) => {
     const t = actors.get(e.actorId);
     if (!t) return;
+    kitDraws = one();   // (lane/magic-fx: its own fall is drawn by the kit; first, so the light burst below gives way to it too)
     // quality pass 17 (advWin.result; 0 = as before): every end of a foe's fight is the light burst, whatever ended it
     if ((t.kind === 'monster' || t.kind === 'boss') && (winResultOn())) {
       // #67: the foe goes in a burst of light (the host dissolves the body); no dust, nothing left behind
@@ -521,12 +535,14 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   // round restarts; no KO fires for them). A foe's burst is the KO's, above. Nothing is recorded with the switch off.
   offs.push(winStateOf(o.bus).on((r) => {
     if (r.to !== 'restart') return;
+    kitDraws = false;   // (lane/magic-fx: no KO fires here, so the kit has no fall to draw: this light is the only sign)
     const t = actors.get(r.id);
     if (!t) return;
     at.set(t.pos.x, t.pos.y + t.height * 0.5, t.pos.z);
     if (!isReducedMotion()) burst(scene, at, 'sparks', 1.6, KO_STARLIGHT_HEX);
   }));
 
+  const crowdView = bindSwarmView({ scene, combat, actors, localPlayerId: o.localPlayerId, onSound: o.onSwarmSound });   // lane/lock-swarm
   const lp = { x: 0, y: 0, z: 0 };
   const worldLike = { actors } as Parameters<typeof lockPoint>[1];
 
@@ -610,17 +626,20 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
         }
         for (; k < tells.length; k++) tells[k].setEnabled(false);
       }
+      crowdView.sync(nowMs, isReducedMotion());   // lane/lock-swarm
       // Projectiles.
-      const pool = combat.projectiles.shots;
+      const pool = combat.projectiles.shots, drawn = one();
       for (let j = 0; j < shots.length; j++) {
         const s = pool[j];
         const m = shots[j];
-        m.setEnabled(s.active);
+        m.setEnabled(s.active && !drawn);
         if (s.active) m.position.set(s.x, s.y, s.z);
       }
     },
     dispose() {
       for (const off of offs) off();
+      crowdView.dispose();
+      fight?.dispose();
       feelShapes?.dispose();
       feelFoeCues?.dispose();
       lastLightByTarget.clear();

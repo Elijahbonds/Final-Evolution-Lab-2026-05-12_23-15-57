@@ -22,8 +22,8 @@
 //   HudCountdown  THE COUNTDOWN. The number in the HUD's face; GO! in the mode's colour.
 //
 // PRESENTATION ONLY, like the rest of tv-hud: nothing here reads a mode, a rule, a timer or a feel knob. All colour is a token.
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { forwardRef } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, RefObject } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { HUD_CLEAR_CORNER } from './hud-frame';
 import { HudText, ScoreValue, Scorebug } from './scorebug';
 import { HUD_TEXT_ALPHA, HUD_TEXT_SHADOW } from './tokens';
@@ -39,17 +39,19 @@ const BAR_ALIGN: Record<HudTopBarAlign, string> = { start: 'items-start', center
 export const HUD_TOP_BAR_BOX = 'inset-x-0 top-0 flex justify-between px-4 py-3';
 
 /** The class a top bar draws with. Pure, so a test can ask it. */
-export function hudTopBarClass({ layout = 'split', align = 'start', gap = false, flow = false, className = '' }: {
-  layout?: HudTopBarLayout; align?: HudTopBarAlign; gap?: boolean | 2 | 3; flow?: boolean; className?: string;
+export function hudTopBarClass({ layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '' }: {
+  layout?: HudTopBarLayout; align?: HudTopBarAlign; gap?: boolean | 2 | 3; flow?: boolean; fixed?: boolean; className?: string;
 } = {}): string {
   if (layout === 'stack') return `absolute inset-x-0 top-3 z-20${className ? ` ${className}` : ''}`;
   const place = flow ? 'relative' : 'absolute inset-x-0 top-0';
   const row = layout === 'wrap' ? 'flex flex-wrap' : 'flex';
   const gaps = layout === 'wrap' ? ' gap-x-2 gap-y-1' : gap === 3 ? ' gap-3' : gap ? ' gap-2' : '';
+  // `fixed` (the timing games): the same 12 / 16 px as gap-3 px-4, written in px so the row does not grow with the phone's text size
+  if (fixed) return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between gap-[12px] px-[16px] py-3${className ? ` ${className}` : ''}`;
   return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between${gaps} px-4 py-3${className ? ` ${className}` : ''}`;
 }
 
-export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, className = '', style }: {
+export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '', style, barRef, 'data-bb': bb }: {
   children: ReactNode;
   layout?: HudTopBarLayout;
   align?: HudTopBarAlign;
@@ -60,12 +62,78 @@ export function HudTopBar({ children, layout = 'split', align = 'start', gap = f
   className?: string;
   /** A host's own layer order (the karate run lifts its bar over the fight band). */
   style?: CSSProperties;
+  /** Gaps and gutters in px (12 / 16), for a row whose readouts are px and must not grow with the phone's text size. */
+  fixed?: boolean;
+  /** Brain Brawl's own mark on its bar (its tests and probes find the bar by it). */
+  'data-bb'?: string;
+  /** The bar's element, for a host that measures it (useHudBarFit). */
+  barRef?: RefObject<HTMLDivElement>;
 }) {
   return (
-    <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} className={hudTopBarClass({ layout, align, gap, flow, className })} style={style}>
+    <div ref={barRef} data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} data-bb={bb} className={hudTopBarClass({ layout, align, gap, flow, fixed, className })} style={style}>
       {children}
     </div>
   );
+}
+
+// ── a bar wider than its frame (2026-12-29) ──────────────────────────────────────────────────────────────────────────
+// The timing games' bar in its fullest moment (FLOW with KINETIC, a combo, the block chip) is wider than a 390 px phone: 60 to 120 px
+// of it, the round and the clock, ran off the right edge (pictured 2026-12-29). A bar that is all on screen is left exactly as it is.
+// A bar that is not keeps its two ends on the first row (the score at the left end, the clock or the round at the right end) and moves what
+// sits between them to a second row under it. No word, number or size changes; nothing is squeezed.
+
+/** On a bar that did not fit: its rows wrap, 8 px apart; and what the host anchors under a one-row bar (its later siblings at top-12
+ *  and top-14) moves down by the second row, so nothing lands on it. */
+export const HUD_BAR_WRAPPED = 'flex-wrap gap-y-[8px] [&~.top-12]:mt-[36px] [&~.top-14]:mt-[36px]';
+/** On a bar that did not fit: the box that holds what sat between the two ends. A full row of its own, after the first. */
+export const HUD_BAR_MID_WRAPPED = 'order-last flex basis-full flex-wrap items-start gap-x-[12px] gap-y-[8px]';
+export const HUD_BAR_MID_ATTR = 'data-hud-bar-mid';
+/** The second row's height with its gap, in px (a 28 px plate row and the 8 px between the rows). */
+export const HUD_BAR_SECOND_ROW_PX = 36;
+/** A top bar drawn over the cinema bars (lib/babylon/visual/Letterbox.ts, z 1) of an intro or a replay. Under every overlay, sheet and card. */
+export const HUD_OVER_CINEMA_BARS: CSSProperties = { zIndex: 2 };
+
+/**
+ * Pure: would one row run off the bar's right edge? `items` are the widths of everything in the row, in px; `leftPx` is the bar's
+ * left gutter. The RIGHT gutter is not counted: the plain kick row (points, FLOW, the round, the clock) reaches 11 px into it on a
+ * 390 px phone and is all on screen, and a row that is all on screen is left exactly as it is. Only a row that would pass the
+ * bar's own edge wraps.
+ */
+export function hudBarNeedsWrap(items: readonly number[], gapPx: number, leftPx: number, barPx: number): boolean {
+  const shown = items.filter((w) => w > 0);
+  if (!shown.length || !(barPx > 0)) return false;
+  return leftPx + shown.reduce((a, w) => a + w, 0) + gapPx * (shown.length - 1) > barPx;
+}
+
+/**
+ * Whether the bar must wrap. `contentKey` changes when the bar's words or numbers do (the host builds it from what it draws), so the
+ * bar is measured when its content or its width changes and not on every frame. Measured after the first paint: the server's and the
+ * first client markup is the one-row bar, as it always was.
+ */
+export function useHudBarFit(contentKey: string): { ref: RefObject<HTMLDivElement>; wrapped: boolean } {
+  const ref = useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = useState(false);
+  useEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const measure = (): void => {
+      const cs = getComputedStyle(bar);
+      const gap = parseFloat(cs.columnGap) || 0, left = parseFloat(cs.paddingLeft) || 0;
+      // every piece of the one row: the bar's children, with the middle box (when it is up) counted as its own children
+      const items: number[] = [];
+      for (const el of Array.from(bar.children) as HTMLElement[]) {
+        if (el.hasAttribute(HUD_BAR_MID_ATTR)) for (const c of Array.from(el.children) as HTMLElement[]) items.push(c.offsetWidth);
+        else items.push(el.offsetWidth);
+      }
+      setWrapped(hudBarNeedsWrap(items, gap, left, bar.clientWidth));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [contentKey]);
+  return { ref, wrapped };
 }
 
 // ── the score cell ─────────────────────────────────────────────────────────────────────�
@@ -90,7 +158,7 @@ export function HudScore({ you, them, children }: { you: ReactNode; them: ReactN
 
 // ── The in-game button ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export type HudButtonKind = 'primary' | 'secondary' | 'quiet';
+export type HudButtonKind = 'primary' | 'secondary' | 'quiet' | 'gold';
 /** The shortest side of anything a thumb presses in the kit, in px (min-h-12). The rule is 44. */
 export const HUD_TAP_MIN_PX = 48;
 
@@ -103,20 +171,63 @@ export const HUD_TAP_MIN_PX = 48;
 export const HUD_TAP_SLOP = "relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
 export const HUD_TAP_SLOP_Y = "relative before:absolute before:left-0 before:top-1/2 before:h-full before:min-h-11 before:w-full before:-translate-y-1/2 before:content-['']";
 
+const BUTTON_SIZE = 'min-h-12 min-w-12 px-5 text-[20px]';
+const BUTTON_LOOK = 'inline-flex items-center justify-center gap-2 rounded-xl border font-display font-bold uppercase leading-none tracking-[0.06em] disabled:opacity-50';
 const BUTTON_BASE = 'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50';
 const BUTTON_KIND: Record<HudButtonKind, string> = {
   primary: 'border-fel-cyan bg-fel-cyan text-fel-bg hover:bg-fel-cyan/90',
   secondary: 'border-fel-wire-30 bg-fel-wash-10 text-fel-text hover:bg-fel-wash-15',
   quiet: 'border-fel-wire-20 bg-transparent text-fel-soft hover:bg-fel-wash-10',
+  // THE GOLD MAIN ACTION (the end screen's tray, owner 2026-12-29): the one action that is a prize, not a routine (the next stop of
+  // a Game Night, its results). Same weight as primary, in the theme's gold.
+  gold: 'border-fel-gold bg-fel-gold text-fel-bg hover:bg-fel-gold/90',
 };
 
-/** The kit button's classes (for a link that should look like one). */
-export const hudButtonClass = (kind: HudButtonKind = 'secondary', className = ''): string =>
-  `${BUTTON_BASE} ${BUTTON_KIND[kind]}${className ? ` ${className}` : ''}`;
+/**
+ * A BUTTON THAT SCALES WITH ITS CARD (the end screen, owner 2026-12-29). The end card sets its own font size from the screen
+ * (15 px on a phone, 28 px on a TV: the console zoom), so a fixed 48 px button would look small beside a TV's headline. `zoom`
+ * sizes the button in the card's em and never below the kit's floor: 48 px tall on a phone, 2.6 em (main) or 2.4 em (side) on a
+ * bigger card. `main` is the one main action; `side` is a button that shares a row with others (16 px words on a phone, so three
+ * fit across 390 px).
+ */
+export type HudButtonZoom = 'main' | 'side';
+const BUTTON_ZOOM: Record<HudButtonZoom, string> = {
+  main: 'min-h-[max(48px,2.6em)] min-w-12 px-[max(20px,1.2em)] text-[length:max(20px,1.15em)]',
+  side: 'min-h-[max(48px,2.4em)] min-w-12 px-[max(8px,0.8em)] text-[length:max(16px,0.9em)]',
+};
+/**
+ * THE PAD'S FOCUS RING (the end screen's, kept: owner 2026-12-29). A button that takes `focused` is in a focus grid a pad, a
+ * remote or the arrow keys move through: the focused one grows a little and wears a 4 px ring with a dark gap, as the end screen's
+ * buttons always have. White on a filled button, the action cyan on the others. The ring follows `data-focused`, which the
+ * screen's focus code also writes straight onto the element.
+ */
+export const HUD_BUTTON_FOCUS = 'outline-none transition-[transform,box-shadow,background-color] duration-150 data-[focused=true]:scale-[1.04] data-[focused=true]:ring-4 data-[focused=true]:ring-offset-2 data-[focused=true]:ring-offset-fel-bg';
+const BUTTON_RING: Record<HudButtonKind, string> = {
+  primary: 'data-[focused=true]:ring-white', gold: 'data-[focused=true]:ring-white',
+  secondary: 'data-[focused=true]:ring-fel-cyan', quiet: 'data-[focused=true]:ring-fel-cyan',
+};
 
-export const HudButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { kind?: HudButtonKind }>(
-  function HudButton({ kind = 'secondary', className = '', type = 'button', children, ...rest }, ref) {
-    return <button ref={ref} type={type} data-hud-button={kind} className={hudButtonClass(kind, className)} {...rest}>{children}</button>;
+/** The kit button's classes (for a link that should look like one). With no options it is the string it always was. */
+export const hudButtonClass = (kind: HudButtonKind = 'secondary', className = '', opts: { zoom?: HudButtonZoom; focusable?: boolean } = {}): string => {
+  const extra = className ? ` ${className}` : '';
+  if (!opts.zoom && !opts.focusable) return `${BUTTON_BASE} ${BUTTON_KIND[kind]}${extra}`;
+  const motion = opts.focusable ? `${HUD_BUTTON_FOCUS} ${BUTTON_RING[kind]}` : 'transition-colors';
+  return `${BUTTON_LOOK} ${opts.zoom ? BUTTON_ZOOM[opts.zoom] : BUTTON_SIZE} ${motion} ${BUTTON_KIND[kind]}${extra}`;
+};
+
+export const HudButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & {
+  kind?: HudButtonKind;
+  /** Size the button in its card's em, never under 48 px (see BUTTON_ZOOM). */
+  zoom?: HudButtonZoom;
+  /** In a pad / keyboard focus grid: true or false draws the ring's classes and `data-focused`; leave it out for a plain button. */
+  focused?: boolean;
+}>(
+  function HudButton({ kind = 'secondary', zoom, focused, className = '', type = 'button', children, ...rest }, ref) {
+    const focusable = focused !== undefined;
+    // a plain button keeps its attribute order (kind, class, the caller's); a focusable one writes the caller's id first and the
+    // focus mark straight after it, the order the end screen's buttons always had (`data-end-focus="primary" data-focused="true"`)
+    if (!focusable) return <button ref={ref} type={type} data-hud-button={kind} className={hudButtonClass(kind, className, { zoom })} {...rest}>{children}</button>;
+    return <button ref={ref} type={type} data-hud-button={kind} {...rest} data-focused={focused} className={hudButtonClass(kind, className, { zoom, focusable })}>{children}</button>;
   },
 );
 
@@ -133,7 +244,13 @@ export const HUD_SHEET_ATTR = 'data-hud-sheet';
  * sideways screen it ends 56 px up, over the shell's bottom-centre buttons. A desktop or TV keeps the 64 px at the top: the
  * shell's buttons are along the top there (seen at 1440 x 900: with 16 px the card's edge ran under them).
  */
-export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, className = '', ...rest }: {
+/** The least stage height, in px, at which the sheet's title and three actions are all on screen without scrolling: 64 px above the
+ *  card and 16 under it, the card's 40 px of padding, the eyebrow and the title (14 + 4 + 36), 12, three 48 px buttons 8 px apart. */
+export const HUD_SHEET_MIN_STAGE_PX = 346;
+/** Where the sheet is anchored: its stage (every mode), or the whole screen for a host whose stage is shorter than the sheet. */
+const SHEET_PLACE = { stage: 'absolute inset-0 z-[25]', screen: 'fixed inset-0 z-[60]' } as const;
+
+export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, screen = false, className = '', ...rest }: {
   title: ReactNode;
   eyebrow?: ReactNode;
   accent?: string;
@@ -145,12 +262,17 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   /** The dialog's accessible name. */
   label: string;
   className?: string;
+  /** Cover the whole screen, not the stage: for a stage shorter than HUD_SHEET_MIN_STAGE_PX (Spot the Scene on an upright phone,
+   *  232 px), where the sheet could only scroll inside a strip. Off (every other host): the sheet is the stage's, as it was. */
+  screen?: boolean;
   'data-pause-sheet'?: boolean;
+  /** The end screen's More sheet (components/games/end-screen). */
+  'data-end-more'?: boolean;
 }) {
   const accentStyle: CSSProperties | undefined = accent ? { color: accent } : undefined;
   return (
-    <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
-      className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
+    <div {...{ [HUD_SHEET_ATTR]: screen ? 'screen' : '' }} {...rest}
+      className={`${SHEET_PLACE[screen ? 'screen' : 'stage']} flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
       {/* overflow-y-auto (pictured 2026-12-27): Spot the Scene's stage is 232 px tall on an upright phone, shorter than the title and
           three buttons; the card scrolls there so Restart and Quit can be reached. Where the card fits, nothing changes. */}
       <div role="dialog" aria-modal="true" aria-label={label}

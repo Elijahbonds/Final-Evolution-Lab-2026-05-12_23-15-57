@@ -12,6 +12,7 @@
 import type { AdventureActor, FlightSource, MoveInput } from '../contracts';
 import type { BodyState, StepEnv } from '../movement/body';
 import { approach, clamp, wrapAngle, yawOf } from '../movement/math';
+import { easeToFace, holdOut } from '../movement/solid';
 import { ascendOf, boxFlight, payFlight } from './common';
 
 export function enterCruise(a: AdventureActor, b: BodyState): void {
@@ -48,7 +49,7 @@ export function boundSteer(x: number, z: number, heading: number, bd: StepEnv['b
 export function stepCruise(
   a: AdventureActor, b: BodyState, inp: MoveInput, env: StepEnv, dt: number, source: FlightSource, mult: number,
 ): boolean {
-  const F = env.flight, X = env.fx, fl = b.fl;
+  const F = env.flight, X = env.fx, fl = b.fl, hadX = a.vel.x, hadZ = a.vel.z;
   if (!inp.dashHeld || fl.glide) { fl.mode = 'free'; fl.bank = 0; return false; }
 
   // Bank: the stick (raw x: the cruise camera sits behind the flyer) or the lean, overruled by a near bound.
@@ -64,7 +65,9 @@ export function stepCruise(
   let pitchTarget = ascendOf(inp) ? X.maxPitch : inp.descendHeld ? -X.maxPitch : 0;
   if (a.pos.y > F.ceilingY - 5) pitchTarget = Math.min(pitchTarget, 0);
   const gy = env.world.groundY(a.pos.x, a.pos.z);
-  if (gy !== null && a.pos.y - gy < X.cruiseFloorM + 3) pitchTarget = Math.max(pitchTarget, 0.2);
+  // lane/travel (flow): let down on purpose, a cruise goes all the way to the ground and touches down running
+  const letDown = env.flow && inp.descendHeld;
+  if (!letDown && gy !== null && a.pos.y - gy < X.cruiseFloorM + 3) pitchTarget = Math.max(pitchTarget, 0.2);
   fl.pitch += (pitchTarget - fl.pitch) * (1 - Math.exp(-X.pitchEase * dt));
 
   // Speed: toward the top, a dive adds and a climb costs.
@@ -78,9 +81,17 @@ export function stepCruise(
   a.vel.x = Math.sin(fl.heading) * cp * fl.speed;
   a.vel.y = Math.sin(fl.pitch) * fl.speed;
   a.vel.z = Math.cos(fl.heading) * cp * fl.speed;
+  const eased = easeToFace(a, env, dt, hadX, hadZ);   // lane/travel: a building ahead is slowed for, and slid along
+  const px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt;
+  if (holdOut(a, px, py, pz, env) || eased) {
+    // lane/travel: a building's face. A glancing one turns the cruise along it; too square to keep a cruise's pace, it is free flight.
+    const along = Math.hypot(a.vel.x, a.vel.z);
+    if (along >= F.cruiseEnterSpeed * 0.8) { fl.heading = yawOf(a.vel.x, a.vel.z); fl.speed = along / cp; fl.bank = 0; }   // the pace is along the path: a dive keeps its fall
+    else { fl.mode = 'free'; fl.bank = 0; fl.pitch = 0; }
+  }
   a.facingYaw = fl.heading;
 
   if (!payFlight(a, b, source, F.drainPerSec.cruise * dt, env.freeFlight)) { fl.glide = true; fl.mode = 'free'; fl.bank = 0; }
-  return boxFlight(a, b, false, env, X.cruiseFloorM);
+  return boxFlight(a, b, letDown, env, letDown ? 0 : X.cruiseFloorM);
 }

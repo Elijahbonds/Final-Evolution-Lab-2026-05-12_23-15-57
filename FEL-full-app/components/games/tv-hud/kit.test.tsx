@@ -20,7 +20,8 @@ import { PAUSED_HEADLINE } from '../paused-layer';
 import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_BUTTON_FOCUS, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  HUD_BAR_MID_ATTR, HUD_BAR_MID_WRAPPED, HUD_BAR_SECOND_ROW_PX, HUD_BAR_WRAPPED, HUD_OVER_CINEMA_BARS, HUD_SHEET_MIN_STAGE_PX, hudBarNeedsWrap,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -88,6 +89,36 @@ describe('tap targets: at least 44 px in the kit', () => {
     expect(HUD_TAP_MIN_PX).toBeGreaterThanOrEqual(44);
     expect(html(h(HudButton, { kind }, 'Go'))).toContain(`data-hud-button="${kind}"`);
   });
+  it('the gold button is the same size as the others', () => {
+    expect(px(hudButtonClass('gold'), 'min-h')).toBe(HUD_TAP_MIN_PX);
+    expect(html(h(HudButton, { kind: 'gold' }, 'Next'))).toContain('data-hud-button="gold"');
+  });
+  it('a plain button is as it was: no zoom, no focus mark, the same class string', () => {
+    expect(hudButtonClass('secondary')).toBe('inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50 border-fel-wire-30 bg-fel-wash-10 text-fel-text hover:bg-fel-wash-15');
+    expect(html(h(HudButton, null, 'Go'))).toBe(`<button type="button" data-hud-button="secondary" class="${hudButtonClass('secondary')}">Go</button>`);
+    expect(html(h(HudButton, null, 'Go'))).not.toContain('data-focused');
+  });
+  it('a button that grows with its card (zoom) never goes under 48 px, and its words never under 16 px', () => {
+    for (const zoom of ['main', 'side'] as const) {
+      const cls = hudButtonClass('secondary', '', { zoom });
+      expect(cls).toMatch(/min-h-\[max\(48px,[\d.]+em\)\]/);
+      expect(cls).toContain('min-w-12');
+      const words = /text-\[length:max\((\d+)px,/.exec(cls)!;
+      expect(Number(words[1])).toBeGreaterThanOrEqual(16);
+      expect(cls).not.toMatch(/(?:^|\s)min-h-12(?:\s|$)/);   // the fixed step is replaced, not doubled
+    }
+  });
+  it('a button in a pad\'s focus grid says whether it has the focus, and draws the ring when it does', () => {
+    const on = html(h(HudButton, { kind: 'primary', focused: true, 'data-end-focus': 'primary' } as never, 'Go'));
+    expect(on).toContain('data-end-focus="primary" data-focused="true"');
+    expect(html(h(HudButton, { focused: false }, 'Go'))).toContain('data-focused="false"');
+    for (const kind of ['primary', 'secondary', 'quiet', 'gold'] as HudButtonKind[]) {
+      const cls = hudButtonClass(kind, '', { focusable: true });
+      for (const c of HUD_BUTTON_FOCUS.split(' ')) expect(cls.split(' ')).toContain(c);
+      expect(cls).toMatch(kind === 'primary' || kind === 'gold' ? /data-\[focused=true\]:ring-white/ : /data-\[focused=true\]:ring-fel-cyan/);
+    }
+    expect(HUD_BUTTON_FOCUS).toContain('data-[focused=true]:ring-4');
+  });
   it('every button the kit\'s pause draws is a kit button', () => {
     const m = html(h(PauseSheet, { onResume: () => {}, kit: { modeId: 'onevone', title: 'ONES', accent: '#22d3ee' } }));
     const buttons = [...m.matchAll(/<button\b[^>]*>/g)].map((b) => b[0]);
@@ -112,6 +143,22 @@ describe('contrast: the kit\'s own colours on its card', () => {
     expect(ratio(hex(COLOR.textSoft), wash(10))).toBeGreaterThan(AA);
     expect(ratio([255, 255, 255], surface)).toBeGreaterThan(AA);                    // the title
     expect(ratio(hex(COLOR.textDim), surface)).toBeGreaterThan(AA);                 // the footer
+  });
+  it('the gold main action (a Game Night stop on the end card): ink on gold, and the pad\'s rings against the card', () => {
+    expect(ratio(hex(COLOR.bg), hex(COLOR.gold))).toBeGreaterThan(AA);              // gold: ink on the theme's gold
+    expect(ratio(hex(COLOR.bg), over(hex(COLOR.gold), 0.9, surface))).toBeGreaterThan(AA);   // and its hover (gold at 90 %)
+    // the control: white words on the gold would not do
+    expect(ratio([255, 255, 255], hex(COLOR.gold))).toBeLessThan(AA_LARGE);
+    // the focus ring is a shape, not words: 3:1 against the card (white round the filled buttons, the cyan round the others)
+    expect(ratio([255, 255, 255], surface)).toBeGreaterThan(AA_LARGE);
+    expect(ratio(hex(COLOR.cyan), surface)).toBeGreaterThan(AA_LARGE);
+  });
+  it('the end card\'s tray is darker than the card (black at 45 % over it): the buttons\' words still clear AA there', () => {
+    const foot = over([0, 0, 0], 0.45, surface);
+    const washOn = (n: number) => over([255, 255, 255], n / 100, foot);
+    expect(ratio(hex(COLOR.text), washOn(10))).toBeGreaterThan(AA);                 // All modes, Home
+    expect(ratio(hex(COLOR.textSoft), foot)).toBeGreaterThan(AA);                   // More
+    expect(ratio(hex(COLOR.bg), hex(COLOR.cyan))).toBeGreaterThan(AA);              // Play again
   });
   it('the mode\'s colour as the eyebrow: every court\'s accent, and the two the hoops cards fall back to', () => {
     const accents = [...Object.values(COURT_LOCATIONS).map((l) => l.tint), '#22d3ee', '#ffb36b'];
@@ -139,6 +186,28 @@ describe('tap targets drawn under 44 px keep an invisible 44 px box (owner 2026-
     expect(o).toContain('const pill = (on: boolean, slop: string = HUD_TAP_SLOP) => ({');
     expect(o).toContain('className: `${pillClass} ${slop}`');
     expect((o.match(/<button\b/g) ?? []).length).toBe((o.match(/\{\.\.\.pill\(/g) ?? []).length);   // every button in the file is a pill
+  });
+  it('2b. the money-rack pills (2026-12-29; the note of 2026-12-28: "44 tall to tap but 32 to 35 wide"): every one 44 px wide, still 24 px tall', () => {
+    const o = src('components/games/three-point-options.tsx');
+    // the label and the pills are two pieces of a wrapping row; the pills are one row that does not break
+    expect(o).toContain('<div className="flex flex-wrap items-center justify-center gap-1.5" role="radiogroup" aria-label="Money rack">');
+    const row = /<div className="([^"]*)" data-money-rack-pills>/.exec(o);
+    expect(row).not.toBeNull();
+    const cls = row![1].split(' ');
+    expect(cls).toContain('[&>button]:min-w-11');   // 44 px, the same for OFF and for a number (read on the rig: they were 51 and 31.5 to 34)
+    expect(cls).toContain('[&>button]:px-0');       // the 12 px side padding would make OFF wider than a number again
+    expect(cls).toContain('gap-1.5');               // 6 px apart, as before
+    expect(cls).not.toContain('flex-wrap');         // no pill drops to a row alone
+    // a phone held sideways keeps the row it had (350 px of column, 400 needed: pictured): the group dissolves, the pills keep their own widths
+    const SIDE = '[@media(orientation:landscape)_and_(max-height:520px)]';
+    for (const c of ['contents', '[&>button]:min-w-0', '[&>button]:px-3']) expect(cls).toContain(`${SIDE}:${c}`);
+    expect(o).toContain("const pillClass = 'rounded-full border px-3 py-1 transition';");   // px-3 is the pill's own padding, given back there
+    // 6 x 44 + 5 x 6 = 294 px: inside the 326 px the row has on a 390 px phone (read on the rig)
+    expect(6 * 44 + 5 * 6).toBeLessThanOrEqual(326);
+    expect(11 * 4).toBeGreaterThanOrEqual(44);
+    // the tap box follows the pill's width (HUD_TAP_SLOP_Y: full width, 44 px tall), so it is 44 x 44 with no overlap at 6 px apart
+    expect(o).toContain("{...pill(moneyRack === r, HUD_TAP_SLOP_Y)}");
+    expect(HUD_TAP_SLOP_Y).toContain('before:w-full'); expect(HUD_TAP_SLOP_Y).toContain('before:min-h-11');
   });
   it('3. the shell\'s capture dots sideways (drawn 33.9 px): 16 px more up and left, 45.4 px as drawn (already there since 2026-11-19)', () => {
     const css = src('app/game-surface.css');
@@ -189,6 +258,12 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
       expect(on('text', court, HUD_TEXT_ALPHA.muted)).toBeGreaterThan(AA);
       expect(on('text', court, HUD_TEXT_ALPHA.faint)).toBeGreaterThan(AA);
     }
+  });
+  it('the sprint\'s SUB-13 chip when behind (2026-12-29): the text tone at 0.5 was under AA on the plate over the bright courts; the faint step is not', () => {
+    // CONTROL (known bad): the old 0.5 measures 4.0 to 4.3:1 over the gym floor and the sand
+    for (const court of [GYM, BRIGHT]) { expect(on('text', court, 0.5)).toBeLessThan(AA); expect(on('text', court, 0.5)).toBeGreaterThan(3.9); }
+    for (const court of [GYM, BRIGHT, DARK]) expect(on('text', court, HUD_TEXT_ALPHA.faint)).toBeGreaterThanOrEqual(AA);
+    expect(HUD_TEXT_ALPHA.faint).toBe(0.62);
   });
   it('the side, score, success and quiet tones: AA over both', () => {
     for (const tone of ['you', 'them', 'score', 'good', 'info'] as HudTone[]) for (const court of [BRIGHT, DARK]) expect(on(tone, court), tone).toBeGreaterThan(AA);
@@ -245,6 +320,22 @@ describe('HudSheet and HudCountdown', () => {
   it('the sheet sits under the shell\'s corner buttons (z 30) and over the HUD\'s own layers (z 20, 21)', () => {
     const z = Number(/z-\[(\d+)\]/.exec(html(h(HudSheet, { label: 'x', title: 'x' }, 'a')))![1]);
     expect(z).toBeGreaterThan(21); expect(z).toBeLessThan(30);
+  });
+  it('a sheet for a stage shorter than itself covers the screen, over the shell\'s header (z 40); every other sheet is the stage\'s, as it was', () => {
+    const stage = html(h(HudSheet, { label: 'x', title: 'x' }, 'a'));
+    const screen = html(h(HudSheet, { label: 'x', title: 'x', screen: true }, 'a'));
+    expect(stage).toMatch(/^<div data-hud-sheet="" class="absolute inset-0 z-\[25\] /);
+    expect(screen).toMatch(/^<div data-hud-sheet="screen" class="fixed inset-0 z-\[60\] /);
+    // nothing else differs: the same card, the same padding
+    expect(screen.replace('data-hud-sheet="screen" class="fixed inset-0 z-[60] ', 'data-hud-sheet="" class="absolute inset-0 z-[25] ')).toBe(stage);
+    expect(html(h(HudSheet, { label: 'x', title: 'x', screen: false }, 'a'))).toBe(stage);
+    // the least stage that shows the title and three actions: 64 + 16 around the card, 40 of padding, 14 + 4 + 36, 12, 3 x 48 + 2 x 8
+    expect(HUD_SHEET_MIN_STAGE_PX).toBe(64 + 16 + 40 + 14 + 4 + 36 + 12 + 3 * HUD_TAP_MIN_PX + 2 * 8);
+    // the pause hands it down, and only when asked
+    const paused = (screen?: boolean) => html(h(PauseSheet, { onResume: () => {}, actions: { restart: () => {}, quit: () => {} }, kit: { modeId: 'who_scene_it', title: 'SPOT THE SCENE', accent: 'var(--fel-cyan)', screen } }));
+    expect(paused(true)).toContain('data-hud-sheet="screen"');
+    expect(paused(false)).toContain('data-hud-sheet=""');
+    expect(paused()).toContain('data-hud-sheet=""');
   });
   it('the countdown: the number, then GO! in the mode\'s colour', () => {
     expect(html(h(HudCountdown, { value: 3, accent: '#ffb36b' }))).toMatch(/data-hud-countdown="count"[^>]*>3<\/div>$/);
@@ -315,11 +406,50 @@ describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the 
   });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
-      for (const m of ['karate', 'tennis', 'who_scene_it']) {   // was karate / tennis / velocitykart until the kart joined the list (2026-12-27)
+      for (const m of ['tennis', 'sprint', 'brainbrawl']) {   // was karate / tennis / who_scene_it until those two joined the list (2026-12-29); before that the kart (2026-12-27)
         expect(inGameKitFor(m), m).toBe(false);
         expect(card(m, 'paused'), m).toContain(PAUSED_HEADLINE);
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');
       }
     });
+  });
+});
+
+describe('a bar wider than its frame (2026-12-29): the two ends stay on the first row, what sat between them goes under', () => {
+  it('the sum: the left gutter, the pieces and the gaps between them against the bar\'s width', () => {
+    // CONTROL (known good), the plain kick row as pictured at 390 px: it reaches 11 px into the right gutter and is all on screen, so it stays
+    // (read on the rig: the bar 372 px wide, the row from 25 to 376 px of a bar that ends at 381)
+    expect(hudBarNeedsWrap([60, 139, 128], 12, 16, 372)).toBe(false);
+    expect(16 + 60 + 139 + 128 + 24).toBeGreaterThan(372 - 16);   // (it would not pass a rule that kept the right gutter clear)
+    // CONTROL (known bad), the same row with KINETIC in the FLOW plate (47 px more, read on the rig): past the edge
+    expect(hudBarNeedsWrap([60, 186, 128], 12, 16, 372)).toBe(true);
+    // exactly to the edge is on screen; one px more is not
+    expect(hudBarNeedsWrap([100, 100, 100], 12, 32, 356)).toBe(false);
+    expect(hudBarNeedsWrap([100, 100, 101], 12, 32, 356)).toBe(true);
+    // a cell that is not drawn (width 0) takes no gap; an empty or unmeasured bar never wraps
+    expect(hudBarNeedsWrap([100, 0, 0, 100], 12, 32, 244)).toBe(false);
+    expect(hudBarNeedsWrap([], 12, 32, 372)).toBe(false);
+    expect(hudBarNeedsWrap([500], 12, 32, 0)).toBe(false);
+  });
+  it('wrapped: the bar\'s rows wrap, the middle box is a full row after the first, and nothing changes size', () => {
+    expect(HUD_BAR_WRAPPED.split(' ').slice(0, 2)).toEqual(['flex-wrap', 'gap-y-[8px]']);
+    expect(HUD_BAR_MID_WRAPPED).toMatch(/^order-last flex basis-full /);
+    expect(HUD_BAR_MID_ATTR).toBe('data-hud-bar-mid');
+    for (const c of [HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED]) expect(c).not.toMatch(/text-|scale|zoom|shrink(?!-0)/);   // no word is made smaller, nothing is squeezed
+    // what a host anchors under a one-row bar moves down by the second row (a 28 px plate row and its 8 px gap)
+    expect(HUD_BAR_SECOND_ROW_PX).toBe(36);
+    expect(HUD_BAR_WRAPPED.split(' ').slice(2)).toEqual([`[&~.top-12]:mt-[${HUD_BAR_SECOND_ROW_PX}px]`, `[&~.top-14]:mt-[${HUD_BAR_SECOND_ROW_PX}px]`]);
+  });
+  it('a bar that fits is the markup it always was: the measuring adds nothing to it', () => {
+    const plain = html(h(HudTopBar, { fixed: true }, 'x'));
+    expect(html(h(HudTopBar, { fixed: true, className: '', barRef: { current: null } }, 'x'))).toBe(plain);
+    expect(html(h(HudTopBar, { fixed: true, className: HUD_BAR_WRAPPED }, 'x'))).toBe(plain.replace('py-3"', `py-3 ${HUD_BAR_WRAPPED.replace(/&/g, '&amp;')}"`));
+  });
+  it('over the cinema bars (lib/babylon/visual/Letterbox.ts, z 1), under every overlay, sheet and card', () => {
+    const letterbox = readFileSync(path.resolve(__dirname, '../../../lib/babylon/visual/Letterbox.ts'), 'utf8');
+    const barsZ = Number(/z-index:(\d+);/.exec(letterbox)![1]);
+    expect(barsZ).toBe(1);
+    expect(Number(HUD_OVER_CINEMA_BARS.zIndex)).toBeGreaterThan(barsZ);
+    expect(Number(HUD_OVER_CINEMA_BARS.zIndex)).toBeLessThan(8);   // the lowest page overlay (the name tags, z 8); the sheet is 25, the cards 40
   });
 });

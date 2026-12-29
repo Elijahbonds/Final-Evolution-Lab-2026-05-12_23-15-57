@@ -1,7 +1,7 @@
 // 2026-12-17: the surfaces laid on the flat-coloured kit models (kitSurfaces).
 import { afterEach, describe, expect, it } from 'vitest';
-import { MeshBuilder, NullEngine, PBRMaterial, Scene, VertexBuffer } from '@babylonjs/core';
-import { PLANT_VARY, SURFACES, boxUv2, dressMaterial, isPlant, kitSurfaceOn, surfaceAt, surfaceFor, surfacePixels, varyPlant } from './kitSurfaces';
+import { MeshBuilder, NullEngine, PBRMaterial, RawTexture, Scene, VertexBuffer } from '@babylonjs/core';
+import { PLANT_VARY, SURFACES, boxUv2, dressMaterial, isPlant, kitSurfaceOn, surfaceAt, surfaceFor, surfaceKitMesh, surfacePixels, varyPlant } from './kitSurfaces';
 import { VENUE_PROP_SETS } from './venuePropSets';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
@@ -21,6 +21,10 @@ describe('kit surfaces', () => {
       expect(Math.abs(sum / n - 127.5), `${k} mean ${sum / n}`).toBeLessThan(8);
       expect(hi - lo, `${k} range`).toBeGreaterThan(12);
     }
+  });
+  it('a model with tangents and no bump map loses them: with a detail map alone Babylon cannot build a shader for it, and it was never drawn', () => {
+    const sc = new Scene(new NullEngine()), make = (bump: boolean) => { const b = MeshBuilder.CreateBox('column', { size: 1 }, sc), m = new PBRMaterial('colormap', sc); if (bump) m.bumpTexture = new RawTexture(new Uint8Array(4), 1, 1, 5, sc); b.material = m; b.setVerticesData(VertexBuffer.TangentKind, new Array(b.getTotalVertices() * 4).fill(1)); expect(surfaceKitMesh(sc, b, 'mini-arena', 'column')).toBe('stone'); return b; };
+    expect(make(false).isVerticesDataPresent(VertexBuffer.TangentKind)).toBe(false); expect(make(true).isVerticesDataPresent(VertexBuffer.TangentKind)).toBe(true);
   });
   it('sit on their own UV set, so a palette model keeps its colours', () => {
     const sc = new Scene(new NullEngine()), b = MeshBuilder.CreateBox('b', { size: 2 }, sc), uv = [...b.getVerticesData(VertexBuffer.UVKind)!];

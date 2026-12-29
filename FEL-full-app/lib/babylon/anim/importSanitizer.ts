@@ -62,6 +62,10 @@ export function neverBindPose(animator: CharacterAnimator, baseLoop: string): vo
   };
 }
 
+/** lane/fight-moves: hips that are on the floor on purpose (a roll laid on it frame by frame, authored/fightMoves.ts settleOnFloor). The clamp below holds
+ *  every other body's hips at 45 % of its height, and a body on its back floated 0.3 m up. Put in by the owner of the clip, for as long as it plays. */
+export const lowHips = new WeakSet<object>();
+
 /** 3) GroundLock — physical floor for every character, every frame. */
 export class GroundLock {
   private entries: { root: TransformNode; hips: TransformNode | null; minHipsY: number }[] = [];
@@ -86,7 +90,7 @@ export class GroundLock {
   private tick(): void {
     for (const e of this.entries) {
       if (e.root.position.y < this.floorY) e.root.position.y = this.floorY;
-      if (e.hips && e.hips.position.y < e.minHipsY) e.hips.position.y = e.minHipsY;
+      if (e.hips && e.hips.position.y < e.minHipsY && !lowHips.has(e.hips)) e.hips.position.y = e.minHipsY;
     }
   }
 

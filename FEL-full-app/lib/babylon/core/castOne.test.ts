@@ -49,7 +49,7 @@ const docOf = (u: string): Doc => { const b = readFileSync('public' + u); return
 describe('a finished file is ready for the creator', () => {
   it.each(FILES)('%s: the kit body\'s seven face shapes and the menus\' own, on the skin, and on the hair where it must follow', (u) => {
     const g = docOf(u); const names = new Set(g.meshes.filter((m) => m.name.startsWith('Body')).flatMap((m) => m.extras?.targetNames ?? []));
-    for (const n of [...FACE_MORPH_NAMES, 'noseWide', 'noseNarrow', 'noseRounded', 'noseButton', 'noseAquiline', 'lipsFull', 'mouthWide', 'lipsDefined', 'eyesRound', 'eyesHooded', 'eyesMonolid', 'eyesUpturned', 'eyesDownturned']) { expect(names, n).toContain(n); expect(isFaceMorphName(n), n).toBe(true); }
+    for (const n of [...FACE_MORPH_NAMES, 'noseWide', 'noseNarrow', 'noseRounded', 'noseButton', 'noseAquiline', 'lipsFull', 'mouthWide', 'lipsDefined', 'eyesRound', 'eyesHooded', 'eyesMonolid', 'eyesUpturned', 'eyesDownturned', 'mouthHigh', 'lipsBow', 'lipsThin']) { expect(names, n).toContain(n); expect(isFaceMorphName(n), n).toBe(true); }
     const hair = g.meshes.filter((m) => m.name.startsWith('Hair_') && m.name !== 'Hair_lashes'); expect(hair).toHaveLength(1);   // its own part, so another cut or none can take its place
     for (const n of ['faceLong', 'faceRound', 'faceSquare', 'faceDiamond']) expect(hair[0].extras?.targetNames, n).toContain(n);
     for (const m of g.meshes) for (const p of m.primitives) expect(p.targets?.length ?? 0, m.name).toBe(m.extras?.targetNames?.length ?? 0);

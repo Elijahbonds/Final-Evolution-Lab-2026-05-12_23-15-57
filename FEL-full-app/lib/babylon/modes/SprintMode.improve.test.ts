@@ -4,6 +4,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { blocksClip } from './sprintRules';
+import { isResolvable } from '../anim/clipRegistry';
+import { scopeAllows, scopeForMode } from '../anim/clipScope';
 
 const SRC = readFileSync(resolve(__dirname, 'SprintMode.ts'), 'utf-8');
 const HOST = readFileSync(resolve(__dirname, '../../../components/games/sprint-babylon.tsx'), 'utf-8');
@@ -68,5 +71,15 @@ describe('SprintMode wiring (IMPROVE 2026-10-06)', () => {
     expect(code).toMatch(/\[runner, rival\] = await Promise\.all\(\[/);
     expect(code).not.toContain('new Vector3(0, 0, -st.speed)');
     expect(code).toContain('camVel.set(0, 0, -speed)');
+  });
+  it('ANIM-WIRING: the blocks, the stumble, the dip and the result each move a body', () => {
+    expect([blocksClip('Ready'), blocksClip('Set'), blocksClip('Go', 0), blocksClip('Go', 2), blocksClip('Run', 0, 40)]).toEqual(['track_marks', 'track_set', 'track_set', null, null]);
+    for (const c of ['track_marks', 'track_set', 'track_dip', 'track_stumble', 'party_slump']) {
+      expect(isResolvable(c), c).toBe(true);
+      for (const m of ['sprint', 'sprint-rival']) expect(scopeAllows(scopeForMode(m), c), `${m} ${c}`).toBe(true);
+    }
+    expect(code).toMatch(/S\.dipped = true; runnerBody\?\.beat\('track_dip'/);
+    expect(code).toMatch(/runnerBody\?\.beat\('track_stumble'[^\n]*\n\s*say\('STUMBLE'/);
+    expect(code).not.toMatch(/animator\.play\(/);   // one owner a body: a loop played past it cuts the beat
   });
 });
