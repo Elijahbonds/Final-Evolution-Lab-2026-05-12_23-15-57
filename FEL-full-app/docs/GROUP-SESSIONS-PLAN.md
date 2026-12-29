@@ -512,10 +512,19 @@ Measured 2026-12-29 (`stationDemo.test.ts` prints it): all ten default stations 
 `climbers` ex_mountain_climber · `jump` ex_jump · `broad` ex_broad_jump_stick · `bound` ex_lateral_bound ·
 `kick` ex_heel_kick_jump · `stretch` ex_worlds_greatest.
 
-Still for the library agent:
-- `mountain-climbers`: check `ex_mountain_climber` against the failing list (a pop at the leg was recorded earlier).
-- A bodyweight standing hip hinge with nothing to hand does not exist as an approved entry (the default uses the
-  band good morning, and the demo shows the band only where the library's held-gear switch is on).
+Measured by the library lane 2026-12-29 (round 4; this replaces the earlier note that stations lacked loops and that
+`ex_mountain_climber` might be on the failing list):
+- None of the ten loops is on the motion guard's list (`scripts/library-clip-quality-allowlist.ts`), on either body.
+  `ex_mountain_climber` passes it: its sharpest moment reads x2.0 on the male body and x1.2 on the female one, against a
+  limit of x2.5.
+- Four of the ten are on the form guard's list (`scripts/library-clip-form-allowlist.ts`) for a foot that slides:
+  `ex_jump` 0.059 m, `ex_heel_kick_jump` 0.055 m, `ex_walking_lunge_bw` 0.359 m (also sink 0.063 m and a joint 19 degrees
+  past range), `ex_lateral_bound` 0.672 m. These are known, listed faults, not new ones; the other six are clean there.
+- A bodyweight standing hip hinge LOOP exists (`ex_bw_hinge`, shown by the lesson `bodyweight-hip-hinge` and the catalogue's
+  "Bodyweight RDL, 3-Second Hold"). What does not exist is an approved library ENTRY with nothing to hand, so the default
+  station still uses the band good morning (the demo shows the band only where the library's held-gear switch is on).
+  Owner's question, recorded: "Should the library get an approved entry for a bodyweight standing hip hinge, so the hinge
+  station can use it instead of the band good morning?"
 
 ## 17. Build order
 

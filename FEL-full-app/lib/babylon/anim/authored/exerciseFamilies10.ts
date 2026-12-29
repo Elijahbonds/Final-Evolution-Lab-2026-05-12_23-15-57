@@ -46,14 +46,19 @@ function lyingLegSwing(name: string, across: boolean): Builder {
   const arms: Pose = across
     ? { hands: { Left: [-0.30, 0.34, 0.16], Right: [0.60, 0.05, -0.40] }, poles: { Left: [-1, 0.2, 0], Right: [0, 1, 0] } }
     : { hands: { Right: [0.50, 0.24, 0.10], Left: [-0.30, 0.04, -0.20] }, poles: { Right: [1, 0.2, 0], Left: [-0.6, 0.3, 0] } };
-  const right = (u: number): Pose => ({
+  const right = (u: number, up = 0): Pose => ({
     ...LIE_BACK, ...arms,
-    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-2 - 22 * u, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
+    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-2 - 22 * u - up, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
   });
   // (the stage's floor camera looks at the body's left side: the leg that swings OUT is the left one, toward the camera — the
   // right one swung away behind the body on the contact sheet; the leg that crosses is the right one, coming toward it)
-  const p = (u: number): Pose => (across ? right(u) : mirror(right(u)));
-  return (scene, sk) => run(scene, sk, name, 5.6, [at(p(0), 0, true), at(p(0.85), 1.4, true), at(p(1), 2.6, true), at(p(0.85), 3.4, true), at(p(1), 4.2, true)], true);
+  const p = (u: number, up = 0): Pose => (across ? right(u) : mirror(right(u, up)));
+  if (across) return (scene, sk) => run(scene, sk, name, 5.6, [at(p(0), 0, true), at(p(0.85), 1.4, true), at(p(1), 2.6, true), at(p(0.85), 3.4, true), at(p(1), 4.2, true)], true);
+  // CLIP-FIX (round 4, planter line): the leg left the floor and swung out in one move, so the heel travelled 0.19 m (0.24 m on
+  // the female body) along the floor before it was clear of it, and the stage's foot planter held it back. It comes UP first:
+  // 0.35 s in (and 0.35 s before the end) the hip is 14 degrees further up with 8% of the swing made.
+  const LU = 0.08, LD = 14, LT = 0.35;
+  return (scene, sk) => run(scene, sk, name, 5.6, [at(p(0), 0, true), at(p(LU, LD), LT), at(p(0.85), 1.4, true), at(p(1), 2.6, true), at(p(0.85), 3.4, true), at(p(1), 4.2, true), at(p(LU, LD), 5.6 - LT)], true);
 }
 
 /** ex_runner_stretch — one leg long behind, the trunk lowered over the front leg, a hand on the floor either side of the front
