@@ -89,6 +89,17 @@ describe.each(['venice', 'city', 'coast'] as const)('the targets in %s', (id) =>
     host.dispose(); scene.dispose();
   });
 
+  it('keeps its gear out of the shadow map on a phone, by the light rig\'s own rule', () => {
+    for (const [tier, want] of [['mobile', true], ['desktop', false]] as const) {
+      const scene = headlessScene(); scene.metadata = { ...(scene.metadata ?? {}), felTier: tier };
+      const host = new AdventureHost({ world: p.source, save: { ...emptyAdventureSave(0), partner: null }, playerSpawn: { pos: { x: spots[0].x + 400, y: 0, z: spots[0].z }, yaw: 0 } });
+      const targets = new TrainingTargets(host, spots, p.source.groundY), view = mountTargetsView(scene, host, targets), corner = mountTrainingCorner(scene, host, id, p.source.groundY);
+      expect(scene.meshes.length).toBe(spots.length + 1);
+      for (const m of scene.meshes) expect(m.name.startsWith('__'), `${tier} ${m.name}`).toBe(want);
+      corner.dispose(); view.dispose(); targets.dispose(); host.dispose(); scene.dispose();
+    }
+  });
+
   it('is left alone by your partner', () => {
     const save = { ...emptyAdventureSave(0), partner: sandboxPartner('creature') }, at = spots[0], y = p.source.groundY(at.x, at.z) ?? 0;
     const host = new AdventureHost({ world: withTargets(p.source, spots), save, playerSpawn: { pos: { x: at.x, y, z: at.z + 2 }, yaw: Math.PI } });

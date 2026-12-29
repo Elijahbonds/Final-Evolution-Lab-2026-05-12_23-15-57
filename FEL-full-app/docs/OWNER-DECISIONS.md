@@ -3516,3 +3516,11 @@ up: the words that ask for sex and any new line in the privacy policy, and any n
 Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
+
+## Moves in the open areas, and the spell trainer (owner 2026-12-29, on question cards from lane/open-fire)
+
+- **Your strikes, guard and spells in the city, Venice and on the coast** (`world.showMoves`): **"On everywhere"**, computers and phones. Practice gear only: no person can be hit, nothing is earned.
+- **The spell trainer's look:** **"Keep this look, no name"**. A name and lines can come later.
+- **When the trainer goes on** (`story.trainer`): **"After the phone fix"**, then on every device at once. The card said the hub plaza draws 39 meshes on a phone against a limit of 34. That limit was the
+  training yard's; the story's own is 52, and the plaza is inside it (72 draws of 86, 44 meshes of 52, 36 MB of 48, worst of twelve directions, sideways). So nothing had to be fixed and it is on.
+- **Kicks:** **"Yes, stick back + light"**. The switch is lane/fight-moves' `combat.stickStrikesV1`; open-fire's own copy goes at the join.

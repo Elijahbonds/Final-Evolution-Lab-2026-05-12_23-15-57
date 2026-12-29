@@ -60,11 +60,13 @@ async function place(id: string): Promise<void> {
       return { targets: [...h.world.actors.keys()].filter((k) => k.startsWith('target.')), err: window.__err ?? null }; })()`);
     console.log(id, JSON.stringify(info));
     if (process.argv.includes('--cost')) {   // the picture's cost beside the bag, frame by frame: run once with --show=1 and once with --show=0
-      const [x, z] = ({ venice: [17, -24], city: [627, 56], coast: [87, 14] } as Record<string, number[]>)[id];
-      console.log(id, 'COST show', arg('show', '1'), await page.evaluate(`new Promise((done) => { const h = window.__host, p = h.player, s = window.__FEL_DEV__.scene, P = WebGL2RenderingContext.prototype; let n = 0, tri = 0;
-        p.pos.x = ${x}; p.pos.z = ${z}; p.pos.y = h.world.groundY(${x}, ${z}) ?? p.pos.y; p.vel.x = p.vel.y = p.vel.z = 0; p.facingYaw = Math.PI; h.movement.reset(p.id);
-        for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { n++; tri += (k.startsWith('drawElements') ? a[1] : a[2]) / 3 * (k.endsWith('Instanced') ? a[a.length - 1] : 1); return o.apply(this, a); }; }
-        let f = 0; const d = [], t = []; const o = s.onAfterRenderObservable.add(() => { if (++f > 200) { d.push(n); t.push(tri); } n = 0; tri = 0; if (f < 260) return; s.onAfterRenderObservable.remove(o); d.sort((a, b) => a - b); t.sort((a, b) => a - b); done('draws median ' + d[30] + ' worst ' + d[59] + ', triangles median ' + Math.round(t[30]) + ', meshes ' + s.getActiveMeshes().length); }); })`));
+      const spots = ({ venice: [[17, -24], null], city: [[627, 56], [618, 50]], coast: [[87, 14], null] } as Record<string, (number[] | null)[]>)[id];   // null: where you arrive
+      console.log(id, SIZE.width, 'COST show', arg('show', '1'), await page.evaluate(`new Promise((done) => { const h = window.__host, p = h.player, s = window.__FEL_DEV__.scene, P = WebGL2RenderingContext.prototype, home = { x: p.pos.x, z: p.pos.z }, spots = ${JSON.stringify(spots)}; let n = 0, f = -240;
+        for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { n++; return o.apply(this, a); }; }
+        const at = (i) => { const q = spots[i] ? { x: spots[i][0], z: spots[i][1] } : home; p.pos.x = q.x; p.pos.z = q.z; p.pos.y = h.world.groundY(q.x, q.z) ?? p.pos.y; p.vel.x = p.vel.y = p.vel.z = 0; h.movement.reset(p.id); };
+        const cam = s.activeCamera, out = spots.map(() => ({ draws: 0, meshes: 0, dir: 0 })); at(0);
+        const look = s.onBeforeRenderObservable.add(() => { const a = Math.floor((f + 240) / 6) * Math.PI / 6, v = cam.position.clone(); cam.position.set(p.pos.x + Math.sin(a) * 6.5, p.pos.y + 3.4, p.pos.z + Math.cos(a) * 6.5); cam.setTarget(v.set(p.pos.x, p.pos.y + 1.2, p.pos.z)); cam.computeWorldMatrix(true); });
+        const o = s.onAfterRenderObservable.add(() => { f++; if (f === 0) at(0); if (f === 72) at(1); const i = f >= 72 ? 1 : 0; if (f > 0 && f % 6 >= 3 && f % 72 > 6) { const w = out[i]; if (n > w.draws) { w.draws = n; w.dir = Math.floor(f / 6) % 12; } w.meshes = Math.max(w.meshes, s.getActiveMeshes().length); } n = 0; if (f < 144) return; s.onAfterRenderObservable.remove(o); s.onBeforeRenderObservable.remove(look); done(JSON.stringify(out)); }); })`));
       return;
     }
     for (const name of takes) {
