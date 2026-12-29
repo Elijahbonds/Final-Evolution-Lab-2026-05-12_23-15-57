@@ -10862,3 +10862,13 @@ or the collisions changes, and no draw is added.
 
 Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
 at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.
+
+## The battle royale's edge (lane/br-edge, 2026-12-29; the coordinator's order, a fault in the running game)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `combat.brIslandEdge` | **1** (new) | 1: no body ends a step past the island's edge. 0: as before, one jump over the 4 m rim and a fall without end |
+
+The place is the ground's own edge (160 m) less the movement system's own 0.5 m (`SIDE_KEEP_M`): the middle of the rim's top. A run still stops at the rim
+(159 m) and a flyer at 158 m. The rule is the movement system's (`keepIn`), asked for by the royale alone. Read when a match is made; online every page has
+the default. The game server (`server/netd`) only passes messages on and carries none of these rules.

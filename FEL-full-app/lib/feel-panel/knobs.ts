@@ -5558,6 +5558,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = adds lock bracket ticks, distance readout, combo hit counter, capped hit popups and a perfect-block chime. 0 = today’s lock ring, unchanged.',
   },
   {
+    id: 'combat.brIslandEdge', group: 'Combat · bars and supers', label: 'Adventure battle royale: nobody can jump or be knocked off the island (1) / one jump over the rim was a fall without end (0)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
+    source: 'lib/babylon/adventure/br/edge.ts BR_ISLAND_EDGE',
+    hint: 'A repair. The rim, the walls and flight are as before, and the rim can still be climbed and stood on; past it there is no ground, and nobody goes there now. Read when a match starts.',
+  },
+  {
     id: 'combat.energy', group: 'Combat · bars and supers', label: 'Drive meter and Guard plus Heavy tier moves (off by default)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_ENERGY_ON',
