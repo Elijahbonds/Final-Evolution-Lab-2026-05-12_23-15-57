@@ -94,7 +94,8 @@ export function shoeRimPoints(surfaces: MaskSurface[]): number[] {
   return out;
 }
 
-export interface MaskSurface { P: ArrayLike<number>; N: ArrayLike<number>; ind: ArrayLike<number> }
+/** `sleeve`: 1 at the points that hang on an arm's bones (the tailor's garments only): nothing else of a garment can lie over a forearm or a hand. */
+export interface MaskSurface { P: ArrayLike<number>; N: ArrayLike<number>; ind: ArrayLike<number>; sleeve?: Uint8Array }
 /** `reach`, `edge` (lane/cloth-bar): how far under this cloth skin still counts, and the band kept beside a top's hem, cuffs and arm holes; absent: MASK_REACH and TOP_EDGE_MARGIN. */
 export interface MaskSlot { slot: string; surfaces: MaskSurface[]; margin?: number; reach?: number; edge?: number }
 export interface MaskInput {
@@ -198,6 +199,12 @@ function trianglesOf(s: MaskSurface): Float64Array {
   return out;
 }
 
+/** Which cloth can cover which skin, for the tailor's garments: they are fitted in the pose the body happens to hold, with a reach wide enough for folds, so an arm that hung beside the
+ *  shorts lost the skin of its forearm to them (a rival in the Dunk Contest, scripts/probes/clothes-check 2026-12-29). A forearm and a hand are covered by a sleeve alone, no part of an arm by shorts. */
+const ARM_BONES = /(Arm|Hand)/, FOREARM_BONES = /(ForeArm|Hand)/, TRUNK_BONES = /(Spine|Hips)/;
+/** Skin of the trunk that stands this far out of a tailored top (m), clear of its open edges, is still under it: at the armpit of a hanging arm the drape folds in, and the skin there stayed drawn, through the shirt. */
+const TOP_POKE_M = 0.02;
+
 /** The mask. Pure. */
 export function computeBodyMask(input: MaskInput): MaskResult {
   const { bodyP, bodyN, bodyInd } = input;
@@ -252,9 +259,11 @@ export function computeBodyMask(input: MaskInput): MaskResult {
       const cell = grid.get(key(Math.floor(x / TC), Math.floor(y / TC), Math.floor(z / TC)));
       if (!cell) { no('noCell'); continue; }
       let best: { d: number; s: number; facing: number; inside: boolean; q: ArrayLike<number> } | null = null;
+      const bw = sl.reach != null ? input.bodyBoneWeight : undefined, sleeveOnly = !!bw && bw(v, sl.slot === 'shorts' ? ARM_BONES : FOREARM_BONES) >= 0.5;
       let nearAny = Infinity;
       for (let i = 0; i < cell.length; i += 2) {
         const s = sl.surfaces[cell[i]], t = cell[i + 1], a = s.ind[t], b = s.ind[t + 1], c = s.ind[t + 2];
+        if (sleeveOnly && s.sleeve && !s.sleeve[a]) continue;
         if (quick) {
           const T = quick[cell[i]], o = t / 3 * 7;
           if (bodyN[v * 3] * T[o] + bodyN[v * 3 + 1] * T[o + 1] + bodyN[v * 3 + 2] * T[o + 2] < 0.1) continue;
@@ -283,7 +292,7 @@ export function computeBodyMask(input: MaskInput): MaskResult {
       }
       // (a shoe skips this: the boot has an inner lining whose normals face the foot, so the foot reads "in front, facing away"
       // of the nearest lining triangle — 2114 foot vertices kept that way; the bone filter already confines it to the foot)
-      if (!boneRe && best && !(best.s <= 0.002 || best.facing > 0.3)) { no('inFrontFacingAway'); continue; }   // in front and facing away: a limb beside the garment, not skin under it
+      if (!boneRe && best && !(best.s <= 0.002 || best.facing > 0.3) && !(bw && sl.slot === 'tops' && best.d <= TOP_POKE_M && bw(v, TRUNK_BONES) >= 0.5)) { no('inFrontFacingAway'); continue; }   // in front and facing away: a limb beside the garment, not skin under it
       if (sl.reach != null && best && margin > 0 && inEdgeMargin(best.q[0], best.q[1], best.q[2])) { no('inMargin'); continue; }   // lane/cloth-bar: beside a loose hem the band is measured along the cloth
       if (margin > 0) {
         let inMargin = false;
@@ -838,6 +847,13 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   scene.onAfterRenderObservable.addOnce(run);
 }
 
+/** 1 at a garment's points that hang on an arm's bones by a third or more. */
+function sleeveOf(m: Mesh): Uint8Array {
+  const mi = skinFloats(m, 'matricesIndices'), mw = skinFloats(m, 'matricesWeights'), bones = m.skeleton?.bones ?? [], arm = bones.map((b) => ARM_BONES.test(b.name)), out = new Uint8Array(m.getTotalVertices());
+  if (mi && mw) for (let v = 0; v < out.length; v++) { let w = 0; for (let k = 0; k < 4; k++) if (arm[mi[v * 4 + k]]) w += mw[v * 4 + k]; out[v] = w >= 1 / 3 ? 1 : 0; }
+  return out;
+}
+
 /** Where a body's joints are (world metres), and whether any of them has gone further than a cloth's own gap. */
 const MOVED_M = 0.004;
 function jointsNow(body: Mesh): number[] { const out: number[] = []; for (const b of body.skeleton?.bones ?? []) { const p = b.getTransformNode()?.getAbsolutePosition(); if (p) out.push(p.x, p.y, p.z); } if (!out.length) { const p = body.getAbsolutePosition(); out.push(p.x, p.y, p.z); } return out; }
@@ -880,7 +896,7 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     // can slide out, and the flared collar is what closes the Achilles strip (GPU: the male boot's back view 936 px flared vs
     // 1757 px un-flared at the hang).
     const s = skinnedWorld(m as Mesh, slot === 'shoes' ? undefined : (m as { __felFlare0?: Float32Array }).__felFlare0); const ind = wholeIndices(m); if (!s || !ind) continue;
-    (bySlot.get(slot) ?? bySlot.set(slot, []).get(slot)!).push({ P: s.P, N: s.N, ind: isTailored(m) ? ind.slice(0, outsideIndices(m, ind.length)) : ind });
+    (bySlot.get(slot) ?? bySlot.set(slot, []).get(slot)!).push({ P: s.P, N: s.N, ind: isTailored(m) ? ind.slice(0, outsideIndices(m, ind.length)) : ind, ...(isTailored(m) ? { sleeve: sleeveOf(m as Mesh) } : null) });
     if (isTailored(m)) ownCut.add(slot);
   }
   yield;   // RUNUP-STALL-5: step 2 done (the garments' skins)

@@ -30,7 +30,9 @@ said = (() => {
     for (const m of skin) { const g = posed(m); if (!g) continue; for (const i of new Set(g.I)) { const bone = (g.bones[g.main[i]] || {}).name || ''; if (!TRUNK.test(bone)) continue; const s = [g.o[i * 3], g.o[i * 3 + 1], g.o[i * 3 + 2]], n = [g.nn[i * 3], g.nn[i * 3 + 1], g.nn[i * 3 + 2]];
       if (first(s, n, FRONT) !== null) { near++; continue; } const b = first(s, n.map((v) => -v), DEEP, part(bone)); if (b === null) continue; near++; if (b > OUT) { through++; worst = Math.max(worst, b); const k = bone.replace(/^.*:/, ''); where[k] = (where[k] || 0) + 1; } } }
     const cut = (p.meshes.find((m) => /^Body/.test(m.name) && m.metadata && m.metadata.felBodyMask) || { metadata: {} }).metadata.felBodyMask;   // what bodyMask.ts took away under the clothes (triangles), and where it measured them
-    return { cut: cut ? [cut.trisBefore, cut.trisAfter, cut.hiddenBySlot, cut.measured, !!cut.baked] : null, wears: names.join(' '), near, through, share: +(through / Math.max(1, near)).toFixed(3), worstMm: Math.round(worst * 1000), where };
+    // skin of a forearm or a hand that was taken away though no sleeve covers it: a hole in the arm
+    let armGone = 0; const sleeves = p.meshes.some((m) => /jacket|top_gi|hoodie/i.test(m.name)); if (cut && cut.hidden && !sleeves) { const b = p.meshes.find((m) => m.metadata && m.metadata.felBodyMask), g = b && posed(b); if (g) for (let i = 0; i < g.n; i++) if (cut.hidden[i] && /(ForeArm|Hand)/.test((g.bones[g.main[i]] || {}).name || '')) armGone++; }
+    return { armGone, cut: cut ? [cut.trisBefore, cut.trisAfter, cut.hiddenBySlot, cut.measured, !!cut.baked] : null, wears: names.join(' '), near, through, share: +(through / Math.max(1, near)).toFixed(3), worstMm: Math.round(worst * 1000), where };
   };
   return JSON.stringify({ hero: check(me), cutAt: window.__maskAt ?? null, frozeAt: window.__froze, other: other ? { who: other.root.name, m: +far(other).toFixed(1), ...check(other) } : null, others: list.length - 1 });
 })();
