@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach, vi } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import {
   combatBarsOn,
   combatReactOn,
@@ -29,10 +29,13 @@ vi.mock('@/lib/babylon/modes/registry', () => ({
   MODES: { adventure: {} },
 }));
 
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { AdventureStoryStage } from '@/app/play/adventure/stage';
 
 describe('AdventureStoryStage Slice 2 server flag wiring (Q-1)', () => {
+  beforeEach(() => { setFeelUser(true); setFeelSession(null); setFeelOverride('combat.koBurst', 0); });   // on by its knob since 2026-12-29
   afterEach(() => {
+    resetFeelForTests();
     capturedEffects.length = 0;
     resetCombatSlice2ServerFlags();
   });
@@ -43,7 +46,7 @@ describe('AdventureStoryStage Slice 2 server flag wiring (Q-1)', () => {
     expect(combatLockHudOn()).toBe(false);
     expect(combatEnergyOn()).toBe(false);
     expect(combatCutinsOn()).toBe(false);
-    expect(combatKoBurstOn()).toBe(false);
+    expect(combatKoBurstOn()).toBe(false);   // its knob held at 0 here: what is tested is the server's flag
 
     AdventureStoryStage({
       signedIn: false,
@@ -81,6 +84,6 @@ describe('AdventureStoryStage Slice 2 server flag wiring (Q-1)', () => {
     expect(combatLockHudOn()).toBe(false);
     expect(combatEnergyOn()).toBe(false);
     expect(combatCutinsOn()).toBe(false);
-    expect(combatKoBurstOn()).toBe(false);
+    expect(combatKoBurstOn()).toBe(false);   // its knob held at 0 here: what is tested is the server's flag
   });
 });

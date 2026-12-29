@@ -101,8 +101,8 @@ describe('the owner’s words', () => {
     const h = page('empty'), me = h.slice(h.indexOf('id="about-you"'));
     expect(me).toContain('>Compare me with:</legend>');
     expect([...me.matchAll(/type="radio"[^>]*value="(\w+)"/g)].map((m) => m[1]).join(' / ')).toBe('women / men / both');
-    expect(me).toContain('>Stays on this phone. You can change or clear it any time.</p>');
-    expect(me).toContain('>Body weight, only to show a lift against it. Stays on this phone.</label>');
+    expect(me).toContain('>Stays on this device. You can change or clear it any time.</p>');
+    expect(me).toContain('>Body weight, only to show a lift against it. Stays on this device.</label>');
     expect(me).not.toContain('checked=""');
   });
 });

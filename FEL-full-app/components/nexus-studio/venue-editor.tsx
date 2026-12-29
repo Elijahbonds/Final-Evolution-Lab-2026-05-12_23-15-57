@@ -96,7 +96,7 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
     if (!venue) return;
     const p = at ?? vp.current?.focusPoint() ?? [0, 0, 0];
     const t = snapTransform({ p, ry: 0, s: 1 }, snap);
-    const r = placeItem(venue, item, t.p);
+    const r = placeItem(venue, item, t.p, !!at);   // lane/homes-cities: dropped by hand = exactly there
     run(r.cmd); setSelected(r.id);
   }, [venue, snap, run, setSelected]);
 

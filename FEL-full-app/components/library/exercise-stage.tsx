@@ -60,7 +60,7 @@ export interface ExerciseStageProps {
   speed?: number;
   paused?: boolean;
   onPhase?: (p: Phase | null) => void;
-  /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 0) what its hands hold is drawn (a bar, dumbbells,
+  /** lane/workout-moves: the exercise's own equipment list. With `library.heldGear` on (ships 1) what its hands hold is drawn (a bar, dumbbells,
    *  kettlebells); left out or off, the hands close and nothing is drawn. */
   equipment?: readonly string[];
 }
@@ -210,7 +210,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     if (!ms) {
       ms = PROP_SHAPES[k].map((b, i) => {
         // DEMO-LOOPS: a roller is a cylinder laid across the body (its axis along x)
-        const m = b.cyl
+        const m = b.ball ? MeshBuilder.CreateSphere(`libraryProp_${k}_${i}`, { diameter: b.h, segments: 20 }, scene) : b.cyl
           ? MeshBuilder.CreateCylinder(`libraryProp_${k}_${i}`, { height: b.w, diameter: b.h, tessellation: 20 }, scene)
           : MeshBuilder.CreateBox(`libraryProp_${k}_${i}`, { width: b.w, height: b.h, depth: b.d }, scene);
         // (the body's +x is the stage's −x: the spawned root carries the importer's mirror — measured on the live rig)

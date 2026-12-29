@@ -158,7 +158,7 @@ export const COMBAT_REACT_ON = 0;
 export const COMBAT_LOCK_HUD_ON = 0;
 export const COMBAT_ENERGY_ON = 0;
 export const COMBAT_CUTINS_ON = 0;
-export const COMBAT_KO_BURST_ON = 0;
+export const COMBAT_KO_BURST_ON = 1;   // owner 2026-12-29
 
 export interface CombatSlice2ServerFlags {
   combatBars?: boolean;

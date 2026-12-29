@@ -13,9 +13,10 @@ import { HighlightsSection } from './highlights-section';
 import { PrivacySection } from './privacy-section';
 import { Chip } from '@/components/ui/fel/chip';
 import { t } from '@/lib/i18n';
-import { LazyBodyBadge, LazyBodyRows } from '@/components/prq-real/lazy';
+import { LazyBodyBadge, LazyBodyRows, LazyNextMove } from '@/components/prq-real/lazy';
 import type { BodyWho } from '@/components/prq-real/use-body';
 import { PROFILE_NAV } from '@/lib/prq-real/nav';
+import type { Doors } from '@/lib/prq-real/nextMove';
 import { Section } from './section';
 
 const SHORTCUTS = [
@@ -40,18 +41,21 @@ export function ProfileActions() {
 }
 
 /** `poster`: the device key for the athlete's kept picture (app/profile/page.tsx; lib/profile-v2/athletePoster.ts). */
-export function ProfileBody({ data, poster = null, body }: {
+export function ProfileBody({ data, poster = null, body, doors }: {
   data: ProfileV2Data; poster?: PosterKey | null;
   /** PRQ-REAL (prq.realOn 1): whose body rating this is; null for under 13. Left out: the page as it is today. */
   body?: BodyWho | null;
+  /** prq.coachSignals 1: the training this account can open, for "What to do next". Left out: no such card. */
+  doors?: Doors;
 }) {
   const showEmpty = isP7ClearResultsEmptyOn() && data.stats.modes.length === 0 && data.highlights.pinned.length === 0;
   return (
     <>
       <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />} />
+      {body && doors && <LazyNextMove who={body} nav={PROFILE_NAV} doors={doors} />}
       {body && (
-        <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this phone.'} accent="var(--fel-cyan)">
-          <LazyBodyRows who={body} nav={PROFILE_NAV} />
+        <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this device.'} accent="var(--fel-cyan)">
+          <LazyBodyRows who={body} nav={PROFILE_NAV} noNext={!!doors} />
         </Section>
       )}
       {showEmpty && (

@@ -31,7 +31,7 @@
 // Pure: no fetch, no DOM, no Babylon. The prompt words live here too, so the server route stays a thin, testable shell.
 
 import type { Command, Op } from './commands';
-import { catalog, catalogItem, instantiate } from './catalog';
+import { aiCatalog, aiCatalogItem, instantiate } from './catalog';
 import {
   LIMITS, OBJECT_TYPES, clampNum, newId, sanitizeObject, sanitizeVenue, wrapAngle,
   type StudioCharacter, type StudioObject, type StudioObjectType, type StudioScript, type StudioStamp, type StudioVenue, type V3, type VenueSettings,
@@ -197,7 +197,7 @@ export function sanitizeAiEdits(answer: unknown): SanitisedEdits {
       continue;
     }
     if (op !== 'place' && op !== 'row') { dropped++; continue; }
-    const item = typeof own(e, 'item') === 'string' ? catalogItem(own(e, 'item') as string) : null;
+    const item = typeof own(e, 'item') === 'string' ? aiCatalogItem(own(e, 'item') as string) : null;
     if (!item) { dropped++; continue; }
     const yaw = yawOf(own(e, 'yaw')), scale = num(own(e, 'scale'), 0.25, 4, 1), name = label(own(e, 'name')), set = objectSet(own(e, 'set'));
     const points: V3[] = [];
@@ -316,7 +316,7 @@ export function compileAiEdits(v: StudioVenue, edits: readonly AiEdit[], prompt:
       continue;
     }
     if (v.objects.length - removed.size + placed >= LIMITS.objects) break;
-    const item = catalogItem(e.item);
+    const item = aiCatalogItem(e.item);
     if (!item) continue;
     const base = instantiate(item, e.at, e.yaw) as unknown as Record<string, unknown>;
     // only the fields this object's kind has survive sanitizeObject (a stand's rows, a fixture's height, a prop's colour)
@@ -366,7 +366,7 @@ export function describeEdit(e: AiEdit): string {
     const turn = Math.round((e.yaw * 180) / Math.PI);
     return `Stamp “${e.stamp}” at (${e.at[0].toFixed(1)}, ${e.at[2].toFixed(1)})${turn ? `, turned ${turn}°` : ''}`;
   }
-  const item = catalogItem(e.item);
+  const item = aiCatalogItem(e.item);
   return `Place ${e.name ?? item?.label ?? e.item} at (${e.at[0].toFixed(1)}, ${e.at[2].toFixed(1)})`;
 }
 
@@ -414,7 +414,7 @@ const ENUMS = 'mood: goldenHour|daylight|dojoWarm|nightGame|alpine|overcast|dusk
 
 /** The system words: the closed vocabulary, the frame, the catalog's ids. */
 export function aiVenueSystem(): string {
-  const ids = catalog().map((c) => c.id).join(', ');
+  const ids = aiCatalog().map((c) => c.id).join(', ');
   return [
     'You are CELL inside Nexus Studio. You dress a sports venue by answering with JSON ONLY: {"edits":[...]} — no prose, no code.',
     'Edits (nothing else is read):',

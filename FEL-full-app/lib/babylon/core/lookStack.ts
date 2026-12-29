@@ -28,6 +28,7 @@ import { autoInk, inkStyleFor, noteInkMood } from '../visual/AnimeInk';
 import { mountLetterbox } from '../visual/Letterbox';
 import { installPhoneActiveTrim } from '../scene/phoneTrim';   // lane/owner-1016: a phone's active list leaves out the loaders' empty roots
 import { hintRouteMode } from './webgpuRoute/modeAllow';   // quality pass 27
+import { setRunningMode } from './runningMode';
 import { noteEngineOnScene } from './webgpuRoute/engineNote';   // quality pass 27: the live engine's note, badge and proof recorder (all off by default)
 import { installPhoneTextureCap } from '../scene/phoneTextureCap';   // phone-perf: model textures ≤ 1024² on a phone
 
@@ -93,6 +94,7 @@ export async function mountLookStack(o: LookStackOpts): Promise<LookStack> {
   // In the shared look stack so the Studio's phone preview counts the same texture memory a mode does.
   installPhoneTextureCap(engine, tier, undefined, o.modeId);   // hoops-p08: + the mode, for the far vehicles' cap
   installPhoneActiveTrim(scene, tier);   // lane/owner-1016 (2026-10-16): empty `__root__` meshes leave the active list on a phone; no pixel changes (phoneTrim.ts)
+  setRunningMode(o.modeId);
   scene.metadata.felModeId = o.modeId;      // read by kit.applyKit for the sport's default kit (owner decision 2026-09-05)
   noteEngineOnScene(scene, engine, o.modeId, tier);   // quality pass 27: which engine is live (nothing unless the WebGPU route, its badge or a proof run asked)
   o.onScene?.(scene, { engine, fit, tier });

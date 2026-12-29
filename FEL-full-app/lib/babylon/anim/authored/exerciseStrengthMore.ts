@@ -33,11 +33,11 @@ const neckFront: Builder = (scene, sk) => {
   const back: Pose = { ...TALL, rel: { Left: [0.08, 0.13, -0.09], Right: [-0.08, 0.13, -0.09] }, poles: bothDir(1, 0.1, 0.1) };
   return run(scene, sk, 'ex_neck_hold_front', 6.4, [at(front, 0, true), at(front, 2.2, true), at(side, 2.75), at(back, 3.3, true), at(back, 5.3, true), at(side, 5.85)], true);
 };
-/** The same against the side of the head: one hand, then the other. */
+/** The same against the side of the head: one hand, then the other, the elbow low so the hand lies up along the temple (it lay across the jaw). */
 const neckSide: Builder = (scene, sk) => {
   const p = (s: 'Left' | 'Right' | null): Pose => {
-    const rel: Pair = { Left: s === 'Left' ? [0.03, 0.12, 0.07] : [-0.07, -0.535, 0.03], Right: s === 'Right' ? [-0.03, 0.12, 0.07] : [0.07, -0.535, 0.03] };
-    return { ...TALL, rel, poles: { Left: s === 'Left' ? [-1, -0.2, 0.2] : HANG_POLES.Left, Right: s === 'Right' ? [1, -0.2, 0.2] : HANG_POLES.Right } };
+    const rel: Pair = { Left: s === 'Left' ? [0.015, 0.115, 0.05] : [-0.07, -0.535, 0.03], Right: s === 'Right' ? [-0.015, 0.115, 0.05] : [0.07, -0.535, 0.03] };
+    return { ...TALL, rel, poles: { Left: s === 'Left' ? [-0.45, -1, 0.35] : HANG_POLES.Left, Right: s === 'Right' ? [0.45, -1, 0.35] : HANG_POLES.Right } };
   };
   return run(scene, sk, 'ex_neck_hold_side', 6.8, [at(p('Right'), 0, true), at(p('Right'), 2.2, true), at(p(null), 3.0, true), at(p(null), 3.4, true), at(p('Left'), 4.2, true), at(p('Left'), 6.0, true), at(p(null), 6.4)], true);
 };
@@ -131,7 +131,7 @@ export const STRENGTH_MORE_BUILDERS: readonly [string, Builder][] = [
   // from the forearms the elbows straighten over hands that stay where they are
   two('ex_plank_press_up', FOREARM, { ...FOREARM, ...plank(0.53), feet: FOREARM.feet, hands: FOREARM.hands, poles: bothDir(0.2, 0, -1) }, [0.8, 0.3, 1.1, 0.3]),
   ['ex_oblique_crunch', obliqueCrunch], ['ex_sissy_squat', sissy], ['ex_around_world', worlds],
-  two('ex_incline_triceps', ON_INCLINE({ Left: [0.08, 0.52, -0.11], Right: [-0.08, 0.52, -0.11] }, bothDir(0.3, 0.6, 0.8)), ON_INCLINE({ Left: [0.08, 0.16, -0.36], Right: [-0.08, 0.16, -0.36] }, bothDir(0.3, 1, 0.2)), [1.0, 0.2, 0.9, 0.3]),
+  two('ex_incline_triceps', ON_INCLINE({ Left: [0.08, 0.52, -0.11], Right: [-0.08, 0.52, -0.11] }, bothDir(0.3, 0.6, 0.8)), ON_INCLINE({ Left: [0.08, 0.27, -0.33], Right: [-0.08, 0.27, -0.33] }, bothDir(0.3, 1, 0.2)), [1.0, 0.2, 0.9, 0.3]),
   two('ex_skull_behind', lie({ hands: both(0.12, 1.08, -0.52), poles: bothDir(0.2, 0.6, 0.6) }), lie({ hands: both(0.11, 0.70, -0.82), poles: bothDir(0.15, 1, 0.1) }), [1.0, 0.2, 0.9, 0.35]),
   two('ex_skull_chin', lie({ hands: both(0.12, 1.10, -0.46), poles: bothDir(0.2, 0.2, 1) }), lie({ hands: both(0.11, 0.80, -0.57), poles: bothDir(0.25, 0.5, 1) }), [0.9, 0.2, 0.9, 0.35]),
 ];

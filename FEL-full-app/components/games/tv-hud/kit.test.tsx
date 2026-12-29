@@ -406,7 +406,7 @@ describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the 
   });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
-      for (const m of ['tennis', 'sprint', 'brainbrawl']) {   // was karate / tennis / who_scene_it until those two joined the list (2026-12-29); before that the kart (2026-12-27)
+      for (const m of ['karate', 'tennis', 'sprint', 'brainbrawl']) {   // the karate run stays outside (owner, 2026-12-29); Spot the Scene joined the list that day, the kart on 2026-12-27
         expect(inGameKitFor(m), m).toBe(false);
         expect(card(m, 'paused'), m).toContain(PAUSED_HEADLINE);
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');

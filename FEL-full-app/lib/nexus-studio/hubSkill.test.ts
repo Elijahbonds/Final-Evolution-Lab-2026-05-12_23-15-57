@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { aiVenueSystem } from './aiEdits';
 import { aiModeSystem } from './aiModeEdits';
-import { catalog } from './catalog';
+import { aiCatalog as catalog } from './catalog';   // lane/homes-cities: what the AI and the Hub are given (buildings are placed by hand only)
 import { HUB_LIMITS, parseHubRequest, reviewHubRequest } from './hubRequest';
 import { HUB_SKILL_AGENTS, hubSkillFile, hubSkillText, hubTargetLines } from './hubSkill';
 import { RULE_KINDS } from './modeRules';

@@ -1,6 +1,6 @@
 /**
- * TRAINING TARGETS (lane/open-fire; the owner's "making sure we can fire everything in the open world"). Part of `world.showMoves`, 0 as
- * shipped: a punching bag and two dummies on open ground in Venice, in the city's square and on the coast's beach, so a strike or a spell
+ * TRAINING TARGETS (lane/open-fire; the owner's "making sure we can fire everything in the open world"). Part of `world.showMoves`
+ * (on, owner 2026-12-29): a punching bag and two dummies on open ground in Venice, in the city's square and on the coast's beach, so a strike or a spell
  * has something to land on where nobody is a fighter. A hit is real (the combat's own hit test, its spark and its sound, the bag leans)
  * and it is all there is: a target never falls, never hits back, and gives nothing — no XP, no special meter, no bond.
  *

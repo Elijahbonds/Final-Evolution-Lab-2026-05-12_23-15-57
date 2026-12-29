@@ -30,7 +30,7 @@ const SHOW = /^(Body|Hair_buzz|Hair_ponytail|Kit_shoes_shoes_evo|Kit_shorts_shor
   for (const spec of rest) {
     const [, clip, n = '5', gear] = /^([a-z0-9_]+)(?::(\d+))?(?:@(\w+))?$/.exec(spec)!, g = build(clip); if (!g) { console.error('no clip', clip); continue; }
     held?.show(clip, (gear as never) ?? null);
-    const box = DEMO_PROPS[clip] ? PROP_SHAPES[DEMO_PROPS[clip]].map((b, i) => { const m = b.cyl ? MeshBuilder.CreateCylinder(`prop${i}`, { height: b.w, diameter: b.h, tessellation: 20 }, scene) : MeshBuilder.CreateBox(`prop${i}`, { width: b.w, height: b.h, depth: b.d }, scene); m.position.set((b.x ?? 0), b.y, b.z); m.rotation.x = b.rx ?? 0; if (b.cyl) m.rotation.z = Math.PI / 2; return m; }) : [];
+    const box = DEMO_PROPS[clip] ? PROP_SHAPES[DEMO_PROPS[clip]].map((b, i) => { const m = b.ball ? MeshBuilder.CreateSphere(`prop${i}`, { diameter: b.h, segments: 12 }, scene) : b.cyl ? MeshBuilder.CreateCylinder(`prop${i}`, { height: b.w, diameter: b.h, tessellation: 20 }, scene) : MeshBuilder.CreateBox(`prop${i}`, { width: b.w, height: b.h, depth: b.d }, scene); m.position.set((b.x ?? 0), b.y, b.z); m.rotation.x = b.rx ?? 0; if (b.cyl) m.rotation.z = Math.PI / 2; return m; }) : [];
     for (let k = 0; k < +n; k++) {
       const f = g.from + ((g.to - g.from) * k) / Math.max(1, +n - 1);
       for (const [nd, b] of bf.bind) { nd.position.copyFrom(b.p); nd.rotationQuaternion = b.q.clone(); }
