@@ -61,10 +61,10 @@ export function streetRoofs(): (x: number, z: number) => number | null {
 /** The street's real walls and things in the city's walkable world: one list a building, looked at only near it. */
 export function withStreetWorld<W extends HubWorld>(world: W, plain: readonly PieceContent[] = []): W & { street: StreetWorldHook } {
   const roofs = plain.flatMap((q) => q.buildings.filter(plainBlock).map((b) => roofThings(b).map((r, i) => block(`${b.id}.roof.${i}`, r.minX, r.maxX, r.minZ, r.maxZ, r.y1, r.y0)))).filter((p) => p.length);   // what blockDress stands on their roofs
-  const src = world.source, all = [...STREET.map((b) => walkPieces(b.make(), b, b.spot)), ...roofs].map((p) => { return { p, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
+  const src = world.source, all = [...STREET.map((b) => walkPieces(b.make(), b, b.spot)), ...roofs].map((p, i) => { return { p, roof: i >= STREET.length, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
   const hook: StreetWorldHook = { over: false }, roof = streetRoofs();
   const source: WorldSource = {
-    groundY: (x, z) => { let y = src.groundY(x, z); if (hook.over) { const r = roof(x, z); if (r !== null && (y === null || r > y)) return r; } for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y)) y = p.top; return y; },
+    groundY: (x, z) => { let y = src.groundY(x, z); const under = y; if (hook.over) { const r = roof(x, z); if (r !== null && (y === null || r > y)) return r; } for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y) && !(b.roof && (under ?? 0) < (p.y0 ?? 0) - 1)) y = p.top; return y; },   // what stands on a roof is only there where the roof is: a building you walked into (hollow.ts) has none over its floor
     clear: (a, c) => {
       if (!src.clear(a, c)) return false;
       const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z);

@@ -2,7 +2,7 @@
 
 **Ready to merge: the head of `lane/homes-cities`.** Green here at `7b981cdc9`: types, 240 script suites, 39,237 unit tests (72 skipped, as before); the head adds only this line. It merges without
 a conflict into `lane/finish-release` and `lane/join-16`. The two door lists that were red at `24a187d3e` are right again as they were, because the switches are 0.
- Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`, and the seven new ones below. The owner,
+ Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`, and the new ones below. The owner,
 2026-12-29: homes, the street and the walk-in doors stay built and off for players, no home is kept on an account, and all of it is decided in one review. This replaces the switch-on this file named
 for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`).
 
@@ -12,6 +12,20 @@ for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`
   looks as it did; the hairline is whole again too. **Shared file: worth a look in a fight.** On WebGPU, as before.
 - **Room in the city on a phone** (`city.veniceFar` 1), below.
 - **Standing still** (the earlier repair, already in the release).
+
+## 2026-12-29, last: the Corner Store (`homes.cornerDoor`, ships 0; sheet 21)
+
+Walked into like the other older rooms: its doors open as you come, its front and awning let go over the camera, its own card is at the counter. It is the one old room whose door looks south, so it has its own
+path (`hollowSouthOf`); `hollowOf` still answers thirteen. Phone, worst of eight ways: 66 draws / 42 meshes at the door, 60 / 37 inside (row 76 / 56), with the street and the keepers on.
+
+**Two mistakes of mine mended on the way, both behind switches at 0:**
+- The people at the older rooms' desks (`homes.doorsFolk`) were drawn as the flat picture of a far crowd, nearly black. They are bodies now, in all ten rooms.
+- With `homes.city` and a walked-into building together, what stands on its roof was solid down on the floor of the room. It counts only where there is a roof under it.
+
+**The other nine old rooms cannot be walked into as they are:** the arcade, the clubhouse, the arena, the banners, the two Cedar gyms and the lift are stands with no building behind them; the climbing walls' front has no
+doorway; the garage's building is 6 m deep for a room of 14. Each needs a building of its own first, and where buildings go is the owner's to say.
+**What is left in this lane needs somebody else:** the party server for visits, the owner for where the eleven new kinds stand, and the Hub together with the AI builder's list (the Hub pins its text by a hash).
+**New numbers [TUNE]:** `SOUTH_DOOR` (`hollow.ts`), `SHOP_M` (`hollowView.ts`). **Test:** `cornerDoor` (new file; no existing test edited).
 
 ## 2026-12-29, later: the remaining phases, built and switched off
 
@@ -35,7 +49,6 @@ The Coast with the home on it: 133 / 69 in the yard, 119 / 54 inside (row 164 / 
 - **Visits need the party server put out again.** Its new message, `p_home`, is in `server/netd/src/together.ts` and does nothing until then; an older server is left alone. To see each other, `city.presence` too.
   Tried here against the server's own rules in the test, and the house swap in the page; **not on two phones.** `PARTY_FEATURES` names nothing new, because existing tests pin that list: the page learns by asking.
 - **Where the eleven kinds stand in the city** is the owner's to say. None does.
-- **The Corner Store's door** is not walked into yet. It is the only one that faces south, and `hollow.test.ts` pins the list at thirteen rooms; existing tests were not to be edited.
 - `homes.unlocks` reads training weeks from `/api/training-days` (signed in, and only while that record is on); without it the story is the road. On the Coast the weeks are known only if the page had them
   when it loaded; the chapter always counts.
 

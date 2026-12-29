@@ -22,5 +22,5 @@ export function keeperAt(h: Hollow): { x: number; z: number; yaw: number } | nul
 }
 export function keeperSeats(h: Hollow, part: DayPart, phone: boolean): Seat[] {
   const k = part === 'night' ? null : keeperAt(h); let n = 0; for (const c of h.id) n = (n * 31 + c.charCodeAt(0)) % 997;
-  return k ? [{ stand: 'home_shop_folk', pos: [k.x, 0.02, k.z], yaw: k.yaw, posture: 'standing', row: 0, along: 0, body: phone ? 0 : n & 3, phase: (n * 0.618) % 1 } as Seat] : [];
+  return k ? [{ stand: 'home_shop_folk', pos: [k.x, 0.02, k.z], yaw: k.yaw, posture: 'standing', row: 0, along: 0, body: phone ? 0 : n & 3, phase: (n * 0.618) % 1, dist: 0 }] : [];
 }

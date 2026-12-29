@@ -25,6 +25,8 @@ export const HOMES_COAST = 0;
 export const HOMES_NIGHT = 0;
 /** homes.doorsFolk: 1 = somebody at the desk of the city's older rooms you walk into (homes.doors), by day. */
 export const HOMES_DOORS_FOLK = 0;
+/** homes.cornerDoor: 1 = the Corner Store is walked into too, by its south door (homes.doors). */
+export const HOMES_CORNER_DOOR = 0;
 /** homes.account: 1 = a home may also be kept on the account. 0 until the owner answers (docs/HOMES-CITIES-PLAN.md section 12). */
 export const HOMES_ACCOUNT = 0;
 
@@ -42,4 +44,5 @@ export const homesCoastOn = (): boolean => homesOn() && feel('homes.coast', HOME
 /** How far on the windows' light is, 0 day .. 1 night. [TUNE] the evening's half */
 export const homesNight = (part: string): number => (feel('homes.night', HOMES_NIGHT) < 0.5 ? 0 : part === 'night' ? 1 : part === 'evening' ? 0.6 : 0);
 export const homesDoorsFolkOn = (): boolean => homesDoorsOn() && feel('homes.doorsFolk', HOMES_DOORS_FOLK) >= 0.5;
+export const homesCornerDoorOn = (): boolean => homesDoorsOn() && feel('homes.cornerDoor', HOMES_CORNER_DOOR) >= 0.5;
 export const homesAccountOn = (): boolean => homesOn() && feel('homes.account', HOMES_ACCOUNT) >= 0.5;

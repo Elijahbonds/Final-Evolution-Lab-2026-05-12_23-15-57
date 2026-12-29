@@ -226,4 +226,5 @@ which colours) with your account so it follows you to a new device. You can dele
 - **Built after that (2026-12-29), every one behind a switch at 0:** a second floor and stairs (`homes.upstairs`), what a bigger home is earned by (`homes.unlocks`), the other eleven templates
   (`homes.nexus`), visits by party invitation (`homes.visits`, waits for the party server), the coast plot (`homes.coast`), light in the windows (`homes.night`), somebody at the older rooms' desks
   (`homes.doorsFolk`). `docs/handoff/homes-cities.md` has the pictures, the phone's numbers and what waits for whom.
-- **Not built:** the Corner Store's walk-in door, the partner walking home with you in the city, a lighter far version of the house (its cost never asked for one).
+- **Then the Corner Store's walk-in door** (`homes.cornerDoor` 0).
+- **Not built:** the partner walking home with you in the city, a lighter far version of the house (its cost never asked for one).

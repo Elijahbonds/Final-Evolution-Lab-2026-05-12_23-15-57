@@ -10782,6 +10782,7 @@ Built and tested, all 0: the owner decides these switch-ons in one review (2026-
 | `homes.coast` | **0** | 1 = a second plot on the Coast, behind the beach north of the town, facing the sea: a home of its own, kept beside the first. 0 = the Coast exactly as it was |
 | `homes.night` | **0** | 1 = the windows of your home and the street glow in the evening and at night. 0 = daylight glass at every hour |
 | `homes.doorsFolk` | **0** | 1 = one person at the desk of the older rooms you walk into, by day (needs `homes.doors`). 0 = an empty desk, as before |
+| `homes.cornerDoor` | **0** | 1 = the Corner Store is walked into as well (needs `homes.doors`). 0 = its card and a fade, as before |
 | `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
 
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)

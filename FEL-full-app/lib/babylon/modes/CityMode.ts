@@ -79,8 +79,8 @@ import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPres
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 // lane/homes-cities (homes.on, ships 0 = nothing constructed): your home on its plot in Stormside, its inside, its build tool
-import { homesBuildOn, homesDoorsFolkOn, homesDoorsOn } from '@/lib/homes/knobs';
-import { hollowOf } from '@/lib/homes/hollow';
+import { homesBuildOn, homesCornerDoorOn, homesDoorsFolkOn, homesDoorsOn } from '@/lib/homes/knobs';
+import { hollowOf, hollowSouthOf } from '@/lib/homes/hollow';
 import { mountHollows, type CityHollows } from '@/lib/homes/hollowView';
 import { mountCityHome, type CityHome } from '@/lib/homes/cityHome';
 import { homeDoorSpot, withHomeWorld, type HomeWorldHook } from '@/lib/homes/plot';
@@ -268,7 +268,7 @@ export const CITY_EXTENSION: HubExtension = {
     const doors = withLifeDrained(cityDoorsLive(cityDoorsOn()));   // lane/city-c2: the switches, and the life level (world.lifeOn) read once; lane/city-c8: the Radio Tower's
     // lane/city-c3: cityRings; the services' rings drawn only on the near pieces (cityView nearRings)
     // lane/homes-cities (homes.doors 0 = none): the rooms that stand in their own buildings; no ring, card or fade of theirs is left
-    const cityBuildings = homesDoorsOn() ? cityPieces(doors).flatMap((p) => p.buildings) : [], walkable = cityBuildings.length ? roomDoorsOf(doors).filter((d) => hollowOf(d, cityBuildings)) : [], walkedInto = new Set(walkable.map((d) => d.id));
+    const cityBuildings = homesDoorsOn() ? cityPieces(doors).flatMap((p) => p.buildings) : [], walkable = cityBuildings.length ? roomDoorsOf(doors).filter((d) => hollowOf(d, cityBuildings) ?? (homesCornerDoorOn() ? hollowSouthOf(d, cityBuildings) : null)) : [], walkedInto = new Set(walkable.map((d) => d.id));
     const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors), nearRings: new Set(cityServiceDoors(doors).map((d) => d.id)), closeRings: { ids: new Set(cityArtsDoors(doors).map((d) => d.id)), r: ARTS_RING_SHOW_M } });   // lane/city-c4a: the arts' rings only close by
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
@@ -313,7 +313,7 @@ export const CITY_EXTENSION: HubExtension = {
     }) : null;
     const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), marks: wallMarks(doors), parent: view.root, tier, world: (hub.world as HubWorld & { street?: StreetWorldHook }).street, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     /** Under a roof of ours: your home, a street building. The city goes on round you: only the ride, the greetings and the saved place ask. */
-    const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, ...(homesDoorsFolkOn() ? { people: tier } : {}), away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, south: homesCornerDoorOn(), ...(homesDoorsFolkOn() ? { people: tier } : {}), away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     const indoors = (): boolean => !!home?.indoors() || !!street?.indoors() || !!hollows?.indoors();
     let wasIn = false, rodeIn = false, rideAgain = 0;
     if (street || hollows) streetPeople = () => (street?.people() ?? 0) + (hollows?.people() ?? 0);

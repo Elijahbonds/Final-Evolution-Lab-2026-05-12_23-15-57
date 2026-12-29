@@ -4662,6 +4662,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs homes.doors. One person a room, by day; they count toward a phone\'s six.',
   },
   {
+    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_CORNER_DOOR',
+    hint: 'Needs homes.doors. The only old room whose door looks south.',
+  },
+  {
     id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
     hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',
