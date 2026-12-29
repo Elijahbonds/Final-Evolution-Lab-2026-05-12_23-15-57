@@ -8,7 +8,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../anim/boneLookup';
-import { cleanRiggingOn } from './cleanRiggingSwitch';
+import { cleanRiggingOn, dunkIsLocked } from './cleanRiggingSwitch';
 import { sinkHipsKeepFeet, sinkRig } from '../anim/legSink';
 import { bendLegsUnder, plainLeg } from './legLift';
 
@@ -212,7 +212,7 @@ export function mountCleanRigging(
   floorY = 0,
   parts: CleanRiggingParts | null = null,
 ): CleanRiggingHandle | null {
-  if (!parts && !cleanRiggingOn()) return null;
+  if (dunkIsLocked(scene) || (!parts && !cleanRiggingOn())) return null;
 
   const hipsNode = boneNode(skeleton, 'Hips');
   const footNodes = FOOT_BONES
