@@ -142,7 +142,8 @@ function onTriangle(px: number, py: number, pz: number, P: ArrayLike<number>, a:
 
 /** Every open edge point of a slot's surfaces, with vertices welded by position (garments are split along UV seams, and the
  *  shoe's sole is a separate mesh cut from the same vertices — index edges alone called nearly every vertex an edge). */
-export function openEdgePoints(surfaces: MaskSurface[]): number[] {
+/** step (m): points along each edge as well, no further apart than this; without it the edge's corners only. */
+export function openEdgePoints(surfaces: MaskSurface[], step = Infinity): number[] {
   const wid = new Map<string, number>(), pos: number[] = [], count = new Map<string, number>();
   const weld = (P: ArrayLike<number>, v: number) => { const k = key(Math.round(P[v * 3] / 5e-4), Math.round(P[v * 3 + 1] / 5e-4), Math.round(P[v * 3 + 2] / 5e-4)); let id = wid.get(k); if (id === undefined) { id = pos.length / 3; wid.set(k, id); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } return id; };
   for (const s of surfaces) for (let t = 0; t + 2 < s.ind.length; t += 3) {
@@ -151,6 +152,10 @@ export function openEdgePoints(surfaces: MaskSurface[]): number[] {
   }
   const out: number[] = []; const seen = new Set<number>();
   for (const [k, c] of count) if (c === 1) for (const s of k.split(':')) { const v = +s; if (!seen.has(v)) { seen.add(v); out.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); } }
+  if (Number.isFinite(step)) for (const [k, c] of count) if (c === 1) {
+    const [a, b] = k.split(':').map(Number), d = [0, 1, 2].map((q) => pos[b * 3 + q] - pos[a * 3 + q]), n = Math.ceil(Math.hypot(d[0], d[1], d[2]) / step);
+    for (let i = 1; i < n; i++) out.push(pos[a * 3] + d[0] * i / n, pos[a * 3 + 1] + d[1] * i / n, pos[a * 3 + 2] + d[2] * i / n);
+  }
   return out;
 }
 
@@ -193,7 +198,7 @@ export function computeBodyMask(input: MaskInput): MaskResult {
         }
       }
     });
-    const edges = margin > 0 ? openEdgePoints(sl.surfaces) : [];
+    const edges = margin > 0 ? openEdgePoints(sl.surfaces, sl.reach != null ? 0.006 : undefined) : [];   // a phone's collar has corners 3 cm apart: throat skin between two of them was taken for covered (lane/cloth-bar)
     // a caller that names its own margin gets exactly that band (the waistband fit reads a short under a tee at 0.1 mm);
     // the slot default widens a top's hem and cuffs
     const em = sl.margin != null ? { of: new Float64Array(edges.length / 3).fill(margin), max: margin } : edgeMargins(edges, sl.slot, margin, sl.surfaces, sl.edge);

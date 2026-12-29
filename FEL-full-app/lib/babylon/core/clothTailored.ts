@@ -12,8 +12,8 @@ import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for on
 import type { SetGarment } from './kitGarmentSet';
 import { foldsOn } from './clothFolds';
 
-/** art.clothTailored: 1 = jersey, T-shirts and court shorts from the tailor on the two kit bodies; 0 = as before (shipped). */
-export const CLOTH_TAILORED = 0;
+/** art.clothTailored: 1 = jersey, T-shirts and court shorts from the tailor on the two kit bodies and the rivals (shipped; the owner's yes of 2026-12-29, docs/OWNER-DECISIONS.md); 0 = as before. */
+export const CLOTH_TAILORED = 1;
 export const clothTailoredOn = (): boolean => (urlLook('art.clothTailored') ?? feel('art.clothTailored', CLOTH_TAILORED)) >= 0.5;
 
 /** Pure: the tailored set a kit body file takes: the phone's for a phone file and for the first far copy (the farther ones keep what they have: a few hundred triangles). Quality-phase copies of a body (another

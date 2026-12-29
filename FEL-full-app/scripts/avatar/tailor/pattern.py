@@ -22,6 +22,7 @@ def tape(d, ys, S=None, half=.010, arm=.35, extra=None):
         out.append(ConvexHull(pts).area)
     return np.array(out)
 
+from scipy.ndimage import gaussian_filter1d
 LEGS, RIBBED = ('shorts', 'joggers'), ('sweat', 'joggers')      # what goes on the legs; what ends in a deep knit rib at wrist, waist or ankle
 BAND = {'neck': .018, 'arm': .012, 'hem': .020, 'waist': .036, 'cuff': .018}; RIB = .050      # how deep each edge's own piece is, metres
 SEWN = ('seam', 'centre', 'set', 'top')
@@ -96,16 +97,25 @@ def redraft_sleeve(p, ease=(.05, .10)):
 ANKLE = .118
 def cut_shorts(d, hem=HEM):
     long = hem < .4; off = (lambda p: curve(p[:, 1], [.10, .20, .33, .49, .60, .75, .90, 1.04], [.006, .008, .010, .014, .015, .013, .007, .006])) if long else (lambda p: curve(p[:, 1], [.50, .57, .70, .84, .93, 1.04], [.022, .020, .015, .010, .006, .006])); keep = lambda P: (P[:, 1] > hem - .07) & (P[:, 1] < 1.09) & (np.abs(P[:, 0]) < .27)
-    F, X = d.surface(keep, off, it=50); F, X, _ = clip(F, X, BELT_TOP - X[:, 4]); F, X, _ = clip(F, X, X[:, 4] - hem); A = adjacency(F, len(X)); X = np.c_[X, smooth(X[:, :1], A, 20), smooth((X[:, 5] - SEAM_Z(X[:, 4]))[:, None], A, 45)]; panels = []
+    F, X = d.surface(keep, off, it=50); F, X, _ = clip(F, X, BELT_TOP - X[:, 4]); 
+    lev = X[:, 4] - hem
+    if long:      # an ankle is no reference height: the leg is cut off level, as it stands
+        lo, z = X[:, 3] > 0, np.abs(X[:, 4] - hem) < .02; lev = X[:, 1] - np.where(lo, np.median(X[z & lo, 1]), np.median(X[z & ~lo, 1])); lev = np.where(X[:, 4] < .3, lev - .045, 1.)      # above where the taut surface itself ends
+    F, X, _ = clip(F, np.c_[X, lev], lev); A = adjacency(F, len(X)); cut_ = X[:, 5:6] - SEAM_Z(X[:, 4])[:, None]; side = smooth(cut_, A, 45)
+    if long:      # a trouser leg's side seams run down the middle of the leg as it stands
+        half = np.zeros(len(X))
+        for lo in (X[:, 3] > 0, X[:, 3] <= 0): h = np.arange(X[lo, 1].min(), X[lo, 1].max(), .02); near = [X[lo & (np.abs(X[:, 1] - q) < .015), 2] for q in h]; half[lo] = X[lo, 2] - np.interp(X[lo, 1], h, gaussian_filter1d([(q.min() + q.max()) / 2 for q in near], 1.5, mode='nearest'))
+        k = smoothstep(.34, .52, X[:, 4:5]); side = side * k + smooth(half[:, None], A, 3) * (1 - k)
+    X = np.c_[X, smooth(X[:, :1], A, 20), side]; panels = []
     for sx, sn in ((1, 'L'), (-1, 'R')):
         f0, x0, _ = clip(F, X, sx * X[:, -2])
         for sgn, nm in ((1, 'front'), (-1, 'back')):
             f, x, _ = clip(f0, x0, sgn * x0[:, -1]); f, x = biggest(f, x); q = x[:, 3:6]
-            p = Panel(f'{nm}_{sn}', f, x, {'waist': q[:, 1] - BELT_TOP, 'hem': q[:, 1] - hem, 'centre': x[:, -2], 'seam': x[:, -1]}, ('waist', 'hem', 'centre', 'seam')); p.kind = 'leg'; panels.append(p)
+            p = Panel(f'{nm}_{sn}', f, x, {'waist': q[:, 1] - BELT_TOP, 'hem': x[:, -3], 'centre': x[:, -2], 'seam': x[:, -1]}, ('waist', 'hem', 'centre', 'seam')); p.kind = 'leg'; panels.append(p)
     return panels
 def redraft_shorts(d, panels, seat=.03, leg=.04):
     for p in panels: uncurl(p)
-    for p in panels: y = p.X[:, 4]; c = np.average(p.U[:, 0]); k = 1 + np.interp(y, [.30, .57, .80, .95, 1.03], [0 if y.min() < .4 else leg, leg, seat, seat, 0]); p.U0 = p.U.copy(); p.U = np.stack([c + (p.U[:, 0] - c) * k, p.U[:, 1]], 1); p.tree = None
+    for p in panels: y = p.X[:, 4]; c = np.average(p.U[:, 0]); k = 1 + np.interp(y, [.13, .19, .33, .57, .80, .95, 1.03], [-.14, -.10, 0, leg, seat, seat, 0] if y.min() < .4 else [leg, leg, leg, leg, seat, seat, 0]); p.U0 = p.U.copy(); p.U = np.stack([c + (p.U[:, 0] - c) * k, p.U[:, 1]], 1); p.tree = None
 
 def uncurl(p, reach=.055):
     """The point where a leg's inseam meets the centre seam is a saddle, and laid flat it can curl over itself. The last few centimetres of both seams are drawn as

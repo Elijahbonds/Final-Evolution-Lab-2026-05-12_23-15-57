@@ -153,6 +153,12 @@ describe('bodyMask', () => {
     const other = tube(0.08, 0, 1, 21, 24, false, 0.25), r = computeBodyMask({ bodyP: other.P, bodyN: other.N, bodyInd: other.ind, slots: [{ slot: 'shorts', surfaces: [wide], reach: 0.08, edge: 0.025 }] });
     expect(r.hiddenBySlot.shorts).toBe(0);
   });
+  it('a tailored garment with few corners keeps its whole edge band drawn, not only the skin beside the corners (lane/cloth-bar)', () => {
+    const leg = tube(0.08, 0, 1, 101, 48), light = tube(0.1, 0.2, 0.8, 5, 8);   // corners 7.6 cm apart, band 2.5 cm
+    const r = computeBodyMask({ bodyP: leg.P, bodyN: leg.N, bodyInd: leg.ind, slots: [{ slot: 'shorts', surfaces: [light], reach: 0.08, edge: 0.025, margin: 0.025 }] });
+    expect(r.hiddenBySlot.shorts).toBeGreaterThan(200);
+    for (let v = 0; v < r.hidden.length; v++) { const y = ringOf(leg, v); if (y < 0.215 || y > 0.785) expect(r.hidden[v], `y ${y}`).toBe(0); }
+  });
   it('drops a triangle only when all three of its vertices are hidden', () => {
     const sleeve = tube(0.12, 0, 0.3, 7, 16);
     const P = [0.11, 0.15, 0, 0.11, 0.16, 0.01, 0.11, 0.9, 0];   // two under the sleeve, one far above it

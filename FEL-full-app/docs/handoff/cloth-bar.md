@@ -1,5 +1,20 @@
 # cloth-bar: notes
 
+## 2026-12-29, third entry: every rival dressed, and a warm-up set for lane outfits
+
+State: first proof handed in, rivals done, sweatshirt and joggers cut. Not DONE: the tank and the hood are left, and the owner's look.
+Second entry's push (e1e68aed): CI green; locally 38,568 unit tests and 239 suites passed. This entry's CI result: see the branch.
+
+- **What a player notices** (switch on): all 24 rivals wear a real shirt AND real shorts now, the jeans and cargo wearers too, their print clean and gold in a black line as today. On a phone no skin
+  nibbles at a cuff or a hem. Pictures: sheet 5, two rivals today and new.
+- **Measured again on the final files** (phone, 1v1 / 3v3): draws 88 / 169 (today 88 / 173), picture memory 137.8 / 173.7 MB (today 136.1 / 172.0), work a frame 9.2 / 15.1 ms (today 9.2 / 14.7).
+- **For lane outfits:** `outfit.py` writes garments as one Closet outfit file (the format of `creator/clothes/tailored.ts`: colour classes, bulk map, one mesh, one picture set).
+  `make.py --who male --h .0085 --legs joggers --tops sweat`, then `outfit.py --id warmup_first --who male --out <dir>`: sweatshirt with ribbed cuffs and hem, joggers with ribbed ankles,
+  13,607 triangles (phone 3,037), 1.4 MB. Both bodies pass `scripts/outfit-validate.ts`. **Not in the game:** the file has no shoe and the Closet takes the stand-in's shoes off with the
+  rest, so it needs your shoe (and `ankleY` read beside `neckY` if feet are to stay drawn) before it is registered. Only looked at in the tailor's own viewer.
+- **Weak spots of that set:** the jogger's rib sits about 16 cm off the floor (lower, the cut catches on the foot); a sharply bent elbow still pinches the woman's sleeve.
+- **Tests:** the rivals' test now asks for a top and shorts on all 24 (before: shorts only on the 17 in baggy ones). Two new: the colours a rival ships are kept; replaced pictures are given back.
+
 ## 2026-12-28, second entry: the tailor works, and the first proof is in
 
 **Switch:** `art.clothTailored` (Art · players), **0 as shipped**. Reload to change; `?art.clothTailored=1` for one load. At 0 nothing is fetched and nothing changes.
@@ -76,13 +91,11 @@ replaced pictures given back), `clothFolds.test.ts`, one more in `bodyMask.test.
 - Phone, very close on the throat: a cloth speck of a few pixels. No game camera goes there.
 - A raised sleeve is fuller than the simulation's. The chevrons of the finished kit are not on my version of it. The finished bodies' phone files still wear their own clothes.
 - Cloth that sways (`art.clothSway`) is not tied in; the folds do follow the pose on computers.
-- Rivals in cargo trousers or jeans keep their old trousers (joggers are next).
 
 **Not checked:** a real phone; modes other than 1v1 and 3v3; every player build in the Creator; the owner's eye.
 
 **For the owner:** (1) Is this cut close enough, or closer still? One number a garment (`garment.py` EASE). (2) Is the bigger number right?
 
-**Next:** the sweatshirt and joggers (both already cut and drape), then the hood.
 
 ---
 
