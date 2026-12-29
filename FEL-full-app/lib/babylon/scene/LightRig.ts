@@ -42,6 +42,7 @@ import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
+import { isStoryMark } from './storyMarks';   // lane/monster-bar
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
 import { felBloomForMood, felBloomOn } from './felBloom';   // FEL Look slice 8 (look.felBloom, 0 = today)
@@ -254,8 +255,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // decals (GroundDecals: marks lying on the floor) — not scenery
   // vis-hoops-dunk: + the hoops set's light and cards, which are light or flat (the rim's net glow / flame / halo, the rack's apron and pools
   // of light, the LED strips, the boards' faces, the judges' cards) and the shock-ring discs — none of them is a thing that throws a shadow
-  // lane/monster-bar: + the story's danger disc and lock-on ring (combat/view.ts), flat marks of light: each show and hide of one re-baked a phone's shadow cache
-  const NEVER_CAST = /^(vb_|bk_|nexus_sky|sky|fel_ground|fel_decal_|venue_props_|phone_flash_|shot_meter|player_ring|player_tag|gull_\d|ProxyMesh$|hoops_|tp_aprons|tp_rack\d_(?:led|pool)|tp_board_led|dd_tower_led|jt_card_|adv_tell_|adv_lock_reticle|fr_shock_|aero_fx_|sky_sun_shaft)|_contact$|_gull_|nexus_venue_map/i;
+  const NEVER_CAST = /^(vb_|bk_|nexus_sky|sky|fel_ground|fel_decal_|venue_props_|phone_flash_|shot_meter|player_ring|player_tag|gull_\d|ProxyMesh$|hoops_|tp_aprons|tp_rack\d_(?:led|pool)|tp_board_led|dd_tower_led|jt_card_|fr_shock_|aero_fx_|sky_sun_shaft)|_contact$|_gull_|nexus_venue_map/i;
   // FOLIAGE DOES NOT CAST (2026-09-12). Measured on 1v1 with SceneInstrumentation: 377 shadow
   // casters against 150 active meshes, and 377 x 3 cascades accounts for essentially all 1136 draw
   // calls — the draw budget IS the shadow pass. Grouping the casters by name showed the bulk is
@@ -277,7 +277,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   const classify = (mesh: AbstractMesh): void => {
     if (!mesh.name || mesh.name.startsWith('__')) return;
     if (RECEIVER_HINTS.test(mesh.name)) { mesh.receiveShadows = true; return; }
-    if (NEVER_CAST.test(mesh.name)) return;
+    if (NEVER_CAST.test(mesh.name) || isStoryMark(mesh.name, sceneModeId(scene))) return;
     if (phoneSkipsCaster(mesh.name, tier)) return;   // phone-perf: a phone's map skips parts hidden in a bigger part's shadow, and HUD pieces (phoneCasters.ts)
     // hoops-p08: and the sock (phoneCasters.ts), by its material — a cloned part is added before its material is set, so it is asked
     // again on the next frame and taken back out

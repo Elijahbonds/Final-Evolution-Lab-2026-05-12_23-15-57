@@ -9447,6 +9447,8 @@ Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm S
 Since 2026-12-29, all inside `art.monsterOne`: the Downpour stands taller between blows (trunk +0.15 m, head top 3.38 to 3.45 m for 3.25 to 3.31 m; the
 fight's 3.2 m is untouched); its heap is gone 0.53 s after it breaks up, for 0.80 s; the Storm Skitter's lamp turns to the player and follows him over the
 drop (drawn only), where he used to see its back.
+Phone cost, 2026-12-29, software graphics, both bodies by turns in one fight, whole frames: Drizzle's fight +0.8 % (0.3 to 1.3), the Downpour +4.8 % (3.9 to 5.3).
+Tried on the Downpour and not kept, because nothing was gained: one bone a point, a cheaper sum in its shader, a smaller soft dark under it (4.7, 3.6 to 5.7).
 The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
 
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
@@ -11017,6 +11019,17 @@ corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if 
 
 New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
 or the collisions changes, and no draw is added.
+
+## The lock ring off the face (lane/monster-bar, 2026-12-29; the coordinator's request)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `combat.lockRingLow` | **0** (new) | 1: the ring that marks a locked foe lies flat round its feet, or just under one in the air, as wide as its body. A weak point keeps the ring on the point. 0: in front of the foe, turned to the camera, as before |
+
+`RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
+While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1. On a phone it is always so under a foe in the air (the coordinator,
+2026-12-29): there it is seen from the side and read as a bright white bar. The danger disc and the lock ring throw no shadow, with no switch; the locked modes and the dunk contests
+judge those names as they did (`lib/babylon/scene/storyMarks.ts`).
 | `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
 | `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
