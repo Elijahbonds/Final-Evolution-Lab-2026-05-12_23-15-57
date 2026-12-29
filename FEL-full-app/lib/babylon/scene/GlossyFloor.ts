@@ -65,6 +65,13 @@ export function mirrors(m: { name: string; skeleton?: unknown; isVisible: boolea
   return distToPlay <= MIRROR_RADIUS;
 }
 
+/** A floor that is NOT varnished (2026-12-29): a place whose ground is a rough surface marks its ground mesh with this key in `metadata`
+ *  (the car-park court's blacktop, nexus/courtSets.ts), and the floor takes no mirror and keeps its own roughness. Found on a computer:
+ *  `look.glossyCourtOnes` falls back to `venue_ground` on every picked court, so the car park's tarmac came out a wet blue looking-glass
+ *  in the middle of a dry grey lot. Nothing else is marked: the other picked courts keep the mirror they had. */
+export const MATTE_FLOOR_KEY = 'felMatteFloor';
+export const isMatteFloor = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as Record<string, unknown> | null | undefined)?.[MATTE_FLOOR_KEY];
+
 export interface GlossyFloorHandle { readonly mirror: MirrorTexture; readonly floor: AbstractMesh; dispose(): void }
 
 export function mountGlossyFloor(scene: Scene, tier: QualityTier, at: Vector3 | null, off = false): GlossyFloorHandle | null {
@@ -77,6 +84,7 @@ export function mountGlossyFloor(scene: Scene, tier: QualityTier, at: Vector3 | 
   for (const n of glossyFloorMeshes(modeId, ones)) { floor = scene.getMeshByName(n); if (floor) break; }
   const mat = floor?.material as PBRMaterial | null | undefined;
   if (!floor || !mat || mat.getClassName() !== 'PBRMaterial') return null;
+  if (isMatteFloor(floor)) return null;   // a rough floor (the car park's blacktop) is not varnished
   const y = floor.computeWorldMatrix(true).getTranslation().y;
   let mirror: MirrorTexture;
   try {

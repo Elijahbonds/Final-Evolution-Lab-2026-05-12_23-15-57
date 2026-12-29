@@ -230,6 +230,9 @@ and from a low camera at the rim; Dunk on a phone. What they show, honestly:
 - Lot Court: the vehicle and the hoop on its rig read at once, with palms, shop fronts and sky from the low camera. From
   the game's high camera the frame is mostly grey ground: it reads as an overcast car park more than hard sunlight (mean
   luminance 0.16 to 0.24). The hoop is the game's own pole hoop standing inside the rig; its pole still reaches the ground.
+  On a computer the floor mirror of 1v1 and 3v3 (`look.glossyCourtOnes`, `scene/GlossyFloor.ts`) was laid on the blacktop: a wet blue
+  looking-glass in a dry grey lot. Since 2026-12-29 the set marks its ground as rough (`MATTE_FLOOR_KEY`) and it takes neither the mirror
+  nor the clear coat; phones never had either.
 - Night Run: dark room, green and purple tubes, lit truss, glossy dark floor with bright lines. On a desktop the crowd is
   three rows deep at the lines with 18 phone lights. On a phone it is 14 people and 3 phone lights: a thin ring, not a
   packed one. The lights are dots beside heads; nobody's arm is raised. In 3v3 the opening fly-in looks down through the

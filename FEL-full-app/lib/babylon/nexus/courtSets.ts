@@ -25,6 +25,7 @@ import { crowdShareVatOn, mountCrowd } from '../visual/crowd/crowdStands';
 import { registerStands } from '../visual/crowd/crowdLife';
 import { rand01, type Seat } from '../visual/crowd/crowdLayout';
 import { SEAT_TOP_M } from '../visual/crowd/crowdClips';
+import { MATTE_FLOOR_KEY } from '../scene/GlossyFloor';
 
 // ── the switches (lib/feel-panel/knobs.ts, the block "three more courts") ────────────────────────────────────────────────────
 /** `court.recGym` / `court.lotCourt` / `court.nightRun`: 1 = the court is on the picker and can be played; 0 = it is not offered and a
@@ -439,6 +440,10 @@ export function decorateLot(scene: Scene, root: TransformNode): void {
   const TAR = '#5C5F64', STEEL = '#6A6E75', GY = -0.04;
   // the lot: blacktop to the horizon, bays painted behind the court and down the far side
   k.floor([260, 260], [0, GY, 0], TAR);
+  // blacktop is rough: a computer's floor mirror (scene/GlossyFloor, look.glossyCourtOnes) is not laid on it, or the court is a wet blue
+  // looking-glass in a dry lot. The mark goes with the set.
+  const tarmac = root.getChildMeshes(false).find((m) => m.name === 'venue_ground');
+  if (tarmac) { tarmac.metadata = { ...(tarmac.metadata as object | null ?? {}), [MATTE_FLOOR_KEY]: true }; holder.onDisposeObservable.add(() => { if (!tarmac.isDisposed() && tarmac.metadata) delete (tarmac.metadata as Record<string, unknown>)[MATTE_FLOOR_KEY]; }); }
   for (let i = -7; i <= 7; i++) { if (Math.abs(i) < 2) continue; k.box([0.12, 0.012, 5], [i * 2.7, GY + 0.01, back - 16], '#D9D9D2'); }
   for (let i = 0; i < 9; i++) k.box([5, 0.012, 0.12], [f.x0 - 15.5, GY + 0.01, f.z0 - 2 + i * 2.7], '#D9D9D2');
   k.box([44, 0.012, 0.12], [0, GY + 0.01, back - 13.5], '#E2B93B'); k.box([0.12, 0.012, 30], [f.x0 - 13, GY + 0.01, f.z0 + 9], '#E2B93B');
