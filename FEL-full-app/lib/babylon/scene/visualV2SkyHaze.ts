@@ -68,7 +68,7 @@ export const V2_SKY_HAZE_SPECS: Record<'goldenHour' | 'nightGame' | 'dojoWarm' |
 };
 
 export function v2SkySpecForMood(mood: VenueMood): V2SkyHazeSpec {
-  if (mood === 'nightGame' || mood === 'neonNight') return V2_SKY_HAZE_SPECS.nightGame;
+  if (mood === 'nightGame') return V2_SKY_HAZE_SPECS.nightGame;
   if (mood === 'dojoWarm') return V2_SKY_HAZE_SPECS.dojoWarm;
   if (mood === 'daylight') return V2_SKY_HAZE_SPECS.daylight;
   return V2_SKY_HAZE_SPECS.goldenHour;

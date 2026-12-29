@@ -133,7 +133,7 @@ export const V2_MOOD_PRESETS: Record<'goldenHour' | 'nightGame' | 'dojoWarm' | '
 };
 
 export function v2PresetForMood(mood: VenueMood): V2MoodLightPreset {
-  if (mood === 'nightGame' || mood === 'neonNight') return V2_MOOD_PRESETS.nightGame;
+  if (mood === 'nightGame') return V2_MOOD_PRESETS.nightGame;
   if (mood === 'dojoWarm') return V2_MOOD_PRESETS.dojoWarm;
   if (mood === 'daylight') return V2_MOOD_PRESETS.daylight;
   return V2_MOOD_PRESETS.goldenHour;
