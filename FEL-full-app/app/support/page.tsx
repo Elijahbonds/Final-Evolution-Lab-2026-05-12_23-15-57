@@ -58,7 +58,7 @@ export default async function SupportPage() {
             href="/privacy"
             className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
-            <Shield className="h-5 w-5 text-fel-violet" />
+            <Shield className="h-5 w-5 text-[#A855F7]" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Privacy Policy</h3>
               <p className="text-[12px] text-fel-white-50">How we handle your data</p>

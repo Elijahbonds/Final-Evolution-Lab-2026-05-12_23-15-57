@@ -133,7 +133,7 @@ function BookWords({ lessons, chapterHref }: { lessons: BookLesson[]; chapterHre
           ) : l.firstProse ? <p className="text-[16px] leading-normal text-fel-white-70">{l.firstProse}</p> : null}
         </div>
       ))}
-      {chapterHref && <Link href={chapterHref} className="inline-block text-[13px] font-bold text-fel-violet underline-offset-2 hover:underline" data-drill-chapter-link>Read the chapter</Link>}
+      {chapterHref && <Link href={chapterHref} className="inline-block text-[13px] font-bold text-[#A855F7] underline-offset-2 hover:underline" data-drill-chapter-link>Read the chapter</Link>}
     </section>
   );
 }

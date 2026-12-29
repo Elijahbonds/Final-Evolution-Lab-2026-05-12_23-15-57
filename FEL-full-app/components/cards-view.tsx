@@ -224,7 +224,7 @@ export function CardsView() {
                       disabled={busy === `equip:${assetId}`}
                       className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                         isEquipped
-                          ? 'bg-fel-violet/15 text-fel-violet'
+                          ? 'bg-fel-violet/15 text-[#A855F7]'
                           : 'bg-fel-violet text-white hover:bg-fel-violet/85 hover:shadow-[0_0_18px_rgba(168,85,247,0.4)]'
                       }`}
                     >

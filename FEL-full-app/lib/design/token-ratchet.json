@@ -1,10 +1,10 @@
 {
  "measured": "2026-12-29",
  "total": {
-  "hex": 3330,
-  "arbitrary": 1348,
+  "hex": 3339,
+  "arbitrary": 1357,
   "alpha": 683,
-  "token": 7795
+  "token": 7788
  },
  "areas": {
   "app/(root)": {
@@ -236,10 +236,10 @@
    "token": 0
   },
   "app/play": {
-   "hex": 221,
-   "arbitrary": 82,
+   "hex": 222,
+   "arbitrary": 83,
    "alpha": 33,
-   "token": 797
+   "token": 796
   },
   "app/press": {
    "hex": 26,
@@ -350,10 +350,10 @@
    "token": 0
   },
   "app/support": {
-   "hex": 0,
-   "arbitrary": 0,
+   "hex": 1,
+   "arbitrary": 1,
    "alpha": 0,
-   "token": 16
+   "token": 15
   },
   "app/teach": {
    "hex": 1,
@@ -428,10 +428,10 @@
    "token": 1
   },
   "components/(root)": {
-   "hex": 194,
-   "arbitrary": 105,
+   "hex": 198,
+   "arbitrary": 109,
    "alpha": 68,
-   "token": 502
+   "token": 498
   },
   "components/account": {
    "hex": 3,
@@ -590,10 +590,10 @@
    "token": 4
   },
   "components/education": {
-   "hex": 4,
-   "arbitrary": 0,
+   "hex": 6,
+   "arbitrary": 2,
    "alpha": 1,
-   "token": 62
+   "token": 60
   },
   "components/every-screen": {
    "hex": 0,
@@ -698,10 +698,10 @@
    "token": 57
   },
   "components/library": {
-   "hex": 18,
-   "arbitrary": 18,
+   "hex": 19,
+   "arbitrary": 19,
    "alpha": 2,
-   "token": 155
+   "token": 154
   },
   "components/lift": {
    "hex": 0,
@@ -995,7 +995,7 @@
    "hex": 6,
    "arbitrary": 1,
    "alpha": 12,
-   "token": 42
+   "token": 44
   },
   "components/vbt": {
    "hex": 6,

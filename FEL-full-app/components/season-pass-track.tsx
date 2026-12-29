@@ -182,7 +182,7 @@ export function SeasonPassTrack() {
         {/* PRO lane */}
         <div className="fel-card relative rounded-lg border border-fel-violet/30 p-4">
           <div className="flex items-center gap-2">
-            <Star className="h-4 w-4 text-fel-violet" />
+            <Star className="h-4 w-4 text-[#A855F7]" />
             <span className="fel-heading text-sm font-bold text-fel-violet-text">PRO LANE</span>
             <span className="ml-auto font-mono text-[12px] text-fel-white-50">
               {state.hasPro ? `${proCount} unlocked` : 'locked'}

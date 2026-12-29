@@ -258,7 +258,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
           </div>
           {ask.anchor && <p className="text-[12px] text-fel-white-50">Compared with <KitButton kit="quiet" className="text-fel-white-80 underline-offset-2 hover:underline" onClick={() => void openById(ask.anchor!.id, setSelected)}>{ask.anchor.name}</KitButton>.</p>}
           {ask.relaxed.length > 0 && <p className="text-[12px] text-fel-gold/80">Nothing matched everything, so this leaves out: {ask.relaxed.join(', ')}.</p>}
-          {ask.ai.used && ask.ai.why && <p className="text-[12px] text-fel-white-55"><Sparkles className="mr-1 inline h-3 w-3 text-fel-violet" />{ask.ai.why}</p>}
+          {ask.ai.used && ask.ai.why && <p className="text-[12px] text-fel-white-55"><Sparkles className="mr-1 inline h-3 w-3 text-[#A855F7]" />{ask.ai.why}</p>}
           {ask.plan && (
             <ol className="space-y-1.5" data-testid="ask-plan">
               {ask.plan.map((p, i) => (

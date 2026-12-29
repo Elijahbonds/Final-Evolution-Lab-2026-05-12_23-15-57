@@ -120,7 +120,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
   return (
     <section data-chapter-check className="mt-8 rounded-2xl border border-fel-violet/30 bg-fel-violet/[0.04] p-5">
       <h3 className="fel-heading flex items-center gap-2 text-[16px] font-bold text-white">
-        <ClipboardCheck aria-hidden className="h-4 w-4 text-fel-violet" /> {CHECK_COPY.title}
+        <ClipboardCheck aria-hidden className="h-4 w-4 text-[#A855F7]" /> {CHECK_COPY.title}
       </h3>
       {info.draft && (
         <p data-check-draft className="mt-2 rounded-lg border border-amber-300/30 bg-amber-300/[0.07] px-3 py-2 text-[12px] font-bold text-amber-200">
@@ -182,7 +182,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
               <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[14px] font-bold text-white">
                 {result.awarded > 0 && (
                   <span data-check-awarded className="inline-flex items-center gap-1">
-                    <Gem aria-hidden className="h-4 w-4 text-fel-violet" /> +{result.awarded} shards
+                    <Gem aria-hidden className="h-4 w-4 text-[#A855F7]" /> +{result.awarded} shards
                   </span>
                 )}
                 {result.bonus > 0 && <span data-check-bonus className="inline-flex items-center gap-1">+ {result.bonus} for finishing the Playbook</span>}

@@ -643,7 +643,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {(d.expired === 'won_at_deadline' || d.expired === 'lost_at_deadline') && (
-                        <div className={`mt-1 font-mono text-[12px] ${d.expired === 'won_at_deadline' ? 'text-fel-emerald/80' : 'text-fel-crimson/80'}`}>
+                        <div className={`mt-1 font-mono text-[12px] ${d.expired === 'won_at_deadline' ? 'text-fel-emerald/80' : 'text-[#FF3366]/80'}`}>
                           Settled at the deadline on the set you played (it was never posted) — you {d.expired === 'won_at_deadline' ? 'won' : 'lost'}.
                         </div>
                       )}
