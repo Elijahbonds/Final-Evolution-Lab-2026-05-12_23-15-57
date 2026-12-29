@@ -3979,7 +3979,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/phone-cloth (2026-12-28)
-    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
     hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
   },
