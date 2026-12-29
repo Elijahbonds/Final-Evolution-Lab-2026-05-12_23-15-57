@@ -3716,3 +3716,25 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+
+## Switch-ons, owner 2026-12-29 (chat, about 00:27Z)
+
+Shown ten items, each with its condition, the owner wrote "Yes to all":
+
+1. **The new clothes** (`art.clothTailored`), once the specks of skin at the sleeves and neck on a phone are gone.
+2. **The Low-Tops' own shoe** (`art.finishedShoes`): it shows on the new players only, so it arrives with them.
+3. **The new lock-on and enemy crowds:** `combat.lockAim`, `lockCam`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`.
+   Not `combat.lockFeet` (waits for its clips).
+4. **The 720 and the 360 windmill** (`anim.spinBodyOn`), once the planted shoe no longer slides. The one-foot 360 shares the
+   switch: its film goes to the owner before the switch goes on.
+5. **Homes, the street and flying with your partner** (`homes.on`, `homes.build`, `homes.city`, `homes.nexus`, `travel.whistle`),
+   once the bed and the chair are fixed.
+6. **The new flying positions** (`travel.poses`).
+7. **Weights in the hands in the workout demos** (`library.heldGear`).
+8. **The new players' faces and arms are right**, so the 24 opponents are built from them. This is not the switch-on of the new
+   bodies: that is still asked, with the finished sheet.
+9. **The body rating counts in casual games** (`prq.casualOn`), after it has been tried on a phone.
+10. **"Stays on this phone" becomes "Stays on this device"**, those words.
+
+Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
+A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
