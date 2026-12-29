@@ -15,6 +15,8 @@ type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 
 const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; wallet?: { coins: number; shards: number; lc: number }; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
   'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-P4 (2026-12-29): the landing with ui.p7First60Onboarding on (it ships 0), so the hero's "no account needed" line is drawn
+  'landing-first60': { path: '/', signedIn: false, load: async () => { const f = await import('@/lib/feel-panel/feel'); f.setFeelUser(true); f.setFeelSession(null); f.setFeelOverride('ui.p7First60Onboarding', 1); return import('@/app/page'); }, props: { searchParams: {}, params: {} } },
   'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
   'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
   'try': { path: '/try', signedIn: false, load: () => import('@/app/try/page'), props: { searchParams: {}, params: {} } },
