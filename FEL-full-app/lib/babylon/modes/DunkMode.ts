@@ -100,7 +100,7 @@ import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, over
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
-import { AUT_TAKE, WHOLE_AUT_ON, gapLeft, SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
+import { AUT_TAKE, WHOLE_AUT_ON, gapLeft, sideLeft, SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
 import { ArmRoom, givenBack, roomFor } from '../anim/armRoom';   // motion-bar: a long arm at the ring
 import { rimCutSpot, RIM_CUT_OFFSET, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
 import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
@@ -1599,7 +1599,7 @@ export const DunkMode: ModeDefinition = (() => {
   // goes off as the flight's first trick, or is called in the last strides (then those strides and the take-off are his too).
   // `on` = the root goes his way; `w` = how much of the drawn pose is his (it goes back to the clips when another trick is called or the
   // take is over).
-  const whole = { body: null as WholeBody | null, on: false, /** his feet are told that he is off the floor */ flown: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, roll: 0, /** this flight may go over to it */ ok: false, /** called in the last strides, before the feet leave */ ground: false, /** the take chosen on the ground (null = the between-the-legs) */ pick: null as WholeBody | null, /** called in the air: the turn his take had already made on the floor, given back over the rise (rad) */ turn: 0, /** the 720: a second whole turn on top of the take's, from this life on (rad, 0 = none) */ more: 0, moreFrom: 0, /** the 360 windmill: its own arms to just before the ring */ mill: false, /** off one foot: the 360s may go over to his scoop */ one: false, /** the between-the-legs, the scoops, and the take he is leaving for the lob's (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, lob: null as WholeBody | null, aut: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number; from: number } | null, inSec: 0.12, /** where today's jump had him against the take, given up from life `l0` on */ gap: new Vector3(), l0: 0, /** the life at which the take is as high as he was at the call (0 = its own height) */ ly: 0, /** seconds since he went back to today's jump */ back: -1, /** how far he hangs from the one hand (0..1) */ hung: 0 };
+  const whole = { body: null as WholeBody | null, on: false, /** his feet are told that he is off the floor */ flown: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, roll: 0, /** this flight may go over to it */ ok: false, /** called in the last strides, before the feet leave */ ground: false, /** the take chosen on the ground (null = the between-the-legs) */ pick: null as WholeBody | null, /** called in the air: the turn his take had already made on the floor, given back over the rise (rad) */ turn: 0, /** the 720: a second whole turn on top of the take's, from this life on (rad, 0 = none) */ more: 0, moreFrom: 0, /** the 360 windmill: its own arms to just before the ring */ mill: false, /** off one foot: the 360s may go over to his scoop */ one: false, /** the between-the-legs, the scoops, and the take he is leaving for the lob's (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, lob: null as WholeBody | null, aut: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number } | null, inSec: 0.12, /** where today's jump had him against the take, given up from life `l0` on */ gap: new Vector3(), l0: 0, /** the life at which the take is as high as he was at the call (0 = its own height) */ ly: 0, /** seconds since he went back to today's jump */ back: -1, /** how far he hangs from the one hand (0..1) */ hung: 0 };
   const _wh = new Vector3(), _whHips = new Vector3(), _whA = new Vector3(), _whB = new Vector3(), _whInv = new Matrix();
   const _grip = new Vector3(), _whUp = new Vector3();
   let wholeObs: { remove: () => void } | null = null, hangSlowEnd: (() => void) | null = null;   // (the hang's own slow motion, ended when a take brings its own)
@@ -1613,8 +1613,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (whole.ly > 0 && life < t.ring) {   // called with today's jump already higher: his height comes in on the take's rise where it is as high, and meets it again at the ring (held level till then, he hovered)
       const x = _wh.x, z = _wh.z, u = clamp((life - t.off) / (t.ring - t.off), 0, 1), a = Math.max(0, 2 - (t.ring - t.off) / (t.ring - whole.ly)); b.way(whole.ly + (t.ring - whole.ly) * (a * u + (1 - a) * u * u), _wh); _wh.x = x; _wh.z = z;
     }
-    const k = clamp((life - whole.from) / Math.max(0.05, b.take.off - whole.from), 0, 1);
-    return out.set(rim.x + _wh.x + whole.x0 * (1 - k * k * (3 - 2 * k)) + whole.off.x, _wh.y + whole.off.y, rim.z - _wh.z + whole.off.z);
+    return out.set(rim.x + _wh.x + whole.x0 * sideLeft(t, life) + whole.off.x, _wh.y + whole.off.y, rim.z - _wh.z + whole.off.z);
   }
   /** THE CALL: the between-the-legs or the 360 goes off, and the jump he is in goes over to the take where its feet have just left the floor. What today's
    *  jump had over it (it goes up sooner, further out) is given up along the rise, so the ring is met where the take meets it. */
@@ -1646,17 +1645,17 @@ export const DunkMode: ModeDefinition = (() => {
   /** The ball meets the ring exactly: where his palm has it at that moment, against the top of the ring the player sees. */
   function wholeAim(ctx: ModeContext): void {
     const b = whole.body!, t = b.take; b.nudge.set(0, 0, 0); whole.off.set(0, 0, 0); whole.l0 = 0; whole.ly = 0;
-    whole.x0 = 0; whole.from = 0; wholeAt(t.ring, _whHips); b.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); if (t.both) { wholePalm(hs('Left'), _whB); Vector3.LerpToRef(_whA, _whB, 0.5, _whA); } b.restore();
+    whole.x0 = 0; wholeAt(t.ring, _whHips); b.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); if (t.both) { wholePalm(hs('Left'), _whB); Vector3.LerpToRef(_whA, _whB, 0.5, _whA); } b.restore();
     b.nudge.set(rim.x - _whA.x, rim.y + WHOLE_OVER_RING_M - _whA.y, _whA.z - (rim.z + WHOLE_SHORT_OF_MIDDLE_M));
     if (b.nudge.length() > WHOLE_NUDGE_MAX_M) console.warn(`[DUNK-WHOLE] the slam hand is ${b.nudge.length().toFixed(2)} m off the ring in this take: a wrong hand?`);
     const m = ctx.scene.meshes.find((x) => /(^|_)rim$/i.test(x.name) && x.name !== 'juice_rim' && x.isEnabled() && Vector3.Distance(x.getAbsolutePosition(), rim) < 0.2), e = m?.getBoundingInfo().boundingBox.extendSizeWorld.x ?? 0; whole.ring = m && !m.isVisible ? SCAN_RING_M : e > 0.2 && e < 0.6 ? e - 0.03 : RIM_RADIUS;   // the ring the player sees: the scanned hoop's when it stands in for the drawn one (which is hidden then, and half as wide again)
   }
   /** Where both his palms are when he meets a lob, in the world: the take says it, wherever he jumped from. */
   function lobMeetPoint(out: Vector3): Vector3 {
-    const a = whole.lob!, p = player.root, was = _lobB.copyFrom(p.position), ry = p.rotation.y, b = whole.body, x0 = whole.x0, from = whole.from, off = whole.off.clone();
-    whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0); p.position.set(rim.x, 0, rim.z); p.rotation.y = Math.PI; p.computeWorldMatrix(true);
+    const a = whole.lob!, p = player.root, was = _lobB.copyFrom(p.position), ry = p.rotation.y, b = whole.body, x0 = whole.x0, off = whole.off.clone();
+    whole.body = a; whole.x0 = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0); p.position.set(rim.x, 0, rim.z); p.rotation.y = Math.PI; p.computeWorldMatrix(true);
     wholeAt(a.take.meet!, _whHips); a.pose(a.take.meet!, 1, _whHips); wholePalm('Right', _whA); wholePalm('Left', _whB); Vector3.LerpToRef(_whA, _whB, 0.5, out); a.restore();
-    whole.body = b; whole.x0 = x0; whole.from = from; whole.off.copyFrom(off); p.position.copyFrom(was); p.rotation.y = ry; p.computeWorldMatrix(true); return out;
+    whole.body = b; whole.x0 = x0; whole.off.copyFrom(off); p.position.copyFrom(was); p.rotation.y = ry; p.computeWorldMatrix(true); return out;
   }
   /** The ball in the air is thrown again from where it is, to be at his hands `sec` from now. */
   function lobTo(sec: number, why: string): void {
@@ -1678,8 +1677,8 @@ export const DunkMode: ModeDefinition = (() => {
     const a = whole.lob, b = whole.body; if (!a || !b || a === b || !whole.on || whole.want <= 0) return;
     const t = a.take, life = t.off - (b.take.off - whole.life), p = player.root, was = _lobB.copyFrom(p.position);
     if (lob.live) lobTo(Math.max(0.05, t.meet! - life), 'in the crouch');
-    whole.prev = { b, life: whole.life, x0: whole.x0, from: whole.from };
-    whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0);
+    whole.prev = { b, life: whole.life, x0: whole.x0 };
+    whole.body = a; whole.x0 = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0);
     p.position.set(rim.x, 0, rim.z); p.rotation.set(0, Math.PI, 0); p.computeWorldMatrix(true); wholeAt(t.ring, _whHips); a.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); a.restore();
     a.nudge.set(rim.x - _whA.x, rim.y + WHOLE_OVER_RING_M - _whA.y, _whA.z - (rim.z + WHOLE_SHORT_OF_MIDDLE_M));
     whole.life = life; whole.min = slowFor(t, life, Math.max(0.05, EASTBAY_TIMING.extend + slamWindowBase() / 2 + WHOLE_RING_AFTER_SEC - clipTime));
@@ -1701,14 +1700,14 @@ export const DunkMode: ModeDefinition = (() => {
     const b = whole.body, dist = player.root.position.z - rim.z; if (!(whole.ground || lobScoop.called) || !b || !gatherRun || dist > WHOLE_PREP_M) return;
     const own = whole.pick ?? whole.first; if (own && b !== own) { if (whole.w <= 0) { whole.body = own; whole.prev = null; whole.inSec = 0.12; } return; }   // (the last flight was a scoop's)
     whole.life = joinAt(b.take, b.data.way!, b.data.fps, dist); if (whole.want > 0) return;
-    b.nudge.set(0, 0, 0); whole.off.set(0, 0, 0); whole.root.set(0, 0, 0); whole.yaw = 0; b.way(whole.life, _wh); whole.want = 1; whole.w = 0.01; whole.arm = 0; whole.held = 0; whole.from = whole.life; whole.x0 = (hipsNode ?? player.root).getAbsolutePosition().x - rim.x - _wh.x;
+    b.nudge.set(0, 0, 0); whole.off.set(0, 0, 0); whole.root.set(0, 0, 0); whole.yaw = 0; b.way(whole.life, _wh); whole.want = 1; whole.w = 0.01; whole.arm = 0; whole.held = 0; whole.x0 = (hipsNode ?? player.root).getAbsolutePosition().x - rim.x - _wh.x;
   }
   /** …and at the line his way is the take's. */
   function wholeStart(ctx: ModeContext): void {
     if (whole.first) whole.body = (whole.ground ? whole.pick : null) ?? whole.first; whole.prev = null; whole.inSec = 0.12; whole.turn = whole.more = 0; whole.mill = false;
-    const b = whole.body!, t = b.take, dist = player.root.position.z - rim.z, prepped = whole.want > 0, x0 = whole.x0, from = whole.from;
+    const b = whole.body!, t = b.take, dist = player.root.position.z - rim.z, prepped = whole.want > 0, x0 = whole.x0;
     whole.root.set(0, 0, 0); whole.yaw = 0; whole.roll = 0; player.root.rotation.set(0, Math.PI, 0); player.root.computeWorldMatrix(true); wholeAim(ctx);
-    whole.life = joinAt(t, b.data.way!, b.data.fps, dist); b.way(whole.life, _wh); whole.from = prepped ? from : whole.life; whole.x0 = prepped ? x0 : player.root.position.x - rim.x - _wh.x;
+    whole.life = joinAt(t, b.data.way!, b.data.fps, dist); b.way(whole.life, _wh); whole.x0 = prepped ? x0 : player.root.position.x - rim.x - _wh.x;
     whole.min = slowFor(t, whole.life, EASTBAY_TIMING.extend + slamWindowBase() / 2 + WHOLE_RING_AFTER_SEC);
     whole.on = true; whole.slam = true; whole.go = 1; whole.want = 1; if (!prepped) { whole.w = 0; whole.arm = 0; whole.held = 0; } whole.rate?.end(); whole.rate = ctx.juice.worldRate();
     console.info(`[DUNK-WHOLE] joined at ${whole.life.toFixed(2)} s, ${dist.toFixed(2)} m out · slowest ${whole.min.toFixed(2)} · ring drawn ${whole.ring.toFixed(3)} · hand to the ring by ${b.nudge.x.toFixed(2)} ${b.nudge.y.toFixed(2)} ${b.nudge.z.toFixed(2)}`);
@@ -1765,7 +1764,7 @@ export const DunkMode: ModeDefinition = (() => {
   }
   /** The take he is leaving, whole, on its own way: the other is laid over it. */
   function wholeLeave(p: NonNullable<typeof whole.prev>): void {
-    const { body, x0, from } = whole; whole.body = p.b; whole.x0 = p.x0; whole.from = p.from; wholeAt(p.life, _whHips); whole.body = body; whole.x0 = x0; whole.from = from;
+    const { body, x0 } = whole; whole.body = p.b; whole.x0 = p.x0; wholeAt(p.life, _whHips); whole.body = body; whole.x0 = x0;
     player.root.computeWorldMatrix(true); p.b.pose(p.life, 1, _whHips);
   }
   /** His pose over the clips', and the ball in the hand that has it. */
