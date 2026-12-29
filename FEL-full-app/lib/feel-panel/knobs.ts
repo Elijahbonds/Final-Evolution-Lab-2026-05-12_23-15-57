@@ -6383,6 +6383,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/inGameKit.ts SCORE_BARS_ONE',
     hint: 'Quality plan phase 3 (slice 8). On: the five modes that wrote their own top row draw it like the other 13: the score at the left end, the clock or the round at the right end, the mode\'s own readouts between or under. Off: each exactly as before. Words and numbers do not change. The Duel only shows this row when its fight bars are off.',
   },
+  {
+    // lane/cloth-bar (2026-12-29): ships 0; the owner is being asked
+    id: 'closet.starterNoPick', label: 'The clothes a new account is born in give way to the uniform of a mode (1) / they count as a pick and hide it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/starterPick.ts STARTER_NO_PICK',
+    hint: 'A signed-in player who never dressed: at 1 they wear the numbered jersey in 1v1, the football shirt, the gi (where it is on). Slot by slot: anything else from the Closet wins, and a colour they picked tints the uniform. Somebody who chose the starter tee on purpose cannot be told apart. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, and nothing changes where a place has no uniform. Reload to change.',
+  },
 
 ];
 
