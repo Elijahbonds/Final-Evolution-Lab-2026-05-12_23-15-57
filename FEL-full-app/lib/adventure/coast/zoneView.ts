@@ -52,7 +52,7 @@ export const FINE_DIV = 32;
 export const COARSE_DIV = 8;
 /** The sea and sea-floor planes' size (m): inside the harness's 280 m sky dome, which travels with the camera too. */
 export const SEA_PLANE_M = 520;
-const WAVE_TILE_M = 8;
+export const WAVE_TILE_M = 8;
 
 export interface ZoneViewStats { fineMeshes: number; coarseMeshes: number; props: number; propMasters: number; /** sliced: jobs waiting, jobs run */ pending: number; slicedJobs: number }
 export interface ZoneView {
@@ -127,7 +127,7 @@ export function drawnY(x: number, z: number, rect: Piece['rect']): number {
 function lcg(seed: number): () => number { let v = seed >>> 0; return () => ((v = (v * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 /** A tiling wave normal map (whole cycles per tile: no seam), painted once. A headless canvas leaves it flat. */
-function* waveNormals(scene: Scene): Generator<void, DynamicTexture> {
+export function* waveNormals(scene: Scene): Generator<void, DynamicTexture> {
   const N = 256, tex = new DynamicTexture('coast_sea_waves', N, scene, true);
   const c = tex.getContext() as CanvasRenderingContext2D;
   const img = c.getImageData?.(0, 0, N, N);

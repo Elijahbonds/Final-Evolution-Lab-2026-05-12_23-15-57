@@ -45,11 +45,13 @@ import { COAST_RICH_GROUND } from '@/lib/adventure/coast/zoneDressing';
 import { COAST_ASSET_DETAIL } from '@/lib/adventure/coast/zoneAssets';
 import { COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, zoneViewSteps, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
 import { setMaskOnePerFrame } from '../core/bodyMask';
+import { OPEN_WORLD_IN_VIEW } from '../core/CameraDirector';
+import { atStreetDoor, NOWHERE } from '@/lib/adventure/travel/onGround';
 import { inTurns } from '@/lib/adventure/coast/steps';
 import { prewarmInSlices } from '../core/shaderPrewarm';
 import type { WorldSource } from '../adventure/host/hostWorld';
 import {
-  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, terrainY, zonePieces,
+  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, terrainY, zonePieces, zonePiecesSteps,
 } from '@/lib/adventure/coast/zoneLayout';
 import { zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_STUCK_SEC, PartnerKeeper, zonePartner, type CatchupWhy } from '@/lib/adventure/coast/zonePartner';
@@ -345,12 +347,13 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
   S.spotSec += dt;
   if (S.spotSec >= SPOT_EVERY) {
     S.spotSec = 0;
-    const spotNow = spotAtAll(me.pos.x, me.pos.z, S.spots);
+    const down = atStreetDoor(me, Math.max(0, terrainY(me.pos.x, me.pos.z)));
+    const spotNow = down ? spotAtAll(me.pos.x, me.pos.z, S.spots) : null;   // lane/travel: not from the air
     if (spotNow && spotNow.id !== zoneUi.getSnapshot().spot?.id) S.sound?.event('spot');
     zoneUi.setSpot(spotNow);
     if (S.wayOn) zonePos.set(me.pos.x, me.pos.z, me.facingYaw);
     if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
-    coastGateFrame(ctx.scene, me.pos.x, me.pos.z);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
+    coastGateFrame(ctx.scene, down ? me.pos.x : NOWHERE, down ? me.pos.z : NOWHERE);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
     // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
     if (S.herd) {
       const seenM = feel('coast.logSeenM', COAST_LOG_SEEN_M), meetM = feel('coast.logMeetM', COAST_LOG_MEET_M);
@@ -388,7 +391,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   const townOn = on('coast.townOn', COAST_TOWN_ON), sportsOn = on('coast.sportsOn', COAST_SPORTS_ON), questsOn = townOn && on('coast.questsOn', COAST_QUESTS_ON);
   setZoneGrow(on('coast.zoneGrow', COAST_ZONE_GROW));
   setMaskOnePerFrame(scene, true);   // the townsfolk are fitted a step a frame, one at a time
-  zonePieces();
+  await inTurns(zonePiecesSteps(), nextFrame);
   await nextFrame();
   const oceanOn = on('coast.oceanSurface', COAST_OCEAN_SURFACE);
   if (oceanOn) await build(prepareShoreFoam());
@@ -607,6 +610,7 @@ export const CoastZoneMode: ModeDefinition = {
     // the camera starts behind the player: on the dock looking out at Palm Key and the bridge, or, back from a game, at its spot
     const isl = ISLANDS[0], came = back ? sportSpotById(back) : undefined;
     const look = came ? new Vector3(came.at[0], host.player.pos.y + 1, came.at[1]) : new Vector3(isl.at[0], 2, isl.at[1]);
+    ctx.camDirector.keepInView = OPEN_WORLD_IN_VIEW;   // lane/travel
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
     view.frame(ctx.camera.position.x, ctx.camera.position.z, 0);
   },

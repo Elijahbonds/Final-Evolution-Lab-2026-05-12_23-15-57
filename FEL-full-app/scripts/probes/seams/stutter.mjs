@@ -17,7 +17,7 @@ await new Promise((r) => setTimeout(r, 600));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const page = await (await b.newContext({ viewport: { width: 195, height: 422 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
 await page.addInitScript(() => { localStorage.setItem('fel.city.pos', JSON.stringify({ x: 60, z: -20, yaw: -Math.PI / 2, t: Date.now() })); window.__name = (f) => f; });
-await page.goto(`http://127.0.0.1:${PORT}/world.html?agent=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'world.seams': 1 }))}`, { timeout: 120000 });
+await page.goto(`http://127.0.0.1:${PORT}/world.html?agent=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'world.seams': process.env.CITY ? 0 : 1 }))}`, { timeout: 120000 });
 await page.waitForFunction(() => window.__stage?.()?.now?.phase === 'playing' && window.__seam('city'), null, { timeout: 180000, polling: 300 });
 await page.waitForTimeout(4000);   // the city's own late arrivals
 await page.evaluate((on) => {

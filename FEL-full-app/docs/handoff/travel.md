@@ -13,6 +13,18 @@ at most against the row of 76 and 56.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
 
+## 2026-12-29, later: three repairs seen in the film
+**Film of the repaired part, phone:** `travel-film/seam-repairs-phone.mp4` (18 s; `travel.poses` and `world.seams` switched on for it).
+1. **You stay in the picture when you turn round. On for everyone** (city, Venice, Coast). While the camera swung round behind you, the look-ahead pointed sideways; on an upright phone that pushed you
+   past the edge for about a second. New number, flagged: the look-point may stand 0.55 of the half-width aside of you (`OPEN_WORLD_IN_VIEW`). Every other mode has it off. `CameraDirector.inView.test.ts`.
+2. **The grey dome is the city's own mountain** behind Highpine: a plain slope 520 m wide and 150 m high, drawn without haze. It filled the picture because you were not in it. Left as it is.
+3. **No door card from the air or from a roof. On for everyone:** shops, courts, the boat, the gates, the Coast's rings. Within 4 m of the street and not flying. `onGround.test.ts`.
+4. **Real water between the shores, only with `world.seams`:** the Coast's own water from Venice's surf and the harbour out (`lib/adventure/world/straitSea.ts`), one draw more. It is made while the city
+   loads and seen from your first flight; its far end is further out than the haze over the streets (220 to 1500 m).
+**Longest hold with it, same measure:** 94, 107, 112 ms in three runs; one of 166 ms was the city's own courtside crowd being built, which also comes with nothing of this running (141). The city alone
+that hour: 79, 85, 95, and once 138. The bar (50 beyond) holds for what is mine.
+**Not done:** the slow way round, a start on the Coast's own address. It is a big job: the city would have to be built into the Coast's scene, or the Coast's page would have to load the city first.
+
 ## 2026-12-29, morning: the Coast is part of the city's own scene, and the boat takes the same water (`world.seams`, still 0)
 **The film:** `travel-film/seam-phone.mp4`, one unbroken take, phone upright: run, board, up a ramp, fly, over the sea, the cloud, the Coast, down on the beach, along the dock, the boat's
 haze, Venice's sand. `travel-film/seam-desk.jpg` is the same on a computer. `travel.poses` was switched on for both films; it ships off.

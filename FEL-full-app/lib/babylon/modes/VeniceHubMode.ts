@@ -55,6 +55,8 @@ import { mountCourtLife, VENICE_COURT_LIFE, type CourtLife } from '@/lib/adventu
 import { hubSolids, palmSolid, probeRoute, v1Hit, VENICE_SOLIDS, Walkup, WALKUP_V2 } from '@/lib/adventure/venice/hubSolids';
 import { camBlockPieces, mountCameraBlockers, VENICE_CAM_COLLIDE, VENICE_LOOK_V2 } from '@/lib/adventure/venice/courtsDressing';
 import type { GroundPiece } from '../adventure/world/pieces';
+import { atStreetDoor, NOWHERE } from '@/lib/adventure/travel/onGround';
+import { OPEN_WORLD_IN_VIEW } from '../core/CameraDirector';
 import { arrivalFor, BoatWalkup, boatRoute, PIER_SPOT_ID, VENICE_COAST_DOOR } from '@/lib/adventure/venice/coastDoor';
 import { mountCoastDoorView, type CoastDoorView } from '@/lib/adventure/venice/coastDoorView';
 import { STORY_SPOT_ID, StoryWalkup, storyReturnSpawn, storyRoute, VENICE_STORY_DOOR } from '@/lib/adventure/venice/storyDoor';
@@ -329,6 +331,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const c = courtsRect(), court = back ? S.spots.find((x) => x.id === back) ?? (back === PIER_SPOT_ID && S.boat ? S.boat.spot : undefined) : undefined;
     // back from the coast: past the ring, out along the jetty to the boat
     const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
+    ctx.camDirector.keepInView = OPEN_WORLD_IN_VIEW;   // lane/travel
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
     if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip, cut: () => move.cut() } });   if (S.ext?.plane) S.travel?.usePlane(S.ext.plane); if (S.ext?.wing) S.travel?.useWing(S.ext.wing);   /* lane/travel */   // lane/city-shell: the city's view and walk-ups (lane/city-c9: and the rider)
     // lane/env-restore: the life level, from the device's story progress (read-only); a place grown round the hub may give its own
@@ -435,11 +438,12 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       S.spotSec = 0;
       // the ring stands on the court's sideline (courtsView): walking into it, or onto the court itself, offers the game
       // (phase 8, venue.walkupV2: on the court or in the ring, after a short dwell, held a metre past the edge; 0 = V1's box)
-      const court: Spot | null = S.walkup ? S.walkup.step(SPOT_EVERY, me.pos.x, me.pos.z) : v1Hit(S.spots, me.pos.x, me.pos.z);
+      const px = atStreetDoor(me) ? me.pos.x : NOWHERE, pz = atStreetDoor(me) ? me.pos.z : NOWHERE;   // lane/travel: not from the air, not from a roof
+      const court: Spot | null = S.walkup ? S.walkup.step(SPOT_EVERY, px, pz) : v1Hit(S.spots, px, pz);
       // the boat's ring is far from every court's: at most one of them can hold the player
-      const boat = S.boat ? S.boat.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
+      const boat = S.boat ? S.boat.step(SPOT_EVERY, px, pz) : null;
       // lane/story: the story gate's ring is on the east sand, far from the courts' and the boat's
-      const gate = S.story ? S.story.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
+      const gate = S.story ? S.story.step(SPOT_EVERY, px, pz) : null;
       const hit = court ?? boat ?? gate ?? (S.ext ? S.ext.spot(me.pos.x, me.pos.z, SPOT_EVERY) : null);   // lane/city-shell: the city's walk-ups
       hubUi.setSpot(hit);
       hubPos.set(me.pos.x, me.pos.z, me.facingYaw);   // phase 9: the page's mini-map

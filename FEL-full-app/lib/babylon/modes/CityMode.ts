@@ -98,6 +98,11 @@ import { twoGrounds, type TwoGrounds } from '@/lib/adventure/world/twoGrounds';
 import type { CoastGuest } from './CoastZoneMode';
 import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
+import { atStreetDoor, NOWHERE } from '@/lib/adventure/travel/onGround';
+import { straitSteps, type StraitSea } from '@/lib/adventure/world/straitSea';
+import { throughSteps } from '@/lib/adventure/coast/steps';
+import { oceanLightFor } from '@/lib/babylon/visual/OceanSurface';
+import { MOODS } from '../scene/moods';
 import { mountPlaneView } from '@/lib/adventure/travel/planeView';
 import { rampGround } from '@/lib/adventure/travel/templates';
 import { Wing, WING } from '@/lib/adventure/travel/wing';
@@ -362,6 +367,9 @@ export const CITY_EXTENSION: HubExtension = {
     const grounds = groundsOf.get(hub.world) ?? null;
     let guest: CoastGuest | null = null, building = false, away = false, gone = false, fails = 0;
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+    // the Coast's water, from the city's shore on: made while the city loads (its shader cost a flight 70 ms on the phone profile), seen from your first flight
+    const strait: StraitSea | null = grounds ? (() => { const mood = ctx.lights?.mood ?? 'goldenHour', L = MOODS[mood] ?? MOODS.goldenHour; const q = throughSteps(straitSteps(ctx.scene, view.root, oceanLightFor(mood, L.sunDir, L.sun, tier))); try { q.mesh.isReady(true); } catch { /* made when it is first drawn */ } return q; })() : null;
+    const straitFrame = (dt: number): void => { if (strait && host.player.state === 'flight') strait.show(); strait?.frame(dt); };
     const seamEnd = grounds ? new Seam('city', host, ctx.scene, ctx.camera, ctx.camDirector, null, {
       at: () => (away ? 'coast' : 'city'),
       want: (to) => {
@@ -476,16 +484,17 @@ export const CITY_EXTENSION: HubExtension = {
         if (street) { if (quiet) street.setOn(!inPark(p.x, p.z)); street.frame(dt, p.x, p.z); }   // lane/homes-cities
         hollows?.frame(dt, p.x, p.y, p.z);   // lane/homes-cities
         rooms?.frame();   // lane/city-c4a: the page's asks to go in or out; a fast travel from inside closes the room
+        straitFrame(dt);
         if (!plane?.flown) seamEnd?.frame(dt);   // lane/travel (world.seams): last: after it you may be over the Coast
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
-      spot: (x: number, z: number, dt: number) => { if (!rooms?.inside()) { const h = home?.spot(x, z, dt) ?? street?.spot(x, z, dt) ?? hollows?.spot(x, z, dt) ?? null; if (h || indoors()) return h; } const r = rooms?.spot(x, z, dt); return r === undefined ? M.walkups.step(dt, x, z) : r; },   // lane/homes-cities: the things of your home and a building's keeper first
+      spot: (x: number, z: number, dt: number) => { if (host.player.state === 'flight') { M.walkups.step(dt, NOWHERE, NOWHERE); return null; } if (!rooms?.inside()) { const h = home?.spot(x, z, dt) ?? street?.spot(x, z, dt) ?? hollows?.spot(x, z, dt) ?? null; if (h || indoors()) return h; } const r = rooms?.spot(x, z, dt); const up = !atStreetDoor(host.player); return r === undefined ? M.walkups.step(dt, up ? NOWHERE : x, up ? NOWHERE : z) : r; },   // lane/homes-cities: the things of your home and a building's keeper first
       plane, wing,   // lane/travel
       dispose() {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); guest?.dispose(); guest = null;   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); guest?.dispose(); guest = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7
