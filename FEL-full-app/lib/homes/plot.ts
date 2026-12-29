@@ -39,6 +39,11 @@ export function plotAt(S: PlotSite) {
       const cells = floorCells(d);
       return (x, z) => { const y = floorY(d, cells, level, ...toPlot(x, z)); return y !== null ? S.y + y : S.y && protects(x, z) ? S.y : null; };
     },
+    /** Would you be shut in something, standing here on this floor (a wall, a thing, or the stairs just put where you stood)? */
+    shutIn(d: BuildDoc, level: number, x: number, z: number, feet: number, m = 0.2): boolean {
+      if (this.storeyPieces(d, level).feet.some((b) => x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m)) return true;
+      const y = this.homeFloor(d, level)(x, z); return y !== null && y - feet > 0.45;
+    },
     /** The same as the eye meets it: each thing as high as it is, and a table only its top (you see under it), and what stands on it. */
     sightPieces(d: BuildDoc, level: Level = 0): BlockPiece[] {
       const tables = new Set(d.items.filter((i) => /table/.test(i.k)).map((i) => i.id));

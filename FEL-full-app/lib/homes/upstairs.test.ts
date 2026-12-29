@@ -6,7 +6,7 @@ import { applyEdit, History } from './edit';
 import { THINGS, THING_KINDS } from './catalog';
 import { buildHome } from './build';
 import { homeProblems, itemBox, roomUsed, whyNot } from './plan';
-import { homeFloor, storeyPieces, toPlot, toWorld, withHomeWorld } from './plot';
+import { CITY_PLOT, homeFloor, storeyPieces, toPlot, toWorld, withHomeWorld } from './plot';
 import { HOME_TEMPLATES, homeTemplate } from './templates';
 import { ON_ROOF, floorY, nextStorey, roofY, stairsFoot, stairsOf, stairsProblem, stairsTop, stairsY, storeys } from './upstairs';
 import { BuildTool } from './tool';
@@ -74,6 +74,10 @@ describe('a second floor', () => {
       for (const p of d.parts) if (p.p === 'floor') { const x = (p.c[0] - 7.5) * 2, z = (p.c[2] - 6.5) * 2, y = w.fall(x, z, 14); expect(y).toBeCloseTo(roofY(d, x, z)!, 5); expect(y).toBeGreaterThanOrEqual(3); expect(w.storey).toBe(ON_ROOF); w.at(14, 13); }
       expect(w.fall(0, 12, 9)).toBeLessThan(1.3); expect(w.storey).toBe(0);
     }
+  });
+  it('stairs put down where you stand never keep you in them: you are let out at the door', () => {
+    const d = tall('cottage'), s = stairsOf(d)[0], at = toWorld(s.at[0], s.at[2]), was = homeTemplate('cottage').make(); expect(CITY_PLOT.shutIn(was, 0, ...at, 0)).toBe(false); expect(CITY_PLOT.shutIn(d, 0, ...at, 0)).toBe(true);
+    expect(CITY_PLOT.shutIn(d, 0, ...toWorld(...mid(stairsFoot(s))), 0)).toBe(false); expect(CITY_PLOT.shutIn(d, 1, ...toWorld(...mid(stairsTop(s))), LEVEL_H)).toBe(false); expect(CITY_PLOT.shutIn(d, 0, ...toWorld(0, 12), 0)).toBe(false);
   });
   it('a home of one floor answers exactly as before', () => { const d = homeTemplate('cottage').make(), c = floorCells(d); for (let x = -15; x < 15; x++) for (let z = -13; z < 13; z++) { expect(floorY(d, c, 0, x, z)).toBeNull(); expect(nextStorey(d, c, 0, x, 0, z)).toBe(0); } expect(toPlot(...toWorld(3, 4)).map((v) => Math.round(v * 1e6) / 1e6)).toEqual([3, 4]); });
   it('the slope rises one floor from foot to top', () => { const s: BuildItem = { id: 's', k: 'stairs', at: [2, 0, 3], t: 1, col: 1 }; expect(stairsY(s, 2 + 1.999, 3)).toBeCloseTo(0, 2); expect(stairsY(s, 2 - 1.999, 3)).toBeCloseTo(LEVEL_H, 2); expect(stairsY(s, 2, 4)).toBeNull(); expect(stairsY(s, 2, 3.7)! - stairsY(s, 2, 3)!).toBeCloseTo(0.95, 5); });

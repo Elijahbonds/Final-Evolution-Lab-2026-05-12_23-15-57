@@ -205,7 +205,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   function settle(): void {
     dirty = dirtyIn = true; setDoor(); solidNow();
     // never left standing inside something you just put down
-    const p = o.player.pos, stuck = (storey > 0 && storey < 4 && storeys(home()) <= storey) || storeyPieces(home(), storey).feet.some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
+    const p = o.player.pos, stuck = (storey > 0 && storey < 4 && storeys(home()) <= storey) || (o.plot ?? CITY_PLOT).shutIn(home(), storey, p.x, p.z, p.y);
     if (stuck) storey = 0;
     if (stuck) o.player.warp = { x: door.back[0], y: Y, z: door.back[1] };
   }
