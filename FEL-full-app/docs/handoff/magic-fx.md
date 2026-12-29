@@ -1,5 +1,28 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, morning: Karate Endless put back, and the last phases (new looks switched OFF)
+
+**Karate Endless is exactly as it was.** The owner: it "must look and play exactly as it did before". The three repairs of 2026-12-28 that reached it through shared files (the phone's slam crack, the kit models that did not draw, and with them the scene that never became ready)
+now leave it alone: `lib/babylon/visual/lockedMode.ts` is asked in `combat/combatFx.ts`, `visual/kitSurfaces.ts` and the switches. The other modes keep the repairs. Compared with a build of the release from before this lane (`d781142a`), same seed, two fights each: the same things do not draw in both
+(banner, column, statue, tree, wall, the crack), meshes 66 and 67 before, 68 and 67 now, draws 158 and 162 before, 161 and 162 now. Frame-by-frame positions differ, as they do between two runs of the OLD build. The mode's own files were never touched. Held by `lockedMode.test.ts`.
+
+**New, both at 0, never in Karate Endless, not seen by the owner yet** (sheet 6: "today" above, "new" below)
+- `fx.clearOne`: the three the films could hardly show. Wind in flight and wind's ring get a dark edge and more width; the dodge leaves a body's shape (head, shoulders, legs), not a mist. First values, by eye.
+- `fx.auraOne`: the fight modes' aura as a meter. An arc round the feet as long as the meter is full, flames on the lit part, two threads when full; what is in front of the body stays faint, so the fighter is no longer behind a column. On a phone it is part of the kit's one mesh, and it needs no particles. Its phone cost over whole fights is being counted and follows here.
+
+**Filmed, nothing to mend:** the Battle Royale (`br.mts`, new: the real stage and match; the moments are sent over its bus, so it shows the drawing, not a bot casting) and two more places of the story (`film.mts` with `BEAT=b03-court` or `b05-storm` and `SPOT=here`). Water, fire, ice and lightning read on the pale island, grey paving and dark green, by day and at dusk.
+The finisher's picture in the Battle Royale missed (the rival was out by then).
+
+**Correction, skate park:** the entry of 2026-12-28 says the fault "hid the skate park's rails, half-pipe and obstacles". That was read from the model files. Photographed now at two moments, before and after the repair, the Venice skate park looks the same: nothing was missing there. It holds only for a place that uses those kit models.
+
+**Not done, and why**
+- The casting poses from `lane/fight-moves`, and the one line in `lane/world-change`: neither has landed, and the owner asked for no merges. The line is in the entry of 2026-12-28.
+- Distortion (heat haze, computers only): never built; it would add a full-screen pass.
+- `origin/lane/finish-release` was NOT merged this time. It has moved on since `d781142a`.
+- A real phone.
+
+**Tests.** All new ones are in new files, no existing test was changed: `lockedMode.test.ts` (4), `magicFx/secondLook.test.ts` (9). On this machine: `tsc --noEmit` clean, vitest in four parts 38,734 passed, 73 not run, 0 failed, the combat, fight and feel suites 9 of 9.
+
 ## 2026-12-29, last: Karate Endless is locked and has no way to the new effects
 
 **The owner:** leave it off; Karate Endless is a locked mode, do not change its files; the new effects are for the other fighting modes only, behind their switches. It had been filmed at the owner's request; its film, its trial switch and the crack drawn for it are taken out again. `fightOneOn` answers no for it

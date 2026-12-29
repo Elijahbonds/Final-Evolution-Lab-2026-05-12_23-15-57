@@ -22,7 +22,7 @@ for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/
 const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A = s.metadata.adventure, h = A.host, X = window.__FX__; const loops = e._activeRenderLoops.slice(); e.stopRenderLoop();
   let ms = 1000 / 60; e.getDeltaTime = () => ms; let clock = performance.now(); performance.now = () => clock;
   const gl = e._gl; let draws = 0; for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = gl[f].bind(gl); gl[f] = (...a) => { draws++; return o(...a); }; }
-  const M = window.__M = { s, e, A, h, X, scale: e.getHardwareScalingLevel(), in: {}, ev: {}, SPOT: [${E.SPOT ?? '4, -172'}], n: 0, dt: 1 / 60,
+  const M = window.__M = { s, e, A, h, X, scale: e.getHardwareScalingLevel(), in: {}, ev: {}, SPOT: ${E.SPOT === 'here' ? '[h.player.pos.x, h.player.pos.z]' : `[${E.SPOT ?? '4, -172'}]`}, n: 0, dt: 1 / 60,
     frame() { const p = h.player; if (M.safe !== false) p.stats.hp.cur = Math.max(p.stats.hp.cur, p.stats.hp.max * 0.6); p.stats.energy.cur = p.stats.energy.max; if (A.session.paused) A.session.runner.skipScene(); clock += ms; draws = 0; for (const f of loops) f(); M.draws = draws; },
     step(n) { for (let i = 0; i < n; i++) M.frame(); },
     fast(n, until) { e.setHardwareScalingLevel(10); let i = 0; for (; i < n; i++) { M.frame(); if (until && until()) break; } e.setHardwareScalingLevel(M.scale); return i; },
@@ -77,6 +77,7 @@ async function boot(v: string, feel: Record<string, number>): Promise<{ page: Pa
   await page.waitForTimeout(Number(E.SETTLE ?? 6000)); console.log('boot', v, JSON.stringify(await page.evaluate(TAKE)), `${Math.round((Date.now() - T0) / 1000)}s`);
   return { page, done: () => ctx.close() };
 }
+// BEAT=<story beat> SPOT=here: another place of the story, where the beat puts you down.
 // CALM=1: the device asks for reduced motion.
 // PRE=<page code>: run once after the boot, its answer printed (a measurement before the film).
 try {
