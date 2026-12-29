@@ -100,7 +100,7 @@ import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, over
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
-import { AUT_TAKE, WHOLE_AUT_ON, gapLeft, SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, SCOOP_ONE, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
+import { AUT_TAKE, WHOLE_AUT_ON, gapLeft, sideLeft, SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, SCOOP_ONE, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
 import { ArmRoom, givenBack, roomFor } from '../anim/armRoom';   // motion-bar: a long arm at the ring
 import { rimCutSpot, RIM_CUT_OFFSET, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
 import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
@@ -1617,8 +1617,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (whole.ly > 0 && life < t.ring) {   // called with today's jump already higher: his height comes in on the take's rise where it is as high, and meets it again at the ring (held level till then, he hovered)
       const x = _wh.x, z = _wh.z, u = clamp((life - t.off) / (t.ring - t.off), 0, 1), a = Math.max(0, 2 - (t.ring - t.off) / (t.ring - whole.ly)); b.way(whole.ly + (t.ring - whole.ly) * (a * u + (1 - a) * u * u), _wh); _wh.x = x; _wh.z = z;
     }
-    const k = clamp((life - whole.from) / Math.max(0.05, b.take.off - whole.from), 0, 1);
-    return out.set(rim.x + _wh.x + whole.x0 * (1 - k * k * (3 - 2 * k)) + whole.off.x, _wh.y + whole.off.y, rim.z - _wh.z + whole.off.z);
+    return out.set(rim.x + _wh.x + whole.x0 * sideLeft(t, life) + whole.off.x, _wh.y + whole.off.y, rim.z - _wh.z + whole.off.z);
   }
   /** THE CALL: the between-the-legs or the 360 goes off, and the jump he is in goes over to the take where its feet have just left the floor. What today's
    *  jump had over it (it goes up sooner, further out) is given up along the rise, so the ring is met where the take meets it. */

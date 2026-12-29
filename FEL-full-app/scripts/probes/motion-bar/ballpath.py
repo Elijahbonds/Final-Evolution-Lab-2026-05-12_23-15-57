@@ -20,6 +20,7 @@ def way(d, make, show=False):
         b = d['ball'][f]
         if not b: continue
         r, h = math.hypot(b[0] - rim[1], b[2] - rim[3]), b[1] - rim[2]; g = min(math.dist(b[:3], d['P'][f][N.index(s + 'Hand')]) for s in ('Left', 'Right'))
+        if last and f < make - 24 and last[0] <= R_IRON < r: cross, near = None, 9   # it went out again before the window (a second turn swings it round low under the net): that was not its way in
         if last and last[0] > R_IRON >= r: u = (last[0] - R_IRON) / (last[0] - r); c = last[1] + (h - last[1]) * u; cross = c if f < make - 24 or cross is None else min(cross, c); near = 9 if f < make - 24 else near   # its last way in before the window, the lowest in it: a 720 has the ball over the ring for 0.4 s and more
         if f >= make - 24 or (last and max(last[0], r) <= R_IRON):   # (a lob is met before this)
             if f >= make - 24: gap = max(gap, g)
