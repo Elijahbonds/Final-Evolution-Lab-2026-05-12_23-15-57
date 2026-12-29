@@ -209,6 +209,52 @@ already saying which files are in the way.
 
 ---
 
+
+## What moved while you weren't looking (owner, 2026-12-29) — DEFAULT OFF
+
+`AGENT_YARD_LOG_ENABLED=1`. Its own switch, separate from `AGENT_YARD_INTERACT_ENABLED`, so either can be taken
+alone. Unset, the yard records nothing and shows no log — the panel keeps only the one-line *last change* it always
+had.
+
+The yard has only ever shown a **snapshot**. The refresh works out which agents changed state every thirty seconds
+and then threw that away, so there was no way to tell an agent blocked for five minutes from one blocked all
+morning, and no way at all to see that something was working and quietly stopped while you were reading another
+rank. The log keeps those moves and shows them newest first, each with how long ago it was seen, and — when
+click-to-focus is also on — each line walks the camera to that agent.
+
+**It only knows what it watched.** This is the yard's own rule (*being watched is not being seen*) in a new place.
+The log lives in the page and dies with it: nothing is written to disk, to storage or to a database, so there is
+nothing here to keep, migrate or delete, and no retention question for the owner to answer. Because of that it
+never presents itself as a history of the fleet. `logCoverage()` exists so the panel can say, in words, how far back
+it can speak for:
+
+| What it says | When |
+| --- | --- |
+| `watching 42m — nothing has moved in that time` | the log is empty. **Not** "nothing happened" — it has been watching 42 minutes and seen nothing, which is a smaller claim. |
+| `3 changes in the 42m this page has been open` | it has seen some, and still reaches back to when watching began. |
+| `the last 60 changes — older ones have scrolled off` | the ring has wrapped, so it has stopped claiming to reach back to the start. |
+
+The watch is measured from **when the page opened**, never from the oldest entry: a log holding one move from a
+minute ago, on a tab open an hour, has watched an hour and seen one thing. Those are different claims and the panel
+must not let the smaller sound like the larger.
+
+It is a ring of `LOG_CAP` (60) — a tab left open all day is ~2,900 refreshes, and a list that grows until the tab
+slows down is a feature that gets switched off. A **quiet tick returns the very same array**, by identity, so React
+cannot be made to repaint the panel every thirty seconds for nothing; most ticks are quiet.
+
+`YardRefresh` gained `movedAgents` beside the existing `moved`. `moved` keeps its original shape — its exact shape
+is pinned by a test that this change was not to rewrite, and a public shape other code may read is not worth
+breaking for a field a sibling can carry. `movedAgents` is the same moves plus the agent's id, which is what the log
+records and what makes a logged line clickable.
+
+| File | What it is |
+| --- | --- |
+| `lib/agents/yardLog.ts` | The log: pure, bounded, no clock of its own — every time is handed in. |
+| `lib/agents/yardLog.test.ts` | 16 tests: ordering, the cap, the identity-on-quiet-tick promise, and the coverage wording. |
+| `scripts/agent-yard-log-tests.ts` | 20 fences: the switch, that off means *not recorded* rather than hidden, and that it keeps nothing anywhere. |
+| `scripts/probes/agent-yard/log.mts` | The real page. Stubs the survey API so one agent genuinely moves between two polls, then waits for the page's own thirty-second refresh and reads the line it produced. |
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.

@@ -10,6 +10,8 @@ import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/proto
 import { mountAgentYard, rosterKeyOf, type YardHandle, type YardMember } from '@/lib/babylon/agents/AgentYard';
 import type { FocusView } from '@/lib/babylon/agents/agentFocus';
 import { YARD_SORTS, YARD_SORT_LABEL, sortYardRows, type YardSort } from '@/lib/agents/yardSort';
+import { LOG_CAP, logCoverage, moveWords, recordMoves, type LogEntry } from '@/lib/agents/yardLog';
+import { agoWords } from '@/lib/agents/agentState';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
 
@@ -79,7 +81,7 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage({ interact = false }: { interact?: boolean }) {
+export function AgentYardStage({ interact = false, log = false }: { interact?: boolean; log?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const yard = useRef<YardHandle | null>(null);
@@ -97,6 +99,13 @@ export function AgentYardStage({ interact = false }: { interact?: boolean }) {
   // and `focused` never leaves null, so the readout and the scene behave exactly as they did before.
   const [sort, setSort] = useState<YardSort>('roster');
   const [focused, setFocused] = useState<string | null>(null);
+  /**
+   * WHAT MOVED WHILE YOU WATCHED. Behind AGENT_YARD_LOG_ENABLED and in memory only — it dies with the tab, and
+   * nothing is written anywhere. `watchingSince` is when this page started looking, which is what the panel can
+   * honestly claim to speak for; the log itself only knows what it saw.
+   */
+  const [changes, setChanges] = useState<readonly LogEntry[]>([]);
+  const watchingSince = useRef<number>(Date.now());
 
   // the survey first: the yard is built from it, so a reload shows the fleet as git has it now
   useEffect(() => {
@@ -136,6 +145,8 @@ export function AgentYardStage({ interact = false }: { interact?: boolean }) {
         setCounts(r.counts);
         setRows(r.members.map(rowOf));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
+        // recordMoves returns the SAME array on a quiet tick, so this cannot repaint the panel for nothing
+        if (log) setChanges((was) => recordMoves(was, r.movedAgents, next.takenMs));
       } else {
         // a lane appeared or went quiet: the ranks themselves change, so the yard is rebuilt — the scene and your
         // camera are not, because only the yard's own root is disposed.
@@ -304,6 +315,50 @@ export function AgentYardStage({ interact = false }: { interact?: boolean }) {
             );
           })}
         </ul>
+
+        {log && open ? (
+          <div className="pt-2 text-xs">
+            <p className="font-semibold">what moved while you watched</p>
+            {/*
+              The honest line. This log knows ONLY what this tab saw since it was opened — close the page and it
+              knows nothing — so it says how long it has been watching rather than letting an empty list read as
+              "nothing has happened". Once the ring has wrapped it stops claiming to reach back to the start.
+            */}
+            <p className="text-fel-white-50">
+              {(() => {
+                const c = logCoverage(changes, watchingSince.current, survey?.takenMs ?? Date.now(), LOG_CAP);
+                const watched = agoWords(watchingSince.current, survey?.takenMs ?? Date.now()) || 'under a minute';
+                if (c.seen === 0) return `watching ${watched} \u2014 nothing has moved in that time`;
+                if (c.full) return `the last ${c.seen} changes \u2014 older ones have scrolled off`;
+                return `${c.seen} ${c.seen === 1 ? 'change' : 'changes'} in the ${watched} this page has been open`;
+              })()}
+            </p>
+            <ul className="space-y-0.5 pt-1">
+              {changes.map((e, i) => {
+                const words = (
+                  <>
+                    <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATE_COLOUR[e.to] }} />
+                    <span>
+                      {moveWords(e)}
+                      <span className="text-fel-white-50"> \u00b7 {agoWords(e.atMs, survey?.takenMs ?? Date.now()) || 'now'}</span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={`${e.atMs}-${e.id}-${i}`}>
+                    {interact ? (
+                      <button type="button" className="flex w-full items-baseline gap-2 px-1 text-left" onClick={() => focusRow(e.id)}>
+                        {words}
+                      </button>
+                    ) : (
+                      <span className="flex items-baseline gap-2 px-1">{words}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
 
         {open && survey?.notes.length ? (
           <div className="pt-1 text-xs text-fel-white-60">

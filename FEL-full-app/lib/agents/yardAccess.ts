@@ -51,6 +51,17 @@ export function isYardInteractEnabled(): boolean {
   return envOn(process.env.AGENT_YARD_INTERACT_ENABLED);
 }
 
+/**
+ * THE CHANGE LOG — what moved in the yard while you were watching it. Default OFF, and its own switch again, so
+ * the owner can take the log without the click-to-focus or the other way round.
+ *
+ * With this unset the yard records nothing and shows no log; the panel keeps only the one-line "last change" it
+ * always had. Nothing is written anywhere in either case: the log lives in the page and dies with it.
+ */
+export function isYardLogEnabled(): boolean {
+  return envOn(process.env.AGENT_YARD_LOG_ENABLED);
+}
+
 export async function requireYardOwner(): Promise<boolean> {
   if (isLocalDev()) return true;
   if (!isAgentYardEnabled()) return false;
