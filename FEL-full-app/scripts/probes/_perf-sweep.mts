@@ -125,6 +125,7 @@ const INSTRUMENT = `(() => {
   scene.onAfterAnimationsObservable.add(() => { taa = now(); });
   engine.onEndFrameObservable.add(() => {
     const te = now();
+    let whole = 0; if (window.__flip && window.__flip.whole) { const gl = engine._gl, px = window.__flipPx || (window.__flipPx = new Uint8Array(4)); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); whole = now() - tb; }   // the picture done, not only asked for
     // the pad: a slow circle on the left stick, A tapped every ~1.5 s of game time
     const g = (performance.now() - R.t0) / 1000;
     pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3;
@@ -193,6 +194,8 @@ const INSTRUMENT = `(() => {
         for (const ef of late) { const by = []; for (const m of scene.meshes) for (const sm of m.subMeshes || []) for (const dw of sm._drawWrappers || []) if (dw && dw.effect === ef && by.length < 6) by.push(m.name + (m.material ? ' (' + m.material.name + ')' : ''));
           const nm = ef.name && typeof ef.name === 'object' ? ef.name.vertex || ef.name.vertexElement || '?' : String(ef.name), d = String(ef.defines || '').split('\\n').map((x) => x.replace('#define ', '').trim()).filter(Boolean), was = had.get(nm + by[0]) || had.get(nm) || [];
           out.push({ g: Math.round((performance.now() - R.t0) / 16.667), nm, by, plus: d.filter((x) => !was.includes(x)).slice(0, 24), minus: was.filter((x) => !d.includes(x)).slice(0, 24) }); had.set(nm, d); had.set(nm + by[0], d); } } }
+    if (window.__flip) { const F = window.__flip; fr0.flipOn = F.on ? 1 : 0; fr0.flipSince = F.since; fr0.flipMs = F.ms; fr0.flipN = F.n; }   // lane/art-on: swap-in/flip.sh's page
+    if (whole) fr0.whole = whole;
     R.frames.push(fr0);
     // lane/fight-perf (WHY=1): what the worst frames hold. On each new maximum (after the first 30 frames, the ones the rows skip) of
     // active meshes, live particles or draws, the active meshes grouped by name (trailing numbers dropped), each live system by name,
