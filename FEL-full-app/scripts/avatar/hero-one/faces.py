@@ -34,10 +34,10 @@ SCULPT = {
     'lipsFull': {'mouth/mouth-lowerlip-volume-incr': .7, 'mouth/mouth-upperlip-volume-incr': .65, 'mouth/mouth-lowerlip-height-incr': .25, 'mouth/mouth-upperlip-height-incr': .25}, 'mouthWide': {'mouth/mouth-scale-horiz-incr': .6}, 'lipsDefined': {'mouth/mouth-cupidsbow-incr': .9, 'mouth/mouth-philtrum-volume-incr': .4},
     'eyesRound': {'eyes/*-eye-height2-incr': .45, 'eyes/*-eye-height1-incr': .2, 'eyes/*-eye-height3-incr': .2}, 'eyesHooded': {'eyes/*-eye-eyefold-down': .8, 'eyes/*-eye-eyefold-convex': .4}, 'eyesMonolid': {'eyes/*-eye-epicanthus-in': .7, 'eyes/*-eye-eyefold-convex': .8}, 'eyesUpturned': {'eyes/*-eye-corner1-up': 1.35}, 'eyesDownturned': {'eyes/*-eye-corner1-down': 1.2},      # the outer corner, 2.3 mm (3 at the slider's end, faces.ts SHAPE_ENDS); corner2 is the inner one
     'jawWide': {'chin/chin-width-incr': .5, 'chin/chin-bones-incr': .5}, 'chinLong': {'chin/chin-height-incr': .6}, 'chinStrong': {'chin/chin-prominent-incr': .7}, 'cheekbones': {'cheek/*-cheek-bones-incr': .8}, 'cheeksFull': {'cheek/*-cheek-volume-incr': .7}, 'earsLarge': {'ears/*-ear-scale-incr': .4},
-    # asked for by docs/BUILDER-BAR.md: the mouth 5 mm up (at -1 down) between a still nose and a still chin; the upper lip's two peaks 2 mm up and the dip down (at -1 flat); both lips 4 mm less high from the outside in, the seam shut
-    'mouthHigh': {'mouth/mouth-trans-up': .83}, 'lipsBow': {'mouth/mouth-cupidsbow-incr': .8}, 'lipsThin': {'mouth/mouth-upperlip-height-decr': .75, 'mouth/mouth-lowerlip-height-decr': .75, 'mouth/mouth-upperlip-volume-decr': .3, 'mouth/mouth-lowerlip-volume-decr': .3},
+    # asked for by docs/BUILDER-BAR.md: the mouth 4 mm up (at -1 down) between a still nose and a still chin; the upper lip's two peaks 2 mm up and the dip down (at -1 flat); both lips 4 mm less high from the outside in, the seam shut
+    'mouthHigh': {'mouth/mouth-trans-up': .70}, 'lipsBow': {'mouth/mouth-cupidsbow-incr': .8}, 'lipsThin': {'mouth/mouth-upperlip-height-decr': .75, 'mouth/mouth-lowerlip-height-decr': .75, 'mouth/mouth-upperlip-volume-decr': .3, 'mouth/mouth-lowerlip-volume-decr': .3},
 }
-KEEP = {'mouthHigh': lambda c: smoothstep(1.5605, 1.5525, c[:, 1])}      # where a shape stops (places on the reference head): the nose's base stays
+KEEP = {'mouthHigh': lambda c: smoothstep(1.5535, 1.5465, c[:, 1])}      # where a shape stops (places on the reference head): the crease under the nose, 1.553, and all above it stay
 NAMED = [*SEVEN, *SCULPT]
 def sculpted(b):
     """Every named shape on this body: the kit's seven at this head's size, and SCULPT's."""

@@ -21,6 +21,8 @@ export const PLAYERS: Record<string, Who> = {
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
+  // her in the fitted hijab (lane/cast-one: the hood on a changed head)
+  hijab0: { body: 'kit-female', face: { hairStyle: 'Hijab' } },
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {
   const doc = w.doc ? w.doc : w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;
