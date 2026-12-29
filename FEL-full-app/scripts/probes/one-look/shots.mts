@@ -108,6 +108,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
       for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
       console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+      // SAY='js that sets said': asked once of the frozen frame, printed, no pictures
+      if (process.env.SAY) console.log(`${name} said ${await p.evaluate(`(() => { const scene = window.__FEL_DEV__.scene; let said; { ${process.env.SAY} } return String(said); })()`)}`);
       // TRY='[["label","js"],...]': each one run in the page in turn (they add up), the close-ups taken again after it
       for (const [label, js] of JSON.parse(process.env.TRY ?? '[]') as [string, string][]) {
         // (the page's timers stand still, so the wait for new shaders is asked from here: a picture taken before they are ready shows the step before)
