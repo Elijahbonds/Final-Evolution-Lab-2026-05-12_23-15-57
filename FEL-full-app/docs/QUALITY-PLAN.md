@@ -410,7 +410,7 @@ Other things seen and written down, not changed:
    sheet's card scrolls if the stage is shorter than it. **Not switched on, each for a pictured reason:** the karate run (the
    fighters' health bars draw over the sheet, and the HUD bar drew over its title); Spot the Scene (its stage is 232 px tall on an
    upright phone, shorter than the title and three buttons, and Restart left the sheet up); the free run (the rig could not start
-   it, so it has not been seen).
+   it, so it has not been seen). *All three switched on 2026-12-29: item 12.*
 8. *Done 2026-12-29 (owner: "Same arrangement as the other 13 modes").* The last five hand-written bars, behind
    `ui.scoreBarsOne` (ships 1; 0 is each as it was): Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD
    draw `HudTopBar`, the score at the left end and the clock or the round at the right end. The not-yet list is down to the three
@@ -456,6 +456,36 @@ Other things seen and written down, not changed:
     the teaser's reason is one line. Tests that pinned the old tray hold the switch at 0, each named in
     `end-screen.test.tsx`. Pictures: `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-end-tray-phone.jpg`,
     `-phone-2.jpg`, `-side.jpg`, `-desk.jpg` (the end card is the fixture's, not earned in play).
+12. *Done 2026-12-29.* Six leftovers of the in-game pass, one commit each. No new switch.
+    - **The kit's pause in the last three modes** (the karate run, Spot the Scene, Free Run), under `ui.inGameKit` like the rest
+      (0 is the old tap-to-resume layer). What held each back in item 7, and what changed: *the karate run*: its HUD bar gives
+      back its lift over the fight band while the sheet is up, and the enemies' overhead health bars are not drawn under a sheet
+      (`app/game-surface.css`). *Spot the Scene*: its stage is 232 px tall on an upright phone and the sheet needs 346, so there
+      the sheet covers the screen instead of the stage (`HudSheet`'s `screen`, used wherever the stage is shorter than 346 px:
+      on the rig that is a phone either way up; on a desktop the sheet is the stage's, as in every other mode); and Restart, pressed while paused, now lets the pause go, so the sheet no longer stays up over the new
+      rounds. *Free Run*: it did not start on the rig because the rig answered the physics engine's file with an empty reply;
+      the rig lets that file through now, and the mode was seen. Spot the Scene has no start card of its own, so it draws the
+      shared sheet (switch on) or the shared layer (switch off) itself: the one named exception in `tv-hud/kit.scan.test.ts`.
+    - **The timing games' top row on a phone.** With KINETIC, a combo or the block chip the row was 60 to 120 px wider than a
+      390 px screen and the round and the clock ran off the right edge. A row that would pass the edge now keeps the score on
+      the left and the round and clock on the right, and FLOW and the block chip go to a second row under them; what hangs
+      under the bar moves down by that row (36 px). No word, number or size changed. A row that is all on screen is left as
+      it is (the plain kick row, sideways, a desktop: same positions before and after, read on the rig). The switch at 0
+      (`ui.scoreBarsOne`) is the old row, untouched.
+    - **Beach Rally's top row under the black band.** On an upright phone the intro's cinema bars (12 % of the height, top and
+      bottom) are drawn over the HUD, and the top one covered the whole row. The timing games' bar is drawn over the bars now.
+      *Seen and not changed:* the same band covers the top row in Free Run, Big Air and the sprint while it is up.
+    - **The landing's "no account needed" line** (behind `ui.p7First60Onboarding`, which ships 0): the hand-written `#C4B5FD`
+      is the readable-violet token `#CEA0FB`. On the three app surfaces it reads 9.75, 9.33 and 8.11:1 (was 11.04, 10.57, 9.18).
+    - **The money-rack pills** (3-Point's options; the note is in the 2026-12-28 tap-target commit: "44 tall to tap but 32 to
+      35 wide"): every pill is 44 px wide (read on the rig at 390 px: OFF was 51, a number 31.5 to 34), still 24 tall and 6
+      apart, so each tap box is 44 by 44 with no overlap. The six are one row that does not break: on an upright phone
+      and a desktop the label sits above it (before, the last pill dropped to a line alone). *Not on a phone held sideways:* the
+      pickers' column there is 350 px wide and already as tall as the screen, the six and the label need 400, and the extra line
+      pushed the card's last line off the bottom (pictured), so there the row is as it was (pills 31.5 to 51 px wide).
+    - **The sprint's SUB-13 chip when behind:** the text tone at 0.5 read 3.99:1 on the plate over the Rec Gym floor and 4.27
+      over the sand; it is the HUD's faint step (0.62) now, 5.23 and 5.70. Ahead it is green, as before.
+    Pictures: `/tmp/claude-0/s/283993186575/scratchpad/quality-p4/sheets/` (before and after, at 390 x 844, 844 x 390 and 1440 x 900).
 
 **Mock-up card (2026-12-28): two calls, two options each. Nothing below is built.** The pictures are fixtures drawn with the kit's
 own pieces (`scripts/probes/quality-p3/cards-fixture.tsx`), at 390 x 844; sheets

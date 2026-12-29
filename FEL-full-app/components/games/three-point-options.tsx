@@ -60,16 +60,25 @@ export function ThreePointOptions({ variant = 'ready' }: { variant?: 'ready' | '
           </button>
         )}
       </div>
+      {/* 2026-12-29 (the note of 2026-12-28, commit ab4ddac54: "44 tall to tap but 32 to 35 wide: they sit 4 px apart and cannot be 44
+          wide without respacing the row"): every pill is the same 44 px wide (read on the rig at 390 px: OFF was 51, the numbers 31.5
+          to 34), still 24 px tall and 6 px apart, so each has a 44 x 44 tap box of its own. The six are one row that does not
+          break: where it does not fit beside the label (a phone, either way up) the label sits above it, and no pill drops to a
+          row alone (as "5" did). NOT on a phone held sideways: the pickers' column there is 350 px wide and already as tall as
+          the screen, six 44 px pills and the label need 400, and the label's own row pushed the last line off the bottom
+          (pictured). There the row is as it was: the group dissolves (display: contents) and the pills keep their own widths. */}
       {rules && (
         <div className="flex flex-wrap items-center justify-center gap-1.5" role="radiogroup" aria-label="Money rack">
           <HudText size="caption" alpha={0.5} style={{ fontWeight: 800, letterSpacing: '0.2em' }}>MONEY RACK</HudText>
-          {[NO_MONEY_RACK, ...Array.from({ length: TP_RACKS }, (_, i) => i)].map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={moneyRack === r} onMouseDown={noFocus}
-              onClick={(e) => { e.currentTarget.blur(); pickRack(r); }}
-              aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r, HUD_TAP_SLOP_Y)}>
-              {r < 0 ? 'OFF' : r + 1}
-            </button>
-          ))}
+          <div className="flex items-center gap-1.5 [&>button]:min-w-11 [&>button]:px-0 [@media(orientation:landscape)_and_(max-height:520px)]:contents [@media(orientation:landscape)_and_(max-height:520px)]:[&>button]:min-w-0 [@media(orientation:landscape)_and_(max-height:520px)]:[&>button]:px-3" data-money-rack-pills>
+            {[NO_MONEY_RACK, ...Array.from({ length: TP_RACKS }, (_, i) => i)].map((r) => (
+              <button key={r} type="button" role="radio" aria-checked={moneyRack === r} onMouseDown={noFocus}
+                onClick={(e) => { e.currentTarget.blur(); pickRack(r); }}
+                aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r, HUD_TAP_SLOP_Y)}>
+                {r < 0 ? 'OFF' : r + 1}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <p className="max-w-[24rem] text-center" style={{ ...hudType('caption'), color: hudColor('text', 0.55) }}>
