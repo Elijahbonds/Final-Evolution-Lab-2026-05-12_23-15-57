@@ -28,7 +28,7 @@ import { combatLayersOn, playCombatImpact } from '../audio/phase6/combatImpactSf
 
 import { duelRivalSpawn } from '../visual/duelRivalClean';   // lane/fel-quality-phase1 #5 (art.duelRivalClean, ships 0)
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
-import { EvadeMoves } from '../core/EvadeMoves';
+import { EvadeMoves, ROLL_SEC } from '../core/EvadeMoves';
 import { stepFeet, weighStep } from '../core/fightFootwork';
 import { FOCUS, FocusMeter, WALL_RUN, wallRunAvailableOn, startWallRunOn, wallRunOnAt, wallRunOnSide, startWallKick, wallKickAt, kickHits, type WallRunOn, type WallKickState } from '../core/MatrixFocus';   // MATRIX FOCUS (2026-09-18): bullet time held on the right trigger
 import { readCombatArena, arenasFor, arenaClamp, knockTo, hazardAt, describeArena, crowdRing, CROWD_GAP, CROWD_PHASE, ROPES, type CombatArena, type ArenaWall } from '../combat/arenas';   // COMBAT ARENAS (2026-09-18)
@@ -98,6 +98,7 @@ import { styleAttacks } from '../combat/loadout';
 import { MIN_STARTUP_SEC } from '../core/StrikeSystem';
 // MOVEMENT PLAY P7 (2026-09-25): the body's own strikes, guard, slips and steps (lib/babylon/combat/bodyFight)
 import { MOVES, type HordeMove } from '../core/HordeDynamics';
+import { evadeWay, modeDodgesOn, modeStrikesOn, OUT_OF_ROLL_SEC, outOfRoll, reachDist } from '../combat/modeForms';   // lane/fight-moves
 import {
   BodyFightDriver, DefenseLedger, DeferredHits, BodyDriveTracker, PadBlock, bodyDefenseAt, hitDelayMs, contactMsOf, bodyCancelAt, bodyLunge, stepSpace,
   BODY_PARRY_WINDOW_MS, FIGHT_CLAIMS, FIGHT_CARD_LINES, type BodyFightIntent,
@@ -141,7 +142,7 @@ const REACT_SEC = 0.32, LAUNCH_SEC = 1.0, PARRY_SEC = 0.3, IMPACT_SEC = 0.24, CE
 const REACT_STATES: CombatAnimState[] = ['react_light', 'react_medium', 'react_heavy', 'react_launch'];
 interface FighterAnim {
   tree: CombatAnimTree;
-  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; cancelFrom?: number } | null;
+  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; hitSec?: number; distM?: number; cancelFrom?: number } | null;
   hitBy: StrikeWeight | null; hitUntil: number;
   parryUntil: number; impactUntil: number; downUntil: number; celebrateUntil: number;
   out: boolean;
@@ -390,6 +391,7 @@ export const KarateVSMode: ModeDefinition = (() => {
   const padBlock = new PadBlock();   // P7 (the review, 2026-09-26): the pad's X apart from the body's guard — a deferred hit meets both
   let bodyGuard = false;   // P7: the block is the body's (its guard up), to let go when the reader loses the guard
   let bodyShift: { v: Vector3; left: number } | null = null;
+  let lastRollSec = -1e9;   // lane/fight-moves (combat.modeStrikesV1): when a roll last held the body
   const TOKEN_KEY: Record<StrikeBtn, 'jab' | 'kick' | 'heavy'> = { A: 'jab', B: 'kick', Y: 'heavy' };
   const bodyDriven = (): boolean => drive.driven(!!ctx0?.body?.()?.read.tracking);
   let lastDashSec = -1e9, meDash: { dir: Vector3; left: number; homing: boolean } | null = null, meDashIframeSec = 0, meDashUntil = 0, foeLaunchedSec = 0;
@@ -518,8 +520,11 @@ export const KarateVSMode: ModeDefinition = (() => {
     bio.rising = false; bio.dodging = mine ? meEvade.rolling : false; bio.celebrating = t < f.celebrateUntil; bio.engaged = phase === 'fighting';
     return {
       speed01: moving, strafe, backing: strafe === 0 && bio.approach < 0, dashing: mine ? t < meDashUntil : !!foeDash, hasWeapon: false,
-      rolling: mine ? meEvade.rolling : false, airborne: mine ? meEvade.airborne : false,
-      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed,
+      rolling: mine ? meEvade.rolling || (modeDodgesOn() && !meEvade.canAct) : false,
+      evadeWay: !mine ? foeDash ? evadeWay(foeDash.dx, foeDash.dz, me.root.rotation.y) : undefined : !meEvade.canAct ? evadeWay(meEvade.rollDir.x, meEvade.rollDir.z, me.root.rotation.y) : meDash ? evadeWay(meDash.dir.x, meDash.dir.z, me.root.rotation.y) : undefined,   // lane/fight-moves (combat.modeDodgesV1)
+      evadeSec: mine && !meEvade.canAct ? ROLL_SEC : mine && meDash?.homing ? DASH.homingMaxSec : DASH.sec,
+      airborne: mine ? meEvade.airborne : false,
+      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed, strikeHitSec: f.strike?.hitSec, strikeDistM: f.strike?.distM,
       blocking: s.blockHeld, parryFlash: t < f.parryUntil, guardImpactFlash: t < f.impactUntil,
       hitBy: t < f.hitUntil ? f.hitBy : null, down: t < f.downUntil, out: f.out, ulting: false, celebrating: t < f.celebrateUntil,
       speedMps: Math.hypot(vel.x, vel.z),   // STRIDE MATCHING: real ground speed, not the normalised one
@@ -548,6 +553,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     if (!atkState.controllable || (!mine && foeStriking)) return;
     // STORM STRINGS: a press during MY swing is a LINK — past the cancel point it cancels into the next move now, before
     // it is queued for the cancel point (the Hundred's StrikeQueue rule; a dropped press was the reason a string never chained)
+    if (mine && !body && modeStrikesOn() && meEvade.rolling) { queuedKey = { key, at: now(), body }; return; }   // lane/fight-moves: a press in a roll waits for its end (it landed unseen, inside the roll's protection)
     if (mine && striking) {
       const st = animOf(true).strike;
       if (st && st.cancelFrom !== undefined && now() >= st.cancelFrom) endStrike(true);
@@ -573,7 +579,9 @@ export const KarateVSMode: ModeDefinition = (() => {
     // pre-game screen buy part of something the scan is supposed to be the only route to.
     const baseAtk = (mine ? myAttacks : KARATE_ATTACKS)[key];
     // STORM COMBOS: MY presses read the book — the sequence, the stick and the situation (a launched body: air links; a dash just thrown: the rush) pick the link
+    const rolledOut = modeStrikesOn() && now() / 1000 - lastRollSec < OUT_OF_ROLL_SEC && book.opensAt(now() / 1000) && !(foeLaunchedSec > 0) && !meEvade.airborne ? outOfRoll(BTN_OF[key]) : null;   // lane/fight-moves: out of a roll
     const move = mine && body ? book.pressMove(body.move, BTN_OF[key], body.onsetPage / 1000)   // P7: the body's own move, timed onset to onset
+      : mine && !special && !lesser && rolledOut ? book.pressMove(MOVES[rolledOut], BTN_OF[key], now() / 1000)   // lane/fight-moves
       : mine && !special && !lesser ? book.press(BTN_OF[key], stickDirToFoe(), now() / 1000, { air: foeLaunchedSec > 0, afterDash: now() / 1000 - lastDashSec < DASH_ATTACK_SEC, airborne: meEvade.airborne, close: Vector3.Distance(player.root.position, rival.root.position) < 1.35 }) : null;
     const atk0: AttackDef = special ? SPECIAL_ATTACK : lesser ? superAttack(lesser, SPECIAL_ATTACK) : move ? attackFromMove(move, baseAtk) : baseAtk;
     const atk = mine ? atk0 : poweredAttack(atk0, foePower);   // COMBAT DIFFICULTY (2026-10-06): the rival's blow carries its power
@@ -599,7 +607,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     if (special && mine) dragonStart(true, hitDelay / 1000);   // WAVE 3: the DRAGON's wind-up gets its own low camera
     const swungAt = now();   // IMPROVE (2026-10-06): the dash read is measured against the swing's start
     if (body && move) { const d = Vector3.Distance(player.root.position, rival.root.position), lunge = bodyLunge(d, atk.range); if (lunge > 0) { const v = rival.root.position.subtract(player.root.position); v.y = 0; bodyShift = { v: v.normalize().scale(lunge / 0.15), left: 0.15 }; } }
-    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
+    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, hitSec: hitDelay / 1000, distM: reachDist(atkChar.root.position, defChar.root.position, atk.range, animOf(!mine).tree.drawnInM), cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
 
     // WHAT MAKES A DODGE "WELL TIMED" MEASURABLE. The window is read against the moment this strike would
     // CONNECT, so the player is rewarded for reacting to THIS attack rather than to a cooldown. Only the
@@ -938,7 +946,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       foeResource.max = hasFightMove('dragon', foeRatings) ? CHI_MAX : Infinity;
     }
     meState.resetRound(); foeState.resetRound(); book.reset(); xBtn.reset(); padBlock.reset(); queuedKey = null; meDash = null; meDashIframeSec = 0; meDashUntil = 0; foeLaunchedSec = 0; rival.root.position.y = 0;   // STORM
-    deferred.clear(); ledger.reset(); bodyShift = null;   // P7
+    deferred.clear(); ledger.reset(); bodyShift = null; lastRollSec = -1e9;   // P7
     player.root.position.set(0, 0, 2.2);
     rival.root.position.set(0, 0, -2.2);
     player.root.rotation.y = Math.atan2(rival.root.position.x - player.root.position.x, rival.root.position.z - player.root.position.z);
@@ -1062,6 +1070,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       ctx.groundLock?.track(rival.root, rival.skeleton);
       meAnim = newFighterAnim(new CombatAnimTree(player.animator));
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
+      applyInertialBlend(rival.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
       foeAnim = newFighterAnim(new CombatAnimTree(rival.animator));
       meAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(true); };
       // phase 6 seam: when does the rival's swing land? (−1 = nothing in flight) — the probe's perfect-dodge / parry driver reads it
@@ -1240,7 +1249,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       lastMyVel = meDash ? myDashVelS.set(meDash.dir.x * DASH.speed, 0, meDash.dir.z * DASH.speed) : moveVel;   // FREE RUN
       // the roll outranks the stick: while it owns the body the stick is ignored entirely, which is the
       // commitment that makes it a read rather than a better walk
-      const rollVel = meEvade.update(sdtHero);
+      const rollVel = meEvade.update(sdtHero); if (meEvade.rolling) lastRollSec = now() / 1000;
       meCounter = tickCounter(meCounter, sdtHero);
       let mySpeed01 = moveVel.length() / MOVE_SPEED;   // the INTENT, striking or not: a strike that runs out under a held stick settles straight into the guard step
       if (meDash || rollVel || !meState.controllable || striking || meState.blockHeld) myFeetS.setAll(0);   // a walk resumes from rest
@@ -1274,7 +1283,8 @@ export const KarateVSMode: ModeDefinition = (() => {
       meDashIframeSec = Math.max(0, meDashIframeSec - sdtHero);   // STORM ticks
       if (queuedKey) {   // STORM: the queued link fires at the cancel point (or the settle), and goes stale after 0.4 s
         const st = animOf(true).strike;
-        if (now() - queuedKey.at > 400) queuedKey = null;
+        if (meEvade.rolling) queuedKey.at = now();   // lane/fight-moves
+        else if (now() - queuedKey.at > 400) queuedKey = null;
         else if (!striking || (st && st.cancelFrom !== undefined && now() >= st.cancelFrom)) { const k = queuedKey.key, b = queuedKey.body; queuedKey = null; swing(ctx, true, k, b); }
       }
       if (foeLaunchedSec > 0) { foeLaunchedSec = Math.max(0, foeLaunchedSec - sdtRoom); rival.root.position.y = launchHeight(1 - foeLaunchedSec / LAUNCH_AIR_SEC); if (foeLaunchedSec === 0) rival.root.position.y = 0; }

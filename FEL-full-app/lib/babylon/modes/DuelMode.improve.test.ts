@@ -224,8 +224,8 @@ describe('#12 a hit-react timer per fighter', () => {
   it('each fighter counts its own reaction down', () => {
     expect(CODE).not.toMatch(/\bhitT\b/);
     const h = fnBody('function hitReact(');
-    expect(h).toContain('meHitT = DUEL.reactSec');
-    expect(h).toContain('foeHitT = DUEL.reactSec');
+    expect(h).toContain('meHitT = sec');
+    expect(h).toContain('foeHitT = sec');
   });
 });
 

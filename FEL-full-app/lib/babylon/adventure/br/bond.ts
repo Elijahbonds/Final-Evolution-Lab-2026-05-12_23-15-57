@@ -26,7 +26,7 @@ import {
   NO_FUSION, fusionTierFor, partnerCanCarry, type ActorId, type AdventureActor, type AdventureBus, type AdventureStepContext,
   type AdventureSystem, type MoveInput, type PartnerDef,
 } from '../contracts';
-import { FUSION_ENERGY_COST, beginFusion, endFusion, fuseRefusal, fusionDurationSec, syncIdleTier, tickFusion } from '../partner/fusion';
+import { FUSION_ENERGY_COST, beginFusion, endFusion, fuseRefusal, fusionDurationSec, syncIdleTier, tickFusion, type FuseRefusal } from '../partner/fusion';
 import { ABILITY, BR_FUSION_PER_DAMAGE, BR_MAX_SUMMONED, SUMMON } from './tuning';
 import { hasAbility, type Kit } from './kit';
 import type { DEFAULT_FLIGHT } from '../flight/params';
@@ -69,6 +69,8 @@ export interface BondSystem extends AdventureSystem {
   summoned(): number;
   /** Why the last summon press did nothing (null when it summoned). */
   lastSummonRefusal(id: ActorId): 'cooldown' | 'cap' | 'state' | null;
+  /** lane/open-fire: how many partner calls and fuse presses were refused so far, and why the last fuse was. */
+  refusedOf(id: ActorId): Readonly<{ summons: number; fuses: number; fuseWhy: FuseRefusal | null }>;
   /**
    * lane/br-online: make the bond's own books match a fighter another page stepped (its summoned partner, its fusion), so this page
    * can predict a mount, or carry the match on. No press, no cost, no event.
@@ -100,6 +102,8 @@ export function createBondSystem(host: BondHost): BondSystem {
   const phantoms = new Map<ActorId, AdventureActor>();
   const summonOwner = new Map<ActorId, BondFighter>();
   const refusals = new Map<ActorId, 'cooldown' | 'cap' | 'state' | null>();
+  const refused = new Map<ActorId, { summons: number; fuses: number; fuseWhy: FuseRefusal | null }>();   // lane/open-fire
+  const refusedOf = (id: ActorId) => { let r = refused.get(id); if (!r) { r = { summons: 0, fuses: 0, fuseWhy: null }; refused.set(id, r); } return r; };
   let unsubs: (() => void)[] = [];
   let busRef: AdventureBus | null = null;
   let worldRef: AdventureStepContext['world'] | null = null;
@@ -185,6 +189,7 @@ export function createBondSystem(host: BondHost): BondSystem {
     summonDefOf: (mountId) => summonOwner.get(mountId)?.partner ?? null,
     summoned: () => summonOwner.size,
     lastSummonRefusal: (id) => refusals.get(id) ?? null,
+    refusedOf,
 
     adopt(f, a) {
       for (const [id, o] of summonOwner) if (o === f && id !== f.summonId) summonOwner.delete(id);
@@ -235,10 +240,11 @@ export function createBondSystem(host: BondHost): BondSystem {
 
         const inp: MoveInput | undefined = ctx.inputs.get(f.id);
         f.summonCooldownSec = Math.max(0, f.summonCooldownSec - dt);
-        if (inp?.partner) summon(ctx, f, a);
+        if (inp?.partner) { summon(ctx, f, a); if (refusals.get(f.id)) refusedOf(f.id).summons++; }
         if (inp?.fuse) {
           if (a.fusion.active) { unfuse(f, a); inp.fuse = false; }
-          else if (fuseRefusal(a, p, f.partner.bond) === null) {
+          else if ((refusedOf(f.id).fuseWhy = fuseRefusal(a, p, f.partner.bond)) !== null) refusedOf(f.id).fuses++;   // a mount beside you still takes the press
+          else {
             if (f.summonId) dismiss(f, a);   // the partner joins the fusion
             if (beginFusion(a, p, f.partner.bond, f.partner.element) !== null) {
               if (hasAbility(f.kit, 'longWings')) {

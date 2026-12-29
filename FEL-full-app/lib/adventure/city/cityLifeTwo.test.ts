@@ -168,7 +168,7 @@ describe('the weather and the Block Court\'s rain', () => {
 });
 
 describe('the bike and the board (decision 9: cosmetic physics, never among people)', () => {
-  const free: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity, flat: true };
+  const free: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity };
   it('the bike is twice the run on a street, a jog off it; the board is lib/board\'s skate pace', () => {
     expect(BIKE_TOP).toBe(2 * RUN_SPEED);
     expect(boardTopSpeed()).toBe(new BoardPhysics('skate').cfg.maxSpeed);
@@ -180,7 +180,7 @@ describe('the bike and the board (decision 9: cosmetic physics, never among peop
     expect(st).toBeTruthy();
     expect(rideTop('none', 0, 0, free)).toBe(undefined);
   });
-  it('a walk among people and on the square; step off in a room and in Venice\'s park; the board steps off off-flat', () => {
+  it('a walk among people and on the square; step off in a room and in Venice\'s park, the board like the bike', () => {
     const [x, z] = [(SEAM.minX + SEAM.maxX) / 2, (SEAM.minZ + SEAM.maxZ) / 2];
     expect(rideTop('bike', x, z, { ...free, peopleM: 4 })).toBe(AMONG_PEOPLE_TOP);
     expect(rideTop('bike', x, z, { ...free, inVenicePark: true })).toBe('off');
@@ -190,7 +190,10 @@ describe('the bike and the board (decision 9: cosmetic physics, never among peop
     const park = v1Area();
     expect(onStreet((park.minX + park.maxX) / 2, (park.minZ + park.maxZ) / 2)).toBe(false);
     expect(rideTop('bike', x, z, { ...free, inRoom: true })).toBe('off');
-    expect(rideTop('board', x, z, { ...free, flat: false })).toBe('off');
+    // lane/travel (2026-12-28): it said the board steps off on any ground that is not flat, which threw it off at a kerb, a slope, a
+    // ramp and in a jump. What the ground is under it no longer comes into it.
+    expect(rideTop('board', x, z, { ...free, inRoom: true })).toBe('off');
+    expect(rideTop('board', x, z, { ...free, inVenicePark: true })).toBe('off');
     expect(AMONG_PEOPLE_TOP).toBeLessThan(BIKE_OFF_STREET);
     expect(mayRide('bike', null, true)).toBe(false);
     expect(mayRide('bike', 'ride.rack.market', false)).toBe(true);

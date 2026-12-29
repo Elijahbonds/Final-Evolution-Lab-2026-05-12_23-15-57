@@ -748,10 +748,10 @@ export class BRMatch {
   }
 }
 
-/** The drop's glide: down, steering, nothing else. */
+/** The drop's glide: down, steering, nothing else. (lane/open-fire: a spell slot picked on the way down counts; thrown away, the HUD named one slot and CAST fired another for the rest of the match.) */
 function dropInput(inp: MoveInput): void {
   inp.descendHeld = true; inp.ascendHeld = false; inp.jump = false; inp.jumpHeld = false; inp.dash = false; inp.dashHeld = false;
-  inp.attackLight = false; inp.attackHeavy = false; inp.lock = false; inp.magic = false; inp.magicSlot = null;
+  inp.attackLight = false; inp.attackHeavy = false; inp.lock = false; inp.magic = false;
   inp.partner = false; inp.fuse = false; inp.guardHeld = false; inp.focusHeld = false;
 }
 

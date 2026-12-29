@@ -50,13 +50,17 @@ export interface FlightExtra {
   cruiseFloorM: number;
   /** Flight speed per fusion tier (×(1 + this × tier)). [TUNE] */
   tierSpeed: number;
+  /** lane/travel (flow): flight faster than its own top eases down to it at this rate while the stick is held (m/s²). [TUNE] */
+  carryDecay: number;
+  /** lane/travel (flow): the air kept over ground nobody may stand on (the sea, the hills), m. [TUNE] */
+  edgeFloorM: number;
   /** A mount's flight stamina regenerates this fast on the ground (EvolutionGarden.FlightController's +6/s). */
   mountRegenPerSec: number;
 }
 
 export const DEFAULT_FLIGHT_EXTRA: Readonly<FlightExtra> = Object.freeze({
   bankEase: 5, maxPitch: 0.6, pitchEase: 3, diveOverspeed: 0.15, noseGravity: 9.81, glideSink: 3, glideSpeedShare: 0.6,
-  glideResume: 10, boomShare: 0.92, boundMargin: 24, cruiseFloorM: 1.5, tierSpeed: 0.06, mountRegenPerSec: 6,
+  glideResume: 10, boomShare: 0.92, boundMargin: 24, cruiseFloorM: 1.5, tierSpeed: 0.06, carryDecay: 6, edgeFloorM: 1.5, mountRegenPerSec: 6,
 });
 
 /** The world's flight box: a ceiling comes from FlightParams, the sides from here (contract request: AdventureWorld.bounds). */

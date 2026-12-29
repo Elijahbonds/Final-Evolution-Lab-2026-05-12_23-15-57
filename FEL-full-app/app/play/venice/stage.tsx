@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PausedLayer } from '@/components/games/paused-layer';
 import { hubUi, sidewaysPanelClass, wayfindingOn } from '@/lib/adventure/venice/hubUi';
@@ -174,7 +175,7 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
           </div>
         </div>
       )}
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible />}
       {/* lane/venice-arrival: a hidden page (a phone switched to another app) pauses the hub (ModeHarness onHidden), and the touch deck
           goes with 'playing' — the hub had no pause screen, so a phone came back to a frozen park with no controls. The one pause screen
           every game shows; its tap is a real press, which resumes (ModeHarness). */}
