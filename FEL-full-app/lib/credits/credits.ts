@@ -295,7 +295,7 @@ export const CREDITS: Credit[] = [
       // lane/cast-one (2026-12-24): the finished woman, by the same builder (the system pack's young_african_female skin for detail)
       'public/models/players/cast-one/CREDITS.md',
       // lane/closet-clothes (2026-12-29): the Closet's tailored clothes, cut and draped by our own scripts on those two bodies; nothing else is used
-      'scripts/avatar/tailor/hoodie.py', 'scripts/avatar/tailor/trousers.py', 'scripts/avatar/tailor/court_shoe.py', 'public/models/players/clothes/CREDITS.md',
+      'scripts/avatar/tailor/hoodie.py', 'scripts/avatar/tailor/trousers.py', 'scripts/avatar/tailor/court_shoe.py', 'scripts/avatar/tailor/jacket.py', 'public/models/players/clothes/CREDITS.md',
       // outfits (2026-12-26): the Closet's outfit cards are our own renders of these CC0 kit bodies in code-built clothes
       'scripts/probes/outfits', 'docs/OUTFITS.md',
       // tailored outfits (2026-12-26): cloth cut by our own script from the CC0 kit bodies' own surface (their skin weights and 22 joints); nothing else is used

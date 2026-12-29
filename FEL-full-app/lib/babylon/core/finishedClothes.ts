@@ -3,7 +3,8 @@
 // Owner, 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution." What the Closet and the outfits build in code is the skin
 // itself pushed out a centimetre or two: no seam, no edge, no fold that means anything, and a hood that is a ring. A garment with a file here was cut flat,
 // sewn and draped by cloth simulation on this very body (scripts/avatar/tailor/hoodie.py), so it has a rib, a pocket, cords, a lined hood that lies down, and
-// folds that follow the arms. The hoodie was the first (long, and to the waist for her); then the trousers, which hang on the shoe, and a low court shoe (court_shoe.py), which After Hours wears.
+// folds that follow the arms. The hoodie was the first (long, and to the waist for her); then the trousers, which hang on the shoe, and a low court shoe (court_shoe.py), which After Hours wears,
+// and a track jacket worn open (jacket.py).
 //
 // WHO WEARS IT. A piece of the player's own look (creator doc, or an outfit's) whose cut the file has: a long sleeve, a hip hem, the hood down; full-length
 // trousers at the usual rise, worn over a shoe and not in a boot. Any other cut, a second top, paint on the clothes or a sculpted build stays code-built, as before: nothing a player chose is changed under them, only how it is made.
@@ -32,10 +33,11 @@ const file = (name: string): File => ({ url: `/models/players/clothes/${name}.gl
 /** Each cut's file for a build, on a computer and on a phone. */
 export const MADE_CLOTHES: Readonly<Record<string, Readonly<Partial<Record<Build, File>>>>> = {
   hoodie: { him: file('hoodie.him'), her: file('hoodie.her') }, hoodie_waist: { her: file('hoodie_waist.her') }, trousers: { him: file('trousers.him'), her: file('trousers.her') },
+  jacket: { him: file('jacket.him'), her: file('jacket.her') },
   shoes_court: { him: file('shoes_court'), her: file('shoes_court') },   // (below the knee the two bodies are one leg)
 };
 /** The colour zones of a file, in its own order (hoodie_net.py; trousers_net.py keeps the same places: the leg, its side tape, the waistband, the inside, the
- *  thigh pockets, the metal; court_shoe.py: the upper, the sole and the heel's crescent, the collar's lining, the outsole, laces and sock): how many points of each stand in `extras.felCloth.zones`. */
+ *  thigh pockets, the metal; court_shoe.py: the upper, the sole and the heel's crescent, the collar's lining, the outsole, laces and sock; jacket_net.py: the hoodie's places, with the collar, the zip's tape and the pockets among the ribs and the crescent on the chest for the cords): how many points of each stand in `extras.felCloth.zones`. */
 export const ZONES = ['body', 'sleeves', 'rib', 'lining', 'cord', 'metal'] as const;
 /** `style`: the cut's file; `tape`, `cargo`: what only some looks have on the trousers; `feet`: the look's own code-built shoes, which a hem always falls over. */
 export interface MadePiece { kind: 'top' | 'bottom' | 'feet'; style: string; at: number; piece: ResolvedCloth; tape: boolean; cargo: boolean; feet: number[] }
@@ -51,6 +53,9 @@ export function madeOf(doc: Look | null | undefined, sex: string | null | undefi
   const add = (kind: MadePiece['kind'], style: string, q: { p: ResolvedCloth; at: number }, more: { tape: boolean; cargo: boolean; feet: number[] }): void => { if (MADE_CLOTHES[style]?.[build]) out.push({ kind, style, at: q.at, piece: trueColours(q.p), ...more }); };
   const top = only('top'), legs = only('bottom');
   if (top?.p.style === 'hoodie') { const p = top.p; if (p.sleeve === 'long' && (p.hem === 'hip' || p.hem === 'waist') && p.neck === 'crew' && p.hood === 'down' && p.open === 0 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', p.hem === 'waist' ? 'hoodie_waist' : 'hoodie', top, { tape: false, cargo: false, feet: [] }); }
+  // the jacket goes over what is worn under it, so it may be the last of several tops. assumption: about half open is this one; zipped up or wide open is a cut of its own
+  const tops = all.filter((x) => x.p.kind === 'top'), outer = tops[tops.length - 1], inner = tops.length > 1 && tops.slice(0, -1).some((x) => x.p.style === 'jacket' || x.p.style === 'hoodie');
+  if (outer?.p.style === 'jacket' && !inner) { const p = outer.p; if (p.sleeve === 'long' && p.hem === 'hip' && p.neck === 'collar' && p.hood === 'none' && p.open >= 0.3 && p.open <= 0.7 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', 'jacket', outer, { tape: false, cargo: false, feet: [] }); }
   // assumption: a little flare (an outfit's 0.15 to 0.3) is this straight leg; more than that is a cut of its own
   if (legs?.p.style === 'pants') { const p = legs.p, boot = all.some((x) => x.p.kind === 'feet' && (x.p.shaft === 'mid' || x.p.shaft === 'knee')); if (p.leg === 'ankle' && p.rise === 'mid' && p.flare <= 0.35 && !boot && (!p.colour2 || p.tone === 'trim' || p.tone === 'stripe')) add('bottom', 'trousers', legs, { tape: !!p.colour2 && p.tone === 'stripe', cargo: (doc.parts ?? []).some(isThighBox), feet: all.filter((x) => x.p.kind === 'feet').map((x) => x.at) }); }
   // assumption: a low and an ankle-high shoe are both this one; boots, and anything higher, are cuts of their own
@@ -101,11 +106,13 @@ export function insideHoodie(P: ArrayLike<number>, low = 1.0): Uint8Array {
   for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; out[v] = Number(x < 0.625 && y > (x > 0.25 ? 1.2 : low) && y < (x > 0.12 ? 1.52 : 1.43) && !(y > 1.36 && Math.hypot(x, z + 0.02) < 0.135)); }
   return out;
 }
+/** Pure: the same for the open jacket: the hoodie's, but for the strip its two fronts leave open and a hand's breadth beside it. */
+export function insideJacket(P: ArrayLike<number>): Uint8Array { const out = insideHoodie(P); for (let v = 0; v < out.length; v++) if (P[v * 3 + 2] > 0 && Math.abs(P[v * 3]) < 0.095) out[v] = 0; return out; }
 /** Pure: the same for the trousers: from a hand's breadth inside the hems to inside the waistband. */
 export function insideTrousers(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] > 0.16 && P[v * 3 + 1] < 1.012); return out; }
 /** Pure: the same for the shoe and its sock: the foot and the ankle, to a hand's breadth inside the sock's top. */
 export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.19); return out; }
-const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers, shoes_court: insideShoes };
+const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers, jacket: insideJacket, shoes_court: insideShoes };
 const covers = new WeakMap<Mesh, Map<string, Uint8Array>>();
 /** The skin a body's tailored garments cover for certain, or null when it wears none. `skin`: the body as one skin (finishedRef). */
 export function underMade(root: TransformNode, skin: Mesh): Uint8Array | null {
