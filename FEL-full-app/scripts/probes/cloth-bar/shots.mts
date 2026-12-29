@@ -27,6 +27,7 @@ const SHOTS: Shot[] = [
   ['run', 'run@0.3', 'Hips', 0.05, 2.6, 55, 0.05],
   ['shot', 'jumpshot@0.45', 'Spine', 0.05, 2.4, -30, 0.0],
   ['both', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 0, 0.0],
+  ['bothside', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 100, 0.0],
   ['bothback', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 200, 0.0],
 ];
 /** ROLE=opponent RIVAL=colt: look at the opponent instead of the player, and make every rival that one (its own file and its own carried clothes). */
@@ -112,6 +113,8 @@ if (RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await
     const r = await p.evaluate(RIG(P)) as { P: string | null; bodies: unknown[]; tris: number[]; noClip: string[]; parts: string[] }; if (r.P) { P = r.P; fs.writeFileSync(`${OUT}/pose-${PROFILE}.json`, P); }
     say(`${side} bodies ${JSON.stringify(r.bodies)} tris ${r.tris} noClip ${r.noClip} hero-one files ${got}`); info[side] = { ...r, P: undefined, files: got }; await settle(p, 14); pics[side] = {};
     if (ONLY.length) SHOTS.sort((a, c) => ONLY.indexOf(a[0]) - ONLY.indexOf(c[0]));   // in the order asked for, so what matters most is not lost to the clock
+    // SIDEJS='{"plain":"js on M, the materials of the sewn clothes"}': one cause at a time, on the same frozen moment
+    const js = (JSON.parse(process.env.SIDEJS ?? '{}') as Record<string, string>)[side]; if (js) await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, M = [...new Set(s.meshes.filter((m) => m.metadata && m.metadata.felTailored && m.material).map((m) => m.material))]; ${js} })()`);
     // a side called sway or swayrest: the clothes held at a run's largest lag (hips and both arms moving along +x), or at rest, since nobody moves on this stage
     if (/sway/.test(side) && !/rest/.test(side)) await p.evaluate(`(() => { const m = window.__FEL_DEV__.scene.metadata, fix = (o, k, v) => Object.defineProperty(o, k, { get: () => v, set() {} }); for (const l of m.felClothSway) { fix(l, 'x', ${process.env.LAG ?? 0.04}); fix(l, 'z', 0); } for (const a of m.felClothMove) for (const s of [a.L, a.R]) { fix(s.p, 0, ${process.env.LAG ?? 0.028}); fix(s.p, 1, 0); fix(s.p, 2, 0); } })()`);
     for (const s of SHOTS) { if ((ONLY.length && !ONLY.includes(s[0])) || (side.includes('~') && !['waist', 'face'].includes(s[0]))) continue; const ok = await p.evaluate(CAMERA(s)) as string; if (ok !== 'ok') { say(`${side} ${s[0]}: ${ok}`); continue; }

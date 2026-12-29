@@ -1,5 +1,21 @@
 # cloth-bar: notes
 
+## 2026-12-29, seventh entry: the pale patch in the gi's sleeve, still OFF
+
+The coordinator saw a grey-white patch where the elbow folds. It was not the inside of the cloth: it stayed with the inside faces hidden. It is the outside, stretched under the folded arm, where the normals stored in the
+file end up pointing away from the camera. The game's edge light, and the cloth's sheen a little, read that as an edge and painted it white. On the white gi nobody could see it.
+
+`clothInside.ts` turns such a normal back toward the camera and draws the cloth there at 0.74 of its colour (assumption: by eye). That covers a true inside as well. It sits on the materials of a gi and nothing else, phone and
+computer, and needs no picture and no extra draw. Seen on red, white and a near-black blue, frozen on one pose with it off and on, and again in the match on both devices: `cloth-bar-film/5-karate-gi.jpg`, old above, new below. On the
+near-black a faint sheen is left when looked at along the cloth.
+
+`art.clothGi` stays 0. A test holds that only the karate match wears a gi: not Karate Endless, the Dunk Contest, the Dunk Duel or the Physics Arena.
+
+**Tests:** 39,089 unit tests, all 240 suites that run here, types clean. New: `clothInside.test.ts`; no existing test edited.
+
+**Not done, on purpose:** the merge of `lane/finish-release` the coordinator asked for first. The owner's standing rule in this session is no merge. The repair does not need it, and the knit repair is already on this branch.
+The same patch shows on the other sewn shirts (a pale glow on a T-shirt with the arms up); they are switched on, so I left their look alone.
+
 ## 2026-12-29: nothing left to build here without the owner
 
 Every phase of the brief is built. The questions, word for word, each with what I would do:

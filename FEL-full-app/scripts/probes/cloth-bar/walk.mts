@@ -30,7 +30,10 @@ for (let i = 0; pics.length < N && i < 4000; i++) {
   if (REPLAY && asked && !replay && said) break;
   if (g >= next || (replay && g > said + (REPLAY ? 0.35 : 0.7))) {
     if (replay) said = g; next = Math.max(next, g) + (g >= next ? EVERY : 0);
-    const url = await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), c = e.getRenderingCanvas(), h = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw); e.beginFrame(); s.render(); e.endFrame(); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', .9); e.setHardwareScalingLevel(h); return u; })()`) as string;
+    const snap = (): Promise<string> => p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), c = e.getRenderingCanvas(), h = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw); e.beginFrame(); s.render(); e.endFrame(); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', .9); e.setHardwareScalingLevel(h); return u; })()`) as Promise<string>;
+    const url = await snap();
+    // ALTS='{"name":"js on M, the materials of every gi"}' (ALTJS=<file>): the same moment again, once for each, for a fault that must be pinned to one cause
+    if (process.env.ALTJS && !replay) for (const [name, js] of Object.entries(JSON.parse(fs.readFileSync(process.env.ALTJS, 'utf8')) as Record<string, string>)) { await p.evaluate(`(() => { const s = window.__FEL_DEV__.scene, M = [...new Set(s.meshes.filter((m) => m.metadata && m.metadata.felTailored && m.material).map((m) => m.material))]; ${js} })()`); await p.waitForTimeout(900); fs.writeFileSync(`${OUT}/${String(pics.length).padStart(2, '0')}-${name}.jpg`, Buffer.from((await snap()).split(',')[1], 'base64')); }
     const img = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(`${OUT}/${MODE}-${PROFILE}-${String(pics.length).padStart(2, '0')}${replay ? '-replay' : ''}.jpg`, img); pics.push(img); console.log(MODE, PROFILE, pics.length, 'game s', g.toFixed(1), replay ? 'REPLAY' : '');
   } else await p.waitForTimeout(120);
 }
