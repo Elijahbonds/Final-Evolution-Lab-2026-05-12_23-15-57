@@ -63,10 +63,10 @@ export function paceStrike(r: Pick<StrikeRead, 'clipSec' | 'contactSec'>, speed:
  *  the book does not hold, keeps its weight's clip. */
 export class SwingFeed {
   private last: object | null = null; private seq = 0;
-  read(cur: { move: { atk: { id: string }; startupSec: number } } | null): { strikeClip?: string; strikeSpeed?: number; strikeHitSec?: number; strikeSeq?: number } {
+  read(cur: { move: { atk: { id: string; range: number }; startupSec: number } } | null, distM?: number, otherInM = 0): { strikeClip?: string; strikeSpeed?: number; strikeHitSec?: number; strikeSeq?: number; strikeDistM?: number } {
     if (!cur || !strikeSyncOn()) { this.last = cur; return {}; }
     if (cur !== this.last) { this.last = cur; this.seq++; }
     const m = MOVES[cur.move.atk.id as MoveId]; if (!m) return { strikeSeq: this.seq };
-    return { strikeClip: m.clip, strikeSpeed: m.speed, strikeHitSec: cur.move.startupSec, strikeSeq: this.seq };
+    return { strikeClip: m.clip, strikeSpeed: m.speed, strikeHitSec: cur.move.startupSec, strikeSeq: this.seq, strikeDistM: distM !== undefined && distM <= cur.move.atk.range ? distM - otherInM : undefined };
   }
 }

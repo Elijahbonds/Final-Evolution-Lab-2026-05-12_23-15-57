@@ -1,5 +1,39 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-29: new strikes and dodges in the horde, versus, mixed, Showdown and Duel, OFF behind two switches (the commit that carries this note; CI: see its check on GitHub)
+
+**CI:** the switch-on for the Adventure, `611243ead`, is green on GitHub to the end.
+
+`combat.modeStrikesV1` and `combat.modeDodgesV1` are 0 and wait for the owner's eye. `assumption:` they are switches of their own, not the Adventure's three, because those are on now and the owner has
+seen no film of these modes. Film: `modes-versus` (versus, today beside new). They can be switched one by one.
+
+**What a player would notice.**
+- **Blows reach** (strikes). A punch or kick that hits is drawn in to where it touches, and out again; both fighters. Today it lands from up to a metre away, in the air. A miss still misses.
+- **An attack out of a roll** (strikes; horde, versus, mixed). Light is the rising punch, heavy the rush. Today a press in a roll lands unseen inside the roll and its protection (versus, mixed), or is refused (horde).
+- **Dodges go the way they travel** (dodges): a shoulder roll or a lunge ahead, a sidestep, a step back with the eyes on the rival. Today it is one duck, or a run toward the rival, whichever way; Duel shows nothing.
+- The eight stick strikes are not needed here: these modes have three strike buttons and reach all 21 strikes already.
+
+**Tried and taken back:** really moving the player in for each strike. The pad bot then won 95 % of versus matches instead of 65 %, and 94 instead of 58 % in mixed, because every link of a string stayed in
+range. So the reach is a picture: nobody stands, hits or misses differently.
+
+**Bot fights, off -> on** (`modebots.ts`, 1,500 matches a side on fresh seeds): versus 62.8 -> 62.7 % won, mixed 56.9 -> 57.1 % (±1.8), length the same. In Showdown and Duel nothing but the picture changes,
+so there is nothing to compare. the horde, really running
+(`hordebot.mts`, 4 runs a side, 40 s each, the first three waves): 29 knock-outs in every run, off and on; blows taken 1 and 2 in all. **But the best hit streak was shorter: 18 -> 11 on average.** The cause is not found
+(a bot that dodges every 70 frames and strikes out of it; the score came out the same). Look at that before `modeStrikesV1` goes on in the horde. Later, harder waves were not measured.
+
+**Two faults found on the way, repaired:**
+- the turn that aims a strike (on since `d8ec58f1`) could stay in part on a body whose guard clip does not move the hips; it now comes off before the animations run;
+- the modes' ground lock holds the hips at 45 % of their height, so a body on its back hung 0.3 m in the air. The new roll is let through (`importSanitizer.ts` `lowHips`), nothing else.
+  **For the coordinator:** any other clip that lies lower than that is held up the same way in every mode that uses the lock. Not measured, not touched.
+
+**TUNED, new numbers (all behind the switches):** the drawn-in step is at most 1.1 m and 10 m/s, and two middles come no nearer than 0.95 m; a press counts as out of a roll for 0.25 s; a dodge's clip runs 0.1 s past the dodge.
+**How:** `combat/modeForms.ts` (new, pure), `anim/combatTree.ts` (draws it), marked lines in the five modes and in `combat/difficultySim.ts`. Test: `combat/modeForms.test.ts`, on the hero's skeleton. Rulers: `versus.mts` (now with
+`PLAN`, `SIDE`), `modebots.ts`, `hordebot.mts`.
+**Known:** while a body is drawn in, the ring at its feet stays where the fighter really stands. A staff swing and a picked style's own moves are not drawn in (not measured).
+**Not covered:** the held heavy (charge) and a strike off a full run: these modes have no sprint, and the charge waits for lane/open-fire's button. **Not checked:** a real phone, frame time in these modes.
+
+---
+
 ## 2026-12-28, 22:15Z: SWITCHED ON: strike forms, dodge forms, stick strikes (the commit that carries this note; CI: see its check on GitHub)
 
 `combat.strikeFormsV1`, `combat.dodgeFormsV1` and `combat.stickStrikesV1` are 1: constant, knob row, panel page and test together, nothing else in the commit, so it can be taken back alone.

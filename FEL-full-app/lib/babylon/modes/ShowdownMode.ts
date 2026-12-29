@@ -71,6 +71,7 @@ import type { FelInput } from '../core/InputBus';
 import { KARATE_CONFIG as CFG } from './modeConfigs';
 // MOVEMENT PLAY P7 (2026-09-25): the body's own strikes, guard, slips and steps (lib/babylon/combat/bodyFight)
 import { MOVES as HORDE_MOVES } from '../core/HordeDynamics';
+import { evadeWay, modeStrikesOn } from '../combat/modeForms';   // lane/fight-moves
 import type { DefenseAction } from '../core/DefenseSystem';
 import type { AttackDef } from '../core/FightCore';
 import {
@@ -730,20 +731,21 @@ export const ShowdownMode: ModeDefinition = (() => {
    *  parry / guard impact flash reaches it. */
   const meSwing = new SwingFeed(), foeSwing = new SwingFeed();
   function animate(dt: number): void {
+    const gap = modeStrikesOn() ? Vector3.Distance(player.root.position, rival.root.position) : undefined;   // lane/fight-moves (combat.modeStrikesV1): a blow is drawn in to where it touches
     const meStriking = meStrike.current ? WEIGHT_BY_MOVE[meStrike.current.move.atk.id] ?? 'light' : null;
     const foeStriking = foeStrike.current ? WEIGHT_BY_MOVE[foeStrike.current.move.atk.id] ?? 'light' : null;
     const ult = phase === 'ultimate';
     meAnim.update({
-      speed01: meMove.vel.length() / 6.4, dashing: meMove.dashing,
+      speed01: meMove.vel.length() / 6.4, dashing: meMove.dashing, evadeWay: evadeWay(meMove.vel.x, meMove.vel.z, player.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves
       hasWeapon: false,
-      striking: meStriking, ...meSwing.read(meStrike.current),   // lane/fight-moves: which strike it is
+      striking: meStriking, ...meSwing.read(meStrike.current, gap, foeAnim.drawnInM),   // lane/fight-moves: which strike it is
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
       hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0, ulting: ult && ultBy === 'me',
     });
     foeAnim.update({
-      speed01: foeMove.vel.length() / 6.4, dashing: foeMove.dashing,
+      speed01: foeMove.vel.length() / 6.4, dashing: foeMove.dashing, evadeWay: evadeWay(foeMove.vel.x, foeMove.vel.z, rival.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves
       hasWeapon: false,
-      striking: foeStriking, ...foeSwing.read(foeStrike.current),
+      striking: foeStriking, ...foeSwing.read(foeStrike.current, gap, meAnim.drawnInM),
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
       hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0, ulting: ult && ultBy === 'foe',
     });
