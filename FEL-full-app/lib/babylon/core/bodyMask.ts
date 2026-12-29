@@ -94,8 +94,8 @@ export function shoeRimPoints(surfaces: MaskSurface[]): number[] {
   return out;
 }
 
-/** `sleeve`: 1 at the points that hang on an arm's bones (the tailor's garments only): nothing else of a garment can lie over a forearm or a hand. */
-export interface MaskSurface { P: ArrayLike<number>; N: ArrayLike<number>; ind: ArrayLike<number>; sleeve?: Uint8Array }
+/** `sleeve`: how much each point hangs on an arm's bones, 0 to 1 (the tailor's garments only): nothing else of a garment can lie over a forearm or a hand. */
+export interface MaskSurface { P: ArrayLike<number>; N: ArrayLike<number>; ind: ArrayLike<number>; sleeve?: ArrayLike<number> }
 /** `reach`, `edge` (lane/cloth-bar): how far under this cloth skin still counts, and the band kept beside a top's hem, cuffs and arm holes; absent: MASK_REACH and TOP_EDGE_MARGIN. */
 export interface MaskSlot { slot: string; surfaces: MaskSurface[]; margin?: number; reach?: number; edge?: number }
 export interface MaskInput {
@@ -146,7 +146,8 @@ function onTriangle(px: number, py: number, pz: number, P: ArrayLike<number>, a:
 /** Every open edge point of a slot's surfaces, with vertices welded by position (garments are split along UV seams, and the
  *  shoe's sole is a separate mesh cut from the same vertices — index edges alone called nearly every vertex an edge). */
 /** step (m): points along each edge as well, no further apart than this; without it the edge's corners only. */
-export function openEdgePoints(surfaces: MaskSurface[], step = Infinity): number[] {
+/** loops: filled with one number a point, the same along one opening (a cuff, the hem). */
+export function openEdgePoints(surfaces: MaskSurface[], step = Infinity, loops?: number[]): number[] {
   const wid = new Map<number, number>(), pos: number[] = [], count = new Map<string, number>();
   const weld = (P: ArrayLike<number>, v: number) => { const k = key(Math.round(P[v * 3] / 5e-4), Math.round(P[v * 3 + 1] / 5e-4), Math.round(P[v * 3 + 2] / 5e-4)); let id = wid.get(k); if (id === undefined) { id = pos.length / 3; wid.set(k, id); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } return id; };
   for (const s of surfaces) for (let t = 0; t + 2 < s.ind.length; t += 3) {
@@ -154,10 +155,12 @@ export function openEdgePoints(surfaces: MaskSurface[], step = Infinity): number
     for (const [a, b] of [[w[0], w[1]], [w[1], w[2]], [w[2], w[0]]]) { if (a === b) continue; const k = a < b ? `${a}:${b}` : `${b}:${a}`; count.set(k, (count.get(k) ?? 0) + 1); }
   }
   const out: number[] = []; const seen = new Set<number>();
-  for (const [k, c] of count) if (c === 1) for (const s of k.split(':')) { const v = +s; if (!seen.has(v)) { seen.add(v); out.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); } }
+  const up = new Map<number, number>(), loopOf = (v: number): number => { let r = v; while (up.has(r)) r = up.get(r)!; return r; };
+  if (loops) for (const [k, c] of count) if (c === 1) { const [a, b] = k.split(':').map((v) => loopOf(+v)); if (a !== b) up.set(a, b); }
+  for (const [k, c] of count) if (c === 1) for (const s of k.split(':')) { const v = +s; if (!seen.has(v)) { seen.add(v); out.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); loops?.push(loopOf(v)); } }
   if (Number.isFinite(step)) for (const [k, c] of count) if (c === 1) {
     const [a, b] = k.split(':').map(Number), d = [0, 1, 2].map((q) => pos[b * 3 + q] - pos[a * 3 + q]), n = Math.ceil(Math.hypot(d[0], d[1], d[2]) / step);
-    for (let i = 1; i < n; i++) out.push(pos[a * 3] + d[0] * i / n, pos[a * 3 + 1] + d[1] * i / n, pos[a * 3 + 2] + d[2] * i / n);
+    for (let i = 1; i < n; i++) { out.push(pos[a * 3] + d[0] * i / n, pos[a * 3 + 1] + d[1] * i / n, pos[a * 3 + 2] + d[2] * i / n); loops?.push(loopOf(a)); }
   }
   return out;
 }
@@ -205,6 +208,16 @@ const ARM_BONES = /(Arm|Hand)/, FOREARM_BONES = /(ForeArm|Hand)/, TRUNK_BONES = 
 /** Skin of the trunk that stands this far out of a tailored top (m), clear of its open edges, is still under it: at the armpit of a hanging arm the drape folds in, and the skin there stayed drawn, through the shirt. */
 const TOP_POKE_M = 0.02;
 
+/** 1 at the edge points of an opening that hangs on an arm: a sleeve's cuff (an arm hole's edge hangs on the shoulder, 0.32 on the arm at most). */
+function cuffPoints(surfaces: MaskSurface[], edges: number[], loops: number[]): Uint8Array {
+  const on = new Set<number>(), cells = new Map<number, number[]>(), at = (x: number, y: number, z: number, d = [0, 0, 0]): number => key(Math.floor(x / 0.01) + d[0], Math.floor(y / 0.01) + d[1], Math.floor(z / 0.01) + d[2]);
+  for (let e = 0; e < loops.length; e++) { const k = at(edges[e * 3], edges[e * 3 + 1], edges[e * 3 + 2]), a = cells.get(k); if (a) a.push(e); else cells.set(k, [e]); }
+  for (const s of surfaces) if (s.sleeve) for (let v = 0; v < s.sleeve.length; v++) if (s.sleeve[v] >= CUFF_ARM) for (let i = 0; i < 27; i++) for (const e of cells.get(at(s.P[v * 3], s.P[v * 3 + 1], s.P[v * 3 + 2], [i % 3 - 1, Math.floor(i / 3) % 3 - 1, Math.floor(i / 9) - 1])) ?? [])
+    if (Math.hypot(s.P[v * 3] - edges[e * 3], s.P[v * 3 + 1] - edges[e * 3 + 1], s.P[v * 3 + 2] - edges[e * 3 + 2]) < 1e-3) on.add(loops[e]);
+  return Uint8Array.from(loops, (l) => (on.has(l) ? 1 : 0));
+}
+const CUFF_ARM = 0.6;
+
 /** The mask. Pure. */
 export function computeBodyMask(input: MaskInput): MaskResult {
   const { bodyP, bodyN, bodyInd } = input;
@@ -227,17 +240,19 @@ export function computeBodyMask(input: MaskInput): MaskResult {
         }
       }
     });
-    const edges = margin > 0 ? openEdgePoints(sl.surfaces, sl.reach != null ? 0.006 : undefined) : [];   // a phone's collar has corners 3 cm apart: throat skin between two of them was taken for covered (lane/cloth-bar)
+    const loops: number[] = [], edges = margin > 0 ? openEdgePoints(sl.surfaces, sl.reach != null ? 0.006 : undefined, loops) : [];   // a phone's collar has corners 3 cm apart: throat skin between two of them was taken for covered (lane/cloth-bar)
     // a caller that names its own margin gets exactly that band (the waistband fit reads a short under a tee at 0.1 mm);
     // the slot default widens a top's hem and cuffs
     const em = sl.margin != null ? { of: new Float64Array(edges.length / 3).fill(margin), max: margin } : edgeMargins(edges, sl.slot, margin, sl.surfaces, sl.edge);
     const rim = boneRe ? shoeRimPoints(sl.surfaces) : [];
     const EC = Math.max(margin, em.max, 0.01);
+    // the band beside a cuff is there for the arm that comes out of it: with the arm hanging the cuff lies against the ribs, and their skin was kept, through the shirt
+    const cuff = sl.reach != null && sl.slot === 'tops' && input.bodyBoneWeight ? cuffPoints(sl.surfaces, edges, loops) : null;
     const edgeGrid = new Map<number, number[]>();
     for (let e = 0; e < edges.length / 3; e++) { const kk = key(Math.floor(edges[e * 3] / EC), Math.floor(edges[e * 3 + 1] / EC), Math.floor(edges[e * 3 + 2] / EC)); let a = edgeGrid.get(kk); if (!a) edgeGrid.set(kk, a = []); a.push(e); }
-    const inEdgeMargin = (x: number, y: number, z: number): boolean => {
+    const inEdgeMargin = (x: number, y: number, z: number, trunk = false): boolean => {
       const ci = Math.floor(x / EC), cj = Math.floor(y / EC), ck = Math.floor(z / EC);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const a = edgeGrid.get(key(ci + i, cj + j, ck + k)); if (a) for (const e of a) if (Math.hypot(edges[e * 3] - x, edges[e * 3 + 1] - y, edges[e * 3 + 2] - z) < em.of[e]) return true; }
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const a = edgeGrid.get(key(ci + i, cj + j, ck + k)); if (a) for (const e of a) if (!(trunk && cuff![e]) && Math.hypot(edges[e * 3] - x, edges[e * 3 + 1] - y, edges[e * 3 + 2] - z) < em.of[e]) return true; }
       return false;
     };
     // the tailor's garments (lane/join-16): each triangle's outward side, middle and radius once, so that cloth that faces the other way or is
@@ -259,11 +274,11 @@ export function computeBodyMask(input: MaskInput): MaskResult {
       const cell = grid.get(key(Math.floor(x / TC), Math.floor(y / TC), Math.floor(z / TC)));
       if (!cell) { no('noCell'); continue; }
       let best: { d: number; s: number; facing: number; inside: boolean; q: ArrayLike<number> } | null = null;
-      const bw = sl.reach != null ? input.bodyBoneWeight : undefined, sleeveOnly = !!bw && bw(v, sl.slot === 'shorts' ? ARM_BONES : FOREARM_BONES) >= 0.5;
+      const bw = sl.reach != null ? input.bodyBoneWeight : undefined, sleeveOnly = !!bw && bw(v, sl.slot === 'shorts' ? ARM_BONES : FOREARM_BONES) >= 0.5, trunk = !!bw && !!cuff && bw(v, TRUNK_BONES) >= 0.5;
       let nearAny = Infinity;
       for (let i = 0; i < cell.length; i += 2) {
         const s = sl.surfaces[cell[i]], t = cell[i + 1], a = s.ind[t], b = s.ind[t + 1], c = s.ind[t + 2];
-        if (sleeveOnly && s.sleeve && !s.sleeve[a]) continue;
+        if (sleeveOnly && s.sleeve && s.sleeve[a] < 1 / 3) continue;
         if (quick) {
           const T = quick[cell[i]], o = t / 3 * 7;
           if (bodyN[v * 3] * T[o] + bodyN[v * 3 + 1] * T[o + 1] + bodyN[v * 3 + 2] * T[o + 2] < 0.1) continue;
@@ -292,12 +307,12 @@ export function computeBodyMask(input: MaskInput): MaskResult {
       }
       // (a shoe skips this: the boot has an inner lining whose normals face the foot, so the foot reads "in front, facing away"
       // of the nearest lining triangle — 2114 foot vertices kept that way; the bone filter already confines it to the foot)
-      if (!boneRe && best && !(best.s <= 0.002 || best.facing > 0.3) && !(bw && sl.slot === 'tops' && best.d <= TOP_POKE_M && bw(v, TRUNK_BONES) >= 0.5)) { no('inFrontFacingAway'); continue; }   // in front and facing away: a limb beside the garment, not skin under it
-      if (sl.reach != null && best && margin > 0 && inEdgeMargin(best.q[0], best.q[1], best.q[2])) { no('inMargin'); continue; }   // lane/cloth-bar: beside a loose hem the band is measured along the cloth
+      if (!boneRe && best && !(best.s <= 0.002 || best.facing > 0.3) && !(bw && sl.slot === 'tops' && best.d <= TOP_POKE_M && bw!(v, TRUNK_BONES) >= 0.5)) { no('inFrontFacingAway'); continue; }   // in front and facing away: a limb beside the garment, not skin under it
+      if (sl.reach != null && best && margin > 0 && inEdgeMargin(best.q[0], best.q[1], best.q[2], trunk)) { no('inMargin'); continue; }   // lane/cloth-bar: beside a loose hem the band is measured along the cloth
       if (margin > 0) {
         let inMargin = false;
         const ci = Math.floor(x / EC), cj = Math.floor(y / EC), ck = Math.floor(z / EC);
-        for (let i = -1; i <= 1 && !inMargin; i++) for (let j = -1; j <= 1 && !inMargin; j++) for (let k = -1; k <= 1 && !inMargin; k++) { const a = edgeGrid.get(key(ci + i, cj + j, ck + k)); if (a) for (const e of a) if (Math.hypot(edges[e * 3] - x, edges[e * 3 + 1] - y, edges[e * 3 + 2] - z) < em.of[e]) { inMargin = true; break; } }
+        for (let i = -1; i <= 1 && !inMargin; i++) for (let j = -1; j <= 1 && !inMargin; j++) for (let k = -1; k <= 1 && !inMargin; k++) { const a = edgeGrid.get(key(ci + i, cj + j, ck + k)); if (a) for (const e of a) if (!(trunk && cuff![e]) && Math.hypot(edges[e * 3] - x, edges[e * 3 + 1] - y, edges[e * 3 + 2] - z) < em.of[e]) { inMargin = true; break; } }
         if (inMargin) { no('inMargin'); continue; }
       }
       hidden[v] = 1; n++;
@@ -847,10 +862,10 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   scene.onAfterRenderObservable.addOnce(run);
 }
 
-/** 1 at a garment's points that hang on an arm's bones by a third or more. */
-function sleeveOf(m: Mesh): Uint8Array {
-  const mi = skinFloats(m, 'matricesIndices'), mw = skinFloats(m, 'matricesWeights'), bones = m.skeleton?.bones ?? [], arm = bones.map((b) => ARM_BONES.test(b.name)), out = new Uint8Array(m.getTotalVertices());
-  if (mi && mw) for (let v = 0; v < out.length; v++) { let w = 0; for (let k = 0; k < 4; k++) if (arm[mi[v * 4 + k]]) w += mw[v * 4 + k]; out[v] = w >= 1 / 3 ? 1 : 0; }
+/** How much each of a garment's points hangs on an arm's bones. */
+function sleeveOf(m: Mesh): Float32Array {
+  const mi = skinFloats(m, 'matricesIndices'), mw = skinFloats(m, 'matricesWeights'), bones = m.skeleton?.bones ?? [], arm = bones.map((b) => ARM_BONES.test(b.name)), out = new Float32Array(m.getTotalVertices());
+  if (mi && mw) for (let v = 0; v < out.length; v++) { let w = 0; for (let k = 0; k < 4; k++) if (arm[mi[v * 4 + k]]) w += mw[v * 4 + k]; out[v] = w; }
   return out;
 }
 

@@ -171,9 +171,14 @@ describe('bodyMask', () => {
   it('a forearm that hangs beside the tailor\'s shorts, or beside his shirt, keeps its skin; under a sleeve it goes (scripts/probes/clothes-check, a rival in the Dunk Contest)', () => {
     const cloth = tube(0.1, 0.2, 0.8, 13, 24), armSkin = tube(0.108, 0.35, 0.65, 13, 24), n = cloth.P.length / 3;   // skin 8 mm out from the cloth and facing its way: an arm's outer side
     const run = (slot: string, bone: string, sleeve: number): number => computeBodyMask({ bodyP: armSkin.P, bodyN: armSkin.N, bodyInd: armSkin.ind, bodyBoneWeight: (_, re) => (re.test(bone) ? 1 : 0),
-      slots: [{ slot, surfaces: [{ ...cloth, sleeve: new Uint8Array(n).fill(sleeve) }], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot[slot];
+      slots: [{ slot, surfaces: [{ ...cloth, sleeve: new Float32Array(n).fill(sleeve) }], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot[slot];
     for (const slot of ['shorts', 'tops']) { expect(run(slot, 'LeftForeArm', 0), slot).toBe(0); expect(run(slot, 'LeftHand', 0), slot).toBe(0); }
     expect(run('shorts', 'LeftArm', 0)).toBe(0); expect(run('tops', 'LeftForeArm', 1)).toBeGreaterThan(200); expect(run('shorts', 'LeftUpLeg', 0)).toBeGreaterThan(200);
+  });
+  it('the ribs beside a cuff are under the shirt still; the arm that comes out of it, and the ribs beside an arm hole, keep their skin', () => {
+    const cloth = tube(0.1, 0.2, 0.8, 25, 24), skin = tube(0.09, 0.21, 0.219, 2, 24), n = cloth.P.length / 3;   // skin 1 to 2 cm above the opening
+    const run = (bone: string, arm: number): number => computeBodyMask({ bodyP: skin.P, bodyN: skin.N, bodyInd: skin.ind, bodyBoneWeight: (_, re) => (re.test(bone) ? 1 : 0), slots: [{ slot: 'tops', surfaces: [{ ...cloth, sleeve: new Float32Array(n).fill(arm) }], reach: 0.08, edge: 0.025, margin: 0.025 }] }).hiddenBySlot.tops;
+    expect(run('Spine1', 1)).toBeGreaterThan(20); expect(run('LeftArm', 1)).toBe(0); expect(run('Spine1', 0.32)).toBe(0);
   });
   it('skin of the trunk that stands a little out of the tailor\'s shirt, turned from it, is under it still; of a leg beside it, or further out, it is not', () => {
     const cloth = tube(0.1, 0.2, 0.8, 13, 24), out = (d: number) => { const b = tube(0.1 + d, 0.35, 0.65, 13, 24); return { ...b, N: b.N.map((q, i) => (i % 3 === 1 ? 0.98 : q * 0.2)) }; };   // 0.2 of its normal the cloth's way

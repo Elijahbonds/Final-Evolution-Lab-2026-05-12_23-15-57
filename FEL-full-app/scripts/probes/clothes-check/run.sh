@@ -15,7 +15,7 @@ MODES=${MODES:-$(sed -n '/^export const MODES/,/^};/p' lib/babylon/modes/registr
 [ -n "${PUB:-}" ] && for f in "$PUB"/*; do ln -sfn "$f" "$OUT/site/$(basename "$f")"; done
 [ -s "$OUT/site/si.html" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts -newer "$OUT/site/si.html" -type f -print -quit)" ] || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$OUT/site" si || exit 4
 node scripts/probes/hoops-gap/serve.mjs "$OUT/site" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!
-trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
+trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do [ -n "$p" ] && { pkill -P $p; kill $p; } 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 F=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "${FEEL:-{\}}"); left=0; todo=0
 for m in ${MODES//,/ }; do for w in $(echo "${WHO:-guest,woman0}" | tr , ' '); do for v in $(echo "${PROFILES:-portrait,desktop}" | tr , ' '); do
   k="$w-$m-$v"; [ -e "$OUT/$k.done" ] && continue; todo=$((todo + 1))
