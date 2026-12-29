@@ -306,14 +306,13 @@ function jumpStop(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const hop: Pose = { bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], ...legs(-24, 40), LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [-0.02, -0.26, 0.26], Right: [0.02, -0.26, 0.26] }, poles: bothDir(0.3, -1, 0), hipsY: 0.06, hipsZ: z0 + 1.0 };
   return run(scene, sk, 'ex_jump_stop', 4.6, [
     at(STANDING(z0), 0, true), at(runStep('Right', z0 + 0.40, z0), 0.4), at(runStep('Left', z0 + 0.85, z0 + 0.40), 0.65), at(hop, 0.88), at(STICK(z0 + 1.20), 1.08, true), at(STICK(z0 + 1.20), 1.8, true), at(STANDING(z0 + 1.20), 2.2, true),
-    // (four steps back, not three of 0.40 m: at that length the back knee snapped straight as the foot reached, 3.4 m/s in two frames)
-    ...walkBack2(z0 + 1.20, z0, 2.2, 0.32),
+    ...walkBack2(z0 + 1.20, z0, 2.2),
   ]);
 }
 /** Walk from z1 back to z0 in short steps, ending standing at z0 (closing the loop). */
-function walkBack2(z1: number, z0: number, t0: number, stride = 0.4): ExKey[] {
+function walkBack2(z1: number, z0: number, t0: number): ExKey[] {
   const keys: ExKey[] = [];
-  const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / stride));
+  const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.4));
   for (let i = 1; i <= n; i++) {
     const zf = z1 + ((z0 - z1) * i) / n, zp = z1 + ((z0 - z1) * (i - 1)) / n;
     keys.push(at(STANDING(zf, 0, 0, zf, zp), t0 + (i - 0.5) * 0.45), at(STANDING(zf), t0 + i * 0.45, i === n));

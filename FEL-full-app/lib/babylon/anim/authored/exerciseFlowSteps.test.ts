@@ -4,7 +4,9 @@
 // THE FLOOR FLOWS' STEPS (exerciseFloor.ts `between`, steps): between two positions that both stand on their feet (the squat,
 // the cossack, the fold) or on one foot and the toes (the spider, the lunges), a foot that moves was slid along the floor, and
 // the stage's foot planter holds a flat foot that slides. Where BOTH feet move, they now step ONE AT A TIME, the other on the
-// floor: the foot that goes furthest in the first third of the move, the other in the last third.
+// floor: the foot that goes furthest first, the other after it (a foot coming in from the plank's toes last). The steps are
+// held to the other lane's form reading too (clipForm.ts: no bone turning 20 degrees in a frame over its neighbours, the hip no
+// further past its range than the position itself, the hands not sliding on the floor).
 const STEPPED = ['ex_flow_squat_spider', 'ex_flow_frog_squat_spider', 'ex_flow_butterfly_squat_spider', 'ex_flow_cossack_squat_spider', 'ex_flow_halfsplit_spider_squat',
   'ex_flow_lowlunge_spider_squat', 'ex_flow_lizard_spider_squat'] as const;
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -48,8 +50,8 @@ describe('the floor flows step one foot at a time', () => {
       const [first, second] = [step('LeftFoot'), step('RightFoot')].sort((a, b) => a.when - b.when);
       expect(first.rise, body).toBeGreaterThan(0.05);
       expect(second.rise, body).toBeGreaterThan(0.05);
-      expect(first.when, `${body}: the back foot steps in the first third`).toBeLessThan(0.34);
-      expect(second.when, `${body}: the front foot steps in the last third`).toBeGreaterThan(0.62);
+      expect(first.when, `${body}: the back foot steps in the first half`).toBeLessThan(0.42);
+      expect(second.when, `${body}: the front foot steps in the second half`).toBeGreaterThan(0.58);
     }
   });
 });

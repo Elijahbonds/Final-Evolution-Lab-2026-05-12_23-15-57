@@ -266,7 +266,10 @@ function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08, steps =
     // (not from the standing fold straight back to the toes: the long leg has to bend first, a knee pop of 2.4 m/s, x4.1)
     return !((toes(x) && (b.hipsY ?? 0) > -0.2) || (toes(y) && (a.hipsY ?? 0) > -0.2));
   };
-  const movers = !steps ? [] : (['Left', 'Right'] as const).filter((s) => ends(s) && far(s) > 0.06 && far(s) < 0.93).sort((p, q) => far(q) - far(p));
+  const movers = !steps ? [] : (['Left', 'Right'] as const).filter((s) => ends(s) && far(s) > 0.12 && far(s) < 0.93).sort((p, q) => far(q) - far(p));
+  // (a foot that comes IN from the toes behind steps last, as it went out first: brought in first, under hips still down in the
+  // plank, the leg folded shut and the shin turned 45 degrees in a frame)
+  if (movers.length === 2 && toes(a.feet![movers[0]]) && !toes(a.feet![movers[1]])) movers.reverse();
   // (a foot stepping ALONE lands a third of the way in, the hips still on their way: the stage's planter takes the foot there
   // and keeps the knee in the plane it landed in, so where the knee over it turns with the move (into the spider, the knee
   // goes out wide beside the arm) the planted leg was drawn with the knee folded under the chest for the whole hold, measured
@@ -274,27 +277,30 @@ function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08, steps =
   const knee = (p: Pose, s: 'Left' | 'Right'): V3 => { const v = p.kneePoles?.[s] ?? [0, 0, 1], n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; };
   const turns = (s: 'Left' | 'Right'): boolean => { const x = knee(a, s), y = knee(b, s); return x[0] * y[0] + x[1] * y[1] + x[2] * y[2] < 0.95; };
   if (!movers.length || (movers.length === 1 && turns(movers[0]))) return [k1, k2];
-  const win: Record<string, [number, number]> = movers.length === 1 ? { [movers[0]]: [0.02, 0.34] } : { [movers[0]]: [0.02, 0.34], [movers[1]]: [0.62, 0.94] };
+  const win: Record<string, [number, number]> = movers.length === 1 ? { [movers[0]]: [0.02, 0.34] } : { [movers[0]]: [0.10, 0.42], [movers[1]]: [0.58, 0.94] };
   const foot = (s: 'Left' | 'Right', u: number): V3 => {
     const x = a.feet![s]!, y = b.feet![s]!, [u0, u1] = win[s];
     if (u <= u0) return x;
     if (u >= u1) return y;
     // (it leaves and lands almost over its marks: 5% of the way at a quarter of the step, 95% at three quarters)
     const v = (u - u0) / (u1 - u0), w = v <= 0.25 ? 0.2 * v : v >= 0.75 ? 1 - 0.2 * (1 - v) : 0.05 + 1.8 * (v - 0.25);
-    return [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w + Math.min(0.13, 0.05 + 0.25 * far(s)) * Math.sin(Math.PI * v), x[2] + (y[2] - x[2]) * w];
+    return [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w + (far(s) > 0.6 ? 0.13 : Math.min(0.09, 0.03 + 0.25 * far(s))) * Math.sin(Math.PI * v), x[2] + (y[2] - x[2]) * w];
   };
   // (a hand keeps the path its two keys gave it)
   const line = (p: V3, q: V3, v: number): V3 => [p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v, p[2] + (q[2] - p[2]) * v];
   const hands = (k: ExKey, u: number): Pair | undefined => {
+    // (hands only the later position puts on the floor are held 5 cm over it until the last foot is on its way down: set on
+    // the floor at half-way with the body still stepping, they slid 6 cm along it)
+    if (k.hands && !a.hands && b.hands && u > 0.5 && u < 0.8) return Object.fromEntries(Object.entries(k.hands).map(([s, p]) => [s, [p[0], p[1] + 0.05, p[2]]])) as Pair;
     if (!k.hands || !a.hands || !b.hands || !k1.hands || !k2.hands) return k.hands;
     const out: Pair = { ...k.hands };
     for (const s of ['Left', 'Right'] as const) {
       const p0 = a.hands[s], p1 = k1.hands[s], p2 = k2.hands[s], p3 = b.hands[s];
-      if (p0 && p1 && p2 && p3 && out[s]) out[s] = u < 1 / 3 ? line(p0, p1, u * 3) : u < 2 / 3 ? line(p1, p2, (u - 1 / 3) * 3) : line(p2, p3, (u - 2 / 3) * 3);
+      if (p0 && p1 && p2 && p3 && out[s]) out[s] = u < 1 / 3 ? line(p0, p1, u * 3) : u < 2 / 3 ? line(p1, p2, (u - 1 / 3) * 3) : line(p2, p3, Math.min(1, (u - 2 / 3) / 0.18));   // (down by the key at 0.85: brought in along the floor to the last key, a hand slid 6 cm on it)
     }
     return out;
   };
-  const us = movers.length === 1 ? [0.10, 0.18, 0.26, 1 / 3, 2 / 3] : [0.10, 0.18, 0.26, 1 / 3, 0.62, 0.70, 0.78, 0.86, 0.94];
+  const us = movers.length === 1 ? [0.10, 0.18, 0.26, 1 / 3, 2 / 3] : [0.10, 0.18, 0.26, 0.34, 0.42, 0.58, 0.67, 0.76, 0.85, 0.94];
   return us.map((u) => {
     const k = key(u), feet: Pair = { ...k.feet };
     for (const s of ['Left', 'Right'] as const) if (win[s]) feet[s] = foot(s, u); else if (a.feet?.[s] && b.feet?.[s] && k.feet?.[s]) feet[s] = k.feet[s];

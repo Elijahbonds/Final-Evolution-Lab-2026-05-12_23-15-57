@@ -660,14 +660,14 @@ meet on purpose), `ex_lying_leg_out`, `ex_upper_back_smr`, `ex_slider_curl` (sta
 to their edges; stage 0.18 m, male only in the guard). `HIDDEN_DEMOS` is unchanged (`ex_landmine_180`,
 `ex_backtoss_standing`).
 
-### Fixed, round 2 (2026-12-29). Allowlist 62 -> 45 (pop 12 -> 6, trunk 7 -> 3, head 1, planter 44 -> 37)
+### Fixed, round 2 (2026-12-29). Allowlist 62 -> 46 (pop 12 -> 7, trunk 7 -> 3, head 1, planter 44 -> 37)
 
 Clip data only (`lib/babylon/anim/authored/**`); the planter, the stage, the game clips and the rig are untouched.
 
 | What | Loops off the list | Cause | Fix |
 | --- | --- | --- | --- |
 | Floor flows, second pass | 7: squat-spider and the six three-position flows through squat and spider | both feet slid along the floor between the positions, where the stage's planter holds a flat foot | where both feet move they step one at a time, the other on the floor (`exerciseFloor.ts between`, pinned in `exerciseFlowSteps.test.ts`) |
-| Batch 9, pops | 6: rebound and chin, rip-through, jump stop, lateral skip, rope high knees, crossover layup | an arm swing or a leg change keyed on two keys a few frames apart | the swing or change keyed along its way (per loop: `exerciseFixes5.test.ts` header) |
+| Batch 9, pops | 5: rebound and chin, rip-through, lateral skip, rope high knees, crossover layup | an arm swing or a leg change keyed on two keys a few frames apart | the swing or change keyed along its way (per loop: `exerciseFixes5.test.ts` header) |
 | Batch 9, trunk | 4: decline skull crusher and fly (one arm), turn and stop, banded shoulder sink | a resting wrist or elbow 6 to 7 cm from the trunk's line | the hand 2 cm out and up; the elbows a little out; the elbow pole to its own side |
 
 **What the stage measure showed about class D (the flows).** The first pass's reading ("the planter drags a foot 0.25 m and
@@ -676,7 +676,17 @@ for 1 to 4 samples of 41. A foot the planter holds is drawn with its knee over i
 reads 0.13 to 0.15 m this way), and a foot that lands while the hips are still moving keeps the knee plane it landed in. That
 is why a foot stepping alone into the spider was drawn wrong for the whole hold, and why those moves are left as they were.
 
-**Still on the list, and why.** `ex_shuttle_5105` and `ex_slide_run_slide`: the turn from the slide into the run is a quarter
+**The steps are held to both guards.** The first committed form (steps of a third of the move, 13 cm high, the furthest foot
+always first) passed `library-clip-quality` and failed `library-clip-form` (lane/workout-moves): the back foot brought in first
+from the plank folded the leg shut (a shin turning 45.8 degrees in a frame), the front foot lifted 13 cm under low hips bent the
+hip 38 degrees past its range (29.6 in the position itself), and the hands slid 5.9 cm (4.6). Now: a foot coming in from the
+toes steps last; a step under 0.6 m rises 9 cm at most; the steps are 0.32 and 0.36 of the move; hands that only the later
+position puts down are held 5 cm over the floor until the last foot is on its way. `library-clip-form` reads the 14 flows that
+moved no worse on any measure and better on most (float gone on 10, foot slide 0.43 -> 0.26 on 9): its list was rewritten
+downward with its own `--write`.
+
+**Still on the list, and why.** `ex_jump_stop`: a walk back in four steps cleared the pop and made the form reading's foot
+slide 1 cm worse on the run in (0.157 -> 0.167); five steps made a jerk on the female body. Left as it was. `ex_shuttle_5105` and `ex_slide_run_slide`: the turn from the slide into the run is a quarter
 turn of the whole body between two keys 0.2 s apart; it needs the turn rebuilt, not a key moved. `ex_combo_cross_between` and
 `ex_combo_between_behind`: built from the game's handle moves, which this lane does not touch. `ex_fast_leg` and
 `ex_change_pace_dribble`: a knee up and down inside 0.25 s, over the gate on the female body only (x2.6 and x3.2 against 2.5);

@@ -5,11 +5,10 @@
 //  ex_rebound_chin       from behind the hips straight to overhead in two keys: the hands crossed the shoulders, the arms folded
 //                        and opened in one frame (14.7 m/s, x3.9). The swing is keyed down past the hips and up in front.
 //  ex_rip_through        the half-way key up to the left hip left the right hand where it was: a stall and a jump (x2.6)
-//  ex_jump_stop          the walk back was three steps of 0.40 m: the back knee snapped straight as the foot reached (3.4, x5.5)
 //  ex_lateral_skip       the arms came from out wide to the thighs and back in 0.44 s: the elbows dipped 0.17 m in two frames
 //  ex_rope_highknee      the raised knee was held up until the last eighth of a second, then the legs changed over (4.2, x3.0)
 //  ex_cross_layup        out of the low cross the left foot was lifted in place and then went 0.26 m back in two frames (x3.0)
-const POPS = ['ex_rebound_chin', 'ex_rip_through', 'ex_jump_stop', 'ex_lateral_skip', 'ex_rope_highknee', 'ex_cross_layup'] as const;
+const POPS = ['ex_rebound_chin', 'ex_rip_through', 'ex_lateral_skip', 'ex_rope_highknee', 'ex_cross_layup'] as const;
 // BATCH 9, an arm in the trunk:
 //  ex_decline_skull_one, ex_decline_fly_one   the resting hand's wrist 0.070 m from the trunk's line on the female body, all loop
 //  ex_turn_stop                               the elbow on the side turned to, 0.063 m from the line through the stop
@@ -48,14 +47,6 @@ describe('batch 9: the loops pass the motion guard\'s reading', () => {
       const fs = frames[body]!.ex_rope_highknee;
       for (const k of ['LeftLeg', 'RightLeg']) expect(Math.max(...fs.map((f) => f[k].y - f.Hips.y)), `${body} ${k}`).toBeGreaterThan(-0.12);
       expect(peakOf(fs, ['LeftLeg', 'RightLeg']), body).toBeLessThan(4.5);   // (5.6)
-    }
-  });
-  it('ex_jump_stop: the walk back still ends where the run began', () => {
-    for (const body of BODY_LIST) {
-      const fs = frames[body]!.ex_jump_stop, zs = fs.map((f) => f.Hips.z);
-      expect(Math.max(...zs) - Math.min(...zs), body).toBeGreaterThan(1.0);
-      expect(Math.abs(zs[zs.length - 1] - zs[0]), body).toBeLessThan(0.02);
-      expect(readLoop(fs, stand[body]!).ratio, `${body}: no pop on the walk back`).toBeLessThan(2.3);   // (x5.5)
     }
   });
   it('the trunk loops: the nearest a wrist or elbow comes to the trunk\'s line', () => {
