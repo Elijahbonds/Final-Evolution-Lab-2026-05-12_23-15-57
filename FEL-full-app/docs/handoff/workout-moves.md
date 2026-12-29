@@ -15,7 +15,7 @@ suspension straps, sled harness, tire, rope); one bell passed or held in ways no
 The cue card is the honest answer for the first two until the stage can move what it draws.
 **Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
 
-**Sha and CI:** result to follow here.
+**Sha:** d2a73eb53. **CI:** running; result to follow here.
 
 ## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
 
