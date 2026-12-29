@@ -230,7 +230,7 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
 import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
-import { MATE_DUNK_FROM_M, mateDunkOn, slamLipPace, slamMissDrawn, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
+import { MATE_DUNK_FROM_M, mateDunkOn, slamLipPace, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
 import { dunkNetMps, madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
@@ -3112,9 +3112,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       root.rotation.y = slewYaw(root.rotation.y, flightYaw(from, root.position, RIM), FACE_RIM_RATE, realMs / 1000);
       mateDunkFlight = { body, k, made: through ? made : null }; reach?.fly(k, false, false); reach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, false));
       if (!through && k >= DRIVE_DUNK.resolveK) {
-        through = true; const slamFrom = slamPlayBall(ball)?.at.clone(), at = dunkBallAt(ball, false).clone(); releaseBall(ball); ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5);
+        through = true; const at = dunkBallAt(ball, false).clone(); releaseBall(ball); ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5);
         if (made) dunkFlush = { releasePos: at, since: 0, kind: 'dunk' };
-        else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, at, slamFrom); ballSim.launch(slamFrom ?? at, dunkMissVelocity(v, from, RIM)); board = { age: 0, contestedCalled: false, shooter: 'me' }; mateMiss = null; }
+        else { missClank(ctx); ballSim.launch(at, dunkMissVelocity(v, from, RIM)); board = { age: 0, contestedCalled: false, shooter: 'me' }; mateMiss = null; }
       }
       if (k < 1) return;
       root.position.y = 0; end(); body.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
@@ -3433,11 +3433,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       if (posterVictim && (k >= POSTER_RELEASE_K || (hangLeft > 0 && k >= RIM_HANG.k))) posterVictimRelease(ctx);   // DUNK-FANATIC: down as the ball goes through, BEFORE the hang
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
-        const slamFrom = slamPlayBall(ball)?.at.clone(), letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone();
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone();
         resolved = true; released = true;
         const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' };
-        else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, releasePos, slamFrom); ballSim.launch(slamFrom ?? releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
+        else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush already stamped its verdict — end() keeps the first)
         hangLeft = hangWanted(made, kind, showtimeJudge, picked3.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
       }
@@ -4597,9 +4597,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (posterVictim && k >= POSTER_RELEASE_K) posterVictimRelease(ctx);
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
           resolved = true;
-          const slamFrom = slamPlayBall(ball)?.at.clone(), releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
+          const releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
           if (made) dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' };
-          else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, releasePos, slamFrom); ballSim.launch(slamFrom ?? releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
+          else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         }
         if (k < 1) return;
         foeFlightTick = null;   // IMPROVE (2026-10-06) #4

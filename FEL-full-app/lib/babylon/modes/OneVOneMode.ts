@@ -257,7 +257,7 @@ import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';  
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
 import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
-import { slamLipPace, slamMissDrawn, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
+import { slamLipPace, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
 import { dunkNetMps, madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
@@ -836,6 +836,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let aiReadPending = false;   // HOOPS-DEPTH S5: the AI has not had its read on this shot yet (it was out of range at the gather)   // D3: the grounded hand-up contests (mine held on X; the AI's on my load)
   let foeBlockJumpAge = Infinity, foeBlockAt = -1;               // D1: the AI's contest jump (timed to my green: seconds into the meter)
   let meFloored = false;                        // D1: posterized BY the rival — on the floor until the stun ends
+  let foeRaceFrom: Vector3 | null = null;   // hoops.slamReach: his own missed slam sets him down clear of the ring, nearer the ball; the race for it is run from where the plain dunk lands him, so it goes to him as often as it did
   let foeDunkFlight: { k: number; made: boolean | null } | null = null;   // D1: the rival's dunk in the air (the posture windows ride it)
   let defenseLuck: number | null = null;        // dev: force the AI's block / strip / hand-up rolls (1 = always, 0 = never)
   const roll = (): number => defenseLuck ?? Math.random();   // dev: the roll VALUE forced (0 = every chance lands, 0.99 = none)
@@ -3428,11 +3429,11 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
         // G6: the slam resolves AT THE IRON — the ball leaves the hand at the rim; a make flushes through the net, a miss
         // clanks off the front (it used to let go on the feet-down frame, from a hand at hip height, and float there)
-        const slamFrom = slamPlayBall(ball)?.at.clone(), letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
         resolved = true; released = true;
         const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) { dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' }; if (kind === 'poster') bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: the flush on a body is a big play
-        else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, releasePos, slamFrom); launchLoose(slamFrom ?? releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
+        else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush / a trick already stamped its own verdict — end() keeps the first)
       }
@@ -4512,11 +4513,12 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** The board is a race (both ends): distance names the favourite, BOX OUT is worth a body length, the bounce jitters it. */
   function boardRace(ctx: ModeContext): void {
     const meD = Vector3.Distance(me.root.position, ball.position);
-    const foeD = Vector3.Distance(foe.root.position, ball.position);
+    const foeAt = foeRaceFrom ?? foe.root.position; foeRaceFrom = null;
+    const foeD = Vector3.Distance(foeAt, ball.position);
     const boxing = meSlot.intent.brace ?? false;
     // hoops-p06 (phase 6): no die — the ball's bounce spot, the seal and a jump that is up (hoops/rebound). Knob 0: the release's line, its draw included
     const edge = boardBounceOn()
-      ? (boardPick([{ team: 'me', pos: me.root.position, boxing, jumpAge: myJumpAge }, { team: 'foe', pos: foe.root.position, boxing: false, jumpAge: foeBlockJumpAge }],
+      ? (boardPick([{ team: 'me', pos: me.root.position, boxing, jumpAge: myJumpAge }, { team: 'foe', pos: foeAt, boxing: false, jumpAge: foeBlockJumpAge }],
         loose ? ballSim.pos : ball.getAbsolutePosition(), loose ? ballSim.vel : Vector3.Zero(),
         { boxEdge: BOX_OUT_EDGE, jumpWindowSec: HAND_UP_SEC, shooter: possession === 'mine' ? 'me' : 'foe' }).team === 'me' ? 1 : 0)
       : (foeD - meD) + (boxing ? BOX_OUT_EDGE : 0) + (Math.random() - 0.5) * REBOUND_JITTER;
@@ -4759,9 +4761,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
         resolved = true;
-        const slamFrom = slamPlayBall(ball)?.at.clone(), releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
+        const releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
         if (made) { dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' }; if (inLane) bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: his poster on me is one too
-        else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, releasePos, slamFrom); launchLoose(slamFrom ?? releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
+        else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
       }
       if (k < 1) return;
       foeFlightTick = null;   // IMPROVE (2026-10-06) #5
@@ -4779,7 +4781,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         later(meFloored ? 1600 : 1000, () => { ctx.setHud({ banner: '' }); startDefense(ctx, 'MAKE IT, TAKE IT — DEFEND!'); });
       } else {
         if (!swatted) { SoundKit.play('miss'); bannerFlash(ctx, 'THEY RATTLED IT OUT', 800); }
-        if (shouldSwatStartLiveBoard(swatted)) { board = { age: 0, contestedCalled: false, shooter: 'defense' }; } else { later(900, () => boardRace(ctx)); }
+        if (shouldSwatStartLiveBoard(swatted)) { board = { age: 0, contestedCalled: false, shooter: 'defense' }; } else { later(900, () => { foeRaceFrom = slamReach() ? landing : null; boardRace(ctx); }); }
       }
     };
   }

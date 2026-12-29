@@ -16,7 +16,7 @@ import { playBallWorld } from '../core/playFramePoint';
 import { handOnBall } from './blocks';
 import { ringClearance, ringDistance, startFlush, stepFlush, type FlushState } from '../core/RimFlush';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
-import { SLAM_LIFT, SLAM_LIP_PACE, SLAM_MISS_SEC, slamLipPace, slamMissDrawn, slamPlayBall } from './slamOver';
+import { SLAM_LIFT, SLAM_LIP_PACE, slamLipPace, slamPlayBall } from './slamOver';
 
 const RIM = new Vector3(0, 3.05, 0), R = 0.2286, B = 0.12, K = 0.55;
 const file = (f: string): string => `data:model/gltf-binary;base64,${readFileSync(path.resolve(__dirname, '../../../public/models/players', f)).toString('base64')}`;
@@ -124,16 +124,8 @@ describe('hoops.slamOver', () => {
     }
   });
   it('both modes give the flush its pace', () => { for (const m of ['OneVOne', 'ThreeVThree']) expect(readFileSync(path.resolve(__dirname, `../modes/${m}Mode.ts`), 'utf8')).toMatch(/startFlush\(dunkFlush\.releasePos.*dunkNetMps\(dunkFlush\.kind\), slamLipPace\(\)\)/); });
-  it('a missed slam: the play has the ball where it always came off the iron, the picture starts at the hand and joins it', () => {
-    const s = new Scene(new NullEngine()), dt = vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); s.activeCamera = new FreeCamera('c', new Vector3(0, 2, -3), s);
-    try {
-      const ball = MeshBuilder.CreateSphere('b', { diameter: 2 * B }, s), play = new Vector3(0, 2.9, 0.5), hand = new Vector3(0, 3.3, 0.3); let drawn = new Vector3(); s.onAfterRenderObservable.add(() => drawn.copyFrom(ball.position)); slamMissDrawn(ball, hand, play); ball.position.copyFrom(play);
-      let last = -1; for (let i = 1; i <= Math.ceil(SLAM_MISS_SEC * 60) + 2; i++) {
-        play.x += 0.03; ball.position.copyFrom(play); s.render(); expect(Vector3.Distance(ball.position, play), 'the mode never reads the drawn place').toBeLessThan(1e-9);
-        const off = Vector3.Distance(drawn, play); if (i === 1) expect(off).toBeGreaterThan(0.35); else expect(off).toBeLessThanOrEqual(last); last = off;
-      }
-      expect(last).toBe(0);
-    } finally { dt.mockRestore(); s.getEngine().dispose(); }
+  it('1v1: the race for his own missed slam is run from where the plain dunk lands him; every other race from where he stands', () => {
+    const t = readFileSync(path.resolve(__dirname, '../modes/OneVOneMode.ts'), 'utf8');
+    expect(t.match(/foeRaceFrom = /g)).toHaveLength(2); expect(t).toMatch(/foeRaceFrom = slamReach\(\) \? landing : null; boardRace\(ctx\)/); expect(t).toMatch(/const foeAt = foeRaceFrom \?\? foe\.root\.position; foeRaceFrom = null;/); expect(t).toMatch(/team: 'foe', pos: foeAt, boxing: false/);
   });
-  it('every dunk\'s miss starts there, in both modes', () => { for (const [m, n] of [['OneVOne', 2], ['ThreeVThree', 3]] as const) { const t = readFileSync(path.resolve(__dirname, `../modes/${m}Mode.ts`), 'utf8'); expect(t.match(/slamMissDrawn\(ball, \w+, slamFrom\); (launchLoose|ballSim\.launch)\(slamFrom \?\? \w+, dunkMissVelocity\(/g)?.length).toBe(n); expect(t.match(/dunkMissVelocity\(/g)?.length).toBe(n); } });
 });
