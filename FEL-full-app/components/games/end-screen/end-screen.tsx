@@ -15,6 +15,11 @@
 // goals (goals.ts, the server's lib/goals/daily-goals.ts), "Coin limit reached today" when the cap cut a run's coins to
 // nothing, and — for a verified adult — the personal best on the ACCOUNT (records.ts mergeAccountBest, GET /api/bests).
 //
+// THE ACTIONS (quality plan phase 3, Q18; owner, decision card 2026-12-29: "One main action, two others, rest under "More"").
+// Behind ui.endActionsMore (lib/ui/inGameKit.ts, shipped 1): one main action, All modes and Home under it, and a More button that
+// opens the kit's sheet with the rest. The pad, the remote and the arrow keys move through the tray, into the sheet and back out
+// (B / Escape closes it). 0 draws the tray below exactly as it was.
+//
 // SLOTS for the lanes working on the same card: `extraActions` (lane/multiplayer's Challenge a friend / rematch) join the
 // action row and its focus grid; `sideCards` (lane/knowledge-feed's card) render under the rewards — any element inside
 // marked `data-end-focus="<id>"` is reachable by pad and keyboard.
@@ -26,7 +31,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { motion } from 'framer-motion';
 import {
   Trophy, Sparkles, Gem, Coins, TrendingUp, TrendingDown, Award, Share2, Check, Loader2, RotateCcw, ArrowRight,
-  LayoutGrid, Home, PartyPopper, Map as MapIcon, Flame, Star, Zap, BookOpen, Target, Ban, MapPin,
+  LayoutGrid, Home, PartyPopper, Map as MapIcon, Flame, Star, Zap, BookOpen, Target, Ban, MapPin, MoreHorizontal, X,
 } from 'lucide-react';
 import { reducedMotion as deviceReducedMotion } from '@/lib/a11y/reducedMotion';
 import { unpaidLine, unpaidTitle } from '@/lib/sessions/unpaidCopy';
@@ -60,6 +65,8 @@ import { consumeVeniceReturnHref } from '@/lib/adventure/venice/hubReturn';   //
 import { consumeCoastReturnHref } from '@/lib/adventure/coast/spotReturn';   // coast-d: back to the coast's sports spot a game was opened from
 import { consumeCityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: back to the city, beside the court a game was opened from
 import { cityReturnExitsOn } from '@/lib/adventure/city/cityUi';   // lane/city-c2: the named button behind city.returnExits
+import { endActionsMoreOn } from '@/lib/ui/inGameKit';   // quality plan phase 3 (Q18): ui.endActionsMore
+import { HudButton, HudSheet } from '../tv-hud';   // the in-game kit's button and sheet (the tray behind ui.endActionsMore)
 
 const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
 
@@ -133,7 +140,8 @@ function ActionButton({ a, focused, onPress }: { a: EndScreenAction; focused: bo
   );
 }
 
-function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boolean; onPress: () => void }) {
+/** `oneLine` (the tray with More, on a phone held sideways): the reason keeps to one line, so the whole tray is one row. */
+function NextTeaser({ pick, focused, onPress, oneLine = false }: { pick: NextPick; focused: boolean; onPress: () => void; oneLine?: boolean }) {
   const meta = pick.modeKey ? modeMenuMetaFor(pick.modeKey) : null;
   const color = meta?.color ?? (pick.kind.startsWith('story') ? '#A855F7' : '#FFD700');
   const Icon = meta?.icon ?? (pick.kind.startsWith('story') ? BookOpen : PartyPopper);
@@ -151,7 +159,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
         <Icon className="h-[1.3em] w-[1.3em]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.68em] font-bold uppercase tracking-[0.14em]" style={{ color }}>Next · {pick.reason}</span>
+        <span className={oneLine ? 'block text-[0.68em] font-bold uppercase tracking-[0.14em] [@media(orientation:landscape)_and_(max-height:520px)]:truncate' : 'block text-[0.68em] font-bold uppercase tracking-[0.14em]'} style={{ color }}>Next · {pick.reason}</span>
         <span className="fel-heading block truncate text-[1.1em] font-bold text-white">{pick.title}</span>
         {pick.detail && <span className="block truncate text-[0.75em] text-fel-white-55 [@media(max-height:500px)]:hidden">{pick.detail}</span>}
       </span>
@@ -295,9 +303,16 @@ export function EndScreen(props: EndScreenProps) {
   const exitHref = exitHrefFor(storyNodeId, venice, coast, city);
   const navRef = useRef(onNavigate); navRef.current = onNavigate;
   const armed = () => now() - mountedAt.current >= ARM_MS;
+  // Q18 (ui.endActionsMore): the More sheet. While it is open it IS the focus grid: the pad moves inside it, B / Escape closes it
+  // and puts the focus back on More.
+  const moreTray = endActionsMoreOn();
+  const [moreOpen, setMoreOpen] = useState<boolean>(() => moreTray && Boolean(props.initialMoreOpen));
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreOpenRef = useRef(false);   // set below, once what More holds is known (an empty More never opens)
+  const closeMore = useCallback(() => { setMoreOpen(false); setFocusId('more'); }, []);
 
   const focusables = useCallback((): HTMLElement[] => {
-    const root = rootRef.current;
+    const root = moreOpenRef.current ? moreRef.current : rootRef.current;
     if (!root) return [];
     return Array.from(root.querySelectorAll<HTMLElement>('[data-end-focus]')).filter((el) => !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0);
   }, []);
@@ -311,7 +326,13 @@ export function EndScreen(props: EndScreenProps) {
         try { el.focus({ preventScroll: true }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* detached */ }
       }
     }
-  }, [focusId, focusables, steps.length, pick, extraActions]);
+  }, [focusId, focusables, steps.length, pick, extraActions, moreOpen]);
+  // opening More moves the focus to its first action
+  useEffect(() => {
+    if (!moreOpen) return;
+    const first = focusables()[0]?.dataset.endFocus;
+    if (first) setFocusId(first);
+  }, [moreOpen, focusables]);
 
   const onIntent = useCallback((it: Intent) => {
     const since = now() - mountedAt.current;
@@ -321,6 +342,7 @@ export function EndScreen(props: EndScreenProps) {
       else if (p === 'activate') focusables().find((el) => el.dataset.endFocus === focusRef.current)?.click();
       return;
     }
+    if (it === 'back' && moreOpenRef.current) { closeMore(); return; }   // B / Escape: out of More, back to the tray
     if (it === 'back') {
       const b = backIntent(rvRef.current, stepsLen.current, since, doneAt.current === null ? null : now() - doneAt.current);
       if (b === 'skip') dispatch({ type: 'skip' });
@@ -333,7 +355,7 @@ export function EndScreen(props: EndScreenProps) {
     const to = spatialNext(els.map((el) => el.getBoundingClientRect()), from, it);
     const id = els[to]?.dataset.endFocus;
     if (id) setFocusId(id);
-  }, [focusables, exitHref, now]);
+  }, [focusables, exitHref, now, closeMore]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -381,6 +403,14 @@ export function EndScreen(props: EndScreenProps) {
       : { label: 'See Game Night results', Icon: PartyPopper, act: () => onNavigate('/play/carnival/recap'), gold: true }
     : { label: 'Play again', Icon: RotateCcw, act: onReplay };
   const showTeaser = Boolean(pick) && !carnivalRun;
+  // Q18: what More holds. The way back is the one the old tray showed (the city's, then Venice's, then the coast's).
+  const wayBack = city && cityButton ? { id: 'city', testid: 'end-back-to-city', label: 'Back to the city', href: city }
+    : venice ? { id: 'venice', testid: 'end-back-to-venice', label: 'Back to Venice', href: venice }
+    : coast ? { id: 'coast', testid: 'end-back-to-coast', label: 'Back to the coast', href: coast } : null;
+  const canChallenge = !arenaRefused && !isFreeDanceResult(run as never);   // M13.4: not for a refused score, nor a free-dance run
+  const hasMore = canChallenge || Boolean(proofLine) || Boolean(wayBack) || (extraActions ?? []).length > 0;
+  moreOpenRef.current = moreTray && moreOpen && hasMore;
+  const pressExtra = (x: EndScreenAction) => { if (!armed()) return; if (x.href) onNavigate(x.href); else x.onSelect?.(); };
   // THE CLAIM (owner, 2026-10-13): reveal-only — claim.ts. Nothing is granted or requested; it confirms the numbers above.
   const claim = useMemo(() => claimLines(recap, coins), [recap, coins]);
   const [claimBurst, setClaimBurst] = useState(false);
@@ -665,6 +695,44 @@ export function EndScreen(props: EndScreenProps) {
 
           {/* ── 4. WHAT'S NEXT — always on screen, Play again focused ── */}
           <footer data-end-actions data-fel-p7-clear={p7Clear ? '1' : undefined} className="border-t border-fel-wire-10 bg-black/45 p-[0.7em] md:px-[1.4em]" onClick={(e) => e.stopPropagation()}>
+            {moreTray ? (
+              <div data-end-tray="more" className="flex flex-col gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:flex-row [@media(orientation:landscape)_and_(max-height:520px)]:items-stretch">
+                {/* ONE MAIN ACTION, full width on a phone; the Next teaser keeps its place beside it on a wide card */}
+                <div className="flex min-w-0 flex-col gap-2 md:flex-row md:items-stretch [@media(orientation:landscape)_and_(max-height:520px)]:flex-1">
+                  <HudButton
+                    kind={primary.gold ? 'gold' : 'primary'} zoom="main" focused={focusId === 'primary'}
+                    data-end-focus="primary" data-p7-primary-next={p7Clear ? '1' : undefined}
+                    onClick={guard(primary.act)}
+                    className="w-full shrink-0 md:w-auto md:min-w-[11em] [@media(orientation:landscape)_and_(max-height:520px)]:min-w-0"
+                  >
+                    <span aria-hidden className="grid h-[1.4em] w-[1.4em] place-items-center rounded-full bg-fel-backdrop-80 text-[0.7em] font-bold text-fel-emerald">A</span>
+                    <primary.Icon className="h-[1em] w-[1em] shrink-0" /> {primary.label}
+                  </HudButton>
+                  {showTeaser && pick && <NextTeaser pick={pick} focused={focusId === 'next'} onPress={guard(() => onNavigate(pick.href))} oneLine />}
+                </div>
+                {/* TWO OTHERS, and More for the rest: three across a phone, in a row with the main action on a phone held sideways */}
+                <div data-p7-secondary-action={p7Clear ? '1' : undefined} className="flex flex-wrap items-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:shrink-0 [@media(orientation:landscape)_and_(max-height:520px)]:flex-nowrap">
+                  <HudButton kind="secondary" zoom="side" focused={focusId === 'modes'} data-end-focus="modes" onClick={guard(() => onNavigate('/play'))} className="flex-auto whitespace-nowrap md:flex-none">
+                    <LayoutGrid className="hidden h-[1em] w-[1em] shrink-0 sm:block [@media(orientation:landscape)_and_(max-height:520px)]:!hidden" /> All modes
+                  </HudButton>
+                  <HudButton kind="secondary" zoom="side" focused={focusId === 'home'} data-end-focus="home" onClick={guard(() => onNavigate(storyNodeId ? '/story' : '/'))} className="flex-auto whitespace-nowrap md:flex-none">
+                    {storyNodeId ? <><MapIcon className="hidden h-[1em] w-[1em] shrink-0 sm:block [@media(orientation:landscape)_and_(max-height:520px)]:!hidden" /> Archive map</> : <><Home className="hidden h-[1em] w-[1em] shrink-0 sm:block [@media(orientation:landscape)_and_(max-height:520px)]:!hidden" /> Home</>}
+                  </HudButton>
+                  {hasMore && (
+                    <HudButton kind="quiet" zoom="side" focused={focusId === 'more'} data-end-focus="more" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={guard(() => setMoreOpen(true))} className="flex-auto whitespace-nowrap md:flex-none">
+                      <MoreHorizontal className="hidden h-[1em] w-[1em] shrink-0 sm:block [@media(orientation:landscape)_and_(max-height:520px)]:!hidden" /> More
+                    </HudButton>
+                  )}
+                  <span aria-hidden className="ml-auto hidden items-center gap-[0.9em] text-[0.72em] uppercase tracking-[0.14em] text-fel-white-50 [@media(hover:hover)]:flex [@media(orientation:landscape)_and_(max-height:520px)]:!hidden">
+                    <span><b className="text-fel-emerald">A</b> {revealDone(rv, steps.length) ? 'Select' : 'Skip'}</span>
+                    <span><b className="text-fel-crimson">B</b> Back</span>
+                    <span>✚ Move</span>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <>
+              {/* ui.endActionsMore 0: the tray exactly as it was (kept at its old indent, so the diff shows no change in it) */}
             <div className="flex flex-col gap-[0.6em] md:flex-row md:items-stretch">
               <button
                 type="button"
@@ -722,10 +790,48 @@ export function EndScreen(props: EndScreenProps) {
                 <span>✚ Move</span>
               </span>
             </div>
+              </>
+            )}
             {share.url && <p className="mt-[0.4em] break-all font-display tabular-nums text-[0.7em] text-fel-white-50">{share.url}</p>}
           </footer>
         </motion.section>
       </div>
+      {/* Q18: MORE. The kit's sheet over the whole card; its buttons are the focus grid while it is open. A tap on the dark
+          around the card closes it. */}
+      {moreTray && moreOpen && hasMore && (
+        <div
+          ref={moreRef}
+          data-end-more-layer
+          onClick={(e) => { e.stopPropagation(); if (!(e.target as HTMLElement).closest('[role="dialog"]')) closeMore(); }}
+          onFocusCapture={(e) => { const id = (e.target as HTMLElement).dataset?.endFocus; if (id && id !== focusRef.current) setFocusId(id); }}
+        >
+          <HudSheet data-end-more label={`More: ${props.title}`} eyebrow={props.title} title="More" footer={share.url ? <span className="break-all">{share.url}</span> : undefined}>
+            {canChallenge && (
+              <HudButton kind="secondary" zoom="side" focused={focusId === 'challenge'} data-end-focus="challenge" onClick={guard(share.onChallenge)} disabled={share.state === 'minting'}>
+                {share.state === 'copied' ? <><Check className="h-[1em] w-[1em] shrink-0" /> Challenge link copied</> : share.state === 'minting' ? <><Loader2 className="h-[1em] w-[1em] shrink-0 animate-spin" /> Saving…</> : <><Share2 className="h-[1em] w-[1em] shrink-0" /> Challenge a friend</>}
+              </HudButton>
+            )}
+            {proofLine && (
+              <HudButton kind="secondary" zoom="side" focused={focusId === 'proof'} data-end-focus="proof" onClick={guard(share.onProof)} disabled={share.state === 'minting'} className="max-w-full">
+                <Share2 className="h-[1em] w-[1em] shrink-0" /> <span className="min-w-0 truncate">Share proof · {proofLine}</span>
+              </HudButton>
+            )}
+            {(extraActions ?? []).map((a) => (
+              <HudButton key={a.id} kind={a.tone === 'primary' ? 'primary' : 'secondary'} zoom="side" focused={focusId === `x-${a.id}`} data-end-focus={`x-${a.id}`} disabled={a.disabled} onClick={() => pressExtra(a)}>
+                {a.label}
+              </HudButton>
+            ))}
+            {wayBack && (
+              <HudButton kind="secondary" zoom="side" focused={focusId === wayBack.id} data-end-focus={wayBack.id} data-testid={wayBack.testid} onClick={guard(() => onNavigate(wayBack.href))}>
+                <MapPin className="h-[1em] w-[1em] shrink-0" /> {wayBack.label}
+              </HudButton>
+            )}
+            <HudButton kind="quiet" zoom="side" focused={focusId === 'more-close'} data-end-focus="more-close" onClick={closeMore}>
+              <X className="h-[1em] w-[1em] shrink-0" /> Close
+            </HudButton>
+          </HudSheet>
+        </div>
+      )}
     </motion.div>
   );
 }

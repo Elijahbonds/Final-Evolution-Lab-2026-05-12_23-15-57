@@ -20,7 +20,7 @@ import { PAUSED_HEADLINE } from '../paused-layer';
 import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_BUTTON_FOCUS, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -88,6 +88,36 @@ describe('tap targets: at least 44 px in the kit', () => {
     expect(HUD_TAP_MIN_PX).toBeGreaterThanOrEqual(44);
     expect(html(h(HudButton, { kind }, 'Go'))).toContain(`data-hud-button="${kind}"`);
   });
+  it('the gold button is the same size as the others', () => {
+    expect(px(hudButtonClass('gold'), 'min-h')).toBe(HUD_TAP_MIN_PX);
+    expect(html(h(HudButton, { kind: 'gold' }, 'Next'))).toContain('data-hud-button="gold"');
+  });
+  it('a plain button is as it was: no zoom, no focus mark, the same class string', () => {
+    expect(hudButtonClass('secondary')).toBe('inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50 border-fel-wire-30 bg-fel-wash-10 text-fel-text hover:bg-fel-wash-15');
+    expect(html(h(HudButton, null, 'Go'))).toBe(`<button type="button" data-hud-button="secondary" class="${hudButtonClass('secondary')}">Go</button>`);
+    expect(html(h(HudButton, null, 'Go'))).not.toContain('data-focused');
+  });
+  it('a button that grows with its card (zoom) never goes under 48 px, and its words never under 16 px', () => {
+    for (const zoom of ['main', 'side'] as const) {
+      const cls = hudButtonClass('secondary', '', { zoom });
+      expect(cls).toMatch(/min-h-\[max\(48px,[\d.]+em\)\]/);
+      expect(cls).toContain('min-w-12');
+      const words = /text-\[length:max\((\d+)px,/.exec(cls)!;
+      expect(Number(words[1])).toBeGreaterThanOrEqual(16);
+      expect(cls).not.toMatch(/(?:^|\s)min-h-12(?:\s|$)/);   // the fixed step is replaced, not doubled
+    }
+  });
+  it('a button in a pad\'s focus grid says whether it has the focus, and draws the ring when it does', () => {
+    const on = html(h(HudButton, { kind: 'primary', focused: true, 'data-end-focus': 'primary' } as never, 'Go'));
+    expect(on).toContain('data-end-focus="primary" data-focused="true"');
+    expect(html(h(HudButton, { focused: false }, 'Go'))).toContain('data-focused="false"');
+    for (const kind of ['primary', 'secondary', 'quiet', 'gold'] as HudButtonKind[]) {
+      const cls = hudButtonClass(kind, '', { focusable: true });
+      for (const c of HUD_BUTTON_FOCUS.split(' ')) expect(cls.split(' ')).toContain(c);
+      expect(cls).toMatch(kind === 'primary' || kind === 'gold' ? /data-\[focused=true\]:ring-white/ : /data-\[focused=true\]:ring-fel-cyan/);
+    }
+    expect(HUD_BUTTON_FOCUS).toContain('data-[focused=true]:ring-4');
+  });
   it('every button the kit\'s pause draws is a kit button', () => {
     const m = html(h(PauseSheet, { onResume: () => {}, kit: { modeId: 'onevone', title: 'ONES', accent: '#22d3ee' } }));
     const buttons = [...m.matchAll(/<button\b[^>]*>/g)].map((b) => b[0]);
@@ -112,6 +142,22 @@ describe('contrast: the kit\'s own colours on its card', () => {
     expect(ratio(hex(COLOR.textSoft), wash(10))).toBeGreaterThan(AA);
     expect(ratio([255, 255, 255], surface)).toBeGreaterThan(AA);                    // the title
     expect(ratio(hex(COLOR.textDim), surface)).toBeGreaterThan(AA);                 // the footer
+  });
+  it('the gold main action (a Game Night stop on the end card): ink on gold, and the pad\'s rings against the card', () => {
+    expect(ratio(hex(COLOR.bg), hex(COLOR.gold))).toBeGreaterThan(AA);              // gold: ink on the theme's gold
+    expect(ratio(hex(COLOR.bg), over(hex(COLOR.gold), 0.9, surface))).toBeGreaterThan(AA);   // and its hover (gold at 90 %)
+    // the control: white words on the gold would not do
+    expect(ratio([255, 255, 255], hex(COLOR.gold))).toBeLessThan(AA_LARGE);
+    // the focus ring is a shape, not words: 3:1 against the card (white round the filled buttons, the cyan round the others)
+    expect(ratio([255, 255, 255], surface)).toBeGreaterThan(AA_LARGE);
+    expect(ratio(hex(COLOR.cyan), surface)).toBeGreaterThan(AA_LARGE);
+  });
+  it('the end card\'s tray is darker than the card (black at 45 % over it): the buttons\' words still clear AA there', () => {
+    const foot = over([0, 0, 0], 0.45, surface);
+    const washOn = (n: number) => over([255, 255, 255], n / 100, foot);
+    expect(ratio(hex(COLOR.text), washOn(10))).toBeGreaterThan(AA);                 // All modes, Home
+    expect(ratio(hex(COLOR.textSoft), foot)).toBeGreaterThan(AA);                   // More
+    expect(ratio(hex(COLOR.bg), hex(COLOR.cyan))).toBeGreaterThan(AA);              // Play again
   });
   it('the mode\'s colour as the eyebrow: every court\'s accent, and the two the hoops cards fall back to', () => {
     const accents = [...Object.values(COURT_LOCATIONS).map((l) => l.tint), '#22d3ee', '#ffb36b'];
