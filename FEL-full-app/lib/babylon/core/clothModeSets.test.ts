@@ -9,6 +9,7 @@ describe('what one mode alone wears (kitGarmentSet.withModeSets)', () => {
   afterEach(() => resetFeelForTests());
   it('football and baseball add their shirts, other modes nothing', () => {
     expect(withModeSets(kit, KIT, 'football')).toEqual([...kit, '/models/kits/sets/fel-kit-male.uniforms.tailored.glb']);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothGi', 0);   // the gi has its own test below; it ships on
     for (const m of ['onevone', 'karate-vs', null]) expect(withModeSets(kit, KIT, m)).toEqual(kit); expect(withModeSets(rival, RIVAL, 'karate-vs')).toEqual(rival);
   });
   it('with the gi on, the karate match alone: the player gets one beside the kit, a rival of the cast instead of the shirt', () => {

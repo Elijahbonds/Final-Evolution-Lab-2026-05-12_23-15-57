@@ -9,7 +9,7 @@ def lift_of(d, M): c = d.b['rig']; at = lambda b: (M[B[b]] @ np.r_[c.at[B[b]], 1
 PARAM = [.005, 0, 0]      # how hard an offset is held small; rounds of evening out on a computer's net and on a phone's: none, a few points carry the web and evening them out brings it back
 RAISED = ['dunk_celebrate_big@0.8', 'dunk_mocap@0.8', 'live_dunk@12.82', 'live_dunk@6.15', 'live_dunk@1.75', 'dunk_flush_two@0.5', 'bball_finger_roll@0.5', 'dunk_hide_seek@0.5', 'bball_mikan@0.5', 'bball_mikan_left@0.5', 'bball_layup_reverse_left@0.5', 'bball_layup_reverse@0.5', 'dunk_carry_up_left@0.8', 'dunk_finish_tomahawk@0.5', 'bball_mc_jumpshot@0.5']
 KEPT = ['live_dunk@6.82', 'live_dunk@15.35', 'dunk_backflip@0.5', 'bball_up_and_under_left@0.5', 'live_dunk@10.02']      # never fitted to: what the result is judged on
-ROOM = {'jersey': .020, 'tee': .032, 'gi': .045}      # how far cloth may hang off a raised arm and the flank under it, metres. assumption: by eye
+ROOM = {'jersey': .020, 'tee': .009, 'gi': .045}      # how far cloth may hang off a raised arm and the flank under it, metres. assumption: by eye (the T-shirt's was .032 until its shoulder was set with the arms out, mesh.yoke: the web it had to draw in is mostly gone)
 def poses_up(): K = key_poses(); return [K['up']] + [clip_pose(k) for k in RAISED]
 def slack(d, m, L, room, f, only=None):
     """Where the points stand in a pose, how far off the skin, and how much of that is too much: what hangs further than its room is drawn in toward the skin beside it."""

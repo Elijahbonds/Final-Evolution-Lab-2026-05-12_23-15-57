@@ -4075,6 +4075,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/closet-clothes (2026-12-29)
+    id: 'art.kitShoe', label: 'The kit shoe every player and rival wears: put back in shape (1) / crumpled at the toes, as in the files (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/kitShoe.ts KIT_SHOE',
+    hint: 'The low shoe of the kit bodies (not the finished ones) has its inner side pushed out and its toe crumpled in every body file. At 1 it is put back row by row as a player is dressed: same length, height, outer side, sole and colours, and its sock with it. No extra draws or downloads. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena keep the old shoe at any value. Takes a new match, or ?art.kitShoe=1 for one load.',
+  },
+  {
+    // lane/closet-clothes (2026-12-29)
     id: 'art.closetClothes', label: 'Finished players: the Closet hoodie, jacket, trousers and shoes are made like real ones (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/finishedClothes.ts CLOSET_CLOTHES',
     hint: 'Only on the finished bodies (art.heroOne). At 1 a hoodie, a jacket worn half open, full-length trousers or low shoes from the Closet or an outfit is a finished piece in the colours picked: a hoodie with ribbed cuffs and hem, a pocket, cords and a lined hood that lies down, a jacket with a standing collar and an open zip, trousers with a waistband, pockets and a hem that sits on the shoe, a leather court shoe, and folds that follow the arms and legs. Other cuts (short sleeves, hood up, a crop, capri, wide flares) stay as they are. Phones wear a lighter copy. Reload to change.',
@@ -4092,22 +4098,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The clothes of art.clothTailored, on computers only. At 1 a jersey shows its mesh and a T-shirt its rib close up, at their true size, and a crouch or a raised arm brings its own folds. It was meant to be there from the start, but its numbers never reached the graphics card. No extra draws. Reload to change.',
   },
   {
-    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
-    id: 'art.clothGi', label: 'The karate match: both fighters wear a real gi with a tied belt (1) / a T-shirt and court shorts, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    // lane/cloth-bar (2026-12-29): on since the owner's "Yes to the picks"
+    id: 'art.clothGi', label: 'The karate match: both fighters wear a real gi with a tied belt (1) / a T-shirt and court shorts, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothTailored.ts CLOTH_GI',
     hint: 'Only the one-on-one karate match, never Karate Endless. A wrap jacket with stitched lapels, loose trousers and a belt, cut, sewn and draped like the other clothes of art.clothTailored (which has to be on). White on a guest, red on the rival. Anything picked in the Closet still wins. Fetched only when on. Reload to change.',
   },
   {
-    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
-    id: 'art.clothMove', label: 'The hems and sleeves of the sewn clothes trail the body as it moves (1) / they stay still, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    // lane/cloth-bar (2026-12-29): on since the owner's "Yes to the picks"
+    id: 'art.clothMove', label: 'The hems and sleeves of the sewn clothes trail the body as it moves (1) / they stay still, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothSway.ts CLOTH_MOVE_ON',
-    hint: 'The jerseys, T-shirts and shorts of art.clothTailored. The last hand of a shirt and of the shorts trails the hips and swings past when the body stops, and each sleeve trails its own arm. Always outward, never into the skin. No extra draws. Reload to change.',
+    hint: 'The jerseys, T-shirts and shorts of art.clothTailored. The last hand of a shirt and of the shorts trails the hips and swings past when the body stops, and each sleeve trails its own arm. Always outward, never into the skin. No extra draws. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena. Reload to change.',
   },
   {
-    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
-    id: 'art.clothArms', label: 'A raised arm draws the sleeve in, as real cloth does (1) / the sleeve stands wide, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    // lane/cloth-bar (2026-12-29): on since the owner's "Yes to the picks"
+    id: 'art.clothArms', label: 'A raised arm draws the sleeve in, as real cloth does (1) / the sleeve stands wide, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothArms.ts CLOTH_ARMS',
-    hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. Read when a body is spawned: reload to change.',
+    hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. In 1v1 only: no other mode shows it. Read when a body is spawned: reload to change.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -6453,14 +6459,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
   },
-  // (a group of its own: not seen by the owner yet, all 0)
+  // (on since the owner's "Yes to the picks", 2026-12-29)
   {
-    id: 'fx.clearOne', label: 'Magic, second look: wind in flight, the wind ring and the dodge with a dark edge (1) / as now (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
+    id: 'fx.clearOne', label: 'Magic, second look: wind in flight, the wind ring and the dodge with a dark edge (1) / as now (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_CLEAR_ONE',
     hint: 'The three that were hard to see on pale stone. Same places and same time; only the edge and a little width are new. Needs the magic and strikes switches at 1.',
   },
   {
-    id: 'fx.auraOne', label: 'Fight modes: the aura as a meter one can read, an arc round the feet with flames on it (1) / the column of light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
+    id: 'fx.auraOne', label: 'Fight modes: the aura as a meter one can read, an arc round the feet with flames on it (1) / the column of light (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AURA_ONE',
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. The arc is as long as the meter is full; at full, two threads wind up round the fighter. Never in Karate Endless.',
   },

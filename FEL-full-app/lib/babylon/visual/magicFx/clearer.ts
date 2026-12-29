@@ -1,5 +1,5 @@
 /**
- * THE FAINT ONES, SECOND LOOK (lane/magic-fx, `fx.clearOne`, ships 0): wind in flight, wind's ring at the feet and the shape a dodge leaves were the three the films
+ * THE FAINT ONES, SECOND LOOK (lane/magic-fx, `fx.clearOne`, ships 1): wind in flight, wind's ring at the feet and the shape a dodge leaves were the three the films
  * could hardly show on pale stone. Same shapes, same places, same life; what is new is a dark edge behind each and a little more width. The reach of nothing changes.
  */
 import { BODY, type RGB } from './batch';

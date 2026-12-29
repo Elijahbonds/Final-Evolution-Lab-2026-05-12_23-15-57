@@ -1,4 +1,4 @@
-// clothArms — a raised arm takes its sleeve with it (lane/cloth-bar, 2026-12-29; `art.clothArms`, 0 as shipped: as before).
+// clothArms — a raised arm takes its sleeve with it (lane/cloth-bar, 2026-12-29; `art.clothArms`; 0: as before).
 //
 // WHY. A shirt hangs on the bones, and bones alone cannot say what a T-shirt's sleeve does when the arm goes up: with both arms overhead it stood out like a wing, 10 to 16 cm off
 // the cloth simulation. The simulation knows the right shape. scripts/avatar/tailor/arms.py keeps how that shape differs from what the bones give, one offset a point, and this
@@ -10,10 +10,14 @@ import { MorphTarget, MorphTargetManager, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, Mesh, Nullable, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
+import { sceneModeId } from '../scene/lookPolicy';
 import { unitsPerMetre } from './clothSway';
 
-/** art.clothArms: 1 = a raised arm draws its sleeve in; 0 = as before (shipped: off until the owner has seen it). */
-export const CLOTH_ARMS = 0;
+/** art.clothArms: 1 = a raised arm draws its sleeve in; 0 = as before (on since 2026-12-29: the owner, "Yes to the picks"). */
+export const CLOTH_ARMS = 1;
+/** The only mode it may show in, whatever the switch says: 1v1. */
+export const ARM_MODES: ReadonlySet<string> = new Set(['onevone']);
+export const clothArmsOn = (modeId: string | null | undefined): boolean => !!modeId && ARM_MODES.has(modeId) && feel('art.clothArms', CLOTH_ARMS) >= 0.5;
 export type ArmCloth = 'jersey' | 'tee' | 'gi';
 /** Degrees between the arm and the trunk over which the shape comes in: none of it, all of it. arms.py's REACH holds the same numbers, and measured them against the simulation. */
 export const ARM_REACH: Readonly<Record<ArmCloth, readonly [number, number]>> = { jersey: [70, 150], tee: [35, 115], gi: [35, 115] };
@@ -69,7 +73,7 @@ const clothOf = (m: AbstractMesh): string | undefined => { const t = (m.metadata
 export interface ClothArmsHandle { readonly dressed: number; dispose(): void }
 /** Mount it on one spawned body. A gi always has it: it has a switch of its own (art.clothGi). Null with the switch off, on a body without the tailor's shirt, or without the joints. */
 export function mountClothArms(scene: Scene, skeleton: Skeleton, meshes: readonly AbstractMesh[]): ClothArmsHandle | null {
-  const on = feel('art.clothArms', CLOTH_ARMS) >= 0.5;
+  const on = clothArmsOn(sceneModeId(scene));
   const tops = meshes.filter((m) => { const c = clothOf(m); return (c === 'gi' || (on && (c === 'jersey' || c === 'tee'))) && !!m.skeleton; }) as Mesh[];
   if (!tops.length) return null;
   const j = Object.fromEntries(Object.entries(NAMES).map(([k, b]) => [k, findBone(skeleton, b)?.getTransformNode() ?? null])) as Record<keyof typeof NAMES, TransformNode | null>;

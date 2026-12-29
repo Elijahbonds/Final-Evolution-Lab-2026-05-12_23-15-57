@@ -1,5 +1,5 @@
 /**
- * THE FIGHTER'S AURA IN THE KIT (lane/magic-fx, `fx.auraOne`, ships 0): a meter one can read on the body. An arc on the floor round the feet is as long as the meter is
+ * THE FIGHTER'S AURA IN THE KIT (lane/magic-fx, `fx.auraOne`, ships 1): a meter one can read on the body. An arc on the floor round the feet is as long as the meter is
  * full; flames stand on the lit part, taller as it fills; full, two bright threads wind up round the fighter. What stands between the body and the eye is kept faint,
  * so the fighter is never covered. In place of combat/combatFx.ts's column, light pool and motes. Never in Karate Endless, a locked mode.
  */

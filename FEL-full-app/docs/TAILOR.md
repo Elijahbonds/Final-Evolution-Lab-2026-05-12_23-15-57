@@ -14,6 +14,7 @@ $PY scripts/avatar/tailor/make.py --who male --h .0085 --legs joggers --tops swe
 $PY scripts/avatar/tailor/outfit.py --id <id> --who male --wear sweat,joggers --out <dir>     one Closet file; check it with scripts/outfit-validate.ts
 $PY scripts/avatar/tailor/uniforms.py --who male                                 football and baseball shirts on the T-shirt's drape (after make.py)
 $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                    the same clothes on the 24 rivals (after prints.mts)
+python3 scripts/avatar/tailor/keep.py <old sets> <new sets> <out> --new tee       after the ones above, when only one cloth was meant to change: all else as it was, byte for byte
 $PY scripts/avatar/tailor/arms.py --who male [--gi]                             what a raised arm does to the sleeve, one offset a point (after make.py, uniforms.py; --gi after gi.py). Prints how far the cloth hangs in poses it never saw
 $PY scripts/avatar/tailor/gi.py --who male                                      the karate gi and its belt (5 minutes; --again 2; --pack only writes the files)
 $PY scripts/avatar/tailor/gi.py --rivals ~/fel-tailor/prints/wear.json             the same on the six rivals of the karate cast (2 minutes)
@@ -29,6 +30,12 @@ $PY scripts/avatar/tailor/gi.py --rivals ~/fel-tailor/prints/wear.json          
 **Rules that cost a day each**
 
 - Sew for the poses the game plays: `poses.json` is read off the running game (`probes/cloth-bar/poses.js`, `game_poses.py`). Read it again when clips change.
+- Every sport, not the first one: the hoops poses are the first 112 of `poses.json`, 72 of the other sports follow (`probes/cloth-bar/wear.mts DUMP=`, `game_poses.py <dump> --add 72`). A T-shirt that is
+  worn everywhere was sewn for hoops alone and opened at the shoulder under a bat, a golf club and a punch.
+- Under the arm, "the nearest skin" of a hanging arm is as often the ribs. A sleeved top's shoulder is set with the arms OUT (`mesh.py yoke`), and its file says so (`armsOut`), so that the game cuts the skin under
+  it in that pose too (`core/armsOut.ts`) and not in whatever pose the player happens to hold.
+- Check a finished garment in every sport: `holds.py <dump> --who female --kinds tee,jersey` (what is seen of it: outside, inside, skin; a hole shows its inside, so counting skin misses it), then in the game
+  `probes/cloth-bar/wear.mts` (the clothes check's rule in every clip of a mode), then look at the picture. A shoulder can still pass both and look torn.
 - A sleeve and a trouser leg turn with the limb inside them, exactly (end of `learn`). Sharing a little weight with the chest lets the arm cut through.
 - Clearance is measured at the corners AND the middles of edges (`off_the_skin`); a phone's net has 3 cm edges. A shirt's side is taken in where the arm presses (`room_for_arms`).
 - What is worn under a garment holds it only where it is (`far` in `sim.py`).
