@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FreeCamera, MeshBuilder, NullEngine, Scene, SceneLoader, type TransformNode, Vector3 } from '@babylonjs/core';
+import { FreeCamera, MeshBuilder, NullEngine, PBRMaterial, Scene, SceneLoader, type TransformNode, Vector3 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { palmOffsetOf } from '@/lib/babylon/anim/ballRig';
 import { registerAuthoredClips } from '@/lib/babylon/anim/authored';
 import { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
 import { scopeForMode } from '@/lib/babylon/anim/clipScope';
 import { gateContainerRig } from '@/lib/babylon/anim/rigNormalize';
+import { mountStylizedShading } from '@/lib/babylon/core/stylizedShading';
 import { mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
 import { withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
 import { faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
@@ -36,7 +37,7 @@ async function play(mode: string, on: 0 | 1): Promise<{ joints: number[]; clips:
 describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026-12-29)', () => {
   afterEach(() => resetFeelForTests());
 
-  it.each([...LOCKED_DUNK_MODES])('%s: every joint of every dunk is bit for bit where it is with the switches off', async (mode) => {
+  it.each([...LOCKED_DUNK_MODES, 'physics_arena_1v1'])('%s: every joint of every dunk is bit for bit where it is with the switches off', async (mode) => {
     const off = await play(mode, 0), on = await play(mode, 1);
     expect(off.clips).toBeGreaterThan(3); expect(on.mounted).toBe(false); expect(on.joints.length).toBe(off.joints.length);
     expect(on.joints.findIndex((v, i) => !Object.is(v, off.joints[i]))).toBe(-1);
@@ -50,7 +51,7 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
   it('the ball sits in the left hand as it did in a contest, and in the palm elsewhere', () => {
     resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('ui.cleanRigging', 1);
     const engine = new NullEngine(), scene = new Scene(engine), ball = MeshBuilder.CreateSphere('ball', {}, scene), right = palmOffsetOf(ball, 'RightHand').x;
-    for (const m of LOCKED_DUNK_MODES) { scene.metadata = { felModeId: m }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(right); }
+    for (const m of [...LOCKED_DUNK_MODES, 'physics_arena_soccer']) { scene.metadata = { felModeId: m }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(right); }
     scene.metadata = { felModeId: 'onevone' }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(-right); scene.dispose(); engine.dispose();
   });
 
@@ -59,7 +60,15 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     const files = ['/models/candidates/fel-kit-male', '/models/candidates/fel-kit-female'].flatMap((b) => [`${b}.glb`, `${b}.mobile.glb`]).concat('/models/coach/fel-elijah-coach.prep2.glb', '/models/coach/fel-elijah-coach.prep2.mobile.glb');
     for (const face of [true, false]) for (const f of files) { setFeelOverride('ui.anatomicalSculpt', 1); const locked = withoutAnatomicalSculpt(faceMorphLoadUrl(f, face)); setFeelOverride('ui.anatomicalSculpt', 0); expect(locked).toBe(faceMorphLoadUrl(f, face)); expect(locked).not.toMatch(/sculpt/); }
     const src = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8'), load = src.slice(src.indexOf('async function loadHero('), src.indexOf('lane/hero-closet: the looks'));
-    expect(load).toContain('(dunkIsLocked(scene) ? withoutAnatomicalSculpt(u) : u)'); expect(load).toContain('const tiered = own('); expect(load).toContain('const plain = own(');
+    expect(load).toContain('(movesLocked(scene) ? withoutAnatomicalSculpt(u) : u)'); expect(load).toContain('const tiered = own('); expect(load).toContain('const plain = own(');
+  });
+
+  it('the Physics Arena, which the owner froze, keeps its light on the bodies too; every one of its modes goes by such a name', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('ui.stylizedShading', 1);
+    const engine = new NullEngine(), scene = new Scene(engine), body = MeshBuilder.CreateBox('Body', {}, scene); body.material = new PBRMaterial('skin', scene);
+    scene.metadata = { felModeId: 'physics_arena_3v3' }; expect(mountStylizedShading(scene, [body], BODY)).toBeNull();
+    scene.metadata = { felModeId: 'onevone' }; expect(mountStylizedShading(scene, [body], BODY)).not.toBeNull(); scene.dispose(); engine.dispose();
+    for (const f of readdirSync('lib/babylon/modes').filter((n) => /^PhysicsArena.*Mode\.ts$/.test(n))) { const src = readFileSync(`lib/babylon/modes/${f}`, 'utf8'), id = /modeId: (ARENA_[A-Z0-9_]*MODE_ID)/.exec(src)?.[1]; expect(id, f).toBeTruthy(); expect(src, f).toMatch(new RegExp(`export const ${id} = 'physics_arena`)); }
   });
 
   it('the harness says the mode before a body is spawned, under these names', () => {

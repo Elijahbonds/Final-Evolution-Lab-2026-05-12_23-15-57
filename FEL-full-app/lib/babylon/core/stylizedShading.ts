@@ -9,6 +9,7 @@ import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } fr
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, PBRMaterial, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { isBuilderBodyUrl, isCoachBodyUrl } from './heightSilhouetteSwitch';
 import { stylizedShadingOn } from './stylizedShadingSwitch';
+import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
 
 export type ShadingSurfaceKind = 'skin' | 'hair' | 'fabric' | 'other';
 export type ShadingLightingMood = 'golden' | 'gym';
@@ -337,7 +338,7 @@ export function mountStylizedShading(
   meshes: readonly AbstractMesh[],
   bodyUrl: string,
 ): StylizedShadingHandle | null {
-  if (!stylizedShadingOn()) return null;
+  if (!stylizedShadingOn() || isFrozenArena(sceneModeId(scene))) return null;   // the Physics Arena keeps its look (the owner froze it)
   if (!isBuilderBodyUrl(bodyUrl) && !isCoachBodyUrl(bodyUrl)) return null;
 
   const key = findKeyLight(scene);
