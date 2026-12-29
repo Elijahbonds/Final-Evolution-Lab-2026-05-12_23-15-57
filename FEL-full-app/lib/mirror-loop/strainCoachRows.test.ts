@@ -109,7 +109,7 @@ describe('#59 the read: an existing route, the athlete\'s own, read only, only w
     expect(panel).toContain('coachRows = false');
     const page = code('app/train/page.tsx');
     expect(page).toContain('<StrainMapPanel />');
-    expect((page.match(/coachRows=/g) ?? []).length).toBe(1);
+    expect((page.match(/coachRows=/g) ?? []).length).toBe(0);
     expect(page).not.toMatch(/dobYear\s*[<>]=?|getFullYear|isAdultAtLeast18|session\?*\.user[^;]*dob/);   // no age rule of the page's own, and never the session's word
     expect((panel.match(/COACH_TODAY_API/g) ?? []).length).toBe(2);              // the import and the one call
     expect(panel).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);

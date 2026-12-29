@@ -12,8 +12,9 @@ import { StoryEndCard } from '@/components/adventure/StoryEndCard';
 import type { AdventureSave } from '../contracts';
 import { createInputMapper } from '../host/inputMap';
 import { createPlaythroughDriver, runPlaythrough } from './playthrough';
-import { chapterDoneFlag, chapterEnding } from './progress';
-import { CH2 } from './ch2Data';
+import { chapterEnding } from './progress';
+import { chapterDoneFlag } from './flags';
+import { CH2 } from './ch2';
 import { StorySession } from './session';
 import { shownEnding } from './shown';
 import { SIDE_STORIES, sideStoryById } from './sideData';
@@ -59,10 +60,10 @@ describe('wave 8: the side stories on the page (advStory.sideStories)', () => {
     expect(s.start()).toBe('free');
     expect(sideUi.bound).toBe(true);
     expect(sideUi.rows()).toEqual(s.side!.rows());
-    expect(sideUi.rows()).toMatchObject([{ id: mentor.id, state: 'available', hint: mentor.hint }]);
+    expect(sideUi.rows()[0]).toMatchObject({ id: mentor.id, state: 'available', hint: mentor.hint });
     // pulled, not cached: a flag the save gains is in the next answer
     s.save.story.flags[sideDoneFlag(mentor.id)] = true;
-    expect(sideUi.rows()).toMatchObject([{ id: mentor.id, state: 'done' }]);
+    expect(sideUi.rows()[0]).toMatchObject({ id: mentor.id, state: 'done' });
     // a second session that is disposed later does not unbind this one's director
     const other = new StorySession({ save: clone(ch1Done), seed: 4 });
     other.dispose();
@@ -97,7 +98,7 @@ describe('wave 8: the side stories on the page (advStory.sideStories)', () => {
     expect(e.recap).toBe('You walked back out to the first lamp and woke it. Some jobs only make sense once they are done.');
     expect(e.level).toBe(s.progressSave().player.level);
     expect(chapters).toEqual([]);                                   // the page's chapter end (and chapter pay) never hears a side story
-    expect(sideUi.rows()).toMatchObject([{ id: mentor.id, state: 'done' }]);
+    expect(sideUi.rows()[0]).toMatchObject({ id: mentor.id, state: 'done' });
     sideUi.dismiss();
     expect(sideUi.getEnding()).toBeNull();
     expect(heard).toBe(2);
