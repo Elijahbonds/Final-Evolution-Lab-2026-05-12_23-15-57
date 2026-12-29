@@ -46,6 +46,6 @@ describe('wave 8: how the fights ended, on a card', () => {
   it('the Battle Royale end screen takes it in one added line, and nothing else of that page changed for it', () => {
     const br = readFileSync('app/play/adventure-br/stage.tsx', 'utf8');
     expect(br.split('<FightEnds ').length - 1).toBe(1);
-    expect(br).toMatch(/<FightEnds className="w-full max-w-xs" \/>\s*<p className="text-\[12px\] text-white\/50">Offline match/);
+    expect(br).toMatch(/<FightEnds className="w-full max-w-xs" \/>\s*\{online \?\? <>\s*<p className="text-\[12px\] text-fel-white-50">Offline match/);
   });
 });

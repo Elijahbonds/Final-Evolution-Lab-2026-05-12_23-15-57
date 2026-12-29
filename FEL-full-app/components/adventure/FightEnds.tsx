@@ -17,9 +17,9 @@ export function FightEndsView({ tally, className = '' }: { tally: Readonly<Fight
   const rows = fightEndRows(tally);
   if (rows.length === 0) return null;
   return (
-    <div className={`rounded-xl border border-white/15 bg-white/[0.04] p-3 text-left ${className}`} data-testid="fight-ends">
-      <p className="text-[12px] font-black tracking-[0.2em] text-white/60">{FIGHT_END_HEADING.toUpperCase()}</p>
-      <ul className="mt-1 space-y-0.5 text-[14px] text-white/85">
+    <div className={`rounded-xl border border-fel-wire-15 bg-white/[0.04] p-3 text-left ${className}`} data-testid="fight-ends">
+      <p className="text-[12px] font-black tracking-[0.2em] text-fel-white-60">{FIGHT_END_HEADING.toUpperCase()}</p>
+      <ul className="mt-1 space-y-0.5 text-[14px] text-fel-white-85">
         {rows.map((r) => (
           <li key={r.key} data-testid={`fight-ends-${r.key}`} className="flex justify-between gap-3">
             <span>{r.words}</span><span className="shrink-0 font-bold">{r.count}</span>

@@ -90,7 +90,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
   const setupTrust = captureGuideOn() ? heldSetupTrust() : null;
   const shownTrust = s.trust && setupTrust ? capTrustRows(s.trust, setupTrust) : s.trust;
   const setupLine = (own: { level: 'high' | 'medium' | 'low' } | null | undefined) =>
-    (loweredBySetup(own?.level, setupTrust) ? <p data-setup-trust-line className="mt-0.5 text-[16px] leading-snug text-white/70">{SETUP_TRUST_LINE}</p> : null);
+    (loweredBySetup(own?.level, setupTrust) ? <p data-setup-trust-line className="mt-0.5 text-[16px] leading-snug text-fel-white-70">{SETUP_TRUST_LINE}</p> : null);
   const ownJumpTrust = s.trust?.find((r) => r.id === 'jump.height') ?? null;
   const jumpTrust = shownTrust?.find((r) => r.id === 'jump.height') ?? null;
   const cards = checkCards(s);

@@ -18,20 +18,20 @@ import type { SideState, SideTrackerRow } from '@/lib/babylon/adventure/story/si
 import { SIDE_KIND_WORDS, SIDE_TRACKER_HEADING, sideRowLine, sideRowState, sideUi } from '@/lib/babylon/adventure/story/sideUi';
 
 const STATE_CLASS: Record<SideState, string> = {
-  locked: 'border-white/15 text-white/50',
-  available: 'border-[#00E5FF]/70 text-[#a5f3fc]',
-  active: 'border-[#facc15]/70 text-[#fde68a]',
-  done: 'border-[#34d399]/60 text-[#a7f3d0]',
+  locked: 'border-fel-wire-15 text-fel-white-50',
+  available: 'border-fel-cyan/70 text-fel-cyan',
+  active: 'border-fel-gold/70 text-fel-gold',
+  done: 'border-fel-emerald/60 text-fel-emerald',
 };
 
 /** The list (plain props, so a test renders every state). Nothing for no rows. `tags`: the owner's review (story.showDraftTags). */
 export function SideTrackerList({ rows, tags = false }: { rows: readonly SideTrackerRow[]; tags?: boolean }) {
   if (rows.length === 0) return null;
   return (
-    <div className="w-full max-w-2xl rounded-lg border border-white/10 bg-black/60 p-3 text-left" data-testid="adventure-side-tracker">
+    <div className="w-full max-w-2xl rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3 text-left" data-testid="adventure-side-tracker">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <p className="text-[12px] font-black tracking-[0.3em] text-white/50">{SIDE_TRACKER_HEADING.toUpperCase()}</p>
-        {tags && <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="adventure-side-draft">DRAFT</span>}
+        <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">{SIDE_TRACKER_HEADING.toUpperCase()}</p>
+        {tags && <span className="rounded bg-fel-gold px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="adventure-side-draft">DRAFT</span>}
       </div>
       <ul className="space-y-1.5">
         {rows.map((r) => {
@@ -39,10 +39,10 @@ export function SideTrackerList({ rows, tags = false }: { rows: readonly SideTra
           return (
             <li key={r.id} data-testid="adventure-side-row" data-state={r.state} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5">
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-bold text-white/90">
-                  <span className="text-white/50">{SIDE_KIND_WORDS[r.kind].toUpperCase()} · </span>{shown(r.title, tags)}
+                <p className="text-[12px] font-bold text-fel-white-90">
+                  <span className="text-fel-white-50">{SIDE_KIND_WORDS[r.kind].toUpperCase()} · </span>{shown(r.title, tags)}
                 </p>
-                {line && <p className="text-[12px] text-white/70">{shown(line, tags)}</p>}
+                {line && <p className="text-[12px] text-fel-white-70">{shown(line, tags)}</p>}
               </div>
               <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[12px] font-bold ${STATE_CLASS[r.state]}`}>{sideRowState(r)}</span>
             </li>

@@ -15,13 +15,13 @@ export function LevelAsk({ win, onAnswer }: { /** Tests hand a stand-in for the 
   const [answer, setAnswer] = useState<MotionAnswer | null>(null);
   const needed = win === undefined ? motionAskNeeded() : motionAskNeeded(win);
   if (!needed || answer === 'granted') return null;
-  if (answer === 'denied') return <p data-level-ask="denied" className="mt-1 text-[14px] text-white/70">{LEVEL_ASK_COPY.denied}</p>;
+  if (answer === 'denied') return <p data-level-ask="denied" className="mt-1 text-[14px] text-fel-white-70">{LEVEL_ASK_COPY.denied}</p>;
   // the browser's request is made inside this tap, before anything is awaited (Safari's rule)
   const ask = () => { void (win === undefined ? askMotion() : askMotion(win)).then((a) => { setAnswer(a); onAnswer?.(a); }); };
   return (
     <div data-level-ask="ask" className="pointer-events-auto mt-1">
-      <button type="button" onClick={ask} className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-3 text-[14px] font-bold text-white">{LEVEL_ASK_COPY.button}</button>
-      <p className="mt-0.5 text-[14px] text-white/70">{LEVEL_ASK_COPY.why}</p>
+      <button type="button" onClick={ask} className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-30 px-3 text-[14px] font-bold text-white">{LEVEL_ASK_COPY.button}</button>
+      <p className="mt-0.5 text-[14px] text-fel-white-70">{LEVEL_ASK_COPY.why}</p>
     </div>
   );
 }
