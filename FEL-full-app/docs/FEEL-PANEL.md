@@ -10732,6 +10732,12 @@ they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on 
 Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
 or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 
+## The real PRQ: coaches and what to do next (lane `prq-coach`, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.coachSignals` | **0** | 1 = the coach's board says what a test did since the last one, which test is due and whose planned week is done, only for athletes who share; the Profile shows one "What to do next"; a creator card's colour and the Walk of Fame stop reading the old PRQ. 0 = none of it. Pages follow the shipped number (`lib/prq-real/shipped.ts`), not this panel (`docs/PRQ-REAL-PLAN.md` section 10) |
+
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |

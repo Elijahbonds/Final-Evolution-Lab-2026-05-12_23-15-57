@@ -45,6 +45,9 @@ export function deriveRarity(opts: { prq: number; wins: number; topScore: number
   return 'common';
 }
 
+/** The same rule with the old PRQ left out (prq.coachSignals): games won and the best score only. A body rating never colours a card. */
+export const rarityFromGames = (o: { wins: number; topScore: number }): CardRarity => deriveRarity({ prq: 0, wins: o.wins, topScore: o.topScore });
+
 // --- slug + accent validation --------------------------------------------
 
 const SLUG_MAX = 32;

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { currentUserId, bad } from '@/lib/camp/server';
 import { composeProfile, HISTORY_GAMES_TAKE } from '@/lib/camp/profile';
+import { withColour } from '@/lib/creator/cardColour';
 import { clientCoverage } from '@/lib/coach/coverage';
 import { LOGGED_WORK_WHERE } from '@/lib/coach/setLog';
 
@@ -49,7 +50,7 @@ export async function GET() {
     return {
       clientId: cid, name: u?.name ?? u?.email?.split('@')[0] ?? 'player',
       programs: programs.filter((p) => p.clientId === cid).map((p) => ({ id: p.id, name: p.name, isActive: p.isActive })),
-      card: card ? { slug: card.slug, published: card.published, rarity: card.rarity, prq: prqRealOn() ? 0 : card.prq, topScore: card.topScore, wins: card.wins } : null,
+      card: card ? { slug: card.slug, published: card.published, rarity: withColour(card).rarity, prq: prqRealOn() ? 0 : card.prq, topScore: card.topScore, wins: card.wins } : null,
       // a client with no programming yet is NEW, not broken — the UI shows them first so the coach writes their block
       joinedAt: linked.find((l) => l.clientId === cid)?.createdAt ?? null,
       awaitingProgram: !programs.some((p) => p.clientId === cid),

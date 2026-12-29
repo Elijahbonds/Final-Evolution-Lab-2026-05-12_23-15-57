@@ -477,7 +477,7 @@ export default function ProveIt({
     saveOnceRef.current = true;
     // AB-04's per-dunk Prove It record is the only save path. This line reports it.
     const pending = proveSavesRef.current.slice();
-    if (pending.length === 0) { setSaveLine('Stays on this phone.'); return; }
+    if (pending.length === 0) { setSaveLine('Stays on this device.'); return; }
     void Promise.all(pending).then((oks) => {
       setSaveLine(oks.every(Boolean)
         ? 'Jump numbers saved for this account.'
@@ -534,7 +534,7 @@ export default function ProveIt({
       setClipNote('Save canceled. Tap Save clip to try again.');
       return;
     }
-    setClipNote('Stays on this phone.');
+    setClipNote('Stays on this device.');
     setPendingClip(null);
   }
 
@@ -642,7 +642,7 @@ export default function ProveIt({
         </button>
       </div>
       <p className="mt-2 max-w-2xl text-base text-fel-white-70">
-        One phone, up to eight athletes. Voice is on. A clip stays on this phone, and only for a verified adult.
+        One phone, up to eight athletes. Voice is on. A clip stays on this device, and only for a verified adult.
         No video is uploaded.
       </p>
       </>)}

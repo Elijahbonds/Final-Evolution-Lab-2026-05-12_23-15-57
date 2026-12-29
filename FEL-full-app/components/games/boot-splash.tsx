@@ -26,6 +26,7 @@ import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { pauseSheetFor } from '@/lib/ui/pauseSheet';
 import { LearnWhileYouWait } from '@/components/learn/learn-while-you-wait';   // KNOWLEDGE-FEED v1: one card while the arena loads
 import { HoopsMatchupCard, isHoopsMatchupMode } from './hoops-matchup-card';
+import { BodyLine } from '@/components/prq-real/body-line';   // lane/prq-coach: what the body rating adds to this run (prq.casualOn)
 import { HoopsPlayerLink } from './hoops-player-link';   // hoops-builder phase B: the way to /creator/hoops (1v1 / 3v3)   // hoops-p08: the hoops courts load behind the matchup
 import { useSoundtrackStage } from '@/components/soundtrack/soundtrack-stage';
 import { ControlsPanel } from './controls-panel';
@@ -499,6 +500,7 @@ export function SplashCard(props: BootSplashProps) {
             TAP TO START
           </button>
         )}
+        {props.phase === 'ready' && (props.modeId === 'onevone' || props.modeId === 'threevthree') && <BodyLine />}
         {/* CONTROLLER-TRY-FIX item 4 (C5): with a pad in, the card says the pad starts it too (any real press wakes play, StartWake) */}
         {props.phase === 'ready' && <PadStartLine />}
         {/* MOVEMENT PLAY P3 (2026-09-24): the hands-up START, said once the camera sees you (it wakes a calibrated body,
