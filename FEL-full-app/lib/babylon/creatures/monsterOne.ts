@@ -54,8 +54,8 @@ export interface MonsterFile {
   watches?: boolean;
   /** Beaten, it comes apart into these (bones; crumble.ts) and the court takes them. The chest goes with the hips: one stone fills both. None: it goes under whole. */
   pieces?: readonly string[];
-  /** The soft dark under its feet (m across, how dark; visual/contactShadow.ts, one shared draw on a phone). None for what hangs in the air. */
-  ground?: { diameter: number; strength: number };
+  /** The soft dark under its feet (m across, how dark; visual/contactShadow.ts, one shared draw on a phone). `phone`: smaller there, since it is blended over the floor right in front of the camera. None for what hangs in the air. */
+  ground?: { diameter: number; strength: number; phone?: { diameter: number; strength: number } };
   /** Half the width and depth the clips reach, and how high (m): the box the camera's culling reads. */
   reach: { side: number; up: number };
   /** The storm answers it: how much a rise, a landed blow and the fall light the storm's wall (0 = not at all). */
@@ -90,7 +90,7 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
     },
     pieces: ['Hips', 'ShoulderR', 'UpperR', 'ForeR', 'FistR', 'ShoulderL', 'UpperL', 'ForeL', 'FistL', 'ThighR', 'ShinR', 'FootR', 'ThighL', 'ShinL', 'FootL', 'Neck1', 'Ball', 'SlabA', 'SlabB', 'SlabC'],
     stanceM: 1.8,
-    wakeM: 30, ground: { diameter: 3.6, strength: 0.75 },
+    wakeM: 30, ground: { diameter: 3.6, strength: 0.75, phone: { diameter: 2.6, strength: 0.85 } },
     reach: { side: 2.6, up: 4 },
     storm: { rise: 1, land: 0.55, slam: 0.4, fall: 0.35 },
   },
@@ -127,6 +127,9 @@ export function bonesPerPoint(weights: ArrayLike<number> | null): number {
   let most = 1; if (weights) for (let i = 0; i < weights.length && most < 4; i += 4) for (let k = 3; k >= most; k--) if (weights[i + k] > 0) { most = k + 1; break; }
   return most;
 }
+
+/** The dark under its feet, on a computer or on a phone. */
+export const groundOf = (f: MonsterFile, phone: boolean): { diameter: number; strength: number } => { const g = (phone && f.ground?.phone) || f.ground!; return { diameter: g.diameter, strength: g.strength }; };
 
 /** A body in the scene, hidden until an actor takes it. */
 interface Ready { creature: LoadedCreature; mesh: Mesh; water: StormGlow; nodes: TransformNode[]; rest: Float32Array; clips: Map<string, Clip>; spec: MotionSpec; lean: StandardMaterial | null }
@@ -180,7 +183,7 @@ export interface MonsterOneBody extends PlaceholderBody {
 
 function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: FoeTellSource | null | undefined, player: (() => { x: number; z: number }) | undefined, done: () => void): MonsterOneBody {
   const root = new TransformNode(`adv_${a.id}`, scene), pose = new TransformNode(`adv_${a.id}_pose`, scene);
-  root.position.set(a.pos.x, a.pos.y, a.pos.z); if (f.ground) attachContactShadow(scene, root, f.ground);
+  root.position.set(a.pos.x, a.pos.y, a.pos.z); if (f.ground) attachContactShadow(scene, root, groundOf(f, !!r.lean));
   pose.parent = root; r.creature.root.parent = root; r.creature.root.setEnabled(true);
   const seed = Math.floor(seedOf(a.id) * 97), motion = new MonsterMotion(r.spec, seedOf(a.id)), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
   const at = (s: string) => r.nodes.findIndex((x) => x.name === `${f.id}_${s}`) * STRIDE, fx = at('Fx'), lids = [at('EyeL'), at('EyeR')].filter((i) => i >= 0);
