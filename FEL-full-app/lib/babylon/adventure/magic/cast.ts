@@ -53,9 +53,9 @@ export function inArcXZ(origin: { x: number; z: number }, facingYaw: number, tar
   return (dx * fx + dz * fz) / len >= Math.cos(((arcDeg / 2) * Math.PI) / 180);
 }
 
-/** Where a spell goes: the lock (hard or soft), else straight ahead. */
+/** Where a spell goes: the lock (hard or soft), else the soft aim (combat.lockAim), else straight ahead. */
 export function spellAim(caster: AdventureActor, world: Pick<AdventureWorld, 'actors'>): { target: AdventureActor | null; yaw: number } {
-  const t = caster.lock ? world.actors.get(caster.lock.actorId) : undefined;
+  const id = caster.lock?.actorId ?? caster.softAim, t = id ? world.actors.get(id) : undefined;
   if (t && t.stats.hp.cur > 0) return { target: t, yaw: yawTo(caster.pos.x, caster.pos.z, t.pos.x, t.pos.z) };
   return { target: null, yaw: caster.facingYaw };
 }

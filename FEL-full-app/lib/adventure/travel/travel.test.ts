@@ -20,7 +20,8 @@ import { cityPieces } from '@/lib/adventure/city/cityBlocks';
 import { cityRamps, KICKER, SKYFIELD_STRIP } from './cityRamps';
 import { rampGround, rampRun } from './templates';
 import { NO_TRAVEL, Travel, travelUi, type TravelState } from './travel';
-import { TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE, travelFlowOn, travelPlaneOn, travelWhistleOn } from './travelTune';
+import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_POSES, TRAVEL_WHISTLE, travelFlowOn, travelPlaneOn, travelWhistleOn } from './travelTune';
 
 afterEach(() => { resetFeelForTests(); travelUi.reset(); });
 
@@ -31,6 +32,8 @@ const RAMPS = cityRamps(PLAN.racks, clear, PLAN.spots.map((s) => s.at));
 describe('the switches', () => {
   it('the one motion and the plane are on (the owner saw the film, 2026-12-28), the whistle waits; a page nothing drives is told nothing', () => {
     expect([TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE]).toEqual([1, 1, 0]);
+    expect(TRAVEL_POSES).toBe(0);   // both off until the owner's one review of the switch-ons
+    for (const id of ['travel.poses', 'travel.whistle']) expect(FEEL_KNOB_BY_ID.get(id)?.def, id).toBe(0);
     expect([travelFlowOn(), travelPlaneOn(), travelWhistleOn()]).toEqual([true, true, false]);
     setFeelUser(true); setFeelSession(null); setFeelOverride('travel.flow', 0);
     expect([travelFlowOn(), travelPlaneOn()]).toEqual([false, false]);   // the plane needs the motion

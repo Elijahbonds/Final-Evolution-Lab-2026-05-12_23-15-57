@@ -26,9 +26,8 @@ export const ON_KIT: Record<string, string | string[]> = {
   'aero-aces-babylon.tsx': 'aeroaces',
   'board-babylon.tsx': ['skateboard', 'snowboard_slalom', 'surf'],   // one host, three modes (makeBoardHost's modeKey)
   'carnival-babylon.tsx': 'carnival',
-  // 2026-12-29: the last three, each after the reason it was held back was fixed and its kit pause pictured in real play
+  // 2026-12-29: two more, each after the reason it was held back was fixed and its kit pause pictured in real play
   // (quality-p4/sheets/1-pause-*.jpg)
-  'karate-babylon.tsx': 'karate',
   'freerun-babylon.tsx': 'freerun',
   'who-scene-it-babylon.tsx': 'who_scene_it',
 };
@@ -45,10 +44,11 @@ const SPLASH_BY_PROP: Record<string, RegExp> = {
 const SHARED_SCREENS_BY_HOST: Record<string, string[]> = { 'who-scene-it-babylon.tsx': ['<PauseSheet', '<PausedLayer'] };
 
 /** BAR ONLY: the score bar is the kit's HudTopBar (the same row, class for class); the pause and countdown are still the older shared
- *  layer. The three that were here until 2026-12-29 (the karate run, Spot the Scene, the free run) are on the kit now; the five below
- *  are the timing games, the sprint, Big Air, Brain Brawl and the Duel. A host moves UP to ON_KIT with pictures. */
+ *  layer. Spot the Scene and the free run were here until 2026-12-29 and are on the kit now. Below: the karate run, which stays (its pause is
+ *  the owner's "exactly as it is", 2026-12-29), the timing games, the sprint, Big Air, Brain Brawl and the Duel. A host moves UP to ON_KIT with pictures. */
 export const BAR_ON_KIT = [
-  // (the free run, the karate run and Spot the Scene moved up to ON_KIT on 2026-12-29)
+  // (the free run and Spot the Scene moved up to ON_KIT on 2026-12-29)
+  'karate-babylon.tsx',   // stays: "Leave Karate Endless exactly as it is; don't touch it" (owner, 2026-12-29)
   // 2026-12-29 (owner: "Same arrangement as the other 13 modes"): the last five hand-written bars, behind ui.scoreBarsOne. Each keeps
   // its old row for the switch at 0: Big Air's and the sprint's column in the host (a column is not a bar), the other three's row
   // in components/games/score-bars-before.tsx (held class for class by tests/quality/score-bars-one.test.tsx)
@@ -149,11 +149,11 @@ describe.each(Object.entries(ON_KIT))('%s is on the in-game kit', (file, modeId)
   });
 });
 
-describe('the last three on the kit\'s pause (2026-12-29): what held each back', () => {
-  it('the karate run: while the kit\'s sheet is up the bar gives back its lift over the fight band, so nothing of the HUD is over the sheet', () => {
+describe('the last ones on the kit\'s pause (2026-12-29): what held each back', () => {
+  it('the karate run keeps the pause it has (owner, 2026-12-29: "exactly as it is"): not on the list, and its host asks nothing of the kit\'s pause', () => {
     const src = code(read('karate-babylon.tsx'));
-    expect(src).toContain("const kitPause = inGameKitFor('karate');");
-    expect(src).toContain("<HudTopBar gap={3} style={bars2 && !(kitPause && phase === 'paused') ? { zIndex: COMBAT_HUD_Z } : undefined}>");
+    expect(IN_GAME_KIT_MODES.has('karate')).toBe(false); expect(src).not.toContain('inGameKitFor'); expect(src).not.toContain('PauseSheet');
+    expect(src).toContain('<HudTopBar gap={3} style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>');
   });
   it('the enemies\' overhead health bars (a page overlay at z 28, over the sheet\'s z 25) are not drawn under a sheet', () => {
     const bars = readFileSync(path.resolve(GAMES, '../../lib/babylon/combat/overheadBars.ts'), 'utf8');

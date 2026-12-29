@@ -45,7 +45,7 @@ export function AlertsStrip({ alerts, shownIds }: { alerts: readonly CoachAlert[
         </ul>
       )}
       <button onClick={() => void email()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-fel-wire-15 px-2.5 py-1 text-[12px] text-fel-white-70 disabled:opacity-50" data-alerts-email>
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />} Email me these {total} alert{total === 1 ? '' : 's'}
+        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />} {total === 1 ? 'Email me this alert' : `Email me these ${total} alerts`}
       </button>
     </div>
   );

@@ -1,6 +1,10 @@
 // Which prop each loop in exerciseProps.ts needs (LIBRARY-ANATOMY-2, 2026-10-25): data only, so the pure demo table
 // (lib/library/demo.ts DEMO_PROPS) reads it without importing Babylon. The stage draws the prop (demo.ts PROP_SHAPES).
 export const PROPPED_LOOPS = {
+  // exerciseGymMore.ts
+  ex_ball_crunch: 'ballback', ex_crunch_ball_legs: 'ballcalves', ex_bridge_ball: 'ballshoulders', ex_pushup_ball: 'ballfeet', ex_bike: 'bike', ex_bike_recumbent: 'recumbent', ex_row_machine: 'rower',
+  ex_dip_machine: 'seat', ex_rear_pec_deck: 'seat', ex_hang_one: 'pullbar', ex_chinup_one: 'pullbar', ex_reverse_crunch_decline: 'headhigh', ex_neck_plate_up: 'neckbench', ex_neck_plate_down: 'neckbenchprone', ex_neck_harness: 'seat',
+  ex_donkey_calf: 'donkey', ex_toe_raise_bar: 'heelblock', ex_reverse_hyper: 'hyperpad', ex_wall_calf_forearms: 'wall',
   // exerciseStrengthMore.ts
   ex_good_morning_seat: 'seat', ex_concentration_bar: 'seat', ex_pulldown_behind: 'seat', ex_incline_triceps: 'incline', ex_incline_shrug: 'proneincline', ex_prone_front_raise: 'proneincline', ex_incline_t_one: 'proneincline', ex_around_world: 'bench', ex_skull_behind: 'bench', ex_skull_chin: 'bench', ex_sissy_squat: 'dowel',
   ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'lowbox', ex_step_down_lat: 'lowbox', ex_sl_box_squat: 'boxback',

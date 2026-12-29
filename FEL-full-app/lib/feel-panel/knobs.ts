@@ -3238,7 +3238,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     // rows because that lane's test holds its own rows to the end of this group.
     id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
-    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night, and since 2026-12-29 in The Hundred, Spot the Scene and Free Run. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night, and since 2026-12-29 in Spot the Scene and Free Run. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -3850,6 +3850,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
     hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
   },
+  {
+    id: 'city.veniceFar', label: 'Lanternside: from the city, the small still things of Venice are drawn as one mesh, and its far watchers not at all (1) / each its own (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceFar.ts CITY_VENICE_FAR',
+    hint: 'The Commons looking back over Venice was at the city row on a phone (76 draws of 76). With 1, from the city (never in the park) the posts, poles, benches, bushes, low palms and the pier are one mesh once they are 80 m off, in the same places and colours, and the watchers of the courts, three pixels tall, are not drawn past 230 m. 0 = as before.',
+  },
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {
@@ -3982,6 +3987,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
     hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
+  },
+  {
+    // lane/cloth-bar (2026-12-28)
+    id: 'art.clothTailored', label: 'Hoops jersey, T-shirts and court shorts: cut, sewn and draped like real clothes (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_TAILORED',
+    hint: 'The two kit bodies players see today, and the 24 rivals. At 1 the court jersey, the two T-shirts and the court shorts are new garments: a flat pattern, sewn and draped by cloth simulation, with a rib collar, bound arm holes, turned hems, seams, stitching and folds, and bigger numbers. Phones wear a lighter copy. Reload to change.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -4584,6 +4595,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
   {
+    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/world/seam.ts WORLD_SEAMS',
+    hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',
+  },
+  {
     id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_WHISTLE',
     hint: 'Needs the one motion switch above. Off the ground the travel button whistles: your creature partner (a loaned one if you have none) flies in from behind and takes your pace. Again and it is under you, in the air and on the ground; again and you are off. It leaves when you walk about. Nothing is written to your save, and nothing is drawn until you whistle. 0 = the button readies the board for a landing instead. Applies on the next load.',
@@ -4599,18 +4615,50 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
+  // Every switch ships 0 = the city exactly as before: the owner decides them all in one review (2026-12-29). ──
+  {
+    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_ON',
+    hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',
+  },
+  {
+    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_BUILD',
+    hint: 'Needs the home switch. Furniture, walls, windows, colours, a bigger or smaller house and five templates, by one thumb, a pad or a keyboard. Everything is free and every change can be undone.',
+  },
+  {
+    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_CITY',
+    hint: 'A corner store, a barber, a cafe, a gym, a community center, apartments, a tailor, a library, a coaches\' office, a workshop and a card shop, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
+  },
+  {
+    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_DOORS',
+    hint: 'The music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: the doors open as you come and close behind you. The other rooms stay as they were. Reload the city after changing it.',
+  },
+  {
+    id: 'homes.nexus', label: 'Nexus Studio: the Buildings shelf, city templates and your own home (1) / the shelf as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_NEXUS',
+    hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
+  },
+  {
+    id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
+    hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',
+  },
   // ── lane/open-fire: every spell can be learned in normal play. Group "Story · trainer".
   {
-    id: 'story.trainer', label: 'Story: a trainer in the hub teaches the spells no chapter does, one at a time (1) / nobody does (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · trainer',
+    id: 'story.trainer', label: 'Story: a trainer in the hub teaches the spells no chapter does, one at a time (1) / nobody does (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · trainer',
     source: 'lib/babylon/adventure/story/trainer.ts STORY_TRAINER',
     hint: 'At 1 a trainer stands on the hub plaza. Walk up and press the PARTNER button: one press, one spell; more lessons open with each chapter you finish. With nothing new to teach, the press puts another spell you know in the picked slot. Your bond teaches the two partner spells at tiers 1 and 2. The trainer has no name and no lines: those are the owner to give. 0 = only the two spells the chapters teach. Read when the story loads.',
   },
-  // ── lane/open-fire (owner 2026-12-28, fire everything in the open world). A proposal: the written rule is no fights in Venice, the city
-  // or on the coast, and 0 keeps it exactly. Group "City · moves".
+  // ── lane/open-fire (owner 2026-12-28, fire everything in the open world; on, 2026-12-29). 0 = the older rule exactly: no fights in Venice,
+  // the city or on the coast. Group "City · moves".
   {
-    id: 'world.showMoves', label: 'Venice, Lanternside and the coast: your strikes, guard and spells play for show (1) / no fights there (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · moves',
+    id: 'world.showMoves', label: 'Venice, Lanternside and the coast: your strikes, guard and spells play for show (1) / no fights there (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · moves',
     source: 'lib/babylon/adventure/host/showMovesOn.ts WORLD_SHOW_MOVES',
-    hint: 'At 1 the strikes, the guard and the spells you know play there with their look and their sound. A punching bag and two dummies stand near where you arrive and take real hits. Nobody there is a fighter, so no person is hit or frightened, and nothing is earned. On touch the strikes get buttons. At a walk-up card the buttons belong to the card. Read when the place loads.',
+    hint: 'At 1 the strikes, the guard and the spells you know play there with their look and their sound. A punching bag and two torso trainers stand near where you arrive and take real hits, with a bench, a frame and two onlookers beside them. Nobody there is a fighter, so no person is hit or frightened, and nothing is earned. On touch the strikes get buttons. At a walk-up card the buttons belong to the card. Read when the place loads.',
   },
   // ── lane/perf-grade (owner 2026-12-17: the Performance Grade, every mode, 1v1 included). Group "Performance grade". perf.grade is the
   // whole grade; each mode has its own switch, 1 only where a played rig run proved it (docs/FEEL-PANEL.md "perf-grade"). 0 = no card,
@@ -4904,6 +4952,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'story.ch2FightLight', label: 'Story: Chapter 2 storm fights are lit by the storm, wet court and cool edges (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/world/ch2/fightLight.ts STORY_CH2_FIGHT_LIGHT',
     hint: 'The storm wall is drawn behind the fight only, no longer between you and it, the court is wet and catches a low cool light from behind the foe, and the stand-ins get a cool edge. No lamp and no draw added; the red wind-up marks stay the brightest thing on the floor. Works with either body.',
+  },
+  {
+    id: 'story.brStormClear', label: 'Adventure battle royale on a computer: the storm no longer turns what is behind it black (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR',
+    hint: 'A repair, the same as for the Chapter 2 fights. On a computer the pass that darkens corners took the see-through storm for a solid wall. The storm itself, its circle and its harm are unchanged. A phone has no such pass.',
   },
   {
     id: 'story.seeThrough', label: 'Story: a hoop or a fence between the camera and you fades out (1) / it hides you (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
@@ -5277,14 +5330,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
-    id: 'combat.modeStrikesV1', label: 'Horde, versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeStrikesV1', label: 'Versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_STRIKES_V1',
-    hint: 'New feel (lane/fight-moves), off until the owner has seen the film. On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In the horde, versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush. Karate Endless is locked and stays as it was.',
   },
   {
-    id: 'combat.modeDodgesV1', label: 'Horde, versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeDodgesV1', label: 'Versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_DODGES_V1',
-    hint: 'New look (lane/fight-moves), off until the owner has seen the film. Pictures only: the distance, the time and the protection of a dodge stay as they are.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are. Karate Endless is locked and stays as it was.',
   },
   {
     id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
@@ -5452,9 +5505,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/workout-moves (2026-12-28): what the hands hold in an exercise demo ──
   {
-    id: 'library.heldGear', label: 'Exercise demo: the bar, dumbbells or kettlebells drawn in the hands (1) / hands closed on nothing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
+    id: 'library.heldGear', label: 'Exercise demo: the bar, dumbbells or kettlebells drawn in the hands (1) / hands closed on nothing, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
     source: 'lib/library/heldGearKnob.ts HELD_GEAR_ON',
-    hint: 'With 1, a lift shows what the exercise itself lists: a barbell, two dumbbells, a kettlebell or a cable handle, plain and our own, carried by the closed hands. An exercise that lists none of them draws nothing. The hands close round it either way. Read when an exercise opens.',
+    hint: 'With 1, a lift shows what the exercise itself lists: a barbell, two dumbbells, a kettlebell or a cable handle, plain and our own, carried by the closed hands. An exercise that lists none of them, or whose own weight the loop cannot show (a rope, one bell in both hands), draws nothing. The hands close round it either way. Read when an exercise opens.',
   },
   {
     id: 'ui.closetBuilderTabs', label: 'Closet builder: ten builder tabs (1) / today’s Closet tabs (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
@@ -5533,8 +5586,8 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = frames Special, Finisher and Ultimate hits with a short in-engine camera push-in when Drive is on; steady banner in reduced motion. 0 = no push-in.',
   },
   {
-    id: 'combat.koBurst', group: 'Combat · bars and supers', label: 'Light-burst KO dissolve and stagger aura pop (off by default)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    id: 'combat.koBurst', group: 'Combat · bars and supers', label: 'Light-burst KO dissolve and stagger aura pop (on, 0 = as before)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
   },
@@ -5546,10 +5599,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
+    id: 'prq.coachSignals', group: 'PRQ · the real rating', label: 'Test news for coaches, what to do next, card colour from games: off (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
+    source: 'lib/prq-real/shipped.ts PRQ_COACH_SIGNALS',
+    hint: '1 = the coach board says what a test did since the last one, what is due and whose week is done, only for athletes who share; the Profile names one next step; a card colour stops reading the old PRQ. Pages follow the shipped number, not this panel.',
+  },
+  {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
-    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+    hint: '1 = a Jump, Speed, Agility or Strength rating over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
   },
   {
     id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',
@@ -6161,16 +6220,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
     hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
   },
-  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): every row ships 0 = as before, the owner's call after the films ──
+  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): the lock, its view, the arrow and the KO burst are on by the owner, 2026-12-29; the crowd rules and the Hundred's turns are built and off by the owner, the same day; lockFeet waits at 0 for its clips ──
   {
     id: 'combat.lockAim', group: 'Combat · lock and crowds', label: 'Lock-on: goes where you point and at who is about to strike, passes on after a knock-out, helps spells aim (1) / as before (0)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts LOCK_AIM_ON',
     hint: '1 = a fresh lock follows the stick, then the view, then danger and distance; a flick goes by the screen; a defeated target hands the lock to the next enemy; one behind a wall is taken back when it shows again; with no lock chosen a spell aims at the likely enemy. 0 = as before.',
   },
   {
     id: 'combat.lockCam', group: 'Combat · lock and crowds', label: 'Lock-on: the view keeps you and the enemy in the picture and holds still when you switch (1) / as before (0)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts LOCK_CAM_ON',
     hint: '1 = the fight view steps back until both are in the picture, upright phones included, turns at an even pace, comes in instead of passing through a wall, and a flick of the stick no longer swings it. 0 = as before.',
   },
@@ -6184,17 +6243,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'combat.swarm', group: 'Combat · lock and crowds', label: 'Crowds: enemies take turns, hold rings round you, close the gaps, and rush only after a call (1) / as before (0)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ON',
-    hint: '1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
+    hint: 'Built, off by default (owner, 2026-12-29). 1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
   },
   {
     id: 'combat.swarmRoles', group: 'Combat · lock and crowds', label: 'Crowds: runners, throwers, a guard in front of them and a leader (1) / everyone alike (0)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ROLES_ON',
-    hint: 'Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
+    hint: 'Built, off by default (owner, 2026-12-29). Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
   },
   {
     id: 'combat.edgeWarn', group: 'Combat · lock and crowds', label: 'Crowds: an arrow at the edge of the screen for an enemy about to strike from outside the picture (1) / off (0)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts EDGE_WARN_ON',
     hint: '1 = a small arrow on the side it comes from, with a sound from that side, while an enemy you cannot see winds up. 0 = no arrow.',
   },
@@ -6202,7 +6261,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 0, min: 0, max: 1, step: 1, unit: '',
     hint: '1 = waiting fighters step back to a ring and circle, wind-ups start a beat apart, and one behind you shows a red arrow first. 0 = they press at arms length as before.',
   },
-  // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28); the fight modes OFF until the owner has seen their film ──
+  // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28), the fight modes ON (owner, 2026-12-29) ──
   {
     id: 'fx.magicOne', label: 'Magic: spells with a charge, a flight, a landing and a mark, one shape an element (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_MAGIC_ONE',
@@ -6214,14 +6273,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Adventure and Battle Royale. Gold for a hit, steel for a guard, cyan for a slip, stars for a fall. What enemies throw is a black heart in crimson thorns. The warning circles stay on top. 0 = the same sparks for all of them.',
   },
   {
-    id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
-    hint: 'Karate, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they have now.',
+    hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
   },
   {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
-    hint: 'Works with the three switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
+    hint: 'Works with the switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
   },
   {
     id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',

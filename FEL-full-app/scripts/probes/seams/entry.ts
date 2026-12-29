@@ -45,4 +45,17 @@ W.__cross = async (mode: string) => {
   await new Promise((r) => setTimeout(r, 1500));
   return { mode, ...Object.fromEntries(Object.entries(at).map(([k, v]) => [k, Math.round(v)])), hang: Math.round(hang), ...weigh(), err };
 };
+
+/** Build `mode` behind the place that is playing: how the playing place's frames ran meanwhile. */
+W.__behind = async (mode: string) => {
+  const { StageGate } = await import('@/lib/babylon/core/stageGate');
+  const c = document.createElement('canvas'); c.style.visibility = 'hidden'; document.body.insertBefore(c, document.body.firstChild);
+  const gate = new StageGate(), bus = new InputBus(), gaps: number[] = []; let last = performance.now(), on = true, err = '';
+  const beat = () => { const n = performance.now(); gaps.push(n - last); last = n; if (on) requestAnimationFrame(beat); };
+  requestAnimationFrame(beat);
+  const t0 = performance.now(); let built = 0; const at: Record<string, number> = {};
+  await new Promise<void>((ok) => { void runMode(MODES[mode], { canvas: c, input: bus, guest: true, gate, onHud: () => {}, resultSink: async () => {}, onPhase: (p: string, d?: unknown) => { at[p] ??= Math.round(performance.now() - t0); if (p === 'ready' || p === 'error') { built = performance.now() - t0; if (p === 'error') err = String(d); ok(); } } } as never).catch((e) => { err = String(e); ok(); }); });
+  on = false; gaps.sort((a, b) => b - a);
+  return { behind: mode, builtMs: Math.round(built), worst: gaps.slice(0, 12).map(Math.round), over100: gaps.filter((g) => g > 100).length, frames: gaps.length, median: Math.round(gaps[gaps.length >> 1]), err };
+};
 W.__go = true;
