@@ -10,6 +10,7 @@ import { SceneLoader, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Mesh, Scene, Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { sportKitDefault } from './sportKitDefaults';
+import { mendKitShoe } from './kitShoe';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
@@ -80,7 +81,9 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
     const showId = kitOf(show.name)!.itemId;   // every part of the chosen garment shows (the low shoe's sock too)
     for (const m of list) { m.isVisible = kitOf(m.name)!.itemId === showId; found++; syncGarmentVisibility(m); }
     // the read fixes go on the garment's first primitive (the shoe, not its sock)
-    fixGarment(list.find((m) => m.isVisible && !/_primitive[1-9]/.test(m.name)) ?? show, slot, showId);
+    const first = list.find((m) => m.isVisible && !/_primitive[1-9]/.test(m.name)) ?? show;
+    if (slot === 'shoes') mendKitShoe(first, list.find((m) => m.isVisible && /_primitive1/.test(m.name)));   // lane/closet-clothes (art.kitShoe): before the sole is split off
+    fixGarment(first, slot, showId);
     // a garment the body does not carry but a kit PACK does (owner 2026-09-05: Meshy garments skinned to the rig):
     // fetch it, bind it to this body's skeleton, and swap it in when it lands
     if (want && !byId(want) && KIT_PACKS[want] && packFitsBody(meshes)) void attachKitPack(list[0], slot, want, list);
