@@ -82,13 +82,16 @@ const kneelJumpSquat: Builder = (scene, sk) => {
   // the pop: the hips drive up first, the shins folded up behind, before the legs swing through under the body
   const pop: Pose = { bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], Neck: [-6, 0, 0], LeftFoot: [50, 0, 0], RightFoot: [50, 0, 0] }, feet: both(0.11, 0.28, -0.30), kneePoles: bothDir(0.05, -0.6, 1), rel: { Left: [0.08, -0.16, 0.34], Right: [-0.08, -0.16, 0.34] }, poles: bothDir(0.3, -1, 0), hipsY: -0.26, hipsZ: -0.14 };
   const air: Pose = { bones: { Hips: [14, 0, 0], Spine: [2, 0, 0], Neck: [-6, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.15, 0.22, 0.0), kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.08, -0.10, 0.36], Right: [-0.08, -0.10, 0.36] }, poles: bothDir(0.3, -1, 0), hipsY: -0.30, hipsZ: -0.10 };
-  const squat: Pose = { bones: { Hips: [28, 0, 0], Spine: [8, 0, 0], Neck: [-18, 0, 0], LeftFoot: [-30, 0, 0], RightFoot: [-30, 0, 0] }, feet: both(0.20, ANKLE, 0.02), kneePoles: bothDir(0.35, 0, 1), rel: { Left: [0.12, -0.24, 0.30], Right: [-0.12, -0.24, 0.30] }, poles: bothDir(0.3, -1, 0), hipsY: -0.44, hipsZ: -0.10 };
-  const stand: Pose = { bones: { ...STAND }, feet: both(0.15, ANKLE, 0.02), kneePoles: bothDir(0.1, 0, 1), rel, poles, hipsY: 0, hipsZ: -0.04 };
+  const squat: Pose = { bones: { Hips: [28, 0, 0], Spine: [8, 0, 0], Neck: [-18, 0, 0], LeftFoot: [-30, 0, 0], RightFoot: [-30, 0, 0] }, feet: both(0.17, ANKLE, 0.02), kneePoles: bothDir(0.35, 0, 1), rel: { Left: [0.12, -0.24, 0.30], Right: [-0.12, -0.24, 0.30] }, poles: bothDir(0.3, -1, 0), hipsY: -0.44, hipsZ: -0.10 };
+  const stand: Pose = { bones: { ...STAND }, feet: both(0.17, ANKLE, 0.02), kneePoles: bothDir(0.1, 0, 1), rel, poles, hipsY: 0, hipsZ: -0.04 };
   const half: Pose = kneelIK({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [0, 0, 0] }, rel, poles, hipsY: 0 }, ['Right']);
+  const low: Pose = { ...half, feet: { Left: stand.feet!.Left, Right: half.feet!.Right }, kneePoles: { Left: [-0.1, 0, 1], Right: half.kneePoles!.Right } };   // (the left foot stays where it stood until it is lifted back)
   return run(scene, sk, 'ex_kneel_jump_squat', 5.0, [
     at(tall, 0, true), at(back, 0.7, true), at(back, 0.9, true), at(pop, 1.02), at(air, 1.16), at(squat, 1.36, true), at(squat, 1.7, true), at(stand, 2.4, true), at(stand, 2.8, true),
     // (stepping back down, the back knee still in the air: its ankle higher and the foot less pointed, or the toes dip through the floor)
-    at({ ...half, bones: { ...half.bones, RightFoot: [40, 0, 0] }, feet: { ...half.feet, Right: [0.11, 0.15, -0.38] }, hipsY: KNEEL_Y + 0.16 }, 3.5), at(half, 3.9, true), at(tall, 4.5, true),
+    at({ ...stand, bones: { ...stand.bones, RightFoot: [6, 0, 0] }, feet: { Left: stand.feet!.Left, Right: [0.17, ANKLE + 0.10, 0.01] }, hipsY: -0.03 }, 2.95), at({ ...mix(stand, half, 0.4), bones: { ...half.bones, RightFoot: [20, 0, 0] }, feet: { Left: stand.feet!.Left, Right: [0.13, 0.24, -0.20] } }, 3.2),
+    at({ ...half, bones: { ...half.bones, RightFoot: [40, 0, 0] }, feet: { Left: stand.feet!.Left, Right: [0.11, 0.15, -0.38] }, hipsY: KNEEL_Y + 0.16 }, 3.5), at(low, 3.9, true),
+    at({ ...low, bones: { ...low.bones, LeftFoot: [-22, 0, 0] }, feet: { Left: [-0.16, ANKLE + 0.18, 0.03], Right: low.feet!.Right! } }, 4.05), at({ ...tall, bones: { ...tall.bones, LeftFoot: [40, 0, 0] }, feet: { Left: [-0.12, 0.20, -0.22], Right: tall.feet!.Right! } }, 4.28), at(tall, 4.5, true),
   ], true);
 };
 
@@ -117,8 +120,8 @@ const quadSmr: Builder = (scene, sk) => {
 const upperBackSmr: Builder = (scene, sk) => {
   const crossed: Pair = { Left: [0.30, 0.04, 0.12], Right: [-0.30, 0.06, 0.14] };
   const p = (u: number): Pose => ({
-    bones: { Hips: [-74, 0, 0], Spine: [-4, 0, 0], Neck: [14, 0, 0] },
-    feet: both(0.16, ANKLE, 0.42 + u * 0.16), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.56, hipsZ: u * 0.16,
+    bones: { Hips: [-96, 0, 0], Spine: [-4, 0, 0], Neck: [32, 0, 0] },   // (the upper back ON the roller: at -74 it hung 20 cm over it)
+    feet: both(0.16, ANKLE, 0.42 + u * 0.16), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.58, hipsZ: u * 0.16,
   });
   return run(scene, sk, 'ex_upper_back_smr', 3.4, [at(p(0), 0, true), at(p(1), 1.6, true)], true);
 };
@@ -128,7 +131,7 @@ const lowerBackSmr: Builder = (scene, sk) => {
   const crossed: Pair = { Left: [0.30, 0.04, 0.12], Right: [-0.30, 0.06, 0.14] };
   const p = (side: number, u: number): Pose => ({
     bones: { Hips: [-62, side * 14, 0], Spine: [6, -side * 8, 0], Neck: [10, 0, 0] },
-    feet: both(0.17, ANKLE, 0.44 + u * 0.08), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.62, hipsZ: u * 0.08,
+    feet: both(0.17, ANKLE, 0.48), kneePoles: bothDir(0.1, 1, 0.3), rel: crossed, poles: bothDir(-0.2, -0.3, 1), hipsY: -0.67, hipsZ: u * 0.08,
   });
   return run(scene, sk, 'ex_lower_back_smr', 5.2, [at(p(0, 0), 0, true), at(p(1, 0), 0.8, true), at(p(1, 1), 1.6, true), at(p(1, 0), 2.4, true), at(p(-1, 0), 3.2, true), at(p(-1, 1), 4.0, true), at(p(-1, 0), 4.6, true)], true);
 };

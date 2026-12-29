@@ -70,7 +70,7 @@ const frogSitup: Builder = (scene, sk) => {
  *  floor, as the trunk crunches up and the arms come over to the shins; and everything reaches back out long. */
 const cocoon: Builder = (scene, sk) => {
   const long: Pose = { ...LIE_BACK, bones: { ...LIE_BACK.bones, LeftUpLeg: [-8, 0, 2], RightUpLeg: [-8, 0, -2], LeftLeg: [2, 0, 0], RightLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: undefined, rel: { Left: [0.10, 0.06, -0.56], Right: [-0.10, 0.06, -0.56] }, poles: bothDir(1, 0.2, 0) };
-  const tuck: Pose = { ...LIE_BACK, bones: { Hips: [-66, 0, 0], Spine: [20, 0, 0], Spine1: [16, 0, 0], Neck: [16, 0, 0], LeftUpLeg: [-112, 0, 4], RightUpLeg: [-112, 0, -4], LeftLeg: [118, 0, 0], RightLeg: [118, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: undefined, rel: { Left: [0.10, 0.36, 0.30], Right: [-0.10, 0.36, 0.30] }, poles: bothDir(1, -0.2, 0.2), hipsY: -0.80 };
+  const tuck: Pose = { ...LIE_BACK, bones: { Hips: [-66, 0, 0], Spine: [20, 0, 0], Spine1: [16, 0, 0], Neck: [16, 0, 0], LeftUpLeg: [-112, 0, 4], RightUpLeg: [-112, 0, -4], LeftLeg: [118, 0, 0], RightLeg: [118, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: undefined, rel: { Left: [0.10, 0.36, 0.30], Right: [-0.10, 0.36, 0.30] }, poles: bothDir(1, -0.2, 0.2), hipsY: -0.825 };
   return rep2(scene, sk, 'ex_cocoon', long, tuck, 0.8, 0.3, 0.9, 0.3);
 };
 

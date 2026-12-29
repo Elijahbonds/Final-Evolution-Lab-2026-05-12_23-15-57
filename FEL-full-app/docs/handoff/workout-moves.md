@@ -2,6 +2,26 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twentieth entry: split lifts, jumps, sleds, crawls and standing hip work
+
+**What a player notices.** Lifters come up out of a split one foot at a time (split clean, split snatch, clean and jerk, the two kettlebell split lifts). Jumps leave the floor cleanly (tuck, star, split jump, dumbbell vertical swing, kneeling
+jump squat, clock push-up). The backward sled walks and the bear, leopard and crab crawls travel, each hand and foot set down once (they slid up to 34 cm on the spot, and the crawling hands went 10 to 15 cm into the floor).
+The standing hip machines, the quad stretch and the thigh machines no longer scrape a foot along the floor. The upper back lies ON its roller (it hung about 20 cm over it).
+
+**Numbers changed.** Split recovery 0.6 to 0.9 s -> 0.95 to 1.0 s. Sleds 1.4 s on the spot -> 4.8 s, four steps back and four forward. Crawls 1.4 s -> 4.9 s, two steps out and two back; leopard step 24 -> 20 cm, crab 20 -> 13.
+Clock push-up 1.25 -> 1.2 s a rep. Kneeling jump squat landing 40 -> 34 cm wide. Thigh machines: feet 9 cm off the floor.
+`assumption:` the thigh machine's feet ride on its foot rests (not drawn).
+
+**Lists:** form 335 -> 318; contact pass left out 200 -> 197; motion 58. Nothing raised, nothing added.
+**New:** test file `exerciseGround.test.ts` (10; 8 fail on the code before), probe `scripts/probes/workout-moves/rank.ts` (the loops with a fault, most-shown first).
+
+**Held back, needs a yes (an existing test file would change).** Five repairs work but make planted hands or feet travel less than half of what they did, which the form check refuses unless the loop is named in its `CALMER` list, inside
+`scripts/library-clip-form-tests.ts`: `ex_handstand_pushup` (its hands hang 17 cm over the floor at the top), `ex_hamstring_smr`, `ex_quad_smr`, `ex_upper_back_smr` (the feet), `ex_bridge_sl`. The loops are as they were.
+Exact question: **may those five names be added to the `CALMER` list, so that planted hands and feet can stay planted?**
+**Seen on the real library screen (phone size):** bear crawl, backward drag, clean and jerk, kneeling jump squat, thigh abductor, rhomboid roll. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. Two existing tests caught pops in the sprint and the kettlebell split jerk: the sprint is as it was, the split step back to its height.
+**Sha:** SHA20. **CI:** running; result to follow here.
+
 ## 2026-12-29, overlap with #965 (`claude/bold-mayer-in5glq`, "Exercise clips round 2"), read at 27a9b0f08
 
 Open, not merged into `lane/finish-release` yet. It is not merged here either: the user's standing rule for this lane is no merge, so that step waits for their yes.
@@ -29,7 +49,7 @@ Also cleaner, though no approved exercise shows them yet: squat thrust, burpee, 
 **Checks here:** types clean; form 9, motion 14, gear 4, library 30/30; near tests 2,066 passed, 1 failed (see next line; it passes alone, 3 of 3). An existing test caught the first squat-thrust repair (the knee at 6.3 m/s, limit 6): the loop was slowed.
 **A test that can fail on a busy machine:** `exerciseTurn.test.ts` and `exerciseRun.test.ts` (this lane's, already pushed) read a clip that is still playing, so a stall of a quarter second moves the pose on past the frame asked for and one
 frame can fail (reproduced with a 250 ms stall; with the clip paused it passes). The cure is one `g.pause()` in each and loosens nothing. Not done: existing test files are not to be edited without a yes.
-**Sha:** a344f1687. **CI:** running; result to follow here.
+**Sha:** a344f1687. **CI:** 4fc997e99 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
 
 ## 2026-12-29, eighteenth entry: the direction-change drills
 

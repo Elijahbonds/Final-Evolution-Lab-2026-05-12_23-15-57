@@ -653,7 +653,7 @@ const dbVerticalSwing: Builder = (scene, sk) => {
   const drive: Pose = { bones: { Hips: [4, 0, 0], Spine: [-2, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), kneePoles: bothDir(0.2, 0, 1), hands: bell(1.50, 0.40), poles: bothDir(0.8, -0.2, -0.4), hipsY: 0.04 };
   const air: Pose = { bones: { Hips: [-2, 0, 0], Spine: [-4, 0, 0], LeftUpLeg: [-6, 0, 4], RightUpLeg: [-6, 0, -4], LeftLeg: [16, 0, 0], RightLeg: [16, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, hands: bell(2.20, 0.02), poles: bothDir(1, 0, -0.2), hipsY: 0.22 };
   const land: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, feet: both(0.17, ANKLE + 0.01, 0.06), kneePoles: bothDir(0.25, 0, 1), hands: bell(1.12, 0.26), poles: bothDir(0.6, -0.8, -0.2), hipsY: -0.24, hipsZ: -0.06 };
-  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at(air, 1.15, true), at(land, 1.5, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.22) }, 2.3, true), at(stand, 2.9, true)]);
+  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at({ ...drive, feet: both(0.17, ANKLE + 0.17, 0.08), hands: bell(1.90, 0.28), hipsY: 0.13 }, 1.02), at(air, 1.17, true), at({ ...land, bones: { ...land.bones, Hips: [10, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), hands: bell(1.74, 0.24), hipsY: 0.0, hipsZ: -0.02 }, 1.35), at(land, 1.52, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.22) }, 2.3, true), at(stand, 2.9, true)]);
 };
 
 /** ex_hk_hip_shift (the banded hip distraction stretch) — half-kneeling, the right foot in front, a band from a post behind
@@ -699,7 +699,7 @@ const kneelCableTriceps: Builder = (scene, sk) => {
 const clockPushup: Builder = (scene, sk) => {
   const top: Pose = HIGH_PLANK;
   const low: Pose = LOW_PLANK;
-  const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.20, 0.50), poles: bothDir(0.6, 0, -0.8), hipsY: -0.50 };
+  const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.15, 0.50), feet: { Left: [top.feet!.Left![0], top.feet!.Left![1] + 0.05, top.feet!.Left![2]], Right: [top.feet!.Right![0], top.feet!.Right![1] + 0.05, top.feet!.Right![2]] }, poles: bothDir(0.6, 0, -0.8), hipsY: -0.49 };
   // turned `deg` (+ round to the body's right) about the vertical through the middle of the body: the hands land a step round
   // and the feet hop a little the other way, as the source's outside foot does. (Turned about the feet, the hands and head went
   // past the edge of the stage's floor, toward its camera: the coordinator's sheet review.)
@@ -710,8 +710,8 @@ const clockPushup: Builder = (scene, sk) => {
   const at4 = [0, -25, 0, 25, 0];
   for (let i = 0; i < 4; i++) {
     const d0 = at4[i], d1 = at4[i + 1];
-    keys.push(at(about(top, d0), t, true), at(about(low, d0), t + 0.6, true), at(about(air, (d0 + d1) / 2), t + 0.95));
-    t += 1.25;
+    keys.push(at(about(top, d0), t, true), at(about(low, d0), t + 0.6, true), at(about(air, (d0 + d1) / 2), t + 0.91));
+    t += 1.2;
   }
   return run(scene, sk, 'ex_clock_pushup', t, keys, true);
 };

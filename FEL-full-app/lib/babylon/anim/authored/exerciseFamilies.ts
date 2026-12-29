@@ -7,7 +7,7 @@
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { ANKLE, STAND, STANCE, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { mirror, SUPINE, LIE_BACK } from './exerciseFloor';
-import { run, at, dense } from './exerciseBody';
+import { run, at, dense, outOfSplit } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -301,9 +301,8 @@ const splitJerkOne: Builder = (scene, sk) => {
   const dip = kb(DIPPED, armsOf('one', RACK_R), RACK_POLES('one'), -0.09, 24);
   const push = kb({ ...UP, LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, armsOf('one', [-0.06, 0.20, 0.08]), { Right: [0.8, -0.3, 0.2], Left: HANG_POLES.Left }, 0.02, 0);
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
-  const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
-  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
+  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), ...outOfSplit(split, lock, 1.3, 1.0), at(lock, 2.6, true), at(rack, 3.4, true)], true);
 };
 /** ex_kb_split_snatch_one — hike the bell back, drive the hips through and pull it up overhead, dropping into a split to catch
  *  it on a locked arm; stand up out of the split, and bring it back down into the hike. */
@@ -312,10 +311,9 @@ const splitSnatchOne: Builder = (scene, sk) => {
   const drive = kb(UP, armsOf('one', [-0.08, -0.36, 0.20]), bothDir(0.5, -0.6, 0), 0, 2);
   const pull = kb(UP, armsOf('one', [-0.06, 0.06, 0.24]), bothDir(1, 0.2, -0.2), 0.02, 2);
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
-  const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const top = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_split_snatch_one', 4.4, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), at(half, 1.85, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), ...outOfSplit(split, top, 1.38, 1.0), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
   ], true);
 };
 /** ex_kb_dead_clean — the bell on the floor between the feet: hips back and down to take it, then up through the legs and

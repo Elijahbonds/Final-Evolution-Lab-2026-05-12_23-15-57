@@ -55,6 +55,15 @@ export function dense(keys: ExKey[], dur: number, line = false): ExKey[] {
   });
   return out;
 }
+/** Standing up out of a split (left foot in front, the right behind on its ball): the front foot steps in, then the back one, each lifted off its own spot
+ *  before it travels. Between the split and the stand alone, both feet dragged in together, 17 to 22 cm. (lane/workout-moves) */
+export function outOfSplit(split: Omit<ExKey, 't'>, stand: Omit<ExKey, 't'>, t0: number, dt: number): ExKey[] {
+  const L = split.feet!.Left!, R = split.feet!.Right!, l = stand.feet!.Left!, r = stand.feet!.Right!, on = (a: V3, b: V3, u: number, y: number): V3 => [a[0] + (b[0] - a[0]) * u, y, a[2] + (b[2] - a[2]) * u];
+  const k = (u: number, w: number, Left: V3, Right: V3, heel: number, toe = 0): ExKey => { const m = mix(split, stand, w); return { ...m, t: t0 + dt * u, bones: { ...m.bones, LeftFoot: [toe, 0, 0], RightFoot: [heel, 0, 0] }, feet: { Left, Right }, hipsZ: (m.hipsZ ?? 0) - 0.09 * Math.sin(Math.PI * w) }; };
+  const heel = split.bones?.RightFoot?.[0] ?? 20;
+  return [k(0.1, 0.06, on(L, l, 0.04, ANKLE + 0.06), R, heel), k(0.21, 0.18, on(L, l, 0.52, ANKLE + 0.09), R, heel), k(0.34, 0.34, l, R, heel),
+    k(0.45, 0.46, l, on(R, r, 0.02, R[1] + 0.08), heel), k(0.57, 0.62, l, on(R, r, 0.32, ANKLE + 0.15), heel * 0.7), k(0.69, 0.8, l, on(R, r, 0.66, ANKLE + 0.11), heel * 0.3), { ...stand, t: t0 + dt, hold: true }];
+}
 /** CLIP-FIX (2026-12-28): the keys with a PLAIN half-way key between each two — no lifted foot or hand (`dense` lifts one that
  *  travels over 0.18 m, 10 to 12 cm above both ends: right for a step on the floor, wrong for a limb already in the air), and
  *  the elbow poles half-way too (taken whole from the later key, an elbow swung out 0.17 m in two frames as the arms changed over). */
@@ -164,7 +173,7 @@ function heelTouch(scene: Scene, sk: Skeleton): AnimationGroup | null {
     // CLIP-FIX (2026-12-26, class A: hand target in the trunk). The hand that is NOT reaching was keyed on the body's midline
     // ([0.04, 0.20, -0.08]: 2.9 cm from the spine line, inside the belly, on half the loop). It lies along its own side on the
     // floor, drawn back a little as the trunk bends away from it.
-    hands: { [s]: [sx(s, 0.34), 0.10, 0.20], [other(s)]: [sx(other(s), 0.30), 0.08, -0.10] } as Pair, poles: bothDir(0.6, 0.6, 0),
+    hands: { [s]: [sx(s, 0.34), 0.14, 0.20], [other(s)]: [sx(other(s), 0.31), 0.14, -0.10] } as Pair, poles: bothDir(0.6, 0.6, 0),
   });
   return run(scene, sk, 'ex_heel_touch', 1.6, [at(side('Left'), 0, true), at(side('Right'), 0.8, true)], true);
 }
@@ -186,7 +195,7 @@ function toeTouch(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_vup — from flat on the back, arms long overhead, the legs and trunk lift together to a V, the hands to the shins. */
 function vup(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const flat: Pose = { ...LIE_BACK, bones: { ...LIE_BACK.bones, LeftUpLeg: [-2, 0, 3], RightUpLeg: [-2, 0, -3], LeftLeg: [2, 0, 0], RightLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.16, 0.08, -1.02), poles: bothDir(0.4, 1, 0) };
-  const v: Pose = { ...LIE_BACK, bones: { Hips: [-42, 0, 0], Spine: [8, 0, 0], Neck: [6, 0, 0], LeftUpLeg: [-100, 0, 3], RightUpLeg: [-100, 0, -3], LeftLeg: [4, 0, 0], RightLeg: [4, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.12, 0.72, 0.30), poles: bothDir(1, -0.2, 0), hipsY: -0.82 };
+  const v: Pose = { ...LIE_BACK, bones: { Hips: [-42, 0, 0], Spine: [8, 0, 0], Neck: [6, 0, 0], LeftUpLeg: [-100, 0, 3], RightUpLeg: [-100, 0, -3], LeftLeg: [4, 0, 0], RightLeg: [4, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, hands: both(0.12, 0.72, 0.30), poles: bothDir(1, -0.2, 0), hipsY: -0.835 };
   return run(scene, sk, 'ex_vup', 2.4, [at(flat, 0, true), at(v, 0.8, true), at(v, 1.1, true)], true);
 }
 
@@ -366,12 +375,12 @@ function bSkip(scene: Scene, sk: Skeleton): AnimationGroup | null {
 // ── jumps ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A two-foot jump (exercise.ts ex_jump's dip, drive and soft landing) with `flight` the shape held at the top. */
 function jump(scene: Scene, sk: Skeleton, name: string, flight: Pose): AnimationGroup | null {
-  const stand: Pose = { bones: { ...STAND }, feet: both(0.13, ANKLE, 0.08), hands: HANG, poles: HANG_POLES, hipsY: 0 };
+  const stand: Pose = { bones: { ...STAND }, feet: both(0.13, ANKLE, 0.08), kneePoles: bothDir(0.15, 0, 1), hands: HANG, poles: HANG_POLES, hipsY: 0 };
   const dip: Pose = { bones: { Hips: [24, 0, 0], Spine: [12, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-22, 0, 0] }, feet: both(0.13, ANKLE, 0.08), kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.62, -0.30), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.28 };
   // (the take-off keeps its ankles on targets just off the floor: a free foot pointing as the hips rise put its toes through it)
   const off: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, feet: both(0.13, ANKLE + 0.14, 0.06), kneePoles: bothDir(0.1, 0, 1), hands: both(0.20, 2.15, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 };
   const land: Pose = { ...dip, bones: { ...dip.bones, Hips: [20, 0, 0], Spine: [10, 0, 0] }, hands: both(0.26, 0.70, 0.34), poles: HANG_POLES, hipsY: -0.22 };
-  return loop(scene, sk, name, 2.2, [at(stand, 0, true), at(dip, 0.45, true), at(off, 0.66), at(flight, 0.9, true), at({ ...off, bones: { ...off.bones, LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] }, feet: both(0.13, ANKLE + 0.12, 0.08), hipsY: 0.08 }, 1.14), at(land, 1.36, true), at(stand, 1.8)]);
+  return loop(scene, sk, name, 2.2, [at(stand, 0, true), at(dip, 0.45, true), at({ ...mix(dip, off, 0.55), bones: { ...mix(dip, off, 0.55).bones, LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.13, ANKLE + 0.045, 0.085), hands: both(0.30, 1.30, 0.42) }, 0.585), at(off, 0.68), at(flight, 0.9, true), at({ ...off, bones: { ...off.bones, LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, feet: both(0.13, ANKLE + 0.10, 0.085), hipsY: 0.07 }, 1.16), at(land, 1.36, true), at(stand, 1.85, true)]);
 }
 const TUCK: Pose = { bones: { Hips: [-4, 0, 0], Spine: [10, 0, 0], LeftUpLeg: [-108, 0, 6], RightUpLeg: [-108, 0, -6], LeftLeg: [118, 0, 0], RightLeg: [118, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, hands: both(0.20, 1.26 + 0.28, 0.34), poles: bothDir(0.8, -0.4, 0), hipsY: 0.28 };
 const STAR: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [0, 0, 30], RightUpLeg: [0, 0, -30], LeftLeg: [4, 0, 0], RightLeg: [4, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, hands: both(0.72, 1.86 + 0.22, 0.06), poles: bothDir(0.3, 0.5, -0.8), hipsY: 0.22 };
@@ -384,7 +393,7 @@ function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   };
   const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
   // (the feet leave the floor straight up and come down straight onto their new spots: they were dragged half a metre along it)
-  const off = (front: Side): Pose => { const p = low(front), up = (f?: V3): V3 => [f![0], f![1] + 0.11, f![2] * 0.94]; return { ...air, feet: { Left: up(p.feet!.Left), Right: up(p.feet!.Right) }, kneePoles: p.kneePoles, hipsY: 0.02 }; };
+  const off = (front: Side): Pose => { const p = low(front), up = (f?: V3): V3 => [f![0], f![1] + (f![2] < 0 ? 0.17 : 0.11), f![2] * 0.94]; return { ...air, bones: { ...air.bones, [`${other(front)}Foot`]: [8, 0, 0], [`${front}Foot`]: [4, 0, 0] } as Record<string, Deg3>, feet: { Left: up(p.feet!.Left), Right: up(p.feet!.Right) }, kneePoles: p.kneePoles, hipsY: 0.02 }; };
   const over: Pose = { ...air, feet: both(0.13, ANKLE + 0.17, 0.02), kneePoles: bothDir(0.1, 0, 1) };
   return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(off('Left'), 0.5), at(over, 0.68), at(off('Right'), 0.86), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(off('Right'), 1.6), at(over, 1.78), at(off('Left'), 1.96)]);
 }
@@ -454,15 +463,24 @@ const TWO: Pair = both(0.13, ANKLE, 0.08);
 const ONE = (s: Side): Pair => ({ [s]: [sx(s, 0.10), ANKLE, 0.06] }) as Pair;
 const LIFTED = (s: Side, knee = false): Record<string, Deg3> => (knee ? kneeUp(s, 0.95) : { [`${s}UpLeg`]: [-14, 0, 0], [`${s}Leg`]: [60, 0, 0], [`${s}Foot`]: [20, 0, 0] });
 
-// ── crawls (in place: the limbs walk, the body held where the stage sees it) ──────────────────────────────────────────
-/** A diagonal crawl: the right hand and left foot step forward together while the other two push back, then the other pair. */
-function crawl(scene: Scene, sk: Skeleton, name: string, base: Pose, stride: number): AnimationGroup | null {
-  const shift = (p: Pair | undefined, d: Partial<Record<Side, number>>): Pair => Object.fromEntries(Object.entries(p ?? {}).map(([s, v]) => [s, [v[0], v[1], v[2] + (d[s as Side] ?? 0)]])) as Pair;
-  const phase = (fwd: Side): Pose => {
-    const back = other(fwd);
-    return { ...base, hands: shift(base.hands, { [fwd]: stride / 2, [back]: -stride / 2 }), feet: shift(base.feet, { [back]: stride / 2, [fwd]: -stride / 2 }) };
+// ── crawls (they travel: two steps out and two back) ─────────────────────────────────────────────────────────────────
+/** A diagonal crawl: the right hand and left foot step forward together, then the other pair, each set down once and left there while the body passes over;
+ *  then back the same way. CLIP-FIX (2026-12-29): in place, the pair that carries the body slid 29 cm along the floor under it. */
+function crawl(scene: Scene, sk: Skeleton, name: string, base: Pose, stride: number, up1: [number, number] = [0.07, 0.05]): AnimationGroup | null {   // `up1`: how high a hand is carried, and a foot over that
+  const dt = 0.75, rest = 0.2, z0 = -stride;   // (centred on the stage)
+  const pose = (t: number, z: Record<Side, number>, up: Side | null, y: number, hold = false): ExKey => {   // `z`: the pair led by that side's hand
+    const o = other('Left'), hand = (s: Side): V3 => { const v = base.hands![s]!; return [v[0], v[1] + (up === s ? y : 0), v[2] + z[s]]; }, foot = (s: Side): V3 => { const v = base.feet![s]!, p: Side = s === 'Left' ? o : 'Left'; return [v[0], v[1] + (up === p ? y + up1[1] : 0), v[2] + z[p]]; };
+    return { ...base, t, ...(hold ? { hold: true } : {}), hands: { Left: hand('Left'), Right: hand('Right') }, feet: { Left: foot('Left'), Right: foot('Right') }, hipsZ: (base.hipsZ ?? 0) + (z.Left + z.Right) / 2 };
   };
-  return run(scene, sk, name, 1.4, [at(phase('Right'), 0, true), at(phase('Left'), 0.7, true)], true);
+  const z: Record<Side, number> = { Left: z0, Right: z0 }, keys: ExKey[] = [pose(0, z, null, 0, true)];
+  let t = rest;
+  keys.push(pose(t, z, null, 0, true));
+  const steps: [Side, number][] = [['Right', z0 + stride], ['Left', z0 + 2 * stride], ['Right', z0 + 2 * stride], ['Left', z0 + stride], ['Right', z0], ['Left', z0]];
+  steps.forEach(([s, to], n) => {
+    const was = z[s], mid = (u: number): Record<Side, number> => ({ ...z, [s]: was + (to - was) * u }) as Record<Side, number>;
+    keys.push(pose(t + dt * 0.28, mid(0.07), s, up1[0] - 0.015), pose(t + dt * 0.62, mid(0.6), s, up1[0])); z[s] = to; t += dt; keys.push(pose(t, z, null, 0, n === 2 || n === 5));
+  });
+  return run(scene, sk, name, t + rest, keys, true);
 }
 const LEOPARD: Pose = { ...BEAR, bones: { ...BEAR.bones, Neck: [-40, 0, 0] }, feet: both(0.20, TOE_ANKLE + 0.02, -0.40), hands: both(0.26, 0.05, 0.56), hipsY: -0.44 };
 /** The crab: face up, hands on the floor behind, feet flat in front, the hips lifted off the floor. */
@@ -503,7 +521,7 @@ export const BODY_BUILDERS: readonly [string, Builder][] = [
   ['ex_rope_scissor', (scene, sk) => rope(scene, sk, 'ex_rope_scissor', [{ feet: { Left: [-0.13, ANKLE, 0.22], Right: [0.13, ANKLE + 0.02, -0.10] } }, { feet: { Right: [0.13, ANKLE, 0.22], Left: [-0.13, ANKLE + 0.02, -0.10] } }], 0.07)],
   ['ex_rope_wide', (scene, sk) => rope(scene, sk, 'ex_rope_wide', [{ feet: both(0.30, ANKLE, 0.08) }, { feet: both(0.10, ANKLE, 0.08) }], 0.07)],
   ['ex_bear_crawl', (scene, sk) => crawl(scene, sk, 'ex_bear_crawl', BEAR, 0.22)],
-  ['ex_leopard_crawl', (scene, sk) => crawl(scene, sk, 'ex_leopard_crawl', LEOPARD, 0.24)],
-  ['ex_crab_walk', (scene, sk) => crawl(scene, sk, 'ex_crab_walk', CRAB, -0.20)],
+  ['ex_leopard_crawl', (scene, sk) => crawl(scene, sk, 'ex_leopard_crawl', LEOPARD, 0.20, [0.055, 0.05])],
+  ['ex_crab_walk', (scene, sk) => crawl(scene, sk, 'ex_crab_walk', CRAB, -0.13, [0.07, -0.01])],
   ['ex_crab_reach', crabReach],
 ];

@@ -355,17 +355,20 @@ export function buildExQuadStretch(scene: Scene, sk: Skeleton): AnimationGroup |
     const leg = s > 0 ? 'Left' : 'Right', other = s > 0 ? 'Right' : 'Left', x = s > 0 ? -1 : 1;
     return {
       t: 0, bones: { ...STAND, [`${leg}UpLeg`]: [12, 0, 0], [`${leg}Leg`]: [146, 0, 0] } as Record<string, Deg3>,
-      feet: { [other]: [-x * 0.08, ANKLE, 0.04] } as Pair,
+      feet: { [other]: [-x * 0.10, ANKLE, 0.04] } as Pair, kneePoles: { [other]: [-x * 0.05, 0, 1] } as Pair,
       // the wrist as far down the back of the leg as the arm reaches: the hand closes round the ankle
       hands: { [leg]: [x * 0.12, 0.86, -0.24], [other]: [-x * 0.40, 1.10, 0.10] } as Pair,
       poles: { [leg]: [x * 0.4, -0.2, -0.9], [other]: [-x * 0.9, -0.2, -0.2] } as Pair, hipsY: 0,
     };
   };
-  const stand: ExKey = { t: 0, bones: STAND, feet: both(0.12, ANKLE, 0.04), hands: HANG, poles: HANG_POLES, hipsY: 0 };
-  return loop(scene, sk, 'ex_quad_stretch', 6.0, [
-    { ...stand, t: 0 }, { ...hold(1), t: 0.7, hold: true }, { ...hold(1), t: 2.4, hold: true }, { ...stand, t: 3.0 },
-    { ...hold(-1), t: 3.7, hold: true }, { ...hold(-1), t: 5.4, hold: true },
-  ]);
+  const stand: ExKey = { t: 0, bones: STAND, feet: both(0.10, ANKLE, 0.04), kneePoles: bothDir(0.05, 0, 1), hands: HANG, poles: HANG_POLES, hipsY: 0 };
+  // (each foot comes up off its own spot and is set down on it: let go from the hand straight to the floor, it landed behind and crept 36 cm forward)
+  const lift = (s: 1 | -1, u: number): ExKey => {
+    const leg = s > 0 ? 'Left' : 'Right', x = s > 0 ? -1 : 1, m = mix(stand, hold(s), u < 0.5 ? 0.25 : 0.6);
+    return { ...m, t: 0, bones: { ...STAND, [`${leg}Foot`]: [u < 0.5 ? 10 : 24, 0, 0] } as Record<string, Deg3>, feet: { ...stand.feet, [leg]: u < 0.5 ? [x * 0.10, ANKLE + 0.13, -0.05] : [x * 0.10, 0.46, -0.36] } as Pair, kneePoles: { ...stand.kneePoles, [leg]: [x * 0.05, u < 0.5 ? 0 : -0.5, 1] } as Pair };
+  };
+  const side = (s: 1 | -1, t: number): ExKey[] => [{ ...stand, t, hold: true }, { ...lift(s, 0), t: t + 0.22 }, { ...lift(s, 1), t: t + 0.46 }, { ...hold(s), t: t + 0.8, hold: true }, { ...hold(s), t: t + 2.2, hold: true }, { ...lift(s, 1), t: t + 2.52 }, { ...lift(s, 0), t: t + 2.76 }];
+  return loop(scene, sk, 'ex_quad_stretch', 6.0, [...side(1, 0), ...side(-1, 3)]);
 }
 
 /** ex_breathe — standing tall, hands on the belly, a slow breath in and out. */

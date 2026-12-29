@@ -130,8 +130,9 @@ function stanceAction(scene: Scene, sk: Skeleton, name: string, st: StanceId, ac
  *  CLIP-FIX (2026-12-29): this was a walk in place, the leg that carries the body sliding 40 cm back along the floor every step, and the yoke's did not
  *  walk at all (the bar's hand bones replaced the leg bones). Every foot is now put down once and stays until it is lifted. */
 const CARRY = { from: -0.50, step: 0.34, n: 4, dt: 0.5, rest: 0.4 };
-export function carry(scene: Scene, sk: Skeleton, name: string, arms: Pose): AnimationGroup | null {
-  const { from, step, n, dt, rest } = CARRY, W = 0.10, keys: ExKey[] = [];
+/** `back`: backward first and then forward again (a sled dragged). `low`: the hips that much lower. */
+export function carry(scene: Scene, sk: Skeleton, name: string, arms: Pose, o: { back?: boolean; low?: number } = {}): AnimationGroup | null {
+  const { step, n, dt, rest } = CARRY, from = o.back ? -CARRY.from : CARRY.from, ways = o.back ? ([-1, 1] as const) : ([1, -1] as const), low = o.low ?? 0, W = 0.10, keys: ExKey[] = [];
   const pose = (t: number, z: Record<Side, number>, up: Record<Side, number>, pitch: Record<Side, number>, sway: number, y: number, hold = false): ExKey => {
     const hz = (z.Left + z.Right) / 2 - 0.02, h = arms.hands;
     const move = (v?: V3): V3 | undefined => v && [v[0] + sway, v[1], v[2] + hz];
@@ -140,14 +141,14 @@ export function carry(scene: Scene, sk: Skeleton, name: string, arms: Pose): Ani
       bones: { Hips: [2, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [-2, 0, 0], LeftFoot: [pitch.Left, 0, 0], RightFoot: [pitch.Right, 0, 0], ...arms.bones },
       feet: { Left: [-W, ANKLE + up.Left, z.Left], Right: [W, ANKLE + up.Right, z.Right] }, kneePoles: bothDir(0.08, 0, 1),
       ...(h ? { hands: { ...(h.Left ? { Left: move(h.Left) } : {}), ...(h.Right ? { Right: move(h.Right) } : {}) } as Pair } : {}),
-      hipsX: sway, hipsY: y, hipsZ: hz,
+      hipsX: sway, hipsY: y - low, hipsZ: hz,
     };
   };
   const foot: Record<Side, number> = { Left: from, Right: from }, flat = { Left: 0, Right: 0 };
   let t = 0;
   keys.push(pose(t, foot, flat, flat, 0, -0.005, true));
-  for (const way of [1, -1] as const) {
-    t += way > 0 ? rest / 2 : rest; keys.push(pose(t, foot, flat, flat, 0, -0.005, true));
+  for (const way of ways) {
+    t += way === ways[0] ? rest / 2 : rest; keys.push(pose(t, foot, flat, flat, 0, -0.005, true));
     for (let i = 1; i <= n; i++) {
       const s: Side = i % 2 ? 'Left' : 'Right', o: Side = s === 'Left' ? 'Right' : 'Left', was = foot[s], last = i === n;
       const to = last ? foot[o] : foot[o] + way * step, lean = s === 'Left' ? 0.02 : -0.02;

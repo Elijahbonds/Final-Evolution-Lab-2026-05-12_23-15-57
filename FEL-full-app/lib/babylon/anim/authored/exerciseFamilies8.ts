@@ -11,6 +11,7 @@ import {
 } from './exerciseKit';
 import { alternating, kneel, oneArm } from './exerciseMore';
 import { run, at, other, sx } from './exerciseBody';
+import { carry } from './exerciseAthletic';
 import { LIE_BACK, POSITIONS, QUAD_HANDS, QUAD_POSE } from './exerciseFloor';
 import { PAD_ELBOW, padElbowRep } from './exerciseProps';
 
@@ -285,15 +286,12 @@ const sledPush: Builder = (scene, sk) => {
   const toeOff = (s: 'Left' | 'Right'): Pose => { const o = other(s); return { ...base, bones: { ...base.bones, [`${s}UpLeg`]: [-18, 0, 0], [`${s}Leg`]: [76, 0, 0], [`${s}Foot`]: [30, 0, 0] } as Record<string, Deg3>, feet: { [o]: base.feet![o] } as Pair, kneePoles: { [o]: [sx(o, 0), 0, 1] } as Pair }; };
   return run(scene, sk, 'ex_sled_push', 1.6, [at(base, 0), at(toeOff('Left'), 0.12), at(drive('Left'), 0.3), at(base, 0.8), at(toeOff('Right'), 0.92), at(drive('Right'), 1.1)]);
 };
-/** ex_sled_drag_back — facing the sled, leaning back, the rope or handles in the hands, arms long and low in front: short
- *  quick steps backward, each foot reaching back and pushing through (in place). `overhead`: the hands held up straight
- *  over the head (the overhead backward walk), tall. */
+/** ex_sled_drag_back — facing the sled, leaning back, the rope or handles in the hands, arms long and low in front: four short steps backward, each foot
+ *  reaching back, and four forward again (the sled is not drawn). `overhead`: the hands held up straight over the head (the overhead backward walk), tall.
+ *  CLIP-FIX (2026-12-29): it was a walk on the spot, the feet sliding 17 to 30 cm a step; it shares the loaded carry's steps now (exerciseAthletic.ts). */
 const sledDragBack = (name: string, overhead: boolean): Builder => (scene, sk) => {
   const arms: Pose = overhead ? { rel: { Left: [0.04, 0.60, 0.04], Right: [-0.04, 0.60, 0.04] }, poles: bothDir(1, 0.1, -0.1) } : { hands: both(0.16, 0.92, 0.52), poles: bothDir(0.3, -0.6, -0.6) };
-  const lean = overhead ? -4 : -12;
-  const stand = (fwd: 'Left' | 'Right'): Pose => { const b = other(fwd); return { ...arms, bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [6, 0, 0], [`${b}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [fwd]: [sx(fwd, 0.12), ANKLE, 0.16], [b]: [sx(b, 0.12), ANKLE + 0.06, -0.20] } as Pair, kneePoles: bothDir(0.05, 0, 1), hipsY: -0.08, hipsZ: 0.02 }; };
-  const pass = (moving: 'Left' | 'Right'): Pose => { const o = other(moving); return { ...arms, bones: { Hips: [lean, 0, 0], Spine: [0, 0, 0], Neck: [6, 0, 0], [`${moving}UpLeg`]: [-22, 0, 0], [`${moving}Leg`]: [58, 0, 0], [`${moving}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [o]: [sx(o, 0.12), ANKLE, -0.02] } as Pair, kneePoles: { [o]: [sx(o, 0.05), 0, 1] } as Pair, hipsY: -0.04, hipsZ: 0.0 }; };
-  return run(scene, sk, name, 1.4, [at(stand('Left'), 0), at(pass('Left'), 0.35), at(stand('Right'), 0.7), at(pass('Right'), 1.05)]);
+  return carry(scene, sk, name, { ...arms, bones: { Hips: [overhead ? -4 : -12, 0, 0], Neck: [6, 0, 0] } }, { back: true, low: 0.06 });
 };
 
 // ── upper-body stretches ──────────────────────────────────────────────────────────────────────────────────────────

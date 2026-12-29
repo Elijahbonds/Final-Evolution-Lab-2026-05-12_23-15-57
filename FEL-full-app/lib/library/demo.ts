@@ -944,7 +944,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_fast_skip', families: ['sprint-drill'], bases: /^fast-skip$/ },
   { clip: 'ex_kneel_arm_drill', families: ['sprint-drill'], bases: /^kneel-arm$/ },
   { clip: 'ex_wall_drive', families: ['sprint-drill'], bases: /^linear-acceleration-wall$/ },
-  // the sled: pushed, dragged walking backward, walked backward with the hands overhead (in place)
+  // the sled: pushed (in place); dragged walking backward, and walked backward with the hands overhead
   { clip: 'ex_sled_push', families: ['carry'], bases: /^sled-push$/ },
   { clip: 'ex_sled_drag_back', families: ['carry'], bases: /^backward-drag$/ },
   { clip: 'ex_sled_overhead_back', families: ['carry'], bases: /^sled-overhead-backward-walk$/ },
@@ -1396,7 +1396,7 @@ export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_supine_butterfly', 
 export const TRAVEL_CLIPS: Readonly<Record<string, 'forward' | 'lateral' | 'both'>> = {
   // DEMOS-FIX: the walking lunges (two steps forward and the walk back); the lateral bear crawl
   // (the loaded carries: four steps forward and four back)
-  ex_carry: 'forward', ex_carry_rack: 'forward', ex_carry_overhead: 'forward', ex_carry_suitcase: 'forward', ex_carry_goblet: 'forward', ex_carry_hug: 'forward', ex_carry_yoke: 'forward',
+  ex_carry: 'forward', ex_carry_rack: 'forward', ex_carry_overhead: 'forward', ex_carry_suitcase: 'forward', ex_carry_goblet: 'forward', ex_carry_hug: 'forward', ex_carry_yoke: 'forward', ex_sled_drag_back: 'forward', ex_sled_overhead_back: 'forward', ex_bear_crawl: 'forward', ex_leopard_crawl: 'forward', ex_crab_walk: 'forward',
   ex_walking_lunge: 'forward', ex_walking_lunge_bar: 'forward', ex_walking_lunge_bw: 'forward', ex_bear_lateral: 'lateral', ex_knee_hug_walk: 'forward',
   ex_approach_one: 'forward', ex_approach_two: 'forward', ex_approach_jump_one_step: 'forward', ex_approach_jump_two_step: 'forward', ex_approach_jump_three_step: 'forward', ex_approach_jump_one_foot: 'forward',
   ex_decel_stick: 'forward', ex_jump_stop: 'forward', ex_broad_jump_stick: 'forward', ex_two_point_start: 'forward', ex_power_layup: 'forward', ex_catch_shoot_hop: 'forward',
