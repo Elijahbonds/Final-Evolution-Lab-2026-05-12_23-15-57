@@ -46,7 +46,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_flow_butterfly_ninety_kneel: { fails: ['planter'], why: 'planter would hold an ankle 0.15 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_butterfly_ninety_pigeon: { fails: ['planter'], why: 'planter would hold an ankle 0.15 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_butterfly_ninety_shinbox: { fails: ['planter'], why: 'planter would hold an ankle 0.15 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
-  ex_lying_leg_out: { fails: ['planter'], why: 'planter would hold an ankle 0.24 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_pigeon_child: { fails: ['planter'], why: 'planter would hold an ankle 0.20 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_pigeon_child_thread: { fails: ['planter'], why: 'planter would hold an ankle 0.20 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_inchworm_spider_lizard: { fails: ['planter'], why: 'planter would hold an ankle 0.17 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
@@ -76,4 +75,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 44;
+export const KNOWN_FAILING_CEILING = 43;

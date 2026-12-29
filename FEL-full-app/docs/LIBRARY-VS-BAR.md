@@ -721,3 +721,45 @@ play it); what does not exist is an approved library ENTRY for it. Nothing was a
 **Still on the list.** `ex_jump_stop`, `ex_fast_leg`, `ex_change_pace_dribble` (each needs its step slowed: a feel number),
 `ex_combo_cross_between`, `ex_combo_between_behind` (game handle moves), `ex_landmine_180`, `ex_backtoss_standing` (hidden), the
 37 planter lines.
+
+### Round 4 (2026-12-29): the 37 planter lines. Allowlist 44 -> 43 (pop 5, trunk 2, head 1, planter 37 -> 36)
+
+**Fixed (1).** `ex_lying_leg_out`: the leg left the floor and swung out in one move, so the heel travelled 0.19 m (0.24 m on
+the female body) along the floor before it was clear of it. It comes up first now: a new key 0.35 s in, and 0.35 s before
+the end, with the hip 14 degrees further up and 8 % of the swing made. Planter reading 0.19 / 0.24 -> 0.02 / 0.02; the form
+guard's foot slide 0.088 -> 0.009 (its line came off with `--write`, ceiling 371 -> 370). `exerciseFixes7.test.ts` holds it.
+
+**A fix that reads right but cannot land (1).** `ex_kneeling_reach_rock`: the deep end is the child's pose as it stands (feet
+10 cm behind the hips) against a kneeling start (feet 42 cm behind), so both feet slide 0.32 m forward on every rock. With
+the shins left where they kneel, the hips going back 0.30 m, and the planted hands 0.62 m out (0.86 m is past the arms'
+reach once the hips are back), the planter reads 0.00, foot slide 0.331 -> 0.017, hand slide 0.031 -> 0.008 and the hip
+10.5 -> 5.1 degrees past range. Blocker: `scripts/library-clip-form-tests.ts` "no repair took the movement out of a loop"
+compares the feet's travel with `scripts/library-clip-range.json` (0.33 m, which IS the slide) and fails at 0.04 m; the
+only way through is a line for this loop in that test file's `CALMER` table, and existing test files are not edited.
+
+**Where a clip change does not pass both guards (the flows, 35 lines).** What the check sees, on both bodies:
+- *A foot that lies on the floor* (child, cobra, pigeon, ninety, butterfly, kneel, shinbox, frog: 24 loops). A lying or
+  kneeling foot rests with its ankle 6 to 15 cm up, inside the planter's contact band (it takes a foot at 9 cm or lower and
+  lets go at 15 cm or 0.32 m of drift). So as a move begins or ends the check pins the foot for 5 to 8 frames while it is
+  already travelling: 0.12 to 0.15 m.
+- *The plank's toes and the step to the hand* (spider, inchworm, dog, lizard: 9 loops). The stepping foot lands with its
+  ankle under 9 cm while still travelling forward, and the back foot on its toes sits at 8 to 14 cm: 0.17 to 0.29 m.
+- *A stood foot under the squat and the fold* (`ex_flow_fold_squat_spider`, `ex_flow_fold_squat_frog`): 0.10 to 0.12 m, the
+  feet moving between two stances less than a step apart.
+Passing the foot's own speed to the contact rule, as the stage does, changes little: 36 of the 37 were still over 0.10 m.
+
+Tried in `between()` (not committed): a travelling lying foot is carried 16 cm up at an eighth of the move and set down in
+the last eighth. It clears the planter check on 32 of the 37 lines on both bodies with no new motion-guard failure, and in
+frames without the planter the move reads the same as before. It does not pass the form guard, whose list only shrinks:
+across the flows that share `between()` it reads 17 to 130 lines worse depending on how wide it is applied (hands that slide
+0.5 to 3 cm further, a float of 0.27 to 0.30 s against 0.25, a kick at the seam on the child flows). Narrowed to the
+waypoint moves alone it clears 15 lines and still worsens 17 to 23.
+
+**What would have to change in the planter (sign-off territory, not touched).** The contact rule decides by ankle height
+alone. assumption (not built, not measured): for a body that is down it should take a foot only when the SOLE is on the
+floor, that is the toe joint no higher than about the ankle and the shin not lying along the floor. A lying or kneeling
+foot (the top of the foot or its side on the floor) and a plank foot on its toes would then never be pinned, which would
+remove the first two groups (33 lines) without moving a clip. The alternative with a smaller reach is a tighter release for
+a body that is down (let go at 0.10 m of drift, not 0.32 m), which makes the planter's worst case equal to the check's
+limit. Either is a change to `lib/babylon/anim/FootPlanting.ts` and to how `clipQuality.ts` calls it, and needs the owner's
+eye on the stage.

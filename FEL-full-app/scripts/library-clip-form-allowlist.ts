@@ -5,7 +5,7 @@ export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop'
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
 export const KEEP_CEILING = 224;
-export const FORM_CEILING = 367;
+export const FORM_CEILING = 366;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump: { footSlide: 0.059 },
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
@@ -317,7 +317,6 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_upper_back_smr: { footSlide: 0.161 },
   ex_lower_back_smr: { footSlide: 0.088 },
   ex_supine_throw_one: { jerk: 26.15 },
-  ex_lying_leg_out: { footSlide: 0.088 },
   ex_runner_stretch: { over: 29.601 },
   ex_seat_calf_stretch: { over: 39.79 },
   ex_hip_abduction_stand: { footSlide: 0.245 },
