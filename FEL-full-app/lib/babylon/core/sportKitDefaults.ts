@@ -15,6 +15,7 @@
 import { WEARABLES } from '../../closet/wearable-catalog';
 import type { KitSlot } from './kit';
 import { feel } from '../../feel-panel/feel';
+import { clothTailoredOn } from './clothTailored';
 
 export type SportKit = Readonly<Record<KitSlot, string>>;
 
@@ -33,6 +34,7 @@ const FIELD: SportKit = { tops: 'top_bonds', shorts: 'shorts_court', shoes: 'sho
 // pick still wins.
 export const BASEBALL_JERSEY = 'top_baseball';
 const BASEBALL: SportKit = { tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight' };
+const BASEBALL_SEWN: SportKit = { ...BASEBALL, tops: BASEBALL_JERSEY };
 const FOOTBALL: SportKit = { tops: 'top_football', shorts: 'shorts_court', shoes: 'shoes_flight' };   // the Meshy football jersey (kit pack)
 
 /** Every mode without its own row wears this — the court fit, the body's most complete read. */
@@ -65,6 +67,7 @@ export const BASKETBALL_MODES: ReadonlySet<string> = new Set(['onevone', 'threev
 export function sportKitDefault(modeId: string | null | undefined): SportKit {
   const kit = (modeId && SPORT_KIT_DEFAULTS[modeId]) || FALLBACK_KIT;
   if (modeId && BASKETBALL_MODES.has(modeId) && feel('kit.newJerseys', NEW_JERSEYS) >= 1) return { ...kit, tops: BASKETBALL_JERSEY };
+  if (kit === BASEBALL && clothTailoredOn()) return BASEBALL_SEWN;   // lane/cloth-bar (2026-12-29): the garment job the note above waits for; the tailor's shirt holds in the batting stance
   return kit;
 }
 

@@ -4,7 +4,7 @@
 import sys, os, time, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import *; from sim import _q
 A_ = sys.argv[1:]; opt = lambda k, d=None: A_[A_.index(k) + 1] if k in A_ else d
-ITEMS = {'sweat': ('Kit_tops_top_sweat', 'Kit_tops_top_lab', 'tops', ['top_sweat']), 'joggers': ('Kit_shorts_pants_joggers', 'Kit_shorts_shorts_court', 'shorts', ['pants_joggers']), 'jersey': ('Kit_tops_top_basketball', 'Kit_tops_top_lab', 'tops', ['top_basketball']), 'tee': ('Kit_tops_top_lab', 'Kit_tops_top_lab', 'tops', ['top_lab', 'top_bonds']), 'shorts': ('Kit_shorts_shorts_court', 'Kit_shorts_shorts_court', 'shorts', ['shorts_court', 'shorts_glitch'])}
+ITEMS = {'sweat': ('Kit_tops_top_sweat', 'Kit_tops_top_lab', 'tops', ['top_sweat']), 'joggers': ('Kit_shorts_pants_joggers', 'Kit_shorts_shorts_court', 'shorts', ['pants_joggers']), 'jersey': ('Kit_tops_top_basketball', 'Kit_tops_top_lab', 'tops', ['top_basketball']), 'tee': ('Kit_tops_top_lab', 'Kit_tops_top_lab', 'tops', ['top_lab', 'top_bonds']), 'football': ('Kit_tops_top_football', 'Kit_tops_top_lab', 'tops', ['top_football']), 'baseball': ('Kit_tops_top_baseball', 'Kit_tops_top_lab', 'tops', ['top_baseball']), 'shorts': ('Kit_shorts_shorts_court', 'Kit_shorts_shorts_court', 'shorts', ['shorts_court', 'shorts_glitch'])}
 DESK = {'sweat': (.0165, 2048), 'joggers': (.0180, 2048), 'jersey': (.0138, 2048), 'tee': (.0149, 2048), 'shorts': (.0158, 2048)}; PHONE_H = {'sweat': .036, 'joggers': .040, 'jersey': .031, 'tee': .031, 'shorts': .036}
 MOST = {'sweat': (7900, 1900, 950), 'joggers': (5900, 1300, 700), 'jersey': (7900, 1750, 800), 'tee': (7900, 1750, 860), 'shorts': (5900, 1100, 560)}      # triangles, computers and phones (limits: 8,000 and 6,000; a phone's kit well under today's 3,200)
 def nets(d, g, k):
@@ -70,17 +70,18 @@ def fold_picture(d, g, k, m, sh, px=512):
 def inner_last(m):
     """The turned-in insides at the end of the triangle list: the game asks only the outside where the cloth lies (bodyMask.ts)."""
     q = (~m['lift_ok'][m['F']]).any(1); m['F'] = np.r_[m['F'][~q], m['F'][q]]; m['inner'] = int(q.sum()); return m
-def finished(d, g, k, a, b):
+def finished(d, g, k, a, b, style=None, paint=None):
+    """style: another ITEMS row wearing this same garment (a football shirt is the T-shirt's drape), paint(g, sh) → its own shade (stripes, a button band); it borrows the plain one's normals and folds."""
     out = []
     for m, px, tier in ((a, DESK[k][1], 'desk'), (b, 2 * PHONE_PX[k] if k in PHONE_PX else 1024, 'phone')):
         sh = Sheet(g, [m], px); n, shade, hit, uv = bake(d, g, m, sh, ('idle',)); H, S, tr = needlework(g, sh, FINE); nn = finish(n['idle'], H, sh); base = np.clip(shade * S, 0, 1) * (1 - (1 - TRIM) * tr)
-        nn = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9); hit = hit | (raster(sh.uv(g['Id'], g['U']), g['F'], px)[0] >= 0)
+        base = base if paint is None else base * paint(g, sh); nn = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9); hit = hit | (raster(sh.uv(g['Id'], g['U']), g['F'], px)[0] >= 0)
         if tier == 'phone': nn, base, hit = (lambda q: (shrink(np.where(hit[..., None], nn, [0, 0, 1.]), q), shrink(np.where(hit, base, 1.), q), shrink(hit.astype(float), q) > .5))(px // PHONE_PX.get(k, 256))
         if tier == 'phone':      # one picture and no normal map on a phone: what light from above and a little from the front makes of the folds is painted into the colour. assumption: strength by eye
             base = np.clip(base * np.clip(1 + .62 * nn[..., 1] - .55 * (1 - nn[..., 2]), .55, 1.22) * .94, 0, 1)
-        pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 
-        if k in ('tee', 'sweat'): src, F, uv2 = np.arange(len(uv)), m['F'], None
-        nm, tgt, slot, items = ITEMS[k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=k))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
+        pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' and style is None else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 
+        if k in ('tee', 'sweat') and style != 'football': src, F, uv2 = np.arange(len(uv)), m['F'], None
+        nm, tgt, slot, items = ITEMS[style or k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' and style is None else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=k, **({'share': [f'/models/kits/sets/fel-kit-{d.name}.tailored.glb', ITEMS[k][0]]} if style and tier == 'desk' else {})))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
     return out
 if __name__ == '__main__':
     who = opt('--who'); tops = opt('--tops', 'jersey,tee').split(','); h = float(opt('--h', .0065)); work = opt('--work', os.path.expanduser('~/fel-tailor')); t0 = time.time(); os.makedirs(work, exist_ok=True); assert not os.path.abspath(work).startswith(os.path.dirname(APP) + os.sep)

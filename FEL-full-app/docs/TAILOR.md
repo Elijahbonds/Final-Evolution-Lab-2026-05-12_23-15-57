@@ -12,6 +12,7 @@ $PY scripts/avatar/tailor/make.py --who male --h .0085                          
 $PY scripts/avatar/tailor/make.py --who male --h .0085 --legs joggers --tops sweat  sweatshirt and joggers
    --again   keep the drape, redo weights, clearance, nets and pictures (2 minutes): for everything but a new cut or a new ease
 $PY scripts/avatar/tailor/outfit.py --id <id> --who male --wear sweat,joggers --out <dir>     one Closet file; check it with scripts/outfit-validate.ts
+$PY scripts/avatar/tailor/uniforms.py --who male                                 football and baseball shirts on the T-shirt's drape (after make.py)
 $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                    the same clothes on the 24 rivals (after prints.mts)
 ```
 

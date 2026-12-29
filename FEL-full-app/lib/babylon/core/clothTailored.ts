@@ -22,6 +22,13 @@ export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): str
   if (!body || /\.lod[23]\b/.test(url) || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
   return `/models/kits/sets/fel-kit-${body}.tailored${/\.(mobile|lod\d)\b|\.mobile-ktx2/.test(url) ? '.mobile' : ''}.glb`;
 }
+/** The modes whose own shirt the tailor made (uniforms.py): only they fetch it. */
+export const UNIFORM_MODES: ReadonlySet<string> = new Set(['football', 'baseball', 'derby']);
+/** Pure: the shirts of football and baseball for a kit body, beside its tailored set and in their modes only. */
+export function uniformSetUrl(url: string, body: 'male' | 'female' | null, modeId: string | null | undefined): string | null {
+  const own = modeId && UNIFORM_MODES.has(modeId) ? tailoredSetUrl(url, body) : null;
+  return own ? own.replace('.tailored', '.uniforms.tailored') : null;
+}
 /** Pure: the carried set of a rival (scripts/avatar/tailor/carry.py): the light one on phones and for its first far copy; the farther copies keep
  *  their own few triangles. Null for any other file. */
 export function rivalSetUrl(url: string, phone: boolean): string | null {

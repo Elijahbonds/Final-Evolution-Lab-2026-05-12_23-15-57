@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { AssetContainer, NullEngine, PBRMaterial, RawTexture, Scene } from '@babylonjs/core';
-import { CLOTH_TAILORED, allTailored, isTailored, letGo, rivalSetUrl, tailoredSetUrl } from './clothTailored';
+import { CLOTH_TAILORED, allTailored, isTailored, letGo, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';
 import { kitBodyOf, parseGarmentSet, type SetGarment } from './kitGarmentSet';
 
 const read = (f: string): SetGarment[] => { const b = readFileSync(`public${f}`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
@@ -41,6 +41,17 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
         if (g.tailored!.cloth === 'shorts') expect(Math.max(...is) - Math.min(...is), who).toBeLessThan(6);
         else is.forEach((c, k) => { expect(c, `${who} ${ships} ${is}`).toBeLessThan(ships[k] + 12); expect(c, `${who} ${ships} ${is}`).toBeGreaterThan(ships[k] * .7 - 4); });
       }
+    }
+  });
+  it('football and baseball fetch their own shirts, no other mode does, and each file holds the two, sewn on the T-shirt', () => {
+    const u = '/models/candidates/fel-kit-male.mobile.glb';
+    expect(uniformSetUrl(u, kitBodyOf(u), 'football')).toBe('/models/kits/sets/fel-kit-male.uniforms.tailored.mobile.glb');
+    for (const m of ['onevone', 'dunk', null]) expect(uniformSetUrl(u, kitBodyOf(u), m)).toBeNull();
+    expect(uniformSetUrl('/models/rivals/ace.glb', null, 'football')).toBeNull();
+    for (const who of ['male', 'female']) for (const tier of ['', '.mobile']) {
+      const set = read(`/models/kits/sets/fel-kit-${who}.uniforms.tailored${tier}.glb`), names = glbMeshNames(`public/models/candidates/fel-kit-${who}.glb`);
+      expect(set.map((g) => [g.items[0], g.mode])).toEqual([['top_football', 'replace'], ['top_baseball', 'add']]);
+      for (const g of set) { expect(names).toContain(g.mode === 'add' ? g.target : 'Kit_tops_top_lab'); expect(g.indices.length / 3).toBeLessThanOrEqual(tier ? 1800 : 8000); expect(g.uv2 != null).toBe(g.items[0] === 'top_football'); }
     }
   });
   it('gives back the pictures of the clothes it replaced, but never one still worn or one that is not the body\'s own', () => {
