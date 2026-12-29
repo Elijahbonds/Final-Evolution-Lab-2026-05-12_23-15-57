@@ -93,6 +93,13 @@ function model(name: string) {
   };
 }
 
+// OWNER'S ANSWERS (2026-12-28 7:57 PM PT; this update approved 9:02 PM PT): Today sends a youth client their coach's
+// program only with the COACH-TRAINING parent consent on record (lib/coach/threadConsent.ts, the coach loop's teen gate).
+// This fixture's client has no birth year (youth rules, which BASELINE 3 pins), so they hold that consent here. The
+// wording is not live in the real module (null: every teen fails closed); this suite stands AFTER go-live, as
+// lib/coach/offDay-today-route.test.ts does.
+const cc = vi.hoisted(() => ({ since: new Date('2026-01-01') as Date | null }));
+vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => cc.since));
 vi.mock('next-auth', () => ({ getServerSession: async () => m.session }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => ({
@@ -187,6 +194,8 @@ function seed(opts: { games: number; screenYesterday?: boolean; gradedScreenYest
     coachingProgram: [program],
     coachClient: [{ id: 'cc1', coachId: 'coach-1', clientId: 'client-1', endedAt: null, createdAt: ago(30), via: 'invite' }],
     user: [{ id: 'client-1', name: 'Sam Fixture', email: 'sam@fixture.test' }, { id: 'coach-1', name: 'Coach Fixture', email: 'coach@fixture.test' }],
+    // the client's guardian said yes under the coach-training wording (asked after the suite's go-live day), for a 15-year-old
+    guardianConsent: [{ id: 'gc-1', menteeId: 'client-1', menteeBirthYear: new Date().getFullYear() - 15, requestedAt: new Date('2026-09-01'), acceptedAt: new Date('2026-09-02'), revokedAt: null }],
     gameSession: Array.from({ length: opts.games }, (_, i) => ({ id: `g${i}`, userId: 'client-1', createdAt: ago(11 - 2 * i), mode: 'onevone', score: 10, won: false })),
     prqEntry: [],
     workoutScan: screen,
@@ -358,6 +367,14 @@ describe('BASELINE 2: the attention board counts coached work, with games as a s
 describe('BASELINE 3: Today hands the client the catalogue\'s coaching and logs per set (fixed in P2)', () => {
   it('the route carries cues, faults, the demo, equipment and the easier version by name; the card renders them; the client logs sets', async () => {
     seed({ games: 0 });
+    // without the coach-training consent (none on file; or the wording not live, as today) the youth client is sent no program
+    const consent = m.db.guardianConsent;
+    m.db.guardianConsent = [];
+    expect(await call(todayGET, 'client-1')).toMatchObject({ program: null, today: null });
+    m.db.guardianConsent = consent;
+    cc.since = null;
+    expect(await call(todayGET, 'client-1')).toMatchObject({ program: null, today: null });
+    cc.since = new Date('2026-01-01');
     const today = await call(todayGET, 'client-1') as { today: { index: number; session: { exercises: Row[] } } };
     const ex = today.today.session.exercises[0];
     // what the card reads: every `e.<field>` and `c.<coaching field>` in the ExerciseCard of today-view.tsx

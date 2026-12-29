@@ -23,6 +23,7 @@ import { builderAction, type BuilderDb } from '../builderServer';
 import { mergeSpecUpdate, validateExerciseSpec } from '../loop';
 import { logHasContent } from '../setLog';
 import { readTeenGate, type TeenGateDb } from '../teenGateServer';
+import { clientThreadState } from '../threadConsent';
 import { isEffortBandId } from '../taxonomy';
 import { sessionContacts } from './contacts';
 import { classify } from './safety';
@@ -201,6 +202,14 @@ async function alreadyDecided(db: ApproveDb, draftId: string, changeId: string):
 /** The coach's note, as an ordinary message on the program's thread (the athlete's Today shows the thread). */
 async function postNote(db: ApproveDb, programId: string, coachId: string, note: string): Promise<void> {
   try {
+    // SAFETY FIX, second pass (2026-12-28): the note is the coach's typed text. The teen gate above lets a consented teen's
+    // draft be approved; the note still goes to a verified adult's thread only (presets only to a teen's thread:
+    // lib/coach/threadConsent.ts). The approval itself is not affected; the note is not posted, and that is logged.
+    const program = await db.coachingProgram.findUnique({ where: { id: programId }, select: { clientId: true } });
+    if (!program || (await clientThreadState(db, program.clientId)) !== 'adult') {
+      console.warn('[coach/drafts] note not posted: the client is not a verified adult');
+      return;
+    }
     await db.programMessage.create({ data: { programId, authorId: coachId, body: note.slice(0, NOTE_MAX_CHARS) } });
   } catch (e) {
     console.error('[coach/drafts] note not posted', e instanceof Error ? e.name : 'unknown');

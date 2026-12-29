@@ -92,6 +92,11 @@ const nextConfig = {
       source: '/coach/business/fees/',
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
     },
+    // The owner-only board page, including its 404 responses, must not be cached.
+    ...['/owner/problem-board', '/owner/problem-board/'].map((source) => ({
+      source,
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    })),
     // The owner-only Mini Control page, including its 404 responses, must not be cached.
     ...['/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/'].map((source) => ({
       source,

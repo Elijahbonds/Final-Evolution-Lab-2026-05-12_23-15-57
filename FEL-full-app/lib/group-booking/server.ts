@@ -39,6 +39,7 @@ import {
   oneOnOneChoices, packageMath, payPlan, HOLDS_SEAT, type GroupClass, type GroupDecision, type GroupPass, type JoinKind,
 } from './rules';
 import * as store from './store';
+import { clientThreadState } from '@/lib/coach/threadConsent';
 import { cancelRuleLine, joinTitle, payAtGymPrice } from './copy';
 
 export type GroupDb = store.TxDb & TeenGateDb & Pick<PrismaClient, 'user' | 'coachingProgram' | 'programMessage'>
@@ -462,10 +463,15 @@ export async function coachRoster(db: GroupDb, userId: string, slotKey: string, 
   });
 }
 
-async function messageGroup(db: GroupDb, senderId: string, g: GroupClass, text: string, nowMs: number): Promise<{ sent: number; noThread: number }> {
+async function messageGroup(db: GroupDb, senderId: string, g: GroupClass, text: string, nowMs: number): Promise<{ sent: number; noThread: number; skippedMinor?: number }> {
   const members = [...new Set(((await store.passesForGroups(db, [g.id], nowMs)) ?? []).map((p) => p.userId))];
-  const out = { sent: 0, noThread: 0 };
+  // `skippedMinor` is on the answer only when someone was skipped: an all-adult group answers exactly as it did
+  const out: { sent: number; noThread: number; skippedMinor?: number } = { sent: 0, noThread: 0 };
   for (const m of members) {
+    // SAFETY FIX, second pass (2026-12-28): this is the coach's typed text, written straight into each member's coach
+    // thread with no age or consent read. Typed words reach a verified adult's thread only (lib/coach/threadConsent.ts:
+    // presets only to a teen's thread, nothing to a closed one); a read that fails skips the member.
+    if ((await clientThreadState(db, m, new Date(nowMs))) !== 'adult') { out.skippedMinor = (out.skippedMinor ?? 0) + 1; continue; }
     const thread = await soft(db.coachingProgram.findFirst({ where: { coachId: senderId, clientId: m, isActive: true }, orderBy: { createdAt: 'desc' }, select: { id: true } }), null);
     if (!thread) { out.noThread++; continue; }
     await db.programMessage.create({ data: { programId: thread.id, authorId: senderId, body: text } });

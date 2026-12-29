@@ -12,7 +12,7 @@ describe('PASSION-7 no-store, trailing slash', () => {
   it('no other source carries a Cache-Control header, and rule 0 (the global one) is unchanged', async () => {
     const all = await nextConfig.headers();
     const withCache = all.filter((r) => r.headers.some((h) => h.key === 'Cache-Control')).map((r) => r.source);
-    expect(withCache).toEqual(['/coach/business/fees', '/coach/business/fees/', '/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/']);
+    expect(withCache).toEqual(['/coach/business/fees', '/coach/business/fees/', '/owner/problem-board', '/owner/problem-board/', '/owner/agent-yard/mini-control', '/owner/agent-yard/mini-control/']);
     expect(all[0].source).toBe('/(.*)');
     expect(all[0].headers.map((h) => h.key)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Content-Security-Policy', 'Permissions-Policy']);
   });
