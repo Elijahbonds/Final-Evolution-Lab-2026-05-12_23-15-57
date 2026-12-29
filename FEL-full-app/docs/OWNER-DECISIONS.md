@@ -3875,5 +3875,6 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 - **Karate Endless, and the new strikes, dodges and enemy turn-taking.** Owner, in chat, 2026-12-29: **"Leave Karate Endless exactly as it is; don't touch it. Put the new strikes, dodges and enemy turn-taking only in other
   modes, switched off by default. Keep going on the remaining phases; no deploy."** This is newer than the yes to switching these on (item 3 of "Switch-ons" above, and the lanes' own sessions) and replaces it for these
   items: `combat.modeStrikesV1`, `combat.modeDodgesV1`, `combat.swarm` and `combat.swarmRoles` are built and ship **0**. None of them reaches Karate Endless even at 1. `combat.hordeTurns`, which is only for Karate Endless, stays 0.
-  Its files are not changed, and the new hit effects are for the other fighting modes only. Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
+  Its files are not changed, and nothing new that lives in shared code reaches it: not the new hit effects, not the new clothes, not the repaired outline at the eyes (one list: `LOCKED_MODES` in
+  `lib/babylon/scene/lookPolicy.ts`). Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
