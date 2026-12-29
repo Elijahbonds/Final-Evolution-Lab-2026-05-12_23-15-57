@@ -11043,6 +11043,7 @@ ships **0**. **Nothing here was seen on a screen or a phone**: built and tested 
 | `mirrorLoop.captureGuide` | 0 | **The level check on iPhones.** One named button inside the guide's box ("Turn on the level check") makes the browser's own tilt request from the tap. A "no" leaves the check "not checked". |
 | `mirrorLoop.strainMap` | 0 | **#59, sets logged for a coach.** For a verified adult only, the map also reads the athlete's own Today (`GET /api/coach/me/today`, an existing read) and counts its set rows. Read only. An under-18's map stays device-only. |
 | `mirrorLoop.athleteBrain` | 0 | **#62, the 3D map.** A "See it in 3D" button on the panel opens a small Babylon scene of the same graph. The flat map shows first and is what a device without 3D keeps. |
+| `athleteBrain.records` | 0 | **#62, personal records (quality wave 15).** With the Athlete Brain on, it also shows the bests the device's own stores hold: the best kept set per Mirror movement (by that movement's own headline and direction), the longest logged session per workout area, and the most sessions in one week. Each is one point, linked only to the saved record or records it was read from. Nothing new is stored or sent. `lib/mirror-loop/brainPrs.ts`. Unseen. |
 
 **#44, the trust** (`lib/mirror-loop/setupTrust.ts`). Nothing is saved that was not saved before: the trust is a module
 variable, never in the summary, in storage or in a request. So **a reload forgets it** and the results then read as they did

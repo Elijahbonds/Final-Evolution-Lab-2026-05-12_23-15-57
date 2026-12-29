@@ -267,3 +267,18 @@ Built, not proven: nothing was played or seen.
 - **Still not built of the audit's Phase 11 list:** fantasy mounts or partner flight in the city (the Coast has riding, wave 2 of
   the open-world pass), energy boards beyond the hover board, enterable interiors beyond the 23 rooms.
 
+## Wave 15 (2026-12-28, branch `lane/quality-wave15`): pass 6's Athlete Brain, the personal records (#62)
+
+Built, not proven: nothing was seen.
+
+- #62 asks for "personal records, movement screen findings, workout notes and coaching cues as a connected map". The brain had one
+  personal record (the kept screen's best jump). Behind `athleteBrain.records` (0, its own knob group) it now also shows the bests
+  the device's own stores hold (`lib/mirror-loop/brainPrs.ts`): the best kept set per Mirror movement (by that movement's own
+  headline and direction: clean reps up, things to fix per rep down), the longest logged session per workout area, and the most
+  sessions logged in one week.
+- The brain's two rules hold, tested: each is one point, once; its links are only to the saved record or records it was read
+  from; tapping one opens the session that set it. A best needs two entries to be a best of something.
+- Nothing new is stored, sent or read. With the switch 0 the brain is exactly what it was.
+- **Still open on row 6:** #43 (the Mirror camera for under-18s: `MIRROR_CAMERA_ADULTS_ONLY`, the owner's to set), #47
+  (coach-side storage needs a schema decision), the food figures' check. The 3D view's look is a stand-in.
+

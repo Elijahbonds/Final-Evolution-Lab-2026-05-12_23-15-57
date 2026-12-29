@@ -15,6 +15,7 @@ import { ptDay } from '@/lib/wallet/dailyKey';
 import { PROGRESS_MOVEMENTS } from '@/lib/mirror/progressReading';
 import { readDeviceEntries } from '@/lib/mirror/deviceProgress';
 import { readResult, tabStorage } from '@/lib/screen/store';
+import { brainRecordsOn, personalRecords } from '@/lib/mirror-loop/brainPrs';
 import { BRAIN_COPY, BRAIN_KINDS, KIND_NAME, buildBrain, panelFor, recordsFromDevice, type BrainGraph, type BrainKind, type BrainRecord } from '@/lib/mirror-loop/athleteBrain';
 import { readStrainState } from '@/lib/mirror-loop/strainMap';
 import { COLOR } from '@/lib/design/tokens';
@@ -102,7 +103,9 @@ export function AthleteBrainPanel({ records, now = () => new Date() }: { /** Tes
     const mirror: Record<string, { at: number; value: number }[] | null> = {};
     for (const m of PROGRESS_MOVEMENTS) mirror[m] = readDeviceEntries(m);
     const kept = readResult(tabStorage());
-    setRecs(recordsFromDevice({ workouts: readStrainState().entries, mirror, screen: kept ? kept.summary : null, dayOf: (at) => ptDay(new Date(at)), today: ptDay(now()) }));
+    const src = { workouts: readStrainState().entries, mirror, screen: kept ? kept.summary : null, dayOf: (at: number) => ptDay(new Date(at)), today: ptDay(now()) };
+    // quality wave 15 (athleteBrain.records, 0): the bests the same two stores hold, each linked to the record that set it
+    setRecs(brainRecordsOn() ? [...recordsFromDevice(src), ...personalRecords(src)] : recordsFromDevice(src));
     // read once when it is turned on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, records]);
