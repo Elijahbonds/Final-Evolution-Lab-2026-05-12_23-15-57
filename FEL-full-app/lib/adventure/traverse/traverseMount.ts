@@ -23,6 +23,8 @@ import { traverseClip, traverseClipFor } from './traverseLook';
 import { CITY_ROUTES, RoutePilot, routeById, type PilotOut } from './traverseRoutes';
 import { traverseAnyOn, traverseSwitches, traverseTune } from './traverseTune';
 import { traverseWorldOf } from './traverseWorld';
+// quality wave 10 (ledger pass 12): the wall-run, traverse.wallRun (0)
+import { wallRunOn, wallRunTune } from './traverseWallRun';
 
 /** The host, as much of it as the kit needs (lib/babylon/adventure/host AdventureHost). */
 export interface TraverseHost {
@@ -68,11 +70,12 @@ export const traverseOf = (host: object): TraverseMount | null => mounts.get(hos
 const BOARD_MESH = 'city_ride_board';
 
 export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): TraverseMount | null {
-  if (!traverseAnyOn(traverseSwitches())) return null;
+  const wallRun = wallRunOn();
+  if (!traverseAnyOn(traverseSwitches()) && !wallRun) return null;
   const p = host.movement.params;
   const tune = traverseTune({ stepUp: p.ground.stepUp, gravity: p.air.gravity, jumpSpeed: p.air.jumpSpeed });
   const boardRidden = (): boolean => rideUi.getSnapshot().ride === 'board';
-  const kit = createTraverseKit({ world: traverseWorldOf(world), tune, hoverAsk: boardRidden, enabled: () => !world.rooms?.active });
+  const kit = createTraverseKit({ world: traverseWorldOf(world), tune, hoverAsk: boardRidden, enabled: () => !world.rooms?.active, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null });
   host.movement.setTraverse(kit);
 
   let rider: TraverseRider | null = null;

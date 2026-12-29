@@ -9670,6 +9670,9 @@ traversal switch on the kit holds a body out of faces in the air, which closes b
 | `traverse.hoverFloatM` | 0.35 | how high the board is drawn off the ground (m, drawing only) |
 | `traverse.hoverBoostMult` | 1.35 | boost pace over the board's own |
 | `traverse.hoverGlideSink` | 2.5 | fastest fall while gliding (m/s) |
+| `traverse.wallRun` | **0** | quality wave 10 (pass 12's missing wall-run; its own group "Traversal · wall-run (wave 10)"). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet and within 0.7 m, with the stick held: the body runs along it, level then sinking, and JUMP leaves the wall (`lib/adventure/traverse/traverseWallRun.ts`). One wall an airtime; a run never gains height. Unplayed |
+| `traverse.wallRunSec` | 0.9 | the longest a wall-run lasts (s) |
+| `traverse.wallJumpApexM` | 1 | the rise of the jump off the wall (m): all the height a wall adds to one airtime |
 
 **Not on a knob (constants in `traverseTune.ts` / `traverseModel.ts`, all assumptions).** top-out 0.22 s; reach to a face 0.9 m on
 the ground, 0.6 m in the air; stand 0.5 m in from the edge with 0.45 m of level room; air step 0.1 m (in the air anything higher

@@ -6033,6 +6033,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_GLIDE_SINK',
     hint: 'Lower glides further. A guess.',
   },
+  // quality wave 10 (ledger pass 12, the part it left: "no wall-run"). Its own group, so pass 12's pinned group is as it was. The switch 0: nobody
+  // has played it; 0 is the open world as before. Every number is a guess until played.
+  {
+    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts TRAVERSE_WALL_RUN',
+    hint: 'In the air at a run, beside a wall, with the stick held: the body runs along it, sinking, for under a second. Jump leaves the wall. One wall an airtime. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.wallRunSec', label: 'Wall-run: the longest it lasts', def: 0.9, min: 0.3, max: 2, step: 0.1, unit: 's', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_RUN_MAX_SEC',
+    hint: 'The run sinks faster the longer it goes. A guess.',
+  },
+  {
+    id: 'traverse.wallJumpApexM', label: 'Wall-run: how high the jump off the wall rises', def: 1, min: 0, max: 2, step: 0.1, unit: 'm', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_JUMP_APEX_M',
+    hint: 'This is all the height a wall adds to one airtime. A guess.',
+  },
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
   {

@@ -180,3 +180,29 @@ proof, and it moves no cell.
    above is the number to beat.
 3. `measure-loudness.mts` for pass 3.
 4. `webgpu-proof.mts` for pass 27.
+
+## Wave 10 (2026-12-28, branch `lane/quality-wave10`): pass 12's missing wall-run
+
+Built, not proven: nothing was played or seen. Row 12 above says "no wall-run"; this is it.
+
+- **The wall-run and the wall-jump** (`lib/adventure/traverse/traverseWallRun.ts`, in the kit through `traverseHook.ts`), behind the
+  new switch `traverse.wallRun` (**0**), in its own knob group "Traversal · wall-run (wave 10)" with two numbers
+  (`traverse.wallRunSec` 0.9, `traverse.wallJumpApexM` 1). In the air at 5 m/s or more, beside a face at least 1.2 m above the feet
+  and within 0.7 m, with the stick held, the body runs along it: level at first, sinking faster the longer it lasts, for at most
+  0.9 s. JUMP leaves the wall: away from it, on along it, up by at most 1 m. One wall an airtime, so walls cannot be chained
+  upward; a run never gains height. Every number is a guess.
+- **Measured (headless, the real movement sim, a yard with one wall):** a scripted run takes one wall-run and adds no height to the
+  jump; a wall-jump carries the body 0.82 m clear of the wall; two minutes of random input at a 40 m wall with every traversal move
+  on: 29 wall-runs, 27 wall-jumps, never in the wall, under the ground or out of the world, and the most one airtime gained was
+  4.70 m against a cap of 8.67 m.
+- **A pass 12 defect, found and fixed only where the wall-run is on.** With any traversal switch on, a jump pressed on landing lost
+  all its run (measured: 15.7 m/s to 0): the solid rule read the body's own floor as a face, because a fast fall's last air step
+  carries the feet under the floor before the sim lands it. The fix is in `traverseHook.ts`. It is applied only with
+  `traverse.wallRun` on, because pass 12's own fuzz test pins its stop count ("> 10"; it reads 7 with the fix) and existing tests are
+  not edited here. **So pass 12's four switches without the wall-run still have the defect.** Applying the fix to them needs that one
+  assertion in `lib/adventure/traverse/traverseHost.test.ts` re-measured.
+- **Not built:** no pose for the wall-run (the body shows the sim's own air clip); no scripted route uses it (`traverseRoutes.ts`);
+  grapple, mounts and partner flight (audit Phase 11) are not started.
+- **The height cap grows by the wall-jump's rise** (`wallRunGainCap`, 1 m) when the switch is on. Nothing in the city was checked
+  against the larger cap.
+
