@@ -384,8 +384,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         {
           float deepSkin = 1.0 - smoothstep(0.03, ${DEEP_LIGHT.until.toFixed(3)}, felHpLum(felHpTone.rgb)) * step(1e-4, felHpTone.w);
           finalRadianceScaled *= mix(vec3(1.0), ${DEEP_LIGHT.glow.toFixed(2)} * vec3(${DEEP_LIGHT.warm.map((v) => v.toFixed(2)).join(', ')}), deepSkin);
-          float felHpShine = max(finalRadianceScaled.r, max(finalRadianceScaled.g, finalRadianceScaled.b)) / ${DEEP_LIGHT.most.toFixed(2)};
-          finalRadianceScaled *= mix(1.0, pow(1.0 + felHpShine * felHpShine * felHpShine, -1.0 / 3.0), deepSkin);
+          float deepShine = max(finalRadianceScaled.r, max(finalRadianceScaled.g, finalRadianceScaled.b)) / ${DEEP_LIGHT.most.toFixed(2)};
+          finalRadianceScaled *= mix(1.0, pow(1.0 + deepShine * deepShine * deepShine, -1.0 / 3.0), deepSkin);
           finalIrradiance *= mix(1.0, ${DEEP_LIGHT.fill.toFixed(2)}, deepSkin);
         }
         #endif
