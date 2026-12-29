@@ -2,7 +2,7 @@
 
 ## 2026-12-29: the fight modes fit their phone rows with `fx.fightOne` on
 
-GitHub: green at `e250df51` (the switch-on) and at `a45d0c2b` (with the release branch merged). `origin/lane/finish-release` at `299bf39a` is merged since.
+GitHub: green at `e250df51` (the switch-on) and at `a45d0c2b` (with the release branch merged). `origin/lane/finish-release` at `299bf39a` is merged since. Green too at `4d20e0b6`, which holds everything below. `fx.fightOne` is not among the owner's ten answers of 2026-12-29, so it stays 0 and is still to be asked, with sheet 3.
 
 **Changed, seen only with `fx.fightOne` 1 on a phone:** the glow is painted into the solid layer (`Pen.fold`, 0.6 of its strength: a first value, by eye), so the kit is one mesh and one draw there, not two. Computers and the Adventure are as they were. Sheet 3 is filmed again with it.
 Test: one mesh on a phone, two on a computer.
