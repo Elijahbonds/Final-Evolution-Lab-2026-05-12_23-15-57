@@ -33,7 +33,7 @@ import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn, withoutFabric } fro
 import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCopy, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
-import { heroFloorOn } from './cleanRiggingSwitch';
+import { dunkIsLocked, heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
 import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
@@ -317,12 +317,14 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   // lane/art-on (ui.phoneFullBodies 0): on a phone outside the builder, only for a player whose look uses it (the look is already read by now: spawn asked which body).
   const light = lightBodies(scene);
   const look = light && faceMorphsOn() && role === 'player' ? await resolveIdentity().catch(() => null) : null;
-  const tiered = faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn());
+  // the owner's lock on the contest (LOCKED_DUNK_MODES): the body as it is today, not its sculpted copy, whose resting joints are up to 0.002 mm off
+  const own = (u: string): string => (dunkIsLocked(scene) ? withoutAnatomicalSculpt(u) : u);
+  const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn()));
   // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
   const silSource = kitOfSilhouetteCopy(tiered);
   if (silSource && isStandardFrame(playContextOf(scene.metadata))) {
     // Quality Phase 2 clothing fabric: the plain body, in its fabric copy while ui.clothingFabric is on.
-    const plain = anatomicalSculptLoadUrl(fabricLoadUrl(silSource));
+    const plain = own(anatomicalSculptLoadUrl(fabricLoadUrl(silSource)));
     try { return { container: await loadContainer(scene, plain), url: plain }; }
     catch (e) { console.warn(`[FEL-CHAR] body "${plain}" unavailable, using "${picked}": ${(e as Error)?.message ?? e}`); }
     if (plain !== silSource) {

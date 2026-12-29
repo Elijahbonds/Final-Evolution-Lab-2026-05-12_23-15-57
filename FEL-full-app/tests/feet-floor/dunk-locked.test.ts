@@ -8,6 +8,8 @@ import { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
 import { scopeForMode } from '@/lib/babylon/anim/clipScope';
 import { gateContainerRig } from '@/lib/babylon/anim/rigNormalize';
 import { mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
+import { withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
+import { faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
 import { LOCKED_DUNK_MODES } from '@/lib/babylon/core/cleanRiggingSwitch';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
@@ -50,6 +52,14 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     const engine = new NullEngine(), scene = new Scene(engine), ball = MeshBuilder.CreateSphere('ball', {}, scene), right = palmOffsetOf(ball, 'RightHand').x;
     for (const m of LOCKED_DUNK_MODES) { scene.metadata = { felModeId: m }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(right); }
     scene.metadata = { felModeId: 'onevone' }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(-right); scene.dispose(); engine.dispose();
+  });
+
+  it('a contest loads the body file it loads with the sculpted copies off: their resting joints were saved again, up to 0.002 mm off', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const files = ['/models/candidates/fel-kit-male', '/models/candidates/fel-kit-female'].flatMap((b) => [`${b}.glb`, `${b}.mobile.glb`]).concat('/models/coach/fel-elijah-coach.prep2.glb', '/models/coach/fel-elijah-coach.prep2.mobile.glb');
+    for (const face of [true, false]) for (const f of files) { setFeelOverride('ui.anatomicalSculpt', 1); const locked = withoutAnatomicalSculpt(faceMorphLoadUrl(f, face)); setFeelOverride('ui.anatomicalSculpt', 0); expect(locked).toBe(faceMorphLoadUrl(f, face)); expect(locked).not.toMatch(/sculpt/); }
+    const src = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8'), load = src.slice(src.indexOf('async function loadHero('), src.indexOf('lane/hero-closet: the looks'));
+    expect(load).toContain('(dunkIsLocked(scene) ? withoutAnatomicalSculpt(u) : u)'); expect(load).toContain('const tiered = own('); expect(load).toContain('const plain = own(');
   });
 
   it('the harness says the mode before a body is spawned, under these names', () => {

@@ -3716,3 +3716,11 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+
+## Locked, and one open question: the Dunk Contest, 2026-12-29
+
+- **"The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."** The new rigging and the sculpted bodies are kept out of
+  the contest and the Dunk Duel, whatever their switches say (`LOCKED_DUNK_MODES`; `tests/feet-floor/dunk-locked.test.ts` compares every joint).
+  `assumption:` the Dunk Duel is locked with it; the coordinator agreed.
+- **Open, his to answer with the switch-on of `art.heroOne`:** the finished bodies' shoes stand 3 to 12 cm in the court in the contest. The fix
+  (`art.heroFloor`) is on in every other mode and stays off there, because it moves the body and so today's dunk.
