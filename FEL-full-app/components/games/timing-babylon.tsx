@@ -25,7 +25,7 @@ import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { hnode } from './hud-format';
 import {
   HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird,
-  useHudBarFit, HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED, HUD_BAR_MID_ATTR } from './tv-hud';
+  useHudBarFit, HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED, HUD_BAR_MID_ATTR, HUD_OVER_CINEMA_BARS } from './tv-hud';
 import { timingMaxCombo } from './timing-combo';
 import { timingGameResult } from '@/lib/sessions/gameResultFromSession';
 import { volleyballHeadline } from './volleyCard';
@@ -264,7 +264,9 @@ export function makeTimingHost(opts: TimingHostOpts) {
             // chip: 60 to 120 px too wide for a 390 px phone) keeps its two ends on the first row and moves FLOW and the block chip to
             // a second row, with what hangs under the bar moved down by that row; a bar that is all on screen is the one row it was
             // (tv-hud/kit.tsx useHudBarFit).
-            <HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''}>
+            // And the bar is drawn over the cinema bars of an intro or a replay: on an upright phone they are 85 px tall and covered
+            // the whole row (Beach Rally's opening).
+            <HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''} style={HUD_OVER_CINEMA_BARS}>
               <div data-hud-bar-end="score" className="flex shrink-0 items-start gap-[12px]">{scoreCell}{comboCell}{beatCell}</div>
               {barFit.wrapped ? <div {...{ [HUD_BAR_MID_ATTR]: '' }} className={HUD_BAR_MID_WRAPPED}>{flowCell}{blockCell}</div> : <>{flowCell}{blockCell}</>}
               <div data-hud-bar-end="clock" className="flex shrink-0 items-start gap-[12px]">{roundCell}{clockCell}</div>

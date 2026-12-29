@@ -73,15 +73,15 @@ describe('the one arrangement (ui.scoreBarsOne 1): score left, clock or round ri
     expect(renderToStaticMarkup(h(HudTopBar, null, 'x'))).not.toContain('data-bb');
   });
   it('the timing games: score, combo, beat | FLOW, block | round, clock', () => {
-    // TEST CHANGED (2026-12-29): the locator was '<HudTopBar fixed>'; the bar now also carries its measuring ref and the wrap
-    // class (below), so the locator is the opening of the same tag. Every assertion about the row is as it was.
+    // TEST CHANGED (2026-12-29): the locator was '<HudTopBar fixed>'; the bar now also carries its measuring ref, the wrap class and
+    // its layer (below), so the locator is the opening of the same tag. Every assertion about the row is as it was.
     const bar = between(read('timing-babylon.tsx'), '<HudTopBar fixed ', '</HudTopBar>');
     inOrder(bar, ['data-hud-bar-end="score"', '{scoreCell}{comboCell}{beatCell}', '{flowCell}{blockCell}', 'data-hud-bar-end="clock"', '{roundCell}{clockCell}']);
     expect(bar).not.toMatch(/gap-3|gap-2\b/);   // spacing in px only: the row must not grow with the phone's text size
   });
   it('the timing games, 2026-12-29: a bar that fits is the one row; one that does not keeps its ends and puts FLOW and the block chip under', () => {
     const timing = read('timing-babylon.tsx');
-    expect(timing).toContain("<HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''}>");
+    expect(timing).toContain("<HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''} style={HUD_OVER_CINEMA_BARS}>");
     // not wrapped: the two cells are the bar's own children, between the two ends, as before
     expect(timing).toContain("{barFit.wrapped ? <div {...{ [HUD_BAR_MID_ATTR]: '' }} className={HUD_BAR_MID_WRAPPED}>{flowCell}{blockCell}</div> : <>{flowCell}{blockCell}</>}");
     // what hangs under a one-row bar (the host's blocks at top-12 and top-14, the bar's later siblings) moves down only while the bar

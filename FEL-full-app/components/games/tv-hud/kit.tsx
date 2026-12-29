@@ -90,6 +90,9 @@ export const HUD_BAR_MID_WRAPPED = 'order-last flex basis-full flex-wrap items-s
 export const HUD_BAR_MID_ATTR = 'data-hud-bar-mid';
 /** The second row's height with its gap, in px (a 28 px plate row and the 8 px between the rows). */
 export const HUD_BAR_SECOND_ROW_PX = 36;
+/** A top bar drawn over the cinema bars (lib/babylon/visual/Letterbox.ts, z 1) of an intro or a replay. Under every overlay, sheet and card. */
+export const HUD_OVER_CINEMA_BARS: CSSProperties = { zIndex: 2 };
+
 /**
  * Pure: would one row run off the bar's right edge? `items` are the widths of everything in the row, in px; `leftPx` is the bar's
  * left gutter. The RIGHT gutter is not counted: the plain kick row (points, FLOW, the round, the clock) reaches 11 px into it on a

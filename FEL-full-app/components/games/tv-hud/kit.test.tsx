@@ -21,7 +21,7 @@ import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
   COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_BUTTON_FOCUS, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
-  HUD_BAR_MID_ATTR, HUD_BAR_MID_WRAPPED, HUD_BAR_SECOND_ROW_PX, HUD_BAR_WRAPPED, HUD_SHEET_MIN_STAGE_PX, hudBarNeedsWrap,
+  HUD_BAR_MID_ATTR, HUD_BAR_MID_WRAPPED, HUD_BAR_SECOND_ROW_PX, HUD_BAR_WRAPPED, HUD_OVER_CINEMA_BARS, HUD_SHEET_MIN_STAGE_PX, hudBarNeedsWrap,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -444,5 +444,12 @@ describe('a bar wider than its frame (2026-12-29): the two ends stay on the firs
     const plain = html(h(HudTopBar, { fixed: true }, 'x'));
     expect(html(h(HudTopBar, { fixed: true, className: '', barRef: { current: null } }, 'x'))).toBe(plain);
     expect(html(h(HudTopBar, { fixed: true, className: HUD_BAR_WRAPPED }, 'x'))).toBe(plain.replace('py-3"', `py-3 ${HUD_BAR_WRAPPED.replace(/&/g, '&amp;')}"`));
+  });
+  it('over the cinema bars (lib/babylon/visual/Letterbox.ts, z 1), under every overlay, sheet and card', () => {
+    const letterbox = readFileSync(path.resolve(__dirname, '../../../lib/babylon/visual/Letterbox.ts'), 'utf8');
+    const barsZ = Number(/z-index:(\d+);/.exec(letterbox)![1]);
+    expect(barsZ).toBe(1);
+    expect(Number(HUD_OVER_CINEMA_BARS.zIndex)).toBeGreaterThan(barsZ);
+    expect(Number(HUD_OVER_CINEMA_BARS.zIndex)).toBeLessThan(8);   // the lowest page overlay (the name tags, z 8); the sheet is 25, the cards 40
   });
 });
