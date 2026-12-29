@@ -1153,6 +1153,11 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
+  it('lane/ch2-light: the battle royale storm repair is one switch, its constant in its file, on', () => {
+    const k = FEEL_KNOB_BY_ID.get('story.brStormClear')!; expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR');
+    expect(readFileSync('lib/babylon/adventure/host/stormClear.ts', 'utf8')).toMatch(/export const BR_STORM_CLEAR = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.brStormClear').length).toBe(1);
+  });
+
   it('lane/ch2-light: the fight light and the see-through post and fence are two switches of Chapter 2, constants in their files, on (a repair: the fights went black on a computer)', () => {
     for (const [id, file, name] of [['story.ch2FightLight', 'lib/babylon/adventure/world/ch2/fightLight.ts', 'STORY_CH2_FIGHT_LIGHT'], ['story.seeThrough', 'lib/babylon/adventure/host/seeThrough.ts', 'STORY_SEE_THROUGH']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!; expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Story · chapter 2']); expect(k.label, id).not.toMatch(/'/); expect(k.source, id).toBe(`${file} ${name}`);
