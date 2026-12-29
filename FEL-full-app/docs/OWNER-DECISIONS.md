@@ -3909,3 +3909,22 @@ Asked "Do you want me to turn on the new dunks in 1v1 and 3v3?", with the sheets
 - Only 1v1 and 3v3. The Dunk Contest and the Dunk Duel do not read them (their dunk is unchanged), and the locked modes (`scene/lookPolicy.ts` LOCKED_MODES, the Physics Arena) stay as they were at any value.
 - The caveats: in a hang his hand is beside the net just under the ring and does not grip the iron; the ball can still brush him for a moment in some hangs and in the reverse; a 3v3 teammate still only hops.
 - `anim.rigExtras` and `anim.hangTurn` stay **0** for now. The answer about the hang ("Turned to the court") was to switch them on together with `hoops.madeBallClear`; they wait until the grip is shown clean with this dunk.
+
+## The one review: "Yes to the picks" (owner 2026-12-29, the coordinator's chat, about 18:28Z)
+
+Asked about everything the lanes had built and left off, with a pick for each, the owner answered **"Yes to the picks"** (as the coordinator passed it on). The picks:
+
+1. Homes and the street: on.
+2. Flying with your partner: on.
+3. The new flying positions: on.
+4. From the city to the Coast without a loading screen: on.
+5. Colour comes back to the world: on.
+6. The karate gi: on, in Karate VS only (never in Karate Endless).
+7. Hems that trail behind the body: on. The raised sleeves: on in 1v1 only. The knit waits for a look on a real computer.
+8. The clearer wind and dodge: on. The aura: on after a look on a phone.
+9. Feet in step with the dribble in 3v3: on.
+10. Smoother arms and legs in 1v1 and 3v3: on.
+
+- Each lane turns its own on, on top of `lane/join-17`, and brings its own proof: world-integrate 1 to 5, cloth-bar 6 and 7, magic-fx 8, motion-3v3-3 9 and 10. Until such a lane is joined, its switches ship **0** here.
+- Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
+- Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.
