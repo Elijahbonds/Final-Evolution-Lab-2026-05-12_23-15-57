@@ -3,7 +3,16 @@ import { approach, comeOut, CROSS, heldBack, PLACES, type Motion, type PlaceId }
 import { CITY_RECT } from '@/lib/adventure/city/cityLayout';
 import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 import { terrainY } from '@/lib/adventure/coast/zoneLayout';
-import { cityGroundY } from './testGround';
+import { buildHubWorld, v1Spots } from '@/lib/adventure/venice/hubWorld';
+import { hubSolids } from '@/lib/adventure/venice/hubSolids';
+import { wrapCityWorld } from '@/lib/adventure/city/cityWorld';
+
+/** The city's real ground (its buildings are its ground). */
+let world: ReturnType<typeof wrapCityWorld> | null = null;
+function cityGroundY(x: number, z: number): number {
+  if (!world) { const v = buildHubWorld(); v.pieces.push(...hubSolids(v1Spots(), true)); world = wrapCityWorld(v); }
+  return world.source.groundY(x, z) ?? -99;
+}
 
 const m = (x: number, z: number, vx: number, vz: number, y = 40): Motion => ({ x, y, z, vx, vy: 0, vz });
 

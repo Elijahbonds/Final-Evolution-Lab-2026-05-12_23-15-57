@@ -10,6 +10,8 @@ cloud until it is ready; if it cannot be built twice in a row, the ordinary page
 harness build a place behind another; no other mode passes one, so every sport and the Physics Arena run as before.
 **New numbers, all first cuts:** called for at 280 m, haze from 120 m, whole at 60, change at 45; borne up to 34 m if you fly lower.
 **Assumptions:** the Coast lies up the shore from the city. Low flyers are lifted while the haze closes.
+**Gate:** 238 script suites green, types clean, 37973 unit tests passed; the two that failed in the full run were a test helper in the wrong place (moved, passes) and `ciSuiteRunner`, which fails
+only in the separate copy. GitHub on `026994125` and `f40ed7080`: green.
 **Not done or not checked:** a real phone (whether building stutters there is the open risk); the boat and the plane do not cross yet; on foot and on the board the sea still ends the city; light and sky do not blend beyond the haze;
 Next's own page change was stood in for by a 250 ms gap.
 
