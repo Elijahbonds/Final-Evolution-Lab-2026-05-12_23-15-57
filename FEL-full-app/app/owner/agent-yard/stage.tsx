@@ -167,7 +167,7 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
         setRows(r.members.map(rowOf));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
         // recordMoves returns the SAME array on a quiet tick, so this cannot repaint the panel for nothing
-        if (log) setChanges((was) => recordMoves(was, r.movedAgents, next.takenMs));
+        if (log) setChanges((was) => recordMoves(was, r.moved, next.takenMs));
       } else {
         // a lane appeared or went quiet: the ranks themselves change, so the yard is rebuilt — the scene and your
         // camera are not, because only the yard's own root is disposed.

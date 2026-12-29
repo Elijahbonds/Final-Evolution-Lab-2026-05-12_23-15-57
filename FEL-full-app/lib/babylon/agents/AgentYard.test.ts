@@ -38,7 +38,9 @@ describe('the yard refreshes in place', () => {
 
     const r = y.refresh(survey([quiet]), NOW);
     expect(before.state).toBe('offline');                       // the same member object, moved in place
-    expect(r.moved).toContainEqual({ name: 'Builder', from: 'working', to: 'offline' });
+    // `moved` carries the agent's id as well as its name: the change log records moves by id, and a name alone
+    // cannot be mapped back to an agent (ids reach names through a lossy transform, not the other way)
+    expect(r.moved).toContainEqual({ id: 'builder', name: 'Builder', from: 'working', to: 'offline' });
     expect(r.counts.working).toBe(0);
     y.dispose();
   });

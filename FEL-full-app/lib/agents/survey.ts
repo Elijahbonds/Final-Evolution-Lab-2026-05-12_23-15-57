@@ -189,15 +189,17 @@ export interface FleetSurvey {
   /**
    * Recent branches that NO BODY in the yard is showing — see lib/agents/unclaimed.ts for why that matters.
    *
-   * Optional, and absent unless AGENT_YARD_UNCLAIMED_ENABLED is set, so with the switch off this never leaves the
-   * server at all rather than being sent and then not drawn. Optional also because FleetSurvey is built as a literal
-   * by tests this change was not to rewrite, and a required field would break them.
+   * Optional because it is genuinely absent unless AGENT_YARD_UNCLAIMED_ENABLED is set: with the switch off it is
+   * never computed and never leaves the server, rather than being sent and then not drawn. (It was also optional at
+   * first to avoid rewriting test literals; the owner lifted that on 2026-12-29, and it stays optional on its own
+   * merit — "absent" is the honest normal case, not a workaround.)
    */
   readonly unclaimed?: readonly UnclaimedBranch[];
   /**
    * When this clone last fetched (epoch ms), from FETCH_HEAD's mtime. Absent unless AGENT_YARD_FRESHNESS_ENABLED is
    * set, and absent when it cannot be told — which lib/agents/freshness.ts reports as "no way to tell" rather than
-   * letting an absent value read as fresh.
+   * letting an absent value read as fresh. Optional on its own merit: there are two real reasons for it to be
+   * missing, and neither of them is "fresh".
    */
   readonly fetchedMs?: number;
 }

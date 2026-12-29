@@ -242,10 +242,10 @@ It is a ring of `LOG_CAP` (60) — a tab left open all day is ~2,900 refreshes, 
 slows down is a feature that gets switched off. A **quiet tick returns the very same array**, by identity, so React
 cannot be made to repaint the panel every thirty seconds for nothing; most ticks are quiet.
 
-`YardRefresh` gained `movedAgents` beside the existing `moved`. `moved` keeps its original shape — its exact shape
-is pinned by a test that this change was not to rewrite, and a public shape other code may read is not worth
-breaking for a field a sibling can carry. `movedAgents` is the same moves plus the agent's id, which is what the log
-records and what makes a logged line clickable.
+`YardRefresh.moved` carries the agent's id as well as its name, which is what the log records and what makes a logged
+line clickable. It was briefly **two** lists — `moved` plus a `movedAgents` that added the id — because `moved`'s
+exact shape was pinned by a test that phase was not allowed to rewrite. The owner lifted that on 2026-12-29 and the
+duplicate is gone: one list, one shape, nothing to keep in step.
 
 | File | What it is |
 | --- | --- |

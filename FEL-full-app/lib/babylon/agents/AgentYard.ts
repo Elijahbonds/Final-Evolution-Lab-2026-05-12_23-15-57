@@ -57,15 +57,15 @@ export interface YardMember {
 export interface YardRefresh {
   readonly counts: Record<AgentState, number>;
   readonly members: readonly YardMember[];
-  /** Agents whose state actually moved, for a log line. Empty on a quiet tick. */
-  readonly moved: readonly { readonly name: string; readonly from: AgentState; readonly to: AgentState }[];
   /**
-   * The same moves, carrying the agent's id as well — what the change log records and what makes a logged line
-   * clickable. `moved` keeps its original shape rather than growing an `id`, because its exact shape is pinned by
-   * tests that are not this change's to rewrite, and a public shape that other code may read is not worth
-   * breaking for a field a sibling can carry.
+   * Agents whose state actually moved, for a log line. Empty on a quiet tick. Carries the agent's id, which is what
+   * the change log records and what makes a logged line clickable.
+   *
+   * This was briefly two lists — `moved` plus a `movedAgents` that added the id — because `moved`'s exact shape was
+   * pinned by a test that change was not allowed to rewrite. The owner lifted that on 2026-12-29 and the duplicate
+   * is gone: one list, one shape, no second thing to keep in step.
    */
-  readonly movedAgents: readonly YardMove[];
+  readonly moved: readonly YardMove[];
 }
 
 export interface YardHandle {
@@ -287,8 +287,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
      */
     refresh(next: FleetSurvey | null, at = Date.now()): YardRefresh {
       const by = new Map(yardRoster(next).map(({ def, facts }) => [def.id, facts]));
-      const moved: { name: string; from: AgentState; to: AgentState }[] = [];
-      const movedAgents: YardMove[] = [];
+      const moved: YardMove[] = [];
       for (const m of members) {
         const facts = by.get(m.def.id) ?? null;
         const state = agentStateOf(m.def, facts, at);
@@ -296,8 +295,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         const age = agoWords(facts?.lastCommitMs, at);
         if (state === m.state && line === m.line && age === m.age) continue;
         if (state !== m.state) {
-          moved.push({ name: m.def.name, from: m.state, to: state });
-          movedAgents.push({ id: m.def.id, name: m.def.name, from: m.state, to: state });
+          moved.push({ id: m.def.id, name: m.def.name, from: m.state, to: state });
           m.body.state = state;
         }
         m.state = state;
@@ -306,7 +304,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         m.lastMs = facts?.lastCommitMs;
         plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state], age);
       }
-      return { counts: tally(members.map((x) => x.state)), members, moved, movedAgents };
+      return { counts: tally(members.map((x) => x.state)), members, moved };
     },
     memberOfPick(hit) {
       return agentOfPick(hit as Parented | null, owners);
