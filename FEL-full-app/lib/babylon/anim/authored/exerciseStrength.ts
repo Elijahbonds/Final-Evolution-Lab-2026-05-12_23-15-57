@@ -38,7 +38,7 @@ const ARMS: Record<string, Pose> = {
   // the bar on the fronts of the shoulders, held there by crossed arms: each hand on the other shoulder, the elbows high and ahead
   front: { rel: { Left: [0.25, 0.02, 0.12], Right: [-0.25, 0.04, 0.15] }, poles: bothDir(0.5, 0.15, 1) },
   // a bell in each hand resting at the fronts of the shoulders, the elbows down
-  rack: { rel: { Left: [0.05, -0.03, 0.15], Right: [-0.05, -0.03, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
+  rack: { rel: { Left: [-0.06, -0.09, 0.15], Right: [0.06, -0.09, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
   // one bell held up against the chest in both hands
   goblet: { rel: { Left: [0.12, -0.15, 0.20], Right: [-0.12, -0.15, 0.20] }, poles: bothDir(0.25, -1, 0) },
   // a bell in each hand at the sides

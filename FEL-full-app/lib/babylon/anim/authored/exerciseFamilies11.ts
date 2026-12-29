@@ -97,7 +97,7 @@ function walkingLunge(name: string, arms: Pose): Builder {
   const go = (front: Side, z0: number): Pose => {
     const back = other(front);
     return {
-      bones: { ...STAND, Spine: [2, 0, 0], [`${front}UpLeg`]: [-40, 0, 0], [`${back}Foot`]: [-20, 0, 0] } as Record<string, Deg3>,
+      bones: { ...STAND, Spine: [2, 0, 0], [`${front}UpLeg`]: [-40, 0, 0], [`${back}Foot`]: [16, 0, 0] } as Record<string, Deg3>,
       feet: { [front]: [sx(front, 0.13), ANKLE + 0.12, z0 + 0.36], [back]: [sx(back, 0.12), ANKLE + 0.04, z0 + 0.04] } as Pair,
       kneePoles: bothDir(0.1, 0, 1), ...arms, hipsY: -0.06, hipsZ: z0 + 0.14,
     };
@@ -110,12 +110,14 @@ function walkingLunge(name: string, arms: Pose): Builder {
     keys.push(at(stand(z), t + 1.75, true));
     t += 1.75;
   }
-  // walk back: four steps
-  for (let i = 1; i <= 4; i++) {
-    const zz = z * (1 - i / 4);
-    keys.push(at(stand(zz), t + i * 0.5, i === 4));
+  // back to the start in steps, one foot after the other (both feet glided back together)
+  const n = 4;
+  for (let i = 1; i <= n; i++) {
+    const was = z * (1 - (i - 1) / n), now = z * (1 - i / n), s: Side = i % 2 ? 'Right' : 'Left', mid = (was + now) / 2, half = stand(mid);
+    keys.push(at({ ...half, bones: { ...STAND, Hips: [2, 0, 0] }, feet: { [s]: [sx(s, 0.12), ANKLE, now + 0.04], [other(s)]: [sx(other(s), 0.12), ANKLE, was + 0.04] } as Pair, hipsY: -0.05 }, t + 0.45), at({ ...stand(now), hipsY: i === n ? 0 : -0.03 }, t + 0.9, i === n));
+    t += 0.9;
   }
-  return (scene, sk) => run(scene, sk, name, t + 2.4, keys);
+  return (scene, sk) => run(scene, sk, name, t + 0.4, keys);
 }
 
 /** ex_side_split_squat_bar (the barbell side split squat) — the bar on the back, the feet wide, the lead foot turned out: the

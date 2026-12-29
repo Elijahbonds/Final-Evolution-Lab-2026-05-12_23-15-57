@@ -2,7 +2,7 @@
 // open hands. The library shows one body at a time and a grip does not change inside a loop, so the hand is closed once, when the loop starts, by
 // moving the hand's own vertices round a bar (a bend along the fingers and the thumb over them), and opened again after. No bone, no morph target,
 // nothing per frame. The finished body has finger bones and its own hand shapes (anim/rigExtras.ts): it is left alone.
-// What is held is drawn only when the stage asks (knob library.heldGear, ships 0): our own plain bar, dumbbell and kettlebell, carried by the hands.
+// What is held is drawn only when the stage asks (knob library.heldGear, ships 1): our own plain bar, dumbbell and kettlebell, carried by the hands.
 import { Color3, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexBuffer, type AbstractMesh, type Scene, type Skeleton, type TransformNode } from '@babylonjs/core';
 import { findBone } from '../anim/boneLookup';
 import { holdOf, type Hold } from '../anim/authored/exerciseHold';
@@ -13,12 +13,21 @@ type Side = 'Left' | 'Right';
 const SIDES: Side[] = ['Left', 'Right'];
 export type Gear = 'bar' | 'handle' | 'dumbbells' | 'kettlebells' | null;
 
+/** Loops whose gear goes through something, so it is not drawn (measured: scripts/library-gear-tests.ts). THIS LIST ONLY SHRINKS: fix the loop, delete its line. */
+export const GEARLESS: Readonly<Record<string, string>> = {
+  'ex_incline_curl@bar': 'the arms hang behind the bench: a bar would go through the hips and the bench',
+  'ex_chest_row@bar': 'the bar meets the bench\'s post and pad',
+  'ex_renegade_row@kettlebells': 'the hands are flat on the floor, a bell would be 15 cm under it',
+  'ex_renegade_row@dumbbells': 'the hands are flat on the floor, not on the handles',
+  'ex_sl_box_squat@dumbbells': 'the arms reach out ahead for balance; the weights belong at the sides', 'ex_sl_box_squat@kettlebells': 'the same', 'ex_step_down_lat@dumbbells': 'the same',
+  'ex_kneel_jump_squat@bar': 'the plates go through the floor as it lands on its knees',
+};
 /** The gear an exercise's own equipment list says is in the hands of a loop that holds something; null: draw nothing (never a guess). */
 export function gearFor(clip: string | null, equipment: readonly string[]): Gear {
   const h = clip ? holdOf(clip) : null; if (!h || h.fixed || (h.grip ?? 1) < 0.1 /* both hands on one bell: not drawn yet */) return null;
-  const has = (...e: string[]) => e.some((x) => equipment.includes(x));
-  if (h.kind === 'bar') return has('barbell', 'ez-bar') ? 'bar' : has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : has('cable') ? 'handle' : null;
-  return has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : null;
+  const has = (...e: string[]) => e.some((x) => equipment.includes(x)), drawn = (g: Gear): Gear => (g && `${clip}@${g}` in GEARLESS ? null : g);
+  if (h.kind === 'bar') return drawn( has('barbell', 'ez-bar') ? 'bar' : has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : has('cable') ? 'handle' : null);
+  return drawn(has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : null);
 }
 
 /** where the bar runs through a closed hand: along the fingers and toward the palm, share of the hand's length (wrist to fingertip) */
@@ -66,7 +75,7 @@ export function closeHand(pos: ArrayLike<number>, out: Float32Array | number[], 
   }
 }
 
-export interface HeldHandle { show(clip: string | null, gear?: Gear): void; dispose(): void }
+export interface HeldHandle { show(clip: string | null, gear?: Gear): void; dispose(): void; /** each hand's own line through the fist, toward the thumb (left, right), as posed now: the probe holds it against the bar */ grips(): Vector3[] }
 
 /** Mount on the library's body: `show` closes the hands the loop holds with (and draws the gear asked for), or opens them. Null: a body whose hands
  *  this does not know (finger bones of its own, no skinned body mesh). */
@@ -138,6 +147,7 @@ export function mountHeld(scene: Scene, body: { root: TransformNode; meshes: Abs
       const n = gear === 'bar' || gear === 'handle' || h.hands ? 1 : 2; for (let i = 0; i < n; i++) made.push({ root: build(gear, !!h.big), kind: gear });
       place();
     },
+    grips: () => { chain(nodes.Left!); chain(nodes.Right!); return SIDES.map((x) => grip(x).thumb); },
     dispose() { scene.onBeforeRenderObservable.remove(obs); clear(); shape(null); mat?.iron.dispose(); mat?.steel.dispose(); mat = null; },
   };
 }
