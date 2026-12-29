@@ -66,12 +66,12 @@ const CLIPS = ['idle', 'move', 'wake', 'hit', 'open', 'defeat'], small = (id: st
 /** A shower that moved into a lost shoe. It hops. */
 const DRIZZLE: MonsterFile = {
   id: 'drizzle', lods: small('drizzle'), rules: { prefix: 'drizzle', maxBones: 70, clips: [...CLIPS, 'attack'], morphs: [], maxMaterials: 1, maxTriangles: 8000 },
-  motion: { attacks: { 'swarm.nip': { clip: 'attack', tell: 0.4, land: 0 } }, strideM: 1, riseAt: 0.62, fallAt: 0.72 }, wakeM: 22, ground: { diameter: 1.1, strength: 0.6 }, reach: { side: 1, up: 1.6 }, storm: {},
+  motion: { attacks: { 'swarm.nip': { plays: 'attack', tell: 0.4, land: 0 } }, strideM: 1, riseAt: 0.62, fallAt: 0.72 }, wakeM: 22, ground: { diameter: 1.1, strength: 0.6 }, reach: { side: 1, up: 1.6 }, storm: {},
 };
 /** An umbrella that got away. It beats, and folds shut to dive. */
 const GUST: MonsterFile = {
   id: 'gust', lods: small('gust'), rules: { prefix: 'gust', maxBones: 70, clips: [...CLIPS, 'attack'], morphs: [], maxMaterials: 1, maxTriangles: 8000 },
-  motion: { attacks: { 'flyer.dive': { clip: 'attack', tell: 0.5, land: 0 } }, strideM: 1.76, riseAt: 0.6, fallAt: 1.2 }, wakeM: 26, reach: { side: 1.6, up: 2 }, storm: {},
+  motion: { attacks: { 'flyer.dive': { plays: 'attack', tell: 0.5, land: 0 } }, strideM: 1.76, riseAt: 0.6, fallAt: 1.2 }, wakeM: 26, reach: { side: 1.6, up: 2 }, storm: {},
 };
 /** A street lamp the wind broke off, paddling over the drop. It never fights (bestiary.ts: an anchor). */
 const SKITTER: MonsterFile = {
@@ -85,7 +85,7 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
     lods: ['/models/story/downpour.glb', '/models/story/downpour.lod1.glb'],
     rules: { prefix: 'downpour', maxBones: 70, clips: ['idle', 'move', 'wake', 'attack_overhead', 'attack_sweep', 'hit', 'open', 'air', 'land', 'defeat'], morphs: [], maxMaterials: 1, maxTriangles: 40000 },
     motion: {
-      attacks: { 'brute.overhead': { clip: 'attack_overhead', tell: 0.7, land: 0.88 }, 'brute.sweep': { clip: 'attack_sweep', tell: 0.55, land: 0 } },
+      attacks: { 'brute.overhead': { plays: 'attack_overhead', tell: 0.7, land: 0.88 }, 'brute.sweep': { plays: 'attack_sweep', tell: 0.55, land: 0 } },
       strideM: 2.646, riseAt: 1.55, fallAt: 0.68,
     },
     pieces: ['Hips', 'ShoulderR', 'UpperR', 'ForeR', 'FistR', 'ShoulderL', 'UpperL', 'ForeL', 'FistL', 'ThighR', 'ShinR', 'FootR', 'ThighL', 'ShinL', 'FootL', 'Neck1', 'Ball', 'SlabA', 'SlabB', 'SlabC'],

@@ -40,7 +40,7 @@ export interface MotionOut {
 }
 export interface MotionSpec {
   /** The fight's attack id → the clip, the wind-up's length in it (s), when the blow lands (s; 0 = no mark). */
-  attacks: Readonly<Record<string, { clip: string; tell: number; land: number }>>;
+  attacks: Readonly<Record<string, { plays: string; tell: number; land: number }>>;
   /** Metres the body covers in one turn of its walk clip. */
   strideM: number;
   /** When in the arrival it has risen, and in the defeat it has sat down. */
@@ -84,16 +84,16 @@ export class MonsterMotion {
     if (o.clip === 'air') { this.to('land', 0, FADE.slam); o.moments.push('slam'); return o; }
     const a = i.tell ? s.attacks[i.tell.attackId] : undefined;
     if (i.tell && a) {
-      const fresh = !this.attack || this.attack.id !== i.tell.attackId || o.clip !== a.clip || (i.tell.phase === 'windup' && (this.attack.struck || i.tell.t01 * a.tell < o.t - 0.05));
-      if (i.tell.phase === 'windup') { if (fresh) this.to(a.clip, i.tell.t01 * a.tell, FADE.attack); else o.t = i.tell.t01 * a.tell; this.attack = { id: i.tell.attackId, struck: false }; }
-      else { if (fresh) this.to(a.clip, a.tell, FADE.attack); else o.t = this.attack!.struck ? o.t + i.dt : Math.max(o.t, a.tell); this.attack = { id: i.tell.attackId, struck: true }; if (!fresh) this.mark(a.clip, a.land, before, 'land'); }
+      const fresh = !this.attack || this.attack.id !== i.tell.attackId || o.clip !== a.plays || (i.tell.phase === 'windup' && (this.attack.struck || i.tell.t01 * a.tell < o.t - 0.05));
+      if (i.tell.phase === 'windup') { if (fresh) this.to(a.plays, i.tell.t01 * a.tell, FADE.attack); else o.t = i.tell.t01 * a.tell; this.attack = { id: i.tell.attackId, struck: false }; }
+      else { if (fresh) this.to(a.plays, a.tell, FADE.attack); else o.t = this.attack!.struck ? o.t + i.dt : Math.max(o.t, a.tell); this.attack = { id: i.tell.attackId, struck: true }; if (!fresh) this.mark(a.plays, a.land, before, 'land'); }
       return o;
     }
     if (o.clip === 'land' && !(i.tell && a)) { o.t += i.dt; if (o.t < s.sec.land) return o; }   // it gathers itself before anything but a blow of its own
     if (i.stunned) { this.attack = null; if (o.clip !== 'open') this.to('open', 0, FADE.open); else o.t = (o.t + i.dt) % s.sec.open; return o; }
     if (this.attack) {                                  // the blow is spent: it gathers itself, unless the wind-up was broken
       const c = s.attacks[this.attack.id];
-      if (this.attack.struck && o.clip === c.clip && o.t < s.sec[c.clip]) { o.t += i.dt; this.mark(c.clip, c.land, before, 'land'); if (o.t < s.sec[c.clip]) return o; }
+      if (this.attack.struck && o.clip === c.plays && o.t < s.sec[c.plays]) { o.t += i.dt; this.mark(c.plays, c.land, before, 'land'); if (o.t < s.sec[c.plays]) return o; }
       this.attack = null; this.to('idle', this.idleT, FADE.stand); return o;
     }
     if (o.clip === 'wake') {                            // it gets up once, and walks off out of it if the fight will not wait

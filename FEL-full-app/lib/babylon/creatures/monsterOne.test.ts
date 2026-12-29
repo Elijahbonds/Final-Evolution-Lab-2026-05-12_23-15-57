@@ -40,7 +40,7 @@ describe('the shipped files', () => {
       const b = CH2_BESTIARY[def], f = MONSTER_FILES[id], j = glbJson(bytes(f.lods[0])) as unknown as { animations: { name: string; samplers: { input: number }[] }[]; accessors: { max?: number[] }[] };
       if (def !== 'debris') expect(b.attacks.map((a) => a.id).sort()).toEqual(Object.keys(f.motion.attacks).sort());   // the skitter hangs over the drop and never fights
       for (const a of def === 'debris' ? [] : b.attacks) {
-        const m = f.motion.attacks[a.id], c = j.animations.find((x) => x.name === `${f.id}_${m.clip}`)!, sec = Math.max(...c.samplers.map((q) => j.accessors[q.input].max![0]));
+        const m = f.motion.attacks[a.id], c = j.animations.find((x) => x.name === `${f.id}_${m.plays}`)!, sec = Math.max(...c.samplers.map((q) => j.accessors[q.input].max![0]));
         expect(m.tell, a.id).toBeCloseTo(a.tellSec, 6); expect(Math.abs(sec - (a.tellSec + a.strikeSec + a.recoverSec)), a.id).toBeLessThan(0.04);
         if (m.land) expect(m.land, a.id).toBeCloseTo(a.tellSec + a.landAt, 6);
       }
