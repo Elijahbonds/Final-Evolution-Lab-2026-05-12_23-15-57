@@ -331,7 +331,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const onRim = (v: boolean): void => { const m = (o.root.metadata ??= {}) as { felOnRim?: boolean }; if ((m.felOnRim ?? false) !== v) m.felOnRim = v; };
   // What this put on the body comes off again before the next frame: the layers that write the hips and the arms look for what THEY left there. Without it one of them took the
   // way out for a new pose and added its own centimetre to it every frame of the hang (measured in the 1v1: 25 cm by the end).
-  const clean = (): void => { if (wrote && undo) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
+  const clean = (): void => { if (wrote && (undo || slamReach())) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
   const cleaned = o.scene.onBeforeAnimationsObservable.add(clean);
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(() => { apply(); follow(); });
   const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); if (play.frame === o.scene.getFrameId()) { play.at.addInPlace(slip); play.root.addInPlace(slip); } drawnAt(); });
