@@ -7,7 +7,7 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { emptyCreatorDoc, type CreatorCloth, type CreatorDoc } from '../../creator/look/doc';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL, hideUnderBody } from './castOne';
-import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, drawnOf, insideHoodie, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
+import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, drawnOf, insideHoodie, insideJacket, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne, skinOf } from './heroOneDress';
 import { ATOMS } from '../creator/paint/bodyChart';
@@ -40,7 +40,7 @@ async function up(url: string, tier: string) {
 
 describe('which clothes have a file', () => {
   it('ships off, and a hoodie in the cut the file has is the one that takes it', () => {
-    expect(CLOSET_CLOTHES).toBe(0); expect(madeOf(doc([HOODIE, PANTS]), 'kit-male')).toEqual([]); expect(Object.keys(MADE_CLOTHES)).toEqual(['hoodie', 'hoodie_waist', 'trousers', 'shoes_court']);
+    expect(CLOSET_CLOTHES).toBe(0); expect(madeOf(doc([HOODIE, PANTS]), 'kit-male')).toEqual([]); expect(Object.keys(MADE_CLOTHES)).toEqual(['hoodie', 'hoodie_waist', 'trousers', 'jacket', 'shoes_court']);
     expect(top(doc([HOODIE]))).toMatchObject({ style: 'hoodie', at: 0 }); expect(madeOf(null, 'kit-male', true)).toEqual([]); expect(madeOf(doc([]), 'kit-male', true)).toEqual([]);
     expect(madeOf(doc([{ ...PANTS, colour: '#111111' }, { ...HOODIE, colour2: '#FFFFFF' }]), 'kit-male', true).map((m) => [m.style, m.at])).toEqual([['hoodie', 1], ['trousers', 0]]);
   });
@@ -66,6 +66,11 @@ describe('which clothes have a file', () => {
     expect(feet([S])).toMatchObject({ style: 'shoes_court', at: 0 }); expect(feet([PANTS, { ...S, shaft: 'ankle' }])?.at).toBe(1); expect(madeOf(doc([S]), 'kit-male')).toEqual([]);
     for (const other of [{ shaft: 'mid' }, { shaft: 'knee' }, { style: 'boots', shaft: 'ankle' }] as Partial<CreatorCloth>[]) expect(feet([{ ...S, ...other }]), JSON.stringify(other)).toBeNull(); expect(feet([S, { ...S, id: 's2' }])).toBeNull();
   });
+  it('the jacket about half open, long-sleeved, to the hip, over a tee or on its own; zipped up, wide open, a coat, or over a hoodie it stays code-built', () => {
+    const J: CreatorCloth = { id: 'j', kind: 'top', style: 'jacket', colour: '#22252E', colour2: '#E8E4DA' }, TEE: CreatorCloth = { id: 't', kind: 'top', style: 'tee', colour: '#FFFFFF' };
+    expect(top(doc([J]))).toMatchObject({ style: 'jacket', at: 0 }); expect(top(doc([TEE, J]), true, 'kit-female')).toMatchObject({ style: 'jacket', at: 1 }); expect(top(doc([TEE, PANTS, J]))?.at).toBe(2); expect(top(doc([J, TEE]))).toBeNull(); expect(top(doc([HOODIE, J]))).toBeNull();
+    for (const other of [{ open: 0 }, { open: 1 }, { hem: 'knee' }, { hem: 'waist' }, { neck: 'v' }, { sleeve: 'elbow' }, { hood: 'up' }, { tone: 'yoke' }] as Partial<CreatorCloth>[]) expect(top(doc([{ ...J, ...other }])), JSON.stringify(other)).toBeNull();
+  });
   it('is made for the two bodies it was draped on, nobody else', () => { expect([buildOf('kit-male'), buildOf('kit-female'), buildOf(undefined), buildOf('scan')]).toEqual(['him', 'her', 'him', null]); });
 });
 describe('the skin under it', () => {
@@ -80,6 +85,7 @@ describe('the skin under the trousers, and what of them is drawn', () => {
     const at = (...p: [number, number, number][]): number[] => Array.from(insideTrousers(p.flat()));
     expect(at([0.1, 0.49, 0.03], [0.1, 0.25, 0], [0, 0.86, -0.08])).toEqual([1, 1, 1]); expect(at([0.09, 0.08, 0.05], [0, 1.1, 0.1], [0.7, 1.4, 0], [0.09, 0.12, 0])).toEqual([0, 0, 0, 0]);
   });
+  it('the open jacket leaves the strip between its fronts, and covers the back whole', () => { expect(Array.from(insideJacket([0, 1.25, 0.12, 0.08, 1.2, 0.12, 0.14, 1.25, 0.09, 0, 1.25, -0.12, 0.42, 1.39, 0]))).toEqual([0, 0, 1, 1, 1]); });
   it('the shoe covers the foot and the ankle, and nothing above the sock', () => { expect(Array.from(insideShoes([0.09, 0.02, 0.1, -0.09, 0.15, 0, 0.09, 0.2, 0, 0.1, 0.5, 0]))).toEqual([1, 1, 0, 0]); });
   it('the tape and the pockets only for a look that has them; nothing high up under a top', () => {
     const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], P = Array.from({ length: 12 }, (_, v) => [0, v < 3 ? 1 : 0.5, 0]).flat(), parts = { tape: [2, 1] as [number, number], cargo: [3, 1] as [number, number] };
@@ -117,6 +123,11 @@ describe.each([['desktop', 'kit-male', HERO_ONE_URL], ['mobile', 'kit-male', HER
     const was = m.getVerticesData('color')![0]; dressHeroOne(b.body, look('#C8102E'), b.scene, tier); expect(madeOn(b.body.root)).toBe(m); expect(m.getVerticesData('color')![0]).toBeGreaterThan(was);
     dressHeroOne(b.body, look('', false), b.scene, tier); expect(madeOn(b.body.root)).toBeNull(); expect(clothMeshOf(b.body.root)).toBeNull(); expect(drawn()).toBeGreaterThan(under);
     dressHeroOne(b.body, look('#3D4350'), b.scene, tier); expect(madeOn(b.body.root)).toBe(m); expect((m.material as PBRMaterial).ambientTexture).toBeNull();
+  });
+  it('the jacket hangs over a tee, which stays, and clears it; the file’s own top goes', async () => {
+    fromDisk(); turn(1); const b = await up(url, tier), d = doc([{ id: 't', kind: 'top', style: 'tee', colour: '#E8E4DA', fit: 0.4 }, { id: 'j', kind: 'top', style: 'jacket', colour: '#22252E' }]); await bringClothes(b.scene, d, sex, tier); dressHeroOne(b.body, player(d, sex), b.scene, tier);
+    const m = madeOn(b.body.root)!; expect(m).not.toBeNull(); expect(m.name).toMatch(/^Cloth_jacket_/); expect(clothMeshOf(b.body.root)!.isVisible).toBe(true); expect(clothMeshOf(b.body.root)!.getTotalIndices()).toBeGreaterThan(300); expect(b.body.meshes.filter((x) => /^Kit_tops_/.test(x.name)).some((x) => x.isVisible)).toBe(false);
+    const alone = Float32Array.from(m.getVerticesData('position')!); dressHeroOne(b.body, player(doc([d.clothes[1]]), sex), b.scene, tier); expect(madeOn(b.body.root)).toBe(m); expect(Array.from(m.getVerticesData('position')!).some((v, i) => Math.abs(v - alone[i]) > 0.001)).toBe(true);
   });
   it('covers no point of this body’s head or hands, and most of its arms and trunk', async () => {
     const b = await up(url, tier), R = skinOf(b.body as never, b.scene)!, hid = insideHoodie(R.body.getVerticesData('position')!), n: Record<string, [number, number]> = {};

@@ -74,7 +74,9 @@ def about_the_shoulder(d, g):
     for S_, k in (('Left', 1), ('Right', -1)):
         for b in ('Arm', 'ForeArm', 'Hand', 'Shoulder'): Wc[side * k < 0, B[S_ + b]] = 0
     Wc = smooth(Wc / np.maximum(Wc.sum(1, keepdims=True), 1e-9), A_, 6, .5); W = dense_w(*top4(g['Wl'] * (1 - r[:, None]) + Wc * r[:, None])); lam = .25 + 2.2 * r; A = lam[:, None, None] * np.eye(3); cut_ = X + vnormals(X, g['Fw']) * .006; b = lam[:, None] * cut_
-    for k, o in SOLVE.items(): T = np.einsum('nb,bij->nij', W, posed(d.b['rig'], K[k])); R = T[:, :3, :3]; A = A + o * np.einsum('nji,njk->nik', R, R); b = b + o * np.einsum('nji,nj->ni', R, g['poses'][k] - T[:, :3, 3])
+    for k, o in SOLVE.items():
+        if k not in g['poses']: continue      # (a quick look at a few poses)
+        T = np.einsum('nb,bij->nij', W, posed(d.b['rig'], K[k])); R = T[:, :3, :3]; A = A + o * np.einsum('nji,njk->nik', R, R); b = b + o * np.einsum('nji,nj->ni', R, g['poses'][k] - T[:, :3, 3])
     P = np.linalg.solve(A, b[..., None])[..., 0]; Bs, G, _ = subdivide(d.R, d.F, d.W); Nb = vnormals(Bs, G); dd, i = cKDTree(Bs).query(P); h = ((P - Bs[i]) * Nb[i]).sum(1); P = P + Nb[i] * smooth(np.maximum(.0085 - h, 0)[:, None], A_, 3, .5) * (dd < .05)[:, None]      # never nearer the skin than a thick cloth lies
     shift = smooth((skin(P, W, Mi) - raw) * r[:, None], A_, 4, .5); g['poses']['idle'] = raw + shift; g['Wl'] = W; g['Pl'] = unskin(g['poses']['idle'], W, Mi); m = np.linalg.norm(shift, axis=1) * 1000; print(f'  about the shoulder: moved {m[r > .5].mean():.0f} mm standing, most {m.max():.0f}')
 def let_down(d, m, by):
