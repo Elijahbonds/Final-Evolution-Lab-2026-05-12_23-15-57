@@ -142,7 +142,8 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
    **Still open:** the ice path waits for lane/world-change's ice; a garden opened by its own address, or restarted after you pick your partner, is the older single page (its links work as today).
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.
    **Built, `world.seams` 0:** the title card is for a new story or a new chapter, else you walk straight in; in free roam you come back to the spot you left (`story/comeBack.ts`, on the device, never in the save).
-   **Not built:** the story's scene joined to the world. It is its own game (fights, scenes, its party, its phone row) and would have to be taken apart as the garden was: a phase of its own.
+   **Not built:** the story's scene joined to the world. It is its own game (fights, scenes, its party, its phone row) and would have to be taken apart as the garden was: a phase of its own,
+   after the owner's word on when its save may be matched with the account (the question is in `docs/handoff/travel.md`).
 6. Sports: walk onto the court, tip-off, walk off where you stood. First the four courts of Venice; every other game page follows the same road.
 7. Homes, as doors of lane/homes-cities' streets.
 

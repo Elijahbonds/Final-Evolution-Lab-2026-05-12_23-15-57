@@ -19,8 +19,12 @@ own checkpoints: nothing of this is read or written while one runs. Tried on the
 **Your partner comes through the cloud** with you, beside you or carrying you, both ways (`travel.whistle` and `world.seams` at 1). Into the garden it goes home: there it is one of the garden's own.
 **The browser's Back and Forward** between the city, the Coast and the island keep the running world and take you there through the haze; to any other page everything ends as before.
 **New numbers:** the story's spot is kept every 2 s and used if the floor is within 0.6 m of where your feet were.
+**Gate on steps 4 and 5 together (`42727e3d3`):** 241 script suites, none failing (one, `library-clip-quality`, hit its time limit while three runs shared the machine; alone it passed, 14 of 14, in 92 s); 11 skipped
+without a database; types and lint clean; 39327 unit tests passed, and `ciSuiteRunner`, which fails only in the separate copy, passes in the checkout. No existing test was changed.
 **What is left of the plan, and why it is not built**
-- *Step 5, the story's scene in the world:* buildable, a phase of its own (see `docs/WORLD-SEAMS.md`).
+- *Step 5, the story's scene in the world:* waits on a data question. The story's page brings a signed-in adult's save together with the account's copy before the story loads, and later saves are copied up.
+  In the world the story would be built while you are still in the city. **Question for the owner:** "When the story is part of the open world, may a signed-in adult's story save be matched with their
+  account's copy as soon as they enter the city, instead of only when they open the story?" Without a yes the story could load an older copy, so nothing was built that way.
 - *Step 6, walking onto a court into the game:* needs the court and rim files, which this lane may not touch under the standing rules.
 - *Step 7, homes as doors:* lane/homes-cities' streets are in the city already and behind that lane's own switches.
 - *The plane to the Coast:* **question for the owner, already with them:** "Should the Coast have a landing strip for the plane, and where?" Without one the plane has nowhere to land there.
