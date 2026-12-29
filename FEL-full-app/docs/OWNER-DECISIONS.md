@@ -3756,3 +3756,10 @@ A dunk that ends in a hang on the rim lifted the player far above it; it is aske
 
 Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
 (`combat.modeStrikesV1`, `combat.modeDodgesV1`), and the new hit effects in the four fight modes (`fx.fightOne`).
+
+Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorded them. Where they differ from the "Switch-ons" above, these count:
+
+- **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
+  owner decides them in one review. No home is kept on an account.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes and dodges, which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
