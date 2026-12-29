@@ -1,14 +1,16 @@
 'use client';
 
 // quality pass 6, item #62: the Athlete Brain on Train, as a LIST AND A FLAT MAP. Behind mirrorLoop.athleteBrain (0 = nothing
-// drawn or read). THE 3D MAP IS NOT BUILT: this is the graph (lib/mirror-loop/athleteBrain.ts: every saved record one point, links
+// drawn or read). quality pass 30 (wave 8): the 3D map is built in its own file (./athlete-brain-3d.tsx), opened by a tap; the
+// flat map below is what shows first and what a device without 3D keeps. This is the graph (lib/mirror-loop/athleteBrain.ts: every saved record one point, links
 // only from saved records) with an accessible way to read it.
 //
 // Touch and keyboard: every point is a real button in the list (44 px), and the flat map's dots are the same buttons drawn in
 // place. Nothing moves: there is no animation here at all, so reduced motion has nothing to turn off. Tapping a point opens a panel
 // with every session, cue and note linked to it. It reads what this device already keeps (the workout log, the Mirror sets and, for
 // an adult, the Quick Screen result held in this tab) and sends nothing.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { ptDay } from '@/lib/wallet/dailyKey';
 import { PROGRESS_MOVEMENTS } from '@/lib/mirror/progressReading';
 import { readDeviceEntries } from '@/lib/mirror/deviceProgress';
@@ -18,15 +20,24 @@ import { readStrainState } from '@/lib/mirror-loop/strainMap';
 import { COLOR } from '@/lib/design/tokens';
 import { athleteBrainOn } from '@/lib/mirror-loop/switches';
 
+// quality pass 30 (wave 8), item #62: the 3D view, its own lazy chunk. It is fetched only after the athlete taps "See it in 3D";
+// Babylon is loaded inside it, so this file and the Train page's first load carry neither.
+const AthleteBrain3D = dynamic(() => import('./athlete-brain-3d'), { ssr: false, loading: () => null });
+
 const KIND_COLOUR: Readonly<Record<BrainKind, string>> = { pr: COLOR.gold, finding: COLOR.ember, session: COLOR.cyan, cue: COLOR.emerald, note: COLOR.violetText };
 
 /** The brain's markup from a graph (the tests render this). */
-export function BrainView({ graph, picked, onPick }: { graph: BrainGraph; picked: string | null; onPick: (id: string | null) => void }) {
+export function BrainView({ graph, picked, onPick, map = null }: {
+  graph: BrainGraph; picked: string | null; onPick: (id: string | null) => void;
+  /** quality pass 30: drawn in place of the flat map when given (the 3D view). The panel and the list are the same either way. */
+  map?: ReactNode;
+}) {
   const panel = picked ? panelFor(graph, picked) : null;
   const at = new Map(graph.points.map((p) => [p.id, p]));
   if (!graph.points.length) return <p className="mt-2 text-[14px] text-fel-white-65" data-brain-empty>{BRAIN_COPY.empty}</p>;
   return (
     <>
+      {map ? <div className="relative mt-3 aspect-square w-full max-w-[360px]" data-brain-map-3d>{map}</div> : (
       <div className="relative mt-3 aspect-square w-full max-w-[360px]" data-brain-map role="group" aria-label={BRAIN_COPY.map}>
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
           {graph.links.map((l) => {
@@ -41,6 +52,7 @@ export function BrainView({ graph, picked, onPick }: { graph: BrainGraph; picked
           </button>
         ))}
       </div>
+      )}
       {panel && (
         <aside data-brain-panel={panel.point.id} className="mt-3 rounded-xl border border-fel-wire-20 px-3 py-3" role="region" aria-label={panel.point.title}>
           <p className="text-[12px] font-bold uppercase tracking-wider" style={{ color: KIND_COLOUR[panel.point.kind] }}>{KIND_NAME[panel.point.kind]}</p>
@@ -81,6 +93,9 @@ export function AthleteBrainPanel({ records, now = () => new Date() }: { /** Tes
   const on = athleteBrainOn();
   const [recs, setRecs] = useState<readonly BrainRecord[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  // quality pass 30: the 3D view is asked for by a tap, never opened by itself; a device that cannot draw it gets the flat map back
+  const [want3d, setWant3d] = useState(false);
+  const [failed3d, setFailed3d] = useState(false);
   useEffect(() => {
     if (!on) return;
     if (records) { setRecs(records); return; }
@@ -97,7 +112,17 @@ export function AthleteBrainPanel({ records, now = () => new Date() }: { /** Tes
     <section data-testid="athlete-brain" className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{BRAIN_COPY.title}</h2>
       <p className="mt-1 text-[14px] text-fel-white-70">{BRAIN_COPY.sub}</p>
-      <BrainView graph={graph} picked={picked} onPick={setPicked} />
+      {graph.points.length ? (
+        <div className="mt-2" data-brain-view={want3d && !failed3d ? '3d' : 'flat'}>
+          {failed3d ? <p data-brain-no-3d className="text-[14px] text-fel-white-70">{BRAIN_COPY.no3d}</p> : (
+            <button type="button" data-brain-toggle aria-pressed={want3d} onClick={() => setWant3d((v) => !v)}
+              className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-20 px-4 text-[14px] font-bold">{want3d ? BRAIN_COPY.seeFlat : BRAIN_COPY.see3d}</button>
+          )}
+          {want3d && !failed3d ? <p className="mt-1 text-[14px] text-fel-white-70">{BRAIN_COPY.hint3d}</p> : null}
+        </div>
+      ) : null}
+      <BrainView graph={graph} picked={picked} onPick={setPicked}
+        map={want3d && !failed3d ? <AthleteBrain3D graph={graph} picked={picked} onPick={setPicked} onFailed={() => setFailed3d(true)} label={BRAIN_COPY.map3d} /> : null} />
       <p className="mt-3 text-[12px] text-fel-white-60">{BRAIN_COPY.onDevice}</p>
     </section>
   );

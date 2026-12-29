@@ -5717,6 +5717,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
     hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
   },
+  // quality pass 30 rows (keep this line)
   // quality pass 26 rows (keep this line)
   // quality pass 26 (audit Phase 15, last pass: the other worlds and planets). Ships 0: the proving world is a stand-in made of boxes that nobody has seen. 0 = the story map and the hub as before.
   {

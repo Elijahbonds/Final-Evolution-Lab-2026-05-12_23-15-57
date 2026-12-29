@@ -30,6 +30,7 @@ import { CH3, CH3_ADD } from './ch3';
 import { withExtraEncounters, type ExtraEncounter } from './extraEncounters';
 import { SIDE_STORIES, sideEncounters } from './sideData';
 import { SideStoryDirector } from './sideDirector';
+import { sideEnding, sideUi } from './sideUi';   // quality pass 30 (wave 8): the tracker and the end card, bound only with side stories on
 import { sideStoriesOn, type SideStory } from './sideStories';
 import { Trainer, trainerOn } from './trainer';   // lane/open-fire
 
@@ -170,7 +171,10 @@ export class StorySession {
         playerPos: () => runtime!.playerPos(), playerGrounded: () => runtime!.playerGrounded(), spawnPos: (w, sp) => runtime!.spawnPos(w, sp),
         bond: () => this.host.partnerDefNow()?.bond ?? 0, reputationStep: o.reputationStep ?? (() => 0),
         grantXp: (n) => runtime!.grantXp(n), storyFuse: () => runtime!.storyFuse(),
+        // quality pass 30 (wave 8): the side story's end card (story/sideUi.ts). Not a chapter's: the page stamps no chapter pay for it.
+        onDone: (st, xp) => sideUi.finish(sideEnding(st, xp, this.host.progressSave().player.level)),
       });
+      sideUi.bind(this.side);   // the pause screen's tracker asks this director for its rows
     }
     if (trainerOn()) {   // lane/open-fire
       const host = this.host;
@@ -250,7 +254,7 @@ export class StorySession {
     return k === 0;
   }
 
-  dispose(): void { this.offTrainer?.(); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
+  dispose(): void { this.offTrainer?.(); sideUi.unbind(this.side); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
 
   private persist(reason: 'beat' | 'checkpoint' | 'chapter'): void { this.onSave?.(this.host.progressSave(), reason); }
 

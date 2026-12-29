@@ -26,7 +26,7 @@ import { elementOf, fightStateOf } from './fightState';
 import { blockCost, guardAnswer, inGuardArc, parryWindowMsFor, substitutionSpot } from './defense';
 import { AIR, DAMAGE, GUARD, HIT, POISE, SUBSTITUTION } from './tuning';
 import {
-  AIR_FOLLOW, KNOCKBACK, POSTURE, addPosture, airFollowOn, finishFloor, hasPosture, hitShield, knockbackOn, knockbackSpeed, openPosture,
+  AIR_FOLLOW, KNOCKBACK, POSTURE, addPosture, airFollowOn, auraWeakness, finishFloor, hasPosture, hitShield, knockbackOn, knockbackSpeed, openPosture,
   posture01, postureBreakSec, postureFinishOn, postureOn, ringOutOn, shieldOn, winResultOn, winStateOf, type FightEnd,
 } from './winConditions';
 
@@ -252,7 +252,11 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
   const wasOpen = tfs.postureOpenSec > 0;
   // advWin.shield: a foe's aura takes the hit, and its health does not move until the aura is gone
   let auraBroke = false;
-  if (shieldOn() && tfs.shield > 0 && amount > 0) { auraBroke = hitShield(tfs, amount, spec.shieldMult); amount = 0; }
+  // quality pass 30 (wave 8): a cast's element against the foe's scales the aura it takes, only with advSkills.trees on too (else × 1)
+  if (shieldOn() && tfs.shield > 0 && amount > 0) {
+    auraBroke = hitShield(tfs, amount, spec.shieldMult * auraWeakness(spec.source, spec.element, elementOf(target)));
+    amount = 0;
+  }
   // advWin.postureFinish: a finisher on an open foe whose aura is gone ends the fight (a boss drops to its next phase)
   let end: FightEnd = 'restored';
   if (postureFinishOn() && wasOpen && spec.finisher && spec.source === 'strike' && attacker && tfs.winFoe && !(shieldOn() && tfs.shield > 0)

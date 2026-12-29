@@ -8,6 +8,7 @@
  *
  * PHONE COST, counted not measured: +1 draw and +1 mesh while a marker is in range (the place guard's count is 83 of 87 draws,
  * scripts/coast-zone-budget-tests.ts; the measured row is 136 of 164). The marker is a stand-in shape, not final art.
+ * Wave 8: the place guard counts it (COAST_EVENTS_ADDS below): with the switch on the worst piece is 84 of 87 draws.
  *
  * CoastZoneMode calls mountCoastEvents in load, coastEventsFrame in update and closeCoastEvents when a scene's zone closes:
  * one line each (the Sanctuary gate sign's pattern, lib/sanctuary/coastGateView.ts).
@@ -23,6 +24,11 @@ import {
 /** assumption: the marker's size, height over the ground, turn speed and colours (unseen). */
 export const COAST_MARKER = { diameter: 2.4, thickness: 0.18, upM: 0.35, spin: 1.2, helping: '#FACC15', showing: '#7DD3FC' } as const;
 export const COAST_EVENTS_ASK_EVERY_S = 0.1;
+/** Wave 8: what the marker costs a frame while it is up, as code the place guard reads (scripts/coast-zone-budget-tests.ts
+ *  `eventsCost`): one mesh, one draw, one unlit material, no texture, and the ring's own segments (its triangles are counted
+ *  from the same builder with this number). Nothing else of the activities is drawn. */
+export const COAST_MARKER_TESSELLATION = 20;
+export const COAST_EVENTS_ADDS = { draws: 1, meshes: 1, materials: 1, textures: 0 } as const;
 
 export interface CoastEventsPlayer { pos: { x: number; z: number }; grounded?: boolean }
 interface Mounted {
@@ -58,7 +64,7 @@ export function coastEventsFrame(scene: Scene, dt: number, current = true): void
   const show = !!v.target && !!v.def && Math.hypot(me.pos.x - v.target.x, me.pos.z - v.target.z) <= COAST_EVENT_MARKER_M;
   if (!show || !v.target || !v.def) { m.mesh?.setEnabled(false); return; }
   if (!m.mesh) {
-    m.mesh = MeshBuilder.CreateTorus('coast_event_marker', { diameter: COAST_MARKER.diameter, thickness: COAST_MARKER.thickness, tessellation: 20 }, scene);
+    m.mesh = MeshBuilder.CreateTorus('coast_event_marker', { diameter: COAST_MARKER.diameter, thickness: COAST_MARKER.thickness, tessellation: COAST_MARKER_TESSELLATION }, scene);
     m.mat = new StandardMaterial('coast_event_marker_mat', scene);
     m.mat.disableLighting = true;
     m.mesh.material = m.mat; m.mesh.isPickable = false; m.mesh.receiveShadows = false;

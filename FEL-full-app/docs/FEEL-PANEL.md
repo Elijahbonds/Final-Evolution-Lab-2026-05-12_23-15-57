@@ -10821,3 +10821,247 @@ corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if 
 
 New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
 or the collisions changes, and no draw is added.
+
+## quality pass 30 (wave 8 loose ends, 2026-12-28, docs/PASS-LEDGER.md)
+
+### The living world: loose ends of passes 10, 15, 18, 25 and 26
+
+**No new knob and no new switch.** Each item sits behind switches that are already on the panel, and every one still ships
+**0**. **Nothing here was seen, heard or played**: built and tested headless.
+
+| Existing knob | Ships | What this pass adds behind it |
+|---|---|---|
+| `city.worldEvents` | 0 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
+| `rep.hype` (with `rep.reputation`) **and** a dressing switch (`city.dressCrossroads`, `city.dressAll`, or `city.districtDressed` with `city.dressKit`) | 0 | **Hype posters and banners are drawn** at a venue with a big game coming: a sign board (no words), one short lit lamp for each day to go, pennant poles from "the city is buzzing", two more on the day, a quieter pair for the week after. Also needs the venue's own door on (the courts: the hoops doors; the Ring Hall and the stadium: the sports doors). |
+| `worlds.proving` **and** `advRoam.encounters` | 0 | **Roaming in a registered world.** Pass 26's hook is applied: a registered world's zones are added to roaming's own list for a map that holds the world. Tested on the proving world (a stand-in). |
+| `coast.events` | 0 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
+| `advWin.posture` | 0 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
+
+**The props (`lib/adventure/city/cityKitProps.ts`, `cityEventProps.ts`, `cityHypeDress.ts`, `cityKitHost.ts`).**
+- They are pass 10's kit pieces (`bollard`, `lantern`, `pole`, `sign`, `paving`, `rays`), built by the kit's own builder.
+  **Vertex-colour stand-ins, not final art**: a cone is a tapered box, the ball is a small orange block (the kit has no round
+  shape), a banner is a flat box on a pole, a sign has no words or date. No texture, no file, no model, no collider.
+- **Two meshes at most** for both layers together (`city_kit_props_near`, `city_kit_props_glow`), two materials, no texture:
+  +2 draws while any prop is near. Built only when something is near and only when what is shown changes.
+- **Near only**, by the kit's own rings: a phone its 3 × 3 pieces, a desktop every piece that is not far. Hidden inside a room.
+- **Inside the kit's cap.** Props share `KIT_MAX_TRIS` (2600 phone, 14000 desktop, unchanged): the room is that less what the
+  mounted kit draws, and never more than the props' own cap (480 phone, 700 desktop). A rule that does not fit is left out
+  whole with every rule after it (a countdown is never drawn short); the event you are in is kept before a poster. Worst case
+  counted: events 194 phone / 254 desktop, one venue's hype 270. **With `city.dressAll` on a phone the kit can sit at its cap,
+  and then the props are cut**: `window.__CITY_EVENTS__.props().cut` (dev builds) says how many rules were left out.
+- **The countdown is a count, not a number**: the kit has no text. The kit's `string` piece is not used (it needs a wall on
+  both sides; a forecourt has none). A sign board does not turn: it is laid across the way you walk up.
+- **Placed by test, not by eye.** No raised prop stands in a solid, a street, a walk-up ring, a doorway, a stop, a rack or
+  where people stand, under four door mixes. A district's own walk lines are not kept clear: a step is a place you walk to.
+- The court at Blossom Park has its own bench (with the hoops doors on), so no second bench is drawn for "Coach a new player".
+- `city.worldEvents` alone draws the events' props (no dressing switch needed). The hype dressing rides the dressing kit: with
+  no dressing switch on, no kit is mounted and nothing of it is built or read. The flags are read every 30 s.
+
+**Roaming zones (`lib/babylon/adventure/roam/mount.ts` `roamZonesFor`).** With `worlds.proving` 0 the list is pass 18's own,
+entry for entry. With both on, the proving world's zone (`pw.zone.east`) joins the story map's day schedule, so the day's order
+of zones differs from the order with it off. **The Coast is not wired and was not forced**: roaming runs on an Adventure host
+(combat, the partner, the story's "is a chapter running"), and the Coast page has none of those. What it needs is in
+`docs/COAST-AND-ISLANDS.md` §6.
+
+**A finding: the Coast's place is at its draw budget.** `scripts/coast-zone-budget-tests.ts` counts 87 place draws of
+`PLACE_DRAWS` 87 today (the doc said 83). With `coast.events` on the marker makes 88. No budget number was changed: the guard
+counts the marker (0 as shipped), prints the overrun as a finding, and will fail by itself the day `coast.events` ships 1.
+Triangles fit (42,270 of 42,900 with the marker).
+
+`assumption:` every number, none seen: the props' caps (480 / 700); every position, size and colour in `cityEventProps.ts` and
+`cityHypeDress.ts` (lamp rows of 5 at 0.7 m, 1.6 m and 3.2 m beside the ring, banner poles 4.7 m tall, the sign 3 m); the
+30 s read and the 1 s follow of the hype dressing; "finished today stays set up for the day".
+
+Proof owed (nothing was seen): whether a tapered box reads as a cone and an orange block as a ball; whether dark and lit
+lanterns can be told apart by day; whether the banner poles on the court's sideline are in the way of the pickup run; whether
+a row of lamps reads as a countdown at all; a phone sweep at the Commons Courts with the props up (+2 draws on a row that is
+at its budget).
+
+Tests: `lib/adventure/city/cityKitProps.test.ts` (22), `lib/babylon/adventure/roam/registeredZones.test.ts` (7),
+`scripts/coast-zone-budget-tests.ts` (25 checks).
+
+### Mirror and coaching loose ends (pass 6: items #44, #47, #59, #62)
+
+> **Coordinator note (2026-12-28): the #59 server read is built but not connected.** `StrainMapPanel` takes `coachRows` (default
+> false) and the Train page does not pass it, so the map still reads nothing from the server for anyone, whatever the switch
+> says. Reason: an under-18's training stays on the device (owner 2026-10-07) and Train has no adult signal to hand in. The
+> owner decides who gets the read. Where the text below says the Train page makes the GET, read it as: it would, once a page
+> passes `coachRows`.
+
+**No new knob and no new switch.** Each item sits behind a `mirrorLoop.*` switch that pass 6 registered, and every one still
+ships **0**. **Nothing here was seen on a screen or a phone**: built and tested headless. No route, age gate or camera rule changed.
+
+| Existing knob | Ships | What this pass adds behind it |
+|---|---|---|
+| `mirrorLoop.captureGuide` | 0 | **#44, the set-up trust reaches the result.** The guide's High / Medium / Low is carried to the adult results in the page's memory. A measure's shown trust is the lower of its own and the set-up's, a card it lowered says so, and a measure it made Low reads "unsure" in the reveal and is not a win. |
+| `mirrorLoop.captureGuide` | 0 | **The level check on iPhones.** One named button inside the guide's box ("Turn on the level check") makes the browser's own tilt request from the tap. A "no" leaves the check "not checked". |
+| `mirrorLoop.strainMap` | 0 | **#59, sets logged for a coach.** The map also reads the athlete's own Today (`GET /api/coach/me/today`, an existing read) and counts its set rows. Read only. |
+| `mirrorLoop.athleteBrain` | 0 | **#62, the 3D map.** A "See it in 3D" button on the panel opens a small Babylon scene of the same graph. The flat map shows first and is what a device without 3D keeps. |
+
+**#44, the trust** (`lib/mirror-loop/setupTrust.ts`). Nothing is saved that was not saved before: the trust is a module
+variable, never in the summary, in storage or in a request. So **a reload forgets it** and the results then read as they did
+before this pass. "Done, clear my results" forgets it too, and a new set-up never carries the last one's. The summary the page
+keeps is not touched: only what the cards draw is capped. A Low jump hides its inches, by the screen's own Low rule.
+- `assumption:` the reading that counts is the newest one taken **with the whole body in the frame**. The athlete walks up to
+  the phone to press Continue, and a reading taken then would fail the full-body check every time. If no reading ever had the
+  whole body in frame, the newest one stands as it is. The camera step can also continue by itself after a moment, so few
+  readings may exist.
+- `assumption:` new words: "The set-up check before filming did not fully pass, so this is shown with less trust." (card) and
+  "the set-up check before filming did not fully pass" (the reveal's reason).
+- Not folded in: the jump-only result card (`jump-result.tsx`, the vertical run) still shows the jump's own trust. Its trust row
+  has no slot for the set-up line, and lowering it with no reason shown would hide a number without saying why.
+
+**The level button** (`lib/mirror-loop/levelPermission.ts`, `components/mirror-loop/level-ask.tsx`). Drawn only by the guide,
+only where the browser has a request to make (iPhone and iPad Safari), only while the level check has no reading. The tilt is
+two angles, read on the device and dropped: nothing leaves it. **This reverses a pass 6 line** ("never prompted for"), on the
+coordinator's ask. Pass 6's test still holds to the letter (`capture-guide.tsx` has no button and makes no request, because the
+button lives in its own file), but its sentence "no control at all" is now true only where no asking is needed. The button sits
+in the guide's box at the top of the stage and may make that box taller: nobody has seen where it lands against the camera
+step's own Continue.
+- `assumption:` the words "Turn on the level check", "Your phone will ask if this page may read its tilt. It is read on this
+  phone and never sent." and "Level check left off. Nothing else changes."
+
+**#59, the coach's rows** (`lib/mirror-loop/strainCoachRows.ts`). **With the switch on, the Train page makes one `GET` of the
+signed-in account's own Today, for every account, an under-18's included.** It reads rows the server already holds and sends
+nothing new; the device's own log and Mirror sets still never leave the device. The map's old line "nothing is read from the
+server" is no longer true with this on, and the panel says so only when coach rows are present ("Also counts the sets you logged
+for your coach..."). The owner should say whether an under-18's map should make this read at all.
+**It is not a full history.** That read holds the sets saved so far in the open coached session, and the last completed time of
+each of that session's exercises. A finished session whose exercises are not in the next one is not in it, so it is not on the
+map. A full 7 days needs a read that does not exist: the athlete's own completed exercise logs of the last 7 days, each with its
+date, its catalogue pattern, its jump tag, its effort and its timed seconds. No route was added.
+- An exercise counts through the coach's pattern tag, never its name. Breath, mobility and "other" claim no muscle. A recovery
+  day counts nothing. Rows of one day and one kind are one session (muscles joined, the hardest effort). Minutes are timed work
+  only; rep sets have no duration and none is invented.
+- `assumption:` `PATTERN_MUSCLES` (squat, hinge and lunge as the Mirror's table; push chest, shoulders, triceps; pull lats,
+  upper back, biceps; carry upper back, abs, lower back; rotation abs, lower back; locomotion quads, hamstrings, calves, hip
+  flexors). `COACH_SOLID_MIN` 5 and `COACH_HARD_MIN` 8 of 10; no effort given reads Easy. Non-jump locomotion counts as court work.
+- A workout logged both for the coach and on the device counts twice. Nothing ties the two together.
+
+**#62, the 3D map** (`lib/mirror-loop/brainLayout3d.ts`, `components/mirror-loop/athlete-brain-3d.tsx`). A stand-in look:
+flat-coloured balls and thin lines, no art. The layout is a seeded force layout in plain code: the same records give the same
+map in any order, and no two points sit closer than the minimum distance (tested to 300 points). Drag sideways to turn it; a
+vertical swipe still scrolls the page. A tap opens the same panel the list opens. The list under it is the accessible way in.
+With reduced motion on it never turns by itself, has no glide, and draws only while a finger turns it. It reads the list's own
+graph and nothing else.
+- **Loading.** The 3D file is its own lazy chunk, fetched only after the tap, and Babylon is imported inside it. A test walks
+  everything the panel imports and finds no Babylon. **It imports the `@babylonjs/core` barrel, not deep paths**: every other
+  scene here does, it is the chunk the games already share, and Babylon's engine pieces are side-effect imports that a
+  hand-picked list drops without an error (FDB-2). So a first tap on a device that has not played a game downloads that shared
+  chunk (about 1.1 MB). No route-size guard exists for Train; the proof is the import walk, not a measured build.
+- **Letting go.** On unmount: listeners off, loop stopped, scene and engine disposed, the WebGL context given back, Babylon's
+  floating-origin handle cleared. If WebGL is missing or the context is lost, the flat map comes back with one line saying so.
+- Not added to the list in `lib/babylon/core/canvasA11y.test.ts` (another area's test); the file does call `quietCanvas`.
+- `assumption:` `BRAIN3D_MIN_DISTANCE` 1, `BRAIN3D_NODE_RADIUS` 0.3, `BRAIN3D_LINK_LENGTH` 1.8, `BRAIN3D_ITERATIONS` 120,
+  `BRAIN3D_WORK_BUDGET` 4,000,000, `BRAIN3D_TAP_PX` 22, the camera (`BRAIN3D_CAMERA`: field of view 0.8, a three-quarter start),
+  `BRAIN3D_TURN_RAD_S` 0.15, `BRAIN3D_SETTLE_MS` 400, and the words "See it in 3D", "Back to the flat map", "Drag sideways to
+  turn it. Tap a point to open it." and "3D is not available on this device, so this is the flat map."
+- The 3D view opens on a tap and not by itself (a reversible choice: a WebGL context is made only when asked for).
+- Stale after this pass, in places this pass may not edit: the `mirrorLoop.athleteBrain` label ("as a list and a flat map") and
+  the pass 6 section above ("The 3D map is not built", "never prompted for", "Server set logs are not wired in").
+
+**#47.** `trainingRewardFor` is still wired to no payout, and a test now holds that (`lib/mirror-loop/wave8Guards.test.ts`).
+Wiring it is an economy change and the owner's call.
+
+Tests: `lib/mirror-loop/setupTrust.test.tsx` (19), `brainLayout3d.test.ts` (16), `strainCoachRows.test.ts` (9),
+`wave8Guards.test.ts` (3). No existing test or tuned number changed.
+
+### Adventure combat and story surfaces (loose ends of passes 16, 17 and 24)
+
+**No new knob and no new switch.** Each item sits behind a switch an earlier pass already registered, and every one of those
+still ships **0**. **Nothing here was seen or played**: built and tested headless.
+
+| Existing knob | Ships | What this pass adds behind it |
+|---|---|---|
+| `advWin.ringOut` | 0 | **The ring is drawn.** Each ring the arena declares gets one thin flat band along its edge, on the ground (`combat/view.ts`). One mesh and one draw call per ring; every ring shares one unlit material with no texture. The yard's ring is 96 triangles. While any fighter teeters on a drawn ring's edge the band turns the warning colour (a steady change, no motion). Read when the fight view mounts, so change it and reload. An arena with no ring (every story arena, the Battle Royale) builds no mesh and no material. |
+| `advWin.result` | 0 | **A card reads the record.** The fight view counts the result records of the local player's side (`combat/fightEnds.ts`); the chapter end card and the Battle Royale end screen show "How your fights ended": Restored, Out of the ring, Posture finish, each with a count, and how many times the player was put back after a ring-out (`components/adventure/FightEnds.tsx`). With the switch off no record is written, so the block is never drawn. The count is for one visit to the page and is not saved. |
+| `advWin.shield` **and** `advSkills.trees` | 0, 0 | **Element weakness feeds the aura.** With both on, a cast's element against the element the foe defends with scales the aura that cast removes, by the relation the fight already had (`contracts.ts` `elementMultiplier`: 1.25 strong, 0.8 weak, 1 otherwise). Casts only (a spell, a partner cast), never a strike, never health. Either switch off: exactly as before. |
+| `advStory.sideStories` | 0 | **A tracker and an end card.** The story pause screen lists the side stories under the SKILLS entry (locked and what is missing, waiting and where, the step being played, done). A finished side story raises the chapter end card saying SIDE STORY COMPLETE, with its recap and its XP (`components/adventure/SideStories.tsx`, `story/sideUi.ts`). With the switch off nothing is bound and neither is drawn. |
+
+**What the ring costs.** One draw call per declared ring, and one material in all. Only the test yard declares a ring, so the
+cost today is one draw call in the yard and none anywhere else. No budget test covers the Adventure's fight view (the phone rows in
+`scripts/mobile-budget-tests.ts` are measured captures, and the yard has no row), so the count is pinned in
+`combat/wave8.test.ts` and not in a budget table. A phone capture with the switch on is owed.
+
+**Flags.**
+- No tuned number and no existing test assertion changed.
+- **The weakness compounds.** A cast's damage is already scaled by the same element relation, and an aura takes that damage. So
+  with both switches on a strong element removes aura at 1.25 × 1.25 (about 1.56 times) and a weak one at 0.8 × 0.8 (0.64 times),
+  inside pass 17's bounds of 0.25 to 4. No new number was added to soften it. It bites only where an aura exists: the yard's
+  brute (earth), caster (lightning) and placeholder boss (earth, then fire in its last phase). No story foe has an aura, and the
+  skill trees are read by the story only, so today the two switches meet only as a gate. The owner should say whether the aura
+  should read the relation once or twice.
+- `assumption:` the drawn ring's numbers, none seen (`combat/view.ts` `RING_LINE`): band width 0.3 m, 0.06 m over the floor, a
+  disc cut into 48 pieces, calm colour `#fde68a` at 0.55 alpha and 0.7 visibility, warning colour `#f87171` at 0.95 alpha.
+- `assumption:` a ring has no height in its data, so the band lies at the height of the ring's restart spot. A ring on a slope
+  would need a height of its own.
+- `assumption:` with several rings in one arena the warning colour is shared (one material): every band changes colour while any
+  fighter teeters, and only the teetering ring's band goes solid. One ring exists today.
+- The band is drawn all the way round, walled stretches of the edge included. It is a stand-in shape, not final art.
+- `assumption:` every new word is an agent's draft: "How your fights ended", "Restored", "Out of the ring", "Posture finish",
+  "You were pushed out of the ring and the round started again", "Side stories", "SIDE STORY COMPLETE", LOCKED / WAITING / NOW /
+  DONE, "Finish Chapter N", "Reach bond N with your partner", "Finish another side story first", "Grow your reputation",
+  "Something else in the story comes first". The HUD line still says CLEARED for a posture finish (pass 17's word); the card says
+  "Posture finish". The owner picks one.
+- The fight count is "this visit", not "this chapter": the result record is not saved and the mode file was not edited to mark a
+  chapter's start. In the Battle Royale every end is "Restored" (it has no ring and no posture finish), next to that screen's own
+  "KO" count: two words for one thing on one card, for the owner to settle.
+- A side story's end card is not saved either: reload after one and the tracker row says DONE with no card.
+- Two pages were edited outside the three owned folders, additively: `app/play/adventure/stage.tsx` (the tracker under the
+  SKILLS entry, the side story card, the touch buttons hidden under it) and `app/play/adventure-br/stage.tsx` (one line on the end
+  screen). `lib/babylon/modes/AdventureMode.ts` was not edited.
+- Tests: `lib/babylon/adventure/combat/wave8.test.ts` (16), `lib/babylon/adventure/story/sideUi.test.ts` (11),
+  `components/adventure/FightEnds.test.tsx` (4).
+
+### Audio and performance loose ends (passes 3, 8 and 28)
+
+**No new knob.** Every item reuses a switch that already exists, and each of those still ships 0. Nothing here has been heard.
+
+| Switch (unchanged, ships 0) | What it now also covers |
+|---|---|
+| `audio.plantSoundOn` | #31. The perfect and early plant layers have a caller: a jump shot's feet-down in 1v1 and 3v3. |
+| `audio.crowdSwellOn` | #35. Football, tennis, baseball, the penalty shoot-out, the derby, the carnival, the sprint and the tiebreak hand the crowd bed their big plays. |
+| `perf.ladderHoldBackoff` | #53. Nothing changed. The finding stands and its test holds it (below). |
+
+**#31, the graded plant layers** (`lib/babylon/audio/footSfx.ts`). Pass 3 left the perfect squeak and the early scuff with no
+caller because 1v1 and 3v3 grade no plant. They do grade the jump shot that the gather's plant starts: the meter's word at the
+release, and whether the release came while the gather was still running (the modes' own "rushed shot"). The plant itself has
+already sounded by then, so the grade is kept (`HoopsFootAudio.grade`) and spent on the next floor contact, the jumper's
+feet-down (`land`), which made no sound before. A perfect release lands with the squeak layer; an early or a rushed one with the
+scuff and the softer slap; any other release lands as a plain plant. Layups, floaters and dunks are not graded here.
+- `assumption:` reading "perfect plant" and "early plant" as the jump shot's release grade (`plantQualityForRelease`).
+- `assumption:` `LAND_STRENGTH` 0.8 (a landing against a full take-off's 1), `GRADE_KEEP_SEC` 2 (a grade with no feet-down is dropped).
+- With the switch on, every graded jumper's landing now sounds (the plain ones too). With it at 0 nothing is kept and nothing plays.
+- Still ungraded: the plant-and-cut, the gather's own plant, a dunk's and a block jump's take-off (no grade exists for them).
+
+**#35, the crowd's inputs from the other modes** (`lib/babylon/audio/crowdSwell.ts`, unchanged). One or two lines a mode, through
+`crowdSwell.bigPlay` and `crowdSwell.situation`, beside each mode's own cheer: a touchdown (football); a run of three points
+(tennis); a home run (baseball, and the derby at the stands' own weight); a goal, a save at 0.8 and the shoot-out's score
+(penalty); an event won (carnival); the finish line (sprint); a long rally won (tiebreak).
+- `assumption:` each of those is a "big play" at full weight unless the mode already had a weight for its stands (derby, the save).
+- Skipped, and why: duel, showdown, karate and mixed combat play a dojo bed, volleyball an ocean bed and golf wind, none of
+  which follows momentum, so the swell never reaches them; the Venice dunk modes are out of the plan's scope (the contest owns
+  its crowd); the physics arena modes are not enabled and mount no crowd; the board, air, kart, dance and quiz modes have no
+  score event that reads as a crowd moment and were left alone.
+- The close-finish lift still needs a target or a clock, which only the hoops show hands in.
+
+**#36, the loudness target** (`lib/audio/loudnessTap.ts`, `lib/qa/loudnessProof.ts`, `scripts/qa/measure-loudness.mts`). Still
+**not measured**: it cannot be run headless. What exists now is the tool: a page opened with `?loudness=1` on a dev or agent
+build publishes a recorder that taps the master after its limiter (and, when asked, the voice, effects, music and crowd stems),
+and the script records a named mode and reports integrated LUFS and true peak against −16 LUFS and −1 dBTP. The command and
+what a pass looks like are in `docs/QA-GATE-RUNBOOK.md` ("Loudness"). Without the flag `SoundKit.unlock` does one string test.
+- `assumption:` `LOUDNESS_MIN_SEC` 30 (shorter is not a session); the caps `TAP_MAX_SEC` 900 and `TAP_MAX_SEC_WITH_STEMS` 300.
+
+**#55, arena streaming.** Not built. The plan's text is one clause ("stream arenas so first play starts fast") and no
+measurement says which arena is slow or by how much. A design note with three options is in `docs/QA-GATE-RUNBOOK.md` (#55).
+
+**#53, the governor finding.** Nothing built. `lib/qa/ladderGate.test.ts` holds it both ways: as shipped the wait before a step
+up backs off to its 2 minute cap and is then forgiven by its own length (the test pins that the waits fall back), and with
+`perf.ladderHoldBackoff` on every wait after the first stays at the cap while the flapping lasts, and two calm minutes still
+bring it back to 20 s. The switch ships 0.
+
+**Credits.** `lib/credits/credits.ts`: the Final Evolution Lab entry's list of files now records `lib/audio/world/worldAudio.ts`
+(pass 28's world layer). Pass 3's two new cues are inside `SoundKit.ts`, already on the list. The entry's wording was not touched.
+
+Tests: `lib/babylon/audio/{footSfx,crowdSwell}.test.ts`, `lib/audio/loudnessTap.test.ts`, `lib/qa/loudnessProof.test.ts`,
+`lib/credits/credits.test.ts`.

@@ -36,6 +36,9 @@ import { KidResults } from './kid-results';
 // quality pass 6 (#45, #46): the wins and next-focus card and the last-vs-today reveal (both off by default: nothing drawn)
 import { ResultsLoop } from '@/components/mirror-loop/results-loop';
 import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
+// quality pass 30 (#44): the capture guide's set-up trust, folded into each card's shown trust (mirrorLoop.captureGuide; off = as before)
+import { SETUP_TRUST_LINE, capTrustRows, heldSetupTrust, loweredBySetup } from '@/lib/mirror-loop/setupTrust';
+import { captureGuideOn } from '@/lib/mirror-loop/switches';
 import { ScreenOfferCard } from '@/components/screen/screen-offer-card';
 import type { ScreenOffer } from '@/lib/sessions/screenOffer';
 import { DrillDemo } from './drill-demo';
@@ -81,7 +84,15 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
 }) {
   const s = summary;
   if (isKid(age)) return <KidResults jumpIn={s.jumpBestIn} lastIn={null} onRunAgain={onRunAgain} />;
-  const jumpTrust = s.trust?.find((r) => r.id === 'jump.height') ?? null;
+  // quality pass 30 (#44): with mirrorLoop.captureGuide on, a measure's SHOWN trust is the lower of its own and the set-up's
+  // (held in this page's memory by the capture guide; null after a reload, and then everything reads as before). The summary
+  // itself is not touched: `s` is what was kept, `shownTrust` is only what the cards draw.
+  const setupTrust = captureGuideOn() ? heldSetupTrust() : null;
+  const shownTrust = s.trust && setupTrust ? capTrustRows(s.trust, setupTrust) : s.trust;
+  const setupLine = (own: { level: 'high' | 'medium' | 'low' } | null | undefined) =>
+    (loweredBySetup(own?.level, setupTrust) ? <p data-setup-trust-line className="mt-0.5 text-[16px] leading-snug text-white/70">{SETUP_TRUST_LINE}</p> : null);
+  const ownJumpTrust = s.trust?.find((r) => r.id === 'jump.height') ?? null;
+  const jumpTrust = shownTrust?.find((r) => r.id === 'jump.height') ?? null;
   const cards = checkCards(s);
   // SCREEN-EASY (2026-10-28): ONE screen — the big read, then at most TOP_PRIORITIES priority cards, each what we saw /
   // what it means / what to do next (docs/CUE-STYLE.md §4), then the one next step. Everything else (the other checks,
@@ -94,7 +105,8 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
     const pad = isTop ? 'p-3.5' : 'px-3.5 py-2.5';
     const cueText = isTop ? 'text-[16px] text-white/85' : 'text-[16px] text-white/75';
     // MIRROR-TRUST-RATING: the card's trust is its worst row's (a sided row: its worse side); the jump height has its own block
-    const trust = s.trust ? worstTrust(s.trust.filter((r) => r.id !== 'jump.height' && checkById(r.id).test === test)) : null;
+    const trust = shownTrust ? worstTrust(shownTrust.filter((r) => r.id !== 'jump.height' && checkById(r.id).test === test)) : null;
+    const ownTrust = setupTrust && s.trust ? worstTrust(s.trust.filter((r) => r.id !== 'jump.height' && checkById(r.id).test === test)) : null;
     return (
       <li key={test} data-check-card={test} data-priority={isTop ? test : undefined} aria-label={`${SCREEN_TEST_NAMES[test]}: ${word === 'unread' ? 'not read' : word}${trust ? `, ${TRUST_WORDS[trust.level]}` : ''}`}
         className={`rounded-2xl border border-fel-wire-10 bg-white/[0.03] ${pad}`} style={{ borderLeft: `4px solid ${BAND_COLOUR[word]}` }}>
@@ -105,6 +117,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
           <div data-trust-row className="mt-0.5">
             <TrustChip level={trust.level} reasons={trust.reasons} />
             <TrustReasonLine level={trust.level} reasons={trust.reasons} />
+            {setupLine(ownTrust)}
           </div>
         ) : null}
         {row ? (
@@ -177,6 +190,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
                 <div data-jump-trust-hidden>
                   <TrustChip level="low" reasons={jumpTrust.reasons} />
                   <TrustReasonLine level="low" reasons={jumpTrust.reasons} />
+                  {setupLine(ownJumpTrust)}
                 </div>
               ) : (
                 <>
@@ -185,6 +199,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
                     <div data-trust-row className="mt-0.5">
                       <TrustChip level={jumpTrust.level} reasons={jumpTrust.reasons} />
                       <TrustReasonLine level={jumpTrust.level} reasons={jumpTrust.reasons} />
+                      {setupLine(ownJumpTrust)}
                     </div>
                   ) : null}
                   <p data-means className="text-[16px] text-fel-white-70">{JUMP_BEST_MEANS}</p>
