@@ -1,0 +1,89 @@
+// clothTailored — the tailor's garments on the kit bodies (lane/cloth-bar, 2026-12-28; `art.clothTailored`, 0 = today's clothes).
+//
+// Owner, 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution." The garments of a set made by
+// scripts/avatar/tailor (cut flat, sewn, draped by cloth simulation, posed) come with real thickness, their own maps and their own
+// distance off the skin. So nothing the game does at load to rescue the old ones may touch them: no lift, no edge flare, no waistband
+// fit, no inseam shade, no made-up weave, no depth offset. This file says which set a body takes, which mesh wears one, and puts its
+// pictures on. One set per body for computers, a lighter one (fewer triangles, half-size pictures) for phones and far copies.
+import { PBRMaterial, Texture } from '@babylonjs/core';
+import type { AbstractMesh, AssetContainer, BaseTexture, Mesh, Scene } from '@babylonjs/core';
+import { feel } from '../../feel-panel/feel';
+import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
+import type { SetGarment } from './kitGarmentSet';
+import { foldsOn } from './clothFolds';
+
+/** art.clothTailored: 1 = jersey, T-shirts and court shorts from the tailor on the two kit bodies and the rivals (shipped; the owner's yes of 2026-12-29, docs/OWNER-DECISIONS.md); 0 = as before. */
+export const CLOTH_TAILORED = 1;
+export const clothTailoredOn = (): boolean => (urlLook('art.clothTailored') ?? feel('art.clothTailored', CLOTH_TAILORED)) >= 0.5;
+
+/** Pure: the tailored set a kit body file takes: the phone's for a phone file and for the first far copy (the farther ones keep what they have: a few hundred triangles). Quality-phase copies of a body (another
+ *  silhouette, another fabric) keep the clothes made for them: null. */
+export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): string | null {
+  if (!body || /\.lod[23]\b/.test(url) || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
+  return `/models/kits/sets/fel-kit-${body}.tailored${/\.(mobile|lod\d)\b|\.mobile-ktx2/.test(url) ? '.mobile' : ''}.glb`;
+}
+/** Pure: the carried set of a rival (scripts/avatar/tailor/carry.py): the light one on phones and for its first far copy; the farther copies keep
+ *  their own few triangles. Null for any other file. */
+export function rivalSetUrl(url: string, phone: boolean): string | null {
+  const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
+  return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
+}
+/** Does this mesh wear a garment of the tailor's? */
+export const isTailored = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: unknown } | null | undefined)?.felTailored;
+
+const pictures = new WeakMap<Scene, Map<string, Texture>>();
+function picture(scene: Scene, bytes: Uint8Array, mime: string, key: string, colour: boolean): Texture {
+  let all = pictures.get(scene);
+  if (!all) { all = new Map(); pictures.set(scene, all); scene.onDisposeObservable.addOnce(() => pictures.delete(scene)); }
+  const had = all.get(key);
+  if (had?.getInternalTexture()) return had;
+  const src = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));   // kept while the scene lives: a lost context loads it again
+  scene.onDisposeObservable.addOnce(() => { try { URL.revokeObjectURL(src); } catch { /* gone */ } });
+  const t = new Texture(src, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+  t.name = key; t.gammaSpace = colour; t.anisotropicFilteringLevel = 4;
+  t.metadata = { felShareOnClone: true };   // playerIdentity.cloneForTint: every tint of a jersey shows the same picture
+  all.set(key, t);
+  return t;
+}
+
+/** The body file's own pictures of the clothes that were just replaced are given back (a phone held a rival's old set, 1.7 MB each, for the whole match). Only a picture this container
+ *  owns, and only once none of its materials draws it. */
+export function letGo(container: AssetContainer, old: readonly BaseTexture[]): void {
+  const worn = new Set([...container.materials, ...container.meshes.map((m) => m.material)].flatMap((q) => q?.getActiveTextures() ?? []));
+  for (const t of old) { const i = container.textures.indexOf(t); if (i < 0 || worn.has(t)) continue; container.textures.splice(i, 1); t.dispose(); }
+}
+/** Put a set garment's own pictures on the materials of the meshes that took it, and mark them. */
+export function dressTailored(container: AssetContainer, g: SetGarment, names: readonly string[], setUrl: string): void {
+  if (!g.tailored) return;
+  const scene = container.scene as Scene;
+  for (const name of names) {
+    const m = container.meshes.find((x) => x.name === name) as Mesh | undefined;
+    if (!m) continue;
+    m.metadata = { ...(m.metadata ?? {}), felTailored: g.tailored };
+    const mat = m.material;
+    if (!(mat instanceof PBRMaterial) || !g.fabric) continue;
+    const before = mat.getActiveTextures();
+    const key = `${setUrl.split('/').pop()}|${g.name}`, folds = g.tailored.share?.join('|') ?? key;
+    if (g.fabric.color) { mat.albedoTexture = picture(scene, g.fabric.color.bytes, g.fabric.color.mime, `${key}|c`, true); mat.useAlphaFromAlbedoTexture = false; }
+    if (g.fabric.normal) {
+      mat.bumpTexture = picture(scene, g.fabric.normal.bytes, g.fabric.normal.mime, `${folds}|n`, false);
+      // the file's normals are glTF's (green up): the loader's own rule for the scene's handedness
+      mat.invertNormalMapX = !scene.useRightHandedSystem; mat.invertNormalMapY = scene.useRightHandedSystem;
+    }
+    // computers: the weave at its true size and folds that answer the arms and the hips (the phone's set has no fold picture)
+    // the live folds and the knit are not drawn (2026-12-29): their numbers never reached the shader, which then divided 0 by 0; a real graphics card may draw that black. The cloth keeps the
+    // standing folds of its normal map, which is what the approved pictures show. They work since the repair in clothFolds.ts and wait for the owner's look (lane/cloth-bar, art.clothKnit)
+    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false)).isEnabled = false;
+    else if (!g.fabric.normal) mat.bumpTexture = null;
+    mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
+    letGo(container, before);
+  }
+}
+/** How many indices of this mesh are its outside (a tailored garment's turned-in edges come last; any other mesh: all). */
+export function outsideIndices(m: { metadata?: unknown }, count: number): number { const t = (m.metadata as { felTailored?: { inner?: number } } | null | undefined)?.felTailored; return t?.inner ? Math.max(0, count - t.inner * 3) : count; }
+/** Real cloth stands further off a leg or an arm than the old, body-shaped garments did: skin this far under a tailored garment is still under it (bodyMask.MASK_REACH is 4.5 cm). */
+export const TAILORED_REACH = 0.08;
+/** And it rides with the skin at its edges, so a narrower band of skin has to stay drawn beside a hem, a cuff or an arm hole (bodyMask.TOP_EDGE_MARGIN is 5 cm). */
+export const TAILORED_EDGE = 0.025;
+/** Do all these meshes wear the tailor's cloth (so their shared material keeps its own normal map)? */
+export const allTailored = (meshes: readonly AbstractMesh[]): boolean => meshes.length > 0 && meshes.every(isTailored);

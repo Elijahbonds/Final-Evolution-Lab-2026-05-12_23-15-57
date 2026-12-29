@@ -15,6 +15,7 @@ import { Color3, DynamicTexture, PBRMaterial } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, TransformNode } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
 import { applyFabric, weaveFits } from './fabric';
+import { allTailored } from './clothTailored';
 import { readSkinScatter } from './artPlayers';
 import { scatterSkin, scatterWanted } from './skinScatter';
 
@@ -127,7 +128,9 @@ export function applySkinShading(meshes: AbstractMesh[], scene: Scene, tier: Qua
       // surface with no normal is a silhouette filled in with a colour — which is what a close crop of the dunker
       // showed: a flat pink tee and a flat dark block of shorts. `applyFabric` keeps the sheen and adds the generated
       // weave map, at the tiling that fabric wants.
-      applyFabric(mat, name.startsWith('jersey') ? 'jersey' : 'shorts', weave(mat));
+      const tailored = allTailored(wearers.get(mat) ?? []), own = tailored ? mat.bumpTexture : null;   // lane/cloth-bar: the tailor's own folds and seams stay (a phone's set has them painted in)
+      applyFabric(mat, name.startsWith('jersey') ? 'jersey' : 'shorts', tailored ? { weave: false } : weave(mat));
+      if (own) mat.bumpTexture = own;
       out.cloth++;
     } else if (name.startsWith('sock')) {
       applyFabric(mat, 'sock', weave(mat));

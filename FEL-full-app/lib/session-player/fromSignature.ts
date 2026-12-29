@@ -38,7 +38,7 @@ export function signatureExerciseIds(p: Pick<SignatureProgram, 'phases'>): strin
  * What Start does on a program page:
  *   'save'    — an approved program, an adult: the finish posts the existing `done` action (and Start enrolls first when
  *               the athlete has not started the program yet: `enroll`);
- *   'device'  — an approved program under youth rules: the done mark stays on this phone (deviceProgress), nothing is sent;
+ *   'device'  — an approved program under youth rules: the done mark stays on this device (deviceProgress), nothing is sent;
  *   'preview' — a draft (only the admin can see one, lib/signature/access.ts canSee): the player runs end to end and
  *               saves nothing, so the owner can feel a program before approving it;
  *   null      — nothing to play: no session today, a red flag (blocked), or a week behind FEL Pro.

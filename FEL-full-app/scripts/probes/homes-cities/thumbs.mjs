@@ -1,0 +1,14 @@
+// lane/homes-cities: writes public/models/homes/shelf.webp, 8 across, in the order of lib/homes/shelfOrder (THING_KINDS then the edge parts). Run after build_kit.py: node scripts/probes/homes-cities/thumbs.mjs
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..'), require = createRequire(path.join(APP, 'package.json')), sharp = require('sharp'), esbuild = require('esbuild');
+const opt = { absWorkingDir: APP, bundle: true, write: false, tsconfig: path.join(APP, 'tsconfig.json'), define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' };
+const js = (await esbuild.build({ ...opt, entryPoints: [path.join(HERE, 'thumbs-entry.mjs')], format: 'iife', target: 'es2020' })).outputFiles[0].contents;
+const cat = (await esbuild.build({ ...opt, stdin: { contents: "export { SHELF_ORDER } from '@/lib/homes/shelfOrder';", resolveDir: APP, loader: 'ts' }, format: 'cjs', platform: 'node' })).outputFiles[0].text, mod = { exports: {} }; new Function('module', 'exports', 'require', cat)(mod, mod.exports, require);
+const order = mod.exports.SHELF_ORDER, S = 128, N = 8;
+const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p === '/a.js') return r.end(js); const f = path.join(APP, 'public', p); if (p !== '/' && fs.existsSync(f)) return r.end(fs.readFileSync(f)); r.setHeader('content-type', 'text/html'); r.end('<!doctype html><body style="margin:0;background:transparent"><canvas id="c" width="256" height="256"></canvas><script src="/a.js"></script>'); }).listen(0);
+const b = await require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }), page = await b.newPage();
+await page.goto(`http://127.0.0.1:${srv.address().port}/`); await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }); const ok = await page.evaluate(() => window.__ready); if (ok !== true) throw new Error(ok);
+await page.evaluate((q) => window.__one(q), order[0]); await page.waitForTimeout(400);   // the first draw compiles the materials
+const tiles = []; for (const [i, k] of order.entries()) { const u = await page.evaluate((q) => window.__one(q), k); tiles.push({ input: await sharp(Buffer.from(u.split(',')[1], 'base64')).resize(S, S).png().toBuffer(), left: (i % N) * S, top: Math.floor(i / N) * S }); }
+await sharp({ create: { width: N * S, height: Math.ceil(order.length / N) * S, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(tiles).webp({ quality: 80, alphaQuality: 85 }).toFile(path.join(APP, 'public/models/homes/shelf.webp'));
+console.log(order.length, 'pictures', fs.statSync(path.join(APP, 'public/models/homes/shelf.webp')).size, 'bytes'); await b.close(); srv.close();

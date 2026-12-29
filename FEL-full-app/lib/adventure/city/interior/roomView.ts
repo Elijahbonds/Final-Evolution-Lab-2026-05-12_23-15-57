@@ -9,7 +9,7 @@
  */
 
 import { Color3, Mesh, StandardMaterial, TransformNode, VertexData, type Scene } from '@babylonjs/core';
-import { roomBoxes, type RoomSpec } from './roomKit';
+import { roomBoxes, type KitQuad, type RoomSpec } from './roomKit';
 import { mountRoomDress } from './roomDress';   // quality pass 11
 import { roomDressThemeOf } from '../cityRoomDressSpecs';   // quality pass 11
 import { cityDressRoomsOn } from '../cityDressSwitches';   // quality pass 11
@@ -20,7 +20,7 @@ export const ROOM_SELF_LIGHT = 0.45;
 export interface RoomGeometry { positions: number[]; normals: number[]; colors: number[]; indices: number[] }
 
 /** The room's geometry (room frame). Pure apart from Babylon's colour parse; the tests count it. */
-export function roomGeometry(spec: RoomSpec): RoomGeometry {
+export function roomGeometry(spec: RoomSpec, quads?: readonly KitQuad[]): RoomGeometry {   // lane/homes-cities: `quads`: other walls and floor marks than the kit's own (a room in its own building)
   const g: RoomGeometry = { positions: [], normals: [], colors: [], indices: [] };
   const quad = (p: ReadonlyArray<readonly [number, number, number]>, n: readonly [number, number, number], hex: string) => {
     const base = g.positions.length / 3, c = Color3.FromHexString(hex);
@@ -29,7 +29,7 @@ export function roomGeometry(spec: RoomSpec): RoomGeometry {
     g.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   const draw = roomBoxes(spec);
-  for (const q of draw.quads) quad(q.p, q.n, q.color);
+  for (const q of quads ?? draw.quads) quad(q.p, q.n, q.color);
   for (const b of draw.boxes) {
     const t: Array<[number, number, number]> = [[b.minX, b.y1, b.minZ], [b.maxX, b.y1, b.minZ], [b.maxX, b.y1, b.maxZ], [b.minX, b.y1, b.maxZ]];
     const lo: Array<[number, number, number]> = [[b.minX, b.y0, b.minZ], [b.maxX, b.y0, b.minZ], [b.maxX, b.y0, b.maxZ], [b.minX, b.y0, b.maxZ]];
@@ -45,10 +45,11 @@ export function roomGeometry(spec: RoomSpec): RoomGeometry {
 export interface RoomView { root: TransformNode; mesh: Mesh; tris: number; dispose(): void }
 
 /** Draw a room with its centre at world (x, z). */
-export function mountRoom(scene: Scene, spec: RoomSpec, at: readonly [x: number, z: number]): RoomView {
+export function mountRoom(scene: Scene, spec: RoomSpec, at: readonly [x: number, z: number], own?: { quads: readonly KitQuad[]; parent: TransformNode }): RoomView {
   const root = new TransformNode(`city_room_${spec.id}`, scene);
   root.position.set(at[0], 0, at[1]);
-  const g = roomGeometry(spec);
+  if (own) root.parent = own.parent;   // lane/homes-cities
+  const g = roomGeometry(spec, own?.quads);
   const mesh = new Mesh(`venue_props_city_room_${spec.id}`, scene);
   const vd = new VertexData();
   vd.positions = g.positions; vd.normals = g.normals; vd.indices = g.indices; vd.colors = g.colors;

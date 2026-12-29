@@ -8,7 +8,7 @@
 import type { Placement } from './spot';
 
 export const BETA_LINE = 'Beta: the camera can miss a shot or call one wrong. Tap any shot to fix it.';
-export const PRIVACY_LINE = 'The camera picture stays on this phone. It is never sent or saved: only the numbers are.';
+export const PRIVACY_LINE = 'The camera picture stays on this device. It is never sent or saved: only the numbers are.';
 export const DEVICE_LINE = 'Kept on this phone only.';
 export const TEEN_LINE = 'Your shots and dribbles show here while you play. They are not kept, on this phone or anywhere else.';
 export const UNDER_13_LINE = 'The shot tracker is for 13 and over.';

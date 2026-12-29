@@ -92,7 +92,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white">
         <Title>Your program</Title>
-        <p className="mt-2 text-sm text-fel-white-70">{isTeen ? 'Your progress stays on this phone.' : 'Re-screens sit on days 14, 28, 42 and 56.'}</p>
+        <p className="mt-2 text-sm text-fel-white-70">{isTeen ? 'Your progress stays on this device.' : 'Re-screens sit on days 14, 28, 42 and 56.'}</p>
         {keys.length === 0 ? <p className="mt-4 text-sm">Nothing to show yet.</p> : null}
         {showDunkWeeks ? DUNK_WEEKS.map((week) => (
           <section key={week.week} className="mt-4">

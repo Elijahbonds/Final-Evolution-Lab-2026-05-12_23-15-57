@@ -38,5 +38,5 @@ export const PROGRESS_COPY = {
   /** OWN-01: the combine tables are not applied yet. */
   combineSoon: 'Combine results are coming soon.',
   /** The page writes nothing: said once, at the foot. */
-  privacy: 'This page only reads. Numbers on this phone stay on this phone.',
+  privacy: 'This page only reads. Numbers on this device stay on this device.',
 } as const;

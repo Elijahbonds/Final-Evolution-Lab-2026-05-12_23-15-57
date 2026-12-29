@@ -121,8 +121,15 @@ const detailCache = new WeakMap<Scene, Map<GroundKind, DynamicTexture>>();
 export function groundDetailTexture(scene: Scene, kind: GroundKind, size = 512): DynamicTexture {
   let map = detailCache.get(scene); if (!map) { map = new Map(); detailCache.set(scene, map); }
   const hit = map.get(kind); if (hit) return hit;
+  const tex = paintDetail(scene, kind, size, `fel_ground_detail_${kind}`);
+  map.set(kind, tex);
+  return tex;
+}
+
+/** One grain, painted into a texture of its own. */
+function paintDetail(scene: Scene, kind: GroundKind, size: number, name: string): DynamicTexture {
   const src = groundTexture(scene, kind, size);
-  const tex = new DynamicTexture(`fel_ground_detail_${kind}`, size, scene, true);
+  const tex = new DynamicTexture(name, size, scene, true);
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.drawImage((src.getContext() as CanvasRenderingContext2D).canvas as unknown as CanvasImageSource, 0, 0);
   if (kind === 'grass') {
@@ -140,12 +147,28 @@ export function groundDetailTexture(scene: Scene, kind: GroundKind, size = 512):
   }
   // headless (NullEngine) canvases hand back no pixels — keep the untouched grain rather than dying (skate headless suite, 2026-09-06)
   const img = ctx.getImageData?.(0, 0, size, size); const d = img?.data;
-  if (!d) { tex.update(false); tex.wrapU = Texture.WRAP_ADDRESSMODE; tex.wrapV = Texture.WRAP_ADDRESSMODE; map.set(kind, tex); return tex; }
+  if (!d) { tex.update(false); tex.wrapU = Texture.WRAP_ADDRESSMODE; tex.wrapV = Texture.WRAP_ADDRESSMODE; return tex; }
   encodeDetail(d, size, DETAIL_RELIEF[kind]);
   ctx.putImageData(img, 0, 0);
   tex.update(false);
   tex.wrapU = Texture.WRAP_ADDRESSMODE; tex.wrapV = Texture.WRAP_ADDRESSMODE; tex.anisotropicFilteringLevel = 8;
-  map.set(kind, tex);
+  return tex;
+}
+
+/** The painted grains' canvases, for the floors that come after the first. A floor has a texture of its own (its tiling is the texture's), so the picture
+ *  they are copied from is kept as a canvas only: as a texture nothing drew it, and a phone paid 1.33 MB a kind (lane/join-16). */
+const grainCanvas = new WeakMap<Scene, Map<GroundKind, HTMLCanvasElement>>();
+function floorGrain(scene: Scene, kind: GroundKind): DynamicTexture {
+  let map = grainCanvas.get(scene); if (!map) { map = new Map(); grainCanvas.set(scene, map); }
+  const from = map.get(kind), name = `fel_ground_detail_${kind}_i`;
+  if (!from) {
+    const tex = paintDetail(scene, kind, 512, name), own = (tex.getContext() as CanvasRenderingContext2D | null)?.canvas;
+    if (own) map.set(kind, own);
+    return tex;
+  }
+  const tex = new DynamicTexture(name, from.width, scene, true);
+  (tex.getContext() as CanvasRenderingContext2D).drawImage(from, 0, 0);
+  tex.update(false);
   return tex;
 }
 
@@ -208,11 +231,7 @@ export function applyFloorDetailToMesh(scene: Scene, ground: AbstractMesh, detai
 }
 
 function applyDetail(scene: Scene, ground: AbstractMesh, mat: PBRMaterial, detail: FloorDetail, size: [number, number]): boolean {
-  const src = groundDetailTexture(scene, detail.kind);
-  const tex = new DynamicTexture(`fel_ground_detail_${detail.kind}_i`, src.getSize().width, scene, true);
-  const ctx = tex.getContext() as CanvasRenderingContext2D;
-  ctx.drawImage((src.getContext() as CanvasRenderingContext2D).canvas as unknown as CanvasImageSource, 0, 0);
-  tex.update(false);
+  const tex = floorGrain(scene, detail.kind);
   tex.wrapU = Texture.WRAP_ADDRESSMODE; tex.wrapV = Texture.WRAP_ADDRESSMODE; tex.anisotropicFilteringLevel = 8;
   tex.uScale = Math.max(1, size[0] / DETAIL_TILE_M[detail.kind]); tex.vScale = Math.max(1, size[1] / DETAIL_TILE_M[detail.kind]);
   mat.detailMap.isEnabled = true;

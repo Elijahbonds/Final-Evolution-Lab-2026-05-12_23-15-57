@@ -93,16 +93,16 @@ function curtsyLunge(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_sumo_deadlift — feet wide and toes out, the hands hanging between the knees: hips down and back, up to standing. */
 function sumoDeadlift(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const feet = both(0.32, ANKLE, 0.12), knees = bothDir(0.6, 0, 1);
-  const top: Pose = { bones: { ...STAND }, feet, kneePoles: knees, rel: { Left: [0.10, -0.52, 0.08], Right: [-0.10, -0.52, 0.08] }, poles: HANG_POLES, hipsY: -0.02 };
-  const low: Pose = { bones: { Hips: [44, 0, 0], Spine: [6, 0, 0], Neck: [-26, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, feet, kneePoles: knees, rel: { Left: [0.12, -0.52, 0.04], Right: [-0.12, -0.52, 0.04] }, poles: HANG_POLES, hipsY: -0.34 };
+  const top: Pose = { bones: { ...STAND }, feet, kneePoles: knees, rel: { Left: [0.10, -0.51, 0.15], Right: [-0.10, -0.51, 0.15] }, poles: HANG_POLES, hipsY: -0.02 };
+  const low: Pose = { bones: { Hips: [44, 0, 0], Spine: [6, 0, 0], Neck: [-26, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, feet, kneePoles: knees, rel: { Left: [0.12, -0.52, 0.09], Right: [-0.12, -0.52, 0.09] }, poles: HANG_POLES, hipsY: -0.34 };
   return run(scene, sk, 'ex_sumo_deadlift', 2.6, [at(top, 0, true), at(low, 1.0, true), at(low, 1.25, true), at(top, 2.1, true)], true);
 }
 
 /** ex_sl_rdl — the single-leg Romanian deadlift: standing on the left, the trunk tips forward as the right leg reaches long
  *  behind, one line from the head to the heel; the hands hang toward the floor. */
 function slRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top: Pose = { bones: { ...STAND, RightUpLeg: [10, 0, 0], RightLeg: [12, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.04, -0.50, 0.06], Right: [-0.04, -0.50, 0.06] }, poles: HANG_POLES, hipsY: 0 };
-  const low: Pose = { bones: { Hips: [76, 0, 0], Spine: [2, 0, 0], Neck: [-34, 0, 0], RightUpLeg: [2, 0, 0], RightLeg: [4, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.05, -0.52, 0.02], Right: [-0.05, -0.52, 0.02] }, poles: HANG_POLES, hipsY: -0.08, hipsZ: -0.10 };
+  const top: Pose = { bones: { ...STAND, RightUpLeg: [10, 0, 0], RightLeg: [12, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [-0.09, -0.52, 0.08], Right: [0.09, -0.52, 0.08] }, poles: HANG_POLES, hipsY: 0 };
+  const low: Pose = { bones: { Hips: [76, 0, 0], Spine: [2, 0, 0], Neck: [-34, 0, 0], RightUpLeg: [2, 0, 0], RightLeg: [4, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [-0.07, -0.53, 0.04], Right: [0.07, -0.53, 0.04] }, poles: HANG_POLES, hipsY: -0.08, hipsZ: -0.10 };
   return run(scene, sk, 'ex_sl_rdl', 3.0, [at(top, 0, true), at(low, 1.2, true), at(low, 1.5, true), at(top, 2.6, true)], true);
 }
 
@@ -110,8 +110,8 @@ function slRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  left leg's. */
 function kickstandRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const feet: Pair = { Left: [-0.10, ANKLE, 0.16], Right: [0.14, ANKLE + 0.06, -0.10] };
-  const top: Pose = { bones: { ...STAND, RightFoot: [32, 0, 0], LeftLeg: [6, 0, 0] }, feet, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.04, -0.52, 0.10], Right: [-0.04, -0.52, 0.10] }, poles: HANG_POLES, hipsY: 0 };
-  const low: Pose = { bones: { Hips: [62, 0, 0], Spine: [6, 0, 0], Neck: [-30, 0, 0], RightFoot: [36, 0, 0] }, feet, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.05, -0.53, 0.02], Right: [-0.05, -0.53, 0.02] }, poles: HANG_POLES, hipsY: -0.10 };
+  const top: Pose = { bones: { ...STAND, RightFoot: [32, 0, 0], LeftLeg: [6, 0, 0] }, feet, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [-0.04, -0.515, 0.15], Right: [0.04, -0.515, 0.15] }, poles: HANG_POLES, hipsY: 0 };
+  const low: Pose = { bones: { Hips: [62, 0, 0], Spine: [6, 0, 0], Neck: [-30, 0, 0], RightFoot: [36, 0, 0] }, feet, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [-0.04, -0.53, 0.05], Right: [0.04, -0.53, 0.05] }, poles: HANG_POLES, hipsY: -0.10 };
   return run(scene, sk, 'ex_kickstand_rdl', 2.7, [at(top, 0, true), at(low, 1.1, true), at(low, 1.3, true), at(top, 2.3, true)], true);
 }
 

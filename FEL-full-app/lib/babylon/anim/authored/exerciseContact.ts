@@ -266,6 +266,7 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
       if (own > 0) { const ax = Vector3.Cross(U, off(fw, U).length() > 0.05 ? off(fw, U).normalize() : F).normalize(), s1 = Vector3.Dot(spin(fw, about(ax, -0.1)), U) > Vector3.Dot(fw, U) ? -1 : 1; const q = about(ax, s1 * Math.min(open, 1.05)).multiply(Q[foot]).multiply(Quaternion.Inverse(bindQ[foot]).multiply(bindQ[toe])); set(f, toe, own < 1 ? Quaternion.Slerp(toe0, q, own) : q); }
     }
   }
+  if (holds && holds.kind !== 'bar') besideLegs(holds);
   if (!opts.free?.includes('hands')) hands(holds);
   calm(false); calm(true); close();
   if (!opts.free?.includes('body') && !opts.palm && !opts.stand) rest();
@@ -358,6 +359,23 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
   // ── the hands ──
   /** the elbow's crease across the plane the arm bends in, the turn carried on through a straight arm; then the hand to `turn(f)`, the forearm
    *  taking its share of the roll (a wrist does not roll: the forearm does) */
+  function besideLegs(held: NonNullable<ReturnType<typeof holdOf>>): void {
+    // A dumbbell or a kettlebell hanging at the side is wider than the hand (lane/workout-moves, 2026-12-29: 5 cm of it was inside the thigh): the arm hangs
+    // that much further out where the thigh is beside it, eased in and out over the frames around.
+    const N = frames.length - 1, NEED = 0.185 * m, wrap = (f: number) => ((f % N) + N) % N;
+    for (const s of SIDES) {
+      if (held.hands && held.hands !== s) continue;
+      const hand = ix[`${s}Hand`], fore = ix[`${s}ForeArm`], out = X.scale(s === 'Left' ? -1 : 1), want: number[] = [];
+      for (let f = 0; f < N; f++) {
+        pose(f); const g = P[hand].add(P[hand].subtract(P[fore]).normalize().scale(0.09 * m)), low = g.subtract(U.scale(0.08 * m)); let w = 0;
+        for (const t of SIDES) { const a = P[ix[`${t}UpLeg`]], b = P[ix[`${t}Leg`]], ab = b.subtract(a); for (const p of [g, low]) { const u = clamp(Vector3.Dot(p.subtract(a), ab) / ab.lengthSquared(), 0, 1), r = p.subtract(a.add(ab.scale(u))); if (Vector3.Dot(r, out) > -0.05 * m) w = Math.max(w, NEED - r.length()); } }
+        want.push(Math.min(w, 0.12 * m));
+      }
+      if (Math.max(...want) < 0.004 * m) continue;
+      const peak = want.map((_, f) => { let v = 0; for (let k = -5; k <= 5; k++) v = Math.max(v, want[wrap(f + k)]); return v; }), soft = peak.map((_, f) => { let v = 0; for (let k = -5; k <= 5; k++) v += peak[wrap(f + k)] * (1 + Math.cos((Math.PI * k) / 6)); return v / 12; });
+      for (let f = 0; f <= N; f++) { const w = soft[f % N]; if (w < 1e-4 * m) continue; pose(f); reach(f, `${s}Arm`, `${s}ForeArm`, `${s}Hand`, P[hand].add(out.scale(w))); }
+    }
+  }
   function hands(held: ReturnType<typeof holdOf>): void {
     const spots: Record<Side, { from: number; to: number; at: Vector3; head: Vector3; up: number }[]> = { Left: [], Right: [] };
     const target = (e: ExKey, s: Side): V3 | undefined => (e.rel?.[s] ? undefined : e.handsAt?.[s] ?? e.hands?.[s]);   // (a lying base pose carries hands on the floor; a loop that keys them from the shoulder means those)

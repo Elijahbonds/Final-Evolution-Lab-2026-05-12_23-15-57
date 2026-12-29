@@ -458,7 +458,8 @@ Other things seen and written down, not changed:
     `-phone-2.jpg`, `-side.jpg`, `-desk.jpg` (the end card is the fixture's, not earned in play).
 12. *Done 2026-12-29.* Six leftovers of the in-game pass, one commit each. No new switch.
     - **The kit's pause in the last three modes** (the karate run, Spot the Scene, Free Run), under `ui.inGameKit` like the rest
-      (0 is the old tap-to-resume layer). What held each back in item 7, and what changed: *the karate run*: its HUD bar gives
+      (0 is the old tap-to-resume layer). *Taken back for the karate run the same day, in `lane/join-16`: the owner, "Leave Karate Endless exactly
+      as it is; don't touch it". Its host is as it was and it is not on the list.* What held each back in item 7, and what changed: *the karate run*: its HUD bar gives
       back its lift over the fight band while the sheet is up, and the enemies' overhead health bars are not drawn under a sheet
       (`app/game-surface.css`). *Spot the Scene*: its stage is 232 px tall on an upright phone and the sheet needs 346, so there
       the sheet covers the screen instead of the stage (`HudSheet`'s `screen`, used wherever the stage is shorter than 346 px:
