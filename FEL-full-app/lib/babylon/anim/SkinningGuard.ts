@@ -70,8 +70,14 @@ export const SkinningGuard = {
     isAnimating?: () => boolean,
     clipFrame?: () => number,
   ): void {
+    // the meshes the skeleton is prepared for, biggest first (the body is drawn whenever the character is: the scan ends at the first hit)
+    // lane/workout-moves (2026-12-28): a kit body's file gives every part (body, shoes, hair, eyes) a skeleton of its own over the same nodes, and the
+    // one handed in here is the EYES'. Watching the body be drawn and reading the eyes' bones called a healthy body stalled and put it on CPU skinning
+    // for good (the exercise library's warning). The bones read are now the ones of the biggest mesh, and only its own meshes count as drawn.
+    const parts = meshes.filter((m) => m.skeleton).sort((a, b) => b.getTotalVertices() - a.getTotalVertices());
+    const judged = parts[0]?.skeleton ?? skeleton, skinned = parts.filter((m) => m.skeleton === judged);
     const bones = SAMPLE_BONES
-      .map((n) => findBone(skeleton, n))
+      .map((n) => findBone(judged, n))
       .filter((b): b is NonNullable<typeof b> => !!b);
 
     if (bones.length === 0) {
@@ -80,8 +86,6 @@ export const SkinningGuard = {
       return;
     }
 
-    // the meshes the skeleton is prepared for, biggest first (the body is drawn whenever the character is: the scan ends at the first hit)
-    const skinned = meshes.filter((m) => m.skeleton).sort((a, b) => b.getTotalVertices() - a.getTotalVertices());
     const nodes = bones.map((b) => b.getTransformNode());
     const worldOf = (n: { getWorldMatrix(): Matrix } | null | undefined): Matrix | null => n ? n.getWorldMatrix().clone() : null;
     let baseline: Matrix[] = [];

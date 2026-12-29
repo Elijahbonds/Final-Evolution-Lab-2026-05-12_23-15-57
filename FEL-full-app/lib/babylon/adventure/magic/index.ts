@@ -17,6 +17,7 @@ import {
   type Element, type MoveInput, type SpellDef,
 } from '../contracts';
 import { applyHit, makeHitSpec, resetHitSpec, type HitSpec } from '../combat/damage';
+import { noteCaster } from '../combat/fightNotes';   // lane/fight-moves
 import { fightStateOf } from '../combat/fightState';
 import { isHostile } from '../combat/lock';
 import { ProjectilePool } from '../combat/projectiles';
@@ -45,6 +46,8 @@ export interface MagicSystem extends AdventureSystem {
   cooldownOf(id: ActorId, spellId: string): number;
   /** Why the last cast was refused (null after a cast went through). */
   lastRefusal(id: ActorId): Refusal | null;
+  /** lane/open-fire: how many casts were refused so far (it steps with every refused press). */
+  refusalsOf(id: ActorId): number;
   /** The body this caster holds with telekinesis. */
   holdingOf(id: ActorId): ActorId | null;
   slowTimeActive(id: ActorId): boolean;
@@ -73,7 +76,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
     return spell.kind === 'partner' ? partnerSpellMult(caster.fusion) : 1;
   }
 
-  function refuse(cs: CasterState, why: Refusal): void { cs.lastRefusal = why; }
+  function refuse(cs: CasterState, why: Refusal): void { cs.lastRefusal = why; cs.refusals++; }
 
   /**
    * Quality pass 16: the caster's skill-tree modifiers for this spell (skills/resolver.ts). An element or partner cast reads
@@ -92,7 +95,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
     if (!id) { refuse(cs, 'not-equipped'); return; }
     const spell = spells.get(id);
     if (!spell) { refuse(cs, 'unknown'); return; }
-    if (spell.mind === 'slowTime') { refuse(cs, 'shape'); return; }   // slow-time is the focus trigger, not a slot cast
+    if (spell.mind === 'slowTime') return;   // held, not cast: stepCaster reads the held button as the focus trigger (lane/open-fire)
     const blocked = castBlocker(a, cs, spell, lo, IMPLEMENTED_SHAPES);
     if (blocked) { refuse(cs, blocked); return; }
     let target: AdventureActor | null = null;
@@ -172,6 +175,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
 
   function stepCaster(ctx: AdventureStepContext, a: AdventureActor, input: MoveInput, dt: number): void {
     const cs = casterOf(a.id);
+    noteCaster(a, cs);   // lane/fight-moves: the body casts it (combat/fightLook.ts)
     const adt = dt * ctx.timeScaleOf(a.id);
     for (const [k, v] of cs.cooldowns) { const n = v - adt; if (n <= 0) cs.cooldowns.delete(k); else cs.cooldowns.set(k, n); }
     const alive = a.stats.hp.cur > 0;
@@ -181,7 +185,13 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
     // Slow-time: held focus, if known. Starts only with enough energy to hold it a beat; drains while held.
     const lo = loadoutOf(a);
     const knowsSlow = !!slowTimeId && !!lo?.known.includes(slowTimeId);
-    if (input.focusHeld && knowsSlow && alive && a.stunSec <= 0) {
+    // lane/open-fire: CAST held with slow-time in the selected slot is the focus trigger too. The story puts it in a slot (chapter.ts
+    // learn), where every press used to be refused with nothing said.
+    const focus = input.focusHeld || (input.magicHeld && knowsSlow && lo!.equipped[cs.slot] === slowTimeId);
+    if (input.focusHeld && !knowsSlow && !cs.focusWas) refuse(cs, 'unknown');
+    cs.focusWas = input.focusHeld;
+    if (!focus) cs.focusShort = false;
+    if (focus && knowsSlow && alive && a.stunSec <= 0) {
       const spell = spells.get(slowTimeId!)!;
       if (!cs.slowActive) {
         if ((cs.cooldowns.get(spell.id) ?? 0) <= 0 && spendPool(a.stats.energy, spell.energyCost)) {
@@ -189,7 +199,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
           const perSec = (spell.channelPerSec ?? 1) * modsOf(ctx, a, spell).focusDrain;
           ctx.bus.emit('time:scale', { byId: a.id, world: SLOW_TIME.world, self: SLOW_TIME.self, sec: a.stats.energy.cur / Math.max(1e-6, perSec) });
           ctx.bus.emit('spell:cast', { actorId: a.id, spellId: spell.id, element: null });
-        } else if (!(cs.cooldowns.get(spell.id) ?? 0)) refuse(cs, 'energy');
+        } else if (!cs.focusShort) { cs.focusShort = true; refuse(cs, 'energy'); }   // once per hold
       } else {
         const need = (spell.channelPerSec ?? 0) * dt * modsOf(ctx, a, spell).focusDrain;   // the drain runs on real time: slow-time is not cheaper for being slow
         if (a.stats.energy.cur > need) a.stats.energy.cur -= need;
@@ -245,6 +255,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
     selectedSlot(id) { return casters.get(id)?.slot ?? 0; },
     cooldownOf(id, spellId) { return casters.get(id)?.cooldowns.get(spellId) ?? 0; },
     lastRefusal(id) { return casters.get(id)?.lastRefusal ?? null; },
+    refusalsOf(id) { return casters.get(id)?.refusals ?? 0; },
     holdingOf(id) { return casters.get(id)?.holding ?? null; },
     slowTimeActive(id) { return casters.get(id)?.slowActive ?? false; },
     adopt(id, c) {
