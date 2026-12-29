@@ -43,7 +43,7 @@ import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { buildCoastWorld, COAST_DEEP_WATER_TURN_BACK, WaterEdge } from '@/lib/adventure/coast/zoneWorld';
 import { COAST_RICH_GROUND } from '@/lib/adventure/coast/zoneDressing';
 import { COAST_ASSET_DETAIL } from '@/lib/adventure/coast/zoneAssets';
-import { COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
+import { COAST_POSTS_IN_DECK, COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
 import {
   COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, terrainY, zonePieces,
 } from '@/lib/adventure/coast/zoneLayout';
@@ -303,6 +303,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
+    ride.groundAt = (x, z) => world.source.groundY(x, z);   // quality wave 16: where a turned-back pair is put down
     // solidAir, flow: lane/travel; the loadout and the targets: world-change (its buttons name its four spells) before open-fire
     const host = new AdventureHost({ world: showGround(world.source, 'coast'), save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf(), solidAir: true, ...(travelFlowOn() ? { flow: () => true } : {}), ...(changeField ? { loadout: lentLoadout() } : showMovesOn() ? { loadout: storySpells() } : {}) });
 
@@ -318,7 +319,7 @@ export const CoastZoneMode: ModeDefinition = {
       return light ? { light } : {};
     })() : null;
     const assetDetail = feel('coast.assetDetail', COAST_ASSET_DETAIL) >= 0.5;
-    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail, oneFar: worldChangeOn() });
+    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail, oneFar: worldChangeOn(), postsInDeck: feel('coast.postsInDeck', COAST_POSTS_IN_DECK) >= 0.5 });
     mountZoneHaze(scene, 'coast');   // the depth pass, phase 8 (look.zoneHaze; 0 = the mood's haze, today)
     await breathe();
     const streamer = new ZoneStreamer({
@@ -435,6 +436,8 @@ export const CoastZoneMode: ModeDefinition = {
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
     // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
     const riding = S.ride.after(me);
+    // quality wave 16: a flying mount is kept inside the zone (the zone's edge is a wall on the ground, not in the air)
+    if (riding && h.partnerActor) S.ride.fence(me, h.partnerActor);
     if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
     const turnedBack = S.edge.hold(me, edgeOn && !riding && me.state !== 'flight');   // lane/travel: a flyer crosses the sea
     S.travel?.frame();

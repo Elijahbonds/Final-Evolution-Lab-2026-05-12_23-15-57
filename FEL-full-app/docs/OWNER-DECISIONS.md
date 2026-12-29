@@ -3845,3 +3845,17 @@ What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-c
   coach-training wording is live on the guardian's screen and that date is set: the owner's step (the four go-live steps in
   `lib/consent/guardianGate.ts`). No agent sets it.
 - Under-13 rules and the party text rules are unchanged.
+
+## Eight answers on the quality waves (owner, 2026-12-28, by multiple choice)
+
+1. **Fix both child-safety gaps now**, in a small branch of their own off `lane/finish-release`: a coach thread must not open before
+   guardian consent, and party activity free text must not reach teens (`docs/DESIGN-CREWS-SOCIAL.md` section 7, findings 1 and 2).
+2. **The muscle map's coach rows are for verified adults only.** Under-18s keep a device-only map (the 2026-10-07 rule stands).
+3. **The Mirror camera is adults only** (plan item #43). The rule is built; it takes effect when `MIRROR_CAMERA_ADULTS_ONLY` is set
+   on the server, which is the owner's step (it changes production behaviour).
+4. **Mac Mini Autopilot overlap: not sure.** Check the remote branches for overlapping files after the next push and fetch.
+5. **An element advantage counts once against an aura**, not twice.
+6. **Keep the iPhone level-check button** in the capture guide (asks only on a tap). This replaces pass 6's "never prompt".
+7. **Arena streaming (#55) means late dressing:** the playable arena first, scenery and props just after. Measure first, switch off.
+8. **World Events and their props stay on one switch** (`city.worldEvents`).
+

@@ -39,6 +39,7 @@ import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { RebindPanel } from '@/components/adventure/RebindPanel';
 import { SkillTreeEntry } from '@/components/adventure/skill-tree-entry';   // quality pass 16 (advSkills.trees, ships 0)
+import { SideStoryEnd, SideStoryTracker, useSideEnding } from '@/components/adventure/SideStories';   // quality pass 30 (advStory.sideStories, ships 0: draws nothing)
 import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
@@ -72,6 +73,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   const [saveWhere, setSaveWhere] = useState<SaveWhere | null>(null);
   useEffect(() => { try { setExit(storyExitFor(withOrigin('story', window.location.search, Date.now()))); } catch { /* Play */ } }, []);
   const ui = useSyncExternalStore(storyUi.subscribe, storyUi.getSnapshot, storyUi.getSnapshot);
+  const sideEnd = useSideEnding();   // quality pass 30: a finished side story's card (always null with advStory.sideStories at 0)
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);
   useEffect(() => { setTitleCard(storyTitleCardOn()); }, []);
@@ -214,6 +216,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
           {ui.mirror && <p className="max-w-md text-center text-[12px] text-fel-white-50">Mirror: real punches, kicks, guards and slips charge your special (estimated engagement, never a measurement). Never required.</p>}
           {rebind ? <RebindPanel onSaved={() => storyUi.command.reloadBindings()} /> : <Controls />}
           <SkillTreeEntry />
+          <SideStoryTracker />
           <div className="flex items-center gap-3">
             {back}
             <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
@@ -226,8 +229,9 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
       {gate === 'ready' && playing && ui.ending && !ui.dialogue && (
         <StoryEndCard ending={ui.ending} exit={exit} onExplore={() => storyUi.command.dismissEnding()} />
       )}
+      {gate === 'ready' && playing && !ui.ending && !ui.dialogue && <SideStoryEnd ending={sideEnd} exit={exit} />}
       {phase === 'error' && <p className="absolute left-3 top-3 z-20 text-red-400">{err}</p>}
-      {touch && busRef.current && playing && !ui.dialogue && !ui.ending && (
+      {touch && busRef.current && playing && !ui.dialogue && !ui.ending && !sideEnd && (
         <>
           <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />
           <AdventureRadial bus={busRef.current} />

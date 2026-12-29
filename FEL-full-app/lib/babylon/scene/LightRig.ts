@@ -509,8 +509,14 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
 
 /** Floor materials that would render black. Run once after each model load. */
 export function liftBlackMaterials(scene: Scene): number {
+  return liftBlackMaterialsOf(scene, scene.meshes as AbstractMesh[]);
+}
+
+/** The same lift, for the meshes named and no others (quality pass 30, #55: dressing that a pilot mode builds after READY
+ *  missed the harness's one pass over the scene, so it is given the same pass as it lands; lateDressing.ts). */
+export function liftBlackMaterialsOf(scene: Scene, meshes: readonly AbstractMesh[]): number {
   let fixed = 0;
-  for (const mesh of scene.meshes as AbstractMesh[]) {
+  for (const mesh of meshes) {
     const m = mesh.material as (PBRMaterial & StandardMaterial) | null;
     if (!m) continue;
     const albedo: Color3 | undefined = (m as PBRMaterial).albedoColor ?? (m as StandardMaterial).diffuseColor;

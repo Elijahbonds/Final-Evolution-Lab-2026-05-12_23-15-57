@@ -22,6 +22,7 @@ import { combatBars2On } from '@/lib/babylon/combat/supers';
 import { setBrLink } from '@/lib/net/br/current';
 import type { BrLink } from '@/lib/net/br/attach';
 import { joinFromUrl, Lobby, NoServer, OnlineEnding, OnlineHud, OnlineOffers, useBrOnline } from './online';   // lane/br-online
+import { FightEnds } from '@/components/adventure/FightEnds';   // quality pass 30 (advWin.result, ships 0: draws nothing)
 
 /** The route's name, as app/play/adventure-br/page.tsx titles it. */
 export const ADVENTURE_BR_TITLE = 'Adventure Battle Royale';
@@ -216,6 +217,8 @@ function EndScreen({ r, online }: { r: BRResult; online: React.ReactNode }) {
       <div className="flex gap-6 text-sm">
         <span><b>{r.kos}</b> KO</span><span><b>{r.damage}</b> DAMAGE</span><span><b>{mins}:{secs}</b> SURVIVED</span>
       </div>
+      {/* quality pass 30 (advWin.result, ships 0): how the fights you ended went; nothing while no result was recorded */}
+      <FightEnds className="w-full max-w-xs" />
       {online ?? <>
       <p className="text-[12px] text-fel-white-50">Offline match · nothing found in a match carries out of it · no rewards yet</p>
       <button type="button" onClick={() => { try { window.location.reload(); } catch { /* fine */ } }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">PLAY AGAIN</button>
