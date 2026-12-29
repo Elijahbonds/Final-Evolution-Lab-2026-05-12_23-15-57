@@ -86,7 +86,7 @@ const bottomsUp: Builder = (scene, sk) => {
  *  with the back to it and the rope over the shoulders (stand), or seated on a bench with the back to it (seat) — the spine
  *  curls the rib cage down toward the hips, a beat, and unrolls. */
 function cableCrunch(name: string, how: 'kneel' | 'stand' | 'seat'): Builder {
-  const rope: Pair = how === 'kneel' ? { Left: [0.12, 0.18, 0.04], Right: [-0.12, 0.18, 0.04] } : { Left: [0.14, 0.04, 0.10], Right: [-0.14, 0.04, 0.10] };
+  const rope: Pair = how === 'kneel' ? { Left: [0.12, 0.18, 0.04], Right: [-0.12, 0.18, 0.04] } : { Left: [0.05, 0.03, 0.14], Right: [-0.05, 0.03, 0.14] };
   const poles = how === 'kneel' ? bothDir(0.6, 0, 0.8) : bothDir(0.6, -0.6, 0.4);
   const p = (u: number): Pose => {
     const bones: Record<string, Deg3> = { Hips: [(how === 'stand' ? 12 : how === 'kneel' ? 8 : 4) * u, 0, 0], Spine: [24 * u, 0, 0], Spine1: [22 * u, 0, 0], Neck: [12 * u, 0, 0] };
