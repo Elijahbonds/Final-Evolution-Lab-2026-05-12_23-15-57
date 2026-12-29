@@ -33,20 +33,21 @@ def hung(d, m, name):
     for i, ((nm, r), ch) in enumerate(zip(m['row'], m['chart'])):
         if nm in edge and abs(ch) < 7e-4: on[w[i]].add(edge[nm])
     return dict(name=name, P=skin(m['P'][f], m['W'][f], d.M), Fw=F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])], w=np.arange(n), on=on)
-def known(d, f):
-    """The drape with its weights learnt (make.py keeps the bare drape), kept beside it."""
+def known(d, f, under=None):
+    """The drape with its weights learnt (make.py keeps the bare drape), kept beside it. A shirt's tail rides on the shorts, as the tailor has it."""
     w = f[:-4] + '.learnt'
     if os.path.exists(w) and os.path.getmtime(w) >= os.path.getmtime(f): return pickle.load(open(w, 'rb'))
-    g = pickle.load(open(f, 'rb')); learn(d, g); pickle.dump(g, open(w, 'wb'), -1); return g
+    g = pickle.load(open(f, 'rb')); learn(d, g); under and ride(g, under); pickle.dump(g, open(w, 'wb'), -1); return g
 def rival_clothes(r, who, work, size):
     """r: the body as cloth.Dress holds it. → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
     name = who['id']; w = dict(json.load(open(f'{work}/prints/wear.json'))[name]); woman = w['sex'] == 'female'; base = 'cast_one' if woman else 'hero_one'; d = wearer(base); b = r.b; assert (d.b['idx'] == b['idx']).all(), 'the two bodies are not the same net'
     r = copy.copy(d); r.b = {**d.b, 'p': b['p'], 'W': b['W'], 'rig': b['rig']}; w_ = d.b['weld']; F, _, r.R, r.W, _ = compact(w_[b['idx']], *r._welded(w_)); assert (F == d.F).all()      # his body in the words of the one it was draped on: the same points, sewn together the same way
-    top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = w['jersey']; g = {k: known(d, f'{work}/{base}.{k}.sim') for k in (top, 'shorts')}; raw = {k: nets_of(d, g[k], k, work, base) for k in g}; out = {}
+    top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = w['jersey']; g = {'shorts': known(d, f'{work}/{base}.shorts.sim')}; g = {top: known(d, f'{work}/{base}.{top}.sim', g['shorts']), **g}; raw = {k: nets_of(d, g[k], k, work, base) for k in g}; out = {}
     for k in g: g[k]['shape'] = raw[k][0]['shape']
     for i, tier in enumerate(('desk', 'phone')):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
+        room_for_arms(r, m[top])
         clear(r, m['shorts'], .004 if i == 0 else .006)
         lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
