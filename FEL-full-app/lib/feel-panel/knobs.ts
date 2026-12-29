@@ -6308,6 +6308,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Quality plan Q22. On, from 1280 px up: the tab pages are 1200 px wide like the top bar; on Train the Measure list is two columns and Program sits beside Learn; on Profile stats sit beside badges and squad beside highlights. Phones, tablets and narrower windows do not change. Off: one column. Read when the page loads.',
   },
   {
+    // quality plan Q16 (phase 1): ships 0 until the owner has looked at the pictures; 0 = every text size as written
+    id: 'ui.typeSnap', label: 'Pages: text sizes off the type scale (13, 12.5, 15, 13.5, 18, 22 px and four more) drawn at the nearest scale size (1) / as written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts TYPE_SNAP',
+    hint: 'Quality plan Q16. On: outside games, 3D places and tools, 345 pieces of text in ten odd sizes are drawn at 12, 14, 16 or 20 px, the sizes of the type scale: 13 becomes 14, 12.5 becomes 12, 15 becomes 16, 18 and 22 become 20. Off: as written. Applies as soon as it is moved.',
+  },
+  {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
     source: 'lib/ui/inGameKit.ts END_ACTIONS_MORE',

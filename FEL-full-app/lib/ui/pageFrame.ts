@@ -46,3 +46,25 @@ export const DESK_SPANS = {
   profile: 'xl:[&>#stats]:col-span-6 xl:[&>#badges]:col-span-6 xl:[&>#squad]:col-span-6 xl:[&>#highlights]:col-span-6',
   play: '',
 } as const;
+
+// ── Q16: text sizes on the type scale ───────────────────────────────────────────────────────────────────────────────────
+// The type scale (lib/design/type.ts) is 12, 14, 16, 20, 30 / 36 and 44 / 64 px. Measured 2026-12-29 on the pages outside games,
+// developer pages and the studio tools: 345 uses of ten sizes that are not on it (13 px 134 times, 12.5 px 81, 15 px 36,
+// 13.5 px 33, 18 px 26, 22 px 16, 21 px 9, 19 px 5, 17 px 4, 14.5 px 1).
+// Knob `ui.typeSnap`. 1: on those pages each of the ten is drawn at the nearest size of the scale (a tie goes up, and nothing
+// goes under 12). It is done in one place, app/theme.css, under html[data-fel-type-snap] (components/shell/type-snap.tsx sets
+// it), so the owner can look at the whole app both ways before 345 class names are rewritten. 0: every size as written.
+/** ui.typeSnap: 1 = off-scale text sizes drawn at the nearest scale size on pages outside games; 0 = as written. */
+export const TYPE_SNAP = 0;
+export const typeSnapOn = (): boolean => feel('ui.typeSnap', TYPE_SNAP) >= 0.5;
+/** off-scale px → the scale's px. app/theme.css carries one rule per row (tests/quality/type-snap.test.ts holds the two together). */
+export const TYPE_SNAP_PX: Readonly<Record<string, number>> = {
+  '12.5': 12, '13': 14, '13.5': 14, '14.5': 14, '15': 16, '17': 16, '18': 20, '19': 20, '21': 20, '22': 20,
+};
+/** Where the snap may apply: never inside a game, a place you walk around, a developer page or a studio tool. Pure. */
+export function typeSnapPath(pathname: string | null | undefined): boolean {
+  const p = pathname ?? '';
+  if (/^\/play\/.+/.test(p)) return false;                       // a running game or a 3D place (the Play tab itself is /play)
+  if (/^\/(dev|studio|screen|controller|host|join)(\/|$)/.test(p)) return false;   // tools, the TV stage and the phone pad
+  return true;
+}
