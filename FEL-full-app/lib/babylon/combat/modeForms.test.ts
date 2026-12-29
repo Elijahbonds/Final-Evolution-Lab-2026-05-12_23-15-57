@@ -19,9 +19,10 @@ import { STRIKE_READS } from './strikeReads';
 const on = (id: string): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 1); };
 afterEach(() => { for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) resetFeelOverride(id); setFeelUser(false); });
 
-describe('off until the owner has seen the film', () => {
-  it('both knobs are 0, and at 0 nothing steps and no dodge changes its clip', () => {
-    expect([MODE_STRIKES_V1, MODE_DODGES_V1]).toEqual([0, 0]);
+describe('on by the owner (2026-12-29), with a way back', () => {
+  it('both knobs are 1; at 0 nothing steps and no dodge changes its clip', () => {
+    expect([MODE_STRIKES_V1, MODE_DODGES_V1]).toEqual([1, 1]); expect(evadeWay(1, 0, 0)).toBeCloseTo(Math.PI / 2);
+    for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 0); }
     expect(evadeWay(1, 0, 0)).toBeUndefined();
     expect(reachDist({ x: 0, z: 0 }, { x: 0, z: 1.2 }, 2)).toBeUndefined();
   });

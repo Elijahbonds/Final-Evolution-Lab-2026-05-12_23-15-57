@@ -1,5 +1,13 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-29: SWITCHED ON: the new strikes and dodges in the horde, versus, mixed, Showdown and Duel (the commit that carries this note; CI: see its check on GitHub)
+
+`combat.modeStrikesV1` and `combat.modeDodgesV1` 0 -> 1: constant, knob row, panel page and test together, nothing else, so it can be taken back alone (or set both to 0). The owner said yes in this lane's
+own session on 2026-12-29, after the numbers and the film below. **For the coordinator:** please enter it in `docs/OWNER-DECISIONS.md`. The code before it, `5bf6d057`, is green on GitHub to the end.
+Still open, and said to the owner before the yes: a real phone, the frame time in these modes, the horde past its third wave. `combat.lockFeet` stays 0.
+
+---
+
 ## 2026-12-29: new strikes and dodges in the horde, versus, mixed, Showdown and Duel, OFF behind two switches (the commit that carries this note; CI: see its check on GitHub)
 
 **CI:** the switch-on for the Adventure, `611243ead`, is green on GitHub to the end.
