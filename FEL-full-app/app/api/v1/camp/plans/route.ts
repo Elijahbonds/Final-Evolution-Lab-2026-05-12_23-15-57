@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { CURRICULUM_VERSION, lessonByRef } from '@/lib/curriculum/blueprint';
 import { needsGuardianConsent } from '@/lib/camp/certification';
 import { currentUserId, bad, requirePaidFacilitator } from '@/lib/camp/server';
+import { rosterIdsWhere, NOT_ON_ROSTER } from '@/lib/coach/rosterLookup';
 
 /** GET /api/v1/camp/plans — plans I facilitate and plans where I am the mentee. */
 export async function GET() {
@@ -71,8 +72,12 @@ export async function POST(req: NextRequest) {
   const goalText = String(body.goalText ?? '').trim().slice(0, 500);
   if (!menteeId || !goalText) return bad('mentee_and_goal_required');
   if (menteeId === userId) return bad('cannot_mentor_self');
-  const mentee = await prisma.user.findUnique({ where: { id: menteeId }, select: { id: true } });
-  if (!mentee) return bad('mentee_not_found', 404);
+  // SAFETY FIX (owner 2026-12-28): the plan is a CoachingProgram, and a program opens a message thread. This took ANY
+  // user id. It now takes only an athlete on this facilitator's LIVE roster (a CoachClient row, not ended: they joined
+  // through the invite, where the age and guardian gate runs), the rule POST /api/coach/programs has had since
+  // 2026-10-06 (lib/coach/rosterLookup.ts). An id that is not on it gets one answer, account or no account.
+  const link = await prisma.coachClient.findFirst({ where: rosterIdsWhere(userId, [menteeId]), select: { clientId: true } });
+  if (!link || link.clientId !== menteeId) return bad(NOT_ON_ROSTER, 404);
   const tags = Array.isArray(body.tags) ? body.tags.map(String).slice(0, 12) : [];
   const linked = (Array.isArray(body.linkedModuleKeys) ? body.linkedModuleKeys.map(String) : [])
     .filter((ref: string) => /^[a-z0-9-]+\/[a-z0-9]+$/.test(ref)).slice(0, 12);
