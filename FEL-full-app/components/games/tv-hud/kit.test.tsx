@@ -21,6 +21,7 @@ import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
   COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_BUTTON_FOCUS, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  HUD_SHEET_MIN_STAGE_PX,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -320,6 +321,22 @@ describe('HudSheet and HudCountdown', () => {
     const z = Number(/z-\[(\d+)\]/.exec(html(h(HudSheet, { label: 'x', title: 'x' }, 'a')))![1]);
     expect(z).toBeGreaterThan(21); expect(z).toBeLessThan(30);
   });
+  it('a sheet for a stage shorter than itself covers the screen, over the shell\'s header (z 40); every other sheet is the stage\'s, as it was', () => {
+    const stage = html(h(HudSheet, { label: 'x', title: 'x' }, 'a'));
+    const screen = html(h(HudSheet, { label: 'x', title: 'x', screen: true }, 'a'));
+    expect(stage).toMatch(/^<div data-hud-sheet="" class="absolute inset-0 z-\[25\] /);
+    expect(screen).toMatch(/^<div data-hud-sheet="screen" class="fixed inset-0 z-\[60\] /);
+    // nothing else differs: the same card, the same padding
+    expect(screen.replace('data-hud-sheet="screen" class="fixed inset-0 z-[60] ', 'data-hud-sheet="" class="absolute inset-0 z-[25] ')).toBe(stage);
+    expect(html(h(HudSheet, { label: 'x', title: 'x', screen: false }, 'a'))).toBe(stage);
+    // the least stage that shows the title and three actions: 64 + 16 around the card, 40 of padding, 14 + 4 + 36, 12, 3 x 48 + 2 x 8
+    expect(HUD_SHEET_MIN_STAGE_PX).toBe(64 + 16 + 40 + 14 + 4 + 36 + 12 + 3 * HUD_TAP_MIN_PX + 2 * 8);
+    // the pause hands it down, and only when asked
+    const paused = (screen?: boolean) => html(h(PauseSheet, { onResume: () => {}, actions: { restart: () => {}, quit: () => {} }, kit: { modeId: 'who_scene_it', title: 'SPOT THE SCENE', accent: 'var(--fel-cyan)', screen } }));
+    expect(paused(true)).toContain('data-hud-sheet="screen"');
+    expect(paused(false)).toContain('data-hud-sheet=""');
+    expect(paused()).toContain('data-hud-sheet=""');
+  });
   it('the countdown: the number, then GO! in the mode\'s colour', () => {
     expect(html(h(HudCountdown, { value: 3, accent: '#ffb36b' }))).toMatch(/data-hud-countdown="count"[^>]*>3<\/div>$/);
     expect(html(h(HudCountdown, { value: 3, accent: '#ffb36b' }))).not.toContain('#ffb36b');
@@ -389,7 +406,7 @@ describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the 
   });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
-      for (const m of ['karate', 'tennis', 'who_scene_it']) {   // was karate / tennis / velocitykart until the kart joined the list (2026-12-27)
+      for (const m of ['tennis', 'sprint', 'brainbrawl']) {   // was karate / tennis / who_scene_it until those two joined the list (2026-12-29); before that the kart (2026-12-27)
         expect(inGameKitFor(m), m).toBe(false);
         expect(card(m, 'paused'), m).toContain(PAUSED_HEADLINE);
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');

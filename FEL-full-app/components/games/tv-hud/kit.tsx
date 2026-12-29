@@ -182,7 +182,13 @@ export const HUD_SHEET_ATTR = 'data-hud-sheet';
  * sideways screen it ends 56 px up, over the shell's bottom-centre buttons. A desktop or TV keeps the 64 px at the top: the
  * shell's buttons are along the top there (seen at 1440 x 900: with 16 px the card's edge ran under them).
  */
-export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, className = '', ...rest }: {
+/** The least stage height, in px, at which the sheet's title and three actions are all on screen without scrolling: 64 px above the
+ *  card and 16 under it, the card's 40 px of padding, the eyebrow and the title (14 + 4 + 36), 12, three 48 px buttons 8 px apart. */
+export const HUD_SHEET_MIN_STAGE_PX = 346;
+/** Where the sheet is anchored: its stage (every mode), or the whole screen for a host whose stage is shorter than the sheet. */
+const SHEET_PLACE = { stage: 'absolute inset-0 z-[25]', screen: 'fixed inset-0 z-[60]' } as const;
+
+export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, screen = false, className = '', ...rest }: {
   title: ReactNode;
   eyebrow?: ReactNode;
   accent?: string;
@@ -194,14 +200,17 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   /** The dialog's accessible name. */
   label: string;
   className?: string;
+  /** Cover the whole screen, not the stage: for a stage shorter than HUD_SHEET_MIN_STAGE_PX (Spot the Scene on an upright phone,
+   *  232 px), where the sheet could only scroll inside a strip. Off (every other host): the sheet is the stage's, as it was. */
+  screen?: boolean;
   'data-pause-sheet'?: boolean;
   /** The end screen's More sheet (components/games/end-screen). */
   'data-end-more'?: boolean;
 }) {
   const accentStyle: CSSProperties | undefined = accent ? { color: accent } : undefined;
   return (
-    <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
-      className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
+    <div {...{ [HUD_SHEET_ATTR]: screen ? 'screen' : '' }} {...rest}
+      className={`${SHEET_PLACE[screen ? 'screen' : 'stage']} flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
       {/* overflow-y-auto (pictured 2026-12-27): Spot the Scene's stage is 232 px tall on an upright phone, shorter than the title and
           three buttons; the card scrolls there so Restart and Quit can be reached. Where the card fits, nothing changes. */}
       <div role="dialog" aria-modal="true" aria-label={label}
