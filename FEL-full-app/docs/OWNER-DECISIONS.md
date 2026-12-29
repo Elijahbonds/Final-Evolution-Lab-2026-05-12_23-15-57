@@ -3738,3 +3738,5 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 
 Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
 A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
+
+**Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.

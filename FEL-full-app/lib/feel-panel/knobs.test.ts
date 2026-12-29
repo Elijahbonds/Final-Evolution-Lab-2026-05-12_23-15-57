@@ -1535,9 +1535,9 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
-  it('magic and strikes ship 1 (owner, 2026-12-28), the fight modes 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
+  it('magic, strikes and the four fight modes ship 1 (owner, 2026-12-28 and 29), the endless horde 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Magic · effects');
-    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 0], ['fx.amount', 1]]);
+    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 1], ['fx.hordeOne', 0], ['fx.amount', 1]]);
     for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
   });
 });

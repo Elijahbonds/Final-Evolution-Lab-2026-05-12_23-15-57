@@ -5980,7 +5980,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
-  // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28); the fight modes OFF until the owner has seen their film ──
+  // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28), the fight modes ON (owner, 2026-12-29) ──
   {
     id: 'fx.magicOne', label: 'Magic: spells with a charge, a flight, a landing and a mark, one shape an element (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_MAGIC_ONE',
@@ -5992,14 +5992,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Adventure and Battle Royale. Gold for a hit, steel for a guard, cyan for a slip, stars for a fall. What enemies throw is a black heart in crimson thorns. The warning circles stay on top. 0 = the same sparks for all of them.',
   },
   {
-    id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
-    hint: 'Karate, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they have now.',
+    hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
+  },
+  {
+    id: 'fx.hordeOne', label: 'Karate, the endless horde: the same shapes for hits (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_HORDE_ONE',
+    hint: 'Waits for the owner to see it filmed with a crowd of rivals. 0 = the star and the sparks.',
   },
   {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
-    hint: 'Works with the three switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
+    hint: 'Works with the switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
   },
   // ── group sessions (owner 2026-12-26: "Make my training sessions in the app group sessions"; docs/GROUP-SESSIONS-PLAN.md) ──
   // The switch ships 0. The three timings are FIRST VALUES nobody has felt: the owner gave the two 25-minute blocks and
