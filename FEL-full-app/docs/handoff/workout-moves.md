@@ -2,6 +2,17 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, sixteenth entry: the sprint start, the approach jumps, and 21 loops back on the floor-contact pass
+
+**What a player notices.** The two-point start's drive steps push off their own spots (a foot was dragged 57 cm and went 14 cm through the floor: 7 cm and none now). The two-step approach jump: 29 -> 8 cm of slide, no jerk; the three-step
+24 -> 6. The sled push 32 -> 6. The barbell cleans, snatches and the clean and press, and the wall drive, are clean. The lateral bound is framed as a travelling loop, wide enough to keep the head in.
+
+**How.** 21 loops no longer need to be left out of the contact pass (`exerciseKeep.ts` 224 -> 203): the two-point start by its new steps, the other 20 as they are. Each was compared with itself fault by fault: none worse, eight better.
+**Lists:** form 351 -> 345, motion 61. Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** the two-point start's last drive step lands at 1.35 -> 1.46 s.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, fifteenth entry: Neck Press lights the neck and is for adults only; Leg Lift lights the abs
 
 Owner, 2026-12-29: both muscle labels, and Neck Press adults only (18+). In `scripts/library/ownerEntries.ts` and the two seed files. Neck Press: chest, shoulders, triceps -> neck. Leg Lift: glutes, hamstrings -> abs, still open

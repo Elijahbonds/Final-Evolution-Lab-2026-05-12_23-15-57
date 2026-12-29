@@ -4,8 +4,8 @@
 export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop' | 'over' | 'flip' | 'jerk' | 'kick';
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
-export const KEEP_CEILING = 224;
-export const FORM_CEILING = 351;
+export const KEEP_CEILING = 203;
+export const FORM_CEILING = 345;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
   ex_carry: { footSlide: 0.427 },
@@ -231,20 +231,19 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_calf_raise_step_sl: { floatSec: 0.5 },
   ex_spiderman_pushup: { footSlide: 0.088 },
   ex_jump_hands_hips: { footSlide: 0.064 },
-  ex_wall_drive: { footSlide: 0.046 },
   ex_wall_march: { footSlide: 0.063, jerk: 25.067 },
   ex_decel_three: { footSlide: 0.464, sink: 0.186, over: 16.296, flip: 31.979, jerk: 26.986, kick: 0.328 },
   ex_t_drill: { footSlide: 0.683, jerk: 24.227 },
   ex_wake_up: { footSlide: 0.067 },
   ex_approach_one: { footSlide: 0.103, over: 11.749 },
   ex_approach_two: { footSlide: 0.103, over: 13.693 },
-  ex_approach_jump_one_step: { footSlide: 0.09, over: 13.693 },
-  ex_approach_jump_two_step: { footSlide: 0.291, sink: 0.062, over: 20.283, jerk: 67.31 },
-  ex_approach_jump_three_step: { footSlide: 0.243 },
+  ex_approach_jump_one_step: { footSlide: 0.09, over: 13.572 },
+  ex_approach_jump_two_step: { footSlide: 0.081, sink: 0.049, over: 13.091 },
+  ex_approach_jump_three_step: { footSlide: 0.064 },
   ex_approach_jump_one_foot: { footSlide: 0.064 },
   ex_sl_hop_stick: { footSlide: 0.101 },
   ex_lateral_hop_stick: { footSlide: 0.231 },
-  ex_two_point_start: { footSlide: 0.565, sink: 0.142, floatSec: 0.9, over: 15.67 },
+  ex_two_point_start: { footSlide: 0.067, floatSec: 0.767 },
   ex_decel_stick: { footSlide: 0.158, jerk: 21.983 },
   ex_jump_stop: { footSlide: 0.157, over: 10.416 },
   ex_lateral_skip: { footSlide: 0.131 },
@@ -273,13 +272,8 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_bench_leg_pull_in: { prop: 0.057 },
   ex_seated_leg_tuck: { prop: 0.061 },
   ex_cocoon: { floatSec: 1.567 },
-  ex_bb_clean: { footSlide: 0.041 },
-  ex_bb_power_clean: { footSlide: 0.041 },
   ex_bb_split_clean: { footSlide: 0.22 },
-  ex_bb_clean_press: { footSlide: 0.041 },
   ex_bb_clean_jerk: { footSlide: 0.084 },
-  ex_bb_snatch: { footSlide: 0.041 },
-  ex_bb_power_snatch: { footSlide: 0.041 },
   ex_bb_split_snatch: { footSlide: 0.22 },
   ex_bb_snatch_balance: { footSlide: 0.053 },
   ex_rebound_chin: { footSlide: 0.105, over: 10.949, jerk: 48.781 },
@@ -292,7 +286,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_ankle_unlock: { footSlide: 0.226 },
   ex_lying_db_curl: { prop: 0.099, over: 13.045 },
   ex_heel_kick_jump: { footSlide: 0.055 },
-  ex_sled_push: { footSlide: 0.323 },
+  ex_sled_push: { footSlide: 0.056 },
   ex_sled_drag_back: { footSlide: 0.169 },
   ex_sled_overhead_back: { footSlide: 0.303 },
   ex_dancer_stretch: { over: 16.224 },
