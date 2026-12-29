@@ -72,6 +72,14 @@ type SwingMemo = { side: Vector3; stamp: number };
 const swingMemo = new WeakMap<TransformNode, SwingMemo>();
 /** Forget an arm's last drawn elbow side (the reach let go; the next solve starts free). */
 export function forgetElbowSwing(arm: ArmChain): void { swingMemo.delete(arm.shoulder); }
+/** The same limit for an arm that may be held out straight (the slam, 178 degrees at the elbow). There "which way the elbow points" is noise, and the limiter below, which keeps it, rolled the whole arm 80 to 148 degrees in a frame.
+ *  Here the roll about the shoulder's line to the hand is read off the whole upper arm instead: `was` is its local rotation as last drawn, `most` the roll one frame may add (radians). The hand stays where it is. */
+export function limitArmRoll(arm: ArmChain, was: Quaternion, most: number): void {
+  const q = arm.shoulder.rotationQuaternion, parent = arm.shoulder.parent as TransformNode | null; if (!q) return; for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true);
+  const axis = arm.hand.getAbsolutePosition().subtract(arm.shoulder.getAbsolutePosition()); if (parent) Vector3.TransformNormalToRef(axis, Matrix.Invert(parent.getWorldMatrix()), axis); if (axis.lengthSquared() < 1e-8) return; axis.normalize();
+  const d = was.multiply(Quaternion.Inverse(q)); let roll = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w); if (roll > Math.PI) roll -= 2 * Math.PI; else if (roll < -Math.PI) roll += 2 * Math.PI; if (Math.abs(roll) <= most) return;
+  Quaternion.RotationAxis(axis, roll - Math.sign(roll) * most).multiplyToRef(q, q); q.normalize(); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true);
+}
 /** Call right after solving `arm`: limit the elbow's swing round the shoulder→hand line to `rateDeg`/s. `stamp` counts drawn
  *  frames (a gap of more than one frame starts free). */
 export function limitElbowSwing(arm: ArmChain, dt: number, stamp: number, rateDeg: number): void {
