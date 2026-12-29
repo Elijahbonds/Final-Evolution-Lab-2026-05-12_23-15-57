@@ -838,6 +838,11 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   scene.onAfterRenderObservable.addOnce(run);
 }
 
+/** Where a body's joints are (world metres), and whether any of them has gone further than a cloth's own gap. */
+const MOVED_M = 0.004;
+function jointsNow(body: Mesh): number[] { const out: number[] = []; for (const b of body.skeleton?.bones ?? []) { const p = b.getTransformNode()?.getAbsolutePosition(); if (p) out.push(p.x, p.y, p.z); } if (!out.length) { const p = body.getAbsolutePosition(); out.push(p.x, p.y, p.z); } return out; }
+const jointsMoved = (a: number[], b: number[]): boolean => a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > MOVED_M);
+
 /** Mask now (the skeleton must hold a pose — after a render). Returns the result, or null when nothing could be measured. */
 export function maskBodyNow(body: Mesh, meshes: AbstractMesh[], why?: Record<string, number>): MaskResult | null {
   // RUNUP-STALL-5: the fitting's steps, run to the end in this call (exactly the work, and the order, it always did)
@@ -856,10 +861,15 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   const meta = body.metadata as typeof md;
   if (isShrunk(body)) return null;   // mid spawn-in: the margins are world metres and the body is millimetres tall (see isShrunk)
   const bodySkin = skinnedWorld(body); if (!bodySkin) return null;
+  const stood = jointsNow(body);
   meshes = withSiblings(body, meshes);
   try { fitShortsUnderTop(body, bodySkin, meta.felBodyIndices0!, meshes); } catch (e) { console.warn(`[FEL-KIT] waistband fit skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   yield;   // RUNUP-STALL-5: step 1 done (the body's skin)
   if (body.isDisposed()) return null;
+  // The tailor's clothes have no baked hide, so theirs is measured here, and in a paced scene (the Dunk Contest, the Coast) that is a frame after the skin: a player who
+  // ran in between had his shirt and shorts held against the place he stood before, nothing was found covered, and his thighs came through (scripts/probes/clothes-check).
+  // So the skin is read again when he has moved. Only for those clothes: a locked mode wears none and measures as it did.
+  if (meshes.some((m) => m.isVisible && isTailored(m)) && jointsMoved(stood, jointsNow(body))) Object.assign(bodySkin, skinnedWorld(body));
   const bySlot = new Map<string, MaskSurface[]>(), ownCut = new Set<string>();   // ownCut (lane/cloth-bar): slots worn by the tailor's garments
   for (const m of meshes) {
     const slot = maskSlotOf(m.name); if (!slot || !m.isVisible || m.isDisposed() || !(m as Mesh).skeleton) continue;
