@@ -9287,6 +9287,9 @@ small map made once. What looks down at the court catches a little red light on 
 On a phone the bodies are also kept out of the shadow map (`lib/babylon/scene/phoneCasters.ts`, by name; the soft dark under their feet stands in),
 and their files were thinned: `relay.py` (fewer points for the same triangles) and `lighter.mts` (the flattest stone first). Triangles before → after:
 Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm Skitter 1,357 → 1,084. No knob of their own.
+Since 2026-12-29, all inside `art.monsterOne`: the Downpour stands taller between blows (trunk +0.15 m, head top 3.38 to 3.45 m for 3.25 to 3.31 m; the
+fight's 3.2 m is untouched); its heap is gone 0.53 s after it breaks up, for 0.80 s; the Storm Skitter's lamp turns to the player and follows him over the
+drop (drawn only), where he used to see its back.
 The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
 
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")

@@ -117,6 +117,13 @@ describe('the bodies (art.monsterOne)', () => {
   it('counts the bones the most bent point follows', () => { expect([bonesPerPoint(null), bonesPerPoint([1, 0, 0, 0]), bonesPerPoint([1, 0, 0, 0, 0.6, 0.4, 0, 0]), bonesPerPoint([0.5, 0, 0.5, 0]), bonesPerPoint([0.4, 0.3, 0.2, 0.1, 1, 0, 0, 0])]).toEqual([1, 1, 2, 3, 4]); });
   it('ships 0: nothing is mounted, nothing fetched', () => { expect(ART_MONSTER_ONE).toBe(0); const s = new Scene(new NullEngine()); expect(mountMonsterOne(s, { phone: false })).toBeNull(); s.dispose(); });
 
+  it('the Skitter has nobody to fight: its lamp turns to the player and follows him past, drawn only, and stops once beaten', async () => withKnob(1, async () => {
+    const s = new Scene(new NullEngine()), id = 'debris.1', f = MONSTER_FILES[id], files = { [id]: { ...f, lods: [data(f.lods[0]), data(f.lods[0])] as [string, string] } }, all = mountMonsterOne(s, { phone: false, files })!;
+    all.want(); await until(() => all.state[id] !== 'loading'); const a = actor(id, { facingYaw: 0 }), you = { x: 0, z: -9 }, b = all.take(a, null, () => you)!, tick = (n: number) => { for (let i = 0; i < n; i++) s.onBeforeRenderObservable.notifyObservers(s); };
+    tick(200); expect(Math.cos(b.root.rotation.y)).toBeLessThan(-0.99); expect(a.facingYaw).toBe(0);   // he comes from behind it
+    you.z = 9; tick(200); expect(Math.cos(b.root.rotation.y)).toBeGreaterThan(0.99); a.stats.hp.cur = 0; you.z = -9; tick(20); expect(Math.cos(b.root.rotation.y)).toBeGreaterThan(0.99);
+    expect(Object.values(MONSTER_FILES).filter((x) => x.watches).every((x) => x.id === 'skitter')).toBe(true); all.dispose(); s.dispose();
+  }), 60000);
   it('on: the Downpour arrives hidden, is worn once, moves its bones with the fight, is given back, and is no person to the counter', async () => withKnob(1, async () => {
     const s = new Scene(new NullEngine()), id = 'mid.downpour', f = MONSTER_FILES[id], files = { [id]: { ...f, lods: [data(f.lods[0]), data(f.lods[0])] as [string, string] } }, all = mountMonsterOne(s, { phone: false, files })!;
     const errs: unknown[] = []; const warn = console.warn; console.warn = (...a) => { errs.push(a); };

@@ -19,6 +19,7 @@ import {
   BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3, VertexBuffer,
   type Animation, type AnimationGroup, type Mesh, type Observer, type Scene, type StandardMaterial,
 } from '@babylonjs/core';
+import { drawnYaw } from '../adventure/host/foeFacing';
 import { feel } from '@/lib/feel-panel/feel';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { AdventureActor } from '../adventure/contracts';
@@ -49,6 +50,8 @@ export interface MonsterFile {
   wakeM: number;
   /** Drawn no nearer to the player than this (m): it leans over him and would hide him. The fight's own place is untouched. */
   stanceM?: number;
+  /** It has nobody to fight, so it turns to the player and follows him with its lamp (drawn only; its own heading is untouched). */
+  watches?: boolean;
   /** Beaten, it comes apart into these (bones; crumble.ts) and the court takes them. The chest goes with the hips: one stone fills both. None: it goes under whole. */
   pieces?: readonly string[];
   /** The soft dark under its feet (m across, how dark; visual/contactShadow.ts, one shared draw on a phone). None for what hangs in the air. */
@@ -73,7 +76,7 @@ const GUST: MonsterFile = {
 /** A street lamp the wind broke off, paddling over the drop. It never fights (bestiary.ts: an anchor). */
 const SKITTER: MonsterFile = {
   id: 'skitter', lods: small('skitter'), rules: { prefix: 'skitter', maxBones: 70, clips: CLIPS, morphs: [], maxMaterials: 1, maxTriangles: 8000 },
-  motion: { attacks: {}, strideM: 0.8, riseAt: 0.7, fallAt: 1.2 }, wakeM: 45, reach: { side: 1.2, up: 1.8 }, storm: {},
+  motion: { attacks: {}, strideM: 0.8, riseAt: 0.7, fallAt: 1.2 }, wakeM: 45, watches: true, reach: { side: 1.2, up: 1.8 }, storm: {},
 };
 /** Which actors have a sculpted body: the actor's id → its file. */
 export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
@@ -181,7 +184,7 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
   pose.parent = root; r.creature.root.parent = root; r.creature.root.setEnabled(true);
   const seed = Math.floor(seedOf(a.id) * 97), motion = new MonsterMotion(r.spec, seedOf(a.id)), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
   const at = (s: string) => r.nodes.findIndex((x) => x.name === `${f.id}_${s}`) * STRIDE, fx = at('Fx'), lids = [at('EyeL'), at('EyeR')].filter((i) => i >= 0);
-  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, sunk = 0, floor = 0, apart: ((t: number) => void) | null = null, back = 0;
+  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, look = yaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, sunk = 0, floor = 0, apart: ((t: number) => void) | null = null, back = 0;
   // the storm's wall round the court (world/ch2/view.ts): it lights softly when the body rises and when a blow lands
   let wall: { m: StandardMaterial; own: Color3 } | null = null;
   const stormWall = () => { if (!wall) { const m = scene.getMaterialByName('ch2_storm_mat') as StandardMaterial | null; if (m?.emissiveColor) wall = { m, own: m.emissiveColor.clone() }; } return wall; };
@@ -196,6 +199,7 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
     const raw = scene.getEngine().getDeltaTime(), dt = raw > 0 ? Math.min(0.1, raw / 1000) : 1 / 60;
     t += dt;
     const at2 = player?.(), told = tell ? tell(a.id) : null, was = yaw;
+    if (f.watches) root.rotation.y = look = drawnYaw(look, a.facingYaw, a.pos, at2, !((a.stats?.hp?.cur ?? 1) > 0), dt);
     yaw = root.rotation.y;   // as it is drawn (host/foeFacing.ts), so its feet step when it is turned
     const turn = Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) / dt;
     const o = motion.step({ dt, speed: Math.hypot(a.vel?.x ?? 0, a.vel?.z ?? 0), turn, hp: a.stats?.hp?.cur ?? 1, stunned: (a.stunSec ?? 0) > 0, air: !!f.stanceM && a.grounded === false, near: at2 ? Math.hypot(at2.x - a.pos.x, at2.z - a.pos.z) < f.wakeM : true, tell: told });
