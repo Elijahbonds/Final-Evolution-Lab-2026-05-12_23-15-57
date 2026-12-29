@@ -1756,7 +1756,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.glideKneeOn', label: '1v1 and 3v3: a moved foot may flip the knee behind him for a frame (0) / the knee stays on the side the move has it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/footGlide.ts GLIDE_KNEE_ON',
-    hint: 'The last foot layer lifts or holds a foot and bends the leg to it. 0: with the leg near straight the thigh can spin 100 to 150 degrees and back in two frames (the end of a hesitation, the stumble after an ankle breaker). 1: the knee keeps the side the clip has it on. The foot lands where it did; the body and every press are the same.',
+    hint: 'The last two foot layers lift or hold a foot and bend the leg to it. 0: with the leg near straight the thigh can spin 100 to 150 degrees and back in two frames (the end of a hesitation, the stumble after an ankle breaker). 1: the knee keeps the side the clip has it on. The foot lands where it did, to the centimetre; the body and every press are the same.',
   },
   {
     id: 'anim.guideArmOn', label: '1v1 and 3v3 layups: the free arm is pulled to the ball past its own shoulder (0) / turns to it at the shoulder and elbow (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',

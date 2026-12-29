@@ -38,7 +38,7 @@ import { holdable, kneePoleToRef, kneeSide, kneeSideOn } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
-import { AirRise } from './footGlide';
+import { AirRise, glideKneeOn } from './footGlide';
 import { feel } from '../../feel-panel/feel';   // feel-panel knobs anim.polish* (lib/feel-panel/knobs.ts, group "Anim · polish")
 
 // ── the knobs ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -500,7 +500,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
         short = (1 - u) * Math.hypot(t.x - c.x, t.z - c.z); t.x = c.x + (t.x - c.x) * u; t.z = c.z + (t.z - c.z) * u;
       }
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, _mid).scaleInPlace(0.5), _bend);
-      if (kneeSideOn()) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), l.ankle.getAbsolutePosition(), t));
+      if (kneeSideOn() || glideKneeOn(scene)) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), l.ankle.getAbsolutePosition(), t));
       const miss = solveChainInFrame(l.hip, l.knee, l.ankle, t, kneePole(l, bend, fwd)).miss + short;
       if (l.s.mode === 'locked' && miss > LOCK_MISS_M) { l.ankle.computeWorldMatrix(true); const a = l.ankle.getAbsolutePosition(); l.s.mode = 'catch'; l.s.t = 0; l.s.from = { x: a.x, y: a.y, z: a.z }; l.s.last = { ...l.s.from }; }
       // the foot keeps its turn (as footGlide does): the ankle's chain product is what it was

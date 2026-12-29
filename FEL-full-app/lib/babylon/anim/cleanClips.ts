@@ -26,7 +26,7 @@ export const cleanClipsOn = (): boolean => feel('anim.cleanClipsOn', CLEAN_CLIPS
 /**
  * lane/motion-3v3-2: THE ARM THAT DOES NOT SHOOT WAS WRUNG ROUND. In both hook shots the elbow of the shielding arm went a full circle round the arm (the upper arm
  * turned 179 degrees against the chest half way through; the post-up held 141, the slip after an ankle breaker 152). No shoulder does that and no sleeve follows it.
- * Mended in Blender (scripts/anim/clean/clean.py --shoulder): the elbow stays under and behind the arm, 90 degrees at most; the hands, every other bone and the
+ * Mended in Blender (scripts/anim/clean/clean.py --shoulder): the elbow stays under and behind the arm, 94 degrees at most; the hands, every other bone and the
  * timing are the clip's own. A file of its own (`shoulder.json`), knob `anim.shoulderClipsOn`, 1v1 and 3v3 only. It wins over the cleaned version of the same clip.
  */
 export const SHOULDER_CLIPS_ON = 0;

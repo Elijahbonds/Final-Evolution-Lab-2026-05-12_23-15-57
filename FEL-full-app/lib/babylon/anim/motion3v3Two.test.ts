@@ -35,9 +35,9 @@ const clipsOf = async (b: Body) => { const an = new CharacterAnimator(b.scene, [
 const rest = (sk: Skeleton) => { for (const [n, x] of bindFrame(sk).bind) { n.rotationQuaternion = x.q.clone(); n.position.copyFrom(x.p); } };
 const pose = (b: Body, g: AnimationGroup, sec: number) => { rest(b.sk); const fps = g.targetedAnimations[0].animation.framePerSecond, len = (g.to - g.from) / fps; for (const t of g.targetedAnimations) (t.target as unknown as Record<string, unknown>)[t.animation.targetProperty] = (t.animation.evaluate(g.from + Math.min(len, sec) * fps) as Quaternion).clone(); };
 
-/** The two cuts are the game's own play (joint turns only, scripts/probes/motion-bar/play-ext.mjs): a stumble after an ankle breaker and a reverse layup. */
+/** The two cuts are the game's own play (joint turns only, scripts/probes/motion-bar/play-ext.mjs): a stumble after an ankle breaker, the end of a hesitation, a reverse layup. */
 interface Cut { chain: { p: number[]; q: number[]; s: number[] }[]; bones: { name: string; p: number[]; s: number[] }[]; root: number[][]; hips: number[][]; legs: number[][]; names: string[]; q: number[][]; ball: number[][]; hand: (string | null)[] }
-const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Two.fixture.json'), 'utf8')) as { stumble: Cut; finish: Cut };
+const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Two.fixture.json'), 'utf8')) as { stumble: Cut; hesi: Cut; finish: Cut };
 const V = (a: number[], o = 0) => new Vector3(a[o], a[o + 1], a[o + 2]), Q = (a: number[], o = 0) => new Quaternion(a[o], a[o + 1], a[o + 2], a[o + 3]).normalize();
 /** The body as it stood in that game: its joints' places and the nodes over its hips. */
 function stand(b: Body, c: Cut) {
@@ -50,6 +50,13 @@ async function stumble(modeId: string, v: number): Promise<{ turns: Quaternion[]
   set(v); const b = await body(modeId), c = CUTS.stumble, s = stand(b, c), glide = FootGlide.for(b.scene, b.sk, s.root) as unknown as { apply(): void }, turns: Quaternion[][] = [], feet: Vector3[] = [];
   c.root.forEach((r, f) => { s.at(r, c.hips[f]); LEGS.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.legs[f], k * 4); }); s.settle(); glide.apply(); turns.push(LEGS.map((n) => b.node(n).rotationQuaternion!.clone())); for (const n of ['LeftFoot', 'RightFoot']) { b.node(n).computeWorldMatrix(true); feet.push(b.node(n).getAbsolutePosition().clone()); } });
   b.scene.dispose(); b.engine.dispose(); return { turns, feet };
+}
+/** The hesitation's end with the glide and then the polish pass's foot lock over it: the leg turns as drawn. */
+async function hesi(modeId: string, v: number): Promise<{ turns: Quaternion[][]; feet: Vector3[] }> {
+  set(v); const b = await body(modeId), c = CUTS.hesi, s = stand(b, c), glide = FootGlide.for(b.scene, b.sk, s.root) as unknown as { apply(): void }, polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root }), turns: Quaternion[][] = [], feet: Vector3[] = [];
+  b.scene.onAfterRenderObservable.add(() => { turns.push(LEGS.map((n) => b.node(n).rotationQuaternion!.clone())); for (const n of ['LeftFoot', 'RightFoot']) feet.push(b.node(n).getAbsolutePosition().clone()); }, undefined, true);
+  c.root.forEach((r, f) => { s.at(r, c.hips[f]); LEGS.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.legs[f], k * 4); }); s.settle(); glide.apply(); b.scene.render(); });
+  polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { turns, feet };
 }
 /** The reverse layup with the polish pass over it: the free arm as drawn, how far the free wrist is from the ball at its nearest, is the pose put back after the draw. */
 async function finish(modeId: string, v: number): Promise<{ arm: Quaternion[][]; gap: number; put: boolean }> {
@@ -83,6 +90,10 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
     const off = await stumble(mode, 0), on = await stumble(mode, 1); expect(most(off.turns, 40)).toBeGreaterThan(65); expect(most(on.turns, 40)).toBeLessThan(35);
     expect(Math.max(...on.feet.map((p, i) => Vector3.Distance(p, off.feet[i])))).toBeLessThan(0.01);
   }, 120000);
+  it('the hesitation: the thigh the foot lock turned half round and back stays with the clip', async () => {
+    const off = await hesi(mode, 0), on = await hesi(mode, 1); expect(most(off.turns, 60)).toBeGreaterThan(90); expect(most(on.turns, 60)).toBeLessThan(35);
+    expect(Math.max(...on.feet.slice(120).map((p, i) => Vector3.Distance(p, off.feet[i + 120])))).toBeLessThan(0.02);
+  }, 120000);
   it('the reverse layup: the free arm turns to the ball at its joints, gets as near, and is put back after the draw', async () => {
     const off = await finish(mode, 0), on = await finish(mode, 1); expect(most(off.arm)).toBeGreaterThan(100); expect(most(on.arm)).toBeLessThan(35); expect(on.gap).toBeLessThan(off.gap + 0.05); expect(on.put).toBe(true);
   }, 120000);
@@ -104,6 +115,7 @@ describe.each([['the Dunk Contest', 'dunk', 'DunkMode'], ['the Dunk Duel', 'dunk
   it('nothing of this lane reaches it: no knee, no arm, no clip', async () => {
     const src = readFileSync(join(ROOT, 'lib/babylon/modes', `${file}.ts`), 'utf8'); expect(src).not.toMatch(/FootGlide\.for/); if (file !== 'DunkMode') expect(src).not.toMatch(/mountAnimPolish/);
     const legs = [await stumble(modeId, 0), await stumble(modeId, 1)]; expect(same(legs[0].turns, legs[1].turns)).toBe(true);
+    const lock = [await hesi(modeId, 0), await hesi(modeId, 1)]; expect(same(lock[0].turns, lock[1].turns)).toBe(true);
     const arms = [await finish(modeId, 0), await finish(modeId, 1)]; expect(same(arms[0].arm, arms[1].arm)).toBe(true);
     set(1); const b = await body(modeId); expect(swapsClips(b.scene)).toBe(false); expect(await cleanerFor(b.scene, b.sk)).toBeNull();
   }, 120000);

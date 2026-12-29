@@ -1,5 +1,6 @@
 // lane/motion-3v3-2: THE SAME GAME, THE LAYERS RUN AGAIN. Takes a game kept by play-ext.mjs and runs the real foot glide and the real polish pass over what they were
 // given, frame by frame, with the switches you name: two runs differ by the switch and by nothing else.
+//   env CUT=<out>,<body id>:<first frame>:<last> also writes that stretch as drawn, every joint, for film-again.mjs
 //   FEEL='{"anim.x":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json> [polish=1] [body id ...]
 // Writes a dump that pops.py reads (qd: as drawn now; qr: as drawn in the game; miss: how far each frame's feet are off the glide's). Not in it: the head's look, the
 // dribbling hand's reach (a held ball's second hand is in it). `control` prints how far a run is from the recording: with no switch it must be next to nothing.
@@ -21,6 +22,7 @@ const bytes = (s: string) => { const b = Buffer.from(s, 'base64'); return b.buff
 const D = new Float32Array(bytes(d.D)), dts = new Float32Array(bytes(d.dt)), clip = new Int16Array(bytes(d.clip));
 const WATCH = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'], NW = WATCH.length, K = 16;
 const past = new Uint8Array(F * NB), qd = new Float32Array(F * NB * NW * 4), qr = new Float32Array(F * NB * NW * 4), qb = new Float32Array(F * NB * NW * 4), pos = new Float32Array(F * NB * K), raw = readFileSync(path.join(APP, 'public/models/fel-hero.glb')).toString('base64');
+const CUT = process.env.CUT?.split(/[,:]/), cut: { root: number[]; hips: number[]; q: number[]; ball: number[] }[] = []; let cutStill: unknown = null;
 const quiet = console.log; console.log = () => {}; const LEGS = ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
 for (let b = 0; b < NB; b++) {
   if (ONLY.length && !ONLY.includes(ids[b])) continue; let step = 1 / 60, i = 0;
@@ -62,10 +64,10 @@ for (let b = 0; b < NB; b++) {
   scene.onAfterAnimationsObservable.add(given, undefined, true);
   const pol = POLISH ? mountAnimPolish({ scene, skeleton: sk, root, ball, tag: 'r' }) : null; let drawnOff = 0, drawnN = 0;
   scene.onAfterRenderObservable.add(() => {
+    if (CUT && CUT[1] === ids[b] && i >= +CUT[2] && i <= +CUT[3]) { cutStill = still; cut.push({ root: [...root.position.asArray(), ...root.rotationQuaternion!.asArray()], hips: hips.position.asArray(), q: order.flatMap((n) => n ? n.rotationQuaternion!.asArray() : [0, 0, 0, 1]), ball: ball.getAbsolutePosition().asArray() }); }
     const o = (i * NB + b) * K, l = lf.getAbsolutePosition(), r = rf.getAbsolutePosition(), p = root.position, m = root.getWorldMatrix().m; pos.set([p.x, p.y, p.z, Math.atan2(m[8], m[10]), l.x, l.y, l.z, r.x, r.y, r.z], o);
     W20.forEach((n, j) => { const x = ((i * NB + b) * NW + j) * 4, q = n.rotationQuaternion!; qd[x] = q.x; qd[x + 1] = q.y; qd[x + 2] = q.z; qd[x + 3] = q.w; const e = at() + 45 + NQ * 4 + order.indexOf(n) * 4; for (let k = 0; k < 4; k++) qr[x + k] = D[e + k]; if (i > 400 && j > 5) { const a = ang(n, e); drawnOff += a; drawnN++; } });
   }, undefined, true);
-  if (process.env.ARM) { const [bb, f0, f1] = process.env.ARM.split(':'); (globalThis as any).__see = (...x: unknown[]) => { if (bb === ids[b] && i >= +f0 && i <= +f1) quiet('ARM', i, ...x); }; }
   for (i = 0; i < F; i++) {
     const o = at(); step = dts[i] || 1e-6; fin.name = clip[i * NB + b] >= 0 ? d.names[clip[i * NB + b]] : '';
     root.position.set(D[o], D[o + 1], D[o + 2]); put(root, o + 3); hips.position.set(D[o + 7], D[o + 8], D[o + 9]); put(hips, o + 10); scene.render();
@@ -73,4 +75,5 @@ for (let b = 0; b < NB; b++) {
   quiet(`${ids[b]} control: legs after the glide ${(off / offN).toFixed(2)} deg off the recording on average, over 1 deg in ${(100 * offBad / offN).toFixed(1)}% , at most ${worst.toFixed(0)}; arms and legs as drawn ${(drawnOff / drawnN).toFixed(2)}`); pol?.dispose(); scene.dispose(); engine.dispose();
 }
 const b64 = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
+if (CUT) writeFileSync(CUT[0], JSON.stringify({ from: +CUT[2], still: cutStill, frames: cut }));
 writeFileSync(OUT, JSON.stringify({ frames: F, NB, NW, K, watch: WATCH, ids, names: d.names, clipId: [...clip], past: [...past], pos: b64(pos), qd: b64(qd), qb: b64(qb), qr: b64(qr), dt: b64(dts) })); process.exit(0);

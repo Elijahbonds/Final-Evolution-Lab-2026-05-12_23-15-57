@@ -71,6 +71,13 @@ game plays them in turn under the move's own name (`lib/babylon/anim/moveVersion
 
 `keep` lists clips that must stay as they are. Put a clip there when the new one is not better to the eye.
 
+## An upper arm wrung round: `clean.py --shoulder`
+
+`packs.json` names under `shoulder` the clips, and the arm of each, where the elbow went round the arm until the upper arm stood 136 to 180 degrees round in
+its shoulder (both hook shots, the post-up, the ankle slip). The tool moves only that elbow, round the line from shoulder to wrist, to where a real one is
+(94 degrees at most), and the hand turns with the forearm. The wrist stays within 0.03 mm, the other bones and the length are the file's. It writes `shoulder.json`
+alone; the game plays it in 1v1 and 3v3 when `anim.shoulderClipsOn` is 1. Measure with `npx tsx scripts/probes/motion-bar/clip-shoulder.ts bball_hook hinge=1 [mended=1]`.
+
 ## Rules
 
 - Never change a clip's length, the frame of a contact, a release or a take-off, a speed or a timing window. Write down what the clip needs and ask the owner.
