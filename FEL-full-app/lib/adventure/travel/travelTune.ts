@@ -17,7 +17,8 @@ export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
-/** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. Waits for its film. */
-export const TRAVEL_POSES = 0;
+/** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. On since 2026-12-29:
+ *  the owner saw the film and said yes (docs/OWNER-DECISIONS.md, "Switch-ons, owner 2026-12-29"). */
+export const TRAVEL_POSES = 1;
 export const travelPosesOn = (): boolean => feel('travel.poses', TRAVEL_POSES) >= 0.5;
 export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;
