@@ -9,13 +9,13 @@
 import { Matrix, Quaternion, Vector3, type TransformNode } from '@babylonjs/core';
 
 /** How hard they drop (m/s²), how fast they part (m/s), when the court starts to take them and how long the last waits (s), how fast they go (m/s). [new, this lane; looks only] */
-export const CRUMBLE = { gravity: 26, part: 2.4, sinkAt: 0.36, spread: 0.16, sinkMps: 4.2, rest: 0.16 } as const;
-export interface Piece { x: number; y: number; z: number; /** Which way it parts, and how far it does (0..1). */ dx: number; dz: number; far: number; }
+export const CRUMBLE = { gravity: 60, part: 3.4, sinkAt: 0.20, spread: 0.10, sinkMps: 5, rest: 0.16, flatSec: 0.24 } as const;   // was 26, 2.4, 0.36, 0.16, 4.2, 0.16: low before the story's first words, gone in half a second
+export interface Piece { x: number; y: number; z: number; /** Which way it parts, and how far it does (0..1). */ dx: number; dz: number; far: number; /** Something long stands on it (the pole with the board): it goes over flat. */ tall?: boolean }
 /** Where piece `p` is after `t` seconds, measured from where it was: the shift, how far it has rolled (rad). `floor` = the court's height. */
 export function pieceAt(p: Piece, t: number, floor: number, out: { x: number; y: number; z: number; roll: number }): typeof out {
   const low = Math.min(floor + CRUMBLE.rest, p.y), fall = Math.sqrt(Math.max(0, (2 * (p.y - low)) / CRUMBLE.gravity)), y = t < fall ? p.y - 0.5 * CRUMBLE.gravity * t * t : low;
   const run = CRUMBLE.part * (0.35 + 0.65 * p.far) * (t < 0.3 ? t : 0.3 + (1 - Math.exp(-7 * (t - 0.3))) / 7), sink = Math.max(0, t - CRUMBLE.sinkAt - CRUMBLE.spread * p.far) * CRUMBLE.sinkMps;
-  out.x = p.dx * run; out.z = p.dz * run; out.y = y - p.y - sink; out.roll = run * 1.5; return out;
+  out.x = p.dx * run; out.z = p.dz * run; out.y = y - p.y - sink; out.roll = run * 1.5 + (p.tall ? 1.25 * Math.min(1, t / CRUMBLE.flatSec) ** 2 : 0); return out;
 }
 /** Seconds until the last piece is under. */
 export const crumbleSec = (tall: number): number => CRUMBLE.sinkAt + CRUMBLE.spread + (CRUMBLE.rest + tall) / CRUMBLE.sinkMps;
@@ -25,7 +25,7 @@ export function crumble(nodes: readonly TransformNode[], names: ReadonlySet<stri
   const bits = nodes.filter((n) => names.has(n.name)).map((n, i) => {
     const w = n.computeWorldMatrix(true).clone(), up = n.parent as TransformNode | null, at = w.getTranslation(), side = (at.x - middle.x) * across.x + (at.z - middle.z) * across.z, s = Math.abs(side) > 0.08 ? Math.sign(side) : i % 2 ? 1 : -1, r = ((i * 0.6180339887) % 1) - 0.5;
     const dx = across.x * s + across.z * r * 0.7, dz = across.z * s - across.x * r * 0.7, l = Math.hypot(dx, dz) || 1;
-    return { n, w, up, held: up ? up.computeWorldMatrix(true).clone() : Matrix.Identity(), p: { x: at.x, y: at.y, z: at.z, dx: dx / l, dz: dz / l, far: (i * 0.7548776662) % 1 } as Piece, axis: new Vector3(dz / l, 0, -dx / l), moved: Matrix.Identity() };
+    return { n, w, up, held: up ? up.computeWorldMatrix(true).clone() : Matrix.Identity(), p: { x: at.x, y: at.y, z: at.z, dx: dx / l, dz: dz / l, far: (i * 0.7548776662) % 1, tall: nodes.some((k) => { for (let u = k.parent as TransformNode | null; u && k !== n; u = names.has(u.name) && u !== n ? null : u.parent as TransformNode | null) if (u === n) return !names.has(k.name) && k.computeWorldMatrix(true).getTranslation().y - at.y > 0.6; return false; }) } as Piece, axis: new Vector3(dz / l, 0, -dx / l), moved: Matrix.Identity() };
   });
   const of = new Map(bits.map((b) => [b.n as TransformNode, b])), o = { x: 0, y: 0, z: 0, roll: 0 }, q = new Quaternion(), A = new Matrix(), B = new Matrix(), C = new Matrix();
   /** The piece a node hangs on, or none: what has already moved it. */

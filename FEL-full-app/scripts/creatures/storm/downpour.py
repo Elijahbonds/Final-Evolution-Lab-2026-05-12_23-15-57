@@ -148,12 +148,21 @@ def clips():
         'brow.r': [(0, 16), (.08, 18), (.35, 8), (.8, 3)], 'brow.y': [(0, .03), (.08, -.04, 'o'), (.35, .01), (.8, 0)], 'eye': [(0, 1.05), (.07, .10, 'i'), (.24, .16), (.45, .95, 'b'), (.8, .85)], 'eyes': [(0, .95), (.8, .85)], 'ball': [(0, 1.6), (.09, 2.0, 'o'), (.8, 1)], 'flow': [(0, .1), (.08, -.4, 'o'), (.3, .2), (.8, 0)]}, False)
     T, tr, lp = C['defeat']; soon = lambda t: t if t < 1.2 else 1.2 + (t - 1.2) * .5       # the fall keeps its weight; the lying still is short, because the story has moved on
     C['defeat'] = (soon(T), {k: [(soon(q[0]), *q[1:]) for q in v] if isinstance(v, list) else v for k, v in tr.items()}, lp)
+    return stand(C, h)
+# How it stands between blows: up on its legs, chest open, shoulders wide, the head high and looking down at you. `tall` in a clip (0..1) lays it over the clip's own tracks; a wind-up, a
+# spent blow and a lost balance have none of it, so it stoops only then. Degrees and metres. [by eye; the hit height, 3.2 m, is the fight's and is not touched]
+TALL = {'Hips.py': .15, 'Hips.pz': -.02, 'Chest.py': .09, 'Chest.rx': -7, 'Neck2.py': .01, 'Neck3.py': .01, 'Head.rx': 9, 'ShoulderR.rz': -7, 'ShoulderL.rz': 7}
+def stand(C, marks):
+    a, _, e, z = marks['overhead']; up = {'idle': 1., 'move': .85, 'attack_overhead': [(0, 1), (a * .35, 0), (e + .1, 0), (z, 1)], 'land': [(0, 0), (.3, 0), (.7, 1), (.8, 1)], 'wake': [(0, 0), (.9, 0), (1.65, 1.25), (2.1, 1), (2.6, 1)], 'defeat': [(0, 1), (.22, 0), (1, 0)], 'air': [(0, 1), (.14, 0), (1.5, 0)]}
+    a, _, e, z = marks['sweep']; up['attack_sweep'] = [(0, 1), (a * .5, 0), (e + .1, 0), (z, 1)]
+    for k, v in up.items(): C[k][1]['tall'] = v
     return C
 KNUCKLES = {'R': [('FistR', (.01, -.216, .092), .228), ('GripR', (.202, -.168, .136), .18), ('GripR', (-.194, -.168, .112), .18), ('ForeR', (-.21, -.62, .33), .18)], 'L': [('FistL', (0, -.10, .06), .15), ('GripL', (-.11, -.04, .03), .12), ('GripL', (.11, -.04, .03), .12)]}     # where the hands' lowest stones are, and how big
 def pose(rig, seconds, tracks, loops, additive=False):
     """One clip as bones: rotations (n x bones x 3 x 3), offsets, scales."""
     from move import FPS, track, limb, spring, aim
     n = int(round(seconds * FPS)) + 1; t = np.arange(n) / FPS; get = lambda k, d=0.: (np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(tracks[k])), tracks[k]) if isinstance(tracks.get(k), np.ndarray) else track(tracks[k], t)) if k in tracks else np.full(n, d)
+    own = get; tall = own('tall'); get = lambda k, d=0.: own(k, d) + tall * TALL[k] if k in TALL else own(k, d)
     N = len(rig.names); R = np.tile(np.eye(3), (n, N, 1, 1)); T = np.tile(rig.off, (n, 1, 1)); S = np.ones((n, N, 3)); ix = rig.ix; base = 0. if additive else 1.
     for b in rig.names:
         r = [get(f'{b}.r{a}') for a in 'xyz']
