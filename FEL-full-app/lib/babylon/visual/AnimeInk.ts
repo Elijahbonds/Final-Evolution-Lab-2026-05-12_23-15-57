@@ -19,6 +19,7 @@ import { urlLook } from '../scene/QualityTier';
 import { feel } from '@/lib/feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
 import { duelThinInk } from './duelRivalClean';
+import { inLockedMode } from '../core/runningMode';
 
 const INK_COLOR = Color3.FromHexString('#1a1230');      // deep indigo, softer than pure black
 export const INK_WIDTH = 0.015;
@@ -141,28 +142,30 @@ float felInkF=-(viewProjection*vec4(felInkN,0.0)).w;
 vec3 felInkP=mix(offsetPosition,positionUpdated,smoothstep(${INK_FACING[0].toFixed(2)},${INK_FACING[1].toFixed(2)},felInkF));
 `;
 
-/** Pure: the outline vertex source with the head mask and the facing rule in (idempotent; a line of Babylon's that is not found stays as it is). */
-export function patchOutlineSource(src: string): string {
+/** Pure: the outline vertex source with the head mask and, but for `facing` false, the facing rule in (idempotent; a line of Babylon's that is not found stays as it is). */
+export function patchOutlineSource(src: string, facing = true): string {
   if (src.includes('felInkOff') || !src.includes(OUTLINE_LINE)) return src;
-  return faceHull(src.replace(OUTLINE_LINE, OUTLINE_PATCH));
+  const masked = src.replace(OUTLINE_LINE, OUTLINE_PATCH); return facing ? faceHull(masked) : masked;
 }
 const faceHull = (src: string): string => src.replace(OUTLINE_WORLD, `${FACING_PATCH}${OUTLINE_WORLD.replace('offsetPosition', 'felInkP')}`);
 
 /**
  * Patch Babylon's GLSL outline vertex shader in the shader store, now and whenever it is (re)registered — Babylon 9 imports it on
  * first use, after this module has loaded. Returns whether the line was found (a Babylon upgrade that renames it leaves the hull
- * as it was; AnimeInk.test pins the real source).
+ * as it was; AnimeInk.test pins the real source). A locked mode (scene/lookPolicy.ts) is handed the line as it was before the facing rule: each game
+ * makes an engine of its own, so the source is read again for each.
  */
 export function installInkHeadMask(): boolean {
   const store = ShaderStore.ShadersStore as Record<string, string>;
   const d = Object.getOwnPropertyDescriptor(store, OUTLINE_VS);
   if (!d?.set) {
-    let cur: string | undefined = store[OUTLINE_VS];
-    if (typeof cur === 'string') cur = patchOutlineSource(cur);
+    let cur: string | undefined, was: string | undefined;
+    const take = (v: string | undefined): void => { cur = typeof v === 'string' ? patchOutlineSource(v) : v; was = typeof v === 'string' ? patchOutlineSource(v, false) : v; };
+    take(store[OUTLINE_VS]);
     Object.defineProperty(store, OUTLINE_VS, {
       configurable: true, enumerable: true,
-      get: () => cur,
-      set: (v: string) => { cur = typeof v === 'string' ? patchOutlineSource(v) : v; },
+      get: () => (inLockedMode() ? was : cur),
+      set: take,
     });
   }
   const now = store[OUTLINE_VS];

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { AssetContainer, NullEngine, PBRMaterial, RawTexture, Scene } from '@babylonjs/core';
 import { CLOTH_TAILORED, allTailored, isTailored, letGo, rivalSetUrl, tailoredSetUrl } from './clothTailored';
+import { isLockedMode } from '../scene/lookPolicy';
 import { kitBodyOf, parseGarmentSet, type SetGarment } from './kitGarmentSet';
 
 const read = (f: string): SetGarment[] => { const b = readFileSync(`public${f}`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
@@ -50,6 +51,12 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
     b.albedoTexture = shared; a.albedoTexture = tex(); c.materials.push(a, b); c.textures.push(old, shared);
     letGo(c, [old, shared, library]);
     expect(gone).toEqual(['old']); expect(c.textures).toEqual([shared]); scene.dispose();
+  });
+  it('leaves the locked modes their clothes: Karate Endless "exactly as it is" (owner, 2026-12-29), asked before a file is fetched and before one is put on', () => {
+    for (const id of ['karate', 'physics_arena', 'physics_arena_3v3']) expect(isLockedMode(id), id).toBe(true);
+    for (const id of ['karate-vs', 'showdown', 'duel', 'mixedcombat', 'onevone', null, undefined, '']) expect(isLockedMode(id), String(id)).toBe(false);
+    const src = readFileSync('lib/babylon/core/kitGarmentSet.ts', 'utf8'); expect(src.match(/tailoredFor\(url\)/g)).toHaveLength(2);
+    expect(src).toContain('...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u)'); expect(src).toContain('...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))]');
   });
   it('marks what it dressed', () => {
     expect(isTailored({ metadata: { felTailored: { side: 1 } } })).toBe(true);

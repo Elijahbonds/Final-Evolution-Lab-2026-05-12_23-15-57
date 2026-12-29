@@ -17,12 +17,12 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 import { MOVES, type MoveId, type StrikeBtn } from '../core/HordeDynamics';
-import { inLockedHorde } from '../core/runningMode';
+import { inLockedMode } from '../core/runningMode';
 
 export const MODE_STRIKES_V1 = 0;
 export const MODE_DODGES_V1 = 0;
-export const modeStrikesOn = (): boolean => !inLockedHorde() && feel('combat.modeStrikesV1', MODE_STRIKES_V1) >= 0.5;
-export const modeDodgesOn = (): boolean => !inLockedHorde() && feel('combat.modeDodgesV1', MODE_DODGES_V1) >= 0.5;
+export const modeStrikesOn = (): boolean => !inLockedMode() && feel('combat.modeStrikesV1', MODE_STRIKES_V1) >= 0.5;
+export const modeDodgesOn = (): boolean => !inLockedMode() && feel('combat.modeDodgesV1', MODE_DODGES_V1) >= 0.5;
 
 // ── the dodges ──
 const wrap = (x: number): number => Math.atan2(Math.sin(x), Math.cos(x));
