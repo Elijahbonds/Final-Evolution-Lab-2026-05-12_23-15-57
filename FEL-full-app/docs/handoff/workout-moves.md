@@ -2,6 +2,24 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-second entry: the weights in the hands of 82 more exercises
+
+**What a player notices.** 142 of the 335 approved exercises done with a barbell, dumbbells or a kettlebell were shown with empty, open hands: nearly every clean and snatch, the one-arm lifts, the good mornings, the reverse raises. Now 60 are.
+The hands close round the weight and turn with it. A kettlebell travels a little further out from the body, and a snatched bar comes down in front of the face, not through it.
+
+**What still shows none, and why:** one weight in both hands (goblet, halo, plié, single-dumbbell raise); a bar across the hips, knees or elbow crease (hip thrust, seated calf, Zercher); a bar run front to back or on a landmine; a hand flat on the
+floor; lifts whose weight would touch the body or flick the arm (the two kettlebell jerks, double kettlebell snatch, clean from blocks, muscle snatch, one-arm upright row, front squats not tried). `scripts/probes/workout-moves/bare.ts` lists them.
+This uses the switch the owner already said yes to (`library.heldGear`); no new switch.
+
+**Numbers changed.** Kettlebell path 7 to 9 cm further out in the drive and the pull. Snatch hang and knee 4 to 8 cm higher and further out. Clean turnover's last elbow angle 86 -> 78 to 84 degrees in the power cleans. Palms-down bench
+wrist curl +20/-40 -> -4/-68 degrees (the weight met the bench). `assumption:` the hand each weight is held with, read from which hand moves.
+
+**Lists:** form 307 -> 304; motion 58; the gear check's own list unchanged, 237 loops and weights read (166 before). Nothing raised, nothing added.
+**New test file:** `lib/babylon/library/emptyHands.test.ts` (2): at most 60 empty-handed, and that only goes down. This lane's own `exerciseStill.test.ts` caught a wrist curl made too short on the way.
+**Seen on the real library screen (phone size):** Power Clean, Snatch, One-Arm Kettlebell Swings, Good Morning, One-Arm Dumbbell Row, Concentration Curls. The rest in stills only.
+**Checks here:** types clean; near tests 2,076 passed, 1 failed (the known stall in `exerciseTurn.test.ts`, frame 127; passes alone); form 9, motion 14, gear 4, library 30/30. No existing test file edited.
+**Sha:** SHA22. **CI:** running; result to follow here.
+
 ## 2026-12-29, twenty-first entry: limbs out of the bench and the box, small foot drags
 
 **What a player notices.** 25 loops, each shown by approved exercises. The free foot goes round the box, not through its corner (lateral box jump, stride jump crossover, single-leg push-off); arms and hands hang beside the bench, not in it
@@ -33,7 +51,8 @@ Clock push-up 1.25 -> 1.2 s a rep. Kneeling jump squat landing 40 -> 34 cm wide.
 Exact question: **may those five names be added to the `CALMER` list, so that planted hands and feet can stay planted?**
 **Seen on the real library screen (phone size):** bear crawl, backward drag, clean and jerk, kneeling jump squat, thigh abductor, rhomboid roll. The rest in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. Two existing tests caught pops in the sprint and the kettlebell split jerk: the sprint is as it was, the split step back to its height.
-**Sha:** 1c928172e. **CI:** running; result to follow here.
+**Sha:** 1c928172e. **CI:** 5a85a0cfc: 1 of 39,109 unit tests failed, not from this lane: `lib/reminders/send.test.ts`, "off unless the switch is on and all three key settings are sound". It makes a random key each run, and about 1 in 300 comes out 31 bytes long,
+which `lib/reminders/config.ts` refuses (66 of 20,000 measured here). For the reminders lane: pad a short key there as 4b295f849 did where it is used, or fix the key in the test. The next commits run the same code.
 
 ## 2026-12-29, overlap with #965 (`claude/bold-mayer-in5glq`, "Exercise clips round 2"), read at 27a9b0f08
 

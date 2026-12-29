@@ -49,6 +49,16 @@ const ROWS: [string, Hold][] = [
   ...T('curl_hammer row_alt renegade_row kickback seated_kickback reverse_fly seated_reverse_fly', { kind: 'bells', thumb: 'up' }),
   // one bell, one hand
   ...T('carry_suitcase side_bend deadlift_side', { kind: 'bell', thumb: 'front', hands: 'Right' }),
+  // lane/workout-moves (2026-12-29): the lifts that showed empty hands
+  ...T('bb_clean bb_clean_jerk bb_clean_press bb_hang_clean bb_hang_clean_low bb_hang_power_clean bb_power_clean bb_block_power_clean bb_split_clean bb_snatch bb_block_snatch bb_hang_snatch bb_hang_snatch_low bb_power_snatch bb_block_power_snatch bb_split_snatch', { kind: 'bar', thumb: 'in', big: true }),
+  ...T('good_morning back_lunge_elevated bb_snatch_balance', { kind: 'bar', thumb: 'in', back: 40, big: true }),
+  ...T('jm_press anti_gravity_press incline_shoulder_raise pullover_bent prone_front_raise cuban_press', { kind: 'bar', thumb: 'in' }),
+  ...T('wrist_curl_bench', { kind: 'bar', thumb: 'out', wrists: true }), ...T('wrist_curl_bench_down', { kind: 'bar', thumb: 'in', wrists: true }),
+  ...T('kb_clean_two kb_clean_alt kb_push_press_two front_raise_incline', { kind: 'bells', thumb: 'in' }), ...T('incline_t scaption cross_hammer lying_db_curl', { kind: 'bells', thumb: 'up' }), ...T('db_clean front_to_lateral around_world', { kind: 'bells', thumb: 'front' }),
+  ...T('kb_clean_one kb_clean_jerk_one kb_push_press_one kb_snatch_one kb_split_jerk_one kb_split_snatch_one kb_swing_one kb_dead_clean kb_windmill kb_overhead_squat_one press_one floor_press_one bench_press_one fly_one skull_crusher_one triceps_overhead_one leg_over_floor_press', { kind: 'bell', thumb: 'in', hands: 'Right' }),
+  ...T('concentration_curl concentration_stand', { kind: 'bell', thumb: 'out', hands: 'Right' }), ...T('incline_t_one', { kind: 'bell', thumb: 'up', hands: 'Right' }),
+  ...T('row_one kickback_one seated_kickback_one', { kind: 'bell', thumb: 'up', hands: 'Left' }),
+  ...T('wrist_curl_one', { kind: 'bell', thumb: 'out', hands: 'Right', wrists: true }), ...T('wrist_curl_one_down', { kind: 'bell', thumb: 'in', hands: 'Right', wrists: true }),
 ];
 const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
 export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;

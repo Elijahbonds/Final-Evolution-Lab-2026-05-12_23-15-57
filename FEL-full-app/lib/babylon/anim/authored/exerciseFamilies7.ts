@@ -64,7 +64,7 @@ const inclineShoulderRaise: Builder = (scene, sk) => {
  *  height, palms down, and lowered. */
 const frontRaiseIncline: Builder = (scene, sk) => {
   const a = incline({ rel: pair(-0.13, -0.52, 0.10), poles: bothDir(1, 0, 0) });
-  const b = incline({ rel: pair(0.06, -0.04, 0.54), poles: bothDir(1, 0, 0) });
+  const b = incline({ rel: pair(-0.05, -0.04, 0.54), poles: bothDir(1, 0, 0) });
   return rep(scene, sk, 'ex_front_raise_incline', a, b, 0.8, 0.2, 1.0, 0.3);
 };
 /** ex_front_to_lateral (side laterals to front raise) — the dumbbells raised straight in front to shoulder height, swept out

@@ -24,9 +24,9 @@ const ELBOWS_OUT_BACK = bothDir(0.7, 0, -0.5);
 /** the bar on the floor at the shins, the hips down, the back flat, the shoulders just in front of the bar */
 const floor = (g: Grip): Pose => ({ bones: { Hips: [54, 0, 0], Spine: [2, 0, 0], Neck: [-30, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-22, 0, 0] }, feet: FEET, kneePoles: KNEES, hands: both(g === 'clean' ? 0.24 : 0.44, 0.27, 0.14), poles: ELBOWS_OUT_BACK, hipsY: -0.42 });
 /** the bar just below the knees (the first pull's end, the hang below the knees) */
-const knee = (g: Grip): Pose => ({ bones: { Hips: [42, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.57, 0.08), poles: ELBOWS_OUT_BACK, hipsY: -0.17 });
+const knee = (g: Grip): Pose => ({ bones: { Hips: [42, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: g === 'clean' ? gripOf(g, -0.57, 0.08) : gripOf(g, -0.49, 0.215), poles: ELBOWS_OUT_BACK, hipsY: -0.17 });
 /** the hang: the bar at the hips, the knees soft, the torso inclined a little forward */
-const hangOf = (g: Grip): Pose => ({ bones: { Hips: [20, 0, 0], Spine: [2, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.565, 0.09), poles: ELBOWS_OUT_BACK, hipsY: -0.07 });
+const hangOf = (g: Grip): Pose => ({ bones: { Hips: [20, 0, 0], Spine: [2, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: g === 'clean' ? gripOf(g, -0.565, 0.09) : gripOf(g, -0.50, 0.18), poles: ELBOWS_OUT_BACK, hipsY: -0.07 });
 /** the second pull's peak: hips, knees and ankles extended, up on the toes, the shoulders shrugged to the ears */
 const extendOf = (g: Grip): Pose => ({ bones: { Hips: [-6, 0, 0], Spine: [-2, 0, 0], Neck: [0, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.15, ANKLE + 0.07, 0.04), kneePoles: KNEES, rel: gripOf(g, -0.44, 0.18), poles: bothDir(0.8, 0.2, -0.4), hipsY: 0.07 });
 /** the elbows high and out, the bar riding up close to the body, the feet coming off the floor to move */
@@ -46,17 +46,18 @@ function receivedOf(g: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose 
 /** `still`: the bar rests on blocks at the knee, so the lift starts from a dead stop and goes back to one. `bells`: a dumbbell in each hand, at the sides and
  *  then on the fronts of the shoulders. (lane/workout-moves) */
 function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null, o: { still?: boolean; bells?: boolean } = {}): Builder {
-  const grip = (g1: Grip, y: number, z: number): Pair => (o.bells ? { Left: [-0.05, y + 0.03, z - 0.02], Right: [0.05, y + 0.03, z - 0.02] } : gripOf(g1, y, z));
-  const hang = (g1: Grip): Pose => ({ ...hangOf(g1), rel: grip(g1, -0.565, 0.09) }), extend = (g1: Grip): Pose => ({ ...planted(extendOf(g1), ANKLE + 0.07), rel: grip(g1, -0.44, 0.18) }), pullHigh = (g1: Grip): Pose => planted(o.bells ? { ...pullOf(g1), rel: grip(g1, -0.20, 0.12) } : pullOf(g1), ANKLE + 0.03);
+  const grip = (g1: Grip, y: number, z: number): Pair => (o.bells ? { Left: [-0.11, y + 0.03, z - 0.02], Right: [0.11, y + 0.03, z - 0.02] } : gripOf(g1, y, z));
+  const hang = (g1: Grip): Pose => ({ ...hangOf(g1), rel: g1 === 'clean' ? grip(g1, -0.565, o.bells ? 0.14 : 0.09) : grip(g1, -0.50, 0.18) }), extend = (g1: Grip): Pose => ({ ...planted(extendOf(g1), ANKLE + 0.07), rel: grip(g1, -0.44, o.bells ? 0.24 : 0.18) }), pullHigh = (g1: Grip): Pose => planted(o.bells ? { ...pullOf(g1), rel: grip(g1, -0.20, 0.12) } : pullOf(g1), ANKLE + 0.03);
   // (the feet stay on their spot, the heels up and down over the same toes: stepping out 4 cm they went through the floor)
   const planted = (p: Pose, y = ANKLE): Pose => (how !== 'split' ? { ...p, feet: both(0.15, y, 0.06) } : p);
   const received = (g1: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose => planted(o.bells ? { ...receivedOf(g1, depth), rel: { Left: [-0.06, -0.08, 0.15], Right: [0.06, -0.08, 0.15] }, poles: bothDir(0.35, -1, 0.15) } : receivedOf(g1, depth));
-  const S = start === 'floor' ? floor(g) : start === 'knee' ? knee(g) : hang(g);
+  const low = (): Pose => (o.bells ? { ...knee(g), rel: grip(g, -0.56, 0.17) } : knee(g));
+  const S = start === 'floor' ? (o.bells ? { ...floor(g), hands: both(0.32, 0.27, 0.16) } : floor(g)) : start === 'knee' ? low() : hang(g);
   const keys: ExKey[] = [at(S, 0, true)];
   let t = 0;
   const add = (p: Pose, dt: number, hold = false) => { t += dt; keys.push(at(p, t, hold)); };
   if (o.still) add(S, 0.5, true);
-  if (start === 'floor') add(knee(g), 0.55);
+  if (start === 'floor') add(low(), 0.55);
   if (start !== 'hang') add(hang(g), 0.3);
   if (how === 'shrug') {
     add({ ...hang(g), rel: grip(g, -0.49, 0.06), bones: { ...hang(g).bones, Neck: [-8, 0, 0] } }, 0.35, true);
@@ -66,7 +67,7 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   add(extend(g), 0.22, true);
   if (how === 'none') {
     add(extend(g), 0.25, true);
-    if (start !== 'hang') add(knee(g), 0.8);
+    if (start !== 'hang') add(low(), 0.8);
     return (scene, sk) => run(scene, sk, name, t + (start === 'floor' ? 0.9 : 0.8), keys, true);
   }
   add(pullHigh(g), 0.14);
@@ -79,7 +80,7 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
     for (let n = 1; n < 4; n++) {
       // (the pole turns evenly about the forearm's axis, which points forward here: from 31 deg above level to 55 deg under it.
       // A straight mix of the two poles left three quarters of the turn to the last key.)
-      const u = n / 4, m0 = mix(hi, rc, u), up = how === 'split' ? 0.12 * Math.sin(Math.PI * u) : 0, lifted = (f: [number, number, number]): [number, number, number] => [f[0], f[1] + up, f[2]], m = up ? { ...m0, feet: { Left: lifted(m0.feet!.Left!), Right: lifted(m0.feet!.Right!) } } : m0, deg = g === 'clean' ? 31 - 86 * u : 31 - 25 * u, c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180);
+      const u = n / 4, m0 = mix(hi, rc, u), up = how === 'split' ? 0.12 * Math.sin(Math.PI * u) : 0, lifted = (f: [number, number, number]): [number, number, number] => [f[0], f[1] + up, f[2]], m = up ? { ...m0, feet: { Left: lifted(m0.feet!.Left!), Right: lifted(m0.feet!.Right!) } } : m0, deg = g === 'clean' ? 31 - (how === 'power' ? (o.still ? 84 : start === 'hang' ? 82 : 78) : 86) * u : 31 - 25 * u, c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180);
       add({ ...m, poles: bothDir(c, sn, g === 'clean' ? 0.25 * u : -0.2 * u) }, 0.05);
     }
     add(rc, 0.05, true);
@@ -108,9 +109,9 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
     keys.push(...outOfSplit(split, { ...received('clean', 'stand'), rel: over, poles: bothDir(1, 0.1, -0.1) }, t, 0.95)); t += 0.95;
     add(received('clean', 'stand'), 0.7, true);
   }
-  // the bar back down to where it started
-  add(hang(g), 0.8, true);
-  if (start !== 'hang') add(knee(g), 0.5);
+  // the bar back down to where it started (from overhead it comes down in front of the face, not through it)
+  if (g === 'snatch') { add({ ...pullHigh(g), rel: grip(g, 0.10, 0.27), bones: { ...STAND, Hips: [2, 0, 0] }, feet: received(g, 'stand').feet, hipsY: -0.02 }, 0.42); add(hang(g), 0.42, true); } else add(hang(g), 0.8, true);
+  if (start !== 'hang') add(low(), 0.5);
   return (scene, sk) => run(scene, sk, name, t + (start === 'floor' ? 0.7 : start === 'knee' ? 0.4 : 0.5), keys, true);
 }
 

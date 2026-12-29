@@ -154,7 +154,7 @@ const zottman: Builder = (scene, sk) => {
 /** ex_cross_hammer — palms in, the right dumbbell curls up across the body toward the left shoulder and lowers the same
  *  way; then the left. */
 const crossHammer: Builder = (scene, sk) => alternating(scene, sk, 'ex_cross_hammer', {
-  a: UPPER.curl.a, b: { ...UPPER.curl.b, hands: both(-0.04, 1.32, 0.24), poles: bothDir(0.7, -0.6, -0.3) }, t: [0.9, 0.3, 1.0, 0.3],
+  a: { ...UPPER.curl.a, hands: both(0.34, 0.86, 0.14) }, b: { ...UPPER.curl.b, hands: both(-0.04, 1.32, 0.24), poles: bothDir(0.7, -0.6, -0.3) }, t: [0.9, 0.3, 1.0, 0.3],
 });
 /** ex_drag_curl — the bar curls up dragged against the front of the body, the elbows travelling back behind it, the
  *  shoulders down. */
