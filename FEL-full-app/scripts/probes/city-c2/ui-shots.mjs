@@ -74,6 +74,8 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
       }
       if (V.key) await page.keyboard.press(V.key);
     }
+    // the end card's way back is under "More" since ui.endActionsMore (2026-12-29): open it first when it is there
+    if (V.view === 'end') { await page.waitForSelector('[data-end-screen]', { timeout: 120000 }); const more = page.locator('[data-end-focus="more"]'); if (await more.count()) { await page.waitForTimeout(1200); await more.click(); } }
     await page.waitForSelector(V.card, { state: 'visible', timeout: 120000 });
     if (V.click) { await page.click(V.click); await page.waitForTimeout(800); }
     await page.waitForTimeout(700);
