@@ -10622,3 +10622,12 @@ corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if 
 
 New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
 or the collisions changes, and no draw is added.
+
+### The battle royale's storm, the same fault (lane/ch2-light, 2026-12-29)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.brStormClear` | **1** (new) | 1: on a computer the see-through storm stays out of the depth the corner-darkening reads. 0: as before |
+
+Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
+at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.

@@ -45,6 +45,8 @@ import { loadAdventureSave } from '../adventure/save';
 import { BRMatch, BR_PLAYER_ID, type BRFighter, type BRResult } from '../adventure/br/match';
 import { buildBRMapView, buildLootView, buildZoneView, type BRMapView, type LootView, type ZoneView } from '../adventure/br/view';
 import { stepZone } from '../adventure/br/zone';
+import { stormClear, BR_STORM_CLEAR } from '../adventure/host/stormClear';   // lane/ch2-light
+import { feel } from '@/lib/feel-panel/feel';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
@@ -437,7 +439,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   }
   S.combatView.sync();
   S.magicView.sync();
-  S.zoneView.sync(m.zone);
+  S.zoneView.sync(m.zone); stormClear(ctx.scene, feel('story.brStormClear', BR_STORM_CLEAR) >= 0.5);   // lane/ch2-light: a computer read the storm as solid
   S.lootView.sync(m.loot);
 
   // the camera: the match's held hint as a director rig

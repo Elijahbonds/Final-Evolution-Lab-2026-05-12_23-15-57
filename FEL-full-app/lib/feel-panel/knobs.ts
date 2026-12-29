@@ -4826,6 +4826,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The storm wall is drawn behind the fight only, no longer between you and it, the court is wet and catches a low cool light from behind the foe, and the stand-ins get a cool edge. No lamp and no draw added; the red wind-up marks stay the brightest thing on the floor. Works with either body.',
   },
   {
+    id: 'story.brStormClear', label: 'Adventure battle royale on a computer: the storm no longer turns what is behind it black (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR',
+    hint: 'A repair, the same as for the Chapter 2 fights. On a computer the pass that darkens corners took the see-through storm for a solid wall. The storm itself, its circle and its harm are unchanged. A phone has no such pass.',
+  },
+  {
     id: 'story.seeThrough', label: 'Story: a hoop or a fence between the camera and you fades out (1) / it hides you (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/host/seeThrough.ts STORY_SEE_THROUGH',
     hint: 'On the Chapter 2 courts the camera can sit behind a hoop or the chain-link fence and lose you. With this on, what stands between the camera and you fades out and comes back when the way is clear. The camera, the hoop, the fence and the shots are unchanged.',
