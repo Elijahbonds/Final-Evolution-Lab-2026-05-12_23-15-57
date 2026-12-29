@@ -3889,3 +3889,11 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
   Its files are not changed, and nothing new that lives in shared code reaches it: not the new hit effects, not the new clothes, not the repaired outline at the eyes (one list: `LOCKED_MODES` in
   `lib/babylon/scene/lookPolicy.ts`). Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
+
+## Karate Endless fix, and the release waits until Friday (owner 2026-12-29, chat, 6:42 AM PT)
+
+**"the small Karate Endless fix is approved to ship; the magic-and-effects chat is packaging it as its own commit, so don't change Karate here. Don't move main to a049c921b; the release line waits until Friday. Keep going on your remaining work on your branch."**
+
+- The small Karate Endless fix is `docs/handoff/karate-endless-lock-for-main.patch`. It ships as `lane/magic-fx`'s own commit. No other branch carries it: in `lane/join-17` Karate Endless is as on `main` (`17afe2b79`).
+- `main` is not moved to `a049c921b` (`lane/finish-release` with the version before this one). The release line waits until Friday, 1 January 2027. Until then `lane/join-17` stays a branch: no pull request into
+  `lane/finish-release`, nothing to `main`.

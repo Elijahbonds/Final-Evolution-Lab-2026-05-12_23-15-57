@@ -1,6 +1,6 @@
 # Hand-off: magic-fx
 
-**In `lane/join-17` (2026-12-29):** Karate Endless is held to what `main` (`17afe2b79`) shows, so the three repairs of 2026-12-28 that main has stay in it, and `visual/lockedMode.ts` points at the one list of locked modes. None of this lane's new effects reach it. Taking the repairs out of it is question 1 of `magic-fx-questions.md`, still the owner's.
+**In `lane/join-17` (2026-12-29):** Karate Endless is exactly as on `main` (`17afe2b79`). The small fix for it (`karate-endless-lock-for-main.patch`: the two guarded lines, `visual/lockedMode.ts`, its test) is NOT in that branch: the owner approved it to ship as this lane's own commit, so it comes from here. None of this lane's new effects reach the mode (`visual/magicFx/karateLocked.test.ts`; one list: `scene/lookPolicy.ts` `LOCKED_MODES`).
 
 ## 2026-12-29, noon: the last two unbuilt items (switched OFF), and a fix `main` is waiting for
 
