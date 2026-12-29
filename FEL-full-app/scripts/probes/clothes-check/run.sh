@@ -21,7 +21,7 @@ for m in ${MODES//,/ }; do for w in $(echo "${WHO:-guest,woman0}" | tr , ' '); d
   k="$w-$m-$v"; [ -e "$OUT/$k.done" ] && continue; todo=$((todo + 1))
   while [ "$(jobs -rp | grep -vx $SRV | wc -l)" -ge "${PAR:-2}" ]; do sleep 0.5; done
   left=$(( 870 - $(date +%s) + T0 )); [ $left -lt $([ $v = desktop ] && echo ${NEED_PC:-330} || echo ${NEED:-110}) ] && continue
-  ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$w" FEEL="${FEEL:-{\}}" MODES=$m PROFILES=$v DPR=1 DESK=420x640 AT=${AT:-1.5} CUT=4 CLOSE='full!@0,full!@180,waist@20' SHARES=game SAY="$(cat "$P/clothes-check/measure.js")" OUT="$OUT" TAG="$w" BUDGET_S=$left \
+  ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$w" FEEL="${FEEL:-{\}}" MODES=$m PROFILES=$v DPR=1 DESK=420x640 AT=${AT:-1.5} CUT=4 CLOSE='full!@0,full!@180,waist@20' SHARES=game MASK=1 SAY="$(cat "$P/clothes-check/measure.js")" OUT="$OUT" TAG="$w" BUDGET_S=$left \
       timeout $left npx tsx "$P/one-look/shots.mts" > "$OUT/$k.log" 2>&1; grep -q ' said ' "$OUT/$k.log" && touch "$OUT/$k.done" || echo "$k: $(grep -E 'FAILED|SKIP' "$OUT/$k.log" | tail -1 | cut -c1-220)" ) &
   PIDS+=($!)
 done; done; done

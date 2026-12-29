@@ -31,5 +31,5 @@ said = (() => {
       if (first(s, n, FRONT) !== null) { near++; continue; } const b = first(s, n.map((v) => -v), DEEP, part(bone)); if (b === null) continue; near++; if (b > OUT) { through++; worst = Math.max(worst, b); const k = bone.replace(/^.*:/, ''); where[k] = (where[k] || 0) + 1; } } }
     return { wears: names.join(' '), near, through, share: +(through / Math.max(1, near)).toFixed(3), worstMm: Math.round(worst * 1000), where };
   };
-  return JSON.stringify({ hero: check(me), other: other ? { who: other.root.name, m: +far(other).toFixed(1), ...check(other) } : null, others: list.length - 1 });
+  return JSON.stringify({ hero: check(me), cutAt: window.__maskAt ?? null, frozeAt: window.__froze, other: other ? { who: other.root.name, m: +far(other).toFixed(1), ...check(other) } : null, others: list.length - 1 });
 })();
