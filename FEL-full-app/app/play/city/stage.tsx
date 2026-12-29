@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, DoorClosed, Map as MapIcon, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PausedLayer } from '@/components/games/paused-layer';
 import { hubUi, sidewaysPanelClass } from '@/lib/adventure/venice/hubUi';
@@ -93,6 +94,7 @@ import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
 import { HOME_ID } from '@/lib/homes/uses';
 import { streetBuilding } from '@/lib/homes/cityStreet';
 import { homeUi } from '@/lib/homes/ui';
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0 = the deck and the page as before)
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -121,6 +123,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const [restoreOn, setRestoreOn] = useState(false);   // lane/city-c7: city.restore, read on the client
   useEffect(() => { setRestoreOn(cityRestoreOn()); }, []);
   const fade = useRoomFade();
+  const travelDeck = useTravelDeck(showMovesOn());   // lane/travel
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
   const together = useTogetherOn();   // lane/city-c10: city.presence, read on the client
@@ -310,7 +313,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       {phase === 'playing' && !homes.building && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
-          <RideChip on={two.vehicles} />{/* lane/city-c9 */}
+          <RideChip on={two.vehicles && !(touch && travelDeck)} />{/* lane/city-c9 */}
           {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
           <HomeChip build={homes.build} />{/* lane/homes-cities */}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
@@ -398,7 +401,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       <PeopleLine on={phase === 'playing' && !mapOpen} />{/* quality pass 13 */}
       <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
-      {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

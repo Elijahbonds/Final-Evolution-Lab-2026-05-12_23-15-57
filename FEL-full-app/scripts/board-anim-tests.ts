@@ -13,6 +13,7 @@
  * Run: npx tsx scripts/board-anim-tests.ts
  */
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { chooseBoardClip, BoardAnimTree, AFTER_ONESHOT, type BoardAnimInput } from '../lib/babylon/anim/boardTree';
 import { isResolvable } from '../lib/babylon/anim/clipRegistry';
 
@@ -119,6 +120,14 @@ ok('a creeping board does not stand up and crouch every frame', () => {
 console.log('\nF. one-shots settle');
 type Played = { clip: string; loop: boolean; onEnd?: () => void };
 const mockAnimator = (log: Played[]) => ({ play: (clip: string, o: { loop?: boolean; onEnd?: () => void } = {}) => { log.push({ clip, loop: !!o.loop, onEnd: o.onEnd }); } }) as never;
+ok('ANIM-WIRING: the end of a run reaches the rider, once; a rider in the air or down is left to it', () => {
+  const end = (last: Partial<BoardAnimInput>, won: boolean): string[] => { const log: Played[] = [], tree = new BoardAnimTree(mockAnimator(log)); tree.update({ ...BASE, ...last }); log.length = 0; tree.finish(won); tree.finish(won); return log.map((p) => p.clip); };
+  assert.deepEqual(end({ speed01: 0.6 }, true), ['board_win']);
+  assert.deepEqual(end({ speed01: 0.6 }, false), ['board_stand_idle']);
+  assert.deepEqual(end({ airborne: true }, true), []); assert.deepEqual(end({ bailing: true }, true), []);
+  assert.ok(isResolvable('board_win'));
+  for (const m of ['SkateRunMode', 'SnowboardSlalomMode', 'SurfBreakMode']) assert.match(readFileSync(new URL(`../lib/babylon/modes/${m}.ts`, import.meta.url), 'utf8'), /animTree\?\.finish\(/, m);
+});
 ok('every one-shot state has a settle target and carries its own onEnd', () => {
   for (const st of ['push', 'air_flip', 'land_clean', 'land_sketchy', 'bail', 'celebrate'] as const) assert.ok(AFTER_ONESHOT[st], `${st} settles somewhere`);
   const log: Played[] = []; const tree = new BoardAnimTree(mockAnimator(log));

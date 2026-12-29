@@ -13,8 +13,10 @@ import { EffectsKit, type BurstKind } from '@/lib/babylon/visual/EffectsKit';
 import { ELEMENTS, type ActorId, type AdventureActor, type AdventureBus, type Element } from '../contracts';
 import { ELEMENT_TINT } from '../combat/view';
 import type { MagicSystem } from './index';
+import { SpellView } from '@/lib/babylon/visual/magicFx/spellView';   // lane/magic-fx
+import { magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
 
-export interface MagicJuice { tint(color: string | null, edge?: number): void }
+export interface MagicJuice { tint(color: string | null, edge?: number): void; shake?(amp?: number, ms?: number): void }
 
 export interface MagicViewOptions {
   scene: Scene;
@@ -65,9 +67,13 @@ export function bindMagicView(o: MagicViewOptions): MagicView {
 
   const at = new Vector3();
   const offs: (() => void)[] = [];
+  // lane/magic-fx (`fx.magicOne`): the charge, the flight, the landing and the mark, drawn by the shared kit; built at the first use. 0 = everything below as before.
+  let spells: SpellView | null = null;
+  const one = (): boolean => { const on = magicOneOn(); if (on) spells ??= new SpellView({ scene, bus: o.bus, magic, actors, localPlayerId: o.localPlayerId, shake: o.juice?.shake ? (amp, ms) => o.juice!.shake!(amp, ms) : null }); return on; };
+  one();
   offs.push(o.bus.on('spell:cast', (e) => {
     const a = actors.get(e.actorId);
-    if (!a) return;
+    if (!a || magicOneOn()) return;
     at.set(a.pos.x, a.pos.y + a.height * 0.6, a.pos.z);
     const spell = magic.spells.get(e.spellId);
     const big = spell?.shape === 'nova' || spell?.shape === 'cone';
@@ -78,10 +84,11 @@ export function bindMagicView(o: MagicViewOptions): MagicView {
 
   return {
     sync() {
+      const drawn = one();
       for (let k = 0; k < shots.length; k++) {
         const s = shots[k];
         const el: Element | 'none' = s.active ? s.spec.element ?? 'none' : 'none';
-        if (!s.active) { live[k]?.setEnabled(false); continue; }
+        if (!s.active || drawn) { live[k]?.setEnabled(false); continue; }
         if (!live[k] || liveEl[k] !== el) {
           live[k]?.dispose();
           live[k] = protos.get(el)!.createInstance(`adv_bolt_i${k}`);
@@ -93,13 +100,14 @@ export function bindMagicView(o: MagicViewOptions): MagicView {
       }
       const held = magic.holdingOf(o.localPlayerId);
       const h = held ? actors.get(held) : undefined;
-      ring.setEnabled(!!h);
+      ring.setEnabled(!!h && !drawn);
       if (h) ring.position.set(h.pos.x, h.pos.y + h.height * 0.5, h.pos.z);
       const slow = magic.slowTimeActive(o.localPlayerId);
       if (slow !== tinted) { o.juice?.tint(slow ? SLOW_TIME_TINT : null); tinted = slow; }
     },
     dispose() {
       for (const off of offs) off();
+      spells?.dispose();
       for (const m of live) m?.dispose();
       if (tinted) o.juice?.tint(null);
       for (let i = owned.length - 1; i >= 0; i--) owned[i].dispose();

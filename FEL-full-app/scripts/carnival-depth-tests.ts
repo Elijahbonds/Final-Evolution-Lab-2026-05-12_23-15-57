@@ -40,13 +40,13 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 // ── A. the rival is a person at the party ─────────────────────────────────
 {
   ok(mode.includes('SPORT_CLIP.scoreCelebrate'), 'event result: somebody celebrates');
-  ok(mode.includes('SPORT_CLIP.karateHitReact'), 'event result: somebody takes it on the chin');
+  ok(mode.includes("loserBody?.beat('party_slump'"), 'event result: the loser slumps');
   ok(mode.includes('rivalTookIt'), 'the reaction follows WHO took the event, not a fixed script');
   ok(mode.includes("crowdGroan") && mode.includes("crowdCheer"), 'the room answers both ways');
   // the finale must crown a body as well as a banner — one reaction pair for
   // each event result, plus one for the finale
   const celebrates = mode.split('SPORT_CLIP.scoreCelebrate').length - 1;
-  const slumps = mode.split('SPORT_CLIP.karateHitReact').length - 1;
+  const slumps = mode.split("beat('party_slump'").length - 1;
   ok(celebrates >= 2, 'finale: the champion celebrates (event + finale call sites)');
   ok(slumps >= 2, 'finale: the runner-up slumps (event + finale call sites)');
   // and everyone goes back to idle after an event reaction — no frozen pose

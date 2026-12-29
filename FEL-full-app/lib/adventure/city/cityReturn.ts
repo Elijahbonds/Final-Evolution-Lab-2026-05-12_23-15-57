@@ -87,8 +87,13 @@ export const cityNavigationHref = (href: string, signedIn: boolean): string => (
 /** The Stonerise gate's door: the story's own route as the Play tab's Story door opens it (nothing in the story changes). */
 export const stoneriseEntryHref = (): string => STONERISE_ROUTE;
 
+/** lane/travel: tiebreak is played on tennis's page (its own only forwards), so the mark names the page the end screen is on. */
+const playedAt = (route: string): string => (route === '/play/tiebreak' ? '/play/tennis' : route);
+/** lane/travel: a game opened from the map's Modes tab comes back to where you stood (the city's saved position), not beside a door. */
+export const CITY_HERE = 'city.here';
+
 export function writeCityReturn(spot: string, href: string, now: number, store: StoreLike | null = session()): void {
-  const route = href.split('?')[0];
+  const route = playedAt(href.split('?')[0]);
   try { store?.setItem(CITY_RETURN_KEY, JSON.stringify({ spot, route, at: now } satisfies CityReturnMark)); } catch { /* convenience only */ }
 }
 
@@ -98,7 +103,7 @@ export function readCityReturn(now: number, store: StoreLike | null = session())
     if (!raw) return null;
     const m = JSON.parse(raw) as Partial<CityReturnMark>;
     if (typeof m.spot !== 'string' || typeof m.route !== 'string' || typeof m.at !== 'number') return null;
-    if (!isCitySpot(m.spot) || now - m.at > CITY_RETURN_TTL_MS || now < m.at) return null;
+    if ((!isCitySpot(m.spot) && m.spot !== CITY_HERE) || now - m.at > CITY_RETURN_TTL_MS || now < m.at) return null;
     return { spot: m.spot, route: m.route, at: m.at };
   } catch { return null; }
 }
@@ -118,7 +123,7 @@ export function cityReturnHref(pathname: string, search: string, now: number, st
   const spot = q.get(SPOT_PARAM);
   if (q.get(FROM_PARAM) === FROM_CITY && isCitySpot(spot)) return cityHrefFor(spot);
   const m = readCityReturn(now, store);
-  return m && m.route === pathname ? cityHrefFor(m.spot) : null;
+  return m && m.route === pathname ? (m.spot === CITY_HERE ? CITY_ROUTE : cityHrefFor(m.spot)) : null;
 }
 
 /** As cityReturnHref, and the mark is used up (the next game opened from the shelf does not come back here).

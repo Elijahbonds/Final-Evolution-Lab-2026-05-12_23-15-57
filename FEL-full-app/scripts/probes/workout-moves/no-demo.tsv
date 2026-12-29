@@ -1,0 +1,2133 @@
+status	category	family	name
+approved	conditioning	cardio	Bicycling
+approved	conditioning	cardio	Bicycling, Stationary
+approved	conditioning	cardio	Elliptical Trainer
+approved	conditioning	cardio	Recumbent Bike
+approved	conditioning	cardio	Rowing, Stationary
+approved	conditioning	cardio	Skating
+approved	conditioning	cardio	Stairmaster
+approved	conditioning	cardio	Step Mill
+approved	conditioning	cardio	Trail Running/Walking
+approved	core	flexion	Crunch - Legs On Exercise Ball
+approved	core	flexion	Decline Reverse Crunch
+approved	core	flexion	Exercise Ball Crunch
+approved	core	flexion	Exercise Ball Pull-In
+approved	core	flexion	Oblique Crunches
+approved	core	flexion	Press Sit-Up
+approved	core	flexion	Suspended Reverse Crunch
+approved	core	get-up-windmill	Advanced Kettlebell Windmill
+approved	core	get-up-windmill	Kettlebell Halo with Overhead Extension
+approved	core	get-up-windmill	Kettlebell Pirate Ships
+approved	core	get-up-windmill	Kettlebell Turkish Get-Up (Lunge style)
+approved	core	get-up-windmill	Kettlebell Turkish Get-Up (Squat style)
+approved	core	get-up-windmill	Spell Caster
+approved	core	rollout	Ab Roller
+approved	core	rollout	Conan's Wheel
+approved	core	rollout	Suspended Fallout
+approved	core	rotation	Bosu Ball Cable Crunch With Side Bends
+approved	core	rotation	Cable Judo Flip
+approved	core	rotation	Cable Russian Twists
+approved	core	rotation	Isometric Wipers
+approved	core	rotation	Landmine 180's
+approved	core	rotation	One-Arm High-Pulley Cable Side Bends
+approved	core	rotation	Plate Twist
+approved	core	rotation	Weighted Ball Side Bend
+approved	mobility	dynamic-warmup	Balance Board
+approved	mobility	dynamic-warmup	Crossover Reverse Lunge
+approved	mobility	dynamic-warmup	Downward Facing Balance
+approved	mobility	dynamic-warmup	Frog Hops
+approved	mobility	dynamic-warmup	Torso Rotation
+approved	mobility	dynamic-warmup	World's Greatest Stretch
+approved	mobility	plank	Stomach Vacuum
+approved	mobility	stretch-calf	Calf Stretch Elbows Against Wall
+approved	mobility	stretch-calf	Peroneals Stretch
+approved	mobility	stretch-calf	Posterior Tibialis Stretch
+approved	mobility	stretch-hip	Adductor/Groin
+approved	mobility	stretch-hip	Lying Bent Leg Groin
+approved	mobility	stretch-hip	Lying Crossover
+approved	mobility	stretch-hip	Lying Glute
+approved	mobility	stretch-hip	Seated Glute
+approved	mobility	stretch-hip	Side Lying Groin Stretch
+approved	mobility	stretch-quad-hip	Lying Prone Quadriceps
+approved	mobility	stretch-quad-hip	On-Your-Back Quad Stretch
+approved	mobility	stretch-upper	Chest Stretch on Stability Ball
+approved	mobility	stretch-upper	Hug A Ball
+approved	mobility	stretch-upper	One Handed Hang
+approved	mobility	stretch-upper	Pyramid
+approved	mobility	stretch-upper	Seated Biceps
+approved	mobility	stretch-upper	Seated Front Deltoid
+approved	mobility	stretch-upper	Side-Lying Floor Stretch
+approved	plyometric	depth-jump	Depth Jump Leap
+approved	plyometric	depth-jump	Drop Push
+approved	plyometric	depth-jump	Incline Push-Up Depth Jump
+approved	plyometric	depth-jump	Linear Depth Jump
+approved	plyometric	general	Isometric Chest Squeezes
+approved	plyometric	jump	Alternate Leg Diagonal Bound
+approved	plyometric	jump	Bench Jump
+approved	plyometric	jump	Box Skip
+approved	plyometric	jump	Dumbbell Seated Box Jump
+approved	plyometric	jump	Quick Leap
+approved	plyometric	kb-swing	Sledgehammer Swings
+approved	plyometric	rotation	Medicine Ball Full Twist
+approved	power	clean	Clean from Blocks
+approved	power	clean	Dumbbell Clean
+approved	power	clean	Power Clean from Blocks
+approved	power	clean	Rack Delivery
+approved	power	clean	Smith Machine Hang Power Clean
+approved	power	jerk-press	Jerk Balance
+approved	power	jerk-press	Jerk Dip Squat
+approved	power	jerk-press	Power Jerk
+approved	power	jerk-press	Push Press
+approved	power	jerk-press	Push Press - Behind the Neck
+approved	power	jerk-press	Split Jerk
+approved	power	jerk-press	Squat Jerk
+approved	power	kb-clean-snatch	One-Arm Open Palm Kettlebell Clean
+approved	power	kb-clean-snatch	Open Palm Kettlebell Clean
+approved	power	kb-swing	Kettlebell Figure 8
+approved	power	kb-swing	Kettlebell Pass Between The Legs
+approved	power	snatch	Power Snatch from Blocks
+approved	power	snatch	Snatch from Blocks
+approved	power	throw	Backward Medicine Ball Throw
+approved	power	throw	Chest Push from 3 point stance
+approved	power	throw	Chest Push with Run Release
+approved	power	throw	Heavy Bag Thrust
+approved	power	throw	Return Push from Stance
+approved	power	throw	Supine Two-Arm Overhead Throw
+approved	prehab	rotator	Cable Internal Rotation
+approved	prehab	rotator	External Rotation
+approved	prehab	rotator	External Rotation with Band
+approved	prehab	rotator	External Rotation with Cable
+approved	prehab	rotator	Internal Rotation with Band
+approved	recovery	roll	Adductor
+approved	recovery	roll	Anterior Tibialis-SMR
+approved	recovery	roll	Brachialis-SMR
+approved	recovery	roll	Foot-SMR
+approved	recovery	roll	Neck-SMR
+approved	speed-agility	sprint-drill	Bench Sprint
+approved	speed-agility	sprint-drill	Carioca Quick Step
+approved	speed-agility	sprint-drill	Linear 3-Part Start Technique
+approved	speed-agility	sprint-drill	Moving Claw Series
+approved	speed-agility	sprint-drill	Side Hop-Sprint
+approved	speed-agility	sprint-drill	Single-Cone Sprint Drill
+approved	strength	back-extension	Glute Ham Raise
+approved	strength	back-extension	Hyperextensions (Back Extensions)
+approved	strength	back-extension	Hyperextensions With No Hyperextension Bench
+approved	strength	back-extension	Reverse Hyperextension
+approved	strength	back-extension	Weighted Ball Hyperextension
+approved	strength	bench-press	Board Press
+approved	strength	bench-press	Chain Press
+approved	strength	bench-press	Extended Range One-Arm Kettlebell Floor Press
+approved	strength	bench-press	Pin Presses
+approved	strength	bridge-thrust	Butt-Ups
+approved	strength	bridge-thrust	London Bridges
+approved	strength	bridge-thrust	Physioball Hip Bridge
+approved	strength	bridge-thrust	Smith Machine Hip Raise
+approved	strength	calf-raise	Donkey Calf Raises
+approved	strength	calf-raise	Smith Machine Reverse Calf Raises
+approved	strength	carry	Atlas Stone Trainer
+approved	strength	carry	Atlas Stones
+approved	strength	carry	Bear Crawl Sled Drags
+approved	strength	carry	Circus Bell
+approved	strength	carry	Forward Drag with Press
+approved	strength	carry	Keg Load
+approved	strength	carry	Log Lift
+approved	strength	carry	Sandbag Load
+approved	strength	carry	Sled Drag - Harness
+approved	strength	carry	Tire Flip
+approved	strength	carry	Yoke Walk
+approved	strength	curl	Lying High Bench Barbell Curl
+approved	strength	curl	Seated Close-Grip Concentration Barbell Curl
+approved	strength	curl	Zottman Preacher Curl
+approved	strength	deadlift	Car Deadlift
+approved	strength	deadlift	Deadlift with Chains
+approved	strength	deadlift	Leverage Deadlift
+approved	strength	deadlift	One-Arm Side Deadlift
+approved	strength	deadlift	Reverse Band Deadlift
+approved	strength	deadlift	Rickshaw Deadlift
+approved	strength	dip	Body Tricep Press
+approved	strength	dip	Body-Up
+approved	strength	dip	Dip Machine
+approved	strength	dip	Ring Dips
+approved	strength	fly	Bodyweight Flyes
+approved	strength	fly	Iron Cross
+approved	strength	fly	Wide-Grip Decline Barbell Pullover
+approved	strength	general	Around The Worlds
+approved	strength	good-morning	Hanging Bar Good Morning
+approved	strength	good-morning	Jefferson Squats
+approved	strength	good-morning	Seated Good Mornings
+approved	strength	grip	Dumbbell Lying Pronation
+approved	strength	grip	Dumbbell Lying Supination
+approved	strength	grip	Finger Curls
+approved	strength	grip	Plate Pinch
+approved	strength	grip	Reverse Plate Curls
+approved	strength	grip	Standing Olympic Plate Hand Squeeze
+approved	strength	leg-curl	Ball Leg Curl
+approved	strength	leg-curl	Prone Manual Hamstring
+approved	strength	leg-press-hack	Narrow Stance Hack Squats
+approved	strength	leg-press-hack	Narrow Stance Leg Press
+approved	strength	leg-press-hack	Smith Machine Leg Press
+approved	strength	leg-press-hack	Smith Machine Squat
+approved	strength	lunge	Suspended Split Squat
+approved	strength	neck	Isometric Neck Exercise - Front And Back
+approved	strength	neck	Isometric Neck Exercise - Sides
+approved	strength	neck	Lying Face Down Plate Neck Resistance
+approved	strength	neck	Lying Face Up Plate Neck Resistance
+approved	strength	neck	Seated Head Harness Neck Resistance
+approved	strength	overhead-press	Bent Press
+approved	strength	overhead-press	Neck Press
+approved	strength	overhead-press	One-Arm Kettlebell Military Press To The Side
+approved	strength	overhead-press	One-Arm Kettlebell Para Press
+approved	strength	overhead-press	See-Saw Press (Alternating Side Press)
+approved	strength	pull-up	Lying Close-Grip Barbell Triceps Press To Chin
+approved	strength	pull-up	One Arm Chin-Up
+approved	strength	pull-up	Otis-Up
+approved	strength	pull-up	Rope Climb
+approved	strength	pulldown	Rocky Pull-Ups/Pulldowns
+approved	strength	pulldown	Wide-Grip Pulldown Behind The Neck
+approved	strength	push-up	Plyo Kettlebell Pushups
+approved	strength	push-up	Push-Ups With Feet On An Exercise Ball
+approved	strength	push-up	Suspended Push-Up
+approved	strength	raise	Crucifix
+approved	strength	raise	Dumbbell Lying One-Arm Rear Lateral Raise
+approved	strength	raise	Lying One-Arm Lateral Raise
+approved	strength	raise	One-Arm Incline Lateral Raise
+approved	strength	raise	Power Partials
+approved	strength	raise	Straight Raises on Incline Bench
+approved	strength	rear-delt-face-pull	Barbell Rear Delt Row
+approved	strength	rear-delt-face-pull	Sled Reverse Flye
+approved	strength	row	Bodyweight Mid Row
+approved	strength	single-leg-squat	Smith Machine Pistol Squat
+approved	strength	single-leg-squat	Weighted Sissy Squat
+approved	strength	squat	Squat with Plate Movers
+approved	strength	step-up	Power Stairs
+approved	strength	triceps	Cable Incline Pushdown
+approved	strength	triceps	Cable Incline Triceps Extension
+approved	strength	triceps	Decline Close-Grip Bench To Skull Crusher
+approved	strength	triceps	Incline Barbell Triceps Extension
+approved	strength	triceps	Lying Close-Grip Barbell Triceps Extension Behind The Head
+approved	strength	upright-row-shrug	Barbell Shrug Behind The Back
+approved	strength	upright-row-shrug	Calf-Machine Shoulder Shrug
+approved	strength	upright-row-shrug	Middle Back Shrug
+approved	strength	upright-row-shrug	Smith Machine Behind the Back Shrug
+approved	strength	upright-row-shrug	Smith Machine One-Arm Upright Row
+draft	conditioning	conditioning-intervals	Bike 10/20 Intervals
+draft	conditioning	conditioning-intervals	Bike 15/15 Intervals
+draft	conditioning	conditioning-intervals	Bike 20/40 Intervals
+draft	conditioning	conditioning-intervals	Bike 3-Minute Repeats
+draft	conditioning	conditioning-intervals	Bike 30/30 Intervals
+draft	conditioning	conditioning-intervals	Bike 4-Minute Tempo Repeats
+draft	conditioning	conditioning-intervals	Bike 60/60 Repeats
+draft	conditioning	conditioning-intervals	Bike Pyramid Intervals
+draft	conditioning	conditioning-intervals	Court Sprint 10/20 Intervals
+draft	conditioning	conditioning-intervals	Court Sprint 15/15 Intervals
+draft	conditioning	conditioning-intervals	Court Sprint 20/40 Intervals
+draft	conditioning	conditioning-intervals	Court Sprint 30/30 Intervals
+draft	conditioning	conditioning-intervals	Court Sprint 60/60 Repeats
+draft	conditioning	conditioning-intervals	Defensive Slide 15/15 Intervals
+draft	conditioning	conditioning-intervals	Defensive Slide 20/40 Intervals
+draft	conditioning	conditioning-intervals	Defensive Slide 30/30 Intervals
+draft	conditioning	conditioning-intervals	Jump Rope 15/15 Intervals
+draft	conditioning	conditioning-intervals	Jump Rope 20/10 Intervals
+draft	conditioning	conditioning-intervals	Jump Rope 30/30 Intervals
+draft	conditioning	conditioning-intervals	Jump Rope 60/60 Repeats
+draft	conditioning	conditioning-intervals	Rower 10/20 Intervals
+draft	conditioning	conditioning-intervals	Rower 15/15 Intervals
+draft	conditioning	conditioning-intervals	Rower 20/40 Intervals
+draft	conditioning	conditioning-intervals	Rower 3-Minute Repeats
+draft	conditioning	conditioning-intervals	Rower 30/30 Intervals
+draft	conditioning	conditioning-intervals	Rower 4-Minute Tempo Repeats
+draft	conditioning	conditioning-intervals	Rower 60/60 Repeats
+draft	conditioning	conditioning-intervals	Rower Pyramid Intervals
+draft	conditioning	conditioning-intervals	Sled Push 20/40 Intervals
+draft	conditioning	conditioning-intervals	Sled Push 30/30 Intervals
+draft	conditioning	conditioning-intervals	Sled Push 60/60 Repeats
+draft	conditioning	conditioning-intervals	Stair Climb 30/30 Intervals
+draft	conditioning	conditioning-intervals	Stair Climb 60/60 Repeats
+draft	conditioning	court-conditioning	Bear Crawl Intervals
+draft	conditioning	court-conditioning	Burpee Intervals
+draft	conditioning	court-conditioning	Down-and-Back Sprints
+draft	conditioning	court-conditioning	Full-Court Dribble Sprint Intervals
+draft	conditioning	court-conditioning	Full-Court Layup Intervals
+draft	conditioning	court-conditioning	Shell Slide Intervals
+draft	conditioning	court-conditioning	Shuffle-Sprint Box Intervals
+draft	conditioning	court-conditioning	Shuttle Run Pyramid
+draft	conditioning	court-conditioning	Sideline-to-Sideline Sprints
+draft	conditioning	court-conditioning	Three-Line Touch Sprint
+draft	conditioning	court-conditioning	Transition Sprint Intervals
+draft	conditioning	jump-rope-2	Criss-Cross Rope Jump
+draft	conditioning	jump-rope-2	Crossover-Step Rope Jump
+draft	conditioning	jump-rope-2	Crossover-Step Rope Jump Against the Clock
+draft	conditioning	jump-rope-2	Heel-Toe Rope Jump
+draft	conditioning	jump-rope-2	Heel-Toe Rope Jump Against the Clock
+draft	conditioning	jump-rope-2	Rope Jump with 180° Turns
+draft	conditioning	jump-rope-2	Single-Leg Side-to-Side Rope Jump
+draft	conditioning	loaded-conditioning	Farmer Carry Intervals
+draft	conditioning	loaded-conditioning	Med Ball Slam Intervals
+draft	conditioning	loaded-conditioning	Sandbag Carry Intervals
+draft	conditioning	loaded-conditioning	Sled Drag Intervals
+draft	conditioning	loaded-conditioning	Sled Push Intervals
+draft	conditioning	machine-intervals	Bike Sprint Intervals
+draft	conditioning	machine-intervals	Bike Tempo Ride
+draft	conditioning	machine-intervals	Rower Intervals
+draft	conditioning	machine-intervals	Rower Steady State
+draft	conditioning	sled-push	Backward Sled Drag
+draft	conditioning	sled-push	Forward Sled Drag
+draft	conditioning	sled-push	Heavy Sled Push
+draft	conditioning	sled-push	Light Sled Push
+draft	conditioning	sprint-conditioning	30-30 Shuttle
+draft	conditioning	sprint-conditioning	Court Shuttle Run
+draft	conditioning	sprint-conditioning	Line Drill
+draft	core	crawl	Lateral Crab Walk
+draft	core	dead-bug-bird-dog	Dead Bug with Ball Squeeze
+draft	core	dead-bug-bird-dog	Dead Bug with Plate Hold
+draft	core	march	Banded Knee Drive March
+draft	core	plank	Body Saw
+draft	core	plank	Half-Kneeling Pallof Press With Rotation
+draft	core	plank-matrix	Bear Plank with Partner Push
+draft	core	plank-matrix	Bear Plank with Plate Drag
+draft	core	plank-matrix	Forearm Plank with Partner Push
+draft	core	plank-matrix	High Plank with Partner Push
+draft	core	plank-matrix	High Plank with Plate Drag
+draft	core	plank-matrix	Long-Lever Forearm Plank with Partner Push
+draft	core	plank-matrix	Reverse Plank with Partner Push
+draft	core	plank-matrix	Side Plank with Partner Push
+draft	core	rollout-matrix	Ab Wheel Rollout, Standing
+draft	core	rollout-matrix	Barbell Rollout, Kneeling
+draft	core	rollout-matrix	Slider Body Saw
+draft	core	rollout-matrix	Slider Mountain Climber
+draft	core	rollout-matrix	Slider Rollout, Kneeling
+draft	core	rollout-matrix	Stability Ball Knee Tuck
+draft	core	rollout-matrix	Stability Ball Pike
+draft	core	rollout-matrix	Suspension Trainer Fallout
+draft	core	rollout-matrix	Suspension Trainer Pike
+draft	core	trunk-flexion	Hanging Knee Raise
+draft	core	trunk-flexion	Hanging Leg Raise to Bar
+draft	core	trunk-flexion	Kneeling Ab Wheel Rollout
+draft	core	trunk-flexion	Stability Ball Rollout
+draft	core	trunk-flexion	Stability Ball Stir the Pot
+draft	mobility	active-mobility	Ankle Rock Hold at End Range
+draft	mobility	active-mobility	Half-Kneeling Front-Knee Lift-Off
+draft	mobility	active-mobility	Prone Arm Lift-Off
+draft	mobility	active-mobility	Seated Straight-Leg Lift-Off
+draft	mobility	active-mobility	Side-Lying Top-Leg Reach Hold
+draft	mobility	active-mobility	Standing Knee-Lift Hold
+draft	mobility	active-mobility	Wall Arm Lift-Off
+draft	mobility	basketball-warmup	Baseline Jog and Backpedal
+draft	mobility	basketball-warmup	Skip for Distance
+draft	mobility	dynamic-flow	Lateral Lunge Walk
+draft	mobility	dynamic-flow	Leg Swing Forward-Back
+draft	mobility	dynamic-flow	Leg Swing Side to Side
+draft	mobility	dynamic-flow	Walking Hip Closer
+draft	mobility	dynamic-flow	Walking Hip Opener
+draft	mobility	dynamic-flow	Walking Toe Touch
+draft	mobility	dynamic-warmup-2	Cross-Body Arm Swings
+draft	mobility	dynamic-warmup-2	Knee Hug to Lunge
+draft	mobility	dynamic-warmup-2	Lateral Lunge to Overhead Reach
+draft	mobility	dynamic-warmup-2	Lateral Squat Walk
+draft	mobility	dynamic-warmup-2	Lunge to Half-Split Walk
+draft	mobility	dynamic-warmup-2	Reverse Lunge with Overhead Reach
+draft	mobility	dynamic-warmup-2	Skip with Arm Circles
+draft	mobility	dynamic-warmup-2	Straight-Leg Kick Walk
+draft	mobility	dynamic-warmup-2	Torso Turns with Reach
+draft	mobility	dynamic-warmup-2	Walking Hip Hinge Reach
+draft	mobility	dynamic-warmup-2	Walking Lunge with Rotation
+draft	mobility	dynamic-warmup-2	Walking Quad Pull to Hinge Reach
+draft	mobility	dynamic-warmup-2	Walking Spiderman with Overhead Reach
+draft	mobility	goblet-cossack-flow	Deep Squat Pry
+draft	mobility	goblet-cossack-flow	Goblet Squat Pry
+draft	mobility	goblet-cossack-flow	Supported Deep Squat Hold
+draft	mobility	hip-mobility	90/90 Hip Switch, Hands Free
+draft	mobility	hip-mobility	Half-Kneeling Adductor Rock
+draft	mobility	hip-mobility	Quadruped Hip Circles
+draft	mobility	joint-circles	Controlled Ankle Circle, Seated
+draft	mobility	joint-circles	Controlled Hip Circle, Standing
+draft	mobility	joint-circles	Controlled Neck Turns
+draft	mobility	joint-circles	Controlled Shoulder Circle, Side-Lying
+draft	mobility	joint-circles	Controlled Wrist Circle
+draft	mobility	loaded-mobility	Slider Lateral Lunge Stretch
+draft	mobility	loaded-mobility	Weighted Seated Straddle Lean
+draft	mobility	posterior-chain-mobility	Elevated Heel Hinge Stretch
+draft	mobility	posterior-chain-mobility	Supine Strap Leg Raise
+draft	mobility	shoulder-mobility	Bench Lat Stretch
+draft	mobility	shoulder-mobility	Doorway Chest Stretch
+draft	mobility	shoulder-mobility	Dowel Pass-Through
+draft	mobility	stretch-matrix	Calf Stretch, Bent Knee at the Wall
+draft	mobility	stretch-matrix	Calf Stretch, Straight Knee at the Wall
+draft	mobility	stretch-matrix	Corner Chest Stretch
+draft	mobility	stretch-matrix	Doorway Hamstring Stretch
+draft	mobility	stretch-matrix	Doorway Lat Stretch
+draft	mobility	stretch-matrix	Elevated Pigeon Stretch
+draft	mobility	stretch-matrix	Foam Roller Thoracic Extension
+draft	mobility	stretch-matrix	Half-Kneeling Hip Flexor Stretch with Side Reach
+draft	mobility	stretch-matrix	Hamstring Stretch, Foot on a Box
+draft	mobility	stretch-matrix	Hip Flexor Stretch with Overhead Reach
+draft	mobility	stretch-matrix	Hip Flexor Stretch, Rear Foot on a Bench
+draft	mobility	stretch-matrix	Hip Flexor Stretch, Standing Split Stance
+draft	mobility	stretch-matrix	Kneeling Adductor Stretch, Leg Out
+draft	mobility	stretch-matrix	Kneeling Shin Stretch
+draft	mobility	stretch-matrix	Kneeling Stability Ball Lat Stretch
+draft	mobility	stretch-matrix	Kneeling Toe Stretch
+draft	mobility	stretch-matrix	Prone Quad Stretch with a Strap
+draft	mobility	stretch-matrix	Seated Figure-4 Stretch
+draft	mobility	stretch-matrix	Seated Rotation with a Dowel
+draft	mobility	stretch-matrix	Seated Single-Leg Hamstring Stretch
+draft	mobility	stretch-matrix	Side-Lying Adductor Stretch
+draft	mobility	stretch-matrix	Side-Lying Quad and Hip Stretch
+draft	mobility	stretch-matrix	Standing Calf Stretch on a Step
+draft	mobility	stretch-matrix	Standing Figure-4 Stretch
+draft	mobility	stretch-matrix	Standing Hamstring Sweep
+draft	mobility	stretch-matrix	Step Drop Calf Stretch, Bent Knee
+draft	mobility	stretch-matrix	Step Drop Calf Stretch, Straight Knee
+draft	mobility	stretch-matrix	Straight-Arm Wall Chest Stretch
+draft	mobility	stretch-matrix	Supine Hamstring Stretch with a Strap, Leg Across
+draft	mobility	stretch-matrix	Wall Wrist Extensor Stretch
+draft	mobility	stretch-matrix	Wall Wrist Flexor Stretch
+draft	mobility	upper-back-mobility	Bench Thoracic Extension
+draft	mobility	upper-back-mobility	World’s Greatest Lunge Flow
+draft	plyometric	approach-jump-builds	Approach Jump off a Dribble
+draft	plyometric	approach-jump-builds	Approach Jump with Ball Reach
+draft	plyometric	approach-jump-builds	Crossover-Step Block Jump
+draft	plyometric	approach-jump-builds	Five-Step Approach Jump
+draft	plyometric	approach-jump-builds	Four-Step Approach Jump
+draft	plyometric	approach-jump-builds	One-Foot Approach Jump to Backboard Touch
+draft	plyometric	approach-jump-builds	Slide-Step Block Jump
+draft	plyometric	approach-jump-builds	Two-Foot Approach Jump to Rim Touch
+draft	plyometric	bounding	Alternate-Leg Bound
+draft	plyometric	bounding	Ankle Skip
+draft	plyometric	bounding	Bound to Sprint
+draft	plyometric	bounding	Single-Leg Bound Series
+draft	plyometric	box-jump	Approach Box Jump
+draft	plyometric	box-jump	Low Box Jump
+draft	plyometric	box-jump	Seated Box Jump
+draft	plyometric	box-jump	Single-Leg Box Jump
+draft	plyometric	box-jump-builds	90° Rotational Box Jump
+draft	plyometric	box-jump-builds	Box Jump from a Pause
+draft	plyometric	box-jump-builds	Hands-on-Hips Box Jump
+draft	plyometric	box-jump-builds	Kneeling Jump to Box
+draft	plyometric	box-jump-builds	Single-Leg Lateral Box Jump
+draft	plyometric	box-jump-builds	Split-Stance Box Jump
+draft	plyometric	broad-jump	Consecutive Broad Jumps
+draft	plyometric	broad-jump	Single-Leg Hop Series
+draft	plyometric	broad-jump	Triple Jump Bound
+draft	plyometric	broad-jump-builds	Broad Jump from a Pause
+draft	plyometric	broad-jump-builds	Broad Jump to Vertical Jump
+draft	plyometric	broad-jump-builds	Kneeling Broad Jump
+draft	plyometric	broad-jump-builds	Single-Leg Broad Jump to Stick
+draft	plyometric	broad-jump-builds	Standing Triple Jump
+draft	plyometric	drop-jump-builds	Drop Jump to Lateral Bound
+draft	plyometric	drop-jump-builds	Drop Jump to Sprint
+draft	plyometric	drop-jump-builds	Drop Jump to a Target Touch
+draft	plyometric	drop-jump-builds	Drop Jump, Hands on Hips
+draft	plyometric	drop-jump-builds	Lateral Drop Jump
+draft	plyometric	drop-jump-builds	Single-Leg Drop Jump
+draft	plyometric	drop-landing-heights	Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Lateral Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Lateral Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Lateral Single-Leg Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Lateral Single-Leg Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Lateral Split-Stance Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Lateral Split-Stance Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Rotational Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Rotational Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Rotational Single-Leg Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Rotational Single-Leg Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Rotational Split-Stance Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Rotational Split-Stance Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Single-Leg Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Single-Leg Drop Landing from a Low Box
+draft	plyometric	drop-landing-heights	Split-Stance Drop Landing from a Knee-High Box
+draft	plyometric	drop-landing-heights	Split-Stance Drop Landing from a Low Box
+draft	plyometric	hurdle-hops	180° Mini-Hurdle Jumps
+draft	plyometric	hurdle-hops	Lateral Mini-Hurdle Jumps
+draft	plyometric	hurdle-hops	Lateral Single-Leg Mini-Hurdle Hops
+draft	plyometric	hurdle-hops	Mini-Hurdle Jump to Stick
+draft	plyometric	hurdle-hops	Mini-Hurdle Jumps
+draft	plyometric	hurdle-hops	Mini-Hurdle Jumps to Sprint
+draft	plyometric	hurdle-hops	Mini-Hurdle Stick-and-Go Jumps
+draft	plyometric	hurdle-hops	Single-Leg Mini-Hurdle Hops
+draft	plyometric	jump-combos	Broad Jump to Lateral Bound
+draft	plyometric	jump-combos	Crossover Bound to Stick
+draft	plyometric	jump-combos	Drop Landing to Broad Jump
+draft	plyometric	jump-combos	Drop Landing to Lateral Bound
+draft	plyometric	jump-combos	Drop Landing with Ball Catch
+draft	plyometric	jump-combos	Jump to Stick with Partner Push
+draft	plyometric	jump-combos	Lateral Bound to Vertical Jump
+draft	plyometric	jump-combos	Lateral Hop to Stick with Partner Push
+draft	plyometric	jump-combos	Lateral Hop to Vertical Jump
+draft	plyometric	jump-combos	Pogo Hops into Broad Jump
+draft	plyometric	jump-combos	Pogo Hops into Vertical Jump
+draft	plyometric	jump-combos	Single-Leg Drop Landing with Ball Catch
+draft	plyometric	jump-combos	Snap-Down to Lateral Bound
+draft	plyometric	jump-combos	Snap-Down to Vertical Jump
+draft	plyometric	jump-combos	Split Jump to Vertical Jump
+draft	plyometric	jump-land-matrix	180° Rotational Hop to Stick
+draft	plyometric	jump-land-matrix	180° Rotational Jump to Stick
+draft	plyometric	jump-land-matrix	90° Rotational Hop to Stick
+draft	plyometric	jump-land-matrix	90° Rotational Jump to Single-Leg Stick
+draft	plyometric	jump-land-matrix	90° Rotational Jump to Stick
+draft	plyometric	jump-land-matrix	90° Rotational One-to-Two Jump to Stick
+draft	plyometric	jump-land-matrix	Backward Hop to Stick
+draft	plyometric	jump-land-matrix	Backward Jump to Single-Leg Stick
+draft	plyometric	jump-land-matrix	Backward Jump to Stick
+draft	plyometric	jump-land-matrix	Continuous 180° Rotational Jumps
+draft	plyometric	jump-land-matrix	Continuous 90° Rotational Hops
+draft	plyometric	jump-land-matrix	Continuous 90° Rotational Jumps
+draft	plyometric	jump-land-matrix	Continuous Backward Hops
+draft	plyometric	jump-land-matrix	Continuous Backward Jumps
+draft	plyometric	jump-land-matrix	Continuous Diagonal Hops
+draft	plyometric	jump-land-matrix	Continuous Diagonal Jumps
+draft	plyometric	jump-land-matrix	Continuous Lateral Hops
+draft	plyometric	jump-land-matrix	Continuous Lateral Jumps
+draft	plyometric	jump-land-matrix	Continuous Lateral One-to-Two Jumps
+draft	plyometric	jump-land-matrix	Continuous Medial Hops
+draft	plyometric	jump-land-matrix	Diagonal Bound to Sprint
+draft	plyometric	jump-land-matrix	Diagonal Bound to Stick
+draft	plyometric	jump-land-matrix	Diagonal Hop to Sprint
+draft	plyometric	jump-land-matrix	Diagonal Hop to Stick
+draft	plyometric	jump-land-matrix	Diagonal Jump to Single-Leg Stick
+draft	plyometric	jump-land-matrix	Diagonal Jump to Sprint
+draft	plyometric	jump-land-matrix	Diagonal Jump to Stick
+draft	plyometric	jump-land-matrix	Diagonal One-to-Two Jump to Stick
+draft	plyometric	jump-land-matrix	Forward Hop to Sprint
+draft	plyometric	jump-land-matrix	Forward Jump to Single-Leg Stick
+draft	plyometric	jump-land-matrix	Forward Jump to Sprint
+draft	plyometric	jump-land-matrix	Forward One-to-Two Jump to Stick
+draft	plyometric	jump-land-matrix	Forward Two-to-One Jump to Sprint
+draft	plyometric	jump-land-matrix	Lateral Hop to Sprint
+draft	plyometric	jump-land-matrix	Lateral Jump to Single-Leg Stick
+draft	plyometric	jump-land-matrix	Lateral Jump to Sprint
+draft	plyometric	jump-land-matrix	Lateral Jump to Stick
+draft	plyometric	jump-land-matrix	Lateral One-to-Two Jump to Stick
+draft	plyometric	jump-land-matrix	Lateral Two-to-One Jump to Sprint
+draft	plyometric	jump-land-matrix	Medial Hop to Stick
+draft	plyometric	landing	Drop Landing
+draft	plyometric	landing	Lateral Snap-Down
+draft	plyometric	landing	Pogo to Stick
+draft	plyometric	landing	Single-Leg Drop Landing
+draft	plyometric	lateral-bound	Diagonal Bound
+draft	plyometric	lateral-bound	Lateral Bound to Sprint
+draft	plyometric	line-and-single-leg-hops	Diagonal Line Hops
+draft	plyometric	line-and-single-leg-hops	Four-Square Line Hops
+draft	plyometric	line-and-single-leg-hops	Hexagon Hops
+draft	plyometric	line-and-single-leg-hops	Single-Leg Box Hop-Up
+draft	plyometric	line-and-single-leg-hops	Single-Leg Four-Square Line Hops
+draft	plyometric	line-and-single-leg-hops	Single-Leg Hexagon Hops
+draft	plyometric	line-and-single-leg-hops	Single-Leg Square Hops
+draft	plyometric	line-and-single-leg-hops	Single-Leg Zig-Zag Hops
+draft	plyometric	pogo	Mini-Hurdle Pogo
+draft	plyometric	reactive-jump	Drop Jump from Low Box
+draft	plyometric	reactive-jump	Drop Jump to Box
+draft	plyometric	reactive-jump	Drop Jump to Broad Jump
+draft	plyometric	rebound-jump	Alternating-Hand Target Touches
+draft	plyometric	rebound-jump	One-Foot Alternating Target Touches
+draft	plyometric	rebound-jump	Rebound Jumps with Ball
+draft	plyometric	skip-builds	Backward Skip
+draft	plyometric	skip-builds	Crossover Skip
+draft	plyometric	skip-builds	Lateral Power Skip
+draft	plyometric	upper-body-power	Incline Plyo Push-Up
+draft	plyometric	upper-body-power	Kneeling Plyo Push-Up
+draft	plyometric	upper-body-power	Med Ball Drop Push-Up
+draft	plyometric	upper-body-power	Plyo Push-Up to Plates
+draft	plyometric	upper-body-power	Wall Plyo Push-Off
+draft	plyometric	vertical-jump	Dumbbell Jump Squat
+draft	plyometric	vertical-jump-builds	Single-Leg Vertical Jump to a Target Touch
+draft	plyometric	vertical-jump-builds	Split Squat Jump from a Pause
+draft	plyometric	vertical-jump-builds	Squat Jump, Hands on Hips
+draft	power	kb-swing	Hand-to-Hand Kettlebell Swing
+draft	power	kb-swing	Kettlebell Deadstop Swing
+draft	power	loaded-jump	Band-Assisted Jump
+draft	power	loaded-jump	Band-Resisted Broad Jump
+draft	power	loaded-jump	Kettlebell Squat Jump
+draft	power	loaded-jump	Trap Bar Jump
+draft	power	loaded-jump	Weight-Vest Broad Jump
+draft	power	med-ball-power	Med Ball Overhead Backward Toss
+draft	power	partner-throw	Med Ball Slam to Catch
+draft	power	rotational-power	Landmine Rotation
+draft	power	rotational-power	Step-Behind Rotational Throw
+draft	prehab	ankle-band	Band Ankle Push
+draft	prehab	ankle-band	Band Ankle Turn-In
+draft	prehab	ankle-band	Band Ankle Turn-Out
+draft	prehab	ankle-band	Toe Walk
+draft	prehab	ankle-band	Toe Yoga
+draft	prehab	ankle-band	Towel Scrunch
+draft	prehab	balance	Clock Reach
+draft	prehab	balance	Single-Leg Balance Catch
+draft	prehab	balance	Single-Leg Balance on Foam Pad
+draft	prehab	balance	Single-Leg Balance on Foam Pad with Eyes Closed
+draft	prehab	balance	Single-Leg Balance, Eyes Closed
+draft	prehab	balance	Single-Leg Ball Toss
+draft	prehab	balance	Star Reach
+draft	prehab	foot-and-balance	Ankle Alphabet
+draft	prehab	foot-and-balance	Band Toe Splay
+draft	prehab	foot-and-balance	Calf Raise, Toes Turned In
+draft	prehab	foot-and-balance	Calf Raise, Toes Turned In with Eyes Closed
+draft	prehab	foot-and-balance	Calf Raise, Toes Turned Out
+draft	prehab	foot-and-balance	Calf Raise, Toes Turned Out with Eyes Closed
+draft	prehab	foot-and-balance	Heel Raise with a Ball Between the Heels
+draft	prehab	foot-and-balance	Kneeling Tibialis Stretch-and-Lift
+draft	prehab	foot-and-balance	Seated Tibialis Raise
+draft	prehab	foot-and-balance	Short-Foot Single-Leg Balance
+draft	prehab	foot-and-balance	Short-Foot Single-Leg Balance with Eyes Closed
+draft	prehab	foot-and-balance	Single-Leg Balance on a Folded Mat, Head Turns
+draft	prehab	foot-and-balance	Single-Leg Balance, Ball Pass Around the Waist
+draft	prehab	foot-and-balance	Single-Leg Balance, Band Pull
+draft	prehab	foot-and-balance	Single-Leg Balance, Reach and Touch
+draft	prehab	foot-and-balance	Single-Leg Hinge Reach to a Cone
+draft	prehab	foot-and-balance	Toe Spread Hold
+draft	prehab	foot-strength	Big-Toe Press
+draft	prehab	foot-strength	Marble Pick-Up
+draft	prehab	foot-strength	Single-Leg Balance on Toes
+draft	prehab	foot-strength	Single-Leg Balance on Toes with Eyes Closed
+draft	prehab	hamstring-iso	Isometric Hinge Against Strap
+draft	prehab	hamstring-iso	Single-Leg Heels-on-Bench Bridge Hold
+draft	prehab	hip-capacity	Backward Band Monster Walk
+draft	prehab	hip-capacity	Banded Bridge with Knee Push
+draft	prehab	hip-capacity	Banded Fire Hydrant
+draft	prehab	hip-capacity	Copenhagen Hold with Bottom-Leg Lift
+draft	prehab	hip-capacity	Copenhagen Hold, Foot on Bench
+draft	prehab	hip-capacity	Copenhagen Raise, Foot on Bench
+draft	prehab	hip-capacity	Fire Hydrant
+draft	prehab	hip-capacity	Hip Airplane to Cone Touch
+draft	prehab	hip-capacity	Lateral Band Walk, Low Squat
+draft	prehab	hip-capacity	Quadruped Hip Extension
+draft	prehab	hip-capacity	Side Plank Clamshell
+draft	prehab	hip-capacity	Side-Lying Hip Abduction Hold
+draft	prehab	hip-capacity	Standing Band Hip Abduction
+draft	prehab	hip-capacity	Standing Band Hip Adduction
+draft	prehab	hip-capacity	Standing Band Hip Flexion March
+draft	prehab	hip-stability	Banded Monster Walk
+draft	prehab	hip-stability	Side-Lying Adductor Raise
+draft	prehab	hip-stability	Standing Banded Hip Hike
+draft	prehab	isometric-capacity	Adductor Ball Squeeze, Bridge
+draft	prehab	isometric-capacity	Adductor Ball Squeeze, Knees Bent
+draft	prehab	isometric-capacity	Adductor Ball Squeeze, Legs Long
+draft	prehab	isometric-capacity	Band Ankle Turn-In Hold
+draft	prehab	isometric-capacity	Band Ankle Turn-Out Hold
+draft	prehab	isometric-capacity	Band Scap Retraction Hold
+draft	prehab	isometric-capacity	Chin Tuck Hold Against the Floor
+draft	prehab	isometric-capacity	Doorway External Rotation Hold
+draft	prehab	isometric-capacity	Doorway Internal Rotation Hold
+draft	prehab	isometric-capacity	Hamstring Heel-Dig Hold, Knee Bent
+draft	prehab	isometric-capacity	Hamstring Heel-Dig Hold, Knee Long
+draft	prehab	isometric-capacity	Isometric Calf Hold, Bent Knee
+draft	prehab	isometric-capacity	Isometric Calf Raise on a Step, Single Leg
+draft	prehab	isometric-capacity	Isometric Glute Bridge, Single Leg
+draft	prehab	isometric-capacity	Prone External Rotation at 90 on a Bench
+draft	prehab	isometric-capacity	Prone Y Hold
+draft	prehab	isometric-capacity	Side Plank Hip Hold, Top Leg Up
+draft	prehab	isometric-capacity	Side-Lying Adductor Hold
+draft	prehab	isometric-capacity	Side-Lying Internal Rotation
+draft	prehab	isometric-capacity	Single-Leg Heel-Dig Bridge Hold
+draft	prehab	isometric-capacity	Split Squat Hold, Front Knee Forward
+draft	prehab	isometric-capacity	Wall Press External Rotation Hold, Arm Raised
+draft	prehab	isometric-capacity	Wall Tibialis Hold
+draft	prehab	isometric-capacity	Wrist Plank Rock
+draft	prehab	knee-capacity	Backward Walk
+draft	prehab	knee-capacity	Heel-Elevated Goblet Squat Hold
+draft	prehab	knee-capacity	Retro Step-Down
+draft	prehab	knee-capacity	Reverse Nordic
+draft	prehab	knee-capacity	Reverse Nordic, Short Range
+draft	prehab	knee-capacity	Seated Band Knee Extension Hold
+draft	prehab	knee-capacity	Sissy Squat, Supported
+draft	prehab	knee-capacity	Slant Board Single-Leg Squat
+draft	prehab	knee-capacity	Slant Board Squat
+draft	prehab	knee-capacity	Slant Board Squat Hold
+draft	prehab	knee-capacity	Standing Single-Leg Terminal Knee Extension
+draft	prehab	neck-care	Hand-Resisted Neck Hold
+draft	prehab	neck-care	Supine Chin Nod
+draft	prehab	scap-work	Bottoms-Up Kettlebell March
+draft	prehab	scap-work	Half-Kneeling Bottoms-Up Kettlebell Hold
+draft	prehab	scap-work	Plank Scap Push-Up
+draft	prehab	scap-work	Serratus Wall Slide with Band
+draft	prehab	scap-work	Stability Ball Y-T-W
+draft	prehab	scap-work	Wall Scap Push-Up
+draft	prehab	shoulder-care	Band External Rotation at 90
+draft	prehab	shoulder-care	Bottoms-Up Kettlebell Hold
+draft	prehab	shoulder-care	Scap Push-Up
+draft	prehab	spanish-squat	Banded Knee Iso Squat
+draft	prehab	tib-raise	Band Tibialis Raise
+draft	prehab	tib-raise	Heel Walk
+draft	prehab	tib-raise	Single-Leg Tibialis Raise
+draft	prehab	tib-raise	Wall Tibialis Raise
+draft	prehab	wrist-and-neck	Band Finger Extension
+draft	prehab	wrist-and-neck	Band Neck Turn Hold
+draft	prehab	wrist-and-neck	Dumbbell Radial Deviation
+draft	prehab	wrist-and-neck	Dumbbell Ulnar Deviation
+draft	prehab	wrist-and-neck	Dumbbell Wrist Extension
+draft	prehab	wrist-and-neck	Dumbbell Wrist Flexion
+draft	prehab	wrist-and-neck	Neck Hold, Four Directions
+draft	prehab	wrist-and-neck	Prone Head Lift
+draft	prehab	wrist-and-neck	Wall Wrist Push-Up
+draft	prehab	wrist-care	Light Dumbbell Wrist Turns
+draft	prehab	wrist-care	Quadruped Wrist Rocks
+draft	recovery	breath-drill	Long-Exhale Walk
+draft	speed-agility	acceleration	Band-Resisted Sprint
+draft	speed-agility	acceleration	Build-Up Run
+draft	speed-agility	acceleration	Falling Start
+draft	speed-agility	acceleration	Flying 10
+draft	speed-agility	acceleration	Half-Kneeling Start Sprint
+draft	speed-agility	acceleration	Push-Up Start Sprint
+draft	speed-agility	acceleration	Reactive Push-Up Start Sprint
+draft	speed-agility	acceleration	Reactive Three-Point Start Sprint
+draft	speed-agility	acceleration	Sled-Resisted Sprint
+draft	speed-agility	acceleration	Three-Point Start Sprint
+draft	speed-agility	agility-patterns	Arrowhead Drill
+draft	speed-agility	agility-patterns	Arrowhead Drill with a Dribble
+draft	speed-agility	agility-patterns	Four-Cone Square Drill
+draft	speed-agility	agility-patterns	Four-Cone Square Drill with a Dribble
+draft	speed-agility	agility-patterns	Hourglass Drill
+draft	speed-agility	agility-patterns	Hourglass Drill with a Dribble
+draft	speed-agility	agility-patterns	Lane Agility Drill
+draft	speed-agility	agility-patterns	Lane Agility Drill with a Dribble
+draft	speed-agility	agility-patterns	N-Drill
+draft	speed-agility	agility-patterns	N-Drill with a Dribble
+draft	speed-agility	agility-patterns	Star Drill
+draft	speed-agility	agility-patterns	Star Drill with a Dribble
+draft	speed-agility	agility-patterns	Triangle Drill
+draft	speed-agility	agility-patterns	Triangle Drill with a Dribble
+draft	speed-agility	agility-patterns	W-Drill
+draft	speed-agility	agility-patterns	W-Drill with a Dribble
+draft	speed-agility	agility-patterns	X-Drill
+draft	speed-agility	agility-patterns	X-Drill with a Dribble
+draft	speed-agility	agility-patterns	Y-Drill
+draft	speed-agility	agility-patterns	Y-Drill with a Dribble
+draft	speed-agility	agility-patterns	Z-Drill
+draft	speed-agility	agility-patterns	Z-Drill with a Dribble
+draft	speed-agility	change-of-direction	Box Drill
+draft	speed-agility	change-of-direction	Box Drill Against the Clock
+draft	speed-agility	change-of-direction	Cone Weave
+draft	speed-agility	change-of-direction	Cone Weave Against the Clock
+draft	speed-agility	change-of-direction	Mirror Drill
+draft	speed-agility	change-of-direction	Partner Ball Drop
+draft	speed-agility	change-of-direction	Reaction Ball Drop
+draft	speed-agility	change-of-direction	Reactive Point Drill
+draft	speed-agility	change-of-direction	T-Drill
+draft	speed-agility	change-of-direction	Three-Cone L-Drill
+draft	speed-agility	curve-run	Banded Lateral Lunge Hold to Sprint
+draft	speed-agility	curve-run	Circle Shuffle-to-Sprint
+draft	speed-agility	curve-run	Curve Run
+draft	speed-agility	curve-run	Figure-8 Run
+draft	speed-agility	cut-matrix	180° Turn from a Backpedal
+draft	speed-agility	cut-matrix	180° Turn from a Shuffle
+draft	speed-agility	cut-matrix	180° Turn from a Sprint
+draft	speed-agility	cut-matrix	180° Turn with a Dribble
+draft	speed-agility	cut-matrix	45° Cut from a Backpedal
+draft	speed-agility	cut-matrix	45° Cut from a Shuffle
+draft	speed-agility	cut-matrix	45° Cut from a Sprint
+draft	speed-agility	cut-matrix	45° Cut with a Dribble
+draft	speed-agility	cut-matrix	90° Cut from a Backpedal
+draft	speed-agility	cut-matrix	90° Cut from a Shuffle
+draft	speed-agility	cut-matrix	90° Cut from a Sprint
+draft	speed-agility	cut-matrix	90° Cut with a Dribble
+draft	speed-agility	cut-matrix	Crossover Cut from a Backpedal
+draft	speed-agility	cut-matrix	Crossover Cut from a Shuffle
+draft	speed-agility	cut-matrix	Crossover Cut from a Sprint
+draft	speed-agility	cut-matrix	Crossover Cut with a Dribble
+draft	speed-agility	cut-matrix	Jump-Stop Cut from a Backpedal
+draft	speed-agility	cut-matrix	Jump-Stop Cut from a Shuffle
+draft	speed-agility	cut-matrix	Jump-Stop Cut from a Sprint
+draft	speed-agility	cut-matrix	Jump-Stop Cut with a Dribble
+draft	speed-agility	cut-matrix	Reactive 180° Turn from a Sprint
+draft	speed-agility	cut-matrix	Reactive 45° Cut from a Sprint
+draft	speed-agility	cut-matrix	Reactive 90° Cut from a Sprint
+draft	speed-agility	cut-matrix	Reactive Crossover Cut from a Sprint
+draft	speed-agility	cut-matrix	Reactive Jump-Stop Cut from a Sprint
+draft	speed-agility	cut-matrix	Reactive Side-Step Cut from a Sprint
+draft	speed-agility	cut-matrix	Side-Step Cut from a Backpedal
+draft	speed-agility	cut-matrix	Side-Step Cut from a Shuffle
+draft	speed-agility	cut-matrix	Side-Step Cut from a Sprint
+draft	speed-agility	cut-matrix	Side-Step Cut with a Dribble
+draft	speed-agility	cut-matrix	Speed Turn from a Backpedal
+draft	speed-agility	cut-matrix	Speed Turn from a Shuffle
+draft	speed-agility	cut-matrix	Speed Turn from a Sprint
+draft	speed-agility	cut-matrix	Speed Turn with a Dribble
+draft	speed-agility	decel-2	Backpedal to Stick
+draft	speed-agility	decel-2	Crossover Decel
+draft	speed-agility	decel-2	Curved-Run Decel
+draft	speed-agility	decel-2	Decel from 20 m
+draft	speed-agility	decel-2	Decel into Cut
+draft	speed-agility	decel-2	Decel to Jump Stop
+draft	speed-agility	decel-2	Lateral Bound Decel
+draft	speed-agility	decel-2	Single-Leg Decel to Stick
+draft	speed-agility	decel-2	Sprint-Stop-Sprint
+draft	speed-agility	deceleration	Decel to Backpedal
+draft	speed-agility	deceleration	Lateral Shuffle Decel
+draft	speed-agility	deceleration	Reactive Decel to Backpedal
+draft	speed-agility	deceleration	Reactive Lateral Shuffle Decel
+draft	speed-agility	deceleration	Reactive Split-Stance Decel
+draft	speed-agility	deceleration	Reactive Sprint, Decel and Turn
+draft	speed-agility	deceleration	Split-Stance Decel
+draft	speed-agility	deceleration	Sprint, Decel and Turn
+draft	speed-agility	ladder	Ladder Crossover Shuffle
+draft	speed-agility	ladder	Ladder Crossover Shuffle Against the Clock
+draft	speed-agility	ladder	Ladder Hopscotch
+draft	speed-agility	ladder	Ladder Hopscotch Against the Clock
+draft	speed-agility	ladder	Ladder In-In-Out-Out
+draft	speed-agility	ladder	Ladder In-In-Out-Out Against the Clock
+draft	speed-agility	ladder	Ladder Lateral Two In
+draft	speed-agility	ladder	Ladder Lateral Two In Against the Clock
+draft	speed-agility	ladder	Ladder One Foot In
+draft	speed-agility	ladder	Ladder One Foot In Against the Clock
+draft	speed-agility	ladder	Ladder Single-Leg Hops
+draft	speed-agility	ladder	Ladder Two Feet In
+draft	speed-agility	ladder	Ladder Two Feet In Against the Clock
+draft	speed-agility	ladder-2	Ladder Backward Two Feet In
+draft	speed-agility	ladder-2	Ladder Backward Two Feet In Against the Clock
+draft	speed-agility	ladder-2	Ladder Carioca
+draft	speed-agility	ladder-2	Ladder Carioca Against the Clock
+draft	speed-agility	ladder-2	Ladder Crossover Steps
+draft	speed-agility	ladder-2	Ladder Crossover Steps Against the Clock
+draft	speed-agility	ladder-2	Ladder In-In-Out Shuffle
+draft	speed-agility	ladder-2	Ladder In-In-Out Shuffle Against the Clock
+draft	speed-agility	ladder-2	Ladder Lateral One In
+draft	speed-agility	ladder-2	Ladder Lateral One In Against the Clock
+draft	speed-agility	ladder-2	Ladder Lateral Two-Foot Hops
+draft	speed-agility	ladder-2	Ladder Lateral Two-Foot Hops Against the Clock
+draft	speed-agility	ladder-2	Ladder Scissors
+draft	speed-agility	ladder-2	Ladder Scissors Against the Clock
+draft	speed-agility	ladder-2	Ladder Single-Leg Lateral Hops
+draft	speed-agility	ladder-2	Ladder Slalom Jumps
+draft	speed-agility	ladder-2	Ladder Slalom Jumps Against the Clock
+draft	speed-agility	ladder-2	Ladder Straddle Hops
+draft	speed-agility	ladder-2	Ladder Straddle Hops Against the Clock
+draft	speed-agility	ladder-2	Ladder Two In, Two Out Lateral
+draft	speed-agility	ladder-2	Ladder Two In, Two Out Lateral Against the Clock
+draft	speed-agility	ladder-2	Ladder Two-Foot Hops
+draft	speed-agility	ladder-2	Ladder Two-Foot Hops Against the Clock
+draft	speed-agility	ladder-2	Ladder Zig-Zag Hops
+draft	speed-agility	ladder-2	Ladder Zig-Zag Hops Against the Clock
+draft	speed-agility	ladder-2	Ladder to Sprint
+draft	speed-agility	lateral-movement	Backpedal to Sprint
+draft	speed-agility	lateral-movement	Banded Lateral Shuffle
+draft	speed-agility	lateral-movement	Carioca
+draft	speed-agility	lateral-movement	Carioca Against the Clock
+draft	speed-agility	lateral-movement	Crossover Run
+draft	speed-agility	lateral-movement	Drop Step to Sprint
+draft	speed-agility	lateral-movement	Reactive Backpedal to Sprint
+draft	speed-agility	lateral-movement	Reactive Crossover Run
+draft	speed-agility	lateral-movement	Reactive Drop Step to Sprint
+draft	speed-agility	quick-feet	Cone Taps
+draft	speed-agility	quick-feet	Cone Taps Against the Clock
+draft	speed-agility	quick-feet	Fast Feet to Shuffle
+draft	speed-agility	quick-feet	Quick Feet to Sprint
+draft	speed-agility	shuffle-backpedal-2	Backpedal Zig-Zag
+draft	speed-agility	shuffle-backpedal-2	Backpedal to Shuffle
+draft	speed-agility	shuffle-backpedal-2	Backpedal to Turn and Run
+draft	speed-agility	shuffle-backpedal-2	Backpedal-Shuffle-Sprint Box
+draft	speed-agility	shuffle-backpedal-2	Carioca to Sprint
+draft	speed-agility	shuffle-backpedal-2	High-Knee Carioca
+draft	speed-agility	shuffle-backpedal-2	Lateral Shuffle to Backpedal
+draft	speed-agility	shuffle-backpedal-2	Partner Mirror Backpedal
+draft	speed-agility	shuffle-backpedal-2	Partner Shuffle Mirror
+draft	speed-agility	shuffle-backpedal-2	Shuffle to Crossover Run
+draft	speed-agility	shuffle-backpedal-2	Shuffle-Crossover-Shuffle
+draft	speed-agility	shuffle-backpedal-2	Shuffle-Sprint-Shuffle
+draft	speed-agility	sprint-development	5-10-5 Shuttle with a Dribble
+draft	speed-agility	sprint-development	Band-Resisted Crossover Run
+draft	speed-agility	sprint-development	Band-Resisted Sprint, 5 m
+draft	speed-agility	sprint-development	Hill Bounding
+draft	speed-agility	sprint-development	Mini-Hurdle A-Run
+draft	speed-agility	sprint-development	Mini-Hurdle High-Knee Run
+draft	speed-agility	sprint-development	Mini-Hurdle Lateral Run
+draft	speed-agility	sprint-development	Partner Tag Escape Sprint
+draft	speed-agility	sprint-development	Partner Towel-Resisted Sprint
+draft	speed-agility	sprint-development	Partner-Chase Start
+draft	speed-agility	sprint-development	Reactive Partner-Chase Start
+draft	speed-agility	sprint-development	Seated Arm Swing Drill
+draft	speed-agility	sprint-development	Single-Leg A-Skip
+draft	speed-agility	sprint-development	Skip to Sprint
+draft	speed-agility	sprint-development	Sled-Resisted March
+draft	speed-agility	sprint-development	Sled-Resisted Sprint, 20 m
+draft	speed-agility	sprint-development	Stair Sprint
+draft	speed-agility	sprint-development	T-Drill with a Dribble
+draft	speed-agility	sprint-development	Three-Cone L-Drill with a Dribble
+draft	speed-agility	sprint-development	Wall Drill, Double Exchange
+draft	speed-agility	sprint-development	Wall Drill, Single Exchange
+draft	speed-agility	sprint-development	Wall Drill, Triple Exchange
+draft	speed-agility	sprint-development	Wicket Run
+draft	speed-agility	sprint-development	Wicket Run, Acceleration Spacing
+draft	speed-agility	sprint-development	Wicket Run, Top-Speed Spacing
+draft	speed-agility	sprint-drill	Carioca Quick Step Against the Clock
+draft	speed-agility	sprint-mechanics	Straight-Leg Bound
+draft	speed-agility	sprint-starts	Back-to-the-Line Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Back-to-the-Line Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Back-to-the-Line Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Backpedal-Turn Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Backpedal-Turn Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Backpedal-Turn Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Back-to-the-Line Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Backpedal-Turn Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Lateral Shuffle Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Med Ball Toss Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Pogo-and-Go Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Prone Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Seated Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Side-On Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Split-Stance Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Band-Resisted Supine Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Falling Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Falling Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Half-Kneeling Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Half-Kneeling Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Lateral Shuffle Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Lateral Shuffle Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Lateral Shuffle Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Med Ball Toss Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Med Ball Toss Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Med Ball Toss Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Pogo-and-Go Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Pogo-and-Go Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Pogo-and-Go Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Prone Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Prone Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Prone Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Push-Up Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Push-Up Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Reactive Back-to-the-Line Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Backpedal-Turn Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Lateral Shuffle Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Med Ball Toss Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Pogo-and-Go Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Prone Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Seated Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Side-On Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Split-Stance Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Reactive Supine Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Seated Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Seated Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Seated Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Side-On Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Side-On Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Side-On Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Split-Stance Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Split-Stance Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Split-Stance Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Supine Start, 10 m Sprint
+draft	speed-agility	sprint-starts	Supine Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Supine Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Three-Point Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Three-Point Start, 5 m Sprint
+draft	speed-agility	sprint-starts	Two-Point Start, 20 m Sprint
+draft	speed-agility	sprint-starts	Two-Point Start, 5 m Sprint
+draft	sport-skill	approach-jump	Weak-Side One-Foot Approach Jump
+draft	sport-skill	ball-handling	Around-the-Waist Ball Wrap
+draft	sport-skill	ball-handling	Figure-8 Dribble
+draft	sport-skill	ball-handling	Off-Hand Cone Change-of-Pace Dribble
+draft	sport-skill	ball-handling	Off-Hand Hesitation Dribble
+draft	sport-skill	ball-handling	Off-Hand In-and-Out Dribble
+draft	sport-skill	ball-handling	Off-Hand Low Pound Dribble
+draft	sport-skill	ball-handling	Off-Hand Pound Dribble
+draft	sport-skill	ball-handling	Off-Hand Retreat Dribble
+draft	sport-skill	ball-handling	Retreat Dribble
+draft	sport-skill	ball-handling	Spider Dribble
+draft	sport-skill	ball-handling	Two-Ball Alternating Dribble
+draft	sport-skill	ball-handling	Two-Ball Pound Dribble
+draft	sport-skill	ball-handling	Zig-Zag Dribble
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Corner Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Corner Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Corner Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Corner Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot after a Relocation, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Curl Cut, Elbow Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Curl Cut, Elbow Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Top Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Top Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Top Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Top Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Dribble Hand-Off, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Fade to the Corner, Corner Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Fade to the Corner, Corner Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Fade to the Corner, Corner Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Fade to the Corner, Corner Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Corner Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Corner Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Corner Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Corner Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Flare Cut, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Lift from the Corner, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Lift from the Corner, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Lift from the Corner, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Lift from the Corner, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Top Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Top Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Top Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Top Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a Screen Pop, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a V-Cut, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a V-Cut, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a V-Cut, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off a V-Cut, Wing Three, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Elbow Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Elbow Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Wing Mid-Range
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Wing Mid-Range, One-Two Step
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Wing Three
+draft	sport-skill	catch-and-shoot-cuts	Catch-and-Shoot off an L-Cut, Wing Three, One-Two Step
+draft	sport-skill	closeout-series	Closeout from Help Side to Box-Out
+draft	sport-skill	closeout-series	Closeout from Help Side to Box-Out at Game Speed
+draft	sport-skill	closeout-series	Closeout from Help Side to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from Help Side to Cut Off the Drive at Game Speed
+draft	sport-skill	closeout-series	Closeout from Help Side to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from Help Side to Drop Step and Slide at Game Speed
+draft	sport-skill	closeout-series	Closeout from Help Side to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from Help Side to Retreat Slide at Game Speed
+draft	sport-skill	closeout-series	Closeout from the Baseline to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Baseline to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Baseline to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Baseline to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from the Corner to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Corner to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Corner to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Corner to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from the Nail to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Nail to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Nail to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Nail to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from the Opposite Elbow to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Opposite Elbow to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Opposite Elbow to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Opposite Elbow to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from the Opposite Wing to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Opposite Wing to Contest
+draft	sport-skill	closeout-series	Closeout from the Opposite Wing to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Opposite Wing to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Opposite Wing to Retreat Slide
+draft	sport-skill	closeout-series	Closeout from the Paint to Box-Out
+draft	sport-skill	closeout-series	Closeout from the Paint to Cut Off the Drive
+draft	sport-skill	closeout-series	Closeout from the Paint to Drop Step and Slide
+draft	sport-skill	closeout-series	Closeout from the Paint to Retreat Slide
+draft	sport-skill	court-movement	Backpedal Closeout
+draft	sport-skill	court-movement	Backpedal Closeout at Game Speed
+draft	sport-skill	court-movement	Catch and Square-Up
+draft	sport-skill	court-movement	Catch and Square-Up at Game Speed
+draft	sport-skill	court-movement	Deny Step Slide
+draft	sport-skill	court-movement	Deny Step Slide at Game Speed
+draft	sport-skill	court-movement	Help-Side Stance Hold
+draft	sport-skill	court-movement	Inside Pivot Turn
+draft	sport-skill	court-movement	Lateral Shuffle to Sprint
+draft	sport-skill	court-movement	Wall Slide Defensive Hold
+draft	sport-skill	defense	Defensive Drop Step
+draft	sport-skill	defense	Defensive Drop Step at Game Speed
+draft	sport-skill	defense-drills-2	Backpedal to Sprint Back
+draft	sport-skill	defense-drills-2	Box-Out Hold vs Push
+draft	sport-skill	defense-drills-2	Box-Out and Outlet
+draft	sport-skill	defense-drills-2	Box-Out and Outlet at Game Speed
+draft	sport-skill	defense-drills-2	Box-Out from Help Side
+draft	sport-skill	defense-drills-2	Box-Out from Help Side at Game Speed
+draft	sport-skill	defense-drills-2	Closeout and Chase Over the Screen
+draft	sport-skill	defense-drills-2	Closeout and Chase Over the Screen at Game Speed
+draft	sport-skill	defense-drills-2	Crash and Box Rebounding
+draft	sport-skill	defense-drills-2	Crash and Box Rebounding at Game Speed
+draft	sport-skill	defense-drills-2	Defensive Slide Ladder
+draft	sport-skill	defense-drills-2	Defensive Slide Ladder at Game Speed
+draft	sport-skill	defense-drills-2	Defensive Stance Hand Fighting
+draft	sport-skill	defense-drills-2	Deny to Back-Cut Recovery
+draft	sport-skill	defense-drills-2	Deny to Back-Cut Recovery at Game Speed
+draft	sport-skill	defense-drills-2	Front the Post
+draft	sport-skill	defense-drills-2	Front the Post at Game Speed
+draft	sport-skill	defense-drills-2	Hedge and Recover
+draft	sport-skill	defense-drills-2	Hedge and Recover at Game Speed
+draft	sport-skill	defense-drills-2	Help Stance to Stunt and Recover
+draft	sport-skill	defense-drills-2	Help-Side Rotation to Charge Stance
+draft	sport-skill	defense-drills-2	Low Man Rotation
+draft	sport-skill	defense-drills-2	Low Man Rotation at Game Speed
+draft	sport-skill	defense-drills-2	Post Position Battle
+draft	sport-skill	defense-drills-2	Show and Recover
+draft	sport-skill	defense-drills-2	Show and Recover at Game Speed
+draft	sport-skill	defense-drills-2	Slide and Contest
+draft	sport-skill	defense-drills-2	Slide and Contest at Game Speed
+draft	sport-skill	defense-drills-2	Slide to Sprint Recovery
+draft	sport-skill	defense-drills-2	Slide with Ball Swipe
+draft	sport-skill	defense-drills-2	Slide with Ball Swipe at Game Speed
+draft	sport-skill	defense-drills-2	Sprint Back and Turn
+draft	sport-skill	defense-drills-2	Stop the Ball in Transition
+draft	sport-skill	defense-drills-2	Tag the Cutter and Recover
+draft	sport-skill	defense-drills-2	Tag the Cutter and Recover at Game Speed
+draft	sport-skill	defense-drills-2	Three-Quarter Post Denial
+draft	sport-skill	defense-drills-2	Three-Quarter Post Denial at Game Speed
+draft	sport-skill	defense-drills-2	Transition Defense Get-Back Sprint
+draft	sport-skill	defense-drills-2	Weak-Side Help Rotation Drill
+draft	sport-skill	defense-drills-2	Weak-Side Help Rotation Drill at Game Speed
+draft	sport-skill	defense-drills-2	Zig-Zag Slides vs a Dribbler
+draft	sport-skill	finish-series	Inside-Hand Layup off One Dribble from the Wing
+draft	sport-skill	finish-series	Inside-Hand Layup off One Dribble from the Wing, Through a Pad Bump
+draft	sport-skill	finish-series	Inside-Hand Layup off One Dribble from the Wing, Weak-Hand Side
+draft	sport-skill	finish-series	Inside-Hand Layup off a Baseline Drive
+draft	sport-skill	finish-series	Inside-Hand Layup off a Baseline Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Inside-Hand Layup off a Baseline Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Inside-Hand Layup off a Crossover Drive
+draft	sport-skill	finish-series	Inside-Hand Layup off a Crossover Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Inside-Hand Layup off a Crossover Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Inside-Hand Layup off a Middle Drive
+draft	sport-skill	finish-series	Inside-Hand Layup off a Middle Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Inside-Hand Layup off a Middle Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Inside-Hand Layup off a Rip-Through
+draft	sport-skill	finish-series	Inside-Hand Layup off a Rip-Through, Through a Pad Bump
+draft	sport-skill	finish-series	Inside-Hand Layup off a Rip-Through, Weak-Hand Side
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Baseline Drive
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Baseline Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Baseline Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Crossover Drive
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Crossover Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Crossover Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Middle Drive
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Middle Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Middle Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Two-Dribble Drive from the Top
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Two-Dribble Drive from the Top, Through a Pad Bump
+draft	sport-skill	finish-series	Jump-Stop Pivot Finish off a Two-Dribble Drive from the Top, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Floater off a Crossover Drive
+draft	sport-skill	finish-series	Two-Foot Floater off a Crossover Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Floater off a Hesitation Drive
+draft	sport-skill	finish-series	Two-Foot Floater off a Hesitation Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Floater off a Middle Drive
+draft	sport-skill	finish-series	Two-Foot Floater off a Middle Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Floater off a Two-Dribble Drive from the Top
+draft	sport-skill	finish-series	Two-Foot Floater off a Two-Dribble Drive from the Top, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off One Dribble from the Wing
+draft	sport-skill	finish-series	Two-Foot Power Finish off One Dribble from the Wing, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off One Dribble from the Wing, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Baseline Drive
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Baseline Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Baseline Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Catch on the Cut
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Catch on the Cut, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Catch on the Cut, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Crossover Drive
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Crossover Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Crossover Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Middle Drive
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Middle Drive, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Middle Drive, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Rip-Through
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Rip-Through, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Rip-Through, Weak-Hand Side
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Spin Dribble
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Spin Dribble, Through a Pad Bump
+draft	sport-skill	finish-series	Two-Foot Power Finish off a Spin Dribble, Weak-Hand Side
+draft	sport-skill	finishing	Finish Through a Pad
+draft	sport-skill	finishing	Finish Through a Pad at Game Speed
+draft	sport-skill	finishing	Inside-Hand Finish
+draft	sport-skill	finishing	Inside-Hand Finish at Game Speed
+draft	sport-skill	finishing	Off-Hand Finish Through a Pad
+draft	sport-skill	finishing	Off-Hand Power Layup
+draft	sport-skill	finishing	Reverse Under-Rim Finishing Drill
+draft	sport-skill	finishing	Same-Foot Same-Hand Layup
+draft	sport-skill	finishing	Same-Foot Same-Hand Layup at Game Speed
+draft	sport-skill	finishing-reads	Crossover Gather Finish
+draft	sport-skill	finishing-reads	Crossover Gather Finish at Game Speed
+draft	sport-skill	finishing-reads	Drive and Kick Footwork
+draft	sport-skill	finishing-reads	Drive and Kick Footwork at Game Speed
+draft	sport-skill	finishing-reads	Off-Hand Pro-Hop Finish
+draft	sport-skill	finishing-reads	Two-Cone Finish Read
+draft	sport-skill	finishing-reads	Two-Cone Finish Read at Game Speed
+draft	sport-skill	finishing-touch	Off-Hand Hop-Step Finish
+draft	sport-skill	football-footwork	Backpedal Weave
+draft	sport-skill	football-footwork	Backpedal Weave at Game Speed
+draft	sport-skill	football-footwork	Backpedal and Break at 45°
+draft	sport-skill	football-footwork	Backpedal and Break at 45° at Game Speed
+draft	sport-skill	football-footwork	Backpedal and Break at 90°
+draft	sport-skill	football-footwork	Backpedal and Break at 90° at Game Speed
+draft	sport-skill	football-footwork	Ball-Security Cone Weave
+draft	sport-skill	football-footwork	Ball-Security Cone Weave at Game Speed
+draft	sport-skill	football-footwork	Comeback Route Footwork
+draft	sport-skill	football-footwork	Comeback Route Footwork at Game Speed
+draft	sport-skill	football-footwork	Hand-Fighting Stance Drill
+draft	sport-skill	football-footwork	Hip Turn and Run
+draft	sport-skill	football-footwork	Hip Turn and Run at Game Speed
+draft	sport-skill	football-footwork	Kick-Step Footwork
+draft	sport-skill	football-footwork	Kick-Step Footwork at Game Speed
+draft	sport-skill	football-footwork	Lateral Mirror Drill, Pass Rush
+draft	sport-skill	football-footwork	Lateral Mirror Drill, Pass Rush at Game Speed
+draft	sport-skill	football-footwork	Out-Route Footwork
+draft	sport-skill	football-footwork	Out-Route Footwork at Game Speed
+draft	sport-skill	football-footwork	Over-the-Hurdle Shuffle
+draft	sport-skill	football-footwork	Pass-Rush Get-Off
+draft	sport-skill	football-footwork	Pass-Rush Get-Off at Game Speed
+draft	sport-skill	football-footwork	Pedal and Drive Footwork
+draft	sport-skill	football-footwork	Pedal and Drive Footwork at Game Speed
+draft	sport-skill	football-footwork	Press-Release Footwork
+draft	sport-skill	football-footwork	Running Back Cut Footwork
+draft	sport-skill	football-footwork	Running Back Cut Footwork at Game Speed
+draft	sport-skill	football-footwork	Slant Route Footwork
+draft	sport-skill	football-footwork	Slant Route Footwork at Game Speed
+draft	sport-skill	football-footwork	Speed-Out Route Footwork
+draft	sport-skill	football-footwork	Three-Point Stance Get-Off to 10 m
+draft	sport-skill	football-footwork	Zone Drop Footwork
+draft	sport-skill	football-footwork	Zone Drop Footwork at Game Speed
+draft	sport-skill	footwork	Jab and Go
+draft	sport-skill	footwork	Jab and Go at Game Speed
+draft	sport-skill	footwork	One-Two Gather Step
+draft	sport-skill	footwork	One-Two Gather Step at Game Speed
+draft	sport-skill	footwork	Rip Through
+draft	sport-skill	footwork	Rip Through at Game Speed
+draft	sport-skill	footwork	Step-Back Footwork
+draft	sport-skill	footwork	Step-Back Footwork at Game Speed
+draft	sport-skill	footwork	Stride Stop
+draft	sport-skill	footwork	Stride Stop at Game Speed
+draft	sport-skill	footwork	Triple Threat Hold
+draft	sport-skill	free-throws	Free Throws After a Sprint
+draft	sport-skill	free-throws	Free Throws, Make Two to Leave
+draft	sport-skill	free-throws	Free-Throw Routine, Five in a Row
+draft	sport-skill	full-court-handles	Coast-to-Coast Euro Step Layup
+draft	sport-skill	full-court-handles	Full-Court Retreat Dribble Series
+draft	sport-skill	full-court-handles	Full-Court Weak-Hand Speed Dribble to Layup
+draft	sport-skill	full-court-handles	Full-Court Zig-Zag to Layup
+draft	sport-skill	full-court-handles	Off-Hand Coast-to-Coast Euro Step Layup
+draft	sport-skill	full-court-handles	Two-Ball Full-Court Dribble
+draft	sport-skill	handle-combo	Behind-the-Back into Hesitation Combo
+draft	sport-skill	handle-combo	Behind-the-Back into Hesitation Combo on the Move
+draft	sport-skill	handle-combo	Behind-the-Back into Hesitation Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Behind-the-Back into Hesitation Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Behind-the-Back into Hesitation Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Behind-the-Back into In-and-Out Combo
+draft	sport-skill	handle-combo	Behind-the-Back into In-and-Out Combo on the Move
+draft	sport-skill	handle-combo	Behind-the-Back into In-and-Out Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Behind-the-Back into In-and-Out Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Behind-the-Back into In-and-Out Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Behind-the-Back into Retreat Combo
+draft	sport-skill	handle-combo	Behind-the-Back into Retreat Combo on the Move
+draft	sport-skill	handle-combo	Behind-the-Back into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Behind-the-Back into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Behind-the-Back into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Behind-the-Back into Spin Combo
+draft	sport-skill	handle-combo	Behind-the-Back into Spin Combo on the Move
+draft	sport-skill	handle-combo	Behind-the-Back into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Behind-the-Back into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Behind-the-Back into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Between-the-Legs into Behind-the-Back Combo on the Move
+draft	sport-skill	handle-combo	Between-the-Legs into Behind-the-Back Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Between-the-Legs into Behind-the-Back Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Between-the-Legs into Behind-the-Back Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Between-the-Legs into Hesitation Combo
+draft	sport-skill	handle-combo	Between-the-Legs into Hesitation Combo on the Move
+draft	sport-skill	handle-combo	Between-the-Legs into Hesitation Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Between-the-Legs into Hesitation Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Between-the-Legs into Hesitation Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Between-the-Legs into In-and-Out Combo
+draft	sport-skill	handle-combo	Between-the-Legs into In-and-Out Combo on the Move
+draft	sport-skill	handle-combo	Between-the-Legs into In-and-Out Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Between-the-Legs into In-and-Out Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Between-the-Legs into In-and-Out Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Between-the-Legs into Retreat Combo
+draft	sport-skill	handle-combo	Between-the-Legs into Retreat Combo on the Move
+draft	sport-skill	handle-combo	Between-the-Legs into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Between-the-Legs into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Between-the-Legs into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Between-the-Legs into Spin Combo
+draft	sport-skill	handle-combo	Between-the-Legs into Spin Combo on the Move
+draft	sport-skill	handle-combo	Between-the-Legs into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Between-the-Legs into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Between-the-Legs into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into Behind-the-Back Combo
+draft	sport-skill	handle-combo	Crossover into Behind-the-Back Combo on the Move
+draft	sport-skill	handle-combo	Crossover into Behind-the-Back Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into Behind-the-Back Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into Behind-the-Back Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into Between-the-Legs Combo on the Move
+draft	sport-skill	handle-combo	Crossover into Between-the-Legs Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into Between-the-Legs Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into Between-the-Legs Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into Hesitation Combo
+draft	sport-skill	handle-combo	Crossover into Hesitation Combo on the Move
+draft	sport-skill	handle-combo	Crossover into Hesitation Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into Hesitation Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into Hesitation Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into In-and-Out Combo
+draft	sport-skill	handle-combo	Crossover into In-and-Out Combo on the Move
+draft	sport-skill	handle-combo	Crossover into In-and-Out Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into In-and-Out Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into In-and-Out Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into Retreat Combo
+draft	sport-skill	handle-combo	Crossover into Retreat Combo on the Move
+draft	sport-skill	handle-combo	Crossover into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover into Spin Combo
+draft	sport-skill	handle-combo	Crossover into Spin Combo on the Move
+draft	sport-skill	handle-combo	Crossover into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Retreat Combo
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Retreat Combo on the Move
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Spin Combo
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Spin Combo on the Move
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover, Behind-the-Back, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Retreat Combo
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Retreat Combo on the Move
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Spin Combo
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Spin Combo on the Move
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Crossover, Between-the-Legs, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation into Retreat Combo
+draft	sport-skill	handle-combo	Hesitation into Retreat Combo on the Move
+draft	sport-skill	handle-combo	Hesitation into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Hesitation into Spin Combo
+draft	sport-skill	handle-combo	Hesitation into Spin Combo on the Move
+draft	sport-skill	handle-combo	Hesitation into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Crossover Combo
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Crossover Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Crossover Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Crossover Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Retreat Combo
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Retreat Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Spin Combo
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Spin Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Behind-the-Back, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Crossover Combo
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Crossover Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Crossover Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Crossover Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Retreat Combo
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Retreat Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Spin Combo
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Spin Combo on the Move
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Hesitation, Between-the-Legs, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out into Hesitation Combo
+draft	sport-skill	handle-combo	In-and-Out into Hesitation Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out into Hesitation Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out into Hesitation Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out into Hesitation Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	In-and-Out into Retreat Combo
+draft	sport-skill	handle-combo	In-and-Out into Retreat Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	In-and-Out into Spin Combo
+draft	sport-skill	handle-combo	In-and-Out into Spin Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Crossover Combo
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Crossover Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Crossover Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Crossover Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Retreat Combo
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Retreat Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Spin Combo
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Spin Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Behind-the-Back, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Crossover Combo
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Crossover Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Crossover Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Crossover Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Retreat Combo
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Retreat Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Spin Combo
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Spin Combo on the Move
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	In-and-Out, Between-the-Legs, Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Behind-the-Back Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Behind-the-Back Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into Between-the-Legs Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Between-the-Legs Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into Crossover Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Crossover Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into Hesitation Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Hesitation Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into In-and-Out Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into In-and-Out Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into Retreat Combo
+draft	sport-skill	handle-combo	Pound into Retreat Combo on the Move
+draft	sport-skill	handle-combo	Pound into Retreat Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Pound into Retreat Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Retreat Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Pound into Spin Combo
+draft	sport-skill	handle-combo	Pound into Spin Combo on the Move
+draft	sport-skill	handle-combo	Pound into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Pound into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Pound into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combo	Retreat into Spin Combo
+draft	sport-skill	handle-combo	Retreat into Spin Combo on the Move
+draft	sport-skill	handle-combo	Retreat into Spin Combo vs Pad Pressure
+draft	sport-skill	handle-combo	Retreat into Spin Combo, Finish at the Rim
+draft	sport-skill	handle-combo	Retreat into Spin Combo, Pull-Up Jumper
+draft	sport-skill	handle-combos	Dribble with Ball Toss
+draft	sport-skill	handle-combos	Pound-Crossover Combo
+draft	sport-skill	handle-combos	Two-Ball Crossover
+draft	sport-skill	handle-combos	Wall Dribble Overhead
+draft	sport-skill	ladder-dribble	Ladder Crossover Steps with a Dribble
+draft	sport-skill	ladder-dribble	Ladder Hopscotch with a Dribble
+draft	sport-skill	ladder-dribble	Ladder In-In-Out-Out with a Dribble
+draft	sport-skill	ladder-dribble	Ladder Lateral Two In with a Dribble
+draft	sport-skill	ladder-dribble	Ladder One Foot In with a Dribble
+draft	sport-skill	ladder-dribble	Ladder Two Feet In with a Dribble
+draft	sport-skill	moving-handles	Off-Hand Moving Hesitation
+draft	sport-skill	moving-handles	Two-Ball Moving Dribble
+draft	sport-skill	net-footwork	Block Jump Footwork
+draft	sport-skill	net-footwork	Crossover Recovery Step
+draft	sport-skill	net-footwork	Crossover Recovery Step at Game Speed
+draft	sport-skill	net-footwork	Defensive Dig Stance Shuffle
+draft	sport-skill	net-footwork	Four-Corner Footwork
+draft	sport-skill	net-footwork	Four-Corner Footwork at Game Speed
+draft	sport-skill	net-footwork	Split Step Reaction
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Behind-the-Back Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Between-the-Legs Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Crossover Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Hesitation Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	In-and-Out Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	One-Dribble Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Baseline
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Elbow
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Slot
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Slot Three
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Top
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Top Three
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Wing
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Wing Three
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Side-Step Jumper, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Snatch-Back Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Spin Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Baseline
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Elbow
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Slot
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Slot Three
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Top
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Top Three
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Wing
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Wing Three
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Step-Back Jumper, Wing, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Baseline
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Baseline, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Elbow
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Elbow, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Free-Throw Line
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Free-Throw Line, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Slot
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Slot Three
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Slot Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Slot, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Top
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Top Three
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Top Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Top, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Wing
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Wing Three
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Wing Three, Toward the Weak Hand
+draft	sport-skill	off-dribble-shooting	Two-Dribble Pull-Up, Wing, Toward the Weak Hand
+draft	sport-skill	one-hand-dribble	Front V-Dribble
+draft	sport-skill	one-hand-dribble	Kill Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Front V-Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Kill Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Push-Pull Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Rocking Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Side V-Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Snatch-Back Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Wide Pound Dribble
+draft	sport-skill	one-hand-dribble	Kneeling Windshield-Wiper Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Front V-Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Kill Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Push-Pull Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Rocking Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Side V-Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Snatch-Back Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Wide Pound Dribble
+draft	sport-skill	one-hand-dribble	Off-Hand Windshield-Wiper Dribble
+draft	sport-skill	one-hand-dribble	Push-Pull Dribble
+draft	sport-skill	one-hand-dribble	Rocking Dribble
+draft	sport-skill	one-hand-dribble	Side V-Dribble
+draft	sport-skill	one-hand-dribble	Snatch-Back Dribble
+draft	sport-skill	one-hand-dribble	Walking Front V-Dribble
+draft	sport-skill	one-hand-dribble	Walking Kill Dribble
+draft	sport-skill	one-hand-dribble	Walking Push-Pull Dribble
+draft	sport-skill	one-hand-dribble	Walking Rocking Dribble
+draft	sport-skill	one-hand-dribble	Walking Side V-Dribble
+draft	sport-skill	one-hand-dribble	Walking Snatch-Back Dribble
+draft	sport-skill	one-hand-dribble	Walking Wide Pound Dribble
+draft	sport-skill	one-hand-dribble	Walking Windshield-Wiper Dribble
+draft	sport-skill	one-hand-dribble	Windshield-Wiper Dribble
+draft	sport-skill	passing	One-Hand Push Pass
+draft	sport-skill	passing	One-Hand Push Pass at Game Speed
+draft	sport-skill	passing	Outlet Pass
+draft	sport-skill	passing	Outlet Pass at Game Speed
+draft	sport-skill	passing	Overhead Wall Pass
+draft	sport-skill	passing	Two-Ball Wall Pass
+draft	sport-skill	passing	Wall Bounce Pass
+draft	sport-skill	passing	Wall Chest Pass
+draft	sport-skill	passing	Wall Pass with Footwork
+draft	sport-skill	passing-2	Baseball Pass off the Dribble
+draft	sport-skill	passing-2	Behind-the-Back Pass off the Dribble
+draft	sport-skill	passing-2	Behind-the-Back Pass on the Move
+draft	sport-skill	passing-2	Bounce Pass off the Dribble
+draft	sport-skill	passing-2	Bounce Pass on the Move
+draft	sport-skill	passing-2	Chest Pass off the Dribble
+draft	sport-skill	passing-2	Chest Pass on the Move
+draft	sport-skill	passing-2	Hook Pass on the Move
+draft	sport-skill	passing-2	Jump-Stop Pass off the Dribble
+draft	sport-skill	passing-2	Kick-Out Pass off the Dribble
+draft	sport-skill	passing-2	Lob Pass off the Dribble
+draft	sport-skill	passing-2	Off-Hand Partner Hook Pass
+draft	sport-skill	passing-2	One-Hand Bounce Pass off the Dribble
+draft	sport-skill	passing-2	One-Hand Bounce Pass on the Move
+draft	sport-skill	passing-2	Overhead Pass on the Move
+draft	sport-skill	passing-2	Partner Baseball Pass
+draft	sport-skill	passing-2	Partner Behind-the-Back Pass
+draft	sport-skill	passing-2	Partner Bounce Pass
+draft	sport-skill	passing-2	Partner Chest Pass
+draft	sport-skill	passing-2	Partner Hook Pass
+draft	sport-skill	passing-2	Partner Lob Pass
+draft	sport-skill	passing-2	Partner One-Hand Bounce Pass
+draft	sport-skill	passing-2	Partner Overhead Pass
+draft	sport-skill	passing-2	Partner Pass-Fake Pass
+draft	sport-skill	passing-2	Partner Pocket Pass
+draft	sport-skill	passing-2	Partner Skip Pass
+draft	sport-skill	passing-2	Partner Two-Ball Pass
+draft	sport-skill	passing-2	Partner Wrap-Around Pass
+draft	sport-skill	passing-2	Pass-Fake Pass on the Move
+draft	sport-skill	passing-2	Pocket Pass off the Dribble
+draft	sport-skill	passing-2	Skip Pass off the Dribble
+draft	sport-skill	passing-2	Wrap-Around Pass off the Dribble
+draft	sport-skill	post-moves	Off-Hand Post Hop-Step Finish to the Baseline
+draft	sport-skill	post-moves	Post Face-Up Crossover to the Baseline
+draft	sport-skill	post-moves	Post Face-Up Crossover to the Baseline at Game Speed
+draft	sport-skill	post-moves	Post Face-Up Crossover to the Middle
+draft	sport-skill	post-moves	Post Face-Up Jab to the Baseline
+draft	sport-skill	post-moves	Post Face-Up Jab to the Baseline at Game Speed
+draft	sport-skill	post-moves	Post Face-Up Jab to the Middle
+draft	sport-skill	post-moves	Post Shot Fake and Step-Through to the Baseline
+draft	sport-skill	post-moves	Post Shot Fake and Step-Through to the Baseline at Game Speed
+draft	sport-skill	post-moves	Post Shot Fake and Step-Through to the Middle
+draft	sport-skill	post-moves	Post Turnaround Jumper to the Baseline
+draft	sport-skill	post-moves	Post Turnaround Jumper to the Middle
+draft	sport-skill	racket-footwork	Baseline Shuffle Rally Footwork
+draft	sport-skill	racket-footwork	Baseline Shuffle Rally Footwork at Game Speed
+draft	sport-skill	racket-footwork	Closed-Stance Step-In Footwork
+draft	sport-skill	racket-footwork	Cross-Court Recovery Run
+draft	sport-skill	racket-footwork	Cross-Court Recovery Run at Game Speed
+draft	sport-skill	racket-footwork	Drop-Step Overhead Footwork
+draft	sport-skill	racket-footwork	Drop-Step Overhead Footwork at Game Speed
+draft	sport-skill	racket-footwork	Forehand Inside-Out Footwork
+draft	sport-skill	racket-footwork	Forehand Inside-Out Footwork at Game Speed
+draft	sport-skill	racket-footwork	Net Approach Split and Volley
+draft	sport-skill	racket-footwork	Open-Stance Load and Recover
+draft	sport-skill	racket-footwork	Serve and First-Step Footwork
+draft	sport-skill	racket-footwork	Shadow Approach and Split
+draft	sport-skill	racket-footwork	Shadow Backhand Footwork
+draft	sport-skill	racket-footwork	Shadow Forehand Footwork
+draft	sport-skill	racket-footwork	Shadow Volley Footwork
+draft	sport-skill	racket-footwork	Short-Ball Sprint and Recover
+draft	sport-skill	racket-footwork	Side Shuffle Recovery to Centre
+draft	sport-skill	racket-footwork	Side Shuffle Recovery to Centre at Game Speed
+draft	sport-skill	racket-footwork	Six-Cone Court Spider
+draft	sport-skill	racket-footwork	Split Step to First Step
+draft	sport-skill	racket-footwork	Two-Ball Feed Recovery Drill
+draft	sport-skill	racket-footwork	Wide-Ball Slide and Recover
+draft	sport-skill	racket-footwork	Wide-Ball Slide and Recover at Game Speed
+draft	sport-skill	rebounding	Backboard Tip Drill
+draft	sport-skill	rebounding	Rebound and Put-Back
+draft	sport-skill	rebounding	Rebound and Put-Back at Game Speed
+draft	sport-skill	rebounding	Two-Hand Rebound and Outlet
+draft	sport-skill	rebounding	Two-Hand Rebound and Outlet at Game Speed
+draft	sport-skill	rebounding-2	Crash and Tip-Out
+draft	sport-skill	rebounding-2	Crash and Tip-Out at Game Speed
+draft	sport-skill	rebounding-2	Off-Hand Tip Drill
+draft	sport-skill	rebounding-2	Offensive Rebound Swim Move
+draft	sport-skill	rebounding-2	Offensive Rebound Swim Move at Game Speed
+draft	sport-skill	rebounding-2	Rebound Pursuit Drill
+draft	sport-skill	rebounding-2	Rebound Pursuit Drill at Game Speed
+draft	sport-skill	rebounding-2	Rebound and Outlet off the Glass
+draft	sport-skill	rebounding-2	Rebound and Outlet off the Glass at Game Speed
+draft	sport-skill	rebounding-2	Rebound and Two-Foot Put-Back
+draft	sport-skill	rebounding-2	Rebound and Two-Foot Put-Back at Game Speed
+draft	sport-skill	rebounding-2	Rebound, Chin and Pivot
+draft	sport-skill	shooting-footwork	Hop into Shot Footwork
+draft	sport-skill	shooting-footwork	Hop into Shot Footwork at Game Speed
+draft	sport-skill	shooting-footwork	One-Two Step into Shot Footwork
+draft	sport-skill	shooting-footwork	One-Two Step into Shot Footwork at Game Speed
+draft	sport-skill	shooting-footwork	Pivot into Shot off the Catch
+draft	sport-skill	shooting-footwork	Relocate and Set
+draft	sport-skill	shooting-footwork	Relocate and Set at Game Speed
+draft	sport-skill	shooting-footwork	Shot Fake, Step-Through Footwork
+draft	sport-skill	shooting-footwork	Shot Fake, Step-Through Footwork at Game Speed
+draft	sport-skill	shooting-footwork	Sprint to Spot and Set
+draft	sport-skill	shooting-footwork	Step-In Footwork
+draft	sport-skill	shooting-footwork	Step-In Footwork at Game Speed
+draft	sport-skill	shooting-footwork	Turn-and-Face into Shot
+draft	sport-skill	shooting-footwork	Turn-and-Face into Shot at Game Speed
+draft	sport-skill	shooting-form	Catch-and-Shoot One-Two
+draft	sport-skill	shooting-form	Lying Shot Release Drill
+draft	sport-skill	shooting-form	Two-Hand Form Shooting
+draft	sport-skill	shooting-spots	Shot Fake, One Dribble Jumper
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Double Touch
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Double Touch on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Drag-Back Turn
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Drag-Back Turn on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Cut
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Cut on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Hook Turn
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Hook Turn on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Taps
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside Taps on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside-Outside Cut Combo
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside-Outside Cut Combo on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside-Outside Touches
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Inside-Outside Touches on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Laces Push and Stop
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Laces Push and Stop on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside Cut
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside Cut on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside Hook Turn
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside Hook Turn on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside-Foot Taps
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Outside-Foot Taps on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Push-Pull Touches
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Push-Pull Touches on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Roll and Stop
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Roll and Stop on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Scissor Feint
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Scissor Feint on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Pull and Turn
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Pull and Turn on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Rolls
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Rolls on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Stop and Go
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Sole Stop and Go on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Step-Overs
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Step-Overs on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Stop-Turn
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Stop-Turn on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Toe Taps
+draft	sport-skill	soccer-ball-skills	Ball Mastery: Toe Taps on the Move
+draft	sport-skill	soccer-ball-skills	Ball Mastery: V Pull-Back
+draft	sport-skill	soccer-ball-skills	Ball Mastery: V Pull-Back on the Move
+draft	sport-skill	soccer-ball-skills	Chip onto a Target
+draft	sport-skill	soccer-ball-skills	Cone Weave Dribble, Inside of the Foot
+draft	sport-skill	soccer-ball-skills	Cone Weave Dribble, Outside of the Foot
+draft	sport-skill	soccer-ball-skills	Cross-Body First Touch
+draft	sport-skill	soccer-ball-skills	Dribble Speed Gates
+draft	sport-skill	soccer-ball-skills	Driven Wall Pass with the Laces
+draft	sport-skill	soccer-ball-skills	First Touch off the Wall
+draft	sport-skill	soccer-ball-skills	Foot Juggling
+draft	sport-skill	soccer-ball-skills	Gate Dribbling
+draft	sport-skill	soccer-ball-skills	Gate Dribbling at Game Speed
+draft	sport-skill	soccer-ball-skills	One-Touch Wall Passing
+draft	sport-skill	soccer-ball-skills	Receive on the Half-Turn
+draft	sport-skill	soccer-ball-skills	Receive on the Half-Turn at Game Speed
+draft	sport-skill	soccer-ball-skills	Thigh-and-Foot Juggling
+draft	sport-skill	soccer-ball-skills	Two-Touch Wall Passing
+draft	sport-skill	soccer-ball-skills	Weaker-Foot Wall Passing
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Free-Throw Line
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Block Bank Shot
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Corner Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Corner Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Elbow
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Short Corner
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Slot Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Slot Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Wing Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Left Wing Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Block Bank Shot
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Corner Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Corner Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Elbow
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Short Corner
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Slot Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Slot Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Wing Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Right Wing Three
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Top Mid-Range
+draft	sport-skill	spot-shooting	Catch-and-Shoot from a Pass, Top Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Left Corner Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Left Slot Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Left Wing Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Right Corner Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Right Slot Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Right Wing Three
+draft	sport-skill	spot-shooting	Shot Fake and One-Dribble Jumper, Top Three
+draft	sport-skill	spot-shooting	Spin-Out Shooting, Free-Throw Line
+draft	sport-skill	spot-shooting	Spin-Out Shooting, Left Short Corner
+draft	sport-skill	spot-shooting	Spin-Out Shooting, Right Short Corner
+draft	sport-skill	triple-threat-series	Catch, Pivot and Rip
+draft	sport-skill	triple-threat-series	Catch, Pivot and Rip vs a Closeout
+draft	sport-skill	triple-threat-series	Front Pivot into Jab
+draft	sport-skill	triple-threat-series	Front Pivot into Jab vs a Closeout
+draft	sport-skill	triple-threat-series	Jab and Shoot
+draft	sport-skill	triple-threat-series	Jab and Shoot at Game Speed
+draft	sport-skill	triple-threat-series	Jab and Shoot vs a Closeout
+draft	sport-skill	triple-threat-series	Jab, Crossover Drive
+draft	sport-skill	triple-threat-series	Jab, Crossover Drive at Game Speed
+draft	sport-skill	triple-threat-series	Jab, Crossover Drive vs a Closeout
+draft	sport-skill	triple-threat-series	Jab, Rip-Through Drive
+draft	sport-skill	triple-threat-series	Jab, Rip-Through Drive at Game Speed
+draft	sport-skill	triple-threat-series	Jab, Rip-Through Drive vs a Closeout
+draft	sport-skill	triple-threat-series	Jab, Shot Fake, Drive
+draft	sport-skill	triple-threat-series	Jab, Shot Fake, Drive at Game Speed
+draft	sport-skill	triple-threat-series	Jab, Shot Fake, Drive vs a Closeout
+draft	sport-skill	triple-threat-series	Jab, Step-Back Jumper
+draft	sport-skill	triple-threat-series	Jab, Step-Back Jumper vs a Closeout
+draft	sport-skill	triple-threat-series	Reverse Pivot into Drive
+draft	sport-skill	triple-threat-series	Reverse Pivot into Drive vs a Closeout
+draft	sport-skill	triple-threat-series	Rip-Through Baseline Drive
+draft	sport-skill	triple-threat-series	Rip-Through Baseline Drive at Game Speed
+draft	sport-skill	triple-threat-series	Rip-Through Baseline Drive vs a Closeout
+draft	sport-skill	triple-threat-series	Shot Fake, Side-Step Jumper
+draft	sport-skill	triple-threat-series	Shot Fake, Side-Step Jumper vs a Closeout
+draft	sport-skill	two-ball-handling	Two-Ball Behind-and-Pound
+draft	sport-skill	two-ball-handling	Two-Ball Between-and-Pound
+draft	sport-skill	two-ball-handling	Two-Ball Cross and Pound
+draft	sport-skill	two-ball-handling	Two-Ball Front V-Dribble
+draft	sport-skill	two-ball-handling	Two-Ball High-Low Dribble
+draft	sport-skill	two-ball-handling	Two-Ball In-and-Out Dribble
+draft	sport-skill	two-ball-handling	Two-Ball Retreat Dribble
+draft	sport-skill	two-ball-handling	Two-Ball Rhythm Change
+draft	sport-skill	two-ball-handling	Two-Ball Side V-Dribble
+draft	sport-skill	two-ball-handling	Two-Ball Wide Pound
+draft	sport-skill	two-ball-handling	Walking Two-Ball Behind-and-Pound
+draft	sport-skill	two-ball-handling	Walking Two-Ball Between-and-Pound
+draft	sport-skill	two-ball-handling	Walking Two-Ball Cross and Pound
+draft	sport-skill	two-ball-handling	Walking Two-Ball Front V-Dribble
+draft	sport-skill	two-ball-handling	Walking Two-Ball High-Low Dribble
+draft	sport-skill	two-ball-handling	Walking Two-Ball In-and-Out Dribble
+draft	sport-skill	two-ball-handling	Walking Two-Ball Retreat Dribble
+draft	sport-skill	two-ball-handling	Walking Two-Ball Rhythm Change
+draft	sport-skill	two-ball-handling	Walking Two-Ball Side V-Dribble
+draft	sport-skill	two-ball-handling	Walking Two-Ball Wide Pound
+draft	sport-skill	volleyball-skills	Approach and Arm Swing to Target
+draft	sport-skill	volleyball-skills	Back-Row Attack Approach
+draft	sport-skill	volleyball-skills	Blocking Swing Footwork
+draft	sport-skill	volleyball-skills	Blocking Swing Footwork at Game Speed
+draft	sport-skill	volleyball-skills	Float Serve to Target
+draft	sport-skill	volleyball-skills	Forearm Pass to Target
+draft	sport-skill	volleyball-skills	Free-Ball Shuffle and Pass
+draft	sport-skill	volleyball-skills	Free-Ball Shuffle and Pass at Game Speed
+draft	sport-skill	volleyball-skills	Jump Serve Toss Drill
+draft	sport-skill	volleyball-skills	Libero Shuffle-Dig Pattern
+draft	sport-skill	volleyball-skills	Libero Shuffle-Dig Pattern at Game Speed
+draft	sport-skill	volleyball-skills	Low-Stance Dig Drill
+draft	sport-skill	volleyball-skills	Overhead Set to Target
+draft	sport-skill	volleyball-skills	Overhead Set to Target at Game Speed
+draft	sport-skill	volleyball-skills	Partner Pepper
+draft	sport-skill	volleyball-skills	Serve-Receive Footwork
+draft	sport-skill	volleyball-skills	Setter Footwork to Target
+draft	sport-skill	volleyball-skills	Setter Footwork to Target at Game Speed
+draft	sport-skill	volleyball-skills	Shuffle and Forearm Pass
+draft	sport-skill	volleyball-skills	Sprawl Dig Drill
+draft	sport-skill	volleyball-skills	Sprawl Dig Drill at Game Speed
+draft	sport-skill	volleyball-skills	Three-Step Block Move
+draft	sport-skill	volleyball-skills	Three-Step Block Move at Game Speed
+draft	sport-skill	volleyball-skills	Transition Footwork, Block to Approach
+draft	sport-skill	volleyball-skills	Wall Forearm Passing
+draft	sport-skill	volleyball-skills	Wall Setting
+draft	strength	back-extension	Reverse Hyperextension Isometric Hold
+draft	strength	back-extension	Reverse Hyperextension with 4-Second Lower
+draft	strength	bridge	Feet-Elevated Glute Bridge Isometric Hold
+draft	strength	bridge	Single-Leg Hip Thrust Isometric Hold
+draft	strength	bridge-thrust	Paused Physioball Hip Bridge
+draft	strength	bridge-thrust	Physioball Hip Bridge Isometric Hold
+draft	strength	bridge-thrust	Physioball Hip Bridge with 4-Second Lower
+draft	strength	carry	Bottoms-Up Kettlebell Carry
+draft	strength	carry	Offset Front-Rack Kettlebell Carry
+draft	strength	carry	Single-Arm Front-Rack Carry
+draft	strength	curl	1.5-Rep Lying High Bench Barbell Curl
+draft	strength	curl	1.5-Rep Seated Close-Grip Concentration Barbell Curl
+draft	strength	curl	Alternating Dumbbell Prone Incline Curl
+draft	strength	curl	Alternating Lying Supine Dumbbell Curl
+draft	strength	curl	Cross Body Hammer Curl Isometric Hold
+draft	strength	curl	Lying Cable Curl Isometric Hold
+draft	strength	curl	Lying High Bench Barbell Curl Isometric Hold
+draft	strength	curl	Lying High Bench Barbell Curl with 4-Second Lower
+draft	strength	curl	Lying Supine Dumbbell Curl Isometric Hold
+draft	strength	curl	Paused Lying High Bench Barbell Curl
+draft	strength	curl	Paused Seated Close-Grip Concentration Barbell Curl
+draft	strength	curl	Seated Close-Grip Concentration Barbell Curl Isometric Hold
+draft	strength	curl	Seated Close-Grip Concentration Barbell Curl with 4-Second Lower
+draft	strength	curl	Single-Arm Dumbbell Prone Incline Curl
+draft	strength	curl	Single-Arm Flexor Incline Dumbbell Curls
+draft	strength	curl	Single-Arm Incline Dumbbell Curl
+draft	strength	curl	Single-Arm Incline Hammer Curls
+draft	strength	curl	Single-Arm Incline Inner Biceps Curl
+draft	strength	curl	Single-Arm Lying Cable Curl
+draft	strength	curl	Single-Arm Lying Supine Dumbbell Curl
+draft	strength	curl	Standing Concentration Curl Isometric Hold
+draft	strength	db-hinge	Staggered-Stance Dumbbell Good Morning
+draft	strength	db-lower	Supported Dumbbell Single-Leg Box Squat
+draft	strength	db-press	1.5-Rep Alternating Dumbbell Bench Press
+draft	strength	db-press	Alternating Dumbbell Bench Press
+draft	strength	db-press	Alternating Dumbbell Bench Press Isometric Hold
+draft	strength	db-press	Alternating Dumbbell Bench Press with 4-Second Lower
+draft	strength	db-press	Paused Alternating Dumbbell Bench Press
+draft	strength	db-upper	1.5-Rep Dumbbell Landmine-Angle Press
+draft	strength	db-upper	1.5-Rep Dumbbell Squeeze Press
+draft	strength	db-upper	Dumbbell Arnold-Style Press
+draft	strength	db-upper	Dumbbell Landmine-Angle Press
+draft	strength	db-upper	Dumbbell Landmine-Angle Press Isometric Hold
+draft	strength	db-upper	Dumbbell Landmine-Angle Press with 4-Second Lower
+draft	strength	db-upper	Dumbbell Squeeze Press
+draft	strength	db-upper	Dumbbell Squeeze Press Isometric Hold
+draft	strength	db-upper	Dumbbell Squeeze Press with 4-Second Lower
+draft	strength	db-upper	Kettlebell Landmine-Angle Press
+draft	strength	db-upper	Paused Dumbbell Landmine-Angle Press
+draft	strength	db-upper	Paused Dumbbell Squeeze Press
+draft	strength	db-upper	Single-Arm Dumbbell Incline Y Raise
+draft	strength	dip	Eccentric Dip
+draft	strength	dip	Paused Ring Dips
+draft	strength	dip	Ring Dips Isometric Hold
+draft	strength	dip	Ring Dips with 4-Second Lower
+draft	strength	fly	1.5-Rep Bodyweight Flyes
+draft	strength	fly	Bodyweight Flyes with 4-Second Lower
+draft	strength	fly	Paused Bodyweight Flyes
+draft	strength	fly	Single-Arm Low Cable Crossover
+draft	strength	fly	Wide-Grip Decline Barbell Pullover with 4-Second Lower
+draft	strength	good-morning	Staggered-Stance Good Morning
+draft	strength	good-morning	Staggered-Stance Stiff Leg Barbell Good Morning
+draft	strength	grip-hold	Dumbbell End Hold
+draft	strength	grip-hold	Farmer Hold
+draft	strength	grip-hold	Kettlebell Horn Hold
+draft	strength	grip-hold	Towel Kettlebell Hold
+draft	strength	hamstring-curl	Paused Single-Leg Slider Leg Curl
+draft	strength	hamstring-curl	Paused Stability Ball Leg Curl
+draft	strength	hamstring-curl	Single-Leg Slider Leg Curl
+draft	strength	hamstring-curl	Single-Leg Slider Leg Curl Isometric Hold
+draft	strength	hamstring-curl	Single-Leg Slider Leg Curl with 4-Second Lower
+draft	strength	hamstring-curl	Slider Leg Curl Isometric Hold
+draft	strength	hamstring-curl	Stability Ball Leg Curl
+draft	strength	hamstring-curl	Stability Ball Leg Curl Isometric Hold
+draft	strength	hamstring-curl	Stability Ball Leg Curl with 4-Second Lower
+draft	strength	hinge-accessory	45-Degree Back Extension Isometric Hold
+draft	strength	hinge-accessory	Frog Pump Isometric Hold
+draft	strength	hinge-accessory	Single-Leg 45-Degree Back Extension
+draft	strength	hinge-accessory	Single-Leg 45-Degree Back Extension Isometric Hold
+draft	strength	hinge-accessory	Single-Leg 45-Degree Back Extension with 4-Second Lower
+draft	strength	hinge-pattern	Dowel Hip Hinge
+draft	strength	isometric-hold	Push-Up Bottom Hold
+draft	strength	isometric-hold	Wall Press Hold
+draft	strength	landmine-lower	Landmine Squat to Press
+draft	strength	leg-curl	Ball Leg Curl Isometric Hold
+draft	strength	leg-curl	Ball Leg Curl with 4-Second Lower
+draft	strength	leg-curl	Paused Ball Leg Curl
+draft	strength	leg-curl	Platform Hamstring Slides Isometric Hold
+draft	strength	leg-curl	Seated Band Hamstring Curl Isometric Hold
+draft	strength	leg-curl	Seated Leg Curl Isometric Hold
+draft	strength	leg-curl	Standing Leg Curl Isometric Hold
+draft	strength	leg-extension	Single-Leg Leg Extension Isometric Hold
+draft	strength	lunge	Barbell Side Split Squat Isometric Hold
+draft	strength	lunge	Deficit Reverse Lunge
+draft	strength	lunge	Elevated Back Lunge Isometric Hold
+draft	strength	lunge	Paused Suspended Split Squat
+draft	strength	lunge	Supported Dumbbell Lunges
+draft	strength	lunge	Supported Dumbbell Rear Lunge
+draft	strength	lunge	Suspended Split Squat Isometric Hold
+draft	strength	lunge	Suspended Split Squat with 4-Second Lower
+draft	strength	overhead-press	1.5-Rep Standing Landmine Press
+draft	strength	overhead-press	Paused Standing Landmine Press
+draft	strength	overhead-press	Standing Landmine Press
+draft	strength	overhead-press	Standing Landmine Press Isometric Hold
+draft	strength	overhead-press	Standing Landmine Press with 4-Second Lower
+draft	strength	pull-extra	Paused Suspension Trainer Row
+draft	strength	pull-extra	Paused Towel Pull-Up
+draft	strength	pull-extra	Single-Arm Band Straight-Arm Pulldown
+draft	strength	pull-extra	Suspension Trainer Row
+draft	strength	pull-extra	Suspension Trainer Row Isometric Hold
+draft	strength	pull-extra	Suspension Trainer Row with 4-Second Lower
+draft	strength	pull-extra	Towel Hang
+draft	strength	pull-extra	Towel Pull-Up
+draft	strength	pull-extra	Towel Pull-Up Isometric Hold
+draft	strength	pull-extra	Towel Pull-Up with 4-Second Lower
+draft	strength	pull-extra	Weight-Vest Towel Pull-Up
+draft	strength	pull-hold	Flexed-Arm Hang
+draft	strength	pull-hold	Pull-Up Halfway Hold
+draft	strength	pull-hold	Row Top Hold
+draft	strength	pull-up	Muscle Up Isometric Hold
+draft	strength	pulldown	Half-Kneeling Full Range-Of-Motion Lat Pulldown
+draft	strength	pulldown	Half-Kneeling Underhand Cable Pulldowns
+draft	strength	pulldown	Half-Kneeling V-Bar Pulldown
+draft	strength	pulldown	Half-Kneeling Wide-Grip Lat Pulldown
+draft	strength	pulldown	Single-Arm Straight-Arm Pulldown
+draft	strength	pulldown	Single-Arm Underhand Cable Pulldowns
+draft	strength	push-extra	Paused Ring Push-Up
+draft	strength	push-extra	Ring Push-Up
+draft	strength	push-extra	Ring Push-Up Isometric Hold
+draft	strength	push-extra	Ring Push-Up with 4-Second Lower
+draft	strength	push-extra	T Push-Up Isometric Hold
+draft	strength	push-up	Paused Suspended Push-Up
+draft	strength	push-up	Suspended Push-Up Isometric Hold
+draft	strength	push-up	Suspended Push-Up with 4-Second Lower
+draft	strength	raise	1.5-Rep Straight Raises on Incline Bench
+draft	strength	raise	Barbell Incline Shoulder Raise Isometric Hold
+draft	strength	raise	Dumbbell Incline Shoulder Raise Isometric Hold
+draft	strength	raise	Front Incline Dumbbell Raise Isometric Hold
+draft	strength	raise	Paused Straight Raises on Incline Bench
+draft	strength	raise	Single Dumbbell Raise Isometric Hold
+draft	strength	raise	Single-Arm Bent Over Low-Pulley Side Lateral
+draft	strength	raise	Single-Arm Dumbbell Incline Shoulder Raise
+draft	strength	raise	Single-Arm Dumbbell Scaption
+draft	strength	raise	Single-Arm Front Incline Dumbbell Raise
+draft	strength	raise	Single-Arm Lying Rear Delt Raise
+draft	strength	raise	Single-Arm Standing Dumbbell Straight-Arm Front Delt Raise Above Head
+draft	strength	raise	Single-Arm Standing Low-Pulley Deltoid Raise
+draft	strength	raise	Straight Raises on Incline Bench Isometric Hold
+draft	strength	raise	Straight Raises on Incline Bench with 4-Second Lower
+draft	strength	row	1.5-Rep Landmine Row
+draft	strength	row	Alternating Chest-Supported Dumbbell Row
+draft	strength	row	Alternating Dumbbell Incline Row
+draft	strength	row	Band Row Isometric Hold
+draft	strength	row	Bodyweight Mid Row Isometric Hold
+draft	strength	row	Bodyweight Mid Row with 4-Second Lower
+draft	strength	row	Feet-Elevated Inverted Row Isometric Hold
+draft	strength	row	Incline Inverted Row
+draft	strength	row	Incline Inverted Row Isometric Hold
+draft	strength	row	Incline Inverted Row with 4-Second Lower
+draft	strength	row	Kettlebell Gorilla Row Isometric Hold
+draft	strength	row	Landmine Row
+draft	strength	row	Landmine Row Isometric Hold
+draft	strength	row	Landmine Row with 4-Second Lower
+draft	strength	row	Paused Bodyweight Mid Row
+draft	strength	row	Paused Incline Inverted Row
+draft	strength	row	Paused Landmine Row
+draft	strength	row	Shotgun Row Isometric Hold
+draft	strength	row	Single-Arm Chest-Supported Dumbbell Row
+draft	strength	row	Single-Arm Dumbbell Incline Row
+draft	strength	row	Single-Arm Shotgun Row
+draft	strength	sandbag	Sandbag Ground-to-Shoulder
+draft	strength	sandbag	Sandbag Shouldered Carry
+draft	strength	sandbag	Sandbag Zercher Squat
+draft	strength	single-leg-hinge	Landmine Single-Leg Romanian Deadlift
+draft	strength	single-leg-hinge	Landmine Single-Leg Romanian Deadlift Isometric Hold
+draft	strength	single-leg-hinge	Landmine Single-Leg Romanian Deadlift with 4-Second Lower
+draft	strength	single-leg-hinge	Paused Landmine Single-Leg Romanian Deadlift
+draft	strength	single-leg-hinge	Supported Dumbbell Single-Leg Romanian Deadlift
+draft	strength	single-leg-hinge	Supported Kettlebell Single-Leg Romanian Deadlift
+draft	strength	single-leg-squat	Assisted Pistol Squat
+draft	strength	single-leg-squat	Assisted Pistol Squat Isometric Hold
+draft	strength	single-leg-squat	Assisted Pistol Squat with 4-Second Lower
+draft	strength	single-leg-squat	Paused Assisted Pistol Squat
+draft	strength	single-leg-squat	Supported Single-Leg Box Squat
+draft	strength	single-leg-squat	Supported Single-Leg High Box Squat
+draft	strength	single-leg-squat	Supported Single-Leg Sit to High Box
+draft	strength	single-leg-squat	Supported Skater Squat
+draft	strength	split-squat	1.5-Rep Front-Foot-Elevated Split Squat
+draft	strength	split-squat	Front-Foot-Elevated Split Squat
+draft	strength	split-squat	Front-Foot-Elevated Split Squat Isometric Hold
+draft	strength	split-squat	Front-Foot-Elevated Split Squat with 4-Second Lower
+draft	strength	split-squat	Offset Front-Foot-Elevated Split Squat
+draft	strength	split-squat	Paused Front-Foot-Elevated Split Squat
+draft	strength	split-squat	Supported Dumbbell Rear-Foot-Elevated Split Squat
+draft	strength	split-squat	Supported Front-Foot-Elevated Split Squat
+draft	strength	split-squat	Supported Rear-Foot-Elevated Split Squat
+draft	strength	squat	1.5-Rep Squat with Plate Movers
+draft	strength	step-down	Dumbbell Lateral Step-Down Isometric Hold
+draft	strength	step-down	Forward Step-Down Isometric Hold
+draft	strength	step-down	Heel-Elevated Step-Down
+draft	strength	step-down	Heel-Elevated Step-Down Isometric Hold
+draft	strength	step-down	Heel-Elevated Step-Down with 4-Second Lower
+draft	strength	step-down	Lateral Step-Down Isometric Hold
+draft	strength	step-down	Paused Heel-Elevated Step-Down
+draft	strength	step-down	Supported Dumbbell Lateral Step-Down
+draft	strength	step-down	Supported Forward Step-Down
+draft	strength	step-down	Supported Heel-Elevated Step-Down
+draft	strength	step-down	Supported Lateral Step-Down
+draft	strength	step-up	Crossover Step-Up
+draft	strength	step-up	Reverse Step-Up
+draft	strength	step-up	Weight-Vest Crossover Step-Up
+draft	strength	step-up	Weight-Vest Reverse Step-Up
+draft	strength	triceps	1.5-Rep Cable Incline Pushdown
+draft	strength	triceps	1.5-Rep Cable Incline Triceps Extension
+draft	strength	triceps	1.5-Rep Incline Barbell Triceps Extension
+draft	strength	triceps	1.5-Rep Lying Close-Grip Barbell Triceps Extension Behind The Head
+draft	strength	triceps	Cable Incline Pushdown Isometric Hold
+draft	strength	triceps	Cable Incline Pushdown with 4-Second Lower
+draft	strength	triceps	Cable Incline Triceps Extension Isometric Hold
+draft	strength	triceps	Cable Incline Triceps Extension with 4-Second Lower
+draft	strength	triceps	Incline Barbell Triceps Extension Isometric Hold
+draft	strength	triceps	Incline Barbell Triceps Extension with 4-Second Lower
+draft	strength	triceps	Kneeling Cable Triceps Extension Isometric Hold
+draft	strength	triceps	Lying Close-Grip Barbell Triceps Extension Behind The Head Isometric Hold
+draft	strength	triceps	Lying Close-Grip Barbell Triceps Extension Behind The Head with 4-Second Lower
+draft	strength	triceps	Paused Cable Incline Pushdown
+draft	strength	triceps	Paused Cable Incline Triceps Extension
+draft	strength	triceps	Paused Incline Barbell Triceps Extension
+draft	strength	triceps	Paused Lying Close-Grip Barbell Triceps Extension Behind The Head
+draft	strength	triceps	Single-Arm Cable Incline Pushdown
+draft	strength	triceps	Single-Arm Cable Incline Triceps Extension
+draft	strength	triceps	Single-Arm Kneeling Cable Triceps Extension
+draft	strength	upper-back	Half-Kneeling Band Face Pull
+draft	strength	upper-back	Overhead Band Pull-Apart Isometric Hold
+draft	strength	upper-back	Single-Arm Band Face Pull
+draft	strength	upright-row-shrug	Paused Middle Back Shrug
+draft	strength	vertical-pull	Half-Kneeling Lat Pulldown

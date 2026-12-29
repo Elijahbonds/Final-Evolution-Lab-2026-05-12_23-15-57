@@ -212,6 +212,9 @@ export function createScriptDriver(sb: Sandbox, mapper: InputMapper): ScriptDriv
       // the scene's write: the meter full (the party has fought together; the yard does not make the run wait for 300 hp)
       if (P().fusion.meter < 1) P().fusion.meter = 1;
       if (P().stats.energy.cur < 60) P().stats.energy.cur = 60;
+      // lane/fight-moves: let go of the lock before flying. While a locked foe lives, the air's A is the homing attack on it and never the take-off
+      // (movement/homing.ts pickHomingTarget); the locked skitter used to be dead by now, which hid it.
+      if (P().lock?.hard) tap('R1', 2);
       dpad('down', true); after(2, () => dpad('down', false));
     }, step: () => { stick(0, -1); return P().fusion.active; } },
     { id: 'fly', maxSec: 6, enter: () => { retry = 0; }, step: (t) => {

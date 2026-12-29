@@ -22,6 +22,7 @@
 import { REVIVE_RANGE } from '@/lib/babylon/core/OnslaughtCore';
 import type { ActorId, AdventureActor, AdventureWorld, MoveInput } from '../contracts';
 import { neutralInput } from '../contracts';
+import { isPractice } from '../combat/practice';   // lane/open-fire: a training target is the player's to hit
 
 export const PARTNER_COMMANDS = ['follow', 'engage', 'guard'] as const;
 export type PartnerCommand = (typeof PARTNER_COMMANDS)[number];
@@ -86,7 +87,7 @@ const alive = (a: AdventureActor): boolean => a.state !== 'ko' && a.stats.hp.cur
 
 /** An actor this partner fights: another team, not an NPC, still standing. */
 export function isEnemyOf(self: AdventureActor, other: AdventureActor): boolean {
-  return other.id !== self.id && other.team !== self.team && other.kind !== 'npc' && alive(other);
+  return !isPractice(other) && other.id !== self.id && other.team !== self.team && other.kind !== 'npc' && alive(other);
 }
 
 const dist2 = (a: { x: number; z: number }, b: { x: number; z: number }): number => {

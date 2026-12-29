@@ -3732,6 +3732,10 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+## 2026-12-28: one world without seams
+
+Owner, passed on by the coordinator the same day: "Make sure the world and its places are integrated seamlessly". lane/travel leads. The survey and the plan are in
+`docs/WORLD-SEAMS.md`; built behind `world.seams` (0) until the owner has seen the film.
 
 ## Switch-ons, owner 2026-12-29 (chat, about 00:27Z)
 

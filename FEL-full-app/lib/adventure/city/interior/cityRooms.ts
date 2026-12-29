@@ -91,6 +91,7 @@ export function withRoomWorld<W extends HubWorld>(world: W): W & { rooms: RoomWo
       for (const p of room) if (p.kind === 'block' && segmentHitsBlock(a, b, p)) return false;
       return true;
     },
+    edge: (x, z) => !room && (src.edge?.(x, z) ?? false),   // lane/travel
     rails: src.rails,
     walls: src.walls,
     bounds: src.bounds,

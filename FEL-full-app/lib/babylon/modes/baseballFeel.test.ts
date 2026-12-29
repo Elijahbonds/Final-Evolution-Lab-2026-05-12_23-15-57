@@ -86,7 +86,10 @@ describe('BB-10 every CLIP_FOR clip resolves to a clip owned under DERBY scope',
     for (const [state, c] of Object.entries(BASEBALL_CLIP_FOR)) {
       for (const n of [c.clip, base(c.clip)]) {
         expect(scopeAllows(scope, n), `${state} → ${n}`).toBe(true);
-        expect(['core', 'baseball'], `${state} → ${n}`).toContain(suiteOfClip(n));
+        // ANIM-WIRING (2026-12-28): or a clip the scope BORROWS by name (the slide, the dropped head) — the two were a jump's landing and a
+        // standing idle because this line allowed nothing else. The rule it protects (never a fighter base clip) is asserted beside it.
+        expect(['core', 'baseball'].includes(suiteOfClip(n)) || scope!.borrow.includes(n), `${state} → ${n}`).toBe(true);
+        expect(scope!.omit ?? [], `${state} → ${n}`).not.toContain(n);
       }
     }
   });
