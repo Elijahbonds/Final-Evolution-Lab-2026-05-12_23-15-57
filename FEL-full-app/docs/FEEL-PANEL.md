@@ -1149,6 +1149,9 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `world.changeSoft` **0** (`lib/adventure/change/soft/softChangeOn.ts` `WORLD_CHANGE_SOFT`; lane/world-change, NEW, ships OFF, needs
   `world.showMoves` and `fx.magicOne`): 1 = computers, 2 = phones too: spells leave flowers, frost, a puddle or chalk for seconds on open level
   street in Venice and Lanternside. Nothing dug, raised, burnt or broken. 0 = nothing built.
+- `world.changeReact` **0** (`lib/adventure/change/reactOn.ts` `WORLD_CHANGE_REACT`; lane/world-change, NEW, ships OFF): changes act on each other
+  (water puts out scorch and a burning bush, fire dries a puddle, wind sweeps marks, lightning runs through touching puddles); in the story a dark patch
+  hides you from foes 5 m off or more; five old lamps on Palm Key wake to light and give back energy. 0 = nothing built.
 - `world.changeShared` **0** (`lib/adventure/change/shared/sharedOn.ts` `WORLD_CHANGE_SHARED`; lane/world-change, NEW, ships OFF, needs a party
   server started with `NETD_GROUND_ON=1`): your party stands on the same changed ground on the Coast (and in the city with `world.changeSoft`).
   0 = nothing built, nothing sent.

@@ -3,6 +3,7 @@
 //   npx tsx scripts/probes/world-change/party.mts <outDir> [--job=soft|coast|city|off] [--port=4031]
 //   soft   Venice and the city, one page each: world.changeSoft with world.showMoves
 //   coast  two pages of one party on the Coast: one freezes, raises and slams; the other's own ground is read back
+//   lamps  one page on Palm Key: an old lamp, dark, then woken by light (world.changeReact)
 //   city   the same with soft marks in the city;   off = coast on a party server NOT started for it (NETD_GROUND_ON unset)
 import { chromium, type Page } from 'playwright-core';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
@@ -17,10 +18,10 @@ const arg = (k: string, d: string) => process.argv.find((a) => a.startsWith(`--$
 const JOB = arg('job', 'soft'), PORT = Number(arg('port', '4031')), NETD = PORT + 1;
 if (!fs.existsSync(path.join(SITE, 'wc.html'))) execFileSync(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/build.mjs'), SITE, 'wc'], { cwd: APP, stdio: 'inherit', env: { ...process.env, ENTRY: '../world-change/party-entry.ts' } });
 const kids: ChildProcess[] = [spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' })];
-if (JOB !== 'soft') kids.push(spawn(process.execPath, ['--import', path.join(APP, 'scripts/probes/hoops-online/ws-shim-register.mjs'), '--import', path.join(APP, 'node_modules/tsx/dist/loader.mjs'), 'src/index.ts'], { cwd: path.join(APP, 'server/netd'), stdio: 'inherit', env: { ...process.env, PORT: String(NETD), PARTY_TICKET_SECRET: 'rig-secret', ...(JOB === 'off' ? {} : { NETD_GROUND_ON: '1' }) } }));
+if (JOB !== 'soft' && JOB !== 'lamps') kids.push(spawn(process.execPath, ['--import', path.join(APP, 'scripts/probes/hoops-online/ws-shim-register.mjs'), '--import', path.join(APP, 'node_modules/tsx/dist/loader.mjs'), 'src/index.ts'], { cwd: path.join(APP, 'server/netd'), stdio: 'inherit', env: { ...process.env, PORT: String(NETD), PARTY_TICKET_SECRET: 'rig-secret', ...(JOB === 'off' ? {} : { NETD_GROUND_ON: '1' }) } }));
 const stop = () => { for (const k of kids) { try { k.kill(); } catch { /* gone */ } } }; process.on('exit', stop);
 const up = async (u: string) => { for (let i = 0; i < 60; i++) { try { if ((await fetch(u)).ok) return; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); } throw new Error(`no answer: ${u}`); };
-await up(`http://127.0.0.1:${PORT}/wc.html`); if (JOB !== 'soft') { await up(`http://127.0.0.1:${NETD}/healthz`); console.log('features', (await (await fetch(`http://127.0.0.1:${NETD}/healthz`)).json()).features); }
+await up(`http://127.0.0.1:${PORT}/wc.html`); if (JOB !== 'soft' && JOB !== 'lamps') { await up(`http://127.0.0.1:${NETD}/healthz`); console.log('features', (await (await fetch(`http://127.0.0.1:${NETD}/healthz`)).json()).features); }
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs: string[] = [];
 async function open(mode: string, feel: Record<string, number>, q = ''): Promise<Page> {
@@ -53,6 +54,9 @@ if (JOB === 'soft') {
     for (const slot of [2, 3, 0]) { await p.evaluate(`window.__in = ${slot}`); await sec(p, 1.6); console.log(mode, slot, JSON.stringify(await read(p))); await shot(p, `${mode}-${slot}`); await put(p, x + (slot === 2 ? 5 : 0), z); await sec(p, 0.3); }
     console.log(mode, 'before', JSON.stringify(before)); await p.close();
   }
+} else if (JOB === 'lamps') {
+  const p = await open('coast_zone', { 'world.changeReact': 1 }); await put(p, -13, -40); await look(p, -13, -40); await sec(p, 1); await shot(p, 'dark'); console.log(JSON.stringify(await read(p)));
+  await p.evaluate('window.__in = 2'); await sec(p, 3); await shot(p, 'lit'); console.log(JSON.stringify(await read(p)), 'lit', await p.evaluate('window.__FEL_DEV__.scene.metadata.felCoastChange.lamps.lit.size'));
 } else {
   const mode = JOB === 'city' ? 'city' : 'coast_zone', feel = { 'world.changeShared': 1, ...(JOB === 'city' ? { ...SOFT, 'city.presence': 1 } : {}) };
   const who = (n: string, party: string) => `&netd=${encodeURIComponent(`ws://127.0.0.1:${NETD}/party`)}&ticket=${signTicket({ uid: `uid-${n}`, pub: `pub-${n}`, name: n, adult: true, exp: Date.now() + 3600_000 }, 'rig-secret')}&party=${party}&name=${n}`;

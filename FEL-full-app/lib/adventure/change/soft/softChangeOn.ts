@@ -16,6 +16,9 @@ import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';
 import { magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
 import { ChangeCaster } from '../cast';
 import { OVER_M, mountMarks } from '../marksPen';
+import { react } from '../react';
+import { worldChangeReactOn } from '../reactOn';
+import type { Op, Source } from '../table';
 import { mountShared } from '../shared/sharedOn';
 import { ChangeField } from '../state';
 import { softPlace } from './softPlace';
@@ -34,6 +37,7 @@ export function mountSoftChange(scene: Scene, host: AdventureHost, source: World
   const caster = new ChangeCaster({
     field, place, bolts: host.magic.bolts, bus: host.bus, mine: (id) => id === host.playerId, actorOf: (id) => host.world.actors.get(id), shapeOf: (id) => host.magic.spells.get(id)?.shape,
     atFoe: (a) => host.world.near(a.pos, AIM.m).some((f) => { const d = Math.atan2(f.pos.x - a.pos.x, f.pos.z - a.pos.z) - a.facingYaw; return isHostile(a, f) && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < AIM.rad; }),
+    ...(worldChangeReactOn() ? { react: (src: Source, x: number, z: number, ops: readonly Op[]) => react(field, src, x, z, ops) } : {}),
     onEvent: (e) => { if (e.stamp) drawChange(scene, e); },
   });
   const shared = mountShared(field, where, true);   // world.changeShared (0 = null)

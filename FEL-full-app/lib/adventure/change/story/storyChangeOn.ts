@@ -9,6 +9,7 @@ import type { StoryMap } from '@/lib/babylon/adventure/world/story/storyMap';
 import { EffectsKit } from '@/lib/babylon/visual/EffectsKit';
 import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';
 import { magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
+import { worldChangeReactOn } from '../reactOn';
 import { mountMarks } from '../marksPen';
 import { mountStoneView } from '../view';
 import { stoneBoxes, type StoneBox } from '../wayRound';
@@ -24,7 +25,7 @@ export function mountStoryChange(scene: Scene, host: AdventureHost, map: StoryMa
   if (!worldChangeStoryOn()) return null;
   const at = new Vector3();
   const rules = mountStoryRules(host, map, {
-    chapterRunning: o.chapterRunning,
+    chapterRunning: o.chapterRunning, react: worldChangeReactOn(),
     onEvent: (e) => { drawChange(scene, e); if (e.kind === 'raise') o.shake?.(0.07, 220); if (e.kind === 'refused') o.say?.('Not here'); },
     onCrack: (s) => { at.set(s.x, s.y + 0.6, s.z); EffectsKit.burst(scene, at, 'dust', 2.2, '#b9b2a6'); o.shake?.(0.08, 180); },
   });

@@ -180,6 +180,13 @@ export class ChangeField {
     return this.remove(hit);
   }
 
+  /** Flat marks taken away by a blow (react.ts): never a hole, stone or ice. */
+  wipe(match: (s: Stamp) => boolean): number {
+    const hit = (s: Stamp): boolean => familyOf(s.k) === 'mark' && match(s);
+    if (this.onMelt) for (const s of this.stamps) if (hit(s)) this.onMelt(s);
+    return this.remove(hit);
+  }
+
   /** Move the clock; what has ended goes. `bodies`: who stands here now (the ice under them stays). */
   step(t: number, bodies: Iterable<Body> = []): void {
     this.t = t;

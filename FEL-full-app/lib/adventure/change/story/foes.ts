@@ -40,6 +40,11 @@ export class StoneFoes {
       this.pressed.set(a.id, sec);
     }
   }
+  /** Foes that have lost you stand where they are (react.ts: the dark). */
+  lose(lost: (a: AdventureActor) => boolean): void {
+    for (const a of this.host.world.actors.values()) if ((a.kind === 'monster' || a.kind === 'boss') && lost(a)) { const i = this.host.inputs.get(a.id); if (i) { i.move.x = 0; i.move.y = 0; } }
+  }
+
   /** The partner's walk, before it is taken (the party's system asks: AdventureWorld.roundStone). It never breaks a stone: with no way it waits. */
   partner(a: AdventureActor, move: { x: number; y: number }, t: AdventureActor): void {
     const up = stonesUp(this.field), m = Math.hypot(move.x, move.y);

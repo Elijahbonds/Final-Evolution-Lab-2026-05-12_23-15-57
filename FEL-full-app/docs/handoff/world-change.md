@@ -1,5 +1,20 @@
 # Hand-off: world-change
 
+## 2026-12-29, night: what the plan promised and the code did not yet do (`world.changeReact`, 0 = off)
+
+The table named results that did nothing: "wakes", "swept", "dim: foes lose sight of you", water on fire. Built, behind one switch:
+- **Five old lamps on Palm Key** (slice 4's dark machines). They stand dark; light wakes one, and so does lightning, also through a puddle that touches it.
+  25 energy at once, and 8 a second to whoever stands within 5 m. Lit until you leave and come back. Nothing locked, nothing saved. One draw, 240
+  triangles; the worst place in sight of them is 73 of 75 draws and 42,042 of 42,900 triangles.
+- **Changes act on each other:** water puts out scorch and saves a burning bush, fire dries a puddle, wind sweeps loose marks, lightning runs through puddles
+  that touch. Only flat marks come and go, never a hole, stone or ice. In a party it goes for everyone.
+- **The dark hides you, in the story:** a foe 5 m off or more neither comes, strikes nor throws while you stand in the dark patch (12 s).
+- `assumption:` that the lamps are there, where, and what they give. The Coast lends ice, earth, fire and light only, so water, wind, lightning and shadow
+  are for players whose own spells reach a place (the story, and the city with `world.changeSoft`).
+
+Also run now: two real pages of one party in the city (the same ground, no difference).
+**This lane has nothing left to build that does not wait for the owner.** The switch-ons, `world.showMoves` and the party server are theirs.
+
 ## 2026-12-29, later: the gaps closed (every switch still OFF)
 
 - **Your partner goes round stone** (`world.changeStory`). Before, it waited behind a wall (8 s run); now it is beside you within 5 s. It never breaks a
@@ -13,8 +28,8 @@
   `NETD_GROUND_ON=1` three of the old ones ask for the exact feature list and refuse the extra name: whoever starts netd that way keeps that in mind.
 - `scripts/probes/hoops-online/ws-shim.mjs` (probe only) had fallen behind netd, whose `/healthz` reads the open sockets: added, and it can now act as a client too.
 
-Still not checked: a real phone, a party over the internet, and two pages in the city (only the Coast was run).
-Run it: `npx tsx scripts/probes/world-change/party.mts <new folder> --job=soft|coast|city|off`.
+Still not checked: a real phone, and a party over the internet.
+Run it: `npx tsx scripts/probes/world-change/party.mts <new folder> --job=soft|coast|city|off|lamps`.
 
 ## 2026-12-29: the last three phases are built, all three OFF
 

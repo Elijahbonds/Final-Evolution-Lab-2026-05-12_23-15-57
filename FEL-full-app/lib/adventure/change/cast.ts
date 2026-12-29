@@ -19,6 +19,7 @@
 import type { ActorId, AdventureActor, AdventureBus, Element, MoveInput } from '@/lib/babylon/adventure/contracts';
 import type { ProjectilePool } from '@/lib/babylon/adventure/combat/projectiles';
 import { RIM_OUT, type ChangeField, type NewStamp, type Stamp } from './state';
+import type { Reaction } from './react';
 import { resultOf, type Material, type Op, type PlaceClass, type Source, type StampKind } from './table';
 
 /** What the rules ask of a place. */
@@ -111,6 +112,8 @@ export interface CasterOptions {
   onEvent?: (e: ChangeEvent) => void;
   /** Is this cast an attack although nothing is locked (a foe stands ahead)? Then its bolt flies level, and ice makes no path. Stone still rises: it is cover. */
   atFoe?: (a: AdventureActor) => boolean;
+  /** What the blow does to the marks lying there, before its own is laid (react.ts, world.changeReact). Absent = nothing. */
+  react?: (src: Source, x: number, z: number, ops: readonly Op[]) => Reaction;
   /** A blow lands here, before the ground answers: what stands there may break (breaks.ts). True = something did. */
   strike?: (src: Source, x: number, z: number, force: number) => boolean;
 }
@@ -171,6 +174,7 @@ export class ChangeCaster {
     if (broke && src === 'earth') ops.length = 0;
     let last: Stamp | null = null;
     const done: Op[] = [];
+    for (const q of this.o.react?.(src, x, z, ops).reached ?? []) field.add({ k: 'charge', x: q.x, z: q.z, y, r: q.r, len: 0, yaw: 0, h: 0, src }, soft);
     for (const op of ops) {
       if (op === 'melt') { if (field.melt(x, z, 0.4)) done.push(op); continue; }
       if (op === 'crater') {

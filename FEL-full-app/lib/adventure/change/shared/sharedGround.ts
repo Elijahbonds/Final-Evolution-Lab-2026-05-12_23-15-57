@@ -12,7 +12,7 @@
  */
 import { GROUND_FEATURE, GROUND_MAX, GROUND_GONE_MAX, cleanGround, type GroundGone, type GroundPlace, type GroundStamp } from '@/server/netd/src/groundRules';
 import type { TogetherHost } from '@/lib/party/social/together';
-import { LIFE, type ChangeField, type Stamp } from '../state';
+import { LIFE, familyOf, type ChangeField, type Stamp } from '../state';
 import type { Source, StampKind } from '../table';
 
 /** A page sends at most this often (ms). Netd allows seven a second. */
@@ -77,7 +77,7 @@ export class SharedGround {
     const g = cleanGround(f);
     if (!g || g.at !== this.place) return;
     if (g.hi) this.sent.clear();   // a friend came in: they are told what is there
-    for (const q of g.gone) { const id = q.p === this.you ? `me:${q.n}` : `${q.p}:${q.n}`; this.field.remove((s) => s.id === id && (s.k === 'floe' || s.k === 'glaze')); }
+    for (const q of g.gone) { const id = q.p === this.you ? `me:${q.n}` : `${q.p}:${q.n}`; this.field.remove((s) => s.id === id && (s.k === 'floe' || familyOf(s.k) === 'mark')); }
     for (const q of g.s) this.take(f.from, q);
   }
 

@@ -138,6 +138,9 @@ the old court, so a hole there would cut the court. Marks there, and in the city
 (`change/marksPen.ts`), so the story costs one draw of ours (a stone) and not four. The walk is bent after the foe has decided it
 (`change/story/foes.ts`), so the crowd rules are untouched. Ice paths need water: there is none there. Slice 3's save of craters was dropped: they last three minutes.
 
+**Section 2's "good for" list, built 2026-12-29** (`world.changeReact` 0): wakes (old lamps on Palm Key), swept, puddle and charge, dim. Not built: finds that show
+under burnt or swept ground, and water that is pushed: nothing in the game needs either yet.
+
 ## 9. For the owner (the coordinator answered all three the recommended way on 2026-12-28; the owner may overrule)
 
 1. **How long should craters and stone stay?** Recommended: stone 20 seconds, craters 3 minutes, brought-back land for ever.

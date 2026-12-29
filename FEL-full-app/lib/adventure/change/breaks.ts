@@ -69,6 +69,14 @@ export class Breaks {
     for (const t of this.things) if (t.kind === 'bush') { const f = this.fates.get(t.id); if (f && now - f.at >= BURNT_SEC) { this.fates.delete(t.id); this.rev++; this.on('grown', t, f.src); } }
   }
 
+  /** Water on a burning bush: it is saved, and passes nothing on. */
+  douse(x: number, z: number, m: number): number {
+    const n = this.alight.length;
+    for (let k = n - 1; k >= 0; k--) if (Math.hypot(this.alight[k].t.x - x, this.alight[k].t.z - z) <= m + this.alight[k].t.r) this.alight.splice(k, 1);
+    if (this.alight.length !== n) this.rev++;
+    return n - this.alight.length;
+  }
+
   whole(id: string): boolean { return !this.fates.has(id); }
   burning(id: string): boolean { return this.alight.some((a) => a.t.id === id); }
   get fires(): readonly { t: Thing; at: number }[] { return this.alight; }
