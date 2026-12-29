@@ -13,6 +13,18 @@ at most against the row of 76 and 56.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
 
+## 2026-12-29, step 4 of the seams: the Sanctuary is an island you can fly or sail to (`world.seams`, still 0; nothing changes for a player)
+Pictures: `travel-film/isle-phone.jpg` (a sixth sheet; the five before it stay because their switches wait for the review). See step 4 in `docs/WORLD-SEAMS.md` for how it works.
+**The save.** The Coast and the garden each held their own copy of the one save; side by side, the older copy would have wiped the newer place's work. Each now reads it again as you arrive.
+`islandSave.test.ts` shows the fault and holds the repair; picked in the garden, then a walk on the Coast, and the fruit was still there.
+**Phone, the whole round trip:** at most 225 draws and 109 meshes in the garden's row of 232 and 154 (its fixed pieces are one mesh a material on the island); 145 MB of textures with all three places standing.
+**Longest hold, Coast to island, processor slowed four times:** 98 and 109 ms, and once 148 (a memory clean-up), against 62 to 72 with nothing built: inside the 50 allowed twice of three.
+**Found, not mine to change here:** for some seconds after you arrive on the Coast its townsfolk are dressed, with holds up to 420 ms on that profile, island or not.
+**Repaired on the way (behind the switch):** flying along one edge of a place toward another could keep you in the cloud.
+**Flags.** `assumption:` the island lies west of the Coast. First cuts: 200 m of water round it, beach to 45 m, wading to 52. The garden's own page now builds its creatures a step at a time; same garden, same tests.
+**No existing test was changed;** the city-and-Coast table those tests hold is as it was, the island has its own.
+**Not checked:** a real phone; a signed-in player's garden.
+
 ## 2026-12-29, step 3 of the seams: one map, one button, one height (`world.seams`, still 0; nothing changes for a player)
 **One map.** The city's map has a third tab, "Every place"; the Coast has a Map button and the M key, as the city does. You, the city and its stops, the Coast, the Sanctuary, the story. A stop picked on
 the Coast sails you there through the haze, without a page; the Sanctuary and the story still open their own pages. `lib/adventure/world/worldMap.ts`, `components/adventure/world-map.tsx`.

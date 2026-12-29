@@ -9,9 +9,19 @@
 // the finish order after (a win: a ribbon on the partner card, and nothing else).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Dumbbell, Flag, Footprints, Heart, IdCard, PawPrint, Sparkles, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Dumbbell, Flag, Footprints, Heart, IdCard, Map as MapIcon, PawPrint, Sparkles, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel
+import { worldStage } from '@/lib/adventure/world/stage';
+import { WorldMap } from '@/components/adventure/world-map';
+import { NO_TRAVEL, travelUi } from '@/lib/adventure/travel/travel';
+import { useTravelDeck } from '@/components/adventure/travel-deck';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
+import { goFromGarden, type GoId } from '@/lib/adventure/world/worldMap';
+import { sailTo } from '@/lib/adventure/world/sail';
+import { cityUi } from '@/lib/adventure/city/cityUi';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { sanctuaryUi, type CareNote, type RaceView } from '@/lib/sanctuary/ui';
 import { RACE_LABEL } from '@/lib/sanctuary/exhibition';
@@ -53,6 +63,7 @@ function noteText(n: CareNote, name: string): string {
 }
 
 export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
+  const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
@@ -122,6 +133,15 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
     const def = MODES[MODE_KEY];
     if (!canvas) return;
     if (!def) { setErr('the Sanctuary is not registered'); return; }
+    // lane/travel (world.seams, ships 0): the garden lives on the lasting stage, so flying or sailing on changes the page and not the picture
+    if (worldSeamsOn()) {
+      const stage = worldStage();
+      busRef.current = stage.bus;
+      if (mount > 0) stage.restart('sanctuary');   // your partner was picked: walk back in with it
+      return stage.attach('sanctuary', canvas.parentElement!, canvas.nextSibling, {
+        guest: !signedIn, onPhase: (p, d) => { setPhase(p); if (p === 'error') setErr(String(d)); }, go: (href) => router.push(href), warm: (href) => router.prefetch(href),
+      });
+    }
     const bus = new InputBus();
     busRef.current = bus;
     let stop: (() => void) | null = null;
@@ -158,6 +178,25 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [picking, cardOpen]);
+
+  // lane/travel (world.seams): the one map, on the same key as in the city and on the Coast, and the flyer's buttons
+  const oneMap = worldSeamsOn(), [mapOpen, setMapOpen] = useState(false), deck = useTravelDeck(false);
+  const aloft = useSyncExternalStore(travelUi.subscribe, travelUi.getSnapshot, () => NO_TRAVEL).way === 'fly';   // the walker's hint waits until you are down
+  useEffect(() => {
+    if (!oneMap) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+      if (e.key === 'm' || e.key === 'M') setMapOpen((v) => !v); else if (e.key === 'Escape') setMapOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [oneMap]);
+  const goPlace = (id: GoId) => {
+    setMapOpen(false);
+    const g = goFromGarden(id);
+    if (g.sail && sailTo(g.sail)) { if (g.stop) cityUi.travel(g.stop); return; }
+    if (g.href) router.push(g.href);
+  };
 
   const pick = (p: PartnerPick) => {
     const { save } = loadStorySave(Date.now());
@@ -209,7 +248,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
           Picked a <b>{bare(FRUIT_LABEL[picked]).toLowerCase()}</b>.
         </p>
       )}
-      {playing && !near && !picked && !picking && (
+      {playing && !near && !picked && !picking && !aloft && (
         <p className={`pointer-events-none absolute inset-x-4 ${sanctuaryHintBottom(touch)} mx-auto max-w-sm rounded-2xl bg-black/50 p-2 text-center text-base text-white/90 md:bottom-6`}>
           Walk up to a creature to say hello. Stand under a fruit tree to pick fruit.
         </p>
@@ -342,7 +381,14 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
           {note && note.id === near.id && <p role="status" data-testid="sanctuary-note" className="mt-2 text-center text-base text-fel-white-90">{noteText(note, bare(near.name))}</p>}
         </section>
       )}
-      {touch && busRef.current && playing && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {oneMap && playing && !near && !picking && !mapOpen && !raceDone && (
+        <button type="button" data-testid="sanctuary-map-open" onClick={() => setMapOpen(true)} aria-label="Open the map of every place"
+          className="absolute right-[9.5rem] top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
+          <MapIcon aria-hidden className="h-5 w-5" /> <span className="max-[389px]:hidden">Map</span>{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
+        </button>
+      )}
+      {oneMap && mapOpen && playing && <WorldMap here="sanctuary" doors={{ sanctuary: true, story: STORY_NAMES.mode }} onGo={goPlace} onClose={() => setMapOpen(false)} />}
+      {touch && busRef.current && playing && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible {...(oneMap ? { overrides: deck } : {})} />}
     </div>
   );
 }

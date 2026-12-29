@@ -11,7 +11,8 @@ import { MAP_W, mapRuns } from '@/lib/adventure/coast/zoneWayfinding';
 import { ZONE_MAX_X, ZONE_MIN_X, ZONE_MIN_Z } from '@/lib/adventure/coast/zoneLayout';
 import { MAP_INK, MAP_RECT, mapPlaces, onSheet, worldPos, type GoId, type MapDoors, type MapPlace } from '@/lib/adventure/world/worldMap';
 import { COLOR } from '@/lib/design/tokens';
-import { PLACES, type PlaceId } from '@/lib/adventure/world/crossings';
+import { PLACES } from '@/lib/adventure/world/crossings';
+import { WORLD, type WorldPlace } from '@/lib/adventure/world/islands';
 
 const W = MAP_RECT.maxX - MAP_RECT.minX, H = MAP_RECT.maxZ - MAP_RECT.minZ;
 const PX = (ZONE_MAX_X - ZONE_MIN_X) / MAP_W;   // the Coast's own map is in pixels: back to metres
@@ -19,9 +20,9 @@ const ICON = { coast: Sailboat, sanctuary: Sprout, story: BookOpen } as const;
 const iconOf = (p: MapPlace) => ICON[p.go as keyof typeof ICON] ?? MapPin;
 
 /** The sheet and the list, without a frame (the city shows them in a tab of its map). */
-export function WorldMapBody({ here, doors, onGo }: { here: PlaceId; doors: MapDoors; onGo: (id: GoId) => void }) {
+export function WorldMapBody({ here, doors, onGo }: { here: WorldPlace; doors: MapDoors; onGo: (id: GoId) => void }) {
   const city = useSyncExternalStore(hubPos.subscribe, hubPos.getSnapshot, () => null), coast = useSyncExternalStore(worldPos.subscribe, worldPos.getSnapshot, () => null);
-  const raw = here === 'city' ? city : coast?.place === 'coast' ? coast : null, me = raw ? { ...onSheet(here, raw.x, raw.z), yaw: raw.yaw } : null;
+  const raw = here === 'city' ? city : here === 'sanctuary' ? { x: 0, z: 0, yaw: 0 } : coast?.place === 'coast' ? coast : null, me = raw ? { ...onSheet(here, raw.x, raw.z), yaw: raw.yaw } : null;
   const runs = useMemo(() => mapRuns().map((r) => ({ kind: r.kind, w: r.w * PX, h: r.h * PX, ...onSheet('coast', ZONE_MIN_X + r.x * PX, ZONE_MIN_Z + r.y * PX) })), []);
   const places = mapPlaces(here, doors), r = PLACES.coast.rect, coastAt = onSheet('coast', (r.minX + r.maxX) / 2, r.minZ);
   const label = (x: number, z: number, t: string) => <text x={x} y={z} textAnchor="middle" fontSize={76} fontWeight={800} fill={COLOR.text} stroke={COLOR.bg} strokeWidth={14} paintOrder="stroke">{t}</text>;
@@ -54,11 +55,11 @@ export function WorldMapBody({ here, doors, onGo }: { here: PlaceId; doors: MapD
 }
 
 /** The whole screen, for a place that has no map of its own (the Coast). */
-export function WorldMap({ here, doors, onGo, onClose }: { here: PlaceId; doors: MapDoors; onGo: (id: GoId) => void; onClose: () => void }) {
+export function WorldMap({ here, doors, onGo, onClose }: { here: WorldPlace; doors: MapDoors; onGo: (id: GoId) => void; onClose: () => void }) {
   return (
     <div data-testid="world-map-dialog" role="dialog" aria-label="Map of every place" className="absolute inset-0 z-30 flex flex-col bg-fel-backdrop-80 p-3 pt-16 backdrop-blur">
       <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
-        <p className="flex-1 text-lg font-bold">Map<span className="ml-2 text-base font-normal text-fel-white-75">· you are at {PLACES[here].name}</span></p>
+        <p className="flex-1 text-lg font-bold">Map<span className="ml-2 text-base font-normal text-fel-white-75">· you are at {WORLD[here].name}</span></p>
         <button type="button" onClick={onClose} data-testid="world-map-close" aria-label="Close the map" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-fel-wire-25"><X aria-hidden className="h-5 w-5" /></button>
       </div>
       <WorldMapBody here={here} doors={doors} onGo={onGo} />

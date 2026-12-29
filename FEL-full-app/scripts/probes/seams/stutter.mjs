@@ -20,22 +20,30 @@ await page.addInitScript(() => { localStorage.setItem('fel.city.pos', JSON.strin
 await page.goto(`http://127.0.0.1:${PORT}/world.html?agent=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'world.seams': process.env.CITY ? 0 : 1 }))}`, { timeout: 120000 });
 await page.waitForFunction(() => window.__stage?.()?.now?.phase === 'playing' && window.__seam('city'), null, { timeout: 180000, polling: 300 });
 await page.waitForTimeout(4000);   // the city's own late arrivals
+const ISLE = !!process.env.ISLE;   // the leg from the Coast to the Sanctuary's island, instead of the city to the Coast
+if (ISLE) {
+  await page.evaluate(() => window.__stage().ferry('coast'));
+  await page.waitForFunction(() => window.__stage().now?.id === 'coast', null, { timeout: 90000, polling: 200 });
+  await page.waitForTimeout(30000);   // the Coast's townsfolk come and are dressed first: their holds are the Coast's own
+  if (seams !== '1') await page.evaluate(() => { window.__seam('city').within.want = () => {}; });
+}
 await page.evaluate((on) => {
   const bus = window.__stage().bus, eng = window.__seam('city').scene.getEngine(), btn = (k, p) => bus.emit({ t: 'button', btn: k, pressed: p });
   eng.setHardwareScalingLevel(10);
-  if (!on) window.__seam('city').within.want = () => {};   // the same flight, nothing built
+  if (!on && !window.__isle) window.__seam('city').within.want = () => {};   // the same flight, nothing built
   let f = 0; const seen = new WeakSet([eng]); window.__log = [];
   const tick = () => { const st = window.__stage(), s = window.__seam(st.now?.id) ?? window.__seam('city'); requestAnimationFrame(tick); if (!s) return; const e = s.scene.getEngine(); if (!seen.has(e)) { seen.add(e); e.setHardwareScalingLevel(10); }
     window.__log.push({ t: performance.now(), id: st.now.id, next: st.next?.phase ?? null, x: Math.round(s.host.player.pos.x) });
     if (f === 2) { bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 }); btn('A', true); } if (f === 5) btn('A', false); if (f === 7) btn('A', true); if (f === 30) { btn('A', false); btn('B', true); } f++; };
   requestAnimationFrame(tick);
 }, seams === '1');
+if (ISLE) await page.evaluate(() => { window.__isleLeg = true; });
 const c = await page.context().newCDPSession(page);
 await c.send('Emulation.setCPUThrottlingRate', { rate: Number(rate) });
 await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 1000 }); await c.send('Profiler.start');
 const t0 = Date.now();
-await page.waitForFunction((on) => { const l = window.__log.at(-1); return on ? l?.id === 'coast' && l.x < 40 : l?.x < -110; }, seams === '1', { timeout: 150000, polling: 200 }).catch(() => console.log('did not get there'));
-if (seams === '1') {   // and home again through the boat's haze: both clouds are in the count
+await page.waitForFunction((on) => { const l = window.__log.at(-1); return window.__isleLeg ? (on ? l?.id === 'sanctuary' && l.x < 120 : l?.x < -230) : on ? l?.id === 'coast' && l.x < 40 : l?.x < -110; }, seams === '1', { timeout: 150000, polling: 200 }).catch(() => console.log('did not get there'));
+if (seams === '1' && !ISLE) {   // and home again through the boat's haze: both clouds are in the count
   await page.waitForTimeout(2000);
   await page.evaluate(() => window.__stage().ferry('city'));
   await page.waitForFunction(() => window.__log.at(-1)?.id === 'city', null, { timeout: 60000, polling: 100 }).catch(() => console.log('the boat did not get home'));

@@ -250,7 +250,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     setMapOpen(false);
     if (id === 'coast') { takeBoat(); return; }
     if (id === 'story') { enterLamplit(); return; }
-    if (id === 'sanctuary') { const d = cityDoorById('sts.gardengate'); if (!d) return; const href = cityDoorHref(d, d.opens[0].href); writeCityReturn(d.id, href, Date.now()); markBack(d.id); router.push(cityNavigationHref(href, signedIn)); return; }
+    if (id === 'sanctuary') { const d = cityDoorById('sts.gardengate'); if (!d || worldStage().ferry('sanctuary')) return; const href = cityDoorHref(d, d.opens[0].href); writeCityReturn(d.id, href, Date.now()); markBack(d.id); router.push(cityNavigationHref(href, signedIn)); return; }
     cityUi.travel(id.slice(5));
   };
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };

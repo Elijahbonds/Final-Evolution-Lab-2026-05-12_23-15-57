@@ -135,7 +135,10 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
 3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it, one meaning for the travel button, your own height
    (**built, `world.seams` 0**: a third tab in the city's map, a Map button and M on the Coast; the board under you on the Coast's land and decks; the Sanctuary and the story draw you at your own height).
    Left as it is: E and Q keep their garden and fight meanings in the Sanctuary and the story, where they do something else than fly.
-4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.
+4. The Sanctuary, an island west of the Coast. **Built, `world.seams` 0** (`lib/adventure/world/islands.ts`, `lib/sanctuary/island.ts`, `mountGardenGuest`). The same garden, creatures, care and save as its
+   own page, with a beach, its own water and a gate you walk in by. By air from the Coast; by boat's haze from the Coast's sign, the city's Garden Gate and the map; home the same ways. You fly over it and walk in
+   it; no board and no strikes among the creatures. It is built each time you come near and let go when you leave.
+   **Still open:** the ice path waits for lane/world-change's ice; a garden opened by its own address, or restarted after you pick your partner, is the older single page (its links work as today).
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.
 6. Sports: walk onto the court, tip-off, walk off where you stood. First the four courts of Venice; every other game page follows the same road.
 7. Homes, as doors of lane/homes-cities' streets.

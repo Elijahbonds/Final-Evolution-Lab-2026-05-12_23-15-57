@@ -15,15 +15,24 @@ import { StageGate } from '@/lib/babylon/core/stageGate';
 import { SoundKit, type AmbientKind } from '@/lib/babylon/audio/SoundKit';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { cityCoastHref } from '@/lib/adventure/city/cityReturn';
-import { PLACES, type PlaceId } from './crossings';
-import { seamOf, setStagePort, type Seam } from './seam';
+import { CITY_ROUTE, cityDoorHref } from '@/lib/adventure/city/cityReturn';
+import { sanctuaryHrefFrom } from '@/lib/sanctuary/door';
+import { PLACES } from './crossings';
+import { WORLD, type WorldPlace } from './islands';
+import { ferryTo, seamOf, setStagePort, type Seam } from './seam';
+import { setSail } from './sail';
 
-const MODE: Record<PlaceId, string> = { city: 'city', coast: 'coast_zone' };
-const BED: Record<PlaceId, AmbientKind> = { city: 'ocean', coast: 'ocean' };
+/** Any place with a page on the stage. */
+type PlaceId = WorldPlace;
+
+const MODE: Record<PlaceId, string> = { city: 'city', coast: 'coast_zone', sanctuary: 'sanctuary' };
+const BED: Record<PlaceId, AmbientKind> = { city: 'ocean', coast: 'ocean', sanctuary: 'wind' };
 /** The next place is let go when nobody has asked for it for this long (you turned back). [TUNE] */
 const FORGET_MS = 20_000;
 /** The old place is taken down this long after the change, in the cloud. [TUNE] */
 const LET_GO_MS = 1_200;
+/** The city's door to the garden (cityDoors), and the Coast's address when you come from the garden, its own boat still leading to the city. */
+const GARDEN_GATE = 'sts.gardengate', COAST_BACK = cityCoastHref();
 /** A page that never comes back for the stage ends it. */
 const ORPHAN_MS = 6_000;
 /** A thumb still on the glass while the buttons are changed: its letting-go is held back this long. [TUNE] */
@@ -105,7 +114,10 @@ class WorldStage {
   }
 
   /** The boat: true when it can be taken without leaving the picture; else the page goes the plain way. */
-  ferry(to: PlaceId): boolean { const z = this.now; return !!z && z.phase === 'playing' && [...(Object.keys(MODE) as PlaceId[])].some((id) => seamOf(id)?.ferry(to)); }
+  ferry(to: PlaceId): boolean { const z = this.now; return !!z && z.phase === 'playing' && ferryTo(to); }
+
+  /** End the place on screen and start it again from its save (you picked your partner in the garden). */
+  restart(id: PlaceId): void { if (this.now?.id !== id) return; const p = this.page; this.end(this.now, false); if (p) this.now = this.build(id, p.hooks.guest, true); }
 
   private start(): void {
     if (this.started) return;
@@ -121,7 +133,8 @@ class WorldStage {
     bus.on((e) => { this.held.see(e); this.now?.bus.emit(e); });
     bus.start();
     this.forget = setInterval(() => { for (const e of this.grace.due(performance.now())) emit(e); this.dropNextIf((z) => performance.now() - z.askedAt > FORGET_MS); }, 250);
-    setStagePort({
+    setSail((to) => this.ferry(to));
+    setStagePort<PlaceId>({
       want: (to, from) => {
         if (this.now?.id !== from || this.now.phase !== 'playing' || !this.page) return;
         const n = this.next;
@@ -150,7 +163,7 @@ class WorldStage {
     const box = document.createElement('div'); box.style.cssText = `position:absolute;inset:0;${live ? '' : 'visibility:hidden'}`;
     const canvas = document.createElement('canvas'); canvas.className = 'absolute inset-0 h-full w-full touch-none outline-none'; canvas.tabIndex = 0;
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none';
-    canvas.setAttribute('aria-label', `${PLACES[id].name}: walk, ride and fly; step into a ring to play`);
+    canvas.setAttribute('aria-label', `${WORLD[id].name}: walk, ride and fly; step into a ring to play`);
     box.appendChild(canvas); this.root!.appendChild(box);
     const z: Zone = { id, gate: new StageGate(), bus: new ZoneBus(), box, phase: 'loading', stop: null, gone: false, askedAt: performance.now() };
     if (live) z.gate.open();
@@ -177,14 +190,17 @@ class WorldStage {
     old.gate.live = false;
     // the old picture stands until the new place has drawn its first with you in it
     const show = (): void => { z.box.style.visibility = ''; old.box.style.visibility = 'hidden'; };
-    const s = seamOf(to); if (s) s.whenDrawn(show); else show();
+    const s = to === 'sanctuary' ? null : seamOf(to); if (s) s.whenDrawn(show); else show();
     if (touchScreen()) this.grace.open(performance.now() + ORPHAN_MS);   // until the new page's buttons are there (attach shortens it)
     this.page?.hooks.go(this.addressOf(to, from));
     setTimeout(() => { this.end(old, true); if (this.now && SoundKit.ambientKind() === null) SoundKit.startAmbient(BED[this.now.id]); }, LET_GO_MS);
   }
 
   /** The next page's address: it says where you came from, so its boat and its links lead back there. */
-  private addressOf(to: PlaceId, from: PlaceId): string { return from === 'city' ? cityCoastHref() : PLACES[to].route; }
+  private addressOf(to: PlaceId, from: PlaceId): string {
+    if (to === 'sanctuary') return from === 'city' ? cityDoorHref({ id: GARDEN_GATE }, WORLD.sanctuary.route) : sanctuaryHrefFrom('coast');
+    return to === 'city' ? CITY_ROUTE : from === 'city' ? cityCoastHref() : COAST_BACK;
+  }
 
   private end(z: Zone, handedOver: boolean): void {
     if (z.gone) return;
@@ -200,7 +216,7 @@ class WorldStage {
     if (this.now) this.end(this.now, false);
     if (this.forget) clearInterval(this.forget);
     this.crossing = false; this.fails = 0;
-    setStagePort(null); this.bus.stop(); this.root?.remove(); this.root = null; this.started = false; this.grace.due(Infinity);
+    setSail(null); setStagePort(null); this.bus.stop(); this.root?.remove(); this.root = null; this.started = false; this.grace.due(Infinity);
   }
 }
 

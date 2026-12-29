@@ -15,8 +15,17 @@
 // No shipped movement or camera number is changed. HIDDEN from the pickers: registered in MODES (so its page and the probe bundles
 // can mount it) and NOT in ENABLED_BABYLON_MODES; its page is /play/sanctuary (unlisted, noindex).
 
+import { inTurns } from '@/lib/adventure/coast/steps';   // lane/travel (world.seams): the garden as a guest
+import { isleSeaGeometry, straitSteps } from '@/lib/adventure/world/straitSea';
+import { ISLE, ISLE_LANDING, isleSource, isleStand } from '@/lib/sanctuary/island';
+import { atStreetDoor } from '@/lib/adventure/travel/onGround';
+import { rideUi } from '@/lib/adventure/city/cityVehicles';
+import { oceanLightFor } from '@/lib/babylon/visual/OceanSurface';
+import { prewarmInSlices } from '../core/shaderPrewarm';
+import { MOODS } from '../scene/moods';
+import type { WorldSource } from '../adventure/host/hostWorld';
 import { drawOwnHeight } from '../core/ownHeight';   // lane/travel
-import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
+import { Mesh, MeshBuilder, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import { CharacterPipeline } from '../core/characterPipeline';
@@ -43,7 +52,7 @@ import {
 } from '@/lib/sanctuary/growth';
 import { BASKET_MAX, GardenKeeper, basketTotal, readBasket, readCare, withBasket, withCare, type Basket } from '@/lib/sanctuary/save';
 import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
-import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
+import { mountGardenView, gardenViewSteps, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody, type PoseExtra } from '@/lib/sanctuary/body';
 import { kaelorFor, type KaelorSpec } from '@/lib/sanctuary/kaelorLine';   // lane/models-k (models pass phase 8)
 import { EmoteKit } from '@/lib/sanctuary/emotes';
@@ -102,9 +111,10 @@ interface St {
   host: AdventureHost;
   mapper: InputMapper;
   view: GardenView;
-  me: SpawnedCharacter;
-  body: TransformNode;
-  move: MovementView;
+  /** Null when the garden is a guest in another place's scene (lane/travel): the place moves and draws you. */
+  me: SpawnedCharacter | null;
+  body: TransformNode | null;
+  move: MovementView | null;
   stickL: { x: number; y: number };
   stickR: { x: number; y: number };
   latchedYaw: number | null;
@@ -435,6 +445,284 @@ function closeRace(S: St): void {
   publishRace(S);
 }
 
+/** Who lives here and what it does, from one save: the creatures' bodies, their minds and their care. `o.me` null: a guest (lane/travel). */
+async function plantGarden(ctx: ModeContext, host: AdventureHost, keeper: GardenKeeper, now: number, breathe: () => Promise<void>, o: Pick<St, 'view' | 'art' | 'me' | 'body' | 'move'>): Promise<St> {
+  const scene = ctx.scene;
+  // your partner: the save's own, or the Adventure's default creature on loan (never written back: the Coast's rule)
+  const saved = keeper.doc.partner;
+  const partner: PartnerDef | null = saved ?? createCreaturePartner({ id: PARTNER_DWELLER_ID, speciesId: DEFAULT_PARTNER_SPECIES });
+  const loaned = !saved;
+  const roster = gardenRoster(partner, keeper.doc, { residents: feel('sanctuary.residentsOn', SANCTUARY_RESIDENTS_ON) >= 0.5 });
+  const care = new Map<string, CareState>();
+  for (const d of roster) care.set(d.id, settle(readCare(keeper.doc, d.id, now, d.kind === 'partner'), now));
+  const life = new GardenLife(roster, (id) => greets(care.get(id)!, id === PARTNER_DWELLER_ID));
+  const careOn = feel('sanctuary.careOn', SANCTUARY_CARE_ON) >= 0.5;
+  const growthLook = feel('sanctuary.growthLookOn', SANCTUARY_GROWTH_LOOK_ON) >= 0.5;
+  // lane/finish-p6: read once per visit, as every Sanctuary switch is
+  const trim = feel('sanctuary.bodyTrimOn', SANCTUARY_BODY_TRIM_ON) >= 0.5;
+  const growthShow = careOn && feel('sanctuary.growthShowOn', SANCTUARY_GROWTH_SHOW_ON) >= 0.5;
+
+  // who lives here, in their own bodies (a character partner wears the hero body, tinted, as on the Coast)
+  const bodies: Body[] = [];
+  for (const [i, d] of roster.entries()) {
+    if (d.shape === 'person') {
+      const root = new TransformNode('sanct_partner_person', scene);
+      const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: SANCTUARY_MODE_ID, tint: ELEMENT_BODY[d.element] ?? '#fde68a' });
+      installSafePlay(char.animator, SANCTUARY_MODE_ID);
+      char.root.parent = root; char.root.position.set(0, 0, 0); char.root.rotation.set(0, 0, 0);
+      bodies.push({ d, creature: null, person: { root, char, clip: 'idle_stand' }, top: 2.15, phase: i * 1.3, lastEmote: null, headYaw: 0, popSec: Infinity, look: null, lookWant: null });
+    } else {
+      const line = d.kind === 'partner' && !loaned && growthLook && partner ? branchOf(partner) : null;
+      const look = d.kind === 'partner' && !loaned ? partnerLook(keeper.doc) : { tint: null, accessory: null };
+      const own = growthShow && d.kind === 'partner';
+      const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage, branch: line, ...look, trim, ownMaterial: own });
+      const top = (d.shape === 'strider' ? 1.45 : d.shape === 'round' ? 0.95 : 1.0) * g.k + 0.35;
+      await breathe();
+      bodies.push({ d, creature: g, person: null, top, phase: i * 1.3, lastEmote: null, headYaw: 0, popSec: Infinity, look: own ? { ...NEUTRAL_LOOK } : null, lookWant: null });
+    }
+  }
+  const emotes = new EmoteKit(scene, roster.length);
+  // lane/finish-p6 (sanctuary.bodyTrimOn): what is shown and hidden in play (the signs, the hearts, the ball) is drawn into the phone
+  // shadow map as a mover from the start, so showing it does not re-bake the whole garden (the same map, fewer draws on that frame)
+  if (trim) { emotes.shadowMovers(); const ball = scene.getMeshByName('sanct_ball'); if (ball) markShadowMover(ball); }
+
+  const mapper = createInputMapper({ bindings: loadBindings() });
+  const S: St = {
+    host, mapper, view: o.view, me: o.me, body: o.body, move: o.move, stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '',
+    life, bodies, emotes, keeper, care, lastCare: new Map(), basket: readBasket(keeper.doc),
+    ripe: FRUIT_TREES.map(() => FRUIT_PER_TREE), regrow: FRUIT_TREES.map(() => 0), pickSec: 0, cardSec: CARD_EVERY, near: null, loaned,
+    lastPos: { ...ARRIVAL.pos }, careOn, picks: 0, growthLook,
+    careTrain: careOn && feel('sanctuary.careTrainOn', SANCTUARY_CARE_TRAIN_ON) >= 0.5,
+    careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
+    rebirthOn: careOn && !loaned && partner?.kind === 'creature' && feel('sanctuary.rebirthOn', SANCTUARY_REBIRTH_ON) >= 0.5,
+    evolutions: 0, scene, art: o.art,
+    answerOn: careOn && feel('sanctuary.careAnswerOn', SANCTUARY_CARE_ANSWER_ON) >= 0.5,
+    soundOn: careOn && feel('sanctuary.careSoundOn', SANCTUARY_CARE_SOUND_ON) >= 0.5,
+    growthShow, trim, trainOn: careOn && feel('sanctuary.trainOn', SANCTUARY_TRAIN_ON) >= 0.5, frame: 0, trace: null,
+    // lane/sanctuary-finish (sanctuary.exhibitionsOn): with the switch off nothing of the run is built
+    exhibitionsOn: feel('sanctuary.exhibitionsOn', SANCTUARY_EXHIBITIONS_ON) >= 0.5, run: null, raceLine: null, racePub: 0, ribbonWon: false, races: 0,
+    // lane/env-restore: the save's story progress, read and never written (care, the partner and the residents are never touched)
+    worldLife: o.me && lifeWanted() ? mountLife(scene, ctx.lights, {
+      id: 'sanctuary', level: targetLife('sanctuary', () => keeper.doc.story), groups: [...SANCTUARY_GROUPS], glows: SANCTUARY_GLOWS, bed: kitBed(SoundKit),
+    }) : null,
+  };
+  return S;
+}
+
+/** The page's side of the garden: what it shows, its buttons, and what a visit writes to the save. */
+function openGarden(S: St, now: number): void {
+  const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
+  const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
+  const ownCreature = !S.loaned && S.keeper.doc.partner?.kind === 'creature';
+  sanctuaryUi.setMeta({ careOn: S.careOn, needsPartner: S.loaned, dwellers: S.bodies.length, renameOn: renameOn && !S.loaned, tintOn: tintOn && ownCreature, accessoriesOn: accessoriesOn && ownCreature, trainOn: S.trainOn });
+  wantLook(S);   // lane/finish-p6: the partner arrives looking as its save says
+  // lane/sanctuary-finish (slice 5): the Garden run — offered on your own partner's card; the line is built hidden, with the switch on
+  if (S.exhibitionsOn && !S.loaned) {
+    S.raceLine = mountRaceLine(S.scene, startLine(S.bodies.length));
+    sanctuaryUi.setExhibitions(true, readRibbons(S.keeper.doc));
+    sanctuaryUi.onRace(() => startRace(S), () => closeRace(S));
+  }
+  // rebirth: the day it reached its last stage (a partner already there when this first runs starts its two weeks today)
+  if (S.rebirthOn) S.keeper.update((sv) => syncLastSince(sv, dayOf(now)));
+  // the card's confirmed "Yes, start over" (never on its own): a baby again, redrawn with a burst
+  sanctuaryUi.onRebirth(() => {
+    if (!S.rebirthOn) return;
+    const t = Date.now();
+    const care = settle(S.care.get(PARTNER_DWELLER_ID)!, t);
+    if (!S.keeper.update((sv) => rebirth(sv, care, dayOf(t)))) return;
+    S.evolutions++;
+    if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
+    const s = S.life.state(PARTNER_DWELLER_ID);
+    if (s) S.emotes.burst(s.x, s.y + 0.6, s.z, 12);
+    S.cardSec = CARD_EVERY;
+  });
+  // the look picker on the partner card: a choice opened by hearts is saved and worn at once (redrawn); a locked one is refused
+  sanctuaryUi.onPickLook((look) => {
+    if (S.loaned || !ownCreature) return;
+    const cur = readLook(S.keeper.doc);
+    const next = { tint: tintOn ? look.tint : cur.tint, accessory: accessoriesOn ? look.accessory : cur.accessory };
+    const aff = settle(S.care.get(PARTNER_DWELLER_ID)!, Date.now()).aff;
+    if (!S.keeper.update((sv) => withLook(sv, next, aff))) return;
+    if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
+    S.cardSec = CARD_EVERY;
+  });
+  // the day you first came (the card's "days together"); a S.loaned partner's visit does not count
+  if (!S.loaned) S.keeper.update((sv) => withSince(sv, now));
+  // lane/rewards-c (R4 + R30, rewards.trainDayPartner): your training days reach your partner on arrival (nothing without the route)
+  if (!S.loaned && S.careOn && trainDayPartnerOn()) void trainingInput().then((inp) => { if (inp && live.has(S)) trainedWith(S, inp); });
+  sanctuaryUi.onRenamePartner((name) => {
+    if (S.loaned || !renameOn) return;
+    if (!S.keeper.update((sv) => withPartnerName(sv, name))) return;
+    const b = S.bodies.find((x) => x.d.id === PARTNER_DWELLER_ID);
+    if (b && S.keeper.doc.partner) b.d = { ...b.d, name: S.keeper.doc.partner.name };
+    S.cardSec = CARD_EVERY;
+  });
+  sanctuaryUi.setBasket(S.basket, null, now);
+  sanctuaryUi.onCare(
+    (kind) => doCare(S, 'feed', kind),
+    (action) => doCare(S, action),
+    () => { const s = S.life.state(PARTNER_DWELLER_ID); if (s && S.near === PARTNER_DWELLER_ID) S.life.setFollow(PARTNER_DWELLER_ID, !s.following); },
+  );
+}
+
+const FAR_OFF = { x: 1e6, z: 1e6 };
+/** The garden lives one frame. */
+function gardenFrame(S: St, dt: number, me: AdventureHost['player'], down: boolean): void {
+  // garden life
+  // (in the air or on the roof you are nobody's visitor: `down` false)
+  const at = down ? me.pos : FAR_OFF, spot = { x: at.x, z: at.z, yaw: me.facingYaw };
+  S.life.step(dt, spot, { noticeM: feel('sanctuary.noticeM', SANCTUARY_NOTICE_M), careTurn: S.answerOn ? feel('sanctuary.careTurnRate', CARE_TURN_RATE) : null });
+  stepRace(S, dt);   // lane/sanctuary-finish: the Garden run places its runners (nothing without a run)
+  const t = S.life.t;
+  S.frame++;
+  for (let i = 0; i < S.bodies.length; i++) {
+    const b = S.bodies[i], s = S.life.minds[i].s;
+    if (b.creature) {
+      b.creature.root.position.set(s.x, s.y, s.z);
+      b.creature.root.rotation.y = s.yaw;
+      // lane/finish-p6: the care answer (the head's look and the pop) and the partner's growth look; with every switch off, as before
+      let extra: PoseExtra | undefined;
+      if (S.answerOn || b.look) {
+        if (S.answerOn) {
+          b.headYaw = stepHeadYaw(b.headYaw, s.yaw, yawTo(s.x, s.z, me.pos.x, me.pos.z), dt, { attend: S.life.isAttending(s.id) });
+          if (b.popSec !== Infinity) { b.popSec += dt; if (b.popSec > 1) b.popSec = Infinity; }
+        }
+        if (b.look && b.lookWant) easeLook(b.look, b.lookWant, dt);
+        extra = { look: b.look, headYaw: b.headYaw, pop: b.popSec === Infinity ? 1 : popAt(b.popSec) };
+      }
+      animateBody(b.creature, s.act, t, s.actSec, s.speed, b.phase, extra);
+    } else if (b.person) {
+      b.person.root.position.set(s.x, s.y, s.z);
+      b.person.root.rotation.y = s.yaw;
+      const clip = s.speed > 2.2 ? 'run' : s.speed > 0.2 ? 'walk' : 'idle_stand';
+      if (clip !== b.person.clip) { b.person.clip = clip; b.person.char.animator.play(clip, { loop: true }); }
+    }
+    S.emotes.sign(i, s.emote, s.x, s.y + b.top, s.z, t);
+    if (s.emote === 'heart' && b.lastEmote !== 'heart') S.emotes.burst(s.x, s.y + b.top - 0.2, s.z, s.act === 'happy' ? 4 : 6);
+    b.lastEmote = s.emote;
+  }
+  S.emotes.frame(dt);
+  if (S.trace && S.trace.frames.length < 24) {   // lane/finish-p6: the rig's reading of the last press (dev or agent runs only)
+    const tr = S.trace, s = S.life.state(tr.id), b = S.bodies.find((x) => x.d.id === tr.id);
+    if (s && b) {
+      const lastCue = careCueLog()[careCueLog().length - 1];
+      tr.frames.push({ f: S.frame - tr.pressFrame, act: s.act, err: faceError(s.yaw, b.headYaw, yawTo(s.x, s.z, me.pos.x, me.pos.z)), head: b.headYaw,
+        pop: b.popSec === Infinity ? 1 : popAt(b.popSec), sounded: tr.atPress.sounded || (!!lastCue && lastCue.played && lastCue.at >= tr.pressAt), yaw: s.yaw });
+    }
+  }
+  S.view.ball(S.life.ball.active, S.life.ball.x, S.life.ball.y, S.life.ball.z);
+
+  // fruit: ripe ones regrow; stand under a tree to pick
+  const regrowSec = feel('sanctuary.fruitRegrowSec', SANCTUARY_FRUIT_REGROW_SEC);
+  const basketMax = Math.min(BASKET_MAX, Math.round(feel('sanctuary.basketMax', SANCTUARY_BASKET_MAX)));
+  let under = -1;
+  for (let i = 0; i < FRUIT_TREES.length; i++) {
+    if (S.ripe[i] < FRUIT_PER_TREE) { S.regrow[i] += dt; if (S.regrow[i] >= regrowSec) { S.regrow[i] = 0; S.ripe[i]++; } }
+    S.view.setFruit(i, S.ripe[i]);
+    const tr = FRUIT_TREES[i];
+    if (S.careOn && Math.hypot(tr.x - at.x, tr.z - at.z) <= PICK_R) under = i;
+  }
+  if (under >= 0 && S.ripe[under] > 0 && basketTotal(S.basket) < basketMax) {
+    S.pickSec += dt;
+    if (S.pickSec >= PICK_EVERY) {
+      S.pickSec = 0; S.ripe[under]--; S.picks++;
+      const kind = FRUIT_TREES[under].fruit;
+      S.basket[kind]++;
+      sanctuaryUi.setBasket(S.basket, kind, Date.now());
+      S.keeper.update((sv) => withBasket(sv, S.basket));
+    }
+  } else S.pickSec = 0;
+
+  // the card: the creature you are next to
+  S.cardSec += dt;
+  if (S.cardSec >= CARD_EVERY) {
+    S.cardSec = 0;
+    if (S.growthShow) wantLook(S);   // lane/finish-p6: fullness and mood settle while you are here
+    const n = S.life.nearest(at.x, at.z, feel('sanctuary.careR', SANCTUARY_CARE_R));
+    S.near = n ? n.id : null;
+    const partner = S.loaned ? null : S.keeper.doc.partner;
+    sanctuaryUi.setNear(n ? cardFor(S, n, partner ?? null) : null);
+    sanctuaryUi.setCard(n && n.id === PARTNER_DWELLER_ID && partner ? partnerCard(partner, settle(S.care.get(n.id)!, Date.now()), S.keeper.doc, Date.now()) : null);
+    sanctuaryUi.setRebirth(S.rebirthOn && n && n.id === PARTNER_DWELLER_ID && partner ? rebirthView(S.keeper.doc, settle(S.care.get(n.id)!, Date.now()), dayOf(Date.now())) : null);
+  }
+}
+
+export interface GardenGuest { readonly source: WorldSource; readonly landing: { pos: Vec3; yaw: number }; /** your board's pace here: none, you walk */ rideTop(): number | undefined; show(on: boolean): void; frame(dt: number): void; dispose(): void }
+
+/**
+ * THE GARDEN AS A GUEST (lane/travel, world.seams step 4; docs/WORLD-SEAMS.md): the same garden, its creatures, its care and its save, built into the
+ * scene of the place you are flying in, a few milliseconds a frame, on an island of its own (lib/sanctuary/island.ts). The light and the weather stay
+ * the running place's: one evening over all of it.
+ */
+export async function mountGardenGuest(ctx: ModeContext, host: AdventureHost, nextFrame: () => Promise<void>): Promise<GardenGuest | null> {
+  const scene = ctx.scene, root = new TransformNode('garden_place', scene);
+  root.setEnabled(false);
+  /** Whatever this step made without a parent hangs under the island, so one switch hides it. */
+  const mine = <T>(step: () => T): T => {
+    const had = new Set<unknown>(scene.rootNodes), out = step();
+    adopt(had);
+    return out;
+  };
+  const adopt = (had: Set<unknown>): void => { for (const n of [...scene.rootNodes]) if (!had.has(n) && n !== root && 'setEnabled' in n && !('getProjectionMatrix' in n) && !('includedOnlyMeshes' in n)) n.parent = root; };
+  /** The kit's masters and the creatures land between frames: found by their name. */
+  const sweep = (): void => { for (const n of [...scene.rootNodes]) if (n !== root && /^sanct_/.test(n.name)) n.parent = root; };
+  const steps = <T>(it: Generator<void, T>): Generator<void, T> => ({ next: () => mine(() => it.next()), return: (v: T) => it.return(v), throw: (e: unknown) => it.throw(e), [Symbol.iterator]() { return this; } }) as Generator<void, T>;
+  await nextFrame();
+  const view = await inTurns(steps(gardenViewSteps(scene, true)), nextFrame);
+  await nextFrame();
+  const mood = ctx.lights?.mood ?? 'goldenHour', M = MOODS[mood] ?? MOODS.goldenHour;
+  const sea = await inTurns(steps(straitSteps(scene, root, oceanLightFor(mood, M.sunDir, M.sun, ctx.lights?.tier ?? 'desktop'), isleSeaGeometry())), nextFrame);
+  mine(() => {
+    const beach = MeshBuilder.CreateCylinder('sanct_isle', { diameterTop: ISLE.flat * 2, diameterBottom: ISLE.foot * 2, height: ISLE.sandY - ISLE.bedY, tessellation: 40, cap: Mesh.CAP_END }, scene);
+    beach.position.y = (ISLE.sandY + ISLE.bedY) / 2; beach.material = scene.getMaterialByName('sanct_sand'); beach.isPickable = false; beach.receiveShadows = true; beach.freezeWorldMatrix();
+  });
+  await nextFrame();
+  if (scene.isDisposed) { view.dispose(); sea.dispose(); return null; }
+  const keeper = new GardenKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
+  const S = await plantGarden(ctx, host, keeper, Date.now(), async () => { sweep(); await nextFrame(); }, { view, art: null, me: null, body: null, move: null });
+  sweep();
+  await view.ready;
+  sweep();
+  sea.mesh.setEnabled(true);
+  await prewarmInSlices({ isDisposed: false, meshes: root.getChildMeshes(false) }, nextFrame);
+  if (scene.isDisposed) return null;
+  let shown = false;
+  const stand: { x: number; z: number } = { x: ISLE_LANDING.pos.x, z: ISLE_LANDING.pos.z };
+  return {
+    source: isleSource(), landing: ISLE_LANDING, rideTop: () => undefined,
+    show(v) {
+      if (v === shown) return;
+      shown = v; root.setEnabled(v);
+      rideUi.reset();
+      if (!v) { live.delete(S); sanctuaryUi.reset(); return; }
+      // the save as it is now: you may have logged a creature or done a quest while the garden was being built
+      keeper.reload();
+      const now = Date.now();
+      for (const b of S.bodies) S.care.set(b.d.id, settle(readCare(keeper.doc, b.d.id, now, b.d.kind === 'partner'), now));
+      S.basket = readBasket(keeper.doc);
+      live.add(S); if (devOrAgentHooks()) probeState = S;
+      sanctuaryUi.reset();
+      sweepAfter(() => openGarden(S, now));
+    },
+    frame(dt) {
+      if (!shown) return;
+      const me = host.player, flying = me.state === 'flight';
+      rideUi.take(); rideUi.set({ ride: 'none', boardOk: false, atRack: null });   // no board among the creatures: a press here waits for no later place
+      if (!flying) { if (isleStand(me.pos.x, me.pos.z)) { stand.x = me.pos.x; stand.z = me.pos.z; } else if (isleStand(stand.x, stand.z)) { me.pos.x = stand.x; me.pos.z = stand.z; me.vel.x = 0; me.vel.z = 0; } }
+      sea.frame(dt);
+      mine(() => gardenFrame(S, dt, me, atStreetDoor(me)));
+      if (S.bodies.some((b) => b.creature && !b.creature.root.parent)) sweep();   // redrawn by a press on its card
+    },
+    dispose() {
+      shown = false; live.delete(S); if (probeState === S) probeState = null;
+      S.view.dispose(); S.emotes.dispose(); S.raceLine?.dispose(); sea.dispose();
+      for (const b of S.bodies) { b.creature?.dispose(); if (b.person) { b.person.char.dispose(); b.person.root.dispose(); } }
+      root.dispose(false, false);
+    },
+  };
+  function sweepAfter(f: () => void): void { mine(f); sweep(); }
+}
+
 export const SanctuaryMode: ModeDefinition = {
   modeId: SANCTUARY_MODE_ID,
   mood: 'daylight',
@@ -446,20 +734,6 @@ export const SanctuaryMode: ModeDefinition = {
     sanctuaryUi.reset();
     const now = Date.now();
     const keeper = new GardenKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
-    // your partner: the save's own, or the Adventure's default creature on loan (never written back: the Coast's rule)
-    const saved = keeper.doc.partner;
-    const partner: PartnerDef | null = saved ?? createCreaturePartner({ id: PARTNER_DWELLER_ID, speciesId: DEFAULT_PARTNER_SPECIES });
-    const loaned = !saved;
-    const roster = gardenRoster(partner, keeper.doc, { residents: feel('sanctuary.residentsOn', SANCTUARY_RESIDENTS_ON) >= 0.5 });
-    const care = new Map<string, CareState>();
-    for (const d of roster) care.set(d.id, settle(readCare(keeper.doc, d.id, now, d.kind === 'partner'), now));
-    const life = new GardenLife(roster, (id) => greets(care.get(id)!, id === PARTNER_DWELLER_ID));
-    const careOn = feel('sanctuary.careOn', SANCTUARY_CARE_ON) >= 0.5;
-    const growthLook = feel('sanctuary.growthLookOn', SANCTUARY_GROWTH_LOOK_ON) >= 0.5;
-    // lane/finish-p6: read once per visit, as every Sanctuary switch is
-    const trim = feel('sanctuary.bodyTrimOn', SANCTUARY_BODY_TRIM_ON) >= 0.5;
-    const growthShow = careOn && feel('sanctuary.growthShowOn', SANCTUARY_GROWTH_SHOW_ON) >= 0.5;
-
     const host = new AdventureHost({
       world: {
         groundY: gardenGroundY, clear: () => true, rails: { id: 'sanctuary.rails', segments: [] }, walls: [],
@@ -488,101 +762,9 @@ export const SanctuaryMode: ModeDefinition = {
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
     await breathe();
 
-    // who lives here, in their own bodies (a character partner wears the hero body, tinted, as on the Coast)
-    const bodies: Body[] = [];
-    for (const [i, d] of roster.entries()) {
-      if (d.shape === 'person') {
-        const root = new TransformNode('sanct_partner_person', scene);
-        const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: SANCTUARY_MODE_ID, tint: ELEMENT_BODY[d.element] ?? '#fde68a' });
-        installSafePlay(char.animator, SANCTUARY_MODE_ID);
-        char.root.parent = root; char.root.position.set(0, 0, 0); char.root.rotation.set(0, 0, 0);
-        bodies.push({ d, creature: null, person: { root, char, clip: 'idle_stand' }, top: 2.15, phase: i * 1.3, lastEmote: null, headYaw: 0, popSec: Infinity, look: null, lookWant: null });
-      } else {
-        const line = d.kind === 'partner' && !loaned && growthLook && partner ? branchOf(partner) : null;
-        const look = d.kind === 'partner' && !loaned ? partnerLook(keeper.doc) : { tint: null, accessory: null };
-        const own = growthShow && d.kind === 'partner';
-        const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage, branch: line, ...look, trim, ownMaterial: own });
-        const top = (d.shape === 'strider' ? 1.45 : d.shape === 'round' ? 0.95 : 1.0) * g.k + 0.35;
-        bodies.push({ d, creature: g, person: null, top, phase: i * 1.3, lastEmote: null, headYaw: 0, popSec: Infinity, look: own ? { ...NEUTRAL_LOOK } : null, lookWant: null });
-      }
-    }
-    const emotes = new EmoteKit(scene, roster.length);
-    // lane/finish-p6 (sanctuary.bodyTrimOn): what is shown and hidden in play (the signs, the hearts, the ball) is drawn into the phone
-    // shadow map as a mover from the start, so showing it does not re-bake the whole garden (the same map, fewer draws on that frame)
-    if (trim) { emotes.shadowMovers(); const ball = scene.getMeshByName('sanct_ball'); if (ball) markShadowMover(ball); }
-
-    const mapper = createInputMapper({ bindings: loadBindings() });
-    const S: St = {
-      host, mapper, view, me, body, move, stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '',
-      life, bodies, emotes, keeper, care, lastCare: new Map(), basket: readBasket(keeper.doc),
-      ripe: FRUIT_TREES.map(() => FRUIT_PER_TREE), regrow: FRUIT_TREES.map(() => 0), pickSec: 0, cardSec: CARD_EVERY, near: null, loaned,
-      lastPos: { ...ARRIVAL.pos }, careOn, picks: 0, growthLook,
-      careTrain: careOn && feel('sanctuary.careTrainOn', SANCTUARY_CARE_TRAIN_ON) >= 0.5,
-      careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
-      rebirthOn: careOn && !loaned && partner?.kind === 'creature' && feel('sanctuary.rebirthOn', SANCTUARY_REBIRTH_ON) >= 0.5,
-      evolutions: 0, scene, art,
-      answerOn: careOn && feel('sanctuary.careAnswerOn', SANCTUARY_CARE_ANSWER_ON) >= 0.5,
-      soundOn: careOn && feel('sanctuary.careSoundOn', SANCTUARY_CARE_SOUND_ON) >= 0.5,
-      growthShow, trim, trainOn: careOn && feel('sanctuary.trainOn', SANCTUARY_TRAIN_ON) >= 0.5, frame: 0, trace: null,
-      // lane/sanctuary-finish (sanctuary.exhibitionsOn): with the switch off nothing of the run is built
-      exhibitionsOn: feel('sanctuary.exhibitionsOn', SANCTUARY_EXHIBITIONS_ON) >= 0.5, run: null, raceLine: null, racePub: 0, ribbonWon: false, races: 0,
-      // lane/env-restore: the save's story progress, read and never written (care, the partner and the residents are never touched)
-      worldLife: lifeWanted() ? mountLife(scene, ctx.lights, {
-        id: 'sanctuary', level: targetLife('sanctuary', () => keeper.doc.story), groups: [...SANCTUARY_GROUPS], glows: SANCTUARY_GLOWS, bed: kitBed(SoundKit),
-      }) : null,
-    };
-    const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
-    const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
-    const ownCreature = !loaned && partner?.kind === 'creature';
-    sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned, tintOn: tintOn && ownCreature, accessoriesOn: accessoriesOn && ownCreature, trainOn: S.trainOn });
-    wantLook(S);   // lane/finish-p6: the partner arrives looking as its save says
-    // lane/sanctuary-finish (slice 5): the Garden run — offered on your own partner's card; the line is built hidden, with the switch on
-    if (S.exhibitionsOn && !loaned) {
-      S.raceLine = mountRaceLine(scene, startLine(roster.length));
-      sanctuaryUi.setExhibitions(true, readRibbons(keeper.doc));
-      sanctuaryUi.onRace(() => startRace(S), () => closeRace(S));
-    }
-    // rebirth: the day it reached its last stage (a partner already there when this first runs starts its two weeks today)
-    if (S.rebirthOn) keeper.update((sv) => syncLastSince(sv, dayOf(now)));
-    // the card's confirmed "Yes, start over" (never on its own): a baby again, redrawn with a burst
-    sanctuaryUi.onRebirth(() => {
-      if (!S.rebirthOn) return;
-      const t = Date.now();
-      const care = settle(S.care.get(PARTNER_DWELLER_ID)!, t);
-      if (!S.keeper.update((sv) => rebirth(sv, care, dayOf(t)))) return;
-      S.evolutions++;
-      if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
-      const s = S.life.state(PARTNER_DWELLER_ID);
-      if (s) S.emotes.burst(s.x, s.y + 0.6, s.z, 12);
-      S.cardSec = CARD_EVERY;
-    });
-    // the look picker on the partner card: a choice opened by hearts is saved and worn at once (redrawn); a locked one is refused
-    sanctuaryUi.onPickLook((look) => {
-      if (S.loaned || !ownCreature) return;
-      const cur = readLook(S.keeper.doc);
-      const next = { tint: tintOn ? look.tint : cur.tint, accessory: accessoriesOn ? look.accessory : cur.accessory };
-      const aff = settle(S.care.get(PARTNER_DWELLER_ID)!, Date.now()).aff;
-      if (!S.keeper.update((sv) => withLook(sv, next, aff))) return;
-      if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
-      S.cardSec = CARD_EVERY;
-    });
-    // the day you first came (the card's "days together"); a loaned partner's visit does not count
-    if (!loaned) keeper.update((sv) => withSince(sv, now));
-    // lane/rewards-c (R4 + R30, rewards.trainDayPartner): your training days reach your partner on arrival (nothing without the route)
-    if (!loaned && careOn && trainDayPartnerOn()) void trainingInput().then((inp) => { if (inp && live.has(S)) trainedWith(S, inp); });
-    sanctuaryUi.onRenamePartner((name) => {
-      if (S.loaned || !renameOn) return;
-      if (!S.keeper.update((sv) => withPartnerName(sv, name))) return;
-      const b = S.bodies.find((x) => x.d.id === PARTNER_DWELLER_ID);
-      if (b && S.keeper.doc.partner) b.d = { ...b.d, name: S.keeper.doc.partner.name };
-      S.cardSec = CARD_EVERY;
-    });
-    sanctuaryUi.setBasket(S.basket, null, now);
-    sanctuaryUi.onCare(
-      (kind) => doCare(S, 'feed', kind),
-      (action) => doCare(S, action),
-      () => { const s = S.life.state(PARTNER_DWELLER_ID); if (s && S.near === PARTNER_DWELLER_ID) S.life.setFollow(PARTNER_DWELLER_ID, !s.following); },
-    );
+    const S = await plantGarden(ctx, host, keeper, now, breathe, { view, art, me, body, move });
+    const mapper = S.mapper;
+    openGarden(S, now);
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       if (driveTo) { const p = host.player.pos; out.camYaw = Math.atan2(driveTo.x - p.x, driveTo.z - p.z); out.move.x = 0; out.move.y = 1; }
@@ -613,85 +795,10 @@ export const SanctuaryMode: ModeDefinition = {
     // the pond's edge: a body that ends a frame in the water goes back to where it stood
     if (walkable(me.pos.x, me.pos.z)) { S.lastPos.x = me.pos.x; S.lastPos.z = me.pos.z; }
     else { me.pos.x = S.lastPos.x; me.pos.z = S.lastPos.z; me.vel.x = 0; me.vel.z = 0; }
-    placeBody(S.body, me);
-    S.move.sync(dt);
+    placeBody(S.body!, me);
+    S.move!.sync(dt);
 
-    // garden life
-    const spot = { x: me.pos.x, z: me.pos.z, yaw: me.facingYaw };
-    S.life.step(dt, spot, { noticeM: feel('sanctuary.noticeM', SANCTUARY_NOTICE_M), careTurn: S.answerOn ? feel('sanctuary.careTurnRate', CARE_TURN_RATE) : null });
-    stepRace(S, dt);   // lane/sanctuary-finish: the Garden run places its runners (nothing without a run)
-    const t = S.life.t;
-    S.frame++;
-    for (let i = 0; i < S.bodies.length; i++) {
-      const b = S.bodies[i], s = S.life.minds[i].s;
-      if (b.creature) {
-        b.creature.root.position.set(s.x, s.y, s.z);
-        b.creature.root.rotation.y = s.yaw;
-        // lane/finish-p6: the care answer (the head's look and the pop) and the partner's growth look; with every switch off, as before
-        let extra: PoseExtra | undefined;
-        if (S.answerOn || b.look) {
-          if (S.answerOn) {
-            b.headYaw = stepHeadYaw(b.headYaw, s.yaw, yawTo(s.x, s.z, me.pos.x, me.pos.z), dt, { attend: S.life.isAttending(s.id) });
-            if (b.popSec !== Infinity) { b.popSec += dt; if (b.popSec > 1) b.popSec = Infinity; }
-          }
-          if (b.look && b.lookWant) easeLook(b.look, b.lookWant, dt);
-          extra = { look: b.look, headYaw: b.headYaw, pop: b.popSec === Infinity ? 1 : popAt(b.popSec) };
-        }
-        animateBody(b.creature, s.act, t, s.actSec, s.speed, b.phase, extra);
-      } else if (b.person) {
-        b.person.root.position.set(s.x, s.y, s.z);
-        b.person.root.rotation.y = s.yaw;
-        const clip = s.speed > 2.2 ? 'run' : s.speed > 0.2 ? 'walk' : 'idle_stand';
-        if (clip !== b.person.clip) { b.person.clip = clip; b.person.char.animator.play(clip, { loop: true }); }
-      }
-      S.emotes.sign(i, s.emote, s.x, s.y + b.top, s.z, t);
-      if (s.emote === 'heart' && b.lastEmote !== 'heart') S.emotes.burst(s.x, s.y + b.top - 0.2, s.z, s.act === 'happy' ? 4 : 6);
-      b.lastEmote = s.emote;
-    }
-    S.emotes.frame(dt);
-    if (S.trace && S.trace.frames.length < 24) {   // lane/finish-p6: the rig's reading of the last press (dev or agent runs only)
-      const tr = S.trace, s = S.life.state(tr.id), b = S.bodies.find((x) => x.d.id === tr.id);
-      if (s && b) {
-        const lastCue = careCueLog()[careCueLog().length - 1];
-        tr.frames.push({ f: S.frame - tr.pressFrame, act: s.act, err: faceError(s.yaw, b.headYaw, yawTo(s.x, s.z, me.pos.x, me.pos.z)), head: b.headYaw,
-          pop: b.popSec === Infinity ? 1 : popAt(b.popSec), sounded: tr.atPress.sounded || (!!lastCue && lastCue.played && lastCue.at >= tr.pressAt), yaw: s.yaw });
-      }
-    }
-    S.view.ball(S.life.ball.active, S.life.ball.x, S.life.ball.y, S.life.ball.z);
-
-    // fruit: ripe ones regrow; stand under a tree to pick
-    const regrowSec = feel('sanctuary.fruitRegrowSec', SANCTUARY_FRUIT_REGROW_SEC);
-    const basketMax = Math.min(BASKET_MAX, Math.round(feel('sanctuary.basketMax', SANCTUARY_BASKET_MAX)));
-    let under = -1;
-    for (let i = 0; i < FRUIT_TREES.length; i++) {
-      if (S.ripe[i] < FRUIT_PER_TREE) { S.regrow[i] += dt; if (S.regrow[i] >= regrowSec) { S.regrow[i] = 0; S.ripe[i]++; } }
-      S.view.setFruit(i, S.ripe[i]);
-      const tr = FRUIT_TREES[i];
-      if (S.careOn && Math.hypot(tr.x - me.pos.x, tr.z - me.pos.z) <= PICK_R) under = i;
-    }
-    if (under >= 0 && S.ripe[under] > 0 && basketTotal(S.basket) < basketMax) {
-      S.pickSec += dt;
-      if (S.pickSec >= PICK_EVERY) {
-        S.pickSec = 0; S.ripe[under]--; S.picks++;
-        const kind = FRUIT_TREES[under].fruit;
-        S.basket[kind]++;
-        sanctuaryUi.setBasket(S.basket, kind, Date.now());
-        S.keeper.update((sv) => withBasket(sv, S.basket));
-      }
-    } else S.pickSec = 0;
-
-    // the card: the creature you are next to
-    S.cardSec += dt;
-    if (S.cardSec >= CARD_EVERY) {
-      S.cardSec = 0;
-      if (S.growthShow) wantLook(S);   // lane/finish-p6: fullness and mood settle while you are here
-      const n = S.life.nearest(me.pos.x, me.pos.z, feel('sanctuary.careR', SANCTUARY_CARE_R));
-      S.near = n ? n.id : null;
-      const partner = S.loaned ? null : S.keeper.doc.partner;
-      sanctuaryUi.setNear(n ? cardFor(S, n, partner ?? null) : null);
-      sanctuaryUi.setCard(n && n.id === PARTNER_DWELLER_ID && partner ? partnerCard(partner, settle(S.care.get(n.id)!, Date.now()), S.keeper.doc, Date.now()) : null);
-      sanctuaryUi.setRebirth(S.rebirthOn && n && n.id === PARTNER_DWELLER_ID && partner ? rebirthView(S.keeper.doc, settle(S.care.get(n.id)!, Date.now()), dayOf(Date.now())) : null);
-    }
+    gardenFrame(S, dt, me, true);
 
     // the camera: the host's held hint as a director rig (the Coast's way)
     const rig = h.camera.rig();
@@ -709,7 +816,7 @@ export const SanctuaryMode: ModeDefinition = {
     trainedWithUi.set(null);   // lane/rewards-c
     for (const S of live) {
       unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
-      S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose(); S.raceLine?.dispose();
+      S.move?.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose(); S.raceLine?.dispose();
       for (const b of S.bodies) { b.creature?.dispose(); if (b.person) { b.person.char.dispose(); b.person.root.dispose(); } }
     }
     live.clear();

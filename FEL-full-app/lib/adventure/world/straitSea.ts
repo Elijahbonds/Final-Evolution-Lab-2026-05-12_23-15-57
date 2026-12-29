@@ -36,8 +36,14 @@ export function straitGeometry(): { positions: number[]; indices: number[]; colo
 
 export interface StraitSea { /** out of sight until `show` */ mesh: Mesh; show(): void; frame(dt: number): void; dispose(): void }
 
+/** The water round the Sanctuary's island: one sheet to the horizon. Pure. */
+export function isleSeaGeometry(half = 1600): ReturnType<typeof straitGeometry> {
+  const u = half / WAVE_TILE_M, at = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  return { positions: at.flatMap(([x, z]) => [x * half, STRAIT.y, z * half]), indices: [0, 2, 1, 0, 3, 2], colors: at.flatMap(() => [1, 1, 1, 1]), uvs: at.flatMap(([x, z]) => [x * u, z * u]) };
+}
+
 /** The build, a step at a time. */
-export function* straitSteps(scene: Scene, parent: TransformNode, light: OceanLight | undefined): Generator<void, StraitSea> {
+export function* straitSteps(scene: Scene, parent: TransformNode, light: OceanLight | undefined, g: ReturnType<typeof straitGeometry> = straitGeometry()): Generator<void, StraitSea> {
   const waves = yield* waveNormals(scene);
   yield;
   const mat = new PBRMaterial('strait_sea_mat', scene);
@@ -45,7 +51,7 @@ export function* straitSteps(scene: Scene, parent: TransformNode, light: OceanLi
   mat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; mat.bumpTexture = waves; mat.backFaceCulling = false; mat.alpha = 0;
   mat.fogEnabled = false;   // it has its own far end, in the haze's own colour, further out than the haze over the streets
   const shade = oceanShade(mat, { foam: OCEAN_LOOK.foam, horizon: scene.fogColor.toHexString(), shoreZ: 1e6, fade: [...STRAIT.fade], ...(light ? { light } : {}) });
-  const g = straitGeometry(), m = new Mesh('strait_sea', scene), d = new VertexData();
+  const m = new Mesh('strait_sea', scene), d = new VertexData();
   d.positions = g.positions; d.indices = g.indices; d.uvs = g.uvs; d.normals = g.positions.map((_, i) => (i % 3 === 1 ? 1 : 0)); d.applyToMesh(m);
   m.setVerticesData(VertexBuffer.ColorKind, g.colors); m.hasVertexAlpha = true;
   m.material = mat; m.parent = parent; m.isPickable = false; m.alphaIndex = 11; m.metadata = { felNoFade: true, felNoInk: true }; m.freezeWorldMatrix(); m.setEnabled(false);
