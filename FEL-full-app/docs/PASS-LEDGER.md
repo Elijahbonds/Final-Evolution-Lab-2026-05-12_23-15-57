@@ -282,3 +282,21 @@ Built, not proven: nothing was seen.
 - **Still open on row 6:** #43 (the Mirror camera for under-18s: `MIRROR_CAMERA_ADULTS_ONLY`, the owner's to set), #47
   (coach-side storage needs a schema decision), the food figures' check. The 3D view's look is a stand-in.
 
+## Wave 16 (2026-12-28, branch `lane/quality-wave16`): partner flight on the Coast, measured and fenced (audit Phase 11)
+
+Built, not proven: nothing was seen.
+
+- The audit's Phase 11 lists "fantasy mounts or partner flight". The Adventure already has both (a creature carries you from its
+  rideable stage and flies from its flyable stage), and the open-world pass let riding through on the Coast behind
+  `coast.rideRule` (0) with the note "flight presses passed through while riding but untested". This wave is the test.
+- **Measured on the real host (`lib/adventure/coast/zoneFlight.test.ts`):** mount, JUMP twice, hold up: the pair flies. A level
+  flight lasts 13.6 s and covers 161 m, then the mount's stamina ends it and the pair comes down and swims where it lands. Held
+  up all the way it reaches 82 m. Flying from the Landing to Palm Key, coming down and getting off works.
+- **A hole found and closed.** The zone's edge is a wall on the ground and nothing in the air: a flight north from Gull Key left
+  the zone, came down on the 2 m "wall" the world answers outside it, walked about there with nothing drawn, and could not get
+  off. `ZoneRide.fence` (called by the mode after each frame while riding) puts a pair found outside back where it last was inside,
+  and on the ground there if it had come down. With it, a flight held at each edge of the map for a minute never leaves.
+- No new switch: the fence is part of riding, which ships off.
+- **Not seen:** the rider on a flying mount, the camera at 82 m, the sea plane and the sky from up there, the streaming at flight
+  speed. **Not built:** a partner in the hub or the city (neither has one), so no mount or flight there.
+

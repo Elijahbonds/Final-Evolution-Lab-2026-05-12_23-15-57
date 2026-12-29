@@ -303,6 +303,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
+    ride.groundAt = (x, z) => world.source.groundY(x, z);   // quality wave 16: where a turned-back pair is put down
     // solidAir, flow: lane/travel; the loadout and the targets: world-change (its buttons name its four spells) before open-fire
     const host = new AdventureHost({ world: showGround(world.source, 'coast'), save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf(), solidAir: true, ...(travelFlowOn() ? { flow: () => true } : {}), ...(changeField ? { loadout: lentLoadout() } : showMovesOn() ? { loadout: storySpells() } : {}) });
 
@@ -435,6 +436,8 @@ export const CoastZoneMode: ModeDefinition = {
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
     // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
     const riding = S.ride.after(me);
+    // quality wave 16: a flying mount is kept inside the zone (the zone's edge is a wall on the ground, not in the air)
+    if (riding && h.partnerActor) S.ride.fence(me, h.partnerActor);
     if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
     const turnedBack = S.edge.hold(me, edgeOn && !riding && me.state !== 'flight');   // lane/travel: a flyer crosses the sea
     S.travel?.frame();
