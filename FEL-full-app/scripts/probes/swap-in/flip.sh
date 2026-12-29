@@ -12,7 +12,7 @@
 #   WHAT=light                           the soft shading's shader on every body (put {"ui.phoneLight":1} in FEEL for a phone; the materials keep its roughness)
 #   WHAT=none                            nothing is taken away: the tool's own noise. Always run it once beside a claim.
 #   FEEL='{"knob":1}' the switches for the whole run · PROFILE=portrait (phone) or desktop · WHO=fresh (../hero-closet/players.mts) · RUNS=4, half of them start "off"
-#   BLOCK=4 frames a block, SKIP=1 dropped after each turn (light: 8 and 3, a shader is chosen again at the turn; never 1 and 0: part of a layer's cost falls in
+#   BLOCK=4 frames a block, SKIP=1 dropped after each turn (the light's own turn, a shader chosen again, is over in that one frame; never 1 and 0: part of a layer's cost falls in
 #   the next frame, which would then be an "off" one, and the layer reads as free) · WHOLE=1 see below · SECS=6 of play
 #   Runs already done (.done) are skipped, so the same call goes on over several holds. 2 to 4 minutes a run.
 #
@@ -25,7 +25,7 @@
 # What it cannot see: memory, the time to load, garbage collected later, and anything whose effect lasts longer than a block.
 set -u
 P=$(cd "$(dirname "$0")/.." && pwd); cd "$P/../.."; T0=$(date +%s); WHAT=${WHAT:?what}; MODE=${MODE:-threevthree}; PROFILE=${PROFILE:-portrait}; PORT=${PORT:-3992}; mkdir -p "$OUT"
-kind=${WHAT%%:*}; case $kind in light) B=8 K=3;; *) B=4 K=1;; esac; B=${BLOCK:-$B}; K=${SKIP:-$K}; layer=; [ $kind = layer ] && layer=${WHAT#layer:}
+kind=${WHAT%%:*}; B=${BLOCK:-4}; K=${SKIP:-1}; layer=; [ $kind = layer ] && layer=${WHAT#layer:}
 SITE=${SITE:-$OUT/site}; if { [ -n "$layer" ] && [ "$(cat "$SITE/for" 2>/dev/null)" != "$layer" ]; } || [ -n "$(find lib scripts/probes/swap-in scripts/probes/hero-closet -newer "$SITE/si.html" -type f -print -quit 2>&1)" ]; then
   node "$P/swap-in/flipBuild.mjs" "$SITE" $layer || exit 4; echo "$layer" > "$SITE/for"; fi
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1; echo "hold $(date +%T)"

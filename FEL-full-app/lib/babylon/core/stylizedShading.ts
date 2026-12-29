@@ -341,7 +341,7 @@ export function mountStylizedShading(
   onPhone = phoneLightOn(),
 ): StylizedShadingHandle | null {
   if (!stylizedShadingOn() || looksLocked(scene)) return null;   // the Physics Arena and Karate Endless keep their look (the owner)
-  // Computers only (ui.phoneLight 0; phoneLight.ts): on the emulated phone 3v3 was 6 percent slower with it, 10 on the slowest frames (three runs each, 2026-12-29), and a phone is never to be slower than it was
+  // Computers only (ui.phoneLight 0; phoneLight.ts): its script costs a phone next to nothing (3v3: 0.7 percent of a frame, between -0.9 and 3.0; swap-in/flip.sh), but its price for every pixel is paid on the graphics chip, which only a real phone can tell
   if ((scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && !onPhone) return null;
   if (!isBuilderBodyUrl(bodyUrl) && !isCoachBodyUrl(bodyUrl)) return null;
 
