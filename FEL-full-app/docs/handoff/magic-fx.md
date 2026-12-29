@@ -1,19 +1,17 @@
 # Hand-off: magic-fx
 
-## 2026-12-29, later still: Karate Endless filmed with the effects; the owner's answer: leave it off
+## 2026-12-29, last: Karate Endless is locked and has no way to the new effects
 
-The owner asked for the film, saw it and answered "Leave it off". It is sheet 3 now (`3-karate-endless-phone.jpg`; the sheet of the four fight modes, which was answered, is in git at `25af5ade`). `fx.hordeOne` is still **0**.
+**The owner:** leave it off; Karate Endless is a locked mode, do not change its files; the new effects are for the other fighting modes only, behind their switches. It had been filmed at the owner's request; its film, its trial switch and the crack drawn for it are taken out again. `fightOneOn` answers no for it
+whatever `fx.fightOne` says, and a test holds that. No commit of this lane touches a file of the mode's own.
 
-**Found in the film and mended** (only seen with the kit on)
-- One special that lands on eight rivals drew eight full crossing cuts, which hid everyone it hit. Now the first has them full, the second at 0.6, the rest a flash each, when they land within 0.2 s of one another. First values, by eye. **This rule holds in the four switched-on modes too**; one rival at a time looks as it did.
-- The horde's phone row is full (72 meshes), and the kit made it 73. The slam's crack there is drawn by the kit now, so it is one mesh fewer all fight long. Only in the horde and only on a phone.
+**What does reach it, through files it shares** (repairs from 2026-12-28, for the owner to know): on a phone a slam leaves its crack again; kit models that did not draw at all draw (`visual/kitSurfaces.ts`: columns, banners, statue, tree and wall where they stand); the scene can become ready, so its phone skins can load.
 
-**Cost**, whole fights of about 2,600 frames, phone sideways, two each way, counted before the change to the specials (which adds no mesh and no draw): draws 174 and 164 without, 165 and 163 with (row 185). Meshes over the row of 72: **145 and 0 frames without, 2 and 2 with**; the 76 at the top comes both ways.
-So the horde can go over its row today, without these effects.
+**Kept from the trial, for the four modes:** one special that lands on several rivals within 0.2 s gives the first the full cuts, the second 0.6, the rest a flash each (first values, by eye). One rival at a time looks as it did.
 
-**The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62), Karate Endless 149 / 66 with the kit not built.
+**The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62).
 
-**Not filmed:** a special on eight rivals after the change (the fights differ, and none came up); a test holds it. On this machine: `tsc --noEmit` clean, vitest in four parts 38,722 passed, 72 skipped, 1 todo, 0 failed, the combat, fight and feel suites 9 of 9.
+**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9.
 
 ## 2026-12-29, later: the fight modes switched ON
 
@@ -26,7 +24,7 @@ and none of them spends a particle (Karate VS may hold five). On this machine: `
 
 **Not measured:** the frame time of the fight modes with it on (draws and meshes were, see below); a real phone.
 
-**Karate, the endless horde, is not switched on.** It shares the drawing, but the yes named four modes and the horde was neither filmed nor counted. It has a switch of its own, `fx.hordeOne`, at **0**, still to be asked.
+**Karate Endless** shares the drawing and is left out: see the entry above.
 
 ## 2026-12-29: the fight modes fit their phone rows with `fx.fightOne` on
 

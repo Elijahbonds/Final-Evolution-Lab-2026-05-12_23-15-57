@@ -126,22 +126,16 @@ describe('magic on the land, and the fight modes', () => {
     drawChange(s, e('slam', 'slam')); const kinds = [defs(e('path', 'ice', { k: 'floe', r: 2.2, len: 11, yaw: 0 })), defs(e('raise', 'earth', { k: 'wall', r: 0.35, len: 5, yaw: 0 })), defs(e('land', 'fire')), defs(e('land', 'light')), defs(e('slam', 'slam')), defs(e('refused', 'earth'))]; expect(kinds.map((d) => d[d.length - 1])).toEqual([FREEZE_RUN, STONE_RISE, GROUND_BURN, BLOOM_UP, SLAM, FIZZLE]);
     const k = fxKitOf(s)!; defs(e('path', 'ice', { k: 'floe', r: 2.2, len: 11, yaw: Math.PI / 2 })); const f = k.fx.find((q) => q.on)!; expect(f.x).toBeCloseTo(1 - 5.5); expect(f.dx).toBeCloseTo(1); expect(f.r).toBe(11); defs({ ...e('path', 'ice', { k: 'floe', r: 2.2, len: 11, yaw: 0, y: 0 }), y: -2 }); expect(k.fx.find((q) => q.on)!.gy).toBeGreaterThan(0); s.dispose(); expect(fxKitOf(s)).toBeNull();
   });
-  it('the endless horde keeps the old sparks as shipped, and follows its own switch', () => {
+  it('Karate Endless is locked: it keeps the old sparks, whatever the switch says', () => {
     const run = (modeId: string): [boolean, number] => { const s = new Scene(new NullEngine()); s.metadata = { felTier: 'mobile', felModeId: modeId }; new FreeCamera('c', new Vector3(0, 2, -6), s); mountCombatFx(s).hit(new Vector3(0, 1.2, 0), { x: 0, z: 2 }, 'heavy'); const r: [boolean, number] = [!!fxKitOf(s), s.particleSystems.reduce((n, p) => n + Math.max(0, p.manualEmitCount), 0)]; s.dispose(); return r; };
     for (const id of ['karate-vs', 'showdown', 'duel', 'mixed-combat']) expect(run(id), id).toEqual([true, 0]);
     const [kit, sparks] = run('karate'); expect(kit).toBe(false); expect(sparks).toBeGreaterThan(0);
-    setFeelOverride('fx.hordeOne', 1); expect(run('karate')).toEqual([true, 0]); resetFeelOverride('fx.hordeOne');
+    on('fx.fightOne'); expect(run('karate')[0]).toBe(false);
   });
   it('a special that lands on eight at once gives the full cuts to the first only; every one is still marked, and the next special is full again', () => {
     on('fx.fightOne'); const s = new Scene(new NullEngine()); s.metadata = { felTier: 'mobile', felModeId: 'showdown' }; new FreeCamera('c', new Vector3(0, 2, -6), s); const fx = mountCombatFx(s), k = fxKitOf(s)!, live = () => k.fx.filter((f) => f.on), hit = (x: number): void => fx.hit(new Vector3(x, 1.2, 0), { x: 0, z: 2 }, 'special');
     k.now = 5; for (let i = 0; i < 8; i++) hit(i); expect(live().length).toBe(8); expect(live().filter((f) => f.def === HIT_FINISH).map((f) => f.r)).toEqual([1, 0.6]); expect(live().filter((f) => f.def === HIT_LIGHT)).toHaveLength(6);
     for (const f of k.fx) f.on = false; k.now = 6; hit(0); expect(live().map((f) => f.def === HIT_FINISH && f.r === 1)).toEqual([true]); s.dispose();
-  });
-  it('the horde on a phone has its slam\'s crack from the kit, and no mesh of its own for it; every other mode keeps the painted one', () => {
-    on('fx.fightOne'); setFeelOverride('fx.hordeOne', 1);
-    const cracks = (modeId: string, tier: 'mobile' | 'desktop'): [boolean, boolean] => { const s = new Scene(new NullEngine()); s.metadata = { felTier: tier, felModeId: modeId }; new FreeCamera('c', new Vector3(0, 2, -6), s); mountCombatFx(s, { tier }).slam(new Vector3(0, 0, 0), 1); const r: [boolean, boolean] = [s.meshes.some((m) => /^cfx_crack_/.test(m.name) && m.isEnabled()), fxKitOf(s)!.fx.some((f) => f.on && f.life === 6)]; s.dispose(); return r; };
-    expect(cracks('karate', 'mobile')).toEqual([false, true]); expect(cracks('karate', 'desktop')).toEqual([true, false]); for (const id of ['karate-vs', 'showdown', 'duel', 'mixed-combat']) expect(cracks(id, 'mobile'), id).toEqual([true, false]);
-    resetFeelOverride('fx.hordeOne');
   });
   it('every kind of blow is drawn on a phone, a slam and a blink too, and none of them spends the few particles a fight mode may have', () => {
     on('fx.fightOne'); const mk = () => { const s = new Scene(new NullEngine()); s.metadata = { felTier: 'mobile', felModeId: 'karate-vs' }; new FreeCamera('c', new Vector3(0, 2, -6), s); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); return { s, fx: mountCombatFx(s) }; }, at = new Vector3(0, 1.2, 0), from = { x: 0, z: 2 };

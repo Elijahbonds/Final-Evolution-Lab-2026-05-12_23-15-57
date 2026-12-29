@@ -35,8 +35,6 @@ export class FightHits implements Painter {
   }
   /** A body thrown on the floor. */
   slam(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(SLAM, tint ? lookOf(tint) : BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.1 * k); }
-  /** The crack a slam leaves, for a phone whose row has no room for a mesh of its own. */
-  crack(at: { x: number; y: number; z: number }, k: number): void { this.kit.start(CRACK, BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.6 * k); }
   /** Smoke: a few soft lobes that swell and thin, never a grey ball. */
   puff(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(PUFF, lookOf(tint ?? '#e4ddd0'), at.x, at.y, at.z, Math.max(0, at.y - 0.6), 0, 1, 0, k); }
   /** Chunks of what gave way. */
@@ -47,9 +45,6 @@ export class FightHits implements Painter {
   dispose(): void { this.off(); }
 }
 
-/** As dark, as wide and as long as combatFx's own crack; r = metres across. */
-const CRACK: FxDef = { life: 6, reach: true, ground(k, f, u) { k.pen.flat(BODY, 'crack', f.x, f.gy + 0.014, f.z, f.r, f.seed * 1.7, INK, 0.95 * clamp01((1 - u) * 1.6)); } };
-const INK = [0.06, 0.045, 0.04] as const;
 const PUFF: FxDef = { life: 0.6, air(k, f, u) { const n = k.phone ? 4 : 7, a = clamp01((1 - u) * 1.3) * Math.min(1, u * 10) * 0.6; for (let i = 0; i < n; i++) { const th = i / n * Math.PI * 2 + f.seed, q = f.r * (0.12 + 0.42 * outCubic(u)), s = f.r * (0.4 + 0.45 * u) * (0.8 + 0.4 * h01(f.seed, i)); k.pen.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', f.x + Math.cos(th) * q, f.y + u * 0.35 * f.r + 0.15 * h01(f.seed, i + 5), f.z + Math.sin(th) * q, s, s, th + u, i % 3 ? f.look.main : f.look.core, a); } } };
 const CHUNKS: FxDef = { life: 0.95, air(k, f, u) { const n = k.phone ? 7 : 14, t = u * f.life, a = clamp01((1 - u) * 4); for (let i = 0; i < n; i++) { const th = h01(f.seed, i) * Math.PI * 2, v = 1.2 + 2.2 * h01(f.seed, i + 20), y = f.y + (1.4 + 2.4 * h01(f.seed, i + 40)) * t - 5.5 * t * t; if (y > f.gy) k.pen.rock(f.x + Math.cos(th) * v * t, y, f.z + Math.sin(th) * v * t, (0.09 + 0.15 * h01(f.seed, i + 60)) * Math.min(1.5, f.r), t * 9 + i, t * 7, i, i % 2 ? f.look.main : f.look.deep, a); } } };
 /** r = how far it went. The ghosts go out one after another, from where it left. */

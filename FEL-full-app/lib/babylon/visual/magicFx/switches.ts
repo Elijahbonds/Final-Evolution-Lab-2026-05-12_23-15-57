@@ -10,13 +10,11 @@ export const FX_MAGIC_ONE = 1;
 export const FX_HITS_ONE = 1;
 /** The fighting modes' hits, slams, smoke and weapon streaks (combat/combatFx.ts, combat/weaponTrail.ts). */
 export const FX_FIGHT_ONE = 1;
-/** The same in Karate's endless horde. Its own switch: the owner's yes named the four modes above, and the horde waits for its own. */
-export const FX_HORDE_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
 export const FX_AMOUNT = 1;
 
 export const magicOneOn = (): boolean => feel('fx.magicOne', FX_MAGIC_ONE) >= 0.5;
 export const hitsOneOn = (): boolean => feel('fx.hitsOne', FX_HITS_ONE) >= 0.5;
-/** `modeId` is the scene's own (`metadata.felModeId`): the endless horde ('karate') asks its own switch. */
-export const fightOneOn = (modeId?: string): boolean => (modeId === 'karate' ? feel('fx.hordeOne', FX_HORDE_ONE) : feel('fx.fightOne', FX_FIGHT_ONE)) >= 0.5;
+/** `modeId` is the scene's own (`metadata.felModeId`): Karate Endless ('karate') is a locked mode (owner, 2026-12-29) and never has them, whatever the switch says. */
+export const fightOneOn = (modeId?: string): boolean => modeId !== 'karate' && feel('fx.fightOne', FX_FIGHT_ONE) >= 0.5;
 export const fxAmount = (): number => feel('fx.amount', FX_AMOUNT);

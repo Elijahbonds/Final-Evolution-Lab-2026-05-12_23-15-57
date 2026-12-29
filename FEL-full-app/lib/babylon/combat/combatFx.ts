@@ -221,7 +221,7 @@ interface Aura {
 interface Ghost { ps: ParticleSystem; pts: Vector3[]; at: number }
 
 export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): CombatFx {
-  const modeId = (): string | undefined => (scene.metadata as { felModeId?: string } | null)?.felModeId, fightOneOn = (): boolean => fightOneIn(modeId());   // lane/magic-fx
+  const fightOneOn = (): boolean => fightOneIn((scene.metadata as { felModeId?: string } | null)?.felModeId);   // lane/magic-fx
   const md = scene.metadata as { felTier?: string } | null;
   const tier: FxTier = opts.tier ?? (md?.felTier === 'mobile' || md?.felTier === 'high' ? md.felTier : 'desktop');
   const owned: { dispose(): void }[] = [];
@@ -464,10 +464,7 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       // crack decal: stays and fades (cheap: one flat quad, enabled for ~6 s)
       const c = cracks[crackCursor++ % cracks.length];
       c.mesh.position.set(at.x, at.y + 0.012 + (crackCursor % 4) * 0.002, at.z); c.mesh.rotation.y = (crackCursor * 1.7) % TWO_PI;
-      c.mesh.scaling.set(2.6 * k, 1, 2.6 * k); 
-      // lane/magic-fx: the horde's phone row is full, so there the crack is the kit's too (one mesh fewer all fight long); the other modes keep this one
-      if (kitOn && tier === 'mobile' && modeId() === 'karate') { kit().crack(at, k); return; }
-      c.t = 0; c.life = 6; c.mat.alpha = 0.95; c.mesh.setEnabled(true);
+      c.mesh.scaling.set(2.6 * k, 1, 2.6 * k); c.t = 0; c.life = 6; c.mat.alpha = 0.95; c.mesh.setEnabled(true);
       if (kitOn) return;
       // debris: chunks thrown out and down, plus a dust ring
       if (tier !== 'mobile' || k > 1) {
