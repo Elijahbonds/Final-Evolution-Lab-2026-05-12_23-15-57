@@ -37,18 +37,20 @@ export interface TabHero {
 }
 
 export function TabPage({
-  eyebrow, title, lede, children, aside, hero,
+  eyebrow, title, lede, children, aside, hero, back,
 }: {
   eyebrow: string; title: string; lede?: string;
   /** @deprecated the frame is one accent now (premium-ui P3); kept so the pages that pass it compile */
   accent?: string;
   children: ReactNode; aside?: ReactNode; hero?: TabHero;
+  /** Q20: up one level, the kit's back control above the title (compact form only). Left out: none, as before. */
+  back?: { href: string; label: string };
 }) {
   // data-couch-scale: the couch view (lib/design/couch.ts) zooms this column on a TV driven by a pad or a remote
   const column = (
     <main data-couch-scale {...p7GlassProps()} className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}`}>
       {!hero && (
-        <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} />
+        <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} back={back} />
       )}
       {children}
     </main>

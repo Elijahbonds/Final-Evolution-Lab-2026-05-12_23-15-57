@@ -10,3 +10,19 @@ import { feel } from '@/lib/feel-panel/feel';
 /** ui.profileFirst: 1 = athlete, this week, one next step, the rest in tabs; 0 = the long page as before. */
 export const PROFILE_FIRST = 0;
 export const profileFirstOn = (): boolean => feel('ui.profileFirst', PROFILE_FIRST) >= 0.5;
+
+// ── Q20: one back control, one rule ─────────────────────────────────────────────────────────────────────────────────────
+// Measured 2026-12-29: 17 pages outside games draw their own way back, in 6 looks (a bordered pill at the right of the title in
+// two border colours, a plain line above the title at 13, 14 and 16 px, a spaced capital line at the right, a chip with an icon),
+// and the kit's back control (PageHeader `back`) is used by 4.
+// Knob `ui.backOne`. 1: those 17 draw the kit's control: an arrow and the name of the room one level up, top-left, above the
+// title. 0: each as it was.
+/** ui.backOne: 1 = the kit's back control on every page that has a way back; 0 = each page's own, as before. */
+export const BACK_ONE = 0;
+export const backOneOn = (): boolean => feel('ui.backOne', BACK_ONE) >= 0.5;
+
+export interface BackTo { href: string; label: string }
+/** For a TabPage: `{...backSlot(to, <the old link>)}`. On: the frame's `back`. Off: the old link in `aside`, as before. */
+export function backSlot<T>(to: BackTo, old: T, on: boolean = backOneOn()): { back: BackTo } | { aside: T } {
+  return on ? { back: to } : { aside: old };
+}

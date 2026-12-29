@@ -6288,6 +6288,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
   },
+  // (the page-frame switches sit above the in-game ones: tests/quality/score-bars-one.test.tsx holds ui.scoreBarsOne as the catalogue's last row)
+  {
+    // quality plan Q21 (phase 2): ships 0 until the owner has looked at the pictures; 0 = the long page as before
+    id: 'ui.profileFirst', label: 'Profile: athlete, this week and one next step first, the rest in tabs (1) / every block one under the other, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts PROFILE_FIRST',
+    hint: 'Quality plan Q21. On: the Profile opens on your athlete, this week\'s four numbers and one next step; stats, badges, squad and highlights are tabs, one shown at a time; who can see your profile stays in view under them. Off: every block one under the other. Nothing is removed either way. Read when the page loads.',
+  },
+  {
+    // quality plan Q20 (phase 1): ships 0 until the owner has looked at the pictures; 0 = each page's own back link
+    id: 'ui.backOne', label: 'Way back on a page: one control, an arrow and the room\'s name, top-left above the title (1) / each page\'s own, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts BACK_ONE',
+    hint: 'Quality plan Q20. On: the 17 pages that drew their own way back (a pill at the right, a line above the title, a chip) draw the kit\'s one control, which goes up one level and names the room: Train, Profile, All programs. Off: each as before. Read when the page loads.',
+  },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
@@ -6299,13 +6312,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.scoreBarsOne', label: 'Big Air, sprint, Brain Brawl, the timing games, the Duel: score left, clock or round right (1) / each as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
     source: 'lib/ui/inGameKit.ts SCORE_BARS_ONE',
     hint: 'Quality plan phase 3 (slice 8). On: the five modes that wrote their own top row draw it like the other 13: the score at the left end, the clock or the round at the right end, the mode\'s own readouts between or under. Off: each exactly as before. Words and numbers do not change. The Duel only shows this row when its fight bars are off.',
-  },
-
-  {
-    // quality plan Q21 (phase 2): ships 0 until the owner has looked at the pictures; 0 = the long page as before
-    id: 'ui.profileFirst', label: 'Profile: athlete, this week and one next step first, the rest in tabs (1) / every block one under the other, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
-    source: 'lib/ui/pageFrame.ts PROFILE_FIRST',
-    hint: 'Quality plan Q21. On: the Profile opens on your athlete, this week\'s four numbers and one next step; stats, badges, squad and highlights are tabs, one shown at a time; who can see your profile stays in view under them. Off: every block one under the other. Nothing is removed either way. Read when the page loads.',
   },
 
 ];

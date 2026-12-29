@@ -9,6 +9,7 @@ import { VenueShelf } from '@/components/shell/venue-shelf';
 import { VENUES } from '@/lib/game-data';
 import { playableGameVenues } from '@/lib/venueModes';
 
+import { backSlot } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 /**
@@ -31,7 +32,7 @@ export default async function VenuesPage() {
       title="Where you play"
       lede={`${live} places, each with its own games. Pick the room and it opens straight into what happens there.`}
       accent="#00E5FF"
-      aside={
+      {...backSlot({ href: '/play', label: 'All modes' }, (
         <Link
           href="/play"
           className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-fel-wire-10 px-3.5 py-2 text-[12px]
@@ -39,7 +40,7 @@ export default async function VenuesPage() {
         >
           <ArrowLeft className="h-4 w-4" /> All modes
         </Link>
-      }
+      ))}
     >
       <VenueShelf heading={null} />
     </TabPage>

@@ -13,6 +13,8 @@ import { SHOP_LOOK as L } from '@/components/shop/look';
 import { FeeBreakdown } from './fee-breakdown';
 import { Title } from '@/components/ui/fel/title';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export interface ProfilePackage extends CoachPackage { spotsLeft: number | null; action: PackageAction | null }
 
 export interface StoreListingCard { id: string; title: string; description: string | null; priceLabel: string; href: string }
@@ -42,7 +44,7 @@ export function CoachProfileView(p: CoachProfileViewProps) {
   return (
     <main className={L.page} data-coach-profile>
       {p.testMode ? <p className="mb-4 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm">TEST MODE. Card 4242 4242 4242 4242.</p> : null}
-      {p.marketOn ? <Link href="/coaches" className={L.eyebrow}>← Find a coach</Link> : <p className={L.eyebrow}>Coach</p>}
+      {p.marketOn ? (backOneOn() ? <BackLink href="/coaches" label="Find a coach" /> : <Link href="/coaches" className={L.eyebrow}>← Find a coach</Link>) : <p className={L.eyebrow}>Coach</p>}
 
       <header>
         <Title className="mt-2">{profile.displayName}</Title>
