@@ -8,7 +8,7 @@
 // authored in the kit's convention (exerciseKit.ts): torso bones, hands and feet as targets in the final frame.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { FLOW_SEQS, flowClip } from './exerciseFlows';
-import { ANKLE, TOE_ANKLE, FLOW_PLANK, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, FLOW_PLANK, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 
 type Pose = Omit<ExKey, 't'>;
 
@@ -235,7 +235,7 @@ function position(scene: Scene, sk: Skeleton, name: string): AnimationGroup | nu
 }
 
 /** The move between two positions: the last pose of one to the first of the next, solved half-way too. */
-function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08): ExKey[] {
+function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08, steps = false): ExKey[] {
   // a foot or a hand that travels more than a step's worth is carried, not slid; and the body rises a little mid-move, so a
   // knee or a toe never cuts the floor while the limbs re-solve from one position to the next
   const lift = (u: number, pa?: Pair, pb?: Pair, pm?: Pair, dy = 0.12): Pair | undefined => {
@@ -247,9 +247,59 @@ function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08): ExKey[
     }
     return out;
   };
-  return [1 / 3, 2 / 3].map((u) => {
+  const key = (u: number): ExKey => {
     const m = mix(a, b, u);
     return { ...m, feet: lift(u, a.feet, b.feet, m.feet), hands: lift(u, a.hands, b.hands, m.hands, 0.10), hipsY: (m.hipsY ?? 0) + rise * Math.sin(Math.PI * u), t: t0 + dur * u };
+  };
+  const k1 = key(1 / 3), k2 = key(2 / 3);
+  // `steps` (the flows): a foot that is STOOD ON at either end (flat under the body or in front of it, its ankle at standing
+  // height) and moves between the two STEPS: up off its mark, carried, down onto the next, ONE FOOT AT A TIME with the other
+  // on the floor: the foot that goes furthest in the first third of the move, the other in the last third. A flat foot that
+  // slides is one the stage's foot planter holds where it stood. Feet that lie on the floor (kneeling, the ninety, the pigeon)
+  // or stand on their toes behind (the plank) keep the plain move. Nothing is keyed between a third and two thirds, where a
+  // limb keyed by a target at one end and by angles at the other changes over.
+  const stood = (p?: V3): boolean => !!p && p[1] >= 0.095 && p[1] <= 0.115 && p[2] > -0.15;
+  const far = (s: 'Left' | 'Right'): number => Math.hypot(a.feet![s]![0] - b.feet![s]![0], a.feet![s]![2] - b.feet![s]![2]);
+  // (the other end may be a foot on its toes behind, the plank's; a step longer than 0.93 m would not fit a third of the move)
+  const toes = (p?: V3): boolean => !!p && p[2] < -0.3 && p[1] >= 0.105;
+  const ends = (s: 'Left' | 'Right'): boolean => { const x = a.feet?.[s], y = b.feet?.[s]; if (!x || !y || !(stood(x) || stood(y)) || !(stood(x) || toes(x)) || !(stood(y) || toes(y))) return false;
+    // (not from the standing fold straight back to the toes: the long leg has to bend first, a knee pop of 2.4 m/s, x4.1)
+    return !((toes(x) && (b.hipsY ?? 0) > -0.2) || (toes(y) && (a.hipsY ?? 0) > -0.2));
+  };
+  const movers = !steps ? [] : (['Left', 'Right'] as const).filter((s) => ends(s) && far(s) > 0.06 && far(s) < 0.93).sort((p, q) => far(q) - far(p));
+  // (a foot stepping ALONE lands a third of the way in, the hips still on their way: the stage's planter takes the foot there
+  // and keeps the knee in the plane it landed in, so where the knee over it turns with the move (into the spider, the knee
+  // goes out wide beside the arm) the planted leg was drawn with the knee folded under the chest for the whole hold, measured
+  // 0.30 m off. Such a foot keeps the plain move.)
+  const knee = (p: Pose, s: 'Left' | 'Right'): V3 => { const v = p.kneePoles?.[s] ?? [0, 0, 1], n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; };
+  const turns = (s: 'Left' | 'Right'): boolean => { const x = knee(a, s), y = knee(b, s); return x[0] * y[0] + x[1] * y[1] + x[2] * y[2] < 0.95; };
+  if (!movers.length || (movers.length === 1 && turns(movers[0]))) return [k1, k2];
+  const win: Record<string, [number, number]> = movers.length === 1 ? { [movers[0]]: [0.02, 0.34] } : { [movers[0]]: [0.02, 0.34], [movers[1]]: [0.62, 0.94] };
+  const foot = (s: 'Left' | 'Right', u: number): V3 => {
+    const x = a.feet![s]!, y = b.feet![s]!, [u0, u1] = win[s];
+    if (u <= u0) return x;
+    if (u >= u1) return y;
+    // (it leaves and lands almost over its marks: 5% of the way at a quarter of the step, 95% at three quarters)
+    const v = (u - u0) / (u1 - u0), w = v <= 0.25 ? 0.2 * v : v >= 0.75 ? 1 - 0.2 * (1 - v) : 0.05 + 1.8 * (v - 0.25);
+    return [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w + Math.min(0.13, 0.05 + 0.25 * far(s)) * Math.sin(Math.PI * v), x[2] + (y[2] - x[2]) * w];
+  };
+  // (a hand keeps the path its two keys gave it)
+  const line = (p: V3, q: V3, v: number): V3 => [p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v, p[2] + (q[2] - p[2]) * v];
+  const hands = (k: ExKey, u: number): Pair | undefined => {
+    if (!k.hands || !a.hands || !b.hands || !k1.hands || !k2.hands) return k.hands;
+    const out: Pair = { ...k.hands };
+    for (const s of ['Left', 'Right'] as const) {
+      const p0 = a.hands[s], p1 = k1.hands[s], p2 = k2.hands[s], p3 = b.hands[s];
+      if (p0 && p1 && p2 && p3 && out[s]) out[s] = u < 1 / 3 ? line(p0, p1, u * 3) : u < 2 / 3 ? line(p1, p2, (u - 1 / 3) * 3) : line(p2, p3, (u - 2 / 3) * 3);
+    }
+    return out;
+  };
+  const us = movers.length === 1 ? [0.10, 0.18, 0.26, 1 / 3, 2 / 3] : [0.10, 0.18, 0.26, 1 / 3, 0.62, 0.70, 0.78, 0.86, 0.94];
+  return us.map((u) => {
+    const k = key(u), feet: Pair = { ...k.feet };
+    for (const s of ['Left', 'Right'] as const) if (win[s]) feet[s] = foot(s, u); else if (a.feet?.[s] && b.feet?.[s] && k.feet?.[s]) feet[s] = k.feet[s];
+    const h = hands(k, u);
+    return h ? { ...k, feet, hands: h } : { ...k, feet };
   });
 }
 
@@ -278,7 +328,7 @@ export function flow(scene: Scene, sk: Skeleton, name: string, seq: readonly str
       keys.push(...between(a, w, t, MOVE * 0.6), { ...w, t: t + MOVE * 0.6 }, ...between(w, b, t + MOVE * 0.6, MOVE * 0.6));
       t += MOVE * 1.2;
     } else {
-      keys.push(...between(a, b, t, MOVE));
+      keys.push(...between(a, b, t, MOVE, 0.08, true));
       t += MOVE;
     }
   });
