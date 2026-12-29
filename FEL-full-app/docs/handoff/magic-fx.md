@@ -1,5 +1,28 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, afternoon: what the owner's switch-by-switch review was still missing
+
+No game code changed; every switch is as it was (the four new ones 0).
+
+**`fx.limbOne`, seen and measured** in a scratch copy of the release branch (`a049c921b`), where the strike clips are on the body; nothing was merged or committed there. Sheet 7. `scripts/probes/magic-fx/limb.js`, 1,500 frames of light and heavy strikes a side, frames of the blow with the streak on the right end:
+
+| | today | with the switch |
+|---|---|---|
+| heavy (right hand) | 42 of 195 | 186 of 186 |
+| cross (right hand) | 0 of 59 | 51 of 63 (11 the plain arc) |
+| uppercut (right hand) | 26 of 136 | 162 of 162 |
+| hook (right hand) | 2 of 31 | 31 of 31 |
+| jab (left hand) | 25 of 58 | 63 of 67 |
+| hammer (right hand) | 0 of 223, all the plain arc | 50 of 199, the rest the arc |
+
+Control: at the moment of the hit the right hand was the end nearest the foe in most heavies (16 of 21), hooks (11 of 14), hammers (13 of 18), and all crosses and uppercuts (11 of 11 each). For the jab it is not clear (left 9, right 12): lane/fight-moves' table says left. No kick came up.
+
+**`fx.clearOne`, the dodge's phone cost:** 2.3% of a frame while it plays, today's 1.8% (one frame with and without the kit, software renderer).
+
+**The Karate Endless fix** is on `fix/karate-endless-lock` at `608341ace`; the team lands it.
+
+**Left for this lane:** nothing to build. What is next is the owner's review (`magic-fx-questions.md`, 2 to 5), the merge, and a real phone.
+
 ## 2026-12-29, noon: the last two unbuilt items (switched OFF), and a fix `main` is waiting for
 
 **Read first: `docs/handoff/magic-fx-questions.md`.** `main` and `lane/finish-release` took this lane at `4d20e0b60`, before Karate Endless was put back. So **the three repairs reach Karate Endless there.** Whether the fix goes ahead of the rest is the owner's call; the patch is ready
