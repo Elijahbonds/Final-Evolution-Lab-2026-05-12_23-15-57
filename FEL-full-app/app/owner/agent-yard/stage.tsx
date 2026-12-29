@@ -11,6 +11,7 @@ import { mountAgentYard, rosterKeyOf, type YardHandle, type YardMember } from '@
 import type { FocusView } from '@/lib/babylon/agents/agentFocus';
 import { YARD_SORTS, YARD_SORT_LABEL, sortYardRows, type YardSort } from '@/lib/agents/yardSort';
 import { LOG_CAP, logCoverage, moveWords, recordMoves, type LogEntry } from '@/lib/agents/yardLog';
+import { unclaimedWords } from '@/lib/agents/unclaimed';
 import { agoWords } from '@/lib/agents/agentState';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
@@ -357,6 +358,32 @@ export function AgentYardStage({ interact = false, log = false }: { interact?: b
                 );
               })}
             </ul>
+          </div>
+        ) : null}
+
+        {survey?.unclaimed ? (
+          <div className="pt-2 text-xs">
+            {/*
+              Rendered off the survey itself, not off a prop: with the switch off the server never computes or sends
+              `unclaimed`, so there is nothing here to hide. An agent reading "offline" can mean nothing landed, or
+              that something landed where the yard is not looking — this is the only place those come apart.
+            */}
+            <p className="font-semibold">branches no body here is showing</p>
+            <p className="text-fel-white-50">{unclaimedWords(survey.unclaimed)}</p>
+            {open && survey.unclaimed.length > 0 ? (
+              <ul className="space-y-0.5 pt-1">
+                {survey.unclaimed.map((u) => (
+                  <li key={u.branch} className="flex items-baseline gap-2 px-1">
+                    <span className={u.nearMiss ? 'text-fel-gold' : 'text-fel-white-50'}>{u.nearMiss ? '\u25b2' : '\u00b7'}</span>
+                    <span>
+                      <span className="font-mono">{u.branch}</span>
+                      {u.nearMiss ? <span className="text-fel-gold"> \u2014 looks aimed at {u.nearMiss}</span> : null}
+                      <span className="text-fel-white-50"> \u00b7 {agoWords(u.unixSec * 1000, survey.takenMs) || 'now'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 

@@ -14,6 +14,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { FLEET } from './fleet';
+import { unclaimedBranches } from './unclaimed';
 import { factsOf, mergeTreeNames, liveLaneWorkers, newestByAgent, parseAheadBehind, parseRefs, branchName, type FleetSurvey, type RefRow } from './survey';
 
 const run = promisify(execFile);
@@ -25,6 +26,8 @@ export interface SurveyOpts {
   readonly against?: string;
   /** Injected in tests. */
   readonly now?: () => number;
+  /** Work out the branches no body is showing. Off unless the owner's switch asks for it. */
+  readonly unclaimed?: boolean;
 }
 
 export const DEFAULT_AGAINST = 'origin/lane/finish-release';
@@ -88,9 +91,25 @@ export async function takeSurvey(o: SurveyOpts = {}): Promise<FleetSurvey> {
   for (const def of FLEET) facts.push(await factsWith(def.id, newest.get(def.id)));
 
   const laneWorkers = [];
-  for (const w of liveLaneWorkers(rows, Math.floor(nowMs / 1000))) {
+  // hoisted: the same list must feed both the bodies and the `shown` set below, or a worker could be given a
+  // body and still be reported as having none
+  const liveWorkers = liveLaneWorkers(rows, Math.floor(nowMs / 1000));
+  for (const w of liveWorkers) {
     laneWorkers.push({ id: w.id, name: w.name, facts: await factsWith(w.id, w.row) });
   }
 
-  return { takenMs: nowMs, against: branchName(against), facts, laneWorkers, notes };
+  /**
+   * Branches no body is showing. Computed only when asked for: with the switch off this is never worked out and
+   * never sent, so "off" means the survey does not carry it rather than the page not drawing it.
+   *
+   * `shown` is what actually got a body — the lane workers above — so a lane branch past the cap or outside the
+   * window is reported rather than falling between the two lists.
+   */
+  const unclaimed = o.unclaimed
+    ? unclaimedBranches(rows, Math.floor(nowMs / 1000), {
+        shown: new Set(liveWorkers.map((w) => branchName(w.row.ref))),
+      })
+    : undefined;
+
+  return { takenMs: nowMs, against: branchName(against), facts, laneWorkers, notes, unclaimed };
 }

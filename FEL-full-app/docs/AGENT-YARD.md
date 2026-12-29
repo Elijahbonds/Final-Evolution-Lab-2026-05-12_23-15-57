@@ -255,6 +255,50 @@ records and what makes a logged line clickable.
 | `scripts/probes/agent-yard/log.mts` | The real page. Stubs the survey API so one agent genuinely moves between two polls, then waits for the page's own thirty-second refresh and reads the line it produced. |
 
 
+
+## Branches no body here is showing (owner, 2026-12-29) — DEFAULT OFF
+
+`AGENT_YARD_UNCLAIMED_ENABLED=1`. Its own switch again. Off, the survey does not compute the list and does not send
+it — the field is simply absent from the JSON, so this is not "sent and then hidden".
+
+**Why.** `offline` is the one word in this yard that can be wrong. An agent reads offline when nothing has landed
+under its namespace, but *"nothing landed"* and *"something landed where I am not looking"* draw the identical empty
+desk. Eighteen of the thirty seats read offline. If even one of those agents were pushing work to a branch that
+misses the convention by a character, the yard would be quietly lying about it and nobody could tell.
+
+So the survey also lists recent branches that **no body in the yard is showing**, and names any that look aimed at a
+seat and missed — a **near miss**, like `agents/pm-2/thing` when the convention is `agent/pm-2/thing`. Whole path
+segments only, never a substring: `claude/builder-fix` is not the builder reporting in, and a near-miss list that
+cries wolf is one that stops being read, taking the real near miss with it.
+
+### The rule is about bodies, not about names
+
+A branch is listed when **nothing is showing it**. Not "when its name matches no pattern" — that phrasing was the
+first version's bug. It excluded every lane-shaped branch on the grounds that lane workers show those. They do not
+all: lane workers are capped (`MAX_LANE_WORKERS`) and windowed (`LIVE_LANE_DAYS`), so a lane branch past the cap got
+no body *and* was excluded here, leaving it invisible in both places — the exact failure this feature exists to
+catch, one layer down. So `takeSurvey` passes the branches that **actually got a body**, from the very same
+`liveLaneWorkers` list the bodies were built from, and anything else recent that no seat's prefix claims is listed.
+
+### What it found on its first real run (2026-12-29)
+
+| Finding | What it means |
+| --- | --- |
+| **0 near misses** | None of the 18 offline seats is landing work under a name the yard doesn't recognise. Their `offline` is honest. |
+| **12 lane branches with no body** | 20 lane branches moved inside the window and `MAX_LANE_WORKERS` is 8, so twelve live lanes were being dropped silently. |
+
+The second is a real defect in the yard, found by this feature rather than reasoned about. It is **reported, not
+fixed here**: raising the cap adds up to twelve more desks to a 3D scene whose draw count and look the owner has an
+eye on, and that trade is the owner's to make. The information is no longer lost either way — it is in this panel.
+
+| File | What it is |
+| --- | --- |
+| `lib/agents/unclaimed.ts` | Pure: refs in, findings out. No git of its own, no clock. |
+| `lib/agents/unclaimed.test.ts` | 20 tests: the rule, local/remote dedupe, the window, the cap, and that a near miss never matches a substring. |
+| `scripts/agent-yard-unclaimed-tests.ts` | 21 fences: the switch, that off means *not computed*, and that the survey passes the lane workers it really gave bodies to. |
+| `scripts/probes/agent-yard/unclaimed.mts` | The real page — and it runs `for-each-ref` **itself** as a control, so the feature's output is checked against git rather than believed. |
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.

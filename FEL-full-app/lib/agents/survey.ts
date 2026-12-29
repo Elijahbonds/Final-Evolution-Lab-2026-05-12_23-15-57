@@ -12,6 +12,7 @@
  */
 
 import { FLEET, LANE_PREFIXES, type AgentDef } from './fleet';
+import type { UnclaimedBranch } from './unclaimed';
 import type { AgentFacts } from './agentState';
 
 /** One line of `git for-each-ref --format='%(refname:short)|%(committerdate:unix)|%(contents:subject)'`. */
@@ -185,6 +186,14 @@ export interface FleetSurvey {
   readonly laneWorkers: readonly { readonly id: string; readonly name: string; readonly facts: AgentFacts }[];
   /** Anything the survey could not do, said plainly rather than left blank. */
   readonly notes: readonly string[];
+  /**
+   * Recent branches that NO BODY in the yard is showing — see lib/agents/unclaimed.ts for why that matters.
+   *
+   * Optional, and absent unless AGENT_YARD_UNCLAIMED_ENABLED is set, so with the switch off this never leaves the
+   * server at all rather than being sent and then not drawn. Optional also because FleetSurvey is built as a literal
+   * by tests this change was not to rewrite, and a required field would break them.
+   */
+  readonly unclaimed?: readonly UnclaimedBranch[];
 }
 
 /** An empty survey: what the yard shows when no survey has been taken. Every agent offline, and it says why. */

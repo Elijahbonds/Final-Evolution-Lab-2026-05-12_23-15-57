@@ -62,6 +62,17 @@ export function isYardLogEnabled(): boolean {
   return envOn(process.env.AGENT_YARD_LOG_ENABLED);
 }
 
+/**
+ * BRANCHES NO BODY IS SHOWING. Default OFF, its own switch again.
+ *
+ * `offline` is the one word in the yard that can be wrong: "nothing landed" and "something landed where I am not
+ * looking" draw the identical empty desk. With this on, the survey also works out which recent branches no body
+ * accounts for, so the two can be told apart. With it off the survey does not compute it and does not send it.
+ */
+export function isYardUnclaimedEnabled(): boolean {
+  return envOn(process.env.AGENT_YARD_UNCLAIMED_ENABLED);
+}
+
 export async function requireYardOwner(): Promise<boolean> {
   if (isLocalDev()) return true;
   if (!isAgentYardEnabled()) return false;
