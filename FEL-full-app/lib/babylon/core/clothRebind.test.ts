@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { AssetContainer, Bone, Matrix, Mesh, NullEngine, Scene, Skeleton, Vector3, VertexData } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
+import { findBone } from '../anim/boneLookup';
 import { applyGarmentSet, parseGarmentSet, rebind } from './kitGarmentSet';
 
 type Glb = { nodes: { name?: string; mesh?: number; skin?: number }[]; skins: { joints: number[]; inverseBindMatrices: number }[]; accessors: { bufferView: number; byteOffset?: number }[]; bufferViews: { byteOffset?: number }[] };
@@ -14,7 +15,7 @@ function garments(file: string, scene: Scene): Mesh[] {
   });
 }
 /** Where a garment's points stand on the body as it is bound, in metres. */
-const onBody = (m: Mesh): Vector3[] => { const ib = m.skeleton!.bones.find((b) => b.name === 'Hips')!.getAbsoluteInverseBindMatrix(), p = m.getVerticesData('position')!, o: Vector3[] = []; for (let i = 0; i < p.length; i += 3) o.push(Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), ib)); return o; };
+const onBody = (m: Mesh): Vector3[] => { const ib = findBone(m.skeleton!, 'Hips')!.getAbsoluteInverseBindMatrix(), p = m.getVerticesData('position')!, o: Vector3[] = []; for (let i = 0; i < p.length; i += 3) o.push(Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), ib)); return o; };
 
 describe('a set garment put on an item of another scale (kitGarmentSet.rebind)', () => {
   for (const who of ['male', 'female']) for (const tier of ['', '.mobile']) it(`${who}${tier}: every item of a slot wears the same garment at the same size and place`, () => {

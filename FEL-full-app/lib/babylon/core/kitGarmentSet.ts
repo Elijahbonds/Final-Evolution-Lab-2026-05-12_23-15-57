@@ -20,6 +20,7 @@
 // With both knobs at 0 nothing is fetched and nothing changes. A set that fails to load leaves the body exactly as it was.
 import { Mesh, PBRMaterial, Texture, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
+import { findBone } from '../anim/boneLookup';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { isFrozenArena, isLockedMode, sceneModeId } from '../scene/lookPolicy';
@@ -172,7 +173,7 @@ function vertexData(g: SetGarment, sk: Skeleton): VertexData | null {
  * are taken through the one bind into the other, so the bones carry them to the same place on the body. The same bind, or a body without the bones: as they are.
  */
 export function rebind(positions: Float32Array, from: Skeleton, to: Skeleton): Float32Array {
-  const bone = (sk: Skeleton) => sk.bones.find((b) => /Hips$/.test(b.name)), a = bone(from), b = bone(to); if (!a || !b || from === to) return positions;
+  const a = findBone(from, 'Hips'), b = findBone(to, 'Hips'); if (!a || !b || from === to) return positions;
   const m = a.getAbsoluteInverseBindMatrix().multiply(b.getAbsoluteInverseBindMatrix().clone().invert()), e = m.asArray();
   if (e.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-4)) return positions;
   const out = new Float32Array(positions.length), p = new Vector3();

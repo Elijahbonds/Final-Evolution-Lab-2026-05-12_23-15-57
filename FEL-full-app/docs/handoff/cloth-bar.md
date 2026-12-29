@@ -6,7 +6,7 @@
 row of its own) the sewn T-shirt came out a quarter too small on him and a third on her: skin tore through at the shoulders and the waist. The body file stores `top_bonds` at another scale than `top_lab`, which the shirt was measured for,
 and the shirt was put on both as it was. I had filmed only modes that wear `top_lab` or the jersey.
 Now its points are taken through the one bind into the other when it is put on (`kitGarmentSet.rebind`). `clothRebind.test.ts` reads both body files and holds the two items to half a millimetre of each other, at every tier.
-Seen in the city, him and her, front, side and back, beside the old clothes: `cloth-bar-film/2-tshirt-today-bodies.jpg`. **Please take this commit into the release before `art.clothTailored` ships, or ship with that switch at 0.**
+Seen in the city, him and her, front, side and back, beside the old clothes: `cloth-bar-film/2-tshirt-today-bodies.jpg`. **Please take this lane into the release (the repair, and the bone-lookup follow-up after it) before `art.clothTailored` ships, or ship with that switch at 0.**
 
 **2. The dark violet patches on the hair: already gone in the release, nothing to repair.** My gi sheet was shot before the merge. With every switch at 0:
 
