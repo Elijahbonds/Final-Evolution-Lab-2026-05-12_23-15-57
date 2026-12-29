@@ -1,5 +1,18 @@
 # cloth-bar: notes
 
+## 2026-12-29: nothing left to build here without the owner
+
+Every phase of the brief is built. The questions, word for word, each with what I would do:
+
+1. **"Should the karate match be fought in the gi (`art.clothGi`)?"** I would switch it on: it costs nothing on the phone rig.
+2. **"Should computers show the knit and the live folds (`art.clothKnit`)?"** I would, after one look on a real graphics card.
+3. **"Should hems and sleeves trail the body (`art.clothMove`), and is this much right?"** How far the cloth moves was kept for the owner earlier.
+4. **"Should raised sleeves be drawn in (`art.clothArms`)?"** In 1v1 yes; in 3v3 only after its phone row is measured again (five more active meshes).
+5. **"In the karate match, should the gi win over clothes a player picked in the Closet?"** Built the way the standing rule says: the Closet wins.
+6. **"With the gi off, should the karate rival come from the six of the karate cast, as the list was written, or from all 24, as it has been?"** Left as it was.
+
+Needs a person: a real phone.
+
 ## 2026-12-29, sixth entry: the gi finished, still OFF
 
 All four switches of the fifth entry are still 0. This closes most of its "not right yet" list.
