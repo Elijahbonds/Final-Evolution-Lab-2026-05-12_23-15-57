@@ -22,10 +22,6 @@ import { ConsistencyPanel } from '@/components/progress/consistency-panel';
 // quality pass 6 (#59, #47, #62; mirrorLoop.strainMap / planLinks / athleteBrain): each draws nothing at 0
 import { StrainMapPanel } from '@/components/mirror-loop/strain-map';
 import { PlanLinksPanel } from '@/components/mirror-loop/plan-links';
-// quality pass 30 (#59; owner 2026-12-28: "The muscle map's coach rows are for verified adults only. Under-18s keep a
-// device-only map."): the same verified-adult check /train/speed makes, read only while the map's switch is on
-import { strainMapOn } from '@/lib/mirror-loop/switches';
-import { readDobYear, verifiedAdult } from '@/lib/privacy/scanSaveGate';
 import { AthleteBrainPanel } from '@/components/mirror-loop/athlete-brain';
 import { ReputationCard } from '@/components/reputation/when-on';
 import { TournamentCard } from '@/components/tournaments/when-on';
@@ -84,13 +80,6 @@ export default async function TrainPage() {
 
   // lane/rewards-a (L1): started beside the batch below; null (nothing drawn) unless the flag and the switch are on
   const trainingLine = isTrainingDaysEnabled() && trainLineOn() ? loadTrainingView(prisma, me, new Date(), { programDone: programDoneFrom(prisma) }).catch(() => null) : Promise.resolve(null);
-  // quality pass 30 (#59): may the muscle map read the sets logged for a coach? Only a VERIFIED ADULT's (the year of birth from
-  // the database, lib/privacy/scanSaveGate.ts: an unknown age, under 18, an exact 18-year gap, a missing row and a failed read
-  // are all false). Not read at all while the map is off (it ships 0), so with the switch off this page still reads no age.
-  // This is not a card: the cards below are still the same for every account.
-  const strainCoachRows = strainMapOn()
-    ? readDobYear(prisma, me, 'strain_coach_rows_page').then((dobYear) => verifiedAdult(dobYear) === true).catch(() => false)
-    : Promise.resolve(false);
   const [coachLink, coachesAnyone, programCount, todayCard, dailyDrill, groupsOpen, squadsOpen, signatureProgramsOpen, combineResultsOpen] = await Promise.all([
     prisma.coachClient.findFirst({ where: { clientId: me, endedAt: null }, select: { coach: { select: { name: true } } } }).catch(() => null),
     prisma.coachClient.findFirst({ where: { coachId: me, endedAt: null }, select: { id: true } }).catch(() => null),
@@ -262,7 +251,7 @@ export default async function TrainPage() {
       <DailyDrillCard view={dailyDrill} />
       <TrainedTodayLine view={await trainingLine} />
       <ConsistencyPanel trainedDays={(await trainingLine)?.days.map((d) => d.day) ?? null} />
-      <StrainMapPanel coachRows={await strainCoachRows} />
+      <StrainMapPanel />
       <PlanLinksPanel />
       <AthleteBrainPanel />
       <ReputationCard />

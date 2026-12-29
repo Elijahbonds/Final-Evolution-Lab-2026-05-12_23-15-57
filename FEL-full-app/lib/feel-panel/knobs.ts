@@ -5737,7 +5737,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 30 rows (keep this line)
   // quality pass 30 (#55, the owner 2026-12-28: arena streaming means late dressing). Ships 0: nothing was measured on a phone or seen. 0 = every mode builds its dressing inside its load, as before.
   {
-    id: 'perf.lateDressing', label: 'Load: pilot modes show the playable course first and build the scenery just after, a few ms a frame (1) / all of it inside the load, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    id: 'perf.lateDressing', label: 'Load: pilot modes show the playable course first and build the scenery just after, a few ms a frame (1) / all of it inside the load, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · late dressing (wave 9)',
     source: 'lib/babylon/core/lateDressing.ts LATE_DRESSING',
     hint: 'Quality plan #55. Pilot: Free Run only (the props and yard beside the course; no collider, no light). They land together on one frame after READY: it pops, no fade. Read when a course is built. Not measured, not seen. Proof owed: a phone, the PERF report each way.',
   },
