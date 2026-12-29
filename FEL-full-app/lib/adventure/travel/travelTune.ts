@@ -17,6 +17,10 @@ export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane
 /** travel.coastStrip  1 = a landing strip on the Coast's high grass with the plane on it; with world.seams the plane flies between it and Skyfield.
  *  Needs travel.plane. The owner said yes to building it on 2026-12-29; 0 until their one review of the switch-ons. */
 export const TRAVEL_COAST_STRIP = 0;
+/** travel.finds  1 = things to find on the way through the city: sky rings, roof lanterns, ramp rings (./finds). Needs travel.flow. 0 until the
+ *  owner's one review. Remembered on the device only. */
+export const TRAVEL_FINDS = 0;
+export const travelFindsOn = (): boolean => travelFlowOn() && feel('travel.finds', TRAVEL_FINDS) >= 0.5;
 export const travelCoastStripOn = (): boolean => travelPlaneOn() && feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5;
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;
