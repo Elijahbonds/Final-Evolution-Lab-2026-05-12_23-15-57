@@ -15,6 +15,8 @@ import { unclaimedWords } from '@/lib/agents/unclaimed';
 import { staleCloneWarning, yardFreshness } from '@/lib/agents/freshness';
 import { announce, stepFocus, yardKeyAction } from '@/lib/babylon/agents/agentKeys';
 import { agoWords } from '@/lib/agents/agentState';
+import { mountOfficeScreens, type ScreenWallHandle } from '@/lib/babylon/agents/OfficeScreens';
+import { YARD } from '@/lib/agents/yardLayout';
 import { displayNameOf } from '@/lib/agents/agentDisplayNames';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
@@ -41,17 +43,21 @@ interface YardRow {
   readonly line: string;
   readonly age: string;
   readonly lastMs?: number;
+  /** The branch git found it on. The status line carries the commit SUBJECT, which is a different thing: on a big
+   *  display across the room, "which branch" is the question a screen answers and the subject is the detail. */
+  readonly branch?: string;
 }
 
 // The office keeps the commit time on the member and renders the words from it (agentState.agoWords), rather
 // than storing a pre-made string: the readout and the name tag then cannot disagree about how old something is.
-const rowOf = (m: YardMember, now: number): YardRow => ({
+const rowOf = (m: YardMember, now: number, s?: FleetSurvey): YardRow => ({
   id: m.def.id,
   name: displayNameOf(m.def),
   state: m.state,
   line: m.line,
-  age: agoWords(m.lastCommitMs, now),
-  lastMs: m.lastCommitMs,
+  age: agoWords(m.lastMs, now),
+  lastMs: m.lastMs,
+  branch: s?.facts.find((f) => f.id === m.def.id)?.branch,
 });
 
 /**
@@ -95,8 +101,8 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
 }
 
 export function AgentYardStage(
-  { interact = false, log = false, freshness = false, keys = false, doorEnabled = false }:
-  { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean; doorEnabled?: boolean },
+  { interact = false, log = false, freshness = false, keys = false, doorEnabled = false, screens = false }:
+  { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean; doorEnabled?: boolean; screens?: boolean },
 ) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
@@ -105,6 +111,7 @@ export function AgentYardStage(
   // THE WALK-UP CARD: up while the walker stands in the doorway's ring, only while the switch is on.
   const [atDoor, setAtDoor] = useState(false);
   const yard = useRef<YardHandle | null>(null);
+  const wall = useRef<ScreenWallHandle | null>(null);
   // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
   // tear the hub down and put the camera back where it started, every thirty seconds.
   const [built, setBuilt] = useState<FleetSurvey | null>(null);
@@ -181,7 +188,7 @@ export function AgentYardStage(
       if (y.rosterKey === rosterKeyOf(next)) {
         const r = y.refresh(next, next.takenMs);
         setCounts(r.counts);
-        setRows(r.members.map((m) => rowOf(m, next.takenMs)));
+        setRows(r.members.map((m) => rowOf(m, next.takenMs, next)));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
         // recordMoves returns the SAME array on a quiet tick, so this cannot repaint the panel for nothing
         if (log) setChanges((was) => recordMoves(was, r.moved, next.takenMs));
@@ -192,7 +199,7 @@ export function AgentYardStage(
         const ny = mountAgentYard(h.scene, next, next.takenMs);
         yard.current = ny;
         setCounts(ny.counts);
-        setRows(ny.members.map((m) => rowOf(m, next.takenMs)));
+        setRows(ny.members.map((m) => rowOf(m, next.takenMs, next)));
         setMovedAt('the ranks changed \u2014 a lane came or went');
         (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: ny, engine: h.scene.getEngine() };
       }
@@ -213,8 +220,16 @@ export function AgentYardStage(
     const door = agentOfficeDoorOn({ enabled: doorEnabled });
     setDoorOn(door);
     if (door) doorway.current = buildOfficeDoorway(h.scene);
+    // The office's big displays, default OFF. Hung at the yard's north end, facing back down the ranks, so the
+    // raised camera reads them across the room. Built from the yard's own bounds: this file holds no coordinates.
+    if (screens) {
+      wall.current = mountOfficeScreens(h.scene, {
+        centreX: (YARD.minX + YARD.maxX) / 2,
+        wallZ: YARD.minZ + 0.6,                   // just inside the rim, not buried in it
+      });
+    }
     setCounts(y.counts);
-    setRows(y.members.map((m) => rowOf(m, built.takenMs)));
+    setRows(y.members.map((m) => rowOf(m, built.takenMs, built)));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
@@ -262,6 +277,8 @@ export function AgentYardStage(
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
       doorway.current?.dispose();
       doorway.current = null;
+      wall.current?.dispose();
+      wall.current = null;
       // a roster change may have replaced the first yard in this scene; that one holds the textures now
       if (yard.current && yard.current !== y) yard.current.dispose();
       y.dispose();
@@ -313,6 +330,14 @@ export function AgentYardStage(
    * ref because the handler is installed once and must not be rebuilt on every sort change or refresh.
    */
   const orderRef = useRef<readonly YardRow[]>([]);
+  // The displays follow the readout. Every path that sets rows — first mount, a refresh, a rebuild when a lane comes
+  // or goes — lands here, so the wall cannot drift out of step with the panel beside it. Panels whose content has not
+  // changed are not redrawn, so a quiet tick costs nothing.
+  useEffect(() => {
+    if (!screens) return;
+    wall.current?.repaint(rows);
+  }, [screens, rows]);
+
   useEffect(() => {
     if (!keys) return;
     const onKey = (e: KeyboardEvent) => {

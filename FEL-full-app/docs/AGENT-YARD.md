@@ -470,6 +470,65 @@ the proto handle and the engine, and the camera goes with the scene.
 
 
 
+
+## The office's big displays (owner, 2026-12-29)
+
+Switch: **`AGENT_OFFICE_SCREENS_ENABLED`**, on only for the exact string `'1'`, documented in `.env.example` as `'0'`.
+This is the office's convention (the same one `AGENT_OFFICE_DOOR_ENABLED` uses), not the yard's five `envOn` switches.
+Off — which is the default — no panel is built and nothing is repainted.
+
+Owner: *"Put the agent bodies at their desks, with their live screens shown on the office's big displays."* The bodies
+were already at their desks; this is the wall. **No new route**: it hangs in the office page that already existed.
+
+**What a "live screen" can honestly be here.** Nothing in this repository watches an agent's terminal, and the yard
+gets no new reach — git is the only signal, as it has been since the first pass. So a panel shows what git knows that
+agent is doing: its branch, what its newest commit said, and how long ago. That is the agent's work, which is what
+was asked to be seen. It is not a video feed and the code does not pretend otherwise.
+
+**Who gets a panel.** Only agents with something live — blocked, waiting on review, or working — most urgent first,
+by the same `STATE_URGENCY` the readout sorts by. Not the whole roster: most of it is offline at any moment. An
+office where nobody is working shows the words *no agent is working right now* rather than a dark wall that could be
+mistaken for a broken one. Ties keep roster order, so the wall does not reshuffle between refreshes.
+
+**Four panels, not six.** [TUNE] The first build was 3x2 of 9x5 m. A screenshot from the default camera settled it:
+the yard is 100 m deep but only 32 m wide, so the camera sits ~100 m from the north wall while three columns can
+never be wider than ~9.5 m each. They read as postage stamps lost among the name tags. 2x2 of 14x8 m, sill raised
+from 3.4 m to 6 m so the lower row clears the back ranks, and the wall costs *less* texture memory than the six did.
+
+### Which way a plane faces: five wrong answers, and the one line that was actually wrong
+
+Worth writing down, because the probe passed through all of it. A panel that faces away is still "visible, lit and
+correctly placed", and that is all the probe was asking.
+
+| tried | what the screenshot showed |
+| --- | --- |
+| `sideOrientation: DOUBLESIDE`, no turn | visible, text **mirrored** — DOUBLESIDE builds real backside geometry with FLIPPED uvs |
+| DOUBLESIDE + `rotation.y = PI` | still wrong: the turn only swapped one mirrored face for another |
+| single-sided + `rotation.y = PI` | visible, text **upside down** |
+| single-sided, no turn | **invisible** — which is what proved the plane's front looks north, away from everyone |
+| `billboardMode = BILLBOARDMODE_Y` + `backFaceCulling = false` | still upside down |
+
+The geometry was never what was wrong. **`tex.update(false)`** was: the argument is `invertY`, it defaults to `true`,
+and passing `false` flipped every panel's canvas vertically. The name tags had called plain `tex.update()` since the
+first pass and had been legible all along. The wall now uses their whole recipe — billboard about the vertical,
+`backFaceCulling = false` on single-sided geometry (which draws the back with the *same* uvs, unlike DOUBLESIDE),
+and `update()` with no argument.
+
+The lesson is the one already in `CLAUDE.md`: measure against a known-good control. There was a working control in
+the same file the whole time, and four of those five attempts were reasoning about an API instead of reading it.
+
+### Guarding it
+
+`lib/agents/officeScreens.test.ts` (23) measures the layout and what a panel says; `lib/babylon/agents/OfficeScreens.test.ts`
+(12) builds the wall on a NullEngine and asserts what survives a stand-down **by name**; `scripts/agent-office-screens-tests.ts`
+(30) fences the switch, the absence of a new route, and that the wall stays a guest. `scripts/probes/agent-yard/screens.mts`
+(12) checks the real thing in a browser with the switch on and off — including, now, which way the panels face.
+
+Everything the wall makes is named `__agent_screen_*`, which is what the existing leak census already looks for, and
+`dispose()` takes the textures with it (`material.dispose(false, true)`) — the same trap that once left 28 nameplate
+canvases in the hub scene.
+
+
 ## The git layer, measured on a real repository (owner, 2026-12-29)
 
 No switch: this is a test, not a feature.

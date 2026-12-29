@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { isYardFreshnessEnabled, isYardInteractEnabled, isYardKeysEnabled, isYardLogEnabled, requireYardOwner } from '@/lib/agents/yardAccess';
+import { isOfficeScreensEnabled, isYardFreshnessEnabled, isYardInteractEnabled, isYardKeysEnabled, isYardLogEnabled, requireYardOwner } from '@/lib/agents/yardAccess';
 import { AgentYardLoader } from './loader';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +31,7 @@ export default async function AgentYardPage() {
       freshness={isYardFreshnessEnabled()}
       keys={isYardKeysEnabled()}
       doorEnabled={doorEnabled}
+      screens={isOfficeScreensEnabled()}
     />
   );
 }

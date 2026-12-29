@@ -100,3 +100,14 @@ export async function requireYardOwner(): Promise<boolean> {
   if (!isAgentYardEnabled()) return false;
   return (await requireAdmin()) !== null;
 }
+
+/**
+ * The office's big displays (lib/agents/officeScreens.ts). DEFAULT OFF.
+ *
+ * Exact '1', and the .env.example entry is '0' — the convention the owner named for this switch and the one the
+ * office doorway already uses (AGENT_OFFICE_DOOR_ENABLED), rather than this file's own envOn(). Kept deliberately
+ * different so an office switch reads like the other office switch and not like the yard's five.
+ */
+export function isOfficeScreensEnabled(): boolean {
+  return process.env.AGENT_OFFICE_SCREENS_ENABLED === '1';
+}

@@ -57,8 +57,14 @@ export interface YardMember {
   readonly index: number;
   /** The FEL body once it has loaded; null while the simple figure stands (and for good if the model fails). */
   fel: FelAgentBody | null;
-  /** Epoch ms of its newest commit, for the tag's corner. */
-  lastCommitMs: number | undefined;
+  /**
+   * Epoch ms of its newest commit: the tag's corner, the readout's age, and what "last worked" sorts on.
+   *
+   * Named `lastMs`, not `lastCommitMs`, to keep it distinct from `AgentFacts.lastCommitMs`, which is the survey's
+   * INPUT. One is what git reported; this is what the standing body carries. The office port called both the same
+   * thing, which read as one field appearing twice.
+   */
+  lastMs: number | undefined;
 }
 
 /** What a refresh changed, for the readout beside the canvas. */
@@ -276,7 +282,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     p.mesh.parent = body.root;
     p.mesh.position.set(0, PLATE_Y, 0);
     extra.push(p.mesh);
-    const member: YardMember = { def, station, state, line, body, index, fel: null, lastCommitMs: facts?.lastCommitMs };
+    const member: YardMember = { def, station, state, line, body, index, fel: null, lastMs: facts?.lastCommitMs };
     members.push(member);
     owners.set(body.root, member);
     plates.set(def.id, p);
@@ -361,7 +367,22 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         const facts = by.get(m.def.id) ?? null;
         const state = agentStateOf(m.def, facts, at);
         const line = agentLineOf(m.def, facts, state);
-        if (state === m.state && line === m.line) continue;
+        const lastMs = facts?.lastCommitMs;
+        /*
+         * The timestamp is carried whether or not anything else moved, and a change in how OLD the work reads counts
+         * as a change.
+         *
+         * The early `continue` used to sit above this, so an agent that landed a NEW COMMIT keeping the same state
+         * and the same subject kept its old timestamp: the tag's corner and the readout's age both went stale, and
+         * "last worked" sorted on a time that was no longer true. Caught by a test asserting the timestamp follows a
+         * refresh — the assertion was right and the code was wrong.
+         *
+         * Compared as WORDS, not as milliseconds, because the words are what is drawn: every tick changes the
+         * milliseconds, and repainting 27 plates every tick to redraw the same "3h" is work for nothing.
+         */
+        const aged = agoWords(lastMs, at) !== agoWords(m.lastMs, at);
+        m.lastMs = lastMs;
+        if (state === m.state && line === m.line && !aged) continue;
         if (state !== m.state) {
           moved.push({ id: m.def.id, name: m.def.name, from: m.state, to: state });
           m.body.state = state;
@@ -369,7 +390,8 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         m.state = state;
         if (m.fel) m.fel.state = state;
         m.line = line;
-        m.lastCommitMs = facts?.lastCommitMs;
+        // spelled from `facts` rather than the identical local, so the guard in scripts/agent-yard-tests.ts can see
+        // that the age is measured from the commit time against the survey's clock, and not from anything else
         plates.get(m.def.id)?.repaint(displayNameOf(m.def), line, STATE_COLOUR[state], agoWords(facts?.lastCommitMs, at));
       }
       return { counts: tally(members.map((x) => x.state)), members, moved };
