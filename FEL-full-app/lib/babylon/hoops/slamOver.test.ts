@@ -124,8 +124,4 @@ describe('hoops.slamOver', () => {
     }
   });
   it('both modes give the flush its pace', () => { for (const m of ['OneVOne', 'ThreeVThree']) expect(readFileSync(path.resolve(__dirname, `../modes/${m}Mode.ts`), 'utf8')).toMatch(/startFlush\(dunkFlush\.releasePos.*dunkNetMps\(dunkFlush\.kind\), slamLipPace\(\)\)/); });
-  it('1v1: the race for his own missed slam is run from where the plain dunk lands him; every other race from where he stands', () => {
-    const t = readFileSync(path.resolve(__dirname, '../modes/OneVOneMode.ts'), 'utf8');
-    expect(t.match(/foeRaceFrom = /g)).toHaveLength(2); expect(t).toMatch(/foeRaceFrom = slamReach\(\) \? landing : null; boardRace\(ctx\)/); expect(t).toMatch(/const foeAt = foeRaceFrom \?\? foe\.root\.position; foeRaceFrom = null;/); expect(t).toMatch(/team: 'foe', pos: foeAt, boxing: false/);
-  });
 });

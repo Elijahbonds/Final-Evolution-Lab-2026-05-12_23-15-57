@@ -836,7 +836,6 @@ export const OneVOneMode: ModeDefinition = (() => {
   let aiReadPending = false;   // HOOPS-DEPTH S5: the AI has not had its read on this shot yet (it was out of range at the gather)   // D3: the grounded hand-up contests (mine held on X; the AI's on my load)
   let foeBlockJumpAge = Infinity, foeBlockAt = -1;               // D1: the AI's contest jump (timed to my green: seconds into the meter)
   let meFloored = false;                        // D1: posterized BY the rival — on the floor until the stun ends
-  let foeRaceFrom: Vector3 | null = null;   // hoops.slamReach: his own missed slam sets him down clear of the ring, nearer the ball; the race for it is run from where the plain dunk lands him, so it goes to him as often as it did
   let foeDunkFlight: { k: number; made: boolean | null } | null = null;   // D1: the rival's dunk in the air (the posture windows ride it)
   let defenseLuck: number | null = null;        // dev: force the AI's block / strip / hand-up rolls (1 = always, 0 = never)
   const roll = (): number => defenseLuck ?? Math.random();   // dev: the roll VALUE forced (0 = every chance lands, 0.99 = none)
@@ -4513,12 +4512,11 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** The board is a race (both ends): distance names the favourite, BOX OUT is worth a body length, the bounce jitters it. */
   function boardRace(ctx: ModeContext): void {
     const meD = Vector3.Distance(me.root.position, ball.position);
-    const foeAt = foeRaceFrom ?? foe.root.position; foeRaceFrom = null;
-    const foeD = Vector3.Distance(foeAt, ball.position);
+    const foeD = Vector3.Distance(foe.root.position, ball.position);
     const boxing = meSlot.intent.brace ?? false;
     // hoops-p06 (phase 6): no die — the ball's bounce spot, the seal and a jump that is up (hoops/rebound). Knob 0: the release's line, its draw included
     const edge = boardBounceOn()
-      ? (boardPick([{ team: 'me', pos: me.root.position, boxing, jumpAge: myJumpAge }, { team: 'foe', pos: foeAt, boxing: false, jumpAge: foeBlockJumpAge }],
+      ? (boardPick([{ team: 'me', pos: me.root.position, boxing, jumpAge: myJumpAge }, { team: 'foe', pos: foe.root.position, boxing: false, jumpAge: foeBlockJumpAge }],
         loose ? ballSim.pos : ball.getAbsolutePosition(), loose ? ballSim.vel : Vector3.Zero(),
         { boxEdge: BOX_OUT_EDGE, jumpWindowSec: HAND_UP_SEC, shooter: possession === 'mine' ? 'me' : 'foe' }).team === 'me' ? 1 : 0)
       : (foeD - meD) + (boxing ? BOX_OUT_EDGE : 0) + (Math.random() - 0.5) * REBOUND_JITTER;
@@ -4781,7 +4779,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         later(meFloored ? 1600 : 1000, () => { ctx.setHud({ banner: '' }); startDefense(ctx, 'MAKE IT, TAKE IT — DEFEND!'); });
       } else {
         if (!swatted) { SoundKit.play('miss'); bannerFlash(ctx, 'THEY RATTLED IT OUT', 800); }
-        if (shouldSwatStartLiveBoard(swatted)) { board = { age: 0, contestedCalled: false, shooter: 'defense' }; } else { later(900, () => { foeRaceFrom = slamReach() ? landing : null; boardRace(ctx); }); }
+        if (shouldSwatStartLiveBoard(swatted)) { board = { age: 0, contestedCalled: false, shooter: 'defense' }; } else { later(900, () => boardRace(ctx)); }
       }
     };
   }
