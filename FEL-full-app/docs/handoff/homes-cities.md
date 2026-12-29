@@ -1,6 +1,6 @@
 # homes-cities: hand-off
 
-**Ready to merge: the head of `lane/homes-cities`.** Green here at `62b146ab1`: types, 239 script suites, 39,114 unit tests; the head adds only the release's own newer commits and this line. It merges without
+**Ready to merge: the head of `lane/homes-cities`.** Green here at `7b981cdc9`: types, 240 script suites, 39,237 unit tests (72 skipped, as before); the head adds only this line. It merges without
 a conflict into `lane/finish-release` and `lane/join-16`. The two door lists that were red at `24a187d3e` are right again as they were, because the switches are 0.
  Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`, and the seven new ones below. The owner,
 2026-12-29: homes, the street and the walk-in doors stay built and off for players, no home is kept on an account, and all of it is decided in one review. This replaces the switch-on this file named
