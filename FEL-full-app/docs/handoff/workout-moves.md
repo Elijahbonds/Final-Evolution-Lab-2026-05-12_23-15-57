@@ -2,6 +2,14 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, fifteenth entry: Neck Press lights the neck and is for adults only; Leg Lift lights the abs
+
+Owner, 2026-12-29: both muscle labels, and Neck Press adults only (18+). In `scripts/library/ownerEntries.ts` and the two seed files. Neck Press: chest, shoulders, triceps -> neck. Leg Lift: glutes, hamstrings -> abs, still open
+to everyone. Under 18, or with no birth year, Neck Press is not in the search, the library page, today's plan, an import or a built program (the library's own `youthOk` rule, as for the other neck exercises).
+New test file `lib/library/ownerEntries.test.ts`. On this branch only.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, fourteenth entry: jumps leave the floor and land where they stand
 
 **What a player notices.** In the jumps the pushing foot leaves from its spot and the landing foot comes down on its own; before, both were dragged along the floor. Lateral bound 67 -> 5 cm, split jump 15 -> 9, tuck jump 15 -> 11, star jump
@@ -65,7 +73,7 @@ crunch's words; it now lies down and raises both straight legs (new loop `ex_leg
 and lost its barbell, so no plan or search offers it as a press. The seed's photo link is dropped on both: it shows the other movement.
 
 **assumption:** the hand goes to the side of the head, one side at a time, 2 x 10 s (was 4 x 6-8 with a bar); the leg lift raises both legs together.
-**For the owner to decide (not changed, the muscles are the owner's):** Neck Press still lights the chest, shoulders and triceps, and Leg Lift the glutes and hamstrings. The like exercises already approved light the
+**Answered 2026-12-29, see the fifteenth entry.** Was: Neck Press still lights the chest, shoulders and triceps, and Leg Lift the glutes and hamstrings. The like exercises already approved light the
 neck, and the abs. Neck Press is also still open to young players, where the other neck exercises are adults only.
 
 **Changed tests (flag).** `search.test.ts` used Decline Reverse Crunch as its exercise with no demo (red on e8fb49948: it has one since the ninth entry); now Suspended Reverse Crunch, with one more check. `generator.test.ts`
