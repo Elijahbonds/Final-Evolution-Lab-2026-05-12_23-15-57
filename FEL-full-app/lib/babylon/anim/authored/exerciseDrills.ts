@@ -120,8 +120,10 @@ function decelThree(scene: Scene, sk: Skeleton): AnimationGroup | null {
       rel: CHEST, poles: bothDir(0.3, -1, -0.2), hipsY: -0.30, hipsX: sx(s, 0.16),
     };
   };
-  const steps = (t0: number): ExKey[] => [0, 1, 2, 3].map((i) => at(fast(i % 2 ? 'Right' : 'Left'), t0 + i * 0.16));
-  return run(scene, sk, 'ex_decel_three', 3.2, [...steps(0), at(plant('Right'), 0.7, true), at(plant('Right'), 1.45, true), ...steps(1.6), at(plant('Left'), 2.3, true), at(plant('Left'), 3.06, true)]);
+  // the plant's foot is carried out over its mark and set down on it, and picked up off it again (it slid half a metre there and back along the floor)
+  const carry = (s: Side, x: number): Pose => { const o = other(s), p = plant(s); return { ...p, bones: { ...p.bones, Hips: [14, sx(s, -4), 0], [`${s}Foot`]: [4, 0, 0], [`${o}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, x), ANKLE + 0.13, 0.08], [o]: [sx(o, 0.08), ANKLE, 0.04] } as Pair, hipsY: -0.08, hipsX: sx(s, 0.02) }; };
+  const half = (t: number, s: Side): ExKey[] => { const o = other(s); return [at(carry(o, 0.26), t), at(fast(s), t + 0.2), at(fast(o), t + 0.38), at(carry(s, 0.36), t + 0.56), at(plant(s), t + 0.74, true), at(plant(s), t + 1.42, true)]; };
+  return run(scene, sk, 'ex_decel_three', 3.2, [...half(0, 'Right'), ...half(1.6, 'Left')]);
 }
 
 // ── travelling a few steps (the T in two metres, the approach's two steps) ──────────────────────────────────────────

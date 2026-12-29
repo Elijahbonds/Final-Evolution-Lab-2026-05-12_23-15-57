@@ -2,6 +2,19 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, seventeenth entry: the stops, and arms that swing across from the legs
+
+**What a player notices.** In the sprint start and the decel to stick the arm in front was on the same side as the leg in front; nobody runs like that. Now it is the arm across from it, in the jump stop too. The steps of all three push off
+their own spots: decel to stick 16 -> 8 cm of slide, jump stop 16 -> 5. The three-step decel carries the planting foot out and sets it down: 46 -> 12 cm, nothing through the floor (18 cm before), no sideways knee, no arm whip.
+
+**How.** One shared running step in two keys (`exerciseSignature.ts` stepDown, stepOff). The three-step decel is back on the floor-contact pass (`exerciseKeep.ts` 203 -> 202).
+**Lists:** form 345 (three lines down), motion 61 -> 60. Nothing raised, nothing added.
+**New test file:** `lib/babylon/anim/authored/exerciseRun.test.ts` (3): the hand in front is across from the foot in front. It fails with the old arms. No existing test file was edited.
+**Tuned numbers, from -> to (flag):** decel to stick lands at 1.15 -> 1.46 s, jump stop 1.08 -> 1.48 s, the three-step decel's plant 0.70 -> 0.74 s.
+**Rules from here (owner's coordinator, 2026-12-29):** no merges into this branch either; new features ship off; existing test files stay as they are.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, sixteenth entry: the sprint start, the approach jumps, and 21 loops back on the floor-contact pass
 
 **What a player notices.** The two-point start's drive steps push off their own spots (a foot was dragged 57 cm and went 14 cm through the floor: 7 cm and none now). The two-step approach jump: 29 -> 8 cm of slide, no jerk; the three-step
@@ -11,7 +24,7 @@
 **Lists:** form 351 -> 345, motion 61. Nothing raised, nothing added.
 **Tuned numbers, from -> to (flag):** the two-point start's last drive step lands at 1.35 -> 1.46 s.
 
-**Sha:** d673ae881. **CI:** running; result to follow here.
+**Sha:** d673ae881. **CI:** all green on 08e0b6fb2, the build included.
 
 ## 2026-12-29, fifteenth entry: Neck Press lights the neck and is for adults only; Leg Lift lights the abs
 
@@ -19,7 +32,7 @@ Owner, 2026-12-29: both muscle labels, and Neck Press adults only (18+). In `scr
 to everyone. Under 18, or with no birth year, Neck Press is not in the search, the library page, today's plan, an import or a built program (the library's own `youthOk` rule, as for the other neck exercises).
 New test file `lib/library/ownerEntries.test.ts`. On this branch only.
 
-**Sha:** 1a4fa5c12. **CI:** running; result to follow here.
+**Sha:** 1a4fa5c12. **CI:** all green on 4f68f2e24, the build included.
 
 ## 2026-12-29, fourteenth entry: jumps leave the floor and land where they stand
 
@@ -30,7 +43,7 @@ adduction 30 -> 15, abduction 24 -> 22.
 **Lists:** form 354 -> 351, motion 62 -> 61 (the lateral skip). Nothing raised, nothing added.
 **Tuned numbers, from -> to (flag):** the lateral bound's hips at the top of the flight 6 -> 26 cm over standing (it was a slide, now it is a bound); the lateral skip's 10 -> 14 cm.
 
-**Sha:** 0b8d97133. **CI:** running; result to follow here.
+**Sha:** 0b8d97133. **CI:** all green on 84968687b, the build included.
 
 ## 2026-12-29, thirteenth entry: 13 demos repaired, 10 much better
 

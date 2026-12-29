@@ -261,17 +261,21 @@ function hipAirplane(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const p = (open: number): Pose => ({ bones: { Hips: [58, -open * 34, 0], Spine: [2, open * 6, 0], Neck: [-28, 0, 0], RightUpLeg: [-14, 0, 0], RightLeg: [60, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-0.10, ANKLE, 0.06] }, kneePoles: { Left: [0, 0, 1] }, rel: { Left: [0.05, -0.50, 0.02] }, handsAt: { Right: [dowel[0], 0.78, dowel[2]] }, poles: bothDir(0.5, -0.6, -0.3), hipsY: -0.08, hipsZ: -0.06 });
   return run(scene, sk, 'ex_hip_airplane', 3.0, [at(p(0), 0, true), at(p(1), 1.1, true), at(p(1), 1.5, true), at(p(0), 2.6, true)], true);
 }
+// each step in two keys, both feet on their own marks: down under the body with the other knee coming through, then long behind it off the toes (keyed by
+// one foot at a time, the other was dragged half a metre along the floor and through it)
+/** The arms of a running step: long behind it (`off`) the arm of the pushing side is in front, against the knee that comes through; under the body they pass. */
+const stepArms = (s: Side, off: boolean): Pose => {
+  const o = other(s), fwd = (k: Side): V3 => [sx(k, -0.02), -0.17, 0.26], back = (k: Side): V3 => [sx(k, 0.04), -0.38, -0.22], by = (k: Side, z: number): V3 => [sx(k, 0.07), -0.38, z];
+  return { rel: (off ? { [s]: fwd(s), [o]: back(o) } : { [s]: by(s, 0.06), [o]: by(o, 0.10) }) as Pair, poles: bothDir(0.25, -0.6, -0.7) };
+};
+export const stepDown = (s: Side, z: number, high = 0.18, behind = 0.22): Pose => { const o = other(s); return { bones: { Hips: [30, 0, 0], Spine: [4, 0, 0], Neck: [-16, 0, 0], [`${o}Foot`]: [20, 0, 0], [`${s}Foot`]: [-16, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.11), ANKLE, z], [o]: [sx(o, 0.11), ANKLE + high, z - behind] } as Pair, kneePoles: bothDir(0.1, 0, 1), ...stepArms(s, false), hipsY: -0.12, hipsZ: z + 0.04 }; };
+export const stepOff = (s: Side, z: number): Pose => { const o = other(s); return { bones: { Hips: [32, 0, 0], Spine: [4, 0, 0], Neck: [-18, 0, 0], [`${s}Foot`]: [30, 0, 0], [`${o}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.11), ANKLE + 0.09, z], [o]: [sx(o, 0.11), ANKLE + 0.18, z + 0.40] } as Pair, kneePoles: bothDir(0.1, 0, 1), ...stepArms(s, true), hipsY: -0.08, hipsZ: z + 0.32 }; };
 /** ex_two_point_start — the two-point stance (the left foot forward, the weight on it, the trunk leaning, the right arm
  *  forward), then the drive: three hard, low steps out; walk back. */
 function twoPointStart(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const set: Pose = { bones: { Hips: [36, 0, 0], Spine: [6, 0, 0], Neck: [-20, 0, 0], RightFoot: [20, 0, 0], LeftFoot: [-14, 0, 0] }, feet: { Left: [-0.12, ANKLE, 0.20], Right: [0.12, ANKLE + 0.06, -0.24] }, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.02, -0.40, -0.18], Right: [-0.02, -0.18, 0.26] }, poles: bothDir(0.2, -0.6, -0.6), hipsY: -0.18, hipsZ: -0.02 };
-  // each step in two keys, both feet on their own marks: down under the body with the other knee coming through, then long behind it off the toes (keyed by
-  // one foot at a time, the other was dragged half a metre along the floor and through it)
-  const arms = (s: Side): Pose => { const o = other(s); return { rel: { [s]: [sx(s, 0.02), -0.40, -0.18], [o]: [sx(o, -0.02), -0.16, 0.26] } as Pair, poles: bothDir(0.2, -0.6, -0.6) }; };
-  const down = (s: Side, z: number): Pose => { const o = other(s); return { bones: { Hips: [30, 0, 0], Spine: [4, 0, 0], Neck: [-16, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.11), ANKLE, z], [o]: [sx(o, 0.11), ANKLE + 0.18, z - 0.22] } as Pair, kneePoles: bothDir(0.1, 0, 1), ...arms(s), hipsY: -0.12, hipsZ: z + 0.04 }; };
-  const off = (s: Side, z: number): Pose => { const o = other(s); return { bones: { Hips: [32, 0, 0], Spine: [4, 0, 0], Neck: [-18, 0, 0], [`${s}Foot`]: [30, 0, 0], [`${o}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, 0.11), ANKLE + 0.09, z], [o]: [sx(o, 0.11), ANKLE + 0.18, z + 0.40] } as Pair, kneePoles: bothDir(0.1, 0, 1), ...arms(s), hipsY: -0.08, hipsZ: z + 0.32 }; };
   return run(scene, sk, 'ex_two_point_start', 5.2, [
-    at(set, 0, true), at(set, 0.6, true), at(off('Left', 0.20), 0.88), at(down('Right', 0.62), 1.07), at(off('Right', 0.62), 1.27), at(down('Left', 1.10), 1.46), at(STANDING(1.10), 1.9, true),
+    at(set, 0, true), at(set, 0.6, true), at(stepOff('Left', 0.20), 0.88), at(stepDown('Right', 0.62), 1.07), at(stepOff('Right', 0.62), 1.27), at(stepDown('Left', 1.10), 1.46), at(STANDING(1.10), 1.9, true),
     ...walkBack(1.10, 1.9, 0.38, 0.4), at(set, 4.9, true),
   ]);
 }
@@ -308,33 +312,37 @@ export function runStep(s: Side, z: number, oz: number): Pose {
 }
 /** The stick: a wide two-foot athletic stance, hips back and low, the chest over the knees, held. */
 export const STICK = (z: number): Pose => ({ bones: { Hips: [30, 0, 0], Spine: [8, 0, 0], Neck: [-16, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-22, 0, 0] }, feet: both(0.24, ANKLE, z), kneePoles: bothDir(0.25, 0, 1), rel: { Left: [-0.06, -0.24, 0.30], Right: [0.06, -0.24, 0.30] }, poles: bothDir(0.3, -1, 0), hipsY: -0.30, hipsZ: z - 0.14 });
+/** Standing up out of the stick, the feet where they landed; and the stick's first foot down, the other still coming. */
+const wide = (z: number): Pose => ({ ...STANDING(z), feet: both(0.24, ANKLE, z), kneePoles: bothDir(0.2, 0, 1), hipsY: -0.03 });
+const firstFoot = (z: number): Pose => ({ ...STICK(z), bones: { ...STICK(z).bones, Hips: [14, 0, 0], RightFoot: [-26, 0, 0], LeftFoot: [6, 0, 0] }, feet: { Left: [-0.20, ANKLE + 0.12, z - 0.24], Right: [0.24, ANKLE + 0.035, z] }, hipsY: -0.14, hipsZ: z - 0.30 });
 /** ex_decel_stick (decel to stick) — three quick running steps, then the brake: the feet land wide, the hips drop back and
  *  the stick is held; walk back. */
 function decelStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const z0 = -0.50;
   return run(scene, sk, 'ex_decel_stick', 4.8, [
-    at(STANDING(z0), 0, true), at(runStep('Right', z0 + 0.40, z0), 0.4), at(runStep('Left', z0 + 0.85, z0 + 0.40), 0.65), at(runStep('Right', z0 + 1.25, z0 + 0.85), 0.9),
-    at(STICK(z0 + 1.45), 1.15, true), at(STICK(z0 + 1.45), 1.9, true), at(STANDING(z0 + 1.45), 2.3, true),
-    ...walkBack2(z0 + 1.45, z0, 2.3),
+    at(STANDING(z0), 0, true), at({ ...STANDING(z0), bones: { ...STAND, Hips: [12, 0, 0], RightFoot: [6, 0, 0] }, feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE + 0.05, z0 + 0.01] }, hipsY: -0.05, hipsZ: z0 + 0.04 }, 0.2), at(stepOff('Left', z0), 0.42), at(stepDown('Right', z0 + 0.42), 0.55), at(stepOff('Right', z0 + 0.42), 0.73), at(stepDown('Left', z0 + 0.86), 0.9), at(stepOff('Left', z0 + 0.86), 1.07), at(firstFoot(z0 + 1.45), 1.24),
+    at(STICK(z0 + 1.45), 1.46, true), at(STICK(z0 + 1.45), 2.1, true), at(wide(z0 + 1.45), 2.45, true),
+    ...walkBack2(z0 + 1.45, z0, 2.45, true),
   ]);
 }
 /** ex_jump_stop — two running steps, a low hop off one foot, landing on BOTH feet at once in the athletic stance (the
  *  basketball jump stop), held; walk back. */
 function jumpStop(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const z0 = -0.40;
-  const hop: Pose = { bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], ...legs(-24, 40), LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [-0.02, -0.26, 0.26], Right: [0.02, -0.26, 0.26] }, poles: bothDir(0.3, -1, 0), hipsY: 0.06, hipsZ: z0 + 1.0 };
+  const hop: Pose = { bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], ...legs(-24, 40), LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [-0.02, -0.26, 0.26], Right: [0.02, -0.26, 0.26] }, poles: bothDir(0.3, -1, 0), feet: { Left: [-0.18, ANKLE + 0.20, z0 + 1.03], Right: [0.18, ANKLE + 0.18, z0 + 1.06] }, kneePoles: bothDir(0.2, 0, 1), hipsY: 0.04, hipsZ: z0 + 1.02 };
   return run(scene, sk, 'ex_jump_stop', 4.6, [
-    at(STANDING(z0), 0, true), at(runStep('Right', z0 + 0.40, z0), 0.4), at(runStep('Left', z0 + 0.85, z0 + 0.40), 0.65), at(hop, 0.88), at(STICK(z0 + 1.20), 1.08, true), at(STICK(z0 + 1.20), 1.8, true), at(STANDING(z0 + 1.20), 2.2, true),
-    ...walkBack2(z0 + 1.20, z0, 2.2),
+    at(STANDING(z0), 0, true), at({ ...STANDING(z0), bones: { ...STAND, Hips: [12, 0, 0], RightFoot: [6, 0, 0] }, feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE + 0.05, z0 + 0.01] }, hipsY: -0.05, hipsZ: z0 + 0.04 }, 0.2), at(stepOff('Left', z0), 0.42), at(stepDown('Right', z0 + 0.42, 0.13, 0.16), 0.55), at(stepOff('Right', z0 + 0.42), 0.73), at(stepDown('Left', z0 + 0.84, 0.13, 0.16), 0.9), at({ ...stepDown('Left', z0 + 0.84, 0.13, 0.16), bones: { ...stepDown('Left', 0).bones, Hips: [20, 0, 0], LeftFoot: [14, 0, 0], RightFoot: [6, 0, 0] }, feet: { Left: [-0.12, ANKLE + 0.09, z0 + 0.84], Right: [0.14, ANKLE + 0.22, z0 + 0.92] }, hipsY: -0.02, hipsZ: z0 + 0.94 }, 1.03), at(hop, 1.16), at({ ...STICK(z0 + 1.24), bones: { ...STICK(z0 + 1.24).bones, Hips: [18, 0, 0] }, feet: both(0.24, ANKLE + 0.045, z0 + 1.24), hipsY: -0.12, hipsZ: z0 + 1.14 }, 1.32), at(STICK(z0 + 1.24), 1.48, true), at(STICK(z0 + 1.24), 2.1, true), at(wide(z0 + 1.24), 2.45, true),
+    ...walkBack2(z0 + 1.24, z0, 2.45, true),
   ]);
 }
 /** Walk from z1 back to z0 in short steps, ending standing at z0 (closing the loop). */
-function walkBack2(z1: number, z0: number, t0: number): ExKey[] {
+function walkBack2(z1: number, z0: number, t0: number, fromWide = false): ExKey[] {   // `fromWide`: out of the stick's stance, each foot leaves it as it steps
   const keys: ExKey[] = [];
   const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.4));
   for (let i = 1; i <= n; i++) {
     const zf = z1 + ((z0 - z1) * i) / n, zp = z1 + ((z0 - z1) * (i - 1)) / n;
-    keys.push(at(STANDING(zf, 0, 0, zf, zp), t0 + (i - 0.5) * 0.45), at(STANDING(zf), t0 + i * 0.45, i === n));
+    const half: Pose = { ...STANDING(zf, 0, 0, zf, zp), ...(fromWide ? { hipsY: -0.045 } : {}) };
+    keys.push(at(fromWide && i === 1 ? { ...half, feet: { ...half.feet, Right: [0.24, ANKLE, zp] } } : half, t0 + (i - 0.5) * 0.45), at(fromWide && i < n ? { ...STANDING(zf), hipsY: -0.04 } : STANDING(zf), t0 + i * 0.45, i === n));
   }
   return keys;
 }

@@ -31,7 +31,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_rope_highknee: { fails: ['pop'], why: 'pop 4.0 m/s (x2.7) at RightLeg@28. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_fast_leg: { fails: ['pop'], why: 'pop 3.7 m/s (x4.0) at RightForeArm@12. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
-  ex_jump_stop: { fails: ['pop'], why: 'pop 3.4 m/s (x2.5) at LeftLeg@84. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_rip_through: { fails: ['pop'], why: 'pop 3.2 m/s (x3.2) at LeftHand@12. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
@@ -93,4 +92,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 61;
+export const KNOWN_FAILING_CEILING = 60;

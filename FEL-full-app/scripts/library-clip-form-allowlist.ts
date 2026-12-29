@@ -4,7 +4,7 @@
 export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop' | 'over' | 'flip' | 'jerk' | 'kick';
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
-export const KEEP_CEILING = 203;
+export const KEEP_CEILING = 202;
 export const FORM_CEILING = 345;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
@@ -232,7 +232,7 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_spiderman_pushup: { footSlide: 0.088 },
   ex_jump_hands_hips: { footSlide: 0.064 },
   ex_wall_march: { footSlide: 0.063, jerk: 25.067 },
-  ex_decel_three: { footSlide: 0.464, sink: 0.186, over: 16.296, flip: 31.979, jerk: 26.986, kick: 0.328 },
+  ex_decel_three: { footSlide: 0.119 },
   ex_t_drill: { footSlide: 0.683, jerk: 24.227 },
   ex_wake_up: { footSlide: 0.067 },
   ex_approach_one: { footSlide: 0.103, over: 11.749 },
@@ -244,8 +244,8 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_sl_hop_stick: { footSlide: 0.101 },
   ex_lateral_hop_stick: { footSlide: 0.231 },
   ex_two_point_start: { footSlide: 0.067, floatSec: 0.767 },
-  ex_decel_stick: { footSlide: 0.158, jerk: 21.983 },
-  ex_jump_stop: { footSlide: 0.157, over: 10.416 },
+  ex_decel_stick: { footSlide: 0.078 },
+  ex_jump_stop: { footSlide: 0.054 },
   ex_lateral_skip: { footSlide: 0.131 },
   ex_copenhagen_knee: { prop: 0.104 },
   ex_copenhagen_raise_knee: { sink: 0.231, prop: 0.101 },
