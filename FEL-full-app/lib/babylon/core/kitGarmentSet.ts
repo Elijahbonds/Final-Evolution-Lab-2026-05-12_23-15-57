@@ -33,7 +33,7 @@ import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
 import { lastTierDecision } from '../scene/graphicsSetting';
-import { clothTailoredOn, dressTailored, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
+import { clothGiOn, clothTailoredOn, dressTailored, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -87,7 +87,7 @@ export interface SetGarment {
   fabric?: SetFabricMaps;
   /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
   /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
-  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number];
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean;
     /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
@@ -288,7 +288,7 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
 }
 
 /** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
-const tailoredFor = (url: string, modeId?: string | null): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; const own = u ? uniformSetUrl(url, kitBodyOf(url), modeId) : null; return u ? (own ? [u, own] : [u]) : []; };
+const tailoredFor = (url: string, modeId?: string | null): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? (clothGiOn(modeId) ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; const own = u ? uniformSetUrl(url, kitBodyOf(url), modeId) ?? (clothGiOn(modeId) ? giSetUrl(url, kitBodyOf(url)) : null) : null; return u ? (own ? [u, own] : [u]) : []; };
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);

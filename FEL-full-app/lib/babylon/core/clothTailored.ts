@@ -5,7 +5,7 @@
 // distance off the skin. So nothing the game does at load to rescue the old ones may touch them: no lift, no edge flare, no waistband
 // fit, no inseam shade, no made-up weave, no depth offset. This file says which set a body takes, which mesh wears one, and puts its
 // pictures on. One set per body for computers, a lighter one (fewer triangles, half-size pictures) for phones and far copies.
-import { PBRMaterial, Texture } from '@babylonjs/core';
+import { Color3, PBRMaterial, Texture } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, BaseTexture, IndicesArray, Mesh, Scene } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
@@ -16,6 +16,10 @@ import { foldsOn } from './clothFolds';
 export const CLOTH_TAILORED = 1;
 export const clothTailoredOn = (): boolean => (urlLook('art.clothTailored') ?? feel('art.clothTailored', CLOTH_TAILORED)) >= 0.5;
 
+/** art.clothKnit: 1 = computers draw the weave at its true size and the folds that answer the arms and the hips (clothFolds.ts); 0 = the standing folds alone, which is what has been on the screen: the numbers of
+ *  that shader never reached it until 2026-12-29 (shipped: off until the owner has seen it). */
+export const CLOTH_KNIT = 0;
+export const clothKnitOn = (): boolean => (urlLook('art.clothKnit') ?? feel('art.clothKnit', CLOTH_KNIT)) >= 0.5;
 /** Pure: the tailored set a kit body file takes: the phone's for a phone file and for the first far copy (the farther ones keep what they have: a few hundred triangles). Quality-phase copies of a body (another
  *  silhouette, another fabric) keep the clothes made for them: null. */
 export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): string | null {
@@ -29,12 +33,22 @@ export function uniformSetUrl(url: string, body: 'male' | 'female' | null, modeI
   const own = modeId && UNIFORM_MODES.has(modeId) ? tailoredSetUrl(url, body) : null;
   return own ? own.replace('.tailored', '.uniforms.tailored') : null;
 }
+/** art.clothGi: 1 = both fighters of the karate match wear a gi from the tailor (gi.py); 0 = a T-shirt and court shorts, as before (shipped: off until the owner has seen it). */
+export const CLOTH_GI = 0;
+/** The one mode that fetches and wears it. Karate Endless (mode id `karate`) is not in here and stays as it is. */
+export const GI_MODES: ReadonlySet<string> = new Set(['karate-vs']);
+export const clothGiOn = (modeId: string | null | undefined): boolean => !!modeId && GI_MODES.has(modeId) && clothTailoredOn() && (urlLook('art.clothGi') ?? feel('art.clothGi', CLOTH_GI)) >= 0.5;
+/** Pure: the gi for a kit body, beside its tailored set. */
+export function giSetUrl(url: string, body: 'male' | 'female' | null): string | null { return tailoredSetUrl(url, body)?.replace('.tailored', '.gi.tailored') ?? null; }
 /** Pure: the carried set of a rival (scripts/avatar/tailor/carry.py): the light one on phones and for its first far copy; the farther copies keep
  *  their own few triangles. Null for any other file. */
 export function rivalSetUrl(url: string, phone: boolean): string | null {
   const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
   return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
+/** Pure: a rival's gi: the six of the karate cast have one (gi.py --rivals); a body without a set keeps its clothes. */
+export const rivalGiUrl = (url: string, phone: boolean): string | null => { const u = rivalSetUrl(url, phone); return u && GI_CAST.has(/rivals\/([a-z]+)/.exec(url)![1]) ? u.replace('.tailored', '.gi.tailored') : null; };
+export const GI_CAST: ReadonlySet<string> = new Set(['grit', 'blaze', 'rook', 'nyx', 'zeal', 'orbit']);
 /** Does this mesh wear a garment of the tailor's? */
 export const isTailored = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: unknown } | null | undefined)?.felTailored;
 
@@ -78,8 +92,9 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
       mat.invertNormalMapX = !scene.useRightHandedSystem; mat.invertNormalMapY = scene.useRightHandedSystem;
     }
     // computers: the weave at its true size and folds that answer the arms and the hips (the phone's set has no fold picture)
-    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false));
+    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false)).isEnabled = clothKnitOn();
     else if (!g.fabric.normal) mat.bumpTexture = null;
+    if (g.tailored.dyed) mat.albedoColor = Color3.White();   // the cloth has its own colour, trousers too (a rival's shorts are tinted dark)
     mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
     letGo(container, before);
   }

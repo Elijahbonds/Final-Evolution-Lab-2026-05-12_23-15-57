@@ -1,5 +1,46 @@
 # cloth-bar: notes
 
+## 2026-12-29, fifth entry: sway, raised sleeves, the karate gi, all switched OFF
+
+**DONE, on `lane/cloth-bar` only.** Four new switches, every one 0. With them at 0 the game looks as it did. Pictures: `cloth-bar-film/3-raised-sleeves-sway-and-knit.jpg`, `5-karate-gi.jpg` (they replace the two sheets of the finished bodies).
+
+| Switch | At 1 | Seen in the running game |
+|---|---|---|
+| `art.clothGi` | The one-on-one karate match: both fighters in a wrap jacket with stitched lapels, loose trousers and a tied belt. White on the player unless they picked a colour, red on the rival | Him and her, phone and computer, in play |
+| `art.clothMove` | A shirt's hem and the shorts trail the hips, each sleeve trails its own arm. Outward only | Close up at rest and held at the largest lag; twelve seconds of 1v1 |
+| `art.clothArms` | The web of cloth between a raised arm and the flank is drawn in | Him and her, arms up, one arm up, a jumper, on a phone |
+| `art.clothKnit` | Computers: the mesh of a jersey and the rib of a T-shirt at true size, and folds that answer a crouch and raised arms | Jersey: standing, close, crouched |
+
+**Two faults found on the way**
+
+1. **The knit and the live folds never worked.** They were built with `art.clothTailored` and on with it, but Babylon calls a plugin's per-draw bind only if it asks for it, and mine did not: the shader ran with every number at 0, and
+divided by one of them. This machine shrugs that off; a real graphics card may draw black. **`lane/closet-clothes` has the same code** (it merged `952c3d80`); `main` and `lane/finish-release` do not have it. Now the shader does
+not run with the switch at 0, and works at 1. That is a change to something the owner had approved from pictures without it, hence the switch.
+2. **`art.clothSway` never moved anything**, for the same reason. It does now, if somebody turns it on (still 0, not filmed). A new test holds every such plugin to it (`pluginHardBind.test.ts`).
+
+**Cost on the phone rig** (upright, worst frame of 4 s, off against on)
+
+| | our work, typical / slow frame | draws | active meshes | pictures |
+|---|---|---|---|---|
+| 1v1, sleeves and sway | 10.5 / 15.8 → 9.9 / 14.3 ms | 88 → 89 | 47 → 48 | 135 → 135 MB |
+| 3v3, sleeves and sway | 15.1 / 22.4 → 16.0 / 25.9 ms | 178 → 179 | 71 → 76 | 168 → 168 MB |
+| Karate match, the gi | 7.4 / 10.3 → 7.1 / 9.8 ms | 92 → 92 | 47 → 46 | 114 → 113 MB |
+
+One run each, so a millisecond is noise. In 3v3 a shirt that changes shape can no longer share a mesh with the hair and shoes: look at that row's limit before switching `art.clothArms` on there.
+
+**Numbers I chose** (assumption: all by eye): sway 17 cm of a shirt and 14 cm of shorts, at most 4 cm at the hem and 2.8 cm at a sleeve; sleeves drawn in from 35 to 115 degrees of arm (a jersey 70 to 150); the gi's red `#b3243a`.
+
+**Tests:** 39,081 unit tests, all 240 suites that run here (11 more need a database), types clean. No existing test file was edited; new: `clothArms`, `clothMove`, `clothGi`, `pluginHardBind`.
+
+**For other lanes**
+
+- The karate cast in `athleteRoster.ts` is listed under `karate_vs`, but the match calls itself `karate-vs`: it has been drawing its rival from all 24. With the gi on it uses the cast of six, who have a gi. Off, I left it as it was.
+- Karate Endless: no file touched, and a test holds that the gi never reaches it.
+
+**Not right yet:** the raised sleeve is better, not solved: the furthest cloth hangs 4 to 7 cm off the arm on a phone where it hung 6 to 12, on a computer 6 to 9 where it hung 7 to 11. A far opponent on a phone keeps the old sleeve. The rival's
+red is dark in the dojo's light. Both fighters keep their shoes: bare feet would need the shoe slot to allow none. A player who has picked clothes in the Closet keeps them in the match. The outline and the shadow draw the hem at rest.
+**Not checked:** a real phone; the gi against each of the six rivals (their files are tested, one was filmed on a phone and one on a computer); `art.clothKnit` on the woman and on T-shirts.
+
 ## 2026-12-29, fourth entry: the new clothes are switched on
 
 `art.clothTailored` ships **1** (the owner's yes, `docs/OWNER-DECISIONS.md`): `952c3d80` and the pictures after it. **DONE.** Jersey, T-shirt and shorts for him, her and the 24 rivals; football and baseball shirts for him and her. How to make more: **`docs/TAILOR.md`**.
