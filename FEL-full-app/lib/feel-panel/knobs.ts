@@ -5315,14 +5315,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
-    id: 'combat.modeStrikesV1', label: 'Horde, versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeStrikesV1', label: 'Versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_STRIKES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In the horde, versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush.',
+    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush. Karate Endless is locked and stays as it was.',
   },
   {
-    id: 'combat.modeDodgesV1', label: 'Horde, versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeDodgesV1', label: 'Versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_DODGES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are.',
+    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are. Karate Endless is locked and stays as it was.',
   },
   {
     id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
@@ -6199,7 +6199,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
     hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
   },
-  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): on by the owner after the films, 2026-12-29; lockFeet waits at 0 for its clips ──
+  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): on by the owner after the films, 2026-12-29; lockFeet waits at 0 for its clips, hordeTurns stays 0 because Karate Endless is locked ──
   {
     id: 'combat.lockAim', group: 'Combat · lock and crowds', label: 'Lock-on: goes where you point and at who is about to strike, passes on after a knock-out, helps spells aim (1) / as before (0)',
     min: 0, max: 1, step: 1, def: 1, unit: '',
@@ -6237,7 +6237,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = a small arrow on the side it comes from, with a sound from that side, while an enemy you cannot see winds up. 0 = no arrow.',
   },
   {
-    id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 1, min: 0, max: 1, step: 1, unit: '',
+    id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 0, min: 0, max: 1, step: 1, unit: '',
     hint: '1 = waiting fighters step back to a ring and circle, wind-ups start a beat apart, and one behind you shows a red arrow first. 0 = they press at arms length as before.',
   },
   // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28), the fight modes ON (owner, 2026-12-29) ──
