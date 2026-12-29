@@ -268,7 +268,7 @@ function wear(mat: PBRMaterial, p: HeroPaintPlugin, s: Shave, on: boolean): void
 const scalps = new Map<string, Uint8Array>(), SCALPS_MAX = 8;
 /** Paint a library cut's hairline, fade and partings into the skin under it (creator/hair/scalpPaint.ts), or take them off. */
 function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: HairSummary['skin']; beard: HairSummary['beardSkin'] } | { key: string; hood: true }; ink: readonly [number, number, number]; grain?: number; inkB?: readonly [number, number, number] } | null): void {
-  const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, c = mat instanceof PBRMaterial ? sheetOf(mat, phone)?.clean : null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
+  const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, s = mat instanceof PBRMaterial ? sheetOf(mat, phone) : null, c = s?.clean ?? s?.face ?? null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
   const H = on && fit ? headFieldOf(fit) : null; let t: RawTexture | null = null;
   if (on && fit && R && H && faces.length) {
     const size = SCALP_PX[phone ? 'mobile' : 'desktop'], key = `${on.got.key}|${size}`; let px = scalps.get(key);

@@ -44,6 +44,8 @@ describe.each(built)('%s', (k) => {
     for (const g of [desk, phone]) { expect(g.skins[0].joints).toHaveLength(22); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).not.toContain('faceRound'); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).toContain('eyeBlinkLeft'); expect(g.nodes.some((n) => n.name === 'Body_under')).toBe(false); }
     // (an empty print note threw at the spawn in a browser only, where a number is drawn: everyone fell back to today's body)
     for (const g of [desk, phone]) for (const m of g.materials) { const p = m.extras?.felDress?.print; expect(p === undefined || ['front', 'back', 'name'].every((n) => p[n]), m.name).toBe(true); }
+    // (without it a cut has no hairline and a beard no bed: skin showed between Tusk's hair cards, 2026-12-29)
+    const face = (g: Doc): unknown => g.materials.map((m) => (m.extras?.felDress as { face?: unknown } | undefined)?.face).find(Boolean); expect(face(desk)).toEqual({ rect: null }); expect(face(phone)).toEqual({ rect: [0, 0, 0.5, 0.7344] });
     expect(tris(desk)).toBeLessThanOrEqual(80000); expect(tris(phone)).toBeLessThanOrEqual(29062); expect(readFileSync(`${DIR}/${k}/${k}.mobile.glb`).length).toBeLessThanOrEqual(2236296);
   });
 });
