@@ -30,9 +30,10 @@ export function madeBallWay(rim: FloorPoint, bodies: readonly FloorPoint[], stra
 
 /** The modes' word: how the dunked ball leaves the net. `hung`: this dunk had a hang. The hips on the screen count (a hanging body is off its root). As before (NetExit) with the knob at 0, with nobody
  *  under the ring, and after today's own hang: that dunker comes down on the other side, where the ball passed 12 cm clear of him and this way would graze his leg (measured in the 1v1).
- *  With hoops.slamReach he hangs in front of the ring, on the court side, where the net's own drift goes: then the ball takes the other way too. */
+ *  With hoops.slamReach he hangs in front of the ring, on the court side, where the net's own drift goes, and his legs swing in under it:
+ *  then the ball goes as after a dunk nobody hung from, straight away from him and as fast. */
 export function madeBallExit(kind: NetExitKind, rim: FloorPoint, cast: readonly { skeleton: Skeleton; root: TransformNode }[], hung: boolean): { x: number; y: number; z: number } {
-  const v = netExitVelocity(kind); if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || inLockedMode() || (hung && !slamReach() && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
+  if (slamReach()) hung = false; const v = netExitVelocity(kind); if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || inLockedMode() || (hung && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
   const w = madeBallWay(rim, cast.map((c) => { const h = findBone(c.skeleton, 'Hips')?.getTransformNode(); if (!h) return c.root.position; h.computeWorldMatrix(true); return h.getAbsolutePosition(); }), !hung); if (!w) return v;
   const d = hung ? NET_EXIT_DRIFT[kind] : Math.max(NET_EXIT_DRIFT[kind], MADE_BALL_PLAIN_DRIFT); return { x: w.x * d, y: v.y, z: w.z * d };
 }
