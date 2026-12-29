@@ -16,15 +16,15 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 
 const BODY = '/models/candidates/fel-kit-male.mobile.glb';
 /** Every joint's matrix in the world over the clips a dunk plays, frame by frame, through the layers this lane puts on a body. */
-async function play(mode: string, on: 0 | 1): Promise<{ joints: number[]; clips: number; mounted: boolean }> {
+async function play(mode: string, on: 0 | 1, clips = /^dunk_(?!.*idle)/, scope = mode): Promise<{ joints: number[]; clips: number; mounted: boolean }> {
   resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('ui.cleanRigging', on); setFeelOverride('art.heroFloor', on);
   const engine = new NullEngine(), scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene); scene.metadata = { felModeId: mode };
   const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(`public${BODY}`).toString('base64'), scene, undefined, '.glb');
   gateContainerRig(c, BODY); c.addAllToScene(); c.animationGroups.forEach((g) => g.stop()); const sk = c.skeletons[0], root = c.rootNodes[0] as TransformNode;
-  registerAuthoredClips(new CharacterAnimator(scene, c.animationGroups), scene, sk, scopeForMode(mode));
+  registerAuthoredClips(new CharacterAnimator(scene, c.animationGroups), scene, sk, scopeForMode(scope));
   const nodes = sk.bones.map((b) => b.getTransformNode()!), bind = nodes.map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion!.clone() }));
   const layers = [mountCleanRigging(scene, root, c.meshes, sk, 0), mountCleanRigging(scene, root, c.meshes, sk, 0, { twist: false, soles: true })].filter((h) => !!h).slice(0, 1);
-  const groups = scene.animationGroups.filter((g) => /^dunk_(?!.*idle)/.test(g.name)).slice(0, 12), joints: number[] = [];
+  const groups = scene.animationGroups.filter((g) => clips.test(g.name)).slice(0, 12), joints: number[] = [];
   for (const g of groups) for (let i = 0; i <= 12; i++) {
     for (const { n, p, q } of bind) { n.position.copyFrom(p); n.rotationQuaternion!.copyFrom(q); }
     for (const t of g.targetedAnimations) { const v = t.animation.evaluate(g.from + ((g.to - g.from) * i) / 12), k = t.animation.targetProperty; if (k === 'position' || k === 'rotationQuaternion') t.target[k].copyFrom(v); }
@@ -43,6 +43,12 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     expect(on.joints.findIndex((v, i) => !Object.is(v, off.joints[i]))).toBe(-1);
   }, 60_000);
 
+  it('Karate Endless: every joint of its own moves is bit for bit where it is with the switches off, and the same moves in an open mode do shift', async () => {
+    const KARATE = /^(karate|kick|punch|fight|mma)_/, off = await play('karate', 0, KARATE), on = await play('karate', 1, KARATE), open = await play('', 1, KARATE, 'karate');
+    expect(off.clips).toBeGreaterThan(3); expect(on.mounted).toBe(false); expect(on.joints.length).toBe(off.joints.length); expect(on.joints.findIndex((v, i) => !Object.is(v, off.joints[i]))).toBe(-1);
+    expect(open.mounted).toBe(true); expect(open.joints.some((v, i) => Math.abs(v - off.joints[i]) > 0.005)).toBe(true);
+  }, 90_000);
+
   it('the same clips in another mode do move (so the check above can fail)', async () => {
     const off = await play('', 0), on = await play('', 1);
     expect(on.mounted).toBe(true); expect(on.joints.some((v, i) => Math.abs(v - off.joints[i]) > 0.005)).toBe(true);
@@ -51,7 +57,7 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
   it('the ball sits in the left hand as it did in a contest, and in the palm elsewhere', () => {
     resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('ui.cleanRigging', 1);
     const engine = new NullEngine(), scene = new Scene(engine), ball = MeshBuilder.CreateSphere('ball', {}, scene), right = palmOffsetOf(ball, 'RightHand').x;
-    for (const m of [...LOCKED_DUNK_MODES, 'physics_arena_soccer']) { scene.metadata = { felModeId: m }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(right); }
+    for (const m of [...LOCKED_DUNK_MODES, 'physics_arena_soccer', 'karate']) { scene.metadata = { felModeId: m }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(right); }
     scene.metadata = { felModeId: 'onevone' }; expect(palmOffsetOf(ball, 'LeftHand').x).toBe(-right); scene.dispose(); engine.dispose();
   });
 
@@ -63,10 +69,11 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     expect(load).toContain('(movesLocked(scene) ? withoutAnatomicalSculpt(u) : u)'); expect(load).toContain('const tiered = own('); expect(load).toContain('const plain = own(');
   });
 
-  it('the Physics Arena, which the owner froze, keeps its light on the bodies too; every one of its modes goes by such a name', () => {
+  it('the Physics Arena, which the owner froze, and Karate Endless, which is not to be touched, keep their light on the bodies too; every one of its modes goes by such a name', () => {
     resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('ui.stylizedShading', 1);
     const engine = new NullEngine(), scene = new Scene(engine), body = MeshBuilder.CreateBox('Body', {}, scene); body.material = new PBRMaterial('skin', scene);
     scene.metadata = { felModeId: 'physics_arena_3v3' }; expect(mountStylizedShading(scene, [body], BODY)).toBeNull();
+    scene.metadata = { felModeId: 'karate' }; expect(mountStylizedShading(scene, [body], BODY, true)).toBeNull(); expect(readFileSync('lib/babylon/modes/KarateEndlessMode.ts', 'utf8')).toContain("modeId: 'karate', mood");
     scene.metadata = { felModeId: 'onevone' }; expect(mountStylizedShading(scene, [body], BODY)).not.toBeNull(); scene.dispose(); engine.dispose();
     for (const f of readdirSync('lib/babylon/modes').filter((n) => /^PhysicsArena.*Mode\.ts$/.test(n))) { const src = readFileSync(`lib/babylon/modes/${f}`, 'utf8'), id = /modeId: (ARENA_[A-Z0-9_]*MODE_ID)/.exec(src)?.[1]; expect(id, f).toBeTruthy(); expect(src, f).toMatch(new RegExp(`export const ${id} = 'physics_arena`)); }
   });

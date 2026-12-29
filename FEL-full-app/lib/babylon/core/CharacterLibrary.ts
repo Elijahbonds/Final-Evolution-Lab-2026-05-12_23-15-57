@@ -32,6 +32,7 @@ import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
 import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn, withoutFabric } from './clothingFabricSwitch';
 import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCopy, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
+import { phoneLightTry } from './phoneLight';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
 import { movesLocked, heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
@@ -317,7 +318,7 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   // lane/art-on (ui.phoneFullBodies 0): on a phone outside the builder, only for a player whose look uses it (the look is already read by now: spawn asked which body).
   const light = lightBodies(scene);
   const look = light && faceMorphsOn() && role === 'player' ? await resolveIdentity().catch(() => null) : null;
-  // the owner's lock on the contest and the Physics Arena (cleanRiggingSwitch.movesLocked): the body as it is today, not its sculpted copy, whose resting joints are up to 0.002 mm off
+  // the owner's lock on the contest, the Physics Arena and Karate Endless (cleanRiggingSwitch.movesLocked): the body as it is today, not its sculpted copy, whose resting joints are up to 0.002 mm off
   const own = (u: string): string => (movesLocked(scene) ? withoutAnatomicalSculpt(u) : u);
   const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn()));
   // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
@@ -676,6 +677,7 @@ export const CharacterLibrary = {
 
     if (role === 'player') trackPlayerBody(scene, root);
     let art: ArtPlayersHandle | null = null;   // art-p1: the body's eyes, hair highlight and brows (artPlayersMount.ts; every knob 0 = nothing)
+    let gone = false;
     let stylized: StylizedShadingHandle | null = null;   // Quality Phase 2 #11: Option B skin/hair/fabric shading (ui.stylizedShading; 0 = off)
     let cleanRig: CleanRiggingHandle | null = null;   // Quality Phase 2 #12: floor-dip clamp & joint-volume stability (ui.cleanRigging; 0 = off)
     let muscleDef: MuscleDeformationHandle | null = null;   // Quality Phase 2 #64: pose-driven joint & muscle deformation (ui.muscleDeformation; 0 = off)
@@ -694,7 +696,7 @@ export const CharacterLibrary = {
         merge?.dispose();   // the parts back in every list they were in, before they go
         muscleDef?.dispose();
         cleanRig?.dispose();
-        stylized?.dispose();
+        gone = true; stylized?.dispose();
         art?.dispose();
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
@@ -753,6 +755,7 @@ export const CharacterLibrary = {
     art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt(), animator });   // players-cc0: + the animator (the face's effort and shout cue)
     // Quality Phase 2 item #11 (ui.stylizedShading): smooth skin shadow shapes, soft hair highlights, matte fabric and subtle rim separation on builder & coach bodies. Off: no-op.
     stylized = mountStylizedShading(scene, root.getChildMeshes(false), effectiveUrl);
+    if (!stylized) void phoneLightTry()?.then((may) => { if (may && !gone && !scene.isDisposed) stylized ??= mountStylizedShading(scene, root.getChildMeshes(false), effectiveUrl, true); });   // the owner's try on his own phone
     // Quality Phase 2 item #12 (ui.cleanRigging): floor-dip clamp + joint-volume twist guards. Off: no-op.
     // lane/art-on: neither on a finished body (art.heroOne, art.castOne, art.ownerOne): it has its own rig work and its own flexing (rigExtras.ts, scripts/avatar/rig-bar), measured without these.
     // lane/feet-floor (art.heroFloor): the floor is one place's for every body, so a finished one gets that part of it, by the points of its own shoes.

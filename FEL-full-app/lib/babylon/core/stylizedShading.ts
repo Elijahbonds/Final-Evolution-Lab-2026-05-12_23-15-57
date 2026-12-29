@@ -9,8 +9,8 @@ import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } fr
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, PBRMaterial, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { isBuilderBodyUrl, isCoachBodyUrl } from './heightSilhouetteSwitch';
 import { stylizedShadingOn } from './stylizedShadingSwitch';
-import { phoneFullBodiesOn } from './clothingFabricSwitch';
-import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
+import { phoneLightOn } from './phoneLight';
+import { looksLocked } from './cleanRiggingSwitch';
 
 export type ShadingSurfaceKind = 'skin' | 'hair' | 'fabric' | 'other';
 export type ShadingLightingMood = 'golden' | 'gym';
@@ -338,10 +338,11 @@ export function mountStylizedShading(
   scene: Scene,
   meshes: readonly AbstractMesh[],
   bodyUrl: string,
+  onPhone = phoneLightOn(),
 ): StylizedShadingHandle | null {
-  if (!stylizedShadingOn() || isFrozenArena(sceneModeId(scene))) return null;   // the Physics Arena keeps its look (the owner froze it)
-  // Computers only (ui.phoneFullBodies 0): on the emulated phone 3v3 was 6 percent slower with it, 10 on the slowest frames (three runs each, 2026-12-29), and a phone is never to be slower than it was
-  if ((scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && !phoneFullBodiesOn()) return null;
+  if (!stylizedShadingOn() || looksLocked(scene)) return null;   // the Physics Arena and Karate Endless keep their look (the owner)
+  // Computers only (ui.phoneLight 0; phoneLight.ts): on the emulated phone 3v3 was 6 percent slower with it, 10 on the slowest frames (three runs each, 2026-12-29), and a phone is never to be slower than it was
+  if ((scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && !onPhone) return null;
   if (!isBuilderBodyUrl(bodyUrl) && !isCoachBodyUrl(bodyUrl)) return null;
 
   const key = findKeyLight(scene);

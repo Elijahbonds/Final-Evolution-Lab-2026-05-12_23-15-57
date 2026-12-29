@@ -13,9 +13,14 @@ export function cleanRiggingOn(): boolean {
 /** The owner (2026-12-29): the Venice dunk and the Dunk Contest stay locked, "leave today's dunk as it is". No layer that moves a body is put on in these modes,
  *  whatever the switches say: every joint in a contest dunk is where it was before this lane. (assumption: the Dunk Duel is the same dunks, so it is locked too) */
 export const LOCKED_DUNK_MODES: readonly string[] = ['dunk', 'dunkduel'];
-/** Nor in the Physics Arena, which the owner froze ("Fixes only, no new features"): its bodies are moved by the simulation. */
+/** Two places the owner wants as they are in every way, the light on a body too: the Physics Arena ("Fixes only, no new features") and Karate Endless ("Leave
+ *  Karate Endless exactly as it is; don't touch it", 2026-12-29), whose id is `karate`. */
+export function looksLocked(scene: { metadata?: unknown }): boolean {
+  const id = sceneModeId(scene); return id === 'karate' || isFrozenArena(id);
+}
+/** No layer that moves a body, and no sculpted copy of one: the locked dunks and the two above. */
 export function movesLocked(scene: { metadata?: unknown }): boolean {
-  const id = sceneModeId(scene); return LOCKED_DUNK_MODES.includes(id ?? '') || isFrozenArena(id);
+  return LOCKED_DUNK_MODES.includes(sceneModeId(scene) ?? '') || looksLocked(scene);
 }
 
 /** art.heroFloor (lane/feet-floor, 2026-12-28): 1 = a finished body (art.heroOne, art.castOne, art.ownerOne) stands on the soles of its own shoes in every move, and
