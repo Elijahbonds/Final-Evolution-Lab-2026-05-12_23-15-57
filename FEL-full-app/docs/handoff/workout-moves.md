@@ -14,8 +14,8 @@ Jefferson squat: hands 7 to 9 cm lower and closer in, shoulders 10 degrees down,
 **Lists:** form 297, contact pass 196, motion 57: unchanged; none of the eleven is on them.
 **New test file:** `lib/library/barbellInHand.test.ts` (14). No existing test file edited. The probe `gear.ts` reads a long bar and a one-fist bar too; its limits are unchanged.
 **Seen on the real library screen (phone size):** nine of the eleven; the bent-over long bar row plays the same loop as the other row, the incline curl in stills only. The long bar's foot is past the edge of the round floor, and the landmine's runs out of the picture.
-**Checks here:** types clean; near tests 2,143 passed; all 241 headless suites green (11 more need a database and were skipped here), form 9, motion 14, gear 4 and library 30/30 among them. Full unit tests: still running; result to follow here.
-**Sha:** to follow. **CI:** not pushed (the owner asked for commits only).
+**Checks here:** types clean; near tests 2,143 passed; all 241 headless suites green (11 more need a database and were skipped here), form 9, motion 14, gear 4 and library 30/30 among them. Full unit tests: 39,152 passed, none failed, 72 skipped and 1 to do.
+**Sha:** a477e38c8. **CI:** not pushed (the owner asked for commits only).
 
 **Left of the 9:** bar rows lying on a bench (2: the bar meets the bench), Clean from Blocks, the kneeling jump (plates through the floor), the renegade row and the close push-up (hands on handles on the floor), the one-leg seated calf raise (weight on the knee),
 the lunge pass-through, the weighted sissy squat.
