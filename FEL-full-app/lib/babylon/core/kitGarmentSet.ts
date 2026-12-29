@@ -289,7 +289,14 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
 }
 
 /** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
-const tailoredFor = (url: string, modeId?: string | null): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? (clothGiOn(modeId) ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; const own = u ? uniformSetUrl(url, kitBodyOf(url), modeId) ?? (clothGiOn(modeId) ? giSetUrl(url, kitBodyOf(url)) : null) : null; return u ? (own ? [u, own] : [u]) : []; };
+const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; return u ? [u] : []; };
+/** lane/cloth-bar: and what one mode alone wears: football and baseball their shirts, the karate match its gi (art.clothGi; a rival's takes the place of the clothes above). `sets` is what tailoredFor gave, nothing in a
+ *  locked mode, and then nothing is added. */
+export function withModeSets(sets: readonly string[], url: string, modeId: string | null | undefined): string[] {
+  if (isLockedMode(modeId) || !clothTailoredOn()) return [...sets];
+  const gi = clothGiOn(modeId), rival = gi ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null, own = uniformSetUrl(url, kitBodyOf(url), modeId) ?? (gi ? giSetUrl(url, kitBodyOf(url)) : null);
+  return [...sets.filter((u) => !rival || !u.includes('/rivals/')), ...(rival ? [rival] : []), ...(own ? [own] : [])];
+}
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);
@@ -323,7 +330,7 @@ export function prefetchGarmentSets(url: string, knobs = garmentSetKnobs()): voi
 /** CharacterLibrary.loadContainer's hook: the sets this body takes under the knobs, applied to the container. Never throws.
  *  Each garment goes in on its own turn of the browser (yieldToBrowser), so no input waits behind the whole swap. */
 export async function loadGarmentSets(container: AssetContainer, url: string, knobs = garmentSetKnobs()): Promise<void> {
-  const urls = [...garmentSetsFor(url, knobs), ...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url, sceneModeId(container.scene)))];
+  const urls = withModeSets([...garmentSetsFor(url, knobs), ...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))], url, sceneModeId(container.scene));
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;
