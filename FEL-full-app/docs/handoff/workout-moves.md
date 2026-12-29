@@ -24,7 +24,7 @@ listed just over a limit (3.2 to 4.1 cm at a thigh or the head, and two bars tha
 **Lists:** form 371 -> 367 loops, contact pass left out 227 -> 224, motion 62.
 
 **Not checked:** phone frame time with the weights drawn (at most six small shapes, no texture, no file).
-**CI:** result to follow here.
+**Sha:** 55a6e7232, merged with lane/finish-release as c2bc71635. **CI:** running; result to follow here.
 
 ## 2026-12-29, seventh entry: merged with lane/finish-release; both lanes' loop repairs reconciled
 
