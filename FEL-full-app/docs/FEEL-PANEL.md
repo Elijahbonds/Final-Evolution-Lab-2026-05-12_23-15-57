@@ -5802,6 +5802,7 @@ record must be re-run (`PORT=3909 /home/user/wt/gate-run.sh 900 scripts/probes/c
 |---|---|---|
 | `city.veniceCull` | 1 | all of Venice while it is streamed in (before) |
 | `city.veniceBatch` | 1 | Venice's meshes as Venice builds them (needs the cull: it rides its look) |
+| `city.veniceFar` | 1 | each of Venice's small still things as its own mesh, and its watchers drawn to 360 m (needs the cull) |
 
 Flags:
 - No tuned number changed: `VENICE_HIDE_M` 360 and `VENICE_SHOW_M` 320 are as city-shell tuned them; no budget row moved.

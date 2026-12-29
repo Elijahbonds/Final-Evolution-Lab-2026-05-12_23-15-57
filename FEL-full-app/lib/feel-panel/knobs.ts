@@ -3850,6 +3850,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
     hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
   },
+  {
+    id: 'city.veniceFar', label: 'Lanternside: from the city, the small still things of Venice are drawn as one mesh, and its far watchers not at all (1) / each its own (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceFar.ts CITY_VENICE_FAR',
+    hint: 'The Commons looking back over Venice was at the city row on a phone (76 draws of 76). With 1, from the city (never in the park) the posts, poles, benches, bushes, low palms and the pier are one mesh once they are 80 m off, in the same places and colours, and the watchers of the courts, three pixels tall, are not drawn past 230 m. 0 = as before.',
+  },
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {

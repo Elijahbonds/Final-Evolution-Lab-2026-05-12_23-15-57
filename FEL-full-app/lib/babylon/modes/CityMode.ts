@@ -43,6 +43,7 @@ import { mountRooms, withRoomWorld, type RoomDoor, type RoomWorldHook, type Room
 import { cityHouseRoomsOn, houseRoomDoors } from '@/lib/adventure/city/cityHouseRooms';   // lane/city-finish: Evolution Hall's wings, the Nexus Classroom and Help Desk
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-cull (city.veniceCull): from the city, Venice's pieces the haze has taken are drawn by no camera
+import { cityVeniceFarOn } from '@/lib/adventure/city/cityVeniceFar';
 import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adventure/city/cityVeniceCull';
 // lane/city-c5 (phase 5, sports grounds and the fighting quarter): their doors (city.sports), their near-only mesh and rings, their rooms
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
@@ -275,7 +276,7 @@ export const CITY_EXTENSION: HubExtension = {
     if (quiet) view.setFar(!inPark(host.player.pos.x, host.player.pos.z));
     // lane/city-cull: outside the park, a piece of Venice whose nearest point is past VENICE_HIDE_M from the camera is not drawn (the
     // shell's own distance, per piece instead of the whole hub; cityVeniceCull). Off with the stream (the measuring control).
-    const cull = streamOn && cityVeniceCullOn() ? mountVeniceCull(ctx.scene, hub.root, VENICE_HIDE_M, cityVeniceBatchOn()) : null;   // and its one-mesh sets (city.veniceBatch)
+    const cull = streamOn && cityVeniceCullOn() ? mountVeniceCull(ctx.scene, hub.root, VENICE_HIDE_M, cityVeniceBatchOn(), cityVeniceFarOn()) : null;   // and its one-mesh sets (city.veniceBatch)
     // lane/city-c5: the sports places' near-only mesh and one-at-a-time rings (none unless city.sports; the far mesh is at its cap)
     const sportsDoors = citySportsDoors(doors);
     const sports = sportsDoors.length ? mountSportsView(ctx.scene, view.root, { tier, streamOn, doors: sportsDoors }) : null;
