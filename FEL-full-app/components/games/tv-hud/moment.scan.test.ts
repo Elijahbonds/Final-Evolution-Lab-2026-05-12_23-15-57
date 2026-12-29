@@ -114,11 +114,31 @@ describe('no host draws moment text outside the rule', () => {
     const stated = FILES.flatMap((f) => banners(code(read(f))).filter((t) => /\skind=/.test(t)).map((t) => `${f}: ${/text=\{[^}]*hud\.(\w+)/.exec(t)?.[1]} ${/kind="(\w+)"/.exec(t)?.[1]}`));
     expect(stated).toEqual(['timing-babylon.tsx: distance points', 'timing-babylon.tsx: dive call']);
   });
+  it('a host names itself to HudBanner only where MOMENT_THEIRS_IN lists it, and every listed line is still one the mode says', async () => {
+    const { MOMENT_THEIRS_IN } = await import('./moment');
+    const named = FILES.flatMap((f) => banners(code(read(f))).filter((t) => /\shost=/.test(t)).map((t) => `${f}: ${/\shost="(\w+)"/.exec(t)?.[1]}`));
+    expect(named).toEqual(['carnival-babylon.tsx: carnival', 'timing-babylon.tsx: timing']);
+    expect(Object.keys(MOMENT_THEIRS_IN).sort()).toEqual(['carnival', 'timing']);
+    /** where each listed line is said: the file, and the code around it that makes it the OTHER side's */
+    const SAID: Record<string, [string, RegExp][]> = {
+      carnival: [
+        ['../../lib/babylon/modes/carnivalEvents.ts', /else if \(saved\) \{[^\n]*banner\.flash\(ctx, 'SAVED!', 500\)/],
+        ['../../lib/babylon/modes/carnivalEvents.ts', /body\.beat\(SPORT_CLIP\.karateHitReact[^\n]*\n\s*banner\.flash\(ctx, 'HIT!', 400\)/],
+      ],
+      timing: [['../../lib/babylon/modes/precisionModes.ts', /resolveKick\(ctx, 'saved', 'PARRIED CLEAR — SAVED'\)/]],
+    };
+    for (const [host, lines] of Object.entries(MOMENT_THEIRS_IN)) {
+      expect(SAID[host]?.length, host).toBe(lines.length);
+      for (const [file, still] of SAID[host]) expect(read(file), `${host}: ${still}`).toMatch(still);
+    }
+    // the shoot-out's own SAVED! is the player's save (as the keeper): it must stay off the table
+    expect(read('../../lib/babylon/modes/precisionModes.ts')).toMatch(/if \(r\.saved\) \{ lastSaveBy = 'you';[^\n]*'SAVED!'/);
+  });
   it('HudBanner itself has no plate switch, and reads the kind from the words when none is stated', () => {
     const src = code(read('tv-hud/banner.tsx'));
     const fn = src.slice(src.indexOf('export function HudBanner('), src.indexOf('export function HudLine('));
     expect(fn).not.toMatch(/\bplate\b/);
-    expect(fn).toContain('const as: HudMomentKind = kind ?? momentKind(call);');
+    expect(fn).toContain('const as: HudMomentKind = kind ?? momentKind(call, host);');   // 2026-12-29: was `momentKind(call)`; the host's name is the one addition
     expect(fn).toContain('const tone: HudTone = offRule ?? HUD_MOMENT_TONE[as];');
     expect(fn).toContain('background: HUD_PLATE.background,');
   });

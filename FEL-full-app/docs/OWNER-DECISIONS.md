@@ -3736,3 +3736,22 @@ service-account secret. I'll run a dry run first. If it stops at the secret agai
 it"**.
 
 What was built from each answer is written under this heading by the commit that built it.
+- **1, built 2026-12-29** (`components/games/tv-hud/moment.ts`). SAVED!, SAVED IT!, STRIKE!, HIT! and CRUSHED! are on
+  the success list, each only with its "!". Words, timing, size and place unchanged. Old to new, by mode:
+  - The boards (skate): "SAVED IT!" cyan to green.
+  - The shoot-out, you in goal: "SAVED!" cyan to green ("SAVED! — read it perfectly" was already green by PERFECT).
+  - The duel: "GUARD IMPACT! FREE HIT!" cyan to green (your guard impact: it is the branch that pays your Focus).
+  - The carnival: no change. Its "SAVED!" is the keeper saving YOUR shot (Hot Shot) and its "HIT!" is the rival's
+    punch landing on YOU, so both stay cyan. The host names itself and the two lines are listed in
+    `MOMENT_THEIRS_IN`.
+  - The breakaway (soccer): "PARRIED CLEAR — SAVED" green to cyan. It is the keeper parrying YOUR strike; it had read
+    as a success by the word CLEAR since 2026-12-28. Found while checking each SAVED line; listed the same way.
+  - "STRIKE!" and "CRUSHED!" are on the list as he answered, and no mode that runs says either: both are only in
+    `lib/babylon/modes/modeConfigs.ts` (DERBY_CONFIG), read by `TimingSportMode.ts`, which the registry does not
+    load. There "STRIKE!" is the batter's miss. If that mode is ever mounted, "STRIKE!" there needs a row in
+    `MOMENT_THEIRS_IN`. The live plate says "STRIKE — LOOKING" and "STRIKE THREE — YOU'RE OUT": no "!", still cyan.
+  - "SAVED" with no "!" (your own kick saved in the shoot-out), "DIRECT HIT — name", "HIT BY A …", "YOU HIT THE
+    ROPES!" and every THEY / THEIR / RIVAL line: calls, as before.
+  - Read from the code, not seen in play: the duel's "GUARD IMPACT! FREE HIT!" is the player's (the branch that is not
+    `mine` adds to the player's Focus and to `guardImpacts`). `assumption:` the carnival's two lines are the rival's
+    (read from the code, not seen in play).

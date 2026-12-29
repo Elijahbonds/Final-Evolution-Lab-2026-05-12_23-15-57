@@ -433,6 +433,12 @@ Other things seen and written down, not changed:
     fixture picture only). Seen in them and not changed: in 1v1 and 3v3 the rules chip can sit over the line, in Downtown the line
     sits low near the touch deck, golf's long out-of-bounds line is cut at both edges of a phone, and the shoot-out's prompt can
     sit under the line. All four are the same before and after.
+    *2026-12-29 (owner: "Green: they're successes").* SAVED!, SAVED IT!, STRIKE!, HIT! and CRUSHED! joined the success words, each
+    only with its "!". Where one of them is the other side's, the host is named in `MOMENT_THEIRS_IN` and the line stays a call:
+    the carnival's SAVED! (the keeper saved your shot) and HIT! (the rival hit you). Checking each SAVED line found one that had
+    been green by mistake since the 28th, the breakaway's "PARRIED CLEAR — SAVED" (the keeper parried your strike): now a call.
+    No running mode says STRIKE! or CRUSHED! (they are in a mode the registry does not load). Old to new by mode:
+    `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures: `sheets/answers-moments-phone.jpg` and `-side.jpg`.
 11. *Next, needs you.* End-screen actions (Q18). They are sized in em so the whole card scales with the console zoom, carry a
     gold main action and a pad-focus ring; `HudButton` is a fixed 48 px with none of those. Moving them is a redesign of the tray,
     not a rename, and `end-screen.test.tsx` quotes the classes.

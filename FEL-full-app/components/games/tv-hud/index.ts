@@ -3,7 +3,7 @@
 export * from './tokens';
 export { HudFrame, END_CARD_HANDOFF_CLASS, CONSOLE_FLUSH_CLASS, HUD_CLEAR_CORNER } from './hud-frame';
 export { HudPlate, HudText, HudChip, ScoreValue, ScoreCell, ScoreDivider, Scorebug } from './scorebug';
-export { HUD_MOMENT_KINDS, HUD_MOMENT_TONE, MOMENT_SUCCESS_WORDS, hudMomentTone, momentKind, type HudMomentKind } from './moment';
+export { HUD_MOMENT_KINDS, HUD_MOMENT_TONE, MOMENT_SUCCESS_WORDS, MOMENT_THEIRS_IN, hudMomentTone, momentKind, type HudMomentKind } from './moment';
 export { HudBanner, HudLine, LINE_CLAMP_STYLE, PHONE_THUMB_GAP_CLASS } from './banner';
 export { HudMeter, HudPips, METER_HEIGHT, type MeterSegment, type MeterTick, type MeterMarker, type MeterHeight } from './meter';
 export { HudLowerThird, LOWER_THIRD_MS, lowerThirdFires } from './lower-third';

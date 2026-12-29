@@ -532,7 +532,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
             0.35 s) share ONE slot under the meters — they used to sit at their own offsets and stack in a rally. */}
         <TimingPrompt hud={hud} />
 
-        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
+        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} host="timing" />
 
         {/* WAVE 3 (lane/w3-present): the shootout's lower third — "PENALTY 3 OF 5" (or SUDDEN DEATH) slides in as each kick's round starts, with the
             tally, from the round label and the goals the mode already sends (penalty only: the key is the round label). */}
