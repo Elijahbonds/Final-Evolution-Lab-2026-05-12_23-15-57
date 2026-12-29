@@ -48,17 +48,17 @@ def local(M):
     u, _, v = np.linalg.svd(o); return u @ v
 def posed(rig, L): return rig.pose({b: L[B[b]] for b in BONES})
 def between(L0, L1, t): d = Rot.from_matrix(np.einsum('bji,bjk->bik', L0, L1)).as_rotvec(); return np.einsum('bij,bjk->bik', L0, Rot.from_rotvec(d * t).as_matrix())
-_q = json.load(open(os.path.join(HERE, '../hero-one/poses.json')))
-def clip_pose(k): L = local(np.stack([np.array(_q[k][b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES])); return L
+_q = json.load(open(os.path.join(HERE, 'poses.json')))      # 64 poses of the clips 1v1 plays, read off the running game (how: probes/cloth-bar/poses.js, game_poses.py): the captured runs turn the arm in its socket far more than the older recording in hero-one/poses.json
+def clip_pose(k): return Rot.from_quat([_q[k][b] for b in BONES]).as_matrix()
 def turn(**k): L = np.repeat(np.eye(3)[None], 22, 0); [L.__setitem__(B[b], v) for b, v in k.items()]; return L
 X_, Y_, Z_ = (1, 0, 0), (0, 1, 0), (0, 0, 1); rr = lambda ax, a: axis_angle(ax, deg(a))
 def by_hand(L, **k): L = L.copy(); [L.__setitem__(B[b], v @ L[B[b]]) for b, v in k.items()]; return L
 STAND = local(Rig(np.repeat(np.eye(4)[None], 22, 0)).pose(SIM))
 def key_poses():
-    idle = clip_pose('idle_stand@0.2'); up = turn(LeftArm=rr(Z_, 66) @ rr(Y_, -14), RightArm=rr(Z_, -66) @ rr(Y_, 14), LeftShoulder=rr(Z_, 16), RightShoulder=rr(Z_, -16), LeftUpLeg=rr(Z_, 5), RightUpLeg=rr(Z_, -5))
+    idle = clip_pose('bball_idle_stand@0.2'); up = turn(LeftArm=rr(Z_, 66) @ rr(Y_, -14), RightArm=rr(Z_, -66) @ rr(Y_, 14), LeftShoulder=rr(Z_, 16), RightShoulder=rr(Z_, -16), LeftUpLeg=rr(Z_, 5), RightUpLeg=rr(Z_, -5))
     crouch = turn(Spine=rr(X_, 16), Spine1=rr(X_, 10), LeftUpLeg=rr(Z_, 10) @ rr(X_, -92), RightUpLeg=rr(Z_, -10) @ rr(X_, -92), LeftLeg=rr(X_, 104), RightLeg=rr(X_, 104), LeftArm=rr(Y_, -58) @ rr(Z_, -38), RightArm=rr(Y_, 58) @ rr(Z_, 38), LeftForeArm=rr(Y_, -40), RightForeArm=rr(Y_, 40))
     tw = by_hand(STAND, Spine=rr(Y_, 14), Spine1=rr(Y_, 16), Spine2=rr(Y_, 8)); tw2 = by_hand(STAND, Spine=rr(Y_, -14), Spine1=rr(Y_, -16), Spine2=rr(Y_, -8))
-    return {'idle': idle, 'up': up, 'crouch': crouch, 'run_a': clip_pose('run@0.1'), 'run_b': clip_pose('run@0.6'), 'twist_a': tw, 'twist_b': tw2, 'shot': clip_pose('jumpshot@0.45'), 'guard': clip_pose('bball_mc_defend_stance@0.5'), 'dunk': clip_pose('dunk_finish_tomahawk@0.45'), 'layup': clip_pose('bball_finger_roll@0.5')}
+    return {'idle': idle, 'up': up, 'crouch': crouch, 'run_a': clip_pose('bball_mc_run@0.2'), 'run_b': clip_pose('bball_mc_run@0.8'), 'twist_a': tw, 'twist_b': tw2, 'shot': clip_pose('bball_mc_jumpshot@0.5'), 'guard': clip_pose('bball_mc_defend_stance@0.5'), 'dunk': clip_pose('dunk_finish_tomahawk@0.5'), 'layup': clip_pose('bball_finger_roll@0.5')}
 
 class Skin:
     """The body as something cloth can lie on: its points twice as fine, evened out as the taut surface was, in any pose."""

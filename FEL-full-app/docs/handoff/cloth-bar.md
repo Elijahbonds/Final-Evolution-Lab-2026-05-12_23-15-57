@@ -1,4 +1,94 @@
-# cloth-bar: hand-off, 2026-12-28
+# cloth-bar: notes
+
+## 2026-12-28, second entry: the tailor works, and the first proof is in
+
+**Switch:** `art.clothTailored` (Art · players), **0 as shipped**. Reload to change; `?art.clothTailored=1` for one load. At 0 nothing is fetched and nothing changes.
+**Pictures:** `docs/handoff/cloth-bar-film/` (today beside new, the same frozen moment, camera and light of the real 1v1).
+
+**What a player notices.** The jersey is a jersey: a round rib collar with thickness, bound arm holes, a level hem with two rows of stitching, side seams, straps that sit on the
+shoulders, cloth that hangs from the chest and folds at the waist, a chest number you can read. The T-shirt no longer looks like torn paper at the shoulders and her neck is not in it.
+The shorts hang from a waistband, crease with the leg and stay under the shirt. In a crouch, a sprint and a dunk nothing tears and no skin shows but for a
+speck (listed under "Not right yet"). The 24 rivals wear the same cloth, in the colours and prints they have today.
+
+**How it is made** (`scripts/avatar/tailor/`, one command a body, about four minutes; nothing by hand):
+
+| Step | File | What |
+|---|---|---|
+| cut, redraft | `pattern.py` | pieces cut on smooth lines, laid flat, side seams and ease drawn as a cutter would; each thread's length is the FLAT piece's |
+| sew, drape, pose | `sim.py`, `garment.py` | cloth simulation on the moving body: standing, the hem marked level and re-cut, then eleven poses (arms up, crouch, stride left and right, twists, shot, guard, dunk, lay-up), the clips' own as the game plays them now. The top is draped over the shorts |
+| weigh, net | `mesh.py` | weights learned from all the poses; collar, bindings and hems are bands of their own with an outside, a rolled edge and an inside |
+| bake | `maps.py`, `make.py` | folds, shade, seams, stitching and rib on the flat pattern at true size; let out where skin would show, shorts kept under the top over 75 poses (64 read off the running game) |
+| pack | `pack.py` | `public/models/kits/sets/fel-kit-{male,female}.tailored(.mobile).glb`, swapped in by `kitGarmentSet.ts` |
+| finished bodies | `finished.py` | a finished character's file with its jersey (or a T-shirt) and shorts replaced, same part and material names, the kit's three painted colours, dress code of HERO-CLOSET 4 |
+| rivals | `prints.mts`, `carry.py` | the same garments carried onto the 24 rivals, their colours, bands and prints painted at true size |
+
+```
+npx tsx scripts/avatar/hero-one/make.mts --setup                                              once (Blender as a module, free packs)
+PY=~/.fel-character/py/bin/python
+$PY scripts/avatar/tailor/make.py --who male --h .0085            (female, hero_one, cast_one; --again = keep the drape, redo the rest)
+$PY scripts/avatar/tailor/finished.py --who hero_one --top jersey --file <hero-one.glb> --spec <specs/hero_one.json> --out <outside public>
+npx tsx scripts/avatar/tailor/prints.mts ~/fel-tailor/prints && $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints
+```
+
+**In the game** (`lib/babylon/core/`): `clothTailored.ts` (which set, the pictures, "worn as made": no lift, no flare, no waistband fit, no inseam shade, no depth offset, no made-up
+weave), `clothFolds.ts` (computers only: folds of two more poses blended by arm and hip, left and right apart; the knit drawn at true size, 2.6 mm eyelets on a jersey, gone before a repeat is
+two pixels), `bodyMask.ts` (for a tailored garment only: skin up to 8 cm under loose cloth counts as covered, and the band kept beside an edge is measured along the cloth).
+
+**Numbers** (`measure.py`; today's are in section 1 below):
+
+| Garment (computer / phone) | Triangles | Neck strays | Arm hole or cuff strays | Hem strays | Chest / waist / hem tape, over the body's |
+|---|---|---|---|---|---|
+| Hoops jersey, man | 7,807 / 1,618 | 2.0 mm (was 13.5) | 1.5 mm (was 10.2) | 1.3 mm (was 5.3) | 100 / 86 / 104 cm over 92 / 74 / 88 |
+| Hoops jersey, woman | 7,392 / 1,500 | 1.7 mm (was 7.0) | 1.7 mm (was 12.3) | 1.5 mm (was 14.5) | 100 / 84 / 91 cm over 108 / 66 / 76 (the bust sits higher than 1.22 m) |
+| T-shirt, man | 7,737 / 1,723 | 1.8 mm (was 11.9) | cuff 3.1 mm | 1.4 mm (was 12.6) | waist 87, hem 104 cm |
+| T-shirt, woman | 7,403 / 1,640 | 1.8 mm (was 13.0) | cuff 3.5 mm | 1.4 mm (was 13.2) | waist 85, hem 91 cm |
+| Court shorts, man | 5,656 / 1,038 | waist 2.1 mm (was 5.7) | | legs 2.9 mm (was 7.8) | 93 / 95 cm (seat / thigh top) over 88 / 91 |
+| Court shorts, woman | 5,436 / 991 | waist 3.2 mm | | legs 3.0 mm | 91 cm over 86 |
+
+**Phone, today against new** (`_perf-sweep.mts`, portrait, the same seeded match, two runs of today and one of the final files; software graphics, so compare the pairs only):
+
+| | Draws | Meshes | Points drawn | Picture memory | Our work a frame, middle / slowest 5 % |
+|---|---|---|---|---|---|
+| 1v1 today | 88 | 47 | 157 k | 136.1 MB | 9.3 / 12.3 ms |
+| 1v1 new | 88 | 47 | 157 k | 137.8 MB | 9.3 / 13.5 ms (the runs before it: 9.4 / 13.5, 9.3 / 12.1) |
+| 3v3 today | 170 to 175 | 69 | 212 to 217 k | 172.0 MB | 14.6 to 17.0 / 20.2 to 27.0 ms |
+| 3v3 new | 170 | 70 | 227 k | 173.7 MB | 14.9 / 21.8 ms |
+
+The player's jersey and shorts together are 2,656 triangles (today 3,160). One picture a garment and no normal map on a phone. **1.7 MB more picture memory is the one number that is worse.**
+Set files: 1.7 MB a body for computers, 0.2 MB for phones, fetched only with the switch on.
+
+**Tests:** `clothTailored.test.ts` (every garment sewn: no edge with three faces, exactly the right number of openings, limits, weights; the rivals' files, their colours against what ships;
+replaced pictures given back), `clothFolds.test.ts`, one more in `bodyMask.test.ts`. None relaxed.
+
+**Tuned sizes, flagged (only with the switch on):** chest number about 5 cm to 9 cm tall, back number about 12 cm to 18 cm (`pack.py` CHEST, BACK).
+**`assumption:`** the ease (chest 4 %, waist 10 %, hem 4.5 %, shorts seat 3 %), how strong the folds and the weave are, the collar a shade deeper than the cloth, the phone's painted-in fold light.
+
+**Found on the way, for other lanes**
+
+- `scripts/avatar/hero-one/poses.json` is out of date: its `run` and its standing pose are not what 1v1 plays now (the captured run turns the upper arm 50 to 70 degrees about itself, the old
+  recording 20). The finished bodies' shoulders and their own jerseys were fitted to it. The tailor has its own (`tailor/poses.json`, made with `probes/cloth-bar/poses.js` and `game_poses.py`).
+- Shoes on today's bodies crumple at the ankle (892 triangles); lane outfits owns the shoe.
+
+**Not right yet**
+
+- Finished bodies, T-shirt with an arm raised: a skin speck beside the armpit. Those files draw the whole arm under the sleeve; the game's own skin mask does not run on them.
+- In the sprint clip the elbow goes through the flank, today and new alike: the clip's fault.
+- Phone, very close on the throat: a cloth speck of a few pixels. No game camera goes there.
+- A raised sleeve is fuller than the simulation's. The chevrons of the finished kit are not on my version of it. The finished bodies' phone files still wear their own clothes.
+- Cloth that sways (`art.clothSway`) is not tied in; the folds do follow the pose on computers.
+- Rivals in cargo trousers or jeans keep their old trousers (joggers are next).
+
+**Not checked:** a real phone; modes other than 1v1 and 3v3; every player build in the Creator; the owner's eye.
+
+**For the owner:** (1) Is this cut close enough, or closer still? One number a garment (`garment.py` EASE). (2) Is the bigger number right?
+
+**Next:** the sweatshirt and joggers (both already cut and drape), then the hood.
+
+---
+
+(The first hand-off page follows: findings, the plan it was built from, how to rebuild the bodies, traps.)
+
+# The first hand-off, 2026-12-28
 
 **State: findings done, plan ready, no garment made yet.** Nothing in the game changed and no switch was added. On the branch are this page and two
 small tools (`scripts/avatar/tailor/`). Rules: `docs/handoff/CLOUD-LANES.md` if the coordinator has put it here, `CLAUDE.md`, `docs/AGENT-OPERATING-RULES.md`.

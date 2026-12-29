@@ -20,12 +20,18 @@ def cavity(g, P, A):
     N = vnormals(P, g['Fw']); c = 0
     for it, k in ((10, 110), (45, 26)): c = c + np.clip(((smooth(P, A, it, .5) - P) * N).sum(1), -.004, .02) * k
     return np.clip(1 - c, .35, 1.12)
+def steep(t, most=.62):
+    """No fold tilts further than cloth does against the net under it; past that the net itself is folded there and the map only fights it."""
+    t[:, 2] = np.maximum(t[:, 2], .05); t = t / np.linalg.norm(t, axis=1, keepdims=True); l = np.linalg.norm(t[:, :2], axis=1); k = most * np.tanh(l / most) / np.maximum(l, 1e-6); t[:, :2] *= k[:, None]; t[:, 2] = np.sqrt(np.maximum(1 - (t[:, :2] ** 2).sum(1), .1)); return t
+def calm(im, m, s):
+    """The edges of the net's triangles evened out of a fold map, inside each piece."""
+    from scipy.ndimage import gaussian_filter
+    w = np.maximum(gaussian_filter(m.astype(float), s), 1e-6); o = np.stack([gaussian_filter(np.where(m, im[..., k], 0), s) / w for k in range(3)], -1); o /= np.maximum(np.linalg.norm(o, axis=2, keepdims=True), 1e-6); return np.where(m[..., None], o, im)
 def bake(d, g, m, sh, poses=('idle',), detail=True):
     """→ {pose: tangent normals (H, W, 3)}, shade (H, W), mask of the pieces."""
     px = sh.px; uvc = sh.uv(m['Id'], m['UC']); tri, bc = raster(uvc, m['F'], px); hit = tri >= 0; uvf = sh.uv(g['Id'], g['U']); tf, bf = raster(uvf, g['F'], px); fine = tf >= 0; K = key_poses(); A = adjacency(g['Fw'], g['n']); out = {}; shade = None; w = m['w']; ff = g['w'][g['F']]
-    for k in poses:
-        M = posed(d.b['rig'], K[k]); P = skin(m['P'], m['W'], M); N = skin(m['P'], m['W'], M, m['N'])[1]; Q = smooth(g['poses'][k], A, 1, .5); n = lerp(vnormals(Q, g['Fw']), ff, tf, bf); mm, T, Bi, Nc = frames(P, uvc, m['F'], N, tri, bc); nf = n[mm]; ok = fine[mm]; t = np.stack([(nf * T).sum(1), (nf * Bi).sum(1), (nf * Nc).sum(1)], 1); t[~ok] = 0, 0, 1; t[:, 2] = np.maximum(t[:, 2], .25)
-        im = np.zeros((px, px, 3)); im[..., 2] = 1; im[mm] = t; out[k] = im
+    for k in poses:      # P0: the net as it was laid on the cloth, before it was let out here and there
+        M = posed(d.b['rig'], K[k]); P, N = skin(m['P0'], m['W'], M, m['N0']); Q = smooth(g['shape'] if k == 'idle' else g['poses'][k], A, 1, .5); n = lerp(vnormals(Q, g['Fw']), ff, tf, bf); mm, T, Bi, Nc = frames(P, uvc, m['F'], N, tri, bc); nf = n[mm]; ok = fine[mm]; t = np.stack([(nf * T).sum(1), (nf * Bi).sum(1), (nf * Nc).sum(1)], 1); t[~ok] = 0, 0, 1; t = steep(t); im = np.zeros((px, px, 3)); im[..., 2] = 1; im[mm] = t; im = calm(im, mm, px / 1024 * 1.1); out[k] = im
         if k == poses[0]: s = lerp(cavity(g, Q, A), ff, tf, bf)[..., 0]; s = np.where(fine, s, 1); shade = s
     return out, shade, hit, uvc
 def flat_places(sh, g):
@@ -35,19 +41,19 @@ def flat_places(sh, g):
     return Id, U
 def needlework(g, sh, rows):
     """Seams, twin-needle stitching, the rib of a collar, drawn as height (metres), dirt/shade and a trim mask, all at true size."""
-    px = sh.px; Id, U = flat_places(sh, g); H = np.zeros((px, px)); S = np.ones((px, px)); trim = np.zeros((px, px)); texel = sh.side / px; soft = max(texel * .6, .0004)
+    B_ = band_of(g['kind']); ribbed = g['kind'] in RIBBED; px = sh.px; Id, U = flat_places(sh, g); H = np.zeros((px, px)); S = np.ones((px, px)); trim = np.zeros((px, px)); texel = sh.side / px; soft = max(texel * .6, .0004)
     bump = lambda x, c, r: np.exp(-((x - c) / r) ** 2)
     for i, p in enumerate(g['panels']):
         p.inward = np.sign(sum(cross2(p.U[ids[:-1]], p.U[ids[1:]]).sum() for _, ids in p.curves)); m = np.flatnonzero(Id.ravel() == i); u = U.reshape(-1, 2)[m]
         for nm, ids in p.curves:
-            L = p.U[ids]; l = arc(L); pts = resample(L, max(3, int(l / .0008)), L)[0]; s = np.linspace(0, l, len(pts)); dd, j = cKDTree(pts).query(u, distance_upper_bound=.055); ok = np.isfinite(dd); dd, j = dd[ok], j[ok]; t = np.gradient(pts, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); sg = np.sign(cross2(t[j], u[ok] - pts[j])) * p.inward; x = dd * sg; at = s[j]; k = m[ok]; h = np.zeros(len(x)); sh_ = np.ones(len(x)); tr = np.zeros(len(x)); stitch = lambda c, a=.00035, w=.0005: a * bump(x, c, max(w, soft)) * (.35 + .65 * (np.mod(at, .0036) < .0026) if texel < .0011 else .7)
+            L = p.U[ids]; l = arc(L); pts = resample(L, max(3, int(l / .0008)), L)[0]; s = np.linspace(0, l, len(pts)); dd, j = cKDTree(pts).query(u, distance_upper_bound=.065); ok = np.isfinite(dd); dd, j = dd[ok], j[ok]; t = np.gradient(pts, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); sg = np.sign(cross2(t[j], u[ok] - pts[j])) * p.inward; x = dd * sg; at = s[j]; k = m[ok]; h = np.zeros(len(x)); sh_ = np.ones(len(x)); tr = np.zeros(len(x)); stitch = lambda c, a=.00035, w=.0005: a * bump(x, c, max(w, soft)) * (.35 + .65 * (np.mod(at, .0036) < .0026) if texel < .0011 else .7)
             if nm in ('seam', 'set', 'centre', 'top'):
                 w = max(.0009, soft); h += -.0007 * bump(x, 0, w) + .0005 * smoothstep(.0065, .005, np.abs(x)) + stitch(.0052); sh_ *= 1 - .30 * bump(x, 0, w * 1.3)
-            elif nm in ('neck', 'arm', 'waist'):
-                D = BAND[nm]; w = max(.0008, soft); h += -.0007 * bump(x, D, w) + stitch(D + .003); sh_ *= 1 - .34 * bump(x, D + .0006, w * 1.6); tr = smoothstep(D + texel * .6, D - texel * .6, x)
-                if texel < .0011: h += .00016 * np.cos(at * 2 * math.pi / (.0030 if nm != 'waist' else .0046)) * tr
+            elif nm in ('neck', 'arm', 'waist') or ribbed:
+                D = B_[nm]; w = max(.0008, soft); h += -.0007 * bump(x, D, w) + stitch(D + .003); sh_ *= 1 - .34 * bump(x, D + .0006, w * 1.6); tr = smoothstep(D + texel * .6, D - texel * .6, x)
+                if texel < .0011: h += .00016 * np.cos(at * 2 * math.pi / (.0030 if nm in ('neck', 'arm') else .0046)) * tr
             else:
-                D = BAND[nm]; h += stitch(D - .001) + stitch(D - .0065) + .0004 * smoothstep(D, D - .0015, x); sh_ *= 1 - .22 * bump(x, D, max(.0012, soft * 1.5))
+                D = B_[nm]; h += stitch(D - .001) + stitch(D - .0065) + .0004 * smoothstep(D, D - .0015, x); sh_ *= 1 - .22 * bump(x, D, max(.0012, soft * 1.5))
             H.ravel()[k] += h; S.ravel()[k] = np.minimum(S.ravel()[k], sh_); trim.ravel()[k] = np.maximum(trim.ravel()[k], tr)
     return H, S, trim
 def finish(n, H, sh, px=None):

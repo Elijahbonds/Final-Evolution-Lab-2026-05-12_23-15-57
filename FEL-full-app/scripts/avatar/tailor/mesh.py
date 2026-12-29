@@ -10,17 +10,24 @@ def learn(d, g, even_pose=8, sweeps=120, rounds=6, keep=2e-4):
     K = key_poses(); names = list(g['poses']); M = np.stack([posed(d.b['rig'], K[k]) for k in names]); A = adjacency(g['Fw'], g['n']); Y = np.stack([smooth(g['poses'][k], A, even_pose, .5) for k in names]); i0 = names.index('idle')
     hold = np.zeros((g['n'], 1))
     b0 = skin(d.Ps, d.W, M[i0]); arm = sum(d.W[:, B[s + b]] for s in ('Left', 'Right') for b in ('ForeArm', 'Hand', 'Foot', 'ToeBase')); ok = arm < .5
-    if g['kind'] != 'shorts': ok &= (d.W[:, B['LeftArm']] + d.W[:, B['RightArm']]) < .75
+    if g['kind'] not in LEGS: ok &= (d.W[:, B['LeftArm']] + d.W[:, B['RightArm']]) < .75
     dd, j = cKDTree(b0[ok]).query(Y[i0], k=16); q = np.exp(-(dd / (dd[:, :1] + .012)) ** 2); W = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), d.W[ok][j]); 
+    if g['kind'] in LEGS:      # each leg of the shorts goes with its own thigh, also on the inside where the other one is as near
+        own = smoothstep(-.012, .012, g['X'][:, 3])
+        for S_, k in (('Left', own), ('Right', 1 - own)):
+            for b in ('UpLeg', 'Leg'): W[:, B[S_ + b]] *= k
+        W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
     sleeve = np.zeros(g['n']); sleeve[g['w'][np.isin(g['Id'], [i for i, p in enumerate(g['panels']) if p.kind == 'sleeve'])]] = 1
     if sleeve.any():      # a sleeve goes with the arm it was cut on (hanging, the ribs are as near); at the seam the two meet over a few centimetres
         Wc = g['X'][:, 6:28].copy(); side = np.sign(g['X'][:, 3]); [Wc.__setitem__((side * k < 0, slice(None)), np.where(np.isin(np.arange(22), [B[S_ + b] for b in ('Arm', 'ForeArm', 'Hand', 'Shoulder')]), 0, Wc[side * k < 0])) for S_, k in (('Left', 1), ('Right', -1))]; f = smooth(sleeve[:, None], A, 14, .5); W = W * (1 - f) + Wc / np.maximum(Wc.sum(1, keepdims=True), 1e-9) * f; hold = np.where(f > .02, 40. * smoothstep(.0, .55, f) ** 3 + .02, 0)
     W = smooth(W, A, 30 if not sleeve.any() else 14, .5); W[:, [B[s + b] for s in ('Left', 'Right') for b in ('Hand', 'Foot', 'ToeBase')]] = 0; W /= W.sum(1, keepdims=True)
-    if g['kind'] != 'shorts':      # a collar and a bound arm hole ride on the skin beside them: there the cloth keeps that skin's own weights, so none of it comes through
+    if g['kind'] not in LEGS:      # a collar and a bound arm hole ride on the skin beside them: there the cloth keeps that skin's own weights, so none of it comes through
         near = smoothstep(.085, .035, edge_dist(g, ('neck', 'arm')))[:, None]; hold = np.maximum(hold, 40. * near ** 3 * (sleeve[:, None] < .5))
-    wt = np.ones(len(names)); wt[i0] = 3.; use = smooth(W, A, 40, .5) > .008; use[:, [B[b] for b in (('Hips', 'Spine', 'Spine1', 'Spine2') if g['kind'] != 'shorts' else ('Hips', 'Spine', 'LeftUpLeg', 'RightUpLeg'))]] = True
+    else: hold = np.maximum(hold, 40. * smoothstep(.12, .03, edge_dist(g, ('hem',)))[:, None] ** 2)      # the leg opening goes round with the thigh, the knee's share and all
+    wt = np.ones(len(names)); wt[i0] = 3.; use = smooth(W, A, 40, .5) > .008; use[:, [B[b] for b in (('Hips', 'Spine', 'Spine1', 'Spine2') if g['kind'] not in LEGS else ('Hips', 'Spine', 'LeftUpLeg', 'RightUpLeg'))]] = True
+    use |= W > 1e-3
     if sleeve.any(): use[np.ix_(sleeve > 0, [B[b] for b in ('Hips', 'Spine', 'Spine1')])] = False
-    if g['kind'] == 'shorts': side = smoothstep(-.02, .02, g['X'][:, 3]); use[:, B['LeftUpLeg']] &= side > .02; use[:, B['RightUpLeg']] &= side < .98
+    if g['kind'] in LEGS: side = smoothstep(-.02, .02, g['X'][:, 3]); use[:, B['LeftUpLeg']] &= side > .02; use[:, B['RightUpLeg']] &= side < .98
     W0 = W.copy(); P = unskin(Y[i0], W, M[i0]); err = lambda: np.linalg.norm(np.einsum('nb,mbij,nj->mni', W, M[:, :, :3], np.c_[P, np.ones(len(P))]) - Y, axis=2); e0 = err()
     for r in range(rounds):
         H = np.c_[P, np.ones(len(P))]; Q = np.einsum('mbij,nj->nmbi', M[:, :, :3], H) - Y.transpose(1, 0, 2)[:, :, None]; G = np.einsum('m,nmbi,nmci->nbc', wt / wt.sum(), Q, Q); L = np.linalg.eigvalsh(G * use[:, :, None] * use[:, None])[:, -1] + keep + hold[:, 0]; V, t_ = W, 1.
@@ -28,6 +35,8 @@ def learn(d, g, even_pose=8, sweeps=120, rounds=6, keep=2e-4):
             gr = np.einsum('nbc,nc->nb', G, V) + (keep + hold) * (V - W0); u = np.where(use, V - gr / L[:, None], -9); s = -np.sort(-u, 1); c = (np.cumsum(s, 1) - 1) / np.arange(1, 23); k = (s > c).sum(1) - 1; Wn = np.maximum(u - c[np.arange(len(u)), k][:, None], 0); tn = (1 + math.sqrt(1 + 4 * t_ * t_)) / 2; V = Wn + (t_ - 1) / tn * (Wn - W); W, t_ = Wn, tn
         W = smooth(W, A, 5 if r < rounds - 1 else 3, .5); j4, w4 = top4(W); W4 = dense_w(j4, w4); W = W4 if r == rounds - 1 else W
         T = np.einsum('nb,mbij->nmij', W, M); R, t = T[..., :3, :3], T[..., :3, 3]; N = np.einsum('m,nmij,nmik->njk', wt, R, R); rhs = np.einsum('m,nmij,nmi->nj', wt, R, Y.transpose(1, 0, 2) - t); P = np.linalg.solve(N, rhs[..., None])[..., 0]
+    if sleeve.any():      # below the arm hole a sleeve turns with the arm inside it, exactly: the captured runs turn the arm in its socket by 60 degrees and more, and a sleeve that shares a little of that with the chest is cut through by the arm
+        t = (smoothstep(.185, .240, np.abs(g['X'][:, 3])) * (sleeve > 0))[:, None]; b = np.flatnonzero(d.W[:, [B[S_ + k] for S_ in ('Left', 'Right') for k in ('Arm', 'ForeArm')]].sum(1) > .55); dd, j = cKDTree(b0[b]).query(Y[i0], k=12); q = np.exp(-(dd / (dd[:, :1] + .010)) ** 2); Wa = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), d.W[b][j]); W = dense_w(*top4(W * (1 - t) + Wa * t)); P = unskin(Y[i0], W, M[i0]) * (t > 0) + P * (t <= 0)
     e1 = err(); print(f"  weights: off the simulation, mean / p95 mm, {', '.join(f'{k} {a.mean() * 1000:.0f}/{np.quantile(a, .95) * 1000:.0f}>{b.mean() * 1000:.0f}/{np.quantile(b, .95) * 1000:.0f}' for k, a, b in zip(names, e0, e1))}", flush=True); g['Wl'] = W; g['Pl'] = P; g['sleeve'] = smooth(sleeve[:, None], A, 14, .5); return W
 
 # rows across a bound edge: (depth into the cloth where it is read, depth on the chart, height off the cloth), metres
@@ -38,6 +47,10 @@ FINE = {'neck': [(.018, .018, 0), (.0172, .0172, .0011), (.009, .009, .0016), (.
         'waist': [(.036, .036, 0), (.035, .035, .0012), (.018, .018, .0016), (.0015, .0015, .0012), (0, -.0006, -.0004), (.0015, -.0026, -.0018), (.012, -.0135, -.0016)]}
 PHONE = {'neck': [(.018, .018, 0), (.008, .008, .0016), (.0004, 0, .0006), (.009, -.010, -.0018)], 'arm': [(.012, .012, 0), (.005, .005, .0014), (.0004, 0, .0005), (.008, -.009, -.0017)],
          'cuff': [(.012, .012, 0), (.0003, 0, .0002), (.012, -.013, -.0015)], 'hem': [(.016, .016, 0), (.0003, 0, .0002), (.014, -.015, -.0015)], 'waist': [(.036, .036, 0), (.0004, 0, .0010), (.010, -.011, -.0016)]}
+def rows_of(kind, fine):
+    R = FINE if fine else PHONE
+    if kind not in RIBBED: return R
+    d = RIB; deep = [(d, d, 0), (d - .001, d - .001, .0010), (d * .5, d * .5, .0022), (.0014, .0014, .0014), (0, -.0006, -.0002), (.0014, -.0026, -.0020), (.014, -.0155, -.0018)] if fine else [(d, d, 0), (d * .45, d * .45, .0022), (.0004, 0, .0006), (.012, -.013, -.0018)]; return {**R, 'hem': deep, 'cuff': deep}
 class Line:
     """One outline curve of a piece, read by arc length of the CUT cloth (the same on both sides of a seam)."""
     def __init__(s, p, ids): X = p.X[ids, :3]; s.s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; s.L = s.s[-1]; s.U = p.U[ids]
@@ -89,7 +102,7 @@ def inside(u, n):
     v, _, f, ov, _, _ = delaunay_2d_cdt([Vector(q) for q in (u * 100).tolist()], [], [list(range(n))], 1, 1e-6); assert len(v) == len(u), ('the outline crosses itself near', [tuple(q) for q in v[len(u):]], len(v), len(u)); back = np.array([o[0] for o in ov]); return back[np.array(f)]
 def sewn_right(m, name):
     """No edge with three faces, and one open ring per opening."""
-    F = m['w'][m['F']]; e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); one = u[c == 1]; n = m['w'].max() + 1; L = connected_components(coo_matrix((np.ones(len(one)), (one[:, 0], one[:, 1])), (n, n)), directed=False)[1]; k = len(np.unique(L[one[:, 0]])); want = 3 if name == 'shorts' else 4
+    F = m['w'][m['F']]; e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); one = u[c == 1]; n = m['w'].max() + 1; L = connected_components(coo_matrix((np.ones(len(one)), (one[:, 0], one[:, 1])), (n, n)), directed=False)[1]; k = len(np.unique(L[one[:, 0]])); want = 3 if name in LEGS else 4
     if (c > 2).any() or k != want: print(f'  NOT SEWN RIGHT: {name} {(c > 2).sum()} edges with three faces, {k} openings (want {want})')
 def gaussian(x, s): from scipy.ndimage import gaussian_filter1d; return gaussian_filter1d(x, s, axis=0, mode='nearest')
 class Read:
@@ -98,15 +111,19 @@ class Read:
     def where(s, Id, u): f = np.zeros((len(u), 3), int); W = np.zeros((len(u), 3)); [(lambda m: (lambda r: (f.__setitem__(m, r[0]), W.__setitem__(m, r[1])))(s._one(pi, u[m])))(np.flatnonzero(Id == pi)) for pi in s.t if (Id == pi).any()]; return s.g['w'][f], W
     def _one(s, pi, u):
         f, t = s.t[pi]; U = s.g['U']; _, c = t.query(u, k=16); q = u[:, None]; a, b, d = (U[f[c][..., i]] for i in range(3)); den = cross2(b - a, d - a); w1 = cross2(q - a, d - a) / den; w2 = cross2(b - a, q - a) / den; W = np.stack([1 - w1 - w2, w1, w2], -1); i = W.min(-1).argmax(1); r = np.arange(len(u)); W = np.clip(W[r, i], 0, 1); return f[c[r, i]], W / W.sum(1, keepdims=True)
+def shaded(d, m):
+    """The normals the file carries: those of the garment as it is worn standing, taken back through its skin. The file's own pose has the arms straight out and the cloth
+    beside the shoulder folds over itself there, so normals read off it were wrong on the body."""
+    M = posed(d.b['rig'], key_poses()['idle']); T = np.einsum('nb,bij->nij', m['W'], M)[:, :3, :3]; N = vnormals(skin(m['P'], m['W'], M), m['F'], m['w']); n = np.linalg.solve(T, N[..., None])[..., 0]; m['N'] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); return m
 def wear(d, g, m, relax=2):
     """The net laid on the simulated cloth: bind places, weights (four a point), normals, all pieces welded where they are sewn."""
     A = adjacency(g['Fw'], g['n']); at, wt = Read(g).where(m['Id'], m['UR']); w = m['w']; n = w.max() + 1; cnt = np.bincount(w)[:, None]
     def even(x): t = np.zeros((n, x.shape[1])); np.add.at(t, w, x); return (t / cnt)[w]
     get = lambda X: even(np.einsum('nk,nkd->nd', wt, X[at])); K = key_poses(); Mi = posed(d.b['rig'], K['idle'])
-    Q = smooth(g['poses']['idle'], A, relax, .5)
-    if g['sleeve'].any(): Q = Q + (skin(g['Pl'], g['Wl'], Mi) - Q) * smoothstep(.35, .95, g["sleeve"]) * .5      # a sleeve's shape is the one that suits the arm hanging AND raised
+    raw = g['poses']['idle']; Q = smooth(raw, A, relax, .5); g['shape'] = raw
+    if g['sleeve'].any(): shift = (skin(g['Pl'], g['Wl'], Mi) - Q) * np.clip((np.abs(g['X'][:, 3:4]) - .185) / (SLEEVE[g['kind']] - .185), 0, 1) * (g['sleeve'] > .3) * .5; shift = smooth(shift, A, 4, .5); Q = Q + shift; g['shape'] = raw + shift      # a sleeve's shape is the one that suits the arm hanging AND raised, taken up evenly from the shoulder to the cuff
     Q = fair(g, Q); N = vnormals(smooth(Q, A, 4, .5), g['Fw']); X = get(Q); Nn = get(N); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True); X = X + Nn * m['lift'][:, None]
-    j, ww = top4(get(g['Wl'])); W = dense_w(j, ww); m.update(W=W, P=unskin(X, W, Mi), idle=X); m['N'] = vnormals(m['P'], m['F'], w); return m
+    j, ww = top4(get(g['Wl'])); W = dense_w(j, ww); m.update(W=W, P=unskin(X, W, Mi), idle=X); shaded(d, m); m['sleeve'] = np.array([g['panels'][i].kind == 'sleeve' for i in m['Id']], float); m['P0'], m['N0'], m['shape'] = m['P'].copy(), m['N'].copy(), g['shape']; return m
 def fair(g, P, it=30):
     """A bound edge runs in one clean line."""
     e = np.sort(np.concatenate([g['Fw'][:, [0, 1]], g['Fw'][:, [1, 2]], g['Fw'][:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); E = u[c == 1]; n = len(P); L = coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)).tocsr(); on = np.zeros(n, bool); on[E] = True; Q = P.copy()
