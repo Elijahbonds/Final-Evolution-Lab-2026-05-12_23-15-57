@@ -21,7 +21,7 @@ import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
   COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_BUTTON_FOCUS, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
-  HUD_SHEET_MIN_STAGE_PX,
+  HUD_BAR_MID_ATTR, HUD_BAR_MID_WRAPPED, HUD_BAR_SECOND_ROW_PX, HUD_BAR_WRAPPED, HUD_SHEET_MIN_STAGE_PX, hudBarNeedsWrap,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -412,5 +412,37 @@ describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the 
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');
       }
     });
+  });
+});
+
+describe('a bar wider than its frame (2026-12-29): the two ends stay on the first row, what sat between them goes under', () => {
+  it('the sum: the left gutter, the pieces and the gaps between them against the bar\'s width', () => {
+    // CONTROL (known good), the plain kick row as pictured at 390 px: it reaches 11 px into the right gutter and is all on screen, so it stays
+    // (read on the rig: the bar 372 px wide, the row from 25 to 376 px of a bar that ends at 381)
+    expect(hudBarNeedsWrap([60, 139, 128], 12, 16, 372)).toBe(false);
+    expect(16 + 60 + 139 + 128 + 24).toBeGreaterThan(372 - 16);   // (it would not pass a rule that kept the right gutter clear)
+    // CONTROL (known bad), the same row with KINETIC in the FLOW plate (47 px more, read on the rig): past the edge
+    expect(hudBarNeedsWrap([60, 186, 128], 12, 16, 372)).toBe(true);
+    // exactly to the edge is on screen; one px more is not
+    expect(hudBarNeedsWrap([100, 100, 100], 12, 32, 356)).toBe(false);
+    expect(hudBarNeedsWrap([100, 100, 101], 12, 32, 356)).toBe(true);
+    // a cell that is not drawn (width 0) takes no gap; an empty or unmeasured bar never wraps
+    expect(hudBarNeedsWrap([100, 0, 0, 100], 12, 32, 244)).toBe(false);
+    expect(hudBarNeedsWrap([], 12, 32, 372)).toBe(false);
+    expect(hudBarNeedsWrap([500], 12, 32, 0)).toBe(false);
+  });
+  it('wrapped: the bar\'s rows wrap, the middle box is a full row after the first, and nothing changes size', () => {
+    expect(HUD_BAR_WRAPPED.split(' ').slice(0, 2)).toEqual(['flex-wrap', 'gap-y-[8px]']);
+    expect(HUD_BAR_MID_WRAPPED).toMatch(/^order-last flex basis-full /);
+    expect(HUD_BAR_MID_ATTR).toBe('data-hud-bar-mid');
+    for (const c of [HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED]) expect(c).not.toMatch(/text-|scale|zoom|shrink(?!-0)/);   // no word is made smaller, nothing is squeezed
+    // what a host anchors under a one-row bar moves down by the second row (a 28 px plate row and its 8 px gap)
+    expect(HUD_BAR_SECOND_ROW_PX).toBe(36);
+    expect(HUD_BAR_WRAPPED.split(' ').slice(2)).toEqual([`[&~.top-12]:mt-[${HUD_BAR_SECOND_ROW_PX}px]`, `[&~.top-14]:mt-[${HUD_BAR_SECOND_ROW_PX}px]`]);
+  });
+  it('a bar that fits is the markup it always was: the measuring adds nothing to it', () => {
+    const plain = html(h(HudTopBar, { fixed: true }, 'x'));
+    expect(html(h(HudTopBar, { fixed: true, className: '', barRef: { current: null } }, 'x'))).toBe(plain);
+    expect(html(h(HudTopBar, { fixed: true, className: HUD_BAR_WRAPPED }, 'x'))).toBe(plain.replace('py-3"', `py-3 ${HUD_BAR_WRAPPED.replace(/&/g, '&amp;')}"`));
   });
 });

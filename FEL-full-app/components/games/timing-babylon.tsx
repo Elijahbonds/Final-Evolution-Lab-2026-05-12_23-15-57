@@ -24,7 +24,8 @@ import { ScoreBarBefore } from './score-bars-before';
 import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { hnode } from './hud-format';
 import {
-  HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird } from './tv-hud';
+  HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird,
+  useHudBarFit, HUD_BAR_WRAPPED, HUD_BAR_MID_WRAPPED, HUD_BAR_MID_ATTR } from './tv-hud';
 import { timingMaxCombo } from './timing-combo';
 import { timingGameResult } from '@/lib/sessions/gameResultFromSession';
 import { volleyballHeadline } from './volleyCard';
@@ -190,6 +191,8 @@ export function makeTimingHost(opts: TimingHostOpts) {
 
     const flow = typeof hud.flow === 'number' ? Number(hud.flow) : -1;
     const clock = typeof hud.clock === 'number' ? Number(hud.clock) : 0;
+    // the bar is measured again when what it says changes (not every frame): every word and number in it, and which cells are up
+    const barFit = useHudBarFit([hud.round, clock > 0 ? hud.clock : '', flow >= 0, hud.kinetic, hud.blockReady, hud.score, typeof hud.combo === 'number' && hud.combo >= 2 ? hud.combo : '', typeof hud.beatPulse].join('|'));
     return (
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
@@ -257,9 +260,13 @@ export function makeTimingHost(opts: TimingHostOpts) {
           </>);
           if (!scoreBarsOneOn()) return <ScoreBarBefore host="timing">{roundCell}{clockCell}{flowCell}{blockCell}{scoreCell}{comboCell}{beatCell}</ScoreBarBefore>;
           return (
-            <HudTopBar fixed>
+            // 2026-12-29: a bar wider than the frame (the breakaway's FLOW with KINETIC or a combo, Beach Rally's FLOW with the block
+            // chip: 60 to 120 px too wide for a 390 px phone) keeps its two ends on the first row and moves FLOW and the block chip to
+            // a second row, with what hangs under the bar moved down by that row; a bar that is all on screen is the one row it was
+            // (tv-hud/kit.tsx useHudBarFit).
+            <HudTopBar fixed barRef={barFit.ref} className={barFit.wrapped ? HUD_BAR_WRAPPED : ''}>
               <div data-hud-bar-end="score" className="flex shrink-0 items-start gap-[12px]">{scoreCell}{comboCell}{beatCell}</div>
-              {flowCell}{blockCell}
+              {barFit.wrapped ? <div {...{ [HUD_BAR_MID_ATTR]: '' }} className={HUD_BAR_MID_WRAPPED}>{flowCell}{blockCell}</div> : <>{flowCell}{blockCell}</>}
               <div data-hud-bar-end="clock" className="flex shrink-0 items-start gap-[12px]">{roundCell}{clockCell}</div>
             </HudTopBar>
           );

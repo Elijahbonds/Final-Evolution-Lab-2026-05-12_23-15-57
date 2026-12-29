@@ -22,8 +22,8 @@
 //   HudCountdown  THE COUNTDOWN. The number in the HUD's face; GO! in the mode's colour.
 //
 // PRESENTATION ONLY, like the rest of tv-hud: nothing here reads a mode, a rule, a timer or a feel knob. All colour is a token.
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { forwardRef } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, RefObject } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { HUD_CLEAR_CORNER } from './hud-frame';
 import { HudText, ScoreValue, Scorebug } from './scorebug';
 import { HUD_TEXT_ALPHA, HUD_TEXT_SHADOW } from './tokens';
@@ -51,7 +51,7 @@ export function hudTopBarClass({ layout = 'split', align = 'start', gap = false,
   return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between${gaps} px-4 py-3${className ? ` ${className}` : ''}`;
 }
 
-export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '', style, 'data-bb': bb }: {
+export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, fixed = false, className = '', style, barRef, 'data-bb': bb }: {
   children: ReactNode;
   layout?: HudTopBarLayout;
   align?: HudTopBarAlign;
@@ -66,12 +66,71 @@ export function HudTopBar({ children, layout = 'split', align = 'start', gap = f
   fixed?: boolean;
   /** Brain Brawl's own mark on its bar (its tests and probes find the bar by it). */
   'data-bb'?: string;
+  /** The bar's element, for a host that measures it (useHudBarFit). */
+  barRef?: RefObject<HTMLDivElement>;
 }) {
   return (
-    <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} data-bb={bb} className={hudTopBarClass({ layout, align, gap, flow, fixed, className })} style={style}>
+    <div ref={barRef} data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} data-bb={bb} className={hudTopBarClass({ layout, align, gap, flow, fixed, className })} style={style}>
       {children}
     </div>
   );
+}
+
+// ── a bar wider than its frame (2026-12-29) ──────────────────────────────────────────────────────────────────────────
+// The timing games' bar in its fullest moment (FLOW with KINETIC, a combo, the block chip) is wider than a 390 px phone: 60 to 120 px
+// of it, the round and the clock, ran off the right edge (pictured 2026-12-29). A bar that is all on screen is left exactly as it is.
+// A bar that is not keeps its two ends on the first row (the score at the left end, the clock or the round at the right end) and moves what
+// sits between them to a second row under it. No word, number or size changes; nothing is squeezed.
+
+/** On a bar that did not fit: its rows wrap, 8 px apart; and what the host anchors under a one-row bar (its later siblings at top-12
+ *  and top-14) moves down by the second row, so nothing lands on it. */
+export const HUD_BAR_WRAPPED = 'flex-wrap gap-y-[8px] [&~.top-12]:mt-[36px] [&~.top-14]:mt-[36px]';
+/** On a bar that did not fit: the box that holds what sat between the two ends. A full row of its own, after the first. */
+export const HUD_BAR_MID_WRAPPED = 'order-last flex basis-full flex-wrap items-start gap-x-[12px] gap-y-[8px]';
+export const HUD_BAR_MID_ATTR = 'data-hud-bar-mid';
+/** The second row's height with its gap, in px (a 28 px plate row and the 8 px between the rows). */
+export const HUD_BAR_SECOND_ROW_PX = 36;
+/**
+ * Pure: would one row run off the bar's right edge? `items` are the widths of everything in the row, in px; `leftPx` is the bar's
+ * left gutter. The RIGHT gutter is not counted: the plain kick row (points, FLOW, the round, the clock) reaches 11 px into it on a
+ * 390 px phone and is all on screen, and a row that is all on screen is left exactly as it is. Only a row that would pass the
+ * bar's own edge wraps.
+ */
+export function hudBarNeedsWrap(items: readonly number[], gapPx: number, leftPx: number, barPx: number): boolean {
+  const shown = items.filter((w) => w > 0);
+  if (!shown.length || !(barPx > 0)) return false;
+  return leftPx + shown.reduce((a, w) => a + w, 0) + gapPx * (shown.length - 1) > barPx;
+}
+
+/**
+ * Whether the bar must wrap. `contentKey` changes when the bar's words or numbers do (the host builds it from what it draws), so the
+ * bar is measured when its content or its width changes and not on every frame. Measured after the first paint: the server's and the
+ * first client markup is the one-row bar, as it always was.
+ */
+export function useHudBarFit(contentKey: string): { ref: RefObject<HTMLDivElement>; wrapped: boolean } {
+  const ref = useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = useState(false);
+  useEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const measure = (): void => {
+      const cs = getComputedStyle(bar);
+      const gap = parseFloat(cs.columnGap) || 0, left = parseFloat(cs.paddingLeft) || 0;
+      // every piece of the one row: the bar's children, with the middle box (when it is up) counted as its own children
+      const items: number[] = [];
+      for (const el of Array.from(bar.children) as HTMLElement[]) {
+        if (el.hasAttribute(HUD_BAR_MID_ATTR)) for (const c of Array.from(el.children) as HTMLElement[]) items.push(c.offsetWidth);
+        else items.push(el.offsetWidth);
+      }
+      setWrapped(hudBarNeedsWrap(items, gap, left, bar.clientWidth));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [contentKey]);
+  return { ref, wrapped };
 }
 
 // ── the score cell ─────────────────────────────────────────────────────────────────────�
