@@ -44,7 +44,7 @@ describe.each(BODIES)('the 360 family with his body on %s', (file) => {
 
   it('is a rig it fits', () => { expect(gate).toBe(true); });
   it.each(FAMILY)('%s: as long as today, no joint jumps, the ball hand over the head at the ring and low past the hip on the way', (name) => {
-    const was = clips(0).get(name)!, now = clips(2).get(name)!; expect(secs(now)).toBeCloseTo(secs(was), 5); expect(now).not.toBe(was);
+    const was = clips(0).get(name)!, now = clips(1).get(name)!; expect(secs(now)).toBeCloseTo(secs(was), 5); expect(now).not.toBe(was);
     const t = track(now), old = track(was), ix = (n: string): number => t.names.findIndex((x) => x.endsWith(n)), y = (d: JointTrack, f: number, n: string): number => d.p[f][ix(n)][1];
     const c = clipChecks(t, false, '-'); expect([c.pops, c.severe]).toEqual([0, 0]); expect(c.backDeg).toBeLessThanOrEqual(LIMITS.backDeg.max!);
     const n = t.p.length - 1; expect(y(t, n, 'RightHand')).toBeGreaterThan(y(t, n, 'Head') + 0.2);

@@ -41,9 +41,6 @@ export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick:
 /** The contest's 360 as the owner's 360 scoop off the dribble: the ball swung down behind him and up the far side as he turns, one hand over the top.
  *  Its landing is his own from the between-the-legs (his clip is cut at the first foot down). */
 export const SCOOP_360: WholeTake = { clip: 'dunk_whole_scoop', trick: 'spin360', t0: 0.02, off: 0.538, slowFrom: 0.7, slowTo: 1.06, ring: 1.158, down: 1.355, end: 1.76, ball: [[0, 'Right']] };
-/** The 360 scoop off ONE foot (`anim.spinBodyOn`): his own one-foot take-off from another of his clips, the long last step, the plant of 0.21 s and the free knee driven
- *  to the hips, joined in the first tenths after it into the scoop's body. Same height and same distance from the ring in both, so every second is the scoop's. */
-export const SCOOP_ONE: WholeTake = { ...SCOOP_360, clip: 'dunk_whole_scoop_one' };
 /** The 360 scoop off a lob, as the owner did it: both hands meet the ball in the push, a tenth of a second BEFORE the feet leave the floor (the game's own
  *  lobs are caught at 0.62 s, near the top). It is gone over to in the crouch, LOB_SCOOP_LEAD before its first picture. */
 export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin360', t0: 0, off: 0.154, slowFrom: 0.3, slowTo: 0.63, ring: 0.73, down: 0.99, end: 1.4, ball: [[0, 'Right']], meet: 0.055 };
