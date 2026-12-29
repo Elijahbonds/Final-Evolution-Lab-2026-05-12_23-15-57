@@ -35,6 +35,12 @@ export class CasterState {
   slowActive = false;
   magicHeldWas = false;
   lastRefusal: Refusal | null = null;
+  /** lane/open-fire: how many casts were refused (the HUD says why each time, the same reason twice too). */
+  refusals = 0;
+  /** The focus trigger was held on the last step. */
+  focusWas = false;
+  /** This hold was already refused for energy. */
+  focusShort = false;
   casts = 0;
 }
 

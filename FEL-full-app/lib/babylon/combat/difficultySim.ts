@@ -26,7 +26,8 @@ import { DefenseController, applyDefenseOutcome, SUBSTITUTION_CHI_COST } from '.
 import { ResourceMeter, CHAKRA, CHI } from '../core/ResourceMeter';
 import { CombatMovement } from '../core/CombatMovement';
 import { EvadeMoves } from '../core/EvadeMoves';
-import { StringBook, attackFromMove, STRIKE_TIMING, DASH_ATTACK_SEC, type HordeMove, type StrikeBtn, type StickDir } from '../core/HordeDynamics';
+import { modeStrikesOn, OUT_OF_ROLL_SEC, outOfRoll } from './modeForms';   // lane/fight-moves
+import { MOVES, StringBook, attackFromMove, STRIKE_TIMING, DASH_ATTACK_SEC, type HordeMove, type StrikeBtn, type StickDir } from '../core/HordeDynamics';
 import { DASH, stormDashReady } from '../core/StormCombat';
 import { dodgeReward, dashSecToImpact, tickCounter, counterMult } from '../core/DodgeRead';
 import { FocusMeter, FOCUS } from '../core/MatrixFocus';
@@ -408,6 +409,7 @@ class KMatch {
   private meT = new Timers(); private foeT = new Timers();
   private book = new StringBook();
   private evade = new EvadeMoves();
+  private lastRollSec = -1e9;   // lane/fight-moves
   private focus = new FocusMeter();
   private brainC: RivalCombatBrain | null = null;
   private brainF: RivalFightBrain | null = null;
@@ -519,6 +521,7 @@ class KMatch {
   private swing(mine: boolean, key: 'jab' | 'kick' | 'heavy', pad?: Pad): void {
     const A = mine ? this.me : this.foe, D = mine ? this.foe : this.me;
     if (!A.st.controllable || (!mine && A.striking) || this.roundOver) return;
+    if (mine && modeStrikesOn() && this.evade.rolling) { this.queued = { key, at: this.now }; return; }   // lane/fight-moves
     if (mine && A.striking) {
       if (A.cancelFrom !== null && this.now >= A.cancelFrom) this.endStrike(true);
       else { this.queued = { key, at: this.now }; return; }
@@ -527,7 +530,8 @@ class KMatch {
     const special = key === 'heavy' && A.st.chi >= CHI_MAX && licensed;
     const baseAtk = (mine ? this.myAttacks : this.foeAttacks)[key];
     const dist = Math.hypot(D.p.x - A.p.x, D.p.z - A.p.z);
-    const move = mine && !special && !this.mirror ? this.book.press(KEY_BTN[key], pad ? this.stickDir(pad) : 'n', this.now / 1000, { air: this.foeLaunched > 0, afterDash: this.now / 1000 - this.lastDashSec < DASH_ATTACK_SEC, airborne: false, close: dist < 1.35 }) : null;
+    const rolledOut = modeStrikesOn() && this.now / 1000 - this.lastRollSec < OUT_OF_ROLL_SEC && this.book.opensAt(this.now / 1000) && !(this.foeLaunched > 0) ? outOfRoll(KEY_BTN[key]) : null;   // lane/fight-moves
+    const move = mine && !special && !this.mirror ? rolledOut ? this.book.pressMove(MOVES[rolledOut], KEY_BTN[key], this.now / 1000) : this.book.press(KEY_BTN[key], pad ? this.stickDir(pad) : 'n', this.now / 1000, { air: this.foeLaunched > 0, afterDash: this.now / 1000 - this.lastDashSec < DASH_ATTACK_SEC, airborne: false, close: dist < 1.35 }) : null;
     const atk0: AttackDef = special ? SPECIAL_ATTACK : move ? attackFromMove(move, baseAtk) : baseAtk;
     const atk: AttackDef = mine || this.pw.dmg === 1 ? atk0 : { ...atk0, dmg: atk0.dmg * this.pw.dmg };
     A.striking = true;
@@ -686,7 +690,7 @@ class KMatch {
 
     // ── my movement ──
     const SPEED = this.mode === 'kvs' ? 3.4 : 3.3;
-    const rollVel = this.evade.update(sdtHero);
+    const rollVel = this.evade.update(sdtHero); if (this.evade.rolling) this.lastRollSec = this.now / 1000;
     this.meCounter = tickCounter(this.meCounter, sdtHero);
     if (this.meDash) {
       const d = this.meDash;
@@ -705,7 +709,8 @@ class KMatch {
     }
     this.meDashIframe = Math.max(0, this.meDashIframe - sdtHero);
     if (this.queued) {
-      if (this.now - this.queued.at > 400) this.queued = null;
+      if (this.evade.rolling) this.queued.at = this.now;
+      else if (this.now - this.queued.at > 400) this.queued = null;
       else if (!me.striking || (me.cancelFrom !== null && this.now >= me.cancelFrom)) { const k = this.queued.key; this.queued = null; this.swing(true, k, pad); }
     }
     if (this.foeLaunched > 0) this.foeLaunched = Math.max(0, this.foeLaunched - sdtRoom);

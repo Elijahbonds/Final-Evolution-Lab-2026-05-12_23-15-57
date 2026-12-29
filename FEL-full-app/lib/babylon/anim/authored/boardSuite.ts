@@ -435,6 +435,24 @@ export function buildBoardLand(scene: Scene, sk: Skeleton): AnimationGroup | nul
  * arm out low, then they trade as he fights it back. The feet stay on the trucks throughout (he rode away), and the last
  * key is the clean landing's last key, so both landings hand the ride the same pose.
  */
+/** ANIM-WIRING (2026-12-28): THE RUN IS WON. The buzzer, the arch and the horn ended a run with the rider frozen in his ride crouch. He loads,
+ *  stands up tall on the deck with both arms thrown overhead, pumps them once and comes down into the standing idle. Feet stay on the trucks. */
+export function buildBoardWin(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const T = 1.5;
+  const legs = (k: number): Bones => ({ LeftUpLeg: [-20 - 34 * k, 0, 8], LeftLeg: [34 + 50 * k, 0, 0], RightUpLeg: [-17 - 34 * k, 0, -10], RightLeg: [30 + 50 * k, 0, 0] });
+  const HANG_L: [number, number, number] = [-0.06, -0.52, 0.04], HANG_R: [number, number, number] = [0.06, -0.52, 0.00];
+  return buildPoseClip(scene, sk, 'board_win', T, [
+    deckKey(0, { ...legs(0.1), Spine: [10, 0, 0], Spine1: [3, 0, 0], Neck: [-4, 0, 0] }, HANG_L, HANG_R, -0.14),
+    deckKey(0.18, { ...legs(1), Spine: [26, 0, 0], Spine1: [6, 0, 0], Neck: [-10, 0, 0] }, [-0.14, -0.42, 0.22], [0.16, -0.42, 0.14], -0.32),
+    deckKey(0.42, { ...legs(0), Spine: [-6, 0, 0], Spine1: [-3, 0, 0], Neck: [-10, 0, 0] }, [-0.16, 0.50, 0.08], [0.18, 0.50, 0.06], -0.10),
+    deckKey(0.66, { ...legs(0.25), Spine: [2, 0, 0], Spine1: [0, 0, 0], Neck: [-8, 0, 0] }, [-0.24, 0.28, 0.18], [0.26, 0.28, 0.16], -0.16),
+    deckKey(0.88, { ...legs(0), Spine: [-6, 0, 0], Spine1: [-3, 0, 0], Neck: [-12, 0, 0] }, [-0.16, 0.51, 0.08], [0.18, 0.51, 0.06], -0.10),
+    deckKey(1.1, { ...legs(0), Spine: [-5, 0, 0], Spine1: [-2, 0, 0], Neck: [-10, 0, 0] }, [-0.18, 0.49, 0.08], [0.20, 0.49, 0.06], -0.10),
+    deckKey(1.3, { ...legs(0), Spine: [2, 0, 0], Spine1: [1, 0, 0], Neck: [-6, 0, 0] }, [-0.02, -0.12, 0.40], [0.04, -0.12, 0.38], -0.11),   // down in front, never through a T
+    deckKey(T, { ...legs(0), Spine: [5, 0, 0], Spine1: [2, 0, 0], Neck: [-3, 0, 0] }, HANG_L, HANG_R, -0.12),
+  ]);
+}
+
 export function buildBoardLandSketchy(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const T = 0.62;
   return buildPoseClip(scene, sk, 'board_land_sketchy', T, [

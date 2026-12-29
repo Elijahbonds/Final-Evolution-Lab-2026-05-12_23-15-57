@@ -498,6 +498,12 @@ yet.
   `FootPlanting.replant.test.ts`; 6 degrees with the clean-4 release off). 0 = a replant ends the release at once, exactly as before.
   Feel-check: Showdown or Karate, walk and strafe in guard; watch the knees.
 
+- Same group (`anim/CharacterAnimator.ts`, lane/anim-wiring, 2026-12-28), **NEW (on / off, no tuned number)**: `anim.fadeKeepAll` 1. A
+  body that changes its mind while it is still blending (a play inside an earlier play's crossfade) fades every move in the blend
+  together, and a loop asked for again carries on from where it is. Before, one of them vanished in a frame and the body jumped toward a
+  stale pose (`CharacterAnimator.fadeKeep.test.ts`; filmed: a false start stood both crouched sprinters upright). 0 = the old behaviour.
+  Feel-check: any mode; the sprint's false start shows it best.
+
 - Same group (`anim/CharacterAnimator.ts`, lane/gameplay-clean-5), **NEW (on / off, no tuned number)**: `anim.fadeHoldEnded` 1. A
   one-shot move (a strike, a hit react) that reaches its last frame while it is still blending out is held on that frame until the
   blend ends. Before, it stopped mid-blend, the weight it still had was gone in one frame, and the body jumped toward a stale pose:
@@ -1137,6 +1143,14 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
+  grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+- `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
+  palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
+  crates and the ring are not there.
+- `world.change` **1** (`lib/adventure/coast/zoneChangeOn.ts` `WORLD_CHANGE`; lane/world-change, NEW, 0 > 1 by the owner's approval of the film, 2026-12-28): magic and slams change the
+  Coast's ground. Four lent spells (ice, earth, fire, light) and a slam: a crater, a frozen path, raised stone, scorch, flowers; all of it
+  mends. 0 = the Coast exactly as before: nothing is built and the fight presses are thrown away. docs/WORLD-CHANGE-PLAN.md.
 - `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
   of sea glass to find, on every landform (beach, dunes, back grove, town, Palm Key, the sandbar, Reef Rock, the sandbank, Gull
   Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the
@@ -1395,6 +1409,8 @@ No existing tuned number moved.
 | `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
 | `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
 | `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Settings" button (the owner's word, 2026-12-26; it said "Options"). **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Settings sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Settings closed and opened, at 390×844, 844×390 and 1440×900. |
+| `ui.endActionsMore` | 1 | 0 | Quality plan Q18 (owner, decision card 2026-12-29: "One main action, two others, rest under "More""). At 1 the end card's tray is one main action (Play again; on a Game Night stop the next stop, in gold), then All modes and Home (Archive map on a story run), then "More", which opens the kit's sheet holding Challenge a friend, Share proof, a lane's own buttons and the way back to Venice, the city or the coast. Every button is the kit's, 48 px tall. A phone held sideways gets the whole tray in one row (20 % of the height on the rig; it was 32 %, or 44 % with a way back). 0 is the tray exactly as it was: the six pills on the card, 37 px tall on a phone. Constant `END_ACTIONS_MORE` in `lib/ui/inGameKit.ts`; pinned in `components/games/end-screen/end-screen.test.tsx`. |
+| `ui.scoreBarsOne` | 1 | 0 | Quality plan phase 3, slice 8 (owner, decision card 2026-12-29: "Same arrangement as the other 13 modes"). At 1 Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD draw their top row with the kit's `HudTopBar`: the score at the left end, the clock or the round at the right end, the mode's own readouts between or under. 0 is each as it was (Big Air and the sprint a column at the top-left; the other three their hand-written rows, kept in `components/games/score-bars-before.tsx`). Words and numbers are the same either way. The Duel shows this row only when its fight bars are off (`combat.supersDuel` 0 and `combat.bars2` 0); as shipped it draws the fight bars and nothing changes there. Constant `SCORE_BARS_ONE` in `lib/ui/inGameKit.ts`; pinned in `tests/quality/score-bars-one.test.tsx`. |
 
 ## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
 
@@ -5987,7 +6003,7 @@ never a step in front):
 - **The bike and the board** (`city.vehicles`, decision 9). A rack beside every Lantern Line stop outside Venice's park (12):
   "Take a bike" on its card; the bike rides at **18 m/s on the streets and the seam street** (twice the run's 9), 6 m/s off them.
   **The board** ("Ride your board" chip, every player has one: no item, no price) rolls at **lib/board's skate pace, 13 m/s**,
-  on flat ground outside only. **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
+  anywhere outside (slopes and ramps too since 2026-12-28). **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
   a walk (3.2 m/s); inside a room and in Venice's park you step off. Cosmetic physics only: it is the player's own movement with
   a ride's top speed (movement's new optional `rideTopOf`, like a mount's pace), so the solids, slopes, turning and skid are the
   run's. The rider takes the clip library's seated bike pose or the board's ride pose. No kart, no car (the taxi stays fast travel).
@@ -8808,6 +8824,114 @@ it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
 
+### The 360 is the owner's 360 scoop (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeScoopOn` | **1** (0 until 2026-12-28: the owner saw it beside his own video and said yes, by the coordinator) | 1 = the contest's 360 (right + B) is his 360 scoop off the dribble as one take: the ball goes down behind him on one open hand as he turns and comes up over the top. Same button, score, name on screen and slam window. 0 = today's 360. Needs `anim.wholeDunkOn` and a new game |
+
+Solved from one of his own clips: joint turns only, no picture. The clip is slowed 4.06 times; that was measured from how fast he falls. Seconds after the feet leave the floor:
+
+| Moment | Life | Game today | Rebuilt |
+|---|---|---|---|
+| Ball at the ring | 0.62 | set by the slam window | on the window, as the between-the-legs (the world slows in the air to meet it) |
+| First foot down | 0.80 to 0.82 | set by the jump | 0.82 |
+| The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
+
+- `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
+- **Called in the last strides** (right + B, from the gather on) the strides, the plant and the take-off are his as well, so the part of the turn he makes on the
+  floor is there. **Called in the air** the run and the take-off are today's; he goes over to the scoop as the feet leave the floor (0.15 s), starting from the way he faces, and makes up the missing turn over
+  the rise. Thrown again for the 720 he goes back to today's jump.
+  Only the 360 as the first trick, off two feet, goes into it: every other dunk is as it is with the switch at 0.
+- The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
+
+**Measured, 2026-12-28** (the owner on today's 360s: unnatural, use my footage). Contest, seed 7, the same presses; degrees and metres:
+
+| | Life | Today | Called in the air | Called on the floor |
+|---|---|---|---|---|
+| Turned before the feet leave | 141 | 0 | 0 | 80 |
+| The turn in the air | uneven: up to 520 a second, about 60 at the top, 500 into the ring | one even hump, up to 966 | his | his |
+| The head ahead of the hips, most | 51 | 2 | 49 | 48 |
+| Shoulders against the hips, most | 26 | 2 | 27 | 27 |
+| Shoes behind the hips, most | 84 | 7 | 85 | 86 |
+| Knees at the deepest | 46, then 111: one after the other | 93 and 96 together, held | 48, then 110 | 48, then 110 |
+| Ball hand, height against the hips | +0.59, down to -0.08, up to +0.94 | never under +0.38 in the turn | +0.49, -0.09, +1.0 | +0.56, -0.09, +1.0 |
+| Free hand | across the body, then out at the hip | beside the head, +0.6 all the way | his | his |
+| Hips when the ball meets the ring | 1.6 | 2.09, after 0.8 s held at 2.50 | 2.06 | 2.03 |
+| First foot down | on a straight front leg, the other still folded | both knees 143 | his (knee 154) | his (knee 156) |
+| Head against the iron | clear | 0.04 through it | 0.14 clear | 0.14 clear |
+| Press to the iron | | 483 ms | 317 ms | 300 ms |
+
+`scripts/probes/motion-bar/ballpath.py` passes both. The press, its window (0.32 s on a guest's first jump, 0.28 after) and the marks are the same; the ball reaches the ring sooner after the press.
+
+### The other 360s: one foot, a late lob, the 720, the 360 windmill, the live games (group "Anim · hoops", lane/motion-dunks-aut, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. With `anim.wholeScoopOn` on as well, the contest's one-foot 360, 720 and 360 windmill, called before 0.5 s, go over to his whole take (and right + B in the last strides calls the 360 at a one-foot speed too, going up off two as he does): the 720 is that take with a second whole turn on top, the windmill keeps its own arm circle until the ball comes up to the ring. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
+
+The clips are as long as today's and the turn is home at the same second (1.00). New number: `TURN_EASE` 1.6 (life: 24, 57, 78 % of the turn by 21, 42, 65 % of the way; 1.6 gives 23, 60, 91).
+`assumption:` the 720 holds his fold through its second turn; he has not filmed one.
+
+**A bug fixed with it, whole takes only:** the slam's freeze stops him in mid-air, both foot layers took that for a floor, locked one shoe there and dragged it after him down the fall (0.6 m in one frame as it let go).
+
+**FLAG, a press that changes with it:** right + B in about the last 0.3 s of the run, going up off two feet, was the kick-up; it is the 360 there. **The kick-up is B on its own**, all the way to the line, as
+the line on the run has always said ("B KICK-UP"): no new button, on pad, keys or phone. (Right + B only threw it because that direction had no move of its own.) **The left stick held to the right is the same press**
+(0.6 of the way and more right than up or down, `core/DunkAssist.ts STICK_CALL`, new, on trial): on a phone the left thumb is on the stick, and the deck's small d-pad sits above it. The run goes straight by
+itself, so the stick is free there; once the 360 is called it no longer steers him. The cost, on every device: whoever is steering right in those last 0.3 s and presses B gets the 360, not the kick-up.
+Said on the run
+("B+RIGHT 360", on a phone "STICK RIGHT + STYLE ON THE LAST STEPS = 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
+
+**The planted shoe (the 360 and the between-the-legs called on the last steps, fixed 2026-12-29, no knob: a fault).** The run comes in straight at the ring and his take a little from the
+side. That sideways gap was closed while his feet were planted, so the shoe slid over the floor. It is closed in the air now, at an even speed, from the feet leaving to the body reaching the net.
+Shoe planted before the jump, over the floor, contest, seed 7, before / after: the 360 71 cm (up to 6.4 cm in a frame) / 7 cm
+(3.3 in the frame it lands, 2.5 after), the between-the-legs 18 cm (2.5) / 4 cm (2.1); the other shoe 31 / 3 cm and 8 / 1 cm.
+Speed, height, the press, its window and the moment the ball meets the ring are the same (press to iron 317 and 267 ms both ways); the ball path passes, 0.145 and 0.149 m from the bar.
+Called in the air, both are as they were.
+
+**The rim hang after a whole take (the 360 and the between-the-legs, fixed 2026-12-28, no knob: a fault).** His feet stood still in the air while his body moved under the ring, and
+a knee snapped up to 70 degrees in one frame, at the start and as he let go: the layer that plants feet on the floor was off for the flight and on again for the hang. It stays off now while he
+hangs. On film: the knees turn at most 11 degrees a frame in the hang and out of it, the shoes hang under him, and from the hand's release to the floor it is as long as before.
+
+**His head past the net:** the neck leans 10 degrees off the ring as he goes by it (`HEAD_ASIDE` 0.18 rad, `core/WholeDunk.ts headAside`); nothing below the neck moves.
+
+**The 360 scoop off a lob** (his first clip; the owner decides on the film)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeLobScoopOn` | 0 | 1 = throw a lob on the run (the kick-up, the handspring's, or a standing self-lob), then right + B while it is up: both hands meet the ball in the push, before the feet leave the floor, and he turns with it on one hand. Needs `anim.wholeDunkOn` and a new game |
+
+| Moment | Life | Game today | With the switch |
+|---|---|---|---|
+| Hands meet the ball | about 0.10 s before the feet leave the floor | 0.62 s after the line, near the top | 0.23 to 0.35 s after the line, before the feet leave |
+| **When the 360 may be pressed** | | only after the catch: from 0.62 to 0.70 s of the jump | from the moment the ball is thrown to 0.3 s before it is met |
+| Slam window | | 0.30 s (0.42 on a first jump) | the same, at the same moment |
+| Ball at the ring, after the feet leave | 0.58 | | the world slows so that it meets the window |
+
+Not filmed on the final code yet: off until the owner has seen it.
+
+Only that ball comes early, and only when the 360 was called: every other lob, and this one without the call, is caught where it was. Off the glass, off a bounce, from a
+passer, over a prop or off one foot the call is not taken. The trick then fires on its own beat, neither early nor late in the marks (a call on the run has no beat to be judged by).
+`assumption:` his arms cannot be read in the first three pictures, so they are up at the ball there; his landing is the between-the-legs' again.
+
+### AUT 360 (group "Anim · hoops", lane/motion-dunks-aut, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeAutOn` | 0 | 1 = the 360 called with the stick (the two-hand slam's) pushed up in the air, off two feet, by 0.5 s, is AUT 360: both hands on the ball from the floor to the ring, one turn. Needs `anim.wholeDunkOn`. Without the stick the 360 is the one it was |
+
+| Moment | Life (the take's true speed is 1.00: he falls at 9.8 m/s² in it) | With the switch |
+|---|---|---|
+| Feet leave to feet down | 0.80 s | the world slows between the call and the ring, 0.3 to 0.5 of life speed at the slowest |
+| Feet leave to the ball at the ring | 0.52 s | meets the slam window, whose length and place are as for every dunk |
+| Hips at the top, over standing | | lifted with the ball to the 3.05 m ring |
+
+**Proposed, for the owner to set:** the button (right + B with the stick up: one hand is the scoop, two hands is the AUT), difficulty 3.2 (the 360 is 2.8, the 720 is 4.6),
+window cost 0.36 (0.34 for the 360) and a nod of 0.6. The stick has to be pushed up after the feet
+leave: a player who still holds it up from the run gets the 360 he always got, at the same moment.
+The label is AUT 360, the credit FLIGHT NIGHT. `assumption:` his depth into the picture is read from one view, so the way in to the ring keeps the game's own run until the ball is there; the
+landing is the between-the-legs' own, its legs taken up before the feet touch.
+
 ### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
 
 | Knob | Ships | What it does |
@@ -9264,6 +9388,7 @@ easier to reach than before: the owner's call.
 |---|---|---|
 | `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
 | `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+| `library.heldGear` | 0 | 1: on an exercise's Demo, what the hands hold is drawn: the barbell, dumbbells, kettlebells or cable handle the exercise lists (plain shapes of our own, no file, no texture), carried by the closed hands. An exercise that lists none draws nothing. 0: hands closed on nothing. The hands close on every loop in `exerciseHold.ts` either way. |
 
 ## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
 
@@ -10514,6 +10639,28 @@ protect crouch on this clip: the hand turned 58° off the forearm at worst, now 
 **The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
 
 Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
+## The fight is on the body in the open world (lane/fight-moves, 2026-12-28)
+
+| knob | default | what it does |
+| --- | --- | --- |
+| `combat.fightBodyV1` | 1 | A repair. Strikes, guard, parry, the answer to a hit, rolls, the dash and casts are played by the body in every open-world place (story, yard, battle royale, city, coast). On the run the top half fights and the legs keep running. 0 = the body only stands or runs while the numbers land. |
+| `combat.dodgeFormsV1` | 1 | On, owner 2026-12-28. A locked dodge takes the shape of its way: no stick = backstep, sideways = sidestep, any other way = a roll over hand, shoulder and back, off the ground = a tuck. The numbers are `DODGE_FORMS` in `adventure/combat/dash.ts`. |
+| `combat.strikeFormsV1` | 1 | On, owner 2026-12-28. Attacks off a run and out of a dodge, a heavy that charges while held, and a step in that ends where the fist touches. The numbers and every cancel window are written down in `adventure/combat/strikeForms.ts`. |
+| `combat.stickStrikesV1` | 1 | On, owner 2026-12-28. Eight strikes no button reached, on a stick direction with light or heavy: sideways goes round, away turns or rises, toward goes straight. The table is `STICK_STRIKES` in `adventure/combat/strings.ts`. The light ones hit for 13 and cost 18 stamina. |
+| `combat.modeStrikesV1` | 0 | New feel, off until the owner has seen the film. In the horde, versus, mixed, Showdown and Duel a strike in range is drawn in to where it touches (a picture: hits and misses stay); in the first three a press in a roll waits for its end and is the rising punch (light) or the rush (heavy). |
+| `combat.modeDodgesV1` | 0 | New look, pictures only, off until the owner has seen the film. In the same modes a dodge is a roll or lunge ahead, a sidestep or a step back, by the way it travels. |
+| `combat.strikeSyncV1` | 1 | A repair, pictures only. In the horde, versus, mixed, Showdown and Duel a strike is out, and points at the foe, on the frame it lands; Showdown and Duel play each strike's own clip. The measured clips are `combat/strikeReads.ts`, the pacing `anim/combatTree.ts`. 0 = as before. |
+| `combat.faceFoeV1` | 1 | New feel, on. With no hard lock a standing fighter turns to who it swings at, and a press kept inside a string goes to the foe the stick points at. 0 = it swings the way it stood, and the kept press goes to the nearest. |
+
+What is chosen, and when, is `lib/babylon/adventure/combat/fightLook.ts` (pure); `adventure/body/fightBody.ts` puts it on; `movement/view.ts` asks it first. Under lane/lock-swarm's `combat.lockFeet` the legs run the way a locked body goes and the chest stays on the foe.
+`STRIKE_READS` holds each strike clip's measured moment of contact: the clip is started so that moment falls on the move's own hit frame.
+`SPELL_POSE` holds how each spell leaves the body: on the frame `spell:cast` arrives, the spell leaves the bone in `hand`. No damage or timing number changes.
+A standing fighter with no lock now also faces who it swings at (`swingYaw`), so its guard faces them too.
+
+```
+npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]                  # the ruler: contact, reach, lowest bone, foot drag (CURVES=1, STICKS=<dir> + sticks.py)
+JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.py lays them out)
+```
 
 ## motion-clips-2: a wrist that stayed turned (lane/motion-clips-2, 2026-12-28)
 
@@ -10539,6 +10686,43 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
 | `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
 
+## Lock-on and crowds (lane `lock-swarm`, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `combat.lockAim` | 0 | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
+| `combat.lockCam` | 0 | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
+| `combat.lockFeet` | 0 | Side steps and back steps while locked, facing the enemy in the air and in free flight too. Side pace 6 to 4.5 m/s, back pace 6 to 3.9 m/s |
+| `combat.swarm` | 0 | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
+| `combat.swarmRoles` | 0 | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
+| `combat.edgeWarn` | 0 | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
+| `combat.hordeTurns` | 0 | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
+
+Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
+harmless light; U / O pass the lock left and right on the keyboard; enemies keep out of each other's bodies.
+Measure: `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=8] [pool=12] [only=8,10] [partner=0]`.
+Also always on: a story enemy never appears within 4.5 m of the player and a horde fighter never within 3.5 m.
+## magic-fx: magic, strikes and what foes throw (group "Magic · effects", lane/magic-fx, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.magicOne` | 1 (owner, 2026-12-28; 0 = as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
+| `fx.hitsOne` | 1 (owner, 2026-12-28; 0 = as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
+| `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
+| `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
+
+They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
+warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55% (each piece of a cone or a wave by where IT stands), and pieces within 4.6 m of the eye thin out. A wide
+see-through floor (World 1's paving) is told to draw first while the kit is up, or it would be painted over every effect standing on it. Another fighter's blow is drawn at 60%. Nothing is built while the switches are 0. The shapes are painted by code on one
+sheet (`atlas.ts`). Reduced motion: smaller flashes (never a smaller cone or wave: that is the reach that hits), half the pieces, no loose bits, a softer glow, and lightning holds its shape. The release moment and the hand come from
+`adventure/magic/castLook.ts`, a stand-in until the body's own cast clips land.
+
+```
+node scripts/probes/magic-fx/build.mjs <site>                                                  # story.js (the real Adventure), sheet.js (the kit on a plain floor)
+SITE=<site> OUT=<dir> SETS=bolts,surge,wave,mind,hits,swings,foes npx tsx scripts/probes/magic-fx/sheet.mts        # every shape, moment by moment, in a minute
+SITE=<site> OUT=<dir> SIDES='today={};new={"fx.magicOne":1,"fx.hitsOne":1}' VIEWS=desktop,portrait npx tsx scripts/probes/magic-fx/film.mts   # in the game
+
+
 ## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
 
 No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
@@ -10547,12 +10731,13 @@ they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on 
 
 Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
 or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
+
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |
 |---|---|---|
 | `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
-| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+| `art.clothWhole` (group "Art · players") | **1 (a repair)** | A shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Up close it is a little cleaner too (looked at from 1.1 m, in the Closet, and in a jumper, a layup, a dunk and a crouch: no skin through cloth). The finished players bring their own cloth and never had the pull. Read when a body is dressed. 0 = as before |
 
 1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
 
@@ -10578,11 +10763,6 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
-## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
-
-No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
-(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
-they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
 
 The switch ships off. The three timings are first values nobody has felt.
@@ -10609,6 +10789,25 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
 | `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
 | `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |
+## Moves in the city and on the coast (lane/open-fire, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `story.trainer` | 0 | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
+| `world.showMoves` | 0 | A proposal. 0 keeps the written rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
+
+### travel: one motion across the open world (group "City · life II", lane/travel, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
+| `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
+| `travel.poses` | 0 | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
+| `travel.whistle` | 0 | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
+
+First numbers, for the owner to feel: `carryDecay` 6 m/s² (flight faster than its own 14 m/s eases down to it), `edgeFloorM` 1.5 m (the air kept over the sea
+and the hills, where nobody lands), the kicker 5 m long, 3 m wide, 1.5 m high (`lib/adventure/travel/cityRamps.ts`). The four repairs under it have no knob:
+`docs/handoff/travel.md`.
 
 ## Chapter 2's fights: the light repair (lane/ch2-light, 2026-12-28; the coordinator's order, a fault in the running game)
 

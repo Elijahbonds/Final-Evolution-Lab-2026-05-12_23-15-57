@@ -56,6 +56,20 @@ export const LOCK = {
   angleWeight: 8,
   /** Only targets within this angle of the camera forward are considered on acquire (the screen, roughly). */
   acquireHalfAngleRad: (75 * Math.PI) / 180,
+  /** A thing that can be struck but never strikes (a light to home along, a rim) counts as this many metres further away, so a fresh lock
+   *  takes the enemy beside it first. lane/lock-swarm: 0 -> 10, a repair (measured: the harmless one won every time). */
+  harmlessM: 10,
+  /** combat.lockAim (ships 0), all new. The stick is pushed: angle off the push counts this much per radian and distance this much per metre,
+   *  so the enemy you push at wins; otherwise the view does the same. One about to strike you counts as nearer, one off the screen as further. */
+  aim: { pushAngle: 16, pushDist: 0.25, viewAngle: 8, viewDist: 1, dangerM: 4, offScreenM: 6, parryM: 4,
+    /** A lock that passes on by itself, or the soft aim: one this far above your feet counts as so many metres further, so it goes to what you can hit. */
+    highAboveM: 2.8, highM: 8 },
+  /** After a knock-out: the beat before the lock goes on, how far and how far round it may go. */
+  next: { beatSec: 0.18, rangeM: 14, halfAngleRad: 1.9 },
+  /** Lost behind a wall: taken back if it shows again within this. */
+  regainSec: 4,
+  /** With no lock chosen, the likely enemy a spell aims at: how often it is looked for, and how far. */
+  soft: { everySec: 0.15, rangeM: 14, halfAngleRad: 0.9 },
   /** A flick: |look.x| past this on the tick it crosses (MoveInput.look's comment). */
   flick: 0.7,
 } as const;

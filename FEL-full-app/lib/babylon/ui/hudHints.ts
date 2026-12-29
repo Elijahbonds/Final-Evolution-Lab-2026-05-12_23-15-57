@@ -140,6 +140,9 @@ export function touchHint(line: string, mode: string): string {
       return next && next !== w && !CONNECTORS.has(next) ? `${w} =` : w;
     });
   }
+  // lane/motion-dunks: the 360 on the last steps is on the phone too — the left stick held to the right is the d-pad's right there (DunkMode groundCall)
+  const style = deckWord(mode, 'B');
+  if (style) s = s.replace(/\bB\+RIGHT 360\b/g, `STICK RIGHT + ${style} ON THE LAST STEPS = 360`).replace(/\bSTICK or D-PAD RIGHT \+ B\b/g, `STICK RIGHT + ${style}`).replace(/\bKICK-UP is B on its own\b/g, `KICK-UP is ${style} on its own`);
   // tidy what the swap leaves: "SHOOT SHOOT" → "SHOOT", "BLOCK TO BLOCK" → "TAP BLOCK", "HOLD CHARGE = TAKE THE CHARGE" → "HOLD CHARGE"
   s = s.replace(/\b([A-Z!]+) \1\b/g, '$1').replace(/\b([A-Z!]+) TO \1\b/g, 'TAP $1').replace(/\b(CHARGE)(?: =)? TAKE THE CHARGE\b/g, '$1');
   // a part that opens on a face letter ("Y GO UP", "B KICK-UP", "A at the rim") names a pad button too

@@ -31,11 +31,16 @@ describe('the touch radial', () => {
       lock: (i) => i.lock, cast: (i) => i.magic, fuse: (i) => i.fuse, partner: (i) => i.partner,
     };
     for (const s of RADIAL_SLICES) {
-      if (s.hold) continue;
+      if (!want[s.id]) continue;   // slow and guard are read as held, below
       m.onInput(s.down); m.onInput(s.up);
       const out = m.fill(neutralInput(), { camYaw: 0, state: 'ground' });
       expect(want[s.id](out), s.id).toBe(true);
     }
+    // lane/open-fire: CAST holds under the thumb (a lift is held, and so is slow-time in a slot)
+    const cast = RADIAL_SLICES.find((s) => s.id === 'cast')!;
+    m.onInput(cast.down); m.fill(neutralInput(), { camYaw: 0, state: 'ground' });
+    expect(cast.hold && m.fill(neutralInput(), { camYaw: 0, state: 'ground' }).magicHeld).toBe(true);
+    m.onInput(cast.up);
     const slow = RADIAL_SLICES.find((s) => s.id === 'slow')!;
     m.onInput(slow.down);
     expect(m.fill(neutralInput(), { camYaw: 0, state: 'ground' }).focusHeld).toBe(true);

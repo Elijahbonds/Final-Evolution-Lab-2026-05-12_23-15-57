@@ -1058,6 +1058,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         // phase 10: the run is WON on the banked par (the card's old twin used 2000 for LEGENDARY RUN; the Babylon run banks
         // less per line since the repeat decay, so the par sits at 1500) — it ended 'RUN_COMPLETE' with no win before
         const won = finalScore >= SKATE_WIN_SCORE;
+        animTree?.finish(won);   // ANIM-WIRING
         console.info(`[SKATE-END] ${won ? 'win' : 'complete'} banked ${combo.banked} coins ${coins.collected} best ${combo.bestCombo}x`);
         return ctx.end(won ? 'win' : 'complete', finalScore, { runSec: RUN_SEC, coinsCollected: coins.collected, bestCombo: combo.bestCombo, tricksLanded: landed.total, tricksFound: style.found, trickBook: style.total, specials: style.specials, goalsHit: goals.doneCount, goals: SKATE_GOALS.length });   // SK-3: landed tricks only; RESULTS-TRUTH: goals on the card
       }

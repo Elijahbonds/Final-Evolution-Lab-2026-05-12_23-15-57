@@ -14,6 +14,7 @@ import type { PBRMaterial } from '@babylonjs/core';
 import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrary';
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
+import { BeatOwner } from '../anim/beatOwner';
 import { VenueKit } from '../visual/VenueKit';
 import { readPlaceLook } from '../nexus/placeLooks';
 import { MOOD_TO_FAMILY } from '../visual/Backdrops';
@@ -26,6 +27,7 @@ import {
   pacerDistance, pacerSpeed, gapLabel, falseStartPenaltyS, FALSE_START_FREE, FALSE_START_PENALTY_S, cadenceCall,
   SPRINT_CALLED_SPLITS_M, SPRINT_MARK_M, loadSprintPb, saveSprintPbIfFaster, marksCrossed, splitDeltaMs, pbSplitWords,
   pbDistanceAt, hudDue, type SprintPb,
+  blocksClip,
 } from './sprintRules';
 import { deltaLabel } from '../racing/ghost';
 import type { SprintCore } from '../../feel/cores/sprint-core';
@@ -82,6 +84,8 @@ const DRIVE_DUST_M = 18;
 export function makeSprintMode(): ModeDefinition {
 let runner: SpawnedCharacter | null = null;
 let rival: SpawnedCharacter | null = null;
+/** ANIM-WIRING (2026-12-28): each runner's one clip owner — the stride loop, and the stumble / dip / result over it. */
+let runnerBody: BeatOwner | null = null, rivalBody: BeatOwner | null = null;
 let finishLine: Mesh | null = null;
 let core: SprintCore | null = null;
 // IMPROVE (2026-10-06): every mesh and material load() makes is kept, so dispose() releases them (the ticks, their
@@ -128,7 +132,7 @@ const S = {
   /** The run-out after the tape: seconds left (null = not running), the result it holds, the runner's speed and metres past. */
   runout: null as number | null,
   pendingEnd: null as (() => void) | null,
-  runV: 0, runOver: 0, celebrated: false, won: false,
+  runV: 0, runOver: 0, celebrated: false, won: false, ahead: false, rivalAnswered: false,
   /** The DIP NOW call, once a race. */
   dipCalled: false,
   /** The metronome: strides since the gun, the last stride's grade, the next foot, the beat it is judged against, the call. */
@@ -149,7 +153,7 @@ const reset = (): void => {
   finishLatch = false;
   S.goAt = null; S.body = { strides: 0, perfect: 0, good: 0, off: 0, fault: 0, falseStarts: 0, dips: 0 }; stride.reset(); rideIntents.reset();   // MOVEMENT PLAY P8
   S.rivalT = 0; S.rivalOver = 0; S.rivalOverV = null; S.runout = null; S.pendingEnd = null; S.runV = 0; S.runOver = 0;   // IMPROVE (2026-10-06)
-  S.celebrated = false; S.won = false; S.dipCalled = false;
+  S.celebrated = false; S.won = false; S.ahead = false; S.rivalAnswered = false; S.dipCalled = false;
   S.beatSeq = 0; S.beatGrade = ''; S.beatFoot = ''; S.beatMs = 0; S.beatCall = '';
   S.atM = []; S.prevM = 0; S.prevMs = 0; S.pb = null; S.split = '';
   S.baseFov = null; S.fov = null; S.hudKey = null; S.hudAge = 0;
@@ -230,7 +234,7 @@ function finish(ctx: ModeContext, timeS: number, rawS: number): void {
   // a penalised time can lose to a pacer the legs beat: the pacer's time is RIVAL_TIME_S
   const beat = S.rivalDist < RACE_DIST && timeS < RIVAL_TIME_S;
   const won = timeS <= WIN_TIME && beat;
-  S.won = won;
+  S.won = won; S.ahead = beat;
   dressing?.setClock(timeS, true);   // VIS-RACE: the gantry shows the official time (dip and false-start penalties in)
   finishBeat(ctx, won);
   capturePhoto(ctx, rawS);   // WAVE 3: the still the host prints as the photo finish
@@ -359,6 +363,7 @@ return {
       installSafePlay(c.animator, 'sprint');
       ctx.groundLock.track(c.root, c.skeleton);
     }
+    runnerBody = new BeatOwner(runner.animator); rivalBody = new BeatOwner(rival.animator);
     ctx.heroRef.current = runner.root;
     // Deliberately NULL. FrameGuard's auto-recenter calls
     // camDirector.snapTo(hero, objectiveRef), so pointing this at the finish
@@ -462,6 +467,7 @@ return {
   },
 
   dispose(): void {
+    runnerBody = rivalBody = null;
     runner?.dispose(); runner = null;
     rival?.dispose(); rival = null;
     finishLine?.dispose(); finishLine = null;
@@ -501,7 +507,7 @@ function footfalls(ctx: Ctx, racing: boolean, dist: number, speed: number): void
 
 /** The dip at the tape (the d-pad's UP and a body's chest alike). */
 function dipAtTape(ctx: Ctx, left: number): void {
-  S.dipped = true; say('DIP!', 0.6); SoundKit.play('whoosh', { pitch: 1.3, volume: 0.45 }); ctx.juice.shake(0.03, 80);
+  S.dipped = true; runnerBody?.beat('track_dip', { fadeSec: 0.07 }); say('DIP!', 0.6); SoundKit.play('whoosh', { pitch: 1.3, volume: 0.45 }); ctx.juice.shake(0.03, 80);
   console.info(`[SPRINT-DIP] ${left.toFixed(2)} m out`);
 }
 
@@ -550,6 +556,7 @@ function takeStride(ctx: Ctx, side: 'L' | 'R', opts?: { quality: import('@/lib/f
     // learnable rather than mysterious.
     if (side === S.lastSide && core.state.speed < beforeSpeed) {
       S.stumbles += 1; S.streak = 0;
+      runnerBody?.beat('track_stumble', { fadeSec: 0.08 });   // ANIM-WIRING: the word had no body
       say('STUMBLE', 0.7);
       ctx.feel.impact(0.15);   // A+ P0: light feel only
     } else if (S.lastSide !== null && side !== S.lastSide) {
@@ -578,8 +585,11 @@ function updateRace(ctx: Ctx, dt: number): void {
     // SHARED-ANIM-BUS (2026-09-14): the loop off the bus, at the stride rate — the run cycle played at one cadence from a
     // jog to a 10 m/s finish, so the feet skated early and paddled late
     const loco = locoPick({ speed: st.speed });
-    runner.animator.play(loco.clip, { loop: true });
-    runner.animator.setPlaybackScale(loco.clip, loco.rate);
+    // ANIM-WIRING: in the blocks until the gun (both stood upright over them), then the bus's loop; a stumble or the dip is a beat over it
+    const blocks = blocksClip(st.phase, st.speed, st.distanceM);
+    runnerBody!.loop(blocks ?? loco.clip, { fadeSec: blocks ? 0.3 : 0.12 });
+    if (blocks && st.phase !== 'Go') rivalBody!.loop(blocks, { fadeSec: 0.3 });
+    if (!blocks && !runnerBody!.busy) runner.animator.setPlaybackScale(loco.clip, loco.rate);
 
     // The rival runs once the gun has gone — from GO (racing pass phase 10). It waited for 'Run', which the core enters
     // on the PLAYER's first stride, so a runner who never pressed stood at GO for ever with the pacer frozen beside
@@ -595,6 +605,7 @@ function updateRace(ctx: Ctx, dt: number): void {
       else if (g.tick !== null && g.tick > 0) say(`FINISH IN ${g.tick}`, 0.9);
       if (g.expired) {
         S.done = true; finishBeat(ctx, false); SoundKit.play('miss');
+        runnerBody!.loop('idle_stand', { fadeSec: 0.3 }); runnerBody!.beat('party_slump', { fadeSec: 0.25 });   // ANIM-WIRING: he ran on the spot under DID NOT FINISH
         say('DID NOT FINISH', 2);
         pushHud(ctx, 0, true);
         ctx.end('dnf', 0, { timeS: Number(st.timeS.toFixed(2)), stumbles: S.stumbles, topSpeed: st.topSpeed, distanceM: Number(st.distanceM.toFixed(1)) });
@@ -637,8 +648,10 @@ function stepRival(dt: number): void {
   }
   rival.root.position.z = -(S.rivalDist + S.rivalOver);
   const rivalLoco = locoPick({ speed: v });
-  rival.animator.play(rivalLoco.clip, { loop: true });
-  rival.animator.setPlaybackScale(rivalLoco.clip, rivalLoco.rate);
+  // ANIM-WIRING: the beaten rival's head drops, the winner's arms go up, once he is down to a jog (he ran out and stood)
+  if (S.done && S.rivalDist >= RACE_DIST && v < 4 && !S.rivalAnswered) { S.rivalAnswered = true; rivalBody!.beat(S.ahead ? 'party_slump' : SPORT_CLIP.scoreCelebrate, { fadeSec: 0.2 }); }
+  rivalBody!.loop(rivalLoco.clip, { fadeSec: 0.12 });
+  if (!rivalBody!.busy) rival.animator.setPlaybackScale(rivalLoco.clip, rivalLoco.rate);
 }
 
 /** The pace light and the PB marker, on the rival's clock (the gun's), shown only while the race is on. */
@@ -682,13 +695,15 @@ function runOut(ctx: Ctx, dt: number): void {
   S.runV = Math.max(0, S.runV - RUNOUT_DECEL * dt);
   S.runOver += S.runV * dt;
   runner.root.position.z = -(RACE_DIST + S.runOver);
-  if (S.won && !S.celebrated && S.runV < 4) {
+  if (!S.celebrated && S.runV < 4) {
     S.celebrated = true;
-    runner.animator.play(SPORT_CLIP.scoreCelebrate, { loop: false, fadeSec: 0.2 });
-  } else if (!S.celebrated) {
+    if (S.won) runnerBody!.beat(SPORT_CLIP.scoreCelebrate, { fadeSec: 0.2 });
+    else if (!S.ahead) runnerBody!.beat('party_slump', { fadeSec: 0.2 });   // ANIM-WIRING: beaten to the tape, his head drops
+  }
+  {
     const loco = locoPick({ speed: S.runV });
-    runner.animator.play(loco.clip, { loop: true });
-    runner.animator.setPlaybackScale(loco.clip, loco.rate);
+    runnerBody!.loop(loco.clip, { fadeSec: 0.12 });
+    if (!runnerBody!.busy) runner.animator.setPlaybackScale(loco.clip, loco.rate);
   }
   stepRival(dt);
   placeMarkers(false);

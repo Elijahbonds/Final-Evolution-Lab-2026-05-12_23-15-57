@@ -53,6 +53,9 @@
 // appear anywhere in this file, consistent with this project's standing
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
+import { HORDE_TURNS, clearOfHero, hordeTurnsOn, mayGoIn, mayPress, mayStart, ringOf, ringStep } from '../core/HordeTurns';   // lane/lock-swarm
+import { aimTurn, STRIKE_READS, strikeSyncOn } from '../combat/strikeReads';   // lane/fight-moves
+import { evadeWay, modeStrikesOn, OUT_OF_ROLL_SEC, outOfDodge, reachDist } from '../combat/modeForms';   // lane/fight-moves
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
 import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
@@ -171,13 +174,14 @@ const STANCE = SPORT_CLIP.karateStance;
 // knockdown cut to 0.08 s by the per-frame stance, guard steps on the spot). KARATE-NEO-COOP: the agents are owned by
 // a BeatOwner each (stance / guard step / wind-up loops, strike / knockdown beats) — MobSteering never plays a clip here.
 const IDLE_CLIP = 'karate_idle_stance';
+const SHOVED_STEP_MPS = 1.0;   // ANIM-WIRING (new, visual only): moved faster than this, a standing agent steps
 const AGENT_STEP = SPORT_CLIP.combatStep;          // the chase: guard up, a fighter's step (was the shared jog)
 const AGENT_WINDUP = SPORT_CLIP.karateWindup;      // the telegraph: rear fist chambered, weight back (a HOLD)
 const AGENT_FLOOR = 'karate_floor_hold';
 const LEAN_DODGE = 'karate_lean_dodge';            // the bullet-time lean (dodge with no stick held)
 const DODGE_SLIP = 'karate_evade';                 // the directional slip (the tree's default — authored, not the football juke)
 const IMPACT_SEC = 0.24, STRIKE_MAX_SEC = 1.5, REACT_SEC = 0.32;
-type Strike = { weight: StrikeWeight; clip: string; until: number } | null;
+type Strike = { weight: StrikeWeight; clip: string; until: number; distM?: number } | null;
 // THE HORDE GRAMMAR (owner lock 2026-09-03: Matrix Revolutions / Pirate
 // Warriors). Every strike hits EVERYONE in its arc; the heavy LAUNCHES, and an
 // airborne enemy is helpless and takes JUGGLE_DAMAGE_MULT. Before this each
@@ -242,7 +246,7 @@ const SHOP_SEC = 5;                            // the between-wave window; B fig
 const PICKUP_STYLE: Record<DropKind, { hex: string }> = { shard: { hex: '#FFC53D' }, chi: { hex: '#22d3ee' }, health: { hex: '#7CFFB2' } };
 
 interface Enemy {
-  mob: Mob; anim: BeatOwner; brain: EnemyBrain; hp: number; maxHp: number; /** launched: helpless and takes more until this timestamp */ airUntil: number;
+  mob: Mob; anim: BeatOwner; /** ANIM-WIRING: where it was last frame and how fast it is being moved; `stepping` = the guard step is that move's */ at?: { x: number; z: number; v: number }; stepping?: boolean; brain: EnemyBrain; hp: number; maxHp: number; /** launched: helpless and takes more until this timestamp */ airUntil: number;
   /** The floating health bar over this body (2026-09-14). Null until the first hit — a full bar on an
    *  untouched mook is eight bars of clutter the player has not earned any information from yet. */ bar: Mesh | null;
   /** capped out of a strike: circling until this game-clock time (0 = not orbiting) */ orbitUntil: number; orbitDir: 1 | -1;
@@ -250,6 +254,7 @@ interface Enemy {
   /** game-clock time of the last hit this body took (a freshly hit body is grabbable) */ hitAt: number;
   /** in the hero's hands (or in flight): out of the brain, the steering, the arcs and the targeting */ carried: boolean;
   /** Counter cue while a strike is about to land, and an arrow when the body is off screen. */ cue: Mesh | null; arrow: Mesh | null;
+  /** lane/lock-swarm: since when it is off the screen (0 = seen), when it began to wait, and its ring (0 = the old shuffle). */ offAt: number; orbitAt: number; ringM: number; /** its turn to step in */ goIn: boolean; ringI: number;
   /** IMPROVE (2026-10-06): the hp fraction the bar last showed (-1 = none yet): the bar recolours only when it moves */ barK: number;
   /** IMPROVE (2026-10-06, #15): this body hunts the PARTNER while it stands (chasesPartner) — the rest come for you */ onAlly: boolean;
 }
@@ -417,7 +422,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   let bodyQueued: { key: StrikeBtn; move: HordeMove; onsetSec: number; at: number } | null = null;
   let ctxRef: ModeContext | null = null;
   const bodyDriven = (): boolean => drive.driven(!!ctxRef?.body?.()?.read.tracking);
-  let dodgeClip = DODGE_SLIP;
+  let dodgeClip = DODGE_SLIP; let dodgeWay: number | undefined, dodgeSec = 0, dodgeEndSec = -1e9;   // lane/fight-moves
   // THE ONE VERB THIS MODE DID NOT HAVE (2026-09-14). Endless already owns the most developed dodge in the
   // game -- a directional roll with i-frames, the lean-vs-slip clips and a perfect read -- so it does NOT
   // take EvadeMoves' roll; it would be two rolls fighting over one body. It takes only the JUMP, which was
@@ -501,7 +506,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   // THE SPIN LAYER (RECOGNISABLE ON SIGHT, 2026-09-15): a spinning move's whole-body turn, added AFTER the facing is written
   // and taken back before it is written again, so re-aiming and travel never see it and a 360 always comes back to the aim.
   let spinApplied = 0;
-  let spinMove: { deg: number; sec: number; at: number } | null = null;
+  let spinMove: { deg: number; sec: number; at: number; bear: number; hit: number } | null = null;
   /** BIOMECH-WAVE2 G5: the Posture Poses layer on the hero and the ally, and the bodies it is fed. */
   let mePosture: { layer: PostureLayer; dispose(): void } | null = null, partnerPosture: { layer: PostureLayer; dispose(): void } | null = null;
   const meBio: CombatPostureInput = { ...COMBAT_INPUT_IDLE }, pBio: CombatPostureInput = { ...COMBAT_INPUT_IDLE };
@@ -587,6 +592,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     const epoch = runEpoch;
     const sr = spawnRadius(arena);
     const pos = new Vector3(Math.sin(angle) * sr, 0, Math.cos(angle) * sr); arenaClamp(pos, arena, 0.6);
+    if (!clearOfHero(pos.x, pos.z, player.root.position.x, player.root.position.z)) { pos.x = -pos.x; pos.z = -pos.z; }   // lane/lock-swarm: never on top of the hero
     const skinTints = ['#a67c5b', '#8d6e52', '#c49a6c', '#7a5c3e', '#b88968'];
     const kitTint = CFG.enemyTints[(wave * 3 + i) % CFG.enemyTints.length];
     const spawnName = `horde_w${wave}_e${i}`;
@@ -641,6 +647,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     const base = STEERING_PRESETS[archetype];
     const preset = { ...base, maxSpeed: base.maxSpeed * hordeSpeed };
     // ONE owner of this body's clips: the steering reports (idle / move / down), the owner shows it.
+    applyInertialBlend(char.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
     const anim = new BeatOwner(char.animator);
     char.animator.setTimeScale(focus.worldScale);   // MATRIX: a body spawned inside Focus arrives on the room's clock
     const mob = new Mob(char, preset, (st) => {
@@ -655,7 +662,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // touch, so the health fields existed and meant nothing and there was no bar worth drawing. MookHealth
     // owns the curve; it is shallow and capped on purpose, because one swing still has to clear a crowd.
     const hpPool = mookMaxHp(wave);   // `pool` above is the MOB pool — different thing, same word
-    enemies.push({ mob, anim, brain: new EnemyBrain(wave), hp: hpPool, maxHp: hpPool, airUntil: 0, orbitUntil: 0, orbitDir: i % 2 ? 1 : -1, bar: null, stunUntil: 0, hitAt: -1e9, carried: false, cue: null, arrow: null, barK: -1, onAlly });
+    enemies.push({ mob, anim, brain: new EnemyBrain(wave), hp: hpPool, maxHp: hpPool, airUntil: 0, orbitUntil: 0, orbitDir: i % 2 ? 1 : -1, bar: null, stunUntil: 0, hitAt: -1e9, carried: false, cue: null, arrow: null, barK: -1, onAlly, offAt: 0, orbitAt: 0, ringM: 0, goIn: false, ringI: i });
     return loaded;
   }
 
@@ -1024,6 +1031,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   function strike(ctx: ModeContext, key: StrikeBtn, body?: { move: HordeMove; onsetSec: number }): void {
     // P7: a BODY strike thrown out of the guard drops the guard first, then swings (the pad's rule is "let go to swing")
     if (body && blocking && !dodging && !myDown.downed && !shopOpen) { blocking = false; xHoldSec = -1; padBlock.release(now()); }
+    if (dodging && !body && !blocking && !myDown.downed && !shopOpen && modeStrikesOn()) { queue.push(key, 'n', gameSec); dyn.queued++; return; }   // lane/fight-moves (combat.modeStrikesV1): a press in the dodge is kept and thrown out of it
     if (blocking || dodging || myDown.downed || shopOpen) {
       // A swing thrown from the floor, out of a block, or mid-dodge is a RULE, and the rule used to be enforced in
       // silence (1 of 9 X and 2 of 9 Y presses in the rc19 capture answered nothing). Refusal throttles the line, so
@@ -1047,7 +1055,9 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         foeStaggered: !!target && target.stunUntil > gameSec, inReach: !!tpC && Math.hypot(tpC.x - origin.x, tpC.z - origin.z) <= supersOf('karate').finisher.reachM, ultimateLicensed: false });
       if (sup) { hordeSuper(ctx, sup, target); return; }
     }
+    const dodgedOut = modeStrikesOn() && gameSec - dodgeEndSec < OUT_OF_ROLL_SEC && book.opensAt(gameSec) && !meAir.airborne ? outOfDodge(key, tpC ? Math.hypot(tpC.x - origin.x, tpC.z - origin.z) : 0, perks.reach * style.reachMult) : null;   // lane/fight-moves
     const move = body ? book.pressMove(body.move, key, body.onsetSec)   // P7: the body's own move, timed onset to onset
+      : dodgedOut ? book.pressMove(MOVES[dodgedOut], key, gameSec)   // lane/fight-moves
       : book.press(key, dir, gameSec, { afterDash: gameSec - lastDashSec < 0.3, airborne: meAir.airborne, close: !!tpC && Math.hypot(tpC.x - origin.x, tpC.z - origin.z) < 1.35 });   // STORM: the rush out of a dash, the jump attacks in the air, the elbow chest to chest
     if (body) console.info(`[KE-STORM] body link ${move.id} string ${book.history.length}`);
     const reachMult = perks.reach * style.reachMult;
@@ -1074,9 +1084,10 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // a picked STYLE's move may be a captured flip / spin with its own root track: it turns itself, so the spin layer stands down
     const played = styleVariant(move.clip, styleMotionOf(player.animator)?.vocab ?? null, player.animator.clipNames);
     const styleName = styleLabel(played);
-    spinMove = move.spinDeg && !hasRootTrack(played) ? { deg: (move.spinDeg * Math.PI) / 180, sec: move.spinSec ?? 0.45, at: gameSec } : null;
+    spinMove = move.spinDeg && !hasRootTrack(played) ? { deg: (move.spinDeg * Math.PI) / 180, sec: move.spinSec ?? 0.45, at: gameSec, bear: ((STRIKE_READS[move.clip]?.bearDeg ?? 0) * Math.PI) / 180, hit: STRIKE_TIMING[move.weight].hitAt * style.startupMult } : null;
     const tok = strikeSeq;
-    myStrike = { weight: move.weight, clip: move.clip, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it (strikeSeq replays a same-weight link)
+    const gapM = target ? Math.hypot(target.mob.char.root.position.x - origin.x, target.mob.char.root.position.z - origin.z) : Infinity, leftM = gapM - lungeFor(gapM, move, reachMult);   // lane/fight-moves (combat.modeStrikesV1): what the gap-close leaves, the body is drawn in
+    myStrike = { weight: move.weight, clip: move.clip, distM: modeStrikesOn() && leftM <= move.range * reachMult ? leftM : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it (strikeSeq replays a same-weight link)
     if (!flowStats.clips.includes(move.clip)) flowStats.clips.push(move.clip);
     dyn.swings++; dyn.lastMove = move.id; dyn.lastString = [...book.history].join('') || key;
     SoundKit.play('whoosh', move.ender ? { pitch: 0.8, volume: 0.7 } : { pitch: 1 + book.history.length * 0.08 });
@@ -1163,7 +1174,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
    */
   function staggerEnemy(e: Enemy, sec: number, push: number, dx: number, dz: number, ctx?: ModeContext): void {
     if (e.carried) return;
-    e.brain.interrupt(); e.orbitUntil = 0; e.mob.hold();
+    e.brain.interrupt(); e.orbitUntil = 0; e.goIn = false; e.mob.hold();   // lane/lock-swarm: a body hit out of its turn gives the turn back
     const kind = push >= 0.6 ? 'launch' : sec >= FLINCH_SEC * 1.25 ? 'reel' : 'flinch';
     const root = e.mob.char.root;
     if (Math.hypot(dx, dz) > 1e-3) root.rotation.y = Math.atan2(-dx, -dz);   // face the blow (dx,dz points away from the hitter)
@@ -1272,7 +1283,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     }
     const e = bodies[gi];
     queue.clear(); book.reset();
-    e.carried = true; e.brain.interrupt(); e.mob.hold(); e.orbitUntil = 0; e.stunUntil = 0;
+    e.carried = true; e.brain.interrupt(); e.mob.hold(); e.orbitUntil = 0; e.stunUntil = 0; e.goIn = false;
     ctx.groundLock?.release(e.mob.char.root);          // it leaves the floor now
     e.anim.beat(SPORT_CLIP.karateKnockdown, { fadeSec: 0.06 }); e.anim.loop(AGENT_FLOOR, { fadeSec: 0.12 });   // limp
     carry = { e, since: gameSec, swinging: false };
@@ -1563,20 +1574,28 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   }
 
   // ── the agents' attack cycle (EnemyBrain steps on the GAME clock — the slow-mo slows the telegraph, that is the point) ──
-  const attackers = () => enemies.filter((e) => e.brain.attacking).length;
+  const attackers = () => { let n = 0; for (const e of enemies) if (e.brain.attacking) n++; return n; };   // lane/lock-swarm: no array a frame
+  const inside = () => { let n = 0; for (const e of enemies) if (e.goIn) n++; return n; };
+  let lastStartAt = -1;   // lane/lock-swarm (combat.hordeTurns): the last wind-up's start
 
   /** The steering reached the player: the agent squares up and winds up — or, capped out, circles and presses again. */
   function agentContact(ctx: ModeContext, e: Enemy, i: number): void {
     e.mob.hold();
-    if (attackers() < maxAttackers(wave)) {
+    const turns = hordeTurnsOn();   // lane/lock-swarm: starts a beat apart, and one behind the camera shows its arrow first
+    if (turns ? mayStart(attackers() < maxAttackers(wave), clockSec - lastStartAt, !e.offAt, e.offAt ? clockSec - e.offAt : 0) : attackers() < maxAttackers(wave)) {
+      lastStartAt = clockSec;
       const kick = wave >= ENEMY_ATTACK.kick.fromWave && (i + wave) % 3 === 0;
       e.brain.engage(kick ? 'kick' : 'jab');
       e.anim.loop(AGENT_WINDUP, { fadeSec: 0.12 });
       SoundKit.play('uiTick', { pitch: 0.7, volume: 0.25 });
     } else {
-      e.orbitUntil = clockSec + ORBIT_SEC; stats.orbits++;
-      e.anim.loop(AGENT_STEP, { fadeSec: 0.16, speedRatio: 0.8 });   // circling on the guard step
+      waitTurn(e, turns ? e.ringI : -1);
     }
+  }
+  /** No slot: circle on the guard step. lane/lock-swarm: ring >= 0 (combat.hordeTurns) steps back to that ring until its turn; -1 = the old shuffle. */
+  function waitTurn(e: Enemy, ring: number): void {
+    e.orbitUntil = clockSec + (ring >= 0 ? HORDE_TURNS.holdMaxSec : ORBIT_SEC); e.orbitAt = clockSec; e.ringM = ring >= 0 ? ringOf(ring) : 0; e.goIn = false; stats.orbits++;
+    e.anim.loop(AGENT_STEP, { fadeSec: 0.16, speedRatio: 0.8 });   // circling on the guard step
   }
   function tickAgents(ctx: ModeContext, dt: number): void {
     // the pack fans out — a horde, not a conga line. IMPROVE (2026-10-06): ONE separation, MobPool's (every standing body,
@@ -1584,11 +1603,25 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // every frame, a second O(n²) pass at a different spacing (0.9 vs BODY_SPACING 0.82) that the two fought over. What
     // the old pass did that the pool's does not — keep a pushed body inside the arena — is the clamp below.
     for (const e of enemies) if (!e.carried) clampDisc(e.mob.char.root.position);
+    // ANIM-WIRING (2026-12-28): a body the game moves STEPS. Shoved, or pushed out of a neighbour, an agent slid up to 0.8 m in its standing
+    // guard (measured); it takes the guard step while it covers ground, backwards when it gives it, and is back in the guard when it stops.
+    if (dt > 1e-4) for (const e of enemies) {
+      const p = e.mob.char.root.position, vx = (p.x - (e.at?.x ?? p.x)) / dt, vz = (p.z - (e.at?.z ?? p.z)) / dt, yaw = e.mob.char.root.rotation.y;
+      (e.at ??= { x: 0, z: 0, v: 0 }).x = p.x; e.at.z = p.z; const v = Math.hypot(vx, vz); e.at.v += ((v < 15 ? v : 0) - e.at.v) * 0.3;
+      if (e.anim.baseLoop === STANCE && e.at.v > SHOVED_STEP_MPS) { e.anim.loop(AGENT_STEP, { fadeSec: 0.1, speedRatio: vx * Math.sin(yaw) + vz * Math.cos(yaw) < 0 ? -1 : 1 }); e.stepping = true; }
+      else if (e.stepping && (e.anim.baseLoop !== AGENT_STEP || e.mob.state === 'pursuing' || e.orbitUntil > 0)) e.stepping = false;
+      else if (e.stepping && e.at.v < SHOVED_STEP_MPS * 0.4) { e.stepping = false; e.anim.loop(STANCE, { fadeSec: 0.2 }); }
+    }
     // THE-HUNDRED: a stagger that ran out puts the body straight back on the chase
     for (const e of enemies) if (e.stunUntil > 0 && !e.carried && gameSec >= e.stunUntil) { e.stunUntil = 0; e.mob.resume(); }
+    const turns = hordeTurnsOn();
     for (const e of enemies) {
       const root = e.mob.char.root;
       const busy = e.brain.phase !== 'pursue' || e.orbitUntil > 0;
+      if (!busy && !e.carried && turns && !e.goIn && e.stunUntil === 0 && e.mob.state === 'pursuing') {   // lane/lock-swarm: at its ring: in, or wait there
+        const h = huntPos(e), dx = h.x - root.position.x, dz = h.z - root.position.z, near = ringOf(e.ringI) + 0.2;
+        if (dx * dx + dz * dz < near * near) { if (mayGoIn(inside(), maxAttackers(wave))) e.goIn = true; else { e.mob.hold(); waitTurn(e, e.ringI); } }
+      }
       if (!busy || e.carried) continue;
       const me = huntPos(e);   // #15: you, or the partner it hunts
       // a squared-up agent tracks you (the wind-up faces where you ARE — the read is honest)
@@ -1601,8 +1634,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       if (e.orbitUntil > 0) {
         // capped out: circle the player at ENEMY_ATTACK.orbitSpeed, then press again
         const tx = me.x - root.position.x, tz = me.z - root.position.z, dist = Math.hypot(tx, tz);
-        if (dist > 0.01) { const k = (e.orbitDir / dist) * ENEMY_ATTACK.orbitSpeed * dt; root.position.x += -tz * k; root.position.z += tx * k; clampDisc(root.position); }
-        if (clockSec >= e.orbitUntil) { e.orbitUntil = 0; e.mob.resume(); }
+        if (dist > 0.01) { const k = (e.orbitDir / dist) * ENEMY_ATTACK.orbitSpeed * dt; root.position.x += -tz * k; root.position.z += tx * k; if (e.ringM > 0) { const o = ringStep(dist, e.ringM, dt) / dist; root.position.x -= tx * o; root.position.z -= tz * o; } clampDisc(root.position); }
+        if (clockSec >= e.orbitUntil || (e.ringM > 0 && mayPress(clockSec - e.orbitAt, mayGoIn(inside(), maxAttackers(wave)), e.ringM))) { e.goIn = e.ringM > 0; e.orbitUntil = 0; e.mob.resume(); }
         continue;
       }
       const ev = e.brain.step(dt);
@@ -1614,7 +1647,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       } else if (ev === 'land') {
         if (e.onAlly && partnerUp()) { if (inArc(root.position, root.rotation.y, partner.root.position, ENEMY_ATTACK.hitRange, AGENT_STRIKE_ARC_DEG)) agentHitsPartner(ctx, e); }
         else if (inArc(root.position, root.rotation.y, player.root.position, ENEMY_ATTACK.hitRange, AGENT_STRIKE_ARC_DEG)) agentHitsPlayer(ctx, e);
-      } else if (ev === 'resume') e.mob.resume();
+      } else if (ev === 'resume') { e.goIn = false; e.mob.resume(); }
     }
   }
 
@@ -1755,8 +1788,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       speed01: blocking || myDown.downed ? 0 : mySpeed01, dashing: false, hasWeapon: false,
       speedMps: blocking || myDown.downed ? 0 : myMps,   // STRIDE MATCHING: real ground speed
       striking: myStrike?.weight ?? null, strikeClip: myStrike?.clip,
-      strikeSpeed: myStrike && strikeMove ? strikeMove.speed : undefined, strikeSeq,   // THE-HUNDRED: the de-lagged rate; a cancelled link replays
-      blocking, dodging, dodgeClip, airborne: meAir.airborne, parryFlash: false, guardImpactFlash: t < impactUntil,
+      strikeSpeed: myStrike && strikeMove ? strikeMove.speed : undefined, strikeHitSec: myStrike && strikeMove ? STRIKE_TIMING[strikeMove.weight].hitAt * style.startupMult : undefined, strikeTurned: !!spinMove, strikeDistM: myStrike?.distM, strikeSeq,   // THE-HUNDRED: the de-lagged rate; a cancelled link replays
+      blocking, dodging, dodgeClip, evadeWay: dodgeWay, evadeSec: dodgeSec, airborne: meAir.airborne, parryFlash: false, guardImpactFlash: t < impactUntil,
       hitBy: t < hitUntil ? hitWeight : null, down: myDown.downed, out: outFlag, ulting: false,
     };
     // BIOMECH-WAVE2 G5: the same reads, as a BODY. `engaged` is "there is a horde in the ring" — between waves and in
@@ -1771,7 +1804,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     meTree.update(mine);
     partnerTree.update({
       speed01: partnerSpeed01, dashing: false, hasWeapon: false, striking: pStrike?.weight ?? null, strikeClip: pStrike?.clip,
-      strikeSpeed: pStrike ? MOVES.jab.speed : undefined,   // #13: the hero's de-lagged jab, so its contact is PARTNER_STRIKE.hitAtSec
+      strikeSpeed: pStrike ? MOVES.jab.speed : undefined, strikeHitSec: pStrike ? PARTNER_STRIKE.hitAtSec : undefined,   // #13: the hero's de-lagged jab, so its contact is PARTNER_STRIKE.hitAtSec
       blocking: false, parryFlash: false, guardImpactFlash: false, hitBy: t < pHitUntil ? pHitWeight : null, down: partnerDown.downed, out: false, ulting: false,
     });
   }
@@ -1832,10 +1865,11 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     }
     // a picked style's evade (a side flip, the esquiva) is a whole captured move: the dodge lasts as long as it does
     const playedDodge = styleVariant(dodgeClip, styleMotionOf(player.animator)?.vocab ?? null, owned);
+    dodgeWay = steered && dodgeClip === DODGE_SLIP && playedDodge === dodgeClip ? evadeWay(dir.x, dir.z, player.root.rotation.y) : undefined; dodgeSec = slideSec;   // lane/fight-moves (combat.modeDodgesV1)
     if (hasRootTrack(playedDodge)) slideSec = Math.max(slideSec, (player.animator.durationOf(dodgeClip) ?? 0.8) * 0.85);
     iframeSec = Math.max(iframeSec, slideSec);
     // on the GAME clock: a perfect read's slow-mo stretches the slide with the lean
-    tween(slideSec, (k) => { player.root.position = Vector3.Lerp(from, to, 1 - (1 - k) * (1 - k)); }, () => { dodging = false; });   // the tree's dodge settles on its own
+    tween(slideSec, (k) => { player.root.position = Vector3.Lerp(from, to, 1 - (1 - k) * (1 - k)); }, () => { dodging = false; dodgeEndSec = gameSec; });   // the tree's dodge settles on its own
     return true;
   }
 
@@ -1939,6 +1973,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const p = Vector3.ProjectToRef(cueAt, Matrix.IdentityReadOnly, view, vp, cueScreen);
         off = p.z < 0 || p.z > 1 || p.x < 12 || p.y < 12 || p.x > w - 12 || p.y > h - 12;
       }
+      e.offAt = off ? e.offAt || clockSec : 0;   // lane/lock-swarm
       if (off && !e.carried) {
         if (!e.arrow) {
           const arrow = MeshBuilder.CreateCylinder(`threat_arrow_${e.mob.char.root.uniqueId}`, { diameterTop: 0, diameterBottom: 0.22, height: 0.42, tessellation: 6 }, ctx.scene);
@@ -1950,6 +1985,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const dx = rp.x - from.x, dz = rp.z - from.z, len = Math.hypot(dx, dz) || 1;
         e.arrow.isVisible = true;
         e.arrow.position.copyFromFloats(from.x + (dx / len) * 3.2, from.y + 1.55, from.z + (dz / len) * 3.2);
+        if (hordeTurnsOn()) { const hot = e.brain.attacking || len < 2.6; e.arrow.material = sharedMat(ctx, hot ? '#ff3355' : '#ffcc33'); e.arrow.scaling.setAll(hot ? 1.5 : 1); }   // lane/lock-swarm: red and bigger = it is the next to strike
         e.arrow.rotation.z = Math.PI / 2;
         e.arrow.rotation.y = Math.atan2(dx, dz);
       } else if (e.arrow) e.arrow.isVisible = false;
@@ -1969,6 +2005,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ...stats,
       flow: { count: flow.count, best: flow.best, mult: flow.mult(), meter: +flow.meter.toFixed(2), points: Math.round(flow.points), ready: flow.takedownReady, ...flowStats, lastClip: myStrike?.clip ?? '' },
       dyn: { ...dyn, string: book.history.join(''), queued: queue.pending, carrying: !!carry, stunnedNow: enemies.filter((e) => e.stunUntil > gameSec).length, strikeSeq },
+      // lane/lock-swarm: where each body is in the queue (the film rig proves the turns in the running mode with it)
+      turns: enemies.map((e) => ({ id: e.mob.char.root.uniqueId, x: +e.mob.char.root.position.x.toFixed(2), z: +e.mob.char.root.position.z.toFixed(2), ph: e.stunUntil > 0 ? 'stun' : e.carried ? 'carried' : e.orbitUntil > 0 ? 'wait' : e.brain.phase, in: e.goIn, off: !!e.offAt, ally: e.onAlly })),
       nearestM: (() => { const n = nearestTo('me'); return n ? +Math.hypot(n.mob.char.root.position.x - player.root.position.x, n.mob.char.root.position.z - player.root.position.z).toFixed(2) : -1; })(),
       heroYaw: +((player.root.rotation.y * 180) / Math.PI).toFixed(1),
     };
@@ -2029,7 +2067,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ctx.heroRef.current = player.root;
       youRing?.dispose(); youRing = null;
       ring?.dispose(); ring = mountPlayerRing(ctx.scene, player.root, { color: '#38bdf8', icon: readPlayerIcon() });   // PLAYER RING: the hp gauge at the feet, the glyph beside it
-      if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).endlessProbe = { hundredth: () => hundredth(ctx, player.root.position.add(new Vector3(1.2, 0, 1.6))) };   // WAVE 3: the proof rig calls the 100th-KO finisher without playing 100 KOs (dev builds only)
+      if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).endlessProbe = { hundredth: () => hundredth(ctx, player.root.position.add(new Vector3(1.2, 0, 1.6))), heal: () => { vitals.hp = vitals.maxHp; } };   // WAVE 3: the proof rig calls the 100th-KO finisher without playing 100 KOs (dev builds only)
 
       partner = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, { position: new Vector3(1.6, 0, 0.8), tint: '#22d3ee', startClip: IDLE_CLIP });
       neverBindPose(partner.animator, IDLE_CLIP);
@@ -2037,6 +2075,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ctx.groundLock?.track(partner.root, partner.skeleton);
       meTree = new CombatAnimTree(player.animator);
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
+      applyInertialBlend(partner.animator, 'measured');   // ANIM-WIRING: and the partner's
       partnerTree = new CombatAnimTree(partner.animator);
       // G5: the hero and the ally carry the chest / shoulders / head; the aim is the nearest agent's chest (the ring's
       // objective), the eyes go with it. No horde body gets a layer — see the header.
@@ -2091,7 +2130,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         return allyTarget;
       };
       pool = new MobPool({ everyFrame: true, targetOf: huntTarget });
-      wave = 0; totalKos = 0; chi = 0; enemies = []; pickups = []; tweens = []; shards = 0; shop.owned.clear(); shop.sel = 0;
+      wave = process.env.NODE_ENV === 'development' && typeof window !== 'undefined' ? Math.max(0, Number(new URLSearchParams(window.location.search).get('wave') ?? 1) - 1) || 0 : 0;   // lane/lock-swarm: a film starts at a big wave (dev builds only)
+      totalKos = 0; chi = 0; enemies = []; pickups = []; tweens = []; shards = 0; shop.owned.clear(); shop.sel = 0;
       // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
       resetFightTally(perfT, now()); perfBase.taken = stats.hitsTaken; perfBase.blocked = stats.blocked; perfBase.reads = stats.perfect;
       perfDrop?.(); perfDrop = perfLiveSource('karateEndless', () => ({ wave, kos: totalKos, bestFlow: flow.best, ...fightTallyStats(perfT, now()),
@@ -2115,7 +2155,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       }
       perks = shop.state(); vitals.setMax(perks.maxHp, true); vitals.iframeSec = 0; hpShown = -1; lastHurtAt = -1e9;
       flow.reset(); hitCount = 0;
-      book.reset(); queue.clear(); carry = null; gameSec = 0; strikeSeq = 0; strikeMove = null; strikeHitDone = true; landed = []; shopOpen = false;
+      book.reset(); queue.clear(); carry = null; gameSec = 0; dodgeEndSec = -1e9; strikeSeq = 0; strikeMove = null; strikeHitDone = true; landed = []; shopOpen = false;
       deferred.clear(); ledger.reset(); bodyQueued = null; ctxRef = ctx;   // P7
       striking = false; blocking = false; dodging = false; xHoldSec = -1; iframeSec = 0; lastXTapSec = -1e9; lastDashSec = -1e9; endSlowMo(ctx); padBlock.reset();
       hundredCam.reset(); camBaseFov = -1;   // CAM-FIXES: the declared cut — the first frame starts at the fighter, nothing eased from before
@@ -2332,9 +2372,9 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           if (turnClock) { dyn.lastRedirect = `${turnClock.deg}deg in ${Math.round(now() - turnClock.at)}ms`; turnClock = null; }
         }
       if (spinMove) {
-        const k = Math.min(1, (gameSec - spinMove.at) / spinMove.sec);
+        const k = Math.min(1, (gameSec - spinMove.at) / (spinMove.sec + (strikeSyncOn() ? spinMove.hit : 0)));
         const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        spinApplied = spinMove.deg * e;
+        spinApplied = strikeSyncOn() ? aimTurn(spinMove.bear * (meTree?.mirrored ? 1 : -1), spinMove.deg, gameSec - spinMove.at, spinMove.hit, spinMove.sec) : spinMove.deg * e;   // lane/fight-moves: through the angle that points the leg at the foe on the hit
         player.root.rotation.y += spinApplied;
         if (k >= 1) { player.root.rotation.y -= spinApplied; spinApplied = 0; spinMove = null; }
       }
