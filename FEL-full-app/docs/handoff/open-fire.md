@@ -1,5 +1,36 @@
 # Hand-off: lane/open-fire
 
+## 2026-12-28/29, third round: the film again, with real gear and a real person (both switches still 0)
+
+**For the owner to look at:** `open-fire-film/show-city.jpg`, `show-venice.jpg`, `show-coast.jpg`, `trainer.jpg`. The real modes and the real story page. The three show sheets are from
+the local join, so the strikes have lane/fight-moves' bodies; the plain orange bolt is today's (magic-fx's look has its own switch).
+
+- **`world.showMoves`:** the blocky dummies are gone. A stitched bag on a weighted foot and two torso trainers, each on a mat; behind them a bench (solid, you can stand on it)
+  with gloves, a towel, a bottle and a kit bag, under a steel frame with rings; and two people who stopped to watch, at least 4.5 m from every target. They are the crowd's own bodies, nothing can hit them, and a
+  heavy hit gets a small cheer. Files: `host/{targetsView,trainingCorner,gearGeo}.ts`, the places in `host/targets.ts`.
+- **`story.trainer`:** the capsule with a cap is now a person: the finished woman (docs/CAST-ONE.md) in navy, black and gold. They turn to you, look at you, and throw an open hand once when you
+  take a lesson. `assumption:` the body and the colours; who they are is still the owner's question. The jersey says FEL 0, as any unnumbered one does.
+- **Found and repaired on the way:** the trainer's ankles were pinched (0.068 m apart, the player's 0.168). The throw moved the legs, and the standing clip keys no leg, so nothing put them back; and
+  it was thrown unseen at the start, when the bond taught its spell. Now the hips and legs are held through the throw, and only a lesson taken in the ring is answered. Measured before and after a throw: 0.168.
+
+**Cost, measured on the software renderer (counts are exact, times are not):**
+
+| | switch at 0 | at 1 |
+| --- | --- | --- |
+| city, upright phone, beside the bag | 39 draws | 41 (row 76) |
+| Venice | 50 | 52 (row 67) |
+| coast | 70 | 73 (row 164) |
+| story hub, upright phone, beside the trainer | 56 draws, 35 meshes | 69 draws (row 83), **39 meshes (row 34)** |
+
+**Before `story.trainer` goes on for phones:** the mesh count there is over the row. It is 35 without the trainer too at that spot, so the row's own walk does not pass it; the trainer adds 4. The computer's file for this body
+is about 227 MB of pictures, so the phone's file (about 16 MB on a computer, 8 on a phone) is used everywhere; at the game's distance they look alike.
+
+New numbers to flag: `TRAINING_CORNERS`, `BENCH`, `FRAME`, `WATCH` (45 / 75 m, a cheer from 25 damage, 5 s apart), `TRAINER_BODY` (40 / 60 m, turns at 8 m, throw 0.8 s). `LEAN` and the targets' places are as they were.
+Tests: 6 new in `targets.test.ts`, 1 in `trainerView.test.ts`; none changed.
+Not checked: a real phone, frame time, sound of the cheer.
+
+---
+
 ## 2026-12-28, second session (own computer): the table is run, both sides; three proposals behind switches at 0
 
 Newest code: `8636623a7`. No PR, no main, no deploy, no dependency, no schema, no workflow.
@@ -54,7 +85,7 @@ dropped: fight-moves' `combat.strikeFormsV1`), the air string at a full run (you
    stand's lit board, which no solids list knows (`scripts/probes/open-fire/clear-ground.mts` measures what is drawn round each target).
 2. **`story.trainer`** (answer 2): a trainer on the hub's plaza. One press of the PARTNER button, one spell; more lessons after each chapter; with nothing new to teach the press
    puts another known spell in the picked slot (14 spells, 4 slots, and no screen to change them existed). The bond teaches Give and Go at tier 1 and Alley-Oop at
-   tier 2: the owner's rule of 2026-12-25, which nothing had built. No name and no lines. `trainer.test.ts` learns and slots all 14. Film: `open-fire-film/trainer.jpg`.
+   tier 2: the owner's rule of 2026-12-25, which nothing had built. No name and no lines. The picture is newer than this line: see the third round. `trainer.test.ts` learns and slots all 14. Film: `open-fire-film/trainer.jpg`.
 3. **`combat.stickStrikes`** (answer 3): the eight strikes nobody could throw. Table below.
 
 ### For lane/fight-moves: the strike table (you own the book; say so here if you want it otherwise)

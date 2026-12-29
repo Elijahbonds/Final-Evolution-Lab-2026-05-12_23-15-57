@@ -29,7 +29,10 @@ type Press = [frame: number, event: object];
 const tap = (btn: string, f: number, hold = 3): Press[] => [[f, { t: 'button', btn, pressed: true }], [f + hold, { t: 'button', btn, pressed: false }]];
 const trig = (f: number, hold = 4): Press[] => [[f, { t: 'trigger', side: 'R', value: 1 }], [f + hold, { t: 'trigger', side: 'R', value: 0 }]];
 /** Each take: how far from the bag, the presses, and the frames to keep. */
-const TAKES: Record<string, { away: number; script: Press[]; keep: number[] }> = {
+/** `cam`: a camera of its own for a still of the gear: [from the bag x, y, z, looking at x, y, z]. */
+const TAKES: Record<string, { away: number; script: Press[]; keep: number[]; cam?: number[] }> = {
+  gear: { away: 9, script: [], keep: [2], cam: [-3.2, 1.9, 4.6, 2.2, 0.8, -1.5] },
+  corner: { away: 9, script: [], keep: [2], cam: [-1.4, 1.9, 1.6, -0.6, 0.9, -5.4] },
   arrive: { away: 7, script: [], keep: [1] },
   string: { away: 1.35, script: [...tap('X', 4), ...tap('X', 18), ...tap('X', 32)], keep: [10, 24, 40, 48] },
   heavy: { away: 1.5, script: tap('Y', 4), keep: [6, 12, 18, 30] },
@@ -56,6 +59,14 @@ async function place(id: string): Promise<void> {
     const info = await page.evaluate(`(() => { const h = window.__host; const lo = h.loadout; if (!lo.known.includes('bolt.fire')) lo.known.push('bolt.fire'); lo.equipped[0] = 'bolt.fire';
       return { targets: [...h.world.actors.keys()].filter((k) => k.startsWith('target.')), err: window.__err ?? null }; })()`);
     console.log(id, JSON.stringify(info));
+    if (process.argv.includes('--cost')) {   // the picture's cost beside the bag, frame by frame: run once with --show=1 and once with --show=0
+      const [x, z] = ({ venice: [17, -24], city: [627, 56], coast: [87, 14] } as Record<string, number[]>)[id];
+      console.log(id, 'COST show', arg('show', '1'), await page.evaluate(`new Promise((done) => { const h = window.__host, p = h.player, s = window.__FEL_DEV__.scene, P = WebGL2RenderingContext.prototype; let n = 0, tri = 0;
+        p.pos.x = ${x}; p.pos.z = ${z}; p.pos.y = h.world.groundY(${x}, ${z}) ?? p.pos.y; p.vel.x = p.vel.y = p.vel.z = 0; p.facingYaw = Math.PI; h.movement.reset(p.id);
+        for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { n++; tri += (k.startsWith('drawElements') ? a[1] : a[2]) / 3 * (k.endsWith('Instanced') ? a[a.length - 1] : 1); return o.apply(this, a); }; }
+        let f = 0; const d = [], t = []; const o = s.onAfterRenderObservable.add(() => { if (++f > 200) { d.push(n); t.push(tri); } n = 0; tri = 0; if (f < 260) return; s.onAfterRenderObservable.remove(o); d.sort((a, b) => a - b); t.sort((a, b) => a - b); done('draws median ' + d[30] + ' worst ' + d[59] + ', triangles median ' + Math.round(t[30]) + ', meshes ' + s.getActiveMeshes().length); }); })`));
+      return;
+    }
     for (const name of takes) {
       const t = TAKES[name];
       const shots = await page.evaluate(`new Promise((done) => {
@@ -64,12 +75,13 @@ async function place(id: string): Promise<void> {
         p.pos.x = bag.pos.x; p.pos.z = z; p.pos.y = h.world.groundY(p.pos.x, z) ?? p.pos.y; p.vel.x = p.vel.y = p.vel.z = 0; p.facingYaw = Math.PI; p.lock = null; h.movement.reset(p.id);
         for (const k of ['stamina', 'energy']) p.stats[k].cur = p.stats[k].max;
         const off = h.bus.on('damage', (e) => ev.push([f, e.targetId, e.outcome, Math.round(e.amount), e.via]));
+        const cam = ${JSON.stringify(t.cam ?? null)}, camera = s.activeCamera, look = cam && s.onBeforeRenderObservable.add(() => { camera.position.set(bag.pos.x + cam[0], bag.pos.y + cam[1], bag.pos.z + cam[2]); camera.setTarget(camera.position.clone().set(bag.pos.x + cam[3], bag.pos.y + cam[4], bag.pos.z + cam[5])); camera.computeWorldMatrix(true); });
         let f = -45;   // the camera comes round first
         const o = s.onAfterRenderObservable.add(() => {
           if (++f === 0) { /* go */ }
           for (const [at, e] of script) if (at === f) window.__bus.emit(e);
           if (keep.includes(f)) out.push([f, c.toDataURL('image/jpeg', 0.9)]);
-          if (f >= Math.max(...keep) + 25) { s.onAfterRenderObservable.remove(o); off(); done({ out, ev }); }
+          if (f >= Math.max(...keep) + 25) { s.onAfterRenderObservable.remove(o); if (look) s.onBeforeRenderObservable.remove(look); off(); done({ out, ev }); }
         });
       })`) as { out: [number, string][]; ev: unknown[] };
       for (const [f, url] of shots.out) fs.writeFileSync(path.join(OUT, `${id}-${name}-${String(f).padStart(2, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
