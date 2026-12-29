@@ -3761,5 +3761,5 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 
 - **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
   owner decides them in one review. No home is kept on an account.
-- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes and dodges, which the owner
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
   had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
