@@ -2,6 +2,7 @@
  *  every one of these switch-ons in one review. */
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { feel } from '@/lib/feel-panel/feel';
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate
 
 /** homes.on: 1 = your plot stands in Stormside opposite the partner's garden, with your house, its inside and what its things do. */
 export const HOMES_ON = 0;
@@ -32,15 +33,15 @@ export const HOMES_ACCOUNT = 0;
 
 /** A probe's or a developer's preview (`?homes=1`): never on the deployed site (devOrAgentHooks). */
 const preview = (): boolean => { try { return typeof window !== 'undefined' && devOrAgentHooks() && new URLSearchParams(window.location.search).get('homes') === '1'; } catch { return false; } };
-export const homesOn = (): boolean => feel('homes.on', HOMES_ON) >= 0.5 || preview();
+export const homesOn = (): boolean => feel('homes.on', HOMES_ON) >= 0.5 || oneWorldOn() || preview();
 export const homesBuildOn = (): boolean => homesOn() && (feel('homes.build', HOMES_BUILD) >= 0.5 || preview());
-export const homesCityOn = (): boolean => feel('homes.city', HOMES_CITY) >= 0.5 || preview();
-export const homesDoorsOn = (): boolean => feel('homes.doors', HOMES_DOORS) >= 0.5 || preview();
+export const homesCityOn = (): boolean => feel('homes.city', HOMES_CITY) >= 0.5 || oneWorldOn() || preview();
+export const homesDoorsOn = (): boolean => feel('homes.doors', HOMES_DOORS) >= 0.5 || oneWorldOn() || preview();
 export const homesNexusOn = (): boolean => feel('homes.nexus', HOMES_NEXUS) >= 0.5 || preview();
 export const homesUpstairsOn = (): boolean => homesOn() && feel('homes.upstairs', HOMES_UPSTAIRS) >= 0.5;
 export const homesUnlocksOn = (): boolean => homesOn() && feel('homes.unlocks', HOMES_UNLOCKS) >= 0.5;
 export const homesVisitsOn = (): boolean => homesOn() && feel('homes.visits', HOMES_VISITS) >= 0.5;
-export const homesCoastOn = (): boolean => homesOn() && feel('homes.coast', HOMES_COAST) >= 0.5;
+export const homesCoastOn = (): boolean => homesOn() && (feel('homes.coast', HOMES_COAST) >= 0.5 || oneWorldOn());
 /** How far on the windows' light is, 0 day .. 1 night. [TUNE] the evening's half */
 export const homesNight = (part: string): number => (feel('homes.night', HOMES_NIGHT) < 0.5 ? 0 : part === 'night' ? 1 : part === 'evening' ? 0.6 : 0);
 export const homesDoorsFolkOn = (): boolean => homesDoorsOn() && feel('homes.doorsFolk', HOMES_DOORS_FOLK) >= 0.5;
