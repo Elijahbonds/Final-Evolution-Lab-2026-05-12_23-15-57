@@ -13,7 +13,7 @@ Elbows and wrists that bent past a person's range are eased (elbow circles, danc
 **New probe:** `scripts/probes/workout-moves/names.ts` (which approved exercises show a loop).
 **Seen on the real library screen (phone size):** stride jump crossover, lateral box jump, incline front raise, lying dumbbell curl, wrist curl over a bench, rollout from a bench, kneeling triceps. The rest in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** SHA21. **CI:** running; result to follow here.
+**Sha:** 8014c0926. **CI:** running; result to follow here.
 
 ## 2026-12-29, twentieth entry: split lifts, jumps, sleds, crawls and standing hip work
 
