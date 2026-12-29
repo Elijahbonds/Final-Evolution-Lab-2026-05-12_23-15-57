@@ -9,6 +9,8 @@ import { readDobYear } from '@/lib/privacy/scanSaveGate';
 import { CombineApp } from '@/components/combine/combine-app';
 import { Title } from '@/components/ui/fel/title';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Combine day' };
 
@@ -26,7 +28,7 @@ export default async function CombineDayPage() {
   const dobYear = await readDobYear(prisma, userId, 'combine_page');
   return (
     <main className="mx-auto min-h-screen max-w-2xl bg-fel-bg px-4 py-6 pb-24">
-      <Link href="/coach" className="inline-flex min-h-11 items-center text-[14px] text-fel-white-50 hover:text-white">← Coach</Link>
+      {backOneOn() ? <BackLink href="/coach" label="Coach" /> : <Link href="/coach" className="inline-flex min-h-11 items-center text-[14px] text-fel-white-50 hover:text-white">← Coach</Link>}
       <header className="mb-5 mt-2 space-y-1">
         <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-cyan">Combine day</p>
         <Title>Tryouts and testing days</Title>

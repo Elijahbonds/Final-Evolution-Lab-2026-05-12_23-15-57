@@ -11,6 +11,8 @@ import { DAILY_DRILL_PATH, DAILY_EYEBROW, STOPPED_LINE } from '@/lib/daily-drill
 import { TodayDrillRun } from './_components/today-drill-run';
 import { Title } from '@/components/ui/fel/title';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 /**
@@ -36,9 +38,11 @@ export default async function TodayDrillPage() {
   return (
     <div className="min-h-screen bg-fel-bg pb-20">
       <div className="mx-auto max-w-3xl space-y-5 px-4 pt-6">
+        {backOneOn() ? <BackLink href="/train" label="Train" /> : (
         <Link href="/train" className="inline-flex min-h-[44px] items-center gap-1.5 text-[16px] text-fel-soft hover:text-white">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Train
         </Link>
+        )}
         {view.plan
           ? <TodayDrillRun view={view} dobYear={user?.dobYear ?? null} />
           : (

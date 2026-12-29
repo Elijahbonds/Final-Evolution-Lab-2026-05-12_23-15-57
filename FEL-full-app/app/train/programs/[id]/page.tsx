@@ -11,6 +11,7 @@ import { libraryState } from '@/lib/library/server';
 import { clipsFor } from '@/lib/session-player/clips';
 import { signatureExerciseIds } from '@/lib/session-player/fromSignature';
 
+import { backSlot } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 /**
@@ -33,7 +34,7 @@ export default async function SignatureProgramPage({ params }: { params: { id: s
   const clips = index ? clipsFor(signatureExerciseIds(signatureProgram(params.id)!), (x) => index.docs[index.byId.get(x) ?? -1] ?? null) : {};
   return (
     <TabPage eyebrow="Signature program" title={view.title} accent="#00FF9D"
-      aside={<Link href="/train/programs" className="inline-flex min-h-[44px] items-center font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-soft hover:text-white">← All programs</Link>}>
+      {...backSlot({ href: '/train/programs', label: 'All programs' }, <Link href="/train/programs" className="inline-flex min-h-[44px] items-center font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-soft hover:text-white">← All programs</Link>)}>
       <ProgramPage initial={view} clips={clips} />
     </TabPage>
   );

@@ -25,6 +25,16 @@ export function Title({
   return <h1 data-fel-title={kind} className={className ? `${TITLE_CLASS[kind]} ${className}` : TITLE_CLASS[kind]} {...rest}>{children}</h1>;
 }
 
+/** THE ONE BACK CONTROL (Q20): an arrow and the name of the room one level up, at the top-left of the page, above the title.
+ *  PageHeader draws it for `back`; a page with its own frame draws it directly. */
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={`${TYPE.label} fel-press -ml-1 inline-flex min-h-11 items-center self-start px-1 text-fel-soft hover:text-white`}>
+      <span aria-hidden className="mr-1">←</span>{label}
+    </Link>
+  );
+}
+
 /**
  * The page header: an optional way back, the eyebrow, the title, one short line, and a slot at the right.
  * components/shell/tab-page.tsx draws its compact form with this; a page with its own frame uses it directly.
@@ -42,11 +52,7 @@ export function PageHeader({
   return (
     <header data-fel-page-header className={`flex flex-wrap items-end justify-between gap-4 ${className}`}>
       <div className="flex min-w-0 flex-col gap-2">
-        {back && (
-          <Link href={back.href} className={`${TYPE.label} fel-press -ml-1 inline-flex min-h-11 items-center self-start px-1 text-fel-soft hover:text-white`}>
-            <span aria-hidden className="mr-1">←</span>{back.label}
-          </Link>
-        )}
+        {back && <BackLink href={back.href} label={back.label} />}
         {eyebrow && <p className={`${TYPE.label} text-fel-cyan`}>{eyebrow}</p>}
         <Title kind={kind}>{title}</Title>
         {lede && <p className={`${ledeClass ?? lineSize(lede)} max-w-lg text-fel-soft`}>{lede}</p>}

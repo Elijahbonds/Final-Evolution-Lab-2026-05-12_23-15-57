@@ -10,6 +10,7 @@ import { ProgressView } from '@/components/progress/progress-view';
 import { loadSavedProgress, NOTHING_SAVED, type ProgressDb } from '@/lib/results/progressServer';
 import { PROGRESS_COPY } from '@/lib/results/copy';
 
+import { backSlot } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'My progress' };
 
@@ -25,7 +26,7 @@ export default async function ProgressPage() {
   const saved = await loadSavedProgress(prisma as unknown as ProgressDb, userId).catch(() => NOTHING_SAVED);
   return (
     <TabPage eyebrow={PROGRESS_COPY.eyebrow} title={PROGRESS_COPY.title} lede={PROGRESS_COPY.lede}
-      aside={<Link href="/train" className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-3 py-2 text-[12px] font-bold text-white/75 hover:bg-white/[0.05] hover:text-white">← Train</Link>}>
+      {...backSlot({ href: '/train', label: 'Train' }, <Link href="/train" className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-3 py-2 text-[12px] font-bold text-white/75 hover:bg-white/[0.05] hover:text-white">← Train</Link>)}>
       <div className="mx-auto max-w-md">
         <ProgressView saved={saved} />
       </div>

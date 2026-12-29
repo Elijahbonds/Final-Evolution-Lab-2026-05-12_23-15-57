@@ -6288,6 +6288,31 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
   },
+  // (the page-frame switches sit above the in-game ones: tests/quality/score-bars-one.test.tsx holds ui.scoreBarsOne as the catalogue's last row)
+  {
+    // quality plan Q21 (phase 2): ships 0 until the owner has looked at the pictures; 0 = the long page as before
+    id: 'ui.profileFirst', label: 'Profile: athlete, this week and one next step first, the rest in tabs (1) / every block one under the other, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts PROFILE_FIRST',
+    hint: 'Quality plan Q21. On: the Profile opens on your athlete, this week\'s four numbers and one next step; stats, badges, squad and highlights are tabs, one shown at a time; who can see your profile stays in view under them. Off: every block one under the other. Nothing is removed either way. Read when the page loads.',
+  },
+  {
+    // quality plan Q20 (phase 1): ships 0 until the owner has looked at the pictures; 0 = each page's own back link
+    id: 'ui.backOne', label: 'Way back on a page: one control, an arrow and the name of the room, top-left above the title (1) / as each page drew it before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts BACK_ONE',
+    hint: 'Quality plan Q20. On: the 17 pages that drew their own way back (a pill at the right, a line above the title, a chip) draw the kit\'s one control, which goes up one level and names the room: Train, Profile, All programs. Off: each as before. Read when the page loads.',
+  },
+  {
+    // quality plan Q22 (phase 1): ships 0 until the owner has looked at the pictures; 0 = the 1080 px column as before
+    id: 'ui.deskGrid', label: 'Computer, 1280 px and wider: Play, Train and Profile as wide as the top bar, blocks side by side on 12 columns (1) / one 1080 px column, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts DESK_GRID',
+    hint: 'Quality plan Q22. On, from 1280 px up: the tab pages are 1200 px wide like the top bar; on Train the Measure list is two columns and Program sits beside Learn; on Profile stats sit beside badges and squad beside highlights. Phones, tablets and narrower windows do not change. Off: one column. Read when the page loads.',
+  },
+  {
+    // quality plan Q16 (phase 1): ships 0 until the owner has looked at the pictures; 0 = every text size as written
+    id: 'ui.typeSnap', label: 'Pages: text sizes off the type scale (13, 12.5, 15, 13.5, 18, 22 px and four more) drawn at the nearest scale size (1) / as written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts TYPE_SNAP',
+    hint: 'Quality plan Q16. On: outside games, 3D places and tools, 345 pieces of text in ten odd sizes are drawn at 12, 14, 16 or 20 px, the sizes of the type scale: 13 becomes 14, 12.5 becomes 12, 15 becomes 16, 18 and 22 become 20. Off: as written. Applies as soon as it is moved.',
+  },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',

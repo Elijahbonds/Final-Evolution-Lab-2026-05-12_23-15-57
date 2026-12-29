@@ -32,6 +32,8 @@ import type { CookingPublishPayload } from '@/components/creator/modes/cooking-m
 import type { WritingPublishPayload } from '@/components/creator/modes/writing-mode';
 import type { FashionPublishPayload } from '@/components/creator/modes/fashion-mode';
 import { Title } from '@/components/ui/fel/title';
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 /** LANG-PASS L2: the 402 card-slot answer is a sentence for the player; other thrown errors are not shown. */
 class SlotsFullError extends Error {}
 const slotsLine = (e: unknown): boolean => e instanceof SlotsFullError;
@@ -155,7 +157,7 @@ export default function GuidedFlow({ discipline, entry, ...props }: FlowProps & 
     <div className="min-h-screen bg-neutral-950 pb-24 text-neutral-100">
       <header className="sticky top-0 z-30 border-b border-fel-wire-5 bg-neutral-950/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
-          <Link href="/create" className="inline-flex min-h-11 items-center rounded-lg bg-neutral-800 px-3 py-1.5 text-sm font-bold">← Create</Link>
+          {backOneOn() ? <BackLink href="/create" label="Create" /> : <Link href="/create" className="inline-flex min-h-11 items-center rounded-lg bg-neutral-800 px-3 py-1.5 text-sm font-bold">← Create</Link>}
           <div className="min-w-0">
             <div className="truncate text-[20px] font-black">{guide.label}</div>
             {entry.from && entry.from !== 'hub' && <div className="truncate text-[12px] text-neutral-400">from {SOURCE_LABEL[entry.from]}</div>}

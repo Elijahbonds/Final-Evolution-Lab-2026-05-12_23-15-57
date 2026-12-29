@@ -17,8 +17,14 @@ import { prqSplitLine } from '@/lib/rewards/prqSplit';   // lane/rewards-a (L4, 
 const ACCENT: Record<string, string> = { jump: '#00E5FF', form: '#00FF9D', reaction: '#FFD700', streak: '#FF7A2F' };
 
 /** `body` (PRQ-REAL, prq.realOn 1): what stands where the old PRQ ring was. Null is nothing there: someone else's profile, or a child's. Left out: the ring. */
-export function ProgressHeader({ data, viewer = false, poster = null, body }: { data: ProfileV2Data; viewer?: boolean; poster?: PosterKey | null; body?: ReactNode | null }) {
+export function ProgressHeader({ data, viewer = false, poster = null, body, next }: {
+  data: ProfileV2Data; viewer?: boolean; poster?: PosterKey | null; body?: ReactNode | null;
+  /** Q21 (ui.profileFirst 1): the one next step, drawn under the athlete. Left out: nothing there, as before. */
+  next?: ReactNode;
+}) {
   const { identity, prq } = data;
+  // what stands beside the athlete on a phone: the PRQ ring (body left out), or the body rating / level card when there is one
+  const hasRing = body === undefined || body !== null || !!identity.level;
   return (
     <section aria-label="Progress" className={`grid gap-3 lg:gap-5 ${viewer ? '' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'}`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:grid-cols-1">
@@ -46,6 +52,8 @@ export function ProgressHeader({ data, viewer = false, poster = null, body }: { 
             {identity.level && <p className={`${TYPE.label} text-fel-emerald`}>Level {identity.level.level}</p>}
           </div>
         </div>}
+        {/* Q21: beside the athlete on a phone when nothing else stands there (no ring, no body rating); under them otherwise */}
+        {next && <div data-profile-next-slot className={hasRing ? 'col-span-full' : 'w-[190px] lg:w-auto'}>{next}</div>}
       </div>
       {!viewer && <div>
         <div className="mb-2 flex items-baseline justify-between gap-2">

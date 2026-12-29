@@ -19,6 +19,8 @@ import type { BookLesson } from '@/lib/drills/playbookLinks';
 import { DrillDemo } from './drill-demo';
 import { DrillLive } from './drill-live';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const CAMERA_LINE = 'Runs on your camera, on this device. Nothing from a drill is saved or sent.';
 export const HARD_STOP_LINE = "Drills are paused here until you've checked with a clinician and cleared it from the Mirror. This isn't a diagnosis — it's just a pause.";
 
@@ -144,9 +146,11 @@ function DrillPage({ id, access, lessons, unlockLive }: { id: string; access: Dr
   if (live && run) return <DrillLive drill={run} onLeave={() => setLive(false)} />;
   return (
     <article className="space-y-4" data-drill-page={id}>
+      {backOneOn() ? <BackLink href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} label="All drills" /> : (
       <Link href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} className="inline-flex items-center gap-1.5 text-[13px] text-white/55 hover:text-white">
         <ArrowLeft aria-hidden className="h-4 w-4" /> All drills
       </Link>
+      )}
       <header className="space-y-1">
         <div className="flex items-center gap-2"><h2 className="text-2xl font-black text-white">{drill.name}</h2><Badge gate={a.gate} /></div>
         <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">{drillSourceLine(drill)} · {drillMinutes(run ?? drill)} min</p>

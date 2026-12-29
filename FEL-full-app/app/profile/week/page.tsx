@@ -20,6 +20,7 @@ import { ReadinessTrendCard } from '@/components/readiness/readiness-trend';
 import { ProgramWeekLine } from '@/components/signature/program-list';
 import { activeSignature } from '@/lib/signature/trainCard';
 
+import { backSlot } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 /**
@@ -46,7 +47,7 @@ export default async function WeekPage() {
 
   return (
     <TabPage eyebrow="Profile" title="Your week" lede="Proof of progress: what you measured and played, against the week before." accent="#00E5FF"
-      aside={<Link href="/profile" className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-10 px-3 py-2 text-[12px] font-bold text-fel-white-75 hover:bg-white/[0.05] hover:text-white">← Back to profile</Link>}>
+      {...backSlot({ href: '/profile', label: 'Profile' }, <Link href="/profile" className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-10 px-3 py-2 text-[12px] font-bold text-fel-white-75 hover:bg-white/[0.05] hover:text-white">← Back to profile</Link>)}>
       {phoneForm ? <DeviceCard card={card} /> : <ProgressCardView card={card} />}
       <DrillWeekLine days={drillDays} />
       <ProgramWeekLine card={program} />
