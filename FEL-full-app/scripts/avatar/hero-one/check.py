@@ -85,11 +85,14 @@ def hems(P, F, cloth):
         if .40 < q[:, 1].mean() < 1.0 and span[1] < .10 and max(span[0], span[2]) > .12: out[f[(cKDTree(q).query(m)[0] < .10) & (m[:, 1] < q[:, 1].max() + .10)]] = True
     return out
 def rims(P, F, cloth, part):
-    """The last centimetre or two of cloth round every opening of what he wears."""
+    """The last centimetre or two of cloth round every opening of what he wears, and the edges of the sleeves."""
     from hlib import weld_ids; from scipy.spatial import cKDTree
     f = np.flatnonzero(cloth); vp = np.zeros(len(P), int); vp[F.ravel()] = np.repeat(part, 3); w = np.unique(weld_ids(P) * 100 + vp, return_inverse=True)[1]; G = w[F[f]]; e = np.sort(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]), 1); e = e[e[:, 0] != e[:, 1]]; u, n = np.unique(e, axis=0, return_counts=True); at = np.zeros((w.max() + 1, 3)); at[w] = P; out = np.zeros(len(F), bool)
-    if (n == 1).any(): out[f] = cKDTree(at[np.unique(u[n == 1])]).query(P)[0][F[f]].min(1) < .018
-    return out
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; u = u[n == 1]; cuffs = np.zeros((0, 3))
+    if len(u):
+        out[f] = cKDTree(at[np.unique(u)]).query(P)[0][F[f]].min(1) < .018; lab = connected_components(coo_matrix((np.ones(len(u)), (u[:, 0], u[:, 1])), (len(at),) * 2), directed=False)[1]; loops = [at[np.unique(u[lab[u[:, 0]] == l])] for l in np.unique(lab[u[:, 0]])]
+        tall = np.ptp(P[F].reshape(-1, 3)[:, 1]); cuffs = np.concatenate([np.zeros((0, 3))] + [q for q in loops if len(q) > 8 and q[:, 1].mean() > .55 * tall and abs(q[:, 0].mean()) > .10 * tall])      # a cuff hangs out to his side
+    return out, cuffs
 def patches(on, ib, cloth, rim, depth):
     """Each patch of `on` in a picture → (label picture, pixels, how much of the cloth right round it is the rim of an opening, whether it is cloth all round, how far it lies behind that cloth)."""
     from scipy.ndimage import label, binary_dilation
@@ -103,7 +106,7 @@ def check(d):
     sign = np.zeros(len(d.parts))                    # the game mirrors bodies: which way is 'out' is read off each part, standing still
     for ib, fb in views(P0, F): m = ib >= 0; np.add.at(sign, d.part[ib[m]], fb[m])
     sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., hem_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={}); LS = d.loose; thread = LOOSE['thread_cm'] / 100 if LS else .20
-    if LS: out.update(lining_cm2=0., fold_cm2=0.); rim = rims(P0, F, cloth, d.part)
+    if LS: out.update(lining_cm2=0., fold_cm2=0.); rim, cuffs = rims(P0, F, cloth, d.part); from fold import sleeved; mid = P0[F].mean(1); up = np.ptp(P0[F].reshape(-1, 3)[:, 1]); arm = skin & (sleeved(mid, cuffs) > .012) & (mid[:, 1] > .58 * up) if len(cuffs) else np.zeros(len(F), bool)
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); L0 = np.linalg.norm(P0[e[:, 0]] - P0[e[:, 1]], axis=1)
     for name, P in d.poses.items():
         L = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) - L0; out['torn'] = max(out['torn'], int((L > thread).sum())); out['worst_cm'] = max(out['worst_cm'], round(float(L.max() * 100), 1))
@@ -114,7 +117,7 @@ def check(d):
                 i, x = big(n * thr); a = 0.
                 if x > out['lining_cm2']: out['lining_cm2'] = x; out['where']['lining_cm2'] = f'{name}, {v * 45} deg round'
                 i, x = big(n * ~thr); a = x; inside = (lb == i)[m] if i else inside
-                lb, n, edge, shut, back = patches(own, ib, cloth, rim, z); i, x = big(n * (edge < .30) * shut * (back > .003))
+                lb, n, edge, shut, _ = patches(own, ib, cloth, rim, z); far = np.bincount(lb[own], arm[np.maximum(ib, 0)[own]], minlength=len(n)) / np.maximum(n, 1); i, x = big(n * (edge < .30) * shut * (far > .5))
                 if x > out['fold_cm2']: out['fold_cm2'] = x; out['where']['fold_cm2'] = f'{name}, {v * 45} deg round'
             c_ = float(hang.sum() * cm2); b = float(hid[t].sum() * cm2)
             for key, x in (('open_cm2', a), ('hem_cm2', c_), ('through_cm2', b)):
