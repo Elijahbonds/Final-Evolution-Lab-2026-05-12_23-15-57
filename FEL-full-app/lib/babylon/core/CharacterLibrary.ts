@@ -58,6 +58,7 @@ import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMa
 import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
+import { readRivalsOne, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -346,6 +347,8 @@ const heroRefused = new WeakMap<Scene, Set<string>>();
 const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefused.get(scene) ?? new Set<string>(); s.add(id.face.hairStyle); heroRefused.set(scene, s); };
 /** A match or a hub, where the look a player came in with stays on. The profile and the workouts call themselves 'library'; the Closet and the Creator name nothing. */
 const isModeScene = (scene: Scene): boolean => { const id = scene.metadata?.felModeId as unknown; return typeof id === 'string' && id !== 'library'; };
+/** lane/cast-24: opponents whose finished body could not be dressed in this scene: they play in today's. */
+const rivalRefused = new WeakMap<Scene, Set<string>>();
 /** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
@@ -452,7 +455,12 @@ export const CharacterLibrary = {
     let effectiveUrl = url;
     let rosterPicked = false;
     let container: AssetContainer;
-    if (rosterUrl) {
+    // lane/cast-24 (art.rivalsOne, 0 = never): the same person in a finished body; today's file if it will not load or its hair will not go on
+    const rivalOne = rosterUrl && !rivalRefused.get(scene)?.has(rosterUrl) ? rivalOneUrl(rosterUrl, (scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readRivalsOne()) : null;
+    const rivalBody = rivalOne ? await loadContainer(scene, rivalOne).catch((e: unknown) => { console.warn(`[FEL-CHAR] "${rivalOne}" unavailable, using "${rosterUrl}": ${(e as Error)?.message ?? e}`); return null; }) : null;
+    if (rivalBody) {
+      container = rivalBody; effectiveUrl = rivalOne!; rosterPicked = true; heroLook = rivalIdentity(rivalOneKey(rivalOne)!);
+    } else if (rosterUrl) {
       try {
         // art-pipeline: the rival's LOD2 on the phone tier (loadHero's fallback: the rival's own file if the LOD will not load)
         ({ container } = await loadHero(scene, rosterUrl, 'opponent', !!opts.phoneLod));
@@ -507,8 +515,8 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
-    if (finished) markFinished(root);
+    const rival = rivalOneKey(effectiveUrl), finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl) || rival !== null;   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    if (finished) markFinished(root, effectiveUrl);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
@@ -570,8 +578,9 @@ export const CharacterLibrary = {
     if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
-      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
+      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene), ...(rival ? [RIVAL_CAN] : [])); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
+        if (rival) { rivalRefused.set(scene, (rivalRefused.get(scene) ?? new Set<string>()).add(rosterUrl!)); dealt.delete(rosterUrl!); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, { ...opts, rosterSeed }); }
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
       else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
@@ -651,14 +660,14 @@ export const CharacterLibrary = {
     // art-pipeline: the jersey's tail and the shorts' legs sway with the hips (clothSway.ts, art.clothSway; null with the knob off)
     const sway = mountClothSway(scene, skeleton, meshes);
     // art-pipeline: a far opponent on the phone wears its LOD3's triangles (autoLodDistance.ts; null off the phone or with the knob off)
-    const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked ? rosterUrl! : effectiveUrl, tier) : null;
+    const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked && !rival ? rosterUrl! : effectiveUrl, tier) : null;
     const spawned: SpawnedCharacter = {
       id: `char_${spawnCounter}`,
       root, meshes, skeleton, animator, secondary,
       ...(installHeroCapture ? { installHeroCapture } : {}),
       dispose() {
         livePlayers.get(scene)?.delete(root);
-        if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
+        if (rosterPicked) dealtBodies.get(scene)?.delete(rosterUrl!);   // the person is free for the next spawn
         merge?.dispose();   // the parts back in every list they were in, before they go
         muscleDef?.dispose();
         cleanRig?.dispose();

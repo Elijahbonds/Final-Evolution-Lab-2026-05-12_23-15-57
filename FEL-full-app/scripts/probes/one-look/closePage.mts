@@ -18,6 +18,7 @@ export const CLOSE_JS = `((cfg) => {
   const mats = new Map(), take = (m) => { if (!m) return; if (m.subMaterials) { m.subMaterials.forEach(take); return; } if (typeof m.environmentIntensity === 'number' && !mats.has(m)) mats.set(m, m.environmentIntensity); }; for (const m of sc.meshes) if (m.skeleton) take(m.material);
   let share = share0; sc.onBeforeRenderObservable.add(() => { if (fill && share0 > 0) fill.intensity = sky.intensity * share; });
   const tops = sc.meshes.filter((m) => /^Kit_tops_top_(basketball|football)/.test(m.name)).map((m) => [m, m.sideOrientation]);
+  for (const m of sc.meshes) if (m.skeleton) m.alwaysSelectAsActiveMesh = true;   // (a skinned mesh's box stays where it was at rest: today's opponents stood without their shoes in every close picture)
   const setShare = (n) => { share = n; for (const [m, k] of mats) m.environmentIntensity = share0 > 0 ? k * n / share0 : k; };
   const pipe = (sc.postProcessRenderPipelineManager.supportedPipelines || []).filter((q) => q.depthOfFieldEnabled); 
   const hid = []; const look = (kind, b) => { for (const m of hid.splice(0)) m.isVisible = true; if (kind.includes('!')) for (const o of list) if (o !== b) for (const m of sc.meshes) if (m.isVisible && under(m, o.root)) { m.isVisible = false; hid.push(m); }

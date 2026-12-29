@@ -1,0 +1,51 @@
+// lane/cast-24: the opponents' finished bodies. Off is off; on, only a person who has a finished body changes, and only his file does.
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { ATHLETE_ROSTER } from './athleteRoster';
+import { colourChosen, accentChosen } from './heroOneWho';
+import { HAIR_STYLE_NODE } from './hairStyles';
+import { RIVAL_CAN, RIVAL_LOOKS, RIVAL_PLANS, RIVALS_BUILT, RIVALS_ONE, RIVALS_ONE_MODES, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';
+
+const built = Object.keys(RIVAL_LOOKS), DIR = 'public/models/rivals-one';
+interface Doc { nodes: { name?: string; mesh?: number; extras?: Record<string, unknown> }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { indices: number }[] }[]; skins: { joints: number[] }[]; accessors: { count: number }[]; materials: { name: string; extras?: { felDress?: { print?: Record<string, unknown> } } }[] }
+const docOf = (f: string): Doc => { const b = readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as Doc; };
+const tris = (g: Doc): number => g.meshes.reduce((s, m) => s + m.primitives.reduce((a, p) => a + g.accessors[p.indices].count / 3, 0), 0);
+
+describe('art.rivalsOne', () => {
+  it('ships 0, and at 0 names no file for anyone anywhere', () => {
+    expect(RIVALS_ONE).toBe(0);
+    for (const a of ATHLETE_ROSTER) for (const m of [...RIVALS_ONE_MODES, 'karate', null]) for (const t of ['mobile', 'desktop']) expect(rivalOneUrl(a.url, m, t, RIVALS_ONE)).toBeNull();
+  });
+  it('on, it changes only built people, only in basketball, with the phone file on a phone', () => {
+    for (const a of ATHLETE_ROSTER) { const has = built.includes(a.key);
+      expect(rivalOneUrl(a.url, 'onevone', 'desktop', 1)).toBe(has ? `/models/rivals-one/${a.key}/${a.key}.glb` : null); expect(rivalOneUrl(a.url, 'threevthree', 'mobile', 1)).toBe(has ? `/models/rivals-one/${a.key}/${a.key}.mobile.glb` : null);
+      for (const m of ['dunk', 'dunkduel', 'karate', 'soccer', 'brainbrawl', '', null, undefined]) expect(rivalOneUrl(a.url, m, 'desktop', 1)).toBeNull(); }
+    for (const u of ['/models/fel-hero.glb', '/models/players/hero-one/hero-one.glb', '/models/rivals/nobody.glb', '', null]) expect(rivalOneUrl(u, 'onevone', 'desktop', 1)).toBeNull();
+    expect(rivalOneKey('/models/players/cast-one/cast-one.glb')).toBeNull(); expect(rivalOneKey(null)).toBeNull();
+  });
+  it('the library asks only for an opponent it picked from the roster, and goes back to today\'s file when the new one fails', () => {
+    const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
+    expect(lib).toContain('const rivalOne = rosterUrl && !rivalRefused.get(scene)?.has(rosterUrl) ? rivalOneUrl('); expect(lib).toContain('} else if (rosterUrl) {'); expect(lib).toContain('|| rival !== null;');
+  });
+  it('a finished folder and a look always come together, and every look is somebody on the roster', () => {
+    for (const k of Object.keys(RIVAL_PLANS)) expect(ATHLETE_ROSTER.some((a) => a.key === k), k).toBe(true); for (const k of RIVALS_BUILT) expect(RIVAL_PLANS[k], k).toBeTruthy();
+    const dirs = existsSync(DIR) ? readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : [];
+    expect([...built].sort()).toEqual(dirs);
+  });
+});
+
+describe.each(built)('%s', (k) => {
+  const l = RIVAL_LOOKS[k], desk = docOf(`${DIR}/${k}/${k}.glb`), phone = docOf(`${DIR}/${k}/${k}.mobile.glb`);
+  it('wears a hair style the game can build, and nothing else about the look is chosen, so the kit stays as made', () => {
+    const id = rivalIdentity(k)!; expect(id.face.hairStyle).toBe(l.hair); expect(Object.keys(HAIR_STYLE_NODE)).toContain(l.hair); expect(RIVAL_CAN.ownHair).not.toBe(l.hair); expect(id.creator?.hair?.beard).toBe(l.beard);
+    for (const s of ['tops', 'shorts', 'shoes'] as const) expect(colourChosen(id, s), s).toBe(false); expect(accentChosen(id)).toBe(false); expect(id.jersey).toBeNull();
+  });
+  it('has the 22 joints, is inside the triangle and size limits, and carries nothing only the builder uses', () => {
+    for (const g of [desk, phone]) { expect(g.skins[0].joints).toHaveLength(22); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).not.toContain('faceRound'); expect(g.meshes.flatMap((m) => m.extras?.targetNames ?? [])).toContain('eyeBlinkLeft'); expect(g.nodes.some((n) => n.name === 'Body_under')).toBe(false); }
+    // (an empty print note threw at the spawn in a browser only, where a number is drawn: everyone fell back to today's body)
+    for (const g of [desk, phone]) for (const m of g.materials) { const p = m.extras?.felDress?.print; expect(p === undefined || ['front', 'back', 'name'].every((n) => p[n]), m.name).toBe(true); }
+    // (without it a cut has no hairline and a beard no bed: skin showed between Tusk's hair cards, 2026-12-29)
+    const face = (g: Doc): unknown => g.materials.map((m) => (m.extras?.felDress as { face?: unknown } | undefined)?.face).find(Boolean); expect(face(desk)).toEqual({ rect: null }); expect(face(phone)).toEqual({ rect: [0, 0, 0.5, 0.7344] });
+    expect(tris(desk)).toBeLessThanOrEqual(80000); expect(tris(phone)).toBeLessThanOrEqual(29062); expect(readFileSync(`${DIR}/${k}/${k}.mobile.glb`).length).toBeLessThanOrEqual(2236296);
+  });
+});

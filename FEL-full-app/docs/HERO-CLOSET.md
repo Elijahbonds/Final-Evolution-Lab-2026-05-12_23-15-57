@@ -9,7 +9,7 @@ what is still needed. The knob is **`art.heroOne`**. It ships **0**; the last co
 |---|---|
 | 0 | the old bodies, everywhere |
 | 1 | the preview hero-one shipped: in 1v1 every player gets the finished body as it was made, whatever they chose |
-| **2** | **the finished body, in every place checked with it (section 6; the four hoops modes, Dunk Duel, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
+| **2** | **the finished body, in every place checked with it (section 6; 1v1, 3v3, 3-Point, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
 | 3 | the same, and also in the places still being checked: for judging, not for players |
 
 **One answer, asked by every door.** `lib/babylon/core/playerBody.ts` `bodyFor` takes the look and the place and says which body stands there. The modes,
@@ -121,11 +121,12 @@ Same names and it drops in with no code change:
 | **Creator** | **checked** | nothing; the same swap. On a phone it loads the finished body's phone file (2.2 MB; today's body there is the computer's, 3 MB) |
 | **Workouts, the exercise library, drills** | **checked** | nothing. **The Muscles tab stands on today's body**, coloured, as before: the finished body has no skin under its clothes. It is fetched when the tab is first opened. One body for both needs a bare finished one. Hands meet the pull-up and dip bars exactly where today's do: neither body closes its fingers on them |
 | **Motion lessons** | being checked | hands and feet against the recording |
-| **3v3, 3-Point, Dunk, Dunk Duel** | **checked** (`lane/swap-in`) | section 8 |
+| **3v3, 3-Point** | **checked** (`lane/swap-in`) | section 8 |
+| **Dunk Contest, Dunk Duel, Karate Endless** | **today's body, locked by the owner** (2026-12-28 and 29) | nothing; both dunk modes were checked with it (section 8) before the lock |
 | Carnival | being checked | the phone rows with it in them |
 | Venice hub, the Coast, the city, the Sanctuary | being checked | the phone rows |
 | Adventure, Adventure BR | being checked | the phone rows; what he carries sits on today's measurements |
-| Karate (both), Showdown, Duel, Mixed Combat | today's body | their own outfit on this body: a basketball kit is wrong there |
+| Karate vs, Showdown, Duel, Mixed Combat | today's body | their own outfit on this body: a basketball kit is wrong there |
 | Football, soccer, baseball, derby, tennis, volleyball, golf, tiebreak, sprint | today's body | their own outfit |
 | Skateboarding, surfing, snowboarding, big air, free run, dance | today's body | their own outfit |
 | Aero Aces, Velocity Kart | today's body | a seat, a harness and a wheel fitted to this body |

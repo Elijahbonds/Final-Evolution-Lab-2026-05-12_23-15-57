@@ -297,9 +297,11 @@ export const CREDITS: Credit[] = [
       // outfits (2026-12-26): the Closet's outfit cards are our own renders of these CC0 kit bodies in code-built clothes
       'scripts/probes/outfits', 'docs/OUTFITS.md',
       // tailored outfits (2026-12-26): cloth cut by our own script from the CC0 kit bodies' own surface (their skin weights and 22 joints); nothing else is used
-      'scripts/avatar/outfits/build.py', 'public/models/outfits/adventurer_first/CREDITS.md'],
+      'scripts/avatar/outfits/build.py', 'public/models/outfits/adventurer_first/CREDITS.md',
+      // lane/cast-24 (2026-12-25): the opponents' new bodies, by the same builder, one spec each
+      'public/models/rivals-one/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/',
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/', 'models/rivals-one/',
       // lane/muscle-view (2026-12-24): the muscle layer's shapes sit on the kit's base mesh; its pictures are ours (the 'fel' entry)
       'models/muscle/hero-one.felm', 'models/muscle/hero-one.mobile.felm', 'models/muscle/kit-female.felm', 'models/muscle/kit-female.mobile.felm', 'models/muscle/kit-male.felm', 'models/muscle/kit-male.mobile.felm', 'outfits/thumbs/', 'models/outfits/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
