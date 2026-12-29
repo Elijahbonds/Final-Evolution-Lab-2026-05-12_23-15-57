@@ -10,7 +10,7 @@ import '@babylonjs/loaders/glTF';
 const knob = vi.hoisted(() => ({ v: new Map<string, number>() }));
 vi.mock('../../feel-panel/feel', () => ({ feel: (id: string, def: number) => knob.v.get(id) ?? def }));
 import { CharacterAnimator } from './CharacterAnimator';
-import { registerAuthoredClips } from './authored';
+import { authoredBuilders, registerAuthoredClips } from './authored';
 import { sanitizeImportedGroups } from './importSanitizer';
 import { boneNode } from './boneLookup';
 import { ANIM_INERTIAL_HIPS_POS_ON } from './inertialize';
@@ -51,4 +51,43 @@ describe('anim.inertialHipsPos: the hips of a spawned (cloned) body', () => {
     expect(before, `the clone, knob 0: ${before.toFixed(3)} m in one frame; the named Hips ${named.toFixed(3)} m`).toBeGreaterThan(2 * named);
     expect(Math.abs(clone - named), `clone ${clone.toFixed(3)} m, named ${named.toFixed(3)} m`).toBeLessThan(1e-3);
   }, 120_000);
+});
+
+// ANIM-WIRING (2026-12-28): filmed in football, the spin thrown out of a slide played knee-deep in the turf. The slide lowers the Hips, the
+// spin (and the carry run, the juke…) has no height of its own, and nothing brought them back up until a clip that has one.
+describe('a clip with no height of its own stands the body back up', () => {
+  const after = (mode: 'linear' | 'inertial', low: string, loop: boolean, lowFrames: number, next: string): { down: number; up: number; step: number } => {
+    const A = new CharacterAnimator(scene, groups); registerAuthoredClips(A, scene, sk); A.setBlendMode(mode);
+    A.play('idle_stand', { loop: true, fadeSec: 0, restart: true }); for (let i = 0; i < 20; i++) scene.render();
+    const stood = hips.getAbsolutePosition().y;
+    A.play(low, { loop, fadeSec: 0.12 }); for (let i = 0; i < lowFrames; i++) scene.render();
+    const down = stood - hips.getAbsolutePosition().y;
+    A.play(next, { loop: true, fadeSec: 0.1 });
+    let prev = hips.getAbsolutePosition().y, step = 0;
+    for (let i = 0; i < 40; i++) { scene.render(); const y = hips.getAbsolutePosition().y; step = Math.max(step, Math.abs(y - prev)); prev = y; }
+    A.setBlendMode('linear'); A.dispose();
+    return { down, up: stood - prev, step };
+  };
+  for (const mode of ['linear', 'inertial'] as const) for (const next of ['football_spin_move', 'football_carry_run', 'football_juke_left']) {
+    it(`${mode}: slide, then ${next}`, () => {
+      const r = after(mode, 'freerun_slide', true, 30, next);
+      expect(r.down).toBeGreaterThan(0.3); expect(Math.abs(r.up)).toBeLessThan(0.06); expect(r.step).toBeLessThan(0.16);
+    });
+  }
+  for (const mode of ['linear', 'inertial'] as const) it(`${mode}: out of the blocks (two low clips in a row), and cut short on the way up`, () => {
+    const A = new CharacterAnimator(scene, groups); registerAuthoredClips(A, scene, sk); A.setBlendMode(mode);
+    for (const [name, build] of authoredBuilders(scene, sk)) if (/^track_/.test(name)) A.register(build()!);
+    const go = (c: string, fadeSec: number, n: number) => { A.play(c, { loop: true, fadeSec }); for (let i = 0; i < n; i++) scene.render(); };
+    A.play('idle_stand', { loop: true, fadeSec: 0, restart: true }); for (let i = 0; i < 20; i++) scene.render();
+    const stood = hips.getAbsolutePosition().y;
+    go('track_marks', 0.3, 40); go('track_set', 0.3, 40); expect(stood - hips.getAbsolutePosition().y).toBeGreaterThan(0.2);
+    go('run', 0.12, 40); expect(Math.abs(stood - hips.getAbsolutePosition().y)).toBeLessThan(0.06);
+    go('track_marks', 0.3, 40); go('track_set', 0.3, 40); go('run', 0.12, 3); go('walk', 0.15, 40);
+    expect(Math.abs(stood - hips.getAbsolutePosition().y)).toBeLessThan(0.06);
+    A.setBlendMode('linear'); A.dispose();
+  });
+  it('inertial: also out of a low clip that ran to its end', () => {
+    const r = after('inertial', 'karate_knockdown', false, 120, 'football_carry_run');
+    expect(r.down).toBeGreaterThan(0.3); expect(Math.abs(r.up)).toBeLessThan(0.06);
+  });
 });

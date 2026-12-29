@@ -14,12 +14,14 @@
  *      → the held stretch, the rise → the set).
  *   E. Source guards: NetSportMode never calls animator.play; the live golf / derby / penalty modes never call it (the dead
  *      precision TennisMode above them is not the game's tennis and is left alone); the net swing / serve / block are beats.
+ *   F. ANIM-WIRING (2026-12-28): dig / set / spike and forehand / backhand / smash are their own clips; the point's reactions; the
+ *      setters' trees; no announced result without a movement.
  *
  * Run: npx tsx scripts/net-anim-tests.ts
  */
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { chooseNetClip, settleNetAfter, NetAnimTree, TENNIS_CLIPS, VOLLEYBALL_CLIPS, NET_CONTACT_SEC, type NetAnimInput } from '../lib/babylon/anim/netTree';
+import { chooseNetClip, settleNetAfter, NetAnimTree, TENNIS_CLIPS, VOLLEYBALL_CLIPS, NET_CONTACT_SEC, netContactSec, type NetAnimInput, type NetTouch } from '../lib/babylon/anim/netTree';
 import { BeatOwner } from '../lib/babylon/anim/beatOwner';
 import { isResolvable, SPORT_CLIP } from '../lib/babylon/anim/clipRegistry';
 import { GOLF_CONTACT_SEC } from '../lib/babylon/anim/authored/golf';
@@ -127,6 +129,39 @@ ok('NetSportMode never calls animator.play; the live golf / derby / penalty mode
   for (const n of ['meAnim', 'pitcherAnim', 'keeperAnim']) assert.ok(new RegExp(`${n} = new BeatOwner\\(`).test(live), `${n} owned`);
   assert.ok(/GOLF_CONTACT_SEC\[/.test(live) && /PITCH_RELEASE_SEC/.test(live) && /KICK_CONTACT_SEC/.test(live), 'the ball leaves on the contact keys');
   assert.ok(/registerMirroredClips\(keeper\.animator/.test(live), 'the left dive is the registered mirror');
+});
+
+console.log('\nF. the touch, the setters and the point (ANIM-WIRING, 2026-12-28)');
+ok('each volleyball touch is its own motion; a ball on the left is a backhand; a smash is the overhead stroke', () => {
+  const v = (touch: NetTouch) => chooseNetClip({ ...BASE, swing: true, touch }, VOLLEYBALL_CLIPS).clip, t = (touch: NetTouch) => chooseNetClip({ ...BASE, swing: true, touch }, TENNIS_CLIPS);
+  assert.deepEqual([v('bump'), v('set'), v('spike')], ['volleyball_bump', 'volleyball_set', 'volleyball_spike']);
+  assert.deepEqual([t('forehand').clip, t('backhand').clip, t('smash').clip], ['tennis_swing', 'tennis_backhand', 'tennis_serve']);
+  assert.ok((t('smash').from01 ?? 0) > 0.3, 'a smash skips the toss');
+  for (const set of [TENNIS_CLIPS, VOLLEYBALL_CLIPS]) {
+    for (const k of Object.keys(set.touch ?? {}) as NetTouch[]) { assert.ok(isResolvable(set.touch![k]!.clip), `${k} resolves`); assert.ok(netContactSec(set, k) > 0.1 && netContactSec(set, k) < 0.7, `${k} names its contact`); }
+    for (const n of [set.won, set.lost]) assert.ok(n && isResolvable(n), `the point reaction ${n} resolves`);
+  }
+});
+ok('the point: under every beat and under the shuffle, once, then the ready', () => {
+  assert.equal(chooseNetClip({ ...BASE, point: 'won', swing: true }, TENNIS_CLIPS).state, 'swing');
+  assert.equal(chooseNetClip({ ...BASE, point: 'won', move: 1 }, TENNIS_CLIPS).state, 'shuffle_right', 'a player who moves, moves');
+  assert.equal(chooseNetClip({ ...BASE, point: 'lost' }, TENNIS_CLIPS).clip, 'party_slump');
+  const log: Played[] = []; const tree = new NetAnimTree(mockAnimator(log), TENNIS_CLIPS); const settled: string[] = []; tree.onSettle = (s) => settled.push(s);
+  tree.update({ ...BASE, swing: true, point: 'won' }); log[0].onEnd!();
+  assert.equal(log[1].clip, 'party_yes', 'the winner, then the reaction'); tree.update({ ...BASE, point: 'won' }); log[1].onEnd!();
+  assert.equal(log[2].clip, 'tennis_ready'); assert.deepEqual(settled, ['swing', 'won']);
+});
+ok('source: every result the net sports announce has a body behind it', () => {
+  const net = readFileSync('lib/babylon/modes/NetSportMode.ts', 'utf8');
+  const block = net.slice(net.indexOf('function humanBlock('), net.indexOf('function callSet('));
+  assert.ok(block.indexOf('meBlock = true') > 0 && block.indexOf('meBlock = true') < block.indexOf("'BLOCK MISSED'"), 'a missed block and a net touch go up too');
+  const swing = net.slice(net.indexOf('function humanSwing('), net.indexOf('return {\n    modeId: o.modeId'));
+  assert.equal((swing.match(/mySwing\(/g) ?? []).length, 3, 'the swing, the locked-out whiff and the shanked dig');
+  assert.ok(/setterTree = new NetAnimTree\(/.test(net) && /foeSetterTree = new NetAnimTree\(/.test(net), 'both setters have a tree');
+  assert.equal((net.match(/stepSetter\((setter|foeSetter),/g) ?? []).length, 2, 'both setters are stepped through it');
+  assert.ok(net.indexOf('stepSetter(setter,') < net.indexOf('if (restSec > 0) {'), 'between points as well');
+  assert.ok(/cueFoe\(\);/.test(net), 'their stroke starts before the ball arrives');
+  assert.ok(/pointReactions\(side\)/.test(net), 'a point is felt by both bodies');
 });
 
 console.log(`\nnet-anim-tests: ${pass} checks green`);

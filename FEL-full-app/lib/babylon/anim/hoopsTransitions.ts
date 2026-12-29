@@ -33,6 +33,14 @@ export const PRIORITY_FADE_SEC = 0.08;
  *  Knob `hoops.minHoldSec`. */
 export const MIN_HOLD_SEC = 0.22;
 
+/** ANIM-WIRING (2026-12-28): the hold is there to stop loops flickering; it also kept a man in his STANDING loop while he set off, so at every
+ *  restart of play the wings slid 0.7 m at 3.5 m/s on standing legs (3v3, measured). A body already covering ground faster than this (m/s,
+ *  new) leaves a standing loop for a moving one at once. Under it, and between any two moving loops, the hold is as it was. */
+export const STAND_LEAVE_MPS = 1.2;
+const STANDING: ReadonlySet<string> = new Set(['watch', 'idle_dribble', 'protect', 'defend_idle', 'box_out']);
+export const setsOff = (from: string | null, to: string, speedMps: number | undefined): boolean =>
+  !!from && STANDING.has(from) && !STANDING.has(to) && (speedMps ?? 0) > STAND_LEAVE_MPS;
+
 export const transitionRuleOn = (): boolean => feel('hoops.transitionRuleOn', TRANSITION_RULE_ON ? 1 : 0) >= 0.5;
 
 /** The loop groups (a sibling loop is held; a change across groups is not, but blends at the cross floor). */

@@ -225,7 +225,10 @@ describe('V2 phase 2: the shootaround', () => {
       expect(Math.abs(f.shooter[1] - court.at[1])).toBeLessThan(COURT_HALF.l);
     }
     expect(atRim).toBe(true);
-    expect(clips.slice(0, 4)).toEqual(['jumpshot', 'bball_follow_through', 'catch_pass', 'bball_dribble_idle']);
+    expect(clips.slice(0, 5)).toEqual(['jumpshot', 'bball_follow_through', 'run', 'bball_catch', 'bball_dribble_idle']);
+    // ANIM-WIRING (2026-12-28): this pinned 'catch_pass', a name no clip has (the scope allows any name it does not know)
+    const { REAL_CLIPS } = await import('@/lib/babylon/anim/clipRegistry');
+    for (const c of clips) expect(REAL_CLIPS.has(c), c).toBe(true);
     expect(cues).toContain('bounce');
     expect(cues.some((c) => c === 'swish' || c === 'rattle' || c === 'clang')).toBe(true);
     // a phone: none (measured over the row's draw budget; desktop keeps the shootaround)
@@ -240,7 +243,7 @@ describe('V2 phase 2: the shootaround', () => {
   it('every clip the court life plays is allowed by the hub\'s clip scope', async () => {
     const { scopeAllows, scopeForMode } = await import('@/lib/babylon/anim/clipScope');
     const scope = scopeForMode('venice_hub');
-    for (const c of ['jumpshot', 'bball_follow_through', 'catch_pass', 'bball_dribble_idle', 'bball_hand_up', 'bball_idle_stand', 'run']) expect(scopeAllows(scope, c), c).toBe(true);
+    for (const c of ['jumpshot', 'bball_follow_through', 'bball_catch', 'bball_dribble_idle', 'bball_hand_up', 'bball_idle_stand', 'run']) expect(scopeAllows(scope, c), c).toBe(true);
   });
 });
 

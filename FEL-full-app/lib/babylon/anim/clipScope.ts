@@ -23,9 +23,9 @@ import { CLIP_ALIASES } from './clipAliases';
 
 export type ClipSuite =
   | 'core' | 'dunk' | 'hoops' | 'football' | 'combat' | 'freerun' | 'board'
-  | 'golf' | 'tennis' | 'volleyball' | 'soccer' | 'baseball' | 'party' | 'exercise';
+  | 'golf' | 'tennis' | 'volleyball' | 'soccer' | 'baseball' | 'party' | 'track' | 'exercise';
 
-export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'football', 'combat', 'freerun', 'board', 'golf', 'tennis', 'volleyball', 'soccer', 'baseball', 'party', 'exercise'];
+export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'football', 'combat', 'freerun', 'board', 'golf', 'tennis', 'volleyball', 'soccer', 'baseball', 'party', 'track', 'exercise'];
 
 /**
  * LIBRARY-ANATOMY (2026-10-25): suites an UNSCOPED body does not build. The exercise library's demo loops (`ex_*`,
@@ -33,7 +33,7 @@ export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'footb
  * them on every Closet, profile and dev spawn would add their solve time to each one for nothing. A scope that names the
  * suite builds it; scopeAllows is unchanged (a registered clip stays playable).
  */
-export const OPT_IN_SUITES: readonly ClipSuite[] = ['exercise'];
+export const OPT_IN_SUITES: readonly ClipSuite[] = ['exercise', 'track'];   // ('track': the sprint straight's blocks and dip, only ever played there)
 
 /** The suite a clip NAME belongs to, by its sport prefix. Names with no sport prefix (idle_stand, run, walk, guard, the
  *  base strikes, jump_up, strafe_left, cheer, dance steps, mirrored '.M' groups) are core: every body may play them. */
@@ -51,6 +51,7 @@ export function suiteOfClip(name: string): ClipSuite {
   if (/^(soccer_|keeper_|penalty_)/.test(n)) return 'soccer';
   if (/^(baseball_|derby_)/.test(n)) return 'baseball';
   if (n.startsWith('party_')) return 'party';
+  if (n.startsWith('track_')) return 'track';
   if (n.startsWith('ex_')) return 'exercise';   // LIBRARY-ANATOMY: the exercise library's demo loops (opt-in, OPT_IN_SUITES)   // the quiz podium (BRAINBRAWL-MAJOR): only a mode that names the suite builds it
   return 'core';
 }
@@ -69,20 +70,23 @@ export interface ClipScope {
 
 // The contact reactions a ball sport borrows from the fighter / the carrier: knocked down, on the floor, back up.
 const FLOOR = ['karate_hit_react', 'karate_knockdown', 'karate_floor_hold', 'karate_get_up', 'football_tackled_fall'] as const;
+/** ANIM-WIRING (2026-12-28): what a body does when the point is decided — a fist, a dropped head, both arms up. The ball sports whose
+ *  own suite has no reaction borrow these; they used to announce the goal, the homer and the holed putt over a man at ease. */
+const REACT = ['party_yes', 'party_slump', 'dunk_celebrate_big'] as const;
 const HOOPS = { suites: ['hoops', 'dunk'], borrow: [...FLOOR, 'football_juke_left'] } as const;
 /** ARENA GAIT (2026-12-17): the runner's gears, his fall and his soft landing, for the arena's bodies. */
 const RUNNER = ['freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_fall', 'freerun_land_light'] as const;
 const ARENA_HOOPS = { suites: HOOPS.suites, borrow: [...HOOPS.borrow, 'freerun_fall', 'freerun_land_light'] } as const;
 const COMBAT = { suites: ['combat'], borrow: ['football_tackled_fall', 'dunk_celebrate_big'] } as const;   // victory pose = arms overhead
 const BOARD = { suites: ['board'], borrow: [] } as const;
-const NET = { suites: ['tennis', 'volleyball'], borrow: [] } as const;   // netTree drives both rackets and the net
+const NET = { suites: ['tennis', 'volleyball'], borrow: ['party_yes', 'party_slump'] } as const;   // netTree drives both rackets and the net; the point's reactions (ANIM-WIRING)
 const PARTY = { suites: [], borrow: ['karate_hit_react', 'dunk_celebrate_big'] } as const;
 // ANIM-RESIDUAL (2026-09-14): the fighter's base clips are CORE by name (no sport prefix — guard is the MISSING-clip safe
 // default and the alias base under half the table), so every scoped body still registered a playable guard, jab, hook,
 // uppercut, roundhouse and high kick. A batter owns none of them: the derby's own bat clips replaced every alias that
 // used to land there (SHARED-ANIM-BUS), and a request that still reaches one is a bleed — it lands on the bat stance now.
 const FIGHTER_BASE = ['guard', 'jab', 'hook', 'uppercut', 'roundhouse', 'high_kick'] as const;
-const DERBY = { suites: ['baseball'], borrow: [], omit: FIGHTER_BASE } as const;
+const DERBY = { suites: ['baseball'], borrow: [...REACT, 'freerun_slide', 'freerun_leap'], omit: FIGHTER_BASE } as const;   // the batter's reactions and the slide into the base (ANIM-WIRING)
 /** LIBRARY-ANATOMY (2026-10-25): the hoops clips the exercise library's basketball entries play (lib/library/demo.ts
  *  DEMO_RULES names each one; demo.test.ts holds the two lists equal). */
 export const LIBRARY_HOOPS_BORROW: readonly string[] = [
@@ -108,31 +112,32 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   physics_arena_soccer_3v3: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide', ...RUNNER] },   // lane/physics-arena §9 slice 2: the 3v3 with keepers (the same; the keepers play the soccer suite's keeper_set and dives)   // lane/physics-arena §9: the arena's soccer (the soccer suite; its goal celebration and slide tackle are aliases of these two)
   threevthree: HOOPS,
   threepoint: { suites: ['hoops'], borrow: ['karate_hit_react', 'football_juke_left', 'dunk_celebrate_big'] },   // the make's celebration
-  carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: [] },   // the hub rotates four sports' bursts
+  carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: ['party_yes', 'party_slump'] },   // the hub rotates four sports' bursts
   karate: COMBAT, 'karate-vs': COMBAT, mixedcombat: COMBAT, showdown: COMBAT, duel: COMBAT,
-  football: { suites: ['football'], borrow: ['karate_knockdown', 'karate_floor_hold'] },   // a trucked defender goes down on the fighter's knockdown; the carrier holds the turf until the reset
+  football: { suites: ['football'], borrow: ['karate_knockdown', 'karate_floor_hold', 'karate_hit_react', 'freerun_slide', 'freerun_leap'] },   // ANIM-WIRING: the strip's flinch, the tunnel's slide, the ramp's air;   // a trucked defender goes down on the fighter's knockdown; the carrier holds the turf until the reset
   skateboard: BOARD, surf: BOARD, bigair: BOARD,
-  snowboard: { suites: ['board'], borrow: ['karate_knockdown'] },
+  snowboard: { suites: ['board'], borrow: ['karate_knockdown', 'karate_floor_hold'] },   // the yeti left in the snow: down, and he stays down (ANIM-WIRING)
   freerun: { suites: ['freerun'], borrow: ['karate_floor_hold', 'karate_get_up', 'football_tackled_fall', 'dunk_celebrate_big'] },
-  sprint: { suites: [], borrow: ['dunk_celebrate_big'] },   // IMPROVE (2026-10-06, Sprint #7): the run-out's winner celebration (SPORT_CLIP.scoreCelebrate), arms overhead like freerun's
+  sprint: { suites: ['track'], borrow: ['dunk_celebrate_big', 'party_slump'] },   // IMPROVE (2026-10-06, Sprint #7): the run-out's winner celebration (SPORT_CLIP.scoreCelebrate), arms overhead like freerun's
   dance: { suites: [], borrow: ['karate_hit_react'] },
-  tennis: NET, tiebreak: { suites: ['tennis'], borrow: [] }, volleyball: NET,
-  golf: { suites: ['golf'], borrow: [] },
+  tennis: NET, tiebreak: { suites: ['tennis'], borrow: NET.borrow }, volleyball: NET,
+  golf: { suites: ['golf'], borrow: [...REACT, 'freerun_slide', 'freerun_leap'] },   // the holed putt's fist and the drop (ANIM-WIRING)
   baseball: DERBY, derby: DERBY,
-  soccer: { suites: ['soccer'], borrow: ['football_juke_left'] }, penalty: { suites: ['soccer'], borrow: ['football_juke_left'] },
+  soccer: { suites: ['soccer'], borrow: ['football_juke_left', 'freerun_slide', 'freerun_leap', ...REACT] }, penalty: { suites: ['soccer'], borrow: ['football_juke_left', 'freerun_slide', 'freerun_leap', ...REACT] },
   // The kart driver throws board tricks off a boosted ramp (KartAir reuses the BoardTrick vocabulary and rows), so
   // the board suite is what the kart's body owns. Aero has no body in the air — the stunt is the aircraft's.
   velocitykart: { suites: ['board'], borrow: [] }, aeroaces: { suites: [], borrow: [] },
   // BRAINBRAWL-MAJOR (2026-09-24): Brain Brawl's podiums own the party suite (think / buzz / locked / yes / facepalm / shrug / win /
   // lose, authored/party.ts); Who Scene It keeps its borrowed pair until it is given the same pass
-  who_scene_it: PARTY, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
+  who_scene_it: { suites: ['party'], borrow: PARTY.borrow }, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
   // ADVENTURE A4 (2026-10-06): the Adventure's bodies run, grind and fight — A1's MOVEMENT_CLIP_SUITES (freerun, board, combat)
-  adventure: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  sanctuary: { suites: ['freerun', 'board', 'combat'], borrow: [] },   // sanctuary (2026-11-25): the garden walks on the Adventure's movement view, as the Coast does   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
-  venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand'] },
-  city: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand'] },   // city-shell (2026-12-08): the city is the Venice hub grown round (its court life's four borrowed clips with it)   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
+  // lane/homes-cities: every world on the Adventure's movement view borrows its standing pose (movement/look.ts STAND_CLIP: the legs are keyed)
+  adventure: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  sanctuary: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },   // sanctuary (2026-11-25): the garden walks on the Adventure's movement view, as the Coast does   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
+  venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_catch'] },
+  city: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_catch'] },   // city-shell (2026-12-08): the city is the Venice hub grown round (its court life's four borrowed clips with it)   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
   // LIBRARY-ANATOMY (2026-10-25): not a game mode — the exercise library's demo stage (components/library/exercise-stage.tsx
   // stamps felModeId 'library'). It owns the exercise loops, and borrows the hoops clips a basketball library entry plays
   // (LIBRARY_HOOPS_BORROW, lib/library/demo.ts DEMO_RULES): the drill's own movement, from the suite the court plays it with.

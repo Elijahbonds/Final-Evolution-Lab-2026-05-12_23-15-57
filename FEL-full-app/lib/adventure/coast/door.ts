@@ -45,3 +45,6 @@ export function veniceReturnHref(search = ''): string {
   } catch { /* the default */ }
   return `${VENICE_ROUTE}?${new URLSearchParams({ [SPOT_PARAM]: spot }).toString()}`;
 }
+
+/** lane/travel: a game header's way back, by the place it goes to (it said "Venice" for every place). */
+export const leaveLabel = (href: string): string => (href.startsWith(CITY_ROUTE) ? 'City' : href.startsWith(COAST_ROUTE) ? 'Coast' : 'Venice');

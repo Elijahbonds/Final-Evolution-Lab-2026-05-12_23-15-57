@@ -31,6 +31,7 @@ import { withExtraEncounters, type ExtraEncounter } from './extraEncounters';
 import { SIDE_STORIES, sideEncounters } from './sideData';
 import { SideStoryDirector } from './sideDirector';
 import { sideStoriesOn, type SideStory } from './sideStories';
+import { Trainer, trainerOn } from './trainer';   // lane/open-fire
 
 export interface StorySessionOptions {
   /** The player's real save (A3's loader, sanitised), WITH a partner (the first-run picker made sure). */
@@ -87,6 +88,9 @@ export class StorySession {
   readonly ch2: Ch2Director | null = null;
   /** quality pass 24 (advStory.sideStories, ships 0): the side stories of this session; null while the switch is off. */
   readonly side: SideStoryDirector | null = null;
+  /** lane/open-fire (story.trainer): who teaches the spells no chapter does; null = off, as before. */
+  readonly trainer: Trainer | null = null;
+  private offTrainer: (() => void) | null = null;
   private mode: StoryMode = 'free';
   private readonly onSave?: StorySessionOptions['onSave'];
 
@@ -168,6 +172,15 @@ export class StorySession {
         grantXp: (n) => runtime!.grantXp(n), storyFuse: () => runtime!.storyFuse(),
       });
     }
+    if (trainerOn()) {   // lane/open-fire
+      const host = this.host;
+      const trainer = new Trainer({
+        save: host.save, playerPos: () => host.player.pos, bond: () => host.partner?.def().bond ?? 0, slot: () => host.magic.selectedSlot(host.playerId),
+        chapterIds: storyChapters(this.index).map((c) => c.id), onChange: () => this.persist('checkpoint'),
+      });
+      this.trainer = trainer;
+      this.offTrainer = host.onTick(() => trainer.step());
+    }
   }
 
   get save(): AdventureSave { return this.host.save; }
@@ -237,7 +250,7 @@ export class StorySession {
     return k === 0;
   }
 
-  dispose(): void { this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
+  dispose(): void { this.offTrainer?.(); this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
 
   private persist(reason: 'beat' | 'checkpoint' | 'chapter'): void { this.onSave?.(this.host.progressSave(), reason); }
 
