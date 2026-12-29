@@ -541,3 +541,121 @@ Not done: captures of 1v1, a combat mode and free run with the switch on; the gu
   this change). Triangles added by the full skin: not measured. On this rig the phone tier keeps the skin as its own mesh; a
   merged skin was not exercised.
 
+### Fixed, batch 3: swapped sides (2026-12-27). Allowlist 159 -> 155 (trunk 47 -> 43)
+
+| Loop | Fault | Guard trunk reading before -> after |
+| --- | --- | --- |
+| ex_stretch_reach_up | `rel` sides swapped (Left is -x): the arms crossed overhead, elbows through the neck | 7% (0.017 m) -> 0% (0.20) |
+| ex_split_jump | the same swap in the air pose: hands crossed through the chest; swing arms also moved 6 to 8 cm out | 15% (0.010) -> 0% (0.22) |
+| ex_stretch_side_reach | the lean's sign was the mirror: the trunk bent INTO the raised arm | 20% (0.066) -> 0% (0.17) |
+| ex_seat_side_bend | lean sign flipped away from the supporting arm | 46% (0.058) -> 4% (0.05) |
+
+Strips opened (male body, front view). Honest notes: the split jump shows one sample with an arm flung wide; the seated bend
+now leans away from the hand on the bench with the raised arm going up rather than over. Both read as their exercise; the owner
+may prefer the seated bend re-keyed properly.
+
+**Lead for the next batch:** 77 poses across 16 authored files key `rel: { Left: [+x…], Right: [-x…] }`, the same swapped
+signature (exerciseBody 11, exerciseFamilies9 10, exerciseFamilies 9, exerciseFloor 7 …). Some are meant to cross (hands on the
+chest); the rest are likely the cause of much of class A. Each needs its strip looked at.
+
+### Muscles lit, the bench (2026-12-27)
+
+While lit, a loop on the bench whose main muscles are on the front of the trunk is framed from above (stage camera beta
+1.2 -> 0.8): the bench press's chest now reads lit. A floor-level camera for the plank was shot and NOT kept: the abs still
+face the floor.
+
+
+### Fixed, batch 4: arcs, half-way keys, one mirrored leg, one new loop (2026-12-27). Allowlist 155 -> 140
+
+By class (a loop that fails two checks counts in both): pop 60 -> 50, trunk 43 -> 37, head 1 -> 1, legs 1 -> 0, planter 55 -> 55.
+Pinned in `lib/babylon/anim/authored/exerciseFixes3.test.ts` (34 tests; on the data before, 32 of the 33 that can run were red).
+A digest of all 942 loops before and after shows exactly these 16 moved and no other; `ex_worlds_greatest` is the 943rd.
+
+**The "77 swapped poses" lead was mostly not swaps.** Measured (`scripts/probes/library-audit/cross-read.ts`): 42 loops cross
+the wrists at all, and most of those mean to (thread the needle, a hug, hands on the chest, a triceps stretch). Most of the 77
+are hands keyed a few cm inside the shoulder line. One true swap was found by its picture, and it was a LEG: the side leg raise.
+
+What the faults were, by cause:
+
+| cause | loops | before -> after (male; female within 0.5) |
+|---|---|---|
+| a straight mix between "hands low/back" and "hands overhead" passes the shoulder, so the arm folds through the chest | `ex_arm_swing_up`, `ex_stride_jump`, `ex_stride_jump_cross`, `ex_box_pushoff` | trunk 8/4/6/4 % of the loop within 1 to 2 cm of the spine -> 0 %, nearest 0.19 to 0.22 m; pop 5.9 to 6.3 -> 2.9 to 3.7 |
+| the same chord in a jump's arm swing (dip to push) | `ex_broad_jump_stick`, `ex_broad_jump_double`, `ex_box_jump`, `ex_box_jump_lat` | pop 11.5 / 13.3 / 11.5 / 10.5 m/s -> 3.7 / 4.9 / 7.7 / 6.9; a key `THROUGH` half-way (hands beside the hips, a little forward) |
+| one key keys a limb by bone angle or a point in the room, its neighbour by a target from the shoulder or hip; the half-way key jumps | `ex_butt_kick_one`, `ex_sl_hop_stick`, `ex_lateral_hop_stick`, `ex_mountain_climber` | pop 10.6 -> 2.2; 4.7 -> 1.8; 5.9 -> 2.3; 8.0 -> 0.6 |
+| the tapping hand crossed at shoulder height through the chest | `ex_bear_tap` | trunk 25 % (0.048) -> 0 % (0.226). The hand now crosses LOW under the chest to the far upper arm |
+| the top hand of the open book travelled through the body | `ex_open_book_rock` | trunk 12 % (0.002) -> 0 % (0.167); the hand goes over the top shoulder on an arc |
+| swapped sides: the LEFT leg lifted to the body's RIGHT, through the standing leg | `ex_leg_raise_side` | legs 29 % (0.002) -> 0 % (0.073); the foot 0.53 m right of the hips -> 0.59 m left |
+
+`ex_seat_side_bend`: the note that it "leans away from the support hand" is NOT what the rig shows. Before this batch the trunk
+already leaned toward the bench hand with the top arm over the head, both sides alike (joints read at the top of each bend, and
+the strip). It got a light re-key only: the top hand reaches further over (0.20 -> 0.28 m across, 0.06 -> 0.10 m lower at the
+top) and the bench hand sits wider (0.24 -> 0.30 m). If the owner sees a lean the wrong way on the device, that is a finding
+about the stage, not this clip.
+
+**New loop:** `ex_worlds_greatest` (9.4 s): plank, a lifted step of the foot to outside the hand, the inside hand to the
+ceiling with the chest turned 56 degrees, back, other side. The approved "World's Greatest Stretch" had no loop. Clean on both
+bodies (pop 1.7, planter 0.00). The other group-session loops asked for already exist: standing long jump is
+`ex_broad_jump_stick` (fixed above), lateral bound `ex_lateral_bound` (clean), butt kick `ex_butt_kick_one` (fixed above;
+`ex_butt_kicks`, the run, is a draft's loop and still pops 7.6), good morning `ex_good_morning` (clean).
+
+**Doubtful, left alone for the owner's eye:**
+- `ex_box_out`: the forearms fold up at the neck when the body turns. It reads as a box-out; the guard lists it for trunk.
+- `ex_db_vertical_swing`: the hands meet at the chest on purpose ("draw the bell to the chest"). It waits for a dumbbell.
+- `ex_bear_tap`: the hand reaches the far upper arm, not the shoulder itself; any higher and the wrist passes the hanging head on the smaller body.
+- `ex_box_jump_lat` on the smaller body: pop ratio 2.5 against a gate of 2.5. It passes; it is the nearest to the line.
+
+**Still to do** (in the order asked): the other one-frame pops (approach jumps, squat jump stick, snap down, burpee, drop
+landing, `ex_butt_kicks`, fast skip, sprint on the spot, hip circle), class C, the floor flows whose flat foot slides
+(55 planter lines, untouched), and the approved exercises still on a listed loop (46 at the start of this batch).
+
+### Fixed, batches 5 to 8 (2026-12-28). Allowlist 140 -> 83 (pop 50 -> 18, trunk 37 -> 13, head 1, planter 55 -> 54)
+
+Clip data only (`lib/babylon/anim/authored/**`); the planter, the stage, the game clips and the rig are untouched. Pinned in
+`exerciseFixes4.test.ts` (93 tests). Every changed number is in the commit bodies as a feel number for the owner's eye.
+
+| Batch | Loops off the list | Cause | Fix |
+| --- | --- | --- | --- |
+| 5 | 17: squat jump stick, launch, wake-up, six approach jumps, snap down, burpee, squat thrust, drop landing, butt kicks, fast skip, sprint on the spot, hip circle | the kit's `dense()` lifts a HAND 10 cm over both ends at its half-way key when it travels over 0.18 m (right for a stepping foot, wrong for an arm swing); a half-way key between an angle-keyed and an ankle-keyed leg; a kick-back keyed with the knees under the floor | explicit arc keys through the swing; both ends keyed the same way; the kick-back raised |
+| 6 | 22: scoop, shot put, side toss (six stances each), chop and lift (half-kneeling, standing) | the half-way key between two trunk turns mixed the TURNED hand targets in a straight line, through the body | mix in the trunk's frame, turn by the half-way angle |
+| 7 | 15: barbell cleans and snatches, kettlebell cleans, snatches, split jerk and split snatch | the elbow's whole turn under the bar fell on two or three frames (the later key's poles taken whole at one half-way key); the split step stopped in the air at the kit's 12 cm lift | the turnover and the split keyed at every quarter |
+| 8 | 3: groiner, standing and seated rope crunch | the groiner's feet slid in and out along the floor; the rope crunch's hands were crossed at the throat | the feet come down onto their marks and leave straight up; each hand in front of its own shoulder |
+
+Also moved, clean before and after (the same builders): 17 other stance actions (Pallof rotate, single-arm push, rotational
+overhead) and 5 other barbell lifts (hang cleans, snatch, hang snatches).
+
+**Doubtful, for the owner's eye:** the burpee and squat-thrust kick-back still passes through a low tuck (knees now over the
+floor, were through it); `ex_rotoverhead_*` hands pass nearer the face on the way round; `ex_bb_split_snatch` and
+`ex_kb_split_snatch_one` pass the pop gate by a small margin (x2.4 against 2.5); the groiner's knee is faster on the way out
+(peak 5.3 -> 7.1 m/s) for the feet leaving straight up.
+
+**Class D, the direct stage measure on all 55 (drawn leg, stage as shipped, against the same loop built `PLANT_NONE=1`, 41
+samples, male).** Largest distance of a knee, ankle or toe from the unplanted clip:
+
+- over 0.25 m (26 loops): every flow through `spider` or `lizard`+`spider`, and `ex_flow_ninety_butterfly_squat` 0.82,
+  `ex_flow_butterfly_ninety_shinbox` 0.81, `ex_flow_pigeon_child_thread` 0.34, `ex_flow_cobra_child_pigeon` 0.32;
+- 0.115 to 0.25 m (21 loops): the kneel / ninety / pigeon / child / frog flows, `ex_pushup_t` 0.18, `ex_groiner` 0.17 (before
+  its fix). Five of these sit at the edge of the noise: `ex_flow_cobra_child_frog` and `ex_flow_cobra_child_thread` 0.12,
+  `ex_flow_dog_pigeon_ninety` and `ex_flow_bear_child_cobra` 0.13, `ex_flow_lizard_pigeon_ninety` 0.14;
+- under the noise of the measure (8 loops; the standing `ex_squat` control reads 0.13): `ex_lying_leg_out` 0.06,
+  `ex_flow_couch_lowlunge` 0.07, `ex_flow_couch_lowlunge_kneel` 0.07, `ex_slider_curl` 0.07, `ex_flow_cobra_child` 0.09,
+  `ex_kneeling_reach_rock` 0.10, `ex_upper_back_smr` 0.11, `ex_flow_catcamel_child_cobra` 0.11. These the guard flags and the
+  stage shows clean; the guard's rule is unchanged and they stay listed.
+- **The stepping reference does not read clean either:** `ex_worlds_greatest`, which the guard passes, reads 0.35 m at one
+  sample of 41 (4 samples over 5 cm). So a peak in this measure is not by itself a drag: what separates a dragged flow from
+  a stepping one is HOW LONG the leg is away (a dragged flow: 13 to 69 samples over 5 cm).
+
+**Tried and NOT committed: stepping feet in the flows' shared move (`exerciseFloor.ts between()`).** One change (a foot target
+that moves between two positions goes up off its mark, is carried 13 cm over the floor, and comes down on the next) cleared
+21 flows in the guard with no loop newly failing, and on the stage cut the samples over 5 cm in each (29 -> 4, 38 -> 5,
+61 -> 27, 48 -> 33; the peak stayed at about 0.3 m, like the stepping reference). It was dropped on the picture: both feet
+leave the floor together, so the body hangs on the hands for a quarter second (squat to spider), and a kneeling shin lifts
+off the floor (ninety to pigeon). It also moves 156 of the 162 flows, most of them clean. The patch is kept outside the repo
+for a second pass that steps ONE foot at a time and only a foot that is stood on. Three other variants measured on the way:
+stepping the hands-and-knees waypoint moves as well clears 44 of the 55 in the guard but pops a foot (2.1 m/s, x3.8) or opens a seam in 33
+flows; a hand held high until the last key pops at 7.6 m/s; a foot still coming down on the last frame reads as a seam.
+
+**Approved exercises still on a listed loop (6, none hidden; all read without a ball or a bar):** `ex_side_quad` (trunk, the
+female only: the head rests on the bottom arm, elbow 0.063 m from the spine line by design), `ex_db_vertical_swing` (the hands
+meet on purpose), `ex_lying_leg_out`, `ex_upper_back_smr`, `ex_slider_curl` (stage-clean, above), `ex_pushup_t` (the feet roll
+to their edges; stage 0.18 m, male only in the guard). `HIDDEN_DEMOS` is unchanged (`ex_landmine_180`,
+`ex_backtoss_standing`).

@@ -92,7 +92,10 @@ export const CAST: readonly CastMember[] = [
 ];
 
 export const castById = (id: string): CastMember | undefined => CAST.find((c) => c.id === id);
-export const MC_BY_COURT: Record<CourtLocationId, string> = { venice: 'boardwalk', blossom: 'unclejune', orbit: 'nova', canopy: 'moss', rooftop: 'velvet' };
+// The three courts of 2026-12-27 have no MC of their own yet (a script and a voice bank each: the mic lane's). Until then the rec gym
+// and the car-park court borrow Uncle June (the MC whose lines travel best: measured, guestCourt.ts) and the night court the night
+// host; guestCourt.ts keeps a borrowed MC from naming the court it is not on.
+export const MC_BY_COURT: Record<CourtLocationId, string> = { venice: 'boardwalk', blossom: 'unclejune', orbit: 'nova', canopy: 'moss', rooftop: 'velvet', recgym: 'unclejune', lot: 'unclejune', nightrun: 'velvet' };
 export const SIDEKICK = 'scoop';
 export const CROWD = CAST.filter((c) => c.role === 'crowd').map((c) => c.id);
 export const DUNK_RIVAL_VOICES: Record<string, string> = { cass: 'cass', ty: 'ty', pilot: 'pilot', zo: 'zo', stack: 'stack' };

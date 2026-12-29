@@ -7,7 +7,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   CONSOLE_FLUSH_CLASS, END_CARD_HANDOFF_CLASS, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPips, HudPlate, HudText,
-  ScoreCell, Scorebug, hudColor, hudFontSize,
+  ScoreCell, Scorebug, hudColor, hudFontSize, HUD_PLATE,
 } from '.';
 
 /** The markup, with the HTML escapes in class attributes undone so a class can be matched as written. */
@@ -43,11 +43,13 @@ describe('HudFrame (the safe-area wrapper)', () => {
 });
 
 describe('banner and line', () => {
-  it('a banner draws its call in its tone, on a plate', () => {
-    const m = html(h(HudBanner, { text: 'GOAL!', tone: 'good' }));
+  it('a banner draws its call in its kind\'s tone, on a plate', () => {
+    // 2026-12-28 (owner: one rule): was { tone: 'good' }; the host no longer picks a tone, the kind does (success is the good tone)
+    const m = html(h(HudBanner, { text: 'GOAL!', kind: 'success' }));
     expect(m).toContain('GOAL!');
     expect(m).toContain('data-hud-call');
     expect(m).toContain(`color:${hudColor('good')}`);
+    expect(m).toContain(`background:${HUD_PLATE.background}`);
     expect(m).toContain('top-1/3');   // the slot every host used, by default
   });
 

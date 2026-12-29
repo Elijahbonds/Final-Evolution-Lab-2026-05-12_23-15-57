@@ -331,7 +331,7 @@ export function makeBoardHost(opts: BoardHostOpts) {
           </div>
         )}
 
-        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="good" />
+        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
 
         {/* ASSET-POLISH (2026-10-05): what the wall in reach takes (skate's kick plant and wall ride), said while it can */}
         <HudLine text={typeof hud.wallCue === 'string' ? hud.wallCue : ''} className="bottom-[22%]" size="value" tone="you" alpha={1} strong />

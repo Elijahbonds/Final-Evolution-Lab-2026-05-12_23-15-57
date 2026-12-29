@@ -7,7 +7,7 @@ import { ATOMS, ATOM_COUNT, GROUP_COUNT, type Classified } from '@/lib/babylon/c
 import { MUSCLE_REGIONS, anatomyLegend, muscleWeights } from './anatomy';
 import { demoFor, muscleMap } from './demo';
 import { loadLibraryFiles } from './files';
-import { BACK_MUSCLES, litFrame, LIBRARY_MUSCLES_LIT, LIT_CLOTHES, LIT_LOOK, LIT_MARK, LIT_REGIONS, litAny, litWeights, musclesLitOn } from './musclesLit';
+import { BACK_MUSCLES, litFrame, litLieOf, LIBRARY_MUSCLES_LIT, LIT_CLOTHES, LIT_LOOK, LIT_MARK, LIT_REGIONS, litAny, litWeights, musclesLitOn } from './musclesLit';
 
 const ALL = loadLibraryFiles();
 const WITH_LOOP = ALL.filter((e) => demoFor(e)?.clip);
@@ -113,5 +113,12 @@ describe('clothes fade and the framing while lit (owner, 2026-12-26: "Clothes fa
   it('a faint shell of the cloth is always kept, and only a main muscle opens it', () => {
     expect(LIT_LOOK.shell).toBeGreaterThanOrEqual(0.25);
     expect(LIT_LOOK.alsoFade).toBe(0);
+  });
+  it('chest on a bench is framed from above, a plank keeps its framing; standing front muscles keep the framing', () => {
+    expect(litLieOf('ex_bench_press', 'bench')).toBe('up'); expect(litLieOf('ex_plank', undefined)).toBe('down'); expect(litLieOf('ex_squat', undefined)).toBe(null);
+    expect(litFrame(base, { primary: ['chest'] }, 'up')).toEqual({ ...base, beta: 0.8 });
+    expect(litFrame(base, { primary: ['abs'] }, 'down')).toBe(base);   // (a floor-level camera was shot and not kept)
+    expect(litFrame(base, { primary: ['chest'] }, null)).toBe(base);
+    expect(litFrame(base, { primary: ['quads'] }, 'up')).toBe(base);
   });
 });

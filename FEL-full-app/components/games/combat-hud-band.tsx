@@ -33,7 +33,7 @@ export function CombatHudBand({ children, banner, alert, slam }: {
       {children}
       <div data-banner-band className="flex flex-col items-center gap-1 px-4 text-center">
         {alert}
-        {banner && banner !== slam ? <HudBanner flow text={banner} tone="you" plate={false} /> : null}
+        {banner && banner !== slam ? <HudBanner flow text={banner} /> : null}
       </div>
     </div>
   );

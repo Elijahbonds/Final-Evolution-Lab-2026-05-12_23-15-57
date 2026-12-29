@@ -110,7 +110,17 @@ function stanceAction(scene: Scene, sk: Skeleton, name: string, st: StanceId, ac
   keys.forEach((k, i) => {
     dense.push(k);
     const n = keys[i + 1] ?? { ...keys[0], t: A.dur };
-    dense.push({ ...mix(k, n, 0.5), t: (k.t + n.t) / 2 });
+    const m: ExKey = { ...mix(k, n, 0.5), t: (k.t + n.t) / 2 };
+    // CLIP-FIX (2026-12-28, class A): where the trunk TURNS between two keys, the half-way hands are mixed in the TRUNK's frame and
+    // turned with the half-way trunk (this file's own rule for the arms). They were mixed in the room's frame: the straight line
+    // between a hand beside the right hip with the chest turned right and the same hand at the left with the chest turned left
+    // runs through the body (a scoop's wrist came within 1.2 cm of the spine line on the reset, a shot put's within 0.6 cm).
+    const a = A.keys[i], b = A.keys[i + 1] ?? A.keys[0];
+    if ((a.yaw ?? 0) !== (b.yaw ?? 0)) {
+      const half = (x: V3, y: V3): V3 => [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2, (x[2] + y[2]) / 2], yaw = ((a.yaw ?? 0) + (b.yaw ?? 0)) / 2;
+      m.rel = { Left: turnV(half(a.L, b.L), yaw), Right: turnV(half(a.R, b.R), yaw) };
+    }
+    dense.push(m);
   });
   return loop(scene, sk, name, A.dur, dense);
 }

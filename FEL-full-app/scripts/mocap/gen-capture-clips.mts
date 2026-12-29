@@ -76,7 +76,7 @@ function cleanArms(rot: Q[][], pos: V[][], fps: number, name: string): void {
 function sampleQ(T: ReturnType<typeof take>, bone: number, t: number, sigma: number, rot: Q[][] = T.rot): Q {
   const c = t * T.fps, w = Math.max(1, Math.ceil(sigma * 3 * T.fps)), out: Q = [0, 0, 0, 0]; let ref: Q | null = null;
   for (let f = Math.floor(c) - w; f <= Math.ceil(c) + w; f++) {
-    const q = rot[Math.max(0, Math.min(rot.length - 1, f))][bone]; ref ??= q; const s = q[0] * ref[0] + q[1] * ref[1] + q[2] * ref[2] + q[3] * ref[3] < 0 ? -1 : 1;
+    const q = rot[Math.max(0, Math.min(rot.length - 1, f))][bone]; ref ??= q; const s = q[0] * ref[0] + q[1] * ref[1] + q[2] * ref[2] + q[3] * ref[3] < 0 ? -1 : 1; ref = s < 0 ? q.map((x) => -x) as Q : q;   // (each frame against the one before it: against the first of the window an arm in a 360, 40 degrees a frame, came out the wrong way round and the clip snapped)
     const k = Math.exp(-0.5 * ((f - c) / T.fps / sigma) ** 2) * s; for (let i = 0; i < 4; i++) out[i] += q[i] * k;
   }
   const l = Math.hypot(...out); return out.map((x) => x / l) as Q;

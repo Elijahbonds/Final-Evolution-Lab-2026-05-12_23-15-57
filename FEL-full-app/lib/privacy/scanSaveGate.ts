@@ -25,6 +25,7 @@ import { NextResponse } from 'next/server';
 import type { Prisma } from '@/lib/generated/prisma';
 import { scanSaveOptIn } from './scanSaveOptIn';
 import { verifiedAdult } from './verifiedAdult';
+import { adultByBirthday } from '@/lib/age/accountBirth';
 
 // The age rule itself lives in ./verifiedAdult (pure, import-free, so client-imported modules can share it).
 export { verifiedAdult };
@@ -81,7 +82,8 @@ export async function readDobYear(db: GateDb, userId: string, prefix: string): P
  */
 export async function canSaveScanNumbers(db: GateDb, userId: string): Promise<boolean> {
   const dobYear = await readDobYear(db, userId, 'scan_save_gate');
-  if (!verifiedAdult(dobYear)) return false;
+  // The full date is read only behind BIRTH_DATE_ENABLED (off): lib/age/accountBirth.ts adultByBirthday.
+  if (!verifiedAdult(dobYear) && !(await adultByBirthday(db, userId, dobYear))) return false;
   let optedIn: unknown;
   try {
     optedIn = await scanSaveOptIn(db, userId);

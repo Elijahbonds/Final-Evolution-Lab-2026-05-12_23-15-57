@@ -37,6 +37,7 @@ import {
   PausedLayer, BodyReadyLine, pausedLine, readyLine, PAUSED_HEADLINE, RAISE_HANDS_LINE, STEP_BACK_LINE, CALIBRATING_LINE,
 } from './paused-layer';
 import { BootSplash, SplashCard } from './boot-splash';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { BodyPlayLayer, BodyPlayReady, SpaceCheckPanel, PLAY_WITH_BODY, CAMERA_NOTE } from './body-play';
 import { COMING_COPY } from '@/lib/input/bodyProfiles';
 import { bodySeamFor } from '@/lib/babylon/core/bodySeam';
@@ -98,7 +99,7 @@ function session(body: BodyPresence, pause: PauseReason | null = null, handsUp01
   writer.setBody(body, handsUp01);
   writer.setPause(pause);
 }
-afterEach(() => { writer?.unmount(); writer = null; });
+afterEach(() => { writer?.unmount(); writer = null; resetFeelForTests(); });
 const layer = (): string => renderToStaticMarkup(createElement(PausedLayer, { onResume: () => {} }));
 type SplashProps = Parameters<typeof BootSplash>[0];
 const splashProps = (phase: SplashProps['phase'], modeId = 'dunk', onStart = () => {}): SplashProps =>
@@ -169,6 +170,10 @@ describe('one paused layer (plan step 4a)', () => {
   });
 
   it('BootSplash returns the layer on paused (the host\'s START its tap, every hook above the early returns), and nothing while playing or ended', () => {
+    // TEST CHANGED (owner, in-game screens card 2026-12-26: "Yes, on for the four", ui.inGameKit 0 -> 1): this file's splash is the Dunk's, whose shipped pause
+    // is now the in-game kit's sheet. This test is about the tap-to-resume layer, so it asks for it with the knob at 0 (reset by the
+    // afterEach below); every assertion is as it was.
+    setFeelUser(true); setFeelSession(null); setFeelOverride('ui.inGameKit', 0);
     // MOVEMENT PLAY P4: the card's own returns (BootSplash = SplashCard + BodyPlayLayer, which draws nothing here)
     const src = read(path.join(GAMES, 'boot-splash.tsx'));
     const body = src.slice(src.indexOf('export function SplashCard('), src.indexOf('export function ejectTransition('));

@@ -6,6 +6,8 @@
 //   (scripts/probes/quality-p3/states.mts, the 1v1 at Venice, 390 x 844: the brightest 1 % of the frame is sunlit sand
 //   rgb(207, 182, 152); the darkest 5 % is rgb(15, 24, 33)). The tones that do NOT clear it are named, as a list that only shrinks.
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COLOR, SEE_THROUGH } from '@/lib/design/tokens';
@@ -18,7 +20,7 @@ import { PAUSED_HEADLINE } from '../paused-layer';
 import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  COUNTDOWN_GO, HUD_PLATE, HUD_RGB, HUD_TAP_MIN_PX, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -58,6 +60,17 @@ describe('HudTopBar: the score / clock bar', () => {
     }
     expect(html(h(HudTopBar, { layout: 'stack' }, 'x'))).toBe('<div data-hud-top-bar="stack" data-hud-clear-corner="" class="absolute inset-x-0 top-3 z-20">x</div>');
     expect(html(h(HudTopBar, { align: 'center' }, 'x'))).toBe('<div data-hud-top-bar="split" class="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">x</div>');
+  });
+});
+
+describe('HudScore: the one two-sided score cell', () => {
+  it('yours, a faint dash, theirs: both numbers at the 18 px step, in one plate, then the mode\'s own cell', () => {
+    const m = html(h(HudScore, { you: 7, them: 5 }, h('span', { 'data-x': '' }, 'clock')));
+    expect(m).toMatch(/^<div data-hud-plate="true"/); expect((m.match(/data-hud="scorebug"/g) ?? []).length).toBe(1);
+    const order = [m.indexOf('>7<'), m.indexOf(`>${HUD_SCORE_DASH}<`), m.indexOf('>5<'), m.indexOf('data-x')];
+    expect(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1]))).toBe(true);
+    expect((m.match(/font-size:calc\(18px/g) ?? m.match(/font-size:18px/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(m).not.toContain('vs');
   });
 });
 
@@ -107,6 +120,41 @@ describe('contrast: the kit\'s own colours on its card', () => {
   });
 });
 
+describe('tap targets drawn under 44 px keep an invisible 44 px box (owner 2026-12-26, "Yes, all four to 44 px")', () => {
+  const src = (f: string) => readFileSync(path.resolve(__dirname, '../../..', f), 'utf8');
+  it('the slop is a centred ::before, at least 44 x 44 px and never smaller than the control', () => {
+    for (const c of ['relative', 'before:absolute', "before:content-['']", 'before:min-h-11', 'before:h-full', 'before:w-full']) {
+      expect(HUD_TAP_SLOP.split(' ')).toContain(c);
+      expect(HUD_TAP_SLOP_Y.split(' ')).toContain(c);
+    }
+    expect(HUD_TAP_SLOP.split(' ')).toContain('before:min-w-11');
+    expect(HUD_TAP_SLOP_Y.split(' ')).not.toContain('before:min-w-11');   // up and down only
+    expect(11 * 4).toBeGreaterThanOrEqual(44);
+  });
+  it('1. the start card\'s "Play with your body" (drawn 42 px tall)', () => {
+    expect(src('components/games/body-play.tsx')).toMatch(/data-fel-body-play=[\s\S]{0,200}className=\{`\$\{HUD_TAP_SLOP\} rounded-2xl px-6 py-2\.5 /);
+  });
+  it('2. 3-Point\'s shot-input picker and its other pills (drawn 24 px tall)', () => {
+    const o = src('components/games/three-point-options.tsx');
+    expect(o).toContain('const pill = (on: boolean, slop: string = HUD_TAP_SLOP) => ({');
+    expect(o).toContain('className: `${pillClass} ${slop}`');
+    expect((o.match(/<button\b/g) ?? []).length).toBe((o.match(/\{\.\.\.pill\(/g) ?? []).length);   // every button in the file is a pill
+  });
+  it('3. the shell\'s capture dots sideways (drawn 33.9 px): 16 px more up and left, 45.4 px as drawn (already there since 2026-11-19)', () => {
+    const css = src('app/game-surface.css');
+    const box = /\[data-testid="capture-overflow"\]::before \{([^}]*)\}/.exec(css);
+    expect(box).not.toBeNull();
+    expect(box![1]).toMatch(/top: -16px;[\s\S]*left: -16px;/);
+    expect((44 + 16) * 0.77).toBeGreaterThanOrEqual(44);   // the menu's button is 44 px before the row's 0.77 scale
+  });
+  it('4. the body-play corner button (drawn 38 px wide): 4 px more each side, 46 px (already there: COMPACT_TAP)', () => {
+    const b = src('components/games/body-control.tsx');
+    expect(b).toContain("export const COMPACT_TAP = \"relative before:absolute before:inset-y-0 before:-inset-x-[4px] before:content-['']\";");
+    expect(b).toMatch(/min-h-11[\s\S]{0,160}\$\{compact \? COMPACT_TAP : /);
+    expect(38 + 2 * 4).toBeGreaterThanOrEqual(44);
+  });
+});
+
 describe('contrast: HUD text on its plate, over a bright and a dark court', () => {
   /** Measured from the game (see the header): sunlit Venice sand, and the court's deep shade. */
   const BRIGHT: RGB = [207, 182, 152];
@@ -115,6 +163,22 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
   const plateOn = (court: RGB) => over([Number(plate[1]), Number(plate[2]), Number(plate[3])], Number(plate[4]), court);
   const on = (tone: HudTone, court: RGB, alpha = 1) => ratio(over(HUD_RGB[tone], alpha, plateOn(court)), plateOn(court));
 
+  /** The Rec Gym's floor under the HUD (courts lane, 2026-12-28): brighter than the sand, the brightest court there is. */
+  const GYM: RGB = [234, 222, 197];
+  it('the plate holds AA over the brightest court: every text tone, heat included, on the Rec Gym floor', () => {
+    expect(lum(GYM)).toBeGreaterThan(lum(BRIGHT));
+    const text = (tone: HudTone): RGB => (/rgb\((\d+), (\d+), (\d+)\)/.exec(hudTextColor(tone))!.slice(1, 4).map(Number)) as RGB;
+    for (const tone of (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink')) expect(ratio(text(tone), plateOn(GYM)), tone).toBeGreaterThanOrEqual(AA);
+    expect(on('text', GYM, HUD_TEXT_ALPHA.muted)).toBeGreaterThanOrEqual(AA);
+    expect(on('text', GYM, HUD_TEXT_ALPHA.faint)).toBeGreaterThanOrEqual(AA);
+    // the least that does it: the plate's alpha is 0.78, and at 0.77 heat is under 4.5:1 there (at the old 0.66 it was 3.0:1)
+    expect(Number(plate[4])).toBe(0.78);
+    const at = (a: number) => over([Number(plate[1]), Number(plate[2]), Number(plate[3])], a, GYM);
+    expect(ratio(HUD_RGB.heat as unknown as RGB, at(0.77))).toBeLessThan(AA);
+    expect(ratio(HUD_RGB.heat as unknown as RGB, at(0.66))).toBeLessThan(3.1);
+    // still glass: the court shows through
+    expect(Number(plate[4])).toBeLessThan(0.8);
+  });
   it('the samples are a bright and a dark one', () => {
     expect(lum(BRIGHT)).toBeGreaterThan(0.45);
     expect(lum(DARK)).toBeLessThan(0.02);
@@ -133,16 +197,37 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
     expect(on('heat', BRIGHT)).toBeGreaterThan(AA_LARGE);
     expect(on('heat', DARK)).toBeGreaterThan(AA);
   });
-  it('FINDING, held as a list that only shrinks: over the bright court two tones are under 3:1 on the plate', () => {
-    // danger (the last-seconds clock, a lost line) reads 2.7:1 and power (a special) 2.4:1 over sunlit sand: under AA even for
-    // large text. They pass over the dark court. Reported for the owner (a darker plate under a danger read is a look change);
-    // not edited here. If the plate or a tone changes and one clears 3:1, this list must lose it.
-    const UNDER_OVER_BRIGHT: HudTone[] = ['danger', 'power'];
-    const under = (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && on(t, BRIGHT) < AA_LARGE);
-    expect(under.sort()).toEqual([...UNDER_OVER_BRIGHT].sort());
-    expect(on('danger', BRIGHT)).toBeGreaterThan(2.6);
-    expect(on('power', BRIGHT)).toBeGreaterThan(2.3);
-    for (const t of UNDER_OVER_BRIGHT) expect(on(t, DARK), t).toBeGreaterThan(AA);
+  it('danger and power as TEXT are their readable step: AA over both courts (owner 2026-12-26, "Yes, lighten both")', () => {
+    // was a FINDING here until that answer: the base tones read 2.71:1 and 2.43:1 on the plate over sunlit sand
+    const text = (tone: HudTone): RGB => (/rgb\((\d+), (\d+), (\d+)\)/.exec(hudTextColor(tone))!.slice(1, 4).map(Number)) as RGB;
+    const onText = (tone: HudTone, court: RGB) => ratio(text(tone), plateOn(court));
+    // the readable steps were chosen on the plate as it was then (alpha 0.66); the plate is 0.78 since 2026-12-28, so those sums
+    // are made on the old plate, and the base tones are still under AA on today's plate over the brightest court
+    const oldPlate = over([Number(plate[1]), Number(plate[2]), Number(plate[3])], 0.66, BRIGHT);
+    const GYM_FLOOR: RGB = [234, 222, 197];
+    for (const tone of ['danger', 'power'] as HudTone[]) {
+      expect(ratio(HUD_RGB[tone] as unknown as RGB, oldPlate), `${tone}: the base tone is the one that failed`).toBeLessThan(AA_LARGE);
+      expect(on(tone, GYM_FLOOR), `${tone}: the base tone still fails over the gym floor`).toBeLessThan(AA);
+      expect(text(tone)).toEqual([...HUD_READ_RGB[tone]!]);
+      expect(onText(tone, BRIGHT), tone).toBeGreaterThanOrEqual(AA);
+      expect(onText(tone, DARK), tone).toBeGreaterThanOrEqual(AA);
+    }
+    // the least that clears it: one step less toward white (1 %) is under 4.5:1 over the bright court
+    const mix = (c: readonly number[], t: number): RGB => [0, 1, 2].map((k) => Math.round(c[k] + (255 - c[k]) * t)) as RGB;
+    expect(mix(HUD_RGB.danger, 0.47)).toEqual([...HUD_READ_RGB.danger!]);
+    expect(mix(HUD_RGB.power, 0.44)).toEqual([...HUD_READ_RGB.power!]);
+    expect(ratio(mix(HUD_RGB.danger, 0.45), oldPlate)).toBeLessThan(AA);
+    expect(ratio(mix(HUD_RGB.power, 0.42), oldPlate)).toBeLessThan(AA);
+    // on the 0.66 plate only heat was under 4.5:1 there (3.7:1, large text); on the 0.78 plate nothing is
+    const under = (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && onText(t, BRIGHT) < AA);
+    expect(under).toEqual([]);
+    expect((Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && ratio(text(t), oldPlate) < AA)).toEqual(['heat']);
+    // the tokens: the same two values in the design tokens (and so in app/theme.css, by lib/design/tokens.test.ts)
+    expect(hex(COLOR.crimsonRead)).toEqual([...HUD_READ_RGB.danger!]);
+    expect(hex(COLOR.violetRead)).toEqual([...HUD_READ_RGB.power!]);
+    // fills, edges and glows keep the base tone
+    expect(hudColor('danger')).toBe('rgb(255, 51, 102)');
+    expect(hudColor('power')).toBe('rgb(168, 85, 247)');
   });
 });
 
@@ -171,30 +256,31 @@ describe('HudSheet and HudCountdown', () => {
   });
 });
 
-describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
+describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the bar-only modes after pictures); 0 is the screen as it was', () => {
   const card = (modeId: string, phase: BootSplashProps['phase'], detail?: number) =>
     html(h(SplashCard, { modeId, title: 'TEST', phase, detail, onStart: () => {}, onRetry: () => {} } as BootSplashProps));
   // the feel panel reads this device's storage: a stand-in window, as tests/fel-quality-phase1 uses
   const g = globalThis as unknown as { window?: unknown };
   const savedWindow = g.window; const store = new Map<string, string>();
   afterEach(() => { resetFeelForTests(); store.clear(); g.window = savedWindow; });
-  const withKit = (fn: () => void) => {
+  const withKit = (fn: () => void, value = 1) => {
     if (!g.window) g.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, location: { search: '', pathname: '/play/onevone', href: 'http://x/play/onevone' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
       localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } } };
     setFeelUser(true); setFeelSession(null);
-    expect(setFeelOverride('ui.inGameKit', 1)).toBe(1);
+    expect(setFeelOverride('ui.inGameKit', value)).toBe(value);
     fn();
   };
 
-  it('a 0/1 switch in the catalogue, 0 its module\'s constant', () => {
+  it('a 0/1 switch in the catalogue, 1 its module\'s constant', () => {
     const k = FEEL_KNOB_BY_ID.get('ui.inGameKit')!;
     expect(k).toBeDefined();
-    expect(IN_GAME_KIT).toBe(0);
-    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    expect(IN_GAME_KIT).toBe(1);
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
     expect(k.source).toBe('lib/ui/inGameKit.ts IN_GAME_KIT');
     expect(k.group).toBe('Screens · phone');
   });
   it('0: every listed mode\'s pause is the tap-to-resume layer and its countdown the card\'s own, as before', () => {
+    withKit(() => {
     for (const m of IN_GAME_KIT_MODES) {
       expect(inGameKitFor(m), m).toBe(false);
       const p = card(m, 'paused');
@@ -202,6 +288,7 @@ describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
       const c = card(m, 'countdown', 3);
       expect(c, m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>'); expect(c, m).not.toContain('data-hud-countdown');
     }
+    }, 0);
   });
   it('1: a listed mode\'s pause is the kit\'s sheet — Resume, Restart, Quit, the controls — and its countdown the kit\'s', () => {
     withKit(() => {
@@ -218,9 +305,17 @@ describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
       }
     });
   });
+  it('as shipped (no override): a listed mode\'s pause is the kit\'s sheet and its countdown the kit\'s', () => {
+    for (const m of IN_GAME_KIT_MODES) {
+      expect(inGameKitFor(m), m).toBe(true);
+      expect(card(m, 'paused'), m).toContain('data-hud-sheet');
+      expect(card(m, 'countdown', 3), m).toContain('data-hud-countdown="count"');
+    }
+    expect(card('tennis', 'paused')).toContain(PAUSED_HEADLINE);   // a mode outside the list
+  });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
-      for (const m of ['karate', 'tennis', 'velocitykart']) {
+      for (const m of ['karate', 'tennis', 'who_scene_it']) {   // was karate / tennis / velocitykart until the kart joined the list (2026-12-27)
         expect(inGameKitFor(m), m).toBe(false);
         expect(card(m, 'paused'), m).toContain(PAUSED_HEADLINE);
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');
