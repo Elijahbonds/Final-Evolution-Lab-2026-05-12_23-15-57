@@ -2,19 +2,21 @@
  * LANTERNSIDE: what the Build Store's door looks like (lane/homes-cities). THE ONE FILE TO CHANGE when 3D Art's opening door lands:
  *
  *   1. put the file under public/models/ and name it in STORE_DOOR_MODEL.url;
- *   2. set `leaves` to its two moving nodes, or `clip` to its opening animation (a clip wins if both are there);
+ *   2. set `leaves` to its moving node or nodes (one door: `['Door_Main']`), or `clip` to its opening animation (a clip wins if both are there);
  *   3. give `turn` the other sign if its leaves swing the wrong way; set `scale`, `yaw` and `lift` if it was not made to the frame below.
  *
  * THE FRAME a model is made to: metres; the origin on the ground in the middle of the opening, on the wall's face; the street at -z; the
  * opening STORE_DOOR.w by STORE_DOOR.h. A leaf turns about its own origin, so its origin is its hinge.
+ * A model made facing +z is turned to our streets, which are north of their doors, with `yaw: Math.PI`. Meshes named `COL_...` are its colliders:
+ * they are never drawn, and the wall behind the door is solid already.
  * Until a file is named the stand-in below is the door. It also stands while the file loads, and stays if the file fails or is not what
  * its entry here says, so there is never a hole in the wall. Nothing outside this file knows which one is up.
  */
 import { Mesh, StandardMaterial, TransformNode, VertexData, Color3, type AbstractMesh, type AnimationGroup, type Scene } from '@babylonjs/core';
 import { STORE_CARD, STORE_DOOR } from './storeDoor';
 
-export interface DoorModelSpec { url: string | null; /** the hinged nodes' names, seen from the street left then right */ leaves: readonly [string, string]; /** its opening clip, shut at its start, open at its end */ clip: string | null; /** how far its leaves turn (rad): the other sign if they swing the wrong way (an exported model may be mirrored) */ turn: number; scale: number; yaw: number; lift: number }
-export const STORE_DOOR_MODEL: DoorModelSpec = { url: null, leaves: ['leaf_l', 'leaf_r'], clip: null, turn: 1.45, scale: 1, yaw: 0, lift: 0 };
+export interface DoorModelSpec { url: string | null; /** the hinged nodes' names: one door, or two seen from the street left then right */ leaves: readonly string[]; /** helper meshes by the start of their name (colliders): never drawn */ hide?: string; /** its opening clip, shut at its start, open at its end */ clip: string | null; /** how far its leaves turn (rad): the other sign if they swing the wrong way (an exported model may be mirrored) */ turn: number; scale: number; yaw: number; lift: number }
+export const STORE_DOOR_MODEL: DoorModelSpec = { url: null, leaves: ['leaf_l', 'leaf_r'], hide: 'COL_', clip: null, turn: 1.45, scale: 1, yaw: 0, lift: 0 };
 
 /** A door, whoever made it. `setOpen` takes 0 shut .. 1 open. */
 export interface DoorModel { readonly kind: 'stand-in' | 'file'; setOpen(k: number): void; dispose(): void }
@@ -59,13 +61,13 @@ export function standInDoor(scene: Scene, parent: TransformNode): DoorModel {
 /** A file's door, or null when it is not what its entry says (no such clip and no such leaves). */
 export function fileDoor(f: LoadedDoor, parent: TransformNode, spec: DoorModelSpec): DoorModel | null {
   const clip = spec.clip ? f.clips.find((c) => c.name === spec.clip) : undefined, leaves = spec.leaves.map((n) => f.root.getDescendants(false).find((q) => q.name === n)).filter((q): q is TransformNode => q instanceof TransformNode);
-  if (!clip && leaves.length !== 2) return null;
+  if (!clip && (!leaves.length || leaves.length !== spec.leaves.length)) return null;
   f.root.parent = parent; f.root.position.set(0, spec.lift, 0); f.root.rotationQuaternion = null; f.root.rotation.set(0, spec.yaw, 0); f.root.scaling.scaleInPlace(spec.scale);
-  for (const m of f.root.getChildMeshes(false) as AbstractMesh[]) { m.isPickable = false; m.metadata = { ...(m.metadata ?? {}), felNoFade: true }; }
+  for (const m of f.root.getChildMeshes(false) as AbstractMesh[]) { if (spec.hide && m.name.startsWith(spec.hide)) m.setEnabled(false); m.isPickable = false; m.metadata = { ...(m.metadata ?? {}), felNoFade: true }; }
   for (const c of f.clips) c.stop();
   const rest = leaves.map((l) => { const y = l.rotationQuaternion ? l.rotationQuaternion.toEulerAngles().y : l.rotation.y; l.rotationQuaternion = null; return y; });
   if (clip) { clip.start(false, 1, clip.from, clip.to); clip.pause(); }
-  return { kind: 'file', setOpen(k) { if (clip) clip.goToFrame(clip.from + (clip.to - clip.from) * k); else { leaves[0].rotation.y = rest[0] - k * spec.turn; leaves[1].rotation.y = rest[1] + k * spec.turn; } }, dispose() { f.dispose(); } };
+  return { kind: 'file', setOpen(k) { if (clip) clip.goToFrame(clip.from + (clip.to - clip.from) * k); else leaves.forEach((l, i) => { l.rotation.y = rest[i] + (i ? 1 : -1) * k * spec.turn; }); }, dispose() { f.dispose(); } };
 }
 const loadGlb: DoorLoader = async (scene, url) => {
   const [{ LoadAssetContainerAsync }] = await Promise.all([import('@babylonjs/core'), import('@babylonjs/loaders/glTF')]), c = await LoadAssetContainerAsync(url, scene), root = new TransformNode('city_store_door_file', scene);
@@ -78,7 +80,7 @@ export function mountStoreDoor(scene: Scene, parent: TransformNode, spec: DoorMo
   const ready = !spec.url ? Promise.resolve() : load(scene, spec.url).then((f) => {
     if (gone || scene.isDisposed) { f.dispose(); return; }
     const d = fileDoor(f, parent, spec);
-    if (!d) { f.dispose(); console.warn('[STORE DOOR] the model has neither its clip nor its two leaves: the stand-in stays'); return; }
+    if (!d) { f.dispose(); console.warn('[STORE DOOR] the model has neither its clip nor its leaves: the stand-in stays'); return; }
     now.dispose(); now = d; now.setOpen(at);
   }).catch((e) => { console.warn('[STORE DOOR] the model did not load: the stand-in stays', e); });
   return { get kind() { return now.kind; }, ready, setOpen(k) { at = k; now.setOpen(k); }, dispose() { gone = true; now.dispose(); } };

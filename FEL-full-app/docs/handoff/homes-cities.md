@@ -24,6 +24,8 @@ Made to: metres; origin on the ground in the middle of the opening, on the wall'
 otherwise. The stand-in stands until the file is ready, and stays if it fails or is not what its entry says. No other file knows which is up (a test holds that).
 
 Phone, worst of eight ways at the door: 46 draws / 25 meshes; the bare wall 43 / 21 (row 76 / 56). A finished model should stay near the stand-in's three draws.
+**3D Art's polished-v1 has landed but is not in yet:** its folder (`fel-work/city-buildings-higgsfield-2026-12-29/polished-v1/`) cannot be reached from this lane's machine; the files are to be brought here. The slot is ready for it:
+one door on its own hinge (`leaves: ['Door_Main']`), its `COL_` colliders never drawn, `yaw: Math.PI` to face north. When it comes: check its SHA1SUMS, read its HANDOFF.md, then its size against the wall and the phone's row.
 **assumption:** the plan itself is on no branch I can read, so the place on the Row and the button (not walking through the doorway) are mine to be corrected. **[TUNE]** `STORE_DOOR`, `STORE_NEAR`.
 **Seen, not mine to change:** the store page's own shelf sign (`BUILD_STORE_COPY.staffPicksSign`) has a person's first name in it.
 **Not checked:** a real `.glb` (the swap is tested with made-up ones), a real phone, the store page itself behind its switch.
