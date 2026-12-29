@@ -18,6 +18,13 @@ Status: local lane `lane/hub-mini-control`, switched OFF, owner only. Not merged
 
 - `HUB_MINI_CONTROL_ENABLED` must be exactly `1`. Default off. Any other value, or an error reading it, is off.
 - The caller must be an admin session (`requireAdmin()`), in every mode, including local development.
+- **Owner pin (Cyber MC-6):** in addition to the admin role, the email from the server-verified NextAuth session must
+  match the server-only environment variable `MINI_CONTROL_OWNER_EMAIL`. Both values are trimmed and compared
+  case-insensitively. Set it to one account's email directly in the server's private runtime environment before
+  enabling Mini Control. Never commit the value, log it, expose it to the browser, or use a public client variable.
+  Headers, query parameters and request bodies cannot override it. If the variable is unset or blank, or the session
+  has no email, everyone gets the same 404. This check applies to the page and its metadata, both API routes, and the
+  heartbeat write, which checks again immediately before writing. There is no development or sample-mode bypass.
 - Both API routes also require the browser header `Sec-Fetch-Site: same-origin`. A missing header or any other value is a 404.
   **Serve Mini Control only on localhost or over HTTPS.** Browsers send `Sec-Fetch-Site` only in secure contexts.
   Do not serve or open Mini Control over plain HTTP on the home network: the API requests would carry no such header
@@ -139,5 +146,5 @@ NODE_ENV is not production. The page labels it "Sample data".
 4. Snapshot contents: the host and disk use fixed labels; job names and the lock holder are fixed categories; source fields are fixed values.
 5. The page path under `/owner/agent-yard/` and the page's scoped no-store headers. Serve the page only on localhost or over HTTPS.
 6. Any future push ingest route and its token handling. Follow the push checklist in Cyber's review memo.
-7. Before enabling, AM confirms read-only that exactly one account is an admin (Cyber MC-6). Keep
-   `HUB_MINI_CONTROL_SAMPLE` unset in every deployed environment.
+7. Before enabling, AM sets `MINI_CONTROL_OWNER_EMAIL` in the server's private runtime environment. This owner pin
+   replaces the earlier MC-6 check for exactly one admin account. Keep `HUB_MINI_CONTROL_SAMPLE` unset in every deployed environment.

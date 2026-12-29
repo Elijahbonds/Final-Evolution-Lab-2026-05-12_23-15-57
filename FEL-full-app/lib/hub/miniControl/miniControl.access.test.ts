@@ -29,13 +29,16 @@ const requireAdmin = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/admin/requireAdmin', () => ({ requireAdmin }));
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
 
-beforeEach(() => { requireAdmin.mockReset(); });
+beforeEach(() => {
+  requireAdmin.mockReset();
+  vi.stubEnv('MINI_CONTROL_OWNER_EMAIL', ['fixture-owner', 'example.invalid'].join('@'));
+});
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('who may see mini control (owner only)', () => {
   it('switch off: nobody, not even an admin, and not on a local dev server', async () => {
     const { requireMiniControlOwner } = await import('./access');
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     vi.stubEnv('NODE_ENV', 'production');
     expect(await requireMiniControlOwner({})).toBe(false);
     vi.stubEnv('NODE_ENV', 'development');
@@ -56,7 +59,7 @@ describe('who may see mini control (owner only)', () => {
       }
       requireAdmin.mockRejectedValue(new Error('session store down'));
       expect(await requireMiniControlOwner(env)).toBe(false);
-      requireAdmin.mockResolvedValue({ role: 'admin' });
+      requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
       expect(await requireMiniControlOwner(env)).toBe(true);
     });
   }
@@ -72,7 +75,7 @@ describe('the read-only routes', () => {
       for (const verb of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(mod[verb]).toBeUndefined();
 
       vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
-      requireAdmin.mockResolvedValue({ role: 'admin' });
+      requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
       expect((await mod.GET(sameOrigin())).status).toBe(404);
 
       vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
@@ -81,7 +84,7 @@ describe('the read-only routes', () => {
       expect(refused.status).toBe(404);
       expect(refused.headers.get('Cache-Control')).toBe('no-store');
 
-      requireAdmin.mockResolvedValue({ role: 'admin' });
+      requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
       vi.stubEnv('NODE_ENV', 'test');
       vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'below-floor');
       vi.stubEnv('HUB_MINI_CONTROL_SNAPSHOT_DIR', '');
@@ -96,7 +99,7 @@ describe('the read-only routes', () => {
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'below-floor');
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     const body = await (await GET(sameOrigin())).json();
     expect(body.snapshot.sample).toBe(true);
     expect(body.diskState).toBe('below_heavy_floor');
@@ -108,7 +111,7 @@ describe('the read-only routes', () => {
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'normal');
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     const res = await GET(sameOrigin());
     expect(res.headers.get('Content-Type')).toBe('image/svg+xml');
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
@@ -122,7 +125,7 @@ describe('the page', () => {
     expect(mod.dynamic).toBe('force-dynamic');
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     await expect(mod.default()).rejects.toThrow('NEXT_NOT_FOUND');
     expect((await mod.generateMetadata()).title).toBe('Not found');
 
@@ -130,7 +133,7 @@ describe('the page', () => {
     requireAdmin.mockResolvedValue(null);
     await expect(mod.default()).rejects.toThrow('NEXT_NOT_FOUND');
 
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'normal');
     await expect(mod.default()).resolves.toBeTruthy();
     expect((await mod.generateMetadata()).title).toBe('Mini Control');
@@ -162,7 +165,7 @@ describe('viewer heartbeat and same-origin API access', () => {
     const page = await import('@/app/owner/agent-yard/mini-control/page');
 
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     expect((await api.GET(sameOrigin())).status).toBe(404);
     await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(fs.existsSync(beat)).toBe(false);
@@ -173,7 +176,7 @@ describe('viewer heartbeat and same-origin API access', () => {
     await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(fs.existsSync(beat)).toBe(false);
 
-    requireAdmin.mockResolvedValue({ role: 'admin' });
+    requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
     await page.default();
     expect(fs.existsSync(beat)).toBe(false);
 
@@ -205,7 +208,7 @@ describe('viewer heartbeat and same-origin API access', () => {
       vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', '');
       vi.stubEnv('HUB_MINI_CONTROL_SNAPSHOT_DIR', dir);
       vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
-      requireAdmin.mockResolvedValue({ role: 'admin' });
+      requireAdmin.mockResolvedValue({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL });
       const mod = await import(route);
       for (const site of [null, '', 'none', 'same-site', 'cross-site', 'Same-Origin']) {
         const headers: Record<string, string> = { 'x-mini-control-poll': '1' };

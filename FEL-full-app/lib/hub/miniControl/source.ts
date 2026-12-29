@@ -18,6 +18,7 @@ import 'server-only';
 import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import path from 'node:path';
+import { requireMiniControlOwner } from './access';
 import { diskState, parseSnapshot, snapshotAgeSeconds, STALE_AFTER_SECONDS, swapPrecheck } from './schema';
 import { sampleSnapshot, type SampleKind } from './samples';
 import type { MiniControlResponse, MiniControlSnapshot } from './types';
@@ -91,13 +92,14 @@ function fresh(time: number, now: number, seconds: number): boolean {
 }
 
 /**
- * Records that the owner has Mini Control open. Call only after requireMiniControlOwner() returned true.
+ * Records that the owner has Mini Control open. Checks the switch, admin session and pinned owner again before writing.
  * Best effort: if it cannot be written, the collector sees no fresh heartbeat and does not capture.
  */
 export async function markViewerPresent(env: Env = process.env, now: number = Date.now()): Promise<void> {
   try {
     if (env.HUB_MINI_CONTROL_ENABLED !== '1') return;
     if (sampleKind(env)) return;
+    if (!(await requireMiniControlOwner(env))) return;
     const dir = snapshotDir(env);
     if (!dir) return;
     await requireRealDir(dir);

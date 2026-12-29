@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, writeFileSync, symlinkSync, utimesSync, mkdirSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { diskState, parseSnapshot, swapPrecheck } from './schema';
 import { sampleSnapshot } from './samples';
 import { markViewerPresent, readMiniControl, readScreenImage, sampleKind } from './source';
+
+vi.mock('@/lib/admin/requireAdmin', () => ({
+  requireAdmin: async () => ({ role: 'admin', email: process.env.MINI_CONTROL_OWNER_EMAIL }),
+}));
+beforeEach(() => { vi.stubEnv('MINI_CONTROL_OWNER_EMAIL', ['fixture-owner', 'example.invalid'].join('@')); });
+afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('snapshot schema', () => {
   it('accepts the sample snapshots unchanged in their key figures', () => {
