@@ -6,7 +6,7 @@ import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { REF_HIPS_Y, REF_HIP_JOINT_Y } from '../poseClip';
 import { ANKLE, HANG_POLES, LOW_PLANK, INCLINED, INCLINE_Y, SEATED, SEAT_Y, STANCE, STAND, UPPER, both, bothDir, lie, mix, plank, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { FOREARM, at, run } from './exerciseBody';
-import { POSITIONS, SIDE, turn } from './exerciseFloor';
+import { SIDE, turn } from './exerciseFloor';
 import { lunge } from './exerciseLunge';
 import { carry } from './exerciseAthletic';
 import { BAR_BACK } from './exerciseStrength';
@@ -88,14 +88,6 @@ const worlds: Builder = (scene, sk) => {
 };
 
 // ── warm-ups and small lifts (the third batch) ───────────────────────────────────────────────────────────────────────
-/** The long lunge with both hands down inside the front foot; that side's elbow sinks toward the instep; the same arm turns up to the ceiling; the hips
- *  slide back and the front leg goes long. */
-const greatStretch: Builder = (scene, sk) => {
-  const deep: Pose = { ...POSITIONS.spider[0], bones: { ...POSITIONS.spider[0].bones, Hips: [46, 0, 0], Spine: [10, 0, 0] }, hipsY: -0.52 }, split: Pose = { ...POSITIONS.halfsplit[0], feet: { Left: [deep.feet!.Left![0], ANKLE, deep.feet!.Left![2]], Right: deep.feet!.Right }, hands: both(0.24, 0.05, 0.16), hipsZ: -0.34 }, b = deep.bones!, R: V3 = deep.hands!.Right!, out = deep.poles!;
-  const sink: Pose = { ...deep, bones: { ...b, Hips: [46, 0, 0], Spine: [16, 0, 0], Spine1: [10, 0, 0] }, hands: { Left: [-0.14, 0.05, 0.60], Right: R }, poles: { Left: [-0.3, -1, -0.4], Right: out.Right } };
-  const open: Pose = { ...deep, bones: { ...b, Spine: [4, 16, 0], Spine1: [0, 26, 0], Neck: [-10, 30, 0] }, hands: { Right: R }, rel: { Left: [-0.18, 0.50, -0.02] }, poles: { Left: [-0.4, 0.2, -1], Right: out.Right } };
-  return run(scene, sk, 'ex_great_stretch', 9.0, [at(deep, 0, true), at(sink, 1.0, true), at(sink, 1.8, true), at(deep, 2.6), at(open, 3.6, true), at(open, 4.6, true), at(deep, 5.5, true), at(split, 6.6, true), at(split, 7.7, true)], true);
-};
 /** Low in the push-up, the body slides over one hand, waits, and slides over the other; it never comes up. */
 const wipers: Builder = (scene, sk) => {
   const p = (x: number): Pose => ({ ...LOW_PLANK, ...plank(0.26), hands: both(0.29, 0.05, 0.44), poles: bothDir(0.6, 0.4, -0.7), hipsX: x });
@@ -132,7 +124,7 @@ export const STRENGTH_MORE_BUILDERS: readonly [string, Builder][] = [
   ['ex_crucifix', (scene, sk) => run(scene, sk, 'ex_crucifix', 3.0, [at(wide(0), 0, true), at(wide(0.5), 1.5, true)], true)],
   ['ex_neck_hold_front', neckFront], ['ex_neck_hold_side', neckSide],
   ['ex_chest_squeeze', (scene, sk) => run(scene, sk, 'ex_chest_squeeze', 4.0, [at(palms(0.10), 0, true), at(palms(0.03), 0.6, true), at(palms(0.03), 3.0, true), at(palms(0.10), 3.6, true)], true)],
-  ['ex_ground_load', groundLoad], ['ex_great_stretch', greatStretch], ['ex_wipers', wipers], ['ex_side_lying_raise', sideRaise], ['ex_frog_hop', frogHop], ['ex_halo_reach', haloReach],
+  ['ex_ground_load', groundLoad], ['ex_wipers', wipers], ['ex_side_lying_raise', sideRaise], ['ex_frog_hop', frogHop], ['ex_halo_reach', haloReach],
   ['ex_reverse_lunge_turn', (scene, sk) => lunge(scene, sk, 'ex_reverse_lunge_turn', -0.82, { rel: { Left: [0.13, -0.17, 0.26], Right: [-0.13, -0.17, 0.26] }, poles: bothDir(0.5, -1, 0) }, -34)],
   ['ex_carry_yoke', (scene, sk) => carry(scene, sk, 'ex_carry_yoke', BAR_BACK)],
   two('ex_plank_pike', FOREARM, pike, [0.9, 0.3, 1.0, 0.3]),

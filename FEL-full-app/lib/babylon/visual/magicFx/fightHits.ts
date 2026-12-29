@@ -14,10 +14,12 @@ const HOW: Readonly<Record<Kind, { def: FxDef; r: number; look: Look }>> = {
   light: { def: HIT_LIGHT, r: 1, look: BLOW }, medium: { def: HIT_LIGHT, r: 1.35, look: BLOW }, heavy: { def: HIT_HEAVY, r: 1, look: BLOW }, special: { def: HIT_FINISH, r: 1, look: BLOW },
   guard: { def: HELD, r: 0.85, look: GUARD }, break: { def: BROKEN, r: 1, look: BLOW }, parry: { def: PARRY, r: 0.72, look: GUARD },
 };
+/** How much of the glow is left where it is painted into the body (phones). First value, by eye. */
+const FOLD = 0.6;
 /** Keeps the scene's kit alive for a mode with no view of its own, and draws a hit with it. */
 export class FightHits implements Painter {
   private readonly kit: FxKit; private readonly off: () => void;
-  constructor(scene: Scene) { this.kit = fxKitFor(scene); this.off = this.kit.add(this); }
+  constructor(scene: Scene) { this.kit = fxKitFor(scene); this.off = this.kit.add(this); if (this.kit.phone) this.kit.pen.fold = FOLD; }
   /** `at` the contact, `from` the striker: the blow runs on from him; a guard faces him. */
   hit(at: { x: number; y: number; z: number }, from: { x: number; z: number } | null, kind: Kind, tint?: string): void {
     const h = HOW[kind]; let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;

@@ -80,6 +80,7 @@ import {
 // MOVEMENT PLAY P7 (2026-09-25): the body's own strikes, guard, slips and steps — behind its flag until the live probe
 // measures 0 misfires (bodyFightFlags; READY says "coming" meanwhile)
 import { MOVES as HORDE_MOVES } from '../core/HordeDynamics';
+import { evadeWay, modeDodgesOn, modeStrikesOn } from '../combat/modeForms';   // lane/fight-moves
 import type { DefenseAction } from '../core/DefenseSystem';
 import type { AttackDef } from '../core/FightCore';
 import {
@@ -730,17 +731,20 @@ export const DuelMode: ModeDefinition = (() => {
    *  — the loser's ko holds the floor, the winner celebrates — and each fighter's parry / guard impact flash reaches them. */
   const meSwing = new SwingFeed(), foeSwing = new SwingFeed();
   function animate(dt: number): void {
+    const gap = modeStrikesOn() ? Vector3.Distance(player.root.position, rival.root.position) : undefined;   // lane/fight-moves (combat.modeStrikesV1): a blow is drawn in to where it touches
     const verdict = phase === 'roundOver' || phase === 'matchOver';
     meAnim.update({
-      speed01: meMove.vel.length() / 6.4, dashing: false, hasWeapon: myWeapon !== 'fists',
-      striking: meStrike.current?.move.weight ?? null, ...meSwing.read(meStrike.current),   // lane/fight-moves: which strike it is
+      speed01: meMove.vel.length() / 6.4, dashing: modeDodgesOn() && meMove.dashing, evadeWay: evadeWay(meMove.vel.x, meMove.vel.z, player.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves (combat.modeDodgesV1): the dash is seen
+      hasWeapon: myWeapon !== 'fists',
+      striking: meStrike.current?.move.weight ?? null, ...meSwing.read(meStrike.current, gap, foeAnim.drawnInM),   // lane/fight-moves: which strike it is
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
       hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0 || meOut, ulting: false,
       celebrating: verdict && foeOut,
     });
     foeAnim.update({
-      speed01: foeMove.vel.length() / 6.4, dashing: false, hasWeapon: foeWeapon !== 'fists',
-      striking: foeStrike.current?.move.weight ?? null, ...foeSwing.read(foeStrike.current),
+      speed01: foeMove.vel.length() / 6.4, dashing: modeDodgesOn() && foeMove.dashing, evadeWay: evadeWay(foeMove.vel.x, foeMove.vel.z, rival.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves (combat.modeDodgesV1): the dash is seen
+      hasWeapon: foeWeapon !== 'fists',
+      striking: foeStrike.current?.move.weight ?? null, ...foeSwing.read(foeStrike.current, gap, meAnim.drawnInM),
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
       hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0 || foeOut, ulting: false,
       celebrating: verdict && meOut,

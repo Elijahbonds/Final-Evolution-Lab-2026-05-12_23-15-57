@@ -257,13 +257,31 @@ const PLANK_BACK: Pose = { ...HIGH_PLANK, hands: both(0.22, 0.05, 0.46) };
 const AIR_UP: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [-4, 0, 4], RightUpLeg: [-4, 0, -4], LeftLeg: [4, 0, 0], RightLeg: [4, 0, 0], LeftFoot: [32, 0, 0], RightFoot: [32, 0, 0] }, hands: both(0.18, 2.12, 0.10), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.14 };
 /** ex_squat_thrust — squat, hands to the floor, the feet jump back to a plank and in again, stand. ex_burpee adds the jump. */
 function burpee(scene: Scene, sk: Skeleton, name: string, jump: boolean): AnimationGroup | null {
-  // the feet jump back (and in) clear of the floor: a key half-way with them up and pointing, the hips held on the hands
-  // (lane/workout-moves: the chest low enough that the arms reach: the hands hung 23 cm over the floor while the feet jumped)
-  const DOWN: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-40, 0, 0] }, hands: PLANK_BACK.hands, poles: PLANK_BACK.poles, hipsY: -0.44, hipsZ: -0.03 };
-  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [84, 0, 0], Neck: [-34, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.26, -0.42), kneePoles: bothDir(0, -1, 0.25), hipsY: -0.42, hipsZ: -0.04 };
-  const keys = [at(STANDING, 0, true), at(DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.82, true), at(PLANK_BACK, 1.07, true), at(KICK, 1.25), at(DOWN, 1.45, true)];
-  if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.80), at(AIR_UP, 2.05, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.35)); return run(scene, sk, name, 2.85, keys); }
-  return run(scene, sk, name, 2.1, keys);
+  // the feet jump back (and in) clear of the floor: a key half-way with them up and pointing, the hips held on the hands.
+  // CLIP-FIX (2026-12-28, class B2): this key had the hips as low as the squat's (0.43 m) with the ankles 0.24 m up behind them,
+  // which leaves the knees nowhere to go but the floor: they dropped 0.4 m in two frames and went 2 cm under it (5.3 to 7.5 m/s
+  // in one frame), and the half-way keys either side carried the feet 12 cm higher still (`run` lifts a travelling foot). The
+  // hips now pop up as the feet leave (0.55 m), the feet skim low (0.16 m) and the half-way keys are plain.
+  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [56, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.13, 0.24, -0.46), kneePoles: bothDir(0, -0.6, 0.8), hipsY: -0.40 };
+  const keys = [at(STANDING, 0, true), at(SQUAT_DOWN, 0.39, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(SQUAT_DOWN, 1.46, true)];
+  const landed: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 };
+  if (jump) keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at(landed, 2.3));
+  const dur = jump ? 2.8 : 2.1;
+  const d = dense(keys, dur);
+  const mid = (t: number): number => d.findIndex((e) => Math.abs(e.t - t) < 1e-6);
+  for (const t of [0.505, 0.71, 1.135, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: mix(d[i - 1], d[i + 1], 0.5).feet }; }
+  // (leaving and reaching the squat the ankles ride 5 cm higher than the plain mix: the feet are turning over there, and at the
+  // mix's 0.13 m the toes cut 4 cm into the floor)
+  for (const t of [0.505, 1.34]) { const i = mid(t); d[i] = { ...d[i], feet: both(0.145, 0.23, -0.14) }; }
+  if (jump) {
+    // CLIP-FIX (2026-12-28, class B): half-way down from the jump `run` lifted the hands 10 cm ABOVE the overhead reach (a hand
+    // travelling over 0.18 m is lifted like a stepping foot): they hung up there, then fell 0.9 m in three frames with the elbows
+    // flung wide (10.8 m/s in one frame). An explicit half-way key: the hands coming down in front of the chest. And the same
+    // on the way up from the floor: the hands were at head height (1.50 m) before the body had left the squat.
+    d[mid(2.15)] = { ...d[mid(2.15)], hands: both(0.24, 1.40, 0.30), poles: bothDir(0.6, -0.4, -0.4) };
+    d[mid(1.605)] = { ...d[mid(1.605)], hands: both(0.23, 0.62, 0.36) };
+  }
+  return loop(scene, sk, name, dur, d);
 }
 
 /** ex_seal_jack — the jumping jack with the arms straight out in front, clapping together and opening wide. */
@@ -296,7 +314,8 @@ const highKnees = (scene: Scene, sk: Skeleton) => inPlace(scene, sk, 'ex_high_kn
  *  key takes a target only one of its two keys has from the LATER key, so the heel went up over 0.3 s and came down in 0.15 s:
  *  0.75 m in four frames (7.6 m/s in one). Both ankles are targets on every key now, on one smooth path: each foot swings for
  *  0.36 s (up to the seat and down) and stands for 0.24 s, the other side half a beat later. Same beat (0.6 s), same kick height
- *  (the ankle 0.87 m up, 0.28 m behind), same arms. */
+ *  (the ankle 0.84 m up, 0.27 m behind), same arms. (lane/workout-moves: the heel goes back and then up, on an arc. Straight up it drove the knee 30 cm
+ *  forward and snapped it back under the hip in two frames at the top.) */
 function buttKicks(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const D = 0.6, SWING = 0.18, N = 12;
   const L = stride('Left', {}, 0.02), R = stride('Right', {}, 0.02);
@@ -306,9 +325,9 @@ function buttKicks(scene: Scene, sk: Skeleton): AnimationGroup | null {
   };
   const keys: ExKey[] = [];
   for (let i = 0; i < N; i++) {
-    const t = (D * i) / N, w = (1 - Math.cos((2 * Math.PI * t) / D)) / 2, m = mix(L, R, w);
-    const uL = lift('Left', t), uR = lift('Right', t);
-    const foot = (s: Side, u: number): V3 => [sx(s, 0.11 - 0.02 * u), ANKLE + 0.05 + (0.87 - ANKLE - 0.05) * u, 0.04 - 0.32 * u];
+    const t = (D * i) / N, p = t + D / 6 /* (the loop starts between two kicks, not at the top of one) */, w = (1 - Math.cos((2 * Math.PI * p) / D)) / 2, m = mix(L, R, w);
+    const uL = lift('Left', p), uR = lift('Right', p);
+    const foot = (s: Side, u: number): V3 => [sx(s, 0.11 - 0.02 * u), ANKLE + 0.05 + (0.84 - ANKLE - 0.05) * u, 0.04 - 0.31 * u - 0.18 * Math.sin(Math.PI * u)];
     const pole = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
     keys.push(at({
       ...m, bones: { ...m.bones, LeftFoot: [16 + 24 * uL, 0, 0], RightFoot: [16 + 24 * uR, 0, 0] },

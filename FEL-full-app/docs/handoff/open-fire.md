@@ -26,7 +26,9 @@ the local join, so the strikes have lane/fight-moves' bodies; the plain orange b
 is about 227 MB of pictures, so the phone's file (about 16 MB on a computer, 8 on a phone) is used everywhere; at the game's distance they look alike.
 
 New numbers to flag: `TRAINING_CORNERS`, `BENCH`, `FRAME`, `WATCH` (45 / 75 m, a cheer from 25 damage, 5 s apart), `TRAINER_BODY` (40 / 60 m, turns at 8 m, throw 0.8 s). `LEAN` and the targets' places are as they were.
-Tests: 6 new in `targets.test.ts`, 1 in `trainerView.test.ts`; none changed.
+Tests: 6 new in `targets.test.ts`, 1 in `trainerView.test.ts`.
+**A guard's list was added to (flag):** `lib/babylon/core/playerBody.test.ts` lets only named files spell a finished body's file. `6216758fd` was red on it (1 of 36,509). The trainer is not a player, as the
+Studio's cast is not, so `story/trainerView.ts` is on the list now, and held to one spawn, as an opponent, with no player's look. Every headless suite passed here after it: 237, and 11 need a database.
 Not checked: a real phone, frame time, sound of the cheer.
 
 ---
