@@ -28,6 +28,11 @@ Film: `cloth-bar-film/2-tshirt-today-bodies.jpg` (this sheet replaced the older 
 Not measured: brainbrawl and who_scene_it on a computer (the probe finds no player there; on a phone both are as the T-shirt row). Not touched and not looked at: Karate Endless, Dunk Contest, Dunk Duel, Physics Arena.
 Before the repair the same run on a phone found the T-shirt torn in 19 of 24 modes, up to 10.8 % (the city's flight).
 
+**The clothes check itself** (run.sh of `lane/join-17` at `656dbf32`, this lane's files and `bodyMask.ts` put in, the baseball shirt switched on there, standing): 0 points through in every run finished so far, 21 of 54: baseball, derby,
+football and golf, him and her, phone and computer.
+
+**Baseball and the derby: please keep the sewn clothes out until the stance is mended** (below). The shirt is whole; the shoulder inside it is not.
+
 **What the check cannot see.** It counts skin. Where the skin is not drawn, a hole shows the inside of the cloth and passes. `scripts/avatar/tailor/holds.py` counts what is seen of a garment from its wrong side. The T-shirt on her, 175 poses of
 the other sports, a computer's: 132 torn before, 2 after. The gi on her: 43 of 58 karate moves before, none after. Please keep looking at the pictures as well.
 
@@ -40,6 +45,10 @@ the other sports, a computer's: 132 torn before, 2 after. The gi on her: 43 of 5
 
 **Tuned numbers, by eye:** `yoke` soft .3 (the drape's share), gap 7 mm, room 13 mm under the arm; for the gi soft 1, no room, ending at .24 to .34 m along the arm. `arms.py` ROOM for the T-shirt .032 to .009: the web a raised arm used to
 draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
+
+**Open, for the owner, in this lane's own chat:** the coordinator passed on "Yes to the picks" (gi in Karate VS, trailing hems, raised arms in 1v1) with a merge of `lane/join-17` and changed tests. This lane's standing word is features off, no
+existing test edited, no merge but the one named, so nothing was switched, merged or edited. Ready for it, still at 0: `art.clothArms` can show in 1v1 alone (`ARM_MODES`, `clothArmsMode.test.ts`). To settle with it: trailing hems reach
+the dunk contests too unless they are named out.
 
 **For the join:**
 - **The baseball shirt's switch:** I did not add one here. This branch's `sportKitDefaults.test.ts` asks for the sewn shirt as the default and I may not edit an existing test. `SEWN_BASEBALL = false` of `lane/join-17` already is that switch, and
