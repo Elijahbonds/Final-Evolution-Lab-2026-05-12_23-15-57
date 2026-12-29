@@ -2,7 +2,7 @@
 import glob, json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 OUT = sys.argv[1]
-MAX_SHARE, MAX_MM = 0.02, 25   # of the skin the cloth lies next to (cloth more than 4 mm behind it, none in front), and the farthest any of it stands out. assumption: from the fault of 2026-12-29 and the same modes without it
+MAX_SHARE, MIN_POINTS = 0.02, 8   # of the skin that lies next to cloth, and at least so many points. assumption: from the T-shirt fault of 2026-12-29 and the same modes without it
 W, H, LAB = 150, 250, 22
 runs, modes, bad, rows = {}, [], [], []
 for f in sorted(glob.glob(OUT + '/*.log'), key=os.path.getmtime):
@@ -29,7 +29,7 @@ for r, mode in enumerate(modes):
         if im: sheet.paste(im, (x, y))
         else: d.text((x + 8, y + H // 2), 'no picture', fill='#888', font=font)
         if '180' in k: continue
-        n = q.get('hero' if 'hero' in k else 'other') or {}; red = n.get('near', 0) > 60 and (n.get('share', 0) > MAX_SHARE or n.get('worstMm', 0) > MAX_MM)
+        n = q.get('hero' if 'hero' in k else 'other') or {}; red = n.get('share', 0) > MAX_SHARE and n.get('through', 0) >= MIN_POINTS
         note = 'FAILED' if q.get('failed') else f"skin through {n['share'] * 100:.1f}% {n['worstMm']}mm" if 'share' in n else 'no clothes read'
         d.text((x + 2, y + H + 3), note, fill='#ff5555' if red or q.get('failed') else '#9fd39f' if 'share' in n else '#888', font=font)
         rows.append((mode, w, v, 'player' if 'hero' in k else 'other', note, n.get('where', ''), n.get('wears', ''))); 
