@@ -439,9 +439,17 @@ Other things seen and written down, not changed:
     been green by mistake since the 28th, the breakaway's "PARRIED CLEAR — SAVED" (the keeper parried your strike): now a call.
     No running mode says STRIKE! or CRUSHED! (they are in a mode the registry does not load). Old to new by mode:
     `docs/OWNER-DECISIONS.md`, the 2026-12-29 section. Pictures: `sheets/answers-moments-phone.jpg` and `-side.jpg`.
-11. *Next, needs you.* End-screen actions (Q18). They are sized in em so the whole card scales with the console zoom, carry a
-    gold main action and a pad-focus ring; `HudButton` is a fixed 48 px with none of those. Moving them is a redesign of the tray,
-    not a rename, and `end-screen.test.tsx` quotes the classes.
+11. *Done 2026-12-29 (owner: "One main action, two others, rest under "More"").* End-screen actions (Q18), behind
+    `ui.endActionsMore` (ships 1; 0 is the old tray, class for class). Play again (gold "Next: …" on a Game Night stop), then All
+    modes and Home (Archive map on a story run), then More: the kit's sheet with Challenge a friend, Share proof, a lane's own
+    buttons and the way back. The kit's button learned three things for it: a gold kind, a size that grows with the card's zoom
+    and never goes under 48 px, and the pad's focus ring. Measured on the rig: the tray is 26.9 % of an upright phone (was
+    35.6 %) and 20.3 % of a sideways one (was 32.1 %, or 43.5 % with a way back), inside Q18's quarter; every button 48 px (the
+    old pills were 37 px on a phone). Keyboard and pad were driven into More and out at three sizes
+    (`scripts/probes/quality-p3/end-tray.mts`). Costs, as the card said: sharing and the way back are one press further; sideways
+    the teaser's reason is one line. Tests that pinned the old tray hold the switch at 0, each named in
+    `end-screen.test.tsx`. Pictures: `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-end-tray-phone.jpg`,
+    `-phone-2.jpg`, `-side.jpg`, `-desk.jpg` (the end card is the fixture's, not earned in play).
 
 **Mock-up card (2026-12-28): two calls, two options each. Nothing below is built.** The pictures are fixtures drawn with the kit's
 own pieces (`scripts/probes/quality-p3/cards-fixture.tsx`), at 390 x 844; sheets
@@ -527,7 +535,7 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **ANSWERED 2026-12-26: "Yes, lighten both".** Text only, #FF3366 → #FF93AE and #A855F7 → #CEA0FB, 4.6:1 over the bright sample; fills and glows unchanged |
 | 17 | Phase 3: four tap targets under 44 px. | **ANSWERED 2026-12-26: "Yes, all four to 44 px".** Tap area enlarged, drawn size unchanged; two of the four already had an invisible 45 to 46 px area (the finding measured the drawn box) |
 | 18 | Phase 3: moment text (AND ONE, +3) was cyan in 8 modes, yellow in 5, green in 3, white in 2, and four drew it with no plate. | **ANSWERED 2026-12-28: "One rule: cyan call, green success, yellow points".** Built, always on the plate; the kind is read from the line's words. Section 7.3, slice 10 |
-| 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **A: one main action, two others, the rest under More** |
+| 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **ANSWERED 2026-12-29: "One main action, two others, rest under "More"".** Built behind `ui.endActionsMore` (on). Section 7.3, slice 11 |
 | 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **A: one arrangement in all five**, each pictured in real play first |
 
 ---

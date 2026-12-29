@@ -3755,3 +3755,20 @@ What was built from each answer is written under this heading by the commit that
   - Read from the code, not seen in play: the duel's "GUARD IMPACT! FREE HIT!" is the player's (the branch that is not
     `mine` adds to the player's Focus and to `guardImpacts`). `assumption:` the carnival's two lines are the rival's
     (read from the code, not seen in play).
+- **2, built 2026-12-29** behind `ui.endActionsMore` (ships 1; 0 is the tray exactly as it was, checked against the old
+  file's markup in seven runs). One `EndScreen` serves every mode, so the mapping is one list:
+  - **Main action:** Play again. On a Game Night stop it is "Next: <stop>" or "See Game Night results", in gold, as before.
+  - **Two others:** All modes, Home (a story run: All modes, Archive map). Today's first three in order, with one
+    exception the card named: the way back to Venice, the city or the coast was first in the second row and is now
+    under More. B and Escape still go straight to it.
+  - **More:** Challenge a friend, Share proof, a lane's own buttons (`extraActions`), the way back, Close. It is the
+    kit's sheet. A run with nothing to put there (a refused Arena score, no way back) has no More button.
+  - Look, old to new: the pills (37 px tall on a phone, 13.5 px words) are the kit's buttons (48 px, 16 px words; the
+    main one 20 px); rounded-rectangle, not pill; the purple and cyan share buttons are the kit's plain grey under More;
+    the three small icons are gone on a phone. Tray height on the rig: upright 300 px → 227 px (35.6 % → 26.9 % of the
+    screen); sideways 125 px → 79 px (32.1 % → 20.3 %; with a way back it was 170 px, 43.5 %); 1440 x 900 unchanged
+    (178 → 176 px). Sideways the tray is one row, so the "Next" teaser's reason line is cut to one line with "…".
+  - Pad and keyboard, driven on the rig at all three sizes: the focus walks Play again, Next, All modes, Home, More; A or
+    Enter on More opens it with the focus on its first button; up and down walk it and stop at Close; B or Escape closes
+    it and the focus is back on More; a tap on the dark around it closes it too.
+  - Not seen: a real phone, a real pad (the probe presses a stand-in), an end card earned in play (the fixture's).

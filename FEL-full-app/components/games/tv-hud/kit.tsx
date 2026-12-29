@@ -90,7 +90,7 @@ export function HudScore({ you, them, children }: { you: ReactNode; them: ReactN
 
 // ── The in-game button ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export type HudButtonKind = 'primary' | 'secondary' | 'quiet';
+export type HudButtonKind = 'primary' | 'secondary' | 'quiet' | 'gold';
 /** The shortest side of anything a thumb presses in the kit, in px (min-h-12). The rule is 44. */
 export const HUD_TAP_MIN_PX = 48;
 
@@ -103,20 +103,63 @@ export const HUD_TAP_MIN_PX = 48;
 export const HUD_TAP_SLOP = "relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
 export const HUD_TAP_SLOP_Y = "relative before:absolute before:left-0 before:top-1/2 before:h-full before:min-h-11 before:w-full before:-translate-y-1/2 before:content-['']";
 
+const BUTTON_SIZE = 'min-h-12 min-w-12 px-5 text-[20px]';
+const BUTTON_LOOK = 'inline-flex items-center justify-center gap-2 rounded-xl border font-display font-bold uppercase leading-none tracking-[0.06em] disabled:opacity-50';
 const BUTTON_BASE = 'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50';
 const BUTTON_KIND: Record<HudButtonKind, string> = {
   primary: 'border-fel-cyan bg-fel-cyan text-fel-bg hover:bg-fel-cyan/90',
   secondary: 'border-fel-wire-30 bg-fel-wash-10 text-fel-text hover:bg-fel-wash-15',
   quiet: 'border-fel-wire-20 bg-transparent text-fel-soft hover:bg-fel-wash-10',
+  // THE GOLD MAIN ACTION (the end screen's tray, owner 2026-12-29): the one action that is a prize, not a routine (the next stop of
+  // a Game Night, its results). Same weight as primary, in the theme's gold.
+  gold: 'border-fel-gold bg-fel-gold text-fel-bg hover:bg-fel-gold/90',
 };
 
-/** The kit button's classes (for a link that should look like one). */
-export const hudButtonClass = (kind: HudButtonKind = 'secondary', className = ''): string =>
-  `${BUTTON_BASE} ${BUTTON_KIND[kind]}${className ? ` ${className}` : ''}`;
+/**
+ * A BUTTON THAT SCALES WITH ITS CARD (the end screen, owner 2026-12-29). The end card sets its own font size from the screen
+ * (15 px on a phone, 28 px on a TV: the console zoom), so a fixed 48 px button would look small beside a TV's headline. `zoom`
+ * sizes the button in the card's em and never below the kit's floor: 48 px tall on a phone, 2.6 em (main) or 2.4 em (side) on a
+ * bigger card. `main` is the one main action; `side` is a button that shares a row with others (16 px words on a phone, so three
+ * fit across 390 px).
+ */
+export type HudButtonZoom = 'main' | 'side';
+const BUTTON_ZOOM: Record<HudButtonZoom, string> = {
+  main: 'min-h-[max(48px,2.6em)] min-w-12 px-[max(20px,1.2em)] text-[length:max(20px,1.15em)]',
+  side: 'min-h-[max(48px,2.4em)] min-w-12 px-[max(8px,0.8em)] text-[length:max(16px,0.9em)]',
+};
+/**
+ * THE PAD'S FOCUS RING (the end screen's, kept: owner 2026-12-29). A button that takes `focused` is in a focus grid a pad, a
+ * remote or the arrow keys move through: the focused one grows a little and wears a 4 px ring with a dark gap, as the end screen's
+ * buttons always have. White on a filled button, the action cyan on the others. The ring follows `data-focused`, which the
+ * screen's focus code also writes straight onto the element.
+ */
+export const HUD_BUTTON_FOCUS = 'outline-none transition-[transform,box-shadow,background-color] duration-150 data-[focused=true]:scale-[1.04] data-[focused=true]:ring-4 data-[focused=true]:ring-offset-2 data-[focused=true]:ring-offset-fel-bg';
+const BUTTON_RING: Record<HudButtonKind, string> = {
+  primary: 'data-[focused=true]:ring-white', gold: 'data-[focused=true]:ring-white',
+  secondary: 'data-[focused=true]:ring-fel-cyan', quiet: 'data-[focused=true]:ring-fel-cyan',
+};
 
-export const HudButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { kind?: HudButtonKind }>(
-  function HudButton({ kind = 'secondary', className = '', type = 'button', children, ...rest }, ref) {
-    return <button ref={ref} type={type} data-hud-button={kind} className={hudButtonClass(kind, className)} {...rest}>{children}</button>;
+/** The kit button's classes (for a link that should look like one). With no options it is the string it always was. */
+export const hudButtonClass = (kind: HudButtonKind = 'secondary', className = '', opts: { zoom?: HudButtonZoom; focusable?: boolean } = {}): string => {
+  const extra = className ? ` ${className}` : '';
+  if (!opts.zoom && !opts.focusable) return `${BUTTON_BASE} ${BUTTON_KIND[kind]}${extra}`;
+  const motion = opts.focusable ? `${HUD_BUTTON_FOCUS} ${BUTTON_RING[kind]}` : 'transition-colors';
+  return `${BUTTON_LOOK} ${opts.zoom ? BUTTON_ZOOM[opts.zoom] : BUTTON_SIZE} ${motion} ${BUTTON_KIND[kind]}${extra}`;
+};
+
+export const HudButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & {
+  kind?: HudButtonKind;
+  /** Size the button in its card's em, never under 48 px (see BUTTON_ZOOM). */
+  zoom?: HudButtonZoom;
+  /** In a pad / keyboard focus grid: true or false draws the ring's classes and `data-focused`; leave it out for a plain button. */
+  focused?: boolean;
+}>(
+  function HudButton({ kind = 'secondary', zoom, focused, className = '', type = 'button', children, ...rest }, ref) {
+    const focusable = focused !== undefined;
+    // a plain button keeps its attribute order (kind, class, the caller's); a focusable one writes the caller's id first and the
+    // focus mark straight after it, the order the end screen's buttons always had (`data-end-focus="primary" data-focused="true"`)
+    if (!focusable) return <button ref={ref} type={type} data-hud-button={kind} className={hudButtonClass(kind, className, { zoom })} {...rest}>{children}</button>;
+    return <button ref={ref} type={type} data-hud-button={kind} {...rest} data-focused={focused} className={hudButtonClass(kind, className, { zoom, focusable })}>{children}</button>;
   },
 );
 
@@ -146,6 +189,8 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   label: string;
   className?: string;
   'data-pause-sheet'?: boolean;
+  /** The end screen's More sheet (components/games/end-screen). */
+  'data-end-more'?: boolean;
 }) {
   const accentStyle: CSSProperties | undefined = accent ? { color: accent } : undefined;
   return (
