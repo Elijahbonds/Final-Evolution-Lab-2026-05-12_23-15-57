@@ -8,7 +8,7 @@
 // authored in the kit's convention (exerciseKit.ts): torso bones, hands and feet as targets in the final frame.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { FLOW_SEQS, flowClip } from './exerciseFlows';
-import { ANKLE, TOE_ANKLE, HIGH_PLANK, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, FLOW_PLANK, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
 
 type Pose = Omit<ExKey, 't'>;
 
@@ -123,7 +123,7 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
     hipsY: -0.58 - 0.06 * u, hipsZ: -0.24 * u,
   })),
   // the inchworm's far end: the long plank the hands walk out to
-  inchworm: [HIGH_PLANK],
+  inchworm: [FLOW_PLANK],
   // down dog: hands and feet on the floor, the hips high, one long line from the hands to the hips
   dog: [DOG],
   // child's pose: sitting back on the heels, the trunk folded over the thighs, the arms long on the floor
@@ -258,7 +258,7 @@ function between(a: Pose, b: Pose, t0: number, dur: number, rise = 0.08): ExKey[
 const QUAD: Pose = QUAD_POSE;
 /** Moves made through a waypoint: the pair (either order) → the pose passed through on the way. */
 const VIA: Readonly<Record<string, Pose>> = {
-  'child|cobra': QUAD, 'child|pigeon': QUAD, 'dog|pigeon': QUAD, 'cobra|dog': HIGH_PLANK,
+  'child|cobra': QUAD, 'child|pigeon': QUAD, 'dog|pigeon': QUAD, 'cobra|dog': FLOW_PLANK,
 };
 const via = (a: string, b: string): Pose | undefined => VIA[`${a}|${b}`] ?? VIA[`${b}|${a}`];
 

@@ -117,13 +117,16 @@ console.log('[nexus-hub-request] OFFLINE — hand-written requests, no model cal
   files['publish.json'] = JSON.stringify({ nexusRequest: 1, kind: 'venue', title: 'Go live', target: 'tiebreak', publish: true, edits: [{ op: 'publish' }, { op: 'approve' }] });
   const pub = runHubCli(['publish.json', '--out', 'publish.nexus.json'], io, NOW);
   ok('hostile: a request that only tries to publish exits 1 and writes nothing', pub.code === 1 && !('publish.nexus.json' in files) && /RESULT: nothing valid remains\. Nothing to apply\.$/.test(pub.out), pub.out);
+  // The draft's ids are random (docPrims uid: a UUID, or base-36 where there is none), so about one run in some dozens an id held "xp" and this
+  // scan failed on nothing (CI, 2026-12-28, PR #944). The scan is for what the REQUEST smuggled in, so the ids' own values are left out of it.
+  const withoutIds = (json: string): string => json.replace(/"(id|[a-zA-Z]*Id)"\s*:\s*"[^"]*"/g, '"$1":""');
   // a hostile made game
   files['badgame.json'] = JSON.stringify({ nexusRequest: 1, kind: 'mode', title: 'x', target: 'targetAttack', edits: [{ op: 'mode', set: { round: { shots: 1e9 }, winLine: 1e9, rewards: { xp: 9999 }, publish: true } }, { op: 'target', kind: 'still', at: [1e9, 1e9], size: 1e9, points: 1e9 }, { op: 'grant', currency: 5000 }] });
   const bg = runHubCli(['badgame.json', '--out', 'badgame.nexus.json'], io, NOW);
   const bgBack = parseProject(files['badgame.nexus.json'] ?? '');
   ok('hostile game: clamped to the format’s ranges, and the unreachable win line is a WARNING the owner reads',
     bg.code === 0 && /CLAMPED {2}edit 1 \(mode\): shots 1000000000 is out of range: set to 30/.test(bg.out) && /WARNING {2}game: publish would refuse this: The win line \(10000\)/.test(bg.out) && /DROPPED {2}edit 3: unknown op \(grant\)/.test(bg.out), bg.out);
-  ok('hostile game: no reward, currency or publish field reaches the draft', bgBack.ok && !/reward|xp|currency|publish|grant/i.test(files['badgame.nexus.json']));
+  ok('hostile game: no reward, currency or publish field reaches the draft', bgBack.ok && !/reward|xp|currency|publish|grant/i.test(withoutIds(files['badgame.nexus.json'])));
 }
 
 // ── prose-wrapped JSON, and what is not a request ───────────────────────────────────────────────────────────────────────

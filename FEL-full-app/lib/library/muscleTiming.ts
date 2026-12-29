@@ -31,11 +31,13 @@ export type Job = Driver | 'hold';
 const SQUAT: Readonly<Record<string, Job>> = { quads: 'knee', glutes: 'hip', hamstrings: 'hip', adductors: 'hip', calves: 'ankle', soleus: 'ankle' };
 const HINGE: Readonly<Record<string, Job>> = { hamstrings: 'hip', glutes: 'hip', adductors: 'hip', 'lower-back': 'hold' };
 const PUSH: Readonly<Record<string, Job>> = { chest: 'elbow', delts: 'elbow', triceps: 'elbow' };
-/** The loops whose timing has been checked against the references. A muscle an entry lists that is not named here holds. */
-export const MUSCLE_TIMING: Readonly<Record<string, Readonly<Record<string, Job>>>> = { ex_squat: SQUAT, ex_squat_bar: SQUAT, ex_hinge: HINGE, ex_pushup: PUSH };
+/** The loops whose timing has been checked against the references. A muscle an entry lists that is not named here holds.
+ *  (lane/workout-moves: the second row is the same joints at the same moments as the loop each exercise played before it had its own.) */
+export const MUSCLE_TIMING: Readonly<Record<string, Readonly<Record<string, Job>>>> = { ex_squat: SQUAT, ex_squat_bar: SQUAT, ex_hinge: HINGE, ex_pushup: PUSH,
+  ex_squat_front: SQUAT, ex_squat_rack: SQUAT, ex_squat_goblet: SQUAT, ex_squat_db: SQUAT, ex_deadlift: HINGE, ex_pushup_close: PUSH, ex_pushup_wide: PUSH };
 
 /** In a push from the floor it is the FRONT of the shoulder that helps, not all of it: parts of a muscle group to leave dark on a loop. */
-export const QUIET_PARTS: Readonly<Record<string, readonly string[]>> = { ex_pushup: ['delt_lat', 'delt_post'] };
+export const QUIET_PARTS: Readonly<Record<string, readonly string[]>> = { ex_pushup: ['delt_lat', 'delt_post'], ex_pushup_close: ['delt_lat', 'delt_post'], ex_pushup_wide: ['delt_lat', 'delt_post'] };
 
 /** Levels, 0..1 (`assumption:` the numbers are for the eye; only their order is claimed). */
 export const LEVEL = { work: 1, ease: 0.46, bottom: 0.62, rest: 0.1, hold: 0.55 } as const;

@@ -10,6 +10,13 @@
 
 /** On the sand beside the Landing's beach end, south of the jetty, clear of the boat, the street and the townsfolk (coastGate.test). */
 export const COAST_GATE_AT: readonly [x: number, z: number] = [85, 19];
+/** The Coast's `?spot=` for this sign: back from the Sanctuary you stand beside it, facing it. */
+export const COAST_GATE_SPOT = 'sanctuary.gate';
+export function coastGateSpawn(search: string, groundY: (x: number, z: number) => number): { pos: { x: number; y: number; z: number }; yaw: number } | null {
+  try { if (new URLSearchParams(search).get('spot') !== COAST_GATE_SPOT) return null; } catch { return null; }
+  const x = COAST_GATE_AT[0], z = COAST_GATE_AT[1] - COAST_GATE_R - 1.5;
+  return { pos: { x, y: groundY(x, z), z }, yaw: 0 };
+}
 /** Walk this near the sign and its card shows (m). */
 export const COAST_GATE_R = 3;
 /** The sign's words: the garden's name as Play's chip shows it (a [PLACEHOLDER] the owner names). */

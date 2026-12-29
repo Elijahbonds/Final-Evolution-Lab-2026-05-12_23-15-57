@@ -6,6 +6,8 @@ import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/cont
 import { mountSpecFromPartner } from '@/lib/babylon/adventure/movement/riding';
 import { ISLANDS, SEA_Y, WADE_DEPTH, surfaceY, walkable } from './zoneLayout';
 import { buildCoastWorld, coastGroundY, DEEP_WALL_Y, SWIM_DRAFT, WaterEdge } from './zoneWorld';
+import { ChangeField, ICE_Y } from '@/lib/adventure/change/state';
+import { dropGroundChange, mainlandShoreX, setGroundChange } from './zoneLayout';
 import { besidePlayer, zonePartner } from './zonePartner';
 import { COAST_RIDE_RULE, ZoneRide, coastMountSpec } from './zoneRide';
 
@@ -147,5 +149,30 @@ describe('riding on the real Adventure host', () => {
     expect(walkable(z.host.player.pos.x, z.host.player.pos.z)).toBe(true);   // held at the water's edge
     expect(Math.hypot(z.host.player.pos.x - palm.at[0], z.host.player.pos.z - palm.at[1])).toBeGreaterThan(40);
     z.host.dispose();
+  });
+});
+
+// lane/world-change: a ridden mount meets what magic left
+describe('riding over changed ground', () => {
+  const ridden = (at: [number, number], stamp: Parameters<ChangeField['add']>[0], to: [number, number], sec: number) => {
+    const f = new ChangeField(); setGroundChange(f);
+    try {
+      const z = zone(2); z.host.onTick(() => f.step(z.host.tSec, [z.host.player.pos]));
+      z.press(); expect(z.host.player.ridingId).toBeTruthy();
+      z.ctl.target = at; z.run(60, () => Math.hypot(z.host.player.pos.x - at[0], z.host.player.pos.z - at[1]) < 2.5);
+      f.add(stamp, false, z.host.tSec); z.run(0.5);
+      z.ctl.target = to; let hi = -9;
+      const there = z.run(sec, () => { hi = Math.max(hi, z.host.partnerActor!.pos.y); return Math.hypot(z.host.player.pos.x - to[0], z.host.player.pos.z - to[1]) < 2.5; });
+      const y = z.host.partnerActor!.pos.y; z.host.dispose();
+      return { there, hi, y };
+    } finally { dropGroundChange(f); }
+  };
+  it('swims up on to a frozen path, along it and off the far end', () => {
+    const r = ridden([20, 0], { k: 'floe', x: 5, z: 0, y: 0, r: 2.2, len: 11, yaw: Math.PI / 2, h: 0, src: 'ice' }, [-9, 0], 12);
+    expect(r.there).toBe(true); expect(r.hi).toBeCloseTo(ICE_Y, 1); expect(r.y).toBeLessThan(-0.3);
+  });
+  it('crosses the deepest crater on the beach without a stop', () => {
+    const x = mainlandShoreX(50) + 14;
+    expect(ridden([x, 40], { k: 'crater', x, z: 50, y: surfaceY(x, 50), r: 3.1, len: 0, yaw: 0, h: 0.66, src: 'slam' }, [x, 60], 12).there).toBe(true);
   });
 });

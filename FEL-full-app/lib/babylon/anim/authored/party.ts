@@ -95,6 +95,21 @@ export function buildPartyFacepalm(scene: Scene, sk: Skeleton): AnimationGroup |
   ]);
 }
 
+/** SLUMP (ANIM-WIRING, 2026-12-28): the point is lost — the head drops, the shoulders sag, a hand goes to the hip and he looks up
+ *  again. A one-shot for a body on its feet (`party_lose` holds a podium). The net sports borrow it (netTree `lost`). */
+export const PARTY_SLUMP_SEC = 1.1;
+export function buildPartySlump(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const hip: V3 = [0.24, 0.98, 0.06];
+  const pole = { Right: [0.8, -0.2, -0.5] as V3, Left: DOWN.Left };
+  return buildPoseClip(scene, sk, 'party_slump', PARTY_SLUMP_SEC, [
+    { t: 0, bones: { Hips: [0, 0, 0], Spine: [4, 0, 0], ...STAND }, hands: SIDES, poles: DOWN, hipsY: 0 },
+    { t: 0.28, bones: { Hips: [0, 0, 0], Spine: [16, 0, 0], Neck: [24, 0, 0], ...HIPSHOT }, hands: { Right: [0.27, 0.92, 0.12], Left: [-0.24, 0.80, 0.16] }, poles: pole, hipsY: -0.05 },
+    { t: 0.5, bones: { Hips: [0, 0, 0], Spine: [18, 0, 0], Neck: [30, 6, 0], ...HIPSHOT }, hands: { Right: hip, Left: [-0.24, 0.79, 0.16] }, poles: pole, hipsY: -0.06, hold: true },
+    { t: 0.8, bones: { Hips: [0, 0, 0], Spine: [16, 0, 0], Neck: [28, -8, 0], ...HIPSHOT }, hands: { Right: hip, Left: [-0.24, 0.80, 0.16] }, poles: pole, hipsY: -0.06 },
+    { t: PARTY_SLUMP_SEC, bones: { Hips: [0, 0, 0], Spine: [8, 0, 0], Neck: [4, 0, 0], ...STAND }, hands: SIDES, poles: DOWN, hipsY: 0 },
+  ]);
+}
+
 /** SHRUG: the clock ran out — palms up and out at the waist, head tilted, shoulders up. A one-shot. */
 export function buildPartyShrug(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const out: { Right: V3; Left: V3 } = { Right: [0.44, 1.12, 0.22], Left: [-0.44, 1.12, 0.22] };

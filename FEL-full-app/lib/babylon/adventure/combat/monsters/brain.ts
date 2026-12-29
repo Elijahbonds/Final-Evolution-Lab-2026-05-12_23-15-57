@@ -15,6 +15,7 @@ import { STEERING_PRESETS } from '@/lib/babylon/core/MobSteering';
 import { maxAttackers } from '@/lib/babylon/core/NeoCombatCore';
 import type { ActorId, AdventureActor, AdventureWorld, MoveInput } from '../../contracts';
 import { isHostile } from '../lock';
+import { SWARM } from '../swarmTuning';
 import { stickFor, type MonsterAttack, type MonsterDef } from './defs';
 
 /** How many monsters may wind up on one target at once: NeoCombatCore's ceiling at its third wave (3). [TUNE] */
@@ -60,6 +61,15 @@ export class MonsterBrain {
   speedMult = 1;
   /** Bosses ignore attack tokens. */
   usesTokens = true;
+  /** lane/lock-swarm (combat/swarm.ts): the crowd's word. The defaults are a monster on its own: it may attack, it steers itself. */
+  mayAttack = true;
+  holding = false;
+  holdX = 0;
+  holdZ = 0;
+  holdPace = 1;
+  tokenCap = ATTACK_TOKENS;
+  /** Shared by a crowd: seconds since one of them last started an attack. */
+  gate: { since: number } | null = null;
   private landed = false;
   private hasToken = false;
   private reactionLeft = 0;
@@ -153,17 +163,18 @@ export class MonsterBrain {
       case 'idle':
       case 'pursue': {
         if (this.reactionLeft > 0) { this.reactionLeft -= dt; return null; }
-        const a = this.forced ?? this.pickAttack(dist);
+        const a = this.forced ?? (this.mayAttack && (!this.gate || this.gate.since >= SWARM.startGapSec) ? this.pickAttack(dist) : null);
         // Ask for a token only with a swing in hand: a token taken on a miss would never be given back.
-        const tokenOk = !!a && (!this.usesTokens || this.hasToken || tokens.take(target.id));
+        const tokenOk = !!a && (!this.usesTokens || this.hasToken || tokens.take(target.id, this.tokenCap));
         if (a && tokenOk) {
           this.hasToken = this.usesTokens;
           this.forced = null;
           this.attack = a; this.phase = 'windup'; this.t = 0; this.landed = false;
           this.lineX = ux; this.lineZ = uz;
+          if (this.gate) this.gate.since = 0;
           return 'windup';
         }
-        this.steer(self, target, dist, ux, uz, out);
+        if (this.holding) this.steerHold(self, out); else this.steer(self, target, dist, ux, uz, out);
         return null;
       }
       case 'windup': {
@@ -206,6 +217,14 @@ export class MonsterBrain {
 
   /** The preset's top speed for this body, m/s (the combat system writes it to `maxSpeed`). */
   presetSpeed(): number { return STEERING_PRESETS[this.def.steering].maxSpeed * this.speedMult; }
+
+  /** To its place on the ring: a walk near it, a run when it is far off, and it stops on it. */
+  private steerHold(self: AdventureActor, out: MoveInput): void {
+    const dx = this.holdX - self.pos.x, dz = this.holdZ - self.pos.z, d = Math.sqrt(dx * dx + dz * dz);
+    if (d < 0.05) return;
+    const mag = this.stickOf(self) * (d > SWARM.hurryM ? 1 : this.holdPace) * Math.min(1, d / 0.35);
+    out.move.x = (dx / d) * mag; out.move.y = (dz / d) * mag;
+  }
 
   private steer(self: AdventureActor, target: AdventureActor, dist: number, ux: number, uz: number, out: MoveInput): void {
     const cfg = STEERING_PRESETS[this.def.steering];

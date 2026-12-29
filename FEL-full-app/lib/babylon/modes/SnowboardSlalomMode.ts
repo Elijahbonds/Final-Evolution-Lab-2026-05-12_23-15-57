@@ -547,6 +547,7 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
     // a finished run. Before this the run ended 'FINISHED' whatever happened and the card said 0 COINS.
     const target = crashTarget(world.markers.length);
     const crashed = gatesHit >= target;
+    animTree?.finish(crashed);   // ANIM-WIRING
     console.info(`[SNOW-END] ${why} ${crashed ? 'win' : 'complete'} gates ${gatesHit}/${world.markers.length} score ${tricks.score + tBonus} (gates+tricks ${tricks.score}, time +${tBonus} at ${runT.toFixed(1)} s = ${elapsed.toFixed(1)} ridden + ${misses} missed, par ${TIME_PAR_SEC})`);
     ctx.end(crashed ? 'win' : 'complete', tricks.score + tBonus, {
       gatesHit, gates: world.markers.length, target, timeBonus: tBonus, elapsed: Math.round(runT), par: TIME_PAR_SEC, missed: misses,

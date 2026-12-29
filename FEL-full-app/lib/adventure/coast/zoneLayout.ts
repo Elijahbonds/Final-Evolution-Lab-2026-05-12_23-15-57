@@ -195,11 +195,22 @@ export function deckSurfaceY(d: Deck, terrain: number): number {
   return Math.max(terrain + DECK_ON_SAND, Math.min(d.y, DECK_ON_SAND + Math.max(0, -terrain)));
 }
 
-/** What you stand on at (x, z): the terrain, or a deck above it. */
+/** lane/world-change (world.change): what magic left on the ground (lib/adventure/change/state.ts ChangeField). `terrainY` stays as
+ *  authored: props, houses and foam read it at load. null = nothing can change the ground, as before. */
+export interface GroundChange { land(x: number, z: number, base: number): number; over(x: number, z: number, y: number): number; raisedAt(x: number, z: number, pad?: number): boolean }
+let change: GroundChange | null = null;
+export function setGroundChange(c: GroundChange | null): void { change = c; }
+/** Let go of `c` only if it is still the one in use (an older zone closing under a newer one). */
+export function dropGroundChange(c: GroundChange): void { if (change === c) change = null; }
+/** Raised stone or ice at (x, z)? */
+export const raisedAt = (x: number, z: number, pad = 0): boolean => !!change && change.raisedAt(x, z, pad);
+
+/** What you stand on at (x, z): the terrain (with what magic did to it), or a deck above it. */
 export function surfaceY(x: number, z: number): number {
   const t = terrainY(x, z);
   const d = deckAt(x, z);
-  return d ? deckSurfaceY(d, t) : t;
+  if (d) return deckSurfaceY(d, t);
+  return change ? change.over(x, z, change.land(x, z, t)) : t;
 }
 
 /** May a person stand here: dry land, a deck, or water no deeper than WADE_DEPTH, inside the zone? */

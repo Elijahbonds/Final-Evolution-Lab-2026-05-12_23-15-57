@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import {
   OCCLUDER_MAX_VERTS,
-  OccluderFade, OCCLUDER_FADE_ALPHA, OCCLUDER_FADE_OFF, OCCLUDER_MIN_RADIUS_M, OCCLUDER_MAX_RADIUS_M, fadeCandidate, stepLevel,
+  OccluderFade, registerFoeBody, OCCLUDER_FADE_ALPHA, OCCLUDER_FADE_OFF, OCCLUDER_MIN_RADIUS_M, OCCLUDER_MAX_RADIUS_M, fadeCandidate, stepLevel,
 } from './OccluderFade';
 
 function rig(modeId = 'karate') {
@@ -51,6 +51,25 @@ describe('OccluderFade', () => {
     expect(side.visibility).toBe(1);
     r.frames(60);   // still on the line through the candidate rebuilds: it stays faded (no flicker)
     expect(hoop.visibility).toBeCloseTo(OCCLUDER_FADE_ALPHA, 2);
+  });
+
+  it('a foe that arrives mid-fight and stands against the hero goes see-through whole, at once; one beside the line stays solid (lane/fight-moves)', () => {
+    const r = rig(); r.fade.start(); r.frames(7);
+    const foe = (x: number, z: number) => {
+      const root = new TransformNode('adv_foe', r.scene); root.position.set(x, 0, z);
+      const trunk = MeshBuilder.CreateBox('trunk', { width: 1.4, height: 2.4, depth: 0.6 }, r.scene), hand = MeshBuilder.CreateBox('hand', { size: 0.2 }, r.scene);
+      trunk.position.y = 1.2; hand.position.set(1, 1, 0);
+      for (const m of [trunk, hand]) { m.parent = root; m.computeWorldMatrix(true); }
+      registerFoeBody(root); return { root, trunk, hand };
+    };
+    r.pole.dispose();
+    const near = foe(0, -0.6), side = foe(4, -0.6);
+    r.frames(20);
+    for (const m of [near.trunk, near.hand]) expect(m.visibility).toBeCloseTo(OCCLUDER_FADE_ALPHA, 2);
+    for (const m of [side.trunk, side.hand]) expect(m.visibility).toBe(1);
+    r.frames(120); expect(near.trunk.visibility).toBeCloseTo(OCCLUDER_FADE_ALPHA, 2);
+    near.root.position.z = 1.5; for (const m of [near.trunk, near.hand]) m.computeWorldMatrix(true);   // behind the hero
+    r.frames(80); expect(near.trunk.visibility).toBe(1); expect(near.hand.visibility).toBe(1);
   });
 
   it('brings it back once it is off the line (after the hold), and stop() restores everything', () => {

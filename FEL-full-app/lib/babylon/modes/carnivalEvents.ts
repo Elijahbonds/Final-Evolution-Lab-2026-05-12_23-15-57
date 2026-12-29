@@ -475,6 +475,7 @@ export function hotShot(): CarnivalEvent {
     if (onTarget && !saved) { goals++; SoundKit.play('score'); EffectsKit.burst(ctx.scene, goalCenter, 'confetti'); ctx.momentum.report({ kind: 'big_make', weight: 8 }); }
     else if (saved) { SoundKit.play('impact', { pitch: 0.9, volume: 0.45 }); banner.flash(ctx, 'SAVED!', 500); }
     else { SoundKit.play('miss'); if (at === 'short') banner.flash(ctx, 'SHORT — MORE POWER', 500); }
+    body.beat(onTarget && !saved ? 'party_yes' : 'party_slump', { fadeSec: 0.15 });   // ANIM-WIRING: the shooter answers his shot; the next strike cuts in
     ball.position.copyFrom(ballHome);
     phase = 'aim';
     if (call.dive !== 0) riseT = 0.5;
