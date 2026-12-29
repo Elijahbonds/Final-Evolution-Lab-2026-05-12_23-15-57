@@ -28,8 +28,8 @@ Film: `cloth-bar-film/2-tshirt-today-bodies.jpg` (this sheet replaced the older 
 Not measured: brainbrawl and who_scene_it on a computer (the probe finds no player there; on a phone both are as the T-shirt row). Not touched and not looked at: Karate Endless, Dunk Contest, Dunk Duel, Physics Arena.
 Before the repair the same run on a phone found the T-shirt torn in 19 of 24 modes, up to 10.8 % (the city's flight).
 
-**The clothes check itself** (run.sh of `lane/join-17` at `656dbf32`, this lane's files and `bodyMask.ts` put in, the baseball shirt switched on there, standing): 0 points through in every run finished so far, 21 of 54: baseball, derby,
-football and golf, him and her, phone and computer.
+**The clothes check itself** (run.sh of `lane/join-17` at `656dbf32`, this lane's files and `bodyMask.ts` put in, the baseball shirt switched on there, standing): 54 of 54 runs pass for the player, 0 or 1 point through: derby, baseball, golf, football,
+tennis, Karate VS (T-shirt), city, free run, 1v1, him and her, phone and computer. One neighbour does not: the T-shirt rival who stands in baseball, 8 to 9 points, 2.4 to 2.6 %. Not mended.
 
 **Baseball and the derby: please keep the sewn clothes out until the stance is mended** (below). The shirt is whole; the shoulder inside it is not.
 
@@ -45,6 +45,20 @@ the other sports, a computer's: 132 torn before, 2 after. The gi on her: 43 of 5
 
 **Tuned numbers, by eye:** `yoke` soft .3 (the drape's share), gap 7 mm, room 13 mm under the arm; for the gi soft 1, no room, ending at .24 to .34 m along the arm. `arms.py` ROOM for the T-shirt .032 to .009: the web a raised arm used to
 draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
+
+**The two questions about `lane/join-17` (read at `0dcc4207`; measured in a scratch copy, not merged: that waits for the owner's word here).** Five moments of every clip, phone, him and her, this lane's new shirts in both columns:
+
+| | join-17's rules alone | with this lane's arms-out cut on top |
+|---|---|---|
+| Gi (Karate VS, switched on in the copy) | her: 7 of 63 moves torn, 8.4 % in the high kick; him clean, at 2.3 % | both clean, 0.8 % at most |
+| Football shirt | both clean, 1.2 % | both clean, 1.2 % |
+| T-shirt in Big Air | him: 2 of 44 clips, 3.5 %; standing 1.3 % | him: 1 moment of a fall (`skate_bail`), 3.5 %; standing 0. Her clean |
+
+- **The sleeve rule** (a forearm is covered by a sleeve alone, no arm by shorts) is right for both. The gi's sleeve hangs wholly on the arm's bones, so it covers the forearm; no arm is missing in the high kick or the block, front and back.
+- **The 2 cm** is enough for the football shirt and not for the gi on her: its cloth stands further off, and an arm across the chest is no pose to measure it in. A bigger number is not the cure. With the arms out it is not asked at all: the gi, the
+  T-shirt, the football and the baseball shirt no longer go through that rule. It still serves the jersey and may stay.
+- **So keep both.** One place clashes in `skinnedWorld` (below); `armsOutHide` needs none of the new rules, because with the arms out no cuff lies on the ribs and no hand beside the shorts.
+- **Big Air** was the derby's shoulder. The same mend cures the arm across the body; the one moment of the fall is left.
 
 **Open, for the owner, in this lane's own chat:** the coordinator passed on "Yes to the picks" (gi in Karate VS, trailing hems, raised arms in 1v1) with a merge of `lane/join-17` and changed tests. This lane's standing word is features off, no
 existing test edited, no merge but the one named, so nothing was switched, merged or edited. Ready for it, still at 0: `art.clothArms` can show in 1v1 alone (`ARM_MODES`, `clothArmsMode.test.ts`). To settle with it: trailing hems reach
