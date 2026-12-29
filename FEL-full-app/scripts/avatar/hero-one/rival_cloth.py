@@ -6,6 +6,7 @@
 import sys, os, copy, pickle, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../tailor'))
 import carry as K
 from carry import *
+from sim import _q
 from hlib import *
 K.webp = lambda a, q: a      # the pictures stay arrays: build.py puts them on its own sheets
 MID = {'jersey': (.0215, 3700), 'tee': (.0215, 3700), 'shorts': (.0255, 2500)}      # a finished body's phone file has room for a closer net than a crowd's: spacing, and the most triangles
@@ -46,7 +47,8 @@ def rival_clothes(r, who, work, size):
     for i, tier in enumerate(('desk', 'phone')):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
-        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
+        clear(r, m['shorts'], .004 if i == 0 else .006)
+        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .06).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
             uv, base_, sh = K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
@@ -56,6 +58,17 @@ def rival_clothes(r, who, work, size):
                 if b['kind'] == 'yoke' and k != 'shorts': lin = lin * yoke(sh, g[k], b)[..., None]      # a polo's darker shoulders
             m[k]['uv'] = uv; inner_last(m[k]); out[tier].append((m[k], dict(base=np.clip(np.round(srgb(lin) * 255), 0, 255).astype(np.uint8), normal=nm, orm=orm)))
     return top, out
+def clear(r, m, gap, most=.030):
+    """A big man's thigh can still come through the hem, because evening the let-out takes some of it back: here the evening may only ever add."""
+    w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); leg = lambda W, s: W[:, B[s + 'UpLeg']] + W[:, B[s + 'Leg']]
+    Q, G, WQ = subdivide(r.R, r.F, r.W); near = (Q[:, 1] > P[:, 1].min() - .05) & (Q[:, 1] < P[:, 1].max() + .05)
+    for L in [clip_pose(k) for k in _q] + list(key_poses().values()):
+        M = posed(r.b['rig'], L); q = skin(Q, WQ, M); nq = vnormals(q, G); p = skin(P, W, M)
+        for s in ('Left', 'Right'):
+            a = np.flatnonzero(near & (leg(WQ, s) > .5)); mine = np.flatnonzero(leg(W, s) > .5); dd, i = cKDTree(q[a]).query(p[mine]); h = ((p[mine] - q[a][i]) * nq[a][i]).sum(1); need[mine] = np.maximum(need[mine], np.where((dd < .05) & (np.abs(h) > dd * .5), gap - h, 0))
+    hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'hem']])]; need = np.clip(need, 0, most) * smoothstep(.12, .07, cKDTree(hem).query(P)[0]); o = need.copy()
+    for _ in range(14): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
+    m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the thigh at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
 def yoke(sh, g, b):
     """A polo's darker shoulders: a straight cut across the flat pieces, and the head of each sleeve."""
     Id, U = flat_places(sh, g); t = np.ones(Id.shape)
