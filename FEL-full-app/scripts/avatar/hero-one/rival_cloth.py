@@ -48,7 +48,7 @@ def rival_clothes(r, who, work, size):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
         clear(r, m['shorts'], .004 if i == 0 else .006)
-        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .06).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
+        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
             uv, base_, sh = K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
@@ -69,6 +69,9 @@ def clear(r, m, gap, most=.030):
     hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'hem']])]; need = np.clip(need, 0, most) * smoothstep(.12, .07, cKDTree(hem).query(P)[0]); o = need.copy()
     for _ in range(14): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
     m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the thigh at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
+def tucked(r, m, top, up):
+    """What of the shorts lies under the top goes with the top: held by its weights, a few millimetres further in, it stays behind it when he bends and strides."""
+    k = smoothstep(.004, .045, up)[:, None]; out = top['lift_ok']; dd, i = cKDTree(top['P'][out]).query(m['P'], k=4); q = 1 / (dd + .004); W = np.einsum('nk,nkj->nj', q / q.sum(1, keepdims=True), top['W'][out][i]); m['P'] = m['P'] - m['N'] * (.006 * k + .012 * smoothstep(.045, .085, up)[:, None]); W = m['W'] * (1 - k) + W * k; m['W'] = W / W.sum(1, keepdims=True); shaded(r, m)
 def yoke(sh, g, b):
     """A polo's darker shoulders: a straight cut across the flat pieces, and the head of each sleeve."""
     Id, U = flat_places(sh, g); t = np.ones(Id.shape)
