@@ -19,6 +19,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { defaultFace, defaultEquipped } from '@/lib/closet/wearable-catalog';
+import { withColour } from '@/lib/creator/cardColour';
 import { toSlotCards } from '@/lib/creator/cardSlot';
 
 async function uid(): Promise<string | undefined> {
@@ -31,10 +32,10 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   try {
     const [mine, look] = await Promise.all([
-      prisma.creatorCard.findMany({ where: { ownerId: userId }, select: { id: true, displayName: true, accent: true, rarity: true, signatureMove: true }, take: 12 }),
+      prisma.creatorCard.findMany({ where: { ownerId: userId }, select: { id: true, displayName: true, accent: true, rarity: true, signatureMove: true, wins: true, topScore: true }, take: 12 }),
       prisma.avatarLook.findUnique({ where: { userId }, select: { skinCardId: true } }),
     ]);
-    const cards = toSlotCards(mine, 'mine');
+    const cards = toSlotCards(mine.map(withColour), 'mine');
     const equipped = look?.skinCardId && cards.some((c) => c.id === look.skinCardId) ? look.skinCardId : null;
     return NextResponse.json({ cards, equipped });
   } catch {

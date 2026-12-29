@@ -24,6 +24,8 @@ import { FormReviewCount } from './form-review/review-count';
 // COACH-READINESS (2026-10-25): the daily jump check's alerts and the coach's rules (components/coach/readiness)
 import { ReadinessPanel } from './readiness/readiness-panel';
 import type { CoachAlert } from '@/lib/coach/alerts';
+// PRQ-REAL (prq.coachSignals): what a test did, in the place of the two old PRQ lines
+import { TestSignals, useTestSignals } from './test-signals';
 
 interface Flag {
   clientId: string; displayName: string; kind: string;
@@ -79,6 +81,7 @@ export function panelLists(board: Board): { waiting: DriftRow[]; flags: Flag[]; 
 export function AttentionPanel() {
   const [board, setBoard] = useState<Board | null>(null);
   const [failed, setFailed] = useState(false);
+  const tests = useTestSignals();
 
   useEffect(() => {
     fetch('/api/coach/attention')
@@ -160,6 +163,8 @@ export function AttentionPanel() {
 
       <AlertsStrip alerts={board.alerts} shownIds={new Set([...waiting, ...flags.map((f) => ({ clientId: f.clientId })), ...drifting].map((x) => x.clientId))} />
 
+      <TestSignals signals={tests} />
+
       {/* MIRROR-COACH P5: a pain check-in that stepped down or stopped, per client. Consent-gated in the API — see
          lib/health/pain.ts coachPainFlag; this list only ever renders what it was already given. */}
       {painFlags.length > 0 && (
@@ -207,7 +212,7 @@ export function AttentionPanel() {
         </div>
       )}
 
-      {flags.length === 0 && waiting.length === 0 && drifting.length === 0 && painFlags.length === 0 && !(board.alerts?.length) && (
+      {flags.length === 0 && waiting.length === 0 && drifting.length === 0 && painFlags.length === 0 && !(board.alerts?.length) && (tests?.rows.length ? null :
         <p className="mt-3 flex items-center gap-2 text-sm text-fel-white-55">
           <CheckCircle2 className="h-4 w-4 text-fel-emerald" aria-hidden="true" />
           {board.triage.clear > 0 ? `All ${board.triage.clear} training normally.` : 'Nothing to read yet.'}

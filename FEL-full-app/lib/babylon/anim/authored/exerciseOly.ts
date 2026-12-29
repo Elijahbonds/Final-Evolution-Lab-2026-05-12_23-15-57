@@ -24,19 +24,19 @@ const ELBOWS_OUT_BACK = bothDir(0.7, 0, -0.5);
 /** the bar on the floor at the shins, the hips down, the back flat, the shoulders just in front of the bar */
 const floor = (g: Grip): Pose => ({ bones: { Hips: [54, 0, 0], Spine: [2, 0, 0], Neck: [-30, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-22, 0, 0] }, feet: FEET, kneePoles: KNEES, hands: both(g === 'clean' ? 0.24 : 0.44, 0.27, 0.14), poles: ELBOWS_OUT_BACK, hipsY: -0.42 });
 /** the bar just below the knees (the first pull's end, the hang below the knees) */
-const knee = (g: Grip): Pose => ({ bones: { Hips: [42, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.58, 0.04), poles: ELBOWS_OUT_BACK, hipsY: -0.17 });
+const knee = (g: Grip): Pose => ({ bones: { Hips: [42, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.57, 0.08), poles: ELBOWS_OUT_BACK, hipsY: -0.17 });
 /** the hang: the bar at the hips, the knees soft, the torso inclined a little forward */
-const hangOf = (g: Grip): Pose => ({ bones: { Hips: [20, 0, 0], Spine: [2, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.57, 0.06), poles: ELBOWS_OUT_BACK, hipsY: -0.07 });
+const hangOf = (g: Grip): Pose => ({ bones: { Hips: [20, 0, 0], Spine: [2, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-6, 0, 0], RightFoot: [-6, 0, 0] }, feet: FEET, kneePoles: KNEES, rel: gripOf(g, -0.565, 0.09), poles: ELBOWS_OUT_BACK, hipsY: -0.07 });
 /** the second pull's peak: hips, knees and ankles extended, up on the toes, the shoulders shrugged to the ears */
-const extendOf = (g: Grip): Pose => ({ bones: { Hips: [-6, 0, 0], Spine: [-2, 0, 0], Neck: [0, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.15, ANKLE + 0.07, 0.04), kneePoles: KNEES, rel: gripOf(g, -0.44, 0.10), poles: bothDir(0.8, 0.2, -0.4), hipsY: 0.07 });
+const extendOf = (g: Grip): Pose => ({ bones: { Hips: [-6, 0, 0], Spine: [-2, 0, 0], Neck: [0, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.15, ANKLE + 0.07, 0.04), kneePoles: KNEES, rel: gripOf(g, -0.44, 0.18), poles: bothDir(0.8, 0.2, -0.4), hipsY: 0.07 });
 /** the elbows high and out, the bar riding up close to the body, the feet coming off the floor to move */
-const pullOf = (g: Grip): Pose => ({ bones: { ...STAND, Hips: [0, 0, 0] }, feet: both(0.15, ANKLE + 0.03, 0.04), kneePoles: KNEES, rel: gripOf(g, g === 'clean' ? -0.12 : 0.04, 0.14), poles: bothDir(1, 0.6, 0), hipsY: 0.05 });
+const pullOf = (g: Grip): Pose => ({ bones: { ...STAND, Hips: [0, 0, 0] }, feet: both(0.15, ANKLE + 0.03, 0.04), kneePoles: KNEES, rel: gripOf(g, g === 'clean' ? -0.01 : 0.06, 0.17), poles: bothDir(1, 0.6, 0), hipsY: 0.05 });
 
 /** the receiving position: the bar racked on the front of the shoulders, elbows forward (the clean), or locked out overhead
  *  (the snatch); at full depth, in a quarter squat, or in a split */
 function receivedOf(g: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose {
-  const rel: Pair = g === 'clean' ? { Left: [0.0, 0.05, 0.15], Right: [0.0, 0.05, 0.15] } : gripOf('snatch', 0.52, -0.04);
-  const poles = g === 'clean' ? bothDir(0.2, -0.1, 1) : bothDir(1, 0.1, -0.2);
+  const rel: Pair = g === 'clean' ? { Left: [-0.03, -0.06, 0.15], Right: [0.03, -0.06, 0.15] } : gripOf('snatch', 0.52, -0.04);
+  const poles = g === 'clean' ? bothDir(0.35, -0.9, 0.7) : bothDir(1, 0.1, -0.2);
   if (depth === 'split') return { bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [-6, 0, 0], RightFoot: [20, 0, 0] }, feet: { Left: [-0.15, ANKLE, 0.34], Right: [0.15, 0.13, -0.44] }, kneePoles: { Left: [-0.1, 0, 1], Right: [0, -1, 0.4] }, rel, poles, hipsY: -0.22 };
   if (depth === 'stand') return { bones: { ...STAND, Spine: [0, 0, 0] }, feet: FEET, kneePoles: KNEES, rel, poles, hipsY: 0 };
   const deep = depth === 'full';
@@ -47,10 +47,10 @@ function receivedOf(g: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose 
  *  then on the fronts of the shoulders. (lane/workout-moves) */
 function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null, o: { still?: boolean; bells?: boolean } = {}): Builder {
   const grip = (g1: Grip, y: number, z: number): Pair => (o.bells ? { Left: [-0.05, y + 0.03, z - 0.02], Right: [0.05, y + 0.03, z - 0.02] } : gripOf(g1, y, z));
-  const hang = (g1: Grip): Pose => ({ ...hangOf(g1), rel: grip(g1, -0.57, 0.06) }), extend = (g1: Grip): Pose => ({ ...planted(extendOf(g1), ANKLE + 0.07), rel: grip(g1, -0.44, 0.10) }), pullHigh = (g1: Grip): Pose => planted(o.bells ? { ...pullOf(g1), rel: grip(g1, -0.20, 0.12) } : pullOf(g1), ANKLE + 0.03);
+  const hang = (g1: Grip): Pose => ({ ...hangOf(g1), rel: grip(g1, -0.565, 0.09) }), extend = (g1: Grip): Pose => ({ ...planted(extendOf(g1), ANKLE + 0.07), rel: grip(g1, -0.44, 0.18) }), pullHigh = (g1: Grip): Pose => planted(o.bells ? { ...pullOf(g1), rel: grip(g1, -0.20, 0.12) } : pullOf(g1), ANKLE + 0.03);
   // (the feet stay on their spot, the heels up and down over the same toes: stepping out 4 cm they went through the floor)
   const planted = (p: Pose, y = ANKLE): Pose => (how !== 'split' && then !== 'jerk' ? { ...p, feet: both(0.15, y, 0.06) } : p);
-  const received = (g1: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose => planted(o.bells ? { ...receivedOf(g1, depth), rel: { Left: [0.05, -0.03, 0.15], Right: [-0.05, -0.03, 0.15] }, poles: bothDir(0.35, -1, 0.15) } : receivedOf(g1, depth));
+  const received = (g1: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose => planted(o.bells ? { ...receivedOf(g1, depth), rel: { Left: [-0.06, -0.08, 0.15], Right: [0.06, -0.08, 0.15] }, poles: bothDir(0.35, -1, 0.15) } : receivedOf(g1, depth));
   const S = start === 'floor' ? floor(g) : start === 'knee' ? knee(g) : hang(g);
   const keys: ExKey[] = [at(S, 0, true)];
   let t = 0;
@@ -131,11 +131,11 @@ const snatchBalance: Builder = (scene, sk) => {
 
 /** From the rack (lane/workout-moves, 2026-12-28): a short straight dip, a hard drive with the legs, and the bar finished overhead: pressed out on long
  *  legs (`push`), caught in a quarter squat (`power`), in a split (`split`), or only the dip and drive (`dip`). `behind`: from the upper back. */
-function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind = false): Builder {
-  const rel: Pair = behind ? { Left: [-0.17, -0.02, -0.08], Right: [0.17, -0.02, -0.08] } : { Left: [0.0, 0.05, 0.15], Right: [0.0, 0.05, 0.15] };
+function fromRack(name: string, how: 'push' | 'power' | 'full' | 'split' | 'dip', behind = false): Builder {
+  const rel: Pair = behind ? { Left: [-0.17, -0.02, -0.08], Right: [0.17, -0.02, -0.08] } : { Left: [-0.03, -0.06, 0.15], Right: [0.03, -0.06, 0.15] };
   const rack: Pose = { ...receivedOf('clean', 'stand'), rel, ...(behind ? { poles: bothDir(0.3, -1, -0.3) } : {}) }, over: Pair = { Left: [0.0, 0.60, -0.02], Right: [0.0, 0.60, -0.02] }, long = bothDir(1, 0.1, -0.1);
   const dip: Pose = { ...rack, bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [-2, 0, 0] }, hipsY: -0.11 };
-  const drive: Pose = { ...rack, bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, feet: both(0.15, ANKLE + 0.05, 0.06), rel: { Left: [-0.02, 0.24, behind ? -0.02 : 0.10], Right: [0.02, 0.24, behind ? -0.02 : 0.10] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.045 };
+  const drive: Pose = { ...rack, bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, feet: both(0.15, ANKLE + 0.05, 0.06), rel: { Left: [-0.02, 0.24, behind ? -0.02 : 0.15], Right: [0.02, 0.24, behind ? -0.02 : 0.15] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.045 };
   const up: Pose = { ...receivedOf('clean', 'stand'), rel: over, poles: long };
   const keys: ExKey[] = [at(rack, 0, true), at(dip, 0.4, true)];
   let t = 0.6;
@@ -144,12 +144,12 @@ function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind 
     keys.push(at(drive, 0.62));
     if (how === 'push') { keys.push(at(up, 0.98, true), at(up, 1.4, true)); t = 1.4; }
     else {
-      const c: Pose = { ...receivedOf('clean', how), rel: over, poles: long, feet: how === 'power' ? FEET : { Left: [-0.15, ANKLE, 0.34], Right: [0.15, 0.14, -0.44] } };
+      const c: Pose = { ...receivedOf('clean', how), rel: over, poles: long, feet: how !== 'split' ? FEET : { Left: [-0.15, ANKLE, 0.34], Right: [0.15, 0.14, -0.44] } };
       if (how === 'split') {   // the feet leave together; coming back, the front one steps in first, then the back one
         const fly: Pose = { ...c, bones: { ...STAND, RightFoot: [16, 0, 0] }, feet: { Left: [-0.15, ANKLE + 0.09, 0.31], Right: [0.15, 0.25, -0.40] }, rel: { Left: [0.0, 0.52, 0.0], Right: [0.0, 0.52, 0.0] }, hipsY: -0.10 };
         const front: Pose = { ...c, feet: { Left: FEET.Left, Right: c.feet!.Right }, hipsY: -0.12, hipsZ: -0.10 };
         keys.push(at({ ...fly, feet: { Left: [-0.15, ANKLE + 0.10, 0.08], Right: [0.15, ANKLE + 0.15, 0.04] }, rel: { Left: [0.0, 0.38, 0.04], Right: [0.0, 0.38, 0.04] }, hipsY: 0.0 }, 0.75), at({ ...fly, feet: { Left: [-0.15, ANKLE + 0.10, 0.24], Right: [0.15, 0.27, -0.20] }, rel: { Left: [0.0, 0.46, 0.02], Right: [0.0, 0.46, 0.02] }, hipsY: -0.05 }, 0.85), at(fly, 0.94), at(c, 1.05, true), at(c, 1.3, true), at({ ...c, feet: { Left: [-0.15, ANKLE + 0.07, 0.20], Right: c.feet!.Right }, hipsY: -0.16, hipsZ: -0.05 }, 1.5), at(front, 1.7, true), at({ ...front, feet: { Left: FEET.Left, Right: [0.15, 0.20, -0.18] }, hipsY: -0.05, hipsZ: -0.03 }, 2.0), at(up, 2.35, true), at(up, 2.55, true)); t = 2.55;
-      } else { keys.push(at(c, 0.88, true), at(c, 1.2, true), at(up, 1.8, true), at(up, 2.1, true)); t = 2.1; }
+      } else { const d = how === 'full' ? 0.12 : 0; keys.push(at(c, 0.88 + d, true), at(c, 1.2 + d, true), at(up, 1.8 + 3 * d, true), at(up, 2.1 + 3 * d, true)); t = 2.1 + 3 * d; }
     }
     keys.push(at(rack, t + 0.8, true)); t += 1.3;
   }
@@ -158,7 +158,7 @@ function fromRack(name: string, how: 'push' | 'power' | 'split' | 'dip', behind 
 
 export const OLY_BUILDERS: readonly [string, Builder][] = [
   ['ex_bb_push_press', fromRack('ex_bb_push_press', 'push')], ['ex_bb_push_press_behind', fromRack('ex_bb_push_press_behind', 'push', true)], ['ex_bb_power_jerk', fromRack('ex_bb_power_jerk', 'power')],
-  ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
+  ['ex_bb_squat_jerk', fromRack('ex_bb_squat_jerk', 'full')], ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
   ['ex_bb_clean', lift('ex_bb_clean', 'clean', 'floor', 'full')],
   ['ex_bb_power_clean', lift('ex_bb_power_clean', 'clean', 'floor', 'power')],
   ['ex_bb_hang_clean', lift('ex_bb_hang_clean', 'clean', 'hang', 'full')],

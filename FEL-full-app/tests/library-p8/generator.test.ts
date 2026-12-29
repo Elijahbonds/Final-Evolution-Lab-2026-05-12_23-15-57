@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAll } from '@/scripts/library/author';
 import { DATA, readDir } from '@/scripts/library/common';
 import { seedWords } from '@/scripts/library/import-seed';
+import { OWNER_ENTRIES } from '@/scripts/library/ownerEntries';
 import { GENERAL_FAMILY, SEED_FAMILIES } from '@/scripts/library/seedFamilies';
 
 describe('library generator re-run', () => {
@@ -50,7 +51,7 @@ describe('library seed re-import (its words)', () => {
 
   it('produces no diff: set-up, cues and faults are what is on disk', () => {
     const differ = seed.filter((e) => {
-      const w = seedWords(families.get(e.family)!, e.equipment, e.laterality);
+      const w = { ...seedWords(families.get(e.family)!, e.equipment, e.laterality), ...OWNER_ENTRIES[e.id] };   // (two entries carry the owner's own words)
       return JSON.stringify([w.setup, w.cues, w.faults]) !== JSON.stringify([e.setup, e.cues, e.faults]);
     }).map((e) => e.id);
     expect(differ).toEqual([]);

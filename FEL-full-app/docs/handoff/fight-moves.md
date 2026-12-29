@@ -1,5 +1,17 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-29, later: OFF again by default (owner), and never in Karate Endless
+
+`combat.modeStrikesV1` and `modeDodgesV1` ship 0, built: `docs/OWNER-DECISIONS.md`, "Karate Endless". The note below is how they were switched on earlier the same day.
+
+## 2026-12-29: SWITCHED ON: the new strikes and dodges in the horde, versus, mixed, Showdown and Duel (the commit that carries this note; CI: see its check on GitHub)
+
+`combat.modeStrikesV1` and `combat.modeDodgesV1` 0 -> 1: constant, knob row, panel page and test together, nothing else, so it can be taken back alone (or set both to 0). The owner said yes in this lane's
+own session on 2026-12-29, after the numbers and the film below. **For the coordinator:** please enter it in `docs/OWNER-DECISIONS.md`. The code before it, `5bf6d057`, is green on GitHub to the end.
+Still open, and said to the owner before the yes: a real phone, the frame time in these modes, the horde past its third wave. `combat.lockFeet` stays 0.
+
+---
+
 ## 2026-12-29: new strikes and dodges in the horde, versus, mixed, Showdown and Duel, OFF behind two switches (the commit that carries this note; CI: see its check on GitHub)
 
 **CI:** the switch-on for the Adventure, `611243ead`, is green on GitHub to the end.
@@ -18,8 +30,9 @@ range. So the reach is a picture: nobody stands, hits or misses differently.
 
 **Bot fights, off -> on** (`modebots.ts`, 1,500 matches a side on fresh seeds): versus 62.8 -> 62.7 % won, mixed 56.9 -> 57.1 % (±1.8), length the same. In Showdown and Duel nothing but the picture changes,
 so there is nothing to compare. the horde, really running
-(`hordebot.mts`, 4 runs a side, 40 s each, the first three waves): 29 knock-outs in every run, off and on; blows taken 1 and 2 in all. **But the best hit streak was shorter: 18 -> 11 on average.** The cause is not found
-(a bot that dodges every 70 frames and strikes out of it; the score came out the same). Look at that before `modeStrikesV1` goes on in the horde. Later, harder waves were not measured.
+(`hordebot.mts`, 4 runs a side, 40 s each, the first three waves): 29 knock-outs in every run, off and on; blows taken 1 and 2 in all. A first look had the best hit streak at 18 off
+and 11 on; six fresh runs a side (30 s) put it at 12.5 and 11.8, so that was mostly chance. What is left: a few more misses, 16 of 228 swings off and 22 of 240 on (26 of 254 before light became the rush when nobody is
+in the rising punch's reach). Too few runs to call either way. Later, harder waves were not measured.
 
 **Two faults found on the way, repaired:**
 - the turn that aims a strike (on since `d8ec58f1`) could stay in part on a body whose guard clip does not move the hips; it now comes off before the animations run;

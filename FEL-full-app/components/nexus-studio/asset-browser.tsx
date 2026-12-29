@@ -3,14 +3,16 @@
 // The asset browser: FEL's own catalog (lib/nexus-studio/catalog.ts) — the kits, the scans, the dressing props and the
 // shared systems as placeable components. Click to place at the viewport's focus; drag onto the viewport to place there.
 
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
 import { catalog, type CatalogGroup, type CatalogItem } from '@/lib/nexus-studio/catalog';
+import { homesNexusOn } from '@/lib/homes/knobs';   // lane/homes-cities: homes.nexus, ships 0 = no Buildings shelf
+import { ownHomeItem } from '@/lib/nexus-studio/ownHome';   // lane/homes-cities: the home you built in the city, on the Buildings shelf
 import { C, PanelTitle } from './ui';
 
 export const DRAG_MIME = 'application/x-nexus-studio-item';
 
-const ORDER: CatalogGroup[] = ['Lights', 'Crowd', 'Ground marks', 'Camera', 'Dressing', 'Scans', 'Nature', 'Venice', 'Racing', 'Arena', 'City', 'Skate', 'Mini golf'];
+const ORDER: CatalogGroup[] = ['Lights', 'Crowd', 'Ground marks', 'Camera', 'Buildings', 'Dressing', 'Scans', 'Nature', 'Venice', 'Racing', 'Arena', 'City', 'Skate', 'Mini golf'];
 const SWATCH: Partial<Record<CatalogGroup, string>> = { Lights: C.gold, Crowd: C.violet, 'Ground marks': C.ember, Camera: C.gold, Scans: C.emerald };
 
 /** Pure: the catalog filtered by a query, grouped in the browser's order. */
@@ -36,9 +38,16 @@ function afterPlace(): void {
   try { document.querySelector<HTMLElement>('[data-testid=studio-canvas]')?.focus({ preventScroll: true }); } catch { /* no DOM */ }
 }
 
+/** Pure: what the shelf holds: with homes.nexus 0, everything but the buildings, as before. */
+export function shelfItems(buildings: boolean, home: CatalogItem | null): readonly CatalogItem[] {
+  return buildings ? (home ? [home, ...catalog()] : catalog()) : catalog().filter((c) => c.group !== 'Buildings');
+}
+
 export function AssetBrowser({ onPlace }: { onPlace(item: CatalogItem): void }) {
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => groupCatalog(catalog(), query), [query]);
+  const [own, setOwn] = useState<{ on: boolean; home: CatalogItem | null }>({ on: false, home: null });
+  useEffect(() => { if (homesNexusOn()) setOwn({ on: true, home: ownHomeItem() }); }, []);
+  const groups = useMemo(() => groupCatalog(shelfItems(own.on, own.home), query), [query, own]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const [current, setCurrent] = useState(0);
   const cur = Math.min(current, Math.max(0, flat.length - 1));

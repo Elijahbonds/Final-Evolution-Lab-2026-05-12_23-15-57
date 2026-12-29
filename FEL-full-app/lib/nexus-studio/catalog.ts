@@ -13,12 +13,14 @@
 
 import manifest from '../../public/models/props/manifest.json';
 import { VENUE_PROP_SETS } from '../babylon/visual/venuePropSets';
+import { CELL, LEVEL_H, WALL_H, type BuildDoc } from '../homes/doc';
+import { ALL_TEMPLATES } from '../homes/allTemplates';
 import {
   IDENTITY, MESHY_KEYS, SPEC_PROP_KINDS, newId,
   type StudioObject, type StudioTransform, type V3,
 } from './doc';
 
-export type CatalogGroup = 'Dressing' | 'Nature' | 'City' | 'Racing' | 'Arena' | 'Skate' | 'Venice' | 'Mini golf' | 'Scans' | 'Lights' | 'Crowd' | 'Ground marks' | 'Camera';
+export type CatalogGroup = 'Dressing' | 'Nature' | 'City' | 'Racing' | 'Arena' | 'Skate' | 'Venice' | 'Mini golf' | 'Scans' | 'Lights' | 'Crowd' | 'Ground marks' | 'Camera' | 'Buildings';
 
 /** An object minus its id and transform, member by member (a plain Omit over the union would keep only the shared keys). */
 export type ObjectProto = StudioObject extends infer O ? (O extends StudioObject ? Omit<O, 'id' | 't'> : never) : never;
@@ -97,6 +99,12 @@ export function kitScale(kit: string): number {
   return kitScales.get(kit) ?? 1;
 }
 
+/** lane/homes-cities: a building's box: its plot, and its storeys with their roof. */
+export function buildingSize(d: BuildDoc): V3 {
+  const top = Math.max(0, ...d.parts.map((p) => p.c[1])), pitch = Math.max(0, ...d.roofs.map((r) => (r.kind === 'flat' ? 0.7 : (Math.min(r.w, r.d) * CELL * 0.62) / 2)));
+  return [d.size[0] * CELL, top * LEVEL_H + WALL_H + pitch, d.size[1] * CELL];
+}
+
 let built: CatalogItem[] | null = null;
 
 export function catalog(): CatalogItem[] {
@@ -126,10 +134,16 @@ export function catalog(): CatalogItem[] {
     { id: 'decal:tyre', label: 'Tyre marks', group: 'Ground marks', source: 'GroundDecals · tyre', proto: { type: 'decal', kind: 'tyre', name: 'Tyre marks' }, size: [1.62, 0.05, 2.2] },
     { id: 'camera:subject', label: 'Play subject', group: 'Camera', source: 'CameraDirector · intro / replay subject', proto: { type: 'cameraMark', role: 'subject', name: 'Play subject' }, size: [0.7, 1.8, 0.7] },
   );
+  // lane/homes-cities: the city's building templates and the finished homes, as they stand in Lanternside
+  for (const t of ALL_TEMPLATES) items.push({ id: `building:${t.id}`, label: t.name, group: 'Buildings', source: t.kind === 'city' ? 'City building template' : 'Home template', proto: { type: 'building', template: t.id, name: t.name }, size: buildingSize(t.make()) });
   built = items;
   return items;
 }
 
+/** What the AI builder and the Hub may place. lane/homes-cities: the buildings are placed by hand only for now: the Hub pins this list's
+ *  text by its hash (hubSkill.test.ts), so a new kind waits until both sides are told of it together. */
+export const aiCatalog = (): CatalogItem[] => catalog().filter((c) => c.group !== 'Buildings');
+export function aiCatalogItem(id: string): CatalogItem | null { return aiCatalog().find((c) => c.id === id) ?? null; }
 export function catalogItem(id: string): CatalogItem | null { return catalog().find((c) => c.id === id) ?? null; }
 
 /** The catalog id an object would have come from (for its proxy size and the inspector's "source" line). */
@@ -142,6 +156,7 @@ export function catalogIdOf(o: StudioObject): string {
     case 'crowdStand': return o.posture === 'standing' ? 'crowd:standing' : 'crowd:bleacher';
     case 'decal': return `decal:${o.kind}`;
     case 'cameraMark': return 'camera:subject';
+    case 'building': return `building:${o.template}`;
   }
 }
 
@@ -155,6 +170,7 @@ export function proxyBox(o: StudioObject): { size: V3; centre: V3 } {
     return { size: [o.width, h, depth], centre: [0, h / 2, -depth / 2] };
   }
   if (o.type === 'fixture') return { size: [o.role === 'flood' ? 1.6 : 0.6, o.height + 0.5, o.role === 'flood' ? 1 : 0.6], centre: [0, (o.height + 0.5) / 2, 0] };
+  if (o.type === 'building' && o.doc) { const s = buildingSize(o.doc); return { size: s, centre: [0, s[1] / 2, 0] }; }
   const size = catalogItem(catalogIdOf(o))?.size ?? [1, 1, 1];
   return { size, centre: [0, size[1] / 2, 0] };
 }

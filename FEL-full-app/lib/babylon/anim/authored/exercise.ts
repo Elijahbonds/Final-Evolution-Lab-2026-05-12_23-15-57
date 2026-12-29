@@ -48,6 +48,7 @@ import { FAMILY10_BUILDERS } from './exerciseFamilies10';
 import { FAMILY11_BUILDERS } from './exerciseFamilies11';
 import { STRENGTH_BUILDERS } from './exerciseStrength';
 import { STRENGTH_MORE_BUILDERS } from './exerciseStrengthMore';
+import { GYM_MORE_BUILDERS } from './exerciseGymMore';
 import { lunge } from './exerciseLunge';
 import { FAMILY12_BUILDERS } from './exerciseFamilies12';
 
@@ -77,7 +78,7 @@ export function buildExSquatBar(scene: Scene, sk: Skeleton): AnimationGroup | nu
 export function buildExHinge(scene: Scene, sk: Skeleton): AnimationGroup | null {
   // the bar goes straight up and down over the middle of the foot, a hand's width off the shins: the hips travel back, not the bar forward
   const feet = both(0.13, ANKLE, 0.07), bar = (y: number, z: number): Pair => both(0.22, y, z);
-  const top = { bones: { ...STAND, LeftLeg: [6, 0, 0] as Deg3, RightLeg: [6, 0, 0] as Deg3 }, feet, kneePoles: bothDir(0.1, 0, 1), hands: bar(0.92, 0.14), poles: HANG_POLES, hipsY: 0, hipsZ: 0.02 };
+  const top = { bones: { ...STAND, LeftLeg: [6, 0, 0] as Deg3, RightLeg: [6, 0, 0] as Deg3 }, feet, kneePoles: bothDir(0.1, 0, 1), hands: bar(0.875, 0.15), poles: HANG_POLES, hipsY: 0, hipsZ: 0.02 };
   const bottom = { bones: { Hips: [66, 0, 0] as Deg3, Spine: [2, 0, 0] as Deg3, Spine1: [0, 0, 0] as Deg3, Neck: [-22, 0, 0] as Deg3 }, feet, kneePoles: bothDir(0.1, 0, 1), hands: bar(0.49, 0.19), poles: HANG_POLES, hipsY: -0.11, hipsZ: -0.20 };
   return rep(scene, sk, 'ex_hinge', top, bottom, 1.1, 0.2, 1.0, 0.4);
 }
@@ -429,7 +430,7 @@ export const EXERCISE_BUILDERS: readonly [string, (scene: Scene, sk: Skeleton) =
   ...FAMILY11_BUILDERS,
   ...FAMILY12_BUILDERS,
   // lane/workout-moves (2026-12-28): the lifts that were shown with another lift's loop (exerciseStrength.ts)
-  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS,
+  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS, ...GYM_MORE_BUILDERS,
 ];
 /** Build one exercise loop by name (authored/index.ts registers each name through this). */
 export function buildExerciseClip(name: string, scene: Scene, sk: Skeleton): AnimationGroup | null {

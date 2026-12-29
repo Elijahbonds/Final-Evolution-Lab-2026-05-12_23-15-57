@@ -37,8 +37,10 @@ function deadlift(name: string, x: number, floor: number, z: number, lean: numbe
 const ARMS: Record<string, Pose> = {
   // the bar on the fronts of the shoulders, held there by crossed arms: each hand on the other shoulder, the elbows high and ahead
   front: { rel: { Left: [0.25, 0.02, 0.12], Right: [-0.25, 0.04, 0.15] }, poles: bothDir(0.5, 0.15, 1) },
+  // the clean's rack: the bar on the collarbones, the hands just outside them, the elbows ahead (exerciseOly.ts receivedOf)
+  clean: { rel: { Left: [-0.03, -0.06, 0.15], Right: [0.03, -0.06, 0.15] }, poles: bothDir(0.35, -0.9, 0.7) },
   // a bell in each hand resting at the fronts of the shoulders, the elbows down
-  rack: { rel: { Left: [0.05, -0.03, 0.15], Right: [-0.05, -0.03, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
+  rack: { rel: { Left: [-0.06, -0.09, 0.15], Right: [0.06, -0.09, 0.15] }, poles: bothDir(0.35, -1, 0.15) },
   // one bell held up against the chest in both hands
   goblet: { rel: { Left: [0.12, -0.15, 0.20], Right: [-0.12, -0.15, 0.20] }, poles: bothDir(0.25, -1, 0) },
   // a bell in each hand at the sides
@@ -66,7 +68,7 @@ export const BAR_BACK: Pose = { bones: { LeftHand: [0, 0, -85] as Deg3, RightHan
 
 export const STRENGTH_BUILDERS: readonly [string, Builder][] = [
   ['ex_deadlift', deadlift('ex_deadlift', 0.21, 0.31, 0.165, 62)], ['ex_deadlift_trap', deadlift('ex_deadlift_trap', 0.30, 0.33, 0.10, 50)], ['ex_deadlift_side', deadlift('ex_deadlift_side', 0.30, 0.33, 0.08, 48, true)], ['ex_deadlift_kb', deadlift('ex_deadlift_kb', 0.06, 0.37, 0.12, 54)],
-  ['ex_squat_front', squat('ex_squat_front', 'front')], ['ex_squat_rack', squat('ex_squat_rack', 'rack')], ['ex_squat_goblet', squat('ex_squat_goblet', 'goblet')], ['ex_squat_db', squat('ex_squat_db', 'db')], ['ex_squat_sumo', squat('ex_squat_sumo', 'low', { wide: true })],
+  ['ex_squat_front', squat('ex_squat_front', 'front')], ['ex_squat_clean_grip', squat('ex_squat_clean_grip', 'clean')], ['ex_squat_rack', squat('ex_squat_rack', 'rack')], ['ex_squat_goblet', squat('ex_squat_goblet', 'goblet')], ['ex_squat_db', squat('ex_squat_db', 'db')], ['ex_squat_sumo', squat('ex_squat_sumo', 'low', { wide: true })],
   ['ex_squat_box', squat('ex_squat_box', 'out', { box: true })], ['ex_squat_front_box', squat('ex_squat_front_box', 'front', { box: true })], ['ex_squat_goblet_box', squat('ex_squat_goblet_box', 'goblet', { box: true })], ['ex_squat_db_box', squat('ex_squat_db_box', 'db', { box: true })],
   ['ex_curl_hammer', (scene, sk) => repOf(scene, sk, 'ex_curl_hammer', UPPER.curl as RepPair)], ['ex_curl_reverse', (scene, sk) => repOf(scene, sk, 'ex_curl_reverse', UPPER.curl as RepPair)],
   ['ex_bench_press_close', (scene, sk) => repOf(scene, sk, 'ex_bench_press_close', CLOSE_BENCH)],

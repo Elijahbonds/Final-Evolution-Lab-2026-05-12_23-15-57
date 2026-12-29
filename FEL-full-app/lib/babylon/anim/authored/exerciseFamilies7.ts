@@ -112,7 +112,7 @@ const pressBehindNeck: Builder = (scene, sk) => {
 /** ex_bradford_press (standing; ex_bradford_seated on a bench) — the bar racked on the front of the shoulders: pressed just
  *  over the head (the elbows never lock) and down behind the neck, then back over and down to the front. */
 function bradford(name: string, seated: boolean): Builder {
-  const over: Pair = pair(0.0, 0.42, -0.02), back: Pair = pair(-0.20, 0.03, -0.10);
+  const over: Pair = pair(-0.06, 0.48, 0.02), back: Pair = pair(-0.20, 0.03, -0.10);
   const p = (rel: Pair, poles: Pair): Pose => (seated ? seat({ rel, poles }) : { bones: { ...STAND, Spine: [0, 0, 0] }, feet: STANCE, rel, poles, hipsY: 0 });
   const front = p(RACK, bothDir(0.4, -1, 0.3)), top = p(over, bothDir(1, -0.1, 0)), behind = p(back, BAR_BACK_POLES);
   return (scene, sk) => twoKey(scene, sk, name, [[front, 0], [top, 0.7, false], [behind, 1.3], [top, 2.0, false], [front, 2.6]], 3.0);

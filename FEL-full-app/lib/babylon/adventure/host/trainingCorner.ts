@@ -8,7 +8,7 @@ import type { Scene } from '@babylonjs/core';
 import { mountCrowd, type CrowdHandle } from '../../visual/crowd/crowdStands';
 import type { Seat } from '../../visual/crowd/crowdLayout';
 import type { AdventureHost } from './AdventureHost';
-import { Gear, dim, gearMaterial, lin, type Rgb } from './gearGeo';
+import { Gear, dim, gearMaterial, gearName, lin, type Rgb } from './gearGeo';
 import { BENCH, FRAME, TARGET_SPOTS, TRAINING_CORNERS, type TargetPlace } from './targets';
 
 /** Metres: the people come at `near` and go at `far`; a hit of this much damage gets the cheer, this many seconds apart. [TUNE] new */
@@ -74,7 +74,7 @@ export interface TrainingCornerView { sync(dt: number): void; people(): CrowdHan
 
 export function mountTrainingCorner(scene: Scene, host: Pick<AdventureHost, 'bus' | 'player' | 'playerId'>, place: TargetPlace, ground: (x: number, z: number) => number | null): TrainingCornerView {
   const y = (x: number, z: number): number => ground(x, z) ?? 0, bag = TARGET_SPOTS[place][0], at = { x: bag.x, y: y(bag.x, bag.z), z: bag.z };
-  const mesh = buildGear(place, y, at).mesh('show_gear', scene), mat = gearMaterial('show_gear_mat', scene, 0.8);
+  const mesh = buildGear(place, y, at).mesh(gearName(scene, 'show_gear'), scene), mat = gearMaterial('show_gear_mat', scene, 0.8);
   mesh.material = mat; mesh.position.set(at.x, at.y, at.z); mesh.freezeWorldMatrix();
   let crowd: CrowdHandle | null = null, wait = 0;
   const off = host.bus.on('damage', (e) => {
