@@ -32,14 +32,21 @@ SCULPT = {
     'noseWide': {'nose/nose-scale-horiz-incr': .5, 'nose/nose-width3-incr': .6}, 'noseNarrow': {'nose/nose-scale-horiz-decr': .45, 'nose/nose-width1-decr': .4, 'nose/nose-width3-decr': .4},
     'noseRounded': {'nose/nose-point-width-incr': .7, 'nose/nose-volume-incr': .35}, 'noseButton': {'nose/nose-point-up': .6, 'nose/nose-scale-vert-decr': .5, 'nose/nose-curve-concave': .4}, 'noseAquiline': {'nose/nose-hump-incr': .8, 'nose/nose-point-down': .45, 'nose/nose-scale-depth-incr': .3},
     'lipsFull': {'mouth/mouth-lowerlip-volume-incr': .7, 'mouth/mouth-upperlip-volume-incr': .65, 'mouth/mouth-lowerlip-height-incr': .25, 'mouth/mouth-upperlip-height-incr': .25}, 'mouthWide': {'mouth/mouth-scale-horiz-incr': .6}, 'lipsDefined': {'mouth/mouth-cupidsbow-incr': .9, 'mouth/mouth-philtrum-volume-incr': .4},
-    'eyesRound': {'eyes/*-eye-height2-incr': .45, 'eyes/*-eye-height1-incr': .2, 'eyes/*-eye-height3-incr': .2}, 'eyesHooded': {'eyes/*-eye-eyefold-down': .8, 'eyes/*-eye-eyefold-convex': .4}, 'eyesMonolid': {'eyes/*-eye-epicanthus-in': .7, 'eyes/*-eye-eyefold-convex': .8}, 'eyesUpturned': {'eyes/*-eye-corner2-up': .7}, 'eyesDownturned': {'eyes/*-eye-corner2-down': .7},
+    'eyesRound': {'eyes/*-eye-height2-incr': .45, 'eyes/*-eye-height1-incr': .2, 'eyes/*-eye-height3-incr': .2}, 'eyesHooded': {'eyes/*-eye-eyefold-down': .8, 'eyes/*-eye-eyefold-convex': .4}, 'eyesMonolid': {'eyes/*-eye-epicanthus-in': .7, 'eyes/*-eye-eyefold-convex': .8}, 'eyesUpturned': {'eyes/*-eye-corner1-up': 1.35}, 'eyesDownturned': {'eyes/*-eye-corner1-down': 1.2},      # the outer corner, 2.3 mm (3 at the slider's end, faces.ts SHAPE_ENDS); corner2 is the inner one
     'jawWide': {'chin/chin-width-incr': .5, 'chin/chin-bones-incr': .5}, 'chinLong': {'chin/chin-height-incr': .6}, 'chinStrong': {'chin/chin-prominent-incr': .7}, 'cheekbones': {'cheek/*-cheek-bones-incr': .8}, 'cheeksFull': {'cheek/*-cheek-volume-incr': .7}, 'earsLarge': {'ears/*-ear-scale-incr': .4},
+    # asked for by docs/BUILDER-BAR.md: the mouth 4 mm up (at -1 down) between a still nose and a still chin; the upper lip's two peaks 2 mm up and the dip down (at -1 flat); both lips 4 mm less high from the outside in, the seam shut
+    'mouthHigh': {'mouth/mouth-trans-up': .70}, 'lipsBow': {'mouth/mouth-cupidsbow-incr': .8}, 'lipsThin': {'mouth/mouth-upperlip-height-decr': .75, 'mouth/mouth-lowerlip-height-decr': .75, 'mouth/mouth-upperlip-volume-decr': .3, 'mouth/mouth-lowerlip-volume-decr': .3},
 }
+KEEP = {'mouthHigh': lambda c: smoothstep(1.5535, 1.5465, c[:, 1])}      # where a shape stops (places on the reference head): the crease under the nose, 1.553, and all above it stay
 NAMED = [*SEVEN, *SCULPT]
 def sculpted(b):
     """Every named shape on this body: the kit's seven at this head's size, and SCULPT's."""
     k = b.get('head_scale', 1.0); T = lambda t: b['base'].target(t)[b['k2b']]; r = b['targets']['faceLong']; q = T('head/head-rectangular'); m = float((r * q).sum() / (q * q).sum())
-    return {**{n: b['targets'][n] * k for n in SEVEN}, **{n: sum(w * T(t.replace('*', s)) for t, w in d.items() for s in (('l', 'r') if '*' in t else ('',))) * m * k for n, d in SCULPT.items()}}
+    out = {**{n: b['targets'][n] * k for n in SEVEN}, **{n: sum(w * T(t.replace('*', s)) for t, w in d.items() for s in (('l', 'r') if '*' in t else ('',))) * m * k * (KEEP[n](b['c'])[:, None] if n in KEEP else 1) for n, d in SCULPT.items()}}
+    for n in ('eyesUpturned', 'eyesDownturned'):      # the lid slides over the eyeball, it does not press into it
+        for (e, r) in b['eyes']:
+            e = np.asarray(e); v = b['p'] - e; d = np.linalg.norm(v, axis=1); q = v + out[n]; l = np.linalg.norm(q, axis=1); push = np.maximum(0, np.minimum(d, r + .0008) - l) * (d < r + .012); out[n] = out[n] + q / l[:, None] * push[:, None]
+    return out
 def ride(P, skin_P, F, D):
     """How far each point of something worn on the head goes with the skin right under it, for every shape in D: {name: per skin point}."""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
