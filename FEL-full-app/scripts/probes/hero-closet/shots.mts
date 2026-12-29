@@ -28,6 +28,7 @@ const SHOTS: Shot[] = [
   ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
   ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
   ['shoes', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.1, 50, 0.3],
+  ['heel', 'bball_idle_stand@0.2', 'LeftFoot', 0.03, 0.8, 205, 0.22],
   ['arms', 'jumpshot@0.45', 'Spine2', 0.12, 2.1, 30, 0.0],
   ['dunk', 'dunk_finish_tomahawk@0.45', 'Hips', 0.15, 3.4, 40, -0.3],
   ['layup', 'bball_finger_roll@0.5', 'Hips', 0.15, 3.2, -35, -0.1],

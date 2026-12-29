@@ -54,7 +54,7 @@ def zips(g, m, ends, fine):
         G = np.r_[G[:-1], np.array(cg)]; O = np.r_[O[:-1], np.repeat(np.stack([no * (1 if l > 0 or i == 0 else -1) for i, (_, l, _) in enumerate(X)])[None], nc, 0)]; Wg = np.r_[Wg[:-1], np.tile(We, (nc, len(X), 1))]; run_ = np.r_[s[:-1], L + np.linspace(.18, 1, nc) * H]
         if fine: G[:, :10] = gl(G[:, :10].reshape(len(G), -1), .7).reshape(len(G), 10, 3)
         u = np.stack(np.broadcast_arrays(run_[:, None] + .003, v0 + .008 + np.array([x if i < len(X) - (2 if fine else 1) or l > 0 else x for i, (x, l, _) in enumerate(X)])[None]), -1); out.append(grid(G, Wg, u, [z for _, _, z in X], O, skip))
-        if pi == 0:      # the slider rests at the bottom of the left side, its puller hanging
+        if pi == 1:      # the slider rests at the bottom of the left side (the game draws every body mirrored left to right: here that is the right), its puller hanging
             i = 2 if fine else 1; T = P0[i + 1] - P0[i]; T /= np.linalg.norm(T); q = P0[i] - I[i] * .0022
             for c, e, z in ((q + N0[i] * .0012, (.0052, .0068, .0044), METAL), (q + N0[i] * .0064 - T * .0100, (.0028, .0100, .0009), METAL)): out.append(box(c, np.stack([I[i], T, N0[i]]), e, W0[i], z, BAY['slide']))
     return out
@@ -71,8 +71,8 @@ def welts(g, m, fine):
         out.append(grid(P + N * l[..., None], W, np.stack(np.broadcast_arrays(s[:, None] + .004 + pi * .16, w[None] + BAY['welt'] + .010), -1), [RIBS] * len(w), N))
     return out
 def moon(g, m, fine):
-    """FEL's crescent, stitched on over the heart."""
-    c = flat_of(g['panels'][0])(np.array([MOON]))[0]; rd = OnNet(m, 0); n = 15 if fine else 8; a = np.linspace(-1, 1, n) * deg(118) + deg(205); R = .0135; q = np.linspace(-1, 1, n); wide = .0088 * np.cos(q * math.pi / 2) ** .8 + .0002; d_ = np.stack([np.cos(a), np.sin(a)], 1)
+    """FEL's crescent, stitched on over the heart (which the game's mirrored bodies have on the other side)."""
+    c = flat_of(g['panels'][1])(np.array([MOON]))[0]; rd = OnNet(m, 1); n = 15 if fine else 8; a = np.linspace(-1, 1, n) * deg(118) + deg(205); R = .0135; q = np.linspace(-1, 1, n); wide = .0088 * np.cos(q * math.pi / 2) ** .8 + .0002; d_ = np.stack([-np.cos(a), np.sin(a)], 1)
     cols = [(R, -.0004), (R - .0005, .0014)] + [(None, .0014), (None, -.0004)]; r = np.stack([np.full(n, R), R - np.minimum(.0006, wide * .3), R - np.maximum(wide - .0006, wide * .7), R - wide], 1); U = c + d_[:, None] * r[..., None]; P, N, W = (v.reshape(n, 4, -1) for v in rd(U.reshape(-1, 2))); l = np.array([-.0006, .0014, .0014, -.0006]) * (1 if fine else 1.6); return grid(P + N * l[None, :, None], W, d_[:, None] * r[..., None] + BAY['moon'], [CORD] * 4, N)
 def worn_trousers(d, who):
     """The tailored trousers, when they are made: the hem hangs outside their waistband."""

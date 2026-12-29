@@ -116,14 +116,14 @@ def weights(P):
     """The shoe bends at the ball of the foot with the toes; the padded collar gives a little with the shin."""
     W = np.zeros((len(P), 22)); f = smoothstep(.095, .140, P[:, 2]) * smoothstep(.080, .050, P[:, 1]); s = .30 * smoothstep(.080, .115, P[:, 1]) * smoothstep(.075, .045, P[:, 2]); W[:, B['LeftToeBase']] = f; W[:, B['LeftLeg']] = s * (1 - f); W[:, B['LeftFoot']] = 1 - W.sum(1); return W
 def pair(lod):
-    """Both shoes and both socks: the right shoe is the left in a mirror, its lettering turned back."""
+    """Both shoes and both socks: the right shoe is the left in a mirror. The game draws every body mirrored left to right (hero-one/build.py), so the lettering is written reversed on both."""
     M = court(lod); out = []
     for right in (False, True):
         for nm, g in M.items():
             p, n, W, uv, F = g['P'].copy(), g['N'].copy(), weights(g['P']), uv_of(nm, g['U']), g['F']
             if right:
                 p[:, 0] *= -1; n[:, 0] *= -1; W = W[:, SWAP]; F = F[:, ::-1]
-                if nm in ('tongue', 'tab'): uv[:, 0] = 2 * SLOT[nm][0] + SLOT[nm][2] - uv[:, 0]
+            elif nm in ('tongue', 'tab'): uv[:, 0] = 2 * SLOT[nm][0] + SLOT[nm][2] - uv[:, 0]
             out.append(dict(p=p, n=n, W=W, uv=uv, idx=F, z=np.full(len(p), ZONE[nm])))
     x, y, w, h = SLOT['sock']
     for s in free_sock(lod):
