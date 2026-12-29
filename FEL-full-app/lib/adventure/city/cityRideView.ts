@@ -16,6 +16,7 @@ import { Geo } from './cityView';
 import { rackPieceOf, rideTop, rideUi, mayRide, RACK_RING_R, type BikeRack, type Ride, type RideHere } from './cityVehicles';
 import { errandBoxes, errandPieceOf, ERRAND_RING_R, type ErrandPlace } from './cityErrands';
 import type { Building } from './cityBlocks';
+import { rampRun, type TravelPiece } from '@/lib/adventure/travel/templates';   // lane/travel: the kickers, in the racks' own near mesh
 
 /** A ring shows while it is the nearest within this many metres. [TUNE] */
 export const RING_SHOW_M = 10;
@@ -52,17 +53,33 @@ export function rackBoxes(r: BikeRack): Building[] {
   return out;
 }
 
+/** lane/travel: a kicker as faces: the slope with a light band at the lip, the back and the two sides (vertex colour). */
+function kickerFaces(g: Geo, p: TravelPiece): void {
+  const { axis, up } = rampRun(p), L = p.length / 2, W = p.width / 2, H = p.rise ?? 0;
+  const at = (s: number, w: number, y: number): number[] => (axis === 'z' ? [p.at[0] - w * up, p.at[1] + y, p.at[2] + s * up] : [p.at[0] + s * up, p.at[1] + y, p.at[2] + w * up]);
+  const dir = (s: number, w: number, y: number): [number, number, number] => (axis === 'z' ? [-w * up, y, s * up] : [s * up, y, w * up]);
+  const k = Math.hypot(H, p.length), slope = dir(-H / k, 0, p.length / k), M = L - 0.5, HM = H * (M + L) / p.length;
+  const wood = '#B98B5A', lip = '#FACC15', side = '#5B4A3A', e = 0.01;
+  g.quad([at(-L, -W, e), at(M, -W, HM), at(M, W, HM), at(-L, W, e)], slope, wood);
+  g.quad([at(M, -W, HM), at(L, -W, H), at(L, W, H), at(M, W, HM)], slope, lip);
+  g.quad([at(L, W, 0), at(L, W, H), at(L, -W, H), at(L, -W, 0)], dir(1, 0, 0), side);
+  g.quad([at(-L, W, 0), at(-L, W, 0), at(L, W, H), at(L, W, 0)], dir(0, 1, 0), side);
+  g.quad([at(L, -W, 0), at(L, -W, H), at(-L, -W, 0), at(-L, -W, 0)], dir(0, -1, 0), side);
+}
+export const rampPieceOf = (p: Pick<TravelPiece, 'at'>): [number, number] => rackPieceOf({ x: p.at[0], z: p.at[2] });
+
 /** The near mesh's geometry for these racks and places (pure; the budget test counts it). */
-export function rideNearGeometry(racks: readonly BikeRack[], places: readonly ErrandPlace[]): Geo {
+export function rideNearGeometry(racks: readonly BikeRack[], places: readonly ErrandPlace[], ramps: readonly TravelPiece[] = []): Geo {
   const g = new Geo();
   for (const b of [...racks.flatMap(rackBoxes), ...places.flatMap(errandBoxes)]) g.box(b);
+  for (const p of ramps) kickerFaces(g, p);   // lane/travel
   return g;
 }
 /** The racks and places on near pieces for a player at (x, z) on a tier (the view's rule; the budget test reads it too). */
-export function rideNearAt(racks: readonly BikeRack[], places: readonly ErrandPlace[], x: number, z: number, tier: string): { racks: BikeRack[]; places: ErrandPlace[] } {
+export function rideNearAt(racks: readonly BikeRack[], places: readonly ErrandPlace[], x: number, z: number, tier: string, ramps: readonly TravelPiece[] = []): { racks: BikeRack[]; places: ErrandPlace[]; ramps: TravelPiece[] } {
   const tiers = cityTiersAround(x, z, ringsFor(tier));
   const near = ([k, r]: [number, number]) => (tiers.get(cellKey(k, r)) ?? 'far') !== 'far';
-  return { racks: racks.filter((q) => near(rackPieceOf(q))), places: places.filter((p) => near(errandPieceOf(p))) };
+  return { racks: racks.filter((q) => near(rackPieceOf(q))), places: places.filter((p) => near(errandPieceOf(p))), ramps: ramps.filter((p) => near(rampPieceOf(p))) };
 }
 
 /** The ridden vehicle's geometry, in the rider's local frame (+z forward, the ground at y 0). Pure. */
@@ -115,7 +132,7 @@ export interface RideView {
   dispose(): void;
 }
 
-export interface RideViewOpts { tier: string; streamOn: boolean; racks: readonly BikeRack[]; places: readonly ErrandPlace[]; rider: Rider | null; vehicles: boolean }
+export interface RideViewOpts { tier: string; streamOn: boolean; racks: readonly BikeRack[]; places: readonly ErrandPlace[]; rider: Rider | null; vehicles: boolean; /** lane/travel */ ramps?: readonly TravelPiece[] }
 
 const CLIP: Readonly<Record<Exclude<Ride, 'none'>, string>> = { bike: 'prop_bike_rider', board: 'board_ride_idle' };
 /** On the board the rider stands on the deck. [TUNE] */
@@ -125,7 +142,8 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
   const mat = new StandardMaterial('city_ride_mat', scene);
   mat.specularColor = new Color3(0.04, 0.04, 0.04);
   let mesh: Mesh | null = null, nearKey = '', tris = 0, centre: CityCell | null = null, on = true, shown: string | null = null;
-  let near: { racks: BikeRack[]; places: ErrandPlace[] } = { racks: [], places: [] };
+  const allRamps = o.ramps ?? [];
+  let near: { racks: BikeRack[]; places: ErrandPlace[]; ramps: TravelPiece[] } = { racks: [], places: [], ramps: [] };
 
   // the rings (one at a time)
   const rings = new Map<string, InstancedMesh>();
@@ -141,11 +159,11 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
   for (const p of o.places) addRing(p.id, p.ring, ERRAND_RING_R);
 
   const build = (): void => {
-    const key = [...near.racks.map((r) => r.id), ...near.places.map((p) => p.id)].join(',');
+    const key = [...near.racks.map((r) => r.id), ...near.places.map((p) => p.id), ...near.ramps.map((p) => p.id)].join(',');
     if (key === nearKey) return;
     nearKey = key;
     mesh?.dispose(); mesh = null; tris = 0;
-    const g = rideNearGeometry(near.racks, near.places);
+    const g = rideNearGeometry(near.racks, near.places, near.ramps);
     if (g.empty) return;
     const m = g.mesh('city_ride_near', scene);
     m.parent = parent; m.isPickable = false; m.material = mat; m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true; m.setEnabled(on);
@@ -187,9 +205,9 @@ export function mountRideView(scene: Scene, parent: TransformNode, o: RideViewOp
       last = { x, z };
       const r = on ? nearestRing(x, z) : null;
       if (r !== shown) { if (shown) rings.get(shown)?.setEnabled(false); shown = r; if (r) rings.get(r)?.setEnabled(true); }
-      if (!o.streamOn) { if (!centre) { centre = [0, 0]; near = { racks: [...o.racks], places: [...o.places] }; build(); } return; }
+      if (!o.streamOn) { if (!centre) { centre = [0, 0]; near = { racks: [...o.racks], places: [...o.places], ramps: [...allRamps] }; build(); } return; }
       const c = streamCentre(centre, x, z);
-      if (!centre || c[0] !== centre[0] || c[1] !== centre[1]) { centre = c; near = rideNearAt(o.racks, o.places, x, z, o.tier); build(); }
+      if (!centre || c[0] !== centre[0] || c[1] !== centre[1]) { centre = c; near = rideNearAt(o.racks, o.places, x, z, o.tier, allRamps); build(); }
     },
     frame(_dt, x, z, here) {
       if (!o.vehicles) return;

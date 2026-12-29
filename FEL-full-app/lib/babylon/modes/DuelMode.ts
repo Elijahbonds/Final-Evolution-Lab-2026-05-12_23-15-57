@@ -22,6 +22,7 @@
 // not picked twice; the round clock and the edge call have their own HUD fields; the score pays ring-outs and guard
 // impacts; and the per-frame and per-press garbage is gone. Pure rules: ./duelRules.ts.
 
+import { SwingFeed } from '../combat/strikeReads';   // lane/fight-moves
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { mountPostureLayer } from '../anim/PostureLayer';
 type PostureHandle = ReturnType<typeof mountPostureLayer>;
@@ -46,7 +47,7 @@ import { CombatMovement } from '../core/CombatMovement';
 import { XButtonReader, LAUNCH_AIR_SEC, launchHeight } from '../core/StormCombat';
 import { FOCUS, FocusMeter } from '../core/MatrixFocus';   // phase 8: bullet time on R2, a clock per rig
 import { StringBook, type StickDir, type StrikeBtn } from '../core/HordeDynamics';   // phase 4   // combat pass phase 3: X = tap dash / double = chakra dash / hold = guard, the same reader the Storm modes use
-import { CombatAnimTree } from '../anim/combatTree';
+import { CombatAnimTree, FloorLatch, REEL_CLIP, REEL_SEC } from '../anim/combatTree';
 import { applyInertialBlend } from '../anim/inertialize';   // SWITCH-ON
 import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
 import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
@@ -79,6 +80,7 @@ import {
 // MOVEMENT PLAY P7 (2026-09-25): the body's own strikes, guard, slips and steps — behind its flag until the live probe
 // measures 0 misfires (bodyFightFlags; READY says "coming" meanwhile)
 import { MOVES as HORDE_MOVES } from '../core/HordeDynamics';
+import { evadeWay, modeDodgesOn, modeStrikesOn } from '../combat/modeForms';   // lane/fight-moves
 import type { DefenseAction } from '../core/DefenseSystem';
 import type { AttackDef } from '../core/FightCore';
 import {
@@ -215,10 +217,12 @@ export const DuelMode: ModeDefinition = (() => {
     ctx.juice.hitStop(60); ctx.juice.shake(0.14, 160); ctx.juice.flash('#FFD700', 140);
     console.info('[DUEL-JUICE] match punch');
   }
+  const meFloor = new FloorLatch(), foeFloor = new FloorLatch();   // ANIM-WIRING: a parry staggers, a guard break floors
   let meHitBy: 'light' | 'medium' | 'heavy' | 'finisher' | null = null;
   let foeHitBy: 'light' | 'medium' | 'heavy' | 'finisher' | null = null;
   // IMPROVE (2026-10-06): a hit-react timer PER fighter — the one shared `hitT` let a hit on one fighter cut the other's
   // reaction short (and a stale one ran on into the next hit)
+  let meHitClip: string | undefined, foeHitClip: string | undefined;   // ANIM-WIRING: the reel, when the blow was turned away
   let meHitT = 0, foeHitT = 0;
   // IMPROVE (2026-10-06): the one-beat guard flashes, per fighter, SET when the defence lands (they were hard-coded false,
   // so the mode's signature guard impact had no body reaction at all)
@@ -481,7 +485,7 @@ export const DuelMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'GUARD BREAK!' : 'GUARD SHATTERED!');
         break;
       case 'parried':
-        beatParry(!mine);   // IMPROVE (2026-10-06): the defender's parry plays
+        beatParry(!mine); hitReact(mine, 'medium', REEL_SEC, REEL_CLIP);   // IMPROVE (2026-10-06): the defender's parry plays
         if (!mine) focus.gain(FOCUS.dodgeGain);   // phase 8: a read refills Focus
         SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });
         // A PARRY IS THE NEAR MISS. Reach decides this fight, so reading a swing and answering it is the
@@ -491,7 +495,7 @@ export const DuelMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'PARRIED!' : 'PERFECT PARRY!');
         break;
       case 'guardImpacted':
-        beatGuardImpact(!mine);   // IMPROVE (2026-10-06): the defender's guard impact plays
+        beatGuardImpact(!mine); hitReact(mine, 'heavy', REEL_SEC, REEL_CLIP);   // IMPROVE (2026-10-06): the defender's guard impact plays
         if (!mine) { focus.gain(FOCUS.dodgeGain); guardImpacts++; }   // phase 8: a read refills Focus; IMPROVE (2026-10-06): and the score pays it
         // THE Duel skill: unmistakable stinger + flash + camera beat
         SoundKit.play('impact', { pitch: 2.1, volume: 0.7 });   // the GI stinger is the one sound; the feel thud is replaced by the latched hit-stop + shake
@@ -568,8 +572,8 @@ export const DuelMode: ModeDefinition = (() => {
     if (me) { giFlash = DUEL.impactSec; meAnim.clearBeat('guard_impact'); } else { foeGiFlash = DUEL.impactSec; foeAnim.clearBeat('guard_impact'); }
   }
   /** IMPROVE (2026-10-06): a hit reaction on ONE fighter's own timer. */
-  function hitReact(me: boolean, w: CombatMove['weight']): void {
-    if (me) { meHitBy = w; meHitT = DUEL.reactSec; } else { foeHitBy = w; foeHitT = DUEL.reactSec; }
+  function hitReact(me: boolean, w: CombatMove['weight'], sec: number = DUEL.reactSec, clip?: string): void {
+    if (me) { meHitBy = w; meHitT = sec; meHitClip = clip; } else { foeHitBy = w; foeHitT = sec; foeHitClip = clip; }
   }
   function tickBeats(dt: number): void {
     meHitT = Math.max(0, meHitT - dt); if (meHitT === 0) meHitBy = null;
@@ -719,26 +723,30 @@ export const DuelMode: ModeDefinition = (() => {
     bio.speed01 = Math.min(1, Math.hypot(mv.vel.x, mv.vel.z) / 6.4); bio.strafe = strafeAxis(mv.vel, yaw); bio.approach = combatApproach(closing);
     bio.striking = str.current?.move.weight ?? null; bio.windingUp = false;
     bio.blocking = df.blocking; bio.parrying = parrying; bio.guardImpact = impact;
-    bio.hitBy = hb; bio.down = st.staggerSec > 0.8; bio.out = st.hp <= 0;
+    bio.hitBy = hb; bio.down = (st === meState ? meFloor : foeFloor).read(st.staggerSec); bio.out = st.hp <= 0;
     bio.rising = false; bio.dodging = false; bio.celebrating = celebrating; bio.engaged = phase === 'fighting';
   }
 
   /** The animation trees and the posture bios, in EVERY phase (IMPROVE 2026-10-06): the round's end goes through the trees
    *  — the loser's ko holds the floor, the winner celebrates — and each fighter's parry / guard impact flash reaches them. */
+  const meSwing = new SwingFeed(), foeSwing = new SwingFeed();
   function animate(dt: number): void {
+    const gap = modeStrikesOn() ? Vector3.Distance(player.root.position, rival.root.position) : undefined;   // lane/fight-moves (combat.modeStrikesV1): a blow is drawn in to where it touches
     const verdict = phase === 'roundOver' || phase === 'matchOver';
     meAnim.update({
-      speed01: meMove.vel.length() / 6.4, dashing: false, hasWeapon: myWeapon !== 'fists',
-      striking: meStrike.current?.move.weight ?? null,
+      speed01: meMove.vel.length() / 6.4, dashing: modeDodgesOn() && meMove.dashing, evadeWay: evadeWay(meMove.vel.x, meMove.vel.z, player.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves (combat.modeDodgesV1): the dash is seen
+      hasWeapon: myWeapon !== 'fists',
+      striking: meStrike.current?.move.weight ?? null, ...meSwing.read(meStrike.current, gap, foeAnim.drawnInM),   // lane/fight-moves: which strike it is
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
-      hitBy: meHitBy, down: meState.staggerSec > 0.8, out: meState.hp <= 0 || meOut, ulting: false,
+      hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0 || meOut, ulting: false,
       celebrating: verdict && foeOut,
     });
     foeAnim.update({
-      speed01: foeMove.vel.length() / 6.4, dashing: false, hasWeapon: foeWeapon !== 'fists',
-      striking: foeStrike.current?.move.weight ?? null,
+      speed01: foeMove.vel.length() / 6.4, dashing: modeDodgesOn() && foeMove.dashing, evadeWay: evadeWay(foeMove.vel.x, foeMove.vel.z, rival.root.rotation.y), evadeSec: CombatMovement.DASH_SEC,   // lane/fight-moves (combat.modeDodgesV1): the dash is seen
+      hasWeapon: foeWeapon !== 'fists',
+      striking: foeStrike.current?.move.weight ?? null, ...foeSwing.read(foeStrike.current, gap, meAnim.drawnInM),
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
-      hitBy: foeHitBy, down: foeState.staggerSec > 0.8, out: foeState.hp <= 0 || foeOut, ulting: false,
+      hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0 || foeOut, ulting: false,
       celebrating: verdict && meOut,
     });
     // the posture bios, resolved in each fighter's OWN frame so a backstep and a circle read differently
@@ -899,6 +907,7 @@ export const DuelMode: ModeDefinition = (() => {
       meMove.moveMode = 'eightWay'; foeMove.moveMode = 'eightWay';
       meMove.lockTarget = rival.root.position; foeMove.lockTarget = player.root.position;
       meDef = new DefenseController(); foeDef = new DefenseController();
+      applyInertialBlend(rival.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
       meAnim = new CombatAnimTree(player.animator); foeAnim = new CombatAnimTree(rival.animator);
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // SWITCH-ON (2026-11-10): AF-1's inertial transitions, as on its siblings karate VS and showdown (the knob's off value leaves the duel linear)
       // GUARD is the exertion signal here, the same reading karate_vs uses: a fighter whose guard is gone

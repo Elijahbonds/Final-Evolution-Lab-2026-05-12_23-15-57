@@ -92,7 +92,7 @@ import { METER_WGSL_ON } from '@/lib/babylon/visual/ShotMeter3D';
 import { SHADOW_BAKE_AT_START } from '@/lib/babylon/scene/ShadowCache';
 import { CAM_LEAD_EASE_SEC, CAM_LEAD_FULL_MPS, HOOPS_CAM_LEAD_EASE } from '@/lib/babylon/core/CameraDirector';   // gameplay-clean P2 #10
 import { PLANT_ENGAGE_SEC, PLANT_RELEASE_SEC, PLANT_REPLANT_EASE_ON, PLANT_SEATED_OFF_ON } from '@/lib/babylon/anim/FootPlanting';   // gameplay-clean P3 / P4 / P5
-import { FADE_HOLD_ENDED_ON } from '@/lib/babylon/anim/CharacterAnimator';   // gameplay-clean P5
+import { FADE_HOLD_ENDED_ON, FADE_KEEP_ALL_ON } from '@/lib/babylon/anim/CharacterAnimator';   // gameplay-clean P5
 import { CARRY_PUSHED_BOUNCE_ON } from '@/lib/babylon/anim/ballCarry';   // gameplay-clean P6
 import { HIP_YAW_FOLD_ON } from '@/lib/babylon/anim/PostureLayer';   // gameplay-clean P3
 import { ANIM_INERTIAL_ON, ANIM_INERTIAL_MATCH_VEL_ON, ANIM_INERTIAL_MIN_HALF_LIFE_SEC, ANIM_INERTIAL_ALL_BONES_ON, ANIM_INERTIAL_MODES_ON, ANIM_INERTIAL_ENDED_HOLD_ON, ANIM_INERTIAL_FOOTBALL_ON, ANIM_INERTIAL_SURF_ON, ANIM_INERTIAL_TWIN_LINEAR_ON, ANIM_INERTIAL_HIPS_POS_ON } from '@/lib/babylon/anim/inertialize';   // switch-on; gameplay-clean-7
@@ -211,6 +211,7 @@ describe('the feel knob catalogue', () => {
     expect(def('anim.plantReplantEase')).toBe(PLANT_REPLANT_EASE_ON);
     expect(def('anim.plantSeatedOff')).toBe(PLANT_SEATED_OFF_ON);
     expect(def('anim.fadeHoldEnded')).toBe(FADE_HOLD_ENDED_ON);
+    expect(def('anim.fadeKeepAll')).toBe(FADE_KEEP_ALL_ON);
     expect(def('anim.carryPushedBounce')).toBe(CARRY_PUSHED_BOUNCE_ON);
     // switch-on (2026-11-10)
     expect(def('anim.inertial')).toBe(ANIM_INERTIAL_ON);
@@ -1154,6 +1155,13 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
+  it('lane/ch2-light: the fight light and the see-through post and fence are two switches of Chapter 2, constants in their files, on (a repair: the fights went black on a computer)', () => {
+    for (const [id, file, name] of [['story.ch2FightLight', 'lib/babylon/adventure/world/ch2/fightLight.ts', 'STORY_CH2_FIGHT_LIGHT'], ['story.seeThrough', 'lib/babylon/adventure/host/seeThrough.ts', 'STORY_SEE_THROUGH']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!; expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Story · chapter 2']); expect(k.label, id).not.toMatch(/'/); expect(k.source, id).toBe(`${file} ${name}`);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = 1;`)); expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
     const MODELS_C: ReadonlyArray<readonly [string, string, string]> = [
       ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],
@@ -1310,6 +1318,19 @@ describe('the feel knob catalogue', () => {
   it('lane/fight-b: the horde rig that stands up again is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('combat.hordeStandUp')!; const [file, name] = k.source.split(' ');
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/fight-moves: the fight on the Adventure body is registered beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.fightBodyV1')!; const [file, name] = k.source.split(' ');
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    for (const id of ['combat.dodgeFormsV1', 'combat.strikeFormsV1', 'combat.stickStrikesV1']) {   // new feel, on: the owner approved it from the films, 2026-12-28
+      const d = FEEL_KNOB_BY_ID.get(id)!, [df, dn] = d.source.split(' ');
+      expect([d.def, d.min, d.max, d.step], id).toEqual([1, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
+    }
+    for (const id of ['combat.faceFoeV1', 'combat.strikeSyncV1']) {   // on, with a way off
+      const f = FEEL_KNOB_BY_ID.get(id)!, [ff, fn] = f.source.split(' ');
+      expect([f.def, f.min, f.max, f.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(ff, 'utf8')).toContain(`export const ${fn} = ${f.def};`);
+    }
   });
 
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {
@@ -1473,11 +1494,18 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
-    expect(FEEL_KNOBS.filter((x) => x.group === 'Library · demo').map((x) => x.id)).toEqual(['library.musclesLit']);
+    expect(FEEL_KNOBS.filter((x) => x.group === 'Library · demo').map((x) => x.id)).toEqual(['library.musclesLit', 'library.heldGear']);   // (lane/workout-moves added the gear in the hands)
     // appended after the Closet block: nothing that was pinned by its place moved
     const ids = FEEL_KNOBS.map((x) => x.id);
     expect(ids.indexOf('library.musclesLit')).toBeGreaterThan(ids.indexOf('closet.tailored'));
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('the gear in an exercise demo\'s hands ships 0 until the owner has seen the film, beside its constant (lane/workout-moves)', () => {
+    const k = FEEL_KNOB_BY_ID.get('library.heldGear')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Library · demo']);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
   it('the foot planter\'s floor rule ships 0, beside its constant, in its own block right after the library demo', () => {
@@ -1538,5 +1566,21 @@ describe('the feel knob catalogue', () => {
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
+  });
+
+  it('the lock-on and the crowds (lane/lock-swarm): seven rows, all ship 0 beside their constants, in their own group', () => {
+    const rows = FEEL_KNOBS.filter((x) => x.group === 'Combat · lock and crowds');
+    expect(rows.map((x) => x.id)).toEqual(['combat.lockAim', 'combat.lockCam', 'combat.lockFeet', 'combat.swarm', 'combat.swarmRoles', 'combat.edgeWarn', 'combat.hordeTurns']);
+    for (const k of rows) {
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual([0, 0, 1, 1]);
+      expect(k.label + k.hint, k.id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+  it('magic and strikes ship 1 (owner, 2026-12-28), the fight modes 0, the amount 1, each beside its constant, in one group (lane/magic-fx)', () => {
+    const rows = FEEL_KNOBS.filter((x) => x.group === 'Magic · effects');
+    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 1], ['fx.hitsOne', 1], ['fx.fightOne', 0], ['fx.amount', 1]]);
+    for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
   });
 });

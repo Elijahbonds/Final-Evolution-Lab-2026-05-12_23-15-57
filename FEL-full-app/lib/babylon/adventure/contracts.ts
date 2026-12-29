@@ -98,6 +98,8 @@ export interface MoveInput {
   dashHeld: boolean;
   attackLight: boolean;
   attackHeavy: boolean;
+  /** lane/open-fire: the heavy button held (the drive's ultimate is a hold). Optional like `interactHeld`; absent reads as "just the press". */
+  attackHeavyHeld?: boolean;
   /** Toggle lock-on. */
   lock: boolean;
   /** Guard; a press inside the parry window is a parry. */
@@ -689,6 +691,8 @@ export interface AdventureWorld {
   clear(a: Vec3, b: Vec3): boolean;
   /** v2 (A1's request): the world's sides on the ground plane, for flight's edge steering. Absent = unbounded. */
   bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
+  /** lane/travel: (x, z) is ground nobody may stand on (the sea, the hills behind the city). Absent = none. Read by `flow` movement. */
+  edge?(x: number, z: number): boolean;
 }
 
 /** What a system gets each fixed step. */
