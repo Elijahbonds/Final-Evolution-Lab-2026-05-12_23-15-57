@@ -11,12 +11,16 @@
  * It is owner-only. The route that mounts it 404s outside `next dev`, and nothing on any player route imports it.
  */
 
-import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, type Scene } from '@babylonjs/core';
+import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { FLEET, type AgentDef, type AgentPost } from '@/lib/agents/fleet';
 import { STATE_COLOUR, agentLineOf, agentStateOf, tally, type AgentFacts, type AgentState } from '@/lib/agents/agentState';
 import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
+import { ageLabel, displayNameOf } from '@/lib/agents/agentDisplayNames';
+import { TAG_H, TAG_W, nameTagScale } from './agentNameTag';
+import { buildFelAgentBody, type FelAgentBody } from './agentFelBody';
+import { felBodyKindFor, type FelLod } from './agentFelLod';
 
 /**
  * The nameplate's size in metres and in pixels.
@@ -27,15 +31,15 @@ import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from
  * it. The texture itself was perfect — canvas pixels, upload size and `isReady` all checked out — which is what made
  * it worth measuring rather than guessing. `protoScene.ts`'s own signs are 512 x 128 for the same reason. [TUNE]
  */
-const PLATE_W = 2.2, PLATE_H = 0.55, PLATE_PX_W = 1024, PLATE_PX_H = 256;
+const PLATE_W = TAG_W, PLATE_H = TAG_H, PLATE_PX_W = 1024, PLATE_PX_H = 256;
 /** How high a plate floats above the agent's head (m). [TUNE] */
-const PLATE_Y = 2.22;
+const PLATE_Y = 2.42;
 
 /** One agent's standing in the yard: its roster row, where it stands, and what git says it is doing. */
 /** A nameplate and the hook that repaints it, so a state change does not rebuild the yard. */
 interface PlateHandle {
   readonly mesh: Mesh;
-  repaint(name: string, line: string, stateHex: string): void;
+  repaint(name: string, line: string, stateHex: string, age?: string): void;
 }
 
 export interface YardMember {
@@ -45,6 +49,12 @@ export interface YardMember {
   state: AgentState;
   line: string;
   readonly body: AgentBody;
+  /** Its place in the roster, which picks hero-one or cast-one. */
+  readonly index: number;
+  /** The FEL body once it has loaded; null while the simple figure stands (and for good if the model fails). */
+  fel: FelAgentBody | null;
+  /** Epoch ms of its newest commit, for the tag's corner. */
+  lastCommitMs: number | undefined;
 }
 
 /** What a refresh changed, for the readout beside the canvas. */
@@ -73,6 +83,10 @@ export interface YardHandle {
    * one — a lane that appears or goes quiet changes the ranks, which is a rebuild. The caller compares this.
    */
   readonly rosterKey: string;
+  /** Resolves when every agent's FEL body has loaded or failed; the probe waits on it before a screenshot. */
+  readonly felReady: Promise<void>;
+  /** The detail level each agent's FEL body draws now (null: the simple figure stands). */
+  felLods(): (FelLod | null)[];
   /**
    * Re-read a newer survey onto the bodies already standing: posture, lamp, tint and plate, with no mesh rebuilt and
    * the camera left exactly where you put it. Only valid while `rosterKey` still matches the new survey.
@@ -134,14 +148,14 @@ function ground(scene: Scene, parent: TransformNode): Mesh[] {
   return made;
 }
 
-function plate(scene: Scene, key: string, name: string, line: string, stateHex: string): PlateHandle {
+function plate(scene: Scene, key: string, name: string, line: string, stateHex: string, age = ''): PlateHandle {
   const tex = new DynamicTexture(
     `${AGENT_MESH}plate_${key}`, { width: PLATE_PX_W, height: PLATE_PX_H }, scene,
     false,                              // no mipmaps …
     Texture.BILINEAR_SAMPLINGMODE,      // … so say so in the sampling mode too, or the texture is incomplete
   );
   const c = tex.getContext() as CanvasRenderingContext2D;
-  const paint = (nm: string, ln: string, hex: string) => {
+  const paint = (nm: string, ln: string, hex: string, ag = '') => {
   c.clearRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = '#100e14';                       // opaque: a translucent plate washed out against the sky
   c.fillRect(0, 0, PLATE_PX_W, PLATE_PX_H);
@@ -155,13 +169,21 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   c.fillStyle = '#b9b2c2';
   c.font = '52px sans-serif';
   c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
+  if (ag) {
+    // the age of its newest commit, small in the top-right corner
+    c.fillStyle = '#d6d0de';
+    c.font = 'bold 46px sans-serif';
+    c.textAlign = 'right';
+    c.fillText(ag, PLATE_PX_W - 22, 18);
+    c.textAlign = 'left';
+  }
   // the order and the flags that protoScene.ts's own signs use, and they render: update FIRST, then say it has no
   // alpha, and do NOT hand the same texture in as an opacity map. An earlier draft did both of those and every plate
   // came out a solid white rectangle with no text on it at all.
   tex.update();
   tex.hasAlpha = false;
   };
-  paint(name, line, stateHex);
+  paint(name, line, stateHex, age);
 
   const mat = new StandardMaterial(`${AGENT_MESH}platemat_${key}`, scene);
   mat.emissiveTexture = tex;
@@ -196,7 +218,9 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
   const members: YardMember[] = [];
   const plates = new Map<string, PlateHandle>();
   const extra: Mesh[] = [...ground(scene, root)];
+  let index = -1;
   for (const { def, facts } of roster) {
+    index += 1;
     const station = stations.get(def.id);
     if (!station) continue;                       // laid out nowhere: never guess a place
     const state = agentStateOf(def, facts, now);
@@ -206,13 +230,45 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
       at: stationAt(station.at), yaw: station.yaw, state,
     });
     body.root.parent = root;
-    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), def.name, line, STATE_COLOUR[state]);
+    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), displayNameOf(def), line, STATE_COLOUR[state], ageLabel(facts?.lastCommitMs, now));
     p.mesh.parent = body.root;
     p.mesh.position.set(0, PLATE_Y, 0);
     extra.push(p.mesh);
-    members.push({ def, station, state, line, body });
+    members.push({ def, station, state, line, body, index, fel: null, lastCommitMs: facts?.lastCommitMs });
     plates.set(def.id, p);
   }
+
+  // NAME TAGS READABLE FROM THE RAISED CAMERA: each tag grows with its distance from the camera.
+  const tagObs = scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const eye = cam.globalPosition;
+    for (const m of members) {
+      const q = plates.get(m.def.id)?.mesh;
+      if (!q) continue;
+      const k = nameTagScale(Vector3.Distance(eye, q.getAbsolutePosition()));
+      q.scaling.set(k, k, 1);
+    }
+  });
+
+  // FEL BODIES: loaded after the yard stands; the simple figure stays until its body is ready, and stays if it fails.
+  let disposed = false;
+  const felObs = scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const eye = cam.globalPosition;
+    for (const m of members) if (m.fel) m.fel.updateLod(Vector3.Distance(eye, m.body.root.getAbsolutePosition()));
+  });
+  const felReady = Promise.all(members.map(async (m) => {
+    const fel = await buildFelAgentBody(scene, m.body.root, { id: m.def.id, kind: felBodyKindFor(m.index), state: m.state }).catch(() => null);
+    if (!fel) return;
+    if (disposed) { fel.dispose(); return; }
+    m.fel = fel;
+    fel.state = m.state;
+    // the simple figure is the first of the body's two meshes (the desk is the second): hidden, not disposed
+    const figure = m.body.meshes[0];
+    if (figure) figure.setEnabled(false);
+  })).then(() => undefined);
 
   const counts = tally(members.map((m) => m.state));
   // a raised oblique from the yard's south-west corner: every rank in one frame, plates legible, not edge-on
@@ -230,11 +286,16 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     look,
     closeLook,
     members,
-    draws: members.reduce((n, m) => n + m.body.draws, 0) + extra.length,
+    // a FEL body replaces the simple figure's draw with its own parts' draws
+    get draws() {
+      return members.reduce((n, m) => n + (m.fel ? m.body.draws - 1 + m.fel.draws : m.body.draws), 0) + extra.length;
+    },
     counts,
     entry: yardEntry(),
     gate: yardGate(),
     rosterKey: rosterKeyOf(survey),
+    felReady,
+    felLods() { return members.map((m) => (m.fel ? m.fel.lod : null)); },
     /**
      * A newer survey onto the bodies already standing. Nothing is rebuilt: each body takes its new state (which
      * re-poses it, re-tints its lamp, and stops its per-frame work again if the new state is a frozen one) and its
@@ -256,13 +317,18 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
           m.body.state = state;
         }
         m.state = state;
+        if (m.fel) m.fel.state = state;
         m.line = line;
-        plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state]);
+        m.lastCommitMs = facts?.lastCommitMs;
+        plates.get(m.def.id)?.repaint(displayNameOf(m.def), line, STATE_COLOUR[state], ageLabel(facts?.lastCommitMs, at));
       }
       return { counts: tally(members.map((x) => x.state)), members, moved };
     },
     dispose() {
-      for (const m of members) m.body.dispose();
+      disposed = true;
+      scene.onBeforeRenderObservable.remove(tagObs);
+      scene.onBeforeRenderObservable.remove(felObs);
+      for (const m of members) { m.fel?.dispose(); m.fel = null; m.body.dispose(); }
       for (const e of extra) { e.material?.dispose(); e.dispose(); }
       root.dispose();
     },

@@ -10,6 +10,8 @@ import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/proto
 import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
+import { agentOfficeDoorOn, cameFromWorld, officeExitHref } from '@/lib/agents/agentOfficeDoor';
+import { buildOfficeDoorway, type DoorwayHandle } from '@/lib/babylon/agents/agentOfficeDoorView';
 
 /**
  * How often the yard re-reads git. Each tick runs the same read-only survey the terminal script runs, so it costs a
@@ -45,6 +47,8 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
 export function AgentYardStage() {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
+  const doorway = useRef<DoorwayHandle | null>(null);
+  const [doorOn, setDoorOn] = useState(false);
   const yard = useRef<YardHandle | null>(null);
   // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
   // tear the hub down and put the camera back where it started, every thirty seconds.
@@ -119,11 +123,20 @@ export function AgentYardStage() {
     proto.current = h;
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
+    // THE OPEN-WORLD LINK: the doorway at the gate, only while its own switch is on (off by default).
+    const door = agentOfficeDoorOn();
+    setDoorOn(door);
+    if (door) doorway.current = buildOfficeDoorway(h.scene);
     setCounts(y.counts);
     setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
+    // opened through the doorway from the world: stand at the gate, facing the ranks
+    if (agentOfficeDoorOn() && cameFromWorld(window.location.search)) {
+      const g = y.gate;
+      h.view('walk', { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z });
+    }
     // dev-only handle, so a probe can measure the scene instead of guessing at it from pixels
     (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: y, engine };
     engine.runRenderLoop(() => h.scene.render());
@@ -137,6 +150,8 @@ export function AgentYardStage() {
       clearInterval(t);
       window.removeEventListener('resize', onResize);
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
+      doorway.current?.dispose();
+      doorway.current = null;
       y.dispose();
       h.dispose();
       engine.dispose();
@@ -184,6 +199,12 @@ export function AgentYardStage() {
               </span>
             ))}
           </div>
+        ) : null}
+
+        {doorOn ? (
+          <p className="text-xs">
+            <a className="rounded bg-fel-wash-15 px-2 py-1" href={officeExitHref()}>Back to the open world</a>
+          </p>
         ) : null}
 
         <div className="flex gap-2 pt-1">

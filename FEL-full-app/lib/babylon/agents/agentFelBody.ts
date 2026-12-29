@@ -1,0 +1,199 @@
+/**
+ * AN AGENT IN A FEL BODY (docs/AGENT-OFFICE-OPEN-WORLD-LINK-SPEC.md §2).
+ *
+ * Loads FEL's finished player bodies, hero-one and cast-one (their LOD2 and LOD3 copies), once per scene, and gives each
+ * agent its own instance of them: the same skeleton, skinning and PBR materials the modes use, finished by the same
+ * finishHeroOne pass. Geometry and materials are shared between instances of one file.
+ *
+ * Each agent gets a near copy (LOD2) and a far copy (LOD3); only one is enabled at a time, by distance from the camera.
+ * The posture comes from the same pure agentPose.poseAt rules the primitive figure used, applied to the bones.
+ *
+ * Never loads owner-one or any elijah-* file: the URLs come only from agentFelLod.ts.
+ */
+
+import '@babylonjs/loaders/glTF';
+import { Quaternion, SceneLoader, TransformNode, Vector3, type AbstractMesh, type AssetContainer, type Scene, type Skeleton } from '@babylonjs/core';
+import { finishHeroOne } from '@/lib/babylon/core/heroOne';
+import { useSelfHostedKtx2 } from '@/lib/babylon/core/ktx2Decoder';
+import type { AgentState } from '@/lib/agents/agentState';
+import { isFrozen, phaseOf, poseAt } from './agentPose';
+import { AGENT_MESH } from './agentBody';
+import { felBodyUrl, felLodForDistance, type FelBodyKind, type FelLod } from './agentFelLod';
+
+const containers = new WeakMap<Scene, Map<string, Promise<AssetContainer | null>>>();
+
+async function containerFor(scene: Scene, kind: FelBodyKind, lod: FelLod): Promise<AssetContainer | null> {
+  let m = containers.get(scene);
+  if (!m) { m = new Map(); containers.set(scene, m); }
+  const url = felBodyUrl(kind, lod);
+  let p = m.get(url);
+  if (!p) {
+    p = (async () => {
+      try {
+        useSelfHostedKtx2();
+        const c = await SceneLoader.LoadAssetContainerAsync('', url, scene);
+        finishHeroOne(c.meshes, scene, 'desktop');
+        return c;
+      } catch (e) {
+        console.warn(`[agent-office] FEL body ${url} did not load; the simple figure stays: ${(e as Error)?.message ?? e}`);
+        return null;
+      }
+    })();
+    m.set(url, p);
+  }
+  return p;
+}
+
+interface Copy {
+  readonly lod: FelLod;
+  readonly root: TransformNode;
+  readonly meshes: AbstractMesh[];
+  readonly skeleton: Skeleton | null;
+  draws: number;
+}
+
+export interface FelAgentBody {
+  readonly root: TransformNode;
+  readonly kind: FelBodyKind;
+  state: AgentState;
+  /** The detail level drawn now. */
+  readonly lod: FelLod;
+  /** Draws the drawn copy costs. */
+  readonly draws: number;
+  /** Chooses the copy to draw from the camera distance. */
+  updateLod(cameraDistance: number): void;
+  dispose(): void;
+}
+
+const ARM_DOWN = 1.22;
+const ARM_FWD = 1;
+
+const BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'] as const;
+type BoneName = (typeof BONES)[number];
+
+/**
+ * The glTF loader links each bone to its joint transform node, and the skin follows the NODE. So a pose turns the
+ * linked node, in the node's own parent space; turning the bone alone left every body in its T-pose.
+ */
+interface Rest { readonly node: TransformNode; readonly q: Quaternion; readonly y: number }
+
+function restOf(sk: Skeleton | null): Map<BoneName, Rest> {
+  const out = new Map<BoneName, Rest>();
+  if (!sk) return out;
+  for (const n of BONES) {
+    const b = sk.bones.find((x) => x.name === n);
+    const node = b?.getTransformNode() ?? null;
+    if (!node) continue;
+    if (!node.rotationQuaternion) node.rotationQuaternion = Quaternion.FromEulerVector(node.rotation);
+    out.set(n, { node, q: node.rotationQuaternion.clone(), y: node.position.y });
+  }
+  return out;
+}
+
+function turn(rest: Map<BoneName, Rest>, n: BoneName, x: number, y = 0, z = 0): void {
+  const r = rest.get(n);
+  if (!r) return;
+  r.node.rotationQuaternion = r.q.multiply(Quaternion.FromEulerAngles(x, y, z));
+}
+
+function drawsOf(meshes: readonly AbstractMesh[]): number {
+  let n = 0;
+  for (const m of meshes) if (m.getTotalVertices() > 0) n += Math.max(1, m.subMeshes?.length ?? 1);
+  return n;
+}
+
+/**
+ * Puts a FEL body at an agent's station, under `parent` (the agent's root, which already carries its place and facing).
+ * Resolves null when neither copy loads, so the caller leaves the simple figure standing.
+ */
+export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: { id: string; kind: FelBodyKind; state: AgentState }): Promise<FelAgentBody | null> {
+  const [near, far] = await Promise.all([containerFor(scene, o.kind, 2), containerFor(scene, o.kind, 3)]);
+  if (scene.isDisposed || parent.isDisposed()) return null;
+  if (!near && !far) return null;
+  const key = o.id.replace(/[^a-z0-9]+/gi, '_');
+  const root = new TransformNode(`${AGENT_MESH}fel_${key}`, scene);
+  root.parent = parent;
+
+  const copies: Copy[] = [];
+  const make = (c: AssetContainer | null, lod: FelLod): void => {
+    if (!c) return;
+    const inst = c.instantiateModelsToScene((n) => `${AGENT_MESH}fel_${key}_l${lod}_${n}`, false, { doNotInstantiate: true });
+    const holder = new TransformNode(`${AGENT_MESH}fel_${key}_l${lod}`, scene);
+    holder.parent = root;
+    for (const rn of inst.rootNodes) rn.parent = holder;
+    const meshes = holder.getChildMeshes(false);
+    for (const m of meshes) {
+      m.isPickable = false;
+      // the yard's '__' rule: not a shadow caster, not inked
+      m.receiveShadows = false;
+    }
+    copies.push({ lod, root: holder, meshes, skeleton: inst.skeletons[0] ?? null, draws: drawsOf(meshes) });
+  };
+  make(near ?? far, near ? 2 : 3);
+  make(far ?? near, far ? 3 : 2);
+
+  // stand the body at its real height: measure the near copy and scale to about 1.8 m if the file is in other units
+  const rests = copies.map((c) => restOf(c.skeleton));
+
+  let state: AgentState = o.state;
+  let lod: FelLod = copies[0].lod;
+  let t = 0;
+  let posedOnce = false;
+  const phase = phaseOf(o.id);
+
+  const show = (want: FelLod): void => {
+    const pick = copies.find((c) => c.lod === want) ?? copies[0];
+    for (const c of copies) c.root.setEnabled(c === pick);
+    lod = pick.lod;
+  };
+  show(lod);
+
+  const apply = (): void => {
+    const p = poseAt(state, t, phase);
+    copies.forEach((c, i) => {
+      const sk = c.skeleton;
+      if (!sk) return;
+      const rest = rests[i];
+      turn(rest, 'Spine', p.torsoPitch * 0.4);
+      turn(rest, 'Spine1', p.torsoPitch * 0.35);
+      turn(rest, 'Spine2', p.torsoPitch * 0.25);
+      turn(rest, 'Head', p.headPitch, p.headYaw);
+      // arms hang down at rest in these files; a negative arm pitch swings the hand forward to the desk
+      // these files rest in a T-pose, arms out sideways: swing them down about the forward axis first, then pitch
+      // them toward the desk by the pose's arm angle
+      turn(rest, 'LeftArm', ARM_DOWN - p.armIn * 2.2, 0, 0);
+      turn(rest, 'RightArm', ARM_DOWN + p.armIn * 2.2, 0, 0);
+      const fore = state === 'working' || state === 'blocked' ? -0.9 : -0.15;
+      turn(rest, 'LeftForeArm', fore);
+      turn(rest, 'RightForeArm', fore);
+      const hips = rest.get('Hips');
+      if (hips) hips.node.position.y = hips.y + p.bob;
+    });
+    posedOnce = true;
+  };
+  apply();
+
+  const obs = scene.onBeforeRenderObservable.add(() => {
+    if (isFrozen(state) && posedOnce) return;
+    const raw = scene.getEngine().getDeltaTime();
+    t += raw > 0 ? Math.min(0.1, raw / 1000) : 1 / 60;
+    apply();
+  });
+
+  return {
+    root,
+    kind: o.kind,
+    get state() { return state; },
+    set state(s: AgentState) { if (s !== state) { state = s; posedOnce = false; apply(); } },
+    get lod() { return lod; },
+    get draws() { return copies.find((c) => c.lod === lod)?.draws ?? 0; },
+    updateLod(d: number) { const want = felLodForDistance(d, lod); if (want !== lod) show(want); },
+    dispose() {
+      scene.onBeforeRenderObservable.remove(obs);
+      for (const c of copies) { for (const m of c.meshes) m.dispose(); c.skeleton?.dispose(); c.root.dispose(); }
+      root.dispose();
+    },
+  };
+}
+
+export { Vector3 };
