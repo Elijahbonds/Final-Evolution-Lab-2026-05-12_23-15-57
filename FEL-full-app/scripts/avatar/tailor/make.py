@@ -45,7 +45,7 @@ def off_the_skin(d, m, gap=.0028, most=.009):
     need = needs[:n0].copy(); [np.maximum.at(need, e[:, k], needs[n0:]) for k in (0, 1)]
     rim = np.unique(w[[i for i, (nm, r) in enumerate(m['row']) if nm in BAND and m['chart'][i] <= 0]]); arm = np.zeros(len(P)); arm[w[np.array(m.get('sleeve', np.zeros(len(w)))) > .5]] = 1; need = need * np.maximum(arm, smoothstep(.10, .06, cKDTree(P[rim]).query(P)[0]))      # further in the skin is not drawn at all, and the cloth keeps its own folds
     o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, 9 if len(P) > 1500 else 3, .6)[:, 0], o * .35); o = smooth(o[:, None], A, 3, .5)[:, 0]; out = np.ones(len(P)); out[w[m['lift_ok']]] = 1; nn = vnormals(smooth(P, A, 5), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; shaded(d, m); print(f'  let out off the skin at {(o > .001).sum()} of {len(P)} points, {(need > most).sum()} wanted more')
-PHONE_PX = {'jersey': 512}      # a phone's picture: 256 but for the jersey, whose number and collar are read; the memory of a match stays today's
+PHONE_PX = {'jersey': 384}      # a phone's picture: 256 but for the jersey, whose collar is read; the memory of a match stays today's
 TRIM = .60      # a rib collar, arm binding and waistband a shade deeper than the cloth. assumption: by eye
 def fold_picture(d, g, k, m, sh, px=512):
     """RGBA: how two other states' folds differ from the standing ones. A top: arms up, crouch. Shorts: the thigh drawn up, the thigh trailing (each half from the pose where
@@ -62,10 +62,10 @@ def inner_last(m):
     q = (~m['lift_ok'][m['F']]).any(1); m['F'] = np.r_[m['F'][~q], m['F'][q]]; m['inner'] = int(q.sum()); return m
 def finished(d, g, k, a, b):
     out = []
-    for m, px, tier in ((a, DESK[k][1], 'desk'), (b, 1024, 'phone')):
+    for m, px, tier in ((a, DESK[k][1], 'desk'), (b, 2 * PHONE_PX[k] if k in PHONE_PX else 1024, 'phone')):
         sh = Sheet(g, [m], px); n, shade, hit, uv = bake(d, g, m, sh, ('idle',)); H, S, tr = needlework(g, sh, FINE); nn = finish(n['idle'], H, sh); base = np.clip(shade * S, 0, 1) * (1 - (1 - TRIM) * tr)
         nn = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9); hit = hit | (raster(sh.uv(g['Id'], g['U']), g['F'], px)[0] >= 0)
-        if tier == 'phone': nn, base, hit = (lambda q: (shrink(np.where(hit[..., None], nn, [0, 0, 1.]), q), shrink(np.where(hit, base, 1.), q), shrink(hit.astype(float), q) > .5))(1024 // PHONE_PX.get(k, 256))
+        if tier == 'phone': nn, base, hit = (lambda q: (shrink(np.where(hit[..., None], nn, [0, 0, 1.]), q), shrink(np.where(hit, base, 1.), q), shrink(hit.astype(float), q) > .5))(px // PHONE_PX.get(k, 256))
         if tier == 'phone':      # one picture and no normal map on a phone: what light from above and a little from the front makes of the folds is painted into the colour. assumption: strength by eye
             base = np.clip(base * np.clip(1 + .62 * nn[..., 1] - .55 * (1 - nn[..., 2]), .55, 1.22) * .94, 0, 1)
         pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 

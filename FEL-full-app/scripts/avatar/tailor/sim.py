@@ -87,7 +87,9 @@ class Cloth:
         rec = []; lay = [s.sk.at(path[0])] + ([s.un.at(path[0], (name, 0))] if s.un else [])
         for f in range(len(path)):
             L = path[f]; new = [s.sk.at(L)] + ([s.un.at(L, (name, f))] if s.un else []); n = len(s.P); q0 = np.empty((n, len(lay), 3)); q1, n0, n1 = q0.copy(), q0.copy(), q0.copy()
-            for m, (a, b) in enumerate(zip(lay, new)): _, i = nearest(s.P, *a); q0[:, m], n0[:, m], q1[:, m], n1[:, m] = a[0][i], a[1][i], b[0][i], b[1][i]
+            for m, (a, b) in enumerate(zip(lay, new)):
+                dd, i = nearest(s.P, *a); q0[:, m], n0[:, m], q1[:, m], n1[:, m] = a[0][i], a[1][i], b[0][i], b[1][i]
+                if m: far = dd > .04; q0[far, m], n0[far, m], q1[far, m], n1[far, m] = q0[far, 0], n0[far, 0], q1[far, 0], n1[far, 0]      # what is worn under it holds the cloth only where it is: for a chest the nearest of it is a waistband far below, whose flat plane carried upwards is a board (found by lane outfits)
             if s.sewn is not None:      # each tied point goes with the skin under it, by that skin's own weights (evened out over a few centimetres)
                 T = s.sewn
                 if 'p' not in T: v = T['v']; x = s.P[v]; _, i = nearest(x, *lay[0]); x = x + lay[0][1][i] * (T['off'] - ((x - lay[0][0][i]) * lay[0][1][i]).sum(1))[:, None]; dd, j = cKDTree(lay[0][0]).query(x, k=24); q = np.exp(-(dd / .02) ** 2) + 1e-9; T['W'] = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), s.sk.W[j]); T['p'] = unskin(x, T['W'], posed(s.sk.rig, path[0]))
