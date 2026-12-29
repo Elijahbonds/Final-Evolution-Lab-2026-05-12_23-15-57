@@ -48,6 +48,8 @@ export class Pen {
   /** The camera: right, up, forward, eye. */
   /** Everything written is this strong (an effect is held back where a foe is winding up). */
   gain = 1; glowGain = 1;
+  /** Above 0 the glow is painted into the body at this strength, not added on top: one mesh and one draw for both. For a phone's fight modes, whose rows are full. */
+  fold = 0;
   readonly R = [1, 0, 0]; readonly U = [0, 1, 0]; readonly F = [0, 0, 1]; readonly E = [0, 0, 0];
   constructor(scene: Scene, tex: Texture, caps: readonly [number, number]) { this.q = [new Quads(scene, '__fxkit_body', caps[0], fxMat(scene, 'fxkit_body_m', tex, false), ORDER), new Quads(scene, '__fxkit_add', caps[1], fxMat(scene, 'fxkit_add_m', tex, true), ORDER + 1)]; }
   get meshes(): readonly Mesh[] { return [this.q[0].mesh, this.q[1].mesh]; }
@@ -63,7 +65,7 @@ export class Pen {
 
   /** Four corners in order round the quad; (u0,v0) is the first corner, (u1,v1) the third. `a2`, `s2`: the strength and shade of the third and fourth corners. */
   private put(l: Layer, t: Tile, ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number, c: RGB, a: number, a2: number, c2: RGB = c, u0 = 0, u1 = 1): void {
-    const b = this.q[l]; const g = l === GLOW ? this.gain * this.glowGain : this.gain; a *= g; a2 *= g; if (!(a > 0.004) && !(a2 > 0.004)) return; if (b.n >= b.cap) { b.dropped++; return; }
+    const g = l === GLOW ? this.gain * this.glowGain * (this.fold || 1) : this.gain, b = this.q[this.fold ? BODY : l]; a *= g; a2 *= g; if (!(a > 0.004) && !(a2 > 0.004)) return; if (b.n >= b.cap) { b.dropped++; return; }
     const d = b.data, uv = UV[t], U0 = uv[0] + (uv[2] - uv[0]) * u0, U1 = uv[0] + (uv[2] - uv[0]) * u1; let i = b.at;
     d[i++] = ax; d[i++] = ay; d[i++] = az; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i++] = a; d[i++] = U0; d[i++] = uv[1];
     d[i++] = bx; d[i++] = by; d[i++] = bz; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i++] = a; d[i++] = U0; d[i++] = uv[3];

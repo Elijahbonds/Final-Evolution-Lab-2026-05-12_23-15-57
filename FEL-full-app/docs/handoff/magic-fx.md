@@ -1,5 +1,28 @@
 # Hand-off: magic-fx
 
+## 2026-12-29: the fight modes fit their phone rows with `fx.fightOne` on
+
+GitHub: green at `e250df51` (the switch-on) and at `a45d0c2b` (with the release branch merged). `origin/lane/finish-release` at `299bf39a` is merged since.
+
+**Changed, seen only with `fx.fightOne` 1 on a phone:** the glow is painted into the solid layer (`Pen.fold`, 0.6 of its strength: a first value, by eye), so the kit is one mesh and one draw there, not two. Computers and the Adventure are as they were. Sheet 3 is filmed again with it.
+Test: one mesh on a phone, two on a computer.
+
+**Whole fights by the bot, phone, sideways, 2,600 frames, worst frame, meshes** (runs with the switch on in Karate VS stopped at 2,291 and 2,381, out of time)
+| | switch off | switch on | row |
+|---|---|---|---|
+| Karate VS, before the prop repair | 55, 55 | | 63 |
+| Karate VS, now | 55, 55 | 56, 56 | 63 |
+| Showdown | not run again | 43 | 51 |
+| Mixed Combat | not run again | 53 | 62 |
+| Duel | not run again | 42 | 92 |
+
+So the repair that brought the dojo's props back costs no mesh in Karate VS. **Correction:** the 62 and 64 in the table of 2026-12-28 were not steady play. In some runs Karate VS spikes to 62 to 71 meshes for a few frames (one was frame 90), while spectators' bodies are still separate parts. It was
+seen with the switch off as well, and came when three or more browsers shared this machine. Three runs with the old build have not shown it, so whether it is older than this branch is not proved. It is over the row while it lasts, and belongs to whoever owns the crowd's loading.
+
+**Looked at in the running Adventure, sideways on a phone:** waves of fire, water, lightning and the finisher read well. With reduced motion asked for by the device (`CALM=1`, new in `film.mts`) they are calm: no loose drops, lightning holds one shape, the wave keeps its true reach.
+
+**Still not checked:** a real phone; the Battle Royale on film; other worlds. `lane/fight-moves` has not landed.
+
 ## 2026-12-28, late: magic and strikes switched ON
 
 **Switches.** `fx.magicOne` 0 to **1** and `fx.hitsOne` 0 to **1** (owner's yes of 2026-12-28, `docs/OWNER-DECISIONS.md` on `lane/decisions-1228`: "once its named fix is done ... the water wave first"). Constant, knob row, test and table together, in the last code commit, so
@@ -28,7 +51,7 @@ shows on pale stone; ice's mist.
 
 **Not checked:** a real phone; landscape; reduced motion filmed in the game; the Battle Royale filmed with the switches on; other worlds. `lane/fight-moves` has still not landed in `lane/finish-release`, so the cast table is the stand-in.
 
-**For the owner to see:** sheet 3, for `fx.fightOne`. With it on, Karate VS draws one mesh over its phone row (64 of 63), to be mended before it is switched on.
+**For the owner to see:** sheet 3, for `fx.fightOne`. (Its one mesh too many in Karate VS is mended: the entry above.)
 
 ## 2026-12-28, night: the coordinator's four points
 
