@@ -3742,3 +3742,15 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 
 Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
 A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
+
+## Three answers, owner 2026-12-29 (chat, about 03:45Z)
+
+1. **The dunk contest stays as it is.** "No tomahawk swap in the Dunk Contest. The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."
+   No lane changes `DunkMode.ts`, `WholeDunk.ts`, `DunkAssist.ts` or their tests, and no shared change may alter how the contest's dunk moves, until the owner reopens it.
+   Held by this: the tomahawk, the 360 between the legs, the iron guard and the gym. `assumption:` the 720, the 360 windmill and the one-foot 360 (item 4 of the
+   "Switch-ons" above, `lane/motion-dunks-one`) are held too, because they change those files; the owner is asked.
+2. **Coach alerts:** yes, the new coach alerts and the "What to do next" card are ON in the next version (`prq.coachSignals` 1), since it removes the old alerts.
+3. **Deploys:** "No automatic live deploys. Each live deploy still needs the owner's own go." And: "local and PR work only": agents work on branches and pull requests.
+
+Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
+(`combat.modeStrikesV1`, `combat.modeDodgesV1`), and the new hit effects in the four fight modes (`fx.fightOne`).
