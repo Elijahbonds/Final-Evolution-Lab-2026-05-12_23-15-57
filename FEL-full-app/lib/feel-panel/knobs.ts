@@ -5537,7 +5537,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/stylizedShadingSwitch.ts STYLIZED_SHADING',
-    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. Computers only: phones have their own switch (ui.phoneLight). 0 = today’s shading, unchanged.',
+    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder bodies, never the coach: his scan keeps its own colours. Computers only: phones have their own switch (ui.phoneLight). 0 = today’s shading, unchanged.',
   },
   {
     id: 'ui.cleanRigging', label: 'Clean ball-in-hand, grounded feet and steady joints (1) / today’s rigging (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',

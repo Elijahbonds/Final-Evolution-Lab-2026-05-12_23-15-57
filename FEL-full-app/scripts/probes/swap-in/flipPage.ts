@@ -20,7 +20,8 @@ export function flipScene(scene: any): void {
 
 /** A layer that hangs its work on the scene's or the engine's observers: what `mount` adds there is clocked, and left out in the off frames. */
 export function flipLayer<A extends any[], R>(mount: (...a: A) => R): (...a: A) => R {
-  return (...a: A): R => {
+  W.__mount = mount; return (...a: A): R => {
+    (W.__calls ??= []).push(a);   // (../art-on/tone.mts puts a layer on by hand in a frozen frame)
     const s: any = a.find((x: any) => x?.onBeforeRenderObservable && x?.getEngine); if (!s || kind !== 'layer') return mount(...a);   // (the same page serves the other kinds)
     const e = s.getEngine(), at = [s.onBeforeAnimationsObservable, s.onAfterAnimationsObservable, s.onBeforeRenderObservable, s.onAfterRenderObservable, s.onBeforeCameraRenderObservable, e.onBeginFrameObservable, e.onEndFrameObservable];
     const had = at.map((l) => new Set(l.observers)), out = mount(...a); let any = 0;

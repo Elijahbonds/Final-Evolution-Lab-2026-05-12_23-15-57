@@ -1,0 +1,22 @@
+[
+ [
+  "on",
+  "window.__land.set('ui.stylizedShading', 1); const C = window.__calls || []; const H = C.map((a) => [String(a[2]).split('/').pop(), !!window.__mount(...a)]); window.__land.set('ui.stylizedShading', 0); said = JSON.stringify(H) + ' ' + scene.materials.filter((t) => { const p = t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); return p && p.isEnabled; }).length + ' materials';"
+ ],
+ [
+  "fixed",
+  "const pl = (t) => t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); let n = 0; for (const t of scene.materials) { const p = pl(t); if (p) { p.profile = { ...p.profile, rimOwn: 0 }; n++; } } said = n;"
+ ],
+ [
+  "mskin",
+  "const pl = (t) => t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); let n = 0; for (const t of scene.materials) { const p = pl(t); if (!p) continue; t.__e ??= [t.emissiveColor.clone(), t.emissiveTexture, t.emissiveIntensity]; const me = p.surface === 'skin'; t.emissiveColor.copyFrom(me ? t.emissiveColor.clone().set(0, 1, 0) : t.__e[0]); t.emissiveTexture = me ? null : t.__e[1]; t.emissiveIntensity = me ? 50 : t.__e[2]; n += me ? 1 : 0; } said = n;"
+ ],
+ [
+  "mhair",
+  "const pl = (t) => t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); let n = 0; for (const t of scene.materials) { const p = pl(t); if (!p) continue; t.__e ??= [t.emissiveColor.clone(), t.emissiveTexture, t.emissiveIntensity]; const me = p.surface === 'hair'; t.emissiveColor.copyFrom(me ? t.emissiveColor.clone().set(0, 1, 0) : t.__e[0]); t.emissiveTexture = me ? null : t.__e[1]; t.emissiveIntensity = me ? 50 : t.__e[2]; n += me ? 1 : 0; } said = n;"
+ ],
+ [
+  "mfabric",
+  "const pl = (t) => t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); let n = 0; for (const t of scene.materials) { const p = pl(t); if (!p) continue; t.__e ??= [t.emissiveColor.clone(), t.emissiveTexture, t.emissiveIntensity]; const me = p.surface === 'fabric'; t.emissiveColor.copyFrom(me ? t.emissiveColor.clone().set(0, 1, 0) : t.__e[0]); t.emissiveTexture = me ? null : t.__e[1]; t.emissiveIntensity = me ? 50 : t.__e[2]; n += me ? 1 : 0; } said = n;"
+ ]
+]
