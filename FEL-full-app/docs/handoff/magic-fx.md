@@ -11,7 +11,7 @@ whatever `fx.fightOne` says, and a test holds that. No commit of this lane touch
 
 **The shipped build** played for 1,800 frames, phone sideways, draws / meshes, no errors: Karate VS 131 / 55 (row 162 / 63), Showdown 98 / 44 (99 / 51: one draw of room), Duel 102 / 43 (213 / 92), Mixed Combat 107 / 45 (160 / 62).
 
-**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9.
+**Tests here:** `tsc --noEmit` clean, vitest in four parts 38,721 passed, 0 failed, the combat, fight and feel suites 9 of 9. GitHub wholly green at `25af5ade`, `ac705ee8` and `5246dcf3` (the last code commit).
 
 ## 2026-12-29, later: the fight modes switched ON
 
