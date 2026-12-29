@@ -8,7 +8,7 @@ import { noteTurn } from '../anim/footUndo';
 import { kneePoleToRef } from '../anim/legSink';
 import { solveTwoBoneToRef } from '../anim/TwoBoneIK';
 
-export interface LiftLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null }
+export interface LiftLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole?: Vector3 | null }
 
 const plain = (n: TransformNode): boolean => !!n.rotationQuaternion && Math.abs(n.scaling.x - 1) + Math.abs(n.scaling.y - 1) + Math.abs(n.scaling.z - 1) < 1e-3;
 /** Can this leg be solved in the hips' space? (joint on joint, no joint stretched) */
@@ -28,7 +28,7 @@ export function bendLegsUnder(hips: TransformNode, legs: readonly LiftLeg[], dow
     l.knee.position.applyRotationQuaternionToRef(qh, _k).addInPlace(h); l.ankle.position.applyRotationQuaternionToRef(_hk, _a).addInPlace(_k);
     _a.addToRef(_d, _t);
     _bend.set(_k.x - (h.x + _t.x) / 2, _k.y - (h.y + _t.y) / 2, _k.z - (h.z + _t.z) / 2);
-    kneePoleToRef(_bend, l.pole, _fwd, _pole); (l.pole ??= new Vector3()).copyFrom(_pole);
+    kneePoleToRef(_bend, l.pole ?? null, _fwd, _pole); (l.pole ??= new Vector3()).copyFrom(_pole);
     solveTwoBoneToRef(h, _k, _a, _t, _pole, _sHip, _sKnee);
     // the thigh by its own turn; the shin by its own first, then the thigh's; the foot by neither (fresh objects: a clip may hold the old ones)
     const thigh = _sHip.multiply(qh); Quaternion.InverseToRef(qh, _i); _i.multiplyToRef(_sKnee, _q); const shin = _q.multiply(_hk);
