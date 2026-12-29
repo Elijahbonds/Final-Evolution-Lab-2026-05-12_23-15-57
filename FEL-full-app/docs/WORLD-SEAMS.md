@@ -111,7 +111,9 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
 
 **Steps, each on its own green commit**
 1. The repairs above, on, with tests. **Done.**
-2. `runMode` on a given engine, in three steps; the zone manager; City ↔ Coast by air and boat. Too large for one round together with the rest, so this is where the film starts.
+2. City ↔ Coast by air. **Built, `world.seams` 0** (`lib/adventure/world/`, `core/stageGate.ts`). Not one engine but two for a moment: the next place is built on its own hidden canvas, which
+   needed far less change to the harness, and the old one is let go 1.2 s after the change. The canvas belongs to the stage and not to the page, so the address and the buttons change and the
+   picture does not. Still open here: the boat, the plane (it turns back at the city's side), and the split of the slow building steps (the clothes' fit and the ground, 100 to 230 ms each on this computer).
 3. Light, haze and sound that meet half-way; one map with every place on it; one meaning for each button; your own height everywhere.
 4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.

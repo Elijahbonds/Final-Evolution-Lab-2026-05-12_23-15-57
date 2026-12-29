@@ -31,7 +31,7 @@ import { DEFAULT_FLIGHT, DEFAULT_FLIGHT_EXTRA, type FlightExtra, type WorldBound
 import { canTakeOff, flightSpeedMult } from '../flight/gate';
 import { dropFromFlight, overEdge, takeOff } from '../flight/common';
 import { stepFree } from '../flight/free';
-import { stepCruise } from '../flight/cruise';
+import { enterCruise, stepCruise } from '../flight/cruise';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
 import { enterGrind, exitGrind, findRailCatch, railCatch, stepGrind } from '../rails/grind';
 import { integrateAir, startAirDash, tryLand } from './air';
@@ -160,6 +160,8 @@ export interface MovementSystem extends AdventureSystem {
   puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
   /** lane/travel: the player's plane, or none. */
   setCarrier(c: Carrier | null): void;
+  /** lane/travel (world.seams): a flyer arrives from another place: in the air here at once, at this place, pace and heading. */
+  arrive(a: AdventureActor, bus: AdventureStepContext['bus'], at: { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; cruise: boolean }): void;
   /** quality pass 12: the open world's traversal kit for bodies that carry nobody (null: none, today's movement exactly). */
   setTraverse(hook: TraverseHook | null): void;
   readonly params: MovementParams;
@@ -613,6 +615,15 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     },
     railIndex: () => rails,
     setCarrier(c: Carrier | null): void { carrier = c; },   // lane/travel
+    arrive(a, bus, at): void {
+      env.bus = bus;   // a place just built has not stepped yet
+      const b = bodyFor(a);
+      a.pos.x = at.x; a.pos.y = at.y; a.pos.z = at.z;
+      takeOff(a, b, env);
+      a.vel.x = at.vx; a.vel.y = at.vy; a.vel.z = at.vz;
+      a.facingYaw = b.heading = at.yaw;
+      if (at.cruise) enterCruise(a, b);
+    },
     bodyOf: (id) => bodies.get(id) ?? null,
     setTraverse(hook: TraverseHook | null): void { trav = hook; },
     reset(id?: ActorId): void {

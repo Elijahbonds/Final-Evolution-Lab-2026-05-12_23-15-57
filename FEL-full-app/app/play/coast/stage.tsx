@@ -13,6 +13,8 @@ import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
+import { worldStage } from '@/lib/adventure/world/stage';
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
@@ -92,6 +94,14 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     const def = MODES[MODE_KEY];
     if (!canvas) return;
     if (!def) { setErr('the Coast is not registered'); return; }
+    // lane/travel (world.seams, ships 0): the place lives on the lasting stage, so flying to the next one changes the page and not the picture
+    if (worldSeamsOn()) {
+      const stage = worldStage();
+      busRef.current = stage.bus;
+      return stage.attach('coast', canvas.parentElement!, canvas.nextSibling, {
+        guest: !signedIn, onPhase: (p, d) => { setPhase(p); if (p === 'error') setErr(String(d)); }, go: (href) => router.push(href), warm: (href) => router.prefetch(href),
+      });
+    }
     const bus = new InputBus();
     busRef.current = bus;
     let stop: (() => void) | null = null;
@@ -261,7 +271,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} under="top-[7.25rem]" />}{/* lane/travel */}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
     </div>
   );

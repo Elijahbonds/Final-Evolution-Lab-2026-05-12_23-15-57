@@ -1,5 +1,18 @@
 # Hand-off: lane/travel
 
+## 2026-12-29: from the city to the Coast and back in one flight (`world.seams`, off until the owner has seen the film)
+**What a player notices at 1** (needs `travel.flow`). Fly out over the western sea or the northern side of the city. Haze gathers, closes for about a second, and opens over the Coast: same pace,
+same heading, still holding the same buttons. The same back: east or south off the Coast and you are over Venice's sea. No page load, no loading line, no black frame. Direct links, the boat and Back work as before.
+**Measured** (the real page components, `scripts/probes/seams/flight.mjs`): 40.0 m/s held through both clouds; the next place was standing before the haze closed. If it is late you fly on in the
+cloud until it is ready; if it cannot be built twice in a row, the ordinary page takes over.
+**Film:** `travel-film/seam-phone.jpg` (it takes the place of `plane-desk.jpg`; five sheets at most).
+**How.** `lib/adventure/world/`: `crossings` (where the places lie, pure), `veil` (the cloud, one draw), `seam` (one place's end), `stage` (the canvas that outlives the page). `core/stageGate.ts` lets the
+harness build a place behind another; no other mode passes one, so every sport and the Physics Arena run as before.
+**New numbers, all first cuts:** called for at 280 m, haze from 120 m, whole at 60, change at 45; borne up to 34 m if you fly lower.
+**Assumptions:** the Coast lies up the shore from the city. Low flyers are lifted while the haze closes.
+**Not done or not checked:** a real phone (whether building stutters there is the open risk); the boat and the plane do not cross yet; on foot and on the board the sea still ends the city; light and sky do not blend beyond the haze;
+Next's own page change was stood in for by a 250 ms gap.
+
 ## 2026-12-28, late: one world without seams, the survey and the plan (`docs/WORLD-SEAMS.md`)
 Every way between places, timed, with what is lost, the dead ends and a one-page plan. `world.seams` does not exist yet.
 **Repaired, on: the ways back that were lost.** City, Coast, then a sport or the Sanctuary, and the boat still goes to the city; the Sanctuary sets you down beside its sign on the Coast; the story

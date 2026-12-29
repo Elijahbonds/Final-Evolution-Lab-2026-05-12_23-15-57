@@ -78,6 +78,7 @@ import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPres
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
+import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
 import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
 import { mountPlaneView } from '@/lib/adventure/travel/planeView';
@@ -315,6 +316,7 @@ export const CITY_EXTENSION: HubExtension = {
       if (life) { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(out() && host.player.pos.y > WING.peopleHiddenM)); }
       if (two) { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !out()); }
     }
+    const seamEnd = worldSeamsOn() ? new Seam('city', host, ctx.scene, ctx.camera, ctx.camDirector, hub.rider ?? null) : null;   // lane/travel (world.seams)
     const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
@@ -385,6 +387,7 @@ export const CITY_EXTENSION: HubExtension = {
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
         wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z));
+        if (!plane?.flown) seamEnd?.frame(dt);
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
           if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
@@ -405,7 +408,7 @@ export const CITY_EXTENSION: HubExtension = {
       dispose() {
         save();
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); wingNow = null;   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); wingNow = null; seamEnd?.dispose();   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

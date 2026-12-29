@@ -55,8 +55,8 @@ export function useTravelDeck(): Deck | undefined {
   return useMemo(() => travelDeck(s), [s]);
 }
 
-export function TravelHint({ on }: { on: HintFor }) {
+export function TravelHint({ on, under = 'top-[4.25rem]' }: { on: HintFor; /** where it hangs on a touch screen: below the page's own top row */ under?: string }) {
   const s = useTravel();
   if (!s.on) return null;
-  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? 'top-[4.25rem]' : 'bottom-4'}`}>{travelHint(s, on)}</p>;
+  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? under : 'bottom-4'}`}>{travelHint(s, on)}</p>;
 }

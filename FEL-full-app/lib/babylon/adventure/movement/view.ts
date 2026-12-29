@@ -27,7 +27,9 @@ export interface MovementViewOpts {
   clock: () => number;
 }
 
-export interface MovementView { sync(dtSec: number): void; dispose(): void; readonly clip: string | null }
+export interface MovementView { sync(dtSec: number): void; dispose(): void; readonly clip: string | null;
+  /** lane/travel: the next sync takes the pose at once, with no blend (the body has just come in from another place, in mid-flight). */
+  cut(): void }
 
 /** How quickly the pose node eases toward its tilt (1/s). [TUNE] */
 const TILT_EASE = 10;
@@ -36,10 +38,11 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
   const choice = moveClip();
   const tilt = poseTilt();
   let current: string | null = null;
-  let ratio = 1;
+  let ratio = 1, atOnce = false;
   const phase = new StridePhase();
   return {
     get clip() { return current; },
+    cut(): void { atOnce = true; },
     sync(dtSec: number): void {
       const a = o.actor(), t = o.telemetry();
       if (!a || !t) return;
@@ -47,16 +50,17 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       movementClipFor(a, t as MovementTelemetry, o.clock(), choice, o.flyPoses);
       if (choice.clip !== current) {
         // a change of gear carries on from the same point of the stride (runGears)
-        o.animator.play(choice.clip, { loop: choice.loop, fadeSec: choice.fadeSec, speedRatio: choice.speedRatio, ...(gearOfClip(choice.clip) ? { phase01: phase.value } : {}) });
+        o.animator.play(choice.clip, { loop: choice.loop, fadeSec: atOnce ? 0 : choice.fadeSec, speedRatio: choice.speedRatio, ...(gearOfClip(choice.clip) ? { phase01: phase.value } : {}) });
         current = choice.clip; ratio = choice.speedRatio;
       } else if (Math.abs(choice.speedRatio - ratio) > 0.05) {
         o.animator.setSpeed(choice.clip, choice.speedRatio);
         ratio = choice.speedRatio;
       }
-      const n = o.poseNode;
+      const n = o.poseNode, cut = atOnce;
+      atOnce = false;
       if (!n) return;
       poseTiltFor(a, t as MovementTelemetry, tilt);
-      const k = 1 - Math.exp(-TILT_EASE * Math.max(0, dtSec));
+      const k = cut ? 1 : 1 - Math.exp(-TILT_EASE * Math.max(0, dtSec));
       n.rotation.x += (tilt.pitch - n.rotation.x) * k;
       // a rail trick turns the body upright about its own vertical, and settles square the short way
       if (tilt.turnRate > 0) n.rotation.y = (n.rotation.y + tilt.turnRate * dtSec) % (Math.PI * 2);
