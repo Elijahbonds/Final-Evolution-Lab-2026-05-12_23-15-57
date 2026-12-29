@@ -26,6 +26,14 @@ it('shows one arrow with one sound per wind-up from behind, none for one in fron
   expect(view.arrows).toBe(1); expect(heard).toEqual(['warn back']);
   view.dispose(); expect(scene.meshes.length).toBe(0);
 });
+it('tells the lock how wide the picture is with the crowd rules off, upright and wide (lane/join-16)', () => {
+  for (const [w, h] of [[1024, 512], [390, 844]] as const) {
+    const scene = new Scene(new NullEngine({ renderWidth: w, renderHeight: h, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 })), cam = new FreeCamera('c', new Vector3(0, 3, -7), scene); scene.activeCamera = cam;
+    const me = { id: 'me', kind: 'player', pos: { x: 0, y: 0, z: 0 }, height: 1.8, stats: { hp: { cur: 5, max: 5 } }, lock: null } as unknown as AdventureActor, swarm = { viewHalfRad: 9, memberOf: () => undefined };
+    forceLockSwarmForTests({ edgeWarn: true, swarm: false, lockAim: true }); const view = bindSwarmView({ scene, combat: { telegraphOf: () => null, swarm } as unknown as CombatSystem, actors: new Map([['me', me]]), localPlayerId: 'me' });
+    view.sync(0, false); expect(swarm.viewHalfRad).toBeCloseTo(Math.atan(Math.tan(cam.fov / 2) * w / h), 5); view.dispose();
+  }
+});
 it('shows the most urgent only: three at most on a wide screen, two on an upright one', () => {
   for (const [w, h, most] of [[1024, 512, 3], [390, 844, 2]] as const) {
     const scene = new Scene(new NullEngine({ renderWidth: w, renderHeight: h, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 })), cam = new FreeCamera('c', new Vector3(0, 3, -7), scene); cam.setTarget(new Vector3(0, 1, 0)); scene.activeCamera = cam;

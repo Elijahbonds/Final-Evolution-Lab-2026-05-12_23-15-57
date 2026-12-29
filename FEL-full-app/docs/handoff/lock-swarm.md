@@ -1,5 +1,7 @@
 # Hand-off: lane lock-swarm (2026-12-28)
 
+**Later on 2026-12-29 (owner):** `combat.swarm`, `swarmRoles` and `hordeTurns` ship 0, built; the lock, its view, the arrow and the KO burst stay on (`docs/OWNER-DECISIONS.md`, "Karate Endless").
+
 The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adventure first (yard, story), then The Hundred. Branch
 `lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
 `docs/OWNER-DECISIONS.md`.

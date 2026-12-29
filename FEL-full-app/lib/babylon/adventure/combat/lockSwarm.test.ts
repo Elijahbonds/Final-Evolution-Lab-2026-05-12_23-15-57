@@ -86,9 +86,9 @@ describe('combat.swarm', () => {
   const crowd = (on: Parameters<typeof forceLockSwarmForTests>[0]) => { forceLockSwarmForTests(on); const h = host(9); kinds.forEach((k, i) => add(h, `${k}${i}`, k, Math.sin(i) * 6, (i % 2 ? -1 : 1) * (7 + (i % 3)))); drive(h, () => { h.player.stats.hp.cur = h.player.stats.hp.max; }); return h; };
   const foes = (h: AdventureHost) => [...h.world.actors.values()].filter((a) => a.kind === 'monster');
 
-  it('ships on (owner, 2026-12-29), and off means every brain runs itself', () => {
-    expect(SWARM_ON).toBe(1);
-    const h = crowd({ swarm: false }); run(h, 2);
+  it('ships off (owner, 2026-12-29), and off means every brain runs itself', () => {
+    expect(SWARM_ON).toBe(0);
+    const h = crowd(null); run(h, 2);
     expect(h.combat.swarm.phaseOn(h.playerId)).toBeNull(); expect(foes(h).every((a) => !h.combat.swarm.memberOf(a.id)!.turn)).toBe(true); h.dispose();
   });
   it('a limited number attack, never two on the same beat, and everyone gets a turn', () => {

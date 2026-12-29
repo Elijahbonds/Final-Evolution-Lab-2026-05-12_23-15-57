@@ -3744,6 +3744,7 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 1. **The new clothes** (`art.clothTailored`), once the specks of skin at the sleeves and neck on a phone are gone.
 2. **The Low-Tops' own shoe** (`art.finishedShoes`): it shows on the new players only, so it arrives with them.
 3. **The new lock-on and enemy crowds:** `combat.lockAim`, `lockCam`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`.
+   Replaced later the same day for `swarm`, `swarmRoles` and `hordeTurns`: built, off (see "Karate Endless" below).
    Not `combat.lockFeet` (waits for its clips).
 4. **The 720 and the 360 windmill** (`anim.spinBodyOn`), once the planted shoe no longer slides. The one-foot 360 shares the
    switch: its film goes to the owner before the switch goes on.
@@ -3865,11 +3866,14 @@ What was built from each answer is written under this heading by the commit that
 3. **Deploys:** "No automatic live deploys. Each live deploy still needs the owner's own go." And: "local and PR work only": agents work on branches and pull requests.
 
 Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
-(`combat.modeStrikesV1`, `combat.modeDodgesV1`), and the new hit effects in the four fight modes (`fx.fightOne`).
+(`combat.modeStrikesV1`, `combat.modeDodgesV1`; replaced later the same day: built, off, see "Karate Endless" below), and the new hit effects in the four fight modes (`fx.fightOne`).
 
 Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorded them. Where they differ from the "Switch-ons" above, these count:
 
 - **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
   owner decides them in one review. No home is kept on an account.
-- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
-  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
+- **Karate Endless, and the new strikes, dodges and enemy turn-taking.** Owner, in chat, 2026-12-29: **"Leave Karate Endless exactly as it is; don't touch it. Put the new strikes, dodges and enemy turn-taking only in other
+  modes, switched off by default. Keep going on the remaining phases; no deploy."** This is newer than the yes to switching these on (item 3 of "Switch-ons" above, and the lanes' own sessions) and replaces it for these
+  items: `combat.modeStrikesV1`, `combat.modeDodgesV1`, `combat.swarm` and `combat.swarmRoles` are built and ship **0**. None of them reaches Karate Endless even at 1. `combat.hordeTurns`, which is only for Karate Endless, stays 0.
+  Its files are not changed, and the new hit effects are for the other fighting modes only. Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
+  `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.

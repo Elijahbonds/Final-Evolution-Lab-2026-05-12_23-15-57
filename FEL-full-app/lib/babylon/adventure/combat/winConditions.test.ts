@@ -200,8 +200,8 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 // ── switch off = the fight as it was ──────────────────────────────────────────────────────────────────────────────
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
   // lane/fight-moves: its new strikes and dodges went on on 2026-12-28 (owner); these fights are from before them, so they are played with those at 0
-  // lane/lock-swarm: and so did the new lock and the crowd's turns, on 2026-12-29
-  const formsOff = (): void => knobs({ 'combat.lockAim': 0, 'combat.swarm': 0, 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
+  // lane/lock-swarm: and so did the new lock, on 2026-12-29
+  const formsOff = (): void => knobs({ 'combat.lockAim': 0, 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
   beforeEach(formsOff);
   // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
   // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three

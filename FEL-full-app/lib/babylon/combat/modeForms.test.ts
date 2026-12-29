@@ -20,16 +20,15 @@ import { setRunningMode } from '../core/runningMode';
 const on = (id: string): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 1); };
 afterEach(() => { for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) resetFeelOverride(id); setFeelUser(false); });
 
-describe('on by the owner (2026-12-29), with a way back', () => {
-  it('both knobs are 1; at 0 nothing steps and no dodge changes its clip', () => {
-    expect([MODE_STRIKES_V1, MODE_DODGES_V1]).toEqual([1, 1]); expect(evadeWay(1, 0, 0)).toBeCloseTo(Math.PI / 2);
-    for (const id of ['combat.modeStrikesV1', 'combat.modeDodgesV1']) { setFeelUser(true); setFeelSession(null); setFeelOverride(id, 0); }
+describe('built, off by default (owner, 2026-12-29)', () => {
+  it('both knobs are 0, and at 0 nothing steps and no dodge changes its clip', () => {
+    expect([MODE_STRIKES_V1, MODE_DODGES_V1]).toEqual([0, 0]);
     expect(evadeWay(1, 0, 0)).toBeUndefined();
     expect(reachDist({ x: 0, z: 0 }, { x: 0, z: 1.2 }, 2)).toBeUndefined();
   });
 });
 
-describe('Karate Endless is locked (owner, 2026-12-29)', () => {
+describe('Karate Endless stays exactly as it is (owner, 2026-12-29)', () => {
   afterEach(() => setRunningMode(null));
   const answers = (): unknown[] => [modeStrikesOn(), modeDodgesOn(), evadeWay(1, 0, 0), reachDist({ x: 0, z: 0 }, { x: 0, z: 1.2 }, 2)];
   it('with the knobs at 1 its strikes and dodges answer as they do at 0, and the other four fight modes answer yes', () => {

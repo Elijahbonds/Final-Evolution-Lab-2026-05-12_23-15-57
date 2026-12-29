@@ -5320,14 +5320,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
-    id: 'combat.modeStrikesV1', label: 'Versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeStrikesV1', label: 'Versus, mixed, Showdown and Duel: strikes step in to reach, and a press in a roll is its own move (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_STRIKES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush. Karate Endless is locked and stays as it was.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). On: a strike that is in range is drawn in to where the fist or foot touches, for both fighters; that is a picture, nothing hits or misses differently. In versus and mixed a press during a roll waits for its end: light is the rising punch, heavy the rush. Karate Endless is locked and stays as it was.',
   },
   {
-    id: 'combat.modeDodgesV1', label: 'Versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.modeDodgesV1', label: 'Versus, mixed, Showdown and Duel: a dodge goes the way it travels, roll, sidestep or step back (1) / one clip for all (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/modeForms.ts MODE_DODGES_V1',
-    hint: 'On since the owner approved it on 2026-12-29 (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are. Karate Endless is locked and stays as it was.',
+    hint: 'Built, off by default (owner, 2026-12-29) (lane/fight-moves). Pictures only: the distance, the time and the protection of a dodge stay as they are. Karate Endless is locked and stays as it was.',
   },
   {
     id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
@@ -6204,7 +6204,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
     hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
   },
-  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): on by the owner after the films, 2026-12-29; lockFeet waits at 0 for its clips, hordeTurns stays 0 because Karate Endless is locked ──
+  // ── lane/lock-swarm (owner: "Better lock on mechanics. Better swarm of enemies mechanics."): the lock, its view, the arrow and the KO burst are on by the owner, 2026-12-29; the crowd rules and the Hundred's turns are built and off by the owner, the same day; lockFeet waits at 0 for its clips ──
   {
     id: 'combat.lockAim', group: 'Combat · lock and crowds', label: 'Lock-on: goes where you point and at who is about to strike, passes on after a knock-out, helps spells aim (1) / as before (0)',
     min: 0, max: 1, step: 1, def: 1, unit: '',
@@ -6225,15 +6225,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     id: 'combat.swarm', group: 'Combat · lock and crowds', label: 'Crowds: enemies take turns, hold rings round you, close the gaps, and rush only after a call (1) / as before (0)',
-    min: 0, max: 1, step: 1, def: 1, unit: '',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ON',
-    hint: '1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
+    hint: 'Built, off by default (owner, 2026-12-29). 1 = with three or more enemies a few attack and the rest circle, feint and wait; no two strike on the same beat; one outside the picture shows itself first; now and then a called rush, then a breather; one wide strike on three scatters them. 0 = as before.',
   },
   {
     id: 'combat.swarmRoles', group: 'Combat · lock and crowds', label: 'Crowds: runners, throwers, a guard in front of them and a leader (1) / everyone alike (0)',
-    min: 0, max: 1, step: 1, def: 1, unit: '',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/swarmTuning.ts SWARM_ROLES_ON',
-    hint: 'Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
+    hint: 'Built, off by default (owner, 2026-12-29). Needs the crowd switch. 1 = heavy ones stand in front of throwers, quick ones dart in from further out, and the toughest of five or more leads: only it calls a rush, and its fall shakes the others for a moment. 0 = everyone alike.',
   },
   {
     id: 'combat.edgeWarn', group: 'Combat · lock and crowds', label: 'Crowds: an arrow at the edge of the screen for an enemy about to strike from outside the picture (1) / off (0)',

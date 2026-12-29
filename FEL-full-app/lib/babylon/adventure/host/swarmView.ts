@@ -51,7 +51,8 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
       shown = 0; let k = 0;
       if (me && cam) {
         const half = Math.tan(cam.fov / 2), aspect = scene.getEngine().getAspectRatio(cam) || 1.78;
-        if (crowd) { sw.viewHalfRad = Math.atan(half * aspect); sw.drainCues((kind, id) => { if (id === o.localPlayerId) o.onSound?.(kind, id); }); }
+        if (crowd || lockAimOn()) sw.viewHalfRad = Math.atan(half * aspect);   // the lock asks who is in the picture too, with the crowd's rules off
+        if (crowd) { sw.drainCues((kind, id) => { if (id === o.localPlayerId) o.onSound?.(kind, id); }); }
         if (crowd || edgeWarnOn()) {
           const view = cam.getViewMatrix(), most = aspect < 1 ? EDGE.poolUpright : EDGE.pool;
           for (const q of pick) q.going = 0;
