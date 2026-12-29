@@ -472,7 +472,7 @@ async function buyAccess(
   return NextResponse.json({
     url: session.url,
     rowId: row.id,
-    ...(unlock ? { unlockCode: unlock.raw, progressNote: 'Your progress stays on this phone. A new code does not bring the old phone\'s progress with it.' } : {}),
+    ...(unlock ? { unlockCode: unlock.raw, progressNote: 'Your progress stays on this device. A new code does not bring the old phone\'s progress with it.' } : {}),
   });
 }
 

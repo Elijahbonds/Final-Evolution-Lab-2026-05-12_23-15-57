@@ -5428,7 +5428,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
-    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+    hint: '1 = a Jump, Speed, Agility or Strength rating over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
   },
   {
     id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',

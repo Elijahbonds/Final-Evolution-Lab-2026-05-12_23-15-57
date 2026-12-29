@@ -54,7 +54,7 @@ export function ProfileBody({ data, poster = null, body, doors }: {
       <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />} />
       {body && doors && <LazyNextMove who={body} nav={PROFILE_NAV} doors={doors} />}
       {body && (
-        <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this phone.'} accent="var(--fel-cyan)">
+        <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this device.'} accent="var(--fel-cyan)">
           <LazyBodyRows who={body} nav={PROFILE_NAV} noNext={!!doors} />
         </Section>
       )}
