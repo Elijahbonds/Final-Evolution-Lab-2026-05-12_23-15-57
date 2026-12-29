@@ -63,7 +63,7 @@ while not CLOTHES:      # a loose shirt on a broad back has more cloth: it is cu
 if not CLOTHES: print('jersey', len(mj['F']), 'triangles at', round(wide * 1000, 2), 'mm')
 
 # ── the skin that is left ──
-cov = covered(d, [J, H], b); arm_ = sum(b['W'][:, B[s_ + 'Arm']] + b['W'][:, B[s_ + 'ForeArm']] for s_ in ('Left', 'Right')); bare = ~(cov[b['idx']] > (.034 + (.085 * smoothstep(.10, .45, arm_)[b['idx']] if CLOTHES else 0))).all(1);      # one looks a hand's width up a loose sleeve: the arm is there
+cov = covered(d, [J, H], b); arm_ = sum(b['W'][:, B[s_ + 'Arm']] + b['W'][:, B[s_ + 'ForeArm']] for s_ in ('Left', 'Right')); bare = ~(cov[b['idx']] > (.034 + (.030 * smoothstep(.10, .45, arm_)[b['idx']] if CLOTHES else 0))).all(1);      # one looks a hand's width up a loose sleeve: the arm is there
 feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
 N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; sink = np.zeros(weld.max() + 1); sink[weld] = smoothstep(.009, .024, cw) * (C[:, 1] > 1.0); sink = smooth(sink, adjacency(weld[b['idx']], len(sink)), 5, .6)[weld]; P = b['p'] - N0 * (.008 * sink)[:, None]
 if CLOTHES: low_ = np.zeros(weld.max() + 1); low_[weld] = smoothstep(.002, .014, cw) * (C[:, 1] <= 1.0) * (C[:, 1] > .40); P = P - N0 * (.012 * smooth(low_, adjacency(weld[b['idx']], len(low_)), 2, .5)[weld])[:, None]      # he never changes his clothes: the thigh gives way inside the leg of the shorts, so a stride does not bring it out

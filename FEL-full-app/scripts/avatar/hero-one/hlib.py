@@ -58,6 +58,9 @@ class Glb:
         for r in s.j['scenes'][0]['nodes']: go(r, np.eye(4))
         return out
 
+def game_pose(q, g):
+    """A recorded pose of the game (poses.json: world × inverse bind, 3x4 a bone) for this file's body. An opponent stands taller or shorter by his armature's scale, and so do his joints."""
+    M = np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES]); M[:, :3, 3] *= next((n['scale'][0] for n in g.j['nodes'] if n.get('name') == 'Armature' and 'scale' in n), 1.); return M
 def dense_w(j, w):
     W = np.zeros((len(j), 22)); np.add.at(W, (np.arange(len(j))[:, None], j), w); return W / W.sum(1, keepdims=True)
 def top4(W):

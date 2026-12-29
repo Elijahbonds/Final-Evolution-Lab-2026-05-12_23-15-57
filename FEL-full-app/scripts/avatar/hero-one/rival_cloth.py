@@ -11,16 +11,18 @@ from hlib import *
 K.webp = lambda a, q: a      # the pictures stay arrays: build.py puts them on its own sheets
 MID = {'jersey': (.0215, 3700), 'tee': (.0215, 3700), 'shorts': (.0255, 2500)}      # a finished body's phone file has room for a closer net than a crowd's: spacing, and the most triangles
 def nets_of(d, g, k, work, base):
-    """The computer's net as the tailor left it, and a closer one for phones, kept beside it."""
-    desk = pickle.load(open(f'{work}/{base}.{k}.nets', 'rb'))[0]; f = f'{work}/{base}.{k}.mid'
-    if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(f'{work}/{base}.{k}.sim'):
-        h, most = MID[k]
-        while True:
-            m = net(g, h, dict(neck=.016, arm=.017, cuff=.019, hem=.022, waist=.022, seam=h), rows_of(k, False))
-            if len(m['F']) <= most: break
-            h *= 1.03
-        wear(d, g, m, 3); m['lift_ok'] = np.array([not (nm in rows_of(k, False) and ch < 0) for (nm, r), ch in zip(m['row'], m['chart'])]); sewn_right(m, k); pickle.dump(m, open(f, 'wb'), -1)
-    return [desk, pickle.load(open(f, 'rb'))]
+    """The computer's net, as close as the tailor's, and one for phones: worked out once a garment and kept beside the drape."""
+    f = f'{work}/{base}.{k}.pair'
+    if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(f'{work}/{base}.{k}.learnt'):
+        out = []
+        for h, most, hb, fine, n in ((DESK[k][0], MOST[k][0], dict(neck=.010, arm=.010, cuff=.011, hem=.013, waist=.014), True, 2), (*MID[k], dict(neck=.016, arm=.017, cuff=.019, hem=.022, waist=.022), False, 3)):
+            while True:
+                m = net(g, h, dict(hb, seam=h), rows_of(k, fine))
+                if len(m['F']) <= most: break
+                h *= 1.03
+            wear(d, g, m, n); m['lift_ok'] = np.array([not (nm in BAND and ch < 0) for (nm, r), ch in zip(m['row'], m['chart'])]); sewn_right(m, k); out.append(m)
+        pickle.dump(out, open(f, 'wb'), -1)
+    return pickle.load(open(f, 'rb'))
 def relief(d, g, k, m, px, f):
     """The cloth's folds, stitches and rib as a normal map, and how matte it is: the same for everyone who wears it, so made once."""
     if not os.path.exists(f):
@@ -42,17 +44,19 @@ def rival_clothes(r, who, work, size):
     """r: the body as cloth.Dress holds it. → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
     name = who['id']; w = dict(json.load(open(f'{work}/prints/wear.json'))[name]); woman = w['sex'] == 'female'; base = 'cast_one' if woman else 'hero_one'; d = wearer(base); b = r.b; assert (d.b['idx'] == b['idx']).all(), 'the two bodies are not the same net'
     r = copy.copy(d); r.b = {**d.b, 'p': b['p'], 'W': b['W'], 'rig': b['rig']}; w_ = d.b['weld']; F, _, r.R, r.W, _ = compact(w_[b['idx']], *r._welded(w_)); assert (F == d.F).all()      # his body in the words of the one it was draped on: the same points, sewn together the same way
-    top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = w['jersey']; g = {'shorts': known(d, f'{work}/{base}.shorts.sim')}; g = {top: known(d, f'{work}/{base}.{top}.sim', g['shorts']), **g}; raw = {k: nets_of(d, g[k], k, work, base) for k in g}; out = {}
+    top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = K.shirt(f'{APP}/public/models/rivals/{name}.glb'); g = {'shorts': known(d, f'{work}/{base}.shorts.sim')}; g = {top: known(d, f'{work}/{base}.{top}.sim', g['shorts']), **g}; raw = {k: nets_of(d, g[k], k, work, base) for k in g}; out = {}
     for k in g: g[k]['shape'] = raw[k][0]['shape']
     for i, tier in enumerate(('desk', 'phone')):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}
+        underarm(r, m[top])
         for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
         room_for_arms(r, m[top])
         clear(r, m['shorts'], .004 if i == 0 else .006)
         lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; tucked(r, m['shorts'], m[top], y - low); m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
-            uv, base_, sh = K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
+            paint = lambda: K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
+            paint(); q_ = next(iter(K.SEWN)); K.SEWN[q_] = (K.SEWN[q_][0], np.maximum(K.SEWN[q_][1], .5 + .4 * K.SEWN[q_][1]), *K.SEWN[q_][2:]); uv, base_, sh = paint()      # the shade of a hanging arm, painted into the cloth, was a black smudge once the arm went up; half of it stays, the light does the rest
             lin = linear(base_.astype(float) / 255)
             if k == 'shorts': lin = lin / K.hexl('#f2f2f2') * K.hexl(w['shorts'])      # they come white, for the game to dye: here they are worn in their own colour
             for b in w['bands']:
@@ -70,6 +74,13 @@ def clear(r, m, gap, most=.030):
     hem = P[np.unique(w[[i for i, (nm, _) in enumerate(m['row']) if nm == 'hem']])]; need = np.clip(need, 0, most) * smoothstep(.12, .07, cKDTree(hem).query(P)[0]); o = need.copy()
     for _ in range(14): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
     m['P'] = m['P'] + vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(r, m); print(f'  clear of the thigh at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm')
+def underarm(r, m, step=.10, reach=.11):
+    """Under a sleeve the cloth goes from the arm's to the chest's within one stitch, and a raised arm pulls that stitch a foot long: here it goes over a hand's breadth."""
+    w = m['w']; n = w.max() + 1; f = np.unique(w, return_index=True)[1]; W, P = m['W'][f], m['P'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, n); arm = W[:, B['LeftArm']] + W[:, B['RightArm']]; e = np.r_[F[:, :2], F[:, 1:], F[:, ::2]]; jump = np.abs(arm[e[:, 0]] - arm[e[:, 1]]) > step
+    if not jump.any(): return
+    at = P[np.unique(e[jump])]; k = smoothstep(reach, reach * .35, cKDTree(at).query(P)[0])[:, None]; V = W.copy(); long_ = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1).mean()
+    for _ in range(int((.038 / long_) ** 2 * 2) + 1): V = V * (1 - k) + smooth(V, A, 1, .6) * k
+    V = dense_w(*top4(V)); M = posed(r.b['rig'], key_poses()['idle']); X = skin(m['P'], m['W'], M); m['W'] = V[w]; m['P'] = unskin(X, m['W'], M); shaded(r, m)
 def tucked(r, m, top, up):
     """What of the shorts lies under the top goes with the top: held by its weights, a few millimetres further in, it stays behind it when he bends and strides."""
     k = smoothstep(.004, .045, up)[:, None]; out = top['lift_ok']; dd, i = cKDTree(top['P'][out]).query(m['P'], k=4); q = 1 / (dd + .004); W = np.einsum('nk,nkj->nj', q / q.sum(1, keepdims=True), top['W'][out][i]); m['P'] = m['P'] - m['N'] * (.006 * k + .012 * smoothstep(.045, .085, up)[:, None]); W = m['W'] * (1 - k) + W * k; m['W'] = W / W.sum(1, keepdims=True); shaded(r, m)
