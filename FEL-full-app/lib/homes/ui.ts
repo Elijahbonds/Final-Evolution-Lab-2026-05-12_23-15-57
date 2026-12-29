@@ -38,7 +38,7 @@ export interface HomeUiState {
   /** What the thing you stand at does (null: you stand at none). */
   useAt: ThingUse | null;
   /** The thing you stand at, when it answers on the spot (live.ts): its name and its button's words. */
-  live: { name: string; label: string } | null;
+  live: { name: string; label: string; /** you are on it: its card goes to the foot of the picture (seatCam.ts keeps you clear of it) */ seated: boolean } | null;
   /** The yard's shoot-around: makes and shots this visit, and how the last one went (null: none yet, or in the air). */
   shots: { made: number; taken: number; row: number; last: ShotEnd | null; flying: boolean };
 }

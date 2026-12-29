@@ -19,10 +19,12 @@ import { WALK, mountWalkIn, type WalkIn } from './walkIn';
 import { buildThing } from './build';
 import { HOME_ID, USES, useSpotId, usedItemOf } from './uses';
 import type { HubRider } from '@/lib/babylon/modes/VeniceHubMode';
-import { PLOT, PLOT_RECT, homeDoorSpot, homePieces, toPlot, toWorld, type HomeWorldHook } from './plot';
+import { PLOT, PLOT_RECT, homeDoorSpot, homePieces, sightPieces, toPlot, toWorld, type HomeWorldHook } from './plot';
 import { homeSkin, homeView, heldView, loadHomeKit, markerView, type HeldView, type HomeSkin, type HomeView, type MarkerView } from './view';
 import { SWITCHED, hasSeat, liveLabel, nameOf, seatAt } from './live';
-import { mountSitter } from './sit';
+import { mountSitter, type SeatPlace } from './sit';
+import { SEAT_CAM, frameAll, seatView, seatedPoints } from './seatCam';
+import { segmentHitsBlock } from '@/lib/babylon/adventure/world/pieces';
 import { PAINTS } from './lists';
 import { loadHome, storeHome, type HomeSave } from './save';
 import { homeTemplate } from './templates';
@@ -265,20 +267,44 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
 
   // ── the things that answer on the spot ──
   const here = () => { const id = usedItemOf(near?.id); return id ? home().items.find((q) => q.id === id) : undefined; };
-  function hereLive(): HomeUiState['live'] { const i = here(); if (!i || !(SWITCHED.has(i.k) || hasSeat(i.k))) return null; return { name: nameOf(i.k), label: liveLabel(i.k, hasSeat(i.k) ? sitter.seated() : used.has(i.id)) }; }
+  function hereLive(): HomeUiState['live'] { const i = here(); if (!i || !(SWITCHED.has(i.k) || hasSeat(i.k))) return null; return { name: nameOf(i.k), label: liveLabel(i.k, hasSeat(i.k) ? sitter.seated() : used.has(i.id)), seated: hasSeat(i.k) && sitter.seated() }; }
   const use = (): void => {
     const i = here();
     if (!i || tool) return;
     if (hasSeat(i.k)) {
       if (sitter.seated()) { sitter.up(); return; }
       const p: Place = isIn() ? 'in' : 'yard', [px, pz] = world2place(p, o.player.pos.x, o.player.pos.z), s = seatAt(i, px, pz);
-      if (s) { const [x, z] = place2world(p, s.x, s.z); sitter.sit({ x, y: s.y, z, yaw: ((s.t + PLOT.t) * Math.PI) / 2, pose: s.pose, ...(s.pose === 'lie' ? { cover: PAINTS[i.col]?.hex ?? PAINTS[11].hex } : {}) }); }
+      if (s) { const [x, z] = place2world(p, s.x, s.z), at: SeatPlace = { x, y: s.y, z, yaw: ((s.t + PLOT.t) * Math.PI) / 2, pose: s.pose, ...(s.pose === 'lie' ? { cover: PAINTS[i.col]?.hex ?? PAINTS[11].hex } : {}) }; if (sitter.sit(at)) faceSeat(at); }
       return;
     }
     if (!SWITCHED.has(i.k)) return;
     if (!used.delete(i.id)) used.add(i.id);
     SoundKit.play('uiTick', { volume: 0.5, tag: `home.${i.k}` });
     dirtyIn = true; if (!isIn()) dirty = true;
+  };
+
+  // ── the camera while you sit or lie: all of you in the picture (seatCam.ts) ──
+  type Pose = { pos: Vector3; look: Vector3 };
+  const eye2 = { x: 0, y: 0 };   // LOOK, while you are on a seat: it goes round you, and the play camera waits
+  let seatAtNow: SeatPlace | null = null, gazeFrom: Pose | null = null, gazeT = 1, turn = 0, steep = 0, gazing = false, lastPose: Pose | null = null;
+  const camNow = (): (Camera & { setTarget?(v: Vector3): void; fov: number }) | null => o.scene.activeCamera as never;
+  const poseOf = (cam: Camera): Pose => ({ pos: cam.position.clone(), look: cam.position.add(cam.getDirection(Vector3.Forward()).scale(3)) });
+  const faceSeat = (at: SeatPlace): void => {
+    const cam = camNow(); if (!cam?.setTarget) return;
+    const aspect = o.scene.getEngine().getAspectRatio(cam), pts = seatedPoints(at), solid = sightPieces(home()).filter((p) => !(at.x > p.minX && at.x < p.maxX && at.z > p.minZ && at.z < p.maxZ));   // all but the seat itself
+    const v = seatView(at.pose, at.yaw, aspect < 1, (yaw, pitch) => { const c = frameAll(pts, yaw, pitch, cam.fov, aspect), eye = { x: c.pos[0], y: c.pos[1], z: c.pos[2] }; let n = 0; for (const [i, p] of pts.entries()) if (solid.some((w) => segmentHitsBlock({ x: p[0], y: p[1], z: p[2] }, eye, w))) n += i < 2 ? 3 : i < 4 ? 0.4 : 1; return n; });   // the head first, then the feet; hands may be behind a table
+    gazeFrom = lastPose ?? poseOf(cam); gazeT = 0; seatAtNow = at; turn = v.yaw; steep = v.pitch; gazing = true; eye2.x = eye2.y = 0;
+  };
+  const gaze = (dt: number): void => {
+    const cam = camNow(); if (!gazing || !cam?.setTarget) { lastPose = null; return; }
+    const sat = sitter.seated();
+    if (!sat && seatAtNow) { seatAtNow = null; gazeFrom = lastPose; gazeT = 0; eye2.x = eye2.y = 0; }
+    let to = poseOf(cam);
+    if (seatAtNow) { turn += eye2.x * dt * SEAT_CAM.look; steep = Math.max(0.02, Math.min(1.3, steep + eye2.y * dt * SEAT_CAM.look * 0.6)); const c = frameAll(seatedPoints(seatAtNow), turn, steep, cam.fov, o.scene.getEngine().getAspectRatio(cam)); to = { pos: new Vector3(...c.pos), look: new Vector3(...c.look) }; }
+    gazeT = Math.min(1, gazeT + dt / SEAT_CAM.ease); const e = gazeT * gazeT * (3 - 2 * gazeT), a = gazeFrom ?? to;
+    lastPose = { pos: Vector3.Lerp(a.pos, to.pos, e), look: Vector3.Lerp(a.look, to.look, e) };
+    cam.position.copyFrom(lastPose.pos); cam.setTarget(lastPose.look);
+    if (!seatAtNow && gazeT >= 1) { gazing = false; lastPose = null; }
   };
 
   // the record on the platter: one small disc, drawn only while you are in the room and music plays
@@ -359,7 +385,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
           if (storeIn > 0 && (storeIn -= dt) <= 0) commit();
         }
       }
-      court(dt); watch(dt); sitter.frame(dt, p); spin(dt, inside);
+      court(dt); watch(dt); sitter.frame(dt, p); gaze(dt); spin(dt, inside);
       if (dirty && shown) drawYard();
       if (dirtyIn && walk) drawRoom();
       if (tool && held && marker && kit) {
@@ -372,7 +398,10 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
       publish();
     },
     input(e) {
-      if (!tool) return false;
+      if (!tool) {
+        if (e.t === 'stick' && e.side === 'R' && sitter.seated()) { eye2.x = Math.abs(e.x) > 0.12 ? e.x : 0; eye2.y = Math.abs(e.y) > 0.12 ? e.y : 0; return true; }
+        return false;
+      }
       if (e.t === 'stick') { if (e.side === 'L') { pad.lx = e.x; pad.ly = e.y; } else pad.rx = Math.abs(e.x) > 0.2 ? e.x : 0; return true; }
       if (e.t === 'dpad') { if (e.pressed && e.src !== 'key') inputs.push(() => { if (e.dir === 'left') nextThing(-1); else if (e.dir === 'right') nextThing(1); else if (e.dir === 'up') run({ do: 'redo' }); else run({ do: 'undo' }); dirty = dirtyIn = true; }); return true; }
       if (e.t !== 'button' || !e.pressed) return true;

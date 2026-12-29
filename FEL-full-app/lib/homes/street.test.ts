@@ -32,8 +32,8 @@ const world = withStreetWorld(wrapCityWorld(buildHubWorld(), on));
 const kit = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]);
 
 describe('the street of templates', () => {
-  it('ships on (owner 2026-12-29); only its own pieces change, and no arch moves', () => {
-    expect(HOMES_CITY).toBe(1); expect(homesCityOn()).toBe(true);
+  it('ships off; on, only its own pieces change, and no arch moves', () => {
+    expect(HOMES_CITY).toBe(0); expect(homesCityOn()).toBe(false);
     const a = cityPieces(ALL), b = cityPieces(on);
     // the neighbours' plain blocks take the street's colours (dressLooks.farColours); where everything stands, and every other piece, is as it was
     const bare = (p: (typeof a)[number]) => ({ ...p, buildings: p.buildings.map((q) => ({ ...q, wall: '', roof: '' })) });
