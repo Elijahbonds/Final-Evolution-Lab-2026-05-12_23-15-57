@@ -19,7 +19,7 @@ import { clothPartsOf } from '../creator/clothes/renderClothes';
 import { foldsOn } from './clothFolds';
 import { letOut } from './finishedPack';
 import { finishHeroOne } from './heroOne';
-import { clothAlbedo, linearOf } from './heroOnePaint';
+import { linearOf } from './heroOnePaint';
 import { remapJoints } from './kit';
 import { ownMaterials } from './mirrorLook';
 
@@ -64,7 +64,11 @@ type RGB = [number, number, number];
 const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 /** What the file's own picture takes off a colour, seams and folds and all (the mean of the pictures, linear): given back, so a garment is its swatch in daylight. */
 const PICTURE = 0.88;
-const cloth = (hex: string): RGB => dim(clothAlbedo(linearOf(hex)) as RGB, 1 / PICTURE);
+/** The courts' picture is graded with contrast: measured in the daylight of the Lot Court, a mid grey cloth kept a fifth of its colour and slate a tenth, so slate came out
+ *  black. Raising each of a cloth's three colours to this power undoes it, and the deeper hue that contrast brings with it: slate comes out twice as light, a mid grey half as light again,
+ *  white as it is, and black still reads black. By eye, on six hoodies and trousers beside their swatches. */
+const SEEN = 0.72;
+const cloth = (hex: string): RGB => linearOf(hex).map((c) => Math.min(0.92, c ** SEEN / PICTURE)) as unknown as RGB;
 /** Pure: each zone's colour, linear. The second colour goes where the player put it: on the ribs, the lining and the cords ('trim'), or on the sleeves. */
 export function zoneColours(p: Pick<ResolvedCloth, 'colour' | 'colour2' | 'tone'>): RGB[] {
   const main = cloth(p.colour), two = p.colour2 ? cloth(p.colour2) : null, trim = two && p.tone === 'trim' ? two : null;
