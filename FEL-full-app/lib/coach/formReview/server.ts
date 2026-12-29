@@ -17,7 +17,8 @@ import type { PrismaClient } from '@/lib/generated/prisma';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { validateMessage } from '../loop';
 import { readTeenGate, type TeenGateDb } from '../teenGateServer';
-import { clientThreadState, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '../threadConsent';
+import { clientThreadState, THREAD_PRESETS_ONLY } from '../threadConsent';
+import { COACH_THREAD_REFUSAL } from '../teenGate';
 import { sendDecision, SEND_COPY, type RecordContext, type SendDecision } from './gate';
 export type { RecordContext };
 import { isReviewMovement, MOVEMENT_SPECS, reviewMovementFor, type ReviewMovement } from './movements';
@@ -248,7 +249,7 @@ export async function replyToFormReview(db: FormReviewDb, coachId: string, id: s
   // the coach's typed note (lib/coach/threadConsent.ts). Marking a set reviewed writes no words and is unchanged.
   if (!markOnly) {
     const state = await clientThreadState(db, row.clientId, new Date(now));
-    if (state === 'closed') return fail(403, THREAD_CONSENT_REQUIRED);
+    if (state === 'closed') return { status: 403, body: { ...COACH_THREAD_REFUSAL } };   // only the coach replies here: the neutral refusal
     if (state !== 'adult' && note) return fail(403, THREAD_PRESETS_ONLY);
   }
   if (!(await claimReview(db, id, coachId, now))) return fail(409, 'already_reviewed');

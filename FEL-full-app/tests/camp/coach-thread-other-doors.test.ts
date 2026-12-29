@@ -263,9 +263,11 @@ describe('the coach-side writers that post into a thread from elsewhere (pinned 
     before('lib/coach/weeklyDraft/approve.ts', /\(await clientThreadState\(db, program\.clientId\)\) !== 'adult'\) \{/);
   });
   it('the form-review reply: nothing to a closed thread; the typed note only to a verified adult', () => {
-    before('lib/coach/formReview/server.ts', /if \(state === 'closed'\) return fail\(403, THREAD_CONSENT_REQUIRED\);\s*\n\s*if \(state !== 'adult' && note\) return fail\(403, THREAD_PRESETS_ONLY\);/);
+    before('lib/coach/formReview/server.ts', /if \(state === 'closed'\) return \{ status: 403, body: \{ \.\.\.COACH_THREAD_REFUSAL \} \};[^\n]*\n\s*if \(state !== 'adult' && note\) return fail\(403, THREAD_PRESETS_ONLY\);/);
     const s = src('lib/coach/formReview/server.ts');
     expect(s.indexOf("if (state === 'closed')")).toBeLessThan(s.indexOf('claimReview(db, id, coachId, now)'));   // refused before the review is claimed
+    expect(s.slice(s.indexOf('export async function replyToFormReview'))).not.toMatch(/THREAD_CONSENT_REQUIRED|guardian_consent_required/);
+    expect(COACH_THREAD_REFUSAL.error).toBe('thread_not_open');
   });
   it('the live session summary: not stored while the thread is closed', () => {
     before('lib/coach/live/server.ts', /\(await clientThreadState\(db, door\.clientId, now\)\) === 'closed'\) return \{ ok: true, posted: false/);
@@ -304,7 +306,10 @@ describe('the coach-side writers that post into a thread from elsewhere (pinned 
     visit(f);
     return found;
   };
-  it('the team fee was already adults only (unchanged), and these are every writer there is', () => {
+  // ELIJAH'S POLICY CALL, still pending: program exercises' free-text coachNote is an explicit exception to this inventory.
+  // This inventory counts program thread messages and exercise review comments. coachNote is left exactly as it is until
+  // Elijah decides whether it counts as coach words to a teen and must be limited to adults or removed for non-adult clients.
+  it('the team fee was already adults only (unchanged), and these are every writer there is, except coachNote (pending Elijah)', () => {
     expect(src('lib/coach-business/teamFee.ts')).toMatch(/if \(!a\.adult\) \{ out\.skippedMinor\+\+; continue; \}/);
     const writers: string[] = [];
     const commentWriters: string[] = [];
@@ -319,6 +324,7 @@ describe('the coach-side writers that post into a thread from elsewhere (pinned 
     };
     walk('app'); walk('lib'); walk('server');
     expect(commentWriters.sort()).toEqual(['app/api/coach/review/route.ts']);
+    // Explicit exception: coachNote (program exercise notes), pending Elijah's policy decision. Not part of writers below.
     expect(writers.sort()).toEqual([
       'app/api/coach/messages/route.ts',
       'app/api/coach/review/route.ts', 'lib/coach-business/teamFee.ts', 'lib/coach/automations/server.ts', 'lib/coach/formReview/server.ts',
