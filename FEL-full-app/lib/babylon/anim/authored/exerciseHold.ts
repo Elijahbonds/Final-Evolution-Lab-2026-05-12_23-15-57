@@ -19,10 +19,14 @@ export interface Hold {
 const T = (names: string, h: Hold): [string, Hold][] => names.trim().split(/\s+/).map((n) => [`ex_${n}`, h]);
 const ROWS: [string, Hold][] = [
   // a bar, overhand
-  ...T('hinge deadlift sumo_deadlift bench_press bench_press_close floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug bb_push_press bb_power_jerk bb_split_jerk bb_jerk_dip shrug_behind', { kind: 'bar', thumb: 'in', big: true }),
+  ...T('hinge deadlift sumo_deadlift bench_press bench_press_close floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug bb_push_press bb_power_jerk bb_split_jerk bb_squat_jerk bb_jerk_dip shrug_behind', { kind: 'bar', thumb: 'in', big: true }),
   ...T('kickstand_rdl row chest_row upright_row front_raise front_raise_overhead pushdown straight_arm_pulldown press seated_press z_press press_behind_neck bradford_press bradford_seated skull_crusher skull_behind skull_chin incline_triceps pulldown_behind decline_skull triceps_overhead seated_triceps wrist_curl_down', { kind: 'bar', thumb: 'in' }),
   ...T('squat_bar box_squat_bar bulgarian_bar step_up_bar walking_lunge_bar lunge_bar reverse_lunge_bar good_morning_seat carry_yoke bb_push_press_behind side_split_squat_bar kneel_squat kneel_jump_squat', { kind: 'bar', thumb: 'in', back: 40, big: true }),
   ...T('pullup pullup_eccentric pullup_rear dead_hang scap_pullup hang_leg_raise hang_pike sternum_chin', { kind: 'bar', thumb: 'in', fixed: true }),
+  ...T('hang_one', { kind: 'bell', thumb: 'in', fixed: true, hands: 'Right' }), ...T('chinup_one', { kind: 'bell', thumb: 'out', fixed: true, hands: 'Right' }), ...T('bike', { kind: 'bar', thumb: 'in', fixed: true }),
+  ...T('row_machine rear_delt_row press_situp', { kind: 'bar', thumb: 'in' }), ...T('toe_raise_bar pistol_bar', { kind: 'bar', thumb: 'in', back: 40, big: true }),
+  // the handles of a machine; the bar astride, a hand either side of the body (not drawn: it runs front to back)
+  ...T('dip_machine bike_recumbent jefferson_squat', { kind: 'bells', thumb: 'front' }), ...T('rear_pec_deck', { kind: 'bells', thumb: 'up' }),
   ...T('inverted_row inverted_row_feet_up', { kind: 'bar', thumb: 'in', fixed: true }),
   ...T('side_bend_bar seat_twist_bar', { kind: 'bar', thumb: 'in', back: 40, big: true, loose: true }),
   ...T('squat_rack', { kind: 'bells', thumb: 'up' }),

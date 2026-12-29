@@ -62,6 +62,7 @@ import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQue
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
 import { signedOutVisitor } from '../core/visitor';
 import { closeCoastEvents, coastEventsFrame, mountCoastEvents } from '@/lib/adventure/coast/coastEventsView';   // quality pass 25 (coast.events, ships 0: registers nothing)
+import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
 import { coastGateSpawn } from '@/lib/sanctuary/coastGate';
 import { closeCoastGate, coastGateFrame, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
@@ -144,6 +145,8 @@ interface St {
   change: CoastChange | null;
   /** lane/travel (travel.flow): flying alone over the zone and its sea; null = off. */
   travel: Travel | null;
+  /** lane/travel (world.seams): this place's end of the crossings; null = off. */
+  seam: Seam | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (refreshed as props stream in), those near the player; null = off. */
   cam: { all: CamBox[]; near: CamBox[]; sec: number; town: boolean; pulls: number } | null;
 }
@@ -238,7 +241,7 @@ function closeZone(scene: object): void {
   if (S && !S.disposed) {
     S.disposed = true;
     S.offKeys?.(); S.offKeys = null; S.show?.dispose(); S.show = null;
-    S.travel?.dispose(); S.travel = null;   // lane/travel
+    S.travel?.dispose(); S.travel = null; S.seam?.dispose(); S.seam = null;   // lane/travel
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
     S.change?.dispose();
   }
@@ -366,7 +369,7 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, 'coast', world.source, ctx.juice), change: null, travel: travelFlowOn() ? new Travel(() => host.player, null) : null,
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, 'coast', world.source, ctx.juice), change: null, seam: null, travel: travelFlowOn() ? new Travel(() => host.player, null) : null,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
@@ -410,6 +413,7 @@ export const CoastZoneMode: ModeDefinition = {
     scene.onDisposeObservable.addOnce(() => closeZone(scene));
     if (current) probeState = S;
     S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: the 2 key rides, as the page says (nothing listened to it here)
+    if (worldSeamsOn()) S.seam = new Seam('coast', host, scene, ctx.camera, ctx.camDirector, move);   // lane/travel
     placeBody(body, host.player);
     // the camera starts behind the player: on the dock looking out at Palm Key and the bridge, or, back from a game, at its spot
     const isl = ISLANDS[0], came = back ? sportSpotById(back) : undefined;
@@ -438,6 +442,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
     const turnedBack = S.edge.hold(me, edgeOn && !riding && me.state !== 'flight');   // lane/travel: a flyer crosses the sea
     S.travel?.frame();
+    S.seam?.frame(dt);   // lane/travel (world.seams): the way to the next place
     placeBody(S.body, me);
     S.move.sync(dt);
     if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire

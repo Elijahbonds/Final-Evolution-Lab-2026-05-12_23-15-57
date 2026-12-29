@@ -3584,6 +3584,22 @@ Later the same day, in chat, approving the plan: "That works, research our own m
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
 
+## owner 2026-12-28 (chat): travel, a world that answers to magic, cities and homes (lanes `travel`, `world-change`, `homes-cities`)
+
+Recorded once here for all three lanes. The owner, in their own words; the bracketed words stand for titles they named as benchmarks for
+feel and scope. Those titles never go into code, game text, commits or docs, and nothing of theirs is copied:
+
+- "We should be able to access all the modes of travel from the open world too like [the open-world anime action RPG]: planes, skateboard,
+  running, flying, flight with partner, magical attacks that change the environment."
+- "Let's get the cities and homes built too. Like [a cozy town game] x [a block-building game] x [a modern open-city game] for
+  customizability and templates for interactable buildings."
+
+Who carries out what: `travel` = moving across the open world and switching between ways of moving; `world-change` = how the world answers
+to magic and strikes; `homes-cities` = plots, homes, buildings, furniture, the build tool and the buildings you can enter
+(`docs/HOMES-CITIES-PLAN.md`). Still in force: big open zones joined by a hub with a load between; your party only walks your city; no food
+buffs; teens build but private, verified adults publish; "Opens soon" on doors to closed rooms; prices, new database tables, dependencies
+and policy text wait for the owner. Nothing is built or switched on by this entry.
+
 ### 2026-12-27, the words about sex and body weight
 
 Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
@@ -3728,6 +3744,7 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 1. **The new clothes** (`art.clothTailored`), once the specks of skin at the sleeves and neck on a phone are gone.
 2. **The Low-Tops' own shoe** (`art.finishedShoes`): it shows on the new players only, so it arrives with them.
 3. **The new lock-on and enemy crowds:** `combat.lockAim`, `lockCam`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`.
+   Replaced later the same day for `swarm`, `swarmRoles` and `hordeTurns`: built, off (see "Karate Endless" below).
    Not `combat.lockFeet` (waits for its clips).
 4. **The 720 and the 360 windmill** (`anim.spinBodyOn`), once the planted shoe no longer slides. The one-foot 360 shares the
    switch: its film goes to the owner before the switch goes on.
@@ -3742,6 +3759,17 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 
 Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
 A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
+## Moves in the open areas, and the spell trainer (owner 2026-12-29, on question cards from lane/open-fire)
+
+- **Your strikes, guard and spells in the city, Venice and on the coast** (`world.showMoves`): **"On everywhere"**, computers and phones. Practice gear only: no person can be hit, nothing is earned.
+- **The spell trainer's look:** **"Keep this look, no name"**. A name and lines can come later.
+- **When the trainer goes on** (`story.trainer`): **"After the phone fix"**, then on every device at once. The card said the hub plaza draws 39 meshes on a phone against a limit of 34. That limit was the
+  training yard's; the story's own is 52, and the plaza is inside it (72 draws of 86, 44 meshes of 52, 36 MB of 48, worst of twelve directions, sideways). So nothing had to be fixed and it is on.
+- **Kicks:** **"Yes, stick back + light"**. The switch is lane/fight-moves' `combat.stickStrikesV1`; open-fire's own copy goes at the join.
+
+**Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.
+Shown the film of Karate Endless with the same effects, the owner answered "Leave it off". Karate Endless is a **locked mode**: its files are not changed, and the new effects
+are for the other fighting modes only, behind their switches (`fx.fightOne`). It has no switch for them.
 
 
 ## In-game screens: three answers, decision card 2026-12-29
@@ -3825,3 +3853,27 @@ What was built from each answer is written under this heading by the commit that
     top row is hidden behind the black band above its picture, before and after.
   - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
     `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.
+
+## Three answers, owner 2026-12-29 (chat, about 03:45Z)
+
+1. **The dunk contest stays as it is.** "No tomahawk swap in the Dunk Contest. The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."
+   No lane changes `DunkMode.ts`, `WholeDunk.ts`, `DunkAssist.ts` or their tests, and no shared change may alter how the contest's dunk moves, until the owner reopens it.
+   Held by this: the tomahawk, the 360 between the legs, the iron guard and the gym.
+   Asked back about item 4 of the "Switch-ons" above, the owner answered: "Yes, keep the 720, the 360 windmill and the one-foot 360 out of the Dunk Contest. The Dunk
+   Contest stays locked. The 360 already on main stays as it is." So `lane/motion-dunks-one` (PR #957) is not merged, `anim.spinBodyOn` stays 0, and
+   `anim.wholeScoopOn` stays 1.
+2. **Coach alerts:** yes, the new coach alerts and the "What to do next" card are ON in the next version (`prq.coachSignals` 1), since it removes the old alerts.
+3. **Deploys:** "No automatic live deploys. Each live deploy still needs the owner's own go." And: "local and PR work only": agents work on branches and pull requests.
+
+Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
+(`combat.modeStrikesV1`, `combat.modeDodgesV1`; replaced later the same day: built, off, see "Karate Endless" below), and the new hit effects in the four fight modes (`fx.fightOne`).
+
+Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorded them. Where they differ from the "Switch-ons" above, these count:
+
+- **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
+  owner decides them in one review. No home is kept on an account.
+- **Karate Endless, and the new strikes, dodges and enemy turn-taking.** Owner, in chat, 2026-12-29: **"Leave Karate Endless exactly as it is; don't touch it. Put the new strikes, dodges and enemy turn-taking only in other
+  modes, switched off by default. Keep going on the remaining phases; no deploy."** This is newer than the yes to switching these on (item 3 of "Switch-ons" above, and the lanes' own sessions) and replaces it for these
+  items: `combat.modeStrikesV1`, `combat.modeDodgesV1`, `combat.swarm` and `combat.swarmRoles` are built and ship **0**. None of them reaches Karate Endless even at 1. `combat.hordeTurns`, which is only for Karate Endless, stays 0.
+  Its files are not changed, and the new hit effects are for the other fighting modes only. Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
+  `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.

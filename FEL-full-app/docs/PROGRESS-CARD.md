@@ -80,7 +80,7 @@ in `scratchpad/round7/progress-card/shots/`.
    Nothing measured yet.", "My first week on record.", "Nothing logged this week yet.", "Measured different things each
    week." The share notes: "An image of this card. You see it first; nothing is posted unless you share it.", "Numbers
    kept only on this phone aren’t on it.", "Under 18, your name and photo are never on the image." The teen games line:
-   "Under 18, or with no birth year on the account, your game scores stay on this phone, so the card counts runs, not
+   "Under 18, or with no birth year on the account, your game scores stay on this device, so the card counts runs, not
    scores." The clips Coming block.
 2. **Reaction time** still needs a place to be saved (profile v2 owner call 2).
 3. **Before/after clips** need the user's own clip store first.

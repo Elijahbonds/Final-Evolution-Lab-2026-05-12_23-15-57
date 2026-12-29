@@ -7,7 +7,7 @@
 export const ESTIMATE_LINE = 'Camera estimate. The ± is how much this read could vary. The camera timer has not been checked against timing gates yet.';
 export const REACTION_LINE = 'Timed from the phone\'s Go, so it includes your reaction time. Gates that start on your first move do not.';
 export const MOVEMENT_LINE = 'Started on the athlete\'s first movement, read by the camera.';
-export const PRIVACY_LINE = 'The camera picture stays on this phone and is never saved or sent. Only the numbers are kept, on this phone.';
+export const PRIVACY_LINE = 'The camera picture stays on this device and is never saved or sent. Only the numbers are kept, on this device.';
 export const ADULTS_ONLY_LINE = 'Camera sprint timing is for verified adults (18 and over), like every camera test in the app. A coach can still hand-time you.';
 export const AGILITY_BETA_LINE = 'Beta: the camera reads the turning foot at each line. If a foot is hidden at a turn, hand-time this one.';
 export const FV_SLOPE_LINE = 'The balance number changes the most from run to run: compare your starting push and max power over time instead.';

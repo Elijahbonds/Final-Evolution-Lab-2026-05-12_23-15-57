@@ -3,7 +3,8 @@ import { Vector3 } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_CLIPS } from '../anim/authored/exercise';
 import { HOLD_CLIPS, holdOf } from '../anim/authored/exerciseHold';
-import { closeHand, gearFor, handFrame } from './heldGear';
+import { handGear } from '../../library/heldGearKnob';
+import { GEARLESS, closeHand, gearFor, handFrame } from './heldGear';
 
 describe('who holds what (exerciseHold.ts)', () => {
   it('every loop it names exists, once', () => {
@@ -22,6 +23,17 @@ describe('who holds what (exerciseHold.ts)', () => {
     expect(gearFor('ex_pullup', ['barbell'])).toBeNull();    // the bar is the stage's own prop
     expect(gearFor('ex_pushup', ['dumbbell'])).toBeNull();   // holds nothing
     expect(gearFor(null, ['barbell'])).toBeNull();
+  });
+  it('a loop that would put its weight through something draws none, and that list only shrinks', () => {
+    expect(gearFor('ex_renegade_row', ['kettlebell'])).toBeNull();
+    expect(Object.keys(GEARLESS).filter((k) => !EXERCISE_CLIPS.includes(k.split('@')[0]))).toEqual([]);
+    expect(Object.keys(GEARLESS).length).toBeLessThanOrEqual(8);
+  });
+  it('an exercise whose weight is another kind than the loop would draw shows none (a rope, one weight in both hands, one bell of two)', () => {
+    const none = (variation: string, ...equipment: string[]) => expect(handGear({ variation, equipment }), variation).toEqual([]);
+    none('tricep-pushdown-rop-attachment', 'cable'); none('v-bar-pulldown', 'cable'); none('stand-tricep-extension', 'dumbbell'); none('calf-rais', 'dumbbell'); none('front-kb2+offset', 'kettlebell'); none('sumo-dl', 'kettlebell');
+    expect(handGear({ variation: 'deadlift', equipment: ['barbell'] })).toEqual(['barbell']);
+    expect(handGear({ variation: 'stand-calf-rais', equipment: ['dumbbell'] })).toEqual(['dumbbell']);
   });
 });
 

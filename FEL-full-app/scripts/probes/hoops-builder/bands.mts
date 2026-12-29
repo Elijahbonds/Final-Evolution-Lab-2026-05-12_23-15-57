@@ -93,6 +93,8 @@ const at50 = measure(tune({}));
 const identical = JSON.stringify(today) === JSON.stringify(at50);
 rows['today (no ratings)'] = today;
 for (const r of [40, 90]) rows[`all ${r}`] = measure(tune({ speed: r, handle: r, shooting: r, finishing: r, defense: r }));
+// prq.casualOn (docs/PRQ-REAL-PLAN.md section 7): what a body rating of 87 and of 99 adds to a standard player
+for (const [body, add] of [[87, 5], [99, 10]]) rows[`body rating ${body}`] = measure(tune({ speed: 50 + add, finishing: 50 + add, defense: 50 + add }));
 for (const h of [72, 80]) rows[`height ${R.heightLabel(h)} (ratings 50)`] = { defense: defense(tune({}, h)), drawnScale: R.heightLookScale(h) };
 console.log(JSON.stringify({ rating50IdenticalToToday: identical, ...rows }, null, 1));
 const j = process.argv.indexOf('--json');

@@ -14,6 +14,8 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
+import { worldStage } from '@/lib/adventure/world/stage';
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
@@ -94,6 +96,14 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     const def = MODES[MODE_KEY];
     if (!canvas) return;
     if (!def) { setErr('the Coast is not registered'); return; }
+    // lane/travel (world.seams, ships 0): the place lives on the lasting stage, so flying to the next one changes the page and not the picture
+    if (worldSeamsOn()) {
+      const stage = worldStage();
+      busRef.current = stage.bus;
+      return stage.attach('coast', canvas.parentElement!, canvas.nextSibling, {
+        guest: !signedIn, onPhase: (p, d) => { setPhase(p); if (p === 'error') setErr(String(d)); }, go: (href) => router.push(href), warm: (href) => router.prefetch(href),
+      });
+    }
     const bus = new InputBus();
     busRef.current = bus;
     let stop: (() => void) | null = null;

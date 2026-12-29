@@ -83,6 +83,10 @@ export class Gear {
   }
 }
 
+/** The name a piece goes by. On a phone it starts with '__', which the light rig keeps out of the shadow map (LightRig, crowdStands): three draws
+ *  each time the map is baked, and Venice's and the city's phone rows have none to spare. The mats carry a painted dark under each foot. */
+export function gearName(scene: Scene, name: string): string { return ((scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' ? '__' : '') + name; }
+
 /** Vinyl and rubber: painted by the vertices, a soft shine. */
 export function gearMaterial(name: string, scene: Scene, rough: number): PBRMaterial {
   const m = new PBRMaterial(name, scene);

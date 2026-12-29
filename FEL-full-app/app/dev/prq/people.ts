@@ -1,6 +1,7 @@
 // MADE-UP PEOPLE for the development page and its pictures. Nobody real; every number was chosen to show a part of the screen.
 import { ENTRIES, readTyped, type EntryId, type Typed } from '@/lib/prq-real/entry';
 import { addDraft, NOTHING, writeBody, writeMe, type Me, type PhoneBody, type Store } from '@/lib/prq-real/phone';
+import type { SignalAthlete } from '@/lib/prq-real/coachSignals';
 import type { PrqRealData } from '@/lib/prq-real/server';
 
 export interface DevPerson { id: string; name: string; who: 'adult' | 'teen'; age: number; me: Me; account: PrqRealData | null; typed: readonly (readonly [EntryId, Typed, number])[] }
@@ -40,6 +41,15 @@ export const DEV_PEOPLE: readonly DevPerson[] = [
     account: nothing(null, 'teen'),
     typed: [['longJump', { t1: 190 }, 21], ['longJump', { t1: 206 }, 2], ['sprint20yd', { t1: 3.2, t2: 3.3 }, 2], ['singleLeg', { left: 'meets', right: 'meets' }, 2]],
   },
+  {
+    // everything tested this week, so what comes next is a workout: his lowest is Agility
+    id: 'fresh', name: 'Made-up man, 29, all tested', who: 'adult', age: 29, me: { group: 'men', bodyKg: null },
+    account: nothing(born(29)),
+    typed: [
+      ['longJump', { t1: 236, t2: 241 }, 4], ['sitUps', { t1: 30 }, 4], ['sideStep', { t1: 49, t2: 50 }, 4], ['shuttle20m', { t1: 88 }, 4],
+      ['singleLeg', { left: 'meets', right: 'meets' }, 4], ['ankle', { left: 11, right: 10.5 }, 4], ['landing', { both: 'meets' }, 4],
+    ],
+  },
   { id: 'empty', name: 'Empty account, 41', who: 'adult', age: 41, me: { group: null, bodyKg: null }, account: nothing(born(41)), typed: [] },
 ];
 
@@ -52,3 +62,15 @@ export function fillPhone(store: Store, p: DevPerson): void {
   }
   writeBody(store, p.id, b); writeMe(store, p.id, p.me);
 }
+
+/** A made-up coach's roster for the attention board: one that went up, one that fell, one due, one with the week done, one who shares nothing. */
+const full = { expectedPerWeek: 3, doneLast7: 3, programAgeDays: 40 };
+export const DEV_ROSTER: readonly SignalAthlete[] = [
+  { clientId: 'a', name: 'Athlete One', plan: { ...full, doneLast7: 2 }, results: [
+    { test: 'cmjHips', value: 34.2, unit: 'cm', how: 'camera', at: ago(30), te: 0.9 }, { test: 'cmjHips', value: 38, unit: 'cm', how: 'camera', at: ago(4), te: 0.9 }] },
+  { clientId: 'b', name: 'Athlete Two', plan: full, results: [
+    { test: 'sprint40yd', value: 5.12, unit: 's', how: 'coach', at: ago(37) }, { test: 'sprint40yd', value: 5.48, unit: 's', how: 'coach', at: ago(3) }] },
+  { clientId: 'c', name: 'Athlete Three', plan: { ...full, doneLast7: 1 }, results: [{ test: 'proAgility', value: 4.71, unit: 's', how: 'coach', at: ago(26) }] },
+  { clientId: 'd', name: 'Athlete Four', plan: full, results: [] },
+  { clientId: 'e', name: 'Athlete Five', plan: null, results: [] },
+];

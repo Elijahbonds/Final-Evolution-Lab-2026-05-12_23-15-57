@@ -1,0 +1,35 @@
+# The tailor: how to make a garment
+
+`scripts/avatar/tailor/` cuts, sews, drapes, bakes and packs clothes for a body. One command, no hand steps, about five minutes a body. What it has made and what is not right yet:
+`docs/handoff/cloth-bar.md`.
+
+**Once:** `npx tsx scripts/avatar/hero-one/make.mts --setup` (Blender as a module and the free packs, on your computer, never in the project). Then `PY=~/.fel-character/py/bin/python`.
+
+**Make what exists**
+
+```
+$PY scripts/avatar/tailor/make.py --who male --h .0085                             jersey, T-shirt, court shorts   (female, hero_one, cast_one)
+$PY scripts/avatar/tailor/make.py --who male --h .0085 --legs joggers --tops sweat  sweatshirt and joggers
+   --again   keep the drape, redo weights, clearance, nets and pictures (2 minutes): for everything but a new cut or a new ease
+$PY scripts/avatar/tailor/outfit.py --id <id> --who male --wear sweat,joggers --out <dir>     one Closet file; check it with scripts/outfit-validate.ts
+$PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                    the same clothes on the 24 rivals (after prints.mts)
+```
+
+**Make a new one.** Give it a name and touch, in this order:
+
+1. `pattern.py`: where it ends (`SLEEVE`, `HEM`, `ANKLE`), how far the taut surface stands off (`off`), its pieces (`cut_top`, `cut_shorts`), how deep its bands are (`band_of`).
+2. `garment.py` `EASE`: how much wider than the body at chest, waist and hem. This is the fit. The rest hangs from it.
+3. `make.py`: `ITEMS` (mesh name, which garment it replaces), `DESK` / `PHONE_H` (net spacing, picture size), `MOST` (triangle caps: a top 8,000, legs 6,000).
+4. `mesh.py` `rows_of` for the edge (rolled hem, rib), `clothFolds.ts` `KNIT` for the weave on computers.
+
+**Rules that cost a day each**
+
+- Sew for the poses the game plays: `poses.json` is read off the running game (`probes/cloth-bar/poses.js`, `game_poses.py`). Read it again when clips change.
+- A sleeve and a trouser leg turn with the limb inside them, exactly (end of `learn`). Sharing a little weight with the chest lets the arm cut through.
+- Clearance is measured at the corners AND the middles of edges (`off_the_skin`); a phone's net has 3 cm edges. A shirt's side is taken in where the arm presses (`room_for_arms`).
+- What is worn under a garment holds it only where it is (`far` in `sim.py`).
+- The drape, the bodies and their pictures live in `~/fel-tailor` and `~/fel-bodies`, outside the repo. No picture of an undressed body is saved in the repo, ever.
+- Look at it in the game, not in the tailor's viewer: `probes/cloth-bar/shots.mts` (today beside new, one frozen moment; `ROLE=opponent RIVAL=colt` for a rival) and `walk.mts` (in motion, and the replays).
+
+**To put it in the game:** a kit garment goes into a set under `public/models/kits/sets/` (`pack.py write_set`, read by `kitGarmentSet.ts`, dressed by `clothTailored.ts`); a Closet outfit is
+named in `lib/outfits/registry.ts` and brings its own shoe, because the outfit's file replaces the stand-in's shoes too.
