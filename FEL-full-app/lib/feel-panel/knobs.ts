@@ -6288,6 +6288,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
   },
+  // Visual Upgrade V2 P1 switches (all default 0; Venice dunk and Karate Endless excluded)
+  {
+    id: 'look.v2LightRig', label: 'Visual V2 P1: time-of-day key light, prefiltered IBL, soft/contact shadows, single ACES pass (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_LIGHT_RIG',
+    hint: 'Visual V2 P1. Ships off (0). Excludes Venice dunk, dunkduel, and Karate Endless.',
+  },
+  {
+    id: 'look.v2SkyHaze', label: 'Visual V2 P1: linear procedural gradient sky dome and EXP2 distance haze (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_SKY_HAZE',
+    hint: 'Visual V2 P1. Ships off (0). Zero purple sky lock; excludes Venice dunk and Karate Endless.',
+  },
+  {
+    id: 'look.v2PhoneAutoTier', label: 'Visual V2 P1: automatic phone quality tier (Low/Mid/High) from GPU and frame time (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_PHONE_AUTO_TIER',
+    hint: 'Visual V2 P1. Ships off (0). Auto-selects 256/512/1024 detail maps and shadow/bloom budgets.',
+  },
+  {
+    id: 'coast.v2BoardwalkLook', label: 'Visual V2 P1: Coast & Venice hub asphalt PBR detail (256 phone hub budget) and hero palm v2 LOD1 (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts COAST_V2_BOARDWALK_LOOK',
+    hint: 'Visual V2 P1. Ships off (0). Preserves painted court lines and stays <= 53 MB in the Venice hub.',
+  },
+  {
+    id: 'combat.v2ArenaLook', label: 'Visual V2 P1: Storm Duel dojo PBR wood floor, plaster walls, dojo IBL and sky backdrop (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts COMBAT_V2_ARENA_LOOK',
+    hint: 'Visual V2 P1. Ships off (0). Excludes Karate Endless (/play/karate).',
+  },
+  {
+    id: 'ui.v2MenuGlass', label: 'Visual V2 P1: dark smoked-glass Home & Menu surfaces with cyan/gold palette lock (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
+    hint: 'Visual V2 P1. Ships off (0). >=15 px body, >=44 px taps, <=250 ms transitions, zero purple.',
+  },
+  {
+    id: 'ui.v2ArenaHubGlass', label: 'Visual V2 P1: dark smoked-glass Arena Hub with cyan/gold cues and 44 px tap targets (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_ARENA_HUB_GLASS',
+    hint: 'Visual V2 P1. Ships off (0). Replaces crimson/purple with cyan interactive states and gold rewards.',
+  },
+  {
+    id: 'hud.v2UnifiedType', label: 'Visual V2 P1: unified smoked-glass HUD type and <=14.3% top-HUD safe zone (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual V2 P1',
+    source: 'lib/babylon/scene/visualV2Switches.ts HUD_V2_UNIFIED_TYPE',
+    hint: 'Visual V2 P1. Ships off (0). Excludes Venice dunk, dunkduel, and Karate Endless.',
+  },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
