@@ -22,7 +22,7 @@ seated calf 3.5 cm higher; pistol squat 11 cm higher; vertical swing's catch low
 there though the check passed (it reads the body as capsules); moved forward and seen again. The rest in stills only.
 **Checks here:** types clean; near tests 2,077 passed, the library's own folder 36 passed; form 9, motion 14, gear 4, library 30/30. The arm-length guard caught rollouts whose arms had shortened; the bar rolls 8 to 12 cm further out for it.
 `emptyHands.test.ts` (from the twenty-second entry) still allows 60: its limit should come down to 36, and it is an existing test file now.
-**Sha:** 45a943187. **CI:** running; result to follow here.
+**Sha:** 45a943187. **CI:** 0719fba23 green (types, lint, unit tests, headless suites, production build; read 2026-12-29 13:32Z).
 
 ## 2026-12-29, twenty-third entry: four floor loops
 
