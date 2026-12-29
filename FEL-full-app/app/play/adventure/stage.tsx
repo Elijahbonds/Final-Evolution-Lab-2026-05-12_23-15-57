@@ -308,6 +308,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
             lockHpMax={typeof hud.lockHpMax === 'number' ? (hud.lockHpMax as number) : null}
             lockKind={s('lockKind')}
             lockPart={s('lockPart')}
+            lockAnchor={hud.lockAnchor === true}
             finisherReady={hud.finisherReady === true}
           />
         ) : combatBars2On('adventure') ? <>

@@ -79,6 +79,15 @@ export function lockCandidates(self: AdventureActor, world: AdventureWorld, part
   return out;
 }
 
+/** A press or a flick never takes an anchor (a rim, a light, a skitter) while a living foe is in reach; with none, it still may (the chasm's chain). */
+export function foesFirst(cands: LockCandidate[], anchor: (id: ActorId) => boolean): LockCandidate[] {
+  return cands.some((c) => !anchor(c.actorId)) ? cands.filter((c) => !anchor(c.actorId)) : cands;
+}
+
+/** The HUD's line for a lock: who, which part, and the health left. An anchor has no health to beat, so no number. */
+export const lockLine = (t: Pick<AdventureActor, 'kind' | 'stats'>, part: string | undefined, anchor: boolean): string =>
+  `${t.kind === 'boss' ? 'BOSS' : 'TARGET'}${part ? ` · ${part.toUpperCase()}` : ''}${anchor ? '' : ` ${Math.round(t.stats.hp.cur)}`}`;
+
 /**
  * The best candidate for a fresh lock: the one nearest the screen centre (the camera's forward) and nearest the body,
  * among those on screen. With nothing on screen, the nearest anywhere in range (a lock press never does nothing when

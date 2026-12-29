@@ -69,6 +69,7 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { aimSeeThrough } from '../adventure/host/seeThrough';   // lane/monster-bar
+import { lockLine } from '../adventure/combat/lock';
 import { STORY_FOE_FACING, faceTarget } from '../adventure/host/foeFacing';   // lane/monster-bar
 import { mountMonsterOne, type MonsterOnes } from '../creatures/monsterOne';   // lane/monster-bar (art.monsterOne): the sculpted storm-born
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
@@ -230,7 +231,7 @@ function slice2HudKeys(h: AdventureHost): Record<string, string | number | boole
     const lock = me.lock?.hard ? h.world.actors.get(me.lock.actorId) : null;
     out.lockHp = lock ? Math.round(lock.stats.hp.cur) : null;
     out.lockHpMax = lock ? Math.round(lock.stats.hp.max) : null;
-    out.lockKind = lock ? lock.kind : null;
+    out.lockKind = lock ? lock.kind : null; out.lockAnchor = !!lock && h.combat.isAnchor(lock.id);
     out.lockPart = lock && me.lock?.part ? me.lock.part : null;
     if (combatEnergyOn()) {
       const drive = h.combat.driveOf(h.playerId);
@@ -267,7 +268,7 @@ function hudOf(S: St): Record<string, string | number | boolean | null> {
     hp: Math.round(st.hp.cur), hpMax: Math.round(st.hp.max),
     energy: Math.round(st.energy.cur), energyMax: Math.round(st.energy.max),
     special: Math.round(st.special * 100),
-    lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${p.lock?.part ? ` · ${p.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
+    lock: lock ? lockLine(lock, p.lock?.part, h.combat.isAnchor(lock.id)) : null,
     fusion: Math.round(p.fusion.meter * 100), fused: p.fusion.active ? Math.ceil(p.fusion.remainingSec) : 0, tier: p.fusion.tier,
     slot: slot + 1, spell: spell ? spell.name : null, partner: h.partner?.command() ?? null, state: p.state, note: S.note,
     yard: S.sb.runtime.phase,
@@ -1000,7 +1001,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       hp: Math.round(me.stats.hp.cur), hpMax: Math.round(me.stats.hp.max),
       energy: Math.round(me.stats.energy.cur), energyMax: Math.round(me.stats.energy.max),
       special: Math.round(me.stats.special * 100),
-      lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${me.lock?.part ? ` · ${me.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
+      lock: lock ? lockLine(lock, me.lock?.part, h.combat.isAnchor(lock.id)) : null,
       fusion: Math.round(me.fusion.meter * 100), fused: me.fusion.active ? Math.ceil(me.fusion.remainingSec) : 0, tier: me.fusion.tier,
       slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state, note: T.note,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,

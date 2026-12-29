@@ -86,6 +86,8 @@ export interface MonsterDef {
   retreatSec: number;
   /** Hovers this high (a flyer). assumption: A1 lets a flagged monster fly (contract request: `canFly`). */
   hoverM: number;
+  /** Not a foe: a thing to home onto or make a shot at (a light, a rim, a skitter to step on). The lock takes it only when no living foe is in reach. */
+  anchor?: true;
   attacks: MonsterAttack[];
 }
 
