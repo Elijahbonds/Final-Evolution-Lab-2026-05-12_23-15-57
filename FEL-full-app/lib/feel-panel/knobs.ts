@@ -5496,23 +5496,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
     hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
-    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records, with a 3D view opened by a tap (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
-    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_ATHLETE_BRAIN',
-    hint: 'Item 62. Every saved record once, links only from saved records. The flat map shows first. A See it in 3D button opens the 3D map, a stand-in look, and a device without 3D keeps the flat map.',
   },
   // quality wave 15 (pass 6, item 62: personal records on the Athlete Brain). Its own group, so the pinned Mirror & coaching loop group is as it was.
   {
     id: 'athleteBrain.records', label: 'Athlete Brain: also show the bests in the kept sets and the workout log (1) / the brain as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop · brain records (wave 15)',
     source: 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS',
     hint: 'Needs the Athlete Brain on. Best kept set per Mirror movement, longest session per workout area, most sessions in a week. Each is linked only to the saved record that set it. Nothing new is stored or sent. Unseen.',
-  },
-  // quality pass 7 rows (keep this line)
-  // quality pass 7 (Phase 5: Environments & Lighting, items #25 – #30, #68). Every switch 0: nobody has seen this build; 0 is the place as before.
-  // The Venice dunk contest (dunk, dunkduel) takes none of it.
-  {
-    id: 'env.keyLight', label: 'Lighting: one clear key light per mood, the fill held under it (1) / every mood as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
-    source: 'lib/babylon/scene/envPass7.ts ENV_KEY_LIGHT',
-    hint: 'Item 25. Warm keys take a cool fill, cool keys a blue one; the key keeps its strength and the fill comes down. Not the dunk contest, and not where the FEL golden or night rig already lights the mode. Unseen.',
   },
   {
     id: 'combat.bars', group: 'Combat · bars and supers', label: 'Clear combat bars and nearby foe bars (off by default)',
