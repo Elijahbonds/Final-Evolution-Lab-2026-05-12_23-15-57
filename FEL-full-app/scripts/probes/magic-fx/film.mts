@@ -13,7 +13,7 @@ import { chromiumExe } from '../_chromium.mts';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const E = process.env, OUT = E.OUT ?? '/tmp/magic-fx', SITE = E.SITE ?? path.join(OUT, 'site'), PORT = Number(E.PORT ?? 4004), T0 = Date.now(), WALL = Number(E.WALL ?? 840) * 1000;
 const SIDES = (E.SIDES ?? 'today={}').split(';').filter(Boolean).map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), feel: JSON.parse(s.slice(i + 1)) as Record<string, number> }; });
-const VIEW: Record<string, { w: number; h: number; dpr: number; touch: boolean }> = { desktop: { w: 960, h: 540, dpr: 1, touch: false }, portrait: { w: 390, h: 720, dpr: 1.5, touch: true }, landscape: { w: 844, h: 390, dpr: 1.5, touch: true } };
+const VIEW: Record<string, { w: number; h: number; dpr: number; touch: boolean }> = { desktop: { w: 960, h: 540, dpr: 1, touch: false }, big: { w: 1152, h: 648, dpr: 1, touch: false }, portrait: { w: 390, h: 720, dpr: 1.5, touch: true }, landscape: { w: 844, h: 390, dpr: 1.5, touch: true } };
 fs.mkdirSync(OUT, { recursive: true });
 const server = spawn(process.execPath, [E.SERVE ?? path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' }); process.on('exit', () => server.kill());
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).status < 500) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -22,7 +22,7 @@ for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/
 const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A = s.metadata.adventure, h = A.host, X = window.__FX__; const loops = e._activeRenderLoops.slice(); e.stopRenderLoop();
   let ms = 1000 / 60; e.getDeltaTime = () => ms; let clock = performance.now(); performance.now = () => clock;
   const gl = e._gl; let draws = 0; for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = gl[f].bind(gl); gl[f] = (...a) => { draws++; return o(...a); }; }
-  const M = window.__M = { s, e, A, h, X, scale: e.getHardwareScalingLevel(), in: {}, ev: {}, SPOT: [${E.SPOT ?? '4, -172'}], n: 0, dt: 1 / 60,
+  const M = window.__M = { s, e, A, h, X, scale: e.getHardwareScalingLevel(), in: {}, ev: {}, SPOT: ${E.SPOT === 'here' ? '[h.player.pos.x, h.player.pos.z]' : `[${E.SPOT ?? '4, -172'}]`}, n: 0, dt: 1 / 60,
     frame() { const p = h.player; if (M.safe !== false) p.stats.hp.cur = Math.max(p.stats.hp.cur, p.stats.hp.max * 0.6); p.stats.energy.cur = p.stats.energy.max; if (A.session.paused) A.session.runner.skipScene(); clock += ms; draws = 0; for (const f of loops) f(); M.draws = draws; },
     step(n) { for (let i = 0; i < n; i++) M.frame(); },
     fast(n, until) { e.setHardwareScalingLevel(10); let i = 0; for (; i < n; i++) { M.frame(); if (until && until()) break; } e.setHardwareScalingLevel(M.scale); return i; },
@@ -68,7 +68,7 @@ const log: Record<string, unknown>[] = [];
 async function boot(v: string, feel: Record<string, number>): Promise<{ page: Page; done: () => Promise<void> }> {
   const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch, reducedMotion: E.CALM ? 'reduce' : 'no-preference' }); await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 300))); page.on('console', (m) => { const t = m.text(); if (/shader|GLSL|FXKIT/i.test(t) || (m.type() === 'error' && !/404|Failed to load/.test(t))) console.log('PAGE', t.slice(0, 400)); });
-  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${E.BEAT ?? 'b05-rail'}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${E.BEAT ?? 'b05-rail'}&perf=off${E.TIER ? `&tier=${E.TIER}` : ''}&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
   const press = (sel: string) => (V.touch ? page.locator(sel).first().tap() : page.locator(sel).first().click()).catch(() => {});
   const first = await page.waitForSelector('[data-testid="adventure-partner-picker"], [data-testid="adventure-start"]', { timeout: 180000 }).then((x) => x.getAttribute('data-testid'));
   if (first === 'adventure-partner-picker') { await press('[data-testid^="partner-species-"]'); await page.waitForTimeout(300); await press('[data-testid="adventure-partner-confirm"]'); }
@@ -77,6 +77,8 @@ async function boot(v: string, feel: Record<string, number>): Promise<{ page: Pa
   await page.waitForTimeout(Number(E.SETTLE ?? 6000)); console.log('boot', v, JSON.stringify(await page.evaluate(TAKE)), `${Math.round((Date.now() - T0) / 1000)}s`);
   return { page, done: () => ctx.close() };
 }
+// BEAT=<story beat> SPOT=here: another place of the story, where the beat puts you down.
+// TIER=desktop VIEWS=big: the computer tier, which a software renderer would not pick. A switch read while a place loads (fx.heatOne) needs a run of its own: SIDES has one side.
 // CALM=1: the device asks for reduced motion.
 // PRE=<page code>: run once after the boot, its answer printed (a measurement before the film).
 try {

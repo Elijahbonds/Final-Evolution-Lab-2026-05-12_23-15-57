@@ -10725,6 +10725,22 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 | `fx.fightOne` | 1 (owner, 2026-12-29; 0 = as before) | Karate VS, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
+Group "Magic · second look" (2026-12-29), not seen by the owner yet:
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.clearOne` | 0 (as now) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
+| `fx.auraOne` | 0 (the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
+
+Group "Magic · third look" (2026-12-29), not seen by the owner yet:
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.limbOne` | 0 (the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
+| `fx.heatOne` | 0 (off) | Hot air bends the picture over fire spells, through the fire pits' own heat pass. Computers only, never with reduced motion; read when a place loads |
+
+Karate Endless is locked: none of these reach it (`LOCKED_MODES` in `lib/babylon/scene/lookPolicy.ts`).
+
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
 warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55% (each piece of a cone or a wave by where IT stands), and pieces within 4.6 m of the eye thin out. A wide
 see-through floor (World 1's paving) is told to draw first while the kit is up, or it would be painted over every effect standing on it. Another fighter's blow is drawn at 60%. Nothing is built while the switches are 0. The shapes are painted by code on one

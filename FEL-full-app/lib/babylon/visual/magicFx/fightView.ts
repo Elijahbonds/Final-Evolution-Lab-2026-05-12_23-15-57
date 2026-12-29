@@ -12,7 +12,8 @@ import { Hands, type Point } from './hands';
 import { clamp01, fxKitFor, outCubic, type FxKit, type Painter } from './kit';
 import { LOOK } from './palette';
 import { BLOW, BROKEN, FALL, FOE, GUARD, HELD, HIT_FINISH, HIT_HEAVY, HIT_LAUNCH, HIT_LIGHT, PARRY, SLIP, SLIPPED, STAR, claws, sweep } from './strikes';
-import { hitsOneOn } from './switches';
+import { LIMB_MOVES_MPS, limbOf } from './strikeLimb';
+import { hitsOneOn, limbOneOn } from './switches';
 
 /** A blow this strong is a heavy one (the view's own hit-stop line). */
 const HEAVY = 20;
@@ -76,7 +77,8 @@ export class FightView implements Painter {
     const fs = fightStateOf(a), mv = fs.move; let w = this.swings.get(a.id); if (!mv) { if (w) { w.seen = ''; w.n = 0; w.had = false; } return; } if (!w) { w = { seen: '', side: 1, n: 0, end: -1, prev: new Float32Array(12), pts: new Float32Array(TRAIL * 3), had: false }; this.swings.set(a.id, w); }
     if (w.seen !== mv.id || fs.moveT < 0.02) { if (w.seen !== mv.id) w.side = -w.side; w.seen = mv.id; w.n = 0; w.end = -1; w.had = false; }
     // Which end of the body is moving, and how fast, against the body itself.
-    let best = -1, bv = FAST; const q = this.q; for (let i = 0; i < 4; i++) { if (!this.hands.at(a.id, ENDS[i], q)) break; const x = q.x - a.pos.x, y = q.y - a.pos.y, z = q.z - a.pos.z; if (w.had && k.dt > 0) { const v = Math.hypot(x - w.prev[i * 3], y - w.prev[i * 3 + 1], z - w.prev[i * 3 + 2]) / k.dt; if (v > bv && v < 40) { bv = v; best = i; } } w.prev[i * 3] = x; w.prev[i * 3 + 1] = y; w.prev[i * 3 + 2] = z; } w.had = true;
+    let best = -1, bv = FAST, named = limbOneOn() ? ENDS.indexOf(limbOf(mv.id) ?? 'RightHand') : -1, nv = 0; if (named >= 0 && !limbOf(mv.id)) named = -1; const q = this.q; for (let i = 0; i < 4; i++) { if (!this.hands.at(a.id, ENDS[i], q)) break; const x = q.x - a.pos.x, y = q.y - a.pos.y, z = q.z - a.pos.z; if (w.had && k.dt > 0) { const v = Math.hypot(x - w.prev[i * 3], y - w.prev[i * 3 + 1], z - w.prev[i * 3 + 2]) / k.dt; if (v > bv && v < 40) { bv = v; best = i; } if (i === named && v < 40) nv = v; } w.prev[i * 3] = x; w.prev[i * 3 + 1] = y; w.prev[i * 3 + 2] = z; } w.had = true;
+    if (named >= 0 && (nv > LIMB_MOVES_MPS || w.end === named)) best = named;   // (`fx.limbOne`: the end that lands it, once it moves, whatever else is faster)
     const from = mv.startupSec * 0.5, to = mv.startupSec + mv.activeSec + 0.1, u = (fs.moveT - from) / (to - from); if (u < 0 || u >= 1) return; const heavy = mv.weight !== 'light', el = a.stats.element, look = heavy && el ? LOOK[el] : BLOW;
     if (best >= 0 && best !== w.end) { w.end = best; w.n = 0; }
     if (w.end >= 0 && this.hands.at(a.id, ENDS[w.end], q)) {

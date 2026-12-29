@@ -11,6 +11,14 @@ export const FX_MAGIC_ONE = 1;
 export const FX_HITS_ONE = 1;
 /** The fighting modes' hits, slams, smoke and weapon streaks (combat/combatFx.ts, combat/weaponTrail.ts). */
 export const FX_FIGHT_ONE = 1;
+/** The three the films could hardly show (wind in flight, wind's ring, the dodge), with a dark edge. Not seen by the owner yet. */
+export const FX_CLEAR_ONE = 0;
+/** The fight modes' aura as a meter one can read, drawn by the kit. Not seen by the owner yet. */
+export const FX_AURA_ONE = 0;
+/** A strike's streak follows the fist or foot that lands it. Not seen by the owner yet. */
+export const FX_LIMB_ONE = 0;
+/** Hot air over fire magic, computers only. Not seen by the owner yet. */
+export const FX_HEAT_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
 export const FX_AMOUNT = 1;
 
@@ -18,4 +26,9 @@ export const magicOneOn = (): boolean => feel('fx.magicOne', FX_MAGIC_ONE) >= 0.
 export const hitsOneOn = (): boolean => feel('fx.hitsOne', FX_HITS_ONE) >= 0.5;
 /** `modeId` is the scene's own (`metadata.felModeId`): a locked mode (Karate Endless, owner, 2026-12-29: scene/lookPolicy.ts) never has them, whatever the switch says. */
 export const fightOneOn = (modeId?: string): boolean => !isLockedMode(modeId) && feel('fx.fightOne', FX_FIGHT_ONE) >= 0.5;
+export const clearOneOn = (): boolean => feel('fx.clearOne', FX_CLEAR_ONE) >= 0.5;
+/** Never in a locked mode, as above. */
+export const auraOneOn = (modeId?: string): boolean => !isLockedMode(modeId) && feel('fx.auraOne', FX_AURA_ONE) >= 0.5;
+export const limbOneOn = (): boolean => feel('fx.limbOne', FX_LIMB_ONE) >= 0.5;
+export const heatOneOn = (): boolean => feel('fx.heatOne', FX_HEAT_ONE) >= 0.5;
 export const fxAmount = (): number => feel('fx.amount', FX_AMOUNT);

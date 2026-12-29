@@ -6351,6 +6351,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
   },
+  // (a group of its own: not seen by the owner yet, all 0)
+  {
+    id: 'fx.clearOne', label: 'Magic, second look: wind in flight, the wind ring and the dodge with a dark edge (1) / as now (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_CLEAR_ONE',
+    hint: 'The three that were hard to see on pale stone. Same places and same time; only the edge and a little width are new. Needs the magic and strikes switches at 1.',
+  },
+  {
+    id: 'fx.auraOne', label: 'Fight modes: the aura as a meter one can read, an arc round the feet with flames on it (1) / the column of light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · second look',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_AURA_ONE',
+    hint: 'Karate VS, Showdown, the Duel and Mixed Combat. The arc is as long as the meter is full; at full, two threads wind up round the fighter. Never in Karate Endless.',
+  },
+  {
+    id: 'fx.limbOne', label: 'Strikes: the streak follows the fist or foot that lands the blow (1) / whichever is fastest (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_LIMB_ONE',
+    hint: 'Adventure and Battle Royale. A kick keeps its streak on the foot even when an arm swings faster. Needs the strikes switch at 1.',
+  },
+  {
+    id: 'fx.heatOne', label: 'Magic: hot air bends the picture over fire spells, computers only (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_HEAT_ONE',
+    hint: 'Uses the heat pass the fire pits have. Never on a phone or with reduced motion. Read when a place loads.',
+  },
   {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
