@@ -10,12 +10,12 @@ import { SceneLoader, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Mesh, Scene, Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { sportKitDefault } from './sportKitDefaults';
-import { mendKitShoe } from './kitShoe';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { heightSilhouetteOn } from './heightSilhouetteSwitch';
+import { mendKitShoe } from './kitShoe';
 import { clothingFabricOn, fabricLoadUrl } from './clothingFabricSwitch';
 import { isStandardFrame, playContextOf } from './playFrame';
 
