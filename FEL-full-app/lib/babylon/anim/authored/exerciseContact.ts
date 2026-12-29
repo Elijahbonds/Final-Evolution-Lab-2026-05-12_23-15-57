@@ -173,7 +173,7 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
   };
 
   const mids: (Vector3 | undefined)[] = [];
-  const holds = holdOf(name);
+  const said = holdOf(name), holds = said?.asKeyed ? null : said;   // (asKeyed: the hands turn or cup what they hold as the loop keys them)
   // ── the skin: where the body really ends (exerciseSkin.ts, measured), so a trunk, a knee or a shin rests on the floor, not in it or over it ──
   const joint = (height(bindP[ix.LeftUpLeg]) + height(bindP[ix.RightUpLeg])) / 2, over0 = (height(bindP[ix.Hips]) - joint) / legScale;
   const skin = SKIN_SETS.reduce((a, b) => (Math.abs(b.hipsOverJoint - over0) < Math.abs(a.hipsOverJoint - over0) ? b : a)).points;

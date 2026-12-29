@@ -108,8 +108,8 @@ const frogHop: Builder = (scene, sk) => {
 };
 /** The bell round the head, and from behind the neck the arms go long overhead before it comes round the rest of the way. */
 const haloReach: Builder = (scene, sk) => {
-  const p = (deg: number): Pose => { const r = deg * RAD, x = 0.26 * Math.sin(r), z = 0.24 * Math.cos(r); return { ...TALL, rel: { Left: [x + 0.14, 0.14, z], Right: [x - 0.14, 0.14, z] }, poles: bothDir(1, -0.2, 0.2) }; };
-  const back: Pose = { ...TALL, rel: { Left: [0.13, 0.16, -0.20], Right: [-0.13, 0.16, -0.20] }, poles: bothDir(0.35, 1, 0.3) }, up: Pose = { ...TALL, rel: { Left: [0.13, 0.52, 0.0], Right: [-0.13, 0.52, 0.0] }, poles: bothDir(0.35, 0.4, 1) };
+  const p = (deg: number): Pose => { const r = deg * RAD, x = 0.29 * Math.sin(r), z = 0.28 * Math.cos(r); return { ...TALL, rel: { Left: [x + 0.14, 0.12, z], Right: [x - 0.14, 0.12, z] }, poles: bothDir(1, -0.2, 0.2) }; };
+  const back: Pose = { ...TALL, rel: { Left: [0.13, 0.14, -0.25], Right: [-0.13, 0.14, -0.25] }, poles: bothDir(0.35, 1, 0.3) }, up: Pose = { ...TALL, rel: { Left: [0.13, 0.52, 0.0], Right: [-0.13, 0.52, 0.0] }, poles: bothDir(0.35, 0.4, 1) };
   return run(scene, sk, 'ex_halo_reach', 4.6, [at(p(0), 0, true), at(p(90), 0.55), at(back, 1.1, true), at(up, 1.9, true), at(up, 2.2, true), at(back, 3.0, true), at(p(270), 3.6), at(p(360), 4.2, true)], true);
 };
 const ON_INCLINE = (rel: Pair, poles: Pair): Pose => ({ ...INCLINED, rel, poles, hipsY: INCLINE_Y });

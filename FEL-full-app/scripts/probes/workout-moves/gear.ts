@@ -8,7 +8,7 @@ import { handGear } from '../../../lib/library/heldGearKnob';
 import { loadLibraryFiles } from '../../../lib/library/files';
 import { bindFrame } from '../../../lib/babylon/anim/bindFrame';
 import { boneNode } from '../../../lib/babylon/anim/boneLookup';
-import { gearFor, mountHeld, type Gear } from '../../../lib/babylon/library/heldGear';
+import { gearFor, holdOf, mountHeld, type Gear } from '../../../lib/babylon/library/heldGear';
 import { loadRig, type Body } from '../library-audit/rig';
 
 type Cap = [string, string, number, number];   // from bone, to bone, radius at each end, m
@@ -44,7 +44,7 @@ const CAPS: Cap[] = [['Hips', 'Spine1', 0.12, 0.115], ['Spine1', 'Neck', 0.115, 
             for (const c of caps) { const d = c.b.subtract(c.a), u = Math.max(0, Math.min(1, Vector3.Dot(p.subtract(c.a), d) / d.lengthSquared())), q = c.a.add(d.scale(u)); worst('body', (c.ra + (c.rb - c.ra) * u - Vector3.Distance(p, q)) * 100, `${T} ${m.name} ${c.n}`); }
           }
         }
-        if (gear === 'bar' || gear === 'handle') { const bar = parts.find((m) => m.name === 'heldBar')!, ax = Vector3.TransformNormal(new Vector3(0, 1, 0), bar.getWorldMatrix()).normalize(); held.grips().forEach((t, s) => worst('turn', (Math.acos(Math.min(1, Math.abs(Vector3.Dot(t, ax)))) * 180) / Math.PI, `${T} ${s ? 'Right' : 'Left'}`)); }
+        if ((gear === 'bar' || gear === 'handle') && !holdOf(clip)?.rest) { /* (a bar that lies on the body is not in the fists) */ const bar = parts.find((m) => m.name === 'heldBar')!, ax = Vector3.TransformNormal(new Vector3(0, 1, 0), bar.getWorldMatrix()).normalize(); held.grips().forEach((t, s) => worst('turn', (Math.acos(Math.min(1, Math.abs(Vector3.Dot(t, ax)))) * 180) / Math.PI, `${T} ${s ? 'Right' : 'Left'}`)); }
       }
       g.dispose();
     }

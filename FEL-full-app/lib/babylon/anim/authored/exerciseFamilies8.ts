@@ -148,7 +148,7 @@ const handTurn = (palm: number): Record<string, Deg3> => ({ LeftHand: [0, 75 * p
  *  the top and lower that way, turning back palms in at the bottom. */
 const zottman: Builder = (scene, sk) => {
   const C = UPPER.curl;
-  const p = (top: boolean, palm: number): Pose => ({ ...(top ? C.b : C.a), bones: { ...STAND, ...handTurn(palm) } });
+  const p = (top: boolean, palm: number): Pose => ({ ...(top ? { ...C.b, hands: both(0.22, 1.29, 0.25) } : { ...C.a, hands: both(0.29, 0.875, 0.14) }), bones: { ...STAND, ...handTurn(palm) } });
   return loop(scene, sk, 'ex_zottman', 4.0, [at(p(false, 0), 0, true), at(p(true, 1), 0.9, true), at(p(true, 1), 1.2, true), at(p(true, -1), 1.6, true), at(p(false, -1), 2.9, true), at(p(false, 0), 3.4, true)]);
 };
 /** ex_cross_hammer — palms in, the right dumbbell curls up across the body toward the left shoulder and lowers the same

@@ -2,6 +2,28 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-fourth entry: one weight in both hands, and a bar that lies on the body
+
+**What a player notices.** 24 more approved exercises show their weight; of 335 done with one, 36 are still empty-handed (142 this morning). A goblet squat, a halo, a pullover, a plié squat and a two-hand swing hold ONE weight between the hands. A front squat's
+bar lies on the shoulders, a Zercher squat's in the crooks of the elbows. The hip thrust's bar lies across the hips under the hands, and the ab rollouts roll a real bar. A Zottman curl and a seated Arnold press keep turning their dumbbells.
+
+**How.** Four new words on a row in `exerciseHold.ts`: `one` (one weight, half-way between the hands), `stands` (a dumbbell on end, a kettlebell bell up), `rest` (the bar on the shoulders or elbows), `asKeyed` (the hands stay as the loop keys them).
+`heldGear.ts` draws them. Same switch as before (`library.heldGear`); no new one. The probe `gear.ts` no longer asks the fists to point along a bar that lies on the body (they do not hold it); the check and its list are unchanged.
+
+**Still empty, and why (`bare.ts`).** The weight meets the body on its path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise); a barbell where the loop holds dumbbells (shrug, calf raise, one-arm bar lifts);
+a landmine, trap bar or roller that is not drawn; hands flat on the floor.
+
+**Numbers changed.** Hands: hip thrust 9 cm higher and 3 wider; ab rollouts 13 to 16 cm up, on the bar over its plates (they were on the floor); halo circle 3 to 4 cm wider; high pull 12 cm further out; Arnold press 8 to 9 cm further out;
+seated calf 3.5 cm higher; pistol squat 11 cm higher; vertical swing's catch lower and further out. `assumption:` a halo is held bell up.
+
+**Lists:** form 302 -> 301; motion 57; contact pass 197. Nothing raised, nothing added.
+**New test file:** `lib/babylon/library/oneWeight.test.ts` (10). No existing test file edited.
+**Seen on the real library screen (phone size):** Goblet Squat, Kettlebell Halo, Zercher Squats, Front Barbell Squat, Barbell Hip Thrust, Straight-Arm Dumbbell Pullover, Kettlebell Sumo High Pull, Barbell Ab Rollout. The first Zercher bar ran through the shirt
+there though the check passed (it reads the body as capsules); moved forward and seen again. The rest in stills only.
+**Checks here:** types clean; near tests 2,077 passed, the library's own folder 36 passed; form 9, motion 14, gear 4, library 30/30. The arm-length guard caught rollouts whose arms had shortened; the bar rolls 8 to 12 cm further out for it.
+`emptyHands.test.ts` (from the twenty-second entry) still allows 60: its limit should come down to 36, and it is an existing test file now.
+**Sha:** SHA24. **CI:** running; result to follow here.
+
 ## 2026-12-29, twenty-third entry: four floor loops
 
 The spider crawl's planted hand and foot stay down while the body passes over them (the foot slid 43 cm, now 9; nothing goes through the floor). The tuck crunch's arms lie across the chest, not 9 cm into the floor. The groin
@@ -9,7 +31,7 @@ stretch's leg lifts clear before it opens. The seated calf stretch folds the res
 **Numbers changed.** Spider crawl 0.6 -> 0.9 s a step, both feet on one line 30 cm out (40 in front, 16 behind before).
 **Lists:** form 304 -> 302; motion 58 -> 57; contact pass 197. Nothing raised, nothing added. **Seen** in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** dd382d321. **CI:** running; result to follow here.
+**Sha:** dd382d321. **CI:** 85774ae6a green (read 2026-12-29).
 
 **What is left on this lane, buildable without the owner:** 40-odd loops shown by approved exercises are still a little over one limit (`rank.ts`), most by 1 to 4 cm; 60 weighted exercises still show empty hands (`bare.ts`), most needing one weight
 drawn in both hands or a bar across the body. **Waiting for a yes:** the five `CALMER` names (twentieth entry), the `g.pause()` line in two tests (nineteenth), merging `lane/finish-release` once #965 is in.
@@ -30,7 +52,7 @@ wrist curl +20/-40 -> -4/-68 degrees (the weight met the bench). `assumption:` t
 **New test file:** `lib/babylon/library/emptyHands.test.ts` (2): at most 60 empty-handed, and that only goes down. This lane's own `exerciseStill.test.ts` caught a wrist curl made too short on the way.
 **Seen on the real library screen (phone size):** Power Clean, Snatch, One-Arm Kettlebell Swings, Good Morning, One-Arm Dumbbell Row, Concentration Curls. The rest in stills only.
 **Checks here:** types clean; near tests 2,076 passed, 1 failed (the known stall in `exerciseTurn.test.ts`, frame 127; passes alone); form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** dc4491c3d. **CI:** running; result to follow here.
+**Sha:** dc4491c3d. **CI:** afd555198 green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
 
 ## 2026-12-29, twenty-first entry: limbs out of the bench and the box, small foot drags
 
@@ -43,7 +65,7 @@ Elbows and wrists that bent past a person's range are eased (elbow circles, danc
 **New probe:** `scripts/probes/workout-moves/names.ts` (which approved exercises show a loop).
 **Seen on the real library screen (phone size):** stride jump crossover, lateral box jump, incline front raise, lying dumbbell curl, wrist curl over a bench, rollout from a bench, kneeling triceps. The rest in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** 8014c0926. **CI:** running; result to follow here.
+**Sha:** 8014c0926. **CI:** dbf3a617a green (types, lint, unit tests, headless suites, production build; read 2026-12-29).
 
 ## 2026-12-29, twentieth entry: split lifts, jumps, sleds, crawls and standing hip work
 

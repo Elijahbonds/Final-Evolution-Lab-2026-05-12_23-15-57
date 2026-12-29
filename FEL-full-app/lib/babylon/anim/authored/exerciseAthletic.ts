@@ -210,7 +210,7 @@ function cuff90(scene: Scene, sk: Skeleton, name: string, external: boolean, st:
 /** The halo: a weight held in both hands circled round the head, at the back of the neck half-way, then the other way. */
 function halo(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const at = (deg: number, t: number): ExKey => {
-    const r = (deg * Math.PI) / 180, c: V3 = [0.26 * Math.sin(r), 0.14, 0.24 * Math.cos(r)];
+    const r = (deg * Math.PI) / 180, c: V3 = [0.29 * Math.sin(r), 0.12, 0.28 * Math.cos(r)];
     return { t, bones: { Hips: [0, 0, 0], Spine: [2, 0, 0], Neck: [0, 0, 0] }, feet: STANCE, rel: { Left: [c[0] + 0.14, c[1], c[2]], Right: [c[0] - 0.14, c[1], c[2]] }, poles: bothDir(1, -0.2, 0.2), hipsY: 0 };
   };
   return loop(scene, sk, 'ex_halo', 4.0, [at(0, 0), at(90, 0.5), at(180, 1.0), at(270, 1.5), at(360, 2.0), at(270, 2.5), at(180, 3.0), at(90, 3.5)]);

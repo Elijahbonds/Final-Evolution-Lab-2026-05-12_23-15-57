@@ -342,7 +342,7 @@ const cleanAlt: Builder = (scene, sk) => {
 const thruster: Builder = (scene, sk) => {
   const rack = kb(UP, armsOf('two', RACK_R), RACK_POLES('two'), 0, 2);
   const low: Pose = { bones: { Hips: [34, 0, 0], Spine: [6, 0, 0], Neck: [-24, 0, 0], LeftFoot: [-30, 0, 0], RightFoot: [-30, 0, 0] }, feet: KB_FEET, kneePoles: bothDir(0.35, 0, 1), rel: armsOf('two', RACK_R), poles: RACK_POLES('two'), hipsY: -0.44 };
-  const mid = { ...kb(UP, armsOf('two', [-0.06, 0.24, 0.06]), bothDir(0.8, -0.3, 0.2), -0.06, 20) };
+  const mid = { ...kb(UP, armsOf('two', [0.0, 0.24, 0.17]), bothDir(0.8, -0.3, 0.2), -0.06, 20) };
   const lock = kb(UP, armsOf('two', OVER_R), OVER_POLES('two'), 0, 2);
   return run(scene, sk, 'ex_kb_thruster', 3.4, [at(rack, 0, true), at(low, 1.0, true), at(low, 1.2, true), at(mid, 1.6), at(lock, 1.85, true), at(lock, 2.2, true), at(rack, 2.9, true)], true);
 };
@@ -352,8 +352,10 @@ const thruster: Builder = (scene, sk) => {
 const highPull: Builder = (scene, sk) => {
   const feet = both(0.30, ANKLE, 0.10);
   const low: Pose = { bones: { Hips: [44, 0, 0], Spine: [6, 0, 0], Neck: [-26, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.54, 0.02], Right: [-0.15, -0.54, 0.02] }, poles: bothDir(0.6, 0, -0.6), hipsY: -0.24 };
-  const top: Pose = { bones: { ...UP, LeftUpLeg: [0, 0, 6], RightUpLeg: [0, 0, -6] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.02, 0.12], Right: [-0.15, -0.02, 0.12] }, poles: bothDir(1, 0.6, -0.2), hipsY: -0.03 };
-  return run(scene, sk, 'ex_kb_high_pull', 2.6, [at(low, 0, true), at(top, 0.6, true), at(top, 0.9, true), at(low, 1.9, true)], true);
+  const top: Pose = { bones: { ...UP, LeftUpLeg: [0, 0, 6], RightUpLeg: [0, 0, -6] }, feet, kneePoles: bothDir(0.5, 0, 1), rel: { Left: [0.15, -0.02, 0.24], Right: [-0.15, -0.02, 0.24] }, poles: bothDir(1, 0.6, -0.2), hipsY: -0.03 };
+  // (half-way the bell clears the hips and the belly)
+  const mid: Pose = { ...mix(low, top, 0.55), rel: { Left: [0.15, -0.34, 0.36], Right: [-0.15, -0.34, 0.36] } };
+  return run(scene, sk, 'ex_kb_high_pull', 2.6, [at(low, 0, true), at(mid, 0.36), at(top, 0.66, true), at(top, 0.9, true), at(mid, 1.4), at(low, 1.9, true)], true);
 };
 
 // ── hanging and bar-supported leg raises ──────────────────────────────────────────────────────────────────────────────

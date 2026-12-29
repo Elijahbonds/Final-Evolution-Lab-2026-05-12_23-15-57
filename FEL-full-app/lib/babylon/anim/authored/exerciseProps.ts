@@ -116,8 +116,8 @@ function seatedKnee(scene: Scene, sk: Skeleton, name: string, from: number, to: 
 }
 /** ex_seated_calf — seated, the knees bent at right angles: the heels rise and lower, the hands on the knees. */
 function seatedCalf(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const down: Pose = { ...SEATED, bones: { ...SEATED.bones }, hands: both(0.20, 0.56, 0.40), poles: bothDir(0.6, -0.4, -0.4), hipsY: SEAT_Y };
-  const up: Pose = { ...down, bones: { ...down.bones, LeftFoot: [32, 0, 0], RightFoot: [32, 0, 0] }, feet: both(0.19, ANKLE + 0.08, 0.48), hands: both(0.20, 0.62, 0.40) };
+  const down: Pose = { ...SEATED, bones: { ...SEATED.bones }, hands: both(0.20, 0.595, 0.40), poles: bothDir(0.6, -0.4, -0.4), hipsY: SEAT_Y };
+  const up: Pose = { ...down, bones: { ...down.bones, LeftFoot: [32, 0, 0], RightFoot: [32, 0, 0] }, feet: both(0.19, ANKLE + 0.08, 0.48), hands: both(0.20, 0.655, 0.40) };
   return run(scene, sk, 'ex_seated_calf', 1.8, [at(down, 0, true), at(up, 0.6, true), at(up, 0.9, true)], true);
 }
 /** ex_standing_leg_curl — standing on the left, the hands on the hips: the right heel curls up toward the glute and lowers. */
@@ -133,8 +133,8 @@ function standingLegCurl(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function hipThrust(scene: Scene, sk: Skeleton, name: string, oneLeg: boolean): AnimationGroup | null {
   const free: Record<string, Deg3> = oneLeg ? { RightUpLeg: [-62, 0, 0], RightLeg: [92, 0, 0] } : {};
   const feet: Pair = oneLeg ? { Left: [-0.14, ANKLE, 0.42] } : both(0.18, ANKLE, 0.42);
-  const up: Pose = { bones: { Hips: [-92, 0, 0], Spine: [0, 0, 0], Neck: [26, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.26, 0.58, 0.02), poles: bothDir(0.8, 0.4, 0), hipsY: -0.45 };
-  const down: Pose = { bones: { Hips: [-58, 0, 0], Spine: [0, 0, 0], Neck: [30, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.26, 0.32, -0.02), poles: bothDir(0.8, 0.4, 0), hipsY: -0.70, hipsZ: -0.04 };
+  const up: Pose = { bones: { Hips: [-92, 0, 0], Spine: [0, 0, 0], Neck: [26, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.29, 0.67, -0.01), poles: bothDir(0.8, 0.4, 0), hipsY: -0.45 };
+  const down: Pose = { bones: { Hips: [-58, 0, 0], Spine: [0, 0, 0], Neck: [30, 0, 0], ...free }, feet, kneePoles: bothDir(0.1, 1, 0.3), hands: both(0.29, 0.41, 0.01), poles: bothDir(0.8, 0.4, 0), hipsY: -0.70, hipsZ: -0.04 };
   return run(scene, sk, name, 2.4, [at(down, 0, true), at(up, 0.8, true), at(up, 1.2, true)], true);
 }
 /** The bridge's floor and top (exercise.ts ex_bridge). */
@@ -350,7 +350,7 @@ const alt = (name: string, p: { a: Pose; b: Pose; t: [number, number, number, nu
 export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_step_up', (scene, sk) => stepUp(scene, sk, 'ex_step_up', false)], ['ex_step_up_knee', (scene, sk) => stepUp(scene, sk, 'ex_step_up_knee', true)], ['ex_step_up_lat', stepUpLateral],
   ['ex_step_down', (scene, sk) => stepDown(scene, sk, 'ex_step_down', false)], ['ex_step_down_lat', (scene, sk) => stepDown(scene, sk, 'ex_step_down_lat', true)],
-  ['ex_sl_box_squat', slBoxSquat], ['ex_pistol', (scene, sk) => pistol(scene, sk, 'ex_pistol', ARMS_FWD)], ['ex_pistol_goblet', (scene, sk) => pistol(scene, sk, 'ex_pistol_goblet', CHEST)], ['ex_skater_squat', skaterSquat],
+  ['ex_sl_box_squat', slBoxSquat], ['ex_pistol', (scene, sk) => pistol(scene, sk, 'ex_pistol', ARMS_FWD)], ['ex_pistol_goblet', (scene, sk) => pistol(scene, sk, 'ex_pistol_goblet', { Left: [0.12, -0.13, 0.27], Right: [-0.12, -0.13, 0.27] })], ['ex_skater_squat', skaterSquat],
   ['ex_bulgarian', (scene, sk) => bulgarian(scene, sk, 'ex_bulgarian', false)], ['ex_bulgarian_bar', (scene, sk) => bulgarian(scene, sk, 'ex_bulgarian_bar', true)],
   ['ex_lying_leg_curl', lyingLegCurl], ['ex_seated_leg_curl', (scene, sk) => seatedKnee(scene, sk, 'ex_seated_leg_curl', 4, 100, false)],
   ['ex_leg_extension', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension', 92, 6, false)], ['ex_leg_extension_one', (scene, sk) => seatedKnee(scene, sk, 'ex_leg_extension_one', 92, 6, true)],

@@ -188,8 +188,8 @@ const birdDogRow: Builder = (scene, sk) => {
  *  far as the line holds; roll it back on the same path. */
 const rolloutBench: Builder = (scene, sk) => {
   const legs = { feet: both(0.12, 0.52, -0.58), kneePoles: bothDir(0, -1, 0.1) };
-  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.30), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.06, hipsZ: -0.14 };
-  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.12), poles: bothDir(0.3, 1, 0), hipsY: -0.30, hipsZ: 0.30 };
+  const start: Pose = { bones: { Hips: [128, 0, 0], Spine: [6, 0, 0], Neck: [-46, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 0.32), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.06, hipsZ: -0.14 };
+  const out: Pose = { bones: { Hips: [106, 0, 0], Spine: [0, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.24, 1.24), poles: bothDir(0.3, 1, 0), hipsY: -0.30, hipsZ: 0.30 };
   return run(scene, sk, 'ex_rollout_bench', 3.6, [at(start, 0, true), at(start, 0.3, true), at(out, 1.6, true), at(out, 2.0, true), at(start, 3.2, true)], true);
 };
 
@@ -652,8 +652,8 @@ const dbVerticalSwing: Builder = (scene, sk) => {
   const hike: Pose = { bones: { Hips: [60, 0, 0], Spine: [4, 0, 0], Neck: [-28, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, feet: both(0.17, ANKLE, 0.06), kneePoles: bothDir(0.3, 0, 1), hands: bell(0.48, -0.20), poles: bothDir(0.4, 0.2, -1), hipsY: -0.20, hipsZ: -0.10 };
   const drive: Pose = { bones: { Hips: [4, 0, 0], Spine: [-2, 0, 0], LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), kneePoles: bothDir(0.2, 0, 1), hands: bell(1.50, 0.40), poles: bothDir(0.8, -0.2, -0.4), hipsY: 0.04 };
   const air: Pose = { bones: { Hips: [-2, 0, 0], Spine: [-4, 0, 0], LeftUpLeg: [-6, 0, 4], RightUpLeg: [-6, 0, -4], LeftLeg: [16, 0, 0], RightLeg: [16, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, hands: bell(2.20, 0.02), poles: bothDir(1, 0, -0.2), hipsY: 0.22 };
-  const land: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, feet: both(0.17, ANKLE + 0.01, 0.06), kneePoles: bothDir(0.25, 0, 1), hands: bell(1.12, 0.26), poles: bothDir(0.6, -0.8, -0.2), hipsY: -0.24, hipsZ: -0.06 };
-  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at({ ...drive, feet: both(0.17, ANKLE + 0.17, 0.08), hands: bell(1.90, 0.28), hipsY: 0.13 }, 1.02), at(air, 1.17, true), at({ ...land, bones: { ...land.bones, Hips: [10, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), hands: bell(1.74, 0.24), hipsY: 0.0, hipsZ: -0.02 }, 1.35), at(land, 1.52, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.22) }, 2.3, true), at(stand, 2.9, true)]);
+  const land: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-24, 0, 0], RightFoot: [-24, 0, 0] }, feet: both(0.17, ANKLE + 0.01, 0.06), kneePoles: bothDir(0.25, 0, 1), hands: bell(0.98, 0.40), poles: bothDir(0.6, -0.8, -0.2), hipsY: -0.24, hipsZ: -0.06 };
+  return run(scene, sk, 'ex_db_vertical_swing', 3.4, [at(stand, 0, true), at(hike, 0.6, true), at(drive, 0.9), at({ ...drive, feet: both(0.17, ANKLE + 0.17, 0.08), hands: bell(1.90, 0.28), hipsY: 0.13 }, 1.02), at(air, 1.17, true), at({ ...land, bones: { ...land.bones, Hips: [10, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.17, ANKLE + 0.07, 0.06), hands: bell(1.74, 0.24), hipsY: 0.0, hipsZ: -0.02 }, 1.35), at(land, 1.52, true), at(land, 1.8, true), at({ ...stand, hands: bell(1.12, 0.32) }, 2.3, true), at(stand, 2.9, true)]);
 };
 
 /** ex_hk_hip_shift (the banded hip distraction stretch) — half-kneeling, the right foot in front, a band from a post behind

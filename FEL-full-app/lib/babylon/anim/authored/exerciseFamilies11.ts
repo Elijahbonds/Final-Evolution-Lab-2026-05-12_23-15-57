@@ -544,8 +544,8 @@ const hipRotLiftoffSeat: Builder = (scene, sk) => {
  *  pause, and the bar is pulled back to the start with the arms long. */
 const rolloutKnees: Builder = (scene, sk) => {
   const legs = { feet: both(0.12, 0.09, -0.42), kneePoles: bothDir(0, -1, 0.1) };
-  const start: Pose = { bones: { Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-34, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 0.44), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.42, hipsZ: -0.02 };
-  const out: Pose = { bones: { Hips: [100, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.20, 0.08, 1.06), poles: bothDir(0.3, 1, 0), hipsY: -0.56, hipsZ: 0.10 };
+  const start: Pose = { bones: { Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-34, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 0.44), poles: bothDir(0.3, 0.6, -0.6), hipsY: -0.42, hipsZ: -0.02 };
+  const out: Pose = { bones: { Hips: [100, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], LeftFoot: [60, 0, 0], RightFoot: [60, 0, 0] }, ...legs, hands: both(0.24, 0.215, 1.14), poles: bothDir(0.3, 1, 0), hipsY: -0.56, hipsZ: 0.10 };
   return run(scene, sk, 'ex_rollout_knees', 3.4, [at(start, 0, true), at(start, 0.3, true), at(out, 1.5, true), at(out, 1.9, true), at(start, 3.0, true)], true);
 };
 /** ex_jefferson_curl (the loaded Jefferson curl) — standing on a box (demo.ts PROP_SHAPES stepbox) with a very light bell hanging

@@ -97,7 +97,7 @@ const cubanPress: Builder = (scene, sk) => {
  *  elbows open out to the sides as the hands turn and press overhead; and back the same way. ex_arnold_one — the kettlebell
  *  Arnold press, standing, the right arm, the left on the hip. */
 function arnold(name: string, one: boolean): Builder {
-  const low: Pair = pair(0.08, -0.08, 0.16), mid: Pair = pair(-0.04, 0.16, 0.04);
+  const low: Pair = pair(0.05, -0.10, 0.25), mid: Pair = pair(-0.08, 0.16, 0.12);
   const lowP = bothDir(0.1, -1, 0.7), midP = bothDir(1, -0.3, 0), topP = bothDir(1, 0.1, -0.1);
   const stand = (rel: Pair, poles: Pair): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0] }, feet: STANCE, rel: one ? { Right: rel.Right, Left: ON_HIPS.Left } : rel, poles: one ? { Right: poles.Right, Left: HIPS_POLES.Left } : poles, hipsY: 0 });
   const p = (rel: Pair, poles: Pair): Pose => (one ? stand(rel, poles) : seat({ rel, poles }));

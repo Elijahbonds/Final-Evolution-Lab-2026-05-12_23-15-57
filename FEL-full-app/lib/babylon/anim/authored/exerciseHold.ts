@@ -14,6 +14,10 @@ export interface Hold {
   /** the bar is fixed to the room (a pull-up bar, a rack): it never moves */ fixed?: boolean;
   /** the load drawn is a full-size plate (a squat, a deadlift, a bench press) */ big?: boolean;
   /** the bar turns or tips with the trunk (a twist, a side bend): the hands are turned to it, but it is not held level and square */ loose?: boolean;
+  /** ONE weight between both hands (a goblet squat, a pullover): drawn half-way between them, the fingers half closed round it */ one?: boolean;
+  /** (with `one`) how it hangs: a dumbbell on end under the hands, or a kettlebell held bell up */ stands?: 'down' | 'up';
+  /** the hands stay as the loop keys them (they turn as they lift, or cup a weight): drawn, not turned */ asKeyed?: boolean;
+  /** the bar lies on the body, not in the fists: across the crooks of the elbows, or on the fronts of the shoulders */ rest?: 'elbows' | 'shoulders';
   /** the wrists do the lift (a wrist curl): the bend the loop's keys give them is kept, not flattened */ wrists?: boolean;
   /** the wrist bent back under the load, degrees (the bar on the back) */ back?: number;
 }
@@ -34,7 +38,7 @@ const ROWS: [string, Hold][] = [
   ...T('squat_rack', { kind: 'bells', thumb: 'up' }),
   ...T('curl_reverse', { kind: 'bar', thumb: 'in' }),
   // both hands on one kettlebell's handle
-  ...T('deadlift_kb', { kind: 'bar', thumb: 'in', grip: 0.055 }),
+  ...T('deadlift_kb kb_swing squat_sumo', { kind: 'bar', thumb: 'in', grip: 0.055, one: true }),
   // a bar, underhand
   ...T('curl concentration_bar preacher_curl spider_curl drag_curl seated_curl incline_curl lying_cable_curl', { kind: 'bar', thumb: 'out' }),
   ...T('wrist_curl', { kind: 'bar', thumb: 'out', wrists: true }),
@@ -59,6 +63,14 @@ const ROWS: [string, Hold][] = [
   ...T('concentration_curl concentration_stand', { kind: 'bell', thumb: 'out', hands: 'Right' }), ...T('incline_t_one', { kind: 'bell', thumb: 'up', hands: 'Right' }),
   ...T('row_one kickback_one seated_kickback_one', { kind: 'bell', thumb: 'up', hands: 'Left' }),
   ...T('wrist_curl_one', { kind: 'bell', thumb: 'out', hands: 'Right', wrists: true }), ...T('wrist_curl_one_down', { kind: 'bell', thumb: 'in', hands: 'Right', wrists: true }),
+  // one weight cupped in both hands; a weight the hands turn; a bar on the body (2026-12-29)
+  ...T('squat_goblet squat_goblet_box pistol_goblet', { kind: 'bells', thumb: 'up', one: true, asKeyed: true, stands: 'down' }), ...T('halo halo_reach', { kind: 'bells', thumb: 'up', one: true, asKeyed: true, stands: 'up' }),
+  ...T('pullover single_db_raise db_vertical_swing kb_high_pull', { kind: 'bells', thumb: 'up', one: true, asKeyed: true }),
+  ...T('zottman arnold_seated', { kind: 'bells', thumb: 'out', asKeyed: true }),
+  ...T('zercher_squat', { kind: 'bar', thumb: 'in', rest: 'elbows', asKeyed: true, big: true }), ...T('squat_front squat_front_box frankenstein_squat', { kind: 'bar', thumb: 'in', rest: 'shoulders', asKeyed: true, big: true }),
+  ...T('rollout_knees rollout_bench', { kind: 'bar', thumb: 'in' }),
+  ...T('squat_clean_grip', { kind: 'bar', thumb: 'in', big: true }), ...T('seated_calf hip_thrust', { kind: 'bar', thumb: 'in', big: true }), ...T('kb_thruster', { kind: 'bells', thumb: 'in' }),
+  ...T('wrist_curl_behind', { kind: 'bar', thumb: 'in', wrists: true }), ...T('pos_sideer', { kind: 'bell', thumb: 'up', hands: 'Left' }),
 ];
 const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
 export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;
