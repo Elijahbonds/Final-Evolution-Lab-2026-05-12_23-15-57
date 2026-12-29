@@ -6471,7 +6471,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. The arc is as long as the meter is full; at full, two threads wind up round the fighter. Never in Karate Endless.',
   },
   {
-    id: 'fx.limbOne', label: 'Strikes: the streak follows the fist or foot that lands the blow (1) / whichever is fastest (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
+    id: 'fx.limbOne', label: 'Strikes: the streak follows the fist or foot that lands the blow (1) / whichever is fastest (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_LIMB_ONE',
     hint: 'Adventure and Battle Royale. A kick keeps its streak on the foot even when an arm swings faster. Needs the strikes switch at 1.',
   },

@@ -3929,3 +3929,16 @@ Asked about everything the lanes had built and left off, with a pick for each, t
 - 8 is done here, not by its lane: the lane's own chat with the owner last said "Do not turn any switch on", before this answer, and still holds the question open. The aura was looked at in all four fight modes at phone size (`docs/handoff/magic-fx.md`, sheet 8), not on a real phone.
 - Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
 - Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.
+
+## "Switch on what's built" (owner 2026-12-29, the coordinator's chat, about 23:45Z)
+
+Asked about the uniforms a new account never sees, and about the storm monsters, the owner answered **"Switch on what's built"** (as the coordinator passed it on). For `lane/join-17` only: no merge into
+`lane/finish-release`, nothing to `main`, no deploy. How the coordinator reads it, switch by switch:
+
+- **On now:** the storm monsters, the low lock ring and foes that face the player (`art.monsterOne`, `combat.lockRingLow`, `story.foeFacing`); a mode's uniform in place of the clothes an account is born in
+  (`closet.starterNoPick`; never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena); the streak on the fist or foot that lands the blow (`fx.limbOne`, Adventure and Battle Royale).
+- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), the bat's elbow (`anim.batElbowOn`), and three dunk extras in 1v1 and 3v3 only
+  (`hoops.mateDunk`, `hoops.dunkBounceLow`, the finger hang). The open-world switches are `lane/world-on`'s.
+- **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest.
+- This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.

@@ -10857,11 +10857,11 @@ Group "Magic · second look" (2026-12-29), on since the owner's "Yes to the pick
 | `fx.clearOne` | 1 (owner, 2026-12-29; 0 = as before) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
 | `fx.auraOne` | 1 (owner, 2026-12-29; 0 = the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
 
-Group "Magic · third look" (2026-12-29), not seen by the owner yet:
+Group "Magic · third look" (2026-12-29). The first is on since the owner's "Switch on what's built" the same day; the second is not seen by the owner yet:
 
 | knob | ships | what it does |
 |---|---|---|
-| `fx.limbOne` | 0 (the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
+| `fx.limbOne` | 1 (owner, 2026-12-29; 0 = the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
 | `fx.heatOne` | 0 (off) | Hot air bends the picture over fire spells, through the fire pits' own heat pass. Computers only, never with reduced motion; read when a place loads |
 
 Karate Endless is locked: none of these reach it (`LOCKED_MODES` in `lib/babylon/scene/lookPolicy.ts`).
