@@ -1167,21 +1167,21 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/adventure/host/stormClear.ts', 'utf8')).toMatch(/export const BR_STORM_CLEAR = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.brStormClear').length).toBe(1);
   });
 
-  it('lane/monster-bar: the sculpted storm-born are a switch in Art · models, its constant in its file, shipped off', () => {
+  it('lane/monster-bar: the sculpted storm-born are a switch in Art · models, its constant in its file, shipped on', () => {
     const k = FEEL_KNOB_BY_ID.get('art.monsterOne')!, src = readFileSync('lib/babylon/creatures/monsterOne.ts', 'utf8');
-    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);
-    expect(src).toMatch(/export const ART_MONSTER_ONE = 0;/); expect(k.source).toBe('lib/babylon/creatures/monsterOne.ts ART_MONSTER_ONE');
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(/export const ART_MONSTER_ONE = 1;/); expect(k.source).toBe('lib/babylon/creatures/monsterOne.ts ART_MONSTER_ONE');
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.monsterOne').length).toBe(1);
   });
 
-  it('lane/monster-bar: the lock ring under the foe is a switch, its constant in its file, shipped off', () => {
-    const k = FEEL_KNOB_BY_ID.get('combat.lockRingLow')!; expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/lockRing.ts COMBAT_LOCK_RING_LOW');
-    expect(readFileSync('lib/babylon/adventure/host/lockRing.ts', 'utf8')).toMatch(/export const COMBAT_LOCK_RING_LOW = 0;/); expect(FEEL_KNOBS.filter((x) => x.id === 'combat.lockRingLow').length).toBe(1);
+  it('lane/monster-bar: the lock ring under the foe is a switch, its constant in its file, shipped on', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.lockRingLow')!; expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/lockRing.ts COMBAT_LOCK_RING_LOW');
+    expect(readFileSync('lib/babylon/adventure/host/lockRing.ts', 'utf8')).toMatch(/export const COMBAT_LOCK_RING_LOW = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'combat.lockRingLow').length).toBe(1);
   });
 
-  it('lane/monster-bar: a foe drawn facing its target is a switch of Chapter 2, shipped off', () => {
-    const k = FEEL_KNOB_BY_ID.get('story.foeFacing')!; expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Story · chapter 2']); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/foeFacing.ts STORY_FOE_FACING');
-    expect(readFileSync('lib/babylon/adventure/host/foeFacing.ts', 'utf8')).toMatch(/export const STORY_FOE_FACING = 0;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.foeFacing').length).toBe(1);
+  it('lane/monster-bar: a foe drawn facing its target is a switch of Chapter 2, shipped on', () => {
+    const k = FEEL_KNOB_BY_ID.get('story.foeFacing')!; expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Story · chapter 2']); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/foeFacing.ts STORY_FOE_FACING');
+    expect(readFileSync('lib/babylon/adventure/host/foeFacing.ts', 'utf8')).toMatch(/export const STORY_FOE_FACING = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.foeFacing').length).toBe(1);
   });
 
   it('lane/ch2-light: the fight light and the see-through post and fence are two switches of Chapter 2, constants in their files, on (a repair: the fights went black on a computer)', () => {

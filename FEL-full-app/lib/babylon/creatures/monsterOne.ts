@@ -37,7 +37,7 @@ import { LOOK_COMPUTER, stormGlowOf, stormWaterOn, STORM_TIME_WRAP, type StormGl
 import { CLIP_FPS, MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionSpec } from './monsterMotion';
 
 /** art.monsterOne: 1 = the storm-born that have a sculpted body wear it; 0 = today's bodies. Ships 0. */
-export const ART_MONSTER_ONE = 0;
+export const ART_MONSTER_ONE = 1;
 export function monsterOneOn(): boolean { return feel('art.monsterOne', ART_MONSTER_ONE) >= 0.5; }
 
 export interface MonsterFile {

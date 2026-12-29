@@ -11195,3 +11195,7 @@ npx tsx scripts/probes/motion-bar/cut-sheet.mts ...                             
 
 `RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
 While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1.
+## The storm monsters switched on (lane/monster-on; lands only with the owner's yes)
+
+`art.monsterOne`, `combat.lockRingLow` and `story.foeFacing` go 0 -> 1 together, in one commit: without the low ring the lock ring lies over the small faces.
+Each is still its own switch; 0 is as before. No number of the fight changes: health, damage, reach, timing, hit shapes and where blows land are the same.
