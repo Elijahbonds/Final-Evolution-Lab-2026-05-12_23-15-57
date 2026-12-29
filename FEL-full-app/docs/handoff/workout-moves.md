@@ -9,7 +9,7 @@ stretch's leg lifts clear before it opens. The seated calf stretch folds the res
 **Numbers changed.** Spider crawl 0.6 -> 0.9 s a step, both feet on one line 30 cm out (40 in front, 16 behind before).
 **Lists:** form 304 -> 302; motion 58 -> 57; contact pass 197. Nothing raised, nothing added. **Seen** in stills only.
 **Checks here:** types clean; near tests 2,077 passed; form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** SHA23. **CI:** running; result to follow here.
+**Sha:** dd382d321. **CI:** running; result to follow here.
 
 **What is left on this lane, buildable without the owner:** 40-odd loops shown by approved exercises are still a little over one limit (`rank.ts`), most by 1 to 4 cm; 60 weighted exercises still show empty hands (`bare.ts`), most needing one weight
 drawn in both hands or a bar across the body. **Waiting for a yes:** the five `CALMER` names (twentieth entry), the `g.pause()` line in two tests (nineteenth), merging `lane/finish-release` once #965 is in.
