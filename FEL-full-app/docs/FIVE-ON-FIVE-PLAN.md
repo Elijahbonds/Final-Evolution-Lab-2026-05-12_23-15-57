@@ -1,10 +1,144 @@
-# 5-on-5 — the plan, and what exists after slice 1 (2026-12-25) and the foundations slice (2026-12-26)
+# 5-on-5 — the plan, and what exists after slice 1 (2026-12-25), the foundations slice (2026-12-26) and the rec-run slice (2026-12-29)
 
 Owner, 2026-12-25: 5-on-5 full-court basketball, online first, ten humans the goal. The game named in the request is a quality bar
 only; nothing of it is copied. Decisions are in `docs/OWNER-DECISIONS.md` ("Basketball courts and 5-on-5").
 
 **Nothing in this slice is visible to a player, and nothing is live.** There is no 5-on-5 mode, page or menu entry. The game server
 (netd) has not been redeployed; until the owner redeploys it and switches it on, every room and party is six, as today.
+
+## The state of every slice (audit, 2026-12-29)
+
+Checked against the code on 2026-12-29, not copied from the sections below.
+
+| Slice | State | Where |
+|---|---|---|
+| Full court, throw-ins, rules, roles, ten seats | **Built**, tested | `lib/babylon/hoops/fullcourt/court.ts`, `inbound.ts`, `rules.ts`, `roles.ts`, `lib/net/seats.ts` |
+| Server groundwork for ten (off) | **Built**, off (`NETD_FIVE_ON` unset); redeploy is the owner's | `server/netd/src/` |
+| Game length, fouls and the line, positions, the place's name, rewards | **Built** as rules, tested | `rules.ts`, `fouls.ts`, `positions.ts`, `rec.ts` |
+| The AI's three (40 % open, PRO) | **Built**, feel knob `hoops.fiveThreeProPct` | `threes.ts` |
+| Headless ten-AI game | **Built** | `fiveSim.ts`, `scripts/probes/five/five-sim.mts` |
+| **A 5-on-5 pass read** (the 2026-12-26 finding) | **Built 2026-12-29**, headless, switch `SIM.FIVE_PASS_ON` ships 0 | `passRead.ts` |
+| **Rec-run realism for the AI** (owner 2026-12-26/27) | **First version built 2026-12-29**, headless, switch `SIM.REC_RUN_ON` ships 0 | `recRun.ts` |
+| **Box score** by player and team, possession ledger | **Built 2026-12-29** | `boxScore.ts` |
+| **Who has next** (one court and a line, winners stay) | **Built 2026-12-29** as a pure rule; whether to use it is the owner's (question 2 below) | `recQueue.ts`, `recSession.ts` |
+| A soak of about 2 000 seeded possessions | **Built 2026-12-29** | `recSession.soak.test.ts`, `scripts/probes/five/rec-sim.mts` |
+| A half-court offence for five (the ball moving, sets, pace) | **Not built. Next headless slice** (see "What the rec-run sim still gets wrong") | |
+| A playable mode (greybox floor, one human and nine AI) | **Not built.** Needs bodies, the rig and a scene: sign-off territory, behind `hoops.fiveOn` (0; nothing reads it yet) | |
+| The free-throw line on screen for ten bodies | **Not built.** Needs `core/FreeThrowLine.ts`'s scene half (places two or six): a shared file | |
+| The gym as 5-on-5's home | The Rec Gym court exists (courts lane, 2026-12-27); nothing ties 5-on-5 to it yet | |
+| Online, ten humans; the game server | **Not built.** Waits on the netd redeploy and the server decision's cost estimate | |
+| The opening tip, timeouts, technical fouls, three seconds, travelling | **Not built** | |
+
+## The rec-run slice (2026-12-29)
+
+Owner, 2026-12-26/27: 5-on-5 AI team-mates play with "rec-run realism". This slice is the headless half of that. **Nothing a player
+can reach changed:** there is still no mode, `hoops.fiveOn` is 0, and the two new switches are numbers inside the headless sim that
+ship 0. With both at 0 every game is the foundations game to the byte (`scripts/probes/five/five-fingerprint.mts` printed before and
+after: identical; `five-sim.mts` prints the same table as before).
+
+`assumption:` "rec-run realism" was not spelled out. It is read here as: ten ordinary players, not ten copies of one perfect one;
+a team that helps on defence and moves the ball like people who play together sometimes. Question 1 below asks.
+
+| Built | What it is | Where |
+|---|---|---|
+| The 5-on-5 pass read | A pass is read to where the receiver **will be**, in a wider lane, against each defender both standing and carried on at his speed. Handed to the same handler brain in place of the 3-a-side read (the brain takes its reads as an argument; nothing shared is edited). A pass the brain picks by another road (a cutter, the roll man) goes to a safer man, or is held for at most 0.8 s. | `passRead.ts` |
+| Habits | Five kinds of player (steady, gunner, hustler, jogger, passer; ids for code, never shown): how good a shot he needs, whether he sprints back, whether he helps, how hard he goes to the glass. A player keeps his habits from game to game. | `recRun.ts` `recPersona` |
+| Help defence | The ball-handler has beaten his man on a drive: the nearest willing team-mate steps in front of the rim and leaves his own man. | `recRun.ts` `recHelp` |
+| Shot selection off the catch | A shot is taken when its chance times its points clears a bar; the bar drops late in the shot clock. | `recRun.ts` `recTakesShot` |
+| Moving the ball | The man who brings it up often starts the half court with a pass; a man who catches it without a shot often swings it on after a look. | `recRun.ts` `recSwingStart` |
+| Pace | After a made basket or a whistle the ball is walked up (3.0 m/s, not 4.4). | `recRun.ts` `REC.WALK_UP_MPS` |
+| Box score | Points, shots, threes, free throws, boards, assists, steals, turnovers, fouls, by seat; team totals; how every possession ended. The sim tells a listener each event; listening changes nothing (a test holds the same game with and without). | `boxScore.ts`, `fiveSim.ts` `onEvent` |
+| Who has next | Ten play, the rest wait in order; losers to the back, the next five come on; a short five is filled with AI; an optional "win N and sit". | `recQueue.ts` |
+| A whole rec run | Game after game on one court with the line, habits and a box score a game. | `recSession.ts` |
+
+### Why passes were picked off, measured
+
+Twelve games as shipped, every pass logged with the read's number at the throw (the closest a defender would come to the ball):
+
+| The read at the throw | Half-court passes | Picked off |
+|---|---|---|
+| under 0.75 m | 140 | 81 |
+| 0.75–1.2 m | 626 | 55 |
+| 1.2 m or more | 411 | **0** |
+
+So the read predicts the pick. A first version read the spot the receiver stood on, and 232 passes were still thrown into a lane
+under 1.2 m: the ball is thrown to where a moving receiver will be, on average 1.3 m away. Reading that point fixed it.
+At a 1.2 m lane almost nothing is thrown away (not a rec run); the lane is **1.0 m**, where a pass is picked off on about 4 % of
+possessions (sweep over twelve games: 0.8 → 6 %, 0.9 → 5 %, 1.0 → 4 %, 1.1 → 2 %, 1.2 → 1 %).
+
+### The numbers: 30 seeds, four 5-minute quarters, PRO
+
+`npx tsx scripts/probes/five/rec-sim.mts --seeds 30` (about 4 000 possessions a row). "base" is the game as shipped and is the
+control: it is the same game `five-sim.mts` prints. Every game in every row finished; no soft locks.
+
+| | base (shipped) | + pass read | + rec run | **both** | A real rec run (`assumption:` from general knowledge of amateur full-court games, not measured here) |
+|---|---|---|---|---|---|
+| Points a possession | 0.93 | 0.99 | 0.93 | **1.00** | 0.85–1.0 |
+| Seconds a possession | 8.9 | 9.2 | 8.6 | **9.2** | 13–16 |
+| Points a game (both teams, 20 minutes) | 127 | 128 | 131 | **130** | 70–95 |
+| Turnovers, of possessions | 23.5 % | 16.4 % | 19.9 % | **14.4 %** | 15–20 % |
+| — steals off the dribble | 9.1 % | 9.2 % | 6.1 % | **7.2 %** | |
+| — passes picked off | 10.3 % | 3.6 % | 9.9 % | **3.4 %** | 4–6 % |
+| Field goals made | 49.0 % | 48.6 % | 43.6 % | **45.5 %** | 42–47 % |
+| Twos made | 56.5 % | 53.9 % | 53.9 % | **52.6 %** | 46–50 % |
+| Threes made | 29.3 % | 29.7 % | 28.1 % | **30.1 %** | 28–33 % |
+| Threes, of shots | 27.4 % | 21.9 % | 40.0 % | **31.2 %** | 25–35 % |
+| Offence's share of rebounds | 25.0 % | 23.2 % | 26.7 % | **24.5 %** | 25–30 % |
+| Fouls / free throws a game | 20.8 / 17.3 | 19.3 / 16.1 | 19.4 / 16.3 | **19.6 / 16.1** | fewer are called at a run |
+| Makes that were assisted | 47.6 % | 39.8 % | 57.1 % | **44.4 %** | 45–55 % |
+| Passes a possession (not the throw-in) | 0.83 | 0.65 | 1.01 | **0.74** | 2–3 |
+| The point guard's share of his team's shots | 37.0 % | 43.6 % | 27.3 % | **36.5 %** | 20–25 % |
+| Fast breaks, of possessions | 22.6 % | 19.3 % | 22.8 % | **20.0 %** | 15–25 % |
+| Times a defender helped, a game | 0 | 0 | 45.0 | **45.7** | |
+
+A rec run of thirteen people over twelve games (winners stay) is at the end of the same print: nobody waited more than one game.
+
+### What the rec-run sim still gets wrong
+
+1. **It is too fast, and so scores too much.** About 9 s a possession against a real 13–16 s; 65 points a team in 20 minutes. The
+   walk-up added under a second. The half-court possession itself is the 3-a-side handler brain's: it probes for 1.6 s and is at the
+   rim inside 10 s by design. That brain is shared and was not edited.
+2. **The ball does not move enough.** Under one pass a possession. With the pass read on, a pass to a man whose defender is in the
+   lane is (rightly) not thrown, and the 3-a-side off-ball brain does not come to the ball or get freed by a screen away from it.
+3. **The point guard takes over a third of the shots.** Without the pass read the rec-run rules bring it to 27 %; the read then
+   closes most of the passes that spread it.
+4. **Twos go in a little too often** (53 %). The make chance of a two is the shared 3-a-side shot model's and was not edited
+   (question 3 below).
+
+All four point at the same missing piece: **a half-court offence for five** (a handler who waits for a set, off-ball screens and
+cuts to the ball that open a lane, a reversal). It is headless work on the 5-on-5 side and is the next slice.
+
+### Every new number in the rec-run slice (2026-12-29)
+
+All are first values. `assumption:` every one. None has been felt by the owner; none is a feel knob; none is read outside the
+headless sim.
+
+- Pass read (`passRead.ts` `FIVE_PASS`): lane 1.0 m; 12 points of the flight read; a defender carried on from 0.1 s after the throw;
+  a held pass thrown anyway after 0.8 s.
+- Rec run (`recRun.ts` `REC`): walk-up 3.0 m/s. Help: the ball inside 6.5 m of the rim closing at 2.0 m/s or more, its defender
+  not 0.3 m nearer the rim than the ball, the helper from at most 5.0 m. Shots off the catch: worth 1.05 points or more (0.6 under
+  7 s of shot clock; anything under 3 s), taken 80 % of the time when worth it. Moving it: the bringer-up passes first 50 % of the
+  time, a catcher swings it on 45 % after a 0.7 s look, at most 3 swings a possession and none under 9 s of shot clock; to a man at
+  least 1.0 m open and 5.0 m from the rim.
+- Habits (`recRun.ts` `REC_PERSONAS`; shot bar / sprints back / helps / boards): steady 0 / 100 % / 85 % / 1.0; gunner −0.25 /
+  80 % / 50 % / 0.8; hustler +0.05 / 100 % / 100 % / 1.4; jogger 0 / 40 % / 50 % / 0.9; passer +0.2 / 90 % / 90 % / 1.0. The mix:
+  40 % steady, 15 % each of the others. A habit moves "passes first" by one point a point of shot bar.
+- Who has next (`recQueue.ts` `REC_QUEUE`): five a side; winners stay with no limit (0).
+
+### Questions for the owner (asked 2026-12-29; nothing waits on them)
+
+1. "Rec-run realism" for the AI was built as: players with different habits (one shoots too much, one jogs back, one crashes the
+   glass), help defence, shots chosen by how good they are, and the ball walked up after a basket. Is that what you meant, or did
+   you mean something else (for example trash talk, arguing calls, or a particular style of play)?
+2. At a real run players call their own fouls, there are no free throws, and winners stay on while the next five come on. You
+   chose fouls with free throws and a bonus on 2026-12-25, and that is what is built. Do you want any of the pickup-run customs as
+   well: "winners stay, next five on" between games (built as a rule, not used by anything yet), a limit such as "win three and
+   sit", or fouls called by the players with the ball checked at the top instead of free throws?
+3. A pro-level AI's open two-point jump shot goes in about 88 % of the time in the shared shot model (you set its open three to
+   40 % for 5-on-5 on 2026-12-26). Twos go in 53 % overall in the headless 5-on-5 game against about 46–50 % at a real run. Do you
+   want 5-on-5 to have its own number for an open two as well, and if so what should a pro-level AI make?
+4. A 20-minute headless game ends about 65–65. When the mode is playable, what score should a normal four-quarter game end near?
+   (It sets how patient the AI offence should be.)
 
 ## The foundations slice (2026-12-26): the owner's answers, built
 
@@ -83,8 +217,11 @@ foul, a free-throw violation, substitutions, timeouts.
 
 ### What remains
 
+(2026-12-29: item 2 is done: the pass read is `passRead.ts`, the three is `threes.ts`. The current list is "The state of every
+slice" at the top.)
+
 1. A playable mode (still next: the greybox full court, one human and nine AI).
-2. A 5-on-5 pass read, and an AI three-point make rate (the two findings above).
+2. ~~A 5-on-5 pass read, and an AI three-point make rate (the two findings above).~~ Built.
 3. The free-throw line on screen for ten bodies (the 1v1 / 3v3 scene half, `core/FreeThrowLine.ts`, places two or six).
 4. How much XP a win and a loss are worth (the result says which grant, not how much).
 5. In an online game ratings do not change play (an existing rule), so there a build decides the position and nothing else. Whether
@@ -187,6 +324,9 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
 
 ## Next slices, in order
 
+0. **(Headless, needs no sign-off) A half-court offence for five**, added 2026-12-29: see "What the rec-run sim still gets wrong".
+   Then turning the pass read and the rec-run rules on in the sim by default, once their numbers hold over the soak.
+
 1. **Greybox full court, playable offline: one human and nine AI.** A new mode on the shared basketball core (not a copy of the
    3v3 mode file), with the rules and roles from this slice, on a plain full-length floor with two hoops. Behind `hoops.fiveOn`.
    Includes the 5v5 pass read and perimeter shooting the sim shows are missing, fouls and free throws, and a phone row.
@@ -223,6 +363,8 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
    The choices would be fewer watchers, simpler far bodies, or 5-on-5 on tablets and desktops only.
 9. **Voice in a ten-person party:** allow it, cap how many can talk, or text and quick chat only.
 10. **The pickup queue's wait** before bots fill a 5-on-5 game. Assumed: 45 seconds.
+11. **The four questions of 2026-12-29** in "The rec-run slice" above: what rec-run realism should mean, pickup-run customs
+    (winners stay, player-called fouls), 5-on-5's own open two, and the score a game should end near.
 
 ## The AI's three (owner, decision card 2026-12-26)
 
