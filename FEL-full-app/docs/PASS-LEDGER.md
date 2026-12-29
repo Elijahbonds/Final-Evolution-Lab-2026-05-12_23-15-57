@@ -219,3 +219,18 @@ Built, not proven: nothing was seen.
   edited here). The day both switches ship on, its `FIXED_DRAWS` has to read this one.
 - **To look at:** the posts wear the plank texture tinted dark, not the flat brown. Whether that reads as the same posts is unseen.
 
+## Wave 12 (2026-12-28, branch `lane/quality-wave12`): pass 5's player card look (#51)
+
+Built, not proven: nothing was seen.
+
+- Row 5 says "the player card has no 3D look". The card now can draw **a small figure of the look** beside the build label, behind
+  `progress.playerCardFigure` (0, its own knob group): skin tone, hair by its style (all 35 catalogue styles map to one of six
+  shapes), top, shorts, shoes, headwear, wristband and the jersey number (`lib/progress/playerCardFigure.ts`,
+  `components/progress/player-card-figure.tsx`).
+- **It is a drawing, not the 3D body.** The builder page keeps one engine; a second for a card would cost a phone a whole scene. A
+  still taken from the builder's own canvas would be the real 3D look and needs a screen to check. So #51's "the card renders the
+  current builder look" is met by a drawing of it, and row 5's line stays open for the 3D still.
+- No personal details: the figure is made only from the card's own fixed fields; a look with no skin tone or hair colour is drawn in
+  a flat grey, never a guessed one. It is drawn on the device and is not part of what a share sends.
+- With the switch 0 the card's markup is exactly what it was.
+

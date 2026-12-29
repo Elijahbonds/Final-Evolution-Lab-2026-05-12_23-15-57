@@ -5313,6 +5313,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
   },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
+  // quality wave 12 (pass 5, item 51's open line "the player card has no 3D look"). Its own group, so the pinned Progression group is as it was.
+  {
+    id: 'progress.playerCardFigure', label: 'Player card: a small drawn figure of the look (1) / swatches only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression · player card figure (wave 12)',
+    source: 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE',
+    hint: 'Needs the player card on. A drawing made from the card look: skin tone, hair, top, shorts, shoes, headwear, number. Not the 3D body. Drawn on the device, never shared. Unseen.',
+  },
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
     source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',

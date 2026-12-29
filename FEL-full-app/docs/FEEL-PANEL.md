@@ -8266,6 +8266,13 @@ dots on far edges (`scripts/probes/football-perf/ab.mts`, now with `MODE` and `F
 | `perf.playPhoneSet` | **1** | Phones: the still set of these three modes merged, their boards, karts and balls shadow movers |
 | `perf.playPhoneFx` | 0 | Phones: no live particle in these three modes. A visible cut, so the owner's |
 
+| `progress.focusGrade` | 0 | #48. The Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card, with its top 2 reasons. |
+| `progress.unlockWords` | 0 | #49. Under the closet: every look that can be earned or bought, each with how, in plain words. |
+| `progress.challenges` | 0 | #50. Two daily and two weekly challenges on the end card of hoops and dunk-contest games. Progress and a "Done" line only. |
+| `progress.playerCard` | 0 | #51. The player card under the hoops builder. Private; sharing needs a verified adult and the opt-in tick. |
+| `progress.playerCardFigure` | 0 | Quality wave 12 (#51's open line). The player card draws a small figure of the look (skin tone, hair by its style, top, shorts, shoes, headwear, wristband, number) beside the build label. A drawing, not the 3D body; made only from the card's own fields; drawn on the device and not part of a share. Needs `progress.playerCard`. Unseen. |
+| `progress.yearGrid` | 0 | #61. On Train: the year grid, the monthly hours bars and the countdown to a target date. |
+
 **Still over: particles.** The three rows allow 0 and football's 12. Live at once: football 199, skateboarding 429, Kart 330, carnival 1524
 (the trophy's confetti). Only a cut the owner would see brings that inside: `perf.playPhoneFx` 1 and `perf.footballPhoneFx` 1. With the first
 at 1, one run each way read no live particle in all three modes.
