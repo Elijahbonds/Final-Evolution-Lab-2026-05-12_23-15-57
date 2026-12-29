@@ -97,3 +97,86 @@ Pass 30 (proof on real frames) is still not started.
 - The iPhone level-check button stays; the old "never prompts" test is reworded and a new one pins that the request happens only inside the tap.
 - Arena streaming (#55) is built as late dressing for one pilot, Free Run, behind `perf.lateDressing` (0). It pops in on one frame; nothing is measured.
 - The two child-safety fixes are on their own branch, `lane/safety-coach-thread-party-text`, off `lane/finish-release`.
+
+## Pass 30, the local leg (2026-12-28, branch `lane/quality-wave9`): started; nothing proven on real frames
+
+**The short answer: no "Proven" cell above changes.** The ledger's rule is proof on real frames or a real playthrough.
+This session could produce neither, and the reason is the machine's sandbox, not the code:
+
+| What a real-frame proof needs | What happened here |
+|---|---|
+| The app served on `127.0.0.1:3000` | A process may not listen on a port in this sandbox (measured: `listen` fails with EPERM). No dev server, no `next start` |
+| A browser to draw the frames (`scripts/qa/capture-shots.mts`, `webgpu-proof.mts`, `measure-loudness.mts`) | No Playwright browser is installed, and every one of those scripts needs the server above |
+| A phone (#53, #70), ears (pass 3, 28), Blender (pass 9), the owner's eye | Not something a code session has |
+
+So no switch was turned on in a running game, no screenshot was taken, and no frame time was read. **No shipped switch was
+turned on in committed code.**
+
+### What was run, and what it says
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | clean. It needs `NODE_OPTIONS=--max-old-space-size=10240` on this branch: at node's default heap it runs out of memory at 4 GB. A finding for whoever runs the gate |
+| `vitest run` | 36,012 passed, 62 failed: the standing 62 in the same 14 files (they need `tsx`'s helper process, `.env.example` or a database, all blocked here) |
+| Every `scripts/*-tests.ts`, one by one (`node --import tsx`; the runner `scripts/ci-suite.ts` cannot start here) | 224 of 238 pass, the same count as wave 8. The 14: ten need a database (`arena`, `coach-store-db`, `creative-card`, `economy`, `ledger`, `m2`, `m3`, `m4`, `prq`, `wallet`), `env-example` cannot read `.env.example`, and `avatar-pose`, `full-picture`, `move-feel` start a helper process the sandbox blocks |
+| `scripts/qa/budget-table.mts` (#55, offline) | Runs. It prints the per-mode phone rows as measured on 2026-10-14 (not re-measured), `velocitykart` over the phone texture ceiling, and the six look effects (#25 to #30) as "measured no" |
+
+### One thing measured: #55, late dressing (the Free Run pilot)
+
+`lib/babylon/visual/freeRunDressing.pass30.measure.test.ts` (new) times the dressing's own build on the main thread, the
+one call the mode makes with `perf.lateDressing` 0 against the sliced build it makes at 1. Node 26, a NullEngine, the real
+clock, the median of seven builds a row. **This is a floor for the CPU work on a desktop machine. It is not a frame on a
+screen and not a phone**: nothing is uploaded to a GPU, no shader is compiled, no shadow is baked.
+
+| Track | Tier | Props | One call, first build | One call, after | Sliced: work | Sliced: frames | Longest frame | Longest step |
+|---|---|---|---|---|---|---|---|---|
+| neon-rooftop | desktop | 30 | 17.7 ms | 3.9 ms | 3.7 ms | 1 | 3.3 ms | 1.7 ms |
+| neon-rooftop | mobile | 10 | 1.1 ms | 1.1 ms | 1.1 ms | 1 | 1.1 ms | 0.4 ms |
+| hydro-dam | desktop | 28 | 10.0 ms | 5.7 ms | 5.1 ms | 2 | 4.0 ms | 1.7 ms |
+| hydro-dam | mobile | 10 | 1.8 ms | 2.9 ms | 1.7 ms | 1 | 1.7 ms | 0.4 ms |
+| freight-terminal | desktop | 31 | 13.1 ms | 2.7 ms | 2.5 ms | 1 | 2.5 ms | 0.6 ms |
+| freight-terminal | mobile | 11 | 1.2 ms | 1.1 ms | 1.1 ms | 1 | 1.1 ms | 0.3 ms |
+| sunken-temple | desktop | 32 | 8.3 ms | 2.7 ms | 2.6 ms | 1 | 2.6 ms | 0.6 ms |
+| sunken-temple | mobile | 11 | 1.0 ms | 0.9 ms | 0.9 ms | 1 | 0.9 ms | 0.2 ms |
+
+What it says, and no more than that:
+
+- On the phone tier the whole dressing is 10 or 11 props and about 1 to 3 ms of main-thread work here. The runbook's own
+  rule for this switch is "if it reads a few milliseconds, the switch saves nothing worth a pop and should stay 0". Even
+  at ten times slower on a phone that is 10 to 30 ms taken off READY, against a pop. **This leans toward leaving
+  `perf.lateDressing` at 0 for Free Run.** It does not settle it: the GPU upload, the sign material's first shader compile
+  and the shadow re-bake are not in the number, and only a phone's PERF report has those.
+- The 3 ms budget barely slices this dressing: it lands in one or two frames here. On a slower device the same work would
+  spread over more frames; that is the design, and it is unmeasured.
+- The first build on a cold page costs 8 to 18 ms on the desktop tier here (the code's first run), four times a warm one.
+  A player's first load is a cold one.
+
+### Proven, and still unproven
+
+| Passes | Built items | Proven on real frames | What the local run adds | What each still needs |
+|---|---|---|---|---|
+| 1, 2 (combat, court feel) | pass 1's 7 switches and pass 2's | no | Their tests pass | A playthrough with each switch on; #22 and #24 are still open |
+| 3, 28 (audio, world audio) | 12 switches | no | Their tests pass | To be heard; `measure-loudness.mts` has never run (it needs the server and a browser) |
+| 4 (UI) | `ui.glassMenus` and copy | no | Their tests pass; the 404 page guard passes | A screen: `capture-shots.mts` before and after |
+| 5, 14, 15 (progression, reputation, events) | 11 switches, device storage | no | Their tests pass | A playthrough; the account-side storage decision |
+| 6 (Mirror and coaching) | 8 switches | no | Their tests pass, the wave 9 adults-only read among them | A camera on a real device; `MIRROR_CAMERA_ADULTS_ONLY` is the owner's to set |
+| 7 (environments and lighting) | 9 switches | no | Their tests pass; the budget table still shows all six look effects unmeasured | A phone sweep with each switch on (#53), and the eye |
+| 8 (performance and QA gate) | tools, `perf.lateDressing` | no | **#55 measured headless (above)**; the budget table runs | #53, #54, #56, #57, #58, #70: every one needs the server, a browser or a phone |
+| 9 (characters) | 3 switches | no | Their tests pass | Blender for #63 and #64; the missing item texts |
+| 10 to 13, 25, 26 (districts, traversal, city people, Coast, worlds) | 14 switches | no | Their tests pass | To be seen and walked; a phone sweep per district |
+| 16 to 18 (skill trees, win conditions, roaming) | 11 switches | no | Their tests pass, the wave 9 "advantage counts once" among them | To be played |
+| 20, 21, 23, 24 (crews, tournaments, chapters) | 8 switches | no | Their tests pass | To be played; the eleven safety findings of pass 20 (two are fixed on `lane/safety-coach-thread-party-text`) |
+| 27 (WebGPU) | route, switch off | no | Its tests pass | `webgpu-proof.mts` on a real GPU: no frame has ever run on WebGPU |
+| 19, 22, 29 | proposals | n/a | n/a | The owner's answers |
+
+"Their tests pass" means the suite above is green for them. It is the bar for **built**, which they already met. It is not
+proof, and it moves no cell.
+
+### To carry pass 30 on, outside this sandbox
+
+1. Serve the app locally and run `docs/QA-GATE-RUNBOOK.md` top to bottom: #56 screenshots first (one capture with every
+   switch 0 as the approved set, then one per switch).
+2. Free Run on a phone, `perf.lateDressing` 0 and then 1, three reads each: the runbook's "Late dressing" steps. The table
+   above is the number to beat.
+3. `measure-loudness.mts` for pass 3.
+4. `webgpu-proof.mts` for pass 27.
