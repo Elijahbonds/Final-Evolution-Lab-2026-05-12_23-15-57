@@ -61,7 +61,7 @@ describe('face-morphs r2', () => {
     for (const sex of ['male', 'female'] as const) expect(faceMorphLoadUrl(KIT_BODY_URL[sex])).toBe(KIT_BODY_URL[sex].replace(/\.glb$/, '.face.glb'));
     expect(faceMorphLoadUrl('/models/coach/fel-elijah-coach.prep2.glb')).toBe('/models/coach/fel-elijah-coach.prep2.glb');
     const src = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
-    expect(src).toContain('const tiered = faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn());');
+    expect(src).toContain('const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn()));');
   });
 
   for (const { sex, lod, face } of LODS) {
