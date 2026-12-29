@@ -11,8 +11,8 @@ const take = CAPTURED_MOVES[TURN_FROM.clip], deg = (r: number): number => (r * 1
 const q = (d: typeof take, f: number, b: string): Quaternion => { const i = d.bones.indexOf(b) * 4, r = d.q[f]; return new Quaternion(r[i] / CAPTURE_Q, r[i + 1] / CAPTURE_Q, r[i + 2] / CAPTURE_Q, r[i + 3] / CAPTURE_Q).normalize(); };
 const off = (a: number, b: number): number => Math.abs(deg(Math.atan2(Math.sin(a - b), Math.cos(a - b))));
 describe('the owner\'s body in the 360 family', () => {
-  it('is off, and reads the same take and the same seconds as the whole 360', () => {
-    expect(SPIN_BODY_ON).toBe(0); expect(spinBodyOn()).toBe(false); expect(turnClipsOn()).toBe(false); expect(TURN_FROM).toEqual({ clip: SCOOP_360.clip, t0: SCOOP_360.t0, off: SCOOP_360.off, ring: SCOOP_360.ring });
+  it('is on for the contest alone (the owner\'s yes, 2026-12-29), the clips of the other 360s as they were, and reads the same take and the same seconds as the whole 360', () => {
+    expect(SPIN_BODY_ON).toBe(1); expect(spinBodyOn()).toBe(true); expect(turnClipsOn()).toBe(false); expect(TURN_FROM).toEqual({ clip: SCOOP_360.clip, t0: SCOOP_360.t0, off: SCOOP_360.off, ring: SCOOP_360.ring });
   });
   it('his turn goes the way the mode turns the hips, a little over half a turn from the floor to the ring', () => {
     let sum = 0; for (let f = 32; f <= 68; f++) { const a = headingOf(q(take, f - 1, 'Hips')), b = headingOf(q(take, f, 'Hips')); sum += Math.atan2(Math.sin(b - a), Math.cos(b - a)); }

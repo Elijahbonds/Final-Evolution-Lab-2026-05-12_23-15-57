@@ -230,7 +230,7 @@ const ARM_TWIST_RATE_DEG = 800;   // (0.1 s from the press turned the forearm 11
  *  stretch or quicken — never more than STRIDE_ADJUST_MAX — so that push lands on the gather's own moment: a jumper's check-mark
  *  steps. Without it the gather started on the push foot in 1 run of 8 (p8b) and crossfaded a stride out of phase. */
 const PUSH_AFTER_STRIKE = 0.1, STRIDE_ADJUST_MAX = 0.2;
-/** lane/motion-dunks (anim.spinBodyOn, new, on trial): the 360 family on his scoop. */
+/** lane/motion-dunks (anim.spinBodyOn, new, 1 since the owner's yes, 2026-12-29): the 360 family on his scoop. */
 const MILL_360_ID = 'windmill360', /** the windmill's arm: his own from this life on, all of it this long before the ring (s) */ MILL_ARM_FROM = 0.9, MILL_ARM_BY = 0.05, /** the second turn of the 720 ends this long after the top of his hang (s) */ MORE_PAST_TOP = 0.02, /** his head leans off the net as he goes past it (rad) */ HEAD_ASIDE = 0.18;   // (new, on trial)
 const smoothSpan = (x: number, a: number, b: number): number => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** lane/motion-dunks, the whole take (new, on trial): the ball meets the ring this long after the slam's window closes (s), this far over its
@@ -2448,7 +2448,7 @@ export const DunkMode: ModeDefinition = (() => {
         // list now, and it turns into DOUBLE-UP the moment the double-up is actually on. Only pushed on CHANGE: a HUD
         // write every frame is a React render every frame.
         if (!runwayBeat) {
-          const line = runwayTeachLine({ distToLine: player.root.position.z - gatherLine(), speed: holdRunSpeed, ballThrown: lob.thrown, committed: curveSide !== 0, dubble: isDubble(prop), also: wholeWanted() ? (whole.scoop ? `${WHOLE_TEACH} · ${SCOOP_TEACH}` : WHOLE_TEACH) : undefined });
+          const line = runwayTeachLine({ distToLine: player.root.position.z - gatherLine(), speed: holdRunSpeed, ballThrown: lob.thrown, committed: curveSide !== 0, dubble: isDubble(prop), also: wholeWanted() ? (whole.scoop ? `${WHOLE_TEACH} · ${SCOOP_TEACH}` : WHOLE_TEACH) : whole.scoopOne && wholeWanted('one') ? SCOOP_TEACH : undefined });
           if (line !== teachHint && turn === 'player') { teachHint = line; ctx.setHud({ hint: line }); }   // (phase 11: the move list is the player's — the rival's turn keeps his line)
         }
         // the SELF-LOB prop tosses itself ahead of the takeoff when the runner has not thrown it by hand

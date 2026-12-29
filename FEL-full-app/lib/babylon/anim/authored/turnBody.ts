@@ -14,8 +14,8 @@ import { buildCaptureClip, CAPTURE_Q, type CaptureClipData } from '../captureCli
 import { OWN_MOVES } from '../ownMoves';
 
 /** Knob `anim.spinBodyOn`: 1 = the contest's 360 off one foot, 720 and 360 windmill go over to his whole take (DunkMode `whole`). 2 = and every other 360 (off a lob, called late, the live
- *  games) gets his body and the pace of his turn from the clips made here. (new, off: the owner has not seen it) */
-export const SPIN_BODY_ON = 0;
+ *  games) gets his body and the pace of his turn from the clips made here. (1 since the owner's yes to the 720 and the 360 windmill, 2026-12-29; 2 is not seen yet) */
+export const SPIN_BODY_ON = 1;
 export const spinBodyOn = (): boolean => feel('anim.spinBodyOn', SPIN_BODY_ON) >= 0.5;
 export const turnClipsOn = (): boolean => feel('anim.spinBodyOn', SPIN_BODY_ON) >= 1.5;
 /** The take, and the seconds of it from the feet leaving the floor to the ball at the ring (core/WholeDunk SCOOP_360: t0, off, ring). */

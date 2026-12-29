@@ -4256,7 +4256,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. Pressed in the last strides (right + B; the kick-up is B on its own) the first quarter of the turn is made on the floor too. The slam window and the score are as before. Lobs, props and the 720 keep the moves they had.',
   },
   {
-    id: 'anim.spinBodyOn', label: 'The other 360s: one stiff body, as it was (0) / the contest 360 off one foot, 720 and 360 windmill are the owner in his 360 scoop (1) / and off a late lob, called late, and in the live games (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
+    id: 'anim.spinBodyOn', label: 'The other 360s: one stiff body, as it was (0) / the contest 360 off one foot, 720 and 360 windmill are the owner in his 360 scoop (1) / and off a late lob, called late, and in the live games (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/anim/authored/turnBody.ts SPIN_BODY_ON',
     hint: 'Takes a new game. His head goes round first and his shoulders and feet after, one knee folds before the other, the ball swings low past the hip and up the far side, and the turn is quick off the floor and slow at the ring. The clips are as long as before and the turn is home at the same moment: buttons, window, height and score do not change. The 360 windmill keeps its own arms, and off one foot he goes up off one foot. The plain two-foot 360 in the contest is Contest 360 above.',
   },
