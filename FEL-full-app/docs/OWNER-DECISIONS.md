@@ -3716,3 +3716,23 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+
+## In-game screens: three answers, decision card 2026-12-29
+
+Relayed by the coordinator session; each question is as it was put to him and each quote is the owner's answer as the
+coordinator recorded it.
+
+1. **Moment text.** Asked: "Moment text: "SAVED!", "STRIKE!", "HIT!", "CRUSHED!" and the boards' "SAVED IT!" came out
+   cyan (a call) under the new rule. Several were green before. What should they be?"
+   Answer: **"Green: they're successes"** (the recommended option).
+2. **End-screen buttons (Q18).** Asked: "End-screen buttons (mock-up sent). Which layout?"
+   Answer: **"One main action, two others, rest under "More""** (the recommended option; option A on the mock-up card).
+3. **The last five score bars.** Asked: "The last five score bars (Big Air, sprint, Brain Brawl, the timing games,
+   duel; mock-up sent)."
+   Answer: **"Same arrangement as the other 13 modes"** (the recommended option; option A on the mock-up card).
+
+On the same card, about the deploy (not part of this build): asked "Deploy: the only past run failed at the Firebase
+service-account secret. I'll run a dry run first. If it stops at the secret again:", he answered **"I already added
+it"**.
+
+What was built from each answer is written under this heading by the commit that built it.
