@@ -9,8 +9,8 @@ import base from '../hoops-anim/anim-ext.mjs';
 export default async function (o) {
   const n = (k, d) => Number(process.env[k] ?? d), AT = (process.env.SHOTS_AT ?? '').split(',').filter(Boolean).map(Number); let armed = false; const run = o.runFrames;
   await o.ev(() => {
-    window.__shotDraw = false;
-    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = C.prototype[k]; C.prototype[k] = function (...a) { if (window.__shotDraw) return f.apply(this, a); }; }
+    window.__shotDraw = false;   // (never with LOAD_NODRAW=1: what the engine draws once while it loads, reflections and still shadows, then stays black)
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer']) if (C.prototype[k]) { const f = C.prototype[k]; C.prototype[k] = function (...a) { if (window.__shotDraw) return f.apply(this, a); }; }
     const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...r) { const d = gid.call(this, x, y, w, h, ...r); if (w === 64 && h === 64) d.data.fill(128); return d; };   // (the watchdog's sample of an undrawn canvas)
   });
   const arm = () => o.ev(([AT, B, A, EV]) => {

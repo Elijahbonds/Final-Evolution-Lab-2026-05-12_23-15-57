@@ -10846,5 +10846,5 @@ thigh 100 to 150 degrees about its own length in one frame near its 40th.
 
 ```
 AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py
-SHOTS_AT=375,777,3019,3198 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
+SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
 ```
