@@ -37,3 +37,23 @@ export const IN_GAME_KIT_MODES: ReadonlySet<string> = new Set([
 
 /** Whether this mode's pause and countdown are the kit's. Pure but for the default read. */
 export function inGameKitFor(modeId: string, on: boolean = inGameKitOn()): boolean { return on && IN_GAME_KIT_MODES.has(modeId); }
+
+// ── the end screen's actions (docs/QUALITY-PLAN.md 7.3 slice 11, Q18; owner, decision card 2026-12-29: "One main action, two others,
+// rest under "More"") ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Knob `ui.endActionsMore`. 1 (shipped): the end card's tray is ONE main action (Play again; on a Game Night the next stop or the
+// results, in gold), two others (All modes, Home; from a story run, Archive map), and a "More" button that opens a sheet with the
+// rest (Challenge a friend, Share proof, anything a lane added, the way back to Venice / the city / the coast). All in the kit's
+// button, 48 px, with the pad's focus ring. 0: the tray exactly as it was (up to six pills in two rows).
+/** ui.endActionsMore: 1 = one main action, two others, the rest under More; 0 = the tray as before. */
+export const END_ACTIONS_MORE = 1;
+export const endActionsMoreOn = (): boolean => feel('ui.endActionsMore', END_ACTIONS_MORE) >= 0.5;
+
+// ── THE LAST FIVE SCORE BARS (quality plan phase 3, slice 8; owner, decision card 2026-12-29: "Same arrangement as the other 13
+// modes") ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Knob `ui.scoreBarsOne`. 1 (shipped): Big Air, the sprint, Brain Brawl, the timing games and the Duel's plain HUD draw their top
+// row with the kit's HudTopBar, the score at the left end and the clock or the round at the right end, as the other 13 hosts do.
+// 0: each as it was (Big Air and the sprint a column at the top-left; the other three their hand-written rows,
+// components/games/score-bars-before.tsx). Words and numbers are the same either way.
+/** ui.scoreBarsOne: 1 = the five on the one arrangement; 0 = each as before. */
+export const SCORE_BARS_ONE = 1;
+export const scoreBarsOneOn = (): boolean => feel('ui.scoreBarsOne', SCORE_BARS_ONE) >= 0.5;

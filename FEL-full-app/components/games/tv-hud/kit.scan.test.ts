@@ -36,16 +36,19 @@ const SPLASH_BY_PROP: Record<string, RegExp> = {
  *  layer. Three left, each pictured or tried on 2026-12-27 (docs/QUALITY-PLAN.md 7.3): the karate run's fighters' health bars draw over
  *  the sheet; Spot the Scene's stage is shorter than the sheet on an upright phone and Restart left the sheet up; the free run would
  *  not start on the rig, so it has not been seen. A host moves UP to ON_KIT with pictures. */
-export const BAR_ON_KIT = ['freerun-babylon.tsx', 'karate-babylon.tsx', 'who-scene-it-babylon.tsx'];
+export const BAR_ON_KIT = [
+  'freerun-babylon.tsx', 'karate-babylon.tsx', 'who-scene-it-babylon.tsx',
+  // 2026-12-29 (owner: "Same arrangement as the other 13 modes"): the last five hand-written bars, behind ui.scoreBarsOne. Each keeps
+  // its old row for the switch at 0: Big Air's and the sprint's column in the host (a column is not a bar), the other three's row
+  // in components/games/score-bars-before.tsx (held class for class by tests/quality/score-bars-one.test.tsx)
+  'air-session-babylon.tsx', 'brainbrawl-babylon.tsx', 'duel-babylon.tsx', 'sprint-babylon.tsx', 'timing-babylon.tsx',
+];
 
 /** NOT YET on the kit (17 on the morning of 2026-12-26, 8 that evening). This list only shrinks: a host leaves it when its score bar
  *  is a HudTopBar. Why each is still here: air-session and sprint anchor a column at the top-left, brainbrawl's row changes padding at
  *  the sm breakpoint, timing's is in px for the console zoom, duel's is a bare box, and the three fighters draw the combat band. */
-export const NOT_YET = [
-  'air-session-babylon.tsx', 'brainbrawl-babylon.tsx', 'duel-babylon.tsx', 'karate-vs-babylon.tsx', 'mixedcombat-babylon.tsx',
-  'showdown-babylon.tsx', 'sprint-babylon.tsx', 'timing-babylon.tsx',
-];
-const NOT_YET_MAX = 8;
+export const NOT_YET = ['karate-vs-babylon.tsx', 'mixedcombat-babylon.tsx', 'showdown-babylon.tsx'];   // 8 until 2026-12-29: the three fighters draw the combat band
+const NOT_YET_MAX = 3;
 
 /** Hand-made <button>s left inside an on-kit host (the Dunk's SKIP / RUN IT BACK / CHALLENGE chips and its night card). Only shrinks. */
 const HAND_BUTTONS_MAX: Record<string, number> = { 'dunk-babylon.tsx': 4 };
