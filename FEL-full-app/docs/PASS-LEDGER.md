@@ -311,3 +311,18 @@ Built, not proven: nothing was seen.
 - A stand-in: a straight line with no hook, no hand pose and no sag. Its thickness and colour are guesses.
 - The Venice hub's place budget was not re-counted for the one extra draw while a grapple is on.
 
+## Wave 18 (2026-12-28, branch `lane/quality-wave18`): the grapple against the real city
+
+Measured headless, not seen. A test only: no source file changed.
+
+- Wave 14 said the city's data had not been checked for roofs the grapple opens. Checked the way pass 12 checked the climb and the
+  super-jump (the city on a 2 m grid; everything reachable from the square, then everything that can reach it again):
+  **no trap**: every place the kit with the grapple can reach can get back to the square.
+- **How much roof it opens:** pass 12's kit reaches 7,251 roof cells (4 m² each), the highest 6 m. The grapple from the ground:
+  16,774, the highest 9 m. From the top of a plain jump: 23,930, to 11 m. From the top of a full super-jump: 34,898, to 22 m.
+  That is up to about five times the roof, and the owner has seen none of it from up there.
+- The real kit with the grapple, the wall-run and pass 12's four moves, driven at random in three districts for a minute each:
+  24 grapples, never under the ground, out of the world or on its edge; the highest it stood was 11 m.
+- Still unchecked: what is DRAWN on those roofs (a roof nobody was meant to stand on may have no top face or no art), and the
+  camera up there.
+
