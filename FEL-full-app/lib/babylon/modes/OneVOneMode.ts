@@ -3428,9 +3428,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
         // G6: the slam resolves AT THE IRON — the ball leaves the hand at the rim; a make flushes through the net, a miss
         // clanks off the front (it used to let go on the feet-down frame, from a hand at hip height, and float there)
-        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
+        const slamFrom = slamPlayBall(ball)?.at.clone(), letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
         resolved = true; released = true;
-        const slamFrom = slamPlayBall(ball)?.at.clone(); const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) { dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' }; if (kind === 'poster') bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: the flush on a body is a big play
         else { missClank(ctx); if (slamFrom) slamMissDrawn(ball, releasePos, slamFrom); launchLoose(slamFrom ?? releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
