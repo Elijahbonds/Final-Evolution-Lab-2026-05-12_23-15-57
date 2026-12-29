@@ -1,5 +1,24 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-29, ninth entry: 31 more approved exercises have a demo (146 -> 115 without one)
+
+**What a player notices.** On an exercise ball: the crunch, the crunch with the legs on it, the hip bridge, the push-up. The bike, the recumbent bike, the rower and the trail run. The dip machine, the reverse
+pec deck, the one-hand hang and chin-up, the squat jerk, the clean-grip front squat, the Jefferson squat, the barbell rear-delt row, the press sit-up, the decline reverse crunch, three neck lifts, four on the Smith
+machine (pistol, toe raise, hip raise, leg press), the donkey calf raise, the reverse hyperextension, the calf stretch on the forearms, and two one-arm kettlebell presses. Film: `workout-moves-film/4-new-lifts.jpg`
+(it replaces the earlier batch's sheet, which is in git at 48321d878). 27 new loops, `exerciseGymMore.ts`.
+
+**Order.** No coach plan or template names any of the 146, so "most used in plans" could not rank them; the most common gym lifts went first. (assumption)
+
+**Found on the real screen, now held by a test.** The new loops passed every test and stood still in the browser: they were not rows of `authored/index.ts` authoredBuilders, the list the stage builds from.
+`demo.test.ts` now fails when a loop a rule names, or any exercise loop, is not one.
+
+**Checked.** All 27 are clean on both bodies in both loop guards, with no line added to a list; the weights guard passes with the new pairs; 18 were looked at on the real screen (12 at computer size, 6 at phone size).
+**Changed test (flag).** `demo.test.ts` said the clean-grip front squat shows the cue card, because the clean's rack was no pose yet. It is one now, so it expects the loop.
+**assumption:** the kettlebell military press to the side and the para press are the one-arm press from the shoulder; the donkey calf raise is shown with no partner.
+**Not drawn:** the machines' handles, the ball and seat as they roll or slide (so the ball pull-in and the ball leg curl keep the cue card), the bar of the Jefferson squat, the clean-grip front squat and the Smith lifts.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, eighth entry: the weights are in the hands (`library.heldGear` 1)
 
 Owner, 2026-12-29: yes (docs/OWNER-DECISIONS.md on lane/decisions-1229, "Switch-ons", item 7). Default, panel row and docs changed together.
@@ -24,7 +43,7 @@ listed just over a limit (3.2 to 4.1 cm at a thigh or the head, and two bars tha
 **Lists:** form 371 -> 367 loops, contact pass left out 227 -> 224, motion 62.
 
 **Not checked:** phone frame time with the weights drawn (at most six small shapes, no texture, no file).
-**Sha:** 55a6e7232, merged with lane/finish-release as c2bc71635. **CI:** running; result to follow here.
+**Sha:** 55a6e7232, merged with lane/finish-release as c2bc71635. **CI:** all green on both and on fad010fb4: types, lint, unit tests, headless suites, production build (read 2026-12-29 02:37Z).
 
 ## 2026-12-29, seventh entry: merged with lane/finish-release; both lanes' loop repairs reconciled
 
@@ -43,7 +62,7 @@ feet on one spot (they stepped 4 cm wider); split jerks and snatches take 0.38 t
 **Test changed (another lane's):** `exerciseFixes4.test.ts`, the kettlebell splits: "the largest pop is not at a leg" now counts only above 2.4 m/s. The feet step at 1.8 to 2.3 (limit
 3.2, unchanged); the arms got quieter still, so a leg is the largest of small numbers.
 
-**CI:** 48321d878 passed everything, the build too. This merge: result to follow here.
+**CI:** 48321d878 passed everything, the build too. This merge (d585e19b4): all green too, the build included.
 
 ## 2026-12-28, sixth entry: presses, rows and pulls handed in; nine more demos; the gear filmed
 
