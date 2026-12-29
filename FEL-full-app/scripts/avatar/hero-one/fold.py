@@ -12,11 +12,11 @@ def sleeved(X, cuffs):
     return out
 def in_a_fold(P, W, F, nets, sides=8):
     """An arm turned half round at the shoulder folds the sleeve open along its back (the hook shot, the post up), and one looks through the fold at the arm in it.
-    F: the skin that is drawn; only what lies 12 mm or more inside the cuff is asked, so one still looks up a sleeve at an arm. In every pose of the game he is looked at from all round: a patch
+    F: the skin that is drawn; only what lies 6 mm or more inside the cuff is asked, so one still looks up a sleeve at an arm. In every pose of the game he is looked at from all round: a patch
     of skin with cloth all about it, and that cloth not the rim of an opening, is seen through a fold. → the faces to leave out: what shows there then is cloth."""
     from check import views; from rival_cloth import GAME; from scipy.ndimage import label, binary_dilation; gone = np.zeros(len(F), bool); m = nets[0]; cuffs = m['P'][[i for i, (nm, _) in enumerate(m['row']) if nm == 'cuff']]
     if not len(cuffs): return gone      # a tank has no sleeve to fold
-    arm = sum(W[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm')); deep = (sleeved(P[F].mean(1), cuffs) > .012) & (arm[F].min(1) > .1)
+    arm = sum(W[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm')); deep = (sleeved(P[F].mean(1), cuffs) > .006) & (arm[F].min(1) > .1)
     hot = [set(range(len(GAME))) for _ in nets]      # (gone over again where something was found: what one round leaves out opens on to skin behind it)
     for k_, m in [(k, m) for r_ in range(6) for k, m in enumerate(nets)]:
         if not hot[k_]: continue
