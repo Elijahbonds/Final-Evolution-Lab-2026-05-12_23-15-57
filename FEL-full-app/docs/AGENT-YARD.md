@@ -469,6 +469,43 @@ the proto handle and the engine, and the camera goes with the scene.
 | `scripts/probes/agent-yard/leak.mts` | The live measurement, over three full cycles. Imports the census rather than reimplementing it. |
 
 
+
+## The git layer, measured on a real repository (owner, 2026-12-29)
+
+No switch: this is a test, not a feature.
+
+Everything the yard believes comes from `takeSurvey`, and it was **the one layer with no behavioural test** — verified
+by hand on a scratch repo during the original build, and by live probes against this repository. Neither of those can
+reach a conflicted branch, a missing integration lane, a git command that fails, or a clone that has never fetched.
+
+`lib/agents/surveyRun.test.ts` builds a small repository in the OS temp directory whose answers are known in advance:
+the integration lane; a rostered agent two commits past it; an agent whose branch genuinely conflicts, including on a
+path with a space in it; a live lane branch; and a branch nobody claims. Then it reads the survey off it.
+
+**It is a real rig, not a mock, on purpose.** A mocked `execFile` would only prove the test agrees with itself about
+what git prints — which is the very assumption worth checking, and the one CLAUDE.md warns about: *never conclude from
+an import what you could have measured from the running rig.* `scripts/agent-yard-survey-rig-tests.ts` holds it that
+way, so it cannot quietly become a mock later and still look green.
+
+What it pins that nothing else could:
+
+| | |
+| --- | --- |
+| conflicts | `conflicted` is true and `conflictFiles` names `shared.txt` **and** `a file with spaces.txt` — the `merge-tree` parse that had only ever been checked by hand |
+| nothing landed | an agent with no branch reads as having none, and invents no commit |
+| a missing lane | an `against` ref that does not exist becomes **notes**, with all 19 seats still reported |
+| not a repository | a directory that is not a repo at all still returns a survey that says why |
+| never fetched | no `FETCH_HEAD` means `fetchedMs` stays undefined and a note says so — never a value that reads as fresh |
+| both switches | `unclaimed` and `fetchedMs` are absent from the survey unless asked for |
+
+`behind` is asserted as **1**, not 0: the lane gains a commit after the agent branches off it, which is exactly the
+case `behind` exists to report — an agent whose work no longer sits on the current lane. (My first expectation said
+0; the code was right and the expectation had not accounted for the later lane commit.)
+
+The temp repository is **moved** into a `_trash` folder under the OS temp dir rather than deleted, per the owner's
+standing rule, and the test skips with a reason where git is missing rather than failing.
+
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.
