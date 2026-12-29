@@ -34,7 +34,7 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/press" className="inline-flex min-h-11 items-center rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black">Go to the shop</Link>
-          <Link href="/press/library" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80">My Library</Link>
+          <Link href="/press/library" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-fel-white-80">My Library</Link>
         </div>
       </PressFrame>
     );
@@ -111,7 +111,7 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
             <Link href={signedIn ? '/press/library' : '/login'} className="rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black">
               {signedIn ? 'Listen in My Library' : 'Log in to listen'}
             </Link>
-            {book ? <Link href={`/press/${book.slug}`} className="self-center text-sm text-white/60 hover:text-white">Back to the book</Link> : null}
+            {book ? <Link href={`/press/${book.slug}`} className="self-center text-sm text-fel-white-60 hover:text-white">Back to the book</Link> : null}
           </div>
         </div>
       ) : null}

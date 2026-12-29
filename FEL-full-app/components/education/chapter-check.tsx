@@ -144,8 +144,8 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
                   <span className="font-mono text-fel-dim">{n + 1}.</span>
                   <span>{q.question}</span>
                   {v !== undefined && (v
-                    ? <Check aria-label="right" className="h-4 w-4 shrink-0 text-[#00FF9D]" strokeWidth={3} />
-                    : <X aria-label="wrong" className="h-4 w-4 shrink-0 text-[#FF3366]" strokeWidth={3} />)}
+                    ? <Check aria-label="right" className="h-4 w-4 shrink-0 text-fel-emerald" strokeWidth={3} />
+                    : <X aria-label="wrong" className="h-4 w-4 shrink-0 text-fel-crimson" strokeWidth={3} />)}
                 </legend>
                 <div className="mt-2 grid gap-1.5">
                   {q.options.map((o) => (

@@ -156,7 +156,7 @@ export function ScreenSelfReport({ screen, screenId, save = patchAnswers, asked 
       {coachChecks.length > 0 && (
         <div className={questions.length || unasked.length ? 'mt-5 border-t border-fel-wire-8 pt-4' : ''}>
           {!questions.length && !unasked.length && <h2 id="screen-self-report-heading" className="sr-only">Checked by your coach</h2>}
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Checked by your coach</p>
+          <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Checked by your coach</p>
           <ul className="mt-2 grid gap-2">
             {coachChecks.map((c) => (
               <li key={c.id} className="rounded-xl border border-fel-wire-8 px-4 py-2.5">

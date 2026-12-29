@@ -310,7 +310,7 @@ export function CardsView() {
                           disabled={isOwned || !canAfford || busy === card.id}
                           className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                             isOwned
-                              ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
+                              ? 'cursor-default bg-fel-emerald/15 text-fel-emerald'
                               : canAfford
                                 ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
                                 : 'cursor-not-allowed bg-fel-wash-10 text-fel-white-50'

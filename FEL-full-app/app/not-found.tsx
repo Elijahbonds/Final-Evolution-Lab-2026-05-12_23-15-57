@@ -31,7 +31,7 @@ export default function NotFound() {
       className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-fel-bg px-4 py-16 text-white"
     >
       <section className="w-full max-w-3xl rounded-[2rem] border border-fel-wire-10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">
-        <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-fel-cyan">
+        <p className="font-mono fel-face-app text-xs font-bold uppercase tracking-[0.35em] text-fel-cyan">
           Page not found
         </p>
         <Title kind="hero" className="mt-4">

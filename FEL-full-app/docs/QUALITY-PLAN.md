@@ -545,6 +545,18 @@ one commit an item. **Every look change ships switched off**; the four new switc
 Still waiting on you from phases 1 and 2: call 3 was answered ("Yes, rename all"); call 7 (one start-button colour) is not, though
 `ui.oneStartCard` is on. Q2 stands at 78 % of colour classes through the tokens (the aim was 90 %).
 
+### 7.5 The three "go" items 7.4 left open (2026-12-29)
+
+Measured first, then one commit an item. Probes: `scripts/probes/quality-p6/`. Pictures:
+`/tmp/claude-0/s/283993186575/scratchpad/quality-p6/sheets/`. The two new switches are in `lib/ui/pageFrame.ts`, group
+"Screens · pages", and **both ship off**.
+
+| # | Measured before | What was built | State |
+|---|---|---|---|
+| Q2 | 77.6 % of colour classes through the tokens; 82.9 % outside the game hosts | 164 classes in 69 files renamed to the token of the identical value: hex classes whose hex is a token's (`text-[#00E5FF]` to `text-fel-cyan`), and see-through classes the first pass had held. Proof: each new class compiles to the declarations of the old one, and 132 of 132 rig pictures (66 screens, phone and computer) are the same pixels and computed styles | **79.2 % / 84.8 %.** 90 % is **blocked**: what is left sits in 26 files a test pins word for word, in the Closet (another branch), in 111 uses where the rename would change which class wins, in 9 uses of the violet and crimson as text that the readability floor would start to count (it does not read a hex written by hand: a finding, see the commit), or has no token of its value (amber `#FFB020` 96 uses, `#F5C518` 59, `#7BD389` 35, and see-through steps such as white text at 40 %). Naming those is your call |
+| Q16 | 731 typewriter uses; 513 on pages outside games and tools | Every one of the 513 read and sorted into `lib/design/mono-allow.json`: 249 figures (the allow-list: numbers, times, codes, fields, tables), 84 label words, 180 unsorted. `ui.monoWords`: the 84 label words are drawn in the text face; size and spacing stay. A new test holds the list as a ceiling | Built, **off**. The 180 unsorted (112 are words that come from a variable) are the next pass; until then a card can show both faces |
+| Q15 | 1,893 `<button>` elements; 1,166 on pages outside running games and tools | The kit gains a button (`components/ui/fel/kit-button.tsx`). `ui.kitButtons`: a moved button draws the main pill, the chip or a quiet text button; off, it is the same `<button>` with the same attributes. 31 buttons in 15 files moved: sign-in, the first-run cards, the party join form, the install prompt, camera help, the library's search, Learn, squads | Built, **off**. 208 more plain buttons can follow in batches; 320 need a look the kit does not have yet (toggles, tabs, tiles, icon buttons); 607 are on money, legal, consent, age and account pages and were not touched. Only sign-in's button has been seen with the switch on |
+
 ---
 
 ## 8. Guard rails, so it does not slide back

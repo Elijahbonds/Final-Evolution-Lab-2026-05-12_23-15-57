@@ -124,7 +124,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
             <Link href="/shop/shards" className="text-[#C79BFF] hover:underline">Shard Store</Link>
             {copy.coinStoreShards.split('Shard Store')[1]}
           </p>
-          <Link href="/wallet" className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[#00E5FF] hover:underline">
+          <Link href="/wallet" className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-fel-cyan hover:underline">
             <History className="h-3.5 w-3.5" /> View wallet history
           </Link>
         </div>
@@ -142,7 +142,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
       {purchasesEnabled !== false && (
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-[#00E5FF]" />
+          <ShoppingCart className="h-4 w-4 text-fel-cyan" />
           <h2 className="text-[20px] font-semibold text-white">Coin Packs</h2>
           {copy.badge && (
             <span className="rounded-full border border-fel-wire-15 bg-fel-wash-5 px-2 py-0.5 text-[12px] uppercase tracking-wide text-fel-white-50">{copy.badge}</span>
@@ -185,7 +185,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
       {/* Spend Your Balance: where each thing is sold and delivered (see WHERE_TO_SPEND) */}
       <section>
         <div className="mb-1 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#00FF9D]" />
+          <Sparkles className="h-4 w-4 text-fel-emerald" />
           <h2 className="text-[20px] font-semibold text-white">Spend Your Balance</h2>
         </div>
         <p className="mb-3 text-base text-fel-white-50">Coins and shards are spent on the page that uses what you buy.</p>
@@ -204,7 +204,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
                 </span>
                 <span className={`inline-flex items-center gap-1 text-xs ${isShard ? 'text-[#C79BFF]' : 'text-fel-gold'}`}>
                   {isShard ? <Gem className="h-3.5 w-3.5" /> : <Coins className="h-3.5 w-3.5" />} {w.currency}
-                  <ChevronRight className="h-4 w-4 text-white/50" />
+                  <ChevronRight className="h-4 w-4 text-fel-white-50" />
                 </span>
               </Link>
             );

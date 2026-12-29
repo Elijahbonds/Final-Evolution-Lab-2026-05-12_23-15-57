@@ -40,7 +40,7 @@ export function StartSection({ s }: { s: PartyState }) {
   const nameOf = (peer: string) => s.members.find((m) => m.peer === peer)?.name ?? 'PLAYER';
   return (
     <section aria-label="Start together" className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">START TOGETHER</h3>
+      <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">START TOGETHER</h3>
       <div className="flex gap-2">
         <label className="sr-only" htmlFor="party-start-mode">Game to start together</label>
         <select id="party-start-mode" data-testid="party-start-mode" value={pick.id} onChange={(e) => setMode(e.target.value)}
@@ -93,7 +93,7 @@ export function CupSection({ s }: { s: PartyState }) {
     if (!host) return null;
     return (
       <section aria-label="Last Form Standing" className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
-        <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">LAST FORM STANDING</h3>
+        <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">LAST FORM STANDING</h3>
         <p className="text-[12px] text-fel-white-60">A knockout bracket for the party: one team each, bots fill the rest. Lose and you are out.</p>
         <div className="flex flex-wrap gap-2">
           {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-fel-them bg-fel-them text-black' : 'border-fel-wire-25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}

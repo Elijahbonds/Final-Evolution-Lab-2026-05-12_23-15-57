@@ -117,7 +117,7 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
           {loose.map((i, n) => (
             <p key={`loose-${n}`} className={`mb-2 font-mono text-[12px] ${i.kind === 'violation' ? 'text-[var(--fel-red)]' : 'text-[var(--fel-gold)]'}`}>{i.message}</p>
           ))}
-          {rows.length === 0 && <p className="px-2 py-6 font-mono text-xs text-fel-white-50">Nothing matches that filter.</p>}
+          {rows.length === 0 && <p className="px-2 py-6 font-mono fel-face-app text-xs text-fel-white-50">Nothing matches that filter.</p>}
           {rows.map((row) => {
             const focused = focusId === row.id;
             const val = values[row.id] ?? null;
@@ -177,7 +177,7 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
                 )}
                 {focused && (
                   <button onClick={(e) => { e.stopPropagation(); setGlossaryFor(row); }}
-                    className="mt-1 font-mono text-[12px] [color:color-mix(in_srgb,var(--fel-cyan)_70%,transparent)] underline">What does this do?</button>
+                    className="mt-1 font-mono fel-face-app text-[12px] [color:color-mix(in_srgb,var(--fel-cyan)_70%,transparent)] underline">What does this do?</button>
                 )}
               </div>
             );

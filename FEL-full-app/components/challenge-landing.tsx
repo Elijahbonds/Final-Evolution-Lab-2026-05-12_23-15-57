@@ -121,7 +121,7 @@ export function ChallengeLanding({
       {v2.result && <ChallengeResultCard {...v2.result} />}
       <div className="fel-panel rounded-2xl p-8 text-center" data-challenge-state="open">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-fel-crimson/15">
-          {v2.rep ? <Ruler className="h-7 w-7 text-[#FF3366]" /> : <Swords className="h-7 w-7 text-[#FF3366]" />}
+          {v2.rep ? <Ruler className="h-7 w-7 text-fel-crimson" /> : <Swords className="h-7 w-7 text-fel-crimson" />}
         </div>
         <div className="mt-4 font-mono text-[12px] uppercase tracking-[0.2em] text-fel-white-50">
           {v2.answers ? 'Rematch' : 'You’ve been challenged'}
@@ -131,7 +131,7 @@ export function ChallengeLanding({
         <div className="mt-1 fel-heading text-xl font-bold text-fel-cyan fel-glow-cyan">{title}</div>
 
         <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-fel-gold/30 bg-fel-gold/10 px-5 py-2">
-          <Trophy className="h-4 w-4 text-[#FFD700]" />
+          <Trophy className="h-4 w-4 text-fel-gold" />
           <span className="font-mono text-sm text-fel-gold">{v2.rep ? 'To beat' : 'Score to beat'}: {scoreText}</span>
         </div>
         {left && <div className="mt-3 font-mono text-[12px] text-fel-white-50" data-time-left>{left}</div>}
@@ -190,7 +190,7 @@ function RepAnswer({ code }: { code: string }) {
       </button>
       {state.s === 'line' && (
         <p className="mt-2 text-xs text-fel-white-60" role="status">
-          {state.line} {state.href && <Link href={state.href} className="text-[#00E5FF] underline">Go</Link>}
+          {state.line} {state.href && <Link href={state.href} className="text-fel-cyan underline">Go</Link>}
         </p>
       )}
     </div>

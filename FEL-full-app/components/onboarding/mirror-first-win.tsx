@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics';
 import { BREATH_LEAD_SEC, breathAt, breathPhase, breathSeconds } from '@/lib/onboarding/firstWin';
 import { FIRST_WIN, FIRST_WIN_COPY as C } from '@/lib/onboarding/mirrorFirstWin';
 import { Title } from '@/components/ui/fel/title';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 const BEAT_WORD = { ready: 'Get ready', in: 'Breathe in', hold: 'Hold', out: 'Breathe out', done: 'Done' } as const;
 
@@ -67,10 +68,10 @@ export function MirrorFirstWin() {
             <Link href={FIRST_WIN.next.href} data-first-win-next className="mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black" style={{ background: FIRST_WIN.accent }}>{FIRST_WIN.next.label}</Link>
           </div>
         ) : t0 === null ? (
-          <button type="button" data-breath-start onClick={() => { setT0(Date.now()); setNow(0); }}
+          <KitButton kit="primary" type="button" data-breath-start onClick={() => { setT0(Date.now()); setNow(0); }}
             className="inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black" style={{ background: FIRST_WIN.accent }}>
             {C.start} · {Math.round(total)} seconds
-          </button>
+          </KitButton>
         ) : (
           <div className="flex flex-col items-center py-2" data-breath={at?.beat}>
             <div className="relative grid h-44 w-44 place-items-center">

@@ -109,7 +109,7 @@ export function GuestChallengeRun({ code, modeKey, title, targetScore, theirName
           <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-fel-white-50">{title}</div>
           <div className="truncate text-sm text-fel-white-80">Beat {fmt(targetScore)} from {theirName}</div>
         </div>
-        <a href={`/c/${encodeURIComponent(code)}`} className="inline-flex min-h-[40px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-fel-wire-25 px-3 font-mono text-[12px] text-fel-white-75">QUIT</a>
+        <a href={`/c/${encodeURIComponent(code)}`} className="inline-flex min-h-[40px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-fel-wire-25 px-3 font-mono fel-face-app text-[12px] text-fel-white-75">QUIT</a>
       </div>
       {gate === 'ask' ? (
         <div className="py-6" data-testid="challenge-age-step">
@@ -124,7 +124,7 @@ export function GuestChallengeRun({ code, modeKey, title, targetScore, theirName
             code={code} title={title} outcome={done.outcome} myScore={fmt(done.mine)} theirScore={fmt(done.theirs)} theirName={theirName}
             viewer={done.viewer} playAgainHref={null}
           />
-          <button type="button" onClick={() => { setDone(null); setGameKey((k) => k + 1); }} className="mx-auto mt-4 block font-mono text-xs text-fel-white-50 hover:text-white" data-action="play-again">
+          <button type="button" onClick={() => { setDone(null); setGameKey((k) => k + 1); }} className="mx-auto mt-4 block font-mono fel-face-app text-xs text-fel-white-50 hover:text-white" data-action="play-again">
             Play it again
           </button>
         </div>

@@ -68,3 +68,32 @@ export function typeSnapPath(pathname: string | null | undefined): boolean {
   if (/^\/(dev|studio|screen|controller|host|join)(\/|$)/.test(p)) return false;   // tools, the TV stage and the phone pad
   return true;
 }
+
+// ── Q16: the typewriter face only where figures line up ─────────────────────────────────────────────────────────────────
+// Measured 2026-12-29 on the pages outside games and tools (lib/design/monoScope.ts): 513 uses of `font-mono` in 158 files.
+// Each was read by what its element holds (scripts/probes/quality-p6/mono-read.mts) and sorted into lib/design/mono-allow.json:
+//   figures   a number, a time, a code, a field or a table: the allow-list, these keep the typewriter face;
+//   words     literal words and nothing else (a label, a kicker, a caption): these carry the marker class `fel-face-app`;
+//   unsorted  a value from a variable that reads as words, a class this file does not spell out, or a held file (money,
+//             consent, a tool, a game page): left exactly as they are, to be read next.
+// Knob `ui.monoWords`. 1: on pages outside games, places and tools (typeSnapPath, the same gate as the sizes) every marked
+// piece of text is drawn in the app's text face; its size, weight, case and spacing do not change. It is one rule in
+// app/theme.css under html[data-fel-mono-words] (components/shell/mono-words.tsx sets it). 0: the marker class has no rule
+// that applies, so every face is as written.
+/** ui.monoWords: 1 = label words leave the typewriter face for the app's text face on pages outside games; 0 = as written. */
+export const MONO_WORDS = 0;
+export const monoWordsOn = (): boolean => feel('ui.monoWords', MONO_WORDS) >= 0.5;
+/** The marker class a "words" use carries beside `font-mono`. It has no rule of its own. */
+export const MONO_WORDS_MARK = 'fel-face-app';
+
+// ── Q15: hand-made buttons on the kit ───────────────────────────────────────────────────────────────────────────────────
+// Measured 2026-12-29 (scripts/probes/quality-p6/button-read.mts): 1,165 hand-made <button> elements in 284 page files outside
+// running games and tools; 377 of them are "plain" (one class string, words inside, not a toggle, a tab, a tile or an icon),
+// in files that are not money, legal, consent or age pages (lib/ui/kitButtonScope.ts).
+// Knob `ui.kitButtons`. A plain button that has been moved is written <KitButton kit="primary | secondary | quiet" ...> with
+// every attribute, its handler and its label exactly as they were (components/ui/fel/kit-button.tsx). 1: it draws the kit's
+// look for its kind: the primary pill, the chip, or a quiet text button; where it sits (margins, width) is kept. 0: it renders
+// <button> with exactly the attributes it was written with, so the markup is the markup of before.
+/** ui.kitButtons: 1 = moved buttons draw the kit's three looks; 0 = each exactly as it was written. */
+export const KIT_BUTTONS = 0;
+export const kitButtonsOn = (): boolean => feel('ui.kitButtons', KIT_BUTTONS) >= 0.5;

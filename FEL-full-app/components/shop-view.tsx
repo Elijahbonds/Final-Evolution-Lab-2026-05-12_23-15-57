@@ -104,7 +104,7 @@ export function ShopView({
         <p className="mt-3 text-base text-fel-white-55">
           Cards marked NOT ON SALE YET don&apos;t unlock anything in the game yet, so this shop won&apos;t take Lab Credits for
           them. The cards on sale today are in{' '}
-          <Link href="/cards" className="text-[#00E5FF] hover:underline">Creator Cards</Link>.
+          <Link href="/cards" className="text-fel-cyan hover:underline">Creator Cards</Link>.
         </p>
       )}
       {hollowOwned.length > 0 && (
@@ -151,7 +151,7 @@ export function ShopView({
                 className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                   isOwned
                     ? onSale
-                      ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
+                      ? 'cursor-default bg-fel-emerald/15 text-fel-emerald'
                       : 'cursor-default bg-fel-gold/10 text-[#FFE680]'
                     : onSale && canAfford
                       ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
@@ -184,7 +184,7 @@ export function ShopView({
             {ledger.map((row: any) => (
               <div key={row?.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
                 <span className="text-fel-white-70">{shopLedgerReason(row?.reason)}</span>
-                <span className={`font-mono font-bold ${(row?.amount ?? 0) >= 0 ? 'text-[#00FF9D]' : 'text-[#FF3366]'}`}>
+                <span className={`font-mono font-bold ${(row?.amount ?? 0) >= 0 ? 'text-fel-emerald' : 'text-fel-crimson'}`}>
                   {(row?.amount ?? 0) >= 0 ? '+' : ''}
                   {row?.amount} {p7CurrencyUnit()}
                 </span>

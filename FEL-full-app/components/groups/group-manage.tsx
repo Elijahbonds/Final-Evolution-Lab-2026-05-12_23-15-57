@@ -52,7 +52,7 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
       {g.can.edit && (
         <div className="mt-4 space-y-3" data-group-settings>
           <div>
-            <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-fel-dim">Colour</p>
+            <p className="font-mono fel-face-app text-[12px] uppercase tracking-[0.14em] text-fel-dim">Colour</p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {(Object.keys(GROUP_COLORS) as GroupColor[]).map((c) => (
                 <button key={c} aria-label={c} aria-pressed={g.color === c} disabled={busy} onClick={() => call('PATCH', '', { color: c }).then((ok) => ok && onChanged())}
@@ -61,7 +61,7 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
             </div>
           </div>
           <label className="block">
-            <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-fel-dim">Home court</span>
+            <span className="font-mono fel-face-app text-[12px] uppercase tracking-[0.14em] text-fel-dim">Home court</span>
             <select value={g.homeCourt?.ref ?? ''} disabled={busy} onChange={(e) => call('PATCH', '', { homeCourt: e.target.value || null }).then((ok) => ok && onChanged())}
               className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-2 text-[13px] text-white">
               <option value="">None</option>

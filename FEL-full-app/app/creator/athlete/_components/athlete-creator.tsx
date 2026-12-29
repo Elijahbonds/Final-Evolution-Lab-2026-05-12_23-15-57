@@ -244,7 +244,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
           </p>
         </div>
         {/* lane/hoops-builder (owner 2026-11-12): the same athlete's hoops position, height and ratings */}
-        <Link href="/creator/hoops" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-3 font-mono text-[12px] uppercase tracking-wide text-[var(--fel-cyan)] hover:bg-fel-wash-5">
+        <Link href="/creator/hoops" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-3 font-mono fel-face-app text-[12px] uppercase tracking-wide text-[var(--fel-cyan)] hover:bg-fel-wash-5">
           Hoops ratings →
         </Link>
       </nav>
@@ -254,7 +254,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
             here is what keeps the editor three row kinds wide. It is sanitised by the closet's own
             sanitizeJersey before it reaches the preview, so what is on the hero's back is what saves. */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2">
-          <label htmlFor="plate" className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Name plate</label>
+          <label htmlFor="plate" className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Name plate</label>
           <input id="plate" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="SURNAME"
             maxLength={12} className="min-h-11 w-40 rounded-lg bg-fel-backdrop-40 px-2 py-1 font-mono text-xs uppercase text-white placeholder:text-fel-white-50" />
           <span className="font-mono text-[12px] text-fel-white-50">{binding.jersey.name || '—'} · #{binding.jersey.number}</span>

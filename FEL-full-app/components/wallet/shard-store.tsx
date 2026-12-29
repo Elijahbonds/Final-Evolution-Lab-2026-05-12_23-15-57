@@ -170,7 +170,7 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
       {/* Age gate + refund policy (required store copy). */}
       <div className="mt-8 space-y-3 rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-5 text-xs leading-relaxed text-fel-white-50">
         <div className="flex items-start gap-2">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00E5FF]" />
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-fel-cyan" />
           <p>
             <span className="font-semibold text-fel-white-70">Secure checkout.</span> Payments are processed on a secure hosted
             checkout page — we never see or store your card details.

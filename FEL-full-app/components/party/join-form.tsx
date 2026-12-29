@@ -10,6 +10,7 @@ import { joinCodeHint, parseJoinCode } from '@/lib/party/joinCode';
 import { lookupRoom } from '@/lib/controller-link/transport/signaling';
 import { ROOM_CODE_LEN } from '@/lib/controller-link/codes';
 import { Title } from '@/components/ui/fel/title';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
   return (
     <main data-live={live ? '1' : '0'} className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-[#07090d] px-6 text-white">
       <div className="text-center">
-        <p className="font-mono text-xs tracking-[0.3em] text-fel-white-50">JOIN A GAME</p>
+        <p className="font-mono fel-face-app text-xs tracking-[0.3em] text-fel-white-50">JOIN A GAME</p>
         <Title className="mt-2">Type the code on the TV</Title>
         <p className="mt-1 text-sm text-fel-white-50">Your phone becomes the controller. No app, no account.</p>
       </div>
@@ -58,10 +59,10 @@ export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
           inputMode="text"
           className="w-full rounded-xl bg-fel-wash-10 px-4 py-4 text-center font-mono text-3xl font-black tracking-[0.3em] text-fel-cyan outline-none placeholder:text-fel-white-50 focus:ring-2 focus:ring-fel-cyan/60"
         />
-        <button type="submit" data-testid="join-go" disabled={busy || !parsed.ok}
+        <KitButton kit="primary" type="submit" data-testid="join-go" disabled={busy || !parsed.ok}
           className="flex items-center justify-center gap-2 rounded-xl bg-fel-cyan px-6 py-4 font-bold text-black disabled:bg-[#12333a] disabled:text-fel-white-75">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} JOIN
-        </button>
+        </KitButton>
         <p data-testid="join-problem" className="min-h-[2.5em] text-center text-xs text-[#ffd75e]">
           {problem ?? (text && !parsed.ok && parsed.problem !== 'too-short' ? joinCodeHint(parsed) : '')}
         </p>

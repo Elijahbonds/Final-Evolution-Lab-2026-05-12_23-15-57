@@ -881,7 +881,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
           <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-fel-gold/40 bg-fel-surface/92 px-3 py-2 text-[12px] text-fel-soft backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
-            <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
+            <button type="button" onClick={keepBefore} className="rounded-md bg-fel-gold/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
             <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-fel-white-50 hover:text-white">No thanks</button>
           </div>
         )}
@@ -1198,7 +1198,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 <div key={slot}>
                   <h3 className="mb-2 text-sm font-semibold capitalize text-fel-white-80">{slot}</h3>
                   {builtOver(slot) && (
-                    <p className="mb-2 text-[12px] text-[#FFD700]/80" role="note">Your built {builtOver(slot)} is worn over this slot (Clothing tab) — the item here shows again when you take it off.</p>
+                    <p className="mb-2 text-[12px] text-fel-gold/80" role="note">Your built {builtOver(slot)} is worn over this slot (Clothing tab) — the item here shows again when you take it off.</p>
                   )}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <button onClick={() => setEquipped((p) => ({ ...p, [slot]: null }))} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3 text-left text-xs text-fel-white-50 transition hover:border-fel-wire-25">None</button>

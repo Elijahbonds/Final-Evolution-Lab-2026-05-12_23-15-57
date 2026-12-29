@@ -487,7 +487,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
       {phase === 'starting' ? (
         <StepCard testId="starting">
           <div className="flex items-center gap-3 text-fel-white-75">
-            <Loader2 className="h-5 w-5 animate-spin text-[#00E5FF]" />
+            <Loader2 className="h-5 w-5 animate-spin text-fel-cyan" />
             {status?.state === 'loading' ? (
               <span className="flex-1">
                 <span className="block text-[16px]">{COACH_READY}</span>

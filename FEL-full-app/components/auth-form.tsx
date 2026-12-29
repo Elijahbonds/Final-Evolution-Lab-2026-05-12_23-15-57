@@ -28,6 +28,7 @@ import {
   challengeSignupHref,
 } from '@/lib/social/challenge-routes';
 import { toast } from 'sonner';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 // M8.6 — landing hook: marquee sports so the pre-auth page actually shows what
 // FEL is. Imagery lives in /public/venues. // TUNE(elijah)
@@ -307,7 +308,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         {choicesOpen && path !== 'play' && (
           <div className="mb-6 rounded-2xl border p-4" data-first-win-preview={path}
             style={{ borderColor: `${FIRST_WINS[path].accent}40`, background: `${FIRST_WINS[path].accent}0A` }}>
-            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: FIRST_WINS[path].accent }}>Your first win</p>
+            <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: FIRST_WINS[path].accent }}>Your first win</p>
             <p className="fel-heading mt-1 text-[14px] font-bold text-white">{FIRST_WINS[path].title}</p>
             <p className="mt-1.5 text-[16px] leading-relaxed text-fel-white-60">
               {FIRST_WINS[path].steps[0].text} About {FIRST_WINS[path].aboutSec} seconds, right after you join.
@@ -373,13 +374,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               </span>
             </label>
           )}
-          <button
+          <KitButton kit="primary"
             type="submit"
             disabled={loading || (mode === 'signup' && !policyAccepted)}
             className="fel-heading flex w-full items-center justify-center gap-2 rounded-md bg-[#00E5FF] py-3 text-[20px] font-bold text-black transition-all hover:bg-[#00E5FF]/85 hover:shadow-[0_0_24px_rgba(0,229,255,0.45)] disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : mode === 'login' ? 'ENTER THE LAB' : 'BEGIN EVOLUTION'}
-          </button>
+          </KitButton>
         </form>}
         <p className="mt-6 text-center text-sm text-fel-white-50">
           {mode === 'login' ? (

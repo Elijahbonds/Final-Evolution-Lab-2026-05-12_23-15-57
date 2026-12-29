@@ -76,7 +76,7 @@ export function DeleteAccountPanel(p: DeletePanelProps) {
           <List title={C.kept.title} lines={C.kept.lines} />
           <p className="mt-4 text-xs text-fel-white-60">{C.signOut}</p>
 
-          {p.stage === 'loading' && <Loader2 className="mt-4 h-4 w-4 animate-spin text-white/50" aria-label="Loading" />}
+          {p.stage === 'loading' && <Loader2 className="mt-4 h-4 w-4 animate-spin text-fel-white-50" aria-label="Loading" />}
 
           {p.stage === 'blocked' && p.block && (() => {
             const m = blockMessage(p.block);

@@ -1,5 +1,6 @@
 // CameraHelpPanel — a failed camera, said with what to do about it (QA P1-23, 2026-09-27). The words are lib/camera/cameraHelp.
 import type { CameraHelp } from '@/lib/camera/cameraHelp';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 export function CameraHelpPanel({ help, onRetry, onButtons }: { help: CameraHelp; onRetry?: () => void; onButtons?: () => void }) {
   return (
@@ -10,8 +11,8 @@ export function CameraHelpPanel({ help, onRetry, onButtons }: { help: CameraHelp
       </ol>
       {(onRetry || (help.alternative && onButtons)) && (
         <div className="mt-2.5 flex flex-wrap gap-2">
-          {onRetry && <button type="button" onClick={onRetry} className="rounded-lg border border-fel-wire-20 px-3 py-1.5 text-xs font-bold text-white">Try again</button>}
-          {help.alternative && onButtons && <button type="button" onClick={onButtons} className="rounded-lg border border-fel-cyan/50 px-3 py-1.5 text-xs font-bold text-fel-cyan">{help.alternative}</button>}
+          {onRetry && <KitButton kit="secondary" type="button" onClick={onRetry} className="rounded-lg border border-fel-wire-20 px-3 py-1.5 text-xs font-bold text-white">Try again</KitButton>}
+          {help.alternative && onButtons && <KitButton kit="secondary" type="button" onClick={onButtons} className="rounded-lg border border-fel-cyan/50 px-3 py-1.5 text-xs font-bold text-fel-cyan">{help.alternative}</KitButton>}
         </div>
       )}
     </div>

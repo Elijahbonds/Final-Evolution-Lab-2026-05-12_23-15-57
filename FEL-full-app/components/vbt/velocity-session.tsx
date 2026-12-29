@@ -234,7 +234,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             {families.map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={family === f.id} data-vbt-family={f.id}
                 onClick={() => { setFamily(f.id); setLiftId(LIFT_IDS.find((id) => LIFTS[id].family === f.id)!); }}
-                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-fel-wire-15 text-fel-white-70'}`}>{f.label}</button>
+                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-15 text-fel-white-70'}`}>{f.label}</button>
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -332,7 +332,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
                   Filmed at
                   {[30, 60, 120, 240].map((f) => (
                     <button key={f} type="button" onClick={() => setFilmedAt(f)} aria-pressed={filmedAt === f} data-vbt-filmed={f}
-                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-fel-cyan text-[#00E5FF]' : 'border-fel-wire-15'}`}>{f}</button>
+                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-fel-cyan text-fel-cyan' : 'border-fel-wire-15'}`}>{f}</button>
                   ))}
                   fps
                 </div>
@@ -396,7 +396,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             )}
             <p className="text-[12px] text-fel-dim" data-vbt-source>{sourceLine(view.source)} {ESTIMATE_LINE}</p>
             <p className="flex items-center gap-1.5 text-xs text-fel-white-50" data-vbt-kept={kept ?? ''}>
-              {kept === 'server' ? <><CheckCircle2 className="h-3.5 w-3.5 text-[#00FF9D]" /> Saved to your history.</> : kept === 'device' ? NOT_SAVED_LINE : ctx.tier === 'teen' ? 'Not kept.' : ''}
+              {kept === 'server' ? <><CheckCircle2 className="h-3.5 w-3.5 text-fel-emerald" /> Saved to your history.</> : kept === 'device' ? NOT_SAVED_LINE : ctx.tier === 'teen' ? 'Not kept.' : ''}
             </p>
           </div>
 

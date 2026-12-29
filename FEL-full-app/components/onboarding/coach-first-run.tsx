@@ -11,6 +11,7 @@ import { CombineReport } from '@/components/combine/combine-report';
 import type { CombineEvent } from '@/lib/combine/types';
 import { COACH_SETUP_COPY } from '@/lib/onboarding/coachSetup';
 import { COACH_STEPS, COMBINE_HREF, SAMPLE_LABEL, SAMPLE_LINE, sampleCombine, stepsDone } from '@/lib/onboarding/coachFirstRun';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean; setupHref?: string | null }) {
   const done = stepsDone(invited);
@@ -19,7 +20,7 @@ export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean;
     <section className="mt-6 space-y-4" data-coach-first-run>
       {setupHref && (
         <div className="rounded-2xl border border-fel-cyan/40 bg-fel-cyan/[0.06] p-5" data-coach-setup-link>
-          <Link href={setupHref} className="text-[13.5px] font-bold text-[#00E5FF] underline">{COACH_SETUP_COPY.linkLabel}</Link>
+          <Link href={setupHref} className="text-[13.5px] font-bold text-fel-cyan underline">{COACH_SETUP_COPY.linkLabel}</Link>
           <p className="mt-1 text-[12.5px] leading-snug text-fel-white-60">{COACH_SETUP_COPY.linkLine}</p>
         </div>
       )}
@@ -60,11 +61,11 @@ export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean;
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" data-sample-open onClick={() => setSample(sampleCombine())}
+            <KitButton kit="secondary" type="button" data-sample-open onClick={() => setSample(sampleCombine())}
               className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-20 px-4 text-sm font-bold text-white">
               See the sample report
-            </button>
-            <Link href={COMBINE_HREF} className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-bold text-white/70 underline">
+            </KitButton>
+            <Link href={COMBINE_HREF} className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-bold text-fel-white-70 underline">
               Run a real one
             </Link>
           </div>

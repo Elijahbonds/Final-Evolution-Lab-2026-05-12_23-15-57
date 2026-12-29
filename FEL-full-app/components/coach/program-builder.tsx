@@ -372,7 +372,7 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex items-center gap-1.5 pb-1">
           <input type="checkbox" checked={d.timed} onChange={(e) => set({ timed: e.target.checked })} />
-          <Timer className="h-3.5 w-3.5 text-white/50" aria-hidden="true" /><span className="text-fel-white-80">Timed</span>
+          <Timer className="h-3.5 w-3.5 text-fel-white-50" aria-hidden="true" /><span className="text-fel-white-80">Timed</span>
         </label>
         {d.timed && <label className="space-y-1"><span className={label}>Work s / set</span><input value={d.workSeconds} onChange={(e) => set({ workSeconds: e.target.value })} inputMode="numeric" className={`w-16 ${input}`} /></label>}
         {/* P2 review: the reps box is hidden for a timed item, so the text after the seconds ("each side") had nowhere to

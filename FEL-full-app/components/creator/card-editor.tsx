@@ -146,7 +146,7 @@ export function CardEditor() {
 
         {/* lane 5 — the scouting profile: which blocks show, and the pinned highlights */}
         <div className="mt-4 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
-          <div className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">What your card shows</div>
+          <div className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">What your card shows</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {STAT_BLOCKS.filter((k) => k !== 'prq' || !prqRealOn()).map((k) => (
               <button key={k} type="button" onClick={() => setShowStats((s) => ({ ...s, [k]: !s[k] }))} className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs capitalize ${showStats[k] ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-50'}`}>{k === 'prq' ? 'PRQ profile' : k}</button>
@@ -194,7 +194,7 @@ export function CardEditor() {
 
       {/* live preview */}
       <div className="flex flex-col items-center justify-start">
-        <span className="mb-3 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Live preview</span>
+        <span className="mb-3 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Live preview</span>
         <CreatorCard card={preview} />
       </div>
     </div>

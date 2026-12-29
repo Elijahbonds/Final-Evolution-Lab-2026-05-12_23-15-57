@@ -30,7 +30,7 @@ export function CardProgressionPanel({ progression, accent }: { progression: Car
 
   return (
     <section className="mt-6 w-full max-w-[380px] rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4">
-      <h2 className="mb-3 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Progression</h2>
+      <h2 className="mb-3 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Progression</h2>
 
       {standing && (
         <div className="mb-4">

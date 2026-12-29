@@ -315,7 +315,7 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
     <div className="fel-card rounded-xl p-6 text-center space-y-3" data-testid="today-hard-stopped">
       <p className="text-[15px] font-semibold leading-snug text-[#FFB020]">{data.redFlagCopy}</p>
       <p className="text-xs text-fel-white-50">Training is paused here until you&apos;ve checked with a clinician and cleared it from the Mirror. This isn&apos;t a diagnosis — it&apos;s just a pause.</p>
-      <Link href="/play/mirror" className="inline-block rounded-lg bg-fel-wash-10 px-4 py-2 text-xs font-semibold text-white/85">
+      <Link href="/play/mirror" className="inline-block rounded-lg bg-fel-wash-10 px-4 py-2 text-xs font-semibold text-fel-white-85">
         Go to the Mirror
       </Link>
     </div>

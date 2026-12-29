@@ -58,7 +58,7 @@ export function ProgressView({
         <Stat icon={<Flame className="h-5 w-5 text-orange-400" />} value={String(streak)} label={`day streak · best ${state.streak.best}`} />
         <Stat icon={<GoalRing done={done} size={28} />} value={`${Math.min(done, DAILY_GOAL)}/${DAILY_GOAL}`} label="cards today" />
         <Stat icon={<Trophy className="h-5 w-5 text-[#FFD166]" />} value={String(masteredCount(state))} label="quiz cards mastered" />
-        <Stat icon={<Sparkles className="h-5 w-5 text-[#00E5FF]" />} value={String(state.xp)} label="learning XP" />
+        <Stat icon={<Sparkles className="h-5 w-5 text-fel-cyan" />} value={String(state.xp)} label="learning XP" />
       </div>
 
       <h2 className="mt-8 text-sm font-bold uppercase tracking-[0.18em] text-fel-white-50">Topics</h2>

@@ -58,7 +58,7 @@ export function PartyPanel({ s, onClose }: { s: PartyState; onClose: () => void 
 
           {host && s.knocking.length ? (
             <section aria-label="Waiting to join" className="space-y-2">
-              <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">WAITING TO JOIN</h3>
+              <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">WAITING TO JOIN</h3>
               {s.knocking.map((k) => (
                 <div key={k.peer} className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2" data-testid="party-knock">
                   <span className="flex-1 text-sm font-bold">{k.name}</span>
@@ -96,7 +96,7 @@ function Members({ s, host }: { s: PartyState; host: boolean }) {
   const voice = useVoice();
   return (
     <section aria-label="Members" className="space-y-1.5">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">IN THE PARTY</h3>
+      <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">IN THE PARTY</h3>
       <ul className="space-y-1.5">
         {s.members.map((m) => (
           <MemberRow key={m.peer} m={m} you={m.peer === s.you} host={host} speaking={!!voice.speaking[m.peer]} conn={voice.peers[m.peer]} />
@@ -125,7 +125,7 @@ function MemberRow({ m, you, host, speaking, conn }: { m: PartyMember; you: bool
           </p>
           <p className="truncate text-xs text-fel-white-50">
             {!m.connected ? 'Reconnecting…' : m.activity ?? 'In the menus'}
-            {voiceLine ? <span className={conn === 'failed' ? 'text-amber-300' : 'text-[#00FF9D]'}> · {voiceLine}</span> : null}
+            {voiceLine ? <span className={conn === 'failed' ? 'text-amber-300' : 'text-fel-emerald'}> · {voiceLine}</span> : null}
             {muted ? <span className="text-fel-white-50"> · muted for you</span> : null}
           </p>
         </div>
