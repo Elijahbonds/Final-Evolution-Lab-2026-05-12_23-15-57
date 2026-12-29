@@ -149,6 +149,8 @@ type Mode = 'off' | 'cloth' | 'skin' | 'eyes';
 const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
 /** A painted beard's hairs across the face's picture and down it: a third of a millimetre by a millimetre and a half. assumption: by eye. */
 const BEARD_GRAIN = [900, 230] as const;
+/** How much of a side's colour a black garment still shows: about what today's opponents show. assumption: by eye. */
+export const SIDE_ON_BLACK = 0.10;
 export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
@@ -157,6 +159,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   rects = Array.from({ length: MAX_ZONES }, V0); mains = Array.from({ length: MAX_ZONES }, V0); panels = Array.from({ length: MAX_ZONES }, V0);
   /** per zone: its trim (w 1: the lettering is the trim's colour with a panel-coloured edge, as a dyed kit's painted word is; 0: the other way round) */
   trims = Array.from({ length: MAX_ZONES }, V0);
+  /** per zone: a side's colour laid over what the garment is (w 1: worn). A phone's body wears one sheet, so the material's own colour would dye the shoes and shorts too */
+  dyes = Array.from({ length: MAX_ZONES }, V0); /** which garment each zone is, in the zones' order */ parts: readonly HeroZone['part'][] = [];
   /** the eyes: the iris's new colour */
   trim: RGB = [0, 1, 1];
   /** contrast 0: the skin stays as it was painted, and only the scalp's hair is seen to */
@@ -204,7 +208,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   isReadyForSubMesh(): boolean { return (this.mode !== 'cloth' || !this.print || this.print.isReady()) && (!this.overTex || this.overTex.isReady()); }
   private names(): { n: string; v: () => Vector4 | RGB }[] {
     const out: { n: string; v: () => Vector4 | RGB }[] = [];
-    for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] });
+    for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] }, { n: `felHpD${i}`, v: () => this.dyes[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
       { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp }, { n: 'felHpInk', v: () => new Vector4(this.ink[0], this.ink[1], this.ink[2], this.inkGrain) }, { n: 'felHpInkB', v: () => this.beardInk });
@@ -226,7 +230,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
-    const pick = Array.from({ length: MAX_ZONES }, (_, i) => `if (!got && felHpIn(felHpR${i}, uv) > 0.5) { got = true; M = felHpM${i}; P = felHpP${i}; W = felHpW${i}; }`).join('\n');
+    const pick = Array.from({ length: MAX_ZONES }, (_, i) => `if (!got && felHpIn(felHpR${i}, uv) > 0.5) { got = true; M = felHpM${i}; P = felHpP${i}; W = felHpW${i}; D = felHpD${i}; }`).join('\n');
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         #if defined(FEL_HP_CLOTH) || defined(FEL_HP_SKIN) || defined(FEL_HP_EYES)
@@ -266,7 +270,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
         #ifdef FEL_HP_CLOTH
         {
-          vec2 uv = fract(vAlbedoUV), ux = dFdx(vAlbedoUV), uy = dFdy(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0), W = vec4(0.0); bool got = false;
+          vec2 uv = fract(vAlbedoUV), ux = dFdx(vAlbedoUV), uy = dFdy(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0), W = vec4(0.0), D = vec4(0.0); bool got = false;
           ${pick}
           if (got) {
             vec3 a = surfaceAlbedo; float shade = 1.0;
@@ -300,6 +304,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
               #endif
               surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
             }
+            if (D.w > 0.5) surfaceAlbedo = D.rgb * (surfaceAlbedo + vec3(${SIDE_ON_BLACK.toFixed(2)} * (1.0 - felHpLum(surfaceAlbedo))));   // (the side's colour is seen on a black shirt too)
             #ifdef FEL_HP_OVER
             surfaceAlbedo = felHpLay(surfaceAlbedo, uv, pow(clamp(shade, 0.02, 1.5), 0.4545));
             #endif
@@ -422,6 +427,16 @@ RegisterClass('BABYLON.HeroPaintPlugin', HeroPaintPlugin);
 export function paintOf(mat: Material): HeroPaintPlugin | null {
   const have = (mat as unknown as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin(NAME) as HeroPaintPlugin | null | undefined;
   return have ?? (mat instanceof PBRMaterial ? new HeroPaintPlugin(mat) : null);
+}
+
+const DYED: Readonly<Record<string, HeroZone['part']>> = { jersey: 'tops', shorts: 'shorts', shoe: 'shoes' };
+/** A mode gives a side its colour by garment (playerIdentity.tintGarmentSlot, `slot` = the first of its names for it): on a dressed finished body the painter lays it
+ *  over that garment alone; false = not such a body, tint it as ever. Without this the material was tinted whole, and on a phone, where everything worn is one
+ *  material, an opponent's shoes and shorts turned pink with his shirt. */
+export function dyeOwn(mat: Material, slot: string, tint: Color3): boolean {
+  const p = (mat as unknown as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin(NAME) as HeroPaintPlugin | null | undefined, part = DYED[slot];
+  if (!p || p.kind !== 'cloth' || !p.parts.length || !part) return false;
+  p.parts.forEach((q, i) => { if (q === part) p.dyes[i].set(tint.r, tint.g, tint.b, 1); }); return true;
 }
 
 // ── the player's number and name ────────────────────────────────────────────────────────────────────────────────────────────────────

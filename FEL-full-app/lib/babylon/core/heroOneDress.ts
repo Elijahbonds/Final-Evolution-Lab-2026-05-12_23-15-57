@@ -128,6 +128,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       // (where only near black reads on the cloth, the panels and the letters' edge are a shade of the cloth: black in black closed the letters up)
       const dark = (z: HeroZone, c: RGB): boolean => dyed && z.sat === 'main' && trimFor(z, c) === inked;
       const trimFor = (z: HeroZone, c: RGB): RGB => (madeShirt && (z.part === 'shoes' || z.part === 'soles') ? trimOnDyed(accent ? cloth(colours.accent) : shirt, z.part === 'soles' ? pale : c, pale, inked) : dyed ? trimOnDyed(bright, c, pale, inked) : line);
+      p.parts = zones.map((z) => z.part);
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
         const r = z.rect ?? FULL, made = z.sat === 'main' ? top : pale, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];

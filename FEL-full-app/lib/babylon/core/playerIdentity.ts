@@ -15,6 +15,7 @@ import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Tex
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
 import type { Material, Mesh } from '@babylonjs/core';
+import { dyeOwn } from './heroOnePaint';
 import type { QualityTier } from '../scene/QualityTier';
 import type { AccessoryId } from './accessories';
 import { wearPlayerAccessories } from './playerAccessories';
@@ -766,6 +767,7 @@ function tintSlot(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<Spawned
     if (!m) continue;
     const name = `${mesh.name} ${m.name}`.toLowerCase();
     if (!keys.some((k) => name.includes(k))) continue;
+    if (dyeOwn(m as unknown as Material, keys[0], tint)) continue;   // a finished body dyes the garment, not its whole sheet
     const clone = tintedFor(spawn, m, `wear_${keys[0]}`, 'wear');
     if (clone) { matColor(clone)?.copyFrom(tint); mesh.material = clone; }
   }

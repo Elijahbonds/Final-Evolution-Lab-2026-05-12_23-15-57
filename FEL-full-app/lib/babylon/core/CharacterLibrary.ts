@@ -638,7 +638,8 @@ export const CharacterLibrary = {
     // lane/variety-presentation (2026-12-08): an NPC on a basketball court gets its own build, shoes and maybe one more piece
     // (npcVariety.ts; every knob 0 = the body as before). Never the player: a body dressing itself is skipped. After the kit and the
     // hair (the shape follows the garments that are SHOWN), before the face rig and the merge (both read the finished parts).
-    const variety = role !== 'player' && !playerDressesSelf
+    // (an opponent's finished body is one person, with a build and shoes of their own: nothing is dealt to it)
+    const variety = role !== 'player' && !playerDressesSelf && rival === null
       ? applyNpcVariety({ scene, root, skeleton, meshes, tier, key: String(opts.rosterSeed ?? opts.name ?? opts.tint ?? `char_${spawnCounter}`), worn: dealtLook, fit: fit ? { shoes: fit.shoes, accent: fit.accent } : null, syncShape: syncShape as never })
       : null;
     const skinned = meshes.find((m) => m.skeleton === skeleton) ?? meshes[0];
