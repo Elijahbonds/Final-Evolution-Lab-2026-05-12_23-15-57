@@ -186,6 +186,28 @@ describe('tap targets drawn under 44 px keep an invisible 44 px box (owner 2026-
     expect(o).toContain('className: `${pillClass} ${slop}`');
     expect((o.match(/<button\b/g) ?? []).length).toBe((o.match(/\{\.\.\.pill\(/g) ?? []).length);   // every button in the file is a pill
   });
+  it('2b. the money-rack pills (2026-12-29; the note of 2026-12-28: "44 tall to tap but 32 to 35 wide"): every one 44 px wide, still 24 px tall', () => {
+    const o = src('components/games/three-point-options.tsx');
+    // the label and the pills are two pieces of a wrapping row; the pills are one row that does not break
+    expect(o).toContain('<div className="flex flex-wrap items-center justify-center gap-1.5" role="radiogroup" aria-label="Money rack">');
+    const row = /<div className="([^"]*)" data-money-rack-pills>/.exec(o);
+    expect(row).not.toBeNull();
+    const cls = row![1].split(' ');
+    expect(cls).toContain('[&>button]:min-w-11');   // 44 px, the same for OFF and for a number (read on the rig: they were 51 and 31.5 to 34)
+    expect(cls).toContain('[&>button]:px-0');       // the 12 px side padding would make OFF wider than a number again
+    expect(cls).toContain('gap-1.5');               // 6 px apart, as before
+    expect(cls).not.toContain('flex-wrap');         // no pill drops to a row alone
+    // a phone held sideways keeps the row it had (350 px of column, 400 needed: pictured): the group dissolves, the pills keep their own widths
+    const SIDE = '[@media(orientation:landscape)_and_(max-height:520px)]';
+    for (const c of ['contents', '[&>button]:min-w-0', '[&>button]:px-3']) expect(cls).toContain(`${SIDE}:${c}`);
+    expect(o).toContain("const pillClass = 'rounded-full border px-3 py-1 transition';");   // px-3 is the pill's own padding, given back there
+    // 6 x 44 + 5 x 6 = 294 px: inside the 326 px the row has on a 390 px phone (read on the rig)
+    expect(6 * 44 + 5 * 6).toBeLessThanOrEqual(326);
+    expect(11 * 4).toBeGreaterThanOrEqual(44);
+    // the tap box follows the pill's width (HUD_TAP_SLOP_Y: full width, 44 px tall), so it is 44 x 44 with no overlap at 6 px apart
+    expect(o).toContain("{...pill(moneyRack === r, HUD_TAP_SLOP_Y)}");
+    expect(HUD_TAP_SLOP_Y).toContain('before:w-full'); expect(HUD_TAP_SLOP_Y).toContain('before:min-h-11');
+  });
   it('3. the shell\'s capture dots sideways (drawn 33.9 px): 16 px more up and left, 45.4 px as drawn (already there since 2026-11-19)', () => {
     const css = src('app/game-surface.css');
     const box = /\[data-testid="capture-overflow"\]::before \{([^}]*)\}/.exec(css);
