@@ -12,7 +12,7 @@ Same switch as before (`library.heldGear`); no new one.
 **New test file:** `lib/library/barDemos.test.ts` (6). No existing test file edited.
 **Seen on the real library screen (phone size):** Barbell Shrug, Standing Barbell Calf Raise, Weighted Jump Squat (its take-off was reworked after the picture; that part in measurements only), Trap Bar Deadlift, and the handstand push-up of the last entry.
 **Checks here:** types clean; near tests 2,118 passed and the one added after them; form 9, motion 14, gear 4, library 30/30.
-**Sha:** SHA26. **CI:** running; result to follow here.
+**Sha:** f3d18a3e9. **CI:** running; result to follow here.
 
 **Left of the 31:** weights that meet the body on their path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise, muscle snatch, clean from blocks); one end of a long bar or a landmine; a plate; a roller;
 hands flat on the floor.
