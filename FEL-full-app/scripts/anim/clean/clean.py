@@ -1,6 +1,7 @@
 # STEP 2 of the clip clean-up (docs/CLEAN-CLIPS.md), inside Blender.
 #   <blender python> clean.py <baked.json> --out <folder> [--blend <file.blend>] [--only <regex>] [--report <file.json>] [--all]
 #   <blender python> clean.py <baked.json> --out <folder> --read <file.blend>       (after editing a move by hand in Blender)
+#   <blender python> clean.py <baked.json> --out <folder> --shoulder                (only the elbows of the arms named under "shoulder" in packs.json: writes shoulder.json)
 # Each clip becomes a Blender action on the game's own skeleton: "<clip>" is the cleaned one, "<clip>.before" the one the game plays today.
 # What is written for the game is read back from the Blender actions, so a move corrected by hand in the .blend goes the same way in.
 import sys, os, re, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -65,6 +66,12 @@ def thin_line(p, tol=.0012):
         k = np.arange(a, b + 1); t = ((k - a)/(b - a))[:, None]; e = np.linalg.norm(p[a]*(1 - t) + p[b]*t - p[k], axis=1); j = int(e.argmax())
         if e[j] > tol: keep.add(a + j); todo += [(a, a + j), (a + j, b)]
     return sorted(keep)
+def keyed(c, r, L, H, tol):
+    """The game's form of a clip: the fewest keys per bone."""
+    keys = {}; hk = thin_line(H)
+    for bn in r['bones']:
+        q = L[:, rig.i[bn]]; k = thin(q, tol); q = q[k]*np.where(q[k][:, 3:] < 0, -1, 1); keys[bn] = [k, np.round(q[:, :3]*32767).astype(int).ravel().tolist()]
+    return dict(sec=c['dur'], n=len(L), loop=r['loop'], hips=[hk, np.round((H[hk] - rig.p0[0])*1e4).astype(int).ravel().tolist()], keys=keys)
 old = {}
 if '--read' in A:
     with bpy.data.libraries.load(opt('--read')) as (src, dst): dst.actions = [a for a in src.actions if not a.endswith('.before')]
@@ -78,8 +85,12 @@ def todo():
         base = pk.get('shape', {}).get(name.split('@')[0]); yield name, c, base
         if '~' in name or '@' in name: continue
         for i, v in enumerate(pk.get('versions', {}).get(name, [])): d['clips'][f'{name}~{i + 2}'] = c; yield f'{name}~{i + 2}', c, {**(base or {}), **v}
+arms = '--shoulder' in A
 for name, c, spec in todo():
-    if not only.search(name) or name in pk['keep']: continue
+    if not only.search(name) or name in pk['keep'] or arms and name not in pk['shoulder']: continue
+    if arms:
+        r = shoulders(c, rig, pk['shoulder'][name]); act = old.get(name) or write_action(name, r['L'], r['H']); write_action(name + '.before', steady(np.array(c['q']).reshape(len(c['q']), -1, 4)), np.array(c['h'])); L, H = read_action(act, len(r['L']))
+        out[name] = keyed(c, r, steady(L), H, .2); report[name] = r['note']; c['suite'] = 'shoulder'; print(' ', name, r['note']); continue
     air, ex = bool(re.search(pk['air'], name)), c['suite'] == 'exercise'                 # an exercise keeps its arms as they are: how far they fold is the exercise
     r = clean(c, rig, air, elbows=not ex, spec=spec, demo=ex); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
     for feet, say in (('flat', 'feet flat, not held'), (False, 'feet as they were')) if why else ():
@@ -94,13 +105,10 @@ for name, c, spec in todo():
     act = old.get(name) or write_action(name, r['L'], r['H']); L, H = read_action(act, len(r['L']))
     if '--blend' in A: write_action(name + '.before', steady(np.array(c['q']).reshape(len(c['q']), -1, 4)), np.array(c['h']))
     if not '--blend' in A and name not in old: bpy.data.actions.remove(act)
-    L = steady(L); keys = {}; hk = thin_line(H)
-    for bn in r['bones']:
-        q = L[:, rig.i[bn]]; k = thin(q, .6 if ex else .35); q = q[k]*np.where(q[k][:, 3:] < 0, -1, 1); keys[bn] = [k, np.round(q[:, :3]*32767).astype(int).ravel().tolist()]
-    out[name] = dict(sec=c['dur'], n=len(L), loop=r['loop'], hips=[hk, np.round((H[hk] - rig.p0[0])*1e4).astype(int).ravel().tolist()], keys=keys); report[name] = dict(before=b, after=check(L, H, rig, r['loop'], r['air'], r['free']), loop=r['loop'], air=r['air'], **r['note'])
+    out[name] = keyed(c, r, steady(L), H, .6 if ex else .35); report[name] = dict(before=b, after=check(L, H, rig, r['loop'], r['air'], r['free']), loop=r['loop'], air=r['air'], **r['note'])
 rest_pose = dict(bones=rig.names, parent=rig.par, q=[[round(x, 6) for x in q] for q in rig.q0.tolist()], p=[[round(x, 5) for x in p] for p in rig.p0.tolist()])
 os.makedirs(opt('--out'), exist_ok=True)
-for suite in sorted({d['clips'][n]['suite'] for n in d['clips'] if only.search(n)}):       # one file a suite; the clips of other bakes in it stay
+for suite in ['shoulder'] if arms else sorted({d['clips'][n]['suite'] for n in d['clips'] if only.search(n)}):       # one file a suite; the clips of other bakes in it stay
     if suite == 'exercise':                                                                # a file an exercise: the demo screen shows one at a time
         os.makedirs(os.path.join(opt('--out'), suite), exist_ok=True)
         for n, v in out.items():
@@ -114,5 +122,6 @@ for suite in sorted({d['clips'][n]['suite'] for n in d['clips'] if only.search(n
 if '--report' in A: json.dump(report, open(opt('--report'), 'w'), default=float)
 if '--blend' in A: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(opt('--blend')), compress=True)
 for n, w in left.items(): print(f'  {n}: {w}')
+if arms: print(len(out), 'clips: only the elbows of the named arms'); sys.exit(0)
 B, F = [x['before'] for x in report.values()], [x['after'] for x in report.values()]; tot = lambda k, over: f"{sum(x[k] > over for x in B)} -> {sum(x[k] > over for x in F)}"
 print(f"{len(out)} clips cleaned of {len(d['clips'])}. With a hard pop {tot('pops', 0)}, a foot over 2 cm in the floor {tot('under', 2)}, a foot sliding over 3 cm a frame {tot('slide', 3)}, an arm over 1.5 cm into the chest {tot('chest', 1.5)}, an elbow folded under 50 degrees {sum(x['elbow'] < 50 for x in B)} -> {sum(x['elbow'] < 50 for x in F)}")

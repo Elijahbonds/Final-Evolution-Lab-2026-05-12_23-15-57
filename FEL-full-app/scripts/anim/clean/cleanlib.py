@@ -167,6 +167,37 @@ def clear_arms(W, rig, H, keyed, loop, room=.008):
         W[:, I[s + 'Hand']] = hand; did[s] = round(float(np.degrees(sw.max())))
     return W, did
 
+# ── the shoulder's own limit (lane/motion-3v3-2) ──
+SHOULDER_TWIST = 94.                            # past this many degrees about its own length, against the chest, an upper arm wrings the sleeve; a real one stops near 100
+def shoulder_twist(W, rig, s):
+    """The upper arm's turn about its own length against the chest, from how it hangs in the rest pose, -180 to 180, per frame."""
+    I = rig.i; c, a = I['Spine2'], I[s + 'Arm']; r = mul(np.broadcast_to(inv(mul(inv(rig.W0[c]), rig.W0[a])), W[..., a, :].shape), mul(inv(W[..., c, :]), W[..., a, :])); g = np.where(r[..., 3] < 0, -1, 1)
+    return (np.degrees(2*np.arctan2(g*(r[..., :3] @ unit(rig.p0[I[s + 'ForeArm']])), g*r[..., 3])) + 180) % 360 - 180
+def ease_shoulder(W, rig, H, s, step=5.):
+    """An upper arm wrung past what a shoulder has: the elbow goes round the line from shoulder to wrist to the side a real one has it on, in one way through the whole
+    clip (the cheapest path over all frames: little wringing, no quick swing, out of the chest, today's side where today's is right). The wrist stays where it is to
+    the millimetre and keeps its bend: the hand turns with the forearm, as in the clip. No other bone is touched."""
+    I = rig.i; _, P = rig.fk(rig.local(W), H); N = len(W); A, K, C = (P[:, I[s + n]] for n in ('Arm', 'ForeArm', 'Hand')); ax = unit(C - A); G = np.radians(np.arange(0, 360, step)); M = len(G)
+    Q = axis(np.broadcast_to(ax, (M, N, 3)), np.broadcast_to(G[:, None], (M, N))); X = np.broadcast_to(W, (M,) + W.shape).copy(); X[:, :, I[s + 'Arm']] = mul(Q, X[:, :, I[s + 'Arm']]); tw = np.abs(shoulder_twist(X, rig, s)); Ks = A + rot(Q, np.broadcast_to(K - A, (M, N, 3)))
+    chest = np.broadcast_to(inv(mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4)))), (M, N, 4)); D = rot(chest, unit(np.cross(np.broadcast_to(ax, Ks.shape), np.cross(Ks - A, np.broadcast_to(ax, Ks.shape)))))    # where the elbow points, in the chest
+    deep = in_chest(W, P, rig, s, A, Ks, C); back = np.minimum(G, 2*np.pi - G); cost = (np.maximum(tw - SHOULDER_TWIST, 0)/10)**2 + (np.maximum(deep - .015, 0)/.01)**2 + 2.*(back[:, None]/np.pi)
+    best, came = cost[:, 0].copy(), np.zeros((N, M), int)
+    for f in range(1, N): j = best[None] + (np.degrees(np.arccos(np.clip(D[:, f] @ D[:, f - 1].T, -1, 1)))/6)**2; came[f] = j.argmin(1); best = j.min(1) + cost[:, f]
+    k = np.zeros(N, int); k[-1] = best.argmin()
+    for f in range(N - 1, 0, -1): k[f - 1] = came[f][k[f]]
+    g = np.exp(-.5*(np.arange(-4, 5)/2.)**2); g /= g.sum(); d = np.pad(D[k, np.arange(N)], ((4, 4), (0, 0)), mode='edge'); d = np.stack([np.convolve(d[:, i], g, 'valid') for i in range(3)], -1); d = rot(inv(chest[0]), d)                    # the steps of the search, smoothed
+    e = K - A - ax*((K - A)*ax).sum(-1, keepdims=True); d -= ax*(d*ax).sum(-1, keepdims=True); q = axis(ax, np.arctan2((np.cross(e, d)*ax).sum(-1), (e*d).sum(-1)))
+    for b in ('Arm', 'ForeArm', 'Hand'): W[:, I[s + b]] = mul(q, W[:, I[s + b]])
+    return W
+def shoulders(c, rig, sides):
+    """A clip with nothing changed but the elbows of the named arms (clean.py --shoulder)."""
+    L = steady(np.array(c['q'], float).reshape(len(c['q']), -1, 4)); H = np.array(c['h'], float); W, P = rig.fk(L, H); note = {}
+    read = lambda V: {s: round(float(np.abs(shoulder_twist(V, rig, s)).max())) for s in sides}; b = read(W)
+    for s in sides: W = ease_shoulder(W.copy(), rig, H, s)
+    L2 = rig.local(W); _, P2 = rig.fk(L2, H); v = lambda X: round(float(deg(X[1:], X[:-1]).max()), 1); k = [rig.i[s + n] for s in sides for n in ('Arm', 'ForeArm', 'Hand')]
+    note = dict(twist=(b, read(W)), hand_moved_mm=round(float(np.linalg.norm(P2 - P, axis=-1)[:, [rig.i[s + 'Hand'] for s in sides]].max()*1000), 2), most_a_frame=(v(L[:, k]), v(L2[:, k])), chest_cm=tuple(round(max(float(in_chest(V, p, rig, s).max()) for s in sides)*100, 1) for V, p in ((W, P2),)), wrist=tuple(round(float(deg(X[:, [rig.i[s + 'Hand'] for s in sides]], rig.q0[[rig.i[s + 'Hand'] for s in sides]][None]).max())) for X in (L, L2)))
+    return dict(L=L2, H=H, bones=c['keyed'], loop=False, note=note)
+
 def flat_foot(ankle_y, foot, up, toe):
     """The turns that put a foot on the floor instead of through it: up at the ankle, level across, the toes bent when the heel is up."""
     L = np.linalg.norm(foot, axis=-1); steep = 1 - np.minimum(1, np.hypot(foot[:, 0], foot[:, 2])/L); hx, hz = foot[:, 0], foot[:, 2] + .5*steep**2*L; hl = np.maximum(np.hypot(hx, hz), 1e-6); ax = np.stack([-hz/hl, 0*hx, hx/hl], -1)

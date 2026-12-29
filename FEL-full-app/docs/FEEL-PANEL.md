@@ -10844,8 +10844,8 @@ dunk contest builds no such lock, so no value of the switch reaches it.
 
 In four of the seven the two games drift apart after a while, so the rows of the three same games are the fair comparison. The bar is 2 a minute, so this is one
 cause of several. What is left, by count: the arms of the reverse layup, the ankle-breaker stumble, and the hesitation dribble, where a nearly straight
-leg's thigh turns 100 to 150 degrees about its own length in one frame, near the 40th. That is there before the smoothing layer runs; whether the clip or
-the foot layer makes it is not known yet.
+leg's thigh turns 100 to 150 degrees about its own length in one frame, near the 40th. That is there before the smoothing layer runs. The foot
+layer makes it, not the clip: see the next section.
 
 ```
 AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py

@@ -32,7 +32,8 @@ import type { AbstractMesh, Camera, Nullable, Observer, Scene, Skeleton, Transfo
 import { boneNode } from './boneLookup';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
-import { shapeReach } from './HandIK';
+import { reachElbowPole, shapeReach } from './HandIK';
+import { courtGame } from './clipScope';
 import { holdable, kneePoleToRef, kneeSide, kneeSideOn } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
@@ -125,6 +126,19 @@ export const HAND_STEP_M = 0.03;
  *  (anim.layupGuideOn); this closes the captures'. Knob `anim.finishGuideM`; 0 = the hands as before. (new) */
 export const FINISH_REACH_M = 0.95;
 export const FINISH_STEP_M = 0.06;
+/**
+ * lane/motion-3v3-2: THE GUIDE ARM SPUN AT THE SHOULDER. On a layup the free hand is folded 6 to 15 cm from its own shoulder, and the pass above pulls its wrist to
+ * the ball in a straight line: past the shoulder, where the arm's direction turns half round in a frame or two and the upper arm with it (61 to 146 degrees in a
+ * frame, in the reverse layup and the gather). At 1 the arm goes there by turning at its joints: the whole reach is solved with the elbow on the side a real one
+ * has, and shoulder and elbow turn to it, at most GUIDE_ARM_STEP of the way a frame (ten frames, what the pull took), and back the same way.
+ * Feel knob `anim.guideArmOn`, 1v1 and 3v3 only.
+ */
+export const GUIDE_ARM_ON = 0;
+export const GUIDE_ARM_STEP = 0.1;
+/** The reach itself follows a ball that sweeps past him at most this many degrees a frame at the shoulder. */
+export const GUIDE_ARM_TURN_DEG = 24;
+/** …and it lets go of a ball that is behind the shoulder, where no arm follows: the reach's part to the front, from none of it (first) to all of it (second). */
+export const GUIDE_ARM_BEHIND: readonly [number, number] = [-0.2, 0.1];
 export const FINISH_SIDE_SHARE = 0.6;
 export const FINISH_CLIP_RE = /layup|finger_roll|floater|euro|reverse|hook|runner|scoop|mikan|up_and_under/;
 /** The palm's centre: this far on from the wrist along the forearm (m; the hoops rig has no finger bones). The rig probe's PALM_M. */
@@ -368,7 +382,9 @@ export interface AnimPolishHandle {
   before?: () => void;
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
-interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean }
+interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean;
+  /** lane/motion-3v3-2 (GUIDE_ARM_ON): how far the arm has turned to the ball (0 to 1), and the reach's own shoulder and elbow turns. */
+  turn: number; toS: Quaternion | null; toE: Quaternion | null; fromS: Quaternion | null; fromE: Quaternion | null }
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
 
@@ -383,7 +399,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const arms: PArm[] = [];
   for (const sd of ['Left', 'Right'] as const) {
     const shoulder = node(`${sd}Arm`), elbow = node(`${sd}ForeArm`), hand = node(`${sd}Hand`);
-    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), last: [carryIdle(), carryIdle(), carryIdle()], whole: false });
+    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), last: [carryIdle(), carryIdle(), carryIdle()], whole: false, turn: 0, toS: null, toE: null, fromS: null, fromE: null });
   }
   const neck = node('Neck'), head = node('Head'), chest = node('Spine2'), hips = node('Hips');
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
@@ -518,6 +534,42 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     out.set(w.x + (_g1.x - px), w.y + (_g1.y - py), w.z + (_g1.z - pz));
     return Math.hypot(_g1.x - px, _g1.y - py, _g1.z - pz);
   };
+  /** The body's front (level, world) off its two shoulders; which way round they are named is read once, against the root's front. */
+  let frontSign = 0; const _fr = new Vector3();
+  const chestFront = (): Vector3 => {
+    const l = arms[0].shoulder.getAbsolutePosition(), r = arms[1].shoulder.getAbsolutePosition(); _fr.set(l.z - r.z, 0, r.x - l.x).normalize();
+    if (!frontSign) { const m = root.getWorldMatrix().m; frontSign = _fr.x * m[8] + _fr.z * m[10] < 0 ? -1 : 1; }
+    return _fr.scaleInPlace(frontSign);
+  };
+  /** A turn from `a` to `b`, kept on the same way round while it lasts (`b` is written so that it never swaps to the other way in one frame). */
+  const towards = (a: Quaternion, b: Quaternion, w: number): Quaternion => {
+    const c = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, th = Math.acos(Math.max(-1, Math.min(1, c))), sn = Math.sin(th); if (sn < 1e-4) return (w < 0.5 ? a : b).clone();
+    const p = Math.sin((1 - w) * th) / sn, q = Math.sin(w * th) / sn; return new Quaternion(a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q).normalize();
+  };
+  const near = (q: Quaternion, to: Quaternion): Quaternion => (Quaternion.Dot(q, to) < 0 ? q.scale(-1) : q.clone());
+  /** GUIDE_ARM_ON: this arm turned to the ball at its joints. `target`: the wrist's spot this frame, or null while the arm goes back. */
+  const turnArm = (a: PArm, target: Vector3 | null, kept: boolean): void => {
+    let ahead = 1;
+    if (target) { const f = chestFront(), p = a.shoulder.getAbsolutePosition(), dx = target.x - p.x, dy = target.y - p.y, dz = target.z - p.z; ahead = Math.max(0, Math.min(1, ((dx * f.x + dz * f.z) / (Math.hypot(dx, dy, dz) || 1) - GUIDE_ARM_BEHIND[0]) / (GUIDE_ARM_BEHIND[1] - GUIDE_ARM_BEHIND[0]))); }
+    if (ahead <= 0) target = null;
+    a.turn += Math.max(-GUIDE_ARM_STEP, Math.min(GUIDE_ARM_STEP, (target ? a.w * ahead : 0) - a.turn));
+    if (a.turn <= 1e-3) { a.turn = 0; a.toS = a.toE = a.fromS = a.fromE = null; return; }
+    save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept);
+    const s0 = lq(a.shoulder).clone(), e0 = lq(a.elbow).clone(), chain = s0.multiply(e0).multiply(lq(a.hand)), pose = (s: Quaternion, e: Quaternion): void => { a.shoulder.rotationQuaternion = s; a.elbow.rotationQuaternion = e; for (const n of [a.shoulder, a.elbow, a.hand]) n.computeWorldMatrix(true); };
+    if (target) {
+      if (a.toS && a.toE) pose(a.toS.clone(), a.toE.clone());   // (solved on from last frame's, so the elbow never changes side)
+      const at = a.shoulder.getAbsolutePosition(), other = arms[a === arms[0] ? 1 : 0]; if (!other) return;
+      solveChainInFrame(a.shoulder, a.elbow, a.hand, target, reachElbowPole(at, other.shoulder.getAbsolutePosition(), target, chestFront()), 1);
+      const nS = near(lq(a.shoulder), a.toS ?? s0), nE = near(lq(a.elbow), a.toE ?? e0), far = a.toS ? qDeg(a.toS, nS) : 0, part = far > GUIDE_ARM_TURN_DEG ? GUIDE_ARM_TURN_DEG / far : 1;
+      a.toE = a.toE && part < 1 ? towards(a.toE, nE, part) : nE; a.toS = a.toS && part < 1 ? towards(a.toS, nS, part) : nS;
+    }
+    if (!a.toS || !a.toE) return;
+    // the clip's own turns are read on the same side as last frame's (a clip's quaternion may come back negated)
+    a.fromS = near(s0, a.fromS ?? a.toS); a.fromE = near(e0, a.fromE ?? a.toE);
+    pose(towards(a.fromS, a.toS, a.turn), towards(a.fromE, a.toE, a.turn));
+    a.hand.rotationQuaternion = lq(a.shoulder).multiply(lq(a.elbow)).invert().multiply(chain);   // the hand keeps its turn
+    a.hand.computeWorldMatrix(true);
+  };
   const applyHands = (dt: number, carry: boolean): void => {
     const b = o.ball; if (!b || !arms.length) { debug.hands[0] = debug.hands[1] = 0; return; }
     const reach = feel('anim.polishHandReachM', HAND_REACH_M);
@@ -527,13 +579,15 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const dribble = o.dribbleHand ? o.dribbleHand() : null;
     const loose = o.ballLoose ? o.ballLoose() : false;
     _bc.copyFrom(b.getAbsolutePosition());   // as cached (never forced)
+    const joints = arms.length === 2 && feel('anim.guideArmOn', GUIDE_ARM_ON) >= 0.5 && courtGame(scene);   // lane/motion-3v3-2
     const k = 1 - Math.exp(-dt / HAND_EASE_SEC), kOff = 1 - Math.exp(-dt / HAND_RELEASE_SEC);
     for (let i = 0; i < arms.length; i++) {
       const a = arms[i];
       // an arm the ball hangs from is never moved, and lets go AT ONCE (an eased-out weight would still pull the hand that just caught it:
       // measured on the rig, a between-the-legs catch drew the ball 5 cm off for a frame)
       const kept = ballAncestors.has(a.hand);
-      if (kept && (!carry || a.off.lengthSquared() < 1e-6)) { a.offV.set(0, 0, 0); a.w = 0; a.off.set(0, 0, 0); debug.hands[i] = 0; continue; }
+      if (kept && a.turn && !carry) { a.turn = 0; a.toS = a.toE = a.fromS = a.fromE = null; }
+      if (kept && !a.turn && (!carry || a.off.lengthSquared() < 1e-6)) { a.offV.set(0, 0, 0); a.w = 0; a.off.set(0, 0, 0); debug.hands[i] = 0; continue; }
       // which hands may go to the ball: never the one holding it (the ball hangs from it); the free hand beside a holding one; the dribble
       // hand while this body dribbles; either hand of the body on a loose ball's catch (onBall with nobody holding it)
       const may = held ? held !== a.hand : onBall && (dribble ? dribble === 'both' || `${a.side}Hand` === dribble : loose);
@@ -546,6 +600,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       if (kept) { want = 0; a.w = 0; }   // the carry: the arm that just caught the ball comes back smoothly, the drawn ball in its hand
       a.w += (want - a.w) * (want > a.w ? k : kOff); if (a.w < 1e-3) a.w = 0;
       debug.hands[i] = a.w;
+      if (joints && (fin || a.turn) && a.off.lengthSquared() < 1e-6) {   // lane/motion-3v3-2: a finish's guide arm turns to the ball at its joints
+        const go = fin && !kept && a.w > 0; if (go) guideOnBall(a, held!, _w); turnArm(a, go ? _w.clone() : null, kept); if (a.turn) continue;
+      }
       // the hand's pull, as an OFFSET of the wrist from where the clip has it, moved at most HAND_STEP_M a frame: a ball that drops away
       // fast (the protect dribble's short bounce) is let go of smoothly, never with the arm whipped after it
       _wr.copyFrom(a.hand.getAbsolutePosition());

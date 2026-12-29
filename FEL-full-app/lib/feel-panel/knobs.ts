@@ -1754,6 +1754,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a foot that plants again while its leg is still easing off the last plant keeps easing. Off: the old behaviour, the leg snapped onto the new plant in one frame (a body sliding in a wide stance popped a thigh about 33 degrees at every re-plant).',
   },
   {
+    id: 'anim.glideKneeOn', label: '1v1 and 3v3: a moved foot may flip the knee behind him for a frame (0) / the knee stays on the side the move has it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footGlide.ts GLIDE_KNEE_ON',
+    hint: 'The last foot layer lifts or holds a foot and bends the leg to it. 0: with the leg near straight the thigh can spin 100 to 150 degrees and back in two frames (the end of a hesitation, the stumble after an ankle breaker). 1: the knee keeps the side the clip has it on. The foot lands where it did; the body and every press are the same.',
+  },
+  {
+    id: 'anim.guideArmOn', label: '1v1 and 3v3 layups: the free arm is pulled to the ball past its own shoulder (0) / turns to it at the shoulder and elbow (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/animPolish.ts GUIDE_ARM_ON',
+    hint: 'On a layup the free hand goes to the side of the ball. 0: its wrist is pulled there in a straight line, past the shoulder, and the arm can spin 60 to 146 degrees in one frame (the reverse layup, the gather). 1: shoulder and elbow turn to the ball over the same ten frames, the elbow on the side a real one has. Drawn only: the ball, the shot and every press are the same.',
+  },
+  {
+    id: 'anim.shoulderClipsOn', label: '1v1 and 3v3: hook shots, post-up and ankle slip with one arm wrung round at the shoulder (0) / with the elbow where a real one is (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/cleanClips.ts SHOULDER_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
+  },
+  {
     id: 'anim.plantHandBackOn', label: 'Dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_HAND_BACK_ON',
     hint: 'On a crossover, an in-and-out or a move behind the back the planted foot is held for 0.18 s and let go over 0.12 s. 0: about 0.3 s into the move that foot jumps back to where the cut was, for one frame. 1: it carries on with the step. The hold, its time and the speed of the move are the same.',
