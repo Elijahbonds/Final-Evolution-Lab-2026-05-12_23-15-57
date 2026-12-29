@@ -523,7 +523,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   function evoStart(): void {
     evoCardSaid = false;
     const search = typeof window !== 'undefined' ? window.location.search : '';
-    evoC = new EvoCourt({ mode: '1v1', tier: runTier(), search, heroForm: readFormPick(), heroRatings: ratedBase.athlete?.ratings ?? null, heroPosition: ratedBase.athlete?.position ?? null, cardsPicked: readRuleCardsPick(), seed: evoSeedRun });
+    evoC = new EvoCourt({ mode: '1v1', tier: runTier(), search, heroForm: readFormPick(), heroRatings: ratedBase.athlete?.ratings ?? null, heroPosition: ratedBase.athlete?.position ?? null,
+      cardsPicked: readRuleCardsPick(), seed: evoSeedRun });
     evoSeedRun = evoC.seed;
     rated = formedRun(ratedBase, evoC.heroForm, search);
     const q = Number(new URLSearchParams(search).get('handle'));
@@ -545,7 +546,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (foeSlot?.intent.evolve && !ended && evoC.evolve('foe')) { SoundKit.play('crowdCheer', { volume: 0.5 }); ctx.camDirector.pulse(0.5, 0.35); }
     }
     const evs = evoC.tick(dt, { offTeam: ended ? null : possession === 'mine' ? 0 : 1, score: [myScore, foeScore], target: TARGET_SCORE, carrier: null, roll: Math.random, streakTier: mbus.tier });
-    for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000); console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); { const pe = evoC.pbpOf(e); if (pe) mic?.pbp(pe); } }   // the booth (lane/hoops-sound's hook)
+    for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000);
+      console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); { const pe = evoC.pbpOf(e); if (pe) mic?.pbp(pe); } }   // the booth (lane/hoops-sound's hook)
     const hex = evoC.colorOf('me') ?? '';
     if (hex !== evoRingHex) { evoRingHex = hex; ring?.setTint?.(hex || null); }
     const h = evoC.hud(); if (h) putHud(ctx, h);
@@ -625,7 +627,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** The rival is on the floor (posterized) — held there by the tree until the stun ends. */
   let foeFloored = false;
   let lookX = 0, lookY = 0;   // R stick → camera look (MODE-STICK-FACE family, 2026-09-07)
-  const rStick = new StickHandleReader(); let stickGestures: StickGesture[] = []; let pausedDribble = false; let pausedAt = 0; let stickLockClearAt: number | null = null; let keyBus: { keyRStick: boolean } | null = null;   // H1 H-03/H-04/H-19
+  const rStick = new StickHandleReader(); let stickGestures: StickGesture[] = []; let pausedDribble = false; let pausedAt = 0; let stickLockClearAt: number | null = null;
+    let keyBus: { keyRStick: boolean } | null = null;   // H1 H-03/H-04/H-19
   let lastStickMoveAt = -Infinity, sizeUpN = 0, stepbackWindow = 0;   // THE 2K PRO STICK (2026-09-18)
   // HOOPS-10PHASE-2 phase 5: the size-up chain's OWN eaten-press fault — the shot button had exactly this bug
   // (see shotBuffer above) and the fix is the same tool. A flick thrown mid-gather/mid-finish/mid-spin used
@@ -633,7 +636,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   // short lock, so a size-up chain or an escape thrown a beat early still lands instead of reading as a drop.
   const STICK_MOVE_BUFFER_MS = 220;
   let bufferedGesture: StickGesture | null = null, bufferedGestureAt = -Infinity;
-  let postStick = { x: 0, y: 0 }; let stickShot: { side: 'left' | 'right'; shimmy: boolean; started: boolean; shimmied: boolean } | null = null; let shimmyLeft = 0;   // POST HOOK (2K20): in the post the R stick up-left / up-right IS the hook (R2: the shimmy first)   // STICK HANDLE: the dribble stick on the floor
+  // POST HOOK (2K20): in the post the R stick up-left / up-right IS the hook (R2: the shimmy first)   // STICK HANDLE: the dribble stick on the floor
+  let postStick = { x: 0, y: 0 }; let stickShot: { side: 'left' | 'right'; shimmy: boolean; started: boolean; shimmied: boolean } | null = null; let shimmyLeft = 0;
   let currentShot: ShotContext | null = null;
   /** Contest level at shot start — kept so the RESULT banner can say why. */
   let shotContest = 0;
@@ -659,7 +663,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   const kitTheAttacker = (): void => {
     if (h2h() && sbsAttacker) { if (attacker.kit !== sbsAttacker) { attacker.kit = sbsAttacker; kitTier = 'p2'; } return; }   // lane/hoops-online: P2 attacks
     const want = rivalKitOn() ? runTier() : null; if (want === kitTier) return; kitTier = want; attacker.kit = want ? new RivalKit(want) : null; };
-  const nerveTheAttacker = (): void => { attacker.patience = attackerPatience(nerve(rivalStanding()).aggression, knobs); };   // IMPROVE (2026-10-06) #2: × the tier (PRO ×1: the old 1 / max(0.5, aggression))
+  // IMPROVE (2026-10-06) #2: × the tier (PRO ×1: the old 1 / max(0.5, aggression))
+  const nerveTheAttacker = (): void => { attacker.patience = attackerPatience(nerve(rivalStanding()).aggression, knobs); };
   let gatherShown = false, stepbackShown = false;
   let riseShown = false;   // hoops-p04: the gather already played his shot's rise (the release beats the follow-through)
   let myJumpAge = Infinity;
@@ -673,7 +678,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   let ltHeld = false, driftCool = 0, footstoolUntil = 0, vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   const mePrevPos = new Vector3(), meVelEst = new Vector3();
   const kin = { drifts: 0, ankles: 0, parries: 0, footstools: 0, driveBys: 0 };
-  const turnDegLog = (v: Vector3, mx: number, my: number): string => { const a = Math.hypot(v.x, v.z), b = Math.hypot(mx, my); return a < 1e-3 || b < 1e-3 ? '0' : ((Math.acos(Math.max(-1, Math.min(1, (v.x * mx + v.z * my) / (a * b)))) * 180) / Math.PI).toFixed(0); };
+  const turnDegLog = (v: Vector3, mx: number, my: number): string => { const a = Math.hypot(v.x, v.z), b = Math.hypot(mx, my);
+    return a < 1e-3 || b < 1e-3 ? '0' : ((Math.acos(Math.max(-1, Math.min(1, (v.x * mx + v.z * my) / (a * b)))) * 180) / Math.PI).toFixed(0); };
   function parryVault(ctx: ModeContext): void {
     reachCooldown = REACH_COOLDOWN_SEC; myJumpAge = 0;
     const dir = foe.root.position.subtract(me.root.position); dir.y = 0; dir.normalize();
@@ -715,14 +721,19 @@ export const OneVOneMode: ModeDefinition = (() => {
   let meterJump = false;   // hoops-p09: the meter running is a jump shot's (the closeout on the gather reads it)
   const meterStart = (contest: number, style?: Parameters<ShotMeter['start']>[1], gather?: number): void => {
     contest = ratedFinishContest(contest, style ?? 'jumper', rated.tuning);   // hoops-builder: the Finishing rating (a finish's contest; 1 at 50)
-    shotMeter.start(contest, style ?? 'jumper', gather ?? 0); shotMeter.narrowBy(distanceGreenFactor(distXZ(me.root.position, RIM_FLOOR), style ?? 'jumper'));   // lane/hoops-shot-core: distance narrows the green (ShotWindow)
+    // lane/hoops-shot-core: distance narrows the green (ShotWindow)
+    shotMeter.start(contest, style ?? 'jumper', gather ?? 0); shotMeter.narrowBy(distanceGreenFactor(distXZ(me.root.position, RIM_FLOOR), style ?? 'jumper'));
     meterJump = isJumpShot(style ?? 'jumper');   // hoops-p09: the AI closes out on a jump shot's gather
     ratedGreenStart(shotMeter, style ?? 'jumper', rated.tuning);   // hoops-builder: the Shooting rating's green (jump shots; 1 at 50)
-    shotMeter.narrowBy(greenScaleFor(style ?? 'jumper', contest));   // hoops-p09: the jump shots' green scale and a finish's contest narrowing (hoops/rulebook; hoops.jumpGreenScale 1 / hoops.skillShotOn 0 = today)
+    // hoops-p09: the jump shots' green scale and a finish's contest narrowing (hoops/rulebook; hoops.jumpGreenScale 1 / hoops.skillShotOn 0 = today)
+    shotMeter.narrowBy(greenScaleFor(style ?? 'jumper', contest));
     shotMeter.narrowBy(shotTypeGreen(currentShot && currentShot.style === (style ?? 'jumper') ? currentShot : null) * contestBiteFactor(isJumpShot(style ?? 'jumper'), contest));
     evoGreenNow = 1;   // lane/hoops-powers: APEX SIGHT (1 off; blinded by a man in front)
-    if (evoC.on && isJumpShot(style ?? 'jumper')) { const g = evoC.greenK('me', contest, frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)); if (g.blinded) evoC.countered('me', POWERS.apexSight.counterName); evoGreenNow = g.k; shotMeter.widenBy(g.k); }   // lane/game-shots: a harder shot of its style, a contested jump shot (hoops.shotOddsOn 0 = 1)
-    hudGreen = `${shotMeter.greenCenter01.toFixed(3)},${shotMeter.greenHalfWidth01.toFixed(3)}`; hud({ shotMeterPerfect: perfectHud(shotMeter.greenHalfWidth01) });   // lane/hoops-shot-core: the PERFECT band on the HUD bar
+    // lane/game-shots: a harder shot of its style, a contested jump shot (hoops.shotOddsOn 0 = 1)
+    if (evoC.on && isJumpShot(style ?? 'jumper')) { const g = evoC.greenK('me', contest, frontCosOf(me.root.position, RIM_FLOOR, foe.root.position));
+      if (g.blinded) evoC.countered('me', POWERS.apexSight.counterName); evoGreenNow = g.k; shotMeter.widenBy(g.k); }
+    // lane/hoops-shot-core: the PERFECT band on the HUD bar
+    hudGreen = `${shotMeter.greenCenter01.toFixed(3)},${shotMeter.greenHalfWidth01.toFixed(3)}`; hud({ shotMeterPerfect: perfectHud(shotMeter.greenHalfWidth01) });
     meter3d?.begin({ center: shotMeter.greenCenter01, half: shotMeter.greenHalfWidth01 });
   };
   const meterRelease = (): ReturnType<ShotMeter['release']> => { const q = shotMeter.release(); meter3d?.end(q); return q; };
@@ -796,11 +807,13 @@ export const OneVOneMode: ModeDefinition = (() => {
   let jabEligible = false;
   /** A body planted chest-to-chest for a contact dunk, waiting to go down at the flush. */
   let posterVictim: { kind: ReturnType<typeof dunkKindFor>; released: boolean; plant?: Vector3; fall?: Vector3; reacted?: boolean } | null = null;
-  let victimSlide: { dir: Vector3; left: number; mps?: number } | null = null;   // DUNK-FANATIC: the released victim slides clear of my landing   // SHOWTIME: the plant and the fall line, so he rides the flight
+  // DUNK-FANATIC: the released victim slides clear of my landing   // SHOWTIME: the plant and the fall line, so he rides the flight
+  let victimSlide: { dir: Vector3; left: number; mps?: number } | null = null;
   let showtimePress = false, showtimeCam = false;
   let camSnapPending = false;   // POLISH: a reset asks the camera to cut, not chase
   let camFlipPending = false;   // CAM-2: a ROLE change (offense <-> defense) asks for the flip — an orbit to the new side, not a cut
-  let ring: PlayerRingHandle | null = null;   // PLAYER RING: who you are, and how much turbo is left   // SHOWTIME: SQUARE in the air (raw, so a pad, a key and a probe all reach it), and whether the side camera is on
+  // PLAYER RING: who you are, and how much turbo is left   // SHOWTIME: SQUARE in the air (raw, so a pad, a key and a probe all reach it), and whether the side camera is on
+  let ring: PlayerRingHandle | null = null;
   let spinClip = 'bball_spin';           // M9: the same machinery turns a PIVOT (a shorter sweep, no travel)
   let dunkGather: { kind: 'dunk' | 'poster' | 'standing'; t: number; at: number } | null = null;   // hoops-gather: a drive dunk's gather before its take-off
   let deadDribble = false;              // hoops-gather (owner 2026-11-17): a pump ended the dribble — shoot, step through, or nothing
@@ -833,7 +846,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   let foeReachCooldown = 0;
   let meBumpAge = Infinity;   // seconds since a body contact on my carrier (the AI reach's exposure)
   let meHandUp = false, foeHandUp = false, foeHandUpLeft = 0;
-  let aiReadPending = false;   // HOOPS-DEPTH S5: the AI has not had its read on this shot yet (it was out of range at the gather)   // D3: the grounded hand-up contests (mine held on X; the AI's on my load)
+  // HOOPS-DEPTH S5: the AI has not had its read on this shot yet (it was out of range at the gather)   // D3: the grounded hand-up contests (mine held on X; the AI's on my load)
+  let aiReadPending = false;
   let foeBlockJumpAge = Infinity, foeBlockAt = -1;               // D1: the AI's contest jump (timed to my green: seconds into the meter)
   let meFloored = false;                        // D1: posterized BY the rival — on the floor until the stun ends
   let foeDunkFlight: { k: number; made: boolean | null } | null = null;   // D1: the rival's dunk in the air (the posture windows ride it)
@@ -1365,7 +1379,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         const q = Number(new URLSearchParams(window.location.search).get('handle'));
         if (Number.isFinite(q) && q > 0) { handle = Math.max(0, Math.min(100, q)); console.info(`[1V1-HANDLE] handle ${handle} (override)`); }
         evoStart();   // lane/hoops-powers: the court dealt at load (the tip re-deals it with the READY picks)
-      if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsEvo?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsEvo = () => evoC; }   // the evidence rig's seam (dev only)
+      // the evidence rig's seam (dev only)
+      if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsEvo?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsEvo = () => evoC; }
         dummyFoe = process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('dummy') === '1';
         if (dummyFoe) console.info('[1V1-DEV] dummy defender: the rival stands still');
       }
@@ -1382,7 +1397,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       // HOOPS BODY (2026-10-07, Mirror & coaching Phase 7): the body's reads merged into the pad's (lib/move/bodyControlSource) —
       // with no body in frame the merge IS the pad's Intent, field for field, so button play is unchanged
-      bodyCtl = new BodyControlSource({ role: () => (possession === 'mine' ? 'offense' : 'defense'), view: () => ctx.body?.() ?? null, meter: () => shotMeter ?? null, hand: () => meCarry?.handAfterMove ?? 'Right', emit: (e) => OneVOneMode.onInput(ctx, e) });
+      bodyCtl = new BodyControlSource({ role: () => (possession === 'mine' ? 'offense' : 'defense'), view: () => ctx.body?.() ?? null, meter: () => shotMeter ?? null,
+        hand: () => meCarry?.handAfterMove ?? 'Right', emit: (e) => OneVOneMode.onInput(ctx, e) });
       meSlot = new PlayerSlot('me', agentCtl ?? new MergedControlSource(localSource, bodyCtl), true);
       // NETPLAY (2026-09-12): with ?net=<room> the opponent is driven by a remote player instead
       // of the DefenderBrain. Exactly the ?agent=1 precedent above — one source swap, and with no
@@ -1440,8 +1456,10 @@ export const OneVOneMode: ModeDefinition = (() => {
       void meDribbleSM;
       meAnimTree = new BasketballAnimTree(me.animator);
       MoveDip.for(ctx.scene, me.skeleton, me.root, (n) => me.animator.groupFor(n));   // hoops-dip (owner 10-20; BEFORE MoveLegs: both insert first, so the pass runs moveLegs → the dip → the foot planter): the body sinks into the crossover / momentum cross / behind-the-back (anim/moveDip)
-      meAnimTree.attachSteer(HipSteer.for(ctx.scene, me.skeleton, me.root));   // hoops-p05 (owner 2026-11-10, the hero's slide): insert-first and BEFORE MoveLegs is built, so the pass runs moveLegs (the loop's pelvis under a reach) → the steer → the dip
-      meAnimTree.attachLegs(MoveLegs.for(ctx.scene, me.skeleton, (n) => me.animator.groupFor(n), (n) => variantFor(n, me.animator.clipNames)));   // H2: the legs keep running under a handle move (hoops-p05: + the name the animator really plays, for the defensive beats' loop)
+      // hoops-p05 (owner 2026-11-10, the hero's slide): insert-first and BEFORE MoveLegs is built, so the pass runs moveLegs (the loop's pelvis under a reach) → the steer → the dip
+      meAnimTree.attachSteer(HipSteer.for(ctx.scene, me.skeleton, me.root));
+      // H2: the legs keep running under a handle move (hoops-p05: + the name the animator really plays, for the defensive beats' loop)
+      meAnimTree.attachLegs(MoveLegs.for(ctx.scene, me.skeleton, (n) => me.animator.groupFor(n), (n) => variantFor(n, me.animator.clipNames)));
       foeAnimTree = new BasketballAnimTree(foe.animator);
       meFootPlant = new FootPlant(me.skeleton, me.meshes[0] as never);
       foeFootPlant = new FootPlant(foe.skeleton, foe.meshes[0] as never);   // HOOPS MOTION phase 3b: every body plants
@@ -1455,9 +1473,13 @@ export const OneVOneMode: ModeDefinition = (() => {
       // DEV `?pp=0` (HOOPS-DEPTH S7): no Posture Poses layer on either body — the foot-plant probe's A/B for what the layer does to the feet
       const ppOff = process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pp') === '0';
       if (ppOff) console.info('[1V1-DEV] posture layer OFF (?pp=0)');
-      if (!ppOff) mePosture = mountPostureLayer(ctx.scene, me.skeleton, me.root, () => meRest.dress(feedFor(meBio, possession === 'mine' ? RIM : foe.root.position, possession === 'mine' ? RIM : ballWorld(), meMotion, Math.max(1 - turbo.t01, meIntensity01 * 0.7), myJumpAge !== Infinity || dunking)), '1V1-PP');   // (+ h3-handler: meRest.dress) DRIBBLE PACE: a sprint LOOKS like work
-      LocoAccent.for(ctx.scene, me.skeleton, me.root, () => accentState(meAnimTree)); meRest.mount(ctx.scene, me.skeleton, me.root);   // (+ h3-handler: the protect's sink, same slot)   // hoops-dip movement pass: the decel step and the push-off drawn on the body (anim/locoAccent; after the posture, before the carry)
-      if (!ppOff) foePosture = mountPostureLayer(ctx.scene, foe.skeleton, foe.root, () => feedFor(foeBio, possession === 'mine' ? me.root.position : RIM, possession === 'mine' ? ballWorld() : RIM, foeMotion, 0, foeBlockJumpAge !== Infinity || !!foeDunkFlight), '1V1-PP-FOE');
+      // (+ h3-handler: meRest.dress) DRIBBLE PACE: a sprint LOOKS like work
+      if (!ppOff) mePosture = mountPostureLayer(ctx.scene, me.skeleton, me.root, () => meRest.dress(feedFor(meBio, possession === 'mine' ? RIM : foe.root.position,
+        possession === 'mine' ? RIM : ballWorld(), meMotion, Math.max(1 - turbo.t01, meIntensity01 * 0.7), myJumpAge !== Infinity || dunking)), '1V1-PP');
+      // (+ h3-handler: the protect's sink, same slot)   // hoops-dip movement pass: the decel step and the push-off drawn on the body (anim/locoAccent; after the posture, before the carry)
+      LocoAccent.for(ctx.scene, me.skeleton, me.root, () => accentState(meAnimTree)); meRest.mount(ctx.scene, me.skeleton, me.root);
+      if (!ppOff) foePosture = mountPostureLayer(ctx.scene, foe.skeleton, foe.root, () => feedFor(foeBio, possession === 'mine' ? me.root.position : RIM, possession === 'mine' ? ballWorld() : RIM,
+        foeMotion, 0, foeBlockJumpAge !== Infinity || !!foeDunkFlight), '1V1-PP-FOE');
       // HOOPS MOTION phase 3c: THE MOTION LAYERS (anim/motionLayers — the dunk pass's, lifted out of DunkMode) on both bodies: the limb drag
       // insert-first (the legs only in the air, the ball arm left on its clip around a release), the side lean right after the posture
       // layer (before the carries, whose reach solves against the leaned shoulders), and — after every arm writer below — the hinge
@@ -1466,29 +1488,40 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeLayers = mountMotionLayers({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, hinge: false });
       meCarry?.dispose(); foeCarry?.dispose();
       meCarry = mountBallCarry({ scene: ctx.scene, ball, root: me.root, skeleton: me.skeleton, hoops: true });     // HOOPS MOTION phase 3: the hoops carry
-      foeCarry = mountBallCarry({ scene: ctx.scene, ball, root: foe.root, skeleton: foe.skeleton, hoops: true, idleStride: false });   // IMPROVE (2026-10-06) #16: no stride clock while he is not dribbling
+      // IMPROVE (2026-10-06) #16: no stride clock while he is not dribbling
+      foeCarry = mountBallCarry({ scene: ctx.scene, ball, root: foe.root, skeleton: foe.skeleton, hoops: true, idleStride: false });
       meReach?.dispose(); foeReach?.dispose();
       meReach = mountRimReach({ scene: ctx.scene, skeleton: me.skeleton, root: me.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL });
       foeReach = mountRimReach({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL });
       meLayers.mountHinge(); foeLayers.mountHinge();   // HOOPS MOTION phase 3c: the hinged arm LAST — after the carries and the rim reaches
       meHandSmooth?.dispose(); foeHandSmooth?.dispose();
-      meHandSmooth = mountHandChangeSmooth({ scene: ctx.scene, skeleton: me.skeleton, readCarry: () => (meCarry ? { active: meCarry.active, hand: meCarry.hand === 'Left' ? 'Left' : 'Right', speedMps: meVelEst.length(), timeSec: performance.now() / 1000 } : null) });
-      foeHandSmooth = mountHandChangeSmooth({ scene: ctx.scene, skeleton: foe.skeleton, readCarry: () => (foeCarry ? { active: foeCarry.active, hand: foeCarry.hand === 'Left' ? 'Left' : 'Right', speedMps: foeVelLast.length(), timeSec: performance.now() / 1000 } : null) });
+      meHandSmooth = mountHandChangeSmooth({ scene: ctx.scene, skeleton: me.skeleton, readCarry: () => (meCarry ? { active: meCarry.active, hand: meCarry.hand === 'Left' ? 'Left' : 'Right',
+        speedMps: meVelEst.length(), timeSec: performance.now() / 1000 } : null) });
+      foeHandSmooth = mountHandChangeSmooth({ scene: ctx.scene, skeleton: foe.skeleton, readCarry: () => (foeCarry ? { active: foeCarry.active, hand: foeCarry.hand === 'Left' ? 'Left' : 'Right',
+        speedMps: foeVelLast.length(), timeSec: performance.now() / 1000 } : null) });
       meContactReact?.dispose(); foeContactReact?.dispose();
       meContactReact = mountContactReactVaried({ scene: ctx.scene, skeleton: me.skeleton });
       foeContactReact = mountContactReactVaried({ scene: ctx.scene, skeleton: foe.skeleton });
-      contactPoses?.dispose(); handChecks.reset(); contactPoses = mountContactPoses(ctx.scene, () => handChecks.pairs);   // lane/hoops-round2 HOP-04: after the hinge (drawn only, put back after the draw)
+      // lane/hoops-round2 HOP-04: after the hinge (drawn only, put back after the draw)
+      contactPoses?.dispose(); handChecks.reset(); contactPoses = mountContactPoses(ctx.scene, () => handChecks.pairs);
       // HOOPS MOTION phase 4b (U21): a handle move's contact hands are the carry's reach over the clip's own keys — the drag skips them
       { const mc = meCarry, fc = foeCarry; meLayers.setContactHands(() => mc?.move?.contactRig ?? []); foeLayers.setContactHands(() => fc?.move?.contactRig ?? []); }
-      for (const b of [me, foe]) { DrawnFacing.for(ctx.scene, b.root); FootGlide.for(ctx.scene, b.skeleton, b.root); }   // hoops-dip movement pass: no one-frame facing snap is DRAWN (core/DrawnFacing: the game keeps the movement's); no foot skates over the floor (anim/footGlide; last on the pass)
-      mePolish?.dispose(); foePolish?.dispose();   // lane/anim-polish: the last word on each body's drawn pose (anim/animPolish: planted feet, the head on the man / the loose ball, the hands on the ball; drawn only, put back after the draw)
-      mePolish = mountAnimPolish({ scene: ctx.scene, skeleton: me.skeleton, root: me.root, ball, tag: 'me', role: () => (possession === 'mine' ? 'carrier' : 'defender'), man: () => foe.root.position, ballLoose: () => loose || arc.active, onBall: () => possession === 'mine' && !arc.active, dribbleHand: () => polishDribbleHand(me.skeleton, meCarry?.active ? (meCarry.crossing ? 'both' : meCarry.handBone) : null) });
-      foePolish = mountAnimPolish({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, tag: 'foe', role: () => (possession === 'mine' ? 'defender' : 'carrier'), man: () => me.root.position, ballLoose: () => loose || arc.active, onBall: () => possession !== 'mine' && !arc.active, dribbleHand: () => polishDribbleHand(foe.skeleton, foeCarry?.active ? (foeCarry.crossing ? 'both' : foeCarry.handBone) : null) });
+      // hoops-dip movement pass: no one-frame facing snap is DRAWN (core/DrawnFacing: the game keeps the movement's); no foot skates over the floor (anim/footGlide; last on the pass)
+      for (const b of [me, foe]) { DrawnFacing.for(ctx.scene, b.root); FootGlide.for(ctx.scene, b.skeleton, b.root); }
+      // lane/anim-polish: the last word on each body's drawn pose (anim/animPolish: planted feet, the head on the man / the loose ball, the hands on the ball; drawn only, put back after the draw)
+      mePolish?.dispose(); foePolish?.dispose();
+      mePolish = mountAnimPolish({ scene: ctx.scene, skeleton: me.skeleton, root: me.root, ball, tag: 'me', role: () => (possession === 'mine' ? 'carrier' : 'defender'), man: () => foe.root.position,
+        ballLoose: () => loose || arc.active, onBall: () => possession === 'mine' && !arc.active, dribbleHand: () => polishDribbleHand(me.skeleton,
+        meCarry?.active ? (meCarry.crossing ? 'both' : meCarry.handBone) : null) });
+      foePolish = mountAnimPolish({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, tag: 'foe', role: () => (possession === 'mine' ? 'defender' : 'carrier'),
+        man: () => me.root.position, ballLoose: () => loose || arc.active, onBall: () => possession !== 'mine' && !arc.active, dribbleHand: () => polishDribbleHand(foe.skeleton,
+        foeCarry?.active ? (foeCarry.crossing ? 'both' : foeCarry.handBone) : null) });
       popGuard?.dispose(); popGuard = mountPopGuard(ctx.scene, [me, foe], () => ball);   // lane/hoops-anim: the drawn pose's pops eased (anim.popGuard), mounted after the polish
       shotMeter = new ShotMeter();
       ftLine?.dispose(); ftLine = new FreeThrowLine({ scene: ctx.scene, ball, rim: RIM, rimFloor: RIM_FLOOR, out: BOARD_NORMAL, tag: '1V1', meter3d: () => meter3d,   // hoops-shot-content
         shooter: () => ftBody(me, meAnimTree, meCarry), others: () => [ftBody(foe, foeAnimTree, foeCarry)], held: () => meSlot.intent.actionHeld > 0.02,
-        place: (b, p, yaw) => place(b.root === me.root ? 'me' : 'foe', b.root, p, yaw), tickBodies: (dt, loop) => { if (loop) meAnimTree.update(ftIdleInput(dt, true)); foeAnimTree.update(ftIdleInput(dt, false)); },
+        place: (b, p, yaw) => place(b.root === me.root ? 'me' : 'foe', b.root, p, yaw), tickBodies: (dt, loop) => { if (loop) meAnimTree.update(ftIdleInput(dt, true));
+          foeAnimTree.update(ftIdleInput(dt, false)); },
         hud: (u) => putHud(ctx, u), banner: (t, ms) => bannerFlash(ctx, t, ms), score: (n) => { myScore += n; ctx.setHud({ score: myScore }); return checkGameOver(ctx); },
         camera: (_dt, snap) => (snap ? ctx.camDirector.snapTo(me.root.position, RIM) : ctx.camDirector.update(me.root.position, FT_STILL, RIM)) });
       turbo = new TurboMeter();
@@ -1514,7 +1547,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       { const w = await warmCourtShaders(ctx.scene); if (w) { lm.mark('warm'); console.info(`[1V1-LOAD] shader warm: ${w.meshes} meshes, ${w.ready ? 'all ready' : 'capped'}`); } }   // lane/cam-impact
       putHud(ctx, { score: myScore, foeScore, target: TARGET_SCORE, momentum: 0, turbo: 100, winBy2: winCond.winBy2, shotPips: '' });   // IMPROVE (2026-10-06) #3 #10 #11
       // lane/perf-grade: the live tally — the box, the release timing and the run's score and clock, read about once a second by the HUD chip
-      perfDrop?.(); perfDrop = perfLiveSource('hoops1v1', () => ({ foeScore, ...box, perfTimed: perfT.timed, perfGreens: perfT.greens, perfScore: myScore, perfOpp: foeScore, perfTarget: TARGET_SCORE, perfSec: (performance.now() - perfT.t0) / 1000 }));
+      perfDrop?.(); perfDrop = perfLiveSource('hoops1v1', () => ({ foeScore, ...box, perfTimed: perfT.timed, perfGreens: perfT.greens, perfScore: myScore, perfOpp: foeScore, perfTarget: TARGET_SCORE,
+        perfSec: (performance.now() - perfT.t0) / 1000 }));
       // lane/perf-grade: the grade rig's seam (dev only) — play to n instead of the run's target, so a played rig run reaches the real
       // ending (checkGameOver, ctx.end) inside one hold of the shared lock
       if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).perfGrade = { playTo: (n: number) => { TARGET_SCORE = n; winCond = winRule(n, false); putHud(ctx, { target: n }); } };
@@ -1522,7 +1556,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (process.env.NODE_ENV === 'development') {
         (ctx.scene.metadata ??= {}).onevone = { possession: () => possession, defPhase: () => defPhase, attackPhase: () => attacker.phase, foeRoot: foe.root, myJumpAge: () => myJumpAge, block: () => contestJump(ctx), driveSpeed: () => foeVelLast.length(), takingCharge: () => takingCharge, flightK: () => dunkFlight?.k ?? -1, contacts: () => devContacts.slice(), luck: (v: number | null) => { defenseLuck = v; }, bumpAge: () => bumpAge, handUp: () => ({ me: meHandUp, foe: foeHandUp }), animState: () => ({ me: meAnimTree.state, meHeld: meAnimTree.held ?? '' }), carry: () => ({ mine: possession === 'mine' && carrying, active: !!meCarry?.active, side: meCarry?.side ?? '', hand: meCarry?.hand ?? '' }), /* HOOPS MOTION phase 3: the hand each live dribble is on (the athlete's, as drawn) — the probe's deliberate off-hand frames */ carryHands: () => { const o: Record<string, string> = {}; if (meCarry?.active) o.me = meCarry.hand[0]; if (foeCarry?.active) o.foe = foeCarry.hand[0]; return o; }, ended: () => ended, kinetic: () => ({ ...kin, ltHeld, cuts: meDribble.cuts, vault: !!vault, dist: distXZ(me.root.position, foe.root.position), closing: (() => { const d = foe.root.position.subtract(me.root.position); d.y = 0; const l = d.length(); return l > 1e-3 ? -(foeVelLast.x * d.x + foeVelLast.z * d.z) / l : 0; })(), loose, meSpeed: meVelEst.length() }), post: () => ({ posting, spinning: !!spin, brace: !!meSlot.intent.brace, can: canPostUp(me.root.position, RIM_FLOOR, foeStunSec > 0 || foeFloored ? null : foe.root.position), carrying, shooting, finish: !!finish, gather: !!gather, foeStun: foeStunSec, armed: spinArmed, pump: pumpWindow, glass: !!banked, held: meAnimTree.held ?? '' }), foeJob: () => (foeBrain?.boxing ? 'boxout' : foeBrain?.job ?? ''), foeBoxing: () => !!foeBrain?.boxing, defend: () => { if (!ended && possession === 'mine') startDefense(ctx, 'PROBE — DEFEND!'); }, offense: () => { if (!ended) resetPositions(); }, standing: () => { /* DEFENSE-LOOK probe geometry: me a stride in front of the rim with the ball, the rival stunned, the tank full — the standing dunk's set-up */ if (ended) return false; if (possession !== 'mine') resetPositions(); foeStunSec = 1.6; me.root.position.set(RIM_FLOOR.x + 0.35, 0, RIM_FLOOR.z + 1.15); meDribble.vel.set(0, 0, 0); meDribble.setFacing(yawTo(me.root.position, RIM_FLOOR)); turbo.t01 = 1; console.info('[1V1-CONTACT] probe standing geometry set'); return true; }, poster: () => { if (ended) return false; /* A poster needs three things at once: my possession, a run-up, and a defender ON HIS FEET inside 1.5 m    between me and the ring. A driver cannot arrange that — bumping him on the way in keeps him STUNNED,    and 1v1 passes a null defender while he is stunned, so contestDrive returns its no-defender sentinel    (t NaN lateral NaN) and the contact dunk can never be read. This seam sets the geometry up exactly    once, the same way defend()/offense() exist so a probe can reach either possession deterministically. */ if (possession !== 'mine') resetPositions(); foeStunSec = 0; foeFloored = false; posterVictim = null; victimSlide = null; const toRim = RIM_FLOOR.subtract(me.root.position); toRim.y = 0; if (toRim.lengthSquared() < 1e-4) return false; toRim.normalize(); /* far enough out for a real run-up: the dribble controller integrates its own velocity from the stick    and discards a direct write, so the drive-dunk speed minimum is only met by actually accelerating. */ me.root.position.set(RIM_FLOOR.x - toRim.x * 5.2, 0, RIM_FLOOR.z - toRim.z * 5.2); foe.root.position.set(RIM_FLOOR.x - toRim.x * 1.3, 0, RIM_FLOOR.z - toRim.z * 1.3); face(foe.root, yawTo(foe.root.position, me.root.position)); meDribble.setFacing(yawTo(me.root.position, RIM_FLOOR)); meDribble.vel.copyFrom(toRim.scale(6.2)); turbo.t01 = 1; console.info('[1V1-CONTACT] probe poster geometry set'); return true; } };   // BIOMECH-HOOPS-WAVE1: `defend()` / `offense()` let a probe reach either possession deterministically
         const dev = (window as unknown as { __FEL_DEV__?: { hoopsPosture?: unknown } }).__FEL_DEV__;
-        if (dev) dev.hoopsPosture = { me: () => mePosture?.layer.get() ?? null, foe: () => foePosture?.layer.get() ?? null, bio: () => ({ me: { ...meBio }, foe: { ...foeBio } }) };   // BIOMECH-HOOPS-WAVE1 probes
+        // BIOMECH-HOOPS-WAVE1 probes
+        if (dev) dev.hoopsPosture = { me: () => mePosture?.layer.get() ?? null, foe: () => foePosture?.layer.get() ?? null, bio: () => ({ me: { ...meBio }, foe: { ...foeBio } }) };
         latency?.reset();   // CO-3: the probe's API, beside the posture seams
         const latApi = { stats: () => latency?.stats() ?? {}, samples: () => latency?.samples() ?? [], table: (minN = 20) => pressTable(latency?.stats() ?? {}, minN), reset: () => latency?.reset() };
         (ctx.scene.metadata ??= {}).hoopsLatency = latApi; if (dev) (dev as { hoopsLatency?: unknown }).hoopsLatency = latApi;
@@ -1538,11 +1573,14 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (e.t === 'stick' && e.side === 'R') {   // MODE-STICK-FACE: R stick → the director's look orbit — except on the floor with the ball, where it is the DRIBBLE STICK (2K)
         if (posting && carrying && !shooting && !dunking) {   // POST HOOK (2K20): with the post held the stick is the SHOT stick
           postStick = { x: e.x, y: e.y };
-          if (!stickShot && e.y < -0.5 && Math.abs(e.x) > 0.3) { stickShot = { side: e.x > 0 ? 'right' : 'left', shimmy: !!meSlot.intent.sprint, started: false, shimmied: false }; shimmyLeft = stickShot.shimmy ? 0.22 : 0; }
+          if (!stickShot && e.y < -0.5 && Math.abs(e.x) > 0.3) { stickShot = { side: e.x > 0 ? 'right' : 'left', shimmy: !!meSlot.intent.sprint, started: false, shimmied: false };
+            shimmyLeft = stickShot.shimmy ? 0.22 : 0; }
           rStick.reset(); lookX = 0; lookY = 0;
         } else {
         const onFloor = carrying && possession === 'mine' && !shooting && !dunking;   // H1 H-04: handling, not just "free" — a busy-frame gesture is BUFFERED, not reset
-        if (onFloor) { rStick.diagMin = flickDiagMin(pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src) === 'touch'); stickGestures.push(...rStick.feed(e.x, e.y, performance.now() / 1000)); lookX = 0; lookY = 0; }   // lane/flick-slices: a touch flick reads equal 45° slices (touch.flickEqualSlices); a pad and the keys keep DIAG_MIN
+        // lane/flick-slices: a touch flick reads equal 45° slices (touch.flickEqualSlices); a pad and the keys keep DIAG_MIN
+        if (onFloor) { rStick.diagMin = flickDiagMin(pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src) === 'touch');
+          stickGestures.push(...rStick.feed(e.x, e.y, performance.now() / 1000)); lookX = 0; lookY = 0; }
         else { rStick.reset(); lookX = e.x; lookY = e.y; }
         }
       }
@@ -1611,7 +1649,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       tickClock(ctx, dt);
       chargeBody(meAnimTree, takingCharge && possession === 'defense' && !!meSlot.intent.takeCharge);   // ANIM-WIRING: planted for the charge, and it shows
       // lane/touch-2k (owner card v14 #7): the touch deck's context — its labels follow the play (basketball-babylon maps it, touch2k.ts)
-      if (deckContextOn()) putHud(ctx, { deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !shooting && !dunking && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
+      if (deckContextOn()) putHud(ctx, { deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !shooting && !dunking &&
+        inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       // IMPROVE (2026-10-06) #5: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing)
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
         const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000) * slowScale(nowMs);   // lane/cam-impact: 1 unless a big play's slow beat runs
@@ -1627,7 +1666,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // hoops-p09: THE CLOSEOUT ON THE GATHER — once his tier's reaction has passed inside my jump-shot meter, the on-ball brain steps up
       if (foeBrain) foeBrain.closeOnGather = gatherCloseoutOn() && possession === 'mine' && meterJump && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTier()) / 1000;
       // lane/ai-defender: the rival's recovery path and cut-off lead (hoops/aiDefender), read each frame (the knobs can move); null = today
-      foeMover.speedScale = evoC.speedK('foe') * (possession === 'mine' ? evoC.slideK('foe') : 1);   // (lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form; 1 off) the recovery burst is set below, on my possession only, while he recovers
+      // (lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form; 1 off) the recovery burst is set below, on my possession only, while he recovers
+      foeMover.speedScale = evoC.speedK('foe') * (possession === 'mine' ? evoC.slideK('foe') : 1);
       setModeDefenceFeet(feel('hoops.defFeet1v1On', DEF_FEET_1V1_ON) >= 0.5);   // owner 2026-12-25: the stepping defence and its route, on in 1v1 only (read each frame: the knob can move)
       if (foeBrain) foeBrain.recovery = rivalRecovery();
       foeSlot.poll(dt);
@@ -1636,7 +1676,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // HOOPS KINETIC: my velocity off the root (defense has no dribble controller under me), the vault's arc, the drift cooldown
       if (dt > 1e-4) { meVelEst.copyFrom(me.root.position).subtractInPlace(mePrevPos).scaleInPlace(1 / dt); mePrevPos.copyFrom(me.root.position); }
       driftCool = Math.max(0, driftCool - dt);
-      if (vault) { vault.t += dt; const u = Math.min(1, vault.t / PARRY.sec); const q = vaultAt(vault.from, vault.dir, u); me.root.position.set(q.x, q.y, q.z); meDribble.vel.set(0, 0, 0); if (u >= 1) vault = null; }
+      if (vault) { vault.t += dt; const u = Math.min(1, vault.t / PARRY.sec); const q = vaultAt(vault.from, vault.dir, u); me.root.position.set(q.x, q.y, q.z); meDribble.vel.set(0, 0, 0);
+        if (u >= 1) vault = null; }
       // NETPLAY: publish this player's intent at the tick rate (the session throttles; calling it
       // every rendered frame is correct and cheap). No-op when ?net= was absent.
       net?.tick(meSlot.intent);
@@ -1646,7 +1687,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         const mine = possession === 'mine' && carrying && !loose && !shooting && !dunking && !gather && !finish && foeStunSec === 0 && !foeFloored;
         const theirs = possession === 'defense' && defPhase === 'drive' && meStunSec === 0 && !meFloored && myJumpAge === Infinity;
         const hc = mine ? meCarry : theirs ? foeCarry : null;
-        const foul = handChecks.step(dt, { who: mine ? 'ai' : theirs ? 'me' : null, handler: mine ? me : theirs ? foe : null, defender: mine ? foe : theirs ? me : null, gap: distXZ(me.root.position, foe.root.position), ballRig: hc && hc.active && !hc.move ? hc.side : null, token: possessionToken });
+        const foul = handChecks.step(dt, { who: mine ? 'ai' : theirs ? 'me' : null, handler: mine ? me : theirs ? foe : null, defender: mine ? foe : theirs ? me : null, gap: distXZ(me.root.position,
+          foe.root.position), ballRig: hc && hc.active && !hc.move ? hc.side : null, token: possessionToken });
         if (foul) { handCheckFoul(ctx, foul); return; }
       }
       // the contest jump's clock; the kinematic fallback flies the root itself (physics lands the Havok body)
@@ -1657,7 +1699,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       // DEFENSE-LOOK: the jump shot's hop — the same arc the finishes ride (finishHopY), on the jumper's own clock
       if (riseHop && !finish && !dunking) {
-        const rf = riseHop.step(dt, meShotWin === 'load'); me.root.position.y = rf.y; contact?.holdHeight('me');   // lane/h3-handler (#314 port, core/JumperHop): the load on the floor, the apex at the release
+        // lane/h3-handler (#314 port, core/JumperHop): the load on the floor, the apex at the release
+        const rf = riseHop.step(dt, meShotWin === 'load'); me.root.position.y = rf.y; contact?.holdHeight('me');
         if (rf.clipScale !== null) me.animator.setPlaybackScale('jumpshot', rf.clipScale);   // (#314 port) a late release HANGS at the set point instead of looping
         if (rf.land) { riseHop = null; me.root.position.y = 0; meAnimTree.beat('bball_land_absorb', { fadeSec: 0.08 }); }   // HOOPS-DEPTH S4: feet-down is an absorb, not the loop
       } else if (riseHop) riseHop = null;
@@ -1667,7 +1710,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       bumpAge += dt;   // D2: the strip window's clock
       meBumpAge += dt; foeReachCooldown = Math.max(0, foeReachCooldown - dt);   // #273 T-A
       if (foeBlockJumpAge !== Infinity) { foeBlockJumpAge += dt; if (foeBlockJumpAge >= JUMP_SEC) foeBlockJumpAge = Infinity; }   // D1: the AI's contest jump
-      if (victimSlide) { const step = slideStep(victimSlide.left, dt, victimSlide.mps ?? undefined); foe.root.position.addInPlace(victimSlide.dir.scale(step)); victimSlide.left -= step; if (victimSlide.left <= 1e-4) victimSlide = null; }   // DUNK-FANATIC
+      if (victimSlide) { const step = slideStep(victimSlide.left, dt, victimSlide.mps ?? undefined); foe.root.position.addInPlace(victimSlide.dir.scale(step)); victimSlide.left -= step;
+        if (victimSlide.left <= 1e-4) victimSlide = null; }   // DUNK-FANATIC
       if (foeHandUp) { foeHandUpLeft -= dt; if (foeHandUpLeft <= 0) { foeHandUp = false; foeAnimTree.releaseHold(); } }
 
       // ── the ball in flight (either end's shot) ──
@@ -1692,7 +1736,8 @@ export const OneVOneMode: ModeDefinition = (() => {
             SoundKit.play('swish', { volume: 0.7 });   // through the net, which is not an impact at all
           }
           EffectsKit.burst(ctx.scene, RIM, 'net');
-          { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT: the swish leaves with the shot's own pace, a layup drops
+          { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z));
+            console.info(`[1V1-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT: the swish leaves with the shot's own pace, a layup drops
           if (whistle.waves(possession === 'mine' ? 'me' : 'foe')) {   // the shot was up when the whistle blew: it goes in, and does not count
             meShotWin = 'none'; foeShotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first');
           } else if (possession === 'mine') {
@@ -1722,7 +1767,8 @@ export const OneVOneMode: ModeDefinition = (() => {
             // PARITY THE OTHER WAY: 3v3 already asks the ref for this one and 1v1 asserted its own banner. It is
             // the same rule; only one of them should be writing it down.
             const andOne = finishFoul ? judge('and_one', { offense: 'me', shooter: 'me', fouled: 'me' }) : null;
-            ctx.setHud({ score: myScore, momentum, banner: andOne ? `${arcLabel} +${arcPoints} — ${andOne.banner}` : `${arcLabel} +${arcPoints}${rimPlaySuffix(arc.play)}` });   // HOOPS-MOVE-KIT-A M2: fouled on the finish; RIM PLAY: "— RATTLES IN"
+            // HOOPS-MOVE-KIT-A M2: fouled on the finish; RIM PLAY: "— RATTLES IN"
+            ctx.setHud({ score: myScore, momentum, banner: andOne ? `${arcLabel} +${arcPoints} — ${andOne.banner}` : `${arcLabel} +${arcPoints}${rimPlaySuffix(arc.play)}` });
             if (andOne) { finishFoul = false; SoundKit.play('crowdCheer', { volume: 0.5 }); console.info(`[1V1-REF] ${andOne.id} → ${andOne.ball} (${andOne.shots} shot)`); }
             carrying = true;
             if (makeBeatHoldsShot()) makeBeatToken = possessionToken;   // lane/improve-hoops-2 phase 4a: the make beat holds the shot until the check-up
@@ -1884,10 +1930,12 @@ export const OneVOneMode: ModeDefinition = (() => {
         dunkFlush.since += dt;
         // DUNK-FANATIC: the ball goes OVER the lip and DOWN through the ring (RimFlush), never carried in flat from a metre out
         // (measured: every game dunk's ball reached rim height 1.0 m in front of the ring, then slid in)
-        if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
+        if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE);
+          ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
         ballReleaseBlender.applyToDrawnBall(dt, ball.position);
-        if (st.phase === 'free') { const v = madeBallExit(dunkFlush.kind, RIM, [me, foe], !!dunkFlush.hung); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
+        if (st.phase === 'free') { const v = madeBallExit(dunkFlush.kind, RIM, [me, foe], !!dunkFlush.hung); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z));
+          console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
       }
 
       // ══ MY POSSESSION ══
@@ -1925,10 +1973,12 @@ export const OneVOneMode: ModeDefinition = (() => {
         meRunUp.update(Math.hypot(meDribble.vel.x, meDribble.vel.z), dt);   // lane/game-shots: the run-up the dunk reads
         meSpeed01 = drib.speed01;
         meIntensity01 = drib.intensity01; if (drib.gear !== meGear) { console.info(`[1V1-PACE] gear ${meGear} → ${drib.gear} at ${meDribble.vel.length().toFixed(1)} m/s`); meGear = drib.gear; }
-        if (drib.paceChange) { SoundKit.play('whoosh', { pitch: 1.25, volume: 0.4 }); ctx.camDirector.pulse(0.2, 0.3); console.info('[1V1-PACE] change of pace — the press inside the gear-down window'); }
+        if (drib.paceChange) { SoundKit.play('whoosh', { pitch: 1.25, volume: 0.4 }); ctx.camDirector.pulse(0.2, 0.3);
+          console.info('[1V1-PACE] change of pace — the press inside the gear-down window'); }
         const defPos = foeStunSec > 0 || foeFloored ? null : foe.root.position;   // HOOPS-MOVE-KIT-B: the body the post / the spin read
         if (shooting) {   // BIOMECH-HOOPS-WAVE1 G1: the shooter squares to the rim through the meter (he kept the last dribble heading)
-          const yaw = slewYaw(me.root.rotation.y, yawTo(me.root.position, RIM) + bankLook.setYaw(me.root.position, RIM, RIM_FLOOR, BOARD_NORMAL, meSlot.intent.glass), FACE_RIM_RATE, dt); face(me.root, yaw); meDribble.setFacing(yaw);   // hoops-shot-content: + the angled set off the glass
+          const yaw = slewYaw(me.root.rotation.y, yawTo(me.root.position, RIM) + bankLook.setYaw(me.root.position, RIM, RIM_FLOOR, BOARD_NORMAL, meSlot.intent.glass), FACE_RIM_RATE, dt);
+            face(me.root, yaw); meDribble.setFacing(yaw);   // hoops-shot-content: + the angled set off the glass
         }
         // HOOPS-MOVE-KIT-A M1: the GATHER moves the body — the pull-up's plant bleeds the speed to zero, the step-back goes
         // away from the rim — then the rise starts (the meter has been running since the squeeze)
@@ -1938,8 +1988,10 @@ export const OneVOneMode: ModeDefinition = (() => {
           if (gather.t >= gather.plan.sec) {
             const plan = gather.plan; gather = null;
             // HOOPS-MOVE-KIT-B wave 2: the footwork gathers (step-through / hop / euro) end IN a finish, where the feet land
-            if (plan.dunk) { shooting = false; shotMeter.active = false; putHud(ctx, { shotMeterT: 0 }); console.info(`[1V1-MOVE] ${plan.kind} into the dunk: ${plan.dunk.label}`); startDunk(ctx, defPos && distXZ(me.root.position, defPos) < 1.5 ? 'poster' : 'dunk', plan.dunk); }   // hoops-gather G4
-            else if (plan.then && plan.then !== 'rise') { startFinish(ctx, plan.then, shotContest, defPos, plan.side, plan.sec); if (plan.glass) banked = bankPoint(me.root.position, RIM, BOARD_NORMAL); }   // H2e: the skip gather lays it off the high glass
+            if (plan.dunk) { shooting = false; shotMeter.active = false; putHud(ctx, { shotMeterT: 0 }); console.info(`[1V1-MOVE] ${plan.kind} into the dunk: ${plan.dunk.label}`);
+              startDunk(ctx, defPos && distXZ(me.root.position, defPos) < 1.5 ? 'poster' : 'dunk', plan.dunk); }   // hoops-gather G4
+            else if (plan.then && plan.then !== 'rise') { startFinish(ctx, plan.then, shotContest, defPos, plan.side, plan.sec);
+              if (plan.glass) banked = bankPoint(me.root.position, RIM, BOARD_NORMAL); }   // H2e: the skip gather lays it off the high glass
             else beginRise(plan.kind);   // hoops-shot-content: the step-back rises on its own release
           }
         }
@@ -2061,7 +2113,8 @@ export const OneVOneMode: ModeDefinition = (() => {
           meFootPlant.update(dt);
           // the ball leaves the palm while I carry; a crossover swaps hands
           // STICK HANDLE: pausin' holds the ball out. HOOPS MOTION phase 4b (U19): …unless a move's path has it (PAUSIN's `hold` segment)
-          meCarry?.update(dt, drib.speed01, carrying && !shooting && !dunking && !finish && !(pausedDribble && !meCarry?.move) && !pumpHolding(pumpWindow, pumpHoldFor, STEP_THROUGH_SEC) && !deadDribble && !dunkGather);   // hoops-gather: the pump keeps the ball (and ends the dribble)
+          meCarry?.update(dt, drib.speed01, carrying && !shooting && !dunking && !finish && !(pausedDribble && !meCarry?.move) && !pumpHolding(pumpWindow, pumpHoldFor, STEP_THROUGH_SEC) &&
+            !deadDribble && !dunkGather);   // hoops-gather: the pump keeps the ball (and ends the dribble)
           if (STRONG_HAND_RETURNS) { // hoops-handle (owner 10-17): off — the ball stays in the hand a move left it in. H2d (plan §3.8, Q8): the ball goes back to the strong hand on a stop / after 1.2 s in the left — a quiet crossing, not a move
             const sh = stepStrongHand(strongHand, dt, { hand: meCarry?.handAfterMove === 'Left' ? 'left' : 'right', speed01: drib.speed01, moveActive: !!meCarry?.move,
               dribbling: !!meCarry?.active && carrying && possession === 'mine' && !shooting && !dunking && !finish && !gather && !spin && !pausedDribble,
@@ -2079,20 +2132,25 @@ export const OneVOneMode: ModeDefinition = (() => {
         // it is replayed through the exact same loop below, so every gate (handle locks, chains, escape timing) still runs.
         if (shooting || dunking || finish || gather || spin) stickLockClearAt = null; else if (stickLockClearAt === null) stickLockClearAt = performance.now();   // H1 H-04
         if (carrying && possession === 'mine') stickGestures.push(...rStick.tick(performance.now() / 1000));   // H1 H-03: a still thumb still reaches the hold clock
-        if (pausedDribble && (!(carrying && possession === 'mine') || shooting || dunking || performance.now() / 1000 - pausedAt > PAUSE_MAX_SEC)) { pausedDribble = false; meDribble.pause(false); meAnimTree.releaseHold(); if (carrying && !shooting && !dunking) meCarry?.runMove('pausin_release'); console.info("[1V1-STICK] PAUSIN' let go quietly"); }
+        if (pausedDribble && (!(carrying && possession === 'mine') || shooting || dunking || performance.now() / 1000 - pausedAt > PAUSE_MAX_SEC)) { pausedDribble = false; meDribble.pause(false);
+          meAnimTree.releaseHold(); if (carrying && !shooting && !dunking) meCarry?.runMove('pausin_release'); console.info("[1V1-STICK] PAUSIN' let go quietly"); }
         if (bufferedGesture && !shooting && !dunking && !finish && !gather && !spin && bufferLive(bufferedGestureAt, stickLockClearAt, performance.now())) {
           stickGestures.unshift(bufferedGesture); bufferedGesture = null;
         } else if (bufferedGesture && !bufferLive(bufferedGestureAt, stickLockClearAt, performance.now())) bufferedGesture = null;   // H-04: the buffer survives the lock, then 220 ms
         if (stickGestures.length && carrying && !shooting && !dunking && !finish && !gather && !spin) {
           const foeDistS = distXZ(me.root.position, foe.root.position); const foeLiveS = foeStunSec === 0 && !foeFloored;
           for (const g of stickGestures) {
-            if (g.kind === 'release') { if (pausedDribble) { pausedDribble = false; meDribble.pause(false); meAnimTree.releaseHold(); meCarry?.runMove('pausin_release'); SoundKit.play('whoosh', { pitch: 1.3, volume: 0.4 }); console.info('[1V1-STICK] release — the explode out of the pause'); } continue; }
+            if (g.kind === 'release') { if (pausedDribble) { pausedDribble = false; meDribble.pause(false); meAnimTree.releaseHold(); meCarry?.runMove('pausin_release');
+              SoundKit.play('whoosh', { pitch: 1.3, volume: 0.4 }); console.info('[1V1-STICK] release — the explode out of the pause'); } continue; }
             if (deadDribble) continue;   // hoops-gather: no dribble move with a dead dribble
             if (g.kind === 'hold') {   // H1 H-03: PAUSIN' — frozen, the ball out; R2 held means you are going, not pausing
-              if (!pausedDribble && !meSlot.intent.sprint) { pausedDribble = true; pausedAt = performance.now() / 1000; meDribble.pause(true); meAnimTree.hold(`bball_pausin_${meCarry?.handAfterMove === 'Left' ? 'left' : 'right'}`, { fadeSec: moveFadeSec(false) }); meCarry?.runMove('pausin');   /* H2b (plan §4.18): its own hold, the ball held out on its path */ console.info("[1V1-STICK] PAUSIN'"); }
+              if (!pausedDribble && !meSlot.intent.sprint) { pausedDribble = true; pausedAt = performance.now() / 1000; meDribble.pause(true);
+                meAnimTree.hold(`bball_pausin_${meCarry?.handAfterMove === 'Left' ? 'left' : 'right'}`, { fadeSec: moveFadeSec(false) }); meCarry?.runMove('pausin');
+                /* H2b (plan §4.18): its own hold, the ball held out on its path */ console.info("[1V1-STICK] PAUSIN'"); }
               continue;
             }
-            const pick0 = stickMoveFor(g, { speed01: drib.speed01, pressured: foeDistS < 2.0 && foeLiveS, crowded: foeDistS < SLIDE_MIN_SPACE_M && foeLiveS, sprint: sprintOk, hand: meCarry?.handAfterMove ?? 'Right', escape: !!meSlot.intent.sprint, brace: !!meSlot.intent.brace, sinceMoveSec: performance.now() / 1000 - lastStickMoveAt });
+            const pick0 = stickMoveFor(g, { speed01: drib.speed01, pressured: foeDistS < 2.0 && foeLiveS, crowded: foeDistS < SLIDE_MIN_SPACE_M && foeLiveS, sprint: sprintOk,
+              hand: meCarry?.handAfterMove ?? 'Right', escape: !!meSlot.intent.sprint, brace: !!meSlot.intent.brace, sinceMoveSec: performance.now() / 1000 - lastStickMoveAt });
             // THE GATE IS THE UPGRADE. The snatchback is a rating-{MOVE_HANDLE.snatch_back} move in HandleSystem and the stick must not
             // hand it to a baseline handle for free — that would undo the one reason a PRQ upgrade is worth paying for. Refused by
             // NAME (locked moves are named, never hidden) and the plain step-back plays instead, which is what the flick is without R2.
@@ -2120,7 +2178,8 @@ export const OneVOneMode: ModeDefinition = (() => {
               // into a cross reads as a combo and the tier is real. It is rated 0 — the gate is what you chain into it.
               // HOOPS MOTION phase 4b: through the renderer — a link with no read (chainOnly), its own clip, no path (the carry bounces through
               // the hop), no impulse (the hop is the controller's)
-              requestMove(meHost(), { move: 'stepback', decide: { kind: 'chainOnly', run: () => { chain = resolveHandleMove('stepback', chain, handle, { present: false, closing: false, set: true, within: false }, roll, MOVES_UNLOCKED_GATE).chain; } }, clip: 'bball_stepback_gather', fadeSec: moveFadeSec(sprintOk), speedRatio: 1, path: false });
+              requestMove(meHost(), { move: 'stepback', decide: { kind: 'chainOnly', run: () => { chain = resolveHandleMove('stepback', chain, handle, { present: false, closing: false, set: true,
+                within: false }, roll, MOVES_UNLOCKED_GATE).chain; } }, clip: 'bball_stepback_gather', fadeSec: moveFadeSec(sprintOk), speedRatio: 1, path: false });
               console.info(`[1V1-HANDLE] link stepback (chain ${chain.length}, handle ${handle})`);
               const toRimS = RIM_FLOOR.subtract(me.root.position); toRimS.y = 0;
               meDribble.stepBack(toRimS.x, toRimS.z, sprintOk); stepbackWindow = STEPBACK_WINDOW_SEC;
@@ -2142,13 +2201,16 @@ export const OneVOneMode: ModeDefinition = (() => {
               const snr = requestMove(meHost(), {
                 move: 'snatch_back', fadeSec: moveFadeSec(sprintOk), speedRatio: 1,   // H2b (plan §4.13): its own v2 clip (MOVE_CLIP), not the step-back's gather
                 decide: { kind: 'custom', run: () => {
-                  const sno = resolveHandleMove('snatch_back', chain, handle, { present: foeStunSec <= 0 && !foeFloored, closing: foeVelLast.length() > 1.4, set: false, within: distXZ(me.root.position, foe.root.position) < SHAKE_RANGE, man: foeManRead(null) }, roll, MOVES_UNLOCKED_GATE);   // hoops-p09: a step back off the man beats him when he is coming at you
+                  // hoops-p09: a step back off the man beats him when he is coming at you
+                  const sno = resolveHandleMove('snatch_back', chain, handle, { present: foeStunSec <= 0 && !foeFloored, closing: foeVelLast.length() > 1.4, set: false,
+                    within: distXZ(me.root.position, foe.root.position) < SHAKE_RANGE, man: foeManRead(null) }, roll, MOVES_UNLOCKED_GATE);
                   chain = sno.chain;
                   console.info(`[1V1-HANDLE] move snatch_back (chain ${chain.length}, handle ${handle}, ${sno.tier})`);
                   reactToBreak(ctx, sno, pick.side ?? 'right');
                 } },
               });
-              console.info(`[1V1-HANDLE] snatch_back → ${snr.clip ?? 'no clip'} ball ${snr.startHand}→${snr.endHand}`);   // H2b: the clip that really played (it named bball_snatch_back, a clip the move did not play)
+              // H2b: the clip that really played (it named bball_snatch_back, a clip the move did not play)
+              console.info(`[1V1-HANDLE] snatch_back → ${snr.clip ?? 'no clip'} ball ${snr.startHand}→${snr.endHand}`);
               // THE SNATCHBACK (2K: step-back with R2, steezo's staple): the hop off the rim AND the ball to the other hand
               // in the same beat — the cross is what makes it an escape rather than a set-up for the jumper
               const toRimS = RIM_FLOOR.subtract(me.root.position); toRimS.y = 0;
@@ -2157,7 +2219,8 @@ export const OneVOneMode: ModeDefinition = (() => {
               continue;
             }
             if (pick.move === 'spin') {
-              if (chainBeforeFlick && performance.now() / 1000 - flickAt < FLICK_RETRACT_SEC) { chain = chainBeforeFlick; console.info(`[1V1-HANDLE] retract ${flickMove} — the rotation's entry flick`); }
+              if (chainBeforeFlick && performance.now() / 1000 - flickAt < FLICK_RETRACT_SEC) { chain = chainBeforeFlick;
+                console.info(`[1V1-HANDLE] retract ${flickMove} — the rotation's entry flick`); }
               chainBeforeFlick = null;
               if (spinCooldown <= 0) startSpin(ctx, foeStunSec > 0 ? null : foe.root.position, pick.side ?? undefined); continue;
             }
@@ -2174,17 +2237,20 @@ export const OneVOneMode: ModeDefinition = (() => {
                 later(260, () => {
                   if (!(carrying) || shooting || dunking || spin || finish) return;
                   if (pausinWanted({ sprint: true, dist: distXZ(me.root.position, RIM_FLOOR), speed: meDribble.vel.length(), turbo01: Math.max(turbo.t01, 0.1) })) { console.info("[1V1-STICK] PAUSIN' — the spin thrown into the takeoff"); startDunk(ctx, distXZ(me.root.position, foe.root.position) < 2.2 && foeStunSec === 0 && !foeFloored ? 'poster' : 'dunk', PAUSIN_DUNK); }
-                  else { meDribble.momentumBtb(sideD, true); later(180, () => { if ((carrying) && !spin && !shooting && !dunking) { spinCooldown = 0; startSpin(ctx, foeStunSec > 0 ? null : foe.root.position, sideD); } }); }
+                  else { meDribble.momentumBtb(sideD, true); later(180, () => { if ((carrying) && !spin && !shooting && !dunking) { spinCooldown = 0;
+                    startSpin(ctx, foeStunSec > 0 ? null : foe.root.position, sideD); } }); }
                 });
                 continue;
               }
-              meDribble.momentumBtb(pick.side ?? 'right', sprintOk); const sideS = pick.side ?? undefined; later(180, () => { if (carrying && !spin && !shooting && !dunking) { spinCooldown = 0; startSpin(ctx, foeStunSec > 0 ? null : foe.root.position, sideS); } }); }
+              meDribble.momentumBtb(pick.side ?? 'right', sprintOk); const sideS = pick.side ?? undefined; later(180, () => { if (carrying && !spin && !shooting && !dunking) { spinCooldown = 0;
+                startSpin(ctx, foeStunSec > 0 ? null : foe.root.position, sideS); } }); }
             if (g.kind === 'flick') { chainBeforeFlick = chain; flickAt = performance.now() / 1000; flickMove = pick.move; }
             if (pick.move === 'btb_slide') {   // H2 THE BTB SLIDE (owner 2026-10-16): the behind-the-back's decision and chain, its own clip and hop
               if (doMove(ctx, 'behind_back', pick.side ?? undefined, false, undefined, 'slide')) { SoundKit.play('whoosh', { pitch: 1.2, volume: 0.4 }); ctx.feel?.impact?.(0.1); }
               continue;
             }
-            if (doMove(ctx, pick.move, pick.side ?? undefined)) {SoundKit.play('whoosh', { pitch: pick.move === 'momentum_cross' ? 1.45 : 1.3, volume: 0.4 }); ctx.feel?.impact?.(0.1); }   // H1: no whoosh for a refused move
+            // H1: no whoosh for a refused move
+            if (doMove(ctx, pick.move, pick.side ?? undefined)) {SoundKit.play('whoosh', { pitch: pick.move === 'momentum_cross' ? 1.45 : 1.3, volume: 0.4 }); ctx.feel?.impact?.(0.1); }
           }
           stickGestures = [];
         } else if (stickGestures.length) {
@@ -2260,7 +2326,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         const foeReacting = !!foeReact && !foeFloored;
         // lane/ai-defender: beaten, he sprints his recovery path with a burst (hoops.aiRecoverBurstX; his own legs, the mover's limits)
         if (foeBrain?.recoveryKind && !dummyFoe) foeMover.speedScale = aiRecoverBurstX() * evoC.speedK('foe') * evoC.slideK('foe');
-        if ((foeBrain?.recoveryKind ?? null) !== lastRecoverKind) { lastRecoverKind = foeBrain?.recoveryKind ?? null; if (lastRecoverKind) console.info(`[1V1-DEF] recover ${lastRecoverKind} at ${distXZ(foe.root.position, me.root.position).toFixed(2)} m`); }
+        if ((foeBrain?.recoveryKind ?? null) !== lastRecoverKind) { lastRecoverKind = foeBrain?.recoveryKind ?? null;
+          if (lastRecoverKind) console.info(`[1V1-DEF] recover ${lastRecoverKind} at ${distXZ(foe.root.position, me.root.position).toFixed(2)} m`); }
         if (foeStunSec > 0 && !foeReacting) foeMover.stop(); else observeFoe(ctx, dt);   // (the physics step and the contacts moved him last frame: he carries the speed he really had)
         const foeMove = foeReacting ? foeMover.track(dt, reactionWish(foeReact!)) : foeMover.stepIntent(dt, foeStunSec > 0 ? { moveX: 0, moveY: 0 } : foeIntent);
         const foeVel = _foeVel.copyFrom(foeMove.vel);   // IMPROVE (2026-10-06) #15: a kept copy (nothing below calls the mover again this frame)
@@ -2291,12 +2358,17 @@ export const OneVOneMode: ModeDefinition = (() => {
           speed01: Math.min(1, foeVel.length() / 3.6), crossover: false, nearestDefender: Infinity,
           hasBall: false, shooting: false, dunking: false, driving: false,
           defending: true, bracing: !!foeBrain?.boxing, staggered: false, slideDir: slideDirFor(foe.root.rotation.y, foeVel),   // O2: the seal stance while boxing
-          retreat: retreatFor(foe.root.position, foeVel, me.root.position), closeout: (foeBrain?.job === 'closeout' && distXZ(foe.root.position, me.root.position) < 2.4) || closeoutFor(foe.root.position, foeVel, me.root.position, Math.min(1, foeVel.length() / 3.6)),   // H2c: the chop wherever he runs the last 2.6 m at me
-          defendRun: defendRunFor(foe.root.rotation.y, foeVel, foeAnimTree.state), approach: approachFor(foe.root.position, foeVel, me.root.position, foeAnimTree.state),   // H2c: the crossover step; the sprint at me before the chop
+          retreat: retreatFor(foe.root.position, foeVel, me.root.position), closeout: (foeBrain?.job === 'closeout' && distXZ(foe.root.position, me.root.position) < 2.4) ||
+            closeoutFor(foe.root.position, foeVel, me.root.position, Math.min(1, foeVel.length() / 3.6)),   // H2c: the chop wherever he runs the last 2.6 m at me
+          // H2c: the crossover step; the sprint at me before the chop
+          defendRun: defendRunFor(foe.root.rotation.y, foeVel, foeAnimTree.state), approach: approachFor(foe.root.position, foeVel, me.root.position, foeAnimTree.state),
           intense: foeBrain?.job === 'onball' && distXZ(foe.root.position, me.root.position) < 2.0,   // DEFENSE-LOOK
-          ...(stepRouteOn() ? { travelOffRad: travelOff(foe.root.rotation.y, foeVel) } : {}),   // hoops-step-route: the rival's travel against his chest, for the defence route (knob off: not passed, as before)
+          // hoops-step-route: the rival's travel against his chest, for the defence route (knob off: not passed, as before)
+          ...(stepRouteOn() ? { travelOffRad: travelOff(foe.root.rotation.y, foeVel) } : {}),
         });
-        if (process.env.NODE_ENV === 'development') { const st = foeAnimTree.state ?? ''; if (st !== lastFoeStepState && (H2C_STEP_STATES.has(st) || H2C_STEP_STATES.has(lastFoeStepState))) console.info(`[1V1-DEF] rival steps ${lastFoeStepState || '-'} → ${st} at ${foeVel.length().toFixed(1)} m/s`); lastFoeStepState = st; }   // H2c: the lab reads the crossover step / the sprint / the chop
+        // H2c: the lab reads the crossover step / the sprint / the chop
+        if (process.env.NODE_ENV === 'development') { const st = foeAnimTree.state ?? ''; if (st !== lastFoeStepState && (H2C_STEP_STATES.has(st) ||
+          H2C_STEP_STATES.has(lastFoeStepState))) console.info(`[1V1-DEF] rival steps ${lastFoeStepState || '-'} → ${st} at ${foeVel.length().toFixed(1)} m/s`); lastFoeStepState = st; }
         // same standoff fix as the defensive poke: bodies rest ~1.1m apart
         // HOOPS-MOVE-KIT-B: a SEALED post man cannot be poked from behind — the body is between him and the ball, which is
         // what the seal is for (the ball is held out on the ball side). Front the post (get on my chest side) and the poke
@@ -2353,7 +2425,10 @@ export const OneVOneMode: ModeDefinition = (() => {
 
         // shot start — drive context first: a hot drive DUNKS instead of metering
         if (stickShot && !stickShot.started) {   // POST HOOK: the shimmy beat before the hook; a tap let go before the shot is nothing
-          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; meAnimTree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 }); SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23): its own 0.22 s sell, not the hesi at 1.5× */ if (foeStunSec === 0 && !foeFloored && distXZ(me.root.position, foe.root.position) < 2.0 && roll() < 0.45) { foeStunSec = 0.4; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — BIT!', 600); micBite(); } }   // THE MIC: the bite
+          // THE MIC: the bite
+          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; meAnimTree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 });
+            SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23): its own 0.22 s sell, not the hesi at 1.5× */ if (foeStunSec === 0 && !foeFloored && distXZ(me.root.position,
+            foe.root.position) < 2.0 && roll() < 0.45) { foeStunSec = 0.4; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — BIT!', 600); micBite(); } }
           shimmyLeft = Math.max(0, shimmyLeft - dt);
           if (Math.hypot(postStick.x, postStick.y) < 0.35 && shimmyLeft <= 0) stickShot = null;
         }
@@ -2368,7 +2443,8 @@ export const OneVOneMode: ModeDefinition = (() => {
           if (edge && carrying && !dunking && !posting && makeBeatToken !== possessionToken && hopOnDoubleTap(tapRead())) {
             if (finish) { meFootClamper.reset(); finish = null; contact?.setAirborne('me', false); me.root.position.y = 0; }
             gather = null; shooting = false; tapRelease = null;   // the held release is the hop's now: the second press is its meter
-            if (startFootwork(ctx, mx, my, foeFloored ? null : foe.root.position, { hopVel: squeezeVel.clone() })) { squeezeAt = -1; hopRelease = 'armed'; console.info('[1V1-MOVE] hop step on the double tap'); }
+            if (startFootwork(ctx, mx, my, foeFloored ? null : foe.root.position, { hopVel: squeezeVel.clone() })) { squeezeAt = -1; hopRelease = 'armed';
+              console.info('[1V1-MOVE] hop step on the double tap'); }
           }
         }
         if (whistle.dead) shotBuffer.clear();   // lane/rig-bar-whistle: no shot and no dunk starts, and no press waits for the next possession
@@ -2383,7 +2459,8 @@ export const OneVOneMode: ModeDefinition = (() => {
           // HOOPS-MOVE-KIT-B M4/M5: with my back to the basket the squeeze is the POST's own shot — the stick pulled off
           // the rim asks for the FADEAWAY, anything else is the JUMP HOOK. (A sealed body is never fast enough to dunk.)
           const toRimNow = RIM_FLOOR.subtract(me.root.position); toRimNow.y = 0; toRimNow.normalize();
-          const post: PostShot = posting ? (stickShot ? 'hook' : stickBack01(mx, -my, toRimNow) >= POST_FADE_STICK_MIN ? 'fade' : 'hook') : 'none';   // POST HOOK: the stick up-side is the hook, always
+          // POST HOOK: the stick up-side is the hook, always
+          const post: PostShot = posting ? (stickShot ? 'hook' : stickBack01(mx, -my, toRimNow) >= POST_FADE_STICK_MIN ? 'fade' : 'hook') : 'none';
           // THE DUNK IS THE SPRINT FINISH, AND THE LAYUP IS THE ONE OFF THE GAS — which is what this gate was always
           // meant to say and did not. It was handed `turbo.t01`, the TANK, so "attacking the rim with turbo" was
           // satisfied by anyone who simply had fuel: at DUNK_MIN_TURBO 0.25 a player who has never once pressed sprint
@@ -2415,13 +2492,15 @@ export const OneVOneMode: ModeDefinition = (() => {
             let contest = contestLevel(me.root.position, defenderPos);
             shotContest = contest;
             currentShot = classifyShot(me.root.position, meDribble.vel, RIM, contest, posting ? post : faceUpRead(defenderPos));
-            if (stepbackWindow > 0) currentShot = { style: 'jumper', label: 'STEP-BACK', pctMod: 0.92, drift: 'none' };   // the step-back dribble's squeeze is the step-back jumper, wherever the hop landed
+            // the step-back dribble's squeeze is the step-back jumper, wherever the hop landed
+            if (stepbackWindow > 0) currentShot = { style: 'jumper', label: 'STEP-BACK', pctMod: 0.92, drift: 'none' };
             // lane/game-shots: THE PICK — the situation names the shot (a runner, a face-up fade, the layup by its angle, the hand away
             // from him); hoops.shotSelectOn 0 = classifyShot's pick exactly
             let pickHand: ShotSide | undefined;
             if (!posting && !stickShot && shotSelectOn()) {
               const toRimG = RIM_FLOOR.subtract(me.root.position); toRimG.y = 0; toRimG.normalize();
-              const gk = currentShot.style === 'jumper' ? planGather(meDribble.vel, me.root.position, RIM_FLOOR, contest, Math.max(stickBack01(mx, -my, toRimG), stepbackWindow > 0 ? 1 : 0)).kind : null;
+              const gk = currentShot.style === 'jumper' ? planGather(meDribble.vel, me.root.position, RIM_FLOOR, contest, Math.max(stickBack01(mx, -my, toRimG),
+                stepbackWindow > 0 ? 1 : 0)).kind : null;
               const ch = selectShot(shotSituation(defenderPos, contest, mx, my), currentShot, gk === 'stepback' || gk === 'pullup' || gk === 'set' ? gk : null);
               if (ch.pick !== 'today') { currentShot = ch.shot; pickHand = ch.hand; console.info(`[1V1-SHOT] pick ${ch.pick} ${ch.shot.label}${ch.hand ? ' ' + ch.hand : ''} (${ch.why})`); }
             }
@@ -2456,20 +2535,24 @@ export const OneVOneMode: ModeDefinition = (() => {
           // the double-tapped hop (owner 2026-10-16, decisions 17-19): its second press up DURING the hop is a tap — that button-up is no
           // pump and no early release; the finish releases itself, untimed ('held'), at its own release key (the green centre). Held past
           // the hop, the player times it on the meter as ever
-          if (meSlot.intent.action && hopRelease === 'armed') { hopRelease = hopReleaseOnButtonUp(hopRelease, gather?.plan.kind === 'hop'); if (hopRelease === 'auto') console.info('[1V1-MOVE] hop tapped: the finish releases itself'); }
+          if (meSlot.intent.action && hopRelease === 'armed') { hopRelease = hopReleaseOnButtonUp(hopRelease, gather?.plan.kind === 'hop');
+            if (hopRelease === 'auto') console.info('[1V1-MOVE] hop tapped: the finish releases itself'); }
           if (hopRelease === 'auto') { if (hopAutoReleaseNow(hopRelease, t, shotMeter.greenCenter01)) { hopRelease = null; shotMeter.release(); meter3d?.end(HOP_AUTO_QUALITY); stickShot = null; releaseJumper(ctx, HOP_AUTO_QUALITY); console.info(`[1V1-MOVE] hop finish released itself at t ${t.toFixed(2)} (untimed)`); } }
           // H2e: a double tap's FIRST release is held while a second press could still make the hop (core/FinishFootwork), then sent as taken
-          else if (meSlot.intent.action && !tapRelease && !posting && tapReleaseHeld(tapRead())) { tapRelease = pumpNow ? 'pump' : meterRelease(); console.info('[1V1-MOVE] tap release held for the double tap'); }
+          else if (meSlot.intent.action && !tapRelease && !posting && tapReleaseHeld(tapRead())) { tapRelease = pumpNow ? 'pump' : meterRelease();
+            console.info('[1V1-MOVE] tap release held for the double tap'); }
           else if (tapRelease) { if (!tapReleaseHeld(tapRead())) { const r = tapRelease; tapRelease = null; if (r === 'pump') doPump(); else { stickShot = null; releaseJumper(ctx, r); } } }
           else if (meSlot.intent.action && pumpNow) doPump();
-          else if (meSlot.intent.action || t >= 1 || (stickShot?.started && Math.hypot(postStick.x, postStick.y) < 0.35)) { stickShot = null; releaseJumper(ctx, meterRelease()); }   // POST HOOK: the stick let go = the release
+          // POST HOOK: the stick let go = the release
+          else if (meSlot.intent.action || t >= 1 || (stickShot?.started && Math.hypot(postStick.x, postStick.y) < 0.35)) { stickShot = null; releaseJumper(ctx, meterRelease()); }
         }
         pumpWindow = Math.max(0, pumpWindow - dt);
         if (deadDribble && (!carrying || possession !== 'mine')) endDeadDribble();
         if (dunkGather) {   // hoops-gather: the gather is in (or it waited its longest): plant and go up
           dunkGather.t += dt;
           if (!carrying || possession !== 'mine') dunkGather = null;
-          else if (dunkGatherDone(!!meCarry?.pickingUp, dunkGather.t)) { const g = dunkGather; dunkGather = null; meCarry?.settlePickUp(); console.info(`[1V1-MOVE] dunk gather in: up ${Math.round(g.t * 1000)} ms after the press`); startDunk(ctx, g.kind); }
+          else if (dunkGatherDone(!!meCarry?.pickingUp, dunkGather.t)) { const g = dunkGather; dunkGather = null; meCarry?.settlePickUp();
+            console.info(`[1V1-MOVE] dunk gather in: up ${Math.round(g.t * 1000)} ms after the press`); startDunk(ctx, g.kind); }
         }
 
         // …but NOT while you are in the air on a dunk: the right stick is the TRICK stick then, and a flick that
@@ -2483,7 +2566,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // ── Phase 4: contact events (fouls/hard contact) from Havok ──
       if (contact?.isReady) {
         for (const c of contact.drainContacts()) {
-          if (process.env.NODE_ENV === 'development') { devContacts.push({ t: performance.now(), severity: c.severity, closing: c.closingSpeed, attacker: c.attacker, victim: c.victim, attackerSpeed: c.attackerSpeed }); if (devContacts.length > 40) devContacts.shift(); }
+          if (process.env.NODE_ENV === 'development') { devContacts.push({ t: performance.now(), severity: c.severity, closing: c.closingSpeed, attacker: c.attacker, victim: c.victim,
+            attackerSpeed: c.attackerSpeed }); if (devContacts.length > 40) devContacts.shift(); }
           if (c.severity === 'foul' && whistle.scored) hardHit(ctx, c.attacker, c.victim, c.closingSpeed);   // lane/rig-bar-dead: a basket ends the play: the bodies still meet, nobody whistles
           else if (c.severity === 'foul') {
             // A SCRAMBLE IS NOT A POSSESSION. Every branch below asks whose ball it is, so a foul-speed collision
@@ -2529,8 +2613,10 @@ export const OneVOneMode: ModeDefinition = (() => {
               // the flight observer still flying the body): a make is an AND-ONE, a miss is the ball back
               // FOULED IN THE AIR. Which call this IS depends on whether it goes in, so the ref is asked when the
               // attempt resolves (the and-one below) — this is the whistle and the flag, not the ruling.
-              if (!finishFoul) { finishFoul = true; SoundKit.play('whistle'); bannerFlash(ctx, rule('shooting_foul').call, 400); console.info(`[1V1-REF] foul in the air (${c.closingSpeed.toFixed(1)} m/s) — and-one pending on the attempt`); }
-            } else if (possession === 'mine' && !shooting && !dunking && !finish && carrying && c.attacker === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED && foeVelLast.length() < 1.0 && foeStunSec === 0 && !whistle.dead) {
+              if (!finishFoul) { finishFoul = true; SoundKit.play('whistle'); bannerFlash(ctx, rule('shooting_foul').call, 400);
+                console.info(`[1V1-REF] foul in the air (${c.closingSpeed.toFixed(1)} m/s) — and-one pending on the attempt`); }
+            } else if (possession === 'mine' && !shooting && !dunking && !finish && carrying && c.attacker === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED && foeVelLast.length() < 1.0 &&
+              foeStunSec === 0 && !whistle.dead) {
               // HOOPS-MOVE-KIT-A M2: a sprint THROUGH a set defender is a CHARGE (a foul-speed contact on offense was never
               // read — the handler ran through bodies for free); a moving defender who gets hit is just beaten (below)
               SoundKit.play('whistle');
@@ -2559,7 +2645,8 @@ export const OneVOneMode: ModeDefinition = (() => {
               bannerFlash(ctx, `${call.banner} — ${call.ball === 'me' ? 'BALL BACK' : 'THEIR BALL'}`, 1000);
               micWhistle();   // THE MIC
               console.info(`[1V1-REF] ${call.id} → ${call.ball} (${call.shots} shots in the book)`);
-              ftAfter(call, isThree(me.root.position, RIM), () => { if (call.ball === 'me') resetPositions(); else startDefense(ctx, 'THEIR BALL — DEFEND!'); });   // hoops-shot-content: the line first
+              // hoops-shot-content: the line first
+              ftAfter(call, isThree(me.root.position, RIM), () => { if (call.ball === 'me') resetPositions(); else startDefense(ctx, 'THEIR BALL — DEFEND!'); });
             } else if (possession === 'defense' && defPhase !== 'over' && c.attacker === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED) {
               // I ran through them: their ball again, checked up
               SoundKit.play('whistle');
@@ -2587,7 +2674,8 @@ export const OneVOneMode: ModeDefinition = (() => {
           // the AI's on my possession (a set defender I bump strips on his roll)
           if (c.severity !== 'bump') {
             if (possession === 'mine' && carrying) meBumpAge = 0;   // #273 T-A: a contact on my carrier exposes the ball to the AI reach
-            if (possession === 'defense' && (defPhase === 'check' || defPhase === 'drive') && myBumpOpens(c.attacker === 'foe')) bumpAge = 0;   // hoops-play: he ran into me (knob hoops.myStripHandOn; off = any contact)
+            // hoops-play: he ran into me (knob hoops.myStripHandOn; off = any contact)
+            if (possession === 'defense' && (defPhase === 'check' || defPhase === 'drive') && myBumpOpens(c.attacker === 'foe')) bumpAge = 0;
             else if (c.severity === 'hard' && possession === 'mine' && carrying && !shooting && !dunking && !finish && !gather && foeStunSec === 0 && !foeFloored
               && c.attacker === 'me' && c.attackerSpeed >= 4.0 && performance.now() - lastBumpStripAt > bumpStripCooldown) {
               lastBumpStripAt = performance.now();   // I barrelled into him: one roll per collision, never on a defender bumping ME
@@ -2655,9 +2743,11 @@ export const OneVOneMode: ModeDefinition = (() => {
           speed01: drib.speed01, crossover: false, nearestDefender: Infinity,
           hasBall: false, shooting: false, dunking: false, driving: false,
           defending: true, bracing: intent.brace ?? false, staggered: false, slideDir: slideDirFor(defYaw, meDribble.vel),
-          retreat: retreatFor(me.root.position, meDribble.vel, foe.root.position), closeout: closeoutFor(me.root.position, meDribble.vel, foe.root.position, drib.speed01), intense: sitting,   // DEFENSE-LOOK
+          // DEFENSE-LOOK
+          retreat: retreatFor(me.root.position, meDribble.vel, foe.root.position), closeout: closeoutFor(me.root.position, meDribble.vel, foe.root.position, drib.speed01), intense: sitting,
           defendRun: defendRunFor(defYaw, meDribble.vel, meAnimTree.state), approach: approachFor(me.root.position, meDribble.vel, foe.root.position, meAnimTree.state),   // H2c
-          travelOffRad: travelOff(defYaw, meDribble.vel), airborne: myJumpAge !== Infinity,   // hoops-p05: the hip steer's travel; the stepping legs under a reach stand down in a block jump's flight (a defending tree never reads travelOffRad for its clip)
+          // hoops-p05: the hip steer's travel; the stepping legs under a reach stand down in a block jump's flight (a defending tree never reads travelOffRad for its clip)
+          travelOffRad: travelOff(defYaw, meDribble.vel), airborne: myJumpAge !== Infinity,
         });
         const dist = Vector3.Distance(me.root.position, foe.root.position);
         // D3: X HELD = the grounded hand-up (verticality) — a hold the tree never interrupts; re-held after a reach beat
@@ -2708,7 +2798,8 @@ export const OneVOneMode: ModeDefinition = (() => {
                                            // were looking at a vector only ever written while I had the ball, so a
                                            // driver measured 0.0 m/s all the way to the rim (probe: driver peak 0.0).
           // a driver faces the rim through a sidestep (a crossover, not a run sideways); a blow-by runs its line
-          face(foe.root, dec.backToRim ? Math.atan2(foe.root.position.x - RIM.x, foe.root.position.z - RIM.z) : dec.phase === 'blowby' && sp > 0.5 ? Math.atan2(dec.wish.x, dec.wish.z) : Math.atan2(RIM.x - foe.root.position.x, RIM.z - foe.root.position.z));   // hoops-p03: the post-up backs him down
+          face(foe.root, dec.backToRim ? Math.atan2(foe.root.position.x - RIM.x, foe.root.position.z - RIM.z) : dec.phase === 'blowby' && sp > 0.5 ? Math.atan2(dec.wish.x,
+            dec.wish.z) : Math.atan2(RIM.x - foe.root.position.x, RIM.z - foe.root.position.z));   // hoops-p03: the post-up backs him down
           // the gather / step-back are mode-owned beats — the tree's loop choice must not race them (a 'protect'
           // stance played on the gather's first frame popped the hand 0.45 m)
           if (dec.action) rivalKitBeat(dec.action, dec.moveSide ?? null);   // hoops-p03: the kit's move (its clip) and the action's log line
@@ -2721,7 +2812,8 @@ export const OneVOneMode: ModeDefinition = (() => {
             travelOffRad: travelOff(foe.root.rotation.y, foeW),
             ballHand: foeCarry?.hand === 'Left' ? 'left' : 'right',   // HOOPS MOTION phase 4b: his loops in his ball hand
           });
-          if (dec.phase === 'stepback' && !stepbackShown) { stepbackShown = true; foeAnimTree.beat('bball_stepback_rival', { fadeSec: 0.08 }); }   // H2c (plan §4.21): his own 0.30 s step-back (it played the hesi)
+          // H2c (plan §4.21): his own 0.30 s step-back (it played the hesi)
+          if (dec.phase === 'stepback' && !stepbackShown) { stepbackShown = true; foeAnimTree.beat('bball_stepback_rival', { fadeSec: 0.08 }); }
           if (dec.crossover) {
             // the ball SWITCHES hands — the read. A same-hand shuffle (dec.step without a crossover) keeps the dribble loop.
             // HOOPS MOTION phase 4c: HIS crossover keeps the CAPTURE (06_13) it played through opponentMotion's swap until 4f routes him through
@@ -2758,8 +2850,10 @@ export const OneVOneMode: ModeDefinition = (() => {
               // hoops-p04: a JUMPER's gather plays the shot itself, paced so its release key lands on the release (hoops/releaseTiming) — it
               // held the dunk's charge gather and started the jumpshot AT the release, so the ball left at the clip's first frame, arms down
               const plan = dec.shotPlan ?? (distXZ(foe.root.position, RIM_FLOOR) < 2.2 ? 'layup' : 'jumper');
-              const pace = plan === 'jumper' ? (dec.look === 'floater' ? finishPace('floater', GATHER_SEC) : dec.look === 'fade' ? finishPace('fadeaway', GATHER_SEC) : jumperPace(foe.animator, GATHER_SEC)) : null;
-              if (pace) { riseShown = true; foeAnimTree.beat(dec.look === 'floater' ? 'bball_floater' : dec.look === 'fade' ? 'bball_fadeaway' : 'jumpshot', { fadeSec: 0.08, holdEnd: true, speedRatio: pace.speedRatio, from01: pace.from01 }); }
+              const pace = plan === 'jumper' ? (dec.look === 'floater' ? finishPace('floater', GATHER_SEC) : dec.look === 'fade' ? finishPace('fadeaway', GATHER_SEC) : jumperPace(foe.animator,
+                GATHER_SEC)) : null;
+              if (pace) { riseShown = true; foeAnimTree.beat(dec.look === 'floater' ? 'bball_floater' : dec.look === 'fade' ? 'bball_fadeaway' : 'jumpshot', { fadeSec: 0.08, holdEnd: true,
+                speedRatio: pace.speedRatio, from01: pace.from01 }); }
               else if (distXZ(foe.root.position, RIM_FLOOR) < 2.2) foeAnimTree.beat('bball_layup_gather');
               else foeAnimTree.hold(SPORT_CLIP.dunkChargeGather, { fadeSec: 0.08 });
               SoundKit.play('whoosh', { pitch: 0.9, volume: 0.25 });
@@ -2777,7 +2871,9 @@ export const OneVOneMode: ModeDefinition = (() => {
             const exposure = bumpExposure(dec.exposure, bumpAge);
             // hoops-play: and my hand can get to his ball — the AI's own strip rule (hoops/steals myStripHandOk; knob hoops.myStripHandOn, 0 = the read alone)
             const handOk = myStripHandOk(me.root.position, foe.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC);
-            { const hr = aiStripLands(me.root.position, foe.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC); console.info(`[1V1-DEF] my poke: phase ${dec.phase} exposure ${dec.exposure.toFixed(2)} bumpAge ${bumpAge === Infinity ? 'none' : bumpAge.toFixed(2)} dist ${dist.toFixed(2)} hand reach ${hr.reach.toFixed(2)} clear ${hr.clear.toFixed(2)} ball y ${hr.ballY.toFixed(2)} → ${hr.lands ? 'on the ball' : 'no hand'}${handOk ? '' : ' (refused)'}`); }   // hoops-play: the rig reads every poke
+            { const hr = aiStripLands(me.root.position, foe.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC);
+              console.info(`[1V1-DEF] my poke: phase ${dec.phase} exposure ${dec.exposure.toFixed(2)} bumpAge ${bumpAge === Infinity ? 'none' : bumpAge.toFixed(2)} dist ${dist.toFixed(2)} hand reach ${hr.reach.toFixed(2)} clear ${hr.clear.toFixed(2)} ball y ${hr.ballY.toFixed(2)} → ${hr.lands ? 'on the ball' : 'no hand'}${handOk ? '' : ' (refused)'}`);
+              }   // hoops-play: the rig reads every poke
             if (dist < ratedStealRange(STEAL_RANGE, rated.tuning) * evoC.pokeK('me') && (dec.exposure >= STEAL_EXPOSURE_MIN || exposure >= STEAL_EXPOSURE_MIN) && dec.phase !== 'gather' && dec.phase !== 'check' && handOk) {
               const onBump = bumpAge <= 0.4 && dec.exposure < STEAL_EXPOSURE_MIN;
               SoundKit.play('impact', { pitch: 1.3, volume: 0.4 });
@@ -2816,7 +2912,8 @@ export const OneVOneMode: ModeDefinition = (() => {
             bannerFlash(ctx, 'REACH — THEY GO BY', 700);
           }
 
-          if (dec.shot === 'dunk') foeDunk(ctx); else if (dec.shot) releaseRival(ctx, dec.shot, dec.look ?? null);   // D1: the beaten lane is a DUNK — swat it   // hoops-p03: a floater / hook / fade looks like one
+          // D1: the beaten lane is a DUNK — swat it   // hoops-p03: a floater / hook / fade looks like one
+          if (dec.shot === 'dunk') foeDunk(ctx); else if (dec.shot) releaseRival(ctx, dec.shot, dec.look ?? null);
         } else if (defPhase === 'shot') {
           // the shot is up: the rival crashes the board when the ball is loose, else holds the follow-through / a stance
           const wish = new Vector3(0, 0, 0);
@@ -2909,11 +3006,13 @@ export const OneVOneMode: ModeDefinition = (() => {
       Object.assign(meBio, {
         role: possession === 'mine' ? 'offense' : 'defense', hasBall: possession === 'mine' && carrying, speed01: meSpeed01,
         nearestDefender: foeStunSec > 0 ? Infinity : foeDist, shot: meShotWin, flight: dunkFlight, landed: meLandSec > 0, celebrate: meCelebrateSec > 0,
-        reaching: meAnimTree.held === 'bball_steal_reach' || meAnimTree.held === 'bball_block_reach' || meHandUp, staggered: meStunSec > 0 && !meFloored && possession === 'defense', floored: meFloored,
+        reaching: meAnimTree.held === 'bball_steal_reach' || meAnimTree.held === 'bball_block_reach' || meHandUp, staggered: meStunSec > 0 && !meFloored && possession === 'defense',
+          floored: meFloored,
         posting, spinning: !!spin,   // HOOPS-MOVE-KIT-B: the seal turns the chest AWAY from the rim; the pivot owns it through the turn
         hesi: meDribble.hanging,     // H2b (plan §4.8): the hitch's posture through the hang
       } satisfies HoopsPostureInput);
-      meRest.step({ bio: meBio, self: me.root.position, ball: ballWorld(), rim: RIM, defender: foeStunSec > 0 || foeFloored ? null : foe.root.position, carry: meCarry, dt });   // lane/h3-handler (#312 port)
+      // lane/h3-handler (#312 port)
+      meRest.step({ bio: meBio, self: me.root.position, ball: ballWorld(), rim: RIM, defender: foeStunSec > 0 || foeFloored ? null : foe.root.position, carry: meCarry, dt });
       Object.assign(foeBio, {
         role: possession === 'mine' ? 'defense' : 'offense', hasBall: possession === 'defense' && defPhase !== 'shot' && defPhase !== 'over' && !loose, speed01: foeSpeed01,
         nearestDefender: possession === 'defense' ? foeDist : Infinity, shot: foeShotWin, flight: foeDunkFlight, landed: false, celebrate: false,
@@ -3047,7 +3146,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (action === 'post_up') { foeAnimTree.hold('bball_post_up', { fadeSec: 0.12 }); return; }
     const mv = (KIT_RENDER as Readonly<Record<string, string | null>>)[action as KitMove] ?? null;
     if (!mv || mv === 'crossover') return;   // the crossover keeps its own render (dec.crossover, above)
-    requestMove(foeHost(), { move: mv as 'hesi', hint: side ?? undefined, decide: { kind: 'none' }, clip: mv === 'spin' ? 'bball_spin' : undefined, fadeSec: 0.12, speedRatio: 1, path: mv === 'behind_back' ? undefined : false });
+    requestMove(foeHost(), { move: mv as 'hesi', hint: side ?? undefined, decide: { kind: 'none' }, clip: mv === 'spin' ? 'bball_spin' : undefined, fadeSec: 0.12, speedRatio: 1,
+      path: mv === 'behind_back' ? undefined : false });
   }
   function releaseRival(ctx: ModeContext, style: 'layup' | 'jumper', look: RivalShotLook = null): void {
     defPhase = 'shot'; gatherShown = false;
@@ -3057,7 +3157,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     // a jumper rises out of the gather hold; a layup leaves the hand at the top of the layup gather beat, which plays out
     // (a jumpshot cut in over it popped the hand 0.37 m)
     if (style === 'jumper' && riseShown) { riseShown = false; foeAnimTree.beat('bball_follow_through', { fadeSec: 0.2 }); }   // hoops-p04: the rise played from the gather; this is the release
-    else if (style === 'jumper') foeAnimTree.beat(look === 'floater' ? 'bball_floater' : look === 'fade' ? 'bball_fadeaway' : 'jumpshot', { fadeSec: 0.1, onSettle: () => { if (defPhase === 'shot') foeAnimTree.beat('bball_follow_through', { fadeSec: 0.2 }); } });   // BIOMECH-HOOPS-WAVE1 G5: the rival holds his follow-through too   // hoops-p03: the floater / the fade
+    // BIOMECH-HOOPS-WAVE1 G5: the rival holds his follow-through too   // hoops-p03: the floater / the fade
+    else if (style === 'jumper') foeAnimTree.beat(look === 'floater' ? 'bball_floater' : look === 'fade' ? 'bball_fadeaway' : 'jumpshot', { fadeSec: 0.1, onSettle: () => {
+      if (defPhase === 'shot') foeAnimTree.beat('bball_follow_through', { fadeSec: 0.2 }); } });
     else if (look === 'hook') foeAnimTree.beat('bball_hook', { fadeSec: 0.1 });   // hoops-p03: the post's hook (a layup's odds)
     // BLOCK check — a timed jump in range erases it. A jumper needs the blocker INSIDE the step-back (1.2 m — from further
     // out a hand up is a contest, below); a layup at the rim can be chased down from BLOCK_RANGE.
@@ -3088,8 +3190,11 @@ export const OneVOneMode: ModeDefinition = (() => {
     const distDef = distXZ(foe.root.position, me.root.position);
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the same read my jumper gets; the old sum behind hoops.oneContestOn
     // PASS-1: both reads now live in hoops/shotReport ('oneRivalRelease'), moved verbatim — the same numbers
-    const rep = shotReport({ site: 'oneRivalRelease', body: { dist: distDef, facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp, jumpAge: myJumpAge, closeMps: closingSpeed(me.root.position, meVelEst, foe.root.position), sideK: style === 'jumper' && look !== 'floater' ? contestSideK(frontCosOf(foe.root.position, RIM_FLOOR, me.root.position)) : undefined },   // lane/game-shots: his jump shot's sideK (1 with hoops.shotOddsOn 0)
-      ground: { dist: distXZ(me.root.position, foe.root.position), facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp }, gather: attacker.phase === 'gather' });
+    const rep = shotReport({ site: 'oneRivalRelease', body: { dist: distDef, facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp, jumpAge: myJumpAge,
+      closeMps: closingSpeed(me.root.position, meVelEst, foe.root.position), sideK: style === 'jumper' && look !== 'floater' ? contestSideK(frontCosOf(foe.root.position, RIM_FLOOR,
+      me.root.position)) : undefined },   // lane/game-shots: his jump shot's sideK (1 with hoops.shotOddsOn 0)
+      ground: { dist: distXZ(me.root.position, foe.root.position), facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp },
+        gather: attacker.phase === 'gather' });
     const one = rep.parts;
     const handShown = rep.handShown;
     const evoR = evoRival(style, rep.contest);   // lane/hoops-powers: his evolution, my guard
@@ -3118,10 +3223,13 @@ export const OneVOneMode: ModeDefinition = (() => {
     // (skill: inside the green; or the same rate table under hoops.skillShotOn 0); his own table behind hoops.aiSharedShotOn 0
     const rStyle: ShotStyle = style === 'layup' ? (look === 'hook' ? 'hook' : 'layup') : look === 'floater' ? 'floater' : look === 'fade' ? 'fadeaway' : 'jumper';
     const rRel = aiSharedShotOn() ? aiRelease({ who: runTier(), style: rStyle, contest, distM: range, mistake: nrv.mistake * evoR.mistakeK, banked: !!rivalBank, odds: '1v1' }, roll) : null;
-    if (rRel) { const ms = missShapeFor(rRel.quality, contest); shotMiss.quality01 = ms.quality01; shotMiss.short = ms.short; console.info(`[1V1-RIM] rival release ${rStyle} ${rRel.quality} ${(rRel.offsetSec * 1000).toFixed(0)} ms off, green ±${(rRel.halfSec * 1000).toFixed(0)} ms (${runTier()} hand)`); }
-    const rivalVerdict = rRel && skillShotOn() ? rimFromRelease(RIM, flatFrom(foe.root.position), rRel.verdict.made, rRel.verdict.closeness, shotMiss.quality01, { short: shotMiss.short, lateral: shotMiss.lateral })
+    if (rRel) { const ms = missShapeFor(rRel.quality, contest); shotMiss.quality01 = ms.quality01; shotMiss.short = ms.short;
+      console.info(`[1V1-RIM] rival release ${rStyle} ${rRel.quality} ${(rRel.offsetSec * 1000).toFixed(0)} ms off, green ±${(rRel.halfSec * 1000).toFixed(0)} ms (${runTier()} hand)`); }
+    const rivalVerdict = rRel && skillShotOn() ? rimFromRelease(RIM, flatFrom(foe.root.position), rRel.verdict.made, rRel.verdict.closeness, shotMiss.quality01, { short: shotMiss.short,
+      lateral: shotMiss.lateral })
       : rRel ? rimVerdictFor(foe.root.position, rRel.ratePct, shotMiss.quality01, shotMiss.short, shotMiss.lateral)   // dice-off: hoops.skillShotOn 0
-      : rimVerdictFor(foe.root.position, Math.min(0.98, rivalShotPct(range, contest, style) / Math.max(0.5, nrv.mistake * evoR.mistakeK) + (rivalBank ? BANK_PCT_BONUS : 0)), shotMiss.quality01, shotMiss.short, shotMiss.lateral);   // dice-off: hoops.aiSharedShotOn 0
+      : rimVerdictFor(foe.root.position, Math.min(0.98, rivalShotPct(range, contest, style) / Math.max(0.5, nrv.mistake * evoR.mistakeK) + (rivalBank ? BANK_PCT_BONUS : 0)), shotMiss.quality01,
+        shotMiss.short, shotMiss.lateral);   // dice-off: hoops.aiSharedShotOn 0
     const made = rivalVerdict.made;
     if (!made) evoC.play('me', 'stop');   // lane/hoops-powers: my stop
     arcPoints = style === 'layup' ? 2 : isThree(foe.root.position, RIM) ? 3 : 2;
@@ -3145,7 +3253,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     dunking = true; shooting = false; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
     if (plantWeightOn() && phase6AudioAllowed('onevone')) {
       const g = SoundKit.phase6Graph();
-      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: kind === 'poster' ? 'perfect' : 'good', speed01: Math.max(0.6, meSpeed01), kind: 'takeoff', actorId: '1v1-me' });
+      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: kind === 'poster' ? 'perfect' : 'good', speed01: Math.max(0.6, meSpeed01), kind: 'takeoff',
+        actorId: '1v1-me' });
     }
     box.fga++;   // IMPROVE (2026-10-06) #4
     meShotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };
@@ -3183,14 +3292,16 @@ export const OneVOneMode: ModeDefinition = (() => {
     // the AI never left the floor against a dunk (a hand up, a roll at the bump); now a defender inside range jumps to MEET
     // me, timed into the flight, and at the meeting he either swats it or gets dunked on (the poster ride)
     let showtimeJudge: ShowtimeJudge | null = null, hangLeft = 0, hangOn = false;
-    const protectorK0 = defenderPos && foeBlockJumpAge === Infinity && !h2h() ? rimProtectorJump({ dist: Math.min(distXZ(foe.root.position, RIM_FLOOR), c.contested ? c.lateral + 0.3 : Infinity), set: c.contested ? c.set : Math.hypot(foeVelLast.x, foeVelLast.z) < 1.0, stunned: foeStunSec > 0 || foeFloored, kind: kind === 'poster' ? 'poster' : 'dunk', roll }) : null;
+    const protectorK0 = defenderPos && foeBlockJumpAge === Infinity && !h2h() ? rimProtectorJump({ dist: Math.min(distXZ(foe.root.position, RIM_FLOOR), c.contested ? c.lateral + 0.3 : Infinity),
+      set: c.contested ? c.set : Math.hypot(foeVelLast.x, foeVelLast.z) < 1.0, stunned: foeStunSec > 0 || foeFloored, kind: kind === 'poster' ? 'poster' : 'dunk', roll }) : null;
     // hoops-p02: in the hand read his jump is TIMED (the middle of the old random window, his average), not a second roll — whether he
     // jumps at all is still his read; the swat is his hand on the ball
     const protectorK = protectorK0 === null || blockDiceOn() ? protectorK0 : (RIM_PROTECT.jumpKFrom + RIM_PROTECT.jumpKTo) / 2;
     let protectorUp = false, protectorMet = false;
     if (protectorK !== null) console.info(`[1V1-DEF] rim protector armed at k ${protectorK.toFixed(2)}`);
     // D1: the AI reads the takeoff — a hand up (or a live contest jump) in the lane can SWAT the dunk at the bump
-    if (c.contested && defenderPos && !foeHandUp && foeBlockJumpAge === Infinity && !h2h() && aiHandsUp(distXZ(me.root.position, foe.root.position), facingCos(foe.root.rotation.y, foe.root.position, me.root.position), roll)) {
+    if (c.contested && defenderPos && !foeHandUp && foeBlockJumpAge === Infinity && !h2h() && aiHandsUp(distXZ(me.root.position, foe.root.position), facingCos(foe.root.rotation.y, foe.root.position,
+      me.root.position), roll)) {
       foeHandUp = true; foeHandUpLeft = 1.2; foeAnimTree.hold('bball_hand_up', { fadeSec: 0.14 }); console.info('[1V1-DEF] ai hand up on the takeoff');
     }
     SoundKit.play('whoosh', { pitch: 0.85 });
@@ -3255,7 +3366,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     ctx.setHud({ shotType: picked.label });
     // THE METER ON A DUNK (owner, 2026-09-18: "make it trigger on layups and dunks"): the bar rides the flight clock —
     // showtime's green is the timed flush, a plain drive's green is the iron (the flush resolves there on its own)
-    hudGreen = showtime ? `${(SHOWTIME_FLUSH_K / SHOWTIME_DEADLINE_K).toFixed(3)},${(SHOWTIME_GOOD_K / SHOWTIME_DEADLINE_K).toFixed(3)}` : `${DRIVE_DUNK.resolveK.toFixed(3)},0.050`; putHud(ctx, { shotMeterPerfect: '' });   // lane/hoops-shot-core: a dunk's bar has no perfect band
+    hudGreen = showtime ? `${(SHOWTIME_FLUSH_K / SHOWTIME_DEADLINE_K).toFixed(3)},${(SHOWTIME_GOOD_K / SHOWTIME_DEADLINE_K).toFixed(3)}` : `${DRIVE_DUNK.resolveK.toFixed(3)},0.050`;
+      putHud(ctx, { shotMeterPerfect: '' });   // lane/hoops-shot-core: a dunk's bar has no perfect band
     meter3d?.begin(showtime ? { center: SHOWTIME_FLUSH_K / SHOWTIME_DEADLINE_K, half: SHOWTIME_GOOD_K / SHOWTIME_DEADLINE_K } : { center: DRIVE_DUNK.resolveK, half: 0.05 });
     if (picked.flashy) ctx.camDirector.pulse(0.35, 0.4);
     console.info(`[1V1-DUNK] ${picked.label} (${picked.clip}) speed ${speedNow.toFixed(1)} lateral ${lateral01.toFixed(2)} contest ${(c.contested ? 1 : 0)} momentum ${mbus.score01.toFixed(2)}`);
@@ -3269,21 +3381,27 @@ export const OneVOneMode: ModeDefinition = (() => {
     // Same clock otherwise (real time, its own freeze / slow / hang), so the harness's hit-stop does not freeze it twice.
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
-      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.root.position); meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); } return; }   // the squat before the two-foot flight
+      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.root.position);
+        meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); } return; }   // the squat before the two-foot flight
       let scale = 1;
       if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
       else if (slowMs > 0) { slowMs -= realMs; scale = BUMP_SLOW; }
-      else if (hangLeft > 0 && flightMs / flightTotal >= RIM_HANG.k) { hangLeft -= realMs; scale = 0; if (!hangOn) { hangOn = true; meAnimTree.beat('dunk_score_hang', { fadeSec: 0.08, holdEnd: true }); hoopJuice?.hold(true); console.info(`[1V1-DUNK] rim hang ${hangLeft.toFixed(0)} ms`); } if (hangLeft <= 0) hoopJuice?.hold(false); }   // DUNK-FANATIC: the hang on the iron
+      else if (hangLeft > 0 && flightMs / flightTotal >= RIM_HANG.k) { hangLeft -= realMs; scale = 0; if (!hangOn) { hangOn = true;
+        meAnimTree.beat('dunk_score_hang', { fadeSec: 0.08, holdEnd: true }); hoopJuice?.hold(true); console.info(`[1V1-DUNK] rim hang ${hangLeft.toFixed(0)} ms`);
+        } if (hangLeft <= 0) hoopJuice?.hold(false); }   // DUNK-FANATIC: the hang on the iron
       else if (showtime && flightMs / flightTotal >= SHOWTIME_HANG_FROM && flightMs / flightTotal <= SHOWTIME_HANG_TO) scale = SHOWTIME_HANG_SCALE;   // SHOWTIME: the hang
       if (scale === 1 && hangOn) scale = meReach?.fall() ?? 1;   // lane/rig-bar (anim.rigExtras): a body that hung by its hands comes down from higher
       flightMs += realMs * scale;
       toDunkHand(flightMs / 1000);
       const k = Math.min(1, flightMs / flightTotal);
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.root.position, dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy))), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.root.position.x = p.x; me.root.position.z = p.z; }   // DUNK-FANATIC: the root is at the iron BY the resolve (the ball used to leave the hand 1 m in front of the ring)
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.root.position, dunkBallAt(ball, hangMayCome(made, kind, showtime,
+        picked.flashy))), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.root.position.x = p.x;
+        me.root.position.z = p.z; }   // DUNK-FANATIC: the root is at the iron BY the resolve (the ball used to leave the hand 1 m in front of the ring)
       me.root.position.y = driveDunkY(k); contact?.holdHeight('me');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       // BIOMECH-HOOPS-WAVE1 G1/G3: the chest eases onto the iron through the flight (it kept the drive's heading — a slam
       // from a body yawed 40° off the rim); the posture windows ride the flight clock (rise / hang / extend / jam / brace)
-      face(me.root, slewYaw(me.root.rotation.y, flightYaw(from, me.root.position, RIM) + (picked.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked.reverse ? 2 : 1), fdt));   // a REVERSE turns its back to the iron
+      // a REVERSE turns its back to the iron
+      face(me.root, slewYaw(me.root.rotation.y, flightYaw(from, me.root.position, RIM) + (picked.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked.reverse ? 2 : 1), fdt));
       meReach?.fly(k, picked.reverse, hangMayCome(made, kind, showtime, picked.flashy));   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, headOf(me.root));
@@ -3299,16 +3417,19 @@ export const OneVOneMode: ModeDefinition = (() => {
         if (showtimeK === null && (showtimePress || k >= SHOWTIME_DEADLINE_K)) {
           const j = showtimePress ? judgeShowtime(k) : 'none'; showtimePress = false; showtimeK = k; showtimeJudge = j;
           meter3d?.end(j === 'none' ? 'held' : j);
-          made = roll() < pressFloored(SHOWTIME_PCT[j], SHOWTIME_PCT.none) * (kind === 'poster' ? Math.max(0.6, c.pct) : 1);   // hoops-p09: a mistimed flush never pays less than no press (hoops.pressFloorOn)
+          // hoops-p09: a mistimed flush never pays less than no press (hoops.pressFloorOn)
+          made = roll() < pressFloored(SHOWTIME_PCT[j], SHOWTIME_PCT.none) * (kind === 'poster' ? Math.max(0.6, c.pct) : 1);
           if (j === 'perfect') { ctx.juice.hitStop(70); ctx.camDirector.pulse(0.7, 0.45); SoundKit.play('crowdCheer', { volume: 0.6 }); }
-          bannerFlash(ctx, j === 'perfect' ? `${picked.label} — PERFECT!` : j === 'good' ? `${picked.label}!` : j === 'early' ? 'EARLY — OFF THE FRONT' : j === 'late' ? 'LATE — OFF THE BACK' : picked.label, 800);
+          bannerFlash(ctx,
+            j === 'perfect' ? `${picked.label} — PERFECT!` : j === 'good' ? `${picked.label}!` : j === 'early' ? 'EARLY — OFF THE FRONT' : j === 'late' ? 'LATE — OFF THE BACK' : picked.label, 800);
           console.info(`[1V1-SHOWTIME] flush ${j} at k ${k.toFixed(2)} made ${made}`);
         }
       }
       // SHOWTIME: the victim RIDES the flight — bowled back along his fall line from the bump to the release, a little off the floor
       if (posterVictim && !posterVictim.released && posterVictim.plant && posterVictim.fall && c.bumpK !== null && k > c.bumpK) {
         const ride = posterRide(c.bumpK, POSTER_RELEASE_K, k);
-        { const r = chestRide(posterVictim.plant, me.root.position, c.dir, ride.s); foe.root.position.x = r.x; foe.root.position.z = r.z; }   // DUNK-FANATIC: ON my chest, bowled back (the roots used to pass 0.33 m apart — inside him)
+        // DUNK-FANATIC: ON my chest, bowled back (the roots used to pass 0.33 m apart — inside him)
+        { const r = chestRide(posterVictim.plant, me.root.position, c.dir, ride.s); foe.root.position.x = r.x; foe.root.position.z = r.z; }
         if (!contact?.isReady) foe.root.position.y = ride.lift;
         if (!posterVictim.reacted && ride.s > 0.35) { posterVictim.reacted = true; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.14, holdEnd: true }); }
       }
@@ -3318,7 +3439,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         const fam = familyFromStick(lookX, lookY);
         if (fam) {
           familyPicked = true; trickArmed = false;
-          if (fam.clip !== picked.clip) { picked = fam; dunkLabel = picked.label; micName = picked.label; meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, Math.max(0.2, (flightTotal - flightMs) / 1000)) }); ctx.setHud({ shotType: picked.label }); }
+          if (fam.clip !== picked.clip) { picked = fam; dunkLabel = picked.label; micName = picked.label;
+            meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, Math.max(0.2, (flightTotal - flightMs) / 1000)) }); ctx.setHud({ shotType: picked.label }); }
           console.info(`[1V1-DUNK] family by the stick: ${picked.label}`);
         }
       }
@@ -3351,7 +3473,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // DUNK-FANATIC: the RIM PROTECTOR leaves the floor to meet me — a swat (REJECTED) or a body to go over (the poster ride)
       // `!bumped`: a body that just took the poster's bump (BODY BAG) does not get up to swat the same dunk — the lab caught
       // "BODY BAG!!!" → "MET AT THE RIM — REJECTED!" → "SWATTED" inside one flight
-      if (protectorK !== null && !protectorUp && !bumped && k >= protectorK && foeStunSec === 0 && !foeFloored && distXZ(foe.root.position, me.root.position) <= RIM_PROTECT.range) {   // in range WHEN he leaves the floor
+      // in range WHEN he leaves the floor
+      if (protectorK !== null && !protectorUp && !bumped && k >= protectorK && foeStunSec === 0 && !foeFloored && distXZ(foe.root.position, me.root.position) <= RIM_PROTECT.range) {
         protectorUp = true; foeBlockJumpAge = 0; foeHandUp = false; foeHandUpLeft = 0;
         foeAnimTree.beat('bball_block_reach'); if (contact?.isReady) contact.hop('foe', JUMP_VY);
         SoundKit.play('whoosh', { pitch: 1.15, volume: 0.35 });
@@ -3364,7 +3487,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (protMeet === 'roll' || protMeet === 'hit' || protMeet === 'miss') {
         protectorMet = true;
         const dist = Math.min(distXZ(foe.root.position, me.root.position), distXZ(foe.root.position, ballWorld()));
-        if (protMeet === 'hit' || (protMeet === 'roll' && rimProtectorSwats({ k, jumpAge: foeBlockJumpAge, dist, set: c.contested ? c.set : true, strength01: c.contested ? c.strength01 : 0.7, roll }))) {
+        if (protMeet === 'hit' || (protMeet === 'roll' && rimProtectorSwats({ k, jumpAge: foeBlockJumpAge, dist, set: c.contested ? c.set : true, strength01: c.contested ? c.strength01 : 0.7,
+          roll }))) {
           swatted = true; made = false; carrying = false;
           const at = ballWorld().clone(); releaseBall(ball);
           const away = me.root.position.subtract(foe.root.position); away.y = 0; if (away.lengthSquared() < 1e-4) away.set(0, 0, 1); away.normalize();
@@ -3376,7 +3500,8 @@ export const OneVOneMode: ModeDefinition = (() => {
           console.info(`[1V1-DEF] rim protector swat at k ${k.toFixed(2)} dist ${dist.toFixed(2)}`);
         } else {
           console.info(`[1V1-DEF] rim protector beaten at k ${k.toFixed(2)} dist ${dist.toFixed(2)}`);
-          if ((c.bumpK === null || bumped) && dist <= 1.3 && !foeFloored) { foeStunSec = Math.max(foeStunSec, 1.0); foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06, holdEnd: true }); bannerFlash(ctx, 'OVER THE TOP!', 700); }
+          if ((c.bumpK === null || bumped) && dist <= 1.3 && !foeFloored) { foeStunSec = Math.max(foeStunSec, 1.0); foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06, holdEnd: true });
+            bannerFlash(ctx, 'OVER THE TOP!', 700); }
         }
       }
       // BS-11: THE APEX RE-READ — nobody in the drive at the takeoff, but a body that got under the rim during the flight is
@@ -3438,7 +3563,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       meFlightTick = null;   // IMPROVE (2026-10-06) #5: feet-down — the flight is done
       dunking = false; dunkFlight = null; meLandSec = LAND_SEC; driveContest = null; meReach?.set(0);
       ctx.camDirector.holdAir(false);   // CAM-4: feet-down — a flip asked in the air starts now
-      if (showtimeCam) { showtimeCam = false; ctx.camDirector.toggle(); ctx.camDirector.snapTo(me.root.position, RIM); }   // POLISH: a cut back, not a lerp from the side camera   // SHOWTIME: the follow camera comes back at feet-down
+      // POLISH: a cut back, not a lerp from the side camera   // SHOWTIME: the follow camera comes back at feet-down
+      if (showtimeCam) { showtimeCam = false; ctx.camDirector.toggle(); ctx.camDirector.snapTo(me.root.position, RIM); }
       putHud(ctx, { shotMeterT: 0 }); meter3d?.end('brick');   // a swat ends the flight with no verdict of its own
       contact?.setAirborne('me', false);
       meAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });   // G5: feet-down is the land crouch, never an idle flash
@@ -3483,7 +3609,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         // the clank and the loose ball fired at the resolve (k 0.55), off the front of the iron — BIOMECH-HOOPS-WAVE1 G6
         if (fouled) { bannerFlash(ctx, 'FOULED AT THE RIM — BALL BACK', 1000); micWhistle(); later(900, () => ftAfter('shooting_foul', false, () => resetPositions())); }
         else if (swatted) {
-          swing('turnover'); ctx.setHud({ momentum }); bannerFlash(ctx, 'SWATTED AT THE RIM!', 1000); if (shouldSwatStartLiveBoard(true)) { board = { age: 0, contestedCalled: false, shooter: 'mine' }; } else { later(900, () => boardRace(ctx)); }   // D1: the ball went loose at the bump — the board decides
+          swing('turnover'); ctx.setHud({ momentum }); bannerFlash(ctx, 'SWATTED AT THE RIM!', 1000); if (shouldSwatStartLiveBoard(true)) { board = { age: 0, contestedCalled: false, shooter: 'mine' };
+            } else { later(900, () => boardRace(ctx)); }   // D1: the ball went loose at the bump — the board decides
           micSay({ moment: 'game.blocked', priority: 2, crowd: { moment: 'crowd.ooh', n: 2 } });   // THE MIC: sent back at the rim, and he may say so
           if (Math.random() < 0.4) mic?.then({ who: 'foe', moment: 'player.trash.stop' });
         }
@@ -3501,7 +3628,8 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  the rim) on the authored gather clip while the meter runs; a set body rises at once. */
   function startRise(ctx: ModeContext, contest: number, mx: number, my: number): void {
     const toRim = RIM_FLOOR.subtract(me.root.position); toRim.y = 0; toRim.normalize();
-    const plan = planGather(meDribble.vel, me.root.position, RIM_FLOOR, contest, Math.max(stickBack01(mx, -my, toRim), stepbackWindow > 0 ? 1 : 0));   // a squeeze inside the step-back dribble's window is the step-back jumper
+    // a squeeze inside the step-back dribble's window is the step-back jumper
+    const plan = planGather(meDribble.vel, me.root.position, RIM_FLOOR, contest, Math.max(stickBack01(mx, -my, toRim), stepbackWindow > 0 ? 1 : 0));
     // THE SPIN ALREADY GATHERED. Its exit squares you at the rim with your feet under you, so paying the
     // gather again is charging twice for footwork you have done — and it is what made the spin dead-end
     // into a separate shot input instead of flowing into one. Inside the spin's window the body rises at
@@ -3581,7 +3709,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   function stepFinish(dt: number): void {
     if (!finish) return;
     finish.t += dt;
-    if (finishEntrySr > 0 && finish.t >= finish.plan.releaseSec) { me.animator.setSpeed(finish.plan.clip, finishEntrySr); finishEntrySr = 0; }   // lane/game-shots: past the release key, the plan's own pace to feet-down
+    // lane/game-shots: past the release key, the plan's own pace to feet-down
+    if (finishEntrySr > 0 && finish.t >= finish.plan.releaseSec) { me.animator.setSpeed(finish.plan.clip, finishEntrySr); finishEntrySr = 0; }
     const k = finish.t / finish.plan.hopSec;
     // HOOPS-MOVE-KIT-B M4: a fadeaway does not stride at the rim — it GIVES GROUND, ballistically, from the push-off to
     // feet-down (fadeDrift), which is the separation the shot exists to buy.
@@ -3617,7 +3746,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** M8 / M13 / M14: the FOOTWORK squeezes — a step-through inside the pump window, a euro when the stick sells a side
    *  against help, a hop step off an explosive gather. Each is a GatherPlan with real legs that ends IN a finish; the
    *  meter runs through the footwork exactly as it runs through the pull-up's plant. Returns whether one took the squeeze. */
-  function startFootwork(ctx: ModeContext, mx: number, my: number, defenderPos: Vector3 | null, force?: { hopVel?: Vector3 }): boolean {   // H2e: `force.hopVel` — the double tap's hop, off the first press's drive
+  // H2e: `force.hopVel` — the double tap's hop, off the first press's drive
+  function startFootwork(ctx: ModeContext, mx: number, my: number, defenderPos: Vector3 | null, force?: { hopVel?: Vector3 }): boolean {
     if (whistle.dead) return false;   // lane/rig-bar-whistle
     const contest = contestLevel(me.root.position, defenderPos);
     const yaw = me.root.rotation.y;
@@ -3638,14 +3768,16 @@ export const OneVOneMode: ModeDefinition = (() => {
     }
     else if (pumpWindow > 0 && defenderPos && dist < 5.4) plan = planStepThrough(me.root.position, RIM_FLOOR, yaw, defenderPos);   // M8
     else if (euroAvailable(meDribble.vel, me.root.position, RIM_FLOOR, defenderPos)) {                                        // M14
-      const sell = euroSell(mx, -my, yawTo(me.root.position, RIM_FLOOR));   // H2 leftovers: read across the line to the rim, not the facing (the skip's own fix: the facing follows the stick, so a held sell read forward)
+      // H2 leftovers: read across the line to the rim, not the facing (the skip's own fix: the facing follows the stick, so a held sell read forward)
+      const sell = euroSell(mx, -my, yawTo(me.root.position, RIM_FLOOR));
       let sellAt = sell;
       if (!sellAt && !force && shotSelectOn()) {   // lane/game-shots: off the wing with him ahead in the path, the game sells toward him and crosses away
         const today = classifyShot(me.root.position, meDribble.vel, RIM, contest);
         const ch = selectShot(shotSituation(defenderPos, contest, mx, my), today, null);
         if (ch.pick === 'euro' && ch.euroSell) { sellAt = ch.euroSell; console.info(`[1V1-SHOT] pick euro sell ${sellAt} (${ch.why})`); }
       }
-      { const sell = sellAt; if (sell) plan = planEuro(me.root.position, RIM_FLOOR, yaw, sell, rimProtected(me.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup'); }   // the stick's sell, else the game's
+      // the stick's sell, else the game's
+      { const sell = sellAt; if (sell) plan = planEuro(me.root.position, RIM_FLOOR, yaw, sell, rimProtected(me.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup'); }
     }
     // H2e (owner): THE SKIP GATHER — the stick held AWAY from him with no help in the lane (help: the euro above takes the same input)
     if (!plan && !posting && skipAvailable(meDribble.vel, me.root.position, RIM_FLOOR)) {
@@ -3661,7 +3793,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     const read = faceUpRead(defenderPos);
     const onMeNow = defenderPos ? distXZ(me.root.position, defenderPos) : Infinity;
     // lane/game-shots: a drive still attacking with a body ahead in the runner's band goes up as the RUNNER, not a hop into him
-    const runnerAhead = !force?.hopVel && shotSelectOn() && selectShot(shotSituation(defenderPos, contest, mx, my), classifyShot(me.root.position, meDribble.vel, RIM, contest), 'pullup').pick === 'runner';
+    const runnerAhead = !force?.hopVel && shotSelectOn() && selectShot(shotSituation(defenderPos, contest, mx, my), classifyShot(me.root.position, meDribble.vel, RIM, contest),
+      'pullup').pick === 'runner';
     const hopBeaten = read === 'reverse' || read === 'floater' || (read === 'hook' && onMeNow <= HOOK_ON_ME) || runnerAhead;
     // … and a stick pulled AWAY from the rim is asking for a STEP-BACK (KIT-A M1) or a FADE, never a hop: a hop step goes
     // forward by definition (measured: the KIT-A step-back scenario came out HOP STEP in 3v3).
@@ -3681,7 +3814,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     pumpWindow = 0; endDeadDribble();   // hoops-gather: the step-through (or any footwork) is the dead dribble's own way on: the feet go
     if (meCarry) meCarry.pickUp(hoopsHand(me));   // hoops-gather G1: the carry's pick-up (reads the bounce behind hoops.pickupReadOn; off = the update(0, 0, false) + gather it replaced)
     else gatherToShootingHand();   // HOOPS MOTION phase 4b (U14): the footwork's gather is the right hand's too
-    currentShot = plan.then === 'rise' ? classifyShot(me.root.position, meDribble.vel, RIM, contest) : { style: plan.then as ShotStyle, label: gatherLabel(plan.kind, 'FINISH'), pctMod: plan.then === 'floater' ? 1.0 : plan.then === 'fadeaway' ? 0.86 : 1.18, drift: 'none' };
+    currentShot = plan.then === 'rise' ? classifyShot(me.root.position, meDribble.vel, RIM, contest) : { style: plan.then as ShotStyle, label: gatherLabel(plan.kind, 'FINISH'),
+      pctMod: plan.then === 'floater' ? 1.0 : plan.then === 'fadeaway' ? 0.86 : 1.18, drift: 'none' };
     // ACROBATIC LAYUPS (2026-09-18): a hop that was going to RISE but classifies as a finish (the running layup band, the
     // scoop, the hang) ends IN that finish — it used to rise as a jumper under a "HANG & FINISH" label (measured)
     if (plan.then === 'rise' && isFinishStyle(currentShot.style)) plan.then = currentShot.style;
@@ -3717,7 +3851,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     meShotWin = 'pump'; meShotSec = 0;
     pumpWindow = STEP_THROUGH_SEC;
     pumpHoldFor = pumpHoldSec(me.animator.durationOf('bball_pump_fake')); if (pumpHoldFor > 0) meCarry?.settlePickUp();
-    if (pumpEndsDribbleOn()) { deadDribble = true; meCarry?.settlePickUp(); meDribble.pause(true); meCarry?.setHold(1); console.info('[1V1-MOVE] the pump ended the dribble'); }   // hoops-gather (owner 2026-11-17)   // hoops-gather: the pump keeps the ball (a pick-up still reading is taken now)
+    // hoops-gather (owner 2026-11-17)   // hoops-gather: the pump keeps the ball (a pick-up still reading is taken now)
+    if (pumpEndsDribbleOn()) { deadDribble = true; meCarry?.settlePickUp(); meDribble.pause(true); meCarry?.setHold(1); console.info('[1V1-MOVE] the pump ended the dribble'); }
     meAnimTree.beat('bball_pump_fake', { fadeSec: 0.06 });
     SoundKit.play('whoosh', { pitch: 1.3, volume: 0.25 });
     // hoops-p09: he leaves his feet when he is flying at you (closing out, or already in the air); a man sitting back does not bite. No roll
@@ -3878,10 +4013,12 @@ export const OneVOneMode: ModeDefinition = (() => {
     SoundKit.play('impact', { pitch: 1.0, volume: 0.3 });
     ctx.feel?.impact?.(0.25);
     let react = false;
-    const varied = resolveContactReaction(attacker === 'me' ? me.root.position : foe.root.position, victim === 'me' ? me.root.position : foe.root.position, victim === 'me' ? me.root.rotation.y : foe.root.rotation.y, closing, HARD_CONTACT_SPEED);
+    const varied = resolveContactReaction(attacker === 'me' ? me.root.position : foe.root.position, victim === 'me' ? me.root.position : foe.root.position,
+      victim === 'me' ? me.root.rotation.y : foe.root.rotation.y, closing, HARD_CONTACT_SPEED);
     const reactClip = varied ? varied.baseClip : 'bball_contact_react';
     if (victim === 'foe' && foeStunSec === 0 && !foeFloored && !foeAnimTree.busy) { foeAnimTree.beat(reactClip, { fadeSec: 0.06 }); foeContactReact?.trigger(varied); react = true; }
-    else if (victim === 'me' && meStunSec === 0 && !shooting && !finish && !gather && meShotWin === 'none' && !meAnimTree.busy) { meAnimTree.beat(reactClip, { fadeSec: 0.06 }); meContactReact?.trigger(varied); react = true; }
+    else if (victim === 'me' && meStunSec === 0 && !shooting && !finish && !gather && meShotWin === 'none' && !meAnimTree.busy) { meAnimTree.beat(reactClip, { fadeSec: 0.06 });
+      meContactReact?.trigger(varied); react = true; }
     ctx.juice.shake(0.05, 80);
     console.info(`[1V1-CONTACT] hard ${attacker} → ${victim} ${closing.toFixed(1)} m/s react ${react}`);
   }
@@ -3985,7 +4122,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the rival's release reads the same; the old sum behind hoops.oneContestOn
     // PASS-1: both reads now live in hoops/shotReport ('oneMyJumper'), moved verbatim — the same numbers
     const rep = shotReport({ site: 'oneMyJumper', shooter: me.root.position, defender: foeStunSec > 0 ? null : foe.root.position, out: foeStunSec > 0 || foeFloored,
-      body: { dist: foeDist, facingCos: foeFacing, handUp: foeHandUp, jumpAge: foeBlockJumpAge, closeMps: closingSpeed(foe.root.position, foeVelLast, me.root.position), sideK: isJumpShot(currentShot?.style ?? 'jumper') ? contestSideK(frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)) : undefined } });   // lane/game-shots: a jump shot's sideK (1 with hoops.shotOddsOn 0)
+      // lane/game-shots: a jump shot's sideK (1 with hoops.shotOddsOn 0)
+      body: { dist: foeDist, facingCos: foeFacing, handUp: foeHandUp, jumpAge: foeBlockJumpAge, closeMps: closingSpeed(foe.root.position, foeVelLast, me.root.position),
+        sideK: isJumpShot(currentShot?.style ?? 'jumper') ? contestSideK(frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)) : undefined } });
     shotContest = rep.contest;
     const oldContest = rep.oldContest;
     // HOOPS-MOVE-KIT-B M5: the shielding shoulder is between him and the ball — the hand that gets there is worth less
@@ -4017,7 +4156,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     };
     // hoops-p09 ONE RULEBOOK: the release decides (core/SharedShot) — inside the green it goes in, outside it misses, the contest at the
     // release and the distance narrow the green; the grade's rate and the ring's draw behind hoops.skillShotOn 0
-    const skillV = skillShotOn() ? heroSkillVerdict(quality, shotMeter.offsetSec, { style: currentShot?.style ?? 'jumper', meterHalfSec: shotMeter.greenHalfSec, releaseContest: shotContest, distM: distXZ(me.root.position, RIM_FLOOR), gatherSec: shotMeter.gatherSec, fatigue01: meFatigue01, momentum: evoMul(), banked: !!banked, ratingGreen: ratedGreenRelease(currentShot?.style ?? 'jumper', rated.tuning) * evoGreenNow, shotGreen: shotTypeGreen(currentShot), odds: '1v1' }) : null;   // lane/game-shots: shotGreen / odds (1 with hoops.shotOddsOn 0)
+    const skillV = skillShotOn() ? heroSkillVerdict(quality, shotMeter.offsetSec, { style: currentShot?.style ?? 'jumper', meterHalfSec: shotMeter.greenHalfSec, releaseContest: shotContest,
+      distM: distXZ(me.root.position, RIM_FLOOR), gatherSec: shotMeter.gatherSec, fatigue01: meFatigue01, momentum: evoMul(), banked: !!banked, ratingGreen: ratedGreenRelease(currentShot?.style ??
+      'jumper', rated.tuning) * evoGreenNow, shotGreen: shotTypeGreen(currentShot), odds: '1v1' }) : null;   // lane/game-shots: shotGreen / odds (1 with hoops.shotOddsOn 0)
     if (skillV) console.info(`[1V1-RIM] release ${skillV.why}: ${(shotMeter.offsetSec * 1000).toFixed(0)} ms off, green ±${(skillV.halfSec * 1000).toFixed(0)} ms → ${skillV.made ? 'IN' : 'out'}`);
     const verdict = skillV ? rimFromRelease(RIM, flatFrom(me.root.position), skillV.made, skillV.closeness, shotMiss.quality01, { short: shotMiss.short, lateral: shotMiss.lateral })
       : rimVerdictFor(me.root.position, Math.min(0.98, pct), shotMiss.quality01, shotMiss.short, shotMiss.lateral);   // dice-off: hoops.skillShotOn 0
@@ -4026,7 +4167,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     const blockChance = foeStunSec > 0 || foeFloored ? 0 : aiBlockChance(currentShot?.style ?? 'jumper', foeDist, foeUp, foeVelLast.length() < 1.0);
     // hoops-p02: HIS HAND MEETS MY BALL (hoops/blocks): my release's own arc against his reach on his timed jump — no roll. The old
     // chance is still computed and logged (what the dice would have charged this release), the roll behind hoops.blockDiceOn.
-    const aiRead = blockDiceOn() || foeStunSec > 0 || foeFloored ? null : meetsRelease(foeBlocker(foeHandUp, true), ratedRelease(releaseFrom(ballWorld(), 0, currentShot?.style ?? 'jumper'), rated.tuning), RIM, currentShot?.style ?? 'jumper', alteredApex(shotContest));
+    const aiRead = blockDiceOn() || foeStunSec > 0 || foeFloored ? null : meetsRelease(foeBlocker(foeHandUp, true), ratedRelease(releaseFrom(ballWorld(), 0, currentShot?.style ?? 'jumper'),
+      rated.tuning), RIM, currentShot?.style ?? 'jumper', alteredApex(shotContest));
     console.info(`[1V1-DEF] my release ${currentShot?.style} contest ${shotContest.toFixed(2)} fatigue ${meFatigue01.toFixed(2)} handUp ${foeHandUp} jump ${foeBlockJumpAge <= HAND_UP_SEC} block ${blockChance.toFixed(2)} rim ${distXZ(me.root.position, RIM_FLOOR).toFixed(2)} q ${quality} pct ${pct.toFixed(2)} made ${made} dist ${foeDist.toFixed(2)} oldContest ${oldContest.toFixed(2)} label ${(currentShot?.label ?? '').replace(/\s+/g, '_')} front ${frontCosOf(me.root.position, RIM_FLOOR, foe.root.position).toFixed(2)}${aiRead ? ` geo ${aiRead.hit ? 'HIT' : 'miss'} gap ${aiRead.gap.toFixed(2)} at ${aiRead.t.toFixed(2)} s ball y ${aiRead.at.y.toFixed(2)} reach ${aiRead.reachTop.toFixed(2)} jumpAge ${foeBlockJumpAge === Infinity ? 'none' : foeBlockJumpAge.toFixed(2)}` : ''}`);
     if (aiRead ? aiRead.hit : blockChance > 0 && roll() < blockChance) { blockedShot(ctx, aiRead ? v3(deflect(foeBlocker(foeHandUp, true), aiRead.at, aiRead.t)) : null); return; }
     releaseBall(ball);
@@ -4043,7 +4185,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     // HOOPS-MOVE-KIT-A M3: a layup / floater lets go FROM ITS OWN CLIP at the top of the hop and rides it to feet-down (it
     // used to cut to the dunk launch clip — a two-arm sweep through a T).
     if (finish) finish.released = true;
-    else { const ft = bankLook.followThrough(quality, banked, me.root.position, me.root.rotation.y); meAnimTree.beat(ft, { fadeSec: 0.2 }); console.info(`[1V1-SHOT] follow-through ${meAnimTree.held ?? ft} (${quality})`); }   // hoops-shot-content: a green bank follows through to the glass   // HOOPS-DEPTH S6: an early / late release reads in the body before the rim
+    // hoops-shot-content: a green bank follows through to the glass   // HOOPS-DEPTH S6: an early / late release reads in the body before the rim
+    else { const ft = bankLook.followThrough(quality, banked, me.root.position, me.root.rotation.y); meAnimTree.beat(ft, { fadeSec: 0.2 });
+      console.info(`[1V1-SHOT] follow-through ${meAnimTree.held ?? ft} (${quality})`); }
     putHud(ctx, { shotType: '', shotMeterT: 0 });
     // SHOT FEEDBACK — 2K tells you WHY at the moment of release, not after
     // the arc resolves. Quality word + contest tag: an early contested
@@ -4063,7 +4207,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       bannerFlash(ctx, `LATE${tag}`, 700);
     } else if (quality === 'brick') {
       bannerFlash(ctx, `WAY LATE${tag}`, 800);
-    } else { const g = releaseGradeLabel(quality, shotMeter.offsetSec, shotMeter.greenHalfSec); if (g) bannerFlash(ctx, `${g}${tag}`, 700); }   // lane/hoops-shot-core: SLIGHTLY EARLY / LATE (ms) — the grade's own words, odds unchanged
+    // lane/hoops-shot-core: SLIGHTLY EARLY / LATE (ms) — the grade's own words, odds unchanged
+    } else { const g = releaseGradeLabel(quality, shotMeter.offsetSec, shotMeter.greenHalfSec); if (g) bannerFlash(ctx, `${g}${tag}`, 700); }
     if (!made) swing('miss');
     // What this shot earned, handed to the iron when the arc gets there. EARLY is rushed — short, off the
     // front. LATE is long, off the back. A brick sprays laterally. A hand in the face pushes it short on
@@ -4073,7 +4218,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     ballReleaseBlender.begin((currentShot?.style ?? 'jumper') === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
     arc.start(ball.getAbsolutePosition(), RIM, made, currentShot?.style ?? 'jumper', alteredApex(shotContest), banked, verdict.play);   // Phase 8: a bank rattles, rolls, or goes in and out like any shot — the glass is the route, not the verdict   // D3: a strong contest ALTERS the release; M12: the glass; RIM PLAY (a bank keeps its glass leg)
     // O2: the shot is up — the rival SEALS me (the box-out between me and the rim, his chest on me) until the ball comes down
-    if (foeStunSec === 0 && !foeFloored && distXZ(foe.root.position, RIM_FLOOR) < BOX_OUT_RANGE) { foeBrain?.boxOut(me.root.position); foeSealing = true; console.info('[1V1-OFF] box out (the rival seals me)'); }
+    if (foeStunSec === 0 && !foeFloored && distXZ(foe.root.position, RIM_FLOOR) < BOX_OUT_RANGE) { foeBrain?.boxOut(me.root.position); foeSealing = true;
+      console.info('[1V1-OFF] box out (the rival seals me)'); }
   }
 
   // ── HOOPS-MOVE-KIT-A amendment: the DEFENSE contest package (D1–D3) ────────────────────────────────────────────────
@@ -4094,7 +4240,8 @@ export const OneVOneMode: ModeDefinition = (() => {
    * crossover should rarely break anyone and a three-deep chain at a real handle should look inevitable.
    */
   /** The defender's ankles, from any move's outcome — doMove's and the stick's alike (Phase 4). */
-  function reactToBreak(ctx: ModeContext, outcome: MoveOutcome, moveDir: 'left' | 'right' = 'right', readMs = 0): void {   // H2c: `readMs` — the soft break's stumble beats when the ball crosses (readBeatMs)
+  // H2c: `readMs` — the soft break's stumble beats when the ball crosses (readBeatMs)
+  function reactToBreak(ctx: ModeContext, outcome: MoveOutcome, moveDir: 'left' | 'right' = 'right', readMs = 0): void {
     if (outcome.broke === 'none') return;
     const tier = outcome.tier;
     const odds = outcome.odds;
@@ -4123,7 +4270,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       console.info(`[1V1-HANDLE] HARD ankle break, chain ${chain.length} handle ${handle}`);
     } else {
       foeStunSec = ANKLE_BREAK_STUN_SEC;
-      { const stumble = (): void => { if (!foeFloored) foeAnimTree.beat(ANKLE_STUMBLE_CLIP); }; if (readMs > 16) later(readMs, stumble); else stumble(); }   // …and the softer one is a STUMBLE, not a hit react: he caught it, late (H2c, plan 4f: when the ball crosses, not on the input frame)
+      // …and the softer one is a STUMBLE, not a hit react: he caught it, late (H2c, plan 4f: when the ball crosses, not on the input frame)
+      { const stumble = (): void => { if (!foeFloored) foeAnimTree.beat(ANKLE_STUMBLE_CLIP); }; if (readMs > 16) later(readMs, stumble); else stumble(); }
       // THE BITE (Phase 6): his feet went with the fake — the root lunges toward the side the ball LEFT, under the stumble
       { const f = meDribble.facing; const right = new Vector3(Math.cos(f), 0, -Math.sin(f)); const bite = right.scale(moveDir === 'right' ? -1 : 1);
         victimSlide = { dir: bite, left: ANKLE_BITE.dist, mps: ANKLE_BITE.mps }; console.info(`[1V1-HANDLE] bite ${moveDir === 'right' ? 'left' : 'right'} ${ANKLE_BITE.dist} m`); }
@@ -4168,7 +4316,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   }
   function foeManRead(moveSide: 'left' | 'right' | null, habitMove?: string): ManRead {
     if (habitMove) return habitRead(foeManRead(moveSide), habitKey(habitMove, moveSide));   // lane/ai-defender: the habit read on a handle move
-    return ratedManRead(manReadFrom(me.root.position, me.root.rotation.y, foe.root.position, foeVelLast, foeBlockJumpAge < JUMP_SEC || foeStealReach.showing, moveSide), rated.tuning);   // hoops-builder: the Handle rating's lean line
+    // hoops-builder: the Handle rating's lean line
+    return ratedManRead(manReadFrom(me.root.position, me.root.rotation.y, foe.root.position, foeVelLast, foeBlockJumpAge < JUMP_SEC || foeStealReach.showing, moveSide), rated.tuning);
   }
   function meHost(): HandleHost {
     return {
@@ -4191,7 +4340,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     gatherBallToHand(ball, me.skeleton, hoopsHand(me));
   }
   /** `cutSide`: the left-stick reversal's (plan §3.4 — the ball's end side for a crossing pick, the same-hand twin when the ball is there). */
-  function doMove(ctx: ModeContext, move: HandleMove, dirHint?: 'left' | 'right', flick = false, cutSide?: 'left' | 'right', variant?: 'slide'): boolean {   // H1: false when the handle refused it   // H2: `variant` 'slide' = the BTB slide   // STICK HANDLE: the stick's side wins over the defender read
+  // H1: false when the handle refused it   // H2: `variant` 'slide' = the BTB slide   // STICK HANDLE: the stick's side wins over the defender read
+  function doMove(ctx: ModeContext, move: HandleMove, dirHint?: 'left' | 'right', flick = false, cutSide?: 'left' | 'right', variant?: 'slide'): boolean {
     if (deadDribble) return false;   // hoops-gather (owner 2026-11-17): the pump ended the dribble
     // THE DECISION IS SHARED (HandleSystem.resolveHandleMove); what stays here is the RENDERING — this
     // mode's clips, banners and defender. 3v3 renders the same outcome its own way, so a tuning change to
@@ -4211,7 +4361,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         closing: foeVelLast.length() > 1.4 && facingCos(foe.root.rotation.y, foe.root.position, me.root.position) > 0,
         set: foeVelLast.length() < 0.6,
         within: distXZ(me.root.position, foe.root.position) < SHAKE_RANGE,
-        man: foeManRead(moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }), move),   // hoops-p09: the read, not the roll   // lane/ai-defender: `move` — his read of my favourite move
+        // hoops-p09: the read, not the roll   // lane/ai-defender: `move` — his read of my favourite move
+        man: foeManRead(moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }), move),
       }, roll, MOVES_UNLOCKED_GATE) },   // H2: owned at the unlock gate, priced at the player's handle
       clipFor: variant === 'slide' ? (d) => `bball_btb_slide_${d}` : undefined,
     });
@@ -4219,7 +4370,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     const outcome = r.outcome;
     chain = outcome.chain;
     if (foeStunSec <= 0 && !foeFloored && possession === 'mine') habits.note(habitKey(move, habitSide));   // lane/ai-defender: the habit book (every move he could see, a repeat too)
-    { const dbl = !outcome.restarted ? doubleMoveOf(lastMove, move) : null; if (dbl) { bannerFlash(ctx, dbl.label, 700); console.info(`[1V1-HANDLE] double move ${dbl.id} (${lastMove} → ${move}, chain ${chain.length})`); } }   // H2: the double moves
+    { const dbl = !outcome.restarted ? doubleMoveOf(lastMove, move) : null; if (dbl) { bannerFlash(ctx, dbl.label, 700);
+      console.info(`[1V1-HANDLE] double move ${dbl.id} (${lastMove} → ${move}, chain ${chain.length})`); } }   // H2: the double moves
     if (variant === 'slide') {   // H2 THE BTB SLIDE: the body hops sideways the way the ball went, the chest kept on him (a space move)
       const toRimL = RIM_FLOOR.subtract(me.root.position); toRimL.y = 0;
       meDribble.slide(r.endHand, toRimL.x, toRimL.z, turboMove);
@@ -4562,7 +4714,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     }
     if (!out) return false;
     { const sr = aiStripLands(foe.root.position, me.root.position, ballWorld(), meBumpAge <= BUMP_STRIP_WINDOW_SEC);
-      console.info(`[1V1-DEF] ai reach resolve ${out} (strip read ${stealDiceOn() ? 'off — the roll' : sr.lands ? 'ON THE BALL' : 'no'} reach ${sr.reach.toFixed(2)} clear ${sr.clear.toFixed(2)} ball y ${sr.ballY.toFixed(2)})`); }
+      console.info(`[1V1-DEF] ai reach resolve ${out} (strip read ${stealDiceOn() ? 'off — the roll' : sr.lands ? 'ON THE BALL' : 'no'} reach ${sr.reach.toFixed(2)} clear ${sr.clear.toFixed(2)} ball y ${sr.ballY.toFixed(2)})`);
+        }
     if (out === 'strip') { stripBall(ctx, 'STRIPPED!', true); return true; }   // D2: the ball goes LOOSE from the hand
     if (out === 'whiff') { foeStunSec = Math.max(foeStunSec, aiReachStunSec()); return false; }
     if (whistle.scored) return false;   // lane/rig-bar-dead: a basket ends the play
@@ -4650,7 +4803,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (read === 'pending') { aiReadPending = true; return; }
     if (read === 'block') {
       // hoops-p02: timed to the release it expects, never before it could have read the shot (its reaction by tier — hoops/blocks)
-      foeBlockAt = blockDiceOn() ? Math.max(0.05, shotMeter.greenCenter01 * shotMeter.durationSec - 0.15) : aiBlockJumpAtSec(shotMeter.greenCenter01 * shotMeter.durationSec, aiReactMs(runTier()) / 1000);
+      foeBlockAt = blockDiceOn() ? Math.max(0.05, shotMeter.greenCenter01 * shotMeter.durationSec - 0.15) : aiBlockJumpAtSec(shotMeter.greenCenter01 * shotMeter.durationSec,
+        aiReactMs(runTier()) / 1000);
       console.info(`[1V1-DEF] ai block jump armed at ${foeBlockAt.toFixed(2)} s`);
     } else if (read === 'handUp') {
       foeHandUp = true; foeHandUpLeft = shotMeter.durationSec + 0.6;
@@ -4695,7 +4849,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     // PASS-1: the dunk's contest (half his distance read + my grounded hand + a fresh jump) from hoops/shotReport ('oneRivalDunk'), moved verbatim
     const contest = shotReport({ site: 'oneRivalDunk', shooter: foe.root.position, defender: me.root.position,
       ground: { dist: distXZ(me.root.position, foe.root.position), facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp }, jumpAge: myJumpAge }).contest;
-    const dunkVF = dunkVerdict(RIM, from, contestedPct(c.pct, contest), contest); let made = dunkVF.made;   // lane/hoops-shot-core: the RING decides the dunk (RimForAll), the rate kept — was `Math.random() < pct`
+    // lane/hoops-shot-core: the RING decides the dunk (RimForAll), the rate kept — was `Math.random() < pct`
+    const dunkVF = dunkVerdict(RIM, from, contestedPct(c.pct, contest), contest); let made = dunkVF.made;
     let swatted = false, bumped = false, resolved = false;
     defContest = contest;
     // ANIM CLEAN-UP (2026-09-18): the rival's dunk goes through the same picker as mine (it played the one power launch
@@ -4703,7 +4858,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     // a straight one flushes, a body in the lane is a poster
     { const toRimF = RIM_FLOOR.subtract(from); toRimF.y = 0; const vF = foeVelLast.clone(); vF.y = 0; const sp = vF.length();
       const lat = sp > 0.1 && toRimF.lengthSquared() > 1e-4 ? Math.min(1, Math.abs(vF.x * toRimF.normalize().z - vF.z * toRimF.x) / sp) : 0;
-      const pickedF = force ?? pickHoopsDunk({ speed: Math.max(sp, 4.5), lateral01: lat, contest01: c.contested ? Math.min(1, Math.max(0, 1 - Math.abs(c.lateral))) : 0, poster: inLane, momentum01: 1 - mbus.score01, roll, standing: false });
+      const pickedF = force ?? pickHoopsDunk({ speed: Math.max(sp, 4.5), lateral01: lat, contest01: c.contested ? Math.min(1, Math.max(0, 1 - Math.abs(c.lateral))) : 0, poster: inLane,
+        momentum01: 1 - mbus.score01, roll, standing: false });
       foeAnimTree.beat(pickedF.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(pickedF, DRIVE_DUNK.flightMs / 1000) });
       ctx.setHud({ shotType: pickedF.label });
       console.info(`[1V1-DEF] rival dunk ${pickedF.label} (${pickedF.clip})`); }
@@ -4720,7 +4876,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       flightMs += realMs * scale;
       toDunkHandF(flightMs / 1000);
       const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, foe.root.position, dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); foe.root.position.x = p.x; foe.root.position.z = p.z; }   // DUNK-FANATIC
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, foe.root.position, dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK));
+        const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); foe.root.position.x = p.x; foe.root.position.z = p.z; }   // DUNK-FANATIC
       foe.root.position.y = driveDunkY(k); contact?.holdHeight('foe');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       face(foe.root, slewYaw(foe.root.rotation.y, flightYaw(from, foe.root.position, RIM), FACE_RIM_RATE, fdt));
       foeDunkFlight = { k, made: resolved ? made && !swatted : null };
@@ -4750,7 +4907,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         bumped = true; freezeMs = 45; slowMs = BUMP_SLOW_SEC * 1000;
         ctx.juice.hitStop(45); ctx.juice.shake(0.08, 110); ctx.feel?.impact?.(0.3);
         SoundKit.play('impact', { pitch: 0.95, volume: 0.55 });
-        if (made && inLane) { meStunSec = 1.4; meFloored = true; meHandUp = false; meAnimTree.beat(SPORT_CLIP.karateKnockdown, { settleTo: { clip: 'karate_floor_hold' } }); SoundKit.play('thud', { volume: 0.8 }); }
+        if (made && inLane) { meStunSec = 1.4; meFloored = true; meHandUp = false; meAnimTree.beat(SPORT_CLIP.karateKnockdown, { settleTo: { clip: 'karate_floor_hold' } });
+          SoundKit.play('thud', { volume: 0.8 }); }
         else if (!meFloored && meStunSec === 0) { meStunSec = Math.max(meStunSec, 0.3); meAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); meHandUp = false; }
         if (contact?.isReady) contact.shove('me', bumpShove(c)); else me.root.position.addInPlace(bumpShove(c).scale(0.16));
         console.info(`[1V1-DEF] rival dunk bump strength ${c.strength01.toFixed(2)} floorMe ${made && inLane}`);
