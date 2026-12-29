@@ -87,3 +87,15 @@ export const VIDEO_W = {
   coachStop: 'Stop asking for video',
   tileOn: 'Video',
 } as const;
+
+/**
+ * THE LIVE PAGE'S OWN LINES (2026-12-29; ./athlete-live.tsx). NEW WORDS, plain labels for the owner to read and change.
+ * They are about the camera being read on the phone for the stick figure and the count, not about sending a picture.
+ * There is no sentence here explaining what the camera is used for: that wording is the owner's (and a lawyer's), and
+ * until it exists nothing stands in for it.
+ */
+export const LIVE_W = {
+  cameraOff: 'Camera off: reps are not counted',
+  cameraStart: 'Start camera',
+  cameraFailed: 'The camera did not start',
+} as const;
