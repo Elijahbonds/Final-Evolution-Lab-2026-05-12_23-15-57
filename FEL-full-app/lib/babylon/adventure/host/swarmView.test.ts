@@ -19,8 +19,9 @@ it('shows one arrow with one sound per wind-up from behind, none for one in fron
   const body = (id: string, z: number, kind = 'monster') => ({ id, kind, pos: { x: 0, y: 0, z }, height: 1.8, stats: { hp: { cur: 5, max: 5 } }, lock: null }) as unknown as AdventureActor;
   const actors = new Map([['me', body('me', 0, 'player')], ['front', body('front', 6)], ['back', body('back', -14)]]);
   const combat = { telegraphOf: () => ({ phase: 'windup', t01: 0.5 }), swarm: { memberOf: () => undefined } } as unknown as CombatSystem;
+  forceLockSwarmForTests({ edgeWarn: false, swarm: false, lockAim: false });
   const heard: string[] = [], view = bindSwarmView({ scene, combat, actors, localPlayerId: 'me', onSound: (k, id) => heard.push(`${k} ${id}`) });
-  expect(EDGE_WARN_ON).toBe(1); forceLockSwarmForTests({ edgeWarn: false, swarm: false, lockAim: false }); view.sync(0, false); expect(view.arrows).toBe(0); expect(scene.meshes.length).toBe(0);
+  expect(EDGE_WARN_ON).toBe(1); view.sync(0, false); expect(view.arrows).toBe(0); expect(scene.meshes.length).toBe(0);
   forceLockSwarmForTests({ edgeWarn: true, swarm: false, lockAim: false }); for (let k = 0; k < 5; k++) view.sync(k * 16, false);
   expect(view.arrows).toBe(1); expect(heard).toEqual(['warn back']);
   view.dispose(); expect(scene.meshes.length).toBe(0);

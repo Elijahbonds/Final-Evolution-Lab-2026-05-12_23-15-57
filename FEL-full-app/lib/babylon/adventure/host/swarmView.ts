@@ -40,6 +40,10 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
   const marksOf = (): Mesh[] => { if (!marks) { const m = mat('adv_call_mark', '#ffb347', 0.95); marks = Array.from({ length: EDGE.marks }, (_, k) => { const d = tri(`adv_call_${k}`, m); d.billboardMode = 7; d.rotation.z = -Math.PI / 2; return d; }); } return marks; };
   const off = (l: Mesh[] | null, from: number): void => { if (l) for (let k = from; k < l.length; k++) if (l[k].isEnabled()) l[k].setEnabled(false); };
 
+  const ringOf = (): void => { if (ring) return; ring = MeshBuilder.CreateTorus('adv_soft_ring', { diameter: 0.5, thickness: 0.03, tessellation: 20 }, scene); ring.isPickable = false; ring.billboardMode = 7; ring.rotation.x = Math.PI / 2; ring.material = mat('adv_soft_ring_mat', '#e6fbff', 0.45); own.push(ring); ring.setEnabled(false); };
+  // made as the place loads, not in the middle of a fight (a switch turned on later still makes its own)
+  if (lockAimOn()) ringOf(); if (swarmOn() || edgeWarnOn()) arrowsOf(); if (swarmOn()) marksOf();
+
   return {
     get arrows() { return shown; },
     sync(nowMs, reduced) {
@@ -84,8 +88,8 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
       // the soft aim: a thin small ring, only while nothing is locked by hand
       const soft = lockAimOn() && me?.softAim && !me.lock ? actors.get(me.softAim) : undefined;
       if (soft && soft.stats.hp.cur > 0) {
-        if (!ring) { ring = MeshBuilder.CreateTorus('adv_soft_ring', { diameter: 0.5, thickness: 0.03, tessellation: 20 }, scene); ring.isPickable = false; ring.billboardMode = 7; ring.rotation.x = Math.PI / 2; ring.material = mat('adv_soft_ring_mat', '#e6fbff', 0.45); own.push(ring); }
-        ring.position.set(soft.pos.x, soft.pos.y + soft.height * 0.6, soft.pos.z); ring.setEnabled(true);
+        ringOf();
+        ring!.position.set(soft.pos.x, soft.pos.y + soft.height * 0.6, soft.pos.z); ring!.setEnabled(true);
       } else if (ring?.isEnabled()) ring.setEnabled(false);
     },
     dispose() { for (let i = own.length - 1; i >= 0; i--) own[i].dispose(); own.length = 0; arrows = null; marks = null; ring = null; warned.clear(); },

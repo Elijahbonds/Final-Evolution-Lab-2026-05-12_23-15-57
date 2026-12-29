@@ -297,7 +297,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       s.softSec = LOCK.soft.everySec;
       const cands = lockCandidates(a, ctx.world, partsOf, LOCK.soft.rangeM, harmless, softPool), q = askOf(a, input.camYaw, wish);
       q.maxAngle = LOCK.soft.halfAngleRad; q.auto = true;
-      const i = pickLockAim(a, q, cands), id = i >= 0 ? cands[i].actorId : null;
+      const i = pickLockAim(a, q, cands), id = i >= 0 && !cands[i].harmless ? cands[i].actorId : null;
       a.softAim = id;   // not a lock: nothing was pressed
     }
   }

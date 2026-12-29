@@ -4,6 +4,41 @@ The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adve
 `lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
 `docs/OWNER-DECISIONS.md`.
 
+## Hand-in 3, 2026-12-29: switched on
+**Take the sha named in the next line once it is there; until then this is being checked on GitHub.**
+The owner said yes (`docs/OWNER-DECISIONS.md`, 2026-12-29, item 3). On, default and panel row together: `combat.lockAim`, `lockCam`, `swarm`,
+`swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`. `combat.lockFeet` stays 0. Built on `lane/join-15` (merged up to `cf3bb3698`). "Shipped" below
+is `main` at `c4ec84485`; what follows supersedes the crowd numbers of hand-in 2.
+
+**Found by switching on, and repaired**
+- The soft aim (whom a spell would go to while nothing is locked) sat in the lock's own field. So the partner started fights with enemies that
+  had noticed nobody, a guard could cover the wrong side, and the HUD named a target nobody chose. It is a field of its own now
+  (`softAim`), read by spells and its thin ring only. After a knock-out the lock goes only to one already in the fight. A rim or a light gets no ring.
+- The ring, arrows and marks were made at their first use, in the middle of a fight; they are made as the place loads.
+
+**Difficulty again, on the new strikes and dodges** (bars lost per 100 dealt, seeds never used for tuning, 360 a cell at 3, 96 at 8 and 10):
+
+| Enemies | Alone: shipped > now | With the partner: shipped > now |
+|---|---|---|
+| 3 | 0.12 > 0.11 (-13%) | 0.05 > 0.05 (-1%) |
+| 8 | 1.71 > 1.63 (-5%) | 1.04 > 0.95 (-9%) |
+| 10 | 1.94 > 2.12 (+9%) | 1.29 > 1.24 (-4%) |
+
+Error about 3 to 4%. The strikes and dodges alone, crowd off, had made 8 and 10 enemies 10 to 17% harder. Three alone is a hundredth of one health bar;
+both win every fight. Ten alone read +5, +8, +9 and +20% on four ranges of seeds.
+FLAG, new crowd numbers (`swarmTuning.ts`): turns 3 / 5 / 6 > **3 / 5 / 3 / 6** from 3 / 6 / 10 / 14 enemies; extra bodies in a rush 1 > **0**; one you
+walk up to answers after 0.35 > **0.6 s**; a group under six moves x1 > **x1.15**.
+
+**Held**
+- Phone tier, 20 enemies, seven rounds in turn, ms a frame p50 / p95: shipped 4.2 / 6.6, now 3.9 / 6.2 (the processor's share, on this computer).
+- Chapter 2 played to its end card in the running game on the phone profile (`ch2-rig JOB=play`), no failure; headless, Chapter 1 and then 2 in one
+  session, every beat. The Downpour filmed at normal speed: you and the boss both in the picture in every sample.
+- The Hundred, waves 5 and 9, two seeds: blows on one beat 23 to 68 > 0; clean hits standing 28 to 34 > 25 to 31, fighting 0 to 5 > 0 to 2.
+
+**Tests changed** (nothing loosened): "ships off" ones say on. The fingerprints that prove pass 17 off are played with the lock and the crowd at 0 and keep their
+numbers. `sim.test` counts the defence verbs over four seeds and asks for three kinds, not two in one seed. The token test covers turns on and off.
+**Not checked:** a real phone, a real pad, by ear. Item 1 of the phase 3 table below (`combat.feel`'s yellow egg) is still open, and so are the clips for `lockFeet`.
+
 ## Hand-in 2, 2026-12-28 (late): every switch filmed, balanced and measured; which to turn on
 CI: **green at `bdb18929`** (type-check, lint, unit tests, headless suites, build): take this sha, it holds hand-in 1 as well, and all new behaviour
 is at 0. `c735cd55` was cancelled by the job's 75 minute limit (the runner took 66 minutes to reach the type check), not by the code.
@@ -67,8 +102,7 @@ Now stand in: `karate_shuffle_left` / `_right` (1.7 m/s), `karate_guard_step` ba
 - The dive and wind-up of a flyer right above the player shows as an arrow at the top edge: seen on film, not judged by a player.
 
 ### Questions only the owner can answer
-1. Films 1 to 5: which of the switches above go on?
-2. Ten enemies alone are about 15% harder and eight with the partner 12% easier than today. Good, or softer for the lone player?
+None open: answered 2026-12-29.
 
 ## Hand-in 1, 2026-12-28: the repairs, green at `72503357`
 CI: check green (type-check, lint, unit tests, headless suites, build). Take this sha for the next version; every new behaviour in it is behind a

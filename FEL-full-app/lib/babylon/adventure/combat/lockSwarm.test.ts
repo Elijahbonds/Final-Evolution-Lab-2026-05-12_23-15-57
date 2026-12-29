@@ -144,7 +144,9 @@ describe('the lock by itself (combat.lockAim)', () => {
   it('never goes on to one that has noticed nobody, and the soft aim sets no partner on it', () => {
     forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0, 6, still); add(h, 'calm', 'brute', 1, 8, still);
     let tap = true; drive(h, (i) => { i.lock = tap; tap = false; }); run(h, 0.1); h.world.actors.get('a')!.stats.hp.cur = 0; run(h, 1);
-    expect(h.player.softAim).toBe('calm'); expect(h.player.lock).toBeNull(); h.dispose();   // the partner's brain reads player.lock and nothing else
+    expect(h.player.softAim).toBe('calm'); expect(h.player.lock).toBeNull(); h.dispose();
+    const g = host(); add(g, 'rim', 'flyer', 0, 6, { aggroM: 0, keepAwayM: 0, retreatSec: 0 }); drive(g, () => {}); run(g, 0.5); expect(g.player.softAim ?? null).toBeNull(); g.dispose();   // a rim or a light draws no ring
+      // the partner's brain reads player.lock and nothing else
   });
   it('with nothing chosen there is a soft aim for a spell, and it never counts as a lock', () => {
     forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0.5, 8, still); let locks = 0; h.bus.on('lock', () => locks++);
