@@ -10,7 +10,7 @@
 // How the list began: the audit's probe failed 173 of 942 loops. Nine of those were poses and not faults (legs held stacked
 // or crossed: ex_copenhagen_knee, ex_copenhagen_raise_knee, ex_dancer_stretch, ex_iron_cross_stretch, ex_hip_adduction_stand;
 // a hand held at the head: ex_seat_twist, ex_rope_crunch_kneel, ex_rope_crunch_twist, ex_quad_t_rot) and the measure now
-// tells a limb HELD on another from a limb THROUGH it (clipQuality.ts header). That left 164; fixes since: 5 (159 now).
+// tells a limb HELD on another from a limb THROUGH it (clipQuality.ts header). That left 164; fixes since: 5 (159), 4 (155), then 15 on 2026-12-27 (140 now: exerciseFixes3.test.ts).
 //   NOT cleared by the rule, though the audit's stills read fine: ex_kneeling_reach_rock and ex_flow_dog_spider_inchworm
 //   (they fail `planter`, not a pose check; see that class below).
 //   Cleared by the rule though the audit called its picture certain: ex_quad_t_rot (the wrist is HELD 4.0 cm from the
@@ -23,69 +23,27 @@
 import type { FailKind } from '../lib/babylon/anim/authored/clipQuality';
 
 export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> = {
-  // ---- A ONE-FRAME POP (56)
+  // ---- A ONE-FRAME POP (48; eight fixed 2026-12-27)
   ex_rebound_chin: { fails: ['pop'], why: 'pop 14.7 m/s (x3.9) at RightHand@14. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_approach_jump_two_step: { fails: ['pop'], why: 'pop 13.9 m/s (x3.3) at LeftHand@38. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_broad_jump_double: { fails: ['pop'], why: 'pop 13.3 m/s (x4.1) at RightHand@30. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_snap_down: { fails: ['pop'], why: 'pop 12.7 m/s (x5.0) at LeftHand@20. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_two: { fails: ['pop'], why: 'pop 12.7 m/s (x3.5) at LeftHand@49. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_one_step: { fails: ['pop'], why: 'pop 12.7 m/s (x3.5) at LeftHand@28. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_one: { fails: ['pop'], why: 'pop 12.4 m/s (x3.1) at LeftHand@49. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_three_step: { fails: ['pop'], why: 'pop 11.8 m/s (x3.5) at LeftHand@48. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_box_jump: { fails: ['pop'], why: 'pop 11.7 m/s (x4.7) at LeftHand@21. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_launch: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@16. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_squat_jump_stick: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@16. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_wake_up: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@271. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_broad_jump_stick: { fails: ['pop'], why: 'pop 11.5 m/s (x3.0) at RightHand@16. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_one_foot: { fails: ['pop'], why: 'pop 11.0 m/s (x3.1) at LeftHand@47. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_burpee: { fails: ['pop'], why: 'pop 10.8 m/s (x4.0) at LeftHand@66. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_box_jump_lat: { fails: ['pop'], why: 'pop 10.5 m/s (x3.7) at RightHand@19. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_butt_kick_one: { fails: ['pop'], why: 'pop 10.6 m/s (x2.6) at LeftFoot@21. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_spiderman_lunge_walk: { fails: ['pop'], why: 'pop 9.9 m/s (x3.0) at LeftHand@143. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
   ex_power_layup: { fails: ['pop'], why: 'pop 8.8 m/s (x4.4) at RightHand@39. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_slide_run_slide: { fails: ['pop'], why: 'pop 8.1 m/s (x4.4) at RightLeg@29. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_mountain_climber: { fails: ['pop'], why: 'pop 8.0 m/s (x4.3) at LeftLeg@8. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_combo_cross_between: { fails: ['pop'], why: 'pop 7.3 m/s (x7.6) at RightHand@1. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_squat_thrust: { fails: ['pop'], why: 'pop 7.5 m/s (x4.4) at RightLeg@14. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_butt_kicks: { fails: ['pop'], why: 'pop 7.6 m/s (x3.0) at LeftFoot@2. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_drop_landing: { fails: ['pop'], why: 'pop 7.0 m/s (x2.7) at RightHand@17. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_fast_skip: { fails: ['pop'], why: 'pop 7.0 m/s (x3.6) at RightLeg@19. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_cross_layup: { fails: ['pop'], why: 'pop 6.1 m/s (x3.9) at RightHand@33. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_lateral_hop_stick: { fails: ['pop'], why: 'pop 5.9 m/s (x3.9) at LeftForeArm@74. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
   ex_dead_bug_press: { fails: ['pop'], why: 'pop 5.3 m/s (x4.2) at RightHand@88. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_bb_clean: { fails: ['pop'], why: 'pop 5.1 m/s (x2.5) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_sl_hop_stick: { fails: ['pop'], why: 'pop 5.2 m/s (x3.8) at LeftForeArm@14. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
-  ex_bb_power_clean: { fails: ['pop'], why: 'pop 5.0 m/s (x4.9) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_bb_clean_press: { fails: ['pop'], why: 'pop 5.0 m/s (x4.9) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_bb_clean_jerk: { fails: ['pop'], why: 'pop 5.1 m/s (x2.5) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_bb_split_clean: { fails: ['pop'], why: 'pop 4.9 m/s (x3.7) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_circle_hip: { fails: ['pop'], why: 'pop 4.5 m/s (x5.3) at LeftLeg@127. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_bb_split_snatch: { fails: ['pop'], why: 'pop 4.1 m/s (x3.7) at LeftLeg@37. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
-  ex_sprint_spot: { fails: ['pop'], why: 'pop 4.1 m/s (x5.6) at RightLeg@54. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_rope_highknee: { fails: ['pop'], why: 'pop 4.0 m/s (x2.7) at RightLeg@28. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_two_point_start: { fails: ['pop'], why: 'pop 3.8 m/s (x2.9) at LeftLeg@61. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_fast_leg: { fails: ['pop'], why: 'pop 3.7 m/s (x4.0) at RightForeArm@12. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
-  ex_kb_split_jerk_one: { fails: ['pop'], why: 'pop 3.5 m/s (x3.2) at RightFoot@20. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_jump_stop: { fails: ['pop'], why: 'pop 3.4 m/s (x2.5) at LeftLeg@84. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
-  ex_kb_snatch_one: { fails: ['pop'], why: 'pop 3.2 m/s (x2.6) at RightForeArm@56. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_kb_snatch_two: { fails: ['pop'], why: 'pop 3.2 m/s (x2.6) at RightForeArm@56. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_rip_through: { fails: ['pop'], why: 'pop 3.2 m/s (x3.2) at LeftHand@12. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_kb_clean_one: { fails: ['pop'], why: 'pop 3.1 m/s (x4.2) at RightForeArm@18. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_kb_clean_two: { fails: ['pop'], why: 'pop 3.1 m/s (x4.2) at RightForeArm@18. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_kb_clean_jerk_one: { fails: ['pop'], why: 'pop 3.1 m/s (x4.2) at RightForeArm@18. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_kb_split_snatch_one: { fails: ['pop'], why: 'pop 2.9 m/s (x2.7) at RightFoot@19. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_lateral_skip: { fails: ['pop'], why: 'pop 2.7 m/s (x2.7) at RightFoot@63. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_kb_dead_clean: { fails: ['pop'], why: 'pop 2.7 m/s (x3.9) at RightForeArm@30. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_speed_layup: { fails: ['pop'], why: 'pop 2.6 m/s (x2.8) at RightFoot@37. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
-  ex_bb_power_snatch: { fails: ['pop'], why: 'pop 2.4 m/s (x2.8) at LeftForeArm@41. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  // ---- A POP AND AN ARM IN THE TRUNK (4)
+  // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
   ex_shuttle_5105: { fails: ['pop', 'trunk'], why: 'pop 16.6 m/s (x8.7) at LeftLeg@76; arm in the trunk 7% of the loop (nearest 0.015 m). KEY SPACING: a foot or knee target changes sides inside one or two frames. HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_db_vertical_swing: { fails: ['pop', 'trunk'], why: 'pop 9.8 m/s (x3.0) at RightHand@41; arm in the trunk 0% of the loop (nearest 0.073 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_box_pushoff: { fails: ['pop', 'trunk'], why: 'pop 5.9 m/s (x3.1) at LeftHand@31; arm in the trunk 4% of the loop (nearest 0.015 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_stride_jump: { fails: ['pop', 'trunk'], why: 'pop 5.9 m/s (x3.1) at LeftHand@31; arm in the trunk 4% of the loop (nearest 0.015 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  // ---- AN ARM IN THE TRUNK (42; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend)
+  // ---- AN ARM IN THE TRUNK (34; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend; four on 2026-12-27 before this batch, four in it)
   ex_decline_skull_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_decline_fly_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_side_quad: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
@@ -93,45 +51,12 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_pos_clamshell: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideraise: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideer: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
-  ex_seat_side_bend: { fails: ['trunk'], why: 'arm in the trunk 46% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_rope_crunch_stand: { fails: ['trunk'], why: 'arm in the trunk 43% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_rope_crunch_seat: { fails: ['trunk'], why: 'arm in the trunk 39% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_bear_tap: { fails: ['trunk'], why: 'arm in the trunk 25% of the loop (nearest 0.048 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_turn_stop: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_stretch_side_reach: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.066 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_shotput_standing: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_shotput_tk: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_shotput_hk: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_shotput_split: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_shotput_stepin: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_shotput_single: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_open_book_rock: { fails: ['trunk'], why: 'arm in the trunk 12% of the loop (nearest 0.002 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_scoop_tk: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.014 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_scoop_hk: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.014 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_chop_hk: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.045 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_chop_standing: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.046 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_split_jump: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.010 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_scoop_standing: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_scoop_split: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_scoop_stepin: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_scoop_single: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.013 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_standing: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_tk: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.014 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_hk: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.014 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_split: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_stepin: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_sidetoss_single: { fails: ['trunk'], why: 'arm in the trunk 13% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_arm_swing_up: { fails: ['trunk'], why: 'arm in the trunk 8% of the loop (nearest 0.024 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_lift_hk: { fails: ['trunk'], why: 'arm in the trunk 9% of the loop (nearest 0.052 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_lift_standing: { fails: ['trunk'], why: 'arm in the trunk 8% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_stretch_reach_up: { fails: ['trunk'], why: 'arm in the trunk 7% of the loop (nearest 0.017 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_stride_jump_cross: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.011 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_band_shoulder_sink: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   // ---- AN ARM IN THE TRUNK AND THE HEAD (1)
   ex_backtoss_standing: { fails: ['trunk', 'head'], why: 'arm in the trunk 17% of the loop (nearest 0.033 m); wrist in the head 18% (nearest 0.018 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. HAND TARGET IN HEAD: the wrists pass through the skull on the way overhead. held equipment is not drawn' },
-  // ---- ONE LEG IN THE OTHER (1)
-  ex_leg_raise_side: { fails: ['legs'], why: 'leg in leg 29% (nearest 0.002 m). LEG THROUGH LEG: the swinging leg is keyed across the standing leg\'s line' },
+  // ---- ONE LEG IN THE OTHER (0; the side leg raise fixed 2026-12-27)
   // ---- THE PLANTER WOULD DRAG A FOOT (body down) (55)
   ex_flow_dog_spider_inchworm: { fails: ['planter'], why: 'planter would hold an ankle 0.30 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_fold_inchworm_spider: { fails: ['planter'], why: 'planter would hold an ankle 0.29 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
@@ -164,7 +89,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_flow_couch_lowlunge_kneel: { fails: ['planter'], why: 'planter would hold an ankle 0.12 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_frog_butterfly_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.14 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_lizard_spider_squat: { fails: ['planter'], why: 'planter would hold an ankle 0.16 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
-  ex_groiner: { fails: ['planter'], why: 'planter would hold an ankle 0.18 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_squat_spider: { fails: ['planter'], why: 'planter would hold an ankle 0.18 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_child_pigeon_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.17 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_halfsplit_kneel_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.15 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
@@ -191,4 +115,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 159;
+export const KNOWN_FAILING_CEILING = 83;

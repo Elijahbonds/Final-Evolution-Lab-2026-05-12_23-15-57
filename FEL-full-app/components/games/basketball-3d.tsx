@@ -16,6 +16,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -597,7 +598,7 @@ function BasketballScene({
         aim: s.aim, power: s.power, defenseTimer: s.defenseTimer,
         aiAttackZone: s.aiAttack,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
         distToHoop, isBeyondArc,
         clutchIntensity: clutchRef.current.intensity,
@@ -769,7 +770,7 @@ export default function Basketball3D(props: GameProps) {
               className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70"
               style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               {hud.phase === 'dribble' && (
                 <span style={{ color: hud.isBeyondArc ? '#FFD700' : '#00FF9D' }}>

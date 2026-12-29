@@ -85,7 +85,7 @@ export const HIDDEN_FROM_MODE_MENU = new Set<string>([
 export const DEFAULT_MODE_MENU_META: ModeMenuMeta = {
   icon: Trophy,
   color: '#00E5FF',
-  desc: 'Play the mode, post a score and raise your PRQ (your overall readiness score).',
+  desc: 'Play the mode and post a score.',
 };
 
 export function modeMenuMetaFor(key: string): ModeMenuMeta {

@@ -11,6 +11,7 @@ import { OPT_IN_SUITES, ledgerFor, scopeAllows, scopeForScene, suiteOfClip, type
 import { buildEastbay } from './eastbay';
 import { buildChargeGather, buildLaunch, buildScoreHang, buildLandCrouch } from './dunkSuite';
 import { capturedBuilders } from '../captureClip';   // lane/motion-bar: the owner's captured moves, whole body, by clip name (knob anim.captureMovesOn)
+import { withTurnBody } from './turnBody';
 import { OWN_MOVES } from '../ownMoves';
 import { buildDunkLandAbsorb, buildDunkLandAbsorbDeep } from './dunkLandAbsorb';
 import { buildMocapDunk } from './mocapDunk';
@@ -75,7 +76,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['dunk_behind_back', () => buildBehindBack(scene, skeleton)],
     ['dunk_fake_back', () => buildFakeBack(scene, skeleton)],
     ['dunk_double_eastbay', () => buildDoubleEastbay(scene, skeleton)],
-    ['dunk_360_windmill', () => buildWindmill360(scene, skeleton)],
+    ['dunk_360_windmill', () => withTurnBody(scene, skeleton, 'dunk_360_windmill', buildWindmill360(scene, skeleton))],
     ['dunk_fake_eastbay', () => buildFakeEastbay(scene, skeleton)],
     ['dunk_tap', () => buildTap(scene, skeleton)],
     ['prop_row_stand', () => buildRowStand(scene, skeleton)],
@@ -114,8 +115,8 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['dunk_between_legs', () => buildBetweenLegs(scene, skeleton)],   // the hardest trick finally has its own body (it shared the eastbay's)
     ['dunk_cradle', () => buildCradle(scene, skeleton)],
     ['dunk_double_clutch', () => buildDoubleClutch(scene, skeleton)],
-    ['dunk_360_spin', () => buildSpin360(scene, skeleton)],
-    ['dunk_720_spin', () => buildSpin720(scene, skeleton)],   // phase 10b: the 720
+    ['dunk_360_spin', () => withTurnBody(scene, skeleton, 'dunk_360_spin', buildSpin360(scene, skeleton))],   // lane/motion-dunks: the owner's own body behind anim.spinBodyOn (0)
+    ['dunk_720_spin', () => withTurnBody(scene, skeleton, 'dunk_720_spin', buildSpin720(scene, skeleton))],   // phase 10b: the 720
     // DUNK MOTION phase 12: what a dunker does on the floor after the make (Ruffin's Spider-Man splits, Carter's "it's over", the roar, too small)
     ['dunk_celeb_spiderman_splits', () => buildCelebSpidermanSplits(scene, skeleton)],
     ['dunk_celeb_its_over', () => buildCelebItsOver(scene, skeleton)],
@@ -915,6 +916,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_door_row', () => buildExerciseClip('ex_door_row', scene, skeleton)],
     ['ex_turn_stop', () => buildExerciseClip('ex_turn_stop', scene, skeleton)],
     ['ex_pogo_stick', () => buildExerciseClip('ex_pogo_stick', scene, skeleton)],
+    ['ex_worlds_greatest', () => buildExerciseClip('ex_worlds_greatest', scene, skeleton)],
     ['ex_squat_reach', () => buildExerciseClip('ex_squat_reach', scene, skeleton)],
     // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
     ['ex_cable_row_hk', () => buildExerciseClip('ex_cable_row_hk', scene, skeleton)],

@@ -17,7 +17,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { oneVOneDeckOverrides } from '@/lib/babylon/ui/touch2k';   // lane/touch-2k: the deck's labels follow the play
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, HudScore, HudTopBar, hudColor, type HudTone } from './tv-hud';
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the switch for the voice
@@ -140,12 +140,9 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {/* HUD bezel */}
       <HudTopBar align="center">
-        <Scorebug>
-          <ScoreValue value={hnode(hud.score, 0)} size="stat" />
-          <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>–</HudText>
-          <ScoreValue value={hnode(hud.foeScore, 0)} size="stat" />
+        <HudScore you={hnode(hud.score, 0)} them={hnode(hud.foeScore, 0)}>
           {phase === 'playing' && <HoopsShotClock value={hud.shotClock} />}
-        </Scorebug>
+        </HudScore>
         <span className="flex flex-col items-end gap-1">
           <HudChip tone="score" size="body">{hud.winBy2 === true ? `TO ${toN} · WIN BY 2` : `TO ${toN}`}</HudChip>
           {phase === 'playing' && <PerfGradeChip mode="hoops1v1" />}{/* lane/perf-grade: under the target, over the pips */}
@@ -164,7 +161,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
 
       {/* hoops-p08: the call stays at a third of the stage — on an upright phone (under 640 px) it heads the bottom stack instead, where the
           MC's line cannot sit on it (measured: the 3v3's taller stack reached it) */}
-      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" plate={false} className="top-1/3 hidden sm:flex" />}
+      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} className="top-1/3 hidden sm:flex" />}
       {/* hoops-p08: THE BOTTOM STACK, lowest first — IMPROVE (2026-10-06) #1's ONE line for the state you are in (for the first plays),
           the shot meter, the MC's line (heard: no subtitle unless CC) — one column, so no layer can sit on another */}
       {phase === 'playing' && (
@@ -172,7 +169,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
           ['hint', hint ? <StackLine text={hint} alpha={0.75} /> : null],
           ['meter', meter !== null ? <HoopsShotMeter t={meter} green={hud.shotMeterGreen} perfect={hud.shotMeterPerfect} /> : null],
           ['mic', typeof hud.mic === 'string' && hud.mic ? <MicCaption flow text={hud.mic} who={hud.micWho} voiced={hud.micVoiced} /> : null],
-          ['call', typeof hud.banner === 'string' && hud.banner ? <div className="sm:hidden"><HudBanner flow text={hud.banner} tone="you" plate={false} /></div> : null],
+          ['call', typeof hud.banner === 'string' && hud.banner ? <div className="sm:hidden"><HudBanner flow text={hud.banner} /></div> : null],
         ]} />
       )}
       <HoopsEvoHud hud={hud} phase={phase} onEvolve={evolve} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 
@@ -193,7 +194,7 @@ export default function ThreeVThreeGame({ grade, prq, onEnd, gamepad }: GameProp
       ctx.textAlign = 'center'; ctx.fillText(`⏱ ${Math.ceil(timeLeft)}s · TO ${TARGET}`, W / 2, 44);
       ctx.textAlign = 'right'; ctx.fillText(`RIVALS ${aiScore}`, W * 0.8 - 16, 44);
       ctx.fillStyle = 'rgba(0,229,255,0.8)'; ctx.font = '12px "JetBrains Mono", monospace';
-      ctx.textAlign = 'right'; ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 24);
+      ctx.textAlign = 'right'; ctx.fillText(oldPrqLine(prq, gradeRef.current.label), W - 14, 24);
 
       if (phase === 'msg' && msgTimer > 0) {
         ctx.fillStyle = msgColor; ctx.font = 'bold 34px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';

@@ -397,19 +397,73 @@ Other things seen and written down, not changed:
    the karate run, the kart, the scene quiz).
 3. *Done.* 560 see-through white / black classes in `components/games` renamed to their exact-match tokens by the codemod
    (`--open=components/games/`, same safety rule). Eight files whose class text a test quotes were left.
-4. *Next.* You look at the before / after sheets and turn `ui.inGameKit` on, or say what to change. Then: the kit's pause for the
-   other modes, a few at a time, each with pictures at three sizes (`IN_GAME_KIT_MODES` in `lib/ui/inGameKit.ts`).
-5. *Next.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left (Big Air,
-   the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing games),
-   one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
-6. *Next.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto `HudButton`
-   and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
-7. *Next.* Moment text through `HudBanner` only (Q17).
+4. *Done 2026-12-27.* `ui.inGameKit` is **1** (owner: "Yes, on for the four"). Restart and Quit were tapped in real play first:
+   Restart rebuilds the game with one canvas, one live graphics context and one audio context; Quit goes to the games list. The
+   "USB controller?" line is drawn inside the sheet instead of hidden.
+5. *Done 2026-12-27.* One score cell, `HudScore` (owner: "Yes, one layout, switch it on"): yours, a faint dash, theirs, 18 px, at
+   the bar's left end. Flight Night's "0 vs 0" became "0 – 0". Downtown keeps its large centred solo score.
+6. *Done 2026-12-27.* The text step of the red and the purple (owner: "Yes, lighten both"), and the four tap targets (owner: "Yes,
+   all four to 44 px").
+7. *Done 2026-12-27.* The kit's pause for eight more modes, each after its pause was pictured in real play on a phone with Restart
+   and Quit tapped: the dunk duel, football, the kart, the dogfight, the three boards, the carnival. Two things the pictures found
+   and fixed: on a narrow phone the button table is one pair a row (a long name pushed the last column off the sheet), and the
+   sheet's card scrolls if the stage is shorter than it. **Not switched on, each for a pictured reason:** the karate run (the
+   fighters' health bars draw over the sheet, and the HUD bar drew over its title); Spot the Scene (its stage is 232 px tall on an
+   upright phone, shorter than the title and three buttons, and Restart left the sheet up); the free run (the rig could not start
+   it, so it has not been seen).
+8. *Next, needs you.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left
+   (Big Air, the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing
+   games), one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
+9. *Next, needs you.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto
+   `HudButton` and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
+10. *Done 2026-12-28.* Moment text (Q17; owner: "One rule: cyan call, green success, yellow points"). The rule is one file,
+    `components/games/tv-hud/moment.ts`: a line is a **call** (cyan), a **success** (green) or **points** (yellow), and it is always
+    drawn on the HUD's dark plate. `HudBanner` reads the kind from the line's words (a paid "+3" is points; PERFECT, GREEN!, GOAL!,
+    TOUCHDOWN, CORRECT, CLEAR, CLEAN, NEW BEST are a success; a line about the other side, and everything else, is a call) unless the
+    host states it (a distance is points; the keeper's dive prompt is a call). No host passes a colour or switches the plate off any
+    more: `tv-hud/moment.scan.test.ts`. Words, timing, size and place did not change. The look changed in every mode with such a
+    line (the list, old to new, is in the commit and in `docs/OWNER-DECISIONS.md`); the largest are the plate under the 1v1, 3v3,
+    dunk duel, duel, the three fighters' and Big Air's lines (Big Air's had none: found in the picture), and football / free run / kart / planes going from all-yellow, and the karate run /
+    boards / timing games from all-green, to cyan for a plain call. On the plate the three colours read 7.6:1 to 14.7:1 over Venice
+    sand, a night court and the Rec Gym floor; with no plate cyan was 1.3:1 over the sand and 1.2:1 over the gym floor. Not under the
+    rule, each named with its reason in the scan: the fighters' full-screen ROUND / FIGHT / K.O. text, Brain Brawl's line while the
+    wheel spins (the category's colour), Flight Night's night-card headline, the Studio's scripted banner. Pictures:
+    `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/moment-*.jpg` (27 scenes in the real game at 390 x 844, the
+    line placed on the mode's own HUD with the frame held, not earned in play; Free Run does not start on the rig, so it has a
+    fixture picture only). Seen in them and not changed: in 1v1 and 3v3 the rules chip can sit over the line, in Downtown the line
+    sits low near the touch deck, golf's long out-of-bounds line is cut at both edges of a phone, and the shoot-out's prompt can
+    sit under the line. All four are the same before and after.
+11. *Next, needs you.* End-screen actions (Q18). They are sized in em so the whole card scales with the console zoom, carry a
+    gold main action and a pad-focus ring; `HudButton` is a fixed 48 px with none of those. Moving them is a redesign of the tray,
+    not a rename, and `end-screen.test.tsx` quotes the classes.
+
+**Mock-up card (2026-12-28): two calls, two options each. Nothing below is built.** The pictures are fixtures drawn with the kit's
+own pieces (`scripts/probes/quality-p3/cards-fixture.tsx`), at 390 x 844; sheets
+`/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/card-end-actions.jpg` and `card-score-bars.jpg`.
+
+*Call 18. The end screen's actions (Q18).* Today a run ends on up to six buttons in two rows: Play again, Back to Venice (or the
+city, or the coast), All modes, Home, Challenge a friend, Share proof.
+
+| | What you would see | What it costs |
+|---|---|---|
+| **A (recommended)** | One main button, Play again, full width. Under it All modes, Home and **More**. More opens Challenge a friend, Share proof and the way back to Venice. The kit's button: 48 px, three weights | Sharing is one tap further away. The tray stops scaling with the console zoom unless the kit's button learns to (a small change to the kit). `end-screen.test.tsx` quotes the old classes: each quoted line is rewritten, old to new, none dropped |
+| B | All six stay on screen, in the kit's look: the main button full width, the other five in two columns | Nothing is hidden. Not measured: how tall the tray is next to A, upright or sideways (the picture is a stand-in card; in it B is no taller than A with More open). Q18 set a limit of a quarter of the height sideways, and five buttons in two columns is three rows under the main one |
+
+Either way the gold main button (a new record) and the pad's focus ring are kept: the kit's button gains both.
+
+*Call 19. The last five score bars written by hand* (slice 8): Big Air, the sprint, Brain Brawl, the timing games, the duel.
+
+| | What you would see | What it costs |
+|---|---|---|
+| **A (recommended)** | One arrangement in all five, the one the other 13 hosts have: the score at the left end, the clock or the round at the right end, the mode's own readouts between. Big Air and the sprint lose their top-left column; the duel's two columns of plates become one row | A look change in five modes, things players read mid-play move. The sprint's small-print line (speed, top speed, the rival's gap) moves under the bar. Each mode pictured in real play before it ships |
+| B | As today. The kit learns the five shapes (a column, Brain Brawl's tighter padding, the timing games' px row, the duel's bare columns), so the code is one piece and no pixel moves | No look change, and the five keep looking different from the other 13. The kit gets four more layouts to keep |
+
+The three fighters' combat band is not in this call: it is its own piece.
 
 **Left alone because a test holds the old look, word for word.** Listed so you can release them:
 
 - The tap-to-resume layer's markup (`components/games/pausedLayer.scan.test.ts`). The kit's sheet is therefore a second look
-  behind a switch, not a replacement.
+  behind a switch (now on), not a replacement: `ui.inGameKit` 0 still draws the layer.
 - The controls panel's classes, including the typewriter face (`tests/every-screen/phase7`, `phase8`, `phase10`). The kit's sheet
   changes the face from outside the panel; the panel's file is untouched.
 - The two pause lines in the start card's file and the first sheet's attributes (`tests/fel-quality-phase1`).
@@ -462,9 +516,13 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 11 | The older game hosts. | **Remove the 8 that nothing uses**; keep the rest until it is known whether they are fallbacks |
 | 12 | The stale documents in section 2. | **Mark them superseded and move the root copies to history**; rewrite `STYLE_GUIDE.md` from the code |
 | 13 | Order against the 2026-12-25 asks (basketball first). | **Phases 1 and 2 run beside the basketball lanes**: they touch pages, not game files |
-| 14 | Phase 3: the new pause (Resume, Restart, Quit to games, controls in one typeface) and countdown for the four hoops modes are built and off (`ui.inGameKit` 0). | **Turn it on** after you have looked at the before / after sheets; then the other modes follow a few at a time |
-| 15 | Phase 3: the four hoops modes arrange the score three ways and at two sizes. | **One arrangement: score left, clock or target right, 18 px**; 3-Point keeps its larger centred score because the score is the whole game there. Moves things players read mid-play, so it ships behind a switch |
-| 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **Lighten both tones** until they pass 4.5:1 on the plate over the bright sample; nothing else changes |
+| 14 | Phase 3: the new pause (Resume, Restart, Quit to games, controls in one typeface) and countdown for the four hoops modes. | **ANSWERED 2026-12-26: "Yes, on for the four".** `ui.inGameKit` is 1. Restart and Quit tapped in real play first; the controller line moved inside the sheet instead of hiding. The other modes follow a few at a time |
+| 15 | Phase 3: the four hoops modes arrange the score three ways and at two sizes. | **ANSWERED 2026-12-26: "Yes, one layout, switch it on".** One score cell (`HudScore`): score left, clock or target right, 18 px, shipping on. 3-Point keeps its larger centred score (a solo score) |
+| 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **ANSWERED 2026-12-26: "Yes, lighten both".** Text only, #FF3366 → #FF93AE and #A855F7 → #CEA0FB, 4.6:1 over the bright sample; fills and glows unchanged |
+| 17 | Phase 3: four tap targets under 44 px. | **ANSWERED 2026-12-26: "Yes, all four to 44 px".** Tap area enlarged, drawn size unchanged; two of the four already had an invisible 45 to 46 px area (the finding measured the drawn box) |
+| 18 | Phase 3: moment text (AND ONE, +3) was cyan in 8 modes, yellow in 5, green in 3, white in 2, and four drew it with no plate. | **ANSWERED 2026-12-28: "One rule: cyan call, green success, yellow points".** Built, always on the plate; the kind is read from the line's words. Section 7.3, slice 10 |
+| 19 | Phase 3: the end screen's six actions (Q18). Mock-up card in section 7.3. | **A: one main action, two others, the rest under More** |
+| 20 | Phase 3: the last five score bars written by hand. Mock-up card in section 7.3. | **A: one arrangement in all five**, each pictured in real play first |
 
 ---
 

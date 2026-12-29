@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { GameProps } from '@/components/games/game-shell';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { prqDisplay } from '@/lib/prq-display';   // QA P0-01: the badge prints the measured PRQ
 import { QUIZ_CATEGORIES, QUIZ_BANK, type QuizQuestion } from '@/lib/quiz-data';
 import { passesIpScreen } from './who-scene-it-game';
@@ -18,6 +19,7 @@ const DIFF_POINTS: Record<string, number> = { hard: 30, medium: 20, easy: 10 }; 
 type Phase = 'intro' | 'spin' | 'question' | 'reveal' | 'done';
 
 export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gamepad }: GameProps) {
+  const prqBadge = shownPrq ?? (prqRealOn() ? null : prqDisplay(null));   // PRQ-REAL: at 1 the body rating the shell hands in, or nothing
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
   const [score, setScore] = useState(0);
@@ -248,7 +250,7 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
           <div className="text-[12px] uppercase tracking-wider text-fel-white-50">Accuracy</div>
         </div>
         <div className="hidden text-right sm:block">
-          <div className="font-mono text-xs" style={{ color: (shownPrq ?? prqDisplay(null)).color }}>{(shownPrq ?? prqDisplay(null)).badge}</div>
+          {prqBadge && <div className="font-mono text-xs" style={{ color: prqBadge.color }}>{prqBadge.badge}</div>}
           <div className="font-mono text-[12px] text-fel-white-50">DIFF: {difficulty().toUpperCase()}</div>
         </div>
       </div>

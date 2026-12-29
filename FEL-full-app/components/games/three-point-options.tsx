@@ -13,12 +13,14 @@ import {
   optionsOffered, readPracticePick, writePracticePick, readMoneyRackPick, writeMoneyRackPick, NO_MONEY_RACK, TP_RACKS,
 } from '@/lib/babylon/modes/threePointRules';
 import { readShotInputMode, setShotInputMode, type ShotInputMode } from '@/lib/babylon/core/ShotInputMode';
-import { HudText, hudColor, hudType } from './tv-hud';   // WAVE 3 (lane/w3-present): the options are on the TV HUD scale (10 px was a 22 px label on a 1080p TV) and the one palette
+import { HudText, hudColor, hudType, HUD_TAP_SLOP, HUD_TAP_SLOP_Y } from './tv-hud';   // WAVE 3 (lane/w3-present): the options are on the TV HUD scale (10 px was a 22 px label on a 1080p TV) and the one palette
 
 /** A pill: the label step (so it is readable at the couch), gold when on, a hairline when off. */
 const pillClass = 'rounded-full border px-3 py-1 transition';
-const pill = (on: boolean) => ({
-  className: pillClass,
+// owner 2026-12-26 ("Yes, all four to 44 px"): a pill is drawn 24 px tall as before; its tap box is 44 px (the two wide pills
+// both ways, a money-rack pill up and down only: they sit side by side)
+const pill = (on: boolean, slop: string = HUD_TAP_SLOP) => ({
+  className: `${pillClass} ${slop}`,
   style: { ...hudType('label'), letterSpacing: '0.08em', fontWeight: 800, ...(on ? { borderColor: hudColor('score'), background: hudColor('score'), color: hudColor('ink') } : { borderColor: hudColor('text', 0.3), color: hudColor('text', 0.8) }) },
 });
 /** A click never leaves focus on a pill: Space is SHOOT, and a focused button answers Space with a click. */
@@ -44,7 +46,9 @@ export function ThreePointOptions({ variant = 'ready' }: { variant?: 'ready' | '
     <div className={`flex flex-col items-center gap-1.5 ${variant === 'ready' ? 'mt-3' : ''}`} data-threepoint-options={variant}
       onPointerDown={(e) => e.stopPropagation()}>
       <HudText as="div" size="caption" alpha={0.5} style={{ fontWeight: 800, letterSpacing: '0.3em' }}>{rules ? 'CONTEST' : 'SHOT'}</HudText>
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* gap-y-5 (measured 2026-12-28, scripts/probes/quality-p3/taps.mts): wrapped onto two rows on a phone the pills were 32 px apart,
+          so the lower pill's 44 px tap box took 13 px of the upper one's (31 px left). 24 + 20 = 44: each keeps its own. */}
+      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-5">
         <button type="button" onMouseDown={noFocus} onClick={(e) => { e.currentTarget.blur(); flipShot(); }}
           aria-label={`Shot input — ${shot === 'hold-release' ? 'hold and release' : 'tap on time'}`} {...pill(true)}>
           SHOT · {shot === 'hold-release' ? 'HOLD & RELEASE' : 'TAP ON TIME'}
@@ -62,7 +66,7 @@ export function ThreePointOptions({ variant = 'ready' }: { variant?: 'ready' | '
           {[NO_MONEY_RACK, ...Array.from({ length: TP_RACKS }, (_, i) => i)].map((r) => (
             <button key={r} type="button" role="radio" aria-checked={moneyRack === r} onMouseDown={noFocus}
               onClick={(e) => { e.currentTarget.blur(); pickRack(r); }}
-              aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r)}>
+              aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r, HUD_TAP_SLOP_Y)}>
               {r < 0 ? 'OFF' : r + 1}
             </button>
           ))}
