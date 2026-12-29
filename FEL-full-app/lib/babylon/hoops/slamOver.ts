@@ -6,11 +6,12 @@
 // clip's hand and only adds what is missing, the wrist lays back under the ball, and the body goes up by what the arm lacks (no bone is stretched).
 import type { AbstractMesh, Vector3 } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
+import { inLockedMode } from '../core/runningMode';   // the owner's locked modes play as they did, whatever these say
 
-export const SLAM_OVER = 0;
-export const slamOver = (): boolean => feel('hoops.slamOver', SLAM_OVER) >= 0.5;
-export const SLAM_REACH = 0;
-export const slamReach = (): boolean => feel('hoops.slamReach', SLAM_REACH) >= 0.5;
+export const SLAM_OVER = 1;
+export const slamOver = (): boolean => feel('hoops.slamOver', SLAM_OVER) >= 0.5 && !inLockedMode();
+export const SLAM_REACH = 1;
+export const slamReach = (): boolean => feel('hoops.slamReach', SLAM_REACH) >= 0.5 && !inLockedMode();
 /** The body's lift: at most this much over today's jump (m), how straight the arm is at the slam, how far over the iron the ball is meant to be (m), how fast the lift may change (m/s) and how fast that speed may (m/s²: it stopped dead at the top). `assumption:` by replay. */
 export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2, ease: 30 } as const;
 /** He stops in front of the ring and reaches over its near side (the flight carries every body 12 to 25 cm past the ring's middle, so the ball that now drops at once came down through his head and chest): his head this

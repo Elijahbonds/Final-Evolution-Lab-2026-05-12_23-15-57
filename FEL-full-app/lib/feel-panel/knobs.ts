@@ -2642,17 +2642,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3, both sides, every body. A dunker passes right under the ring and always turned to face it, so he spun half round while he hung. On: he looks along the line he jumped on until he lands. Where he flies, the ball and the odds are the same.',
   },
   {
-    id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
     hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
   },
   {
-    id: 'hoops.slamReach', label: 'A dunk takes the ball over the ring in the hand: the reach is on time, the wrist lays back, the body goes as high as the arm needs (1) / the hand lets go under the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    id: 'hoops.slamReach', label: 'A dunk takes the ball over the ring in the hand: the reach is on time, the wrist lays back, the body goes as high as the arm needs (1) / the hand lets go under the ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts SLAM_REACH',
     hint: '1v1 and 3v3, both teams, standing and running, every dunk, with a hang on the rim or without. Not the Dunk Contest. The arm trailed behind its own clip and today\'s jump leaves even a straight arm short of the ring. On: the hand arrives with the dunk and the body rises by what the arm lacks, 35 cm at the most; no bone is stretched. The time and the make chance stay as they are.',
   },
   {
-    id: 'hoops.slamOver', label: 'A dunked ball goes straight through the ring (1) / it floats above the ring for a third of a second first (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    id: 'hoops.slamOver', label: 'A dunked ball goes straight through the ring (1) / it floats above the ring for a third of a second first (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts SLAM_OVER',
     hint: '1v1 and 3v3. Once the hand has let go, the ball crossed the lip at 1 m/s and sat above the ring for up to 28 frames. On: at the pace of a slam. Goes with hoops.slamReach.',
   },

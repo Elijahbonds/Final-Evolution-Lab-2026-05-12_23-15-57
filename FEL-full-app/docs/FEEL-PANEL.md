@@ -9489,6 +9489,8 @@ or more in front of the ring's middle (today 7 to 15). Without `anim.rigExtras` 
 
 The Dunk Contest is not touched by these switches (owner 2026-12-29: it stays as it is). `slamOver.contest.test.ts` replays its dribble, gather, rise, let-go and net at five settings and finds the same numbers.
 
+ON since the owner's yes (2026-12-29), for the 1v1 and the 3v3 only: `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship at 1. 0 brings back the old dunk.
+
 ## quality pass 10 (2026-12-23, docs/PASS-LEDGER.md)
 
 Audit Phase 11, first third: a repeatable dressing kit, and one Lanternside district taken as far as code can take it. Group

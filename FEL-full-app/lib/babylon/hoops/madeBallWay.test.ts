@@ -19,14 +19,14 @@ describe('a made ball leaves the net past the player under it (hoops.madeBallCle
     expect(left.x).toBeGreaterThan(0.5); expect(right.x).toBeLessThan(-0.5);
     for (let d = 0; d <= 180; d += 15) { const a = (d * Math.PI) / 180, w = madeBallWay(RIM, [{ x: RIM.x + 0.42 * Math.cos(a), z: RIM.z + 0.42 * Math.sin(a) }])!; expect(Math.abs(w.x), `hung at ${d} deg`).toBeGreaterThan(0.5); }
   });
-  it('is the net\'s own way with nobody under the ring, and at 0', () => {
-    expect(madeBallWay(RIM, [{ x: 5, z: 0 }])).toBeUndefined(); expect(MADE_BALL_CLEAR).toBe(0); expect(netExitVelocity('dunk', undefined)).toEqual(netExitVelocity('dunk'));
-    for (const hung of [true, false]) for (const k of ['dunk', 'showtime', 'poster'] as const) { expect(madeBallExit(k, RIM, [], hung)).toEqual(netExitVelocity(k)); expect(madeBallExit(k, RIM, [body({ x: RIM.x, z: RIM.z - 0.3 }, true)], hung)).toEqual(netExitVelocity(k)); }
-  });
   const on = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.madeBallClear', 1); try { run(); } finally { setFeelOverride('hoops.madeBallClear', 0); setFeelSession('UNKNOWN'); setFeelUser(false); } };
+  it('is the net\'s own way with nobody under the ring, and at 0', () => {
+    expect(madeBallWay(RIM, [{ x: 5, z: 0 }])).toBeUndefined(); expect(MADE_BALL_CLEAR).toBe(1); expect(netExitVelocity('dunk', undefined)).toEqual(netExitVelocity('dunk'));
+    on(() => { setFeelOverride('hoops.madeBallClear', 0); for (const hung of [true, false]) for (const k of ['dunk', 'showtime', 'poster'] as const) { expect(madeBallExit(k, RIM, [], hung)).toEqual(netExitVelocity(k)); expect(madeBallExit(k, RIM, [body({ x: RIM.x, z: RIM.z - 0.3 }, true)], hung)).toEqual(netExitVelocity(k)); } });
+  });
   it('after a hang: only for the finger body, at the same speed; today\'s own hang lands where the ball does not go', () => on(() => {
     const at = { x: RIM.x, z: RIM.z + 0.4 }, v = madeBallExit('dunk', RIM, [body(at, true)], true);
-    expect(madeBallExit('dunk', RIM, [body(at, false)], true)).toEqual(netExitVelocity('dunk'));
+    setFeelOverride('hoops.slamReach', 0); expect(madeBallExit('dunk', RIM, [body(at, false)], true)).toEqual(netExitVelocity('dunk'));
     setFeelOverride('hoops.slamReach', 1); const s = madeBallExit('dunk', RIM, [body(at, false)], true); setFeelOverride('hoops.slamReach', 0); expect(s, 'hung in front of the ring (hoops.slamReach)').toEqual(v); expect(v.z).toBeLessThan(-0.45); expect(Math.hypot(v.x, v.z)).toBeCloseTo(NET_EXIT_DRIFT.dunk, 6);
   }));
   it('after a dunk without a hang: straight away from any body, fast enough to pass his arms, and a poster no slower than it was', () => on(() => {

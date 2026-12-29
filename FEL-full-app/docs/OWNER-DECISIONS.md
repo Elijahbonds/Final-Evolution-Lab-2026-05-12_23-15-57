@@ -3877,3 +3877,12 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
   items: `combat.modeStrikesV1`, `combat.modeDodgesV1`, `combat.swarm` and `combat.swarmRoles` are built and ship **0**. None of them reaches Karate Endless even at 1. `combat.hordeTurns`, which is only for Karate Endless, stays 0.
   Its files are not changed, and the new hit effects are for the other fighting modes only. Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
+
+## The new dunks go on in 1v1 and 3v3 (owner 2026-12-29, chat, about 07:45Z)
+
+Asked "Do you want me to turn on the new dunks in 1v1 and 3v3?", with the sheets of the hang, the reverse and the 3v3 opponent and three caveats beside them, the owner answered: **"Yes"** (as the coordinator passed it on).
+
+- `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship **1**: the hand is over the ring when it lets go, the ball goes straight through, and it falls clear of him.
+- Only 1v1 and 3v3. The Dunk Contest and the Dunk Duel do not read them (their dunk is unchanged), and the locked modes (`scene/lookPolicy.ts` LOCKED_MODES, the Physics Arena) stay as they were at any value.
+- The caveats: in a hang his hand is beside the net just under the ring and does not grip the iron; the ball can still brush him for a moment in some hangs and in the reverse; a 3v3 teammate still only hops.
+- `anim.rigExtras` and `anim.hangTurn` stay **0** for now. The answer about the hang ("Turned to the court") was to switch them on together with `hoops.madeBallClear`; they wait until the grip is shown clean with this dunk.

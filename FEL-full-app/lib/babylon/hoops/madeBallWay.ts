@@ -4,10 +4,11 @@
 import type { Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
+import { inLockedMode } from '../core/runningMode';
 import { slamReach } from './slamOver';
 import { NET_EXIT_DRIFT, netExitVelocity, type NetExitKind } from '../core/NetExit';
 
-export const MADE_BALL_CLEAR = 0;
+export const MADE_BALL_CLEAR = 1;
 /** How far from straight away the ball drifts (deg): `assumption:` by eye, wide enough to pass the post behind the board. */
 export const MADE_BALL_SIDE_DEG = 40;
 /** On a dunk nobody hung from, he has landed right behind the ring and the ball falls past his chest and arms 0.1 s after the net: the way alone moves it 9 cm by then. So it also
@@ -31,7 +32,7 @@ export function madeBallWay(rim: FloorPoint, bodies: readonly FloorPoint[], stra
  *  under the ring, and after today's own hang: that dunker comes down on the other side, where the ball passed 12 cm clear of him and this way would graze his leg (measured in the 1v1).
  *  With hoops.slamReach he hangs in front of the ring, on the court side, where the net's own drift goes: then the ball takes the other way too. */
 export function madeBallExit(kind: NetExitKind, rim: FloorPoint, cast: readonly { skeleton: Skeleton; root: TransformNode }[], hung: boolean): { x: number; y: number; z: number } {
-  const v = netExitVelocity(kind); if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || (hung && !slamReach() && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
+  const v = netExitVelocity(kind); if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || inLockedMode() || (hung && !slamReach() && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
   const w = madeBallWay(rim, cast.map((c) => { const h = findBone(c.skeleton, 'Hips')?.getTransformNode(); if (!h) return c.root.position; h.computeWorldMatrix(true); return h.getAbsolutePosition(); }), !hung); if (!w) return v;
   const d = hung ? NET_EXIT_DRIFT[kind] : Math.max(NET_EXIT_DRIFT[kind], MADE_BALL_PLAIN_DRIFT); return { x: w.x * d, y: v.y, z: w.z * d };
 }

@@ -4,7 +4,7 @@ import '@babylonjs/loaders/glTF';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { FreeCamera, LoadAssetContainerAsync, MeshBuilder, NullEngine, Quaternion, Scene, TransformNode, Vector3 } from '@babylonjs/core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../anim/rimHang.fixture.json';
 import { boneNode } from '../anim/boneLookup';
 import { attachBallToHand, gatherBallToHand, releaseBall } from '../anim/ballRig';
@@ -12,12 +12,15 @@ import { mountBallCarry } from '../anim/ballCarry';
 import { DEFAULT_DRIBBLE } from '../anim/Dribble';
 import { startFlush, stepFlush } from '../core/RimFlush';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
-import { markSlam } from './slamOver';
+import { setRunningMode } from '../core/runningMode';
+import { netExitVelocity } from '../core/NetExit';
+import { madeBallExit } from './madeBallWay';
+import { markSlam, slamOver, slamReach } from './slamOver';
 
 const LIB = path.resolve(__dirname, '../..'), KNOBS = ['hoops.slamOver', 'hoops.slamReach', 'hoops.madeBallClear'] as const;
 /** Every file DunkMode loads, through its own imports. */
-function contestFiles(): Set<string> {
-  const seen = new Set<string>(), todo = [path.join(LIB, 'babylon/modes/DunkMode.ts')];
+function contestFiles(mode = 'DunkMode'): Set<string> {
+  const seen = new Set<string>(), todo = [path.join(LIB, `babylon/modes/${mode}.ts`)];
   while (todo.length) {
     const f = todo.pop()!; if (seen.has(f)) continue; seen.add(f);
     for (const m of readFileSync(f, 'utf8').matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
@@ -65,4 +68,21 @@ describe('the Dunk Contest and the 1v1 / 3v3 dunk switches', () => {
     for (const v of [[1, 1, 1], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) expect((await contest(v)).findIndex((q, i) => !Object.is(q, off[i])), String(v)).toBe(-1);
     expect((await contest([0, 1, 0], true)).some((q, i) => q !== off[i]), 'and the measure sees a marked ball').toBe(true);
   }, 120_000);
+});
+
+describe('the locked modes', () => {
+  afterEach(() => setRunningMode(null));
+  it.each([['karate', false], ['physics_arena', false], ['onevone', true], ['threevthree', true]])('%s: the three dunk switches as shipped', (mode, on) => {
+    setRunningMode(mode); expect(slamReach()).toBe(on); expect(slamOver()).toBe(on);
+    const rim = { x: 0, z: -0.6 }, me = { skeleton: { bones: [] }, root: { position: { x: 0, z: -0.1 }, metadata: null } } as unknown as Parameters<typeof madeBallExit>[2][number];
+    const v = netExitVelocity('dunk'), w = madeBallExit('dunk', rim, [me], false); if (on) expect(w).not.toEqual(v); else expect(w).toEqual(v);
+  });
+});
+
+/** The body and the way of the ball are only ever changed by rimReach.ts and madeBallWay.ts, and a ball is only ever marked by rimReach.ts: a mode that loads neither has its old dunk at any value. */
+describe('the other modes', () => {
+  it.each([['DunkDuelMode'], ['KarateEndlessMode'], ['PhysicsArenaMode'], ['PhysicsArena3v3Mode'], ['PhysicsArena3ptMode'], ['PhysicsArenaSoccerMode'], ['PhysicsArenaSoccer3v3Mode']])('%s loads nothing that moves the dunk', (mode) => {
+    const f = [...contestFiles(mode)].map((q) => path.basename(q)); expect(f.length).toBeGreaterThan(20); expect(f).not.toContain('rimReach.ts'); expect(f).not.toContain('madeBallWay.ts');
+  });
+  it('and the walk does find them where they are loaded', () => { const f = [...contestFiles('OneVOneMode')].map((q) => path.basename(q)); expect(f).toContain('rimReach.ts'); expect(f).toContain('madeBallWay.ts'); });
 });
