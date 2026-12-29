@@ -12,7 +12,7 @@ Shuttle: feet 39 -> 18 cm of slide, no sideways knee (25 degrees before). Slide-
 **New test file:** `lib/babylon/anim/authored/exerciseTurn.test.ts` (2). It fails when the arms are not turned with the body. No existing test file was edited.
 **Tuned numbers, from -> to (flag):** the shuttle takes 4.0 -> 6.5 s and the slide-run-slide about a second longer: a stride is 0.30 s, it was 0.20.
 
-**Sha and CI:** result to follow here.
+**Sha:** 145b53358. **CI:** running; result to follow here.
 
 ## 2026-12-29, seventeenth entry: the stops, and arms that swing across from the legs
 
