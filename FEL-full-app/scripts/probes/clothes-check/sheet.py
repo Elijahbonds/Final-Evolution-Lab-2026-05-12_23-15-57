@@ -6,10 +6,11 @@ MAX_SHARE, MIN_POINTS = 0.02, 8   # of the skin that lies next to cloth, and at 
 W, H, LAB = 150, 250, 22
 runs, modes, bad, rows = {}, [], [], []
 for f in sorted(glob.glob(OUT + '/*.log'), key=os.path.getmtime):
-    m = re.match(r'(guest0?|[a-z0-9]+)-(.+)-(portrait|landscape|desktop)\.log$', os.path.basename(f))
+    m = re.match(r'([a-z0-9]+)-(.+)-(portrait|landscape|desktop)\.log$', os.path.basename(f))
     if not m: continue
     who, mode, view = m.groups(); text = open(f, errors='replace').read(); s = re.search(r' said (\{.*\})', text)
     runs[who, mode, view] = json.loads(s[1]) if s else {'failed': (re.findall(r'FAILED.*', text) or ['no answer'])[-1][:160]}
+    sex = 'female' if who.endswith('0') else 'male'; runs[who, mode, view]['body'] = bool(re.search(r'fel-kit-' + sex + r'(\.|\b)', text))   # the file of the body that was asked for was read
     if mode not in modes: modes.append(mode)
 modes.sort(); whos = sorted({k[0] for k in runs}); views = [v for v in ('portrait', 'landscape', 'desktop') if any(k[2] == v for k in runs)]
 def pic(who, mode, view, kind):
@@ -30,6 +31,7 @@ for r, mode in enumerate(modes):
         else: d.text((x + 8, y + H // 2), 'no picture', fill='#888', font=font)
         if '180' in k: continue
         n = q.get('hero' if 'hero' in k else 'other') or {}; red = n.get('share', 0) > MAX_SHARE and n.get('through', 0) >= MIN_POINTS
+        if 'hero' in k and q.get('body') is False and not q.get('failed'): q['failed'] = 'another body than the one asked for'
         note = 'FAILED' if q.get('failed') else f"skin through {n['share'] * 100:.1f}% {n['worstMm']}mm" if 'share' in n else 'no clothes read'
         d.text((x + 2, y + H + 3), note, fill='#ff5555' if red or q.get('failed') else '#9fd39f' if 'share' in n else '#888', font=font)
         rows.append((mode, w, v, 'player' if 'hero' in k else 'other', note, n.get('where', ''), n.get('wears', ''))); 

@@ -15,7 +15,7 @@
 import { WEARABLES } from '../../closet/wearable-catalog';
 import type { KitSlot } from './kit';
 import { feel } from '../../feel-panel/feel';
-import { clothGiOn, clothTailoredOn } from './clothTailored';
+import { SEWN_BASEBALL, clothGiOn, clothTailoredOn } from './clothTailored';
 
 export type SportKit = Readonly<Record<KitSlot, string>>;
 
@@ -68,7 +68,7 @@ export const BASKETBALL_MODES: ReadonlySet<string> = new Set(['onevone', 'threev
 export function sportKitDefault(modeId: string | null | undefined): SportKit {
   const kit = (modeId && SPORT_KIT_DEFAULTS[modeId]) || FALLBACK_KIT;
   if (modeId && BASKETBALL_MODES.has(modeId) && feel('kit.newJerseys', NEW_JERSEYS) >= 1) return { ...kit, tops: BASKETBALL_JERSEY };
-  if (kit === BASEBALL && clothTailoredOn()) return BASEBALL_SEWN;   // lane/cloth-bar (2026-12-29): the garment job the note above waits for; the tailor's shirt holds in the batting stance
+  if (SEWN_BASEBALL && kit === BASEBALL && clothTailoredOn()) return BASEBALL_SEWN;   // lane/cloth-bar (2026-12-29): the garment job the note above waits for; off while the tailor's shirt tears in the batting stance too
   if (clothGiOn(modeId)) return COMBAT_GI;
   return kit;
 }

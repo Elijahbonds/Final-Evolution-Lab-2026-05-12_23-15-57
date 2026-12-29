@@ -27,8 +27,11 @@ export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): str
   if (!body || /\.lod[23]\b/.test(url) || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
   return `/models/kits/sets/fel-kit-${body}.tailored${/\.(mobile|lod\d)\b|\.mobile-ktx2/.test(url) ? '.mobile' : ''}.glb`;
 }
+/** The sewn baseball shirt, in the build and OFF (2026-12-29): in the derby's batting stance it tears open at the back shoulder, on him and on her (scripts/probes/clothes-check).
+ *  true again = the shirt is fetched in baseball and the derby and is their default (sportKitDefaults.ts), once that check shows it whole in the stance. */
+export const SEWN_BASEBALL: boolean = false;
 /** The modes whose own shirt the tailor made (uniforms.py): only they fetch it. */
-export const UNIFORM_MODES: ReadonlySet<string> = new Set(['football', 'baseball', 'derby']);
+export const UNIFORM_MODES: ReadonlySet<string> = new Set(['football', ...(SEWN_BASEBALL ? ['baseball', 'derby'] : [])]);
 /** Pure: the shirts of football and baseball for a kit body, beside its tailored set and in their modes only. */
 export function uniformSetUrl(url: string, body: 'male' | 'female' | null, modeId: string | null | undefined): string | null {
   const own = modeId && UNIFORM_MODES.has(modeId) ? tailoredSetUrl(url, body) : null;

@@ -44,10 +44,10 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
       }
     }
   });
-  it('football and baseball fetch their own shirts, no other mode does, and each file holds the two, sewn on the T-shirt', () => {
+  it('football fetches its own shirt, no other mode does (baseball\'s is off: it tears in the stance), and each file holds the two, sewn on the T-shirt', () => {
     const u = '/models/candidates/fel-kit-male.mobile.glb';
     expect(uniformSetUrl(u, kitBodyOf(u), 'football')).toBe('/models/kits/sets/fel-kit-male.uniforms.tailored.mobile.glb');
-    for (const m of ['onevone', 'dunk', null]) expect(uniformSetUrl(u, kitBodyOf(u), m)).toBeNull();
+    for (const m of ['onevone', 'dunk', 'baseball', 'derby', null]) expect(uniformSetUrl(u, kitBodyOf(u), m)).toBeNull();
     expect(uniformSetUrl('/models/rivals/ace.glb', null, 'football')).toBeNull();
     for (const who of ['male', 'female']) for (const tier of ['', '.mobile']) {
       const set = read(`/models/kits/sets/fel-kit-${who}.uniforms.tailored${tier}.glb`), names = glbMeshNames(`public/models/candidates/fel-kit-${who}.glb`);

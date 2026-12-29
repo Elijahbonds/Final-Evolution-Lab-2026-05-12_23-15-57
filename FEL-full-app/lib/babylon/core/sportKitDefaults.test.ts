@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { SEWN_BASEBALL } from './clothTailored';
 import { BASEBALL_JERSEY, BASKETBALL_JERSEY, FALLBACK_KIT, SPORT_KIT_DEFAULTS, catalogueKitIds, sportKitDefault } from './sportKitDefaults';
 import { KIT_PACKS } from './kit';
 import { WEARABLES, wearablesForSlot } from '../../closet/wearable-catalog';
@@ -59,10 +60,11 @@ describe('sportKitDefaults (owner decision 2026-09-05: per-sport defaults)', () 
 // past the hip — lane capture of /dev/mode/derby). Data-only fallback: the derby's default top is the plain tee (captured
 // in the same stance, no tear); the jersey stays sellable and a Closet pick still wins.
 describe('QA P1-04: the derby default top', () => {
-  // lane/cloth-bar (2026-12-29): the garment job is done. The tailor's baseball shirt (uniforms.py) was filmed through the stance and the
-  // swing and holds; it is the default while art.clothTailored is on. Off, the old rule stands: never the shirt that tears.
-  it('is the tailor\'s shirt while the new clothes are on, and never the tearing one while they are off', () => {
-    expect(sportKitDefault('baseball').tops).toBe(BASEBALL_JERSEY); expect(sportKitDefault('derby').tops).toBe(BASEBALL_JERSEY);
+  // 2026-12-29: the tailor's baseball shirt tears in the same stance, at the back shoulder, on him and on her (scripts/probes/clothes-check: up to 14 %
+  // of her skin beside the cloth came through). So the plain tee is the default as on main, with the new clothes on or off, until SEWN_BASEBALL is true again.
+  it('is the plain tee, the new clothes on or off: both baseball shirts tear in the batting stance', () => {
+    expect(SEWN_BASEBALL).toBe(false);
+    expect(sportKitDefault('baseball').tops).toBe('top_lab'); expect(sportKitDefault('derby').tops).toBe('top_lab');
     setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothTailored', 0);
     try { expect(sportKitDefault('baseball').tops).toBe('top_lab'); } finally { resetFeelForTests(); }
     expect(catalogueKitIds().has(BASEBALL_JERSEY)).toBe(true);   // still in the catalogue
