@@ -1,7 +1,7 @@
 /**
- * SEE PAST WHAT HIDES YOU (lane/monster-bar, knob story.seeThrough, ships 0). The adventure camera comes in short of a wall
- * (camera.ts clearViewEye). A thin post it does not: pulled in and out by every post, the eye would pump. So a hoop that stands between the
- * eye and the player fades out, all of it together, and comes back when the way is clear. The camera does not move and nothing in the court
+ * SEE PAST WHAT HIDES YOU (lane/monster-bar, knob story.seeThrough; on since lane/ch2-light, 2026-12-28). The adventure camera comes in short of a wall
+ * (camera.ts clearViewEye). A thin post it does not: pulled in and out by every post, the eye would pump. So a hoop, or a run of chain-link
+ * fence with its posts, that stands between the eye and the player fades out, all of it together, and comes back when the way is clear. The camera does not move and nothing in the court
  * is moved; its rim is still there to be played on. No draw, no texture, no sorting: the fade is a fine screen for a sixth of a second, and
  * once it is out there is no edge to see.
  *
@@ -11,10 +11,12 @@
 import { MaterialPluginBase, RegisterClass, ShaderLanguage } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Material, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 
-/** story.seeThrough: 1 = a hoop between the camera and you fades out; 0 = it hides you (before this lane). */
-export const STORY_SEE_THROUGH = 0;
+/** story.seeThrough: 1 = a hoop or a fence between the camera and you fades out; 0 = it hides you (before this lane). */
+export const STORY_SEE_THROUGH = 1;
 /** How near the line from the eye to the player counts as in the way (m), how much nearer one must be to go than to come back (m), how fast it goes (s). [new, this lane; looks only] */
 export const SEE = { near: 0.9, hold: 0.35, sec: 0.16 } as const;
+/** A run of fence is long: it goes only when the line to the player crosses it, not when he stands beside it. How thick its box is, half (m): its posts are in it. [new, lane/ch2-light] */
+export const FENCE_NEAR = 0, FENCE_HALF = 0.12;
 
 export interface Thing { x: number; z: number; w: number; d: number }
 const AIM = { ex: 0, ez: 0, cx: 0, cz: 0, cut: true };
@@ -61,13 +63,13 @@ export class SeeThroughPlugin extends MaterialPluginBase {
 RegisterClass('BABYLON.SeeThroughPlugin', SeeThroughPlugin);
 
 /** These things of a merged mesh fade when they stand between the camera and the player. `sync` once a frame; `hidden` while one is not whole. */
-export function seeThrough(_mesh: AbstractMesh, mat: Material, things: readonly Thing[]): { sync(dt: number): void; hidden(): boolean } {
+export function seeThrough(_mesh: AbstractMesh, mat: Material, things: readonly Thing[], near: number = SEE.near): { sync(dt: number): void; hidden(): boolean } {
   const p = (mat.pluginManager?.getPlugin(PLUGIN) as SeeThroughPlugin | null) ?? new SeeThroughPlugin(mat); p.isEnabled = true; let of: Thing | null = null;
   return {
     sync(dt) {
-      const stays = !!of && between(of, SEE.near + SEE.hold);
+      const stays = !!of && between(of, near + SEE.hold);
       p.much = Math.min(1, Math.max(0, p.much + (AIM.cut ? (stays ? 1 : -1) : (stays ? dt : -dt) / SEE.sec)));
-      if (p.much <= 0) { of = things.find((t) => between(t, SEE.near)) ?? null; if (of) { p.gone[0] = of.x; p.gone[1] = of.z; p.gone[2] = of.w; p.gone[3] = of.d; if (AIM.cut) p.much = 1; } }
+      if (p.much <= 0) { of = things.find((t) => between(t, near)) ?? null; if (of) { p.gone[0] = of.x; p.gone[1] = of.z; p.gone[2] = of.w; p.gone[3] = of.d; if (AIM.cut) p.much = 1; } }
     },
     hidden: () => p.much > 0,
   };

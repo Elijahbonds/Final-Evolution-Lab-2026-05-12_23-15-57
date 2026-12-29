@@ -1,7 +1,7 @@
 // phone-cloth (2026-12-28): the hoops phone row covers every court a player can pick, not Venice alone (coordinator 2026-12-28).
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FreeCamera, HemisphericLight, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
+import { FreeCamera, HemisphericLight, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import budget from '../config/mobileBudget.json';
 import { COURT_LOCATIONS, readyCourtLocations } from './courtLocations';
 import { COURT_PHONE_SET, courtSetPieces, mountCourtPhoneSet } from './courtPhoneSet';
@@ -20,7 +20,8 @@ function court(id: keyof typeof COURT_LOCATIONS, tier = 'mobile'): { s: Scene; r
   (engine as unknown as { createCanvas: (w: number, h: number) => unknown }).createCanvas = (w, h) => new FakeCanvas(w, h);
   const s = new Scene(engine); s.metadata = { felTier: tier };
   const cam = new FreeCamera('cam', new Vector3(0, 6, 14), s); cam.setTarget(Vector3.Zero()); new HemisphericLight('h', Vector3.Up(), s);
-  const root = new TransformNode('venue', s); COURT_LOCATIONS[id].decorate?.(s, root);
+  const root = new TransformNode('venue', s); const ground = MeshBuilder.CreateBox('venue_ground', { width: 16, height: 0.1, depth: 19 }, s); ground.position.z = 7.6; ground.parent = root;   // 1v1's half court: the three set courts measure it
+  COURT_LOCATIONS[id].decorate?.(s, root);
   for (const t of s.textures) (t as unknown as { isReady: () => boolean }).isReady = () => true;   // no picture loads headless, and none is looked at
   return { s, root };
 }
@@ -33,14 +34,18 @@ async function decorDraws(id: keyof typeof COURT_LOCATIONS, on: number): Promise
   if (!h) return n;
   for (let i = 0; i < 300 && (!h.stats().batches || h.stats().on < h.stats().batches); i++) { s.render(); await new Promise((r) => setTimeout(r, 10)); }
   const st = h.stats(); expect(st.on, st.why.join(' ; ')).toBe(st.batches); expect(st.batches).toBeGreaterThan(0);
-  if (process.env.SHOW) console.log('SHOW', id, n, JSON.stringify(st));
   return st.looks + n - st.pieces;
 }
 
 /** Everything else in 1v1's worst phone frame on that court (the bodies, the ink, the shadow bake, the ground, the kit, the HUD marks): the frame's real
  *  draws less its decor's (scripts/probes/phone-cloth/cloth.mts, 844x390 and 390x844, the worse of the two; the rooftop with its night look on). */
-const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81 };
+const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81, recgym: 66, lot: 66, nightrun: 66 };
 const ROW = budget.modes.onevone.budget.drawCalls;
+
+/** The three courts of courtSets bake their whole set into their own few draws, so there is nothing to merge: their pieces are counted as they stand
+ *  (the crowd is not in this count: its bodies load later, and REST holds their two draws). */
+const SET_COURTS = ['recgym', 'lot', 'nightrun'] as const;
+const setDraws = (id: keyof typeof COURT_LOCATIONS): string[] => court(id).root.getChildMeshes(false).filter((m) => m.name !== 'venue_ground' && m.isEnabled() && m.isVisible && m.getTotalVertices() > 0).map((m) => m.name);
 
 describe('a picked court on a phone (perf.courtPhoneSet)', () => {
   it('the knob ships at its constant', () => {
@@ -57,6 +62,11 @@ describe('a picked court on a phone (perf.courtPhoneSet)', () => {
       expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
     }, 30_000);
   }
+  for (const id of SET_COURTS) it(`${id}: its whole set in view, the frame is inside 1v1's row of ${ROW}`, () => {
+    const names = setDraws(id), n = names.length;
+    expect(n).toBeGreaterThan(0); expect(n, names.join(' ')).toBeLessThanOrEqual(4);   // lit, unlit, contact shadows, the phone lights
+    expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
+  });
   it('control: a draw a piece, as before, is over the row on the two courts with trees and on the rooftop', async () => {
     for (const id of ['blossom', 'canopy', 'rooftop'] as const) { expect(REST[id] + await decorDraws(id, 0), id).toBeGreaterThan(ROW); engine?.dispose(); }
   });

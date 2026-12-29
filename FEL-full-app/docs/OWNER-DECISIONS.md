@@ -3317,6 +3317,12 @@ answer, quoted. Nothing here is built unless another section says so.
   artwork used in the app until he says so.
 - Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
   each athlete", "Shareable card" (adults only; never for teens).
+- **Built 2026-12-27, switched off** (`GROUP_SESSIONS_ON = 0`; plan and open calls: `docs/GROUP-SESSIONS-PLAN.md`):
+  the session engine, the coach's board and the athlete's screen, over an in-memory transport with simulated
+  athletes, on the dev harness only. Not built: the real link between phones, live voice (needs the relay), the
+  crew, schedule and booking (need the database), streak, notes and the shareable card. Every coach line is a
+  `[PLACEHOLDER]` slot. `assumption:` a jump height or a coach-entered number wins its own station and is not added
+  into the clean-rep standings; every timing and every exercise in the default session is a first value.
 
 **In-game screens**
 - New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".
@@ -3400,6 +3406,50 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
   `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
   sets the numbers.
+
+## Fitness service card 3 (2026-12-26)
+
+The owner's answers to the calls "Fitness service card 2" left open, in the owner's own words, and what was done with
+each. Carried out on the same worktree branch, one commit per item. Nothing was pushed, deployed or switched on; no
+database command was run; `prisma/schema.prisma`, the committed client, `firebase.json` and every policy page are
+untouched; no package was added.
+
+- **Date of birth: "Build everything up to the database step".** Built and **off** behind `BIRTH_DATE_ENABLED`: a
+  storage seam with a test stand-in and a real implementation that answers "no date" until the column exists
+  (`lib/age/accountBirth.ts`); adding a birthday once, month and day only, in the year already on file; a screen and a
+  route that are 404s while off; and four doors (saved movement numbers, health data and with it the coach store,
+  purchases, live sessions) that ask for the date only after the year has said no. With the switch off they read
+  nothing new and answer as before. **Risk MEDIUM: this is the shared Profile's age, and the switch is the owner's.**
+  The doors not moved, and the fact that nothing links to the screen yet, are in `docs/PROPOSAL-DATE-OF-BIRTH.md` §8b.
+  The owner's steps (apply the SQL, add the schema line, regenerate the committed client on Linux, flip the switch)
+  are `docs/SWITCH-ON-SESSION.md` 1.2b. `assumption:` with a full date, a person is 18 once their birthday has arrived
+  in the last time zone on Earth: up to a day late, never early.
+- **Founders: "Founders = first 10 of the 25, at $129 locked".** `lib/coach-store/premiumCoaching.ts`: the first 10
+  clients ever taken get the Founders price, locked; clients 11 to 25 pay $199; 25 is full. Data and a pure rule only,
+  not for sale. `assumption:` a Founder who leaves frees a place at $199, not a new Founders place. The older Founders
+  cap (`FOUNDERS_CAP_ENABLED`, off) counts places held, so it disagrees; it was not changed. The owner picks one.
+- **Training pay: "XP per completed session, daily cap; teens by training day only".** `lib/rewards/trainingEarn.ts`:
+  one completed, camera-read session pays once a day; a teen is paid nothing by this rule and stays on the training
+  day. Pays 0 and is wired to nothing until the owner sets the numbers (`docs/PROPOSAL-TRAINING-EARNS.md`).
+  `assumption:` "completed" means every planned set reached 80% of its planned reps, read by the camera.
+- **Group sessions.** Decided on the session cards (station circuits, 3 to 8 athletes each on their own phone, two
+  25-minute blocks, graded reps only, the coach's live voice for adults). Another lane builds them. Recorded here: a
+  placeholder step in `docs/SWITCH-ON-SESSION.md` 3.7b, and the rule that **a group session never carries an
+  athlete's video**, whoever agrees (`docs/COACH-LIVE.md`; video by agreement is for one coach and one client only).
+- **A booked call opens the coach's live session.** With live sessions on, `/session/<booking>` leads to the live
+  room for that booking (stick figure, rep count, voice; video only by agreement) and keeps "Reschedule" and "Switch
+  to video review". With them off it is the older call room, unchanged. Lost in the live room: screen sharing.
+- **Live-session button word: "Change the button to 'Turn on video'".** Done. The sentence under it and "Stop video"
+  are unchanged.
+- **Reminders: "Build to the edge, I apply at switch-on".** Built and **off** behind `REMINDERS_ENABLED`, with no
+  package (Node's own crypto, checked against the standard's published example): encrypting and sending a reminder,
+  the place a device is kept (a seam; the real one waits for its table), saying yes and taking it back, and the
+  service worker's handlers. Never to an under-18 or an unknown age. The words are five fixed lines, drafts for the
+  owner. Not built: the opt-in screen, anything that raises a reminder, the scheduled job. The owner's steps (the
+  table, two secrets, three values, the words) are `docs/SWITCH-ON-SESSION.md` 3.9.
+- **Privacy corrections: "Send me the eight as a card, one by one".** The eight are listed as cards at the top of
+  `docs/DRAFT-privacy-corrections.md`, ready to send. No policy page changes until each is answered.
+
 ## Library card answers (2026-12-26)
 
 The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
@@ -3484,6 +3534,23 @@ The owner's answers, quoted. Built only where another section says so.
   the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
 - After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
   fixes; in-game screens follow-ups), plus the three courts.
+## The three courts as built (2026-12-27)
+
+Built from the answers above; nothing here is a new owner decision. Detail in `docs/SPEC-COURT-LOCATIONS.md`, "Three more
+courts".
+
+- Names are placeholders for the owner to pick: `[PLACEHOLDER]` "Rec Gym", `[PLACEHOLDER]` "Lot Court",
+  `[PLACEHOLDER]` "Night Run". They are plain descriptions on screen until he chooses.
+- The car-park court's vehicle is an original design (teal, cream, coral; no name, no logo). The partner slot
+  (`LOT_PARTNER_SKIN` in `lib/babylon/nexus/courtSets.ts`) ships EMPTY and its switch (`court.lotPartnerSkin`) ships 0.
+  No partner's name is anywhere in the shipped data. To turn it on the owner needs the partner's written consent on file,
+  then: fill the slot (a name and three colours; no logo art) and set the switch to 1.
+- `assumption:` the three borrow an MC each (Uncle June, Uncle June, Velvet) until the mic lane writes them their own.
+- `assumption:` no referee in the gym: the crowd bodies cannot wear stripes without new art.
+- Already in the game before this rule and NOT changed here: the Dunk mode's corner ride is a bus that
+  `lib/babylon/core/DunkParkour.ts` labels with the partner's name (since 2026-09-18), on every court. Under the rule
+  above it needs the same written consent or a rename. Waiting for the owner.
+
 ## Footage to motion: build the single-view tool (2026-12-26)
 
 - Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
@@ -3519,3 +3586,136 @@ up: the words that ask for sex and any new line in the privacy policy, and any n
 Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
+
+### 2026-12-27, the words about sex and body weight
+
+Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- For the privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+How it is built (`lane/prq-screen`): both questions are optional, adults only, and the middle of men and women is used until answered. The privacy line shows only once
+`prq.realOn` ships as 1, so the page and the feature go live together; the policy version moves in that same change, not before. Flagged: on a computer the words still say "this phone".
+## In-game screens card (2026-12-26)
+
+The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
+
+- New pause menu and countdown for the four basketball modes: **"Yes, on for the four"**. `ui.inGameKit` 0 → 1 for Ones,
+  Threes, Downtown and Flight Night (`lib/ui/inGameKit.ts`). 0 still draws the old screens exactly. Before the flip
+  Restart and Quit were tapped in real play: Restart rebuilds the game with one canvas, one live graphics context and one
+  audio context (none left over); Quit goes to `/play`. The card named a side effect, the "USB controller?" line hiding
+  while paused in Flight Night and Downtown: that line is now drawn INSIDE the pause sheet (same words), so nothing is
+  hidden. The phone-link QR panel is still folded while paused; it is on the start card.
+- The score laid out three ways: **"Yes, one layout, switch it on"**. One two-sided score cell (`HudScore`): yours, a
+  faint dash, theirs, 18 px, at the bar's left end; the clock or target at the right end. Ships on, no switch. The visible
+  change is Flight Night ("0 vs 0" with a small "vs" became "0 – 0"). Downtown keeps its large centred score, as the card's
+  recommendation said: it is a solo score.
+- Faint red and purple over bright sand: **"Yes, lighten both"**. Text only: the last-seconds red #FF3366 → #FF93AE and
+  the purple power tone #A855F7 → #CEA0FB (tokens `crimsonRead`, `violetRead`). Fills, glows and meters keep the old
+  colours. Both now read 4.6:1 over bright sand (were 2.7 and 2.4). A look change: the red text reads pinker.
+- Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
+  Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
+  invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.
+
+## Merging, shipping and the privacy cards (2026-12-27)
+
+- Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
+  want those done. Everything live and deployed when it's done, merged properly." Asked whether the coordinator session
+  merges green, finished pull requests into `lane/finish-release` itself or leaves the button to him: "Yes merge please".
+  `assumption:` that yes also covers the coach-fee and double-count changes shipping with the branch (payments stay off).
+  Still his: dispatching the deploy (asked, not yet answered), deploy config, schema, payments going live, policy pages.
+- Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
+  "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
+  until he applies it (`docs/DRAFT-privacy-corrections.md`).
+
+## Seeing the athlete, the ride's name, and the deploy (decision card, 2026-12-28)
+
+- Live sessions. Owner, on privacy card 3: "I'd rather I actually see the athlete too". Asked how the athlete's camera
+  comes on (adults only; under-18 never): "Athlete is asked at the start of each session". This refines the earlier
+  "skeleton and rep count by default, video if both agree": the coach's ask is made at the start; the athlete chooses
+  and can stop at any time.
+- Group sessions: "Yes, I see each athlete's video on my board". This REPLACES "group sessions never carry athlete
+  video". Video goes to the coach only; athletes never see each other's video; a tile falls back to the stick figure
+  when an athlete says no. Needs the relay from the switch-on checklist.
+- The ride in Dunk mode that carries the partner's name: "Leave it, I have their consent". It stays, on his word.
+  The Lot Court's partner skin still ships off with an empty slot until he fills it.
+- Deploy: "You dispatch it when main is green". The coordinator session may dispatch the manual deploy workflow once
+  `main` is updated and its checks are green. Still his alone: deploy config, schema, payments going live, policy pages.
+- Privacy card 3 wording is redrafted for his approval in `docs/DRAFT-privacy-corrections.md`.
+
+## Video ask, card 3 and moment text (decision card, 2026-12-28, second)
+
+- "Ask to see your client on camera" on the coach's start screen: "Start ticked". The client still chooses.
+- Privacy card 3, approved wording: "In a live session your coach sees a stick figure of your movement and your rep
+  count, and you can talk. At the start your coach may ask to see you on camera: you choose, and you can stop at any
+  time. In a group session only the coach can see your video. Nothing is recorded." Approved as the draft; the policy
+  page itself still changes only when the owner publishes it.
+- The athlete's ask words: approved. "Your coach would like to see you on camera." / "You choose. You can stop at any
+  time. Nothing is recorded." / "Turn on video" / "Not now"; groups add "Only your coach sees it. The other athletes
+  do not." These are no longer drafts.
+- Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
+  ten modes; to be built and flagged per mode.
+  Built 2026-12-28 (`components/games/tv-hud/moment.ts`; `docs/QUALITY-PLAN.md` 7.3 slice 10). Words, timing, size and
+  place unchanged. What changed, old to new:
+  - Ones, Threes, the dunk duel, the duel, the three fighters: cyan with no plate, now on the plate.
+  - Ones, Threes, Downtown, Flight Night, the carnival, the sprint: all cyan (Downtown's MISS white), now cyan for a
+    call, yellow for a line with "+N", green for a success word.
+  - Football, Free Run, the kart, the planes: all yellow, now cyan for a call (WRONG WAY), yellow only with "+N",
+    TOUCHDOWN! green.
+  - The karate run, the three boards, the timing games: all green, now cyan for a call (WAVE 2, STRIKE!), green only
+    for a success (WAVE 2 CLEAR, GOAL!), yellow with "+N". The keeper's dive prompt green to cyan.
+  - Spot the Scene and Brain Brawl: white, now by the rule.
+  - Big Air's trick line: cyan with no plate (found in the picture), now on the kit's plate and by the rule.
+  - `assumption:` which words mean success: PERFECT, GREEN!, GOAL!, TOUCHDOWN, CORRECT, CLEAR, CLEARED, CLEAN, NEW
+    BEST, NEW RECORD. SAVED!, STRIKE!, HIT! and RIGHT are calls (SAVED! is your own kick saved in the shoot-out). A
+    minus or a time penalty is a call. On the boards "SAVED IT!" and "GATE (tick) 3 IN A ROW" are calls too (no
+    success word, no points), so they went from green to cyan. A line about the other side (THEY, THEIR, RIVAL) is always a call. His to change:
+    the list is one line in that file.
+  - Not under the rule, by name: the fighters' full-screen ROUND / FIGHT / K.O. text, Brain Brawl's line in the
+    category's colour while the wheel spins, Flight Night's night-card headline, the Studio's scripted banner.
+  - Seen: 27 scenes in the real game at 390 x 844, the line placed on the mode's own HUD with the frame held (not
+    earned in play). Not seen: Free Run, which does not start on the rig (a fixture picture only); a real phone.
+## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
+
+Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.
+
+- **2026-12-27, about live sessions: "I'd rather I actually see the athlete too".** He is the coach. He wants the
+  athlete's camera picture in a live session, not only the stick figure. This was also his card 3 answer ("Change it"
+  plus this sentence).
+- **2026-12-28, asked how the athlete's camera should come on (adults only; under 18 never): "Athlete is asked at the
+  start of each session".** Built: the coach's own start screen has "Ask to see your client on camera" (on to start
+  with, chosen each session, never saved); the client is asked once on their phone, "Turn on video" or "Not now".
+  Video is still sent only while both yeses stand, no camera track exists before the client's own tap, either stops it
+  at once, and an under-18 or an account of unknown age is never asked and can never send video. Behind the existing
+  live-session switch (`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off). `docs/COACH-LIVE.md` "Coach sees the athlete".
+- **2026-12-28, asked whether that applies to group sessions too: "Yes, I see each athlete's video on my board".**
+  This REPLACES the rule of 2026-12-26 that a group session never carries an athlete's video. Built behind
+  `train.groupSessions` (0): each adult athlete is asked at the start (the same action); the picture goes to the coach
+  only and no athlete receives another athlete's; a tile shows the picture while that athlete agrees and the stick
+  figure otherwise; the athlete can stop at any time; under 18 or unknown age, never. It needs the relay (TURN) to
+  work on every network. `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+- **The vehicle ride's name already in Dunk mode: "Leave it, I have their consent".** Nothing was changed.
+- **Deploying:** asked who dispatches the deploy: "You dispatch it when main is green" (to the coordinator).
+- `assumption:` "Ask to see your client on camera" starts ON for an adult client, because he said he would rather see
+  the athlete; a coach can turn it off before starting. His call.
+- Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
+  draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
+  for a teen (today: never).
+
+## Switch-ons, owner 2026-12-28 (chat, about 20:45Z)
+
+The owner wrote "I approve all 3" and, asked what that covers, picked "Everything":
+
+- **The three new courts** stay on under the names they have: Rec Gym, Lot Court, Night Run (no longer placeholders).
+- **The body rating replaces the old PRQ number** in the next version (`prq.realOn`, `lib/prq-real/shipped.ts`, the approved
+  privacy line, and every place that showed the old number).
+- **The new 360** goes on once its last checks pass (`anim.wholeScoopOn`). Right + B in the last strides calls it on the floor;
+  the kick-up moves to another button. The other 360s (`anim.spinBodyOn`) were not shown yet and are not covered.
+- **From the films, each once its named fix is done:** the new magic look (`fx.magicOne`, `fx.hitsOne`; the water wave first);
+  skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
+  `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
+  behind a big enemy first).

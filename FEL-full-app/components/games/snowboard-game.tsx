@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { flashFor, shakeFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash and shake too
@@ -208,7 +209,7 @@ export default function SnowboardGame({ grade, prq, onEnd, gamepad }: GameProps)
       ctx.fillText('SCORE', W / 2 - 110, 57); ctx.fillText('GATES', W / 2 + 40, 57);
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       // crash pips
       ctx.textAlign = 'left';
       for (let i = 0; i < 5; i++) { ctx.fillStyle = i < st.misses ? '#FF3366' : 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.arc(24 + i * 18, 24, 6, 0, Math.PI * 2); ctx.fill(); }

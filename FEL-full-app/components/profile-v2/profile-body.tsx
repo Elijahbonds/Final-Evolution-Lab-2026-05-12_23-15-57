@@ -13,6 +13,10 @@ import { HighlightsSection } from './highlights-section';
 import { PrivacySection } from './privacy-section';
 import { Chip } from '@/components/ui/fel/chip';
 import { t } from '@/lib/i18n';
+import { LazyBodyBadge, LazyBodyRows } from '@/components/prq-real/lazy';
+import type { BodyWho } from '@/components/prq-real/use-body';
+import { PROFILE_NAV } from '@/lib/prq-real/nav';
+import { Section } from './section';
 
 const SHORTCUTS = [
   // HOTFIX (2026-09-24): the athlete creator shipped with no link anywhere -- reachable only by typing
@@ -36,11 +40,20 @@ export function ProfileActions() {
 }
 
 /** `poster`: the device key for the athlete's kept picture (app/profile/page.tsx; lib/profile-v2/athletePoster.ts). */
-export function ProfileBody({ data, poster = null }: { data: ProfileV2Data; poster?: PosterKey | null }) {
+export function ProfileBody({ data, poster = null, body }: {
+  data: ProfileV2Data; poster?: PosterKey | null;
+  /** PRQ-REAL (prq.realOn 1): whose body rating this is; null for under 13. Left out: the page as it is today. */
+  body?: BodyWho | null;
+}) {
   const showEmpty = isP7ClearResultsEmptyOn() && data.stats.modes.length === 0 && data.highlights.pinned.length === 0;
   return (
     <>
-      <ProgressHeader data={data} poster={poster} />
+      <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />} />
+      {body && (
+        <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this phone.'} accent="var(--fel-cyan)">
+          <LazyBodyRows who={body} nav={PROFILE_NAV} />
+        </Section>
+      )}
       {showEmpty && (
         <div className="mt-6">
           <EmptyStateCard
@@ -52,7 +65,7 @@ export function ProfileBody({ data, poster = null }: { data: ProfileV2Data; post
           />
         </div>
       )}
-      <StatsSection data={data} />
+      <StatsSection data={data} noSkills={body !== undefined} />
       <BadgesSection data={data} />
       <SquadSection data={data} />
       <HighlightsSection data={data} />

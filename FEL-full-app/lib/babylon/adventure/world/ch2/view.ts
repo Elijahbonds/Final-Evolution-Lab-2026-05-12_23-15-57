@@ -28,7 +28,7 @@ import { RING_ID, W2_COURTS, W2_ID, type CourtSpec } from './world2';
 import { feel } from '@/lib/feel-panel/feel';
 import { isStormBornId } from './bestiary';
 import { STORY_CH2_FIGHT_LIGHT, innerFaceOnly, mountFightLight, stormRim } from './fightLight';
-import { STORY_SEE_THROUGH, seeThrough, type Thing } from '../../host/seeThrough';
+import { FENCE_HALF, FENCE_NEAR, STORY_SEE_THROUGH, seeThrough, type Thing } from '../../host/seeThrough';
 import { keepOutOfCornerDark } from '../../../creatures/cornerDark';
 import type { Ch2Director } from './storm';
 import { RIM_RADIUS } from '../../../core/courtDims';
@@ -145,7 +145,8 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director, phon
   stat.name = 'story_w2_ch2'; stat.parent = root;
   const statMat = keepMat(matte(scene, 'story_w2_ch2_mat', '#ffffff', 0.12));
   const see = feel('story.seeThrough', STORY_SEE_THROUGH) >= 0.5 ? seeThrough(stat, statMat, hoops) : null;   // lane/monster-bar
-  const seeDark = see ? keepOutOfCornerDark(scene, (m) => m === stat && see.hidden()) : null;   // a computer's corner-darkening would still draw the faded hoop's edges
+  const gone = new Map<AbstractMesh, ReturnType<typeof seeThrough>>(); if (see) gone.set(stat, see);
+  const seeDark = see ? keepOutOfCornerDark(scene, (m) => !!gone.get(m)?.hidden()) : null;   // a computer's corner-darkening would still draw the faded hoop's edges
   if (seeDark) owned.push(seeDark);
   stat.material = statMat; stat.receiveShadows = true; stat.freezeWorldMatrix();
 
@@ -208,6 +209,11 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director, phon
     mountCourtsDressing(scene, root, { spots: [spotOf(W2_COURTS.park), spotOf(W2_COURTS.event)], boards: false, runs: ch2FenceRuns(W2_COURTS.park) }),
   ];
   for (const f of furniture) owned.push(f);
+  // lane/ch2-light: the fences round both courts give way too, a run and its posts at a time (this mount's own two materials, no draw added)
+  if (see) {
+    const runs: Thing[] = [W2_COURTS.park, W2_COURTS.event].flatMap((c) => ch2FenceRuns(c)(c.x, c.z)).map(([x0, z0, x1, z1]) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: Math.abs(x1 - x0) / 2 + FENCE_HALF, d: Math.abs(z1 - z0) / 2 + FENCE_HALF }));
+    for (const m of root.getChildMeshes(false)) if (/^venice_(fences|posts)$/.test(m.name) && m.material) gone.set(m, seeThrough(m, m.material, runs, FENCE_NEAR));
+  }
 
   // storm colours for the storm-born (A2's bodies, one shared material)
   let stormMat: StandardMaterial | null = null;
@@ -244,7 +250,7 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director, phon
     skipBody: (id) => id.startsWith('rim.'),
     tint(id, ph) { if (!isStormBornId(id)) return; const m = stormBody(); for (const x of ph.meshes) x.material = m; },
     sync(dt) {
-      see?.sync(dt); seeDark?.sync();   // lane/monster-bar
+      for (const g of gone.values()) g.sync(dt); seeDark?.sync();   // lane/monster-bar
       t += dt;
       const cam = scene.activeCamera;
       const again = ++frame % 60 === 0;   // re-asserted: the dressing and the art land late
@@ -289,7 +295,7 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director, phon
       orb.thinInstanceBufferUpdated('matrix');
       // the friend: facing the court
       friend.position.set(v.friend.pos.x, v.friend.pos.y, v.friend.pos.z);
-      friend.setEnabled(!!v.court);
+      friend.setEnabled(!!v.court || v.friend.onCourt);   // quality pass 23: on the court after the chapter too (advStory.chapter2Polish)
     },
     dispose() { for (const o of owned.reverse()) o.dispose(); },
   };

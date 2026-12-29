@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, Mesh, MeshBuilder, NullEngine, Scene, ShaderLanguage, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { FIGHT, STORY_CH2_FIGHT_LIGHT, StormCourtPlugin, innerFaceOnly, mountFightLight, stormRim, wetMap } from './fightLight';
-import { SEE, STORY_SEE_THROUGH, SeeThroughPlugin, aimSeeThrough, between, seeThrough } from '../../host/seeThrough';
+import { FENCE_HALF, FENCE_NEAR, SEE, STORY_SEE_THROUGH, SeeThroughPlugin, aimSeeThrough, between, seeThrough } from '../../host/seeThrough';
 
 describe('the storm lights its fights (story.ch2FightLight)', () => {
   const s = new Scene(new NullEngine()); s.activeCamera = new FreeCamera('c', new Vector3(0, 4, -10), s); s.activeCamera.computeWorldMatrix(true);
-  it('ships off', () => { expect(STORY_CH2_FIGHT_LIGHT).toBe(0); expect(STORY_SEE_THROUGH).toBe(0); });
+  it('is on: a repair, the fights went black on a computer', () => { expect(STORY_CH2_FIGHT_LIGHT).toBe(1); expect(STORY_SEE_THROUGH).toBe(1); });
   it('the wall keeps its inner face only: from outside it is behind the fight, half the triangles', () => {
     const m = MeshBuilder.CreateCylinder('w', { diameter: 2, height: 1, tessellation: 40, cap: Mesh.NO_CAP, sideOrientation: Mesh.DOUBLESIDE }, s), n = m.getTotalIndices() / 3;
     expect(innerFaceOnly(m)).toBe(n / 2); expect(m.getTotalIndices() / 3).toBe(n / 2);
@@ -41,6 +41,12 @@ describe('see past what hides you (story.seeThrough)', () => {
     aimSeeThrough({ x: 0, z: -9 }, { x: 0, z: 0 }); expect(between(hoop, 0)).toBe(true); expect(between({ ...hoop, x: 3 }, SEE.near)).toBe(false); expect(between({ ...hoop, z: 4 }, SEE.near)).toBe(false); expect(between({ ...hoop, z: -13 }, SEE.near)).toBe(false);
     aimSeeThrough({ x: -5, z: -9 }, { x: 5, z: 1 }); expect(between(hoop, 0)).toBe(true); expect(between({ ...hoop, x: -4 }, 0)).toBe(false);
     aimSeeThrough({ x: 0, z: -4 }, { x: 0, z: -4 }); expect(between(hoop, SEE.near)).toBe(false);   // a scene's own camera
+  });
+  it('a run of fence goes only when the line to the player crosses it, not when he stands beside it', () => {
+    const run = { x: -10.5, z: 0, w: FENCE_HALF, d: 16.5 + FENCE_HALF };
+    aimSeeThrough({ x: -13, z: 2 }, { x: -9, z: 0 }); expect(between(run, FENCE_NEAR)).toBe(true);   // the camera outside, he is inside
+    aimSeeThrough({ x: -6, z: 2 }, { x: -10, z: 0 }); expect(between(run, FENCE_NEAR)).toBe(false);   // his back to it
+    aimSeeThrough({ x: -9.8, z: 6 }, { x: -9.8, z: 0 }); expect(between(run, FENCE_NEAR)).toBe(false);   // along it
   });
   it('it fades out whole and stays out while it is in the way, and comes back after', () => {
     const s = new Scene(new NullEngine()), mat = new StandardMaterial('m', s), h = seeThrough(MeshBuilder.CreateBox('a', {}, s), mat, [{ ...hoop, x: 9 }, hoop]), p = mat.pluginManager!.getPlugin<SeeThroughPlugin>('FELSeeThrough')!, go = (sec: number) => { for (let t = 0; t < sec; t += 1 / 60) h.sync(1 / 60); };

@@ -48,3 +48,9 @@ export function noteTurn(n: TransformNode, pre: Quaternion): void {
   if (!e) { e = { n: null, pre: new Quaternion() }; s.list.push(e); }
   e.n = n; e.pre.copyFrom(pre); s.count++;
 }
+/** What `n` carried before the first layer turned it this frame (null: no layer has). */
+export function notedTurn(n: TransformNode): Quaternion | null {
+  const s = PER_SCENE.get(n.getScene()); if (!s) return null;
+  for (let i = 0; i < s.count; i++) if (s.list[i].n === n) return s.list[i].pre;
+  return null;
+}

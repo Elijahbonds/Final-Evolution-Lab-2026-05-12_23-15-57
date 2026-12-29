@@ -55,7 +55,7 @@ const crossArm: Builder = (scene, sk) => {
 
 /** ex_stretch_reach_up — the fingers laced, the palms pushed up to the ceiling, standing tall; a little taller each breath out. */
 const reachUp: Builder = (scene, sk) => {
-  const p = (d: number): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0], Spine1: [-2 * d, 0, 0], Neck: [-4 * d, 0, 0] }, feet: STANCE, rel: { Left: [0.14, 0.58 + 0.03 * d, 0.02], Right: [-0.14, 0.58 + 0.03 * d, 0.02] }, poles: bothDir(1, 0.1, 0), hipsY: 0 });
+  const p = (d: number): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0], Spine1: [-2 * d, 0, 0], Neck: [-4 * d, 0, 0] }, feet: STANCE, rel: { Left: [-0.14, 0.58 + 0.03 * d, 0.02], Right: [0.14, 0.58 + 0.03 * d, 0.02] }, poles: bothDir(1, 0.1, 0), hipsY: 0 });   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the arms crossed overhead, elbows through the neck
   return hold(scene, sk, 'ex_stretch_reach_up', p(0), p(1));
 };
 
@@ -64,7 +64,7 @@ const reachUp: Builder = (scene, sk) => {
 const sideReach: Builder = (scene, sk) => {
   const feet = both(0.17, ANKLE, 0.06);
   const p = (d: number): Pose => ({
-    bones: { ...STAND, Spine: [0, 0, -14 * d], Spine1: [0, 0, -10 * d], Neck: [0, 0, 4 * d] }, feet, kneePoles: bothDir(0.1, 0, 1),
+    bones: { ...STAND, Spine: [0, 0, 14 * d], Spine1: [0, 0, 10 * d], Neck: [0, 0, -4 * d] }, feet, kneePoles: bothDir(0.1, 0, 1),   // CLIP-FIX (2026-12-27): the lean's sign was the mirror (the trunk bent INTO the raised arm)
     rel: { Right: ON_HIPS.Right, Left: [0.14, 0.24, -0.08] }, poles: { Right: HIPS_POLES.Right, Left: [-0.4, 1, 0.1] }, hipsY: -0.02,
   });
   return hold(scene, sk, 'ex_stretch_side_reach', p(0.4), p(1), true);
@@ -170,7 +170,11 @@ const wristCircles: Builder = (scene, sk) => {
 function legSwing(dir: 'front' | 'side'): Builder {
   const name = `ex_leg_raise_${dir}`;
   const p = (u: number, v: number): Pose => ({
-    bones: { ...STAND, Hips: [dir === 'front' ? 6 * v : 0, 0, dir === 'side' ? -6 * u : 0], LeftUpLeg: dir === 'front' ? [-64 * u + 22 * v - 2, 0, 0] : [-2, 0, -36 * u + 10 * v], LeftLeg: [4, 0, 0], LeftFoot: [dir === 'front' ? -10 * u : 0, 0, 0] },
+    // CLIP-FIX (2026-12-27, class C: swapped sides). The side raise's sign was the body's mirror: the LEFT leg swung to the body's
+    // RIGHT, straight through the standing leg (the foot 0.53 m to the right of the hips at the top; bones 2 mm apart), and the
+    // trunk leaned after it. It lifts out to its own side now (36 u, was -36 u), the trunk leans a little away (6 u, was -6 u), and
+    // the swing back crosses in FRONT of the standing leg (the thigh 18 degrees forward at the cross, was 0; -10 v, was 10 v).
+    bones: { ...STAND, Hips: [dir === 'front' ? 6 * v : 0, 0, dir === 'side' ? 6 * u : 0], LeftUpLeg: dir === 'front' ? [-64 * u + 22 * v - 2, 0, 0] : [-2 - 18 * v, 0, 36 * u - 10 * v], LeftLeg: [4, 0, 0], LeftFoot: [dir === 'front' ? -10 * u : 0, 0, 0] },
     feet: { Right: [0.10, ANKLE, 0.06] }, kneePoles: { Right: [0.05, 0, 1] }, rel: ON_HIPS, poles: HIPS_POLES, hipsY: -0.005, hipsX: 0.06,
   });
   const swing = (t0: number, g: number): ExKey[] => [at(p(g, 0), t0 + 0.55, true), at(p(0, 0), t0 + 1.05), at(p(0, g), t0 + 1.5, true), at(p(0, 0), t0 + 1.95)];

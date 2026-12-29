@@ -15,3 +15,12 @@ export const scoreForPlay = (prq: number): number => (prqRealOn() ? NO_PRQ_SCORE
 
 /** The story's "PRQ 55+" gates. A body number must not open a door and a seed must not shut one, so when the real PRQ is on they stand open. */
 export const scoreForGates = (prq: number): number => (prqRealOn() ? 100 : prq);
+
+// THE OLD NUMBER ON SCREEN (docs/PRQ-REAL-PLAN.md section 9). A game's own canvas and its end screen printed it; with the real PRQ on they print
+// nothing. The person's body rating stands in the game's header instead (components/games/game-shell.tsx).
+/** The older games' corner line, "PRQ 52 · READY". */
+export const oldPrqLine = (prq: number, word: string): string => (prqRealOn() ? '' : `PRQ ${Math.round(prq)} · ${word}`);
+/** The grade word alone, where a game prints it without the number. */
+export const oldPrqWord = (word: string): string => (prqRealOn() ? '' : word);
+/** What a run added to the old PRQ. It is still saved; the end screen shows no tile for 0. */
+export const oldPrqGain = (delta: number): number => (prqRealOn() ? 0 : delta);

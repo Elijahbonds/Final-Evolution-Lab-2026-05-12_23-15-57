@@ -19,6 +19,12 @@ import { ALLERGEN_NOTE, loadAllergies, saveAllergies, type Allergen } from '@/li
 import { AllergenChips, AllergyPicker } from './allergy-picker';
 import { GroceryList } from './grocery-list';
 import { YourBuildPanel } from './your-build-panel';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { scoreForPlay } from '@/lib/prq-real/play';
+import { BodyMarkLine, useBodyMark } from '@/components/prq-real/mark';
+// quality pass 6 (#60, mirrorLoop.nutritionLog): the meal log and the rings; nothing drawn at 0. Adult floor only (this file).
+import { NutritionLog } from './nutrition-log';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { Title } from '@/components/ui/fel/title';
 
@@ -29,6 +35,8 @@ const THEME_LABEL: Record<string, string> = {
 const BAND_LABEL: Record<string, string> = { easy: 'EASY DAY', train: 'TRAIN DAY', hard: 'HARD DAY' };
 
 export function FuelView() {
+  // PRQ-REAL (prq.realOn 1): your own body rating beside the plan, or nothing; the plan itself is a training day's, not a seed's
+  const [body, setBody] = useState<BodyWho | null>(null), real = prqRealOn(), mark = useBodyMark(body);
   const [rx, setRx] = useState<MealRx | null>(null);
   const [prq, setPrq] = useState<number | null>(null);
   /** QA P0-01: the chip prints the measured PRQ; `prq` above (the profile's seeded number) only feeds the plan. */
@@ -45,9 +53,9 @@ export function FuelView() {
     try {
       const r = await fetch('/api/profile', { cache: 'no-store' });
       const j = r.ok ? ((await r.json()) as { prq?: number }) : {};
-      const score = typeof j.prq === 'number' ? j.prq : 0;
+      const score = scoreForPlay(typeof j.prq === 'number' ? j.prq : 0);
       setPrq(score);
-      setShownPrq(readPrqDisplay(j));
+      if (real) setBody(readBodyWho(j)); else setShownPrq(readPrqDisplay(j));
       // The Build store is read-only upstream; the snapshot is built from the profile's PRQ and the movement screen the
       // athlete entered (Your Build) until a Mirror scan lands. Keyed by today's date, so a rebuild in the same day is
       // idempotent — and an unchanged plan keeps its id, so the basket ticks stay.
@@ -118,12 +126,15 @@ export function FuelView() {
 
       <AllergyPicker avoid={avoid} onChange={applyAllergies} />
 
+      <NutritionLog />
+
       {rx && (
         <>
           <section className="fel-panel mt-4 rounded-2xl p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-fel-violet/40 bg-fel-violet/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="rx-leak">LEAK · {rx.leakLabel.toUpperCase()}</span>
               <span className="rounded-full border border-fel-cyan/40 bg-fel-cyan/10 px-2.5 py-1 text-xs font-bold text-fel-cyan" data-testid="rx-band">{BAND_LABEL[rx.loadBand]}</span>
+              {real && <BodyMarkLine mark={mark} />}
               {shownPrq && <span className="rounded-full border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-white-70">{shownPrq.label}</span>}
               <span className="font-mono text-[12px] text-fel-white-50">scan {rx.sourceScanDate}</span>
             </div>

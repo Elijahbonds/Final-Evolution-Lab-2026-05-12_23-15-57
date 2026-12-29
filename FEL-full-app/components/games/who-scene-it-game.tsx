@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameProps } from '@/components/games/game-shell';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { prqDisplay } from '@/lib/prq-display';   // QA P0-01: the badge prints the measured PRQ
 import { QUIZ_BANK, QUIZ_CATEGORIES, type QuizQuestion } from '@/lib/quiz-data';
 import { SessionRecorder } from '@/lib/game-systems';
@@ -75,6 +76,7 @@ function buildDeck(): RoundQ[] {
 }
 
 export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gamepad }: GameProps) {
+  const prqBadge = shownPrq ?? (prqRealOn() ? null : prqDisplay(null));   // PRQ-REAL: at 1 the body rating the shell hands in, or nothing
   const [started, setStarted] = useState(false);
   const [cur, setCur] = useState<RoundQ | null>(null);
   const [qIndex, setQIndex] = useState(0);
@@ -257,7 +259,7 @@ export default function WhoSceneItGame({ grade, prqDisplay: shownPrq, onEnd, gam
               {feedback === 'wrong' && <span className="text-[#FF3366]">WRONG SCENE!</span>}
               {feedback === 'timeout' && <span className="text-[#FFD700]">TIME! MOVING ON...</span>}
             </div>
-            <p className="text-center font-mono text-[12px] text-fel-white-50">{(shownPrq ?? prqDisplay(null)).badge}</p>
+            {prqBadge && <p className="text-center font-mono text-[12px] text-fel-white-50">{prqBadge.badge}</p>}
           </div>
         )}
       </div>

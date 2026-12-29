@@ -1,5 +1,5 @@
 /**
- * THE STORM'S OWN LIGHT ON THE FIGHT (lane/monster-bar, knob story.ch2FightLight, ships 0). In the play camera the floor round a storm fight
+ * THE STORM'S OWN LIGHT ON THE FIGHT (lane/monster-bar, knob story.ch2FightLight; on since lane/ch2-light, 2026-12-28). In the play camera the floor round a storm fight
  * was black and the foe a dark shape, whichever body it wore. What this does about it, with no lamp added (a lamp costs a phone in every
  * shader it reaches) and no draw:
  *
@@ -18,7 +18,7 @@ import { Color3, FresnelParameters, Material, MaterialPluginBase, RawTexture, Re
 import type { AbstractEngine, BaseTexture, Mesh, Nullable, Scene, StandardMaterial, SubMesh, UniformBuffer } from '@babylonjs/core';
 
 /** story.ch2FightLight: 1 = the storm lights its fights; 0 = as before. */
-export const STORY_CH2_FIGHT_LIGHT = 0;
+export const STORY_CH2_FIGHT_LIGHT = 1;
 /** The light behind the foe: how far behind it and how high (m), as the camera sees it. How strong the cool light and the wet streak are, and how much of it is left with no foe up. [new, this lane; looks only] */
 export const FIGHT = { behindM: 9, upM: 5, ambient: 0.050, streak: 0.30, alone: 0.5, sheen: 0.20, rim: 0.55 } as const;
 

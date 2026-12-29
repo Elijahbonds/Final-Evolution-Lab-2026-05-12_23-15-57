@@ -27,6 +27,7 @@ import { DialoguePlayer, SKIP_HOLD_SEC, type DialogueEnd, type DialogueLine, typ
 import { displayName, type CutsceneFocus, type FlagValue, type StoryBeat, type StoryChapter, type StoryLine } from './format';
 import { chapterDoneFlag } from './flags';
 import type { StoryVoice } from './voice';
+import { REFUSE_AFTER_SEC } from './ch2Polish';
 
 /** What the story needs from the world (the story runtime implements it; tests fake it). */
 export interface StoryPort {
@@ -71,6 +72,9 @@ export interface ChapterRunnerOptions {
   cast: Readonly<Record<string, { name: string }>>;
   voice?: StoryVoice | null;
   onEvent?: (e: RunnerEvent) => void;
+  /** quality pass 23 (advStory.chapter2Polish): true = a travel beat that fused the party (`fuse`) fuses it again after
+   *  REFUSE_AFTER_SEC on the ground unfused, so a fusion that ran out below the gate cannot strand the party. Absent = as before. */
+  keepFused?: () => boolean;
 }
 
 /** A virtual spell a beat may teach: the partner's element bolt (A2's `bolt.<element>`). */
@@ -89,6 +93,10 @@ export class ChapterRunner {
   private pressSec = -1;
   private clock = 0;
   private finished = false;
+  /** quality pass 23: the clock when the party was first seen unfused on the ground in a `fuse` travel beat (-1 = not now). */
+  private unfusedAt = -1;
+  /** quality pass 24 (advStory.sideStories): the chapter now playing is a side story (see `start`). False = a story chapter, as before. */
+  private aside = false;
   /** Every runner event, in order (tests, probes). */
   readonly log: RunnerEvent[] = [];
 
@@ -123,12 +131,18 @@ export class ChapterRunner {
 
   view(): Readonly<DialogueView> { return this.dialogue.view(); }
 
-  /** Start (or resume at `fromBeatId`) a chapter. */
-  start(chapter: StoryChapter, fromBeatId?: string | null): void {
+  /**
+   * Start (or resume at `fromBeatId`) a chapter.
+   * quality pass 24: `aside: true` plays a side story (story/sideStories.ts) through the same runner WITHOUT touching the story's own
+   * place: `story.chapterId`, `story.beatId` and the chapter's done flag are left exactly as they were (the side story's own tracker,
+   * story/sideDirector.ts, keeps its place in `story.flags`). Checkpoints, beat flags, spells and XP work as in a chapter.
+   */
+  start(chapter: StoryChapter, fromBeatId?: string | null, o: { aside?: boolean } = {}): void {
     this.chapter = chapter;
     this.finished = false;
+    this.aside = o.aside === true;
     const story = this.o.save.story;
-    story.chapterId = chapter.id;
+    if (!this.aside) story.chapterId = chapter.id;
     const k = fromBeatId ? chapter.beats.findIndex((b) => b.id === fromBeatId) : 0;
     this.enter(Math.max(0, k));
   }
@@ -183,10 +197,11 @@ export class ChapterRunner {
     this.i = k;
     this.beatDone = false;
     this.flagsApplied = false;
+    this.unfusedAt = -1;
     const b = c.beats[k];
     if (!b) { this.finish(); return; }
     const story = this.o.save.story;
-    story.beatId = b.id;
+    if (!this.aside) story.beatId = b.id;
     if (b.checkpoint) story.checkpoint = { worldId: b.checkpoint.worldId, spawnId: b.checkpoint.spawnId };
     this.emit({ kind: 'beat', beatId: b.id, beatKind: b.kind });
     const port = this.o.port;
@@ -239,6 +254,7 @@ export class ChapterRunner {
         if (b.via === 'gate' && b.gateId) {   // lane/story-ch2: the warp waits for the party in the open gate
           const g = port.gateAt();
           if (g && g.id === b.gateId && g.open) { port.warpParty(b.to.worldId, b.to.spawnId); this.visited(b.to.worldId); this.beatDone = true; }
+          else if (b.fuse && this.o.keepFused?.()) this.keepFused(port);   // quality pass 23
         } else if (b.via === 'flight' && this.arrived(b.to.spawnId, b.radiusM ?? 12, b.to.worldId) && port.playerGrounded()) {
           this.visited(b.to.worldId);
           this.beatDone = true;
@@ -246,6 +262,13 @@ export class ChapterRunner {
         break;
       default: break;
     }
+  }
+
+  /** quality pass 23: the flight up to a gate. A fusion that ran out on the ground is asked for again (the port's fuse is idempotent). */
+  private keepFused(port: StoryPort): void {
+    if (port.fused() || !port.playerGrounded()) { this.unfusedAt = -1; return; }
+    if (this.unfusedAt < 0) { this.unfusedAt = this.clock; return; }
+    if (this.clock - this.unfusedAt >= REFUSE_AFTER_SEC) { this.unfusedAt = -1; port.storyFuse(); }
   }
 
   private arrived(spawnId: string, radiusM: number, worldId?: string): boolean {
@@ -322,8 +345,10 @@ export class ChapterRunner {
     this.finished = true;
     this.i = c.beats.length;
     const story = this.o.save.story;
-    story.flags[chapterDoneFlag(c.id)] = true;
-    story.beatId = null;
+    if (!this.aside) {   // quality pass 24: a side story leaves the story's own place alone
+      story.flags[chapterDoneFlag(c.id)] = true;
+      story.beatId = null;
+    }
     this.emit({ kind: 'chapter', chapterId: c.id });
     this.o.port.save('chapter');
   }
