@@ -130,9 +130,11 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
    (`mountCoastGuest`); in the cloud the ground under the sim is changed (`twoGrounds`), the city is hidden and the Coast shown, and nothing about you is touched. The boat does the same behind a
    haze that rolls up to the camera for about a second. The canvas belongs to a lasting stage and not to the page, so the address and buttons follow and the picture does not change.
    The sky, the sun and the sea's sound are the same on both sides. If the Coast cannot be built twice, the ordinary page takes over.
-   **Still open:** opening the Coast by its own address and flying to the city from there uses the older way (two games for a moment), which stands still for up to 1.8 s on the phone profile; the plane
-   turns back at the city's side (it has nowhere to land on the Coast: the strip is with the owner); on foot and on the board the sea still ends the city. The partner you whistled for now comes along, and the
+   **Still open:** opening the Coast by its own address and flying to the city from there uses the older way (two games for a moment), which stands still for up to 1.8 s on the phone profile; on foot and on the board the sea still ends the city. The partner you whistled for now comes along, and the
    browser's Back and Forward between the world's places stay in the running world.
+   **The plane, built, `travel.coastStrip` 0** (the owner's yes to a strip, 2026-12-29). A painted runway on the Coast's high grass, 120 m long, at x 170 (`lib/adventure/travel/coastStrip.ts`). With both
+   switches at 1 the plane crosses like a flyer. The strip lies in the band where the cloud hangs, so the cloud has a base there (`lib/adventure/world/cloudBase.ts`): clear under 16 m, all of it from 30 m.
+   Under it you circle and land and the side turns you back; to leave, climb and point outward. One plane, on the strip of the place you are in. It does not go to the Sanctuary, which has nowhere to land.
 3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it, one meaning for the travel button, your own height
    (**built, `world.seams` 0**: a third tab in the city's map, a Map button and M on the Coast; the board under you on the Coast's land and decks; the Sanctuary and the story draw you at your own height).
    Left as it is: E and Q keep their garden and fight meanings in the Sanctuary and the story, where they do something else than fly.

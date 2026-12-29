@@ -1,5 +1,6 @@
 // lane/travel, world seams: one unbroken flight from the city's beach to the Coast and back, on the real pages (world.tsx).
-//   PORT=3985 [EVERY=15] node scripts/probes/seams/flight.mjs <site> <outDir> <phone|desk|small> [there|journey|turn|boat|step3|isle]
+//   PORT=3985 [EVERY=15] node scripts/probes/seams/flight.mjs <site> <outDir> <phone|desk|small> [there|journey|turn|boat|step3|isle|strip]
+//   strip: the plane from Skyfield to the Coast's strip, out, in again and home (FEEL='{"travel.coastStrip":1}').
 //   there: fly out from Venice's beach and back. journey: run, skate, take off from a ramp, fly to the Coast, land, take the boat home.
 // One drawn frame is 1/60 s for the game (a virtual clock), however long this computer takes to draw it, so pace and stops are the game's own.
 // Writes track.json (every frame: page, place, pace, height, heading, cloud, black or not) and, with EVERY, a picture every so many frames.
@@ -26,7 +27,7 @@ await ctx.addInitScript((shot) => {
   const pump = (cb) => raf((ts) => { if (window.__allow <= 0 && ts !== last) { pump(cb); return; } if (ts !== last) { last = ts; vt += 1000 / 60; window.__allow--; } cb(vt); });
   window.requestAnimationFrame = (cb) => { pump(cb); return 0; };
   window.__name = window.__name || function (f) { return f; };
-  localStorage.setItem('fel.city.pos', JSON.stringify(shot === 'turn' || shot === 'boat' || shot === 'step3' || shot === 'isle' ? { x: -100.5, z: -69, yaw: -Math.PI / 2, t: Date.now() } : shot === 'journey' ? { x: 296, z: -128, yaw: Math.PI / 2, t: Date.now() } : { x: -20, z: -20, yaw: -Math.PI / 2, t: Date.now() }));
+  localStorage.setItem('fel.city.pos', JSON.stringify(shot === 'strip' ? { x: 758, z: -220.5, yaw: Math.PI / 2, t: Date.now() } : shot === 'turn' || shot === 'boat' || shot === 'step3' || shot === 'isle' ? { x: -100.5, z: -69, yaw: -Math.PI / 2, t: Date.now() } : shot === 'journey' ? { x: 296, z: -128, yaw: Math.PI / 2, t: Date.now() } : { x: -20, z: -20, yaw: -Math.PI / 2, t: Date.now() }));
 }, shot);
 const page = await ctx.newPage(); const errs = [];
 page.on('pageerror', (e) => errs.push(e.message.slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error' || /WORLD/.test(m.text())) errs.push(m.text().slice(0, 200)); });
@@ -84,6 +85,22 @@ await page.evaluate((shot) => {
       else if (leg === 4) { go(s, me, 0, -40); if (Math.hypot(me.pos.x, me.pos.z + 40) < 4) leg = 5; }
       else if (leg === 5) { go(s, me, 0, -16); if (Math.hypot(me.pos.x, me.pos.z + 16) < 3) { leg = 6; at0 = f; stop(); } }
       else if (leg === 6) { if (f === at0 + 120) window.__sail('coast'); if (id === 'coast' && window.__page === 'coast' && f > at0 + 240) window.__done ??= f; }
+      f++; return;
+    }
+    if (shot === 'strip') {
+      const p = window.__CITY__.plane(), use = () => { for (const q of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: q }); };
+      Object.assign(T.at(-1), { mode: p.mode, px: +p.s.pos.x.toFixed(1), py: +p.s.pos.y.toFixed(1), pz: +p.s.pos.z.toFixed(1), hint: document.querySelector('[data-testid="travel-hint"]')?.textContent ?? null });
+      /** Steer the plane for a point, holding a height. */
+      const to = (x, z, y, r) => { const q = p.s, e = Math.atan2(x - q.pos.x, z - q.pos.z) - q.heading; bus.emit({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2.5)), y: -1 }); btn('A', q.pos.y < y - 1); btn('L1', q.pos.y > y + 1); return Math.hypot(x - q.pos.x, z - q.pos.z) < r; };
+      const way = [[100, 105, 15], [150, 80, 14], [170, 40, 14], [170, 0, 14]];
+      if (leg === 0) { if (f === 30) use(); if (f > 60) { btn('A', true); bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 }); } if (p.s.pos.y > 14) { leg = 1; btn('A', false); } }
+      else if (leg === 1) { to(960, -900, 44, 1); if (id === 'coast') { leg = 2; window.__w = 0; } }
+      else if (leg === 2) { const w = way[window.__w]; if (to(...w, 14)) { window.__w++; if (window.__w === way.length) { leg = 3; btn('A', false); btn('L1', true); } } }
+      else if (leg === 3) { const e = Math.atan2(170 - p.s.pos.x, -30) - p.s.heading; bus.emit({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2.5)), y: 1 }); if (p.mode === 'roll') btn('L1', false); if (p.mode === 'roll' && p.s.speed < 0.2) { leg = 4; at0 = f; stop(); use(); } }
+      else if (leg === 4) { if (f === at0 + 90) use(); if (f === at0 + 150) { p.s.heading = Math.PI; } if (f > at0 + 150) { btn('A', true); bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 }); } if (f > at0 + 160 && p.s.pos.y > 14) leg = 5; }
+      else if (leg === 5) { if (to(90, -60, 34, 25)) leg = 6; }
+      else if (leg === 6) { to(900, -60, 44, 1); if (id === 'city') { leg = 7; at0 = f; } }
+      else { to(200, -60, 44, 1); if (f > at0 + 150) window.__done ??= f; }
       f++; return;
     }
     if (shot === 'step3') {   // sail to the Coast, run, take the board out, roll up the beach, then home through the map's list

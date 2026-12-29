@@ -14,6 +14,10 @@ export const TRAVEL_FLOW = 1;
  *  2026-12-28 with it. */
 export const TRAVEL_PLANE = 1;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
+/** travel.coastStrip  1 = a landing strip on the Coast's high grass with the plane on it; with world.seams the plane flies between it and Skyfield.
+ *  Needs travel.plane. The owner said yes to building it on 2026-12-29; 0 until their one review of the switch-ons. */
+export const TRAVEL_COAST_STRIP = 0;
+export const travelCoastStripOn = (): boolean => travelPlaneOn() && feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5;
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;

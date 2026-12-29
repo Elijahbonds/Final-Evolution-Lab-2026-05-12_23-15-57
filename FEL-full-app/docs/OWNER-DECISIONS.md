@@ -3873,3 +3873,4 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
   owner decides them in one review. No home is kept on an account.
 - **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
   had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
+- **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
