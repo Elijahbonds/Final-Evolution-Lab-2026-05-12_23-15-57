@@ -10,6 +10,8 @@ import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/proto
 import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
+import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeDoorway, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
+import { buildOfficeDoorway, type DoorwayHandle } from '@/lib/babylon/agents/agentOfficeDoorView';
 
 /**
  * How often the yard re-reads git. Each tick runs the same read-only survey the terminal script runs, so it costs a
@@ -42,9 +44,13 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage() {
+export function AgentYardStage({ doorEnabled = false }: { doorEnabled?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
+  const doorway = useRef<DoorwayHandle | null>(null);
+  const [doorOn, setDoorOn] = useState(false);
+  // THE WALK-UP CARD: up while the walker stands in the doorway's ring, only while the switch is on.
+  const [atDoor, setAtDoor] = useState(false);
   const yard = useRef<YardHandle | null>(null);
   // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
   // tear the hub down and put the camera back where it started, every thirty seconds.
@@ -119,11 +125,20 @@ export function AgentYardStage() {
     proto.current = h;
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
+    // THE OPEN-WORLD LINK: the doorway at the gate, only while its own switch is on (off by default).
+    const door = agentOfficeDoorOn({ enabled: doorEnabled });
+    setDoorOn(door);
+    if (door) doorway.current = buildOfficeDoorway(h.scene);
     setCounts(y.counts);
     setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line })));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
+    // opened through the doorway from the world: stand at the gate, facing the ranks
+    if (door && cameFromWorld(window.location.search)) {
+      const g = y.gate;
+      h.view('walk', { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z });
+    }
     // dev-only handle, so a probe can measure the scene instead of guessing at it from pixels
     (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: y, engine };
     engine.runRenderLoop(() => h.scene.render());
@@ -132,16 +147,26 @@ export function AgentYardStage() {
     const t = setInterval(() => {
       const s = h.stats();
       setStats({ drawCalls: s.drawCalls, textureMb: s.textureMb, fps: s.fps });
+      if (door) {
+        const cam = h.scene.activeCamera;
+        const walking = !!cam && cam.name === 'vh_walk';
+        const inside = walking && !!cam && inDoorRing(cam.position.x, cam.position.z);
+        setAtDoor((was) => (was === inside ? was : inside));
+      }
     }, 400);
     return () => {
       clearInterval(t);
       window.removeEventListener('resize', onResize);
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
+      doorway.current?.dispose();
+      doorway.current = null;
+      // a roster change may have replaced the first yard in this scene; that one holds the textures now
+      if (yard.current && yard.current !== y) yard.current.dispose();
       y.dispose();
       h.dispose();
       engine.dispose();
     };
-  }, [built]);
+  }, [built, doorEnabled]);
 
   const look = useCallback((where: 'yard' | 'close' | 'walk' | 'courts' | 'map') => {
     const h = proto.current, y = yard.current;
@@ -152,11 +177,13 @@ export function AgentYardStage() {
       // Put you on the path at the hub's east edge, facing the ranks, on the prototype's OWN walk camera — so from
       // here the yard is a walk, not a cut. WASD takes you down the path and in among the bodies.
       const g = y?.gate;
-      h.view('walk', g ? { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
+      // with the doorway switch on, start inside the doorway's walk-up ring (3 m toward the town), so the card is up
+      const sx = g && agentOfficeDoorOn({ enabled: doorEnabled }) ? officeDoorway().ring[0] : g?.pos.x;
+      h.view('walk', g ? { x: sx ?? g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
       return;
     }
     if (y) yardCamera(h, y, where === 'close');
-  }, []);
+  }, [doorEnabled]);
 
   const taken = survey ? new Date(survey.takenMs) : null;
   return (
@@ -183,6 +210,20 @@ export function AgentYardStage() {
                 {counts[s]} {WORD[s]}
               </span>
             ))}
+          </div>
+        ) : null}
+
+        {doorOn ? (
+          <p className="text-xs">
+            <a className="rounded bg-fel-wash-15 px-2 py-1" href={officeExitHref()}>Back to the open world</a>
+          </p>
+        ) : null}
+
+        {doorOn && atDoor ? (
+          <div className="rounded-lg border border-fel-wash-15 bg-fel-backdrop-80 p-3" data-testid="agent-office-walk-up">
+            <p className="font-bold">Agent Office</p>
+            <p className="text-xs text-fel-white-60">The agents at their desks, each with a name tag.</p>
+            <a className="mt-2 inline-block rounded bg-fel-wash-15 px-3 py-1 text-sm font-semibold" href={officeEntryHref()}>Agent office</a>
           </div>
         ) : null}
 
