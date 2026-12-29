@@ -61,6 +61,7 @@ import { positionsFromBuilds, seatsFromBuilds, type PositionBuild } from './posi
 import { recResult, type RecResult } from './rec';
 import { fiveAiMake } from './threes';
 import { FIVE_PASS, fivePassSafe, fiveKickTarget, fiveLeadPoint, type MovingBody } from './passRead';
+import { FIVE_OFF, FiveHalfCourt, type FiveOffView } from './halfCourt5';
 import { REC, recHelp, recTakesShot, recSwingStart, recTeams, type RecPersona } from './recRun';
 
 // ── SIM numbers (NEW; stand-ins, not feel numbers) ───────────────────────────────────────────────────────────────────────────────
@@ -130,6 +131,9 @@ export const SIM = Object.freeze({
   FIVE_PASS_HOLD_SEC: FIVE_PASS.HOLD_MAX_SEC,
   /** 1 = rec-run realism (./recRun: habits, help defence, shot selection, the walk-up); 0 = ten identical players, as before. */
   REC_RUN_ON: 0,
+  /** 2026-12-29, SHIPS 0. 1 = the half-court offence for five (./halfCourt5: set up, move the ball round the perimeter, then whoever
+   *  has it attacks); 0 = every touch is the 3-a-side handler brain's from the first second, as before. */
+  FIVE_OFFENSE_ON: 0,
 });
 export type SimNumbers = { [K in keyof typeof SIM]: number };
 
@@ -235,7 +239,8 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
   // the two planners (one a team: its habit lives across possessions, as the mode keeps one)
   const bodies: Body[] = [];
   const emit = (e: FiveEvent) => { if (o.onEvent) o.onEvent(e); };
-  const fivePass = S.FIVE_PASS_ON >= 0.5, recOn = S.REC_RUN_ON >= 0.5;
+  const fivePass = S.FIVE_PASS_ON >= 0.5, recOn = S.REC_RUN_ON >= 0.5, fiveOff = S.FIVE_OFFENSE_ON >= 0.5;
+  const sets = [new FiveHalfCourt(), new FiveHalfCourt()];
   // THE 5-ON-5 PASS READ (./passRead): the defenders as the read wants them, each with the speed his body has now
   const bodyAt = new Map<XZ, Body>();   // a body's point is one object for the whole game: found by identity, then by place
   const moving = (ps: readonly XZ[]): MovingBody[] => ps.map((p) => {
@@ -294,7 +299,7 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
   let shot = null as { t: number; T: number; make: boolean; rim: boolean; pts: number; by: Body; fb: boolean; zone: ShotZone; fouler: Body | null } | null;
   // ── the possession ──
   let possKey = -1, possAge = 0, defenceSet = false, marks: number[] = roleMarks(), switchT = 0, fbCounted = false, wasEstablished = false;
-  let touch = null as { kind: 'advance' | 'break' | 'plan' | 'cs' | 'swing'; t: number; /** rec-run: the man a 'swing' touch will pass to after its look. */ swingTo?: Body; tell?: 'dunk' | 'layup' | 'jumper' | null; assisted: boolean; gatherAt?: number; jumper?: Body | null; /** 5-on-5 pass read: how long this touch has held a pass back (s). */ heldSec?: number } | null;
+  let touch = null as { kind: 'advance' | 'break' | 'plan' | 'cs' | 'swing' | 'five'; t: number; /** rec-run: the man a 'swing' touch will pass to after its look. */ swingTo?: Body; tell?: 'dunk' | 'layup' | 'jumper' | null; assisted: boolean; gatherAt?: number; jumper?: Body | null; /** 5-on-5 pass read: how long this touch has held a pass back (s). */ heldSec?: number } | null;
   let screenIdx = -1, nextPoke = 0, pokeStun = 0, quiet = 0;
   // ── the dead ball ──
   let inbounder = null as Body | null, receiver = null as Body | null, deadT = 0, inboundT = 0;
@@ -338,6 +343,7 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
     marks = roleMarks();
     for (const d of D) d.def = new DefenderBrain(0, marks[d.seat], rng);
     plans[game.offence].beginPossession();
+    if (fiveOff) sets[game.offence].beginPossession(rng());
     possAge = 0; defenceSet = false; switchT = 0; fbCounted = false; wasEstablished = false; screenIdx = -1; pokeStun = 0;
     nextPoke = 0.5 + rng() * 0.9;
     touch = { kind: 'advance', t: 0, assisted: false };
@@ -357,8 +363,13 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
     const onBall = D.reduce((m, p) => Math.min(m, d2(p, H.p)), Infinity);
     const letsFly = !fresh && (recOn ? recShoots(H, rng()) : catchAndShoot(openness(H.p, D), d2(H.p, RIM_FLOOR), knobs, rng()));
     if (letsFly) { touch = { kind: 'cs', t: 0, assisted: true }; return; }
+    // THE HALF-COURT OFFENCE FOR FIVE (./halfCourt5): while the possession is still moving the ball, he holds it and looks
+    if (fiveOff && sets[game.offence].moving(game.shotClock) && d2(H.p, RIM_FLOOR) >= 4.5) {
+      sets[game.offence].beginTouch(fiveView(H), rng());
+      touch = { kind: 'five', t: 0, assisted: !fresh }; return;
+    }
     // rec-run KEEP IT MOVING (./recRun): no shot off the catch, so often he looks and swings it on (the 'swing' touch below)
-    if (recOn && !fresh && swings < REC.SWING_MAX && game.shotClock > REC.SWING_MIN_CLOCK_SEC) {
+    if (recOn && !fiveOff && !fresh && swings < REC.SWING_MAX && game.shotClock > REC.SWING_MIN_CLOCK_SEC) {
       const others = A.filter((a) => a !== H);
       const to = recSwingStart({ persona: habit(H), roll: rng(), mates: others.map((a) => ({ open: openness(a.p, D), distToRim: d2(a.p, RIM_FLOOR), safe: a !== lastPasser && lane(H.p, a.p, D) })) }, REC.SWING_AGAIN_P);
       if (to >= 0) { touch = { kind: 'swing', t: 0, assisted: true, swingTo: others[to] }; return; }
@@ -368,13 +379,31 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
     for (const a of A) if (a.off.job === 'screen') a.off.setJob('space');
   };
 
+  /** What the half-court offence for five is shown (./halfCourt5): the other four in seat order, the defenders, who passed to him. */
+  const fiveView = (H: Body): FiveOffView => {
+    const others = teamOf(game.offence).filter((a) => a !== H), Dp = teamOf(game.defence).map((b) => b.p);
+    return {
+      handler: H.p, handlerId: H.seat, defenders: moving(Dp), shotClock: game.shotClock, passMps: SIM.PASS_MPS, from: lastPasser ? others.indexOf(lastPasser) : -1,
+      mates: moving(others.map((a) => a.p)).map((m, i) => ({ ...m, open: openness(others[i].p, Dp), distToRim: d2(others[i].p, RIM_FLOOR), front: others[i].p.z < MID_LOCAL_Z - 1.5, id: others[i].seat })),
+    };
+  };
+  /** The planner (the 3-a-side handler brain) takes this touch: the attack. */
+  const startAttack = (H: Body, fresh: boolean, assisted: boolean) => {
+    const D = teamOf(game.defence).map((b) => b.p);
+    plans[game.offence].beginTouch({ fresh, intent: driveIntent({ defenderSet: Math.min(...D.map((p) => d2(p, H.p))) > 1.4, aggression: 1, roll: rng }) });
+    touch = { kind: 'plan', t: 0, assisted }; screenIdx = -1;
+    for (const a of teamOf(game.offence)) if (a.off.job === 'screen') a.off.setJob('space');
+  };
+
   /** rec-run SHOT SELECTION off the catch (./recRun recTakesShot): the shot as it stands now, by what it is worth. */
   const recShoots = (H: Body, roll: number): boolean => {
     const Ds = teamOf(game.defence), range = d2(H.p, RIM_FLOOR);
     const zone = shotZone(H.p, 'jumper'), three = zone === 'corner3' || zone === 'arc3';
     const c = contestOn(Ds.map((m) => ({ dist: d2(m.p, H.p), facingCos: 1, handUp: false, jumpAge: Infinity, closeMps: closingSpeed(m.p, m.mover.vel, H.p) })));
     const make = fiveAiMake(tier, 'jumper', three, c.contest, range, S.FIVE_THREE_ON >= 0.5);
-    return recTakesShot({ make, points: three ? 3 : 2, distToRim: range, shotClock: game.shotClock, persona: habit(H), roll });
+    // the half-court offence for five is patient while it is still moving the ball (./halfCourt5 FIVE_OFF.PATIENT_BAR)
+    const p = habit(H), persona = fiveOff && sets[game.offence].moving(game.shotClock) ? { ...p, shotBar: p.shotBar + FIVE_OFF.PATIENT_BAR } : p;
+    return recTakesShot({ make, points: three ? 3 : 2, distToRim: range, shotClock: game.shotClock, persona, roll });
   };
 
   const throwTo = (to: Body, kind: PassKind) => {
@@ -537,10 +566,12 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
   };
 
   /** The offence off the ball: lanes while the ball comes up, the brains' cuts and screens at the role's spot once it is over. */
-  const offBall = (B: Vector3, handler: Body | null, running: boolean) => {
+  const offBall = (B: Vector3, handler: Body | null, running: boolean, meet: { who: Body; to: XZ }[] | null = null) => {
     const A = teamOf(game.offence), Ap = A.map((b) => b.p), D = teamOf(game.defence).map((b) => b.p);
     for (const a of A) {
       if (a === handler || a === inbounder) continue;
+      const m5 = meet ? meet.find((m) => m.who === a) : undefined;
+      if (m5) { moveTo(a, m5.to); continue; }   // the half-court offence for five: he gets open for the ball
       if (running) {
         // whoever has the ball runs the point's lane; the point (if it is not him) takes the lane the handler left
         const role = handler && handler.role !== 'PG' && a.role === 'PG' ? handler.role : a.role;
@@ -690,8 +721,8 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
       offBall(B, H, true);
       if (H.p.z <= BREAK_ENDS_Z_M) {
         // rec-run MOVE IT FIRST (./recRun recSwingStart): often the man who brought it up gives it to an open man, who plays
-        const others = recOn ? A.filter((a) => a !== H) : [];
-        const to = recOn ? recSwingStart({ persona: habit(H), roll: rng(), mates: others.map((a) => ({ open: openness(a.p, Dp), distToRim: d2(a.p, RIM_FLOOR), safe: a.p.z < MID_LOCAL_Z - 1.5 && lane(H.p, a.p, Dp) })) }) : -1;   // (never back over the centre line)
+        const others = recOn && !fiveOff ? A.filter((a) => a !== H) : [];
+        const to = recOn && !fiveOff ? recSwingStart({ persona: habit(H), roll: rng(), mates: others.map((a) => ({ open: openness(a.p, Dp), distToRim: d2(a.p, RIM_FLOOR), safe: a.p.z < MID_LOCAL_Z - 1.5 && lane(H.p, a.p, Dp) })) }) : -1;   // (never back over the centre line)
         if (to >= 0) { swings++; touch = { kind: 'plan', t: 0, assisted: false }; throwTo(others[to], 'halfcourt'); defend(B, -1); separate(null); whistles(game.tick(DT, { ball: toWorld(end, B), status: 'pass' })); continue; }
         startTouch(true);
       }
@@ -705,6 +736,16 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
       const st = H.mover.track(DT, { x: dx / l * SIM.BREAK_MPS, z: dz / l * SIM.BREAK_MPS }); H.p.addInPlace(st.vel.scale(DT));
       offBall(B, H, true);
       if (d2(H.p, RIM_FLOOR) <= SIM.BREAK_FINISH_M) { const near = Math.min(...Dp.map((p) => d2(p, H.p))); defend(B, H.seat); separate(H); release(near > 1.6 && rng() < 0.55 ? 'dunk' : 'layup', true); whistles(game.tick(DT, { ball: toWorld(end, B), status: 'shot' })); continue; }
+    } else if (touch.kind === 'five') {
+      // THE HALF-COURT OFFENCE FOR FIVE: he holds it (a held ball is not a dribble: the poke cannot take it), the man he is looking
+      // at comes to the ball, and it is swung when the lane is safe; else whoever has it attacks
+      phase = 'check';
+      const others = A.filter((a) => a !== H);
+      const st5 = sets[game.offence].step(DT, fiveView(H));
+      H.mover.stop();
+      offBall(B, H, false, st5.act === 'hold' ? st5.meet.map((m) => ({ who: others[m.idx], to: m.to })) : null);
+      if (st5.act === 'pass') { const was = touch.assisted; touch = { kind: 'plan', t: 0, assisted: was }; throwTo(others[st5.to], 'halfcourt'); defend(B, -1); separate(null); whistles(game.tick(DT, { ball: toWorld(end, B), status: 'pass' })); continue; }
+      if (st5.act === 'attack') startAttack(H, true, touch.assisted);
     } else if (touch.kind === 'swing') {
       // rec-run: he holds it a beat to look, then swings it on if the lane is still there; if it has closed, he plays
       phase = 'check';
@@ -784,7 +825,7 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
           // the carry (bringing it up, the break) is a plain protected dribble: see the header
           const carried = touch.kind === 'advance' || touch.kind === 'break';
           const rr = driveStrip({ brainExposure01: exposure ?? (S.CARRY_PROTECTED_ON && carried ? DRIVE_EXPOSURE : undefined), moveExposed01: 0, velX: v.x, velZ: v.z, toRimX: RIM_LOCAL.x - H.p.x, toRimZ: RIM_LOCAL.z - H.p.z, phase, bumpAge: Infinity, dist: dd });
-          if (rr.connects) { R.turnovers.steal++; R.stealsIn[touch.kind === 'swing' ? 'plan' : touch.kind]++; emit({ t: 'turnover', team: H.team, seat: H.seat, kind: 'steal', by: on.seat }); holder = on; game.turnover(on.team); mark(); syncPossession(); continue; }
+          if (rr.connects) { R.turnovers.steal++; R.stealsIn[touch.kind === 'swing' || touch.kind === 'five' ? 'plan' : touch.kind]++; emit({ t: 'turnover', team: H.team, seat: H.seat, kind: 'steal', by: on.seat }); holder = on; game.turnover(on.team); mark(); syncPossession(); continue; }
           pokeStun = 0.45;
           // THE REACH-IN (SIM): a poke that did not get the ball sometimes gets the body
           if (S.FOULS_ON && rng() < S.REACH_FOUL_P) { callFoul(on, H, 'reach_in'); continue; }

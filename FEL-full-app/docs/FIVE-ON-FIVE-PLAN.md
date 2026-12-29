@@ -22,12 +22,87 @@ Checked against the code on 2026-12-29, not copied from the sections below.
 | **Box score** by player and team, possession ledger | **Built 2026-12-29** | `boxScore.ts` |
 | **Who has next** (one court and a line, winners stay) | **Built 2026-12-29** as a pure rule; whether to use it is the owner's (question 2 below) | `recQueue.ts`, `recSession.ts` |
 | A soak of about 2 000 seeded possessions | **Built 2026-12-29** | `recSession.soak.test.ts`, `scripts/probes/five/rec-sim.mts` |
-| A half-court offence for five (the ball moving, sets, pace) | **Not built. Next headless slice** (see "What the rec-run sim still gets wrong") | |
+| **A half-court offence for five** (set up, move the ball, then attack) | **First version built 2026-12-29**, headless, switch `SIM.FIVE_OFFENSE_ON` ships 0. Pace and score are in range; passes and the point guard's share are better but not there (see "The half-court offence for five") | `halfCourt5.ts` |
 | A playable mode (greybox floor, one human and nine AI) | **Not built.** Needs bodies, the rig and a scene: sign-off territory, behind `hoops.fiveOn` (0; nothing reads it yet) | |
 | The free-throw line on screen for ten bodies | **Not built.** Needs `core/FreeThrowLine.ts`'s scene half (places two or six): a shared file | |
 | The gym as 5-on-5's home | The Rec Gym court exists (courts lane, 2026-12-27); nothing ties 5-on-5 to it yet | |
 | Online, ten humans; the game server | **Not built.** Waits on the netd redeploy and the server decision's cost estimate | |
 | The opening tip, timeouts, technical fouls, three seconds, travelling | **Not built** | |
+
+## The half-court offence for five (2026-12-29)
+
+The rec-run slice found the headless game too fast, with under one pass a possession and the point guard taking over a third of
+the shots, all from one cause: the only handler brain was 3-a-side's, which is at the rim inside ten seconds from the first touch.
+This slice gives five-a-side the first two parts of a possession, in a new file, with that brain unedited and still doing the third:
+
+1. **Set.** The man who brought it up holds it at the top (1.6 s) while the others get to their spots.
+2. **Move it.** The ball goes round the perimeter (3 to 5 swings wanted a possession). The men it could go to step off their
+   defenders to get open; it is thrown to the first one the 5-on-5 pass read holds safe; it does not go straight back, and a man
+   who has not had it yet comes first. While the ball is still moving, a shot off the catch has to be a better one.
+3. **Attack.** When the swings are done, or the shot clock is at 9 s, or nobody gets open (3.6 s after a catch, 4.3 s from the set), whoever has it attacks (the
+   3-a-side brain, as before).
+
+**Nothing a player can reach changed.** The switch is `SIM.FIVE_OFFENSE_ON`, inside the headless sim, and ships 0. With every switch
+at 0 the 21-game fingerprint is byte-identical before and after.
+
+### Before and after: 30 seeds, four 5-minute quarters, PRO
+
+`npx tsx scripts/probes/five/rec-sim.mts --seeds 30`. Every game in every row finished; no soft locks. The last column is the same
+`assumption:` as in the rec-run table (general knowledge, not measured).
+
+| | shipped (control) | pass read + rec run (before) | **+ the offence for five (after)** | the offence alone | A real rec run |
+|---|---|---|---|---|---|
+| Seconds a possession | 8.9 | 9.2 | **13.1** | 9.4 | 13–16 |
+| Points a game (both teams, 20 minutes) | 127 | 130 | **92** | 137 | 70–95 |
+| Passes a possession (not the throw-in) | 0.83 | 0.74 | **1.64** | 1.30 | 2–3 |
+| The point guard's share of his team's shots | 37.0 % | 36.5 % | **30.7 %** | 21.0 % | 20–25 % |
+| Turnovers, of possessions | 23.5 % | 14.4 % | **12.6 %** | 11.7 % | 15–20 % |
+| — passes picked off | 10.3 % | 3.4 % | **3.2 %** | 4.9 % | 4–6 % |
+| — steals off the dribble | 9.1 % | 7.2 % | **4.7 %** | 3.5 % | |
+| — out of bounds | 2.3 % | 2.5 % | **3.1 %** | 2.2 % | |
+| Shot-clock violations, in 30 games | 0 | 0 | **5** | 12 | a few |
+| Points a possession | 0.93 | 1.00 | **1.01** | 1.07 | 0.85–1.0 |
+| Field goals made | 49.0 % | 45.5 % | **44.3 %** | 42.1 % | 42–47 % |
+| Twos made | 56.5 % | 52.6 % | **53.5 %** | 57.8 % | 46–50 % |
+| Threes made | 29.3 % | 30.1 % | **30.1 %** | 31.8 % | 28–33 % |
+| Threes, of shots | 27.4 % | 31.2 % | **39.4 %** | 60.7 % | 25–35 % |
+| Makes that were assisted | 47.6 % | 44.4 % | **66.5 %** | 70.1 % | 45–55 % |
+| Offence's share of rebounds | 25.0 % | 24.5 % | **25.5 %** | 26.8 % | 25–30 % |
+| Fouls / free throws a game | 20.8 / 17.3 | 19.6 / 16.1 | **14.0 / 11.2** | 14.8 / 11.7 | fewer are called |
+| Fast breaks, of possessions | 22.6 % | 20.0 % | **18.7 %** | 20.7 % | 15–25 % |
+
+"The offence alone" (neither the pass read nor rec-run on) is not a game anyone should play: with the 3-a-side catch-and-shoot six
+shots in ten are threes. It is in the table because it shows the offence does not depend on the other two switches to finish a game.
+
+### What is still wrong after the offence
+
+1. **Passes: 1.64 a possession, not 2–3.** About one possession in five is a fast break with none, and when nobody gets open in
+   time the handler attacks. A defender stands 1.2 m off his man, so a swing is safe only once the receiver has stepped off him.
+   What would add more: a screen away from the ball, and a hand-off.
+2. **The point guard still takes 31 % of the shots** (it was 37 %). He has it first on every possession, runs most of the breaks
+   and attacks whenever the first look finds nobody. The centre takes about 6 %.
+3. **Too many threes (39 % of shots) and too many assisted makes (67 %).** Getting open means stepping out, and the first good shot
+   after a swing is usually a three off the catch.
+4. **Twos still go in 53 %** (owner question 3 of 2026-12-29 stands).
+5. **One cold game in twelve ends 20–33.** Measured on seed 2: one team 7 of 37 from the field. Nothing stuck; the soak test's
+   floor for a team is 15.
+6. **The numbers move a lot with small changes.** A hold 0.2 s longer moved passes from 1.9 to 1.2 on eight seeds during tuning.
+   The values below are a first set that lands in range over 30 seeds, not a stable optimum.
+
+### Every new number in the half-court offence (2026-12-29)
+
+All are first values. `assumption:` every one. None has been felt by the owner; none is a feel knob; none is read outside the
+headless sim. (`halfCourt5.ts` `FIVE_OFF`.)
+
+- The set 1.6 s; a later look at least 0.9 s; he gives up on a pass 2.7 s after the set or the look is over.
+- Swings wanted a possession: 3, 4 or 5, by one roll. Whoever has it attacks with the shot clock at 9 s or less.
+- A swing is thrown only in a 1.1 m lane on the 5-on-5 read (the read's own lane is 1.0), to a man at least 5.0 m from the rim whose
+  defender is at least 0.9 m off him, and never to a catch within 0.6 m of a line.
+- Getting open: 2.0 m at most from where the touch found him, away from his defender and half as much toward the passer; never
+  nearer the passer than 3.5 m, never within 1.0 m of a line, never further than 9.3 m from the rim.
+- He looks at the nearer of his two nearest choices first half the time.
+- Patience: while the ball is still moving, a shot off the catch must be worth 0.2 points more (1.25, not 1.05).
+- `assumption:` a held ball cannot be poked away (the existing strip rule only reads a dribble), so steals fall while it is held.
 
 ## The rec-run slice (2026-12-29)
 
@@ -324,8 +399,9 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
 
 ## Next slices, in order
 
-0. **(Headless, needs no sign-off) A half-court offence for five**, added 2026-12-29: see "What the rec-run sim still gets wrong".
-   Then turning the pass read and the rec-run rules on in the sim by default, once their numbers hold over the soak.
+0. ~~(Headless) A half-court offence for five.~~ First version built 2026-12-29 (`halfCourt5.ts`).
+   **Next headless:** a screen away from the ball and a hand-off (more passes), the centre's touches, and fewer threes off the
+   swing; then turning the three sim switches on by default once the numbers hold.
 
 1. **Greybox full court, playable offline: one human and nine AI.** A new mode on the shared basketball core (not a copy of the
    3v3 mode file), with the rules and roles from this slice, on a plain full-length floor with two hoops. Behind `hoops.fiveOn`.

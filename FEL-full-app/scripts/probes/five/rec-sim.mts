@@ -8,6 +8,8 @@
 //   pass        + SIM.FIVE_PASS_ON
 //   rec         + SIM.REC_RUN_ON
 //   pass+rec    both (what lib/babylon/hoops/fullcourt/recSession.ts plays)
+//   all+off     both + SIM.FIVE_OFFENSE_ON, the half-court offence for five (lib/babylon/hoops/fullcourt/halfCourt5.ts)
+//   off only    SIM.FIVE_OFFENSE_ON alone
 // then a rec run of 13 people over 12 games on one court (winners stay), with one game's box score.
 import fs from 'node:fs';
 const { simFiveOnFive } = await import('../../../lib/babylon/hoops/fullcourt/fiveSim.ts');
@@ -20,6 +22,7 @@ const N = Number(arg('--seeds', '40')), tier = arg('--tier', 'pro');
 const extra = Object.fromEntries(arg('--sim', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, Number(v)]; }));
 const CONFIGS: [string, Record<string, number>][] = [
   ['base', {}], ['pass', { FIVE_PASS_ON: 1 }], ['rec', { REC_RUN_ON: 1 }], ['pass+rec', { FIVE_PASS_ON: 1, REC_RUN_ON: 1 }],
+  ['all+off', { FIVE_PASS_ON: 1, REC_RUN_ON: 1, FIVE_OFFENSE_ON: 1 }], ['off only', { FIVE_OFFENSE_ON: 1 }],
 ];
 const pct = (a: number, b: number) => (b ? (100 * a / b).toFixed(1) + '%' : '-');
 const pad = (s: string | number, n: number) => String(s).padStart(n);
