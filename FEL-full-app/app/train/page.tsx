@@ -52,6 +52,7 @@ import { signatureReady } from '@/lib/signature/store';
 import { combineReady } from '@/lib/combine/store';
 import { roomOpen } from '@/lib/nav/rooms';
 
+import { DESK_SPANS } from '@/lib/ui/pageFrame';
 export const dynamic = 'force-dynamic';
 
 type Group = 'measure' | 'program' | 'learn';
@@ -244,6 +245,7 @@ export default async function TrainPage() {
       title={t('train.title')}
       lede={t('train.lede')}
       hero={{ image: '/backdrops/training.jpg', imagePosition: '50% 60%' }}
+      desk={DESK_SPANS.train}   // Q22 (ui.deskGrid, ships 0)
     >
       <TodayCard view={todayCard} />
       {groupsOpen ? <MyGroupSessions compact /> : null}

@@ -38,6 +38,7 @@ import { CITY_ROUTE } from '@/lib/adventure/city/cityLinks';
 import { GuestPlayShelf } from '@/components/shell/guest-play-shelf';
 import { isP7First60On } from '@/lib/ui/phase7/switches';
 
+import { DESK_SPANS } from '@/lib/ui/pageFrame';
 export const dynamic = 'force-dynamic';
 
 /** PLAY — every game, on a shelf, grouped into families. */
@@ -62,6 +63,7 @@ export default async function PlayPage() {
       eyebrow={t('play.eyebrow')}
       title={t('play.title')}
       lede={t('play.line', { count: SHELF_MODE_COUNT })}
+      desk={DESK_SPANS.play}   // Q22 (ui.deskGrid, ships 0)
       hero={{
         image: '/backdrops/dunk.jpg',
         imagePosition: '50% 38%',

@@ -6302,6 +6302,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Quality plan Q20. On: the 17 pages that drew their own way back (a pill at the right, a line above the title, a chip) draw the kit\'s one control, which goes up one level and names the room: Train, Profile, All programs. Off: each as before. Read when the page loads.',
   },
   {
+    // quality plan Q22 (phase 1): ships 0 until the owner has looked at the pictures; 0 = the 1080 px column as before
+    id: 'ui.deskGrid', label: 'Computer, 1280 px and wider: Play, Train and Profile as wide as the top bar, blocks side by side on 12 columns (1) / one 1080 px column, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts DESK_GRID',
+    hint: 'Quality plan Q22. On, from 1280 px up: the tab pages are 1200 px wide like the top bar; on Train the Measure list is two columns and Program sits beside Learn; on Profile stats sit beside badges and squad beside highlights. Phones, tablets and narrower windows do not change. Off: one column. Read when the page loads.',
+  },
+  {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
     source: 'lib/ui/inGameKit.ts END_ACTIONS_MORE',
