@@ -15,7 +15,7 @@ The owner's yes: docs/OWNER-DECISIONS.md, 2026-12-29, item 5, on the condition t
 
 My street and your home cost nothing there: the same 75 / 55 with them off. It was Venice, 200 to 300 m off in the haze. Its posts, poles, benches, bushes, low palms and the pier are now one mesh from
 80 m; its watchers and gulls, about three pixels tall, are not drawn past 230 m. The same view off and on: 0.1 % of pixels differ at the stop, 0.4 % at the seam street, the player's own movement included.
-A partner out in the city was **not** counted again here; lane/travel measured it at 2 to 4 draws, so it fits by the sum.
+With `travel.whistle` at 1 and the partner out beside you in the air: 65 / 42 sideways, 65 / 41 upright.
 Round my own places, upright: at most 62 / 39 (the cafe's door).
 
 **The garden opposite your gate** has mown grass, a stone path to the old tree and round it, flowers, benches, leaves on its hedges and boards on its gate. As solid as before.
