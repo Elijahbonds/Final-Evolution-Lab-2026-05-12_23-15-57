@@ -21,7 +21,7 @@ Also cleaner, though no approved exercise shows them yet: squat thrust, burpee, 
 **Checks here:** types clean; form 9, motion 14, gear 4, library 30/30; near tests 2,066 passed, 1 failed (see next line; it passes alone, 3 of 3). An existing test caught the first squat-thrust repair (the knee at 6.3 m/s, limit 6): the loop was slowed.
 **A test that can fail on a busy machine:** `exerciseTurn.test.ts` and `exerciseRun.test.ts` (this lane's, already pushed) read a clip that is still playing, so a stall of a quarter second moves the pose on past the frame asked for and one
 frame can fail (reproduced with a 250 ms stall; with the clip paused it passes). The cure is one `g.pause()` in each and loosens nothing. Not done: existing test files are not to be edited without a yes.
-**GitHub:** running; result to follow here.
+**Sha:** a344f1687. **CI:** running; result to follow here.
 
 ## 2026-12-29, eighteenth entry: the direction-change drills
 
