@@ -82,7 +82,7 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
       }
       off(arrows, shown); off(marks, k);
       // the soft aim: a thin small ring, only while nothing is locked by hand
-      const soft = lockAimOn() && me?.lock && !me.lock.hard ? actors.get(me.lock.actorId) : undefined;
+      const soft = lockAimOn() && me?.softAim && !me.lock ? actors.get(me.softAim) : undefined;
       if (soft && soft.stats.hp.cur > 0) {
         if (!ring) { ring = MeshBuilder.CreateTorus('adv_soft_ring', { diameter: 0.5, thickness: 0.03, tessellation: 20 }, scene); ring.isPickable = false; ring.billboardMode = 7; ring.rotation.x = Math.PI / 2; ring.material = mat('adv_soft_ring_mat', '#e6fbff', 0.45); own.push(ring); }
         ring.position.set(soft.pos.x, soft.pos.y + soft.height * 0.6, soft.pos.z); ring.setEnabled(true);

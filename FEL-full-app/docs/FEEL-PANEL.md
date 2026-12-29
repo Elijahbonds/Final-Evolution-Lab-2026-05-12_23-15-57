@@ -10686,13 +10686,13 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `combat.lockAim` | 0 | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
-| `combat.lockCam` | 0 | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
+| `combat.lockAim` | **1** | The lock goes where the stick (else the view) points, then to what is near and about to strike; it passes on after a knock-out, comes back from behind a wall, and a spell gets a soft aim while nothing is locked |
+| `combat.lockCam` | **1** | The view keeps you and the enemy in the picture (wide and upright), turns evenly, swings or looks over the shoulder instead of through a wall, and does not swing on a flick |
 | `combat.lockFeet` | 0 | Side steps and back steps while locked, facing the enemy in the air and in free flight too. Side pace 6 to 4.5 m/s, back pace 6 to 3.9 m/s |
-| `combat.swarm` | 0 | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
-| `combat.swarmRoles` | 0 | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
-| `combat.edgeWarn` | 0 | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
-| `combat.hordeTurns` | 0 | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
+| `combat.swarm` | **1** | Three or more enemies take turns, hold rings, close the gaps, and rush only after a call; one wide strike on three scatters them. Turns at once 3 / 5 / 6 from 3 / 6 / 12 enemies, one thrower at a time (two from 12), 0.3 s between starts: as hard as before (bot fights, mean -1%) |
+| `combat.swarmRoles` | **1** | Needs the row above. Runners, throwers, a guard in front of them, and a leader whose fall shakes the rest |
+| `combat.edgeWarn` | **1** | An arrow at the edge of the picture, with a sound from that side, for an enemy winding up where you cannot see it; the three most urgent, two on an upright phone |
+| `combat.hordeTurns` | **1** | The Hundred: fighters with no slot step back to a ring and circle, wind-ups start 0.2 s apart, one behind the camera shows a red arrow for 0.45 s first. Caps, wind-ups, damage and score are the mode's own |
 
 Always on (repairs, each with a test): the stick circles a locked enemy instead of running off in a line; a fresh lock takes an enemy before a
 harmless light; U / O pass the lock left and right on the keyboard; enemies keep out of each other's bodies.

@@ -32,7 +32,7 @@ export function hordeSim(n: number, wave: number, turns: boolean, sec = 40) {
 }
 
 describe('the crowd takes turns', () => {
-  it('ships off', () => expect(HORDE_TURNS_ON).toBe(0));
+  it('ships on (owner, 2026-12-29)', () => expect(HORDE_TURNS_ON).toBe(1));
   it('a start needs a slot, a beat since the last one, and an arrow that has burnt when it cannot be seen', () => {
     expect(mayStart(true, 1, true, 0)).toBe(true); expect(mayStart(false, 1, true, 0)).toBe(false); expect(mayStart(true, 0.05, true, 0)).toBe(false);
     expect(mayStart(true, 1, false, 0.1)).toBe(false); expect(mayStart(true, 1, false, 0.5)).toBe(true);

@@ -200,7 +200,8 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 // ── switch off = the fight as it was ──────────────────────────────────────────────────────────────────────────────
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
   // lane/fight-moves: its new strikes and dodges went on on 2026-12-28 (owner); these fights are from before them, so they are played with those at 0
-  const formsOff = (): void => knobs({ 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
+  // lane/lock-swarm: and so did the new lock and the crowd's turns, on 2026-12-29
+  const formsOff = (): void => knobs({ 'combat.lockAim': 0, 'combat.swarm': 0, 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
   beforeEach(formsOff);
   // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
   // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three
@@ -912,7 +913,7 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
 
   // `fx.hitsOne` 0: every light is the old burst. 1 (ships): a foe's end is the kit's own fall, and the player's restart, which has no KO, keeps the burst.
   it.each([0, 1])('every end path yields exactly one result and one light burst: health, a posture finish, a ring-out, and a player\'s restart (fx.hitsOne %i)', (kit) => {
-    on('result', 'postureFinish', 'ringOut'); knobs({ 'fx.hitsOne': kit });
+    on('result', 'postureFinish', 'ringOut'); knobs({ 'fx.hitsOne': kit, 'combat.koBurst': 0 });
     expect(combatKoBurstOn()).toBe(false);                               // the light burst's own switch is off; this one alone brings it to every end
     const sc = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 2, -6), sc);
     const ar = createArena(), c = createCombatSystem();
