@@ -8,7 +8,7 @@
 
 import { Color3, DynamicTexture, Mesh, PBRMaterial, RawTexture, Texture } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { madeOf, wearMade } from './finishedClothes';   // lane/closet-clothes
+import { madeOf, underMade, wearMade } from './finishedClothes';   // lane/closet-clothes
 import { clothKitSlots } from '../../creator/look/clothes';
 import { hiddenParts } from '../../creator/look/doc';
 import { hairCover, resolveHair } from '../../creator/look/hair';
@@ -182,9 +182,10 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   wearMade(body, R && layered ? madeOf(doc) : null, id.body, scene, phone ? 'mobile' : 'desktop', () => { if (!root.isDisposed()) w.again(); });
   const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
-  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
+  const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, tailored = R ? underMade(root, R.body) : null;
+  const covers = [built, pack?.hide, tailored].filter((c): c is Uint8Array => !!c), cloth = covers.length > 1 ? covers[0].map((v, i) => v | (covers[1][i] ?? 0) | (covers[2]?.[i] ?? 0)) : covers[0] ?? null;
   const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
-  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
+  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${tailored ? 'made' : ''}${JSON.stringify(doc?.clothes ?? null)}`);
   if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;

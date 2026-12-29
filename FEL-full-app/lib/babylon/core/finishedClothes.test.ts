@@ -7,7 +7,7 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { emptyCreatorDoc, type CreatorCloth, type CreatorDoc } from '../../creator/look/doc';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL, hideUnderBody } from './castOne';
-import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, MADE_CLOTHES, madeOf, madeOn, withoutPiece, zoneColours, ZONES } from './finishedClothes';
+import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, insideHoodie, MADE_CLOTHES, madeOf, madeOn, withoutPiece, zoneColours, ZONES } from './finishedClothes';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
@@ -44,11 +44,18 @@ describe('which clothes have a file', () => {
   });
   it('is made for the two bodies it was draped on, nobody else', () => { expect([buildOf('kit-male'), buildOf('kit-female'), buildOf(undefined), buildOf('scan')]).toEqual(['him', 'her', 'him', null]); });
 });
+describe('the skin under it', () => {
+  it('goes from inside the cuffs to above the hem; hands, wrists, the throat and the hips stay', () => {
+    const at = (...p: [number, number, number][]): number[] => Array.from(insideHoodie(p.flat()));
+    expect(at([0.42, 1.39, -0.05], [0.17, 1.42, 0], [0, 1.25, 0.12], [0, 1.2, -0.1], [-0.5, 1.4, 0])).toEqual([1, 1, 1, 1, 1]);
+    expect(at([0.66, 1.4, 0], [-0.75, 1.4, 0], [0, 1.44, 0.06], [0, 1.6, 0], [0.1, 0.95, 0.1])).toEqual([0, 0, 0, 0, 0]);
+  });
+});
 describe('its colours', () => {
   it('one colour shades its own rib and lining; a second goes on the trim or the sleeves', () => {
     const one = zoneColours({ colour: '#3D4350', colour2: null, tone: 'trim' }), trim = zoneColours({ colour: '#3D4350', colour2: '#C8102E', tone: 'trim' }), arms = zoneColours({ colour: '#3D4350', colour2: '#C8102E', tone: 'sleeves' });
     expect(one).toHaveLength(ZONES.length); expect(one[1]).toEqual(one[0]); expect(one[2][0]).toBeLessThan(one[0][0]); expect(one[4][0]).toBeGreaterThan(one[0][0]);
-    expect(trim[2]).toEqual(arms[1]); expect(trim[0]).toEqual(one[0]); expect(trim[1]).toEqual(one[0]); expect(arms[2]).toEqual(one[2]);
+    expect(zoneColours({ colour: '#111111', colour2: null, tone: 'trim' })[0][0]).toBeLessThan(0.007); /* black stays black */ expect(trim[2]).toEqual(arms[1]); expect(trim[0]).toEqual(one[0]); expect(trim[1]).toEqual(one[0]); expect(arms[2]).toEqual(one[2]);
     expect(Array.from(colourPoints([1, 0, 2], [[1, 0, 0], [9, 9, 9], [0, 0, 1]]))).toEqual([1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
   });
   it('takes one piece out of the built clothes and leaves the others', () => { expect(withoutPiece([0, 1, 2, 3, 4, 5, 2, 3, 4], [0, 1, 0, 2, 3, 2], 1)).toEqual([0, 1, 2, 2, 3, 4]); });
@@ -67,8 +74,9 @@ describe.each([['desktop', 'kit-male', HERO_ONE_URL], ['mobile', 'kit-male', HER
     await bringClothes(b.scene, look('#3D4350').creator, sex, tier); dressHeroOne(b.body, look('#3D4350'), b.scene, tier);
     const m = madeOn(b.body.root)!, skin = b.body.meshes.find((x) => x.name === 'Body_c7')!; expect(m).not.toBeNull(); expect(m.skeleton).toBe(b.body.skeleton); expect(m.parent).toBe(skin.parent); expect(b.body.meshes).not.toContain(m);
     expect(clothMeshOf(b.body.root)!.isVisible).toBe(false); expect(b.body.meshes.filter((x) => /^Kit_tops_/.test(x.name)).some((x) => x.isVisible)).toBe(false);
+    const drawn = (): number => b.body.meshes.filter((x) => /^Body(_c7)?$/.test(x.name)).reduce((n, x) => n + x.getTotalIndices() / 3, 0), under = drawn();
     const was = m.getVerticesData('color')![0]; dressHeroOne(b.body, look('#C8102E'), b.scene, tier); expect(madeOn(b.body.root)).toBe(m); expect(m.getVerticesData('color')![0]).toBeGreaterThan(was);
-    dressHeroOne(b.body, look('', false), b.scene, tier); expect(madeOn(b.body.root)).toBeNull(); expect(clothMeshOf(b.body.root)).toBeNull();
+    dressHeroOne(b.body, look('', false), b.scene, tier); expect(madeOn(b.body.root)).toBeNull(); expect(clothMeshOf(b.body.root)).toBeNull(); expect(drawn()).toBeGreaterThan(under);
     dressHeroOne(b.body, look('#3D4350'), b.scene, tier); expect(madeOn(b.body.root)).toBe(m); expect((m.material as PBRMaterial).ambientTexture).toBeNull();
   });
   it('trousers that stand out further push the hem out, and are still drawn', async () => {

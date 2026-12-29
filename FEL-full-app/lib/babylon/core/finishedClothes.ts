@@ -48,8 +48,8 @@ type RGB = [number, number, number];
 const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 /** Pure: each zone's colour, linear. The second colour goes where the player put it: on the ribs, the lining and the cords ('trim'), or on the sleeves. */
 export function zoneColours(p: Pick<ResolvedCloth, 'colour' | 'colour2' | 'tone'>): RGB[] {
-  // assumption, by eye: a dark grey or slate is lifted a little too (black is left black), or heavy cloth in shade shows it as black
-  const of = (hex: string): RGB => { const q = clothAlbedo(linearOf(hex)) as RGB, l = q[0] * 0.21 + q[1] * 0.72 + q[2] * 0.07, t = Math.min(1, Math.max(0, (l - 0.01) / 0.02)); return dim(q, l < 0.12 && l > 0 ? 1 + (Math.sqrt(0.12 / l) - 1) * t : 1); }, main = of(p.colour), two = p.colour2 ? of(p.colour2) : null, trim = two && p.tone === 'trim' ? two : null;
+  // assumption, by eye: a dark grey or slate is lifted too, the greyer the more (black is left black, wine and navy have clothAlbedo's own lift): heavy cloth in shade showed it as black
+  const of = (hex: string): RGB => { const q = clothAlbedo(linearOf(hex)) as RGB, l = q[0] * 0.21 + q[1] * 0.72 + q[2] * 0.07, hi = Math.max(...q), grey = hi > 0 ? Math.min(...q) / hi : 1, t = Math.min(1, Math.max(0, (l - 0.01) / 0.02)) * Math.min(1, grey * 1.4); return dim(q, l < 0.2 && l > 0 ? 1 + (Math.sqrt(0.2 / l) - 1) * t : 1); }, main = of(p.colour), two = p.colour2 ? of(p.colour2) : null, trim = two && p.tone === 'trim' ? two : null;
   // assumption: with one colour the ribs and the lining are a shade of it, and the cords are light on a dark hoodie and dark on a light one
   const light = main[0] * 0.21 + main[1] * 0.72 + main[2] * 0.07 > 0.35;
   return [main, two && p.tone === 'sleeves' ? two : main, trim ?? dim(main, 0.80), trim ? dim(trim, 0.85) : dim(main, 0.62), trim ?? (light ? dim(main, 0.35) : [0.62, 0.61, 0.58]), [0.34, 0.34, 0.35]];
@@ -63,6 +63,17 @@ export function colourPoints(zones: readonly number[], colours: readonly RGB[]):
 export function withoutPiece(ind: ArrayLike<number>, colour: ArrayLike<number>, at: number): number[] {
   const out: number[] = []; for (let t = 0; t + 2 < ind.length; t += 3) if (colour[ind[t]] >> 1 !== at || colour[ind[t + 1]] >> 1 !== at || colour[ind[t + 2]] >> 1 !== at) out.push(ind[t], ind[t + 1], ind[t + 2]); return out;
 }
+
+/** Pure: which points of a body at rest (metres, arms out) lie well inside the hoodie, 1 = never seen: from a hand's breadth inside the cuffs to above the hem,
+ *  but for the throat in its neck opening. The code-built piece's own mask keeps skin beside every seam; under this one an elbow or a shoulder blade came through. */
+export function insideHoodie(P: ArrayLike<number>): Uint8Array {
+  const out = new Uint8Array(P.length / 3);
+  for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; out[v] = Number(x < 0.625 && y > (x > 0.25 ? 1.2 : 1.0) && !(y > 1.36 && Math.hypot(x, z + 0.02) < 0.135)); }
+  return out;
+}
+const covers = new WeakMap<Mesh, Uint8Array>();
+/** The skin a body's tailored garment covers for certain, or null when it wears none. `skin`: the body as one skin (finishedRef). */
+export function underMade(root: TransformNode, skin: Mesh): Uint8Array | null { if (!madeOn(root)) return null; let c = covers.get(skin); if (!c) { c = insideHoodie(skin.getVerticesData(VertexBuffer.PositionKind) ?? []); covers.set(skin, c); } return c; }
 
 interface Pack { done: Promise<void>; boxed: AssetContainer | null; ready: boolean }
 const packs = new WeakMap<Scene, Map<string, Pack>>();
