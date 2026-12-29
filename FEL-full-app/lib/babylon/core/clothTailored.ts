@@ -71,7 +71,9 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
       mat.invertNormalMapX = !scene.useRightHandedSystem; mat.invertNormalMapY = scene.useRightHandedSystem;
     }
     // computers: the weave at its true size and folds that answer the arms and the hips (the phone's set has no fold picture)
-    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false));
+    // the live folds and the knit are not drawn (2026-12-29): their numbers never reached the shader, which then divided 0 by 0; a real graphics card may draw that black. The cloth keeps the
+    // standing folds of its normal map, which is what the approved pictures show. They work since the repair in clothFolds.ts and wait for the owner's look (lane/cloth-bar, art.clothKnit)
+    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false)).isEnabled = false;
     else if (!g.fabric.normal) mat.bumpTexture = null;
     mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
     letGo(container, before);
