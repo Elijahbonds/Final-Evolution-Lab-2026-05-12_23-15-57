@@ -2,7 +2,7 @@
 
 ## 2026-12-29, fourth entry: the new clothes are switched on
 
-`art.clothTailored` ships **1** (the owner's yes, `docs/OWNER-DECISIONS.md`): @@SHA@@. **DONE.** Jersey, T-shirt and shorts for him, her and the 24 rivals; football and baseball shirts for him and her. How to make more: **`docs/TAILOR.md`**.
+`art.clothTailored` ships **1** (the owner's yes, `docs/OWNER-DECISIONS.md`): `952c3d80` and the pictures after it. **DONE.** Jersey, T-shirt and shorts for him, her and the 24 rivals; football and baseball shirts for him and her. How to make more: **`docs/TAILOR.md`**.
 
 **Asked for, and what came of it**
 
@@ -23,7 +23,8 @@ local throwaway database). Him and her, and many more than three opponents. The 
 In a deep defensive bend, seen by the replay camera, the waistband showed as slits in the T-shirt's belly. The part of the shorts that lies under a tailored shirt is no longer drawn while one is worn (`tuckShorts`),
 and comes back under any other top.
 
-**Tests:** 38,712 unit tests green with the switch on (before the tail fix; the clothes' own suites again after it). CI: @@CI@@ Changed: "ships off" is now "ships on". New: the edge test above.
+**Tests:** on `952c3d80`, merged with `lane/finish-release` of the same morning: 39,038 unit tests and all 240 suites that run here green. CI was green on the switch-on commit (`44ea67af`); on `952c3d80` it was still running when this
+was written. Changed: "ships off" is now "ships on", and the baseball guard (below). New: the edge test, the shorts under a shirt, the uniforms' files.
 
 **For other lanes**
 
