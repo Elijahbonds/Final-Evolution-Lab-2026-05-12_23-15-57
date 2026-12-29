@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     look = await prisma.avatarLook.create({ data: { userId, face: defaultFace() as any, equipped: defaultEquipped() as any } });
   }
   const owned = await prisma.ownedWearable.findMany({ where: { userId } });
-  const cards = await prisma.creatorCard.findMany({ where: { ownerId: userId }, select: { id: true, displayName: true, accent: true, rarity: true, mode: true, wins: true, topScore: true } }).then((all) => all.map((c) => { const { wins: _w, topScore: _t, ...face } = withColour(c); return face; }));   // PLAYER RING (2026-09-17): `mode` = the card's signature mode → the indicator's glyph
+  const cards = await prisma.creatorCard.findMany({ where: { ownerId: userId }, select: { id: true, displayName: true, accent: true, wins: true, topScore: true, rarity: true, mode: true } }).then((all) => all.map((c) => { const { wins: _w, topScore: _t, ...face } = withColour(c); return face; }));   // PLAYER RING (2026-09-17): `mode` = the card's signature mode → the indicator's glyph
   // lookLocal on the READ too (PR #138): the row a minor saves holds only the catalog defaults, so a client
   // that shows the player their own model (the race modes) must know to take the look from the device.
   const adult = verifiedAdult(await readDobYear(prisma, userId, 'look_hold'));
