@@ -12,6 +12,7 @@ describe('pickup games: the queue', () => {
     expect(QUICK_FEATURES).toEqual(['quick1']);
     expect(QUICK_MODES.onevone).toEqual({ humans: 2, fillMs: 20_000 });
     expect(QUICK_MODES.threevthree).toEqual({ humans: 6, fillMs: 30_000 });
+    expect(QUICK_MODES.adventure_br).toEqual({ humans: 6, fillMs: 30_000 });   // lane/br-online
   });
   it('1v1: two waiting are matched at once — the first runs the room (h…), the second is the rival seat (foe)', () => {
     const q = new QuickQueue();

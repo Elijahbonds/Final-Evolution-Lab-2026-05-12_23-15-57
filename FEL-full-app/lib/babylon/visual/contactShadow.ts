@@ -6,10 +6,14 @@
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { DirectionalLight, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { sceneOneLook } from '../scene/oneLook';
 import { urlLook } from '../scene/QualityTier';   // depth pass: ?look.<knob>= for one load
 
 export type ContactShadowOpts = { diameter?: number; strength?: number };
 
+/** lane/motion-dunks: a mode sets this on a body's root while it hangs or flies, for however long; its disc stays on the floor it left. */
+export const OFF_FLOOR = 'felOffFloor';
+const offFloor = (root: TransformNode): boolean => !!(root.metadata as Record<string, unknown> | null)?.[OFF_FLOOR];
 /** The disc's floor, frame to frame. Pure so the rule is testable (lib/babylon/visual/contactShadow.test.ts). */
 export interface FloorState { floorY: number; awaySince: number }
 /**
@@ -19,9 +23,10 @@ export interface FloorState { floorY: number; awaySince: number }
  * ~2.5 m/s of drop, so the 1.6 s rule hung his disc up to 4 m ABOVE him at full strength and popped it down every 1.6 s
  * — the "dark disc at head height" in every snowboard frame.
  */
-export function followFloor(st: FloorState, y: number, t: number): void {
+export function followFloor(st: FloorState, y: number, t: number, offFloor = false): void {
   const rise = y - st.floorY;
   if (rise < -0.02) { st.floorY = y; st.awaySince = -1; return; }
+  if (offFloor) { st.awaySince = -1; return; }   // lane/motion-dunks: a mode says he is in the air (a hang on the rim is longer than 1.6 s): no new floor up there
   if (Math.abs(rise) > 0.45) { if (st.awaySince < 0) st.awaySince = t; else if (t - st.awaySince > 1.6) { st.floorY = y; st.awaySince = -1; } }
   else { st.awaySince = -1; if (Math.abs(rise) < 0.12) st.floorY += (y - st.floorY) * 0.2; }   // ride the floor's small changes (steps, ramps)
 }
@@ -33,8 +38,13 @@ export function followFloor(st: FloorState, y: number, t: number): void {
 // height, the growth, the hide for a body still materialising); what moves out of the material is the per-body alpha, which
 // rides each instance's colour (the instance colour multiplies the disc's vertex alpha, as the per-disc material alpha did).
 // Desktop and high keep a disc and a material per body.
+// VISUAL-PASS-2 (2026-12-26): a body whose LOOP travels (the library stage's hurdle hops: the hips go 1.9 m, the root stays) left
+// its disc at the start spot. A root may be given an anchor: where on the floor (x, z) its disc lies. No anchor = the root, as before.
+const anchors = new WeakMap<TransformNode, () => { x: number; z: number } | null>();
+/** Lay `root`'s disc under `at()` (world x, z) instead of under the root; null (or `at` returning null) = under the root again. */
+export function anchorContactShadow(root: TransformNode, at: (() => { x: number; z: number } | null) | null): void { if (at) anchors.set(root, at); else anchors.delete(root); }
 const POOL_START = 16;
-interface Slot { root: TransformNode; st: FloorState; d: number; strength: number }
+interface Slot { root: TransformNode; st: FloorState; d: number; strength: number; /** lane/one-look: a prop that stands still; written once. */ still?: boolean }
 interface Pool {
   base: Mesh; mat: StandardMaterial; slots: Array<Slot | null>; matrices: Float32Array; colors: Float32Array; obs: Observer<Scene> | null;
   /** look.phoneFeetPool, read once when the pool is made (the next game load takes a new value); 0 = today's disc. */
@@ -68,6 +78,16 @@ const discOverCourt = (): boolean => (urlLook('look.discOverCourt') ?? feel('loo
 export const PHONE_FEET_POOL = 0.6;
 /** The pool's alpha profile across its radius r (0 centre .. 1 rim): (1 - r^2)^POOL_PROFILE — a flat core, a soft rim. */
 export const POOL_PROFILE = 1.6;
+/** look.phoneFeetPoolStrong (lane/fel-quality-phase1, Track 1 quick win T1.6): 1 = on the phone tier the pool under the feet is at least
+ *  POOL_STRONG_FEET dark with a slightly wider flat core (POOL_STRONG_PROFILE); 0 = look.phoneFeetPool alone, as before. No added draw (the
+ *  same pooled disc); desktop and high never make the pool. look.phoneFeetPool's own shipped value is not changed. */
+export const PHONE_FEET_POOL_STRONG = 0;
+export const POOL_STRONG_FEET = 0.8, POOL_STRONG_PROFILE = 1.3;
+const feetPoolStrong = (): boolean => (urlLook('look.phoneFeetPoolStrong') ?? feel('look.phoneFeetPoolStrong', PHONE_FEET_POOL_STRONG)) >= 0.5;
+/** Pure: the pool's darkness and alpha profile for a look.phoneFeetPool value, with the strong switch off or on. */
+export function feetPoolLook(feet: number, strong: boolean): { feet: number; profile: number } {
+  return strong ? { feet: Math.max(feet, POOL_STRONG_FEET), profile: POOL_STRONG_PROFILE } : { feet, profile: POOL_PROFILE };
+}
 /** The most the pool stretches along the sun (a grazing sun), and how far its centre leans away from the sun (× the stretch). */
 export const POOL_MAX_STRETCH = 1.8, POOL_LEAN = 0.18;
 
@@ -86,13 +106,13 @@ const pools = new WeakMap<Scene, Pool>();
 const isMobile = (scene: Scene): boolean => (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
 
 /** The disc: unit diameter, lying flat (the rotation rides each instance), soft edge as vertex alpha. */
-function discMesh(scene: Scene, name: string, r: number, pool = false): Mesh {
+function discMesh(scene: Scene, name: string, r: number, pool = false, profile = POOL_PROFILE): Mesh {
   const disc = MeshBuilder.CreateDisc(name, { radius: r, tessellation: 24, sideOrientation: Mesh.DOUBLESIDE }, scene);
   const pos = disc.getVerticesData(VertexBuffer.PositionKind)!;
   const colors = new Float32Array((pos.length / 3) * 4);
   for (let i = 0; i < pos.length / 3; i++) {
     const dist = Math.hypot(pos[i * 3], pos[i * 3 + 1]) / r;          // the disc lies in XY before the tilt
-    const a = pool ? Math.max(0, 1 - dist * dist) ** POOL_PROFILE      // the feet pool: a flat core, a soft rim
+    const a = pool ? Math.max(0, 1 - dist * dist) ** profile      // the feet pool: a flat core, a soft rim
       : Math.max(0, 1 - dist) ** 1.5;                                   // 1 at the centre, 0 at the rim, most of the disc already faint
     colors[i * 4] = 0; colors[i * 4 + 1] = 0; colors[i * 4 + 2] = 0; colors[i * 4 + 3] = a;
   }
@@ -109,15 +129,16 @@ function poolFor(scene: Scene): Pool {
   let pool = pools.get(scene);
   if (pool) return pool;
   // (the name ends `_contact`: LightRig, GlossyFloor and VenueReflection keep a contact disc out of their lists by that suffix)
-  const feet = Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL)));
-  const base = discMesh(scene, 'fel_discs_contact', 0.5, feet > 0);
+  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());
+  const one = sceneOneLook(scene) ? feetPoolLook(feet, true) : null;   // lane/one-look: its modes stand on the ground on a phone too
+  const base = one ? discMesh(scene, 'fel_discs_contact', 0.5, one.feet > 0, one.profile) : discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
   const mat = new StandardMaterial('fel_discs_contact_m', scene);
   mat.disableLighting = true; mat.emissiveColor = Color3.Black(); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black();
   mat.backFaceCulling = false; mat.alpha = 1;      // the alpha is each instance's colour; the vertex alpha turns blending on
   if (discOverCourt()) mat.zOffset = DISC_Z_OFFSET;   // depth pass phase 1: over a court painted in its plane (no star)
   base.material = mat;
   base.alwaysSelectAsActiveMesh = true;            // its instances move every frame; its own bounds are the origin's
-  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet, sun: null };
+  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet: one?.feet ?? feet, sun: null };
   growPool(made, POOL_START);
   made.obs = scene.onBeforeRenderObservable.add(() => tickPool(made));
   base.onDisposeObservable.add(() => { if (made.obs) scene.onBeforeRenderObservable.remove(made.obs); made.obs = null; pools.delete(scene); mat.dispose(); });
@@ -147,19 +168,20 @@ function tickPool(pool: Pool): void {
   }
   for (let i = 0; i < slots.length; i++) {
     const s = slots[i];
-    if (!s) continue;
+    if (!s || s.still) continue;
     const p = s.root.position;
-    followFloor(s.st, p.y, t);
+    const at = anchors.get(s.root)?.() ?? p;
+    followFloor(s.st, p.y, t, offFloor(s.root));
     const floorY = s.st.floorY;
     const h = Math.max(0, p.y - floorY);
     const k = Math.max(0, 1 - h / 2.6);
     const shown = k > 0.02 && s.root.isEnabled() && s.root.scaling.x > 0.25;   // a body still materialising casts nothing
     const sc = shown ? s.d * (1 + h * 0.35) : 0;
     if (shape) {
-      _scale.set(sc * shape.stretch, sc, sc); _pos.set(p.x + shape.leanX * sc, floorY + 0.02, p.z + shape.leanZ * sc);
+      _scale.set(sc * shape.stretch, sc, sc); _pos.set(at.x + shape.leanX * sc, floorY + 0.02, at.z + shape.leanZ * sc);
       Matrix.ComposeToRef(_scale, _rot, _pos, _m);
     } else {
-      _scale.set(sc, sc, sc); _pos.set(p.x, floorY + 0.02, p.z);
+      _scale.set(sc, sc, sc); _pos.set(at.x, floorY + 0.02, at.z);
       Matrix.ComposeToRef(_scale, _flat, _pos, _m);
     }
     _m.copyToArray(matrices, i * 16);
@@ -180,6 +202,27 @@ function attachPooled(scene: Scene, root: TransformNode, opts: ContactShadowOpts
     pool.matrices.fill(0, i * 16, i * 16 + 16); pool.colors[i * 4 + 3] = 0;   // a zero matrix draws nothing
   });
   return pool.base;
+}
+
+/** lane/one-look: a still thing's dark on the ground: where it stands and its footprint (m). */
+export interface StillContact { x: number; y: number; z: number; w: number; l: number; strength: number }
+/** Lay contact shadows under still props, as copies in the phone's one pool (no draw, no mesh, nothing per frame). Phones only: desktop's
+ *  cascades already hold a prop to the ground. Returns how many were laid. */
+export function addStillContacts(scene: Scene, root: TransformNode, list: readonly StillContact[]): number {
+  if (!isMobile(scene) || !list.length) return 0;
+  const pool = poolFor(scene);
+  for (const c of list) {
+    let i = pool.slots.indexOf(null);
+    if (i < 0) { i = pool.slots.length; growPool(pool, pool.slots.length * 2); }
+    pool.slots[i] = { root, st: { floorY: c.y, awaySince: -1 }, d: Math.max(c.w, c.l), strength: c.strength, still: true };
+    _scale.set(c.w, c.l, 1); _pos.set(c.x, c.y + 0.02, c.z);   // the disc lies in XY before _flat lays it down: x stays x, y becomes z
+    Matrix.ComposeToRef(_scale, _flat, _pos, _m);
+    _m.copyToArray(pool.matrices, i * 16);
+    pool.colors[i * 4 + 3] = c.strength;
+  }
+  pool.base.thinInstanceCount = pool.slots.length;
+  pool.base.thinInstanceBufferUpdated('matrix'); pool.base.thinInstanceBufferUpdated('color');
+  return list.length;
 }
 
 /** Test hook: each instance's alpha (the disc's strength × the fade with height squared; 0 for a hidden or free slot). */
@@ -207,11 +250,12 @@ export function attachContactShadow(scene: Scene, root: TransformNode, opts: Con
   const st: FloorState = { floorY: root.position.y, awaySince: -1 };
   const obs = scene.onBeforeRenderObservable.add(() => {
     const p = root.position;
-    followFloor(st, p.y, performance.now() / 1000);
+    followFloor(st, p.y, performance.now() / 1000, offFloor(root));
     const floorY = st.floorY;
     const h = Math.max(0, p.y - floorY);
     const k = Math.max(0, 1 - h / 2.6);
-    disc.position.set(p.x, floorY + 0.02, p.z);
+    const at = anchors.get(root)?.() ?? p;
+    disc.position.set(at.x, floorY + 0.02, at.z);
     disc.scaling.setAll(1 + h * 0.35);
     mat.alpha = strength * k * k;
     disc.isVisible = k > 0.02 && root.isEnabled() && root.scaling.x > 0.25;   // a body still materialising (scaled to nothing) casts nothing — a lone disc read as an eye sore

@@ -1,4 +1,7 @@
 'use client';
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
+import { p7FamilyBlurb } from '@/lib/ui/phase7/plainWords';
 
 // PlayShelf — the game shelf, grouped.
 //
@@ -61,8 +64,9 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
         const venues = new Set(modes.map((m) => m.venue).filter(Boolean));
         const venueDistinguishes = venues.size > 1;
         const arts = depth ? rowArts(modes.map((m) => m.key)) : [];
+        const p7Glass = isP7PurpleGlassOn();
         return (
-          <section key={f.id} className="fel-enter" style={enterDelay(i, 40)}>
+          <section {...p7GlassProps()} key={f.id} className={`fel-enter${p7Glass ? ' p7-glass-card' : ''}`} style={enterDelay(i, 40)}>
             <button
               onClick={() => setOpen(isOpen ? null : f.id)}
               aria-expanded={isOpen}
@@ -104,7 +108,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                     they are one height. A shorter list or blurb starts on the first line, beside the family's name, as a three-line
                     list always has. The three-line clamp is unchanged. Layout only. */}
                 <span data-shelf-list className={`${TYPE.small} min-h-[3lh] min-w-0 line-clamp-3 leading-snug text-fel-dim`}>
-                  {isOpen ? f.blurb : closedFamilyModeSummary(modes)}
+                  {isOpen ? p7FamilyBlurb(f.id, f.blurb) : closedFamilyModeSummary(modes)}
                 </span>
               </span>
 
@@ -141,7 +145,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                       <li key={m.key}>
                         <Link
                           href={m.href}
-                          className={`fel-press flex items-center gap-3 rounded-[16px] border border-white/8 px-3 py-3 ${surface.className}`}
+                          className={`fel-press flex items-center gap-3 rounded-[16px] border border-fel-wire-8 px-3 py-3 ${surface.className}`}
                           style={surface.style}
                           onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${m.color}66`; }}
                           onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}

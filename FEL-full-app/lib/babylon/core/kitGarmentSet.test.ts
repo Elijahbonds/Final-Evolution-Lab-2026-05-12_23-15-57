@@ -130,4 +130,14 @@ describe('the swap on a loaded kit body (NullEngine)', () => {
     applyKit(mine, null, 'football');   // the body carries top_football now: shown from the body, no pack fetch
     expect(shown(mine, 'tops').name).toMatch(/^Kit_tops_top_football/);
   });
+
+  it('the added jerseys face the way the body\'s own garments do, so light falls on their outside; the frozen Physics Arena keeps the old picture', async () => {
+    const mine = spawn('sets'), lab = mine.find((m) => /^Kit_tops_top_lab/.test(m.name))!, own = mine.find((m) => /^Kit_shorts_/.test(m.name))!;
+    for (const n of ['basketball', 'football']) expect(mine.find((m) => m.name.startsWith(`Kit_tops_top_${n}`))!.sideOrientation, n).toBe(lab.sideOrientation);
+    expect(own.sideOrientation).toBe(lab.sideOrientation);
+    const s2 = new Scene(new NullEngine()); s2.metadata = { felModeId: 'physics_arena' };
+    const box = await SceneLoader.LoadAssetContainerAsync('', `data:model/gltf-binary;base64,${readFileSync(pub(KIT_BODY_URL.male)).toString('base64')}`, s2, undefined, '.glb');
+    applyGarmentSet(box, set(KIT_GARMENT_SETS.jerseys.male));
+    expect(box.meshes.find((m) => m.name === 'Kit_tops_top_basketball')!.sideOrientation).not.toBe(box.meshes.find((m) => m.name === 'Kit_tops_top_lab')!.sideOrientation);
+  });
 });

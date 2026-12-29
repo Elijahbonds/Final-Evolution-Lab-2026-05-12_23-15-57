@@ -47,6 +47,8 @@ export interface SurfaceMap {
   tiles: Tiles;
   /** the paint's size on the body: metres per texel (mean over the mesh), for antialiasing */
   metresPerTexel: number;
+  /** lane/builder-bar: the texel's angle on the SECOND chart (bodyChart.ChartWrap) and its tiles; labels and heights are the same on both */
+  wrap?: { ang: Int16Array; tiles: Tiles };
   /** measured while rasterising: texels two triangles of DIFFERENT atoms both claimed (overlapping UVs) */
   overlaps: number;
 }
@@ -68,6 +70,8 @@ export interface RasterInput {
   /** rest positions (m), for the paint's scale on the body */
   P: ArrayLike<number>;
   cls: Classified;
+  /** lane/builder-bar: the vertices' angles on the second chart (GROUP_COUNT each), when a layer needs them */
+  ang2?: Float32Array | null;
 }
 
 const TWO_PI = Math.PI * 2;
@@ -89,11 +93,13 @@ export const RASTER_CHUNK = 1500;
  */
 export function* rasteriseSteps(input: RasterInput, size: number, dilate = Math.max(2, Math.round(size / 256))): Generator<void, SurfaceMap, void> {
   const { uv, indices, cls, P } = input;
+  const second = input.ang2 ?? null;
   const N = size * size;
   const label = new Uint8Array(N);
   const ang = new Int16Array(N);
   const tt = new Int16Array(N);
   const covered = new Uint8Array(N);
+  const ang2 = second ? new Int16Array(N) : null;
   let overlaps = 0;
   let area3 = 0;
   const cand = new Int32Array(ATOM_COUNT);
@@ -151,22 +157,23 @@ export function* rasteriseSteps(input: RasterInput, size: number, dilate = Math.
         const T = l0 * cls.t[v0 * GROUP_COUNT + g] + l1 * cls.t[v1 * GROUP_COUNT + g] + l2 * cls.t[v2 * GROUP_COUNT + g];
         label[i] = best + 1;
         ang[i] = Math.round(A * ANG_Q);
+        if (ang2) { const b0 = second![v0 * GROUP_COUNT + g]; ang2[i] = Math.round(wrap(b0 + l1 * wrap(second![v1 * GROUP_COUNT + g] - b0) + l2 * wrap(second![v2 * GROUP_COUNT + g] - b0)) * ANG_Q); }
         tt[i] = Math.max(-32768, Math.min(32767, Math.round(T * T_Q)));
         covered[i] = 1;
       }
     }
   }
   yield;
-  yield* dilateMap(label, ang, tt, size, dilate);
+  yield* dilateMap(label, ang, tt, size, dilate, ang2);
   const coveredCount = covered.reduce((n, c) => n + c, 0);
   const metresPerTexel = coveredCount ? Math.sqrt(area3 / coveredCount) : 0.002;
   yield;
-  return { size, label, ang, tt, covered, tiles: buildTiles(label, ang, tt, size), metresPerTexel, overlaps };
+  return { size, label, ang, tt, covered, tiles: buildTiles(label, ang, tt, size), metresPerTexel, overlaps, ...(ang2 ? { wrap: { ang: ang2, tiles: buildTiles(label, ang2, tt, size) } } : {}) };
 }
 
 /** Grow labelled texels into unlabelled neighbours, `steps` texels deep (breadth first; straight neighbours first, so a
  *  padded texel copies the texel it borders rather than a diagonal one). Each texel is queued at most once. */
-function* dilateMap(label: Uint8Array, ang: Int16Array, tt: Int16Array, size: number, steps: number): Generator<void, void, void> {
+function* dilateMap(label: Uint8Array, ang: Int16Array, tt: Int16Array, size: number, steps: number, ang2: Int16Array | null = null): Generator<void, void, void> {
   const N = size * size;
   const queued = new Uint8Array(N);
   let frontier = new Int32Array(1024), count = 0;
@@ -199,7 +206,7 @@ function* dilateMap(label: Uint8Array, ang: Int16Array, tt: Int16Array, size: nu
     }
     for (let q = 0; q < cur.length; q++) {
       const i = cur[q], f = from[q];
-      if (f >= 0) { label[i] = label[f]; ang[i] = ang[f]; tt[i] = tt[f]; }
+      if (f >= 0) { label[i] = label[f]; ang[i] = ang[f]; tt[i] = tt[f]; if (ang2) ang2[i] = ang2[f]; }
     }
     count = 0;
     for (let q = 0; q < cur.length; q++) if (from[q] >= 0) eachNeighbour(cur[q], push);

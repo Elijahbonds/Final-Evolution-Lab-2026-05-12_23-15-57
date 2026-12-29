@@ -128,7 +128,44 @@ const INSTRUMENT = `(() => {
     // the pad: a slow circle on the left stick, A tapped every ~1.5 s of game time
     const g = (performance.now() - R.t0) / 1000;
     pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3;
-    const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now();
+    const a = ${process.env.PAD === 'supers'} ? (g % 0.45) < 0.08 : (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now();
+    // lane/combat-hud (PAD=supers): A every 0.45 s fills the meter, Y every 1.6 s throws whatever super it buys (the stick's circle
+    // pulls it back from the foe part of the time: the special), so the rows are measured with the supers' beats in them
+    if (${process.env.PAD === 'supers'}) { const y = (g % 1.6) > 1.48; pad.buttons[3].pressed = y; pad.buttons[3].value = y ? 1 : 0; }
+    // lane/fight-perf (STAGE_SUPERS=1): the rig's pad rarely fills a meter, so a super's beat is staged through the probes' seams every
+    // 2.4 s from 3 s on, the three tiers in turn: the director's start (scene.metadata.felSupers: its pick with a full meter and the
+    // stick back / a full meter / a reeling foe at 10%), and 0.3 s later its land with the heavy impact the mode draws for it (felCombatFx:
+    // the hit, and the slam a finisher adds). The look of a super on the scene's counters; no damage, no meter, no round changes.
+    // FREEZE_AT=<game s>: the loop stops there, so two runs with different knobs photograph the same moment (with SECONDS the same; SHOT=1)
+    if (${Number(process.env.FREEZE_AT ?? 0)} > 0 && !window.__stFroze && g > ${Number(process.env.FREEZE_AT ?? 0)}) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
+    if (${process.env.STAGE_SUPERS === '1'} && g > 3) { try {
+      const md = scene.metadata || {}; const S = md.felSupers, F = md.felCombatFx, fi = md.fight;
+      const k = Math.floor((g - 3) / 2.4), ph = (g - 3) - k * 2.4;
+      const h = window.__FEL_DEV__.hero ? window.__FEL_DEV__.hero() : null; let root = h; while (root && root.parent) root = root.parent;
+      // lane/fight-b: the adventure family has a director but neither the fight seam nor combatFx (its hits come off the bus): the same three
+      // tiers are staged through the director alone, at a foe 1.5 m ahead
+      if (S && !F && !fi && root && root.getAbsolutePosition) {
+        const at = () => root.getAbsolutePosition();   // read live: the runner does not stop for a staged super
+        if (window.__stK !== k) { window.__stK = k; window.__stDef = null;
+          const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
+          const d = S.pick(asks[k % 3], 'stage' + k);
+          if (d) { window.__stDef = d; window.__stN = (window.__stN || 0) + 1; S.start(d, { mine: true, atk: () => ({ x: at().x, z: at().z }), def: () => ({ x: at().x, z: at().z + 1.5 }), windupSec: 0.28 }, undefined, 'stage' + k); } }
+        if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true); }
+      }
+      if (S && F && fi && fi.foe && root && root.getAbsolutePosition) {
+        const me = root.getAbsolutePosition(); const o = fi.foe() || { dx: 0, dz: 1.5 };
+        const foe = { x: me.x + o.dx, z: me.z + o.dz };
+        if (window.__stK !== k) { window.__stK = k; window.__stDef = null;
+          const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
+          const d = S.pick(asks[k % 3], 'stage' + k);
+          if (d) { window.__stDef = d; S.start(d, { mine: true, atk: () => ({ x: me.x, z: me.z }), def: () => foe, windupSec: 0.28 }, undefined, 'stage' + k); }
+        }
+        if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true);
+          const at = new (me.constructor)(foe.x, 1.2, foe.z); F.hit(at, { x: me.x, z: me.z }, 'heavy'); if (d.tier !== 'special') F.slam(new (me.constructor)(foe.x, 0, foe.z), 1.2, '#ffb070'); }
+      }
+      // FREEZE_SUPER=1: near the end the loop stops inside a staged super's beat, so SHOT=1 photographs it (a picture run, not a measured one)
+      if (${process.env.FREEZE_SUPER === '1'} && !window.__stFroze && g > ${Number(process.env.SECONDS ?? 12)} - 4 && ph > 0.18 && ph < 0.9) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
+    } catch (e) { window.__stErr = String(e).slice(0, 200); } }
     const h = heap(); if (h > h0) R.churn += h - h0; h0 = h; if (h > R.peak) R.peak = h;
     if (R.frames.length % 10 === 5) { const c0 = now(); let x = 0; for (let i = 0; i < 200000; i++) x += Math.sqrt(i) * 1.0001; R.calib.push(now() - c0 + (x < 0 ? 1 : 0)); }
     if (!ta) return;
@@ -147,7 +184,30 @@ const INSTRUMENT = `(() => {
       Object.assign(fr0, { bakes: st ? st.bakes : -1, bakeWhy: st ? String(st.lastReason) : '', cacheState: st ? st.state : '', moving: st ? st.moving : -1, statics: st ? st.statics : -1,
         swapped: ms ? ms.swapped : -1, dissolves: ms ? ms.dissolves : -1, builds: ms ? ms.builds : -1, lastDissolve: ms ? String(ms.lastDissolve).slice(0, 80) : '', g: Math.round((performance.now() - R.t0) / 16.667) });
     }
+    // lane/swap-in (FRAMES=1): what a slow frame may hold beside the work itself: memory handed out or collected, shaders built, textures added
+    if (${process.env.FRAMES === '1'}) { const E = scene.getEngine(), fx = Object.keys(E._compiledEffects || {}).length, tx = (E._internalTexturesCache || []).length; Object.assign(fr0, { dh: h - (R.hf ?? h), fx: fx - (R.fx ?? fx), tx: tx - (R.tx ?? tx), g: Math.round((performance.now() - R.t0) / 16.667) }); R.hf = h; R.fx = fx; R.tx = tx;
+      // which ones: every shader not seen before, whose mesh draws with it, and what differs from the one that mesh had (the run's list goes into the frames file)
+      const seen = R.fxSeen || (R.fxSeen = new Set()), first = seen.size === 0, late = [];
+      for (const k in E._compiledEffects) if (!seen.has(k)) { seen.add(k); if (!first) late.push(E._compiledEffects[k]); }
+      if (late.length) { const had = R.fxHad || (R.fxHad = new Map()), out = R.fxLate || (R.fxLate = []);
+        for (const ef of late) { const by = []; for (const m of scene.meshes) for (const sm of m.subMeshes || []) for (const dw of sm._drawWrappers || []) if (dw && dw.effect === ef && by.length < 6) by.push(m.name + (m.material ? ' (' + m.material.name + ')' : ''));
+          const nm = ef.name && typeof ef.name === 'object' ? ef.name.vertex || ef.name.vertexElement || '?' : String(ef.name), d = String(ef.defines || '').split('\\n').map((x) => x.replace('#define ', '').trim()).filter(Boolean), was = had.get(nm + by[0]) || had.get(nm) || [];
+          out.push({ g: Math.round((performance.now() - R.t0) / 16.667), nm, by, plus: d.filter((x) => !was.includes(x)).slice(0, 24), minus: was.filter((x) => !d.includes(x)).slice(0, 24) }); had.set(nm, d); had.set(nm + by[0], d); } } }
     R.frames.push(fr0);
+    // lane/fight-perf (WHY=1): what the worst frames hold. On each new maximum (after the first 30 frames, the ones the rows skip) of
+    // active meshes, live particles or draws, the active meshes grouped by name (trailing numbers dropped), each live system by name,
+    // and the shadow cache's last bake reason. Off by default: nothing changes for the rows' runs.
+    if (${process.env.WHY === '1'} && R.frames.length > 30) {
+      const W = R.why || (R.why = { m: -1, p: -1, d: -1, meshes: null, parts: null, draws: null });
+      const gNow = Math.round((performance.now() - R.t0) / 100) / 10;
+      const grp = () => { const c = {}; for (let i = 0; i < act.length; i++) { const k = String(act.data[i].name).replace(/[ _.#-]*\\d+$/, ''); c[k] = (c[k] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 90); };
+      const sysl = () => scene.particleSystems.filter((ps) => ps.getActiveCount && ps.getActiveCount() > 0).map((ps) => ps.name + ':' + ps.getActiveCount());
+      if (fr0.meshes > W.m) { W.m = fr0.meshes; W.meshes = { g: gNow, n: fr0.meshes, draws: fr0.draws, groups: grp() }; }
+      if (fr0.parts > W.p) { W.p = fr0.parts; W.parts = { g: gNow, n: fr0.parts, sys: sysl() }; }
+      if (fr0.draws > W.d) { const sc = scene.metadata && scene.metadata.felShadowCache; const st = sc ? sc.stats() : null;
+        W.d = fr0.draws; W.draws = { g: gNow, n: fr0.draws, shadow: sd, rt: od, meshes: fr0.meshes, bake: st ? String(st.lastReason) + ':' + st.bakes + ':' + st.state + ':' + (st.lastWho || '') : 'none', groups: grp(),
+          bm: scene.__felBodyMerge ? scene.__felBodyMerge.detail().map((b) => b.root + ' | ' + b.lastChange + ' | ' + String(b.lastBuild).slice(0, 160) + ' | stable ' + b.stable + ' built ' + b.built + ' | inel ' + b.ineligible.join(',') + ' | ' + b.groups.map((x) => x.slice(-60)).join(' ; ')) : null }; }   // + the body merge's bodies at that frame (what last unmerged each)
+    }
     ta = 0;
   });
   return 'ok';
@@ -220,7 +280,10 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
   const errs: string[] = [];
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
   const cons: string[] = [];
-  p.on('console', (m) => { if (m.type() === 'error' || /FEL-MODE|load failed|WATCHDOG/.test(m.text())) cons.push(m.text().slice(0, 160)); });
+  const supers: string[] = [];   // lane/combat-hud: the supers thrown ('[SUPER] <id> me|foe <CALL>')
+  p.on('response', (r) => { if (r.status() === 404 && !r.url().includes('/api/') && cons.length < 6) cons.push(`404 ${r.url().slice(-90)}`); });   // lane/combat-hud: name a missing file (not the API, which a static page has none of)
+  if (process.env.VERBOSE) p.on('console', (m) => { if (/^\[(FEL-PERF|FEL-MODE|ARENA|SUPER)\]/.test(m.text())) console.log(`  [${mode}/${profile}] ${m.text().slice(0, 150)}`); });   // lane/combat-hud: the load's own steps, live
+  p.on('console', (m) => { if (m.text().startsWith('[SUPER]')) supers.push(m.text().slice(8, 60)); if (m.type() === 'error' || /FEL-MODE|load failed|WATCHDOG/.test(m.text())) cons.push(m.text().slice(0, 160)); });
   // a renderer the OOM killer took (a shared box) must not hang the sweep: every evaluate races the crash and a timeout
   let crashed = false;
   const crash = new Promise<never>((_, rej) => p.on('crash', () => { crashed = true; rej(new Error('page crashed')); }));
@@ -275,6 +338,8 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       if (g >= SECONDS || Date.now() - tPlay > Number(process.env.PLAY_CAP_S ?? 360) * 1000) break;
       await p.waitForTimeout(500);
     }
+    // lane/combat-hud (SHOT=1): the frame the run ends on, as a JPG beside the JSONL (evidence of what was measured)
+    if (process.env.SHOT === '1') await p.screenshot({ path: `${OUT}/${TAG}-${mode}-${profile}.jpg`, type: 'jpeg', quality: 80, timeout: 120000 }).catch(() => {});
     const snap = await ev(SNAPSHOT) as Record<string, unknown>;
     // hoops-followups: the frames of play the main recorder missed (from the START press until it started), from the READY recorder
     const early = TRACE ? (await ev(() => (window as any).__EARLY ?? []) as Array<{ phase: string; draws: number; shadowDraws: number; bakes: number; why: string; state: string }>) : [];
@@ -282,15 +347,31 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     await send(1);
     const fr = (await ev(() => (window as any).__REC.frames)) as Array<Record<string, number>>;
     const govLog = (await ev(() => (window as any).__REC.gov)) as unknown[];
+    const why = process.env.WHY === '1' ? await ev(() => (window as any).__REC.why ?? null) : undefined;   // lane/fight-perf (WHY=1)
+    // lane/fight-perf (WHY=1): a fighting mode's Performance Grade tally after the played run (scene.metadata.perfTally, the mode's own
+    // live source), graded below with the app's own gradeRun on the chip's run facts (perfScore, perfOpp, perfSec)
+    const tally = process.env.WHY === '1' ? await ev(() => { try { return (window as any).__FEL_DEV__.scene.metadata.perfTally?.() ?? null; } catch { return null; } }).catch(() => null) as Record<string, number> | null : undefined;
     const heapRec = (await ev(() => { const R = (window as any).__REC; return { churn: R.churn, peak: R.peak, calib: R.calib, t0: R.t0, now: performance.now() }; })) as { churn: number; peak: number; calib: number[]; t0: number; now: number };
     await cdp.send('HeapProfiler.collectGarbage');
     const heapUse = await cdp.send('Runtime.getHeapUsage') as { usedSize: number };
     const f = fr.slice(Math.min(30, Math.floor(fr.length / 4)));   // the first frames carry the throttle switch
     const col = (k: string) => f.map((x) => x[k]);
+    if (process.env.FRAMES === '1') fs.writeFileSync(`${OUT}/frames-${TAG}-${mode}-${profile}.json`, JSON.stringify(f)), fs.writeFileSync(`${OUT}/late-${TAG}-${mode}-${profile}.json`, JSON.stringify(await ev(() => (window as any).__REC.fxLate ?? []), null, 1));   // lane/swap-in: every frame, for the slowest ones
     const shadows = (snap.shadows as Array<{ size: number; cascades: number; casters: number; blur: boolean }>) ?? [];
     const shadowPx = shadows.reduce((s, x) => s + x.size * x.size * x.cascades * (x.blur ? 3 : 1), 0);
     const postPasses = Number(snap.postPasses ?? 0);
     const finalPhase = await ev(() => (/DEV · \S+ · (\w+)/.exec(document.body.innerText) ?? [])[1] ?? '');
+    let grade: unknown;
+    if (tally) {
+      try {
+        const pg = await import('../../lib/performance-grade/index.ts');
+        const key = ({ karate_vs: 'karateVersus', mixedcombat: 'mixedcombat', duel: 'duel', showdown: 'showdown', karate: 'karateEndless' } as Record<string, string>)[mode];
+        const n = (k: string) => Number(tally[k] ?? 0);
+        const run = { score: n('perfScore'), opponentScore: n('perfOpp'), won: n('perfScore') > n('perfOpp'), duration: n('perfSec') };
+        const g = key ? pg.gradeRun(key, tally, run) : null;
+        grade = { key, letter: g?.letter ?? null, score: g?.score ?? null, parts: g?.components.map((c) => [c.id, c.value === null ? null : Math.round(c.value * 100)]) ?? null, tally };
+      } catch (e) { grade = { tally, err: String(e) }; }
+    }
     return {
       mode, profile, ok: true, loadS, frames: f.length, realS: (Date.now() - tPlay) / 1000, finalPhase,
       workP50: pct(col('work'), 0.5), workP95: pct(col('work'), 0.95),
@@ -303,7 +384,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       heapPeakMb: heapRec.peak / 1048576, heapAfterGcMb: heapUse.usedSize / 1048576,
       churnMbPerS: heapRec.churn / 1048576 / Math.max(0.1, (heapRec.now - heapRec.t0) / 1000), calibMs: pct(heapRec.calib, 0.5),
       fillMpx: (Number(snap.backingPx) * (1 + postPasses) + shadowPx) / 1e6,
-      ...snap, govLog, errors: errs.length, err0: errs[0],
+      ...snap, govLog, ...(why !== undefined ? { why } : {}), ...(grade !== undefined ? { grade } : {}),   /* lane/fight-perf */ errors: errs.length, err0: errs[0], ...(supers.length ? { supers } : {}),
       // hoops-items (TRACE_WORST=1): the 6 frames with the most draws, each with what the shadow cache and the body merge did on it
       ...(process.env.TRACE_WORST === '1' ? { worstFrames: f.map((x, i) => ({ i, ...x, bakedHere: i > 0 && x.bakes > f[i - 1].bakes })).sort((a, b) => b.draws - a.draws).slice(0, 6),
         // hoops-followups: the cache when START was pressed, and the whole run INCLUDING the first 30 frames (draw counts do not
@@ -378,7 +459,7 @@ if (process.env.WRITE_TABLE || process.env.CHECK) {
   if (process.env.CHECK) {
     const over: string[] = [];
     for (const [mode, m] of Object.entries(worst)) {
-      const row = t.modes[mode];
+      const row = t.modes[mode === 'tiebreak_v' ? 'tiebreak' : mode];   // play-fixes-b: the static page's name for the tiebreak /play/tiebreak really mounts
       if (!row) { console.log(`CHECK ${mode}: no budget row`); continue; }
       for (const k of METRICS) if (m[k] > row.budget[k]) over.push(`${mode}.${k} ${m[k]} > budget ${row.budget[k]}`);
     }
@@ -399,3 +480,6 @@ if (process.env.WRITE_TABLE || process.env.CHECK) {
     console.log(`wrote ${TABLE} (${Object.keys(worst).length} modes this run)`);
   }
 }
+// lane/fight-perf (2026-12-22, the coordinator's finding): the Promise.race timeouts above (newPage / evaluate 120 s, cdp 60 s) are never
+// cleared, so node idled up to 2 min after the results were written, holding the gate. Exit here, keeping CHECK's code.
+process.exit(process.exitCode ?? 0);

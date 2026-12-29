@@ -12,13 +12,17 @@ export interface NetdOptions {
   roomId: string;
   peerId: string;
   mode: string;
+  /** netd-redeploy (signed seats): the seat's ticket (server/netd/src/ticket.ts signSeat), sent as `&st=`. Left out, it is read from
+   *  the page's own address (`?st=`), which is where the party's start, a pickup match, Watch and a made room put it; '' sends none. */
+  seatTicket?: string;
   /** Called on every connection state change, for HUD/lobby. */
   onStatus?: (s: NetStatus) => void;
 }
 
 export type NetStatus =
   | { kind: 'connecting' }
-  | { kind: 'open'; isAuthority: boolean; peers: string[]; authority?: string | null }
+  /** `features` (lane/br-online): what the server's match rooms speak (partyRules ROOM_FEATURES); [] from a build before it. */
+  | { kind: 'open'; isAuthority: boolean; peers: string[]; authority?: string | null; features?: string[] }
   | { kind: 'peer_join'; peer: string; authority: string | null }
   | { kind: 'peer_leave'; peer: string; authority: string | null; authorityChanged: boolean }
   | { kind: 'closed'; willRetry: boolean }
@@ -35,7 +39,14 @@ export const PING_EVERY_MS = 2000;
 /** Refusals that end the attempt: retrying cannot help ("duplicate" can: the old socket of a reconnect is still being
  *  dropped server-side, so that one keeps retrying, as before). Measured before this lane: a seventh peer refused "full"
  *  reconnected every few seconds for as long as the page stayed open (scripts/probes/online-play/match-room.mts D). */
-export const FINAL_REFUSALS = new Set(['full']);
+export const FINAL_REFUSALS = new Set(['full', 'bad_seat', 'bad_id']);   // netd-redeploy: a seat netd will not honour, a name it will not read
+
+/** The seat ticket on a page's address (`?st=`), or '' (none, malformed, no window). */
+export function seatTicketFrom(search?: string): string {
+  const q = search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '');
+  const st = new URLSearchParams(q).get('st') ?? '';
+  return st.length <= 1024 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(st) ? st : '';
+}
 
 export class NetdTransport implements Transport {
   private ws: WebSocket | null = null;
@@ -62,6 +73,8 @@ export class NetdTransport implements Transport {
     u.searchParams.set('room', this.opts.roomId);
     u.searchParams.set('peer', this.opts.peerId);
     u.searchParams.set('mode', this.opts.mode);
+    const st = this.opts.seatTicket ?? seatTicketFrom();
+    if (st) u.searchParams.set('st', st);   // an older netd ignores it
     const ws = new WebSocket(u.toString());
     this.ws = ws;
 
@@ -77,8 +90,8 @@ export class NetdTransport implements Transport {
       try { msg = JSON.parse(String(ev.data)); } catch { return; }
       const t = (msg as { t?: string }).t;
       if (t === 'welcome') {
-        const w = msg as { isAuthority: boolean; peers: string[]; authority?: string | null };
-        this.opts.onStatus?.({ kind: 'open', isAuthority: w.isAuthority, peers: w.peers, authority: w.authority ?? null });
+        const w = msg as { isAuthority: boolean; peers: string[]; authority?: string | null; features?: unknown };
+        this.opts.onStatus?.({ kind: 'open', isAuthority: w.isAuthority, peers: w.peers, authority: w.authority ?? null, features: Array.isArray(w.features) ? w.features.map(String) : [] });
         return;
       }
       if (t === 'peer_join') { const m = msg as { peer: string; authority: string | null }; this.opts.onStatus?.({ kind: 'peer_join', peer: m.peer, authority: m.authority }); return; }

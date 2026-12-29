@@ -31,6 +31,7 @@ import {
 import { CARD_CATALOG, type Card, type CardType } from '@/lib/card-catalog';
 import { lineSize } from '@/lib/design/type';   // EVERY-SCREEN P10
 import { WALLET_REFRESH_EVENT } from '@/components/wallet-chip';
+import { Title } from '@/components/ui/fel/title';
 
 const TYPE_META: Record<CardType, { icon: any; label: string; accent: string }> = {
   drill: { icon: Dumbbell, label: 'Drill Card', accent: '#00E5FF' },
@@ -151,12 +152,12 @@ export function CardsView() {
     <main className="mx-auto max-w-[1100px] px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="fel-heading text-3xl font-bold text-white">CREATOR CARDS</h1>
-          <p className="text-sm text-white/65">
+          <Title>CREATOR CARDS</Title>
+          <p className="text-sm text-fel-white-65">
             Earn Lab Credits by training, then unlock drills, challenges &amp; cosmetics.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/10 px-4 py-2 font-mono text-[20px] font-bold text-[#FFD700]">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
           {balance ?? '–'} LC
         </span>
@@ -166,7 +167,7 @@ export function CardsView() {
       {ownedCards.length > 0 && (
         <section className="mt-8">
           <h2 className="fel-heading text-xl font-bold text-white">YOUR INVENTORY</h2>
-          <p className="text-xs text-white/60">Unlocked from the catalog. Launch or equip below.</p>
+          <p className="text-xs text-fel-white-60">Unlocked from the catalog. Launch or equip below.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ownedCards.map((card) => {
               const meta = TYPE_META[card.type];
@@ -194,7 +195,7 @@ export function CardsView() {
                       <h3 className="fel-heading text-[20px] font-bold leading-tight text-white">
                         {card.title}
                       </h3>
-                      <span className="font-mono text-[12px] uppercase tracking-wider text-white/60">
+                      <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
                         {meta.label}
                       </span>
                     </div>
@@ -207,7 +208,7 @@ export function CardsView() {
                     <button
                       onClick={() => launchDrill((card.unlocks as any).drillId)}
                       disabled={busy === `launch:${(card.unlocks as any).drillId}`}
-                      className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#00E5FF] py-2.5 text-base font-bold text-black transition-all hover:bg-[#00E5FF]/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]"
+                      className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-fel-cyan py-2.5 text-base font-bold text-black transition-all hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]"
                     >
                       {busy === `launch:${(card.unlocks as any).drillId}` ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -223,8 +224,8 @@ export function CardsView() {
                       disabled={busy === `equip:${assetId}`}
                       className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                         isEquipped
-                          ? 'bg-[#A855F7]/15 text-[#A855F7]'
-                          : 'bg-[#A855F7] text-white hover:bg-[#A855F7]/85 hover:shadow-[0_0_18px_rgba(168,85,247,0.4)]'
+                          ? 'bg-fel-violet/15 text-[#A855F7]'
+                          : 'bg-fel-violet text-white hover:bg-fel-violet/85 hover:shadow-[0_0_18px_rgba(168,85,247,0.4)]'
                       }`}
                     >
                       {busy === `equip:${assetId}` ? (
@@ -240,7 +241,7 @@ export function CardsView() {
                       )}
                     </button>
                   ) : (
-                    <div className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#00FF9D]/15 py-2.5 text-base font-bold text-[#00FF9D]">
+                    <div className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-fel-emerald/15 py-2.5 text-base font-bold text-fel-emerald">
                       <Check className="h-4 w-4" /> UNLOCKED
                     </div>
                   )}
@@ -254,7 +255,7 @@ export function CardsView() {
       {/* ---- Storefront (all catalog) ---- */}
       <section className="mt-10">
         <h2 className="fel-heading text-xl font-bold text-white">STOREFRONT</h2>
-        <p className="text-xs text-white/60">First-party cards. Server-authoritative wallet.</p>
+        <p className="text-xs text-fel-white-60">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
         <div className="mt-4 space-y-8">
           {TYPE_ORDER.map((type) => {
             const cards = CARD_CATALOG.filter((c) => c.type === type);
@@ -264,7 +265,7 @@ export function CardsView() {
               <div key={type}>
                 <div className="mb-3 flex items-center gap-2">
                   <meta.icon className="h-4 w-4" style={{ color: meta.accent }} />
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-fel-white-60">
                     {meta.label}s
                   </h3>
                 </div>
@@ -279,7 +280,7 @@ export function CardsView() {
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.04 * i }}
-                        className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-white/20"
+                        className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-fel-wire-20"
                         style={{ borderTop: `2px solid ${meta.accent}` }}
                       >
                         <div className="flex items-center gap-3">
@@ -296,7 +297,7 @@ export function CardsView() {
                             <h3 className="fel-heading text-[20px] font-bold leading-tight text-white">
                               {card.title}
                             </h3>
-                            <span className="font-mono text-[12px] uppercase tracking-wider text-white/60">
+                            <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
                               {card.heroMode === 'dunking' ? 'Dunking' : 'Karate'}
                             </span>
                           </div>
@@ -309,10 +310,10 @@ export function CardsView() {
                           disabled={isOwned || !canAfford || busy === card.id}
                           className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                             isOwned
-                              ? 'cursor-default bg-[#00FF9D]/15 text-[#00FF9D]'
+                              ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
                               : canAfford
-                                ? 'bg-[#00E5FF] text-black hover:bg-[#00E5FF]/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
-                                : 'cursor-not-allowed bg-white/10 text-white/50'
+                                ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
+                                : 'cursor-not-allowed bg-fel-wash-10 text-fel-white-50'
                           }`}
                         >
                           {busy === card.id ? (

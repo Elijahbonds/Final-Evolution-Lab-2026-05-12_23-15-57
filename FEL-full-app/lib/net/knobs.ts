@@ -26,3 +26,17 @@ export const netRenderDelayMs = (): number => feel('net.renderDelayMs', NET_REND
 export const netPoseHz = (): number => feel('net.poseHz', NET_POSE_HZ);
 export const netPossessionSwap = (): boolean => feel('net.possessionSwap', NET_POSSESSION_SWAP) >= 0.5;
 export const netRemoteOffence = (): boolean => feel('net.remoteOffence', NET_REMOTE_OFFENCE) >= 0.5;
+
+// ── netd-redeploy (2026-12-26; owner 2026-12-25: "input sent to the host only") ─────────────────────────────────────────────────────
+/** 1 = a page that DRAWS the shared game addresses its input to the page that runs it (`to`, protocol.ts InputMsg): a game server that
+ *  speaks `to1` then gives it to that page alone; an older one ignores `to` and sends it to everyone, as before. 0 = no `to`, ever.
+ *  Not used in 1v1's possession swap (the running page changes with the ball there, and only two pages play). */
+export const NET_INPUT_TO_RUNNER = 1;
+/** 1 = when the page that runs a shared game goes away, the drawing pages take over IN SEAT ORDER (the first one at once, each one
+ *  further down a NET_TAKE_STEP_MS later, and only if nobody has), and a world from an older hand-over is ignored. 0 = as before:
+ *  every drawing page takes over at the same moment and they settle by peer id. (The battle royale's rule, lib/net/br/online.ts.) */
+export const NET_ORDERED_TAKEOVER = 1;
+/** How much longer each page further down the seat order waits before it takes over (ms). The battle royale's TAKE_STEP_MS. */
+export const NET_TAKE_STEP_MS = 1000;
+export const netInputToRunner = (): boolean => feel('net.inputToRunner', NET_INPUT_TO_RUNNER) >= 0.5;
+export const netOrderedTakeover = (): boolean => feel('net.orderedTakeover', NET_ORDERED_TAKEOVER) >= 0.5;

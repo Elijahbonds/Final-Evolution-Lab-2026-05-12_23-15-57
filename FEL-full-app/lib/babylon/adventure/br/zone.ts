@@ -136,6 +136,18 @@ export function stepZone(z: ZoneState, dt: number): 'phase' | 'closed' | null {
   return ev;
 }
 
+/** lane/br-online: put the zone at a stage another page is in (the circles are the seed's, so a stage and its clock say everything). */
+export function setZone(z: ZoneState, index: number, stage: ZoneStage, stageSec: number): void {
+  const i = Math.max(0, Math.min(z.circles.length - 1, index));
+  z.index = i; z.stage = stage; z.stageSec = stage === 'closed' ? 0 : Math.max(0, stageSec);
+  z.stageLen = stage === 'closed' ? 0 : stage === 'wait' ? waitOf(i) : shrinkOf(i);
+  z.dps = stage === 'closed' ? ZONE_COLLAPSE.dps : stage === 'wait' ? waitDps(i) : shrinkDps(i);
+  z.phase = stage === 'shrink' ? Math.min(ZONE_PHASES.length + 1, i + 1) : Math.min(ZONE_PHASES.length + 1, i);
+  const a = z.circles[i], b = z.circles[Math.min(i + 1, z.circles.length - 1)];
+  const t = stage === 'shrink' ? ease(Math.min(1, z.stageSec / Math.max(1e-6, z.stageLen))) : 0;
+  z.cur.x = lerp(a.x, b.x, t); z.cur.z = lerp(a.z, b.z, t); z.cur.r = lerp(a.r, b.r, t); z.cur.ceilingY = lerp(a.ceilingY, b.ceilingY, t);
+}
+
 /** Is `p` in the storm: outside the circle (on the ground plane), or above the ceiling? */
 export function inStorm(z: ZoneState, p: Vec3): boolean {
   const dx = p.x - z.cur.x, dz = p.z - z.cur.z;

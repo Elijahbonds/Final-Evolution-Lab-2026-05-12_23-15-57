@@ -8,6 +8,8 @@ export type FlattenBox = {
   x: [number, number]; z: [number, number];
   /** vertices above this world height are pushed down (the map's own floor at y≈0 is left alone) */
   yAbove?: number;
+  /** vertices at or above this world height stay where they are (a field sunk under a painted one keeps the stands round it) */
+  yBelow?: number;
   /** where they go — a hair under the floor so the flattened faces never z-fight the pitch */
   floorY?: number;
 };
@@ -24,7 +26,7 @@ export function flattenMapBoxes(node: TransformNode, boxes: FlattenBox[]): numbe
     for (let i = 0; i < pos.length; i += 3) {
       v.set(pos[i], pos[i + 1], pos[i + 2]); Vector3.TransformCoordinatesToRef(v, wm, w);
       for (const b of boxes) {
-        if (w.x >= b.x[0] && w.x <= b.x[1] && w.z >= b.z[0] && w.z <= b.z[1] && w.y > (b.yAbove ?? 0.05)) {
+        if (w.x >= b.x[0] && w.x <= b.x[1] && w.z >= b.z[0] && w.z <= b.z[1] && w.y > (b.yAbove ?? 0.05) && w.y < (b.yBelow ?? Infinity)) {
           w.y = b.floorY ?? -0.03; Vector3.TransformCoordinatesToRef(w, inv, v);
           out[i] = v.x; out[i + 1] = v.y; out[i + 2] = v.z; moved++; touched = true; break;
         }

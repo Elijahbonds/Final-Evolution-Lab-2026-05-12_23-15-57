@@ -41,6 +41,9 @@ export interface DownsHost {
 export interface DownsSystem extends AdventureSystem {
   /** A downed fighter's revive progress 0..1 and seconds left to bleed (the HUD), or null when not downed. */
   downOf(id: ActorId): { revive01: number; bleedLeftSec: number } | null;
+  /** lane/br-online: a downed fighter's clocks as plain data (null: not downed), and the same put back (a page that draws or takes over). */
+  clockOf(id: ActorId): { downedAt: number; channelSec: number } | null;
+  adopt(id: ActorId, c: { downedAt: number; channelSec: number } | null, tSec: number): void;
 }
 
 /** Revive channel and range (OnslaughtCore's). */
@@ -68,6 +71,15 @@ export function createDownsSystem(host: DownsHost): DownsSystem {
       const c = clocks.get(id);
       if (!c || !c.downed || c.downedAt === null) return null;
       return { revive01: Math.min(1, c.channelSec / REVIVE_CHANNEL_SEC), bleedLeftSec: Math.max(0, BLEED_OUT_SEC - (lastT - c.downedAt)) / DOWNS.bleedRate };
+    },
+    clockOf(id) {
+      const c = clocks.get(id);
+      return c && c.downedAt !== null ? { downedAt: c.downedAt, channelSec: c.channelSec } : null;
+    },
+    adopt(id, c, tSec) {
+      lastT = tSec;
+      const own = clockOf(id);
+      if (c) { own.downedAt = c.downedAt; own.channelSec = c.channelSec; } else own.revive();
     },
     step(ctx: AdventureStepContext, dt: number): void {
       if (busRef !== ctx.bus) {

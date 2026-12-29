@@ -7,7 +7,7 @@
 //      distance (far characters and the crowd do not glow), added to the lit diffuse BEFORE tone mapping so ACES rolls it off.
 // Crowd skin-tint coexistence (§5.3.5): surfaceAlbedo is never read or written (TintMaterialPlugin and the _SKIN_MASK hue gate
 // see the untouched base colour); _SKIN_MASK / _TINT_MASK / _PROP_MASK are never touched. +0 materials, +0 meshes, +0 draws.
-import { Color3, MaterialPluginBase, ShaderLanguage, Vector3 } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { isLegacyLook } from './graphicsSetting';
@@ -159,6 +159,11 @@ export class FelCharRampPlugin extends MaterialPluginBase {
   }
 }
 
+// models-q (2026-12-23): a material that carries the plugin may be CLONED later (a body spawned a second time in one scene: the identity
+// clones the hair, a mirror copies everything). Babylon rebuilds a clone's plugins by class name; unregistered, the clone threw and the
+// second body lost its look. Registered as clothSway, eyeLife and faceRig are.
+RegisterClass('BABYLON.FelCharRampPlugin', FelCharRampPlugin);
+
 export interface FelCharRampHandle {
   /** The plugins attached (one per character PBR material). */
   readonly plugins: readonly FelCharRampPlugin[];
@@ -189,7 +194,7 @@ export function mountFelCharRamp(scene: Scene, key: Light & { direction?: Vector
     for (const mat of materialsOf(m)) {
       if (attached.has(mat) || !isPbr(mat)) continue;
       attached.add(mat);
-      const p = new FelCharRampPlugin(mat);
+      const p = (mat.pluginManager?.getPlugin(CHAR_RAMP_PLUGIN_NAME) as FelCharRampPlugin | null | undefined) ?? new FelCharRampPlugin(mat);   // a clone brings its own
       p.rimColor = key.diffuse ? key.diffuse.clone() : p.rimColor;
       p.isEnabled = true;
       plugins.push(p);

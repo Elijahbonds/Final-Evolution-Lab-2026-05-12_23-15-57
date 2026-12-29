@@ -55,6 +55,7 @@ import { BAT_SWING_SEC, BAT_RECOVER_SEC } from '../anim/authored/baseball';
 import { dressBatGlb, placeTwoHandBat, BAT_LEN, BAT_DIAM, type BatLookHandle } from './baseballBat';   // BASEBALL-FEEL: the shared two-hand bat (spec §4) and its look
 import { SoundKit } from '../audio/SoundKit';
 import { refuse } from '../core/Refusal';   // MECHANICS PASS: a press that cannot act is answered
+import { devOrAgentHooks } from '@/lib/agentRunHooks';   // grade-b: the penalty's read-only probe seam's gate
 import { VenueKit } from '../visual/VenueKit';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
 import { readPlaceLook } from '../nexus/placeLooks';
@@ -93,15 +94,16 @@ import { WII_CLUBS, WII_PUTTER, turnAim, launchVelocity, simulateShot, simulateP
 import { loopHole, loopSeed, loopWindAngle, LOOP_TEE, stickPathErr, rhythmAfter, obDrop, inBounds, rotateAbout, TimerBag, BannerChannel, MeterHudGate } from '../core/GolfLoop';
 import { mountAimArrow, type AimArrowHandle } from '../visual/AimArrow';
 import { WeatherKit } from '../core/WeatherKit';
+import { feel } from '@/lib/feel-panel/feel';   // play-fixes-b: soccer.keeperFullPath
 import { readWeather } from '../nexus/weather';
 import { mountWeatherFx, type WeatherFxHandle } from '../premium/WeatherFx';
 // SOCCER UPGRADE (owner, 2026-09-18: "football, tennis and soccer upgrades next"): the penalty flies the real ball
-// (SoccerBall: drag, Magnus, bounce) from a PES read — aim on the goal mouth, a power bar with ZONES (over the last one
+// (SoccerBall: drag, Magnus, bounce) from a football-game read — aim on the goal mouth, a power bar with ZONES (over the last one
 // the ball clears the bar), a curled finesse shot and the chip on the stick, the frame as a thing the ball can hit.
 import { SoccerBall, GRASS } from '../core/SoccerBall';
 import { launchKick, frameHit, judgeKick, kickZone, METER_ZONES, GOAL as PEN_GOAL } from '../core/PenaltyKick';
 import { WIND_GAIN } from '../core/GolfBall';
-import { BREAK, FLOW, flowAdd, shotProfile, glassRead, bankTarget, rainbowRead, slideCancelRead, rainbowArc, KEEPER, keeperTargetZ, keeperSlideRead, reachFor, crossesKeeper, parryRead, strikeAim, keeperDiveX, type ShotKind } from '../core/Breakaway';   // BREAKAWAY (owner brief, 2026-09-18: "Soccer Shootout")
+import { BREAK, FLOW, flowAdd, shotProfile, glassRead, bankTarget, rainbowRead, slideCancelRead, rainbowArc, KEEPER, keeperTargetZ, keeperSlideRead, reachFor, crossesKeeper, parryRead, counterSpeedFor, strikeAim, keeperDiveX, type ShotKind } from '../core/Breakaway';   // BREAKAWAY (owner brief, 2026-09-18: "Soccer Shootout")
 import { stepRun } from '../core/RushRun';
 import { PAD, padMult, type PadKind, FLICK, flickRead, flickVel, type Ring, RINGS, ringsFor, ringPass, turbineFor, gustAt, BANK, bankReflect } from '../core/ParkourGolf';   // PARKOUR GOLF (owner brief, 2026-09-18)
 import { PARK, TARGETS, predictWallCross, targetHit, robRead, verdictFor, flowTrick, kineticSwing, FLOW as PARK_FLOW, TOKEN, multiplierScramble, type Rob, type Verdict, type WallTarget, type WallCross } from '../core/ParkourDerby';   // PARKOUR DERBY (owner brief, 2026-09-18)
@@ -1384,7 +1386,7 @@ export const DerbyMode: ModeDefinition = (() => {
           bat.rotationQuaternion = new Quaternion();
           // VIS-COURT: the barrel's end (the cylinder's +y is the barrel along the swing's line) carries the streak
           batTip = new TransformNode('derby_bat_tip', ctx.scene); batTip.parent = bat; batTip.position.set(0, BAT_LEN / 2, 0);
-          batTrail?.dispose(); batTrail = mountSwingTrail(ctx.scene, batTip, { color: '#fff4d0', width: 0.14, length: 20, alpha: 0.7, name: 'bat' });
+          batTrail?.dispose(); batTrail = mountSwingTrail(ctx.scene, batTip, { color: '#fff4d0', width: 0.018, length: 7, alpha: 0.45, name: 'bat' });   // (width is the tube's RADIUS: at 0.14 a 28 cm sheet covered the batter)
           batGlb?.dispose(); batGlb = dressBatGlb(ctx.scene, bat, BAT_LEN);
           // the shared placement (baseballBat.ts): both fists, the swing's authored line, the side latched off the shoulders
           batObs = placeTwoHandBat(ctx.scene, me.root, bones, bat, () => batSwingSec,
@@ -1666,6 +1668,9 @@ export function penaltyGallerySpots(perSide = 4): Vector3[] {
   return out;
 }
 
+/** play-fixes-b (Feel panel `soccer.keeperFullPath`): 1 = the keeper's save is asked along the ball's whole path; 0 = once a frame, as it was. */
+export const KEEPER_FULL_PATH = 1;
+
 export const PenaltyMode: ModeDefinition = (() => {
   let me: SpawnedCharacter, keeper: SpawnedCharacter;
   let meAnim: BeatOwner, keeperAnim: BeatOwner;
@@ -1721,8 +1726,8 @@ export const PenaltyMode: ModeDefinition = (() => {
   const me2 = () => ({ x: me.root.position.x, z: me.root.position.z });
   const vel2 = () => ({ x: brk.run.vx, z: brk.run.vz });
   /** The physics step every kick shares: wind through the air (the golf gain), the frame, the mesh. */
-  function stepBall(dt: number): void {
-    if (!pball.active) return;
+  function stepBall(dt: number, met?: (u: number) => boolean): boolean {   // play-fixes-b: `met` is asked after every step, u 0..1 through the frame; true stops the ball's frame there
+    if (!pball.active) return false;
     // IMPROVE (2026-10-06, Penalty #14): the same wind pull in components — it was a new Vector3 a frame plus a scale and a
     // subtract on every 240 Hz substep
     const w = weather.flightWind(); const windy = w.x * w.x + w.z * w.z > 0;
@@ -1740,9 +1745,20 @@ export const PenaltyMode: ModeDefinition = (() => {
       }
       const hit = frameHit(prevBall, pball.pos);
       if (hit && !frameKind) { frameKind = hit.kind; pball.deflect(hit.normal, 0.62); SoundKit.play('clang', { pitch: hit.kind === 'bar' ? 0.9 : 1.1, volume: 0.8 }); }
+      if (met?.((i + 1) / n)) { flightSec += dt; return true; }
     }
     flightSec += dt;
     if (flightSec > 5) pball.stop();
+    return false;
+  }
+  /** The keeper off his line and the ball just crossing him, inside his reach (reachFor), with him at `kx`. The one test, both ways of asking. */
+  function keeperMeets(kx: number): boolean {
+    if (!brk.on || !pball.active) return false;
+    const kz = keeper.root.position.z;
+    if (!(kz < GOAL_LINE.z - 0.3 && crossesKeeper(prevBall.z, ball.position.z, kz))) return false;
+    const nearPost = Math.abs(Math.abs(kx) - PEN_GOAL.halfW) <= KEEPER.vaultNearPost;
+    const reach = reachFor(KEEPER_REACH + 0.35, { high: brk.lastHigh, kind: brk.shotKind }, nearPost);
+    return Math.abs(ball.position.x - kx) <= reach && ball.position.y <= (brk.lastHigh && nearPost ? 2.6 : 2.0);
   }
   let goalLatch = false;               // A+ P0 juice: the goal's ONE punch per kick
   /** VIS-COURT: the net that takes the ball, the flares behind it, the contact ring, the replay's focus (the ball) and its pacing. */
@@ -1772,7 +1788,7 @@ export const PenaltyMode: ModeDefinition = (() => {
   let betweenKicks = false;
   const SPOT = new Vector3(0, 0, 0), GOAL_LINE = new Vector3(0, 0, 10.4);
   let feints = 0, lastFlickSign = 0, lastFlickMs = 0;
-  /** A+ mission #8 (FIFA read): every kick as a pip, both sides. */
+  /** A+ mission #8 (the broadcast read): every kick as a pip, both sides. */
   let myKicks: KickResult[] = [], theirKicks: KickResult[] = [];
   const kicksHud = () => ({ kicksYou: kickPips(myKicks, REGULATION_KICKS), kicksThem: kickPips(theirKicks, REGULATION_KICKS), goals, themGoals });
   /** L4 — the crowd behind the goal (w3-crowds, A9.9: two stands flanking it, in place of the four Onlookers). */
@@ -2068,7 +2084,11 @@ export const PenaltyMode: ModeDefinition = (() => {
     ctx.setHud({ hint: `THEIR KICK — read the run-up · dive ◀ / ▶ as he strikes · a straight run-up goes down the middle: ▼ stay big, ▲ spring for the chip${sd ? ' · sudden death: he lies more' : ''}`, banner: '' });
   }
   /** IMPROVE (2026-10-06, Penalty #12): the breakaway's tricks go to the results card (they were tracked, then dropped). */
-  const endStats = () => ({ shots: brkStats.shots, wallRuns: brkStats.wallRuns, banks: brkStats.banks, rainbows: brkStats.rainbows, curlers: brkStats.curlers, overdrives: brkStats.overdrives, parries: brkStats.parries });
+  // grade-b (2026-12-22, additive): which pens were played, and the classic pen's own style — its feints, paid on a goal (stylePts there is
+  // feints × FEINT_STYLE_PTS and nothing else). The grade read the breakaway's counters (banks, rainbows, curlers, wall runs) on every
+  // shootout, and a classic shootout can never earn one of them (lib/performance-grade/specs.ts soccer).
+  const endStats = () => ({ shots: brkStats.shots, wallRuns: brkStats.wallRuns, banks: brkStats.banks, rainbows: brkStats.rainbows, curlers: brkStats.curlers, overdrives: brkStats.overdrives, parries: brkStats.parries,
+    breakaway: pensStyle === 'breakaway' ? 1 : 0, feints: pensStyle === 'breakaway' ? 0 : Math.round(stylePts / FEINT_STYLE_PTS) });
   function afterTheirKick(ctx: ModeContext): void {
     if (ended) return;
     bannerCh?.cancel(); ctx.setHud({ banner: '' });
@@ -2205,6 +2225,19 @@ export const PenaltyMode: ModeDefinition = (() => {
       pensStyle = readPensStyle();
       SoundKit.startAmbient('stadium');
       ctx.setHud({ score: 0 });   // net/precision phase 3: the score is the NUMBER the result reports; the kicks panel draws the board
+      // grade-b (2026-12-22): a READ-ONLY probe seam for the grade rig (scripts/probes/grade-rig): what the keeper sees of their kick
+      // — the kicker's body across the spot (the run-up's lean is the tell), the boot swinging, the ball away — and where your
+      // reticle sits. Never the kick's plan. Reads, never writes; published only where the agent-run hooks are (devOrAgentHooks:
+      // next dev, or a loopback agent run; never on the deployed site).
+      if (devOrAgentHooks()) {
+        (ctx.scene.metadata ??= {}).penaltyRead = {
+          state: () => ({ phase, style: pensStyle, round, keeping: phase === 'keep' && !!keepPlan, kickerX: keeper.root.position.x - SPOT.x, struck: keepStruck, ballLive: pball.active, reticleX: reticle.pos.x, reticleY: reticle.pos.y,
+            // grade-c (2026-12-23): the BREAKAWAY as the player sees it (read-only): the clock, the two bodies, the ball at the feet,
+            // a keeper on his way down, a loose ball to hit again. Never his read or his dive's side.
+            clock: brk.clock, x: me.root.position.x, z: me.root.position.z, vx: brk.run.vx, vz: brk.run.vz, keeperX: keeper.root.position.x, keeperZ: keeper.root.position.z,
+            keeperSliding: !!brk.keeperSlide, wall: brk.wall, vaulting: brk.vaultT >= 0, shot: brk.struck, loose: brk.counterLive, ballX: ball.position.x, ballZ: ball.position.z }),
+        };
+      }
       if (process.env.NODE_ENV === 'development') {
         (ctx.scene.metadata ??= {}).soccer = {   // BREAKAWAY probes
           state: () => ({ phase, clock: brk.clock, flow: brk.flow, wall: brk.wall, counterLive: brk.counterLive, struck: brk.struck, x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, vx: brk.run.vx, vz: brk.run.vz, keeperX: keeper.root.position.x, keeperZ: keeper.root.position.z, keeperSliding: !!brk.keeperSlide, rainbowReady: phase === 'break' && brk.vaultT < 0 && rainbowRead(me2(), vel2(), { x: keeper.root.position.x, z: keeper.root.position.z }), slideSec: brk.slideSec, ...brkStats, goals, themGoals, round, ended, ballActive: pball.active, ballZ: ball.position.z }),
@@ -2253,9 +2286,9 @@ export const PenaltyMode: ModeDefinition = (() => {
           const near = Vector3.Distance(ball.position, me.root.position) <= BREAK.strikeReach;
           if (!near) refuse(ctx, 'GET TO THE BALL');
           else if (brk.vaultT >= 0) refuse(ctx, 'IN THE AIR');
+          else if (brk.counterLive) strikeNow(ctx, 'overdrive');   // play-fixes: first, as the prompt says (OVERDRIVE — A on the loose ball); a keeper close by made it another flick
           else if (rainbowRead(me2(), vel2(), { x: keeper.root.position.x, z: keeper.root.position.z })) strikeNow(ctx, 'rainbow');
           else if (slideCancelRead(brk.slideSec)) strikeNow(ctx, 'curler');
-          else if (brk.counterLive) strikeNow(ctx, 'overdrive');
           else strikeNow(ctx, 'strike');
         }
         return;
@@ -2290,7 +2323,7 @@ export const PenaltyMode: ModeDefinition = (() => {
           // possible, in every game this mode has ever played; the keeper
           // danced over kicks that never arrived. The +1.2 aim lift puts a
           // top-corner aim on the bar and a centre aim chest-high.
-          // THE PES READ: the aim on the goal mouth, the power bar's zone (over the top one the ball clears the bar),
+          // THE FOOTBALL-GAME READ: the aim on the goal mouth, the power bar's zone (over the top one the ball clears the bar),
           // and the SHAPE off the stick at the strike — held across = a curled finesse shot, pushed up = the chip
           const wobble = (1 - p) * 0.5 + feints * FEINT_WOBBLE;
           // FLAG: the meter is the swing. Early curls one way, late the other, a late top chips. The stick still runs and aims the reticle.
@@ -2348,26 +2381,29 @@ export const PenaltyMode: ModeDefinition = (() => {
           if (kickIn <= 0 && pendingKick) { pendingKick(); pendingKick = null; }
           return;
         }
+        const kx0 = keeper.root.position.x;
         keeper.root.position.x += (keeperTargetX - keeper.root.position.x) * 5 * dt;
-        stepBall(dt);
+        // play-fixes-b (2026-12-24, `soccer.keeperFullPath`): the ball flies in 240ths of a second, 4 to a frame at 60 a second and 8 at 30,
+        // and the save was asked once, after the last one: a ball that crossed him in any earlier step went through his hands. Asked
+        // after every step, with him where his dive has him at that moment. His reach, dive, read and timing are what they were.
+        const path = feel('soccer.keeperFullPath', KEEPER_FULL_PATH) >= 0.5, kx1 = keeper.root.position.x;
+        const met = path ? stepBall(dt, (u) => { const kx = kx0 + (kx1 - kx0) * u; if (!keeperMeets(kx)) return false; keeper.root.position.x = kx; return true; }) : (stepBall(dt), keeperMeets(kx1));
         if (brk.on && pball.active) {   // BREAKAWAY: the keeper OFF his line, and the ball that comes back
-          const kz = keeper.root.position.z;
-          if (kz < GOAL_LINE.z - 0.3 && crossesKeeper(prevBall.z, ball.position.z, kz)) {
-            const nearPost = Math.abs(Math.abs(keeper.root.position.x) - PEN_GOAL.halfW) <= KEEPER.vaultNearPost;
-            const reach = reachFor(KEEPER_REACH + 0.35, { high: brk.lastHigh, kind: brk.shotKind }, nearPost);
-            if (Math.abs(ball.position.x - keeper.root.position.x) <= reach && ball.position.y <= (brk.lastHigh && nearPost ? 2.6 : 2.0)) {
-              // IMPROVE (2026-10-06, Penalty #8): the parry is where you put it — at his body it comes back at you; at his
-              // stretch he holds it (parryRead). It was a 45% roll on every save.
-              if (parryRead(ball.position.x, keeper.root.position.x, brk.clock, brk.shotKind)) {
-                const to = me.root.position.subtract(ball.position); to.y = 0; to.normalize();
-                pball.launch(ball.position.clone(), to.scale(KEEPER.counterSpeed).add(new Vector3(0, 2.2, 0)));
-                brkStats.parries++; brk.counterLive = true; brk.struck = false; phase = 'break';
-                keeperAnim.beat(SPORT_CLIP.penaltyStrike, { fadeSec: 0.08 }); if (keeperDove) { keeperDove = false; rise(keeperAnim, keeperDiveSign, SPORT_CLIP.keeperIdle); }
-                SoundKit.play('impact', { pitch: 1.2, volume: 0.5 }); bannerCh?.cancel(); ctx.setHud({ banner: 'PARRIED — BACK AT YOU! hit it again', hint: 'OVERDRIVE — A on the loose ball' });
-                console.info('[BREAK] parry-kick'); return;
-              }
-              pball.stop(); resolveKick(ctx, 'saved', 'SAVED — off his line'); return;
+          if (met) {
+            // IMPROVE (2026-10-06, Penalty #8): the parry is where you put it — at his body it comes back at you; at his
+            // stretch he holds it (parryRead). It was a 45% roll on every save.
+            if (parryRead(ball.position.x, keeper.root.position.x, brk.clock, brk.shotKind)) {
+              const to = me.root.position.subtract(ball.position); to.y = 0; const back = to.length(); to.normalize();
+              pball.launch(ball.position.clone(), to.scale(counterSpeedFor(brk.shotKind, back)).add(new Vector3(0, 2.2, 0)));
+              // play-fixes: a flick he reads never clears him, so the vault over him is off (it held the striker 0.55 s, and A answered
+              // IN THE AIR while the ball went by) and the striker is on his feet, stopped, with the ball in front of him
+              if (brk.vaultT >= 0) { brk.vaultT = -1; brk.vault = null; me.root.position.y = 0; brk.run = { vx: 0, vz: 0 }; }
+              brkStats.parries++; brk.counterLive = true; brk.struck = false; phase = 'break';
+              keeperAnim.beat(SPORT_CLIP.penaltyStrike, { fadeSec: 0.08 }); if (keeperDove) { keeperDove = false; rise(keeperAnim, keeperDiveSign, SPORT_CLIP.keeperIdle); }
+              SoundKit.play('impact', { pitch: 1.2, volume: 0.5 }); bannerCh?.cancel(); ctx.setHud({ banner: 'PARRIED — BACK AT YOU! hit it again', hint: 'OVERDRIVE — A on the loose ball' });
+              console.info('[BREAK] parry-kick'); return;
             }
+            pball.stop(); resolveKick(ctx, 'saved', 'SAVED — off his line'); return;
           }
           if (frameKind && brk.clock > 0.8 && Vector3.Distance(ball.position, me.root.position) <= BREAK.strikeReach + 0.6 && pball.vel.z < 2) {
             brk.counterLive = true; brk.struck = false; brk.flow = flowAdd(brk.flow, FLOW.rebound); brk.kineticAt = gameT; brkStats.rebounds++; phase = 'break';

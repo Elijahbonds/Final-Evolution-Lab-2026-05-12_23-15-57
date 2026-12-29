@@ -506,7 +506,9 @@ describe('every source the manifests record has a credit', () => {
         expect(creditForPublicPath(f.replace(/\.json$/, '.glb'))?.id, f).toBe('meshy');
       }
     }
-    expect(meshy, 'the roster and crowd sidecars').toBeGreaterThan(20);
+    // owner 2026-12-22: the retired Meshy athletes (public/models/athletes/, 41 sidecars) are off the deploy; the crowd's 5 Meshy sidecars
+    // remain (the roster is the forge's models/rivals/, not Meshy). The floor still proves the loop read real sidecars (was > 20).
+    expect(meshy, 'the crowd sidecars').toBeGreaterThanOrEqual(5);
   });
 
   it('derived files inherit the credit of what they were made from', () => {

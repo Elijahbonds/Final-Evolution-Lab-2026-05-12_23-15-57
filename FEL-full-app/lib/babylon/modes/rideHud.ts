@@ -12,6 +12,8 @@
 // exactly the words they had, and the ring keeps its arc (the boost tank) in both.
 
 /** What the HUD says, per who is riding. `boostHint` is the boost gauge's line (boost-hud.tsx). */
+import { strayIconFixOn } from '../visual/strayIcon';   // quality plan #4 (hud.strayIconFix, ships 0)
+
 export interface RideHudWords { hint: string; boostHint: string }
 
 /** The boost gauge's own default line (boost-hud.tsx) — what a pad, the keys and touch are told. */
@@ -56,11 +58,16 @@ export function aeroHudWords(body: boolean, started: boolean): RideHudWords {
 
 /** The player ring's glyph puck (visual/PlayerRing: the 'player_tag' plane the harness mounts beside the ring). */
 export const RING_GLYPH_MESH = 'player_tag';
+/** The ring itself (visual/PlayerRing's 'player_ring' disc). */
+export const RING_MESH = 'player_ring';
 /** The little of a Babylon mesh this needs — so a test can hand it plain objects. */
 export interface GlyphMesh { name: string; isEnabled(): boolean; setEnabled(on: boolean): void }
 
 /** Show or hide the ring's glyph puck; returns how many meshes changed. The ring itself (the boost arc) is left alone. */
 export function setRingGlyph(meshes: readonly GlyphMesh[], on: boolean): number {
+  // quality plan #4 (hud.strayIconFix, 0 = as before): the puck is never turned on while its ring is hidden (a mode with
+  // hideRingInPlay hid both; turning the puck on alone left a badge floating beside the rider)
+  if (on && strayIconFixOn() && meshes.some((m) => m.name === RING_MESH) && !meshes.some((m) => m.name === RING_MESH && m.isEnabled())) on = false;
   let n = 0;
   for (const m of meshes) if (m.name === RING_GLYPH_MESH && m.isEnabled() !== on) { m.setEnabled(on); n++; }
   return n;

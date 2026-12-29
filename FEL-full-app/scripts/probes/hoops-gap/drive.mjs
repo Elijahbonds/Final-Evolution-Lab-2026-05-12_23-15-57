@@ -43,6 +43,8 @@ const INIT = `(() => {
   // reads a 64×64 2-D image in the hoops modes. Control: a NODRAW + WD_OFF run plays the same frames as the drawn run of the seed.
   if (${NODRAW} && ${process.env.WD_OFF === '1'}) { const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...rest) { const d = gid.call(this, x, y, w, h, ...rest); if (w === 64 && h === 64) d.data.fill(128); return d; }; }
   if (${NODRAW}) for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) if (typeof C.prototype[k] === 'function') C.prototype[k] = function () {}; }
+  // motion-clips-2: LOAD_NODRAW=1 — no draw calls until window.__drawOn is set (the ext sets it). A mode that loads 20 and more bodies while it draws (karate) never got to READY on the software renderer. Textures, mips and clears run.
+  if (${process.env.LOAD_NODRAW === '1'}) { window.__drawOn = false; for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays']) { const o = C.prototype[k]; if (typeof o === 'function') C.prototype[k] = function (...a) { if (window.__drawOn) return o.apply(this, a); }; } } }
   // hoops-p05: A DETERMINISTIC CLOCK. Two runs of one build and seed played different 1v1 sequences (p04b: the first difference was the
   // spawn's groundSnap, 0.031 vs 0.025 m — the idle clip had run a different time by then, because frames rendered during the async load
   // advanced the clock). So: (1) until __go(), a frame advances the clock by LOAD_DT_MS (≈ 0: load time cannot move a clip, an AI tick or
@@ -113,7 +115,7 @@ const INIT = `(() => {
   window.requestAnimationFrame = (cb) => { window.__rafN.req++; const w = (ts) => { if (!tick(ts)) { window.__rafN.held++; raf(w); return; } window.__rafN.run++; const was = inFrame; inFrame = true; try { cb(vt); } finally { inFrame = was; } }; return raf(w); };
   window.__go = (seed) => {
     if (vt > 1010) console.warn('[HG-CLOCK] the load ran ' + (vt - 1000).toFixed(3) + ' ms of clock: the go time is not fixed');
-    vt = Math.max(vt, 1010); dtMs = 1000 / 60; virt = true;
+    vt = Math.max(vt, 1010); dtMs = 1000 / ${Number(process.env.PROBE_FPS || 60)}; virt = true;
     for (const [id, e] of pre) { if (e.every) { ci(e.real); timers.push({ id, due: vt + e.every, fn: e.fn, a: e.a, every: e.every }); } else { ct(e.real); timers.push({ id, due: vt, fn: e.fn, a: e.a, every: 0 }); } }
     pre.clear(); seedRandom(seed); RN.f = 0; RN.l = 0; window.__vtStep = 0;
     window.__LOG_PRE = window.__LOG.splice(0); window.__frameNo = 0; if (window.__hg && window.__hg.zero) window.__hg.zero();   // frame 0 IS the go: a frame number means the same thing on every run
@@ -124,7 +126,7 @@ const INIT = `(() => {
   for (const k of ['info', 'log', 'warn']) { const o = console[k].bind(console); console[k] = (...a) => { try { const m = a.map((x) => (typeof x === 'string' ? x : String(x))).join(' '); if (/^\\[[0-9A-Z][0-9A-Z-]*\\]/.test(m) && window.__LOG.length < 40000) window.__LOG.push({ f: window.__frameNo || 0, t: performance.now(), m: m.slice(0, 240) }); } catch (e) {} o(...a); }; }
 })()`;
 
-const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', ...(process.env.BROWSER_ARGS || '').split(' ').filter(Boolean)] });
 const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const pageErrs = []; page.on('pageerror', (e) => pageErrs.push(String(e).slice(0, 300)));
@@ -135,7 +137,8 @@ let GO = false;   // hoops-p05: after __go the page runs only the frames asked f
 const runFrames = async (n) => { await ev((k) => { window.__vtStep = k; }, Math.max(1, Math.round(n))); const w0 = Date.now(); let lastSay = w0; for (;;) { const v = await ev(() => window.__vtStep); if (!(v > 0)) return; if (process.env.HG_DEBUG && Date.now() - lastSay > 5000) { lastSay = Date.now(); say(`runFrames(${Math.round(n)}): ${v} left after ${((Date.now() - w0) / 1000).toFixed(1)} s wall, frame ${await ev(() => window.__frameNo)}, now ${await ev(() => performance.now())}, raf ${JSON.stringify(await ev(() => [window.__rafN, document.visibilityState]))}`); } await new Promise((r) => setTimeout(r, 15)); } };
 const waitGame = async (ms) => { if (GO) return runFrames(ms * 60 / 1000); const t0 = await gameNow(); for (;;) { if ((await gameNow()) - t0 >= ms) return; await new Promise((r) => setTimeout(r, 200)); } };
 const start = () => ev(() => { window.__bus?.emit({ t: 'button', btn: 'START', pressed: true }); window.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); });
-const seamOk = () => ev((m) => !!window.__FEL_DEV__?.scene?.metadata?.[m], MODE).catch(() => false);
+const ANY = process.env.ANY_MODE === '1';   // lane/motion-bar: ANY_MODE=1 with `ext` — a mode without the hoops seams (3-Point, the dunk, the other sports): no page.js, the extension brings its own recorder
+const seamOk = () => ev(([m, any]) => (any ? !!window.__FEL_DEV__?.scene : !!window.__FEL_DEV__?.scene?.metadata?.[m]), [MODE, ANY]).catch(() => false);
 const FEELQ = process.env.FEEL ? `&feel=${encodeURIComponent(process.env.FEEL)}` : '';   // hoops-p01: feel-panel values for the run
 const EXTRAQ = process.env.QS ? `&${process.env.QS}` : '';   // move-feel: more of the page's query (QS=dummy=1: the 1v1 rival stands off in the corner, a dev seam)
 const inflight = new Set(); const lateReq = []; let goWall = 0;
@@ -150,12 +153,13 @@ for (let i = 0; i < 900; i++) {
   if (ph && ph[1]) { say('error ' + ph[1]); break; }
   if (ph && ph[0] === 'playing') { say('the mode started by itself before the clock: this run is not deterministic'); ready = await seamOk(); break; }
   if (ph && ph[0] === 'ready' && (await seamOk())) { ready = true; break; }
+  if (process.env.LOAD_SAY && i % 40 === 39) say('loading: ' + JSON.stringify(await ev(() => [window.__phase, performance.now(), window.__rafN, window.__LOG.length, window.__LOG.slice(-2).map((x) => x.m.slice(0, 120)), (window.__FEL_DEV__?.scene?.skeletons ?? []).length]).catch((e) => String(e))));   // motion-clips-2: where a slow load is
   await new Promise((r) => setTimeout(r, 500));
 }
 if (!ready) { say('no seam ' + JSON.stringify(await ev(() => [window.__phase, window.__err]))); say(pageErrs.join('\n')); await browser.close(); process.exit(2); }
 const loadWallS = (Date.now() - T0) / 1000;
 await ev((c) => { window.__HG_CFG = Object.assign(window.__HG_CFG || {}, c); }, { handTrace: process.env.HAND_TRACE ? process.env.HAND_TRACE.split('-').map(Number) : null, noPoke: process.env.BOT_NOPOKE === '1', botMoves: process.env.BOT_MOVES ? process.env.BOT_MOVES.split(',') : null, botHandMs: Number(process.env.BOT_HAND_MS || 0), botKeepStick: process.env.BOT_KEEP_STICK === '1', clipLog: !!process.env.POP_LIST, stageLog: process.env.STAGE === '1' || (!!process.env.POP_LIST && process.env.STAGE !== '0') });   // hoops-p05: STAGE=0 keeps the clip / state log and the pop list but not the stage tracer (it snapshots 14 bones a body around every after-animations observer: the rig's most expensive recorder)   // hoops-p04: BOT_NOPOKE=1, the bot never reaches (a possession plays out to its shot)   // lane/ai-defender: BOT_MOVES=left,left — the bot's flicks drawn from this list only (a player with a habit)
-say('ready after ' + loadWallS.toFixed(0) + ' s wall; page.js: ' + await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8')));
+say('ready after ' + loadWallS.toFixed(0) + ' s wall; page.js: ' + (ANY ? 'not used' : await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8'))));
 // hoops-p05: the load SETTLES before the clock starts — no pending loads, no request in flight and the mesh count unchanged for 3 s of
 // wall (a prop that landed after the start ran its callbacks on a wall-chosen frame: one run spawned 176 meshes, two 178, and that run's
 // play differed)
@@ -404,7 +408,7 @@ if (SCEN === 'game') {
   result.log = await ev(() => window.__LOG);
 }
 result.pageErrors = pageErrs.slice(0, 10); result.hgErrors = await ev(() => window.__hg.errors).catch(() => []);
-result.trace = await ev(() => window.__hg.traceOut()); result.rand = await ev(() => ({ f: window.__rand.f, l: window.__rand.l, stacks: window.__rand.stacks })); result.lateRequests = lateReq; result.frames = await ev(() => window.__frameNo);   // hoops-p05: what determinism.mjs compares
+result.trace = await ev(() => window.__hg?.traceOut?.() ?? null); result.rand = await ev(() => ({ f: window.__rand.f, l: window.__rand.l, stacks: window.__rand.stacks })); result.lateRequests = lateReq; result.frames = await ev(() => window.__frameNo);   // hoops-p05: what determinism.mjs compares
 result.wallS = (Date.now() - T0) / 1000;
 result.feel = process.env.FEEL ? JSON.parse(process.env.FEEL) : null; delete result.partial;
 fs.writeFileSync(outFile, JSON.stringify(result));

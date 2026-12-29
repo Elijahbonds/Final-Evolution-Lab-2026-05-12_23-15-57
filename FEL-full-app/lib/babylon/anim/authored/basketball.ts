@@ -978,6 +978,60 @@ export function buildDefendSlideStep(scene: Scene, sk: Skeleton, dir: 'left' | '
   return buildPoseClip(scene, sk, `bball_defend_slide${hard ? '_hard' : ''}_${dir}_v2`, dur, dir === 'left' ? keys : keys.map(mirrorKey), { smooth: false });   // (the keys ARE the curve, 120 a second: the 30 fps smoothing cut the touch-down's corner and landed the foot a frame late — a 1.8 cm slip)
 }
 
+/**
+ * THE TURN-AND-RUN (hoops-step-route, 2026-12-25; HOOPS-GAP-PLAN §6b #5–#6, the names `hoops.steppingDefenceOn` already asks for:
+ * basketballTree STEP_RETREAT_CLIPS). A defender beaten on a diagonal drops BACK AND TO ONE SIDE with his chest still on the man. The
+ * backpedal capture (CMU 78_24 played in reverse) travels 145 degrees to the RIGHT of the chest, so it plants on the back-right diagonal
+ * and slides on the back-left one (in play, the AI defenders: planted-foot p50 / p90 0.96 / 5.46 cm a frame on back-right travel,
+ * 3.22 / 9.40 on back-left; scripts/probes/hoops-gap/def-feet-read.mjs `--by clipsdir`). This pair travels RETREAT_RUN_DEG off the
+ * chest to its own side, keyed the way the crossover step and the stepping slide are: in the body frame a planted foot runs back along
+ * the travel at exactly the stride speed (RETREAT_RUN_STRIDE_MPS at rate 1), so at the stride matcher's rate it stays put on the floor.
+ * A loop of two steps, RETREAT_RUN_SEC: each foot down half of it while the body covers 2 × RETREAT_RUN_HALF_M. The hips open toward
+ * the travel and the chest and head turn back to the man; the trail foot crosses in front of the lead (the crossover step's gait, the
+ * travel turned 45 degrees further back). The swing leaves and meets the floor AT the floor's speed (a cubic through the stance's own
+ * velocity at both ends) under a flat sin² lift: no corner at the touch-down. `feetBody`: this body's own metres, so the stride is the
+ * stride on every body. `_right` travels to the athlete's back-right; `_left` is its mirror. (New numbers.)
+ */
+export const RETREAT_RUN_STRIDE_MPS = 4.0, RETREAT_RUN_DEG = 135;   // = basketballTree STEP_RETREAT_STRIDE_MPS / STEP_RETREAT_TRAVEL_DEG
+// The loop's length is the leg's reach: at 0.36 / 0.33 s (a foot 0.36 / 0.33 m out along the travel) the leg came near straight at each
+// end of a stance and the solve spun the thigh (clip-flip.mts: 3 543 / 1 142 deg/s; the bench's leg pops at 3 / 4 / 5.5 m/s 25 / 29 / 39,
+// some over 3 000) — 0.30 read 15 / 14 / 26, 0.27 reads 7 / 8 / 29 with none severe (the reversed capture it replaces: about 5).
+export const RETREAT_RUN_SEC = 0.27;
+export const RETREAT_RUN_HALF_M = RETREAT_RUN_STRIDE_MPS * (RETREAT_RUN_SEC / 2) / 2;   // 0.27: a planted foot runs +0.27 → −0.27 along the travel (the stepping closeout's own half step)
+export const RETREAT_RUN_LIFT_M = 0.08;
+const retreatRunKeys = (): PoseKey[] => {
+  const X = RETREAT_RUN_HALF_M, T = RETREAT_RUN_SEC, N = 36, keys: PoseKey[] = [];
+  const th = RETREAT_RUN_DEG * Math.PI / 180;
+  const ux = Math.sin(th), uz = Math.cos(th);        // the travel (body frame: +x his right, +z his chest's way)
+  const nx = -uz, nz = ux;                           // across the travel, on the chest's side
+  const stance = (q: number) => X - 4 * X * q;       // q 0..0.5: +X → −X along the travel (planted: the floor's speed)
+  // q 0.5..1 in the air: −X → +X, leaving and landing at the stance's own speed (a Hermite cubic, end slopes −2X per unit u)
+  const swing = (q: number) => { const u = (q - 0.5) / 0.5, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * -X + (u3 - 2 * u2 + u) * -2 * X + (-2 * u3 + 3 * u2) * X + (u3 - u2) * -2 * X; };
+  const lift = (q: number) => RETREAT_RUN_LIFT_M * Math.sin(Math.PI * (q - 0.5) / 0.5) ** 2;
+  const at = (along: number, across: number, y: number): V3 => [along * ux + across * nx, SLIDE_ANKLE_Y + y, along * uz + across * nz];
+  for (let k = 0; k <= N; k++) {
+    const p = k / N, pl = (p + 0.5) % 1;             // the left (trail) foot half a loop behind
+    const cross = (q: number) => Math.sin(Math.PI * (q - 0.5) / 0.5);
+    const right = p <= 0.5 ? at(stance(p), -0.03, 0) : at(swing(p), -0.03 - 0.04 * cross(p), lift(p));          // the lead foot comes through BEHIND
+    const left = pl <= 0.5 ? at(stance(pl), 0.07, 0) : at(swing(pl), 0.07 + 0.06 * cross(pl), lift(pl));        // the trail foot crosses IN FRONT
+    const bob = -0.13 - 0.02 * Math.cos(4 * Math.PI * p);   // lowest at each mid-stance
+    const pump = 0.04 * Math.sin(2 * Math.PI * p);
+    keys.push({
+      t: T * p,
+      bones: { Hips: [0, -48 + 5 * Math.sin(2 * Math.PI * p), 0], Spine: [16, 34, 0], Neck: [-6, 12, 0] },   // the hips open to the run, the chest and the head back on the man
+      hands: { Right: [0.42, 1.02, 0.14 + pump] as V3, Left: [-0.30, 1.02, 0.28 - pump] as V3 },
+      hipsY: bob, feetBody: { Left: left, Right: right }, kneesFront: true,
+    });
+  }
+  keys[N] = { ...keys[0], t: keys[N].t };   // the seam: the last key IS the first (a loop)
+  return keys;
+};
+/** The turn-and-run (`bball_def_retreat_run_right` / `_left`). */
+export function buildDefRetreatRun(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
+  const keys = retreatRunKeys();
+  return buildPoseClip(scene, sk, `bball_def_retreat_run_${side}`, RETREAT_RUN_SEC, side === 'right' ? keys : keys.map(mirrorKey), { smooth: false });   // (the keys ARE the curve, 100 a second: as the stepping slide)
+}
+
 /** The hard slide: sat down — hips a hand lower than the stance slide, thighs wider, chest tall. Loops. */
 export function buildDefendSlideHard(scene: Scene, sk: Skeleton, dir: 'left' | 'right'): AnimationGroup | null {
   const s = dir === 'left' ? 1 : -1;
@@ -1018,6 +1072,29 @@ export function buildCatchBall(scene: Scene, sk: Skeleton): AnimationGroup | nul
     { t: 0,    bones: { Hips: [0, 0, 0] as Deg3,  Spine: [2, 0, 0] as Deg3,  Neck: [-2, 0, 0] as Deg3 }, hands: { Left: [-0.38, 1.28, 0.42] as V3, Right: [0.38, 1.28, 0.42] as V3 }, poles: reach },   // hands OUT to meet the ball
     { t: 0.1,  bones: { Hips: [-4, 0, 0] as Deg3, Spine: [-8, 0, 0] as Deg3, Neck: [4, 0, 0] as Deg3 },  hands: { Left: [-0.24, 1.08, 0.26] as V3, Right: [0.24, 1.08, 0.26] as V3 }, poles: reach, hipsY: -0.02 },   // secured: drawn IN to the chest, a small absorb
     { t: 0.22, bones: { Hips: [0, 0, 0] as Deg3,  Spine: [0, 0, 0] as Deg3,  Neck: [0, 0, 0] as Deg3 },  hands: { Left: OFF_HAND, Right: BALL_HAND } },   // settle into the ordinary carry — the body's own tree takes it from here
+  ]);
+}
+
+/**
+ * THE PASS, as the thrower (lane/motion-bar, 2026-12-24): a ball left his hands and his body did nothing. The ball is gone on the press, so the
+ * hands are already on their way out in the first frame and there is no wind-up to wait for: out, a follow-through that points at the man, back.
+ * chest: both hands from the chest, thumbs down. lob: both hands over the head. bounce: both hands to the floor in front, the body over them.
+ * Played by hoops/passBody.ts while anim.cleanClipsOn is 1.
+ */
+export type PassBody = 'chest' | 'lob' | 'bounce';
+const PASS_REACH: Record<PassBody, { from: V3; out: V3; spine: number; hips: number }> = {
+  chest: { from: [0.13, 1.24, 0.34], out: [0.14, 1.30, 0.58], spine: 14, hips: 4 },
+  lob: { from: [0.15, 1.62, 0.26], out: [0.16, 1.88, 0.34], spine: -8, hips: 0 },
+  bounce: { from: [0.13, 1.08, 0.34], out: [0.15, 0.86, 0.52], spine: 24, hips: 8 },
+};
+export function buildPassBody(scene: Scene, sk: Skeleton, kind: PassBody): AnimationGroup | null {
+  const r = PASS_REACH[kind], both = (v: V3) => ({ Left: [-v[0], v[1], v[2]] as V3, Right: v }), poles = { Left: [-0.7, -0.5, -0.1] as V3, Right: [0.7, -0.5, -0.1] as V3 };
+  const at = (k: number) => ({ Hips: [r.hips * k, 0, 0] as Deg3, Spine: [r.spine * k, 0, 0] as Deg3, Neck: [-r.spine * k * 0.8, 0, 0] as Deg3 });
+  return buildPoseClip(scene, sk, `bball_pass_${kind}`, 0.36, [
+    { t: 0, bones: at(0.35), hands: both(r.from), poles },
+    { t: 0.07, bones: at(1), hands: both(r.out), poles },
+    { t: 0.17, bones: at(0.85), hands: both([r.out[0] + 0.03, r.out[1] - 0.02, r.out[2] - 0.02]), poles },
+    { t: 0.36, bones: at(0), hands: { Left: OFF_HAND, Right: [-OFF_HAND[0], OFF_HAND[1], OFF_HAND[2]] as V3 } },
   ]);
 }
 

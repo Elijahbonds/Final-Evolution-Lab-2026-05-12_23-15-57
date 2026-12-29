@@ -4,6 +4,7 @@
 import type { GameResult } from '@/components/games/game-shell';
 import type { SessionResult } from '@/lib/babylon/core/sessionResult';
 import { timingWon } from '@/components/games/timing-won';
+import { footballYards } from '@/lib/proofLine';
 
 export function statNum(st: Record<string, number> | undefined, k: string, d = 0): number {
   const v = st?.[k];
@@ -109,7 +110,7 @@ export function boardHeadline(modeKey: string, r: SessionResult, won: boolean): 
 }
 
 export function footballHeadline(r: SessionResult, won: boolean): string {
-  const yards = statNum(r.stats, 'yards');
+  const yards = footballYards(r.stats);   // play-fixes: the session's, as the grade and the proof line say it (it was the last play's)
   if (won) return `TOUCHDOWN! · ${yards} YD`;
   if (r.outcome === 'DRIVES_DONE') return `TOUCHDOWN! · ${yards} YD`;
   return `TACKLED · ${yards} YD`;

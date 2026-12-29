@@ -47,7 +47,8 @@ export type StudioFocus =
   | { kind: 'cloth'; cloth: ClothKind; long?: boolean; hood?: boolean }
   | null;
 
-export interface Framing { shot: StudioShot; facing: number | null }
+/** `def` (lane/builder-bar): a closer look than the three shots have (a forearm, a calf); the buttons still name `shot`. */
+export interface Framing { shot: StudioShot; facing: number | null; def?: ShotDef }
 
 const HEAD_BONES: readonly PartBone[] = ['Head', 'Neck'];
 const BUST_BONES: readonly PartBone[] = ['Spine2', 'Spine1', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm'];
@@ -102,12 +103,37 @@ export function framingFor(tab: StudioTab, focus: StudioFocus): Framing {
   return { shot: tab === 'face' || tab === 'hair' ? 'bust' : 'full', facing: null };
 }
 
+// ── the new builder's framing (art.builderBar, lane/builder-bar 2026-12-25) ─────────────────────────────────────────────
+// Today the Face tab opens on the back of a turning head in the bust shot. The new builder looks AT what it edits: the face from the
+// front, close; a tattooed forearm from its own side, filling the frame. Numbers seen on screen by the maker, for the owner's eye to judge.
+
+/** The three shots, the face closer (0.42 to 0.32 body heights) and level with the eyes. */
+export const BAR_SHOTS: Record<StudioShot, ShotDef> = {
+  full: SHOTS.full, bust: { look: 0.84, distance: 0.72, beta: 1.45 }, face: { look: 0.915, distance: 0.32, beta: 1.52 },
+};
+/** What a tattoo's or a layer's place looks like filling the frame; a side place faces the camera. */
+const LIMB: Partial<Record<string, ShotDef>> = {
+  forearm: { look: 0.56, distance: 0.4, beta: 1.45 }, upperArm: { look: 0.74, distance: 0.4, beta: 1.45 }, arm: { look: 0.64, distance: 0.72, beta: 1.42 }, hand: { look: 0.47, distance: 0.34, beta: 1.4 },
+  thigh: { look: 0.42, distance: 0.55, beta: 1.45 }, shin: { look: 0.17, distance: 0.55, beta: 1.42 }, leg: { look: 0.3, distance: 0.95, beta: 1.42 }, foot: { look: 0.05, distance: 0.45, beta: 1.2 },
+  torsoFront: { look: 0.71, distance: 0.6, beta: 1.45 }, torsoBack: { look: 0.71, distance: 0.6, beta: 1.45 }, neck: { look: 0.85, distance: 0.36, beta: 1.5 },
+};
+const SIDE_ON = 1.3;
+export function barFramingFor(tab: StudioTab, focus: StudioFocus): Framing {
+  if (tab === 'paint' && focus?.kind === 'layer') {
+    const at = focus.region, side = /Left$/.test(at) ? -1 : /Right$/.test(at) ? 1 : 0, def = LIMB[at.replace(/(Left|Right)$/, '')];
+    if (def) return { shot: shotForRegion(at), facing: side ? side * SIDE_ON : at === 'torsoBack' ? Math.PI : 0, def };
+  }
+  const f = framingFor(tab, focus);
+  if (tab === 'face') return { shot: 'face', facing: 0 };
+  return tab === 'hair' ? { shot: 'bust', facing: 0 } : { ...f, facing: f.facing ?? 0 };
+}
+
 export interface CameraPose { targetY: number; radius: number; beta: number }
 
 /** A shot as camera numbers for a body of `height` m shown at `presentation` (the Studio size, 1 = as played). */
-export function frameShot(shot: StudioShot, height = BODY_HEIGHT, presentation = 1): CameraPose {
+export function frameShot(shot: StudioShot, height = BODY_HEIGHT, presentation = 1, def?: ShotDef): CameraPose {
   const h = Math.max(0.3, height) * Math.max(0.1, presentation);
-  const s = SHOTS[shot];
+  const s = def ?? SHOTS[shot];
   return { targetY: s.look * h, radius: Math.max(0.35, s.distance * h), beta: s.beta };
 }
 

@@ -1008,6 +1008,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The run-up\'s legs are paced to the run at 1.1 (default since 2026-11-10; it was 1, which still restores the old pace). Higher = slower, longer steps for the same speed (feet slide forward); lower = quicker steps (feet slide back).',
   },
   {
+    id: 'dunk.glassClearOn', label: 'Off-glass lob on the run: met at 0.62 s, as before (0) / on the first beat whose flight goes over the front of the iron (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · lobs',
+    source: 'lib/babylon/core/DunkLob.ts GLASS_CLEAR_ON',
+    hint: 'Thrown from the last metre of the run, the ball had 0.59 s to reach the board and come back, met the board at about 3.1 m and hit the front of the ring on the way up. With 1 the catch comes up to 0.18 s later, only as late as it takes to clear the iron. A throw that cleared it already is not touched. The slam window stays where it is.',
+  },
+  {
     id: 'dunk.oopLobFlightSec', label: 'Alley-oop: lob time in the air', def: 1.0, min: 0.5, max: 1.6, step: 0.05, unit: 's', group: 'Dunk · lobs',
     source: 'lib/babylon/core/DunkFlagship.ts OOP_LOB_FLIGHT_SEC',
     hint: 'How long the passer\'s lob hangs, release to the catch. Longer = a higher, slower arc thrown earlier in your run.',
@@ -1056,6 +1061,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'dunk.slamPower', label: 'Slam: stick up = TWO-HAND POWER', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
     source: 'lib/babylon/core/DunkSlamVariant.ts SLAM_POWER_ON',
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
+  },
+  {
+    id: 'dunk.sweptContactOn', label: 'Slam: a ball that drops past the iron between two frames was missed, as it was (0) / counts (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkContact.ts SWEPT_CONTACT_ON',
+    hint: 'A clean slam could be called SHORT OF THE IRON with the ball in the net, more often on a slow phone. The same radius, the same height and the same press window; only the way between two frames is looked at too.',
+  },
+  {
+    id: 'dunk.twoHandUpOn', label: 'Slam: TWO-HAND POWER, the second hand leaves the ball before the iron, as it was (0) / stays on it with the stick up (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkSlamVariant.ts TWO_HAND_UP_ON',
+    hint: 'Hold the stick up on the way to the ring: the free hand stays beside the ball from half a second into the jump until it is through. Let the stick go before the slam and the hand comes off again: the press still decides the finish. The ball, the window and the score are the same.',
   },
   {
     id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
@@ -1163,6 +1178,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.contactChestLeanDeg', label: 'Contact pose: chest lean in', def: 7, min: 0, max: 15, step: 1, unit: '°', group: 'Hoops · contact',
     source: 'lib/babylon/hoops/contactPoses.ts CHEST_LEAN_DEG',
     hint: 'How far the defender\'s chest leans into the handler at full contact.',
+  },
+  // lane/rig-bar (2026-12-25): the body fell in the physics while its flight set the height by hand (core/ContactSystem.ts holdHeight)
+  {
+    id: 'hoops.heldHeight', label: '1v1, bodies in the air: drawn at the height the move sets, and down softly (1) / falling a little all the way and popping up off the floor, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
+    source: 'lib/babylon/core/ContactSystem.ts HELD_HEIGHT',
+    hint: 'A dunk, a rim hang, a finish and a jump shot set how high the body is. Until now gravity pulled on it as well: 3 to 8 cm too low in a plain dunk, 12 to 13 cm by the end of a rim hang. 1 lets only the move set the height. Blocks, bumps and the way across the floor stay the same.',
   },
   // BS-11 (2026-10-20, rebuilt 2026-11-20): NEW, off by default; its off value is the dunk as before (core/ContactDunk.ts)
   {
@@ -1467,6 +1488,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/basketballTree.ts STEPPING_DEFENCE_ON',
     hint: '1: the slides, the sat-down slides and the beaten-diagonal turn-and-run play the clips named in HOOPS-GAP-PLAN 6b when the rig owns them, at their own stride; a missing clip plays today\'s. 0: today\'s clips.',
   },
+  // hoops-step-route (2026-12-25): the defence loop follows the travel against the chest (anim/basketballTree routeDefence).
+  {
+    id: 'hoops.defFeet1v1On', label: '1v1: defenders step instead of skating (the stepping clips + the route, 1v1 only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts DEF_FEET_1V1_ON',
+    hint: 'Owner 2026-12-25: on in 1v1 only. While a 1v1 runs, the stepping-defence clips and the travel route (AI defenders) are on for that game, whatever the two knobs below say. Measured in 1v1 play: the rival\'s planted foot 2.08 → 1.14 cm a frame. 3v3 measured no better, so it is not included. 0 = the 1v1 as before, exactly.',
+  },
+  {
+    id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts STEP_ROUTE_ON',
+    hint: '1: a moving AI defender (mates and rivals) plays the loop whose feet go the way he travels against his chest: the lateral slide only inside its cone and speed, the run going forward (a box-out that travels too), the backpedal going back, with hysteresis on the lines. 2: your own defender too (measured worse in play: see docs/FEEL-PANEL.md). 0: the loop is chosen from the man (retreat / approach / closeout), else the lateral slide, as before.',
+  },
   // hoops-p04 (1v1/3v3 phase 4 "feet and transitions"): one blend + minimum-hold rule (anim/hoopsTransitions), the shot clips on their
   // release (hoops/releaseTiming). Every default is this lane's; the owner has felt none of them.
   {
@@ -1552,6 +1584,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.captureElbowOpen', label: 'Running captures: no elbow shuts past (0 = as recorded)', def: 78, min: 0, max: 110, step: 1, unit: '°', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
     hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',
+  },
+  // lane/motion-clips (2026-12-28): two recorded clips that broke
+  {
+    id: 'anim.dribbleElbowOpen', label: 'Standing dribble: the ball arm opens to (0 = as recorded)', def: 42, min: 0, max: 90, step: 1, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts DRIBBLE_ELBOW_MIN_DEG',
+    hint: 'How open the elbow of the ball hand stays at the top of the standing dribble (180 is a straight arm). The recording folded it to 18, the hand on his own shoulder. Takes effect the next time the game loads.',
+  },
+  {
+    id: 'anim.flinchOnFeetOn', label: 'Hit flinch: he stays on his feet (0 = the old one, legs left in the air)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/authored/flinch.ts FLINCH_ON_FEET_ON',
+    hint: 'A small hit rocks the head and chest back and he stands again. The old recording was the start of a fall, so he was left hanging with his feet over a metre up. Takes effect the next time the game loads.',
   },
   {
     id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
@@ -1716,6 +1759,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',
   },
   {
+    id: 'anim.footUndo', label: 'Feet and hands: a layer turns them for one frame only on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footUndo.ts FOOT_UNDO_ON',
+    hint: 'On: the turn the crouch and foot layers give an ankle or a hand is taken back before the next frame. Off: the old behaviour, the turns piled up until the soles faced the camera and the hands turned over at the wrist (1v1, 3v3).',
+  },
+  {
+    id: 'anim.wristOnceOn', label: 'Wrists: a flex counts once under a crouch on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/WristLayer.ts WRIST_ONCE_ON',
+    hint: 'On: the bend of a wrist is added once a frame. Off: the old behaviour, it was added again each time a crouch began or ended and stayed, so a hand could stand 109 degrees round for the rest of a 1v1.',
+  },
+  {
     id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/CharacterAnimator.ts FADE_HOLD_ENDED_ON',
     hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',
@@ -1789,6 +1842,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'combat.fightWeightV1', label: 'Fighters start, stop and back off with weight on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/core/fightFootwork.ts FIGHT_WEIGHT_V1',
     hint: 'On: backing off and side steps are slower than closing, and the walk starts and stops over a few frames. Off: the walk before 2026-12-17.',
+  },
+  {
+    id: 'boards.styleV1', label: 'Board style: trick book, SPECIAL meter, mixed lines on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Boards',
+    source: 'lib/babylon/core/boardStyle.ts BOARD_STYLE_V1',
+    hint: 'On: a trick pays more the first time it lands in a run, clean landings fill a SPECIAL meter that opens bigger tricks, and mixing spins, flips, grabs and rails pays more. Off: the scoring before 2026-12-21.',
   },
   {
     id: 'venue.iblEnvV1', label: 'Prefiltered .env sky light on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
@@ -2545,6 +2603,33 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The crowd on the rail only ever stands and cheers, so on it skips building the rest. They look the same. Off: as before.',
   },
   // ── lane/improve-hoops-2 (2026-11-22, phase 4): hoops rules, one way in both modes ──
+  // ── lane/rig-bar-whistle (2026-12-25): the whistle stops the play, both modes, both teams ──
+  {
+    id: 'hoops.whistleStopsPlay', label: 'A whistle stops the play: no shot or dunk until the ball is handed over (1) / play went on under it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/whistle.ts WHISTLE_STOPS_PLAY',
+    hint: 'After a charge, three seconds, a hand check or a reach the ball changes hands a moment later. Until now a player could still jump in that moment, and lost the ball while hanging on the rim. On: nothing starts after the whistle, a body in the air lands first, and a basket by the team that was called does not count.',
+  },
+  // ── lane/rig-bar-dead (2026-12-25): from a counted basket to the check-up nothing is called, both modes, both teams ──
+  {
+    id: 'hoops.dunkNoTurn', label: 'A dunker keeps looking the way he took off (1) / he turns half round under the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/dunkTurn.ts DUNK_NO_TURN',
+    hint: '1v1 and 3v3, both sides, every body. A dunker passes right under the ring and always turned to face it, so he spun half round while he hung. On: he looks along the line he jumped on until he lands. Where he flies, the ball and the odds are the same.',
+  },
+  {
+    id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
+    hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
+  },
+  {
+    id: 'hoops.standDunkHolds', label: 'A standing dunk keeps the ball in his hands and flies from where he stands (1) / a tap of the stick can take the ball out of them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/standDunk.ts STAND_DUNK_HOLDS',
+    hint: '1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab in the squat before the flight: the ball stayed behind in the air while he went up without it, and he jumped back to where he had pressed. On: no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands.',
+  },
+  {
+    id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/whistle.ts NO_CALL_AFTER_BASKET',
+    hint: 'Between a basket that counted and the check-up the play is over. Until now a charge, a reach, three seconds or a line call in that moment still gave the ball to the other side. On: the bodies still bump, nobody whistles, and the ball goes where the basket sends it.',
+  },
   {
     id: 'hoops.makeBeatHoldsShot', label: '1v1: no shot in the beat after your make (1) / a shot can start (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/oneRule.ts MAKE_BEAT_HOLDS_SHOT',
@@ -2612,6 +2697,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.compactAppHeader', label: 'Phone: the app top bar level ring only with a number; Play doors in two columns (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts COMPACT_APP_HEADER',
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
+  },
+  {
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Settings (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts ONE_START_CARD',
+    hint: 'Quality plan Q6. ON since the owner answer of 2026-12-26 (Yes, switch it on). At 1 the controls table and every picker fold under one Options button, the start button is the one cyan and the mode colour is on its title. 0 = the card as it was. Not a physics number.',
   },
   {
     id: 'ui.cardOverlapFixes', label: 'USB line in the dots menu upright, end title balanced, home fits sideways, sign-in glow not cut (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
@@ -3020,9 +3110,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/bodyFill.ts BODY_FORM_LIGHT',
-    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. Lower = a darker shaded side. The Physics Arena keeps 0.3 until this is moved. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.venueProbeTiers', label: 'Shiny surfaces reflect the real place: high tier only as before (0) / and desktop (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · light and shadow',
@@ -3043,6 +3133,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.desktopPcss', label: 'Desktop: shadows sharp at the feet and softer further out, softening rate (0 = even softness as before)', def: 0, min: 0, max: 0.2, step: 0.01, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/LightRig.ts DESKTOP_PCSS',
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'look.ringChevronFit', label: 'Player badge: the pointer under it drawn whole (1) / cut off into a dash, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/visual/PlayerRing.ts RING_CHEVRON_FIT',
+    hint: 'The small triangle under the badge ran off its picture, leaving a flat dash. 1 draws the whole triangle inside it. Same size badge.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'look.phoneFeetPoolStrong', label: 'Phone: a darker, slightly wider shadow pool under each player (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL_STRONG',
+    hint: 'The pool is at least 0.8 dark with a wider soft core. No extra drawing work. Desktop is unchanged, and so is look.phoneFeetPool.',
   },
   {
     id: 'hoops.passVariantsOn', label: 'Pass button: hold = lob, double tap = bounce (1) / every press is the pass as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · passing',
@@ -3104,6 +3206,37 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
+  },
+  {
+    // quality plan phase 3 (2026-12-26): shipped 0; 1 since the owner's "Yes, on for the four" (2026-12-26). It sits ABOVE lane/fel-quality-phase1's
+    // rows because that lane's test holds its own rows to the end of this group.
+    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.hudSafeZones', label: 'Phone upright: hint lines and the boost gauge drawn above the touch controls (1) / under them, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/hudSafeZones.ts HUD_SAFE_ZONES',
+    hint: 'Every mode but the dunk. The lines move up by the height of the controls. A screen with no room above them is left as it was.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.strayIconFix', label: 'Player badge: no basketball outside the hoops games, no badge without its ring (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/babylon/visual/strayIcon.ts HUD_STRAY_ICON_FIX',
+    hint: 'A skater or fighter shows that sport\'s own badge, and the ride modes no longer leave a badge floating beside the rider in play.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.placeholderSweep', label: 'City names drawn with no working-note tag at either end (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/placeholderTags.ts PLACEHOLDER_SWEEP',
+    hint: 'The city map, the street signs and the "leave this room" card drop a tag at the end of a name too, not only at the start.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.pauseSheet', label: 'Pause shows one menu, Resume / Restart / Quit to games (1) / tap to resume, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/pauseSheet.ts PAUSE_SHEET',
+    hint: 'In 1v1, the karate duels, the kart and the three board games. Other games keep tap to resume.',
   },  // ── lane/trim-threepoint (owner 2026-12-03: "3-Point is well over its phone limits when sideways" -> "Trim it back under the limits") ──
   {
     id: 'perf.threePointTrim', label: '3-Point on a phone: the balls drawn into the shadow map as movers and the racks batched (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
@@ -3263,6 +3396,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The first press used to ease the intro toward a stale look: you were off the right edge for a third of a second, then the view snapped 36 degrees in one frame. 1: the ease goes to where the high camera really looks, so there is no snap at its end. 2: the press cuts straight to the high camera (the letterbox still opens). 0 = as before.',
   },
   {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hoops.cam2kHigh', label: 'Hoops high camera: behind the play, looking down the court at the rim (1) / swung to the sideline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HOOPS_CAM_2K_HIGH',
+    hint: '1v1 and 3v3. The camera keeps its height, distance and fit; only its swing toward the sideline becomes 0.',
+  },
+  {
     id: 'hoops.bigPlaySlowMo', label: '1v1 big plays: slow motion (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_MO',
     hint: 'Owner: "Yes." A poster (yours or his), a dunk blocked at the rim and an ankle-breaker that drops him play a beat of slow motion: the whole game, bodies and ball together. Your next press ends it at once, so it never costs you a shot. Off under reduced motion. 0 = none, as before.',
@@ -3292,6 +3431,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.aiRecoverOn', label: '1v1 rival: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ON',
     hint: 'Beaten on a drive, he runs a real recovery path on his own legs: back in front of you on your line to the rim if he can still get there first (the contest at the rim), else beside you where you are going (the chase-down). PRO and ELITE. 0 = he ran to a fixed spot and arrived late, every time.',
+  },
+  {
+    id: 'hoops.aiRecover3v3On', label: '3v3 defenders: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_3V3_ON',
+    hint: 'In 3v3, a defender you beat on the ball runs the same recovery path as the 1v1 rival: back in front of you on your line to the rim if he can get there first, else beside your hip (the chase-down), with the same burst. PRO and ELITE only; needs the 1v1 switch above on. 0 = the 3v3 defence before, exactly.',
   },
   {
     id: 'hoops.aiRecoverBurstX', label: '1v1 rival: his sprint while he recovers', def: 1.3, min: 1, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · AI defender',
@@ -3385,11 +3529,60 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'touch.flickEqualSlices', label: 'Phone dribble flicks: eight equal 45° slices (1) / the old slices, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.hideHollowSlots', label: 'Phone: an unused button or stick socket drawn as nothing (1) / a dashed ring, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_HOLLOW_SLOTS',
+    hint: 'The empty dashed circles go; every live button stays exactly where it is (the empty slot keeps its space). 0 = the dashed rings.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.hideWalkHubDpad', label: 'Phone, walk-only places (Venice, the Coast, the city, the Sanctuary): no d-pad (1) / the d-pad, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_WALK_HUB_DPAD',
+    hint: 'These places read nothing from the d-pad. Its space is kept, so the move stick does not shift. Adventure keeps its d-pad.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.tagsInside', label: 'Phone: HOLD / HOLD UP / TAP ON written inside the button (1) / above it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_TAGS_INSIDE',
+    hint: 'The small tag moves under the button\'s label, inside the circle. The pass button\'s LOB / BOUNCE arrows stay where they are.',
   },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
   {
     id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
     hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
+  },
+  {
+    id: 'perf.mergeAfterFit', label: 'Body merge waits for the body fitting, so a body merges once (1) / settles on its own clock as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
+    hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
+  },
+  {
+    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: no ink line on an onlooker (2) / none past 14 m (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
+    hint: 'Phones only, looks only. The line round an onlooker is about one pixel wide and cost 10 draws in the slam close shot. The player and the opponent keep theirs. At 0 one or two of the five kept a line they were meant to lose.',
+  },
+  {
+    id: 'perf.shadowAddBake', label: 'Phone, the Dunk: a prop that lands late joins the still shadows on its own (1) / every still shadow is re-drawn for it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_ADD_BAKE',
+    hint: 'Phones only, the same shadows either way. The corner bus and tent land after the shadows are drawn. At 0 each made one frame draw 31 more.',
+  },
+  {
+    id: 'perf.dunkPhoneFxCap', label: 'Phone, the Dunk: a burst gives way when 12 particles are already up (1) / it always keeps 2 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/ParticleBudget.ts DUNK_PHONE_FX_CAP',
+    hint: 'Phones only, looks only. Only the last small burst of a busy slam is affected: 14 were up on one run in three, and the phone limit is 12.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
+    hint: 'Drawn under the courts on the small map, from the world\'s own measurements. Nothing is added to the 3D scene.',
   },
   // ── lane/env-sanctuary (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first",
   //    "Build now + owner's art agent"; docs/PLAN-ART-10PHASE.md "The Sanctuary"). Look and sound only; 0 on each = the garden before ──
@@ -3444,6 +3637,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.polishBlendDegS', label: 'Blends: a snap is eased at this pace', def: 720, min: 240, max: 2400, step: 30, unit: '°/s', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts SNAP_EASE_DEG_S',
     hint: 'Lower: a snap becomes a slower, softer turn. Higher: closer to the snap. 720 turns a 60° jump over 5 frames.',
+  },
+  {
+    id: 'anim.polishCarryOn', label: 'One frame jumps: held to a pace (0) / carried through smoothly (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_CARRY',
+    hint: 'At 1 a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, and the arm that catches the ball comes back smoothly with the ball in its hand. At 0 it is held to the pace of the row above, which starts and stops in one frame. The clips keep their own clock: no press is answered later.',
+  },
+  {
+    id: 'anim.polishLand', label: 'A foot that lands: slides in at the speed of the clip (0) / slows as it comes down (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_LAND',
+    hint: 'At 1 a foot that comes down while the body moves slows over the last few centimetres and stands where it touches; what it is short of the clip it makes up the next time it lifts. It only changes how the feet are drawn: the body, its speed and every press stay as they were. Needs the foot lock on. The trade, read in live games with the other motion switches on: planted feet 2.0 to 6.0 cm a frame go to 1.6 to 2.2; joint pops for you in 1v1 go from 106 a minute to 116 (today 204).',
+  },
+  {
+    id: 'anim.polishKnee', label: 'Knees: may swing round in one frame (0) / keep the side the clip has them on (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/legSink.ts KNEE_SIDE',
+    hint: 'At 1 a foot that is held or planted takes the knee of the move with it, and what is left of a knee that jumps comes round over about a sixth of a second. Before, the knee turned to the wrong side for a frame or two in a closeout, a spin or a cut. Drawn only: the foot, the body and every press stay as they were. The second part needs the carry on.',
   },
   {
     id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
@@ -3691,6 +3899,81 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },
+  // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
+  {
+    id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts). A player who chose a woman\'s body gets the finished woman. Anyone whose look it cannot show in full (a bought or earned garment, Creator work, another height or build) keeps the body of before. 3 = the same, and also in the places still being checked (the Carnival, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
+  },
+  // ── muscle-view (lane/muscle-view, 2026-12-24; owner: "Models that beat the competition"): the library's Muscles tab, moving ──
+  {
+    id: 'art.muscleLayer', label: 'Exercise library: the Muscles tab plays the exercise and the skin fades to the muscles (1) / a coloured body standing still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/library/muscleLayerKnob.ts MUSCLE_LAYER',
+    hint: 'The main muscles light gold through the working part of the rep and ease in the return; the helpers are blue and dimmer. Slow motion, pause, front and back. Bodies with a muscle layer: the man, the woman and the finished 1v1 player; any other body keeps the coloured view. 0 = nothing of it loads. Reopen the exercise to see a change.',
+  },
+  // ── builder-bar (lane/builder-bar, 2026-12-25; owner: "make sure the builder for the features, face, skin, tattoos etc meet the bar") ──
+  {
+    id: 'art.builderBar', label: 'Character builder: starting faces and a mix, skin marks, tattoos that sit in the skin, a closer camera and better light (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/creator/look/builderKnob.ts BUILDER_BAR',
+    hint: 'What the Closet offers. A look made with it is drawn the same in every match, on or off, and a look saved before is untouched. 0 = the Closet of today. Reopen the Closet to see a change, or ?art.builderBar=1 for one load.',
+  },
+  // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
+  {
+    // lane/owner-one (2026-12-25): the owner's own likeness, on his account only (lib/babylon/core/ownerOne.ts)
+    id: 'art.ownerOne', label: 'The owner, everywhere he plays: his new body (1) / the scan (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOneSwitch.ts OWNER_ONE',
+    hint: 'The owner made as a finished character, only from the scan already in the game: face, locs, build and tone, in a navy, purple and gold number 1. It stands wherever the scan stands today, for the account the server says owns the scan and for nobody else: on any other account this does nothing. The Physics Arena and the Muscles tab keep the scan. 0 = nothing of it loads. If its file will not load, the scan does. Takes a new match, or ?art.ownerOne=1 for one load.',
+  },
+  {
+    id: 'art.castOne', label: 'The 1v1 player: the finished woman, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/castOne.ts CAST_ONE',
+    hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',
+  },
+  {
+    id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',
+    source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
+    hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne). Takes a new match.',
+  },
+  {
+    id: 'art.heroMaps', label: 'Finished players on a computer: hair, shine and bare-skin pictures at half size, face and jersey whole (1) / every picture whole (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/scene/heroMapCap.ts HERO_MAPS',
+    hint: 'A finished player brings 17 pictures, 259 MB on the graphics card for him and 227 MB for her. At 1 the ones nobody can read whole go up smaller: about 100 MB less for him. The face, the jersey and every relief that catches light stay whole. Phones are not touched. Takes a new match.',
+  },
+  // ── rig-bar (lane/rig-bar, 2026-12-25): the extended skeleton on the finished players, for the owner's look ──
+  {
+    id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/anim/rigExtras.ts RIG_EXTRAS',
+    hint: 'Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
+  },
+  {
+    id: 'anim.hangTurn', label: 'The finished players hang on the rim: lets go with one hand and turns to land facing the court (1) / faces the board until he lands (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/anim/rimReach.ts HANG_TURN',
+    hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
+  },
+  {
+    // lane/phone-cloth (2026-12-28)
+    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
+    hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
+    hint: 'Only in daylight, alpine and overcast light. Golden hour, dusk, night, the arena and the dojo keep the crisp indigo line.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.kitSeamFix', label: 'Clothes: one more ring of hidden skin under close cloth, at the shoulder and hip seams (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/bodyMask.ts KIT_SEAM_FIX',
+    hint: 'Stops skin and its outline showing through at the shirt shoulder and shorts hip. The band kept at hems, cuffs and armholes is untouched.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.duelRivalClean', label: 'Storm Duel rival: no bands hung on the body, a thin outline (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/duelRivalClean.ts DUEL_RIVAL_CLEAN',
+    hint: 'The rival spawns without the cyan headband, wristbands and sleeves, and the mode\'s outline is about a pixel wide instead of 1.5 cm.',
   },  // ── lane/game-ai-teams (owner pick 2026-12-07 "smarter teams"): the rival reads how you defend across possessions (hoops/defenseHabit), and
   // 3v3 men off the ball keep spacing and cut (hoops/offballTeamwork). Every switch 0 = the game before exactly; all three SHIPPED ON, measured
   // and flagged (docs/FEEL-PANEL.md "Hoops · smarter teams"); every number is new (felt by nobody). ──
@@ -3854,6 +4137,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/net/localLead.ts NET_PREDICT_MAX_M',
     hint: 'Only with the prototype on. The cap on the lead: about a stride and a half. New number.',
     },
+  // ── netd-redeploy (2026-12-26; owner 2026-12-25: "input sent to the host only") ──
+  {
+    id: 'net.inputToRunner', label: 'Online: a page that draws the shared game sends its buttons to the page that runs it only (1) / to every page, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_INPUT_TO_RUNNER',
+    hint: 'Each page that draws a shared 3v3 sends its buttons 30 times a second. Only the page that runs the game reads them; the others threw them away. On: the frame names that page, and a game server with the December update gives it to that page alone (an older server sends it to everyone, as before). Not used in 1v1, where the running page changes with the ball. Nothing a player sees changes.',
+  },
+  {
+    id: 'net.orderedTakeover', label: 'Online: when the page running a shared game leaves, the others take over in seat order (1) / all at once, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_ORDERED_TAKEOVER',
+    hint: 'Before, every drawing page took the game over at the same moment and all but one stepped back a frame later. On: the first page in seat order takes over at once, each one further down a second later and only if nobody has, and a page that was taken over from and comes back draws the newer game instead of putting its stale one back. The one-second step is the battle royale\'s. Not seen on real devices.',
+  },
   // ── owner-picks-1208 (owner card v29, 2026-12-08): a-sprint "Fix it (faster stride)" and e-ktx2 "Install it" ──
   {
     id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint strides as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',
@@ -3933,6 +4227,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 24, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
     source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
     hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
+  },
+  // ── lane/motion-bar (2026-12-24, owner: "Make sure the quality of movement is good and beats those standards as well") ──
+  {
+    id: 'anim.captureMovesOn', label: 'Moves from our own captures, whole body: none (0) / the passed ones (1) / the ones on trial too (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/captureClip.ts CAPTURE_MOVES_ON',
+    hint: 'Read when the clips are built (a new game). On trial now: the dunk gather, the power slam and the landing crouch, from one take with every bone kept (the hips tip, the ribs turn against them, the shoulders, head, wrists and feet move). Same names, same lengths, same contact moment, so no timing of the game changes. Every mode that plays those clips gets them.',
+  },
+  {
+    id: 'anim.cleanClipsOn', label: 'Clips cleaned in Blender: as before (0) / the cleaned ones (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/cleanClips.ts CLEAN_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). Every clip that has a cleaned version plays it: feet on the floor instead of through it, no one frame jumps, elbows that do not fold through the arm, the spine and the shoulder blades sharing a turn. Same names, same lengths, same timing. Every mode except the Physics Arena.',
+  },
+  // ── lane/motion-dunks (2026-12-25, owner on the rebuilt between-the-legs: "It looks awkward") ──
+  {
+    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/DunkAssist.ts WHOLE_DUNK_ON',
+    hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
@@ -4221,6 +4532,169 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/perf-grade (owner 2026-12-17: the Performance Grade, every mode, 1v1 included). Group "Performance grade". perf.grade is the
+  // whole grade; each mode has its own switch, 1 only where a played rig run proved it (docs/FEEL-PANEL.md "perf-grade"). 0 = no card,
+  // no chip, nothing stored. The grade pays nothing either way. ─────────────────────────────────────────────────────────────────────
+  {
+    id: 'perf.grade', label: 'Performance grade: on (each mode also needs its own switch)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE',
+    hint: 'One A+ to F grade at the end of a match with the two or three parts that counted and one next time tip, plus a small live GRADE chip where the mode has a HUD. Kept on this device only; pays nothing. 0 = off in every mode.',
+  },
+  {
+    id: 'perf.gradeHoops1v1', label: 'Performance grade in Hoops 1v1', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS1V1',
+    hint: 'Shows the grade card at the end of Hoops 1v1 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeHoops3v3', label: 'Performance grade in Hoops 3v3', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS3V3',
+    hint: 'Shows the grade card at the end of Hoops 3v3 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_THREE_POINT',
+    hint: 'Shows the grade card at the end of Three-point contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNK_CONTEST',
+    hint: 'Shows the grade card at the end of Dunk contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNKDUEL',
+    hint: 'Shows the grade card at the end of Dunk duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeTennis', label: 'Performance grade in Tennis', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_TENNIS',
+    hint: 'Shows the grade card at the end of Tennis (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeVolleyball', label: 'Performance grade in Volleyball', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_VOLLEYBALL',
+    hint: 'Shows the grade card at the end of Volleyball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeTiebreak', label: 'Performance grade in Tiebreak', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_TIEBREAK',
+    hint: 'Shows the grade card at the end of Tiebreak (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeGolf', label: 'Performance grade in Golf', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_GOLF',
+    hint: 'Shows the grade card at the end of Golf (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDerby', label: 'Performance grade in Home run derby', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DERBY',
+    hint: 'Shows the grade card at the end of Home run derby (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBaseball', label: 'Performance grade in Baseball', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BASEBALL',
+    hint: 'Shows the grade card at the end of Baseball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SOCCER',
+    hint: 'Shows the grade card at the end of Soccer (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeFootball', label: 'Performance grade in Football', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_FOOTBALL',
+    hint: 'Shows the grade card at the end of Football (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSprint', label: 'Performance grade in Sprint', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SPRINT',
+    hint: 'Shows the grade card at the end of Sprint (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeFreerun', label: 'Performance grade in Free run', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_FREERUN',
+    hint: 'Shows the grade card at the end of Free run (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBigAir', label: 'Performance grade in Big air', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BIG_AIR',
+    hint: 'Shows the grade card at the end of Big air (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SKATEBOARDING',
+    hint: 'Shows the grade card at the end of Skateboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSnowboarding', label: 'Performance grade in Snowboarding', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SNOWBOARDING',
+    hint: 'Shows the grade card at the end of Snowboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSurfing', label: 'Performance grade in Surfing', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SURFING',
+    hint: 'Shows the grade card at the end of Surfing (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_VELOCITY_KART',
+    hint: 'Shows the grade card at the end of Velocity Kart (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeAeroAces', label: 'Performance grade in Aero Aces', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_AERO_ACES',
+    hint: 'Shows the grade card at the end of Aero Aces (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeKarateVersus', label: 'Performance grade in Karate versus', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_VERSUS',
+    hint: 'Shows the grade card at the end of Karate versus (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeMixedcombat', label: 'Performance grade in Mixed combat', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_MIXEDCOMBAT',
+    hint: 'Shows the grade card at the end of Mixed combat (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeShowdown', label: 'Performance grade in Showdown', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SHOWDOWN',
+    hint: 'Shows the grade card at the end of Showdown (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDuel', label: 'Performance grade in Duel', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUEL',
+    hint: 'Shows the grade card at the end of Duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_ENDLESS',
+    hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_CARNIVAL',
+    hint: 'Shows the grade card at the end of Carnival (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeWhoSceneIt', label: 'Performance grade in Who Scene It', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_WHO_SCENE_IT',
+    hint: 'Shows the grade card at the end of Who Scene It (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBrainBrawl', label: 'Performance grade in Brain Brawl', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BRAIN_BRAWL',
+    hint: 'Shows the grade card at the end of Brain Brawl (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDance', label: 'Performance grade in Dance', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DANCE',
+    hint: 'Shows the grade card at the end of Dance (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
+    hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
   // ── lane/city-finish (2026-12-17; FEEL-PANEL.md "city-finish"). Group "City · shell". Measured: the same picture, pixel for pixel. ──
   {
     id: 'city.farTrim', label: 'Lanternside: the far city leaves out the box faces hidden inside another box (1) / draws every face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
@@ -4237,6 +4711,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hud.actionWords', label: 'Control hint: the keys and the pad in hand named (1) / one console family for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
     source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
     hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on one pad family, SQUARE on the other). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.sanctuaryHintLift', label: 'Sanctuary on a phone: the walk-up hint line above the buttons (1) / where it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/ui/sanctuaryHint.ts SANCTUARY_HINT_LIFT',
+    hint: 'The line sat across the DASH button. 1 puts it 16 px above the top of the button diamond on every phone. Wide screens unchanged.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.evoChipCompact', label: 'Hoops: your form chip as one small pill in play (1) / the two-line card, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/hoops/evoChip.ts EVO_CHIP_COMPACT',
+    hint: 'One line, form and power, with the meter as a thin line under it. Tap it to evolve as before; the tap also shows the trait line.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.shortDefenceHint', label: '1v1 defence hint: the short line with no button names (1) / the long line, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/modes/onevoneRules.ts SHORT_DEFENCE_HINT',
+    hint: 'The long line was cut off on an upright phone. The buttons already carry their own labels. The pause screen\'s full list is unchanged.',
   },
   // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
   {
@@ -4256,12 +4748,72 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
     hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
-  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
-  // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  // ── lane/combat-hud (owner 2026-12-17: "health bars/energy bars … special moves and special finishers, ultimate attacks"). Group "Combat ·
+  // bars and supers". 0 = every fighting mode exactly as before. Shipped values are in lib/babylon/combat/supers.ts (measured per mode,
+  // docs/FEEL-PANEL.md "combat-hud"). The Physics Arena is frozen and reads none of them. ───────────────────────────────────────────────
   {
-    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'combat.bars2', label: 'Fights: the shared health, energy and guard bars, the boss bar and the bars over hurt or locked enemies', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_BARS2',
+    hint: 'Story, Karate, Karate VS, Showdown, Duel, Mixed Combat and the Battle Royale draw their numbers as bars in one look (the figure stays beside each). Enemies show a small bar while hurt or locked; a boss gets a big bar with a tick at each phase. 0 = the HUDs as before.',
+  },
+  {
+    id: 'combat.feel', label: 'Fights: capped hit-stop (up to 90 ms) and five-shape readable enemy telegraphs with 150 ms warning rim', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_FEEL_ON',
+    hint: 'Caps all Adventure hit-stops at 90 ms (parry 85 ms, light 35 ms, guard break 70 ms) and draws shape-coded enemy telegraphs (cone, wide fan, lane, landing disc, ring) with a bright rim, 150 ms now-colour step, single body wind-up cue, and release swish. 0 = pre-Phase-3 hit-stop and red disc.',
+  },
+  {
+    id: 'combat.ultimates', label: 'Fights: special (heavy with the stick pulled back), finisher (heavy on a low staggered foe) and ultimate (heavy at a full meter, once a round)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_ULTIMATES',
+    hint: 'Each fighting mode gets all three, in engine on your own fighter: a camera swing, a hit-stop, a colour grade and speed lines. Every damage and cost is new (supers.ts); no ultimate takes more than 40 of 100 health. 0 = each mode keeps only its own super as before.',
+  },
+  {
+    id: 'combat.clipStingers', label: 'Fights: a short video stinger (2 s at most, muted, skippable) before an ultimate when its clip file exists', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_CLIP_STINGERS',
+    hint: 'Looks for public/clips/ultimates/<id>.mp4 on this site (docs/CLIPS.md is the brief). None ship yet, so 1 changes nothing until the clips are added. A press skips it; reduced motion never plays it.',
+  },
+  // lane/fight-perf (additive): the per-mode gate (supers.ts COMBAT_SUPERS_BY_MODE). The Duel and Mixed Combat held every phone row with the
+  // bars and the supers on (supers fired, worst frame, both orientations, docs/FEEL-PANEL.md "fight-perf"), so they ship them on alone.
+  {
+    id: 'combat.supersDuel', label: 'Duel: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_DUEL',
+    hint: 'The Duel held its phone row with both on (worst frame about 99 draws on 213). 0 = the Duel follows the two switches above, which ship 0.',
+  },
+  {
+    id: 'combat.supersMixedcombat', label: 'Mixed Combat: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_MIXEDCOMBAT',
+    hint: 'Mixed Combat held its phone row with both on (worst frame about 122 draws on 160, no particles). 0 = Mixed Combat follows the two switches above, which ship 0.',
+  },
+  {
+    id: 'combat.supersShowdown', label: 'Showdown: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_SHOWDOWN',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarateVs', label: 'Karate VS: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE_VS',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarate', label: 'Karate horde: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventure', label: 'Adventure (the yard and the story): the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 1
+  // (measured inside the phone row; the owner approved its words 2026-12-25, docs/OWNER-DECISIONS.md); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  {
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
-    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
+    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and words were approved by the owner on 2026-12-25. 0 = the story index, the hub and the worlds are as before.',
   },
   {
     id: 'story.ch2Grey', label: 'Story: Chapter 2 creeping grey drains the court colour where the storm reaches (1) / colours stay (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
@@ -4312,7 +4864,1233 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.felHeroCam', label: 'FEL Look: hero camera feel and juice (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },  // lane/models-c (docs/MODELS-PASS-AUDIT.md §5 phases 2–5): the creatures. Each 0 = today exactly.
+  {
+    id: 'art.creatureBodyV1', label: 'Creatures: the garden body on the road, one mesh (1) / the capsule stand-in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/creatureBody.ts ART_CREATURE_BODY_V1',
+    hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing, sized to read as big as the capsule and never past its reach (lane/creature-size). A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
   },
+  {
+    id: 'art.creatureGait', label: 'Creatures: feet that plant, a hop for the sprout, a lean into turns (1) / the old swing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/gait.ts ART_CREATURE_GAIT',
+    hint: 'Models pass phase 3. 1 = every garden body (the Sanctuary, and the road with art.creatureBodyV1) places its feet: a foot on the ground moves back at the ground speed so it does not slide, the stride lengthens with speed, the sprout hops and holds still between hops, the body leans into a turn and the head leads it. 0 = the swing as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.foeBodiesV1', label: 'Story foes and bosses: stand-ins that move, one mesh each (1) / the boxes and capsules (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/foeBodies.ts ART_FOE_BODIES_V1',
+    hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit; each as tall on the screen as the shape it replaces, inside its hit circle (lane/creature-size). Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
+    hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  // lane/models-k (docs/MODELS-PASS-AUDIT.md §5 phases 8-9): the Kaelor line and the creature loader. Each 0 = today exactly.
+  {
+    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/kaelorLine.ts ART_KAELOR_LINE',
+    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: broad membrane wings on a leading-edge bone and three finger spars with a scalloped edge (rebuilt by lane kaelor-wings), a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.partnersV2', label: 'Creatures: a creature with art files loads them through the creature loader and its gate (1) / the procedural body always (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creatures/creatureLoader.ts ART_PARTNERS_V2',
+    hint: 'Models pass phase 9. 1 = a creature whose art files are given loads one LOD (LOD0 on desktop and TV, the last on a phone) and its clips through the creature Gate 0 (one bone prefix, at most 70 bones, the eight clips idle walk run eat sleep happy pet notice, the five faces blink happy eat sad surprised), and its acts play its clips; a file that is missing or fails the gate builds the procedural body instead. No mode passes files yet (the art has not arrived), so 1 changes nothing on screen today. 0 = the procedural body always, nothing fetched.',
+  },
+  // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
+  {
+    id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
+    source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_SHARE_VAT',
+    hint: 'Venice watchers, the court watchers and every mode stands clone their fan blocks with the body animation manager detached, as the city life crowds already do: about 0.17 MB of GPU memory saved per block. Each fan keeps its own step (its phase is in its own instance numbers). Read when a crowd mounts.',
+  },
+  {
+    id: 'kit.bakedHide', label: 'Kit bodies and rivals: skin under the clothes hidden from the file, before the first frame (1) / measured after it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/bodyHideBake.ts KIT_BAKED_HIDE',
+    hint: 'The body files carry the hidden skin of each garment, baked by the real fitting (scripts/avatar/kit-fit/hide-bake.ts). On: a spawn wearing baked garments gets its mask at once and skips the CPU mask after its first frame (about 97 percent of that fitting). A Creator or NPC build, code-built clothes, a kit pack or any garment not the baked one measure as before.',
+  },
+  {
+    id: 'coast.townsfolkLod', label: 'Coast townsfolk on a phone: their lighter LOD2 bodies (1) / their full bodies, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_LOD',
+    hint: 'The phone tier only. The four townsfolk are forge rivals standing on the street; on 1 each loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps; perf.autoLod rule for a body that is not you) whatever perf.autoLod says. Desktop and TV always load the full bodies. Read when the town loads. Ships 1 (lane/perf-carry, measured at the gate ring on the phone profile: textures 84 MB to 50 MB against the row of 76).',
+  },
+  {
+    id: 'coast.townsfolkWaitMerge', label: 'Coast townsfolk: wait this long at most for each body to join into one mesh before the next one comes (s, 0 off)', def: 3, min: 0, max: 6, step: 0.5, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_WAIT_MERGE',
+    hint: 'The townsfolk come one at a time already; on a phone each body is then joined into one mesh (perf.bodyMergeOn) a few frames after it lands. Above 0 the next body is asked for only once the last one is joined, or after this many seconds, so the street never draws every body in pieces in the same frame (the coast_zone row went over its draw and mesh limits in that window). Where nothing joins (desktop, TV) nobody waits. Read when the town loads. Ships 3 (lane/perf-carry, measured with coast.townsfolkLod 1 at the gate ring: worst sideways frame 168 draws and 103 meshes to 154 and 73 against the row of 164 and 81).',
+  },
+  // ── lane/rewards-a (owner 2026-12-17: "Rewards, upgrades, fitness tie in" and yes to the 8 rewards calls). The rewards plan's bundles L1, L4,
+  // L7 and L8. Constants in lib/rewards/switches.ts, read through feel() there; the server reads the constants, so a device override never pays. ──
+  {
+    id: 'rewards.trainStreak', label: 'Rewards: a coach session or a Mirror set counts the streak day, no Lab Credits (1) / only games, the drill and programs (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_STREAK',
+    hint: 'A finished coach session or a saved Mirror set keeps the play streak the way a FEL program session does. Server switch: the panel shows it, only the shipped value pays.',
+  },
+  {
+    id: 'rewards.trainDayXp', label: 'Rewards: a training day pays 20 XP once a day, inside the daily XP cap (1) / no training XP (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_XP',
+    hint: 'The drill, a coach session or a Mirror set pays 20 account XP once a Pacific day. A day with a FEL program session pays its own 20 instead. Server switch.',
+  },
+  {
+    id: 'rewards.trainLine', label: 'Rewards: Train shows Trained today and training weeks (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_LINE',
+    hint: 'One line under the daily drill: trained today or not, and the run of weeks with 3 training days. Also needs the server flag TRAINING_DAYS_ENABLED.',
+  },
+  {
+    id: 'rewards.streakUncapped', label: 'Rewards: the streak counter counts past 7, Lab Credits still stop at day 7 (1) / the counter stops at 7 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_UNCAPPED',
+    hint: 'The profile streak tells the truth past a week. The streak still pays 5 Lab Credits a day up to day 7, as before. Server switch.',
+  },
+  {
+    id: 'rewards.streakPtDay', label: 'Rewards: the streak day is the Pacific calendar day (1) / a rolling 24 hours (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_PT_DAY',
+    hint: 'Built off: on, it moves when the streak Lab Credits are paid, which is the owner money call. Server switch.',
+  },
+  {
+    id: 'rewards.prqSplit', label: 'Rewards: the profile shows PRQ as measured and from play (1) / one PRQ (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_PRQ_SPLIT',
+    hint: 'Display only: which body numbers were measured and which came from playing games. The PRQ maths is unchanged.',
+  },
+  {
+    id: 'rewards.endCardProfileShards', label: 'Rewards: the end card shows the profile shards tile (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_END_CARD_PROFILE_SHARDS',
+    hint: 'The profile shards nothing spends. The owner said stop showing them (rw4). The wallet shards and every other tile are unchanged.',
+  },
+  {
+    id: 'rewards.winLcCap', label: 'Rewards: Lab Credits from wins stop at 150 a day (1) / no daily limit (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_WIN_LC_CAP',
+    hint: 'At most 150 Lab Credits a Pacific day from won games (10 wins). The streak Lab Credits are never capped. Server switch.',
+  },
+  {
+    id: 'rewards.chapterPay', label: 'Rewards: a finished story chapter pays once, 2000 XP, 300 season XP, 100 Lab Credits and a cosmetic (1) / nothing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_CHAPTER_PAY',
+    hint: 'Once per chapter per account. Also needs the server flag ADVENTURE_CHAPTER_PAY_ENABLED. Server switch.',
+  },
+  {
+    id: 'rewards.shareRef', label: 'Rewards: every share carries your invite link, verified adults only (1) / no link (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_REF',
+    hint: 'Clips, the first win, the end card and the week card add the sharer invite link. Teens and an unknown age never get a code. Sharing itself pays nothing.',
+  },
+  {
+    id: 'rewards.shareButton', label: 'Rewards: Share FEL on the end card and the profile, with Friends you brought (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_BUTTON',
+    hint: 'A button that shares the game with your invite link, and a line counting the friends who joined. Verified adults only.',
+  },
+  {
+    id: 'rewards.friendsLadder', label: 'Rewards: earned-only cosmetics at 1, 3, 5 and 10 friends who finish week one (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_FRIENDS_LADDER',
+    hint: 'After the Neon Visor. Paid when a friend finishes their first week, never for a share. Never sold. Server switch.',
+  },
+  // ── lane/rewards-b (owner 2026-12-17, the same calls): bundles L3, L5 and L6. Constants in lib/rewards/switches.ts; the server reads
+  // the constants, so a device override never pays. ──
+  {
+    id: 'rewards.hoopsTrainDay', label: 'Rewards: a training day pays 3 hoops upgrade points inside the 10 a day (1) / only games pay points (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_HOOPS_TRAIN_DAY',
+    hint: 'The day of the Trained today tick pays 3 points in the hoops builder, under the same 10 a day as games: training never adds a new allowance. Server switch.',
+  },
+  {
+    id: 'rewards.goalTrain', label: 'Rewards: on 2 or 3 days a week one daily goal is Train today (1) / play goals only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_GOAL_TRAIN',
+    hint: 'It takes the place of the third goal, so a play goal and a win goal stay. Any training clears it: the drill, a program, a coach session or a Mirror set. 100 season XP like any goal. Server switch.',
+  },
+  {
+    id: 'rewards.scanOnlyRaises', label: 'Rewards: a body scan can only raise a Creator ceiling (1) / a low scan lowers it, as set on 2026-09-14 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_SCAN_ONLY_RAISES',
+    hint: 'rw5. The cap becomes the larger of the no-scan cap and the measured axis plus 22, so scanning never makes a build worse. Another lane turns it on.',
+  },
+  {
+    id: 'rewards.trainingKit', label: 'Rewards: earned-only Training Kit looks at 1, 2, 4 and 8 training weeks (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_TRAINING_KIT',
+    hint: 'Wristband, headband, shorts, jersey, names are placeholders. A training week is 3 training days in a Monday to Sunday week. Never priced, never sold. Server switch.',
+  },
+  {
+    id: 'rewards.masteryBadges', label: 'Rewards: a badge per mode for each mastery tier on the profile (1) / tiers as text only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_MASTERY_BADGES',
+    hint: 'Display only, no currency. Built at 0: the badge names are placeholders the owner has not seen.',
+  },
+  {
+    id: 'rewards.cardFrame', label: 'Rewards: the Creator Card frame steps up with real progress (1) / one frame (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_CARD_FRAME',
+    hint: 'Training weeks, measured gains and mastery move the frame, never anything bought. Waits on the owner answer to world spec 12.',
+  },
+  {
+    id: 'rewards.lcCloset', label: 'Rewards: a closet shelf of looks bought with Lab Credits (1) / no shelf (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_LC_CLOSET',
+    hint: 'rw3. Four placeholder looks priced 150 to 500 Lab Credits. Never sold for coins or money. One charge per look per account. Server switch.',
+  },
+  {
+    id: 'rewards.lift', label: 'Rewards: the Lifted board, your own counts of friends, squad days and client weeks (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT',
+    hint: 'Counts only, never paid. Friends count for verified adults only. Nothing of a teen is ever in a public read.',
+  },
+  {
+    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT_PUBLIC_COACH',
+    hint: 'rw6. Waits on the owner privacy sentence. Verified adult clients only, a count only.',
+  },
+  {
+    id: 'rewards.shipSlot', label: 'Rewards: the story save keeps the ship hull, engine and wings tiers (1) / not written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
+    hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
+  },
+  // ── lane/fight-perf (owner 2026-12-17: the bars and the supers in every fight, and every fight inside its phone row). Group "Combat ·
+  // phone". Phone tier only; 0 = exactly as before. Constants in lib/babylon/combat/fightPhone.ts; measured per mode in docs/FEEL-PANEL.md
+  // "fight-perf". No feel number (damage, timing, speed, hit-stop, camera distance) moves with any of them. ───────────────────────────────
+  {
+    id: 'perf.fightPhoneFx', label: 'Fights on a phone: particles held to each fight row (Showdown 20, Duel 30, Mixed Combat none)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FX',
+    hint: 'Phone only. The petals and the chi aura motes are pinned to a few and a later hit trims the one before (the Karate VS rule). Mixed Combat on a phone draws no particle at all: its hits keep the hit-stop, the shake, the ground ring, the sound and the HUD. 0 = as before.',
+  },
+  {
+    id: 'perf.fightPhoneSet', label: 'Fights on a phone: the cage drawn as three merged meshes, and blinking fighter bits kept out of the cached shadow bake', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_SET',
+    hint: 'Phone only. Same geometry, maps and colours; the cage panels, its rails, posts and bands, and its pads each become one mesh. 0 = as before.',
+  },
+  {
+    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_BODIES',
+    hint: 'Phone only. The agents keep their size, speed, health, moves and count; only the file each one loads changes (the LOD set every rival already has). 0 = as before.',
+  },
+  {
+    id: 'perf.fightPhonePlain', label: 'Fights on a phone: the horde agents and the onlookers wear no dealt accessories (sleeves, chains, bands)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_PLAIN',
+    hint: 'Phone only, and a look cut: the Karate horde agents and the onlookers round Mixed Combat and the horde keep their bodies, kit colours and fits but not the extra sleeves, chains and bands, each its own mesh and draw. The two fighters keep theirs. 0 = as before.',
+  },
+  {
+    id: 'perf.hordePhoneCrowd', label: 'Karate horde on a phone: no onlookers round the ring (a phone stood 4)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_CROWD',
+    hint: 'Phone only, and a look cut: the four watching bodies at the ring edge are not built, each a full animated body. The fight itself is the same. 0 = as before.',
+  },
+  {
+    id: 'perf.fightPhoneFar', label: 'Fights on a phone: no far scenery past 25 m of the mat (the dojo back wall line and its trees) and no apron stones', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FAR',
+    hint: 'Phone only, and a look cut: a scenery piece whose every copy stands past 25 m of the mat is not drawn, nor the two stones at the mat corners. The dojo pavilion, the pines, the columns and the banners stay. Not in the Duel. 0 = as before.',
+  },  {
+    id: 'perf.hordePhoneSet', label: 'Karate horde on a phone: take the fights set cuts too (batched lamps, plain accessories, no far scenery)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_SET',
+    hint: 'Phone only. The duels ship the set cuts; the horde stays as it was until the owner picks, since even with every looks-only cut it stands over its draw limit. 0 = the horde as before.',
+  },
+  {
+    id: 'perf.hordeBakedBody', label: 'Karate horde on a phone: each agent and onlooker drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, size, speed, health, moves and count; a part keeps its own colour, read from its map at each vertex, so a print or a face is softer close up. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.hordeFullNear', label: 'Karate horde on a phone: with the one-mesh bodies on, how many of the nearest agents keep their full body', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_FULL_NEAR',
+    hint: 'Phone only. Each full body costs about 14 more draws than a one-mesh body. 0 = none.',
+  },
+  {
+    id: 'perf.fightPhoneOneFx', label: 'Fights on a phone: the chi auras and shockwave rings drawn as one mesh, the floor cracks as one', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_ONE_FX',
+    hint: 'Phone only. The same look in fewer draws. 0 = each its own mesh. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneFold', label: 'Fights on a phone: the venue structures that share one surface drawn as one mesh', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FOLD',
+    hint: 'Phone only. The flat scenery and the twin lamps too. The same look in fewer draws, but for the faint floor glow (6 percent of a colour), which a join averages. 0 = one mesh a colour. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneTight', label: 'Karate VS, Showdown and the horde on a phone: smoke, chunks, afterimages and glitches only take particle room that a blow leaves', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_TIGHT',
+    hint: 'Phone only. The blow keeps its star, ring and two streaks; the horde chi aura carries 5 motes, not 40; in Showdown a new blow puts out the last star and ring. 0 = each extra keeps two particles whatever is in the air.',
+  },
+  {
+    id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: at most 10 speed streaks, 5 grind sparks and 9 hit sparks alive (1) / 300, 140 and every spark (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts ADVENTURE_PHONE_STREAKS',
+    hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
+  },
+  {
+    id: 'perf.brBakedBody', label: 'Adventure battle royale on a phone: each rival drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, rivals out of view not drawn, 480 particles at most', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
+    hint: 'Phone only. The island and everyone in view look the same. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
+  },
+
+
+  // ── lane/rewards-c (owner 2026-12-17, the same calls): bundle L2 (R4, R5, R30). Constants in lib/rewards/switches.ts. Both also need the
+  // server env TRAINING_DAYS_ENABLED: without it the route answers 404 and nothing happens. ──
+  {
+    id: 'rewards.trainDayPartner', label: 'Rewards: a training day gives your partner 4 training XP and 1 bond inside the 7 and 2 a day (1) / care only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_PARTNER',
+    hint: 'Plan R4 and R30 (sanctuary.trainDayOn). On a Sanctuary visit, today and the 2 days before. Leans by the kind trained. A trained with you heart plays. A teen phone-only FEL program counts on the phone, never sent. Read once per visit.',
+  },
+  {
+    id: 'rewards.trainDayCharge', label: 'Rewards: the first Open Run session on a training day starts with a special charged and 60 training XP (1) / no charge (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_CHARGE',
+    hint: 'Plan R5 (story.trainDayCharge). Once a Pacific day, inside the Mirror session caps of 3 specials and 300 XP. Story only, never competitive. Read on the story load.',
+  },
+  // ── lane/models-p (owner 2026-12-17, the models pass: docs/MODELS-PASS-AUDIT.md phase 6, the people on phones). In the Art · models
+  // group with the pass's other lanes: fel-quality-phase1.test pins its own rows last in Hoops · phone budget and Art · players. ──
+  {
+    id: 'perf.autoLodRows', label: 'Bodies on a phone: the lighter LOD files in the modes measured to hold (1) / only where perf.autoLod says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/core/autoLod.ts AUTO_LOD_ROWS_ON',
+    hint: 'The phone tier only. 1 = the LOD rule of perf.autoLod (you wear LOD1, every other body LOD2, a far body LOD3) runs in the modes listed in AUTO_LOD_ROWS, each one added only after its own phone row was measured upright and sideways with the LOD files on: draws and active meshes held or dropped, texture memory dropped. Every other mode loads as before. perf.autoLod at 1 still turns it on everywhere. 0 = only perf.autoLod decides, as before.',
+  },
+  {
+    id: 'art.sharedSkinGuard', label: 'Bodies: a part moved to CPU skinning keeps its own copy of the shape (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/core/sharedSkinGuard.ts SHARED_SKIN_GUARD',
+    hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
+  },
+  {
+    id: 'art.hairFollow', label: 'Hair: moves with the head and the skin under it (1) / rides the neck, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creator/hair/headSkin.ts HAIR_FOLLOW',
+    hint: 'The code-built hair and beards on both kit bodies, every tier. The hair was fixed to the neck and not to the head (its height band ran upside down), so when a player turned, nodded or looked up the hair stayed behind and the skull came out of it: the bald patch at the back of the head. 1 = each strand is bound the way the skin under it is, and by height away from the skin; a beard follows the jaw. Same style, colour and shape, no extra draw or mesh. 0 = as before. Applies to the next spawned body, or the next look change.',
+  },
+  {
+    id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
+    hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then, in the modes listed in CROWD_PHONE_CAST_ROWS, each one added only after its own phone row was measured upright and sideways. The fight modes and the Coast towns are not listed yet and stay as before. 0 = as before everywhere.',
+  },
+  // ── football-perf (lane/football-perf, 2026-12-23): football back inside its phone row ──
+  {
+    id: 'perf.footballPhoneSet', label: 'Football on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneSet.ts FOOTBALL_PHONE_SET',
+    hint: 'Football only, the phone tier. The stadium, the kit models, the walls, ramps and benches are baked into a few meshes with one draw a look, and the read marks no longer re-bake the shadow map. The same pieces and the same picture; desktop is untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.footballPhoneFx', label: 'Football on a phone: moths, tackle dust and turf held to the 12 live of its row (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
+    hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
+  },
+  // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
+  {
+    id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
+    hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
+  },
+  // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
+  {
+    id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, derby, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look. In those and golf and volleyball the sky dome hidden behind the venue sky is not drawn, and the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+  },
+  {
+    id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts GOLF_PHONE_FX',
+    hint: 'A small look cut, phones only: about 8 faint dots round the ball in flight and the sparks through a ring go. The drawn shot line stays. 0 = as before.',
+  },
+  {
+    id: 'perf.fieldPhoneFx', label: 'Tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts FIELD_PHONE_FX',
+    hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
+  },
+  // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
+  {
+    id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
+    source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
+    hint: 'After a play nobody touched, if still nobody touches anything, the front walks up in front of the runner before the ball comes out and stops him at the line. He still jogs by himself, and one steer, push or button sends the front back to its usual places, so nothing changes for somebody playing. 0 = a player who touches nothing scores on every drive.',
+  },
+  // ── play-fixes (lane/play-fixes, 2026-12-23): skateboarding, Velocity Kart and the carnival over a whole game on a phone ──
+  {
+    id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneSet.ts PLAY_PHONE_SET',
+    hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
+  },
+  {
+    // lane/phone-cloth (2026-12-28)
+    id: 'perf.courtPhoneSet', label: 'Picked courts on a phone: the trees, bulbs and towers drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/nexus/courtPhoneSet.ts COURT_PHONE_SET',
+    hint: 'The phone tier only, in every basketball mode on Blossom Park, Canopy Court and Night Rooftop. The same pieces, colours, shadows and fades with one draw a colour instead of one a ball of blossom. Venice, Orbit and computers are untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
+    hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
+  },
+  // ── play-fixes-b (lane/play-fixes-b, 2026-12-24): the soccer keeper saves what crosses his hands ──
+  {
+    id: 'soccer.keeperFullPath', label: 'Soccer: the keeper off his line saves along the whole path of the ball (1) / only where it ends each frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Soccer',
+    source: 'lib/babylon/modes/precisionModes.ts KEEPER_FULL_PATH',
+    hint: 'The breakaway. At 0 most shots he reads and gets to go through him, because the save is asked once a frame. At 1 it is asked at every step of the flight. His reach, speed, reads and timing are the same, so scoring is harder. Goals off random seeded shots 47 to 39 in 100; a player who puts it where he is not scores as before. 0 = as before.',
+  },
+  {
+    id: 'art.tintedPlacesOwn', label: 'Scenery placed both plain and tinted stands where it was put (1) / the tinted copies are drawn at the plain ones places (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/visual/VenueProps.ts TINTED_PLACES_OWN',
+    hint: 'Aero Aces canyon, glacier and volcano: 390 rocks and pines along the edges of the course that were never drawn, let into the slopes they stand on. Also a Nexus Studio place that tints a kit model its venue already has. Read when the mode loads. 0 = as before.',
+  },
+  {
+    id: 'art.scenerySeat', label: 'Aero Aces scenery stands on ground it could stand on (1) / wherever it was put, walls too (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/racing/aeroScenery.ts SCENERY_SEAT',
+    hint: 'Every rock, tree, lamp and gate pylon on the five courses. A piece on ground too steep for it slides to the nearest gentle ground (the foot of the wall, a ledge, the rim), rocks lie to their slope, trees stand upright, and all are let in to their base. The same for every player. Read when the course loads. 0 = as before.',
+  },
+  {
+    id: 'art.dressPlacesOwn', label: 'The Adventure: each world draws its own grass, rocks and trees (1) / a model two worlds use is drawn at one of them only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/adventure/world/dress.ts DRESS_PLACES_OWN',
+    hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
+  },
+  // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
+  {
+    id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
+    hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
+  },
+  // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
+  {
+    id: 'look.oneLook', label: 'One look: off (0) / the eleven modes it is proven on (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
+    hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
+  },
+  // ── court hours and beds (owner 2026-12-25): each picked hoops court lit by its own hour, with its own sound under the crowd ──
+  {
+    id: 'court.ownLight', label: 'Each picked court lit by its own hour (1) / the golden hour on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/scene/courtHours.ts COURT_OWN_LIGHT',
+    hint: '1v1, 3v3 and 3-Point on Blossom Park, Orbit, the Canopy Court and the Night Rooftop: the sun, the sky fill, the grade, the rim light on the players and what the end of a game does belong to the place (the rooftop is a floodlit night that deepens, Orbit does not change). Venice keeps its sunset. Numbers on lights that are already there: no draw, mesh or texture is added. Tuned on frozen frames until no readability number fell more than 2 % against the golden hour; nobody has judged it by eye. Set it before a game loads. 0 = as before.',
+  },
+  {
+    id: 'court.ownSound', label: 'Each court has its own sound under the crowd (1) / the crowd alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND',
+    hint: '1v1 and 3v3: waves and gulls at Venice, birds and leaves at Blossom Park and the Canopy Court, a low hum in Orbit, wind and the low rumble of the city on the Night Rooftop. Made on the device, no recordings. It plays through the SFX level, ducks under every voice and is silent when the crowd bed is. Set it before a game loads. 0 = as before.',
+  },
+  {
+    id: 'court.ownSoundLevel', label: 'The sound of each court: how loud (× the table)', def: 1, min: 0, max: 1.5, step: 0.05, unit: '×', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND_LEVEL',
+    hint: 'Multiplies every layer of the sound of the court (wind, waves, birds, gulls, hum). 1 = the first values, which nobody has listened to yet. 0 = silent. Read when a game loads.',
+  },
+  // ── court-look (owner 2026-12-26: "Should each basketball court get its own floor color, and should Night Rooftop get darker?" -> "Yes to both") ──
+  {
+    id: 'court.ownFloor', label: 'Each picked court has its own floor colours (1) / one blue floor on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    source: 'lib/babylon/nexus/courtPaint.ts COURT_OWN_FLOOR',
+    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Blossom Park also gives the ring of the player a dark edge. Venice keeps its blue. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
+  },
+  {
+    id: 'court.rooftopNight', label: 'Night Rooftop: a real night under its own lamps (1) / the lilac evening it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    source: 'lib/babylon/nexus/rooftopNight.ts ROOFTOP_NIGHT',
+    hint: 'The sky, the roof and the walls go dark; the light on the players and the ball keeps its strength. Four lamp heads stand behind the hoop and their light lies in a pool on the court. The rooftop also takes its own dark floor, whatever court.ownFloor says. In the Dunk it replaces the beach light the rooftop had there. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
+  },
+  // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
+  {
+    id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/knobs.ts FIVE_ON',
+    hint: 'Ships 0. Slice 1 built the full-court rules, the five roles, ten seats and a headless ten-AI game (docs/FIVE-ON-FIVE-PLAN.md); there is no playable mode yet, so 1 changes nothing today. Ten humans online also needs the game server updated and switched on, which is the owner\u2019s to do.',
+  },
+  // ── five-on-five, the AI's three (owner, decision card 2026-12-26): "an open three by a pro-level AI goes in about 40%" ──
+  {
+    id: 'hoops.fiveThreeProPct', label: '5-on-5: an open three by a PRO-level AI goes in this often', def: 0.4, min: 0.2, max: 0.6, step: 0.01, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/threes.ts FIVE_THREE_PRO_OPEN',
+    hint: 'A first value for the owner to feel (0.4 = 40%). Only 5-on-5 reads it, and 5-on-5 has no playable mode yet, so today it moves the headless ten-AI game only (scripts/probes/five/five-sim.mts). A contested three goes in less, by the shared shot model\u2019s own falloff. ROOKIE (30%) and ELITE (45%) are fixed beside it and are assumptions. Twos, and 1v1 / 3v3, are untouched.',
+  },
+  // ── the clothes-and-Closet pass (owner decision card 2026-12-26: whole outfits; docs/OUTFITS.md) ──
+  {
+    id: 'closet.outfits', label: 'Closet: whole outfits by style family (1) / item lists only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_OUTFITS',
+    hint: 'The Wearables tab opens with outfit cards (pro athletic, adventurer, fighter, streetwear), each a whole set with its own colours and trim. The four first sets are built in code and stand in for tailored art (docs/OUTFITS.md). The item lists stay underneath. 0 = the item lists only.',
+  },
+  {
+    id: 'closet.wearEarned', label: 'Closet: looks you earned are listed so you can wear them (1) / store items only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_WEAR_EARNED',
+    hint: 'A season, chapter, Training Kit, friends or Lab Credits look you own shows beside the store items of its slot with a Wear button. Earned looks are never priced. A look whose name draws nothing yet (a trail, an aura) is listed as "not wearable yet". 0 = store items only: an earned look could be owned and never put on.',
+  },
+  {
+    id: 'closet.stageV2', label: 'Closet stage: soft shadow under the feet and the fabric light (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_STAGE_V2',
+    hint: 'A soft dark patch under the feet on the plinth (one more draw), a warmer and lower key light, a neutral fill and a softer cyan back light, so cloth shows its colour and form. Read when the Closet opens. 0 = the stage as before.',
+  },
+  {
+    id: 'closet.outfitSwing', label: 'Outfits: coat tails and sashes swing on their own chains (1) / left off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_OUTFIT_SWING',
+    hint: 'An outfit that has swinging pieces (the coat set\'s tails, the wrap set\'s sash ends) puts them on when you wear it. Each is a bendable piece on its own short chain; the 22-bone body is not changed. Applies the next time you put the outfit on. 0 = those pieces are left off.',
+  },
+  {
+    id: 'closet.tailored', label: 'Outfits: draw the tailored file where an outfit has one (1) / the code-built stand-in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_TAILORED',
+    hint: 'An outfit with a tailored file (cut in Blender by scripts/avatar/outfits, docs/OUTFITS.md) is drawn from that file: real thickness, collar, belts, boots, baked cloth maps. The code-built pieces show until the file has loaded and if it does not load. Only an outfit asks for it, and outfits are behind closet.outfits. 0 = the code-built stand-in.',
+  },
+  // ── the exercise library against the anatomy bar, slice 1 (owner decision card 2026-12-26; docs/LIBRARY-VS-BAR.md) ──
+  {
+    id: 'library.musclesLit', label: 'Exercise demo: the working muscles lit on your athlete while it moves (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
+    source: 'lib/library/musclesLit.ts LIBRARY_MUSCLES_LIT',
+    hint: 'On the Demo tab the main muscles of the exercise are lit strongly and the others softly, on the skin and on the clothes over them, with a Muscles switch and a legend that names each one. One colour (crimson), no extra draw and no texture. Zones are areas of the body, not muscle shapes. Read when an exercise opens. 0 = the demo as before: nothing is loaded or drawn for it.',
+  },
+  // ── the foot planter and a body on the floor (owner 2026-12-26: "Yes make both fixes.."; docs/LIBRARY-VS-BAR.md class D) ──
+  {
+    id: 'anim.plantDownOff', label: 'Foot plant: a kneeling or lying leg is not planted, exercise library only (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · floor',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON',
+    hint: 'With 1, on the exercise library stage a leg whose knee is on the floor holds no foot plant, so floor flows are not dragged. Game modes are not touched either way.',
+  },
+  {
+    id: 'ui.closetBuilderTabs', label: 'Closet builder: ten builder tabs (1) / today’s Closet tabs (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/ui/closetBuilderTabs.ts CLOSET_BUILDER_TABS',
+    hint: '1 = the Closet builder shows Body, Hairstyle, Eyebrow, Ear, Eyes, Pupils, Nose, Mouth & Jaw, Features and Voice, with Parts, Paint, Clothing, Wearables and Card Skins still reachable. 0 = today’s Closet, unchanged.',
+  },
+  {
+    id: 'ui.closetFaceMorphs', label: 'Closet builder: face presets on the 3D body and the coach hairstyle (1) / today’s face and hair (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/faceMorphSwitch.ts CLOSET_FACE_MORPHS',
+    hint: '1 = the nose, mouth, brow and eye-shape presets change the 3D builder body, and the builder offers the coach hairstyle. The kit bodies load copies that carry the coach body\'s face morphs. 0 = today’s builder bodies and hair, unchanged.',
+  },
+  {
+    id: 'ui.heightSilhouette', label: 'Body height and athletic silhouette (1) / today’s body size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/heightSilhouetteSwitch.ts HEIGHT_SILHOUETTE',
+    hint: '1 = the coach body stands at 1.91 m in the Closet preview and casual modes, the builder stands at the height the Height control chooses, in metres, and the builder bodies take athletic shoulder, arm and leg proportions. Ranked and standard-frame modes stay at 1.0. 0 = today’s bodies, unchanged.',
+  },
+  {
+    id: 'ui.clothingFabric', label: 'Fabric on the kit and coach garments (1) / today’s garments (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/clothingFabricSwitch.ts CLOTHING_FABRIC',
+    hint: '1 = the builder kit tops and shorts, the kit garment sets, the baseball and football tops, and the coach garments load copies with fabric weave, seams and folds. 0 = today’s garments, unchanged.',
+  },
+  {
+    id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/stylizedShadingSwitch.ts STYLIZED_SHADING',
+    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. 0 = today’s shading, unchanged.',
+  },
+  {
+    id: 'ui.cleanRigging', label: 'Clean ball-in-hand, grounded feet and steady joints (1) / today’s rigging (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/cleanRiggingSwitch.ts CLEAN_RIGGING',
+    hint: '1 = keeps the left hand cleanly on the basketball without clipping through it, keeps feet at or above the floor on standing, running and jump clips, and keeps shoulders, elbows, hips and knees holding clean shape in motion. 0 = today’s rigging, unchanged.',
+  },
+  {
+    id: 'ui.anatomicalSculpt', label: 'Defined athletic muscle and body detail (1) / today’s bodies (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/anatomicalSculptSwitch.ts ANATOMICAL_SCULPT',
+    hint: '1 = loads sculpted athlete, coach and crowd bodies with baked muscle, tendon and collar detail for crisp lighting at close-up and court distance. 0 = today’s bodies, unchanged.',
+  },
+  {
+    id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
+    hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
+  },
+  {
+    id: 'combat.bars', group: 'Combat · bars and supers', label: 'Clear combat bars and nearby foe bars (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_BARS_ON',
+    hint: '1 = adds a thin stamina bar under Heart, relabels Magic, shows untouched foes within 20 m up to 12 bars, and turns the locked target readout into a bar. 0 = today’s HUD, unchanged.',
+  },
+  {
+    id: 'combat.react', group: 'Combat · bars and supers', label: 'Per-hit sparks, stagger rings and knockdown reactions (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_REACT_ON',
+    hint: '1 = distinct light, heavy, launch and guard-break geometric sparks and rings plus live stagger and knockdown cues. 0 = today’s hit sparks, unchanged.',
+  },
+  {
+    id: 'combat.lockHud', group: 'Combat · bars and supers', label: 'Lock-on distance, combo counter and perfect-block chime (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_LOCK_HUD_ON',
+    hint: '1 = adds lock bracket ticks, distance readout, combo hit counter, capped hit popups and a perfect-block chime. 0 = today’s lock ring, unchanged.',
+  },
+  {
+    id: 'combat.energy', group: 'Combat · bars and supers', label: 'Drive meter and Guard plus Heavy tier moves (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_ENERGY_ON',
+    hint: '1 = enables the 3-segment Drive meter and Guard plus Heavy Special, Finisher and Ultimate tiers when Clear combat bars is on. 0 = today’s supers, unchanged.',
+  },
+  {
+    id: 'combat.cutins', group: 'Combat · bars and supers', label: 'Tier move camera push-in fallback (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_CUTINS_ON',
+    hint: '1 = frames Special, Finisher and Ultimate hits with a short in-engine camera push-in when Drive is on; steady banner in reduced motion. 0 = no push-in.',
+  },
+  {
+    id: 'combat.koBurst', group: 'Combat · bars and supers', label: 'Light-burst KO dissolve and stagger aura pop (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
+    hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
+  },
+  // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
+  {
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, the old PRQ (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
+    source: 'lib/prq-real/shipped.ts PRQ_REAL_ON',
+    hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
+  },
+  {
+    id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
+    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+  },
+  {
+    id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',
+    min: 0, max: 20, step: 1, def: 10, unit: 'pts',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_POINTS',
+    hint: 'Needs the switch above at 1. 75 and under add nothing, 99 adds all of it. 10 points is a quarter of the way from 50 to 90, so a quarter of each band.',
+  },
+  {
+    id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts HAND_CHANGE_SMOOTH_ON',
+    hint: '1 = ball crosses first with old arm following and new arm meeting, arm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.contactReactVariedOn', label: 'Varied direction contact reactions (1) / single clip (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts CONTACT_REACT_VARIED_ON',
+    hint: '1 = front, left and right upper-body additive contact reactions with forearm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.swatLiveBoardOn', label: 'Swats go straight to live rebound (1) / 900 ms pause (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SWAT_LIVE_BOARD_ON',
+    hint: '1 = swats in 1v1 and 3v3 start the live rebound immediately on the swat frame. 0 = unchanged 900 ms delay.',
+  },
+  {
+    id: 'hoops.threePtSkillShotOn', label: 'Three-point contest skill shot rule (1) / rim draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts THREE_PT_SKILL_SHOT_ON',
+    hint: '1 = inside the green makes and outside misses with no dice draw in the three-point contest. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.rimNetFeelOn', label: 'Distinct rim, backboard and net response (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts RIM_NET_FEEL_ON',
+    hint: '1 = distinct swish, rim-in, rim-out and glass visual and audio responses. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SHOT_BODY_FEEL_ON',
+    hint: '1 = aligns ball release with clip release frame and limits planted-foot slide in 1v1 and 3v3. 0 = unchanged.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5KeyLight', label: 'Phase 5 key light per time of day (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5KeyLight.ts P5_KEY_LIGHT',
+    hint: 'One clear key light direction per time of day on uncovered modes. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5ContactGround', label: 'Phase 5 grounded contact shadows (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/visual/phase5ContactGround.ts P5_CONTACT_GROUND',
+    hint: 'Contact grounding discs under props, NPCs and ungrounded bodies. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5SkyHaze', label: 'Phase 5 cohesive skies and distance haze (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5SkyHaze.ts P5_SKY_HAZE',
+    hint: 'Procedural dojo sky band, distance haze and procedural palms on allowed modes. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5CourtSurfaces', label: 'Phase 5 court and floor surfaces (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/visual/phase5CourtSurfaces.ts P5_COURT_SURFACES',
+    hint: 'Dojo planks and plaster, world surface roughness and seeded graffiti. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5NightArena', label: 'Phase 5 night arena lighting (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5NightArena.ts P5_NIGHT_ARENA',
+    hint: 'Floodlight floor pools, soft floor sheen and cyan backboard edge at night. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'venue.p5LivingArena', label: 'Phase 5 living arenas (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue',
+    source: 'lib/babylon/visual/phase5LivingArena.ts P5_LIVING_ARENA',
+    hint: 'Benches, chain-link fences, plain signage and non-blocking crowd seats on non-Venice arenas. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'city.p5CrossroadsDress', label: 'Phase 5 Crossroads Court dressing (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City',
+    source: 'lib/adventure/city/phase5CrossroadsDress.ts P5_CROSSROADS_DRESS',
+    hint: 'Facade atlas, lit windows, street kit, tapered lamps and square dressing in Crossroads Court. 0 = today.',
+  },
+  // ── FEL Quality Phase 6 Audio (#31–#36, all default OFF = 0) ──
+  {
+    id: 'audio.p6PlantWeight', label: 'Phase 6 audio: plant and takeoff footstep weight on wood and asphalt (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/plantWeightSfx.ts P6_PLANT_WEIGHT',
+    hint: 'Procedural wood and asphalt footstep weight with 4 anti-repeat variations, grade modifiers, and 90 ms cooldown. Non-dunk, non-Karate-Endless modes only. 0 = off.',
+  },
+  {
+    id: 'audio.p6CutSqueaks', label: 'Phase 6 audio: sneaker squeaks tied to cuts, stops, and pivots (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/cutSqueakSfx.ts P6_CUT_SQUEAKS',
+    hint: 'Strict zero-squeak deadzone while standing or walking; fires dual-formant squeak only on lateral cuts, hard stops, and pivots with 280 ms cooldown. 0 = off.',
+  },
+  {
+    id: 'audio.p6RimNetSfx', label: 'Phase 6 audio: distinct swish, rim-in, rim-out, and backboard sounds (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/rimNetSfx.ts P6_RIM_NET_SFX',
+    hint: 'Maps each hoop touch to one of four procedural signatures (swish, rim-in, rim-out, backboard) with bounce damping and 45 ms dedup. 0 = off.',
+  },
+  {
+    id: 'audio.p6CombatLayers', label: 'Phase 6 audio: layered combat impacts and telegraph release cue (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/combatImpactSfx.ts P6_COMBAT_LAYERS',
+    hint: 'Five clean-combat procedural impact stacks (light, heavy, launch, parry, guard break) synced to hit-stop plus stereo telegraph cue. 0 = off.',
+  },
+  {
+    id: 'audio.p6CrowdMusicDyn', label: 'Phase 6 audio: smooth crowd swell and hysteresis dynamic music (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/crowdMusicDyn.ts P6_CROWD_MUSIC_DYN',
+    hint: 'Replaces stepped crowd bed jumps with smooth setTargetAtTime ramps and calm/intense music state machine with hysteresis. 0 = off.',
+  },
+  {
+    id: 'audio.p6MixPhoneOrder', label: 'Phase 6 audio: mix hierarchy, phone translation, and quiet UI bus (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/mixPhoneOrder.ts P6_MIX_PHONE_ORDER',
+    hint: 'Enforces voice over sfx over music/crowd over quiet UI bus, -1.2 dB brickwall limiter ceiling, and 3 to 6 dB impact ducking. 0 = off.',
+  },
+  // ── FEL Quality Phase 7 UI/UX (#37–#42, all default OFF = 0) ──
+  {
+    id: 'ui.p7PurpleGlass', label: 'Phase 7 UI: purple frosted glass menus, shelf, profile, and coach dashboard (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_PURPLE_GLASS',
+    hint: 'Applies smoked dark glass panels and purple accent to menus, shelf, profile, and coach dashboard only. In-arena HUD stays cyan and gold. 0 = off.',
+  },
+  {
+    id: 'ui.p7ReadableFloor', label: 'Phase 7 UI: readable text and tap target floor on splash, Arena, Studio, and Mirror (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_READABLE_FLOOR',
+    hint: 'Enforces 14 px body, 12 px label, 4.5:1 contrast, and 24 px tap target floor on non-dunk splash, Arena, Studio, and Mirror. 0 = off.',
+  },
+  {
+    id: 'ui.p7First60Onboarding', label: 'Phase 7 UI: signed-out free game shelf and Season Pass below games (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_FIRST60_ONBOARDING',
+    hint: 'Opens a free Guest Play Shelf on signed-out /play, links 404 recovery to free games, and places Season Pass below games. 0 = off.',
+  },
+  {
+    id: 'ui.p7PlainWords', label: 'Phase 7 UI: plain everyday words for duels, Lab Credits, and game families (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_PLAIN_WORDS',
+    hint: 'Replaces stake, pot, forfeit, and bare LC with entry, prize, no-show win, Lab Credits, and plain family descriptions. 0 = off.',
+  },
+  // quality pass 9 rows (keep this line)
+  // quality pass 9 (plan Phase 2, Characters and the avatar builder: the builder tabs, heights and rig fixes). All three 0: nobody has seen this build; 0 is the app as before.
+  {
+    id: 'chars.builderTabs', label: 'Studio: one tool row on every tab with Undo, Redo and Reset this tab, plain words, height in words (1) / the Studio as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/creator/look/studio/tabGuide.ts CHARS_BUILDER_TABS',
+    hint: 'A reset is one undo step. Face options with no 3D shape yet move under one heading that says so. Unseen: check it on a phone.',
+  },
+  {
+    id: 'chars.heightOneSource', label: 'Height: the hoops playing height replaces the Closet height on the drawn body (1) / they multiply, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/babylon/core/drawnHeight.ts CHARS_HEIGHT_ONE_SOURCE',
+    hint: 'Venice only so far. At 0 a 104 percent Closet body at the tallest playing height is drawn at 108 percent. Drawing only: reach is not read there.',
+  },
+  {
+    id: 'chars.rigSafeFit', label: 'Rig: no unmeasured headband on a body whose head joint is misplaced (1) / the reference hoop shows meanwhile, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/babylon/core/rigSanity.ts CHARS_RIG_SAFE_FIT',
+    hint: 'Ten of the 24 rivals have the head joint at or under the neck joint. The joints need Blender; this only hides a band until it is measured.',
+  },
+  // quality pass 21 rows (keep this line)
+  // quality pass 21 (audit Phase 14: live tournaments and spectator arenas). Both switches ship 0: nothing was seen or played; 0 is the app as before. Neither opens a way to reach another person, and nothing is paid, won or staked.
+  {
+    id: 'tourney.solo', label: 'Tournaments: the solo tournament card on Train, the draw, and the end card counting a bracket game (1) / no tournaments (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Tournaments · quality pass 21',
+    source: 'lib/tournaments/switches.ts TOURNEY_SOLO',
+    hint: 'Audit Phase 14. One player against city roster characters: knockout, everyone plays everyone, or a ladder day. Each game is the real mode on its real route and its result is read from the end card. Kept in this browser only. The name in the draw does not change who the mode fields: a stand-in. Unseen.',
+  },
+  {
+    id: 'tourney.reputation', label: 'Tournaments: a tournament won counts once at its venue through Reputation (1) / a title is words only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Tournaments · quality pass 21',
+    source: 'lib/tournaments/switches.ts TOURNEY_REPUTATION',
+    hint: 'Needs tourney.solo, and counts nothing unless rep.reputation is on. Uses the existing World Event entry with its daily caps, once per tournament. No currency, no prize. Unseen.',
+  },
+  // quality pass 24 rows (keep this line)
+  // quality pass 24 (audit Phase 15 second pass: Chapter 3 scaffold, side stories). Both ship 0: nobody has seen or played either, and neither holds owner-approved words. 0 = the story as before.
+  {
+    id: 'story.ch3', label: 'Story: the Chapter 3 draft scaffold after Chapter 2 (1) / the story ends where it did (0). Needs story.ch2 on', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    source: 'lib/babylon/adventure/story/ch3.ts STORY_CH3',
+    hint: 'Pass 24. A draft outline of ten beats, not an approved chapter: every spoken line is an open slot that shows as a pause, and it plays in the hub and Stormside as stand-ins because the home continent is not built. For review only. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    source: 'lib/babylon/adventure/story/sideStories.ts ADV_STORY_SIDE_STORIES',
+    hint: 'Pass 24. Short optional arcs for a mentor or a rival, picked up by standing on the south landing of the hub in free roam. The two that exist are drafts with open slots for the owner. The rival one also needs story.ch2 on and Chapter 2 finished. Ships off. Nobody has played it.',
+  },
+  // quality pass 25 rows (keep this line)
+  {
+    id: 'coast.ground', label: 'Coast: the named places, walk lines and anchors are handed to stories, events and roaming that ask (1) / nobody gets any, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    source: 'lib/adventure/coast/coastGround.ts COAST_GROUND',
+    hint: 'Data only: draws nothing and moves nothing. Nothing asks for the anchors yet, so on its own this changes no screen. See docs/COAST-AND-ISLANDS.md.',
+  },
+  {
+    id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
+    hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
+  },
+  // quality pass 26 rows (keep this line)
+  // quality pass 26 (audit Phase 15, last pass: the other worlds and planets). Ships 0: the proving world is a stand-in made of boxes that nobody has seen. 0 = the story map and the hub as before.
+  {
+    id: 'worlds.proving', label: 'Worlds: the proving world, a stand-in made of plain boxes, joins the Open Run map with a gate in the hub (1) / the map and the hub as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Worlds · quality pass 26',
+    source: 'lib/babylon/adventure/worlds/switches.ts WORLDS_PROVING',
+    hint: 'Read when Open Run loads, so change it and reload. It is a test fixture and not a place: no art, no story, no foes. Not measured on a phone, and the story row has almost no room. Unseen.',
+  },
+  // quality pass 27 rows (keep this line)
+  // quality pass 27 (audit Phase 16: a WebGPU route). Every switch 0: nothing was run on a GPU; 0 is the engine made exactly as before.
+  {
+    id: 'gpu.webgpuRoute', label: 'Engine: an allowed mode on an allowed device tries WebGPU and falls back to WebGL (1) / WebGL as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE',
+    hint: 'Read when a game loads, so change it and reload. Only modes on the allow list (threepoint to start). A bad start keeps the tab on WebGL until it is closed. Unproven: no GPU was used to build it.',
+  },
+  {
+    id: 'gpu.webgpuPhones', label: 'Engine: the WebGPU route may run on a phone or tablet (1) / desktop only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE_PHONES',
+    hint: 'Only with the route on. A guess that phones should wait until one has been measured.',
+  },
+  {
+    id: 'gpu.webgpuBadge', label: 'Engine: a small corner label says which engine is live (1) / no label (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE_BADGE',
+    hint: 'Shown on this device only. It also says why the route stepped aside, when it did.',
+  },
+  {
+    id: 'gpu.probeTimeoutMs', label: 'Engine: how long the WebGPU adapter request may take before WebGL is used', def: 1500, min: 250, max: 10000, step: 250, unit: 'ms', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_PROBE_TIMEOUT_MS',
+    hint: 'Only with the route on. A guess: this wait is added to the load when the adapter is slow.',
+  },
+  {
+    id: 'gpu.initTimeoutMs', label: 'Engine: how long the WebGPU engine may take to start before WebGL is used', def: 6000, min: 1000, max: 30000, step: 500, unit: 'ms', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_INIT_TIMEOUT_MS',
+    hint: 'Only with the route on. A guess. The half-started engine is thrown away before WebGL starts.',
+  },
+  // quality pass 18 rows (keep this line)
+  // quality pass 18 (audit Phase 13, last third: roaming encounters and co-op challenges). Both switches 0: nobody has played this build; 0 is every world as before.
+  {
+    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_ENCOUNTERS',
+    hint: 'Pass 18. One group at a time, a warning before it comes, a leash so it lets you go, a day limit. The story sets it aside while a chapter runs. Needs a reload. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_CHALLENGES',
+    hint: 'Pass 18. Hold the ring, restore three groups, guide the cart, break the aura. The partner the game drives is the second player. Two people together is not built. Needs a reload. Ships off. Unplayed.',
+  },
+  {
+    id: 'advRoam.maxLive', label: 'Adventure roaming: the most roaming foes in the world at once', def: 5, min: 1, max: 8, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_MAX_LIVE',
+    hint: 'A phone never holds more than 3 whatever this says. The body budget of the scene still applies. A guess.',
+  },
+  {
+    id: 'advRoam.spawnMinM', label: 'Adventure roaming: a group never turns up nearer than this (m)', def: 40, min: 25, max: 80, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_SPAWN_MIN_M',
+    hint: 'It also has to be out of the camera view or behind something solid. A guess.',
+  },
+  {
+    id: 'advRoam.cooldownSec', label: 'Adventure roaming: the quiet after a group has been fought (s)', def: 120, min: 30, max: 600, step: 10, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_COOLDOWN_SEC',
+    hint: 'The zone it stood in rests twice as long. A guess.',
+  },
+  {
+    id: 'advRoam.groupsPerDay', label: 'Adventure roaming: the most groups in one day', def: 6, min: 1, max: 12, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_GROUPS_PER_DAY',
+    hint: 'The day limit on roaming fights and on what they pay. Counted on this device only. A guess.',
+  },
+  // quality pass 20 rows (keep this line)
+  // quality pass 20 (audit Phase 14: crews and the social layer). Every switch ships 0: nothing was seen; 0 is the app as before. None opens an invite, a join, a message or a network call.
+  {
+    id: 'crew.card', label: 'Crews: the crew card on a squad or team page, with the name, member count, home place and crew standing (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_CARD',
+    hint: 'Audit Phase 14. A crew is the squad or team seen as a crew: no new group, no new member, no new invite. The standing is your own step at the home place on this device, so rep.reputation must be on to show one. Read-only. Unseen.',
+  },
+  {
+    id: 'crew.identity', label: 'Crews: pick a crew colour, emblem and home place from fixed lists, kept on this device (1) / the group colour and a star (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_IDENTITY',
+    hint: 'Needs crew.card. Eight colours, twelve emblems and the city places: nothing is typed and nothing is uploaded. Kept in this browser only, so other members do not see the pick. Unseen.',
+  },
+  {
+    id: 'crew.rivalry', label: 'Crews: the crew rivals on the card, the city rivals at the home place first (1) / no rivals on the card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_RIVALRY',
+    hint: 'Needs crew.card, rep.reputation and rep.rivalries. A crew rival is a city roster character, never a real player or another crew. Two at most, each with a link to the real game. Unseen.',
+  },
+  // quality pass 23 rows (keep this line)
+  // quality pass 23 (audit Phase 15: Chapter 2, audited and finished). Ships 0: nobody has seen or played it; 0 is the story as before. It does not turn Chapter 2 on (that is story.ch2).
+  {
+    id: 'advStory.chapter2Polish', label: 'Story Chapter 2: the finish pass (1) / Chapter 2 as it was built (0). Needs story.ch2 on to show', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_CH2_POLISH',
+    hint: 'Pass 23. Stormside in the city relights beat by beat, the choice of beat 13 is answered, and the flight up cannot strand you. Five draft lines the owner has not read. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advStory.keepFused', label: 'Story Chapter 2: the party fuses again if the flight up to the gate runs out (1) / fused once, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_KEEP_FUSED',
+    hint: 'The finish pass has this too; here it is alone, with no new line. A fusion lasts 30 to 60 seconds, and a player who lingers in beat 2 is left 8 m under the gate until a reload. Fused again after 3 seconds on the ground.',
+  },
+  // quality pass 28 rows (keep this line)
+  // quality pass 28 (audit Phase 16: world audio). Every switch 0: nobody has heard this build; 0 is the city sounding as before, with no new audio node.
+  {
+    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_ON',
+    hint: 'Seven synthesised beds: open air, a far crowd, a market murmur, harbour water, night insects, a city hum, trees. Quieter in a room. A phone plays three at once. Unheard.',
+  },
+  {
+    id: 'audio.districtAmbienceVolume', label: 'City: the ambience level', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_VOLUME',
+    hint: 'Only with the district ambience on. At 1 the beds together are capped at the level of the ocean bed the hub already plays. A guess.',
+  },
+  {
+    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_ON',
+    hint: 'Reads the weather and never changes it. Heard only when city.weather or the Block Court makes rain. The older rain and thunder stand down while it is on. Thunder swells in over 1.2 s. Unheard.',
+  },
+  {
+    id: 'audio.weatherSoundVolume', label: 'City: the weather sound level', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_VOLUME',
+    hint: 'Only with the weather sound on. At 1 the rain is at the level the older weather beds were measured at. A guess for the gusts and the thunder.',
+  },
+  {
+    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_ON',
+    hint: 'Sets at courts, small places and some rooms. Plays only what the soundtrack already plays, by its own rules. Away from every set the music fades to nothing. Dips under a greeting line or an event prompt. Unheard.',
+  },
+  {
+    id: 'audio.cityRadioVolume', label: 'City: the radio level at a set', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_VOLUME',
+    hint: 'Only with the radio on. At 1 the song beside a set is as loud as it is everywhere today. A guess.',
+  },
+  // quality pass 11 rows (keep this line)
+  // quality pass 11 (audit Phase 11: the other districts dressed; interiors). Both 0: nobody has seen this build; 0 is the city and its rooms as before.
+  {
+    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ALL',
+    hint: 'Ten more districts in data, each with its own palette. Three draws at most, the full ring only, held under the kit triangle cap by leaving the farthest pieces out. Vertex colour scenery, not final art. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ROOMS',
+    hint: 'All 23 rooms, ten themes. At most two more meshes a room, no texture, nothing solid: a dressing bench can be walked through. Read when you go in. Unseen.',
+  },
+  // quality pass 15 rows (keep this line)
+  {
+    id: 'city.peopleReputation', label: 'Living world: city people are warmer where a place knows you, read from Reputation (1) / everyone reads you as new (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/adventure/city/cityRepLink.ts CITY_PEOPLE_REPUTATION',
+    hint: 'Audit Phase 12. Needs rep.reputation and city.peopleReact. It hands the place step to the people, nothing else: no stat, score or payout reads it. Unseen.',
+  },
+  {
+    id: 'rep.hype', label: 'Living world: Tournament Hype builds toward the next big game at a venue, in words, posters and what people say (1) / no hype (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/hype/switches.ts REP_HYPE',
+    hint: 'Needs rep.reputation. A fixed calendar; hype rises with the days left, your standing at the venue and a hot rival there, and never falls for resting. It changes words only. Unseen.',
+  },
+  {
+    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/adventure/city/cityEvents.ts CITY_WORLD_EVENTS',
+    hint: 'Four events, one on offer at a time, three a day at most. Walking past ends one quietly. A finished one adds Reputation only (rep.reputation), kept on this device. Unseen.',
+  },
+  // quality pass 16 rows (keep this line)
+  // quality pass 16 (audit Phase 13, first third: elemental skill trees). The switch is 0: nobody has seen or played this build; 0 is the story as before.
+  {
+    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
+    source: 'lib/babylon/adventure/skills/switches.ts ADV_SKILL_TREES',
+    hint: 'Audit Phase 13. Ships off. Points are counted from the story level, chapters, restored bosses and the partner bond; giving them all back is free. A whole tree stays inside stated bands (no cooldown under 75%, no cast over 115% strength). Story only: the yard and the Battle Royale never read it. Every number is a guess until played.',
+  },
+  // quality pass 17 rows (keep this line)
+  // quality pass 17 (audit Phase 13: posture and shield breaks, ring-outs, light-burst KOs as win conditions). Every switch 0: nobody has felt this build; 0 is the fight as before.
+  {
+    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE',
+    hint: 'Pass 17. Guarded hits fill the guard, a parry fills the attacker, clean hits fill a little. Ships off. Nobody has felt it.',
+  },
+  {
+    id: 'advWin.postureMax', label: 'Adventure fights: the size of a posture meter', def: 100, min: 40, max: 300, step: 5, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_MAX',
+    hint: 'Pass 17. A guess. A guarded hit adds 1.5 times its damage, a parry 40, a clean hit half its poise damage.',
+  },
+  {
+    id: 'advWin.postureDrainPerSec', label: 'Adventure fights: posture lost per second when left alone', def: 14, min: 0, max: 60, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_DRAIN_PER_SEC',
+    hint: 'Pass 17. A guess. Starts 1.2 s after the last fill, and not while the guard is held.',
+  },
+  {
+    id: 'advWin.postureBreakSec', label: 'Adventure fights: how long a fighter stays open after a posture break (s)', def: 1.6, min: 0.6, max: 3, step: 0.1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_BREAK_SEC',
+    hint: 'Pass 17. A guess. The same fighter cannot be opened again for 4 s after the window.',
+  },
+  {
+    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_SHIELD',
+    hint: 'Pass 17. Yard brute 40, caster 20, placeholder boss 120 and back with each phase. Story foes have none. Ships off.',
+  },
+  {
+    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_KNOCKBACK',
+    hint: 'Pass 17. An open fighter is pushed 1.6 times as far; a guard takes 0.35 of the push. Ships off.',
+  },
+  {
+    id: 'advWin.knockbackScale', label: 'Adventure fights: knockback multiplier', def: 1, min: 0, max: 3, step: 0.05, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts KNOCKBACK_SCALE',
+    hint: 'Pass 17. Read only with the knockback switch on. 1 is the push each move already had.',
+  },
+  {
+    id: 'advWin.ringOut', label: 'Adventure fights: an arena with a ring can be won by pushing a foe out of it (1) / health only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RING_OUT',
+    hint: 'Pass 17. Only the test yard boss arena declares a ring, and it can ring the player out too. No story arena does. Ships off.',
+  },
+  {
+    id: 'advWin.teeterSec', label: 'Adventure fights: how long a fighter pushed to the ring edge teeters there (s)', def: 0.9, min: 0, max: 3, step: 0.1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts RING_TEETER_SEC',
+    hint: 'Pass 17. A guess. A second push inside it sends them out; 0 means the edge is the end.',
+  },
+  {
+    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE_FINISH',
+    hint: 'Pass 17. Yard foes only, and only once the aura is gone. Never a player. Ships off.',
+  },
+  {
+    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RESULT',
+    hint: 'Pass 17. Restored, out of the ring, or cleared. Uses the light burst of the combat feel pass. Ships off.',
+  },
+  {
+    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_AIR_FOLLOW',
+    hint: 'Pass 17. No new clip. The foe comes down on its feet. Ships off.',
+  },
+  {
+    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_HUD',
+    hint: 'Pass 17. Each part shows only while its own switch is on too. Not seen on a phone yet.',
+  },
+  // quality pass 10 rows (keep this line)
+  // quality pass 10 (audit Phase 11: a repeatable dressing kit; one district to final art). Both 0: nobody has seen this build; 0 is the city as before.
+  {
+    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_KIT',
+    hint: 'One set of three near meshes for every dressed district, no texture. Floodlight Hill comes out vertex for vertex the same. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_CROSSROADS',
+    hint: 'The district a first visit lands in. Vertex colour scenery, three draws at most, near pieces only. A bench can be walked through. No phone record exists at this stop. Needs a reload. Unseen.',
+  },
+  // quality pass 12 rows (keep this line)
+  // quality pass 12 (audit Phase 11, the traversal kit: climbing, vaults, the super-jump, the hover board). Every switch 0: nobody has played
+  // this build; 0 is the open world as before. Every number is a guess until played.
+  {
+    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB',
+    hint: 'Jump at a face within a standing reach, or fly into a ledge within the hands reach. Only onto a top with room to stand. Any traversal switch also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT',
+    hint: 'Obstacles up to 1.4 m tall and the depth below, with level ground beyond. The Free Run pace gate, 2.6 m/s. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_JUMP',
+    hint: 'A strong jump off two feet, no spin and no flip. The charge is kept a beat after dash is let go, so one thumb can do both. From the ground only. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOARD',
+    hint: 'Needs the city bike and board switch. The float is drawing only. The board still steps off where the ground is not flat, so a glide ends the ride. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.climbGroundM', label: 'Climb: the tallest ledge climbed straight from the ground', def: 2.2, min: 1, max: 3, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB_GROUND_M',
+    hint: 'A guess at a standing reach. Taller ledges need a jump first, then the catch below.',
+  },
+  {
+    id: 'traverse.grabReachM', label: 'Climb: how far above the feet a ledge is still caught in the air', def: 1.9, min: 1, max: 2.6, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_GRAB_REACH_M',
+    hint: 'A guess at the hands reach. With the plain jump this tops a 4 m wall, with a full super-jump about 6.9 m.',
+  },
+  {
+    id: 'traverse.climbSpeed', label: 'Climb: how fast the body rises up the face', def: 4, min: 1.5, max: 8, step: 0.5, unit: 'm/s', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB_SPEED',
+    hint: 'A guess. The top-out over the edge adds 0.22 s.',
+  },
+  {
+    id: 'traverse.vaultMaxDepthM', label: 'Vault: the deepest obstacle vaulted, along the run', def: 2, min: 0.6, max: 3, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT_MAX_DEPTH',
+    hint: 'A guess. The Map Stone is 1.8 m across; a park bench is 0.55 m.',
+  },
+  {
+    id: 'traverse.superJumpApexM', label: 'Super-jump: the height of a full charge', def: 5, min: 3, max: 8, step: 0.5, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_APEX_M',
+    hint: 'A guess. The plain jump is about 2.2 m. The no-go walls stay solid at any height.',
+  },
+  {
+    id: 'traverse.superJumpChargeSec', label: 'Super-jump: how long a full charge takes', def: 0.6, min: 0.2, max: 1.5, step: 0.05, unit: 's', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_CHARGE_SEC',
+    hint: 'A guess. Under 0.15 s of charge the jump is the plain one.',
+  },
+  {
+    id: 'traverse.hoverFloatM', label: 'Hover board: how high the board and rider float', def: 0.35, min: 0.1, max: 0.8, step: 0.05, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_FLOAT_M',
+    hint: 'Drawing only. A guess until seen.',
+  },
+  {
+    id: 'traverse.hoverBoostMult', label: 'Hover board: the boost, as a share of the board top speed', def: 1.35, min: 1, max: 2, step: 0.05, unit: '×', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOOST_MULT',
+    hint: 'A dash press on the board. Lasts 1.2 s, then waits 3 s. A guess.',
+  },
+  {
+    id: 'traverse.hoverGlideSink', label: 'Hover board: the fastest the board sinks off a ledge', def: 2.5, min: 1, max: 8, step: 0.5, unit: 'm/s', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_GLIDE_SINK',
+    hint: 'Lower glides further. A guess.',
+  },
+  // quality pass 13 rows (keep this line)
+  // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
+  {
+    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT',
+    hint: 'Needs city.lifeNpcs. Kind only: nobody is afraid, cross or after you. The people are the baked crowd, so a wave is a full turn held (the bake has no wave clip) and a cheer is its clap. Nobody is solid. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityMemory.ts CITY_PEOPLE_REMEMBER',
+    hint: 'Needs city.peopleReact. Days met, the last day and the last thing they saw, in this browser only: no server, no account, nothing about who you are. 1, 3 and 7 days met make a familiar face, someone who knows you, a friend. Needs a reload.',
+  },
+  {
+    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_GREET_LINES',
+    hint: 'Needs city.peopleReact. One line at a time, drawn by the page over the canvas. With city.peopleRemember on, a familiar face says back again and names the last thing they saw. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.peopleReactRadius', label: 'City people: how near you must be before someone facing you notices', def: 7, min: 2, max: 20, step: 0.5, unit: 'm', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_RADIUS_M',
+    hint: 'A guess until seen. Someone with their back to you notices at half this. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCap', label: 'City people: the most reacting at once on a desktop or TV', def: 3, min: 0, max: 8, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_CAP',
+    hint: 'A guess until seen. 0 is nobody. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCapPhone', label: 'City people: the most reacting at once on a phone', def: 1, min: 0, max: 4, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_CAP_PHONE',
+    hint: 'A guess until measured: each turning person sets one small buffer again a few times a second. 0 is nobody. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCooldown', label: 'City people: how long one person carries on after reacting', def: 20, min: 2, max: 120, step: 1, unit: 's', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_COOLDOWN_S',
+    hint: 'A guess until seen. A step aside is never held back by this. Needs a reload.',
+  },
+  // quality pass 14 rows (keep this line)
+  {
+    id: 'rep.reputation', label: 'Reputation: places get to know you from accepted games, training and city errands, counted on this device (1) / nothing counted (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_REPUTATION',
+    hint: 'Audit Phase 12. Five named steps per place, daily caps, a slow drift after a week away, never down for losing. It changes words only: no stat, score or payout reads it.',
+  },
+  {
+    id: 'rep.rivalries', label: 'Reputation: city rivals with a head-to-head record, heat and a rematch offer (1) / no rivals (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_RIVALRIES',
+    hint: 'Needs rep.reputation. Eight roster rivals, each tied to a mode and a place; heat rises with close games and cools with time. The on-court body is not forced to be the named rival yet.',
+  },
+  {
+    id: 'rep.card', label: 'Reputation: the card on Train with your step, the way to the next one in words, and your rivals (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_CARD',
+    hint: 'Needs rep.reputation. Read-only; the number is never shown. Not seen on a screen yet.',
+  },
+  // quality pass 8 rows (keep this line)
+
+  {
+    id: 'ui.p7MeAndShop', label: 'Phase 7 UI: unified Me page, top Accessibility settings, and unified Shop door (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_ME_AND_SHOP',
+    hint: 'Adds Me quick bar on /profile, moves Accessibility settings to the top of /account, and unifies Store and Wallet under /shop. 0 = off.',
+  },
+  {
+    id: 'ui.p7ClearResultsEmpty', label: 'Phase 7 UI: single primary next step on results and helpful empty screens (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
+    hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
+  },
+  // ── group sessions (owner 2026-12-26: "Make my training sessions in the app group sessions"; docs/GROUP-SESSIONS-PLAN.md) ──
+  // The switch ships 0. The three timings are FIRST VALUES nobody has felt: the owner gave the two 25-minute blocks and
+  // "5-6 stations, quick rotations", not the seconds.
+  {
+    id: 'train.groupSessions', label: 'Group sessions: may be offered once their pages exist (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SESSIONS_ON',
+    hint: 'Live station-circuit sessions for 3 to 8 athletes and a coach. Nothing a player can reach reads this yet: the screens are on the dev harness only. Leave 0.',
+  },
+  {
+    id: 'train.groupStrengthWorkSec', label: 'Group session: seconds of work at a strength and conditioning station', def: 40, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_STRENGTH_WORK_SEC',
+    hint: 'A first value. With five stations, five rounds and a 20 second move, 40 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupSkillWorkSec', label: 'Group session: seconds of work at a skill, movement or plyometric station', def: 30, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SKILL_WORK_SEC',
+    hint: 'A first value. With five stations, six rounds and a 20 second move, 30 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupRotateSec', label: 'Group session: seconds to move to the next station and set the phone', def: 20, min: 5, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_ROTATE_SEC',
+    hint: 'A first value, for both blocks. The owner asked for quick rotations.',
+  },
+  // ── three more courts (owner decision cards 2026-12-26/27: a rec gym, a car-park court with a hoop on a vehicle, a night event court; docs/SPEC-COURT-LOCATIONS.md) ──
+  {
+    id: 'court.recGym', label: 'Rec Gym: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_REC_GYM',
+    hint: 'An indoor community gym: pale walls, blue wall pads behind the basket, a blond wood floor, a running-track balcony, a scoreboard, players waiting on a bench. Built in code, no files. Off: the court is not offered and a remembered pick of it plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.lotCourt', label: 'Lot Court: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT',
+    hint: 'A court painted on a car park in daylight, the hoop on a rig off the back of a parked vehicle, palms, shop fronts and people round the lines. The vehicle is an original design. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.nightRun', label: 'Night Run: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_NIGHT_RUN',
+    hint: 'A night event in a dark hall: green and purple light tubes, a lit truss, a glossy dark floor, a crowd packed to the lines with lit phones up. The court itself is floodlit so the ball and the lines read. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.setPeople', label: 'The three new courts: how many people stand round them (× the table)', def: 1, min: 0, max: 1.5, step: 0.25, unit: '×', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_SET_PEOPLE',
+    hint: 'At 1: the gym 11 people (5 on a phone), the car park 26 (10), the night court 44 (14), beside the sideline watchers. They are the crowd bodies already loaded, one draw a body. 0 = nobody. Read when a game loads.',
+  },
+  {
+    id: 'court.phoneLights', label: 'Night Run: the crowd hold lit phones up (1) / no phone lights (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_PHONE_LIGHTS',
+    hint: 'Small steady lights over about half the crowd, one draw. They are torches, not flashes: each only drifts a little in brightness over three seconds or more and never switches off, and with reduced motion they do not change at all. Read when a game loads.',
+  },
+  {
+    id: 'court.lotPartnerSkin', label: 'Lot Court vehicle: the original design (0) / a named partner skin, only if one is filled in (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
+    hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
+  },
+  {
+    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
+    source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',
+    hint: 'Item 68. Three draws at most, near pieces only, no texture. Scenery: a bench can be walked through. Unseen.',
+  },
+  // ── Quality Phases 8, 9, 10 (Progression, Mirror & coaching loop, Performance · QA gate) — all default 0 ──
+  {
+    id: 'progress.focusGrade', label: 'Progression: the Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_FOCUS_GRADE',
+    hint: 'Item 48. The letter and its top 2 reasons, from the Performance Grade parts and cut lines. Feedback only: it pays nothing and is never sent.',
+  },
+  {
+    id: 'progress.unlockWords', label: 'Progression: the closet lists how every look is earned, in plain words (1) / no list (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_UNLOCK_WORDS',
+    hint: 'Item 49. Words only, read from the catalogues. Built at 0: the earned looks still carry placeholder names.',
+  },
+  {
+    id: 'progress.challenges', label: 'Progression: daily and weekly challenges on the end card of hoops and dunk games (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_CHALLENGES',
+    hint: 'Item 50. Counted on this device from runs the server accepted. Progress and a Done line only: no XP, credits, coins or looks.',
+  },
+  {
+    id: 'progress.playerCard', label: 'Progression: the player card under the hoops builder (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_PLAYER_CARD',
+    hint: 'Item 51. Private, drawn on the device. Sharing needs a verified adult and the opt-in tick. No name, place or age is ever on it.',
+  },
+  {
+    id: 'progress.yearGrid', label: 'Progression: the year grid, monthly hours and target countdown on Train (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_YEAR_GRID',
+    hint: 'Item 61. The minutes and the target date are the athlete entries, kept on this device and sent nowhere.',
+  },
+  {
+    id: 'mirrorLoop.captureGuide', label: 'Quick Screen: the frame guide, the four set-up checks and the match-last-time outline on the camera stage (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_GUIDE',
+    hint: 'Item 44. A failed check warns and lowers the set-up trust; it never blocks the capture. Adults only: the camera stage is behind the 18+ rule. Nothing is kept or sent.',
+  },
+  {
+    id: 'mirrorLoop.capturePixels', label: 'Quick Screen set-up: read a 32 x 18 grey copy of the preview for the light and background checks (1) / no pixel is read (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_PIXELS',
+    hint: 'Item 44. Owner decision needed before 1: the trust rating was built on "no pixel is read" (PM 2026-10-23). The copy is read and dropped on the device.',
+  },
+  {
+    id: 'mirrorLoop.rescreenReveal', label: 'Quick Screen results: last time against today, front, side and back, with each measure and its trust (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_RESCREEN_REVEAL',
+    hint: 'Item 45. Last time is the saved re-screen of a verified adult who opted in. A Low-trust change is never shown as a win.',
+  },
+  {
+    id: 'mirrorLoop.winsFocus', label: 'Quick Screen results: up to 3 wins and 1 to 2 next-focus cues in plain words (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_WINS_FOCUS',
+    hint: 'Item 46. Says "postural assessment". The focus cues are the ones the cards already show.',
+  },
+  {
+    id: 'mirrorLoop.planLinks', label: 'Train: each change of the last check with the plan block that targeted it, and the next focus in the plan (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_PLAN_LINKS',
+    hint: 'Item 47. Links only from saved plan rows. The athlete sees a plan change only after the coach approves it.',
+  },
+  {
+    id: 'mirrorLoop.strainMap', label: 'Train: the front and back muscle map and the 7-day strain summary (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_STRAIN_MAP',
+    hint: 'Item 59. From the workouts logged on this device and the Mirror sets this phone keeps. Nothing is sent.',
+  },
+  {
+    id: 'mirrorLoop.nutritionLog', label: 'Kitchens Fuel (adults): the plain-text meal log and the calorie, protein, carb and fat rings (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_NUTRITION_LOG',
+    hint: 'Item 60. In-house parser and food list, no outside service. The food figures need the owner check before 1. Never on the under-18 floor.',
+  },
+  {
+    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_ATHLETE_BRAIN',
+    hint: 'Item 62. Every saved record once, links only from saved records. The 3D map is not built.',
+  },
+  {
+    id: 'perf.heroPhoneFile', label: 'Phone: a request for the forge hero loads its phone file (1) / the full file (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/heroPhoneFile.ts HERO_PHONE_FILE',
+    hint: 'Quality plan #54. Same body, smaller pictures (2.24 MB against 3.17 MB). The scan, the coach and both kit bodies already load phone files on a phone. Needs a reload. Proof owed: a phone network log.',
+  },
+  {
+    id: 'perf.ladderHoldBackoff', label: 'Phone quality ladder: hold the longer wait while quality keeps flapping (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
+    hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
+  },
+
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

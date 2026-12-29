@@ -98,3 +98,12 @@ describe('the stick aims the breakaway shot', () => {
     expect(keeperDiveX(false, 0, 0, 0, 0.1)).toBe(-keeperDiveX(false, 0, 0, 0, 0.9));
   });
 });
+
+import { counterSpeedFor } from './Breakaway';
+describe('play-fixes: a parried flick comes back at a pace a person can hit', () => {
+  it('takes half a second to reach him from arm\'s length; every other parry keeps its speed', () => {
+    for (const d of [0.9, 1.5, 2.4]) expect(d / counterSpeedFor('rainbow', d)).toBeCloseTo(KEEPER.closeLead / KEEPER.counterSpeed, 6);
+    expect(counterSpeedFor('rainbow', 20)).toBe(KEEPER.counterSpeed);
+    for (const k of ['strike', 'curler', 'bank'] as const) expect(counterSpeedFor(k, 1)).toBe(KEEPER.counterSpeed);
+  });
+});

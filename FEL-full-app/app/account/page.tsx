@@ -1,3 +1,4 @@
+import { isP7MeAndShopOn } from '@/lib/ui/phase7/switches';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
@@ -32,6 +33,7 @@ export default async function AccountPage() {
       lede="Download your data, choose whether jump numbers are saved, or erase the health data stored for this account."
       accent="#00E5FF"
     >
+      {isP7MeAndShopOn() && <div id="accessibility" data-testid="p7-account-accessibility-top" className="mb-8"><AccessibilitySettings /></div>}
       <ScanSaveAccount initial={scanSave} />
       <AccountSettings email={session.user.email ?? ''} />
       {/* PROFILE V2 (2026-10-24): the settings that lived on the profile — motion, PRQ data rights, health data */}
@@ -39,7 +41,7 @@ export default async function AccountPage() {
       <HealthDataSection />
       {/* HOTFIX (2026-09-24): reduced motion — the device decides by default; this is the override, both ways.
           A11-03 / A11-05 (2026-10-25): with it, colour vision for the game HUD and the big-screen menus. */}
-      <div className="mt-8"><AccessibilitySettings /></div>
+      {!isP7MeAndShopOn() && <div className="mt-8"><AccessibilitySettings /></div>}
       <p className="mt-4 text-sm"><Link href="/account/coaching" className="inline-flex min-h-11 items-center">Coaching</Link></p>
       {/* ACCOUNT-DELETE (owner, 2026-10-25): delete the account, with a confirm step */}
       <DeleteAccount />

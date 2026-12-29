@@ -105,6 +105,7 @@ import { claimMusicFocus } from '@/lib/soundtrack/focus';
 import { songPreviewUrl, outroRange } from '../dance/felSongs';
 import { KitPulse, kitPattern } from '../audio/KitPulse';
 import { SongClock, danceTap, tapLatencySec, type TriggerLatch } from '../audio/SongClock';
+import { devOrAgentHooks } from '@/lib/agentRunHooks';   // grade-b: the read-only probe seam's gate
 import { loadRoomCalibration } from '@/lib/feel/rhythm-calibrate';
 // MUSIC-SUITE P2 FIX PASS (2026-09-25): the room's decisions, pure and tested (danceRoomFlow.test.ts), and the audio
 // session claimed for this room only (it was set for every mode inside SoundKit).
@@ -1686,6 +1687,19 @@ export const DanceMode: ModeDefinition = (() => {
       if (typeof document !== 'undefined') {
         onVisibility = () => syncHold(ctx);
         document.addEventListener('visibilitychange', onVisibility);
+      }
+      // grade-b (2026-12-22): a READ-ONLY probe seam for the grade rig (scripts/probes/grade-rig): what the cue lane shows a player —
+      // the phase, the heard song clock, and the next step to be judged with WHEN it lands (DancePerformance.peekNext, the cue's own
+      // read) and how many beats it holds. Reads, never writes; published only where the agent-run hooks are (devOrAgentHooks:
+      // next dev, or a loopback agent run; never on the deployed site).
+      if (devOrAgentHooks()) {
+        (ctx.scene.metadata ??= {}).danceRead = {
+          state: () => {
+            const heard = clock.song(audioNow()) - latencySec;
+            const nx = phase === 'playing' || phase === 'countin' ? perf?.peekNext(heard) ?? null : null;
+            return { phase, freeDance, heard, next: nx ? { time: nx.time, holdBeats: nx.step.holdBeats } : null, bpm: track.bpm };
+          },
+        };
       }
       if (process.env.NODE_ENV === 'development') {
         // MUSIC-SUITE P2 probe seam (dev only, like stagePosture above): a probe that times a press "on the beat" needs

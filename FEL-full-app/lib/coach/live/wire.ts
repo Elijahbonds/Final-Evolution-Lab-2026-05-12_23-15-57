@@ -111,6 +111,9 @@ export interface WireRep { n: number; faults: string[]; sides: Record<string, Fa
 
 export type Ctl =
   | { t: 'hello'; role: 'coach' | 'client'; video: boolean; aspect?: number }
+  /** One person's own yes or no to video (lib/coach/live/videoConsent.ts). `role` is who is speaking: the receiver takes
+   *  it only as the OTHER person's choice, never as its own. */
+  | { t: 'video'; role: 'coach' | 'client'; agree: boolean }
   | { t: 'ping'; a: number }
   | { t: 'pong'; a: number; b: number }
   | { t: 'exercise'; movement: LiveMovement }
@@ -163,6 +166,8 @@ export function parseCtl(raw: unknown): Ctl | null {
     case 'hello':
       if ((m.role !== 'coach' && m.role !== 'client') || typeof m.video !== 'boolean') return null;
       return num(m.aspect) && m.aspect >= 0.3 && m.aspect <= 3 ? { t: 'hello', role: m.role, video: m.video, aspect: m.aspect } : { t: 'hello', role: m.role, video: m.video };
+    case 'video':
+      return (m.role === 'coach' || m.role === 'client') && typeof m.agree === 'boolean' ? { t: 'video', role: m.role, agree: m.agree } : null;
     case 'ping': return num(m.a) ? { t: 'ping', a: m.a } : null;
     case 'pong': return num(m.a) && num(m.b) ? { t: 'pong', a: m.a, b: m.b } : null;
     case 'exercise': return isLiveMovement(m.movement) ? { t: 'exercise', movement: m.movement } : null;

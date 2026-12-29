@@ -11,7 +11,7 @@ export default async function CampPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/camp'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-24">
+    <div className="min-h-screen bg-fel-bg pb-24">
       <CampView />
     </div>
   );

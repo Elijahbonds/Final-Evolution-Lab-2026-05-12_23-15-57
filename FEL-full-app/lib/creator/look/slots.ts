@@ -243,13 +243,14 @@ export function mergeDeviceNumbers(server: unknown, device: unknown): Obj {
   const dSliders = sanitizeFaceSliders(device.sliders);
   if (dSliders) out.sliders = dSliders;
   const sDoc = sanitizeCreatorDoc(out.creator), dDoc = sanitizeCreatorDoc(device.creator);
-  if (sDoc && dDoc) out.creator = { ...sDoc, shape: dDoc.shape };
+  if (sDoc && dDoc) out.creator = { ...sDoc, shape: dDoc.shape, ...(dDoc.skin ? { skin: dDoc.skin } : {}) };
+  else if (dDoc?.skin) out.creator = { ...emptyCreatorDoc(), skin: dDoc.skin };   // a look whose only extra was its skin's marks: the server kept none of it
   const dSlots = readSlots(device);
   if (Array.isArray(out.creatorSlots) && dSlots.length) {
     out.creatorSlots = readSlots(out).map((s) => {
       const d = dSlots.find((x) => x.id === s.id);
       if (!d) return s;
-      const next: CreatorSlotV2 = { ...s, doc: { ...s.doc, shape: d.doc.shape } };
+      const next: CreatorSlotV2 = { ...s, doc: { ...s.doc, shape: d.doc.shape, ...(d.doc.skin ? { skin: d.doc.skin } : {}) } };
       if (d.sliders) next.sliders = d.sliders;
       if (d.frame) next.frame = d.frame;
       if (d.presentation) next.presentation = d.presentation;   // phase 4b: the Studio size is a number too

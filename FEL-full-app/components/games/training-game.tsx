@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { useStartWake } from '@/components/games/use-start-wake';
@@ -259,7 +260,7 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
       ctx.fillStyle = 'rgba(0,229,255,0.8)';
       ctx.font = '12px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current.label), W - 14, 24);
 
       if (msgTimer > 0) {
         ctx.fillStyle = msgColor;
@@ -282,10 +283,10 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#1A1008]" style={{ aspectRatio: '16/9' }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#1A1008]" style={{ aspectRatio: '16/9' }}>
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
-          <div onPointerDown={wake.onPointerDown} className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div onPointerDown={wake.onPointerDown} className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">SAND PIT CIRCUIT</h2>
             <p className="max-w-md text-sm text-gray-300">
               60 seconds at the Sand Pit. <span className="text-[#FFD700]">HOLD SPACE</span> to build lift power, release inside the green zone for a clean rep. Center of the zone = PERFECT. Exercises get harder as you go. Score {WIN_SCORE}+ to win.
@@ -296,7 +297,7 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
             >
               CHALK UP
             </button>
-            <p className="font-mono text-[12px] tracking-widest text-white/50">ANY KEY · ANY BUTTON · TAP</p>
+            <p className="font-mono text-[12px] tracking-widest text-fel-white-50">ANY KEY · ANY BUTTON · TAP</p>
           </div>
         )}
       </div>

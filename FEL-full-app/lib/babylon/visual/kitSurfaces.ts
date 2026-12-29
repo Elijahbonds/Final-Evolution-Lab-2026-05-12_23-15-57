@@ -36,7 +36,7 @@ const clamp01 = (n: number): number => Math.max(0, Math.min(1, n));
 const fract = (n: number): number => n - Math.floor(n);
 
 /** Value noise on a lattice of `nx` × `ny` cells that wraps at 1, so every tile is seamless. */
-function noise(u: number, v: number, nx: number, ny: number, seed: number): number {
+export function noise(u: number, v: number, nx: number, ny: number, seed: number): number {
   const x = u * nx, y = v * ny, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
   const at = (i: number, j: number): number => hash(wrap(i, nx), wrap(j, ny), seed);
@@ -44,7 +44,7 @@ function noise(u: number, v: number, nx: number, ny: number, seed: number): numb
 }
 
 /** Distance to the nearest point of a jittered wrapping lattice, in cells, and that point's own random value. */
-function cells(u: number, v: number, n: number, seed: number): [number, number] {
+export function cells(u: number, v: number, n: number, seed: number): [number, number] {
   const x = u * n, y = v * n, x0 = Math.floor(x), y0 = Math.floor(y);
   let best = 9, id = 0;
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {

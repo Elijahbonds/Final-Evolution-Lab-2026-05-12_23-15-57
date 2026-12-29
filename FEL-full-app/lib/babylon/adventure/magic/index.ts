@@ -24,6 +24,8 @@ import { CasterState, castBlocker, grabTarget, inArcXZ, spellAim, type Refusal, 
 import { SLOW_TIME, TELEKINESIS, drop, stepHold, stepThrown, throwHeld } from './mind';
 import { partnerElementOf, partnerSpellMult } from './partner';
 import { BARRIER_SEC, BOLT_RADIUS, BOLT_SPEED, CONE_HALF_DEG, FORESIGHT_SEC, IMPLEMENTED_SHAPES, STARTER_SPELLS } from './spells';
+import { skillMods } from '../skills/resolver';
+import type { SkillMods } from '../skills/mods';
 
 export interface MagicSystemOptions {
   /** The spell table. Default: the starter table. */
@@ -46,6 +48,10 @@ export interface MagicSystem extends AdventureSystem {
   /** The body this caster holds with telekinesis. */
   holdingOf(id: ActorId): ActorId | null;
   slowTimeActive(id: ActorId): boolean;
+  /** lane/br-online: what another page's match says of a caster (what it holds, slow-time on, spells still cooling), for a page that draws. */
+  adopt(id: ActorId, c: { holding: ActorId | null; slow: boolean; cooldowns?: readonly (readonly [string, number])[] }): void;
+  /** lane/br-online: the spells of a caster still cooling, seconds left. */
+  coolingOf(id: ActorId): [string, number][];
 }
 
 export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
@@ -69,6 +75,17 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
 
   function refuse(cs: CasterState, why: Refusal): void { cs.lastRefusal = why; }
 
+  /**
+   * Quality pass 16: the caster's skill-tree modifiers for this spell (skills/resolver.ts). An element or partner cast reads
+   * the tree of the element it lands in; a mind power reads the tree of the caster's own element. With `advSkills.trees` at 0
+   * (and for every caster but the story's player) this is the identity: every multiplier exactly 1, so each number below is
+   * the number it was.
+   */
+  function modsOf(ctx: AdventureStepContext, a: AdventureActor, spell: SpellDef): SkillMods {
+    const el: Element | null = spell.kind === 'partner' ? partnerElementOf(a, ctx.world) : spell.kind === 'element' ? spell.element : a.stats.element;
+    return skillMods(el, a.id);
+  }
+
   function tryCast(ctx: AdventureStepContext, a: AdventureActor, cs: CasterState): void {
     const lo = loadoutOf(a);
     const id = lo?.equipped[cs.slot] ?? null;
@@ -85,36 +102,39 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
       target = g.target;
     }
     if (spell.kind === 'partner' && !partnerElementOf(a, ctx.world)) { refuse(cs, 'no-element'); return; }
-    if (!spendPool(a.stats.energy, spell.energyCost)) { refuse(cs, 'energy'); return; }
+    const sk = modsOf(ctx, a, spell);
+    if (!spendPool(a.stats.energy, spell.energyCost * sk.energyCost)) { refuse(cs, 'energy'); return; }
     cs.lastRefusal = null;
     cs.casting = spell;
     cs.castT = 0;
+    cs.castNeed = spell.castSec * sk.castTime;
     cs.castTarget = target ? target.id : null;
   }
 
   function land(ctx: AdventureStepContext, a: AdventureActor, cs: CasterState, spell: SpellDef): void {
     cs.casting = null;
     cs.casts++;
-    cs.cooldowns.set(spell.id, spell.cooldownSec);
+    const sk = modsOf(ctx, a, spell);
+    cs.cooldowns.set(spell.id, spell.cooldownSec * sk.cooldown);
     const element: Element | null = spell.kind === 'partner' ? partnerElementOf(a, ctx.world) : spell.element;
     const fs = fightStateOf(a);
     const aim = spellAim(a, ctx.world);
     resetHitSpec(spec);
     spec.base = spell.power; spec.source = 'spell'; spec.element = element; spec.via = spell.id;
-    spec.mult = spellMult(a, spell); spec.parryable = false; spec.blockable = true;
-    spec.staggerSec = 0.35; spec.knockbackM = 0.6; spec.fromX = a.pos.x; spec.fromZ = a.pos.z;
+    spec.mult = spellMult(a, spell) * sk.power; spec.parryable = false; spec.blockable = true;
+    spec.staggerSec = 0.35 * sk.stagger; spec.knockbackM = 0.6 * sk.knockback; spec.fromX = a.pos.x; spec.fromZ = a.pos.z;
     switch (spell.shape) {
       case 'bolt': {
         const from = { x: a.pos.x + Math.sin(aim.yaw) * (a.radius + 0.3), y: a.pos.y + a.height * 0.6, z: a.pos.z + Math.cos(aim.yaw) * (a.radius + 0.3) };
         const t = aim.target;
         const flat = t ? Math.hypot(t.pos.x - from.x, t.pos.z - from.z) : 10;
         const dy = t ? (t.pos.y + t.height * 0.5 - from.y) / Math.max(1, flat) : 0;
-        bolts.fire(a, from, { x: Math.sin(aim.yaw), y: dy, z: Math.cos(aim.yaw) }, BOLT_SPEED, spell.rangeM, BOLT_RADIUS, spec);
+        bolts.fire(a, from, { x: Math.sin(aim.yaw), y: dy, z: Math.cos(aim.yaw) }, BOLT_SPEED * sk.boltSpeed, spell.rangeM * sk.range, BOLT_RADIUS * sk.boltSize, spec);
         break;
       }
       case 'cone':
       case 'nova': {
-        const r = spell.shape === 'nova' ? spell.radiusM ?? 4 : spell.rangeM;
+        const r = (spell.shape === 'nova' ? spell.radiusM ?? 4 : spell.rangeM) * sk.range;
         for (const o of ctx.world.near(a.pos, r + 2)) {
           if (!isHostile(a, o)) continue;
           const inside = spell.shape === 'nova'
@@ -134,8 +154,8 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
         break;
       }
       case 'self': {
-        if (spell.mind === 'barrier') { fs.barrierHp = spell.power; fs.barrierSec = BARRIER_SEC; }
-        if (spell.mind === 'foresight') fs.foresightSec = FORESIGHT_SEC;
+        if (spell.mind === 'barrier') { fs.barrierHp = spell.power * sk.shieldStrength; fs.barrierSec = BARRIER_SEC * sk.shieldTime; }
+        if (spell.mind === 'foresight') fs.foresightSec = FORESIGHT_SEC * sk.insightTime;
         break;
       }
       default:
@@ -166,12 +186,12 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
       if (!cs.slowActive) {
         if ((cs.cooldowns.get(spell.id) ?? 0) <= 0 && spendPool(a.stats.energy, spell.energyCost)) {
           cs.slowActive = true;
-          const perSec = spell.channelPerSec ?? 1;
+          const perSec = (spell.channelPerSec ?? 1) * modsOf(ctx, a, spell).focusDrain;
           ctx.bus.emit('time:scale', { byId: a.id, world: SLOW_TIME.world, self: SLOW_TIME.self, sec: a.stats.energy.cur / Math.max(1e-6, perSec) });
           ctx.bus.emit('spell:cast', { actorId: a.id, spellId: spell.id, element: null });
         } else if (!(cs.cooldowns.get(spell.id) ?? 0)) refuse(cs, 'energy');
       } else {
-        const need = (spell.channelPerSec ?? 0) * dt;   // the drain runs on real time: slow-time is not cheaper for being slow
+        const need = (spell.channelPerSec ?? 0) * dt * modsOf(ctx, a, spell).focusDrain;   // the drain runs on real time: slow-time is not cheaper for being slow
         if (a.stats.energy.cur > need) a.stats.energy.cur -= need;
         else { a.stats.energy.cur = 0; stopSlow(ctx, a, cs); cs.cooldowns.set(spell.id, spell.cooldownSec); }
       }
@@ -191,7 +211,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
         throwHeld(a, held, spellAim(a, ctx.world).yaw, spell.power * spellMult(a, spell));
         cs.holding = null;
       } else {
-        const need = (spell.channelPerSec ?? 0) * adt;
+        const need = (spell.channelPerSec ?? 0) * adt * modsOf(ctx, a, spell).liftDrain;
         if (a.stats.energy.cur >= need) { a.stats.energy.cur -= need; stepHold(a, held); }
         else { drop(held); cs.holding = null; }
       }
@@ -203,7 +223,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
       if (!alive || a.stunSec > 0) { cs.casting = null; }
       else {
         cs.castT += adt;
-        if (cs.castT >= cs.casting.castSec) land(ctx, a, cs, cs.casting);
+        if (cs.castT >= cs.castNeed) land(ctx, a, cs, cs.casting);
       }
     }
     if (input.magic && !cs.casting && !cs.holding) {
@@ -220,13 +240,19 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
 
     castingOf(id) {
       const c = casters.get(id);
-      return c?.casting ? { spell: c.casting, t01: c.casting.castSec > 0 ? Math.min(1, c.castT / c.casting.castSec) : 1 } : null;
+      return c?.casting ? { spell: c.casting, t01: c.castNeed > 0 ? Math.min(1, c.castT / c.castNeed) : 1 } : null;
     },
     selectedSlot(id) { return casters.get(id)?.slot ?? 0; },
     cooldownOf(id, spellId) { return casters.get(id)?.cooldowns.get(spellId) ?? 0; },
     lastRefusal(id) { return casters.get(id)?.lastRefusal ?? null; },
     holdingOf(id) { return casters.get(id)?.holding ?? null; },
     slowTimeActive(id) { return casters.get(id)?.slowActive ?? false; },
+    adopt(id, c) {
+      const cs = casterOf(id);
+      cs.holding = c.holding; cs.slowActive = c.slow;
+      if (c.cooldowns) { cs.cooldowns.clear(); for (const [k, v] of c.cooldowns) if (spells.has(k) && v > 0) cs.cooldowns.set(k, v); }
+    },
+    coolingOf(id) { const c = casters.get(id); return c ? [...c.cooldowns] : []; },
 
     step(ctx, dt) {
       // Timed effects on every body: barrier, foresight, and the flight of a thrown one.

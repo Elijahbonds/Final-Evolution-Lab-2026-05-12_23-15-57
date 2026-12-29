@@ -1,6 +1,10 @@
 // DAILY GOALS from the day's GameSession rows (owner decision 2026-10-06): one indexed read, today only, floor-only runs
 // left out, and the run that just landed credited with exactly the goals it completed.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// lane/rewards-b: these tests pin the reader on 2026-10-06, which the "Train today" rotation (rewards.goalTrain, shipped 1) makes a
+// train day. They test the reader's mechanics on the original draw, so they run with that switch at 0; every assertion is
+// unchanged. The switch-on path has its own tests (./daily-goals-train.test.ts).
+vi.mock('@/lib/rewards/switches', async (orig) => ({ ...(await orig<typeof import('@/lib/rewards/switches')>()), goalTrainOn: () => false }));
 import { dailyGoals, floorOnlyMode, type GoalsDb } from './daily-goals-db';
 import { goalsFor } from './daily-goals';
 

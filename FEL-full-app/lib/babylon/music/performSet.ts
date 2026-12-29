@@ -149,7 +149,7 @@ export function performSetMax(notes: number = PERFORM_SET_NOTES): number {
 }
 
 /** What an Arena set tells the player before and while it plays. Free play shows nothing of the kind. */
-export const ARENA_SET_NOTE = `Arena set: it ends on its own after ${PERFORM_SET_BARS} bars.`;
+export const ARENA_SET_NOTE = `Practice Duels set: it ends on its own after ${PERFORM_SET_BARS} bars.`;
 
 /** The line beside TAP. An Arena set counts its bars against its length; free play has no length, so no bar count. */
 export function performStatusLine(s: { bars: number | null; bar: number; score: number; combo: number; judgement: string }): string {
@@ -672,6 +672,9 @@ export class PerformSet {
   }
 
   private heard(now: number): number { return now - this.latencySec; }
+
+  /** grade-c (2026-12-23): the notes offered and not yet judged, for the grade rig's read-only seam (StudioMode, agent run only). */
+  get openNotes(): readonly { time: number; lane: PerformLane | null }[] { return this.expected.map((n) => ({ time: n.time, lane: n.lane })); }
 
   /** Steps offered so far — in an Arena set, the index of the next step on its chart. */
   get stepCount(): number { return this.steps; }

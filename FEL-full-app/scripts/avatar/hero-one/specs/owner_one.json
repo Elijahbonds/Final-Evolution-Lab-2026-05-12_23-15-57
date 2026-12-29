@@ -1,0 +1,343 @@
+{
+ "id": "owner_one", "role": "himself",
+ "note": "The owner of the game, at his own request, from the body scan already in the game and from nothing else. For his account only. His face is the free face shapes mixed to match the scan's measurements; nothing is copied off its surface.",
+ "sex": "male",
+ "race": {
+  "african": 0.694,
+  "caucasian": 0.259,
+  "asian": 0.047
+ },
+ "body": {
+  "size": 1.0,
+  "head": 0.98,
+  "macro": {
+   "macrodetails/universal-male-young-maxmuscle-averageweight": 0.68
+  },
+  "shape": {
+   "arms/*-upperarm-shoulder-muscle-incr": 0.85,
+   "arms/*-upperarm-muscle-incr": 0.35,
+   "arms/*-lowerarm-muscle-incr": 0.35,
+   "torso/torso-muscle-dorsi-incr": 0.35,
+   "torso/torso-muscle-pectoral-incr": 0.25,
+   "torso/torso-vshape-incr": 0.35,
+   "legs/*-lowerleg-muscle-incr": 0.45,
+   "legs/*-upperleg-muscle-incr": 0.2,
+   "neck/neck-scale-horiz-incr": 0.45,
+   "neck/neck-scale-depth-incr": 0.35,
+   "stomach/stomach-tone-incr": 0.4
+  }
+ },
+ "face": {
+  "eyes/*-eye-corner2-up": 0.6,
+  "nose/nose-trans-up": 0.35,
+  "nose/nose-trans-forward": 0.55,
+  "cheek/*-cheek-bones-decr": 0.37,
+  "eyes/*-eye-scale-decr": 0.05,
+  "mouth/mouth-scale-vert-decr": 0.22,
+  "mouth/mouth-scale-horiz-incr": 0.5,
+  "nose/nose-scale-depth-incr": 0.2,
+  "nose/nose-width3-decr": 0.85,
+  "chin/chin-height-incr": 0.14,
+  "head/head-fat-decr": 0.12,
+  "chin/chin-prognathism-incr": 0.11,
+  "chin/chin-prominent-decr": 0.08,
+  "chin/chin-triangle": 0.08,
+  "chin/chin-prognathism-decr": 0.07,
+  "head/head-scale-depth-incr": 0.06,
+  "cheek/*-cheek-volume-decr": 0.05,
+  "head/head-scale-vert-incr": 0.1,
+  "chin/chin-bones-incr": 0.04,
+  "cheek/*-cheek-inner-decr": 0.04,
+  "nose/nose-width1-decr": 0.15,
+  "mouth/mouth-upperlip-volume-incr": 0.1,
+  "mouth/mouth-lowerlip-volume-incr": 0.3,
+  "nose/nose-width2-decr": 0.45,
+  "nose/nose-scale-horiz-decr": 0.15,
+  "chin/chin-width-incr": 0.15,
+  "eyebrows/eyebrows-trans-up": 0.45,
+  "eyes/*-eye-height2-decr": 0.97,
+  "nose/nose-point-width-decr": 0.45,
+  "nose/nose-volume-decr": 0.15,
+  "eyes/*-eye-height1-decr": 0.15,
+  "eyes/*-eye-height3-decr": 0.15
+ },
+ "skin": {
+  "photo": "skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png",
+  "tone": [
+   0.177,
+   0.074,
+   0.0585
+  ],
+  "lips": [0.112, 0.03, 0.031],
+  "palm": [
+   0.38,
+   0.236,
+   0.175
+  ],
+  "nail": [
+   0.45,
+   0.29,
+   0.24
+  ],
+  "melanin": 1.0,
+  "blood": 0.95,
+  "detail": 0.85,
+  "lines": 0.0,
+  "veins": 0.7,
+  "relief": 0.6,
+  "folds": 0.6,
+  "sockets": 2.1,
+  "upper_lip": 0.3, "side": 0.32, "neck": 0.26, "eye_dark": 0.5,
+  "eye_blood": -0.05,
+  "eye_cool": 0.12,
+  "fore": -0.028, "nose_blood": 0.05
+ },
+ "hair": {
+  "style": "locs",
+  "ink": [
+   0.015,
+   0.0115,
+   0.0105
+  ],
+  "line": [
+   [
+    0,
+    1.679
+   ],
+   [
+    20,
+    1.68
+   ],
+   [
+    30,
+    1.674
+   ],
+   [
+    37,
+    1.658
+   ],
+   [
+    45,
+    1.641
+   ],
+   [
+    57,
+    1.629
+   ],
+   [
+    61,
+    1.611
+   ],
+   [
+    63,
+    1.592
+   ],
+   [
+    72,
+    1.59
+   ],
+   [
+    78,
+    1.592
+   ],
+   [
+    82,
+    1.59
+   ],
+   [
+    104,
+    1.59
+   ],
+   [
+    114,
+    1.576
+   ],
+   [
+    124,
+    1.556
+   ],
+   [
+    150,
+    1.54
+   ],
+   [
+    180,
+    1.536
+   ]
+  ],
+  "fade": 0.011,
+  "fade_side": 0.04,
+  "fade_from": 1.56,
+  "fade_to": 1.62,
+  "short": 0.001,
+  "long": 0.012,
+  "locs": {
+   "gap": 0.0207,
+   "radius": 0.0056,
+   "part": 0.0,
+   "from": [
+    [
+     0,
+     1.6
+    ],
+    [
+     50,
+     1.625
+    ],
+    [
+     58,
+     1.64
+    ],
+    [
+     105,
+     1.638
+    ],
+    [
+     130,
+     1.605
+    ],
+    [
+     180,
+     1.585
+    ]
+   ],
+   "to": [
+    [
+     0,
+     1.518
+    ],
+    [
+     60,
+     1.516
+    ],
+    [
+     100,
+     1.515
+    ],
+    [
+     130,
+     1.5
+    ],
+    [
+     180,
+     1.495
+    ]
+   ],
+   "swept": 0.46,
+   "step": 0.0195,
+   "root": 0.8,
+   "foot": [
+    0.72,
+    0.95
+   ],
+   "snug": 0.0135,
+   "row": 0.0036,
+   "front": 3, "parting": 0.13, "top": 0.68
+  }
+ },
+ "beard": {
+  "line": [
+   [
+    62,
+    1.58
+   ],
+   [
+    56,
+    1.556
+   ],
+   [
+    46,
+    1.541
+   ],
+   [
+    34,
+    1.531
+   ],
+   [
+    23,
+    1.528
+   ],
+   [
+    17,
+    1.545
+   ],
+   [
+    13,
+    1.555
+   ],
+   [
+    -90,
+    1.557
+   ],
+   [
+    -90,
+    1.47
+   ],
+   [
+    20,
+    1.47
+   ],
+   [
+    45,
+    1.484
+   ],
+   [
+    60,
+    1.507
+   ],
+   [
+    71,
+    1.545
+   ],
+   [
+    70,
+    1.58
+   ]
+  ],
+  "density": 0.78,
+  "length": 0.0024,
+  "stache": 1.6
+ },
+ "brow": 1.5,
+ "kit": {
+  "number": 1,
+  "main": [0.0145, 0.0235, 0.098],
+  "panel": [
+   0.1022,
+   0.0232,
+   0.1878
+  ],
+  "trim": [
+   0.7605,
+   0.5395,
+   0.1022
+  ],
+  "loose": {
+   "jersey": 1.1
+  }
+ },
+ "open_eyes": 0.0,
+ "rest": {
+  "mouthSmileLeft": 0.1,
+  "mouthSmileRight": 0.1,
+  "mouthPressLeft": 0.15,
+  "mouthPressRight": 0.15
+ },
+ "iris": [
+  0.034,
+  0.0125,
+  0.0053
+ ],
+ "eye_white": 0.58,
+ "brow_up": 0.006,
+ "brow_tall": 1.05,
+ "brow_fit": "surface",
+ "brow_in": [
+  0.0075,
+  0.0215
+ ],
+ "brow_thin": 0.45,
+ "brow_tail": 0.2,
+ "brow_round": 0.004,
+ "phone_hood": 0.88
+}

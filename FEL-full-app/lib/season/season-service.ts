@@ -316,8 +316,34 @@ export async function addSeasonXp(
   return out;
 }
 
+/**
+ * lane/rewards-a (owner 2026-12-17, rw2: a story chapter pays 300 season XP once): a FIXED amount of season XP, not one
+ * worked out from a session's score. Same write as addSeasonXp (the core's addXp, one PassProgress update) and the same
+ * idempotent tier-up booking, deferred so the caller books it after its own transaction commits. Paying it once is the
+ * caller's job (lib/rewards/chapterPay.ts keys it on the chapter). Null when no season is active, or for a 0.
+ */
+export async function addFlatSeasonXp(
+  userId: string,
+  xp: number,
+  opts: { db?: SeasonDb } = {},
+): Promise<Pick<AddSeasonXpResult, 'season' | 'gained' | 'tier' | 'events'> | null> {
+  const gained = Math.max(0, Math.floor(xp));
+  if (gained === 0) return null;
+  const db = opts.db ?? prisma;
+  const season = await getActiveSeason(db);
+  if (!season) return null;
+  const progress = await getOrCreateProgress(userId, season.id, db);
+  const core = new SeasonPassCore({ tiers: season.tiers, hasPro: progress.hasPro, state: stateFrom(progress), rewardTable: getSeasonRewardTable(season.key) });
+  const res = core.addXp(gained);
+  await db.passProgress.update({
+    where: { userId_seasonId: { userId, seasonId: season.id } },
+    data: { xp: core.state.xp, tier: core.state.tier, updatedAt: new Date() },
+  });
+  return { season: toPublic(season), gained, tier: res.tier, events: res.events };
+}
+
 /** Book every tier-up an addSeasonXp result carries (idempotent per tier and lane: PassGrant.dedupeKey). */
-export async function bookSeasonTierUps(userId: string, mode: string, r: AddSeasonXpResult): Promise<void> {
+export async function bookSeasonTierUps(userId: string, mode: string, r: Pick<AddSeasonXpResult, 'season' | 'events'>): Promise<void> {
   // Book tier-up rewards idempotently (server owns all grants).
   for (const ev of r.events) {
     await bookTierRewards({

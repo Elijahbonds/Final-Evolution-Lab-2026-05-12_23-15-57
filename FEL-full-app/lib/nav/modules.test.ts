@@ -26,6 +26,8 @@ const NOT_IMPORTED: Record<string, string> = {
   'lib/coach-store/clipDeleteDryRun.ts': 'STAGED, not wired to prod — read-only dry run of the 30-day clip delete (one booking.findMany, no delete or storage call), off unless CLIP_DELETE_DRY_RUN is 1/true; wiring it needs Elijah\'s yes and a Cyber review, then delete this line',
   'lib/babylon/modes/registry.ts': 'the mode registry — loaded by key at runtime, not by a static import',
   // CUE-REWRITE (2026-10-27): the style screen's corpus — every line in scope, gathered for corpus.test.ts and the audit.
+  // lane/perf-grade (2026-12-18): the Performance Grade's calibration matches
+  'lib/performance-grade/bots.ts': 'test support — the seeded bot matches that calibrate every grade recipe (lib/performance-grade/performance-grade.test.ts: a good bot B or better, a passive one D or worse); tests are not counted as consumers',
   'lib/cue-style/corpus.ts': 'test support — gathers every cue, result and library line for lib/cue-style/corpus.test.ts (the style screen) and the CUE-AUDIT counts; tests are not counted as consumers',
   // COACH-AI-DRAFT (2026-10-24): the brief says behind a flag, off, until an AI-coach surface makes it natural; none does yet
   'lib/coach/weeklyDraft/solo.ts': 'solo drafts (the weekly draft with safe limits, no human coach): an owner call, flagged off (COACH_SOLO_DRAFTS_ENABLED) and wired to no surface yet; tested in solo.test.ts',
@@ -100,6 +102,20 @@ const NOT_IMPORTED: Record<string, string> = {
   // module in the SAME changeset. This orphan-check never re-verifies a NOT_IMPORTED excuse against real usage, so a
   // stale entry like this one sits here silently defeating its own point; the line is deleted now that it has a real
   // caller, per this file's own rule ("wiring one up means deleting its line").
+  // five-on-five slice 1 (2026-12-25): the headless ten-AI game. Delete this line when the 5-on-5 mode's own tests or bench import it from lib/.
+  // GROUP-SESSIONS (2026-12-27): built behind the off switch, held by their own tests. Delete each line when the session's real page imports it.
+  'lib/group-sessions/phone.ts': 'no session page yet — the athlete camera joined to a group session (the Mirror reader to rep(), the body reader to measure()); the session runs only in the dev harness, which has no camera; held by lib/group-sessions/phone.test.ts',
+  'lib/group-sessions/liveStar.ts': 'no session page yet (2026-12-28) — the star made of real LiveLinks; it returns nothing while train.groupSessions is 0, and a real session still needs the signal routes and the door, which need the database (docs/GROUP-SESSIONS-PLAN.md section 11); it imports star.ts, whose own line here it replaces; held by lib/group-sessions/liveStar.test.ts on a fake peer connection',
+  'lib/babylon/hoops/fullcourt/fiveSim.ts': 'headless sim, no mode yet — ten AI play a whole full-court game on fullcourt/rules.ts and roles.ts; run by scripts/probes/five/five-sim.mts and held by fiveSim.test.ts (scripts and tests are not counted as consumers). Nothing a player reaches imports it',
+  // Fitness service card 2 (owner, 2026-12-26): four pure rules written BEFORE their wiring, each with its switch off, because the
+  // wiring waits on the owner (a price in Stripe, a subscriptions table, feel numbers, a first batch of words). Each line is deleted
+  // by the change that wires its module. Their own tests pin that nothing imports them yet.
+  'lib/coach-store/premiumCoaching.ts': 'premium coaching as data only ($199, 25 places, sellable false, no Stripe id) and the pure places rule; no checkout reads it until the owner writes the offer and creates the price (docs/SWITCH-ON-SESSION.md 3.4)',
+  'lib/reminders/send.ts': 'the one way a reminder leaves (adults only, quiet hours, daily limit, fixed words, encrypted with Node crypto); no feature raises a reminder and no scheduler runs until the owner switches reminders on (docs/SWITCH-ON-SESSION.md 3.9)',
+  'lib/rewards/trainingEarn.ts': 'what a completed, camera-read training session would earn (adults; teens stay on the training day), TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
+  'lib/library-words/shape.ts': 'the shape and approval gate for rewritten exercise words; no words file exists and the apply script is the library lane\'s to write (docs/LIBRARY-WORDS-PIPELINE.md)',
+  // quality waves 3-7 (lane/land-waves, 2026-12-28): pass 6's word rule came without its screens' sweep, so only tests read it.
+  'lib/mirror-loop/wording.ts': 'the medical words FEL copy may not use (the owner rule: movement, never diagnosis), as one list; the tests of the five waves that write copy hold every line to it (city events, city people, crews, hype, solo tournaments); tests are not counted as consumers',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */

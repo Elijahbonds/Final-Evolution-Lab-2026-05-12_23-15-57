@@ -40,15 +40,15 @@ export function SetupCard({ word, ready, line, picture = 'front', className = 'a
   word: string; ready: boolean; line?: string | null; picture?: SetupPictureKind | null; className?: string; children?: ReactNode;
 }) {
   return (
-    <div data-setup-card={ready ? 'ready' : 'fix'} className={`${className} rounded-2xl border border-white/15 bg-black/75 p-3 text-center backdrop-blur`}>
-      <p className="text-[16px] font-bold uppercase tracking-[0.14em] text-white/55">{SETUP_EYEBROW}</p>
+    <div data-setup-card={ready ? 'ready' : 'fix'} className={`${className} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 text-center backdrop-blur`}>
+      <p className="text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-55">{SETUP_EYEBROW}</p>
       <p data-setup-word className={`mt-1 flex items-center justify-center gap-2 text-[clamp(28px,8vw,40px)] font-black leading-none ${ready ? 'text-[#00FF9D]' : 'text-[#FFB020]'}`}>
         {ready ? <Check aria-hidden className="h-8 w-8" strokeWidth={3} /> : null}{word}
       </p>
       {line || picture ? (
         <div className="mt-2 flex items-center gap-3 text-left">
           {picture ? <Picture kind={picture} /> : null}
-          {line ? <p data-setup-line className="text-[16px] leading-snug text-white/85">{line}</p> : null}
+          {line ? <p data-setup-line className="text-[16px] leading-snug text-fel-white-85">{line}</p> : null}
         </div>
       ) : null}
       {children}
@@ -59,7 +59,7 @@ export function SetupCard({ word, ready, line, picture = 'front', className = 'a
 /** A refused rep or jump: its reason and its fix, big, in the place the setup card was (amber, never colour alone). */
 export function RefusalCard({ line, className = 'absolute inset-x-3 bottom-3 z-[6]' }: { line: string; className?: string }) {
   return (
-    <div data-take-refusal role="status" className={`${className} rounded-2xl border border-[#FFB020]/50 bg-black/80 px-4 py-3 text-center`}>
+    <div data-take-refusal role="status" className={`${className} rounded-2xl border border-[#FFB020]/50 bg-fel-backdrop-80 px-4 py-3 text-center`}>
       <p className="text-[clamp(18px,5vw,24px)] font-bold leading-snug text-[#FFB020]">{line}</p>
     </div>
   );

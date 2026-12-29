@@ -19,6 +19,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { BarChart3, BookOpen, LogOut } from 'lucide-react';
 import { WALLET_REFRESH_EVENT } from '@/components/wallet-chip';
 import { DualWalletChip } from '@/components/dual-wallet-chip';
+import { STORE_HOME } from '@/lib/nav/store';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { TabBar, chromeHiddenFor } from '@/components/shell/tab-bar';
 import { isSignedInOnly } from '@/lib/screen/config';
@@ -28,10 +29,16 @@ import { useMenuFocus } from '@/components/shell/use-menu-focus';
 import { useMotionAttr } from '@/components/ui/fel/use-motion-attr';
 import { ringGeometry } from '@/components/ui/fel/stat-ring';
 import { t } from '@/lib/i18n';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { PROFILE_NAV } from '@/lib/prq-real/nav';
+import { useBodyMark } from '@/components/prq-real/mark';
+import { RATING_MAX, RATING_MIN } from '@/lib/prq-real/curve';
 import { compactAppHeader } from '@/lib/ui/firstRun';   // look-screens A3: the phone's rail is one row
 
 // QA P0-01: the chip prints the MEASURED PRQ (lib/prq-display) — `prq` on the profile body is the seeded gameplay number.
-interface RailData { prq: PrqDisplay; isAdmin: boolean }
+// PRQ-REAL: at prq.realOn 1 it prints the body rating instead, an adult's own; `body` is null for everyone else and nothing stands there.
+interface RailData { prq: PrqDisplay; body: BodyWho | null; isAdmin: boolean }
 
 /**
  * EVERY-SCREEN P2: signed-in-only paths (lib/screen/config.ts) that a signed-out visitor still stays on — the sign-in
@@ -66,7 +73,7 @@ export function StatusRail() {
         .then((r) => (r?.ok ? r.json() : null))
         .then((j) => {
           if (!j?.profile) return;
-          setData({ prq: readPrqDisplay(j), isAdmin: j?.role === 'admin' });
+          setData({ prq: readPrqDisplay(j), body: readBodyWho(j), isAdmin: j?.role === 'admin' });
         })
         .catch(() => {});
     };
@@ -79,8 +86,11 @@ export function StatusRail() {
     };
   }, [status]);
 
+  const [creditsShown, setCreditsShown] = useState(false);
   const ring = data && data.prq.score !== null ? ringGeometry(28, 6, data.prq.score, 100) : null;
   const compact = compactAppHeader();
+  const real = prqRealOn(), mark = useBodyMark(real ? data?.body ?? null : null);
+  const markRing = mark && mark.rating !== null ? ringGeometry(28, 6, mark.rating - RATING_MIN, RATING_MAX - RATING_MIN) : null;
   // A running mode gets the whole screen. A signed-out visitor gets PublicTopBar, which the legal pages mount.
   // EVERY-SCREEN P2 (2026-11-10): the rail used to appear only once the client had asked who is signed in, so on every
   // signed-in screen it arrived late and pushed the whole page down (the rig measured 0.055-0.068 of layout shift on 122
@@ -124,9 +134,28 @@ export function StatusRail() {
           <>
               {/* PRQ as a mini ring (premium-ui P3): how full at a glance, the number beside it. The colour is the grade's
                   band (meaning, not decoration); the word stays for a screen reader and wider screens. */}
-              {(!compact || (data && data.prq.score !== null)) && <Link
+              {/* PRQ-REAL (prq.realOn 1): the body rating, or the way in while there are too few tests. It arrives at the cluster's
+                  left, on the cluster's own row, so nothing moves. */}
+              {real && mark && (
+                <Link href={PROFILE_NAV.home} data-rail-body aria-label={mark.rating === null ? undefined : t('shell.rail.bodyRating', { score: mark.rating })}
+                  className={`fel-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-[color:var(--fel-hairline)] bg-white/[0.04] py-1 pr-3 font-sans text-[14px] font-semibold tabular-nums ${markRing ? 'pl-1 text-white' : 'pl-3 text-fel-soft'}`}>
+                  {markRing ? (
+                    <>
+                      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden className="-rotate-90">
+                        <circle cx="14" cy="14" r="11" fill="none" className="stroke-fel-wash-10" strokeWidth="4" />
+                        <circle cx="14" cy="14" r="11" fill="none" className="fel-ring-arc stroke-fel-cyan" strokeWidth="4" strokeLinecap="round"
+                          strokeDasharray={markRing.c} strokeDashoffset={markRing.offset} style={{ ['--fel-ring-c' as string]: `${markRing.c}` }} />
+                      </svg>
+                      {mark.rating}
+                      <span className="hidden text-fel-dim sm:inline">{t('shell.rail.body')}</span>
+                    </>
+                  ) : t('shell.rail.getRating')}
+                </Link>
+              )}
+              {!real && (!compact || (data && data.prq.score !== null)) && <Link
                 href="/profile"
                 title={data?.prq.badge}
+                aria-label={data && data.prq.score !== null ? t('shell.rail.prqScore', { score: Math.round(data.prq.score) }) : t('shell.rail.prq')}
                 className="fel-press inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--fel-hairline)] bg-white/[0.04] py-1 pl-1 pr-3 font-sans text-[14px] font-semibold tabular-nums text-white"
               >
                 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden className="-rotate-90">
@@ -140,8 +169,12 @@ export function StatusRail() {
                 {!data || data.prq.score === null ? '—' : Math.round(data.prq.score)}
                 {data && <span className="hidden text-fel-dim sm:inline">{data.prq.status}</span>}
               </Link>}
-              <Link href="/store" aria-label={t('shell.rail.openStore')} className="inline-flex min-h-11 items-center transition-transform active:scale-95">
-                <DualWalletChip />
+              {/* QUALITY-PLAN Q4 (owner, 2026-12-26): Lab Credits only, by name, and only when the player holds some. With
+                  nothing to show the link takes no room and is not a stop for the keyboard or a screen reader. */}
+              <Link href={STORE_HOME} aria-label={t('shell.rail.openStore')} className="inline-flex min-h-11 items-center transition-transform active:scale-95"
+                tabIndex={creditsShown ? undefined : -1} aria-hidden={creditsShown ? undefined : true} data-rail-credits={creditsShown ? 'shown' : 'none'}
+                style={creditsShown ? undefined : { width: 0, marginLeft: -8, pointerEvents: 'none' }}>
+                <DualWalletChip onHeld={setCreditsShown} />
               </Link>
               {data?.isAdmin && (
                 <>

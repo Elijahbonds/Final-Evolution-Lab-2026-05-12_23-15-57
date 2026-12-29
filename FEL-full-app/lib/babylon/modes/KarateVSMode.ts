@@ -1,3 +1,5 @@
+import { phase6AudioAllowed } from '../audio/phase6/phase6Guard';
+import { combatLayersOn, playCombatImpact } from '../audio/phase6/combatImpactSfx';
 // KarateVSMode — REPLACES whatever currently drives `/play/karate-vs`.
 // SCOPE NOTE (same honest pattern as M48's basketball rebuilds): M46
 // established this repo has never seen the existing Karate VS source — only
@@ -24,6 +26,7 @@
 // Reliability: clipRegistry/installSafePlay, per-phase watchdogs, groundLock,
 // fight-preset framing, SoundKit/EffectsKit — all standard since M42.
 
+import { duelRivalSpawn } from '../visual/duelRivalClean';   // lane/fel-quality-phase1 #5 (art.duelRivalClean, ships 0)
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { EvadeMoves } from '../core/EvadeMoves';
 import { stepFeet, weighStep } from '../core/fightFootwork';
@@ -32,7 +35,9 @@ import { readCombatArena, arenasFor, arenaClamp, knockTo, hazardAt, describeAren
 import { buildArena, type ArenaHandle } from '../combat/arenaBuild';
 import { mountCombatFx, hitKindOf, auraLevel, type CombatFx } from '../combat/combatFx';   // VISUAL PASS (2026-10-13): the hit language, the chi aura
 import { mountPresentation, type Presentation } from '../combat/presentation';   // the dragon's grade swing, speed lines, the impact frame
-import { mountCinemaRig, type CinemaRig } from '../combat/cinemaRig';   // WAVE 3 (lane/w3-present): a cinematic camera laid over the play camera's frame (the play camera is untouched)
+import { mountCinemaRig, type CinemaRig } from '../combat/cinemaRig';
+import { combatUltimatesOn, supersOf, superAttack, meterAfter, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
+import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';   // WAVE 3 (lane/w3-present): a cinematic camera laid over the play camera's frame (the play camera is untouched)
 import { fightIntroAt, FIGHT_INTRO, FIGHT_INTRO_SEC, WALK_SPEED01, type Ground } from '../combat/fightShots';   // the fight intro's walk-in and shots
 import { DragonCutter } from '../combat/dragonCutter';   // the DRAGON's own camera
 import { KoReplayCue, playKoReplay } from '../combat/koReplay';   // KO replays (never the match-deciding one)
@@ -102,6 +107,8 @@ import { readBodyKicks } from '@/lib/move/bodyPlayChoice';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 let crowd: Onlookers | null = null;         // Pass 7 phase 6: a ring of onlookers on the gravel, as the endless gauntlet has
@@ -182,6 +189,8 @@ export const KarateVSMode: ModeDefinition = (() => {
   const meTimers = new GameTimers();
   const bannerSlot = new BannerSlot();
   const tally: { hpLeftOnWins: number[]; perfectDodges: number; routes: number } = { hpLeftOnWins: [], perfectDodges: 0, routes: 0 };
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
   let timeHud = -1, guardHud = -1, foeGuardHud = -1;
   /** Show a banner for `sec` (Infinity: until the next one). The one place a banner is set or cleared. */
   function banner(ctx: ModeContext, text: string, sec: number): void { ctx.setHud({ banner: bannerSlot.show(text, sec, clock) }); }
@@ -221,6 +230,7 @@ export const KarateVSMode: ModeDefinition = (() => {
   // follow runs underneath untouched, so the stick mapping and the hand-back are the play camera's own.
   let cin: CinemaRig | null = null;
   const dragon = new DragonCutter(); let dragonBy: 'me' | 'foe' = 'me', dragonSide = 1;
+  let sups: SuperDirector | null = null;   // lane/combat-hud: null with combat.ultimates at 0 (the DRAGON is the only super, as before)
   let introT = 0, introPlayed = false, introBeat = '', slamSeq = 0, slamLeft = 0;
   const MARK_ME: Ground = { x: 0, z: 2.2 }, MARK_FOE: Ground = { x: 0, z: -2.2 };   // the round-start marks (startRound)
   const LIVE0 = { pos: { x: 0, y: 1.6, z: 8 }, target: { x: 0, y: 1.2, z: 0 }, fov: 0.8 };   // positions only are read off the intro here; the shot has the real live frame
@@ -547,7 +557,15 @@ export const KarateVSMode: ModeDefinition = (() => {
     // The DRAGON is EARNED as well as charged: full chi is the cost, FORCE is the licence. A baseline body
     // can fill the gauge and still not throw it, which is what makes upgrading the scan visible in a fight.
     const canDragon = hasFightMove('dragon', mine ? myRatings : foeRatings);
-    const special = !body && key === 'heavy' && atkState.chi >= CHI_MAX && canDragon;
+    // lane/combat-hud (combat.ultimates): MY heavy may be a SPECIAL (stick pulled back on a string opener, 40% of the chi), a
+    // FINISHER (the rival at 25% or under and reeling) or the ULTIMATE (the DRAGON: full chi, FORCE, now once a round — the
+    // rival's too). Off: the DRAGON on any full-chi heavy, as before.
+    const sup: SuperDef | null = !sups || body || key !== 'heavy' ? null : mine
+      ? sups.pick({ stickAway: book.opensAt(now() / 1000) && stickDirToFoe() === 'b', meter01: atkState.chi / CHI_MAX, foeHp01: defState.hp / Math.max(1, defState.maxHp),
+          foeStaggered: defState.stunSec > 0 || defState.staggerSec > 0, inReach: Vector3.Distance(player.root.position, rival.root.position) <= supersOf('karate_vs').finisher.reachM, ultimateLicensed: canDragon })
+      : atkState.chi >= CHI_MAX && canDragon && !sups.ledger.spent('foe') ? supersOf('karate_vs').ultimate : null;
+    const special = sups ? sup?.tier === 'ultimate' : !body && key === 'heavy' && atkState.chi >= CHI_MAX && canDragon;
+    const lesser = sup && sup.tier !== 'ultimate' ? sup : null;   // a special or a finisher: its own swing, the director's beat
     // THE PLAYER'S SCHOOL applies to the player's strikes and to nobody else's (2026-09-13). The rival
     // fights the unstyled table, so a school is a thing YOU brought rather than a global difficulty dial —
     // picking ANCHORED must not also make the opponent hit harder. The finisher is deliberately unstyled
@@ -556,8 +574,8 @@ export const KarateVSMode: ModeDefinition = (() => {
     const baseAtk = (mine ? myAttacks : KARATE_ATTACKS)[key];
     // STORM COMBOS: MY presses read the book — the sequence, the stick and the situation (a launched body: air links; a dash just thrown: the rush) pick the link
     const move = mine && body ? book.pressMove(body.move, BTN_OF[key], body.onsetPage / 1000)   // P7: the body's own move, timed onset to onset
-      : mine && !special ? book.press(BTN_OF[key], stickDirToFoe(), now() / 1000, { air: foeLaunchedSec > 0, afterDash: now() / 1000 - lastDashSec < DASH_ATTACK_SEC, airborne: meEvade.airborne, close: Vector3.Distance(player.root.position, rival.root.position) < 1.35 }) : null;
-    const atk0: AttackDef = special ? SPECIAL_ATTACK : move ? attackFromMove(move, baseAtk) : baseAtk;
+      : mine && !special && !lesser ? book.press(BTN_OF[key], stickDirToFoe(), now() / 1000, { air: foeLaunchedSec > 0, afterDash: now() / 1000 - lastDashSec < DASH_ATTACK_SEC, airborne: meEvade.airborne, close: Vector3.Distance(player.root.position, rival.root.position) < 1.35 }) : null;
+    const atk0: AttackDef = special ? SPECIAL_ATTACK : lesser ? superAttack(lesser, SPECIAL_ATTACK) : move ? attackFromMove(move, baseAtk) : baseAtk;
     const atk = mine ? atk0 : poweredAttack(atk0, foePower);   // COMBAT DIFFICULTY (2026-10-06): the rival's blow carries its power
     if (mine) striking = true; else foeStriking = true;
     if (special) {
@@ -565,6 +583,10 @@ export const KarateVSMode: ModeDefinition = (() => {
       ctx.setHud(mine ? { chi: 0 } : { foeChi: 0 });
       banner(ctx, mine ? 'DRAGON!' : 'RIVAL DRAGON!', 0.7);
       SoundKit.play('powerUp', { pitch: 0.7 });
+    }
+    if (sup && sups) {   // lane/combat-hud: the call, the ledger, the stinger slot; a lesser super pays its chi and gets the director's swing
+      if (lesser) { atkState.chi = meterAfter(lesser, atkState.chi, CHI_MAX); ctx.setHud({ chi: Math.round(atkState.chi) }); banner(ctx, `${sups.call(lesser)}!`, 0.7); }
+      sups.start(sup, { mine, atk: () => ({ x: atkChar.root.position.x, z: atkChar.root.position.z }), def: () => ({ x: defChar.root.position.x, z: defChar.root.position.z }), windupSec: atk0.startupMs / 1000, noSwing: !lesser }, undefined, mine ? 'me' : 'foe');
     }
     SoundKit.play('whoosh', { pitch: special ? 0.8 : 1.1 });
     if (move) console.info(`[KVS-STORM] link ${move.id} (${move.clip}) weight ${move.weight}${move.air ? ' AIR' : ''}${move.launch ? ' LAUNCH' : ''}${move.slam ? ' SLAM' : ''} string ${book.history.length}${body ? ` body ${body.body} age ${Math.round(now() - body.onsetPage)}` : ''}`);
@@ -586,7 +608,8 @@ export const KarateVSMode: ModeDefinition = (() => {
     // dodge read is told so); mine stays on the wall clock
     if (!mine) { lastFoeRange = atk.range; foeImpactAt = now() + atk.startupMs / focus.worldScale; }
     const onHitBeat = (impactAt?: number) => {
-      if (special) { if (phase !== 'fighting') dragon.abort(); else if (mine) dragon.blow(); else dragonStart(false, 0); }   // WAVE 3: the blow lands — the cut moves to its impact beat (the rival's cuts in here)
+      if (special) { if (phase !== 'fighting') dragon.abort(); else if (mine) dragon.blow(); else dragonStart(false, 0); }
+      if (lesser && phase !== 'fighting') sups?.abort();   // lane/combat-hud   // WAVE 3: the blow lands — the cut moves to its impact beat (the rival's cuts in here)
       if (phase !== 'fighting') { endStrike(mine); return; }
       // P7: the rival's fist on a BODY player waits for the body's frames to cover the impact (DefenseLedger), then resolves
       // against the body's guard and slips AT the impact — at most bodyFight.DEFER_CAP_MS late. A pad player: never.
@@ -605,13 +628,23 @@ export const KarateVSMode: ModeDefinition = (() => {
         if (r.perfect) { meCounter = r.counterSec; focus.gain(FOCUS.dodgeGain); ctx.juice.slowMo(0.45, Math.round(r.slowMoSec * 1000)); ctx.feel?.impact?.(0.3); tally.perfectDodges++; banner(ctx, 'PERFECT DODGE', 0.6); console.info('[KVS-DEF] perfect dodge (dash)'); }
       }   // STORM: the dash's / the roll's i-frames — he swings through where I was
 
+      if (lesser && outcome !== 'hit') sups?.abort();   // lane/combat-hud: no blow, the cut eases out
+      countBlow(perfT, mine, outcome, special || !!lesser);   // lane/fight-perf: the grade's counts
       switch (outcome) {
         case 'whiff': break;
         case 'parried': {
           atkState.staggerSec = PARRY_STAGGER_SEC;
           defState.chi = Math.min(CHI_MAX, defState.chi + 15);
           slowmoSec = SLOWMO_SEC;
-          SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });   // the parry ping is the one sound; the feel thud that doubled it is gone
+          if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+            const g = SoundKit.phase6Graph();
+            if (g) {
+              const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: 'parry', gainScale: 0.85 });
+              if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            }
+          } else {
+            SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });   // the parry ping is the one sound; the feel thud that doubled it is gone
+          }
           ctx.juice.shake(0.05, 80);
           fx?.hit(defChar.root.position.add(new Vector3(0, 1.3, 0)), atkChar.root.position, 'parry');   // a ring: the answer to a swing
           beatHit(mine, 'light'); beatParry(!mine);   // the attacker flinches (staggered), the defender's guard flicks
@@ -628,6 +661,13 @@ export const KarateVSMode: ModeDefinition = (() => {
           break;
         }
         case 'guardBreak': {
+          if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+            const g = SoundKit.phase6Graph();
+            if (g) {
+              const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: 'guard_break', gainScale: 0.9 });
+              if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            }
+          }
           SoundKit.play('crowdGroan', { volume: 0.4 });
           ctx.feel?.impact?.(0.5);   // ONE thud (the 0.5-pitch impact SFX that stacked on it is gone)
           // THE METER HEARS THE FIGHT. `mine` already says who swung, so the same event is a highlight for
@@ -674,6 +714,7 @@ export const KarateVSMode: ModeDefinition = (() => {
           if (special || key === 'heavy') { heavyPunch(ctx, special ? 'dragon' : 'heavy'); console.info(mine ? '[KVS-JUICE] heavy landed' : '[KVS-JUICE] heavy taken'); } else { ctx.juice.hitStop(key === 'kick' ? 45 : 28); console.info(mine ? '[KVS-JUICE] hit' : '[KVS-JUICE] taken'); }   // phase 5: every connect holds for its weight (the horde's rule)
           if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.2, 0)), atkChar.root.position, hitKindOf(key, special), special ? (mine ? '#ffd36b' : '#ff4d5e') : undefined); else EffectsKit.burst(ctx.scene, defChar.root.position.add(new Vector3(0, 1.2, 0)), special ? 'glitch' : 'sparks');
           if (special) dragonBeat(mine);   // the DRAGON lands: a grade swing, speed lines, one negative frame
+          if (lesser) sups?.land(lesser, mine);   // lane/combat-hud: the special's / the finisher's beat
           beatHit(!mine, mine && move?.slam ? 'finisher' : mine && move?.launch ? 'heavy' : special ? 'finisher' : WEIGHT_OF[key]);
           if (mine && move?.launch) { foeLaunchedSec = LAUNCH_AIR_SEC; console.info('[KVS-STORM] LAUNCHED — air string open'); } else if (mine && move?.air && !move.slam) foeLaunchedSec = Math.max(foeLaunchedSec, 0.5); else if (mine && move?.slam) foeLaunchedSec = 0;   // STORM: the launcher puts him up, air links keep him there, the spike brings him down   // the DRAGON launches (knockdown → floor → get up)
           knockback(ctx, defChar, atkChar.root.position, atk.knockback);
@@ -692,7 +733,16 @@ export const KarateVSMode: ModeDefinition = (() => {
             // a completed ROUTE is the mode's signature play -- it is what earns ON FIRE here
             if (mine) ctx.momentum.report({ kind: 'chain', weight: route.fx === 3 ? 26 : 14 });
             if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.3, 0)), atkChar.root.position, route.fx === 3 ? 'special' : 'heavy'); else EffectsKit.burst(ctx.scene, defChar.root.position.add(new Vector3(0, 1.3, 0)), route.fx === 3 ? 'glitch' : 'sparks');
-            SoundKit.play('impact', { pitch: route.fx === 3 ? 0.72 : 0.9, volume: 0.65 });
+            if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+              const g = SoundKit.phase6Graph();
+              if (g) {
+                const hitKind = route.fx === 3 ? 'launch' : route.fx === 2 ? 'heavy' : 'light';
+                const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: hitKind, gainScale: 0.9 });
+                if (duckDb > 0) SoundKit.impactDuck(duckDb);
+              }
+            } else {
+              SoundKit.play('impact', { pitch: route.fx === 3 ? 0.72 : 0.9, volume: 0.65 });
+            }
             if (route.fx === 3) SoundKit.play('crowdCheer', { volume: 0.6 });
             // the ender is what the route DOES beyond damage: a launch or a knockdown puts him on the floor
             if (route.ender !== 'stun') beatDown(!mine, route.ender === 'launch' ? 1.7 : 1.2);
@@ -868,6 +918,7 @@ export const KarateVSMode: ModeDefinition = (() => {
 
   function startRound(ctx: ModeContext): void {
     brain.setRound(round);
+    sups?.newRound();   // lane/combat-hud: one ultimate each, per round
     {
       // IMPROVE (2026-10-06): NERVE once per round (memoised), the OPPONENT pick (PRO = the tuned base), and a full chi
       // bar is only a special when this rival can throw the DRAGON at all
@@ -905,7 +956,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     setPhase('ready');
     guardHud = 100; foeGuardHud = 100; timeHud = ROUND_SEC;
     ctx.setHud({
-      hp: meState.hp, foeHp: foeState.hp, guard: 100, foeGuard: 100,
+      hp: meState.hp, foeHp: foeState.hp, foeHpMax: foeState.maxHp, guard: 100, foeGuard: 100,   // lane/combat-hud: foeHpMax, the rival's powered body (the shared bars scale to it)
       chi: 0, foeChi: 0, round: `${round}`, wins: myWins, foeWins, timeLeft: ROUND_SEC,
       hint: KVS_HINT,
     });
@@ -986,6 +1037,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
       cin?.dispose(); cin = mountCinemaRig(ctx.scene, ctx.camera);   // WAVE 3: the cinematic camera layer
+      sups?.dispose(); sups = combatUltimatesOn('karate_vs') ? mountSuperDirector({ mode: 'karate_vs', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, cin }) : null;   // lane/combat-hud
       dragon.cancel(); koCue.reset(); introPlayed = false; introT = 0; introBeat = '';
       // outside the arena's walls. IMPROVE (2026-10-06): the ring was max(halfX, halfZ) + 2.6 — at ARENA_SCALE the Foundry's
       // corner reached past it; combat/arenas crowdRing keeps it clear of a box's corner too, and arenas.test holds it
@@ -1003,6 +1055,7 @@ export const KarateVSMode: ModeDefinition = (() => {
 
       rival = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, -2.2), yawRad: 0, tint: '#8b1e2d', startClip: IDLE_CLIP,
+        ...duelRivalSpawn(),   // quality plan #5 (art.duelRivalClean, 0 = nothing added): no cyan bands hung on the rival's bones
       });
       neverBindPose(rival.animator, IDLE_CLIP);
       installSafePlay(rival.animator, 'karate-vs-rival');
@@ -1012,7 +1065,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       foeAnim = newFighterAnim(new CombatAnimTree(rival.animator));
       meAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(true); };
       // phase 6 seam: when does the rival's swing land? (−1 = nothing in flight) — the probe's perfect-dodge / parry driver reads it
-      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000) };
+      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000), foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       foeAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(false); };
       mePosture?.dispose(); foePosture?.dispose();
       mePosture = mountPostureLayer(ctx.scene, player.skeleton, player.root, () => feedFor(meBio, () => rival, meMotion, 1 - meState.guard / GUARD_MAX), 'KVS-PP');
@@ -1036,6 +1089,10 @@ export const KarateVSMode: ModeDefinition = (() => {
       clock = 0; meTimers.clear(); foeTimers.clear(); bannerSlot.clear(); foeDash = null;
       tally.hpLeftOnWins = []; tally.perfectDodges = 0; tally.routes = 0; timeHud = -1; guardHud = -1; foeGuardHud = -1;
       myLanded = []; foeLanded = [];
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now());
+      perfDrop?.(); perfDrop = perfLiveSource('karateVersus', () => ({ rounds: round, foeWins, perfectDodges: tally.perfectDodges, routes: tally.routes, ...fightTallyStats(perfT, now()), perfScore: myWins, perfOpp: foeWins }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('karateVersus');   // lane/fight-perf: the phone rig reads the played run's tally
       // IMPROVE (2026-10-06): MY ratings come off the PRQ band the harness carries (a guest / RECOVERING = the baseline);
       // `?fight=` still overrides them so the earned routes and the DRAGON can be driven and measured.
       myRatings = ratingsForBand(ctx.prqBand);
@@ -1065,6 +1122,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     onInput(ctx: ModeContext, e: FelInput) {
       ctx0 = ctx;   // bug sweep 2026-10-14: stickDirToFoe reads ctx0.camDirector, and update() is what used to set it — a stick push and an attack in the first playing frame, before any update(), threw
       SoundKit.unlock();
+      if (e.t === 'button' && sups?.swallow(e.pressed)) return;   // lane/combat-hud: a press skips a playing stinger
       if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
       // P7: who is driving — a real press or push is the pad's (the body's own outputs carry src 'body')
       if (e.src !== 'body' && ((e.t === 'button' && e.pressed) || (e.t === 'stick' && Math.hypot(e.x, e.y) > 0.35))) drive.pad(now());
@@ -1120,6 +1178,8 @@ export const KarateVSMode: ModeDefinition = (() => {
 
     update(ctx: ModeContext, dt: number) {
       ctx0 = ctx;
+      if (sups?.hold(dt)) return;   // lane/combat-hud: an ultimate's clip stinger holds the fight (combat.clipStingers; never at 0)
+      sups?.step(dt);
       phaseSec += dt;
       clock += dt;   // IMPROVE (2026-10-06): the mode's game clock (banners)
       { const b = bannerSlot.tick(clock); if (b !== null) ctx.setHud({ banner: b }); }
@@ -1274,6 +1334,8 @@ export const KarateVSMode: ModeDefinition = (() => {
       crowd?.dispose(); crowd = null;
       modeVenue?.dispose?.(); modeVenue = null; arenaHandle?.dispose(); arenaHandle = null; wallRun = null; wallKick = null;
       fx?.dispose(); fx = null; pres?.dispose(); pres = null;
+      sups?.dispose(); sups = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
       cin?.dispose(); cin = null; dragon.cancel(); koCue.reset();   // WAVE 3
       ring?.dispose(); ring = null;
       // IMPROVE (2026-10-06): nothing outlives the mode — the hit beats waiting on either clock, the slides, the banner

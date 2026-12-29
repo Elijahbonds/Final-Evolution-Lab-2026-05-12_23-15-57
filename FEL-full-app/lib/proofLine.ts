@@ -12,6 +12,14 @@ export interface ProofInput { score: number; opponentScore?: number; won: boolea
 const n = (s: ProofInput['stats'], k: string): number | null => { const v = s?.[k]; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
 const wl = (r: ProofInput) => r.verdict ?? (r.won ? 'WON' : 'LOST');
 const VERDICT_SENTENCE: Record<ProofVerdict, string> = { WON: 'You won', LOST: 'You lost', TIE: 'Tie — refunded', PENDING: 'Result pending' };
+/** play-fixes (2026-12-23): THE YARDS A FOOTBALL SESSION SHOWS, one number on the whole end card (the headline, the stat chip, the
+ *  proof line; the Performance Grade reads the same). `yards` is only the LAST play's gain: it starts again at every tackle and
+ *  every drive, so the card said 43 beside the grade's 215. `yardsTotal` is every drive's yards added up; a result from before it
+ *  was kept shows what it has. Words only: no score, best or challenge target reads either. */
+export function footballYards(s: Record<string, unknown> | undefined): number {
+  const f = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  return f(s?.yardsTotal) ?? f(s?.yards) ?? 0;
+}
 export function proofLineFor(mode: string, r: ProofInput): string | null {
   const s = r.stats ?? {};
   switch (mode) {
@@ -51,7 +59,9 @@ export function proofLineFor(mode: string, r: ProofInput): string | null {
     case 'snowboarding': { const gates = n(s, 'gatesHit'), t = n(s, 'elapsed'), tb = n(s, 'timeBonus'); return `${gates ?? 0} GATES${t !== null ? ` · ${t}s` : ''}${tb ? ` · +${tb} TIME` : ''} · ${r.score} PTS`; }
     case 'surfing': { const flow = n(s, 'bestFlow'), barrels = n(s, 'barrels'); return `${r.score} PTS${barrels !== null ? ` · ${barrels} BARREL${barrels === 1 ? '' : 'S'}` : ''}${flow !== null ? ` · FLOW ${flow}` : ''}`; }
     case 'bigAir': return `${r.score} PTS · ${r.outcome === 'win' ? 'STOMPED' : 'COMPLETE'}`;
-    case 'freerun': { const t = n(s, 'timeSec'), tricks = n(s, 'tricks'), combo = n(s, 'bestCombo'), high = n(s, 'highLine'); return `${r.score} PTS${t !== null ? ` · ${t}s` : ''}${tricks !== null ? ` · ${tricks} TRICK` : ''}${combo ? ` · ×${combo}` : ''}${high ? ' · HIGH LINE' : ''}`; }
+    // grade-c (2026-12-23): the count of tricks is `tricksLanded`; `tricks` is their POINTS (an 850-point run read '850 TRICK').
+    // A result from before the count was kept (no tricksLanded) shows no count.
+    case 'freerun': { const t = n(s, 'timeSec'), tricks = n(s, 'tricksLanded'), combo = n(s, 'bestCombo'), high = n(s, 'highLine'); return `${r.score} PTS${t !== null ? ` · ${t}s` : ''}${tricks !== null ? ` · ${tricks} TRICK${tricks === 1 ? '' : 'S'}` : ''}${combo ? ` · ×${combo}` : ''}${high ? ' · HIGH LINE' : ''}`; }
     case 'sprint': { const st = n(s, 'stumbles'); return `${r.score} PTS${st !== null ? ` · ${st} STUMBLE${st === 1 ? '' : 'S'}` : ''} · ${wl(r)}`; }
     case 'golf': { const strokes = n(s, 'strokes'), holes = n(s, 'holes'); return strokes !== null ? `${strokes} STROKES${holes !== null ? ` · ${holes} HOLES` : ''}` : `${r.score} PTS`; }
     case 'baseball': case 'derby': {   // DERBY-KEY (2026-10-23): the derby's own key reads the same line it did under 'baseball'
@@ -60,7 +70,7 @@ export function proofLineFor(mode: string, r: ProofInput): string | null {
       const hits = n(s, 'hits'), misses = n(s, 'misses'); return hits !== null ? `${hits}/${hits + (misses ?? 0)} CONTACT · ${r.score} PTS` : null;
     }
     case 'soccer': return `${r.score} PTS · ${r.verdict ?? r.outcome?.replace(/_/g, ' ') ?? wl(r)}`;
-    case 'football': { const yards = n(s, 'yards'), ev = n(s, 'evades') ?? n(s, 'evaded'), tr = n(s, 'trucks'); return `${yards ?? 0} YDS${ev !== null ? ` · ${ev} EVADES` : ''}${tr !== null ? ` · ${tr} TRUCKS` : ''}`; }
+    case 'football': { const yards = footballYards(s), ev = n(s, 'evades') ?? n(s, 'evaded'), tr = n(s, 'trucks'); return `${yards} YDS${ev !== null ? ` · ${ev} EVADES` : ''}${tr !== null ? ` · ${tr} TRUCKS` : ''}`; }
     case 'tennis': {
       // IMPROVE (2026-10-06) Tennis #12: the cage's match rides the line when it happened (NetSportMode's cageEnd)
       const tail = ([['wallRuns', 'WALL RUN'], ['smashes', 'SMASH'], ['meteors', 'METEOR'], ['liveSaves', 'LIVE SAVE']] as const)

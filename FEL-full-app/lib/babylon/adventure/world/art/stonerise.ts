@@ -108,8 +108,8 @@ class SwayPlugin extends MaterialPluginBase {
   isCompatible(): boolean { return true; }
   getUniforms() { return { ubo: [{ name: 'w1SwayT', size: 1, type: 'float' }, { name: 'w1SwayAmp', size: 1, type: 'float' }, { name: 'w1SwayH', size: 1, type: 'float' }] }; }
   bindForSubMesh(ubo: UniformBuffer): void { ubo.updateFloat('w1SwayT', this.t); ubo.updateFloat('w1SwayAmp', this.amp); ubo.updateFloat('w1SwayH', this.height); }
-  getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType !== 'vertex') return null;
+  getCustomCode(shaderType: string, shaderLanguage?: number): Record<string, string> | null {
+    if (shaderType !== 'vertex' || shaderLanguage === 1) return null;   // quality pass 27: GLSL only; 1 = ShaderLanguage.WGSL (WebGPU): no code, the kit stands still
     return {
       // the higher a vertex sits on the model, the further it moves (the trunk's base and a rock's foot stay put)
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `{

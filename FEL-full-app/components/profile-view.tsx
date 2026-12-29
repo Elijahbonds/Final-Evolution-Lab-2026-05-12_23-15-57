@@ -1,4 +1,6 @@
 'use client';
+import { p7PrqHeading } from '@/lib/ui/phase7/plainWords';
+import { isP7PlainWordsOn } from '@/lib/ui/phase7/switches';
 
 import { useEffect, useState } from 'react';
 import { healthEraseToast, healthStoredLine } from '@/lib/health/healthDataCopy';
@@ -76,10 +78,10 @@ export function AthletePicker({ initialKey }: { initialKey: string | null }) {
               <div className="fel-heading mt-1 text-center text-sm font-bold" style={{ color: r.accent }}>
                 {saving === r.key ? 'SAVING…' : r.name.toUpperCase()}
               </div>
-              <div className="text-center text-[12px] uppercase tracking-wider text-white/70">
+              <div className="text-center text-[12px] uppercase tracking-wider text-fel-white-70">
                 {r.bias.join(' / ')}{/* LANG-PASS L5 (A5): the play-style bias only, never the internal build key or sex */}
               </div>
-              <p className="mt-1 hidden text-center text-[12px] leading-snug text-white/70 sm:block">{r.tagline}</p>
+              <p className="mt-1 hidden text-center text-[12px] leading-snug text-fel-white-70 sm:block">{r.tagline}</p>
             </button>
           );
         })}
@@ -132,8 +134,8 @@ export function PrqDataRights() {
   };
 
   return (
-    <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.02] p-5">
-      <h3 className="fel-heading text-[20px] font-bold text-white mb-1">YOUR DATA RIGHTS</h3>
+    <div className="mt-8 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5">
+      <h3 className="fel-heading text-[20px] font-bold text-white mb-1">{isP7PlainWordsOn() ? p7PrqHeading() : 'YOUR DATA RIGHTS'}</h3>
       {/* REVIEW (2026-09-24, D5): both buttons cover the movement history too (lib/prq-data-rights.ts), the numbers
           worked out from the camera that the privacy policy sends people here to export or delete */}
       <p className={`${TYPE.body} text-fel-dim mb-4`}>
@@ -142,7 +144,7 @@ export function PrqDataRights() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={handleExport}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-4 py-2 text-xs font-bold text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/20"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-cyan/30 bg-fel-cyan/10 px-4 py-2 text-xs font-bold text-fel-cyan transition-colors hover:bg-fel-cyan/20"
         >
           <Download className="h-3.5 w-3.5" /> EXPORT DATA (JSON)
         </button>
@@ -150,7 +152,7 @@ export function PrqDataRights() {
           <button
             data-test-ignore="opens-confirm-dialog"
             onClick={() => setShowConfirm(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-2 text-xs font-bold text-[#FF3366] transition-colors hover:bg-[#FF3366]/20"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-2 text-xs font-bold text-fel-crimson transition-colors hover:bg-fel-crimson/20"
           >
             <Trash2 className="h-3.5 w-3.5" /> DELETE PRQ + MOVEMENT HISTORY
           </button>
@@ -160,13 +162,13 @@ export function PrqDataRights() {
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="rounded-md bg-[#FF3366] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-md bg-fel-crimson px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'YES, DELETE'}
             </button>
             <button
               onClick={() => setShowConfirm(false)}
-              className="rounded-md border border-white/20 px-3 py-1.5 text-xs text-white/50 hover:text-white"
+              className="rounded-md border border-fel-wire-20 px-3 py-1.5 text-xs text-fel-white-50 hover:text-white"
             >
               Cancel
             </button>
@@ -258,7 +260,7 @@ export function HealthDataSection() {
   const granted = view?.healthData.granted ?? false;
 
   return (
-    <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.02] p-5">
+    <div className="mt-8 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5">
       <h3 className="fel-heading flex items-center gap-2 text-[20px] font-bold text-white mb-1">
         <ShieldCheck className="h-4 w-4 text-[#00E5FF]" /> HEALTH DATA
       </h3>
@@ -267,7 +269,7 @@ export function HealthDataSection() {
         only, never sold, never used for ads, never in a share link, and never scored or paid. See Privacy §5.
       </p>
 
-      <div className="flex items-center justify-between rounded-lg border border-white/10 p-3">
+      <div className="flex items-center justify-between rounded-lg border border-fel-wire-10 p-3">
         <div>
           <div className="text-sm font-bold text-white">Health data collection</div>
           {(() => {
@@ -287,12 +289,12 @@ export function HealthDataSection() {
 
       {view && view.coaches.length > 0 && (
         <div className="mt-3 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-white/50">Coach access</div>
+          <div className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Coach access</div>
           {view.coaches.map((c) => (
-            <div key={c.coachId} className="flex items-center justify-between rounded-lg border border-white/10 p-3">
+            <div key={c.coachId} className="flex items-center justify-between rounded-lg border border-fel-wire-10 p-3">
               <div>
                 <div className="text-sm text-white">{c.name}</div>
-                <div className="text-xs text-white/50">
+                <div className="text-xs text-fel-white-50">
                   {c.viewGranted ? 'Can see your intake and pain check-ins.' : granted ? 'Not shared.' : 'Turn on health data collection to share.'}
                 </div>
               </div>
@@ -312,7 +314,7 @@ export function HealthDataSection() {
           <button
             data-test-ignore="opens-confirm-dialog"
             onClick={() => setShowErase(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-2 text-xs font-bold text-[#FF3366] transition-colors hover:bg-[#FF3366]/20"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-2 text-xs font-bold text-fel-crimson transition-colors hover:bg-fel-crimson/20"
           >
             <Trash2 className="h-3.5 w-3.5" /> ERASE HEALTH DATA
           </button>
@@ -322,13 +324,13 @@ export function HealthDataSection() {
             <button
               onClick={handleErase}
               disabled={erasing}
-              className="rounded-md bg-[#FF3366] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-md bg-fel-crimson px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {erasing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'YES, DELETE'}
             </button>
             <button
               onClick={() => setShowErase(false)}
-              className="rounded-md border border-white/20 px-3 py-1.5 text-xs text-white/50 hover:text-white"
+              className="rounded-md border border-fel-wire-20 px-3 py-1.5 text-xs text-fel-white-50 hover:text-white"
             >
               Cancel
             </button>
@@ -400,7 +402,7 @@ export function PrqFoundation() {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="fel-heading text-[19px] font-bold text-white">PRQ ATTRIBUTES</h2>
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-fel-white-50">
             Performance Readiness Quotient — every value is traceable to its source.
             {prq && ` ${prq.measured}/${prq.total} measured.`}
           </p>
@@ -408,7 +410,7 @@ export function PrqFoundation() {
         <button
           data-test-ignore="opens-log-form"
           onClick={() => openForm()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-3 py-1.5 text-xs font-bold text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/20"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-fel-cyan/40 bg-fel-cyan/10 px-3 py-1.5 text-xs font-bold text-fel-cyan transition-colors hover:bg-fel-cyan/20"
         >
           <Plus className="h-3.5 w-3.5" /> LOG ENTRY
         </button>
@@ -420,7 +422,7 @@ export function PrqFoundation() {
         return (
           <div className="mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-[20px] font-bold" style={{ color: d.color, borderColor: `${d.color}4d`, background: `${d.color}1a` }}>
             {d.label}
-            <span className="text-xs font-normal text-white/50">({d.coverage} measured)</span>
+            <span className="text-xs font-normal text-fel-white-50">({d.coverage} measured)</span>
           </div>
         );
       })()}
@@ -437,17 +439,17 @@ export function PrqFoundation() {
           return (
             <div key={attr.key} className="fel-card rounded-lg p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-white/80">{attr.label}</span>
+                <span className="text-sm font-medium text-fel-white-80">{attr.label}</span>
                 {val !== null ? (
                   <span className="font-mono text-sm font-bold" style={{ color }}>
-                    {val.toFixed(1)} <span className="text-[12px] text-white/50">{m?.unit}</span>
+                    {val.toFixed(1)} <span className="text-[12px] text-fel-white-50">{m?.unit}</span>
                   </span>
                 ) : (
-                  <span className="text-xs italic text-white/50">not measured</span>
+                  <span className="text-xs italic text-fel-white-50">not measured</span>
                 )}
               </div>
               {val !== null && (
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-fel-wash-10">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${Math.min(val, 100)}%`, background: `linear-gradient(90deg, ${color}88, ${color})` }}
@@ -455,7 +457,7 @@ export function PrqFoundation() {
                 </div>
               )}
               {sourceLabel && (
-                <div className="mt-1.5 flex items-center justify-between text-[12px] text-white/50">
+                <div className="mt-1.5 flex items-center justify-between text-[12px] text-fel-white-50">
                   <span>Source: {sourceLabel}</span>
                   <span>{new Date(m!.measuredAt).toLocaleDateString('en-US', { timeZone: 'UTC' })}</span>
                 </div>
@@ -463,7 +465,7 @@ export function PrqFoundation() {
               {val === null && (
                 <button
                   onClick={() => openForm(attr.key)}
-                  className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-[#00E5FF]/70 hover:text-[#00E5FF]"
+                  className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-fel-cyan/70 hover:text-fel-cyan"
                 >
                   + Log measurement
                 </button>
@@ -478,20 +480,20 @@ export function PrqFoundation() {
         <div className="fel-panel mt-6 rounded-xl p-5">
           <div className="flex items-center justify-between">
             <h3 className="fel-heading text-[20px] font-bold text-white">LOG PRQ ENTRY</h3>
-            <button onClick={() => setShowForm(false)} className="text-white/50 hover:text-white">
+            <button onClick={() => setShowForm(false)} className="text-fel-white-50 hover:text-white">
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mb-4 text-xs text-white/50">
+          <p className="mb-4 text-xs text-fel-white-50">
             Record a self-measured value. Source is always “Manual.”
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] uppercase tracking-wider text-white/50">Attribute</label>
+              <label className="mb-1 block text-[12px] uppercase tracking-wider text-fel-white-50">Attribute</label>
               <select
                 value={formAttr}
                 onChange={(e) => { setFormAttr(e.target.value); setFormUnit(''); }}
-                className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+                className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-white"
               >
                 {attrs.map((a) => (
                   <option key={a.key} value={a.key}>{a.label}</option>
@@ -499,7 +501,7 @@ export function PrqFoundation() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] uppercase tracking-wider text-white/50">Value</label>
+              <label className="mb-1 block text-[12px] uppercase tracking-wider text-fel-white-50">Value</label>
               <input
                 type="number"
                 step="any"
@@ -507,15 +509,15 @@ export function PrqFoundation() {
                 value={formValue}
                 onChange={(e) => setFormValue(e.target.value)}
                 placeholder="e.g. 28"
-                className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/50"
+                className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-white placeholder:text-fel-white-50"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] uppercase tracking-wider text-white/50">Unit</label>
+              <label className="mb-1 block text-[12px] uppercase tracking-wider text-fel-white-50">Unit</label>
               <select
                 value={formUnit || selectedUnits[0] || 'score'}
                 onChange={(e) => setFormUnit(e.target.value)}
-                className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+                className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-white"
               >
                 {selectedUnits.map((u) => (
                   <option key={u} value={u}>{u}</option>
@@ -526,7 +528,7 @@ export function PrqFoundation() {
           <button
             onClick={submit}
             disabled={submitting || !formValue}
-            className="fel-heading mt-4 flex items-center justify-center gap-2 rounded-md bg-[#00E5FF] px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-[#00E5FF]/85 disabled:cursor-not-allowed disabled:opacity-50"
+            className="fel-heading mt-4 flex items-center justify-center gap-2 rounded-md bg-fel-cyan px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-fel-cyan/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'SAVE ENTRY'}
           </button>

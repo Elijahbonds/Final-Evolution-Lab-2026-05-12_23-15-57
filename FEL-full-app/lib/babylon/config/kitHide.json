@@ -1,0 +1,216 @@
+{
+  "note": "lane/perf-carry (KIT-FIT-PLAN 9.5): the body files that carry baked hide bits (Body node extras.felHide), written by scripts/avatar/kit-fit/hide-bake.ts. Per file: the sha256 of its BIN chunk (unchanged by the bake), of its JSON text before the bake, and of the file as written; scripts/kit-hide-tests.ts holds them.",
+  "pose": "idle_stand@1",
+  "files": {
+    "/models/candidates/fel-kit-male.glb": {
+      "binSha": "e046b1890b593e4f81e35d141047d73f612aea88f9e5a28bbabfd0a7f4b3a4cc",
+      "preJsonSha": "aa5b4581c7446897291de1933129b866b9a57900244074a5cb615c934691903d",
+      "postSha": "e68e3a1614ac5681cc52d23dc68af2b44a296c691c0ad3fb3d7c8aaffbaf1c54",
+      "items": 14,
+      "jsonBytesAdded": 34852
+    },
+    "/models/candidates/fel-kit-male.mobile.glb": {
+      "binSha": "c009740b748710ec0684f17cbeda2cfa4e90f224357aaa9823242709bc8ab3e7",
+      "preJsonSha": "2d2c7ba7d3dcadd76d6cd6f6ac7bc7c05ac259cb1b38db9b2f465e59cbbd2947",
+      "postSha": "59e870f262b4b5de2d639550ecbde16d808e94f2e9babeb98fdf8827466d3cea",
+      "items": 14,
+      "jsonBytesAdded": 34852
+    },
+    "/models/candidates/fel-kit-male.mobile-ktx2.glb": {
+      "binSha": "bb26db26a05e01b9a881800ad1da57ea5c5a26a0554d07776a1c96ef1049352a",
+      "preJsonSha": "c8737631648a49f30061ab84981f84c98c37a7f89c0d16dc8b0efac8e92e3134",
+      "postSha": "f3cf97082a1663e39b13954570ce361dc18a1ff8e6e1fcb1a1fc49b00eb1e537",
+      "items": 14,
+      "jsonBytesAdded": 34852
+    },
+    "/models/candidates/fel-kit-female.glb": {
+      "binSha": "db1ae33ef9c9a81618ac8455c2d5b054f492b158b8398d82dc6aba7e244db12e",
+      "preJsonSha": "0e0ba211bb4da0edc98442ac5c35d93924d3e37887ef39c18b7ce49e911116cf",
+      "postSha": "83063da3277be8ea04faf45aaf03acfe27f51360d7e7a44733240ae57d48db77",
+      "items": 14,
+      "jsonBytesAdded": 34860
+    },
+    "/models/candidates/fel-kit-female.mobile.glb": {
+      "binSha": "d35870378df3f5e07bd4bc305e7df387004a2b44d2251ea9c1886036afe1606f",
+      "preJsonSha": "fafd85e101f845a99bead2b23e0f47e11675c1e7b43833aab2b2601c007414c0",
+      "postSha": "c2227f42fdc45188f98b8877b9409fec6504a8ed13bcb11e97b9af0006b16737",
+      "items": 14,
+      "jsonBytesAdded": 34860
+    },
+    "/models/candidates/fel-kit-female.mobile-ktx2.glb": {
+      "binSha": "441efc400656c2aa48da82e4c4a62b28d5bb41dcd93e92df2aa3260a694abe3b",
+      "preJsonSha": "7c941e35d969e10c0ae56599c1f17f6b682faf8d337099d2339fb166919b996d",
+      "postSha": "ade93961fcaf26aa3dc7866190b53bd0d0300a5e2689390025269a438bdc7d37",
+      "items": 14,
+      "jsonBytesAdded": 34860
+    },
+    "/models/rivals/ace.glb": {
+      "binSha": "7c3058a8788f71f83690c5ad483bd90572937a220a82dc1174514921eb893217",
+      "preJsonSha": "0ab16961cf9adc761bfd0e89eceb88933db68a1ca8f365e9f02a72477dd31403",
+      "postSha": "049319418dc48e33f61c303f6d5c7e3e52e09994707b3cc3db3e6a6a6ce6582c",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/blaze.glb": {
+      "binSha": "8c870dc2b42f923699cbc3ba34f64f6d5923224abcd71412128d238459925014",
+      "preJsonSha": "e7e27075a48ba6339433319e913f1030c5618b7c5c13a2785edafa926e6bcc97",
+      "postSha": "9c738117ce67645c4eaae5460f18bd0aecc6c6512dc4fbd010061178ab182295",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/bolt.glb": {
+      "binSha": "5b6fa4672d6190a85a34f7465e24cd44b4d4b462953515b9580a3eb495470916",
+      "preJsonSha": "05ce20ed65954cdc778a262400c0dd76e3a79c3fe3e63be15b1c42daf7c1a4f5",
+      "postSha": "5fa2c990b4763ae60a824e4b963acfa8c9e75571f3805769a1af7169d68c67e9",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/colt.glb": {
+      "binSha": "9d2388b93640b715a8081a87dd793d92edd1f0c8685a82752d43f5063eabb428",
+      "preJsonSha": "09961ac6a6c588ecec3c3053698d49d1d0dff7b98fbea489178d3d2aa21269b3",
+      "postSha": "90211078846926ff0725dc2679f2297da30e62441f18e60cbfb433b79a96eb28",
+      "items": 4,
+      "jsonBytesAdded": 10016
+    },
+    "/models/rivals/dash.glb": {
+      "binSha": "676a8608ba309989179da2acd39988959f31ad314e6f310110cfc39ad708f6e5",
+      "preJsonSha": "8550b463a0c9314f688cf79c0986d85f3bc1f33104ce9ec9b3a5514e99b2d5c2",
+      "postSha": "e0182703bc1b685b6699fbc8ab2419c85fdc332e1e6d82f0af36ddfaac5f7c4a",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/echo.glb": {
+      "binSha": "3747e8067520d55a560ebc3c2090d7cccbf029a42907de5fec85b25dd8172de3",
+      "preJsonSha": "0cf0a5c855351f19a33f42c43bfbbcec3ecd3809364a682bc9c18223a8ecf786",
+      "postSha": "32cc9a7e5eacbdd0239a096abe637d677ab87604240c267266a82cb0c381a2da",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/fable.glb": {
+      "binSha": "d0215387722838a63e8050641c73731f3a32f407447b8f115227395c79c7f2f1",
+      "preJsonSha": "c6625aeaa0c65616a8e580a12758bf9d508a59ecc2fa113012afc4d0c5964b9b",
+      "postSha": "e9da46f68354bd5af39613d52d89945b6c1292544b91126d84acea2831aa4d01",
+      "items": 4,
+      "jsonBytesAdded": 10018
+    },
+    "/models/rivals/grit.glb": {
+      "binSha": "06030fe6026fb39ffcaf9af367a10d6d01c6ac9160245234577b606fcc6aa987",
+      "preJsonSha": "bb3b1d20373731e2aaa8e4d8d0af8b19a2a668608bd565e03cfa3c7efcc131be",
+      "postSha": "5fabf72df38cbb5cc4161040e8b02dc486c6a7b2e0774de95d8e464776e035b2",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/halo.glb": {
+      "binSha": "eb6dfa3042a8cd4ac237e6de38a0de80fd16458c762fa9d7321dfea64ba04382",
+      "preJsonSha": "45707062039df3c99063e9f51a2a35abffadb2da65cff8953ef10f348d933472",
+      "postSha": "13d264053491c456ba49d1258c7d00cb668a74d478e51845e266af9fca640283",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/jinx.glb": {
+      "binSha": "7a7abab94fdc28ecfcc0429cde40cda5a516fc6375e6c279d6ed7f6948e41fef",
+      "preJsonSha": "d8e5ed3c2617bdacf1856ab603bb4248271b2d23a3c695cab01ee64cabc409ea",
+      "postSha": "85c6d81f3d2053942c9332aa7fcee23802829cee9c46f4da8f24803aefe8bc36",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/kite.glb": {
+      "binSha": "50d28d98b8ae6ecf98c41c3bfef6404fa6778b23ea1e976d49bfafabe5556d3a",
+      "preJsonSha": "2425d7eb2cca45790e2a3dbc64d7ec89227c08c866e420e6fa96a9f29c9b4bd2",
+      "postSha": "6a493cb9fa09e6c81e4e0742d0b3b842469805b805a43c625727a291c804e628",
+      "items": 4,
+      "jsonBytesAdded": 10021
+    },
+    "/models/rivals/lux.glb": {
+      "binSha": "38c38600b194585e80eed2b880978348ad13aa31592131c1da707afe31141e39",
+      "preJsonSha": "72f8f9123e666cafebe1fe6306e28221ae1861a692024a178eda7d762a43a572",
+      "postSha": "068f0508dde2cfd9cbc621642e2b7c26d5adf84c5e16f889cd846d7ab10cd605",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/mako.glb": {
+      "binSha": "9ffc8012fa0397e10698e3011438a82264126865a482f38d040e0d05aa052168",
+      "preJsonSha": "899dd416e5229e9543d01f92454891c83069432a95ac6a6b2f1449900495d9f9",
+      "postSha": "ffd0285d466ba911d89bef468bad22718423727d415b292436fa0a90c26b2a46",
+      "items": 4,
+      "jsonBytesAdded": 10022
+    },
+    "/models/rivals/nyx.glb": {
+      "binSha": "145c5db09a623d4b4c13b981703468eae3c1cfeca9117251a7f670a489716b9d",
+      "preJsonSha": "255dc658bd62123869d8976a2497ae13e4947f41971c01ee316be9e2232b903d",
+      "postSha": "f4b7677e5d2518276d7875aabf1fde2c1633a0211c1cfb684bf28da5225ceb71",
+      "items": 4,
+      "jsonBytesAdded": 10016
+    },
+    "/models/rivals/orbit.glb": {
+      "binSha": "13b052badf4c098acc8a6e251466378bc6aa31207a483c1352ab75b272d70d46",
+      "preJsonSha": "47a3ab4848f6a2dff82df8767ae39ff4c9b76e4f9cd9568c8f341a7ead9958bc",
+      "postSha": "7251f76b8f8e3a6368f97ec323813f7aa71aee88970207c6b2d4edc495446e0a",
+      "items": 4,
+      "jsonBytesAdded": 10016
+    },
+    "/models/rivals/quill.glb": {
+      "binSha": "2066d82f24c59fde4dd3833b5e2109883a04a251ecf43d75ef294bda3479b2b7",
+      "preJsonSha": "b8e5b7b5023732f6cfa466a2cd38fbcd96c6f93f75b3602cfbcd6808ce390255",
+      "postSha": "bfe9ce8f559437504cd672dd38a2c55e3bfc3b7e51d636a7ac6161bde8be4463",
+      "items": 4,
+      "jsonBytesAdded": 10015
+    },
+    "/models/rivals/rook.glb": {
+      "binSha": "4a9c18890d9385183fe99ea2b7c4b6d72f27bb0874438199fb767a902450a361",
+      "preJsonSha": "c1adfd2a5e0676bbf4e9f9cf7e522734515fbecd038562eef58ac6db15153078",
+      "postSha": "0807f6354faea70beee77abc6634392da64446affd5ea462a7b6888ab76cde1a",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/sol.glb": {
+      "binSha": "c018b1fbdebaf99d6501bfce9daec74540274f2c28eea9d31c37ccd83cb86321",
+      "preJsonSha": "5446f7b201ef9c79039830a470bf91c3db84e562db3c69cb752c03b4bfd0a4fa",
+      "postSha": "21d18ef087bc81f5ae876487de81ca8af8866eae408431f4193fb881f66fbdfa",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/tusk.glb": {
+      "binSha": "44764acd8b8a47abf946567dcecaf38d9560fbbb60afb2e5fe17a43741039cd7",
+      "preJsonSha": "d92dfce7be26da2c990581121f672d0f2fbbfc4c209be2bb3f28c47eb3969d3a",
+      "postSha": "ed037bb45b14dba8f44400fee00e82a1399835282e76ed208c0f98a960a0bbab",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/umber.glb": {
+      "binSha": "4b2ed0071610a50056d07ba98c8cc50b4c1930e99e0e56bd6865ebb99b8ee06c",
+      "preJsonSha": "1bef657b45ad115cff9d606ce63eb80270d6431702c55325717604a862c7cdc7",
+      "postSha": "0fd61b0409940057723589b174ba1eddcf05cdc22362d7c66e3b3bc2c8bf39b7",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/volt.glb": {
+      "binSha": "4d369f55f5d5848434e9d2ca57a3d65e49ca2d3f2b9f00d9697b50b9b256cf5b",
+      "preJsonSha": "240cfbb1249b8f50146c4d0b2f9590bf2340607d0b7ab577912912ef211815c3",
+      "postSha": "eb98af1d6d7b8990c47698f5e38b1430ec98b69fe162ed45c5cd58caa4883907",
+      "items": 4,
+      "jsonBytesAdded": 10017
+    },
+    "/models/rivals/wisp.glb": {
+      "binSha": "c58b4eb6d8a27dfa029604ca33525fbab7170959736e88f2f92c2544ea42abbe",
+      "preJsonSha": "6a37db1cad75871b501ddfe4a2ed1059ac99c9928fa8bcd090343908e5a45c46",
+      "postSha": "31a47483204976151783253e06c74b761490b95151b987f8ad537171f6a89ea5",
+      "items": 4,
+      "jsonBytesAdded": 10016
+    },
+    "/models/rivals/yara.glb": {
+      "binSha": "83cbbac90a8738e7056a286b2570f2a84a992be00cd2d72028672a15f403201d",
+      "preJsonSha": "ae08fd091f60141507fbd939010f4eee1a9f45630a2358cf38fe2ff4b03d0c5b",
+      "postSha": "fa412a1643b821a2ab5e0cd0b3c24aab7f0384c022f57f822a3bf49e0ff6f356",
+      "items": 4,
+      "jsonBytesAdded": 10023
+    },
+    "/models/rivals/zeal.glb": {
+      "binSha": "bcc3b25f53018a71003641c1654733adb83b73dbf1d25991d5d9556b5d3da639",
+      "preJsonSha": "e285d1319a98e8953280b8272c6609ed25b7d0827ae21afadef57515fee6d5eb",
+      "postSha": "b64fc855f45febc5bfccf39871188e82c29c2d676bcf90f7f118e5c833fdf7a6",
+      "items": 4,
+      "jsonBytesAdded": 10016
+    }
+  }
+}

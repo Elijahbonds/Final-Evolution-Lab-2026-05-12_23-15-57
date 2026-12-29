@@ -24,7 +24,7 @@ import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 import { hnode, hnum } from './hud-format';
 import { RaceCourseMap, THREAT_POS, THREAT_ARROW } from './race-course-map';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, type HudTone, HUD_LINE_PAD } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, type HudTone, HUD_LINE_PAD, HudTopBar } from './tv-hud';
 
 type Hud = Record<string, HudValue>;
 
@@ -90,14 +90,14 @@ export default function AeroAcesBabylon({ onEnd }: GameProps) {
   const tapStart = useCallback(() => emit({ t: 'button', btn: 'START', pressed: true }), [emit]);
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/vis-race phase 2): every readout on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* AERO ACES like Diddy Kong Racing (2026-09-15): PLACE and LAP are the race; the ITEM slot and BANANAS are what you
           carry into it. The item box takes the balloon's colour so a glance says what FIRE will do. */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between px-4 py-3">
+      <HudTopBar>
         <HudPlate className={`px-3 ${hud.gap && hudLineStep(String(hud.gap), 'caption') === 'body' ? 'py-1' : 'py-1.5'}`}>
           <HudText as="div" size="caption" alpha={0.6}>PLACE</HudText>
           <ScoreValue value={hnode(hud.pos, '—')} size="hero" tone="score" />
@@ -129,7 +129,7 @@ export default function AeroAcesBabylon({ onEnd }: GameProps) {
             </HudText>
           </HudPlate>
         </div>
-      </div>
+      </HudTopBar>
 
       {/* IMPROVE (2026-10-06) #5: the numbers the mode always sent and nothing drew — speed, the next ring, the shield's
           seconds and the slipstream's charge */}
@@ -156,7 +156,7 @@ export default function AeroAcesBabylon({ onEnd }: GameProps) {
 
       <BoostGauge hud={hud} className="absolute inset-x-0 bottom-28" />
       {phase === 'playing' && <HudLine text={typeof hud.hint === 'string' ? hud.hint : ''} className="bottom-16" alpha={0.7} padding={HUD_LINE_PAD} />}
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="score" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

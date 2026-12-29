@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { flashFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash too
@@ -224,7 +225,7 @@ export default function BaseballGame({ grade, prq, onEnd, gamepad }: GameProps) 
       ctx.fillText('HOMERS', W / 2 - 110, 57); ctx.fillText('BEST', W / 2, 57); ctx.fillText('OUTS', W / 2 + 100, 57);
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fillText(st.phase === 'pitch' ? 'SPACE / SWING when the ball enters the green zone' : st.phase === 'windup' ? 'PITCHER WINDING UP…' : '', 16, H - 14);
 
@@ -246,12 +247,12 @@ export default function BaseballGame({ grade, prq, onEnd, gamepad }: GameProps) 
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">MOONSHOT DERBY</h2>
-            <p className="mt-2 max-w-md text-center text-sm text-white/60">Read the pitch — fastball, curveball or changeup — and swing as it crosses the green zone. Perfect timing clears the 120m fence. 10 outs, 6 homers wins it.</p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <p className="mt-2 max-w-md text-center text-sm text-fel-white-60">Read the pitch — fastball, curveball or changeup — and swing as it crosses the green zone. Perfect timing clears the 120m fence. 10 outs, 6 homers wins it.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>SPACE / SWING — swing</span><span>Perfect contact = HOME RUN</span>
               <span>Weak contact = caught (out)</span><span>Watch curveball drop late</span>
             </div>

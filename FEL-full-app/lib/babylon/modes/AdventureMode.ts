@@ -24,7 +24,14 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
-import { Color3, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
+import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
+import { isFinisherAllowed } from '../adventure/combat/tiers';
+import { KoBurstTracker } from '../adventure/combat/koBurst';
+import { combatHud } from '../adventure/combat/hud';   // quality pass 17 (advWin.hud, ships 0: {})
+import { winResultOn } from '../adventure/combat/winSwitches';
+import { motionPolicy } from '../../a11y/reducedMotion';
+import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
@@ -35,7 +42,8 @@ import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import type { ActorId, AdventureActor, AdventureSave } from '../adventure/contracts';
 import { createSandbox, type Sandbox } from '../adventure/world/sandboxSetup';
-import { archetypeOf, buildCreatureBody, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
+import { archetypeOf, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
+import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
 import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { BodyBudget } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -57,11 +65,18 @@ import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
+import { withSideHint } from '../adventure/story/sideHud';   // quality wave 6: the side story hint on the HUD line
+import { bindSkillStory } from '../adventure/skills/resolver';   // quality pass 16 (advSkills.trees)
+import { mountStoryRoam, mountYardRoam, roamKindOf } from '../adventure/roam/modeMount';   // quality pass 18 (advRoam.*, ships 0)
 import { chapterById } from '../adventure/story/data';
 import { flightUnlockedIn } from '../adventure/story/flags';
 import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, type ChapterEnding } from '../adventure/story/progress';
 import { feel } from '@/lib/feel-panel/feel';
+import { chapterFinished, chapterSeen, claimFinished } from '@/lib/rewards/chapterPayClient';
+import { syncShipSlot } from '@/lib/lift/shipClient';   // lane/rewards-b (R25, rewards.shipSlot: shipped 0, nothing sent)
+import { chargeStoryTrainDay } from '@/lib/rewards/trainDayClient';   // lane/rewards-c (R5, rewards.trainDayCharge)
 import { shown, shownDialogue, shownEnding, shownOrNull } from '../adventure/story/shown';
+import { fightHudKeys, fightHudTick, fightSupersTick } from '../combat/adventureFightHud';   // lane/combat-hud
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
 import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
 // improve pass phase 5 (story.sfxOn): the story's sound effects, from the host's events (adventure/audio/storySfx)
@@ -82,6 +97,7 @@ import { chapterDoneFlag } from '../adventure/story/flags';
 import { kitBed, lifeWanted, mountLife, STONERISE_GLOWS, STONERISE_GROUPS, STONERISE_PARTICLES, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
 // lane/adv-phone (group "Perf · story phone"): the story inside its phone row (world/storyPhonePerf.ts; phone tier only, 0 = today)
+import { adventurePhoneCaps } from '../combat/fightPhone';   // lane/fight-b: the yard's streaks on a phone
 import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, type StoryPhonePerf } from '../adventure/world/storyPhonePerf';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
@@ -143,12 +159,14 @@ const storyPlay: StoryPlayFn = (name, o) => {
 /** The story's sound effects on this host, or null with story.sfxOn 0 (the wind bed and the spoken lines only, as before). */
 function storySfxFor(host: AdventureHost): StorySfx | null {
   if (feel('story.sfxOn', STORY_SFX_ON) < 0.5) return null;
-  return new StorySfx(host.bus, {
+  const sfx = new StorySfx(host.bus, {
     playerId: host.playerId,
     get partnerId() { return host.partnerId ?? null; },
     actor: (id) => host.world.actors.get(id),
     swingLock: () => host.combat.moveLockOf(host.playerId),
   }, storyPlay);
+  host.combat.setOnTelegraphRelease?.((actorId) => sfx.telegraphRelease(actorId));
+  return sfx;
 }
 const TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3(), TMP_OBJ = new Vector3(), TMP_FWD = new Vector3();
 
@@ -194,6 +212,44 @@ function storeYard(S: St): void {
   storeAdventureSave(save, { now: Date.now(), policy: adventureSavePolicy({ signedIn: false }), storage: S.storage });
 }
 
+const koBurstTracker = new KoBurstTracker();
+
+function slice2HudKeys(h: AdventureHost): Record<string, string | number | boolean | null> {
+  const out: Record<string, string | number | boolean | null> = {};
+  const me = h.player;
+  if (combatBarsOn()) {
+    out.stamina = Math.round(me.stats.stamina.cur);
+    out.staminaMax = Math.round(me.stats.stamina.max);
+    const lock = me.lock?.hard ? h.world.actors.get(me.lock.actorId) : null;
+    out.lockHp = lock ? Math.round(lock.stats.hp.cur) : null;
+    out.lockHpMax = lock ? Math.round(lock.stats.hp.max) : null;
+    out.lockKind = lock ? lock.kind : null;
+    out.lockPart = lock && me.lock?.part ? me.lock.part : null;
+    if (combatEnergyOn()) {
+      const drive = h.combat.driveOf(h.playerId);
+      out.drive = Math.round(drive);
+      out.finisherReady = isFinisherAllowed(drive, lock ? {
+        hpCur: lock.stats.hp.cur,
+        hpMax: lock.stats.hp.max,
+        poiseBroken: lock.stunSec > 0,
+        isBoss: lock.kind === 'boss',
+        bossPhaseIframe: lock.iframeSec > 0 && lock.kind === 'boss',
+      } : null);
+    }
+  }
+  if (combatLockHudOn()) {
+    const combo = h.combat.comboOf(h.playerId);
+    out.combo = combo;
+    out.comboDecay = combo >= 2 ? 1 : 0;
+  }
+  return out;
+}
+
+/** quality pass 17 (advWin.hud, ships 0: {}): posture, the target's aura, the ring edge, the result line. `say` is the story's draft-tag rule. */
+function winHudKeys(h: AdventureHost, say: (s: string) => string = (s) => s): Record<string, string | number | boolean | null> {
+  return { ...combatHud({ player: h.player, actors: h.world.actors, nameOf: (id) => { const b = h.combat.bossDefOf(id); return b ? say(b.name) : null; } }) };
+}
+
 function hudOf(S: St): Record<string, string | number | boolean | null> {
   const h = S.sb.host, p = h.player, st = p.stats;
   const lock = p.lock?.hard ? h.world.actors.get(p.lock.actorId) : null;
@@ -235,6 +291,7 @@ export const AdventureMode: ModeDefinition = {
     });
     const host = sb.host;
     const yard = buildYardView(scene, sb.spec);
+    mountYardRoam(scene, host, sb.spec);   // quality pass 18: null, nothing built, while advRoam.encounters and advRoam.challenges are 0
 
     // ── the party's bodies ──
     const bodies = new Map<ActorId, Body>();
@@ -258,7 +315,7 @@ export const AdventureMode: ModeDefinition = {
     const q = host.partnerActor, qDef = host.partnerDefNow();
     if (q && qDef) {
       if (qDef.kind === 'character') bodies.set(q.id, await skinned(q, '#fde68a'));
-      else bodies.set(q.id, placeholder(q, buildCreatureBody(scene, q, qDef.element, qDef.creature?.stage ?? 0)));
+      else bodies.set(q.id, placeholder(q, partnerCreatureBody(scene, q, qDef, qDef.creature?.stage ?? 0, host.save)));   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
     }
     if (scene.isDisposed) return;
 
@@ -267,14 +324,17 @@ export const AdventureMode: ModeDefinition = {
     const combatView = bindCombatView({
       scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
       // the hit-stop is the host's clock (a time:scale freeze) AND the harness's visual one
+      onTellRelease: (actorId) => S?.sfx?.tellRelease(actorId),
       juice: {
         hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
         shake: (amp, ms) => ctx.juice.shake(amp, ms),
       },
     });
     const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
-    const sparks = new GrindSparksView(scene, me.root, 'player');
-    const speed = new SpeedFlightView(scene, ctx.camera, 'player');
+    const yardCaps = adventurePhoneCaps(scene);   // lane/fight-b (perf.adventurePhoneStreaks): null on a desktop or with the knob at 0
+    if (yardCaps) (scene.metadata ??= {}).felPhoneBurstCap = yardCaps.burstCap;   // visual/ParticleBudget: the hits' share of the row
+    const sparks = new GrindSparksView(scene, me.root, 'player', { sparkCap: yardCaps?.sparkCap });
+    const speed = new SpeedFlightView(scene, ctx.camera, 'player', { streakCap: yardCaps?.streakCap });
 
     // ── input: the mapper fills the player's MoveInput at each step's input stage ──
     const mapper = createInputMapper({ bindings: loadBindings() });
@@ -375,6 +435,7 @@ function closeState(S: St): void {
   try { storeYard(S); } catch { /* the device store is best-effort */ }
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   S.offKeys?.(); S.offKeys = null;
+  koBurstTracker.clear();
   S.combatView.dispose(); S.magicView.dispose(); S.sparks.dispose(); S.speed.dispose(); S.yard.dispose(); S.sfx?.dispose();
   for (const b of S.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   S.bodies.clear();
@@ -401,9 +462,9 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   // bodies: monsters and the boss come and go with the yard's runtime
   for (const a of h.world.actors.values()) {
     if (S.bodies.has(a.id)) continue;
-    const kind = archetypeOf(a.id, S.sb.spec);
+    const kind = archetypeOf(a.id, S.sb.spec) ?? roamKindOf(a.id);   // quality pass 18: a roaming foe wears its kind's body
     if (!kind) continue;
-    const ph = buildMonsterBody(scene, a, kind);
+    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
     S.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
       view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => h.world.actors.get(a.id), telemetry: () => h.movement.inspect(a.id), clock: () => h.tSec }),
@@ -416,7 +477,16 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && S.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(S.budget.of(id), S.frame)) b.view.sync(dt);
-    if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) b.pose.rotation.x = -Math.PI / 2;   // a downed placeholder lies down
+    if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
+        koBurstTracker.onKo(a.id);
+        const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
+        b.pose.scaling.setAll(f.scale);
+        if (f.hideRoot) b.root.setEnabled(false);
+      } else {
+        b.pose.rotation.x = -Math.PI / 2;   // a downed placeholder lies down
+      }
+    }
   }
   const me = h.player;
   S.sparks.sync(me, h.movement.inspect(h.playerId));
@@ -443,10 +513,12 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.hudSec += dt;
   if (S.hudSec >= 1 / HUD_HZ || S.frame === 1) {
     S.hudSec = 0;
-    const hud = hudOf(S);
+    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h), ...winHudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
+  fightHudTick(ctx.scene, h, h.tSec);   // lane/combat-hud: the small bars over hurt or locked foes (no-op at combat.bars2 0)
+  fightSupersTick(ctx, h, 'adventure', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   // the body budget, every half-second (the player, the partner, the lock and a boss are always full)
   S.budgetIn.eye = me.pos;
@@ -498,6 +570,8 @@ interface StoryState {
   probe: boolean;
   /** lane/story (story.endCard): the end card of the chapter just finished, until the player dismisses it. */
   ending: ChapterEnding | null;
+  /** The hand-off (2026-12-25): a chapter ended with no end card to dismiss (story.endCard 0), so the next frame goes on to the next chapter. */
+  goOn: boolean;
   /** The harness's backdrop meshes (found once), carried with the camera. */
   sky?: AbstractMesh[];
   /** improve pass phase 5 (story.sfxOn): the sound effects; null with the knob off. */
@@ -575,7 +649,12 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     // lane/story (story.endCard): a chapter's end brings up its end card (what it paid, and what comes next)
     onEvent: (e) => {
       T?.sfx?.runner(e);
-      if (!T || e.kind !== 'chapter' || feel('story.endCard', STORY_END_CARD) < 0.5) return;
+      // lane/rewards-a (L7, rewards.chapterPay): stamp a chapter's start on its first beat this visit, claim its pay at its end
+      if (T && !T.probe && e.kind === 'beat') chapterSeen(T.session.progressSave().story.chapterId);
+      if (T && !T.probe && e.kind === 'chapter') chapterFinished(e.chapterId);
+      if (!T || e.kind !== 'chapter') return;
+      // the hand-off: with no end card the next frame goes on to the next chapter; with one, dismissing it does (storyGoOn)
+      if (feel('story.endCard', STORY_END_CARD) < 0.5) { T.goOn = true; return; }
       T.ending = chapterEnding(e.chapterId, T.session.progressSave());
     },
   });
@@ -614,11 +693,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
-  const skinned = async (a: AdventureActor, tint?: string): Promise<Body> => {
+  const skinned = async (a: AdventureActor, tint?: string, playerLook = false): Promise<Body> => {
     const root = new TransformNode(`adv_${a.id}`, scene);
     const pose = new TransformNode(`adv_${a.id}_pose`, scene);
     pose.parent = root;
-    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}) });
+    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}), ...(playerLook ? { playerLook } : {}) });
     installSafePlay(char.animator, 'adventure');
     char.root.parent = pose;
     char.root.position.set(0, 0, 0);
@@ -631,7 +710,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   if (q && qDef) {
     if (qDef.kind === 'character') bodies.set(q.id, await skinned(q, '#fde68a'));
     else {
-      const ph = buildCreatureBody(scene, q, qDef.element, qDef.creature?.stage ?? 0);
+      const ph = partnerCreatureBody(scene, q, qDef, qDef.creature?.stage ?? 0, session.save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
       spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
       bodies.set(q.id, { kind: 'placeholder', root: ph.root, pose: ph.pose, ph, view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => host.world.actors.get(q.id), telemetry: () => host.movement.inspect(q.id), clock: () => host.tSec }) });
     }
@@ -640,6 +719,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const me = bodies.get(host.playerId)!;
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
+    onTellRelease: (actorId) => T?.sfx?.tellRelease(actorId),
     juice: {
       hitStop: (ms = 70) => { host.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
       shake: (amp, ms) => ctx.juice.shake(amp, ms),
@@ -648,6 +728,10 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
   const mapper = createInputMapper({ bindings: loadBindings() });
   const chapter = session.save.story.chapterId ? chapterById(session.save.story.chapterId) : null;
+  if (at < 0) claimFinished(session.save.story.flags);   // lane/rewards-a (L7): a finished chapter not yet paid is claimed again (once per account, the server's rule)
+  if (at < 0) syncShipSlot(session.save.story.flags);   // lane/rewards-b (R25): the ship's tiers into the save's flags, saved at the next checkpoint
+  // lane/rewards-c (R5): a training day's first session starts with a special charged and training XP, inside the Mirror's session caps
+  if (at < 0) void chargeStoryTrainDay(session.save.story.flags, (g) => host.stats.grantTraining(host.playerId, g));
   const caps = readStoryStreakCaps(scene);   // lane/adv-phone (perf.storyPhoneStreaks): null on a desktop or with the knob at 0
   T = {
     session, mapper, inputSt: storyInputState(), view, bodies, budget: new BodyBudget(), combatView, magicView,
@@ -655,7 +739,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art, spp,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), dress, art, spp,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -669,12 +753,13 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       if (art) blocks.push(...art.camBoxes.map((b) => ({ ...b, insideOnly: true })));   // env-world1: the stands, columns and arch
       return { blocks, all: blocks, near: [], sec: 0, pulls: 0 };
     })() : null,
-    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (CharacterLibrary's tint), spawned when it steps out
+    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (models-q: CharacterLibrary's playerLook,
+    // the player's own file, Closet look and accessories on its own materials, then core/mirrorLook's drain), spawned when it steps out
     ch2: ch2v && session.ch2 ? {
       view: ch2v, grey: ch2GreyOn() ? mountCh2Grey(scene, session.ch2, ch2v.materials) : null, shadow: null, loading: false,
       // the shadow casts no shadow (and so costs the phone's shadow map nothing), and every colour it wears is drained to its grey
-      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96').then((b) => {
-        for (const m of b.root.getChildMeshes()) { ctx.lights?.shadows?.removeShadowCaster(m, false); drainColour(scene, b.root, m); }
+      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, undefined, true).then((b) => {
+        drainLook(scene, b.char!.root, { shadows: () => ctx.lights?.shadows ?? null });
         return b;
       }),
     } : null,
@@ -708,8 +793,9 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     choose: (i) => session.runner.choose(i), skip: () => session.runner.skipScene(),
     setMirror: (on) => { S.mirror = on; session.save.settings.mirror = on; storeStory(S); },
     reloadBindings: () => { const b = loadBindings(); for (const a of ADVENTURE_ACTIONS) mapper.rebind(a, b?.[a] ?? DEFAULT_BINDINGS[a]); },
-    dismissEnding: () => { S.ending = null; },
+    dismissEnding: () => { S.ending = null; storyGoOn(S); },
   });
+  bindSkillStory({ save: session.save, progress: () => session.progressSave(), store: () => storeStory(S), playerId: host.playerId });   // quality pass 16: reads only, until advSkills.trees is on
 
   ctx.heroRef.current = me.root;
   ctx.objectiveRef.current = null;
@@ -718,6 +804,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   ctx.camDirector.snapTo(me.root.position, me.root.position.add(new Vector3(0, 0, 8)));
   SoundKit.startAmbient('wind');
   session.start();
+  mountStoryRoam(scene, host, session.map, () => session.runner.running);   // quality pass 18: null, nothing built, while both advRoam switches are 0
   if (!S.chapterTitle && session.runner.chapterId) { const c = chapterById(session.runner.chapterId); S.chapterTitle = c?.title ?? null; S.placeholder = !!c?.placeholder; }
 
   // THE PROBE SEAM (the story's state for a Playwright check)
@@ -749,7 +836,21 @@ function storyInput(T: StoryState, e: FelInput): void {
   routeStoryInput(e, T.session.runner, T.mapper, T.inputSt);
 }
 
+/**
+ * The hand-off (2026-12-25, with Chapter 2 on): a finished chapter goes on to the next one in the same session (session.advance).
+ * Before, the end card's button only cleared the card: the session stayed in free roam, `reached('ch02')` stayed false and the upper
+ * gate stayed shut, so Chapter 2 began only after a reload. With every chapter played this is free roam, as before.
+ */
+function storyGoOn(T: StoryState): void {
+  const s = T.session;
+  if (s.runner.running || s.advance() !== 'chapter') return;
+  const c = s.runner.chapterId ? chapterById(s.runner.chapterId) : null;
+  T.chapterTitle = c?.title ?? null; T.placeholder = !!c?.placeholder;
+  storeStory(T);
+}
+
 function storyUpdate(ctx: ModeContext, T: StoryState, dt: number): void {
+  if (T.goOn) { T.goOn = false; storyGoOn(T); }
   settleStoryInput(T.session.runner, T.mapper, T.inputSt);
   if (T.demo && T.session.paused) T.demo.step();   // the script taps through the scenes too
   T.session.frame(dt);
@@ -773,7 +874,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
-    const kind = s.runtime.archetypeOf(a.id);
+    const kind = s.runtime.archetypeOf(a.id) ?? roamKindOf(a.id);   // quality pass 18: a roaming foe wears its kind's body
     if (!kind) continue;
     // lane/story-ch2: a rim's body is its hoop; the shadow is the player's look (loaded once, then handed to the body map)
     const c2 = T.ch2;
@@ -783,7 +884,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
       continue;
     }
-    const ph = buildMonsterBody(scene, a, kind);
+    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
     c2?.view.tint(a.id, ph);
     T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
@@ -798,7 +899,16 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && T.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
-    if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) b.pose.rotation.x = -Math.PI / 2;
+    if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
+        koBurstTracker.onKo(a.id);
+        const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
+        b.pose.scaling.setAll(f.scale);
+        if (f.hideRoot) b.root.setEnabled(false);
+      } else {
+        b.pose.rotation.x = -Math.PI / 2;
+      }
+    }
   }
   if (T.ch2) { T.ch2.view.sync(dt); T.ch2.grey?.sync(); }   // lane/story-ch2
   const me = h.player;
@@ -857,10 +967,15 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       fusion: Math.round(me.fusion.meter * 100), fused: me.fusion.active ? Math.ceil(me.fusion.remainingSec) : 0, tier: me.fusion.tier,
       slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
+      ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
+      ...slice2HudKeys(h),
+      ...winHudKeys(h, shown),   // quality pass 17 (advWin.hud; {} at 0)
     };
     const key = JSON.stringify(hud);
     if (key !== T.lastHud) { T.lastHud = key; ctx.setHud(hud); }
   }
+  fightHudTick(ctx.scene, h, h.tSec);   // lane/combat-hud: the small bars over hurt or locked foes (no-op at combat.bars2 0)
+  fightSupersTick(ctx, h, 'adventure', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
   T.uiSec += dt;
   if (T.uiSec >= 1 / STORY_UI_HZ || T.frame === 1 || !s.paused) {
     T.uiSec = 0;
@@ -892,6 +1007,10 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
 /** The HUD's objective line: the beat's, else (lane/story, story.shutGateLine) in free roam, standing in a gate that leads nowhere yet,
  *  the line that says so — before, a shut gate did nothing and said nothing. */
 function storyObjective(s: StorySession): string | null {
+  // quality wave 6 (advStory.sideStories, ships 0: s.side is null and this is the line as before): a waiting side story's hint
+  return withSideHint(storyObjectiveLine(s), s);
+}
+function storyObjectiveLine(s: StorySession): string | null {
   const o = s.runner.objective();
   if (o && s.ch2 && s.runner.chapterId === CH2.chapterId) return s.ch2.objective(o);   // lane/story-ch2: the callers' words, the makes
   if (o || s.storyMode !== 'free' || feel('story.shutGateLine', STORY_SHUT_GATE_LINE) < 0.5) return o;
@@ -902,25 +1021,15 @@ function storyObjective(s: StorySession): string | null {
 function closeStory(T: StoryState): void {
   storeStory(T);
   storyUi.bind(null);
+  bindSkillStory(null);   // quality pass 16
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
+  koBurstTracker.clear();
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
-}
-
-/** lane/story-ch2: a body part's colour drained to its own grey (luminance, a little darker), IN PLACE: a new material would undo the
- *  body's merge for good (core/bodyMerge.ts unmerges on any material swap; measured: 8 skinned meshes became 15), and a colour is not
- *  a swap. A material some other body also wears is left as it is. Textures keep their pattern; the colour multiplying them goes. */
-function drainColour(scene: Scene, root: TransformNode, m: AbstractMesh): void {
-  const mat = m.material as (Material & { albedoColor?: Color3; diffuseColor?: Color3 }) | null;
-  if (!mat || mat.getClassName() === 'MultiMaterial') return;
-  const c = mat.albedoColor ?? mat.diffuseColor;
-  if (!c || scene.meshes.some((o) => o.material === mat && !o.isDescendantOf(root))) return;
-  const g = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.8;
-  c.set(g, g, g);
 }

@@ -1,13 +1,15 @@
 // The cast in the editor's viewport (track 3): the venue's cast character standing on the player's spot, on the REAL rig —
 // the body file and the dress the mode's own spawn would give it. In the mode, CharacterLibrary.spawn(DEFAULT_HERO_URL)
-// resolves the seated identity (runtime.ts mountStudioFor primes castIdentity), loads urlForHeroBody(identity.body) and
-// applies the identity; here the same three steps run explicitly, because the editor must not seat a session identity.
+// resolves the seated identity (runtime.ts mountStudioFor primes castIdentity), loads the body playerBody.ts answers for it and
+// applies the identity; here the look is handed in (`wears`, the same answer) and put on explicitly, because the editor must not
+// seat a session identity.
 // RIG-ADJACENT: it spawns and poses a body. GATE 0 (rigNormalize.gateContainerRig) runs inside CharacterLibrary's load.
 
 import { Vector3, type Scene } from '@babylonjs/core';
 import { CharacterLibrary, type SpawnedCharacter } from '../babylon/core/CharacterLibrary';
 import { applyIdentity } from '../babylon/core/playerIdentity';
 import { urlForHeroBody } from '../babylon/core/heroBody';
+import { DEFAULT_HERO_URL } from '../babylon/core/athleteRoster';
 import { neverBindPose } from '../babylon/anim/importSanitizer';
 import { SPORT_CLIP } from '../babylon/anim/clipRegistry';
 import { castIdentity, crowdCastSeats, type CastFrame, type CastMember, type CastSeat } from './cast';
@@ -30,11 +32,11 @@ export function mountCastLayer(scene: Scene, member: CastMember | null | undefin
   let gone = false;
   let body: SpawnedCharacter | null = null;
   const id = castIdentity(member, { frame });
-  const ready = CharacterLibrary.spawn(scene, urlForHeroBody(id.body), {
-    identity: false, role: 'player', position: new Vector3(at[0], at[1], at[2]), yawRad: yaw, startClip: SPORT_CLIP.idle,
+  const ready = CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, {
+    wears: id, identity: false, role: 'player', position: new Vector3(at[0], at[1], at[2]), yawRad: yaw, startClip: SPORT_CLIP.idle,
   }).then((s) => {
     if (gone) { s.dispose(); return null; }
-    applyIdentity(s, id);
+    CharacterLibrary.wear(scene, s, id);
     neverBindPose(s.animator, SPORT_CLIP.idle);
     s.root.metadata = { ...(s.root.metadata ?? {}), studioCast: 'player' };
     body = s;

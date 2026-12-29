@@ -7,6 +7,7 @@ import {
   LANTERN_EVERY_M, LANTERN_HEX, RIG_CANS, buildArena, fireSpots, gateMaterial, lanternSpots, mergeWallSet, poolSpots, wantsLanterns, wantsOverheadRig,
 } from './arenaBuild';
 import { floorStyleOf, wallStyleOf } from './arenaPaint';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';   // lane/fight-perf: the cage's control at perf.fightPhoneSet 0
 import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
 
 installOffscreenShim();
@@ -105,8 +106,23 @@ describe('a phone merges the walls and caps into one mesh each', () => {
   });
 
   it('the cage keeps its rope panels on a phone (translucent rails, not a painted slab)', () => {
-    const { a, scene, h } = build('cage', 'mobile');
-    expect(scene.meshes.filter((x) => x.name.startsWith('wall_arena_cage_') && !x.name.includes('pillar')).length).toBe(a.walls.length);
+    // lane/fight-perf: perf.fightPhoneSet ships 1, and with it a phone draws the rope panels as ONE mesh (`wall_arena_cage`, merged by
+    // material: the same panels, the same material, the same vertices). The original assertion holds with the switch at 0 (as before);
+    // the switch on keeps the ropes (their material and every vertex), never a painted slab.
+    setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fightPhoneSet', 0);
+    let panelVerts = 0, ropeMat = '';
+    try {
+      const { a, scene, h } = build('cage', 'mobile');
+      const panels = scene.meshes.filter((x) => x.name.startsWith('wall_arena_cage_') && !x.name.includes('pillar'));
+      expect(panels.length).toBe(a.walls.length);
+      panelVerts = panels.reduce((n, m) => n + m.getTotalVertices(), 0); ropeMat = panels[0].material!.name;
+      h.dispose();
+    } finally { resetFeelOverride('perf.fightPhoneSet'); setFeelUser(false); }
+    const { scene, h } = build('cage', 'mobile');
+    const ropes = scene.meshes.filter((x) => x.name === 'wall_arena_cage');
+    expect(ropes.length).toBe(1);
+    expect(ropes[0].material!.name).toBe(ropeMat);
+    expect(ropes[0].getTotalVertices()).toBe(panelVerts);
     h.dispose();
   });
 

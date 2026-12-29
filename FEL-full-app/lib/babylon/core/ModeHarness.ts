@@ -16,6 +16,7 @@ import { resolveModeMood } from '../scene/moodResolver';   // A9.4: mood follows
 import { InputBus, type FelInput, type BodyPacket } from './InputBus';
 import { CameraDirector, type FOLLOW_PRESETS } from './CameraDirector';
 import { mountSweat } from './skinShading';   // vis-foundation-2 A9.14: the hero's skin shines as they work
+import { mountFieldPhoneFx, mountFieldPhoneSet } from '../modes/fieldPhoneSet';   // lane/field-perf: the field modes' still set and shadow movers on a phone
 import { mountGameSweat, type GameSweatHandle } from '../visual/gameSweat';   // lane/variety-presentation: everyone sweats as the game goes on
 import { mountPresentation, applyBroadcastTonemap, wantsCelebration, readCelebrateCam, frontOf, type PresentationHandle } from '../scene/presentationCams';   // lane/variety-presentation
 import { wave2Look } from '../scene/lookPolicy';
@@ -420,6 +421,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   const input = opts.input ?? new InputBus();
   // lane/variety-presentation: the game's sweat (every body, by minutes of live play) is the floor the hero's effort sweat draws on
   let gameSweat: GameSweatHandle | null = null;
+  SoundKit.setActiveMode(def.modeId);
   const sweat = wave2Look(def.modeId) ? mountSweat(scene, () => heroRef.current, () => phase === 'playing', () => gameSweat?.skinFloor ?? 0) : null;   // A9.14
   applyBroadcastTonemap(lights.pipeline, def.modeId, tier);   // lane/variety-presentation (pres.broadcastTonemap, shipped 0): before load compiles
 
@@ -718,6 +720,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   // FIRST-DUNK-BUDGET (2026-10-17): the watchdog fires after 20 s with NOTHING arriving — no bytes, no finished file, no
   // loader step (loadProgress.ts) — not 20 s after load() began, so a slow download that is still moving is never failed.
   let renderWatchdog: RenderWatchdog | null = null;
+  let fieldSet: ReturnType<typeof mountFieldPhoneSet> = null, fieldFx: ReturnType<typeof mountFieldPhoneFx> = null;
   const attemptLoad = async (): Promise<boolean> => {
     setPhase('loading');
     renderWatchdog?.disarm();
@@ -735,7 +738,11 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     const lm = beginLoadMarks(def.modeId); lm.mark('load.begin');   // lane/improve-hoops phase 3: the marks only
     try {
       replayTrack.length = 0;
+      fieldSet?.dispose(); fieldSet = null; fieldFx?.dispose(); fieldFx = null;
       await def.load(ctx);
+      fieldFx = mountFieldPhoneFx(scene, def.modeId);
+      fieldSet = mountFieldPhoneSet(scene, def.modeId);   // lane/field-perf: phone tier, the modes of FIELD_SETS only (null elsewhere)
+      if (fieldSet) (scene.metadata ??= {}).felFieldSet = fieldSet;   // the A/B probe's seam (scripts/probes/field-perf); on metadata, never a new property of the Scene itself
       lm.mark('load.end');
       clearTimeout(watchdog);
       if (timedOut) return false;                  // late resolve after watchdog: stay on error
@@ -1123,6 +1130,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     input.stop();
     SoundKit.stopAmbient();   // M43: silence the ambient bed on teardown
     exitBed();                // PIPELINES: the page gets its soundtrack stage back
+    SoundKit.setActiveMode(null);   // Phase 6 Audio (Q-1/Q-2): clear active mode + restore shipped limiter
     try { void SoundKit.useSampleBank(null); } catch { /* nothing to release */ }   // HOOPS-SOUND: the next mode hears its own synths
     VoiceKit.stopAll(0.1);    // THE MIC: whatever a mode left on the mic goes with it
     juice.dispose();
@@ -1130,6 +1138,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     shaker.dispose();
     groundLock.dispose();
     ring?.dispose(); ring = null; ringRoot = null;   // PLAYER RING
+    fieldFx?.dispose(); fieldSet?.dispose(); fieldSet = null;   // lane/field-perf: before the pieces it holds go
     def.dispose?.();
     perf.dispose();       // M67
     guard.dispose();      // PERF-GUARD

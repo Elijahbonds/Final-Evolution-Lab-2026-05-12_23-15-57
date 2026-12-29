@@ -30,12 +30,14 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { rackPips, SHOT_TARGET, GOOD_BAND } from '@/lib/babylon/core/shootoutHud';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the release column joins the upright deck's safe-zone rule (ui.hudSafeZones)
 import { PadChips } from '@/lib/babylon/ui/PadChips';
-import { HostLobby } from '@/components/controller-link/host-lobby';
+import { HostLobby, PauseLobbyLine } from '@/components/controller-link/host-lobby';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
 import { toInputBus } from '@/lib/controller-link/modeBridge';
 import { hnum } from './hud-format';
-import { HUD_CLEAR_CORNER, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, hudColor, type HudTone } from './tv-hud';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
+import { HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreValue, hudColor, type HudTone } from './tv-hud';
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24)
 import { ThreePointOptions } from './three-point-options';   // IMPROVE (2026-10-06) #8: the shot input on the pause screen
 
@@ -308,6 +310,9 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
   }, []);
   const up = couch ? activeShooter(couch) : null;
   // over the run (the hand-over card on READY says it there)
+  // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): with the kit's pause sheet the shot-input picker sits inside the sheet, not over it,
+  // and the controller lobby stays folded as in play (its "USB controller?" line is drawn over every layer)
+  const kitPause = inGameKitFor('threepoint');
   const turnLine = couch && !couchDone && (phase === 'playing' || phase === 'paused') ? couchTurnLine(couch) : '';
   const couchRows = couch ? couchBoard(couch) : [];
   const handCopy = handoff ? handoffCopy(handoff.next, handoff.prev, camera) : null;
@@ -339,7 +344,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
         // hoops-p08 (game-hud's HUD_CLEAR_CORNER): on a taller sideways screen the shell's ⋯ and top-centre buttons sit over this
         // bezel; the attribute's rule pads the OUTER box clear of them, and the turn banner's pt-[7.5rem] stays on the inner one, so
         // the two add up instead of one overriding the other
-        <div {...HUD_CLEAR_CORNER} className="absolute inset-x-0 top-3 z-20">
+        <HudTopBar layout="stack">
         <div className={`flex flex-col items-center gap-1.5 ${turnLine ? 'pt-[7.5rem]' : ''}`}>
           <div className="flex items-end gap-5">
             <HudPlate className="px-5 py-1.5 leading-none"><ScoreValue value={hnum(hud.score)} size="hero" tone="score" /></HudPlate>
@@ -402,19 +407,24 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
             </HudPlate>
           )}
         </div>
-        </div>
+        </HudTopBar>
       )}
 
       {/* the release meter + the call — bottom centre, under the shooter, couch-size */}
       {phase === 'playing' && (
         // hoops-p08: on a sideways phone (a short screen) the column sits lower — the touch deck is at the sides there, and at 6 rem up
         // the column (the MC's line, the call, the meter) reached the score stack's CUT chip (measured, scripts/probes/hoops-p08)
-        <div className="absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:bottom-6">
+        // VISUAL-PASS-3 (measured at 844 x 390, scripts/probes/visual-pass/hud-geom.mts): at 1.5 rem up the 520 px release bar ran under
+        // the d-pad's down arrow (16 px), the LOOK stick (28 px) and the shell's bottom-centre buttons (12 px). On that screen the column
+        // stands 2.5 rem up, on top of the shell's row (the 40 px game-surface.css rule 3 gives a mode's bottom lines), and the bar is as
+        // wide as the gap between the two thumb clusters (314 px there). The column's top stays 90 px under the CUT chip. The bar's
+        // width is the only thing that changes about it: the windows it draws are the mode's own, as fractions of that width.
+        <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:bottom-10 [@media(orientation:landscape)_and_(max-height:520px)]:[&_[data-hud-meter-bar]]:!w-[min(38vw,calc(100vw-530px))]">
           {/* hoops-p08: THE MIC in this column, over the call and the meter. At 12 rem up as a layer of its own it landed on the rack
               pips, the CUT chip and the timing key on a sideways phone (docs/HOOPS-AAA-GAP-SHOW.md 3.5); here nothing can sit on it */}
           <MicCaption flow text={micLine.text} who={micLine.who} voiced={hud.micVoiced} />
           {typeof hud.banner === 'string' && hud.banner && (
-            <HudBanner flow text={hud.banner} tone={hud.banner.startsWith('MISS') ? 'text' : 'you'} />
+            <HudBanner flow text={hud.banner} />
           )}
           {typeof hud.meter === 'number' && (
             <ReleaseBar
@@ -456,6 +466,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
         onRetry={retryBoot}
         readyLead={handCopy && !couchDone ? <TurnsHandoff title={handCopy.title} sub={handCopy.sub} rows={couchRows} /> : undefined}
         readyExtra={showPicker ? <div className="mt-3"><TurnsPicker want={want} lineup={lineup} camera={camera} onPick={setWant} /></div> : undefined}
+        pauseExtra={kitPause ? <><ThreePointOptions variant="pause" />{controllerConfig && (busReady || lobbyKept) ? <div className="mt-2"><PauseLobbyLine bus={busRef.current} /></div> : null}</> : undefined}
       />
 
       {/* Lobby is expanded until the whistle, then collapses to a status badge
@@ -475,7 +486,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
           onInput={onControllerInput}
           onPeers={onPeers}
           onPadInput={onPhonePad}
-          collapsed={phase === 'playing'}
+          collapsed={phase === 'playing' || (kitPause && phase === 'paused')}
           lazy={process.env.NODE_ENV === 'production'}
           bus={busRef.current}
         />
@@ -494,9 +505,9 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
 
       {/* IMPROVE (2026-10-06) #8: the shot input can be switched on the pause screen (from the next ball) — over the splash's pause
           layer, catching only its own taps (the layer's tap is the resume) */}
-      {phase === 'paused' && (
+      {!kitPause && phase === 'paused' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-[31] flex justify-center px-4">
-          <div className="pointer-events-auto rounded-xl bg-black/60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
+          <div className="pointer-events-auto rounded-xl bg-fel-backdrop-60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
         </div>
       )}
 

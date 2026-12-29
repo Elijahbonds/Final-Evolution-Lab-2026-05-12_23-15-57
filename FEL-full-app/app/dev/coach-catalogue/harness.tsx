@@ -32,7 +32,7 @@ export function CatalogueHarness({ reset }: { reset: boolean }) {
   if (!ready) return null;
   return (
     <div>
-      <div className="mb-3 rounded-lg border border-[#FFD700]/30 bg-[#FFD700]/5 px-3 py-2 text-[11px] text-[#FFD700]/80">
+      <div className="mb-3 rounded-lg border border-fel-gold/30 bg-fel-gold/5 px-3 py-2 text-[11px] text-fel-gold/80">
         Dev harness: the real Exercises tab and catalogue service over an in-memory store (database offline). Signed in as a coach.
       </div>
       <ExerciseCatalogue coach />

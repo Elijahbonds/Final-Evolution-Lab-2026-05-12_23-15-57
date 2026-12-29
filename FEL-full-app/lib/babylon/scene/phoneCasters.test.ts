@@ -7,7 +7,7 @@ import { PHONE_NO_CAST, phoneSkipsCaster } from './phoneCasters';
 describe('phoneCasters', () => {
   it('a phone skips the accessories, the eyes, the soles and the horde HUD', () => {
     for (const n of ['acc_112_armsleeve', 'acc_28_headband', 'acc_84_wrist_Left', 'acc_player_31_chain', 'eyes_c130', 'eyes',
-      'KitSole_evo_c138', 'threat_cue_6077', 'threat_arrow_10155', 'mook_bar_ni8dsq', 'juice_rim', 'juice_net']) {
+      'KitSole_evo_c138', 'threat_cue_6077', 'threat_arrow_10155', 'mook_bar_ni8dsq', 'juice_rim', 'juice_net', 'dunk_takeoff_mark']) {
       expect(phoneSkipsCaster(n, 'mobile'), n).toBe(true);
     }
   });

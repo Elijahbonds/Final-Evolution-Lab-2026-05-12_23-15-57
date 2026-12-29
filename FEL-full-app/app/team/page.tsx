@@ -7,7 +7,8 @@ import { CreatorFrame, ProfilePhoto, SectionTitle } from '@/components/creator-p
 import { currentViewer } from '@/lib/creator/creatorViewer';
 import { teamPageLede } from '@/lib/creator/teamCopy';
 import { isCoachStoreEnabled } from '@/lib/flags';
-import { OwnerCopy } from '@/components/public-copy/owner-copy';
+import { PublicCopy } from '@/components/public-copy/owner-copy';
+import { seesOwnerMarks } from '@/lib/creator/publicSections';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Team — Final Evolution Lab' };
@@ -16,16 +17,18 @@ export default async function TeamPage() {
   const viewer = await currentViewer();
   const profiles = approvedProfiles();
   const coachStoreOpen = isCoachStoreEnabled();
+  const ownerView = seesOwnerMarks(viewer);   // owner 2026-12-26: the open blanks are the admin's to see, not the public's
 
   return (
     <CreatorFrame
       signedIn={viewer.signedIn}
+      ownerView={ownerView}
       title={<>Final Evolution <span className="text-[#F5C518]">Team</span></>}
       lede={teamPageLede(coachStoreOpen)}
     >
       {/* ONB-05: Appendix B as approved (2026-10-20). Its booking sentence is said only while the coach store is open
           (the lede above already says what to do while it is closed). */}
-      <OwnerCopy parts={[PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body, ...(coachStoreOpen ? [' ', TEAM_BOOK_OPEN] : [])]}
+      <PublicCopy ownerView={ownerView} parts={[PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body, ...(coachStoreOpen ? [' ', TEAM_BOOK_OPEN] : [])]}
         className="mt-6 max-w-2xl text-base leading-relaxed text-white/75" />
       <section className="mt-8">
         <SectionTitle>Profiles</SectionTitle>
@@ -35,13 +38,13 @@ export default async function TeamPage() {
             return (
               <div
                 key={profile.slug}
-                className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#101010] p-4 hover:border-white/30"
+                className="flex flex-col gap-3 rounded-2xl border border-fel-wire-10 bg-[#101010] p-4 hover:border-fel-wire-30"
               >
                 <Link href={`/team/${profile.slug}`} className="flex gap-4">
                   <ProfilePhoto name={profile.name} photoUrl={profile.photoUrl} />
                   <div className="min-w-0">
                     <p className="fel-heading text-[20px] text-white">{profile.name}</p>
-                    <p className="text-xs text-white/50">{publicProfileSpecialty(profile)}</p>
+                    <p className="text-xs text-fel-white-50">{publicProfileSpecialty(profile)}</p>
                   </div>
                 </Link>
                 {bookHref ? (
@@ -56,7 +59,7 @@ export default async function TeamPage() {
             );
           })}
         </div>
-        {profiles.length === 0 ? <p className="mt-3 text-sm text-white/50">No profiles are published yet.</p> : null}
+        {profiles.length === 0 ? <p className="mt-3 text-sm text-fel-white-50">No profiles are published yet.</p> : null}
       </section>
     </CreatorFrame>
   );

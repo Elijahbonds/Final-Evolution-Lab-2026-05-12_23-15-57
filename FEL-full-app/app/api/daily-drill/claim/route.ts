@@ -8,6 +8,8 @@ import { loadWarmupContext } from '@/lib/coach/warmupServer';
 import { loadDailyDrill } from '@/lib/daily-drill/load';
 import { claimDailyDrill } from '@/lib/daily-drill/claim';
 import { recordServerEvent } from '@/lib/analytics-server';
+import { recordTrainingDay } from '@/lib/training-day/server';   // lane/rewards-a (L1)
+import { recordDeps } from '@/lib/training-day/deps';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +34,9 @@ export async function POST(req: Request) {
     });
     // telemetry carries no amounts (lib/analytics.ts rule) and nothing the camera read
     if (r.status === 'granted') await recordServerEvent({ name: 'daily_drill_done', userId, props: { focus: view.focus } }).catch(() => {});
+    // lane/rewards-a (L1, rewards plan R3): the drill is a training day — its XP, behind rewards.trainDayXp (the drill claimed its
+    // own streak day above). Best-effort: it never changes this answer.
+    if (r.status === 'granted') await recordTrainingDay(prisma, userId, 'drill', new Date(), recordDeps(prisma)).catch((e) => console.warn('[daily-drill/claim] training day not recorded', e));
     return NextResponse.json(r, { status: r.status === 'granted' || r.status === 'already' ? 200 : 409 });
   } catch (e) {
     console.error('[daily-drill/claim] failed', e);

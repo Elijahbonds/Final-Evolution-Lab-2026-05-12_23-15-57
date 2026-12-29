@@ -16,7 +16,8 @@ import { Color3, Matrix, Mesh, Quaternion, StandardMaterial, TransformNode, Vect
 import type { AdventureActor, AdventureSave, PartnerDef } from '@/lib/babylon/adventure/contracts';
 import type { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { bindMovementView, type MovementView } from '@/lib/babylon/adventure/movement/view';
-import { buildCreatureBody, placeBody, type PlaceholderBody } from '@/lib/babylon/adventure/world/view';
+import { placeBody, type PlaceholderBody } from '@/lib/babylon/adventure/world/view';
+import { partnerCreatureBody, zoneCreatureBody } from '@/lib/babylon/adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
 import { CharacterLibrary, type SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
 import { DEFAULT_HERO_URL } from '@/lib/babylon/core/athleteRoster';
 import { installSafePlay } from '@/lib/babylon/anim/clipRegistry';
@@ -52,7 +53,7 @@ export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: P
     placeBody(root, q);
     return { root, view, skinned: true, dispose() { view.dispose(); char.dispose(); pose.dispose(); root.dispose(); } };
   }
-  const ph = buildCreatureBody(scene, q, def.element, def.creature?.stage ?? 0);
+  const ph = partnerCreatureBody(scene, q, def, def.creature?.stage ?? 0, host.save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
   const view = bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor, telemetry, clock });
   placeBody(ph.root, q);
   return { root: ph.root, view, skinned: false, dispose() { view.dispose(); ph.dispose(); } };
@@ -64,7 +65,8 @@ export class CreatureBodies {
   private readonly bodies: PlaceholderBody[];
   private t = 0;
   constructor(scene: Scene, private readonly herd: CreatureHerd) {
-    this.bodies = herd.walkers.map((w) => buildCreatureBody(scene, { id: `coast_c_${w.def.id}` } as AdventureActor, w.def.element, w.def.stage));
+    // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody): each creature's garden visitor body
+    this.bodies = herd.walkers.map((w) => zoneCreatureBody(scene, { id: `coast_c_${w.def.id}` } as AdventureActor, w.def.id, w.def.element, w.def.stage));
   }
 
   /** Place every creature; a creature whose piece is drawn far (the streamer) is hidden, and does not move on screen. */

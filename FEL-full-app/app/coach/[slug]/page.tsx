@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { isCoachStoreEnabled } from '@/lib/flags';
 import { isMissingTable, logStoreUnavailable, reviewsCanBeSold } from '@/lib/coach-store/gate';
 import { parseManifest } from '@/lib/coach-store/manifest';
+import { STORE_FEE_LINE } from '@/lib/coach-store/money';
 import { listingPriceLabel } from '@/lib/coach-store/priceLabel';
 import { SCREEN_CONTACT_EMAIL } from '@/lib/screen/copy';
 import { isTestKey } from '@/lib/coach-store/stripeMode';
@@ -18,6 +19,8 @@ import { brandingFor } from '@/lib/coach/brandingServer';
 import { BrandMark } from '@/components/coach/brand-bar';
 import { publicReviews } from '@/lib/coach-business/reviews';
 import { ReviewForm, Stars } from '@/components/coach/reviews';
+// lane/rewards-b (rw6, rewards plan R19): the coach's opt-in Lifted count, behind rewards.liftPublicCoach (null until the coach opts in: nothing drawn)
+import { publicCoachLifts } from '@/lib/lift/lift';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,7 +97,7 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
         lines: [
           `Seller of record: Final Evolution LLC. ${SCREEN_CONTACT_EMAIL}`,
           ...(instructor.businessMailingAddress ? [instructor.businessMailingAddress] : []),
-          'FEL keeps 15%. Stripe\'s card fee comes out of the coach\'s share. You pay one price.',
+          STORE_FEE_LINE,
           `Free cancel or reschedule until ${instructor.clientFullRefundHours} hours before the start. Inside that window there is no refund and one free reschedule.`,
         ],
       };
@@ -102,6 +105,7 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
     const business = await loadBusinessSection(rawDb(), instructor.userId);
     const brand = (await brandingFor(rawDb(), [instructor.userId]).catch(() => new Map())).get(instructor.userId) ?? null;
     const reviews = await publicReviews(rawDb(), instructor.userId).catch(() => ({ summary: null, items: [] }));
+    const lifted = await publicCoachLifts(prisma, instructor.userId, new Date()).catch(() => null);
     const profile = toProfile(instructor);
     const jsonLd = profileJsonLd(profile, (business?.packages ?? []).filter((k) => k.action !== null), `${SITE_ORIGIN}/coach/${instructor.slug}`);
     return (
@@ -124,9 +128,12 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
         />
         {reviews.summary && (
           <section className="mx-auto mt-6 max-w-3xl px-4 text-white" data-coach-reviews-public>
-            <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">Client reviews <Stars n={reviews.summary.avg} /> <span className="font-normal text-white/60">{reviews.summary.avg} · {reviews.summary.count} review{reviews.summary.count === 1 ? '' : 's'}</span></h2>
-            <ul className="mt-2 space-y-1 text-sm">{reviews.items.map((r, k) => <li key={k} className="text-white/70"><Stars n={r.stars} size={12} /> <span className="text-white/50">{r.at}</span>{r.text ? ` · ${r.text}` : ''}</li>)}</ul>
+            <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">Client reviews <Stars n={reviews.summary.avg} /> <span className="font-normal text-fel-white-60">{reviews.summary.avg} · {reviews.summary.count} review{reviews.summary.count === 1 ? '' : 's'}</span></h2>
+            <ul className="mt-2 space-y-1 text-sm">{reviews.items.map((r, k) => <li key={k} className="text-fel-white-70"><Stars n={r.stars} size={12} /> <span className="text-fel-white-50">{r.at}</span>{r.text ? ` · ${r.text}` : ''}</li>)}</ul>
           </section>
+        )}
+        {lifted != null && lifted > 0 && (
+          <p className="mx-auto mt-4 max-w-3xl px-4 text-sm text-fel-white-70" data-coach-lifted>Clients lifted: {lifted} training week{lifted === 1 ? "" : "s"} in the last year</p>
         )}
         <ReviewForm slug={instructor.slug} />
       </>

@@ -5,9 +5,15 @@ import type { FelInput } from '../core/InputBus';
 /** A stick has to leave this radius to count as the player doing something (drift and a resting thumb stay under it). */
 export const PLAY_STICK_MIN = 0.35;   //TUNE(elijah)
 
-/** Is this input a player acting on the event (a press, or a stick pushed past PLAY_STICK_MIN)? Releases do not count. */
+/** play-fixes (2026-12-23): a trigger squeezed past this counts too. SLAM RUSH's one verb, CHARGE, IS the right trigger, and a
+ *  player who only charged was told NO PLAY. Past a resting finger, and under any charge that throws a real shot. */
+export const PLAY_TRIGGER_MIN = 0.15;   //TUNE(elijah)
+
+/** Is this input a player acting on the event (a press, a stick pushed past PLAY_STICK_MIN, a trigger squeezed past
+ *  PLAY_TRIGGER_MIN)? Releases do not count. */
 export function isPlayInput(e: FelInput): boolean {
   if (e.t === 'stick') return Math.hypot(e.x, e.y) >= PLAY_STICK_MIN;
+  if (e.t === 'trigger') return e.value >= PLAY_TRIGGER_MIN;
   return 'pressed' in e && (e as { pressed?: boolean }).pressed === true;
 }
 

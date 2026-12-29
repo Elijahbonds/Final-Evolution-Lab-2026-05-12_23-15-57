@@ -13,12 +13,16 @@ import { surfaceBootError } from './boot-error';
 import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { prqRealOn } from '@/lib/prq-real/knob';   // lane/prq-real: at 1 the seeded band is not read (no band = READY)
 import { mergeHud } from '@/lib/babylon/core/hudMerge';   // IMPROVE (2026-10-06): an unchanged HUD patch is not a render
 import { clockText } from '@/lib/babylon/core/HundredPacing';   // IMPROVE (2026-10-06, #17): the run's clock to the 180 s cap
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD } from './tv-hud';
-import { CombatEdgeCall } from './combat-hud-band';
+import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD, HudTopBar } from './tv-hud';
+import { COMBAT_HUD_Z, CombatEdgeCall } from './combat-hud-band';
+import { FighterBars } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
+import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 type Hud = Record<string, HudValue>;
@@ -76,7 +80,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       if (disposed) return;
       runMode(MODES.karate, {
       canvas,
-      prqBand: band,
+      prqBand: prqRealOn() ? null : band,
       input: bus,
       onPhase: (p, cd) => {
         setPhase(p);
@@ -117,18 +121,23 @@ export default function KarateBabylon({ onEnd }: GameProps) {
   const chi = Number(hud.chi ?? 0);
   const focus = hud.focus == null ? null : Number(hud.focus);   // MATRIX FOCUS: the bullet-time meter (the horde publishes it)
   const focusOn = !!hud.focusOn;
+  const bars2 = combatBars2On('karate');   // lane/combat-hud
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/tv-hud): every readout on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* HUD bezel */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3">
+      {/* lane/fight-b: above a super's black bands (visual/Letterbox, z 1), as the other fights' bars are; upright they covered the health bar */}
+      <HudTopBar gap={3} style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>
         <div className="min-w-[7rem] space-y-1">
+          {/* lane/combat-hud (combat.bars2): the same hp/chi on the shared fight bars; 0 = the two meters, as before */}
+          {bars2 ? <FighterBars side="you" hp={hp} energy={chi} energyLabel="CHI" width="min(34vw, 11rem)" /> : <>
           {hp !== null && <HudMeter value={hp} max={100} tone="danger" height="bar" width="100%" />}
           <HudMeter value={chi} max={100} tone="you" height="thin" width="100%" />
+          </>}
           {focus !== null && (
             <HudMeter value={focus} max={100} tone="good" fillAlpha={focusOn ? 1 : 0.6} glow={focusOn} height="thin" width="100%" title="FOCUS — hold R2" />
           )}
@@ -140,7 +149,8 @@ export default function KarateBabylon({ onEnd }: GameProps) {
           {/* IMPROVE (2026-10-06, #17): the time left on the run's 180 s cap — red in the last 30 s, which the mode also calls */}
           {hud.timeLeft != null && <> · <span style={{ color: hudColor(Number(hud.timeLeft) <= 30 ? 'danger' : 'text'), fontVariantNumeric: 'tabular-nums' }} data-testid="hundred-clock">{clockText(Number(hud.timeLeft))}</span></>}
         </HudChip>
-      </div>
+        {phase === 'playing' && <PerfGradeChip mode="karateEndless" />}{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeKarateEndless), under the wave line */}
+      </HudTopBar>
 
       {/* FREEFLOW (THE HUNDRED, 2026-09-15): the flow count, its multiplier, the drop clock draining under it, the meter a
           takedown spends, and the call when one is ready. A number that breaks on a miss has to be seen to be played. */}
@@ -187,7 +197,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="good" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

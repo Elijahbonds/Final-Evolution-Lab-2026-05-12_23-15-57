@@ -2,7 +2,8 @@
   "tabs": {
     "play": "Play",
     "train": "Train",
-    "profile": "Profile"
+    "profile": "Profile",
+    "me": "Me"
   },
   "nav": {
     "main": "Main",
@@ -10,6 +11,11 @@
   },
   "rail": {
     "openStore": "Open the store",
+    "prq": "PRQ: your readiness score",
+    "prqScore": "PRQ: your readiness score, {score}",
+    "body": "Body",
+    "bodyRating": "Body rating, {score}",
+    "getRating": "Get your rating",
     "metrics": "Growth metrics",
     "kbAdmin": "Exercise knowledge-base admin",
     "signOut": "Sign out"
@@ -24,5 +30,16 @@
   "cityBack": {
     "label": "Back to the city",
     "aria": "Back to the city, beside {name}"
+  },
+  "guestShelf": {
+    "eyebrow": "Play Free",
+    "heading": "Pick a game and play now",
+    "subtitle": "Start playing right away with no account required. Sign in later if you want to save scores and progress.",
+    "primaryCta": "Play a free game now",
+    "sectionAria": "Free games",
+    "quickTitle": "Free Quick Game",
+    "quickSummary": "Jump straight into a free playable session right now — no account needed.",
+    "playLabel": "Play",
+    "signInCta": "Sign in to save progress"
   }
 }

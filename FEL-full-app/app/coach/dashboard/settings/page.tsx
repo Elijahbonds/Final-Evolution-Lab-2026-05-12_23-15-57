@@ -1,3 +1,5 @@
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
@@ -10,6 +12,7 @@ import { isStoreCoach } from '@/lib/coach-store/gate';
 import { isMissingTable, logStoreUnavailable } from '@/lib/coach-store/gate';
 import { HoursEditor } from '@/components/coach-store/hours-editor';
 import type { WeeklyWindow } from '@/lib/coach-store/slots';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +29,7 @@ export default async function CoachHoursSettingsPage() {
   } catch (err) {
     if (!isMissingTable(err)) throw err;
     logStoreUnavailable();
-    return <main className="px-4 py-8 text-white">Coach store is not set up yet.</main>;
+    return <main {...p7GlassProps()} className="px-4 py-8 text-white">Coach store is not set up yet.</main>;
   }
 
   if (!instructor) {
@@ -37,8 +40,8 @@ export default async function CoachHoursSettingsPage() {
   const blackoutDates = Array.isArray(instructor.blackoutDates) ? (instructor.blackoutDates as string[]) : [];
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 text-white">
-      <h1 className="text-2xl font-black">Hours and days off</h1>
+    <main {...p7GlassProps()} className={`${isP7PurpleGlassOn() ? 'p7-glass-shell ' : ''}mx-auto max-w-3xl px-4 py-8 text-white`}>
+      <Title>Hours and days off</Title>
       <p className="mt-2 text-sm">All times Pacific.</p>
       <HoursEditor initialWeeklyHours={weeklyHours} initialBlackoutDates={blackoutDates} />
       {isCoachFeeCardEnabled() ? (

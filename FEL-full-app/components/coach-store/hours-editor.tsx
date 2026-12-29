@@ -90,7 +90,7 @@ export function HoursEditor({
               .map((w, i) => ({ w, i }))
               .filter(({ w }) => w.dow === dow);
             return (
-              <div key={dow} className="rounded-xl border border-white/10 p-3">
+              <div key={dow} className="rounded-xl border border-fel-wire-10 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm">{label}</span>
                   <button
@@ -101,7 +101,7 @@ export function HoursEditor({
                     Add window
                   </button>
                 </div>
-                {windows.length === 0 ? <p className="mt-2 text-xs text-white/60">No hours set</p> : null}
+                {windows.length === 0 ? <p className="mt-2 text-xs text-fel-white-60">No hours set</p> : null}
                 {windows.map(({ w, i }) => (
                   <div key={i} className="mt-2 flex items-center gap-2 text-sm">
                     <select

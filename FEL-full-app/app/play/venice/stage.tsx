@@ -135,40 +135,40 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Venice Beach: walk to a court to play" tabIndex={0} />
       {/* the way back is the loader's (loader.tsx): in the server's HTML from the first paint, not after this chunk loads */}
       {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
-      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-left text-base">{friendlyLoadError('Venice')}</button>}
-      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Heading to the courts…</p>}
+      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-left text-base">{friendlyLoadError('Venice')}</button>}
+      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Heading to the courts…</p>}
       {wayfinding && phase === 'playing' && <MiniMap active={spot?.id ?? null} boat={boatOn} story={storyOn} />}
       {hint && !cardUp && <FirstVisitHint onDismiss={dismissHint} touch={touch} />}
       {cardUp && (
-        <div data-testid="venice-walkup" className={`absolute inset-x-4 ${wayfinding ? 'top-[9.25rem]' : 'top-[4.25rem]'} mx-auto max-w-sm ${sideways} rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+        <div data-testid="venice-walkup" className={`absolute inset-x-4 ${wayfinding ? 'top-[9.25rem]' : 'top-[4.25rem]'} mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
             {boat && (
               <button type="button" data-testid="venice-boat" onClick={takeBoat}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast
                 {wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             )}
             {gate && (
               <button type="button" data-testid="venice-story" onClick={enterStory}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}
                 {wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             )}
             {choices.map((choice, index) => (
               <button key={choice.mode} type="button" data-testid={index === 0 ? 'venice-play' : `venice-play-${choice.mode}`} onClick={() => play(choice.href)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? `Play ${choice.label}` : `Sign in to play ${choice.label}`}
                 {index === 0 && wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             ))}
             {canPartyStart && (
               <button type="button" data-testid="venice-party" onClick={playParty}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/25 px-4 text-base font-bold text-white">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-wire-25 px-4 text-base font-bold text-white">
                 <Users aria-hidden className="h-4 w-4" /> Play with your party
-                {wayfinding && !touch && <span className="ml-1 rounded border border-white/30 px-1 text-xs font-bold" aria-hidden>Y</span>}
+                {wayfinding && !touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs font-bold" aria-hidden>Y</span>}
               </button>
             )}
           </div>

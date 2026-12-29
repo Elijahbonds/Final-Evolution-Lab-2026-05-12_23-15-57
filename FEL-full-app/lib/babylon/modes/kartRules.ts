@@ -41,7 +41,7 @@ export function kartScore(r: KartScoreIn): KartScoreOut {
 // ── #7 THE HOP ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * A press of drift (X) on the ground starts with a hop, as a kart's drift does in Mario Kart. While the wheels are up
+ * A press of drift (X) on the ground starts with a hop, as a kart racer's drift does. While the wheels are up
  * a shell or a mine passes UNDER the kart instead of spinning it — a skill answer to an item, where the only one was
  * holding a shield. One hop per press, and a cooldown after it, so the button cannot be held as an immunity.
  */
@@ -103,6 +103,15 @@ export const SHORTCUT_GRIP = 0.6;
 export function looseSlip(steerAt: number, dt: number, grip = SHORTCUT_GRIP): number {
   return (1 - grip) * dt * 2.2 * Math.min(1, Math.abs(steerAt) * 1.5);
 }
+
+// ── A HIT'S LOST DRIVE (play-fixes, 2026-12-23) ─────────────────────────────────────────────────────────────
+
+/** What a frame of spinning keeps of the drive that was left (the 0.3 the mode always used: nothing by the third frame). */
+export const SPIN_DRIVE_KEEP = 0.3;
+/** The share of the held throttle that reaches the wheels: dying away while a hit spins the kart, whole the frame it ends.
+ *  The mode used to multiply the HELD VALUE itself, and a trigger only speaks when it moves, so a player who kept the gas
+ *  down through a hit had no gas until they let go and squeezed again. */
+export function spinDrive(kept: number, spinning: boolean): number { return spinning ? kept * SPIN_DRIVE_KEEP : 1; }
 
 // ── #3 THE GHOST ────────────────────────────────────────────────────────────────────────────────────────────
 

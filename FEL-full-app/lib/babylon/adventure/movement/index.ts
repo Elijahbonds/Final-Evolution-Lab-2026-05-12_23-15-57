@@ -84,6 +84,19 @@ export interface MovementSystemOptions {
   rideTopOf?: (a: AdventureActor) => number | undefined;
 }
 
+/**
+ * quality pass 12 (the open world's traversal kit, lib/adventure/traverse): a place may hand the system a kit that moves the PLAYER's
+ * body itself on some steps (a climb, a vault, a charged jump, the hover board) and holds it out of solid faces in the air. ABSENT
+ * (every mode until a place sets one, and the hub and the city with every traverse.* switch at 0) = today exactly.
+ */
+export interface TraverseHook {
+  /** Before a body's own step, once the forced states, the combat hold and the mount are done. True: the kit moved the body this
+   *  step, and the body's own step is skipped. `groundTop` is the ground top speed this step would use (a ride's pace), if any. */
+  pre(a: AdventureActor, b: BodyState, inp: MoveInput, w: Wish, env: StepEnv, dt: number, groundTop: number | undefined): boolean;
+  /** Straight after the air's own move, before the landing check. */
+  air(a: AdventureActor, b: BodyState, env: StepEnv): void;
+}
+
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
 export const isFusedPartner = (a: AdventureActor): boolean => a.kind === 'partner' && a.fusion.active;
 
@@ -121,8 +134,21 @@ export interface MovementSystem extends AdventureSystem {
   bodyOf(id: ActorId): Readonly<BodyState> | null;
   /** Forget a body (respawn, a net handover): the next step rebuilds it from the actor. */
   reset(id?: ActorId): void;
+  /** lane/br-online: write the record of a body another page steps (its clip and tilt are read from it), and enough of its motion that this
+   *  page can step it from there if it takes the match over. */
+  puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
+  /** quality pass 12: the open world's traversal kit for bodies that carry nobody (null: none, today's movement exactly). */
+  setTraverse(hook: TraverseHook | null): void;
   readonly params: MovementParams;
   readonly flight: FlightParams;
+}
+
+/** What a page that draws knows of a body's traversal (lane/br-online). */
+export interface PuppetPose {
+  tSec: number;
+  cruise: boolean; glide: boolean; bank: number; pitch: number;
+  lean: number; tricking: boolean; switching: boolean;
+  skidding: boolean; airDashing: boolean; homing: boolean;
 }
 
 const NEUTRAL: MoveInput = NEUTRAL_MOVE_INPUT as MoveInput;
@@ -159,6 +185,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
   const groundRail = { ...params.rail, catchReach: Math.min(0.6, params.rail.catchReach) };
   const lastGood = { x: 0, y: 0, z: 0 };
   let rails: RailIndex | null = null;
+  let trav: TraverseHook | null = null;   // quality pass 12 (setTraverse): null = today
   /** [TUNE] 6 m/s: the plan's jog. */
   const lockedTop = opts.lockedTopSpeed ?? params.ground.jogSpeed;
   /** The input with the sprint let go (one object, refilled: no allocation). */
@@ -387,7 +414,9 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     // A4: an innate flyer that landed (a dive, a knock-down) takes off again when its brain asks to climb.
     if (source && (a.wantsFlight || (innate && inp.ascendHeld)) && (a.state === 'ground' || a.state === 'air')) takeOff(a, b, env);
 
-    switch (a.state) {
+    // quality pass 12: the traversal kit may take the step (null, or false: the body's own step, as before)
+    const took = trav !== null && !isMount && trav.pre(a, b, inp, w, env, dt, groundTop);
+    if (!took) switch (a.state) {
       case 'flight': {
         if (!source) { dropFromFlight(a, b, env); if (rider) rider.wantsFlight = false; break; }
         flightStep(a, b, inp, dt, source, spec);
@@ -401,7 +430,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         break;
       case 'ground': {
         b.coyote = 0;
-        if (inp.jump || b.jumpBuffer > 0) { groundJump(a, b, env); integrateAir(a, b, inp, w, env, dt); break; }
+        if (inp.jump || b.jumpBuffer > 0) { groundJump(a, b, env); integrateAir(a, b, inp, w, env, dt); if (trav && !isMount) trav.air(a, b, env); break; }
         // The sprint (held dash) runs on stamina: an empty bar stops it (A2's handoff; read, never written).
         stepGround(a, b, inp.dashHeld && !(a.stats.stamina.cur > 0) ? noSprint(inp) : inp, w, env, dt, groundTop);
         if (locked !== null && a.state === 'ground') a.facingYaw = lockYaw(a) ?? locked;
@@ -419,6 +448,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         if (b.homingId) { stepHoming(a, b, env, dt); break; }
         if (inp.dash && !isMount && b.airDashT <= 0) startAirDash(a, b, w, env);
         integrateAir(a, b, inp, w, env, dt);
+        if (trav && !isMount) trav.air(a, b, env);   // quality pass 12
         if (!isMount && findRailCatch(env.rails, a.pos, a.vel, a.facingYaw, params.rail, b.recatchT > 0 ? b.recatchId : null, caught)) {
           enterGrind(a, b, caught, env);
           break;
@@ -527,8 +557,27 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       env.hint = null;
     },
     inspect,
+    puppet(a, world, p): void {
+      env.world ??= world;
+      const b = bodyFor(a), up = a.vel.y;
+      const wasDown = b.coyote === 0;
+      // the one-beat clips: left the ground going up, and came back to it (how hard: the fall kept from the last frame in the air)
+      if (wasDown && !a.grounded && up > 2) b.jumpedAt = p.tSec;
+      if (!a.grounded) b.landedMps = Math.max(0, -up);
+      else if (!wasDown) b.landedAt = p.tSec;
+      b.coyote = a.grounded ? 0 : Infinity;
+      b.speed = Math.hypot(a.vel.x, a.vel.z);
+      b.heading = b.speed > 0.5 ? Math.atan2(a.vel.x, a.vel.z) : a.facingYaw;
+      b.skidding = p.skidding; b.spinning = !!a.spinning;
+      b.airDashT = p.airDashing ? 0.05 : 0;
+      b.homingId = p.homing ? a.lock?.actorId ?? a.id : null;
+      b.lean = p.lean; b.trickT = p.tricking ? 0.05 : 0; b.hopT = p.switching ? 0.05 : 0;
+      b.fl.mode = p.cruise ? 'cruise' : 'free'; b.fl.glide = p.glide; b.fl.bank = p.bank; b.fl.pitch = p.pitch;
+      b.fl.heading = b.heading; b.fl.speed = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
+    },
     railIndex: () => rails,
     bodyOf: (id) => bodies.get(id) ?? null,
+    setTraverse(hook: TraverseHook | null): void { trav = hook; },
     reset(id?: ActorId): void {
       if (id === undefined) { bodies.clear(); telemetry.clear(); feelBand.clear(); return; }
       bodies.delete(id); telemetry.delete(id); feelBand.delete(id);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CURRENT_POLICY_VERSION, PRIVACY_CONTENT, TERMS_CONTENT } from './policies';
+import { BODY_RATING_LINE, CURRENT_POLICY_VERSION, PRIVACY_CONTENT, privacyText, TERMS_CONTENT } from './policies';
+import { PRQ_REAL_ON } from './prq-real/shipped';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_LEGAL_NAME, REAL_MAILING_ADDRESS, isMailingAddressSet } from './legal/business';
 
 // CONTEXT (2026-09-24): the camera section went in under the version that signups had been recording for the text
@@ -29,6 +30,7 @@ const TEXT_BY_VERSION: Record<string, string> = {
   '2026-10-17': '65a6d38721c3f5ac',   // STUDIO-SAVE: §1 Studio projects, §2 how saved projects are used, §4 delete and download (never shipped on its own: the label went to the combined text, 2026-10-27b)
   '2026-10-27': '7cac849a7676781b',   // OWNER-APPROVALS (owner in chat, cards C11/C28/C03): Terms §1 names the Purchase and Coach Terms, Terms §2 teens on a coach roster; Privacy §1/§2 training logs, form reviews (90-day replay), the guardian's details; §5 training logs are not health data; §7 Stripe for every product
   '2026-10-27b': 'fa639d2c22fff040',  // MERGE (lane/studio-save x finish-release, 2026-11-12): the 2026-10-27 text plus STUDIO-SAVE's §1/§2/§4 lines, both unedited; 2026-10-27 is live, so the combined text takes its own label
+  '2026-12-28': '49ce250df037b013',   // PRQ-REAL (owner 2026-12-27, "Yes"): Privacy §5 gains the body rating's one sentence (BODY_RATING_LINE); nothing else moved. Shown while prq.realOn ships as 1
 };
 
 describe('the policy version', () => {
@@ -67,7 +69,9 @@ describe('the policy version', () => {
   // test changed (2026-11-12, release merged into lane/studio-save): was toBe('2026-10-17') on this branch and toBe('2026-10-27')
   // on the release. The combined text is labelled 2026-10-27b; both earlier labels keep their fingerprints above.
   it('is the final, non-draft label', () => {
-    expect(CURRENT_POLICY_VERSION).toBe('2026-10-27b');
+    // test changed (2026-12-28, the owner's body rating sentence, lane/prq-on): was toBe('2026-10-27b'). The version moves with the text, and
+    // both follow prq.realOn's shipped constant, so switching it off brings the earlier text back under its own label.
+    expect(CURRENT_POLICY_VERSION).toBe(PRQ_REAL_ON >= 0.5 ? '2026-12-28' : '2026-10-27b');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-27');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-17');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-16');
@@ -582,5 +586,23 @@ describe('teens on a coach roster, training logs, form reviews, payments (C11, C
     const { COACH_TERMS_HREF } = await import('@/lib/payments/terms');
     expect(TERMS_CONTENT).toContain(`the Purchase Terms and Refund Policy at ${PURCHASE_TERMS_HREF} also apply`);
     expect(TERMS_CONTENT).toContain(`the Coach Terms and Payout Terms at ${COACH_TERMS_HREF} also apply`);
+  });
+});
+
+// PRQ-REAL (owner 2026-12-27): the sentence and the feature go live together, and nothing else on the page moves.
+describe('the body rating’s sentence on the privacy page', () => {
+  it('is the owner’s, word for word, and is shown only when prq.realOn ships as 1', () => {
+    expect(BODY_RATING_LINE).toBe('If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us.');
+    expect(PRIVACY_CONTENT).toBe(privacyText(PRQ_REAL_ON >= 0.5));
+    expect(privacyText(false)).not.toContain('comparison group');
+    expect(privacyText(true).replace(`\n\n${BODY_RATING_LINE}`, '')).toBe(privacyText(false));
+    const five = privacyText(true).split('## 5.')[1].split('## 6.')[0];
+    expect(five.split(BODY_RATING_LINE)).toHaveLength(2);
+  });
+  // test changed (2026-12-28, lane/prq-on): was "the text with the sentence has no version yet"; now it has one, and both states are held.
+  it('each state has its own label: with the sentence 2026-12-28, without it 2026-10-27b, exactly the text people accepted before', () => {
+    const print = (privacy: string) => createHash('sha256').update((TERMS_CONTENT + '\n' + privacy).split(CURRENT_POLICY_VERSION).join('')).digest('hex').slice(0, 16);
+    expect(print(privacyText(true))).toBe(TEXT_BY_VERSION['2026-12-28']);
+    expect(print(privacyText(false))).toBe(TEXT_BY_VERSION['2026-10-27b']);
   });
 });

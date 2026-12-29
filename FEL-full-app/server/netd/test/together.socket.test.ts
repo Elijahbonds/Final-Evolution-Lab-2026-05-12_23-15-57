@@ -56,7 +56,7 @@ async function member(code: string | null, name: string, adult: boolean) {
 
 test('healthz and the welcome name city1 and made1 (after the party features)', async () => {
   const j = await (await fetch(`http://127.0.0.1:${PORT}/healthz`)).json() as { features: string[] };
-  assert.deepEqual(j.features, ['party1', 'party2', 'bracket1', 'city1', 'made1']);
+  assert.deepEqual(j.features, ['party1', 'party2', 'bracket1', 'city1', 'made1', 'br1']);
 });
 
 test('presence: party only, stamped, clamped; a teen\'s look never relayed; a page that never says p_city gets none', async () => {

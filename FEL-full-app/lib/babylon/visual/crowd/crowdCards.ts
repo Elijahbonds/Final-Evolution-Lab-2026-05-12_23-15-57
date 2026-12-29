@@ -117,7 +117,7 @@ const HAIR = ['#1b130e', '#3a2414', '#6b4320', '#c9a15a', '#2a2a2a'];
 /** Paint `variants` people in the four poses (phones). Cells of CELL_PX × 2·CELL_PX = 1.2 m × 2.4 m: 256 × 128 for four
  *  people (170 KB with mips — a phone's texture budget is the tightest row in mobileBudget.json). */
 export const PAINT_CELL_PX = 32;
-export function paintAtlas(scene: Scene, variants = 4, seed = 5): CardAtlas {
+export function paintAtlas(scene: Scene, variants = 4, seed = 5, shirts: readonly string[] = SHIRTS): CardAtlas {
   const C = PAINT_CELL_PX, k = C / 64;
   const cols = 8, rows = Math.ceil((variants * CARD_POSES) / cols);
   const W = cols * C, H = rows * C * 2;
@@ -126,7 +126,7 @@ export function paintAtlas(scene: Scene, variants = 4, seed = 5): CardAtlas {
   g.clearRect(0, 0, W, H);
   const PX = C / CARD_W;   // pixels a metre
   for (let v = 0; v < variants; v++) {
-    const shirt = SHIRTS[Math.floor(r01(seed, v * 5) * SHIRTS.length)], legs = TROUSERS[Math.floor(r01(seed, v * 5 + 1) * TROUSERS.length)];
+    const shirt = shirts === SHIRTS ? SHIRTS[Math.floor(r01(seed, v * 5) * SHIRTS.length)] : shirts[v % shirts.length], legs = TROUSERS[Math.floor(r01(seed, v * 5 + 1) * TROUSERS.length)];
     const skin = SKIN[Math.floor(r01(seed, v * 5 + 2) * SKIN.length)], hair = HAIR[Math.floor(r01(seed, v * 5 + 3) * HAIR.length)];
     for (let p = 0; p < CARD_POSES; p++) {
       const idx = v * CARD_POSES + p, cx = (idx % cols) * C + C / 2, base = Math.floor(idx / cols) * C * 2 + C * 2 - 1;

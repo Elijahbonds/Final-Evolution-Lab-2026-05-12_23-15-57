@@ -355,3 +355,99 @@ export function isCoachFeeCardEnabled(): boolean {
 export function isScreenOfferEnabled(): boolean {
   return envOn('SCREEN_OFFER_ENABLED');
 }
+
+/**
+ * lane/rewards-a (owner 2026-12-17, rw1 "approve the training loop"; rewards plan R1): GET /api/training-days and the Train tab's
+ * "Trained today" line. Default OFF: while TRAINING_DAYS_ENABLED is unset the route is a 404 and the Train tab is exactly as
+ * before. Server only. What a training day pays is behind its own switches (lib/rewards/switches.ts), not this flag.
+ */
+export function isTrainingDaysEnabled(): boolean {
+  return envOn('TRAINING_DAYS_ENABLED');
+}
+
+/**
+ * lane/rewards-a (owner 2026-12-17, rw2 "a story chapter pays"; rewards plan R21): POST /api/adventure/chapter-claim. Default OFF:
+ * while ADVENTURE_CHAPTER_PAY_ENABLED is unset the route is a 404 and a finished chapter pays exactly what it paid before (the
+ * save's story XP only). Server only. The amounts are lib/adventure/chapterPay.ts; the switch rewards.chapterPay holds them at 0.
+ */
+export function isAdventureChapterPayEnabled(): boolean {
+  return envOn('ADVENTURE_CHAPTER_PAY_ENABLED');
+}
+
+/**
+ * Fitness service card 3 (owner, 2026-12-26: "Build everything up to the database step"): the full date of birth is
+ * USED for age decisions, and an account with only a birth year can add its birthday. Default OFF. While
+ * BIRTH_DATE_ENABLED is unset every age decision reads the birth year alone, exactly as before, and
+ * /api/account/birth-date and /account/birthday are 404s. Turning it on needs the User.dob column first
+ * (prisma/pending/2026-10-19-user-dob.sql; docs/SWITCH-ON-SESSION.md has the steps). Server only.
+ * THE SHARED PROFILE: switching this on changes who counts as an adult across the product. It is the owner's switch.
+ */
+export function isBirthDateEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = (env.BIRTH_DATE_ENABLED ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+}
+
+/**
+ * FEL Quality Phase 3 Slice 1 (fel.combat.feel): capped hit-stop (<= 90 ms) and readable 5-shape enemy telegraphs.
+ * Default OFF: while COMBAT_FEEL_ENABLED is unset, Adventure combat uses the exact pre-Phase-3 hit-stop and tell disc.
+ */
+export function isCombatFeelEnabled(): boolean {
+  return envOn('COMBAT_FEEL_ENABLED');
+}
+
+/**
+ * FEL Quality Phase 3 Slice 2 (#15, #16, #17, #18, #67): all 6 switches default OFF.
+ */
+export function isCombatBarsEnabled(): boolean {
+  return envOn('COMBAT_BARS_ENABLED');
+}
+
+export function isCombatReactEnabled(): boolean {
+  return envOn('COMBAT_REACT_ENABLED');
+}
+
+export function isCombatLockHudEnabled(): boolean {
+  return envOn('COMBAT_LOCK_HUD_ENABLED');
+}
+
+export function isCombatEnergyEnabled(): boolean {
+  return envOn('COMBAT_ENERGY_ENABLED');
+}
+
+export function isCombatCutinsEnabled(): boolean {
+  return envOn('COMBAT_CUTINS_ENABLED');
+}
+
+export function isCombatKoBurstEnabled(): boolean {
+  return envOn('COMBAT_KO_BURST_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#19): smooth hand changes in 1v1 and 3v3. Default OFF. */
+export function hoopsHandChangeSmoothEnabled(): boolean {
+  return envOn('HOOPS_HAND_CHANGE_SMOOTH_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#20): varied upper-body contact reactions in 1v1 and 3v3. Default OFF. */
+export function hoopsContactReactVariedEnabled(): boolean {
+  return envOn('HOOPS_CONTACT_REACT_VARIED_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#21): swats go straight to a live rebound in 1v1 and 3v3. Default OFF. */
+export function hoopsSwatLiveBoardEnabled(): boolean {
+  return envOn('HOOPS_SWAT_LIVE_BOARD_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#22): one honest skill shot rule in the 3-point contest. Default OFF. */
+export function hoopsThreePtSkillShotEnabled(): boolean {
+  return envOn('HOOPS_THREE_PT_SKILL_SHOT_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#23): distinct rim, backboard and net feel in hoops. Default OFF. */
+export function hoopsRimNetFeelEnabled(): boolean {
+  return envOn('HOOPS_RIM_NET_FEEL_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#24): dunk, layup and jumper body feel in 1v1 and 3v3. Default OFF. */
+export function hoopsShotBodyFeelEnabled(): boolean {
+  return envOn('HOOPS_SHOT_BODY_FEEL_ENABLED');
+}

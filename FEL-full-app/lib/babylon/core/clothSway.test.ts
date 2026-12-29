@@ -52,4 +52,14 @@ describe('where the cloth may move', () => {
     scene.dispose(); engine.dispose();
   });
   it('ships off: the owner sees it before it is on', () => { expect(CLOTH_SWAY_ON).toBe(0); });
+  // models-p: with the knob on, 1v1 failed to load ("Cannot read properties of undefined (reading 'ClothSwayPlugin')") and the Dunk's
+  // kit lost its identity: a garment material with the plugin was cloned, and Babylon rebuilds a clone's plugins by registered class name
+  it('a garment material with the plugin clones (the identity pass and the Closet clone garment materials)', () => {
+    const scene = new Scene(new NullEngine());
+    const mat = new PBRMaterial('jersey.top_tee', scene); const pl = new ClothSwayPlugin(mat); pl.isEnabled = true;
+    let copy: PBRMaterial | null = null;
+    expect(() => { copy = mat.clone('jersey.top_tee_copy'); }).not.toThrow();
+    expect(copy!.pluginManager?.getPlugin(pl.name)).toBeTruthy();
+    scene.dispose();
+  });
 });

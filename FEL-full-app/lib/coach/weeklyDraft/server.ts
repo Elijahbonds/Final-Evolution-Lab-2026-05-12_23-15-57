@@ -25,6 +25,7 @@
 // Every read but the roster's own fails soft to "not read": one missing table costs its line, never the inbox.
 
 import 'server-only';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import type { PrismaClient } from '@/lib/generated/prisma';
 import { abacusAvailable } from '@/lib/abacus/killSwitch';
 import { callCoachLLM } from '@/lib/coach-service';
@@ -249,7 +250,7 @@ export async function readRosterFacts(db: DraftReadDb, coachId: string, now: Dat
       availability: availability.available ? (availability.byClient[clientId]?.status ?? null) : null,
       pain, readiness: readinessFact, form, jump, numbersShared: numbersFor.includes(clientId),
       ...(numbersFor.includes(clientId) ? { jumpReadiness: jumpReady.get(clientId) ?? null } : {}),
-      prq: nowSnap && beforeSnap ? { now: nowSnap.composite, before: beforeSnap.composite } : null,
+      prq: !prqRealOn() && nowSnap && beforeSnap ? { now: nowSnap.composite, before: beforeSnap.composite } : null,
       screen,
       drill: pick.skill ? { focus: pick.skill.label, display: pick.skill.display } : null,
       nowMs,

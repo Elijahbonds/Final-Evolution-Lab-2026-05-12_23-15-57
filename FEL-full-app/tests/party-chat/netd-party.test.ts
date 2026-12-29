@@ -129,12 +129,22 @@ describe('joining, presence and the host', () => {
     expect(isPartyCollectable(p, T0 + 2 + RESUME_GRACE_MS)).toBe(true);
   });
 
-  it('presence: an activity line, cleaned and capped', () => {
+  it('presence: one of the fixed activity lines, or nothing (a changed page cannot type into it)', () => {
     const p = createParty('ABC234', T0);
     const a = join(p, adult('ANA'));
-    handle(p, a.peer, { t: 'p_status', activity: '  Playing\n Downtown ' + 'x'.repeat(80) }, T0, rand);
-    expect(p.members.get(a.peer)!.activity).toMatch(/^Playing Downtown x+$/);
-    expect(p.members.get(a.peer)!.activity!.length).toBeLessThanOrEqual(40);
+    handle(p, a.peer, { t: 'p_status', activity: 'Playing Downtown' }, T0, rand);
+    expect(p.members.get(a.peer)!.activity).toBe('Playing Downtown');
+    for (const typed of ['Playing meet me at 5', 'add me on 555-0100', 'Playing Downtown ', 'playing downtown', 7, { a: 1 }]) {
+      handle(p, a.peer, { t: 'p_status', activity: 'Playing Downtown' }, T0 + 60_000, rand);
+      handle(p, a.peer, { t: 'p_status', activity: typed }, T0 + 60_000, rand);
+      expect(p.members.get(a.peer)!.activity, String(typed)).toBeNull();
+    }
+  });
+
+  it('a refused line sent again tells nobody anything (an older page would answer every p_state)', () => {
+    const p = createParty('ABC234', T0);
+    const a = join(p, adult('ANA'));
+    expect(handle(p, a.peer, { t: 'p_status', activity: 'typed words' }, T0, rand).out).toEqual([]);
   });
 });
 
@@ -369,7 +379,7 @@ describe('Start together', () => {
     expect(p.start).toBeNull();
   });
   it('every online mode names the peer id its mode reads', () => {
-    expect(ONLINE_MODES.map((m) => [m.id, m.guestPeer])).toEqual([['onevone', 'foe'], ['threevthree', 'net1'], ['karate', 'partner']]);
+    expect(ONLINE_MODES.map((m) => [m.id, m.guestPeer])).toEqual([['onevone', 'foe'], ['threevthree', 'net1'], ['karate', 'partner'], ['adventure_br', 'net1']]);   // lane/br-online: + the battle royale
   });
 });
 

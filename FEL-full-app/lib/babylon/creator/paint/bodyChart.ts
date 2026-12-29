@@ -152,7 +152,39 @@ export interface BodyChart {
   /** Phase 4a: the ears — head vertices farther to the side than `lateral` m (the skull's half-width above the ears ×
    *  EAR_LATERAL), inside a band of height and depth around the ear (m from the head's centre), each soft over `soft` m */
   ears: { lateral: number; hLo: number; hHi: number; fLo: number; fHi: number; soft: number };
+  /** lane/builder-bar: only on the second chart (wrapChart below) */
+  wrap?: ChartWrap;
 }
+
+/**
+ * THE SECOND CHART (lane/builder-bar, 2026-12-25). The first measures every part round one straight line and lays a drawing out on ONE mean radius per
+ * part. Two things go wrong with that on skin seen close up:
+ *   - the elbow is bent at rest, so an arm's line runs just under the front of the forearm (and 5 to 7 mm in front of it on a slim one): there the front
+ *     two thirds of the angles share a sliver of skin, and a design laid over it shows squeezed, or twice;
+ *   - a forearm tapers and a thigh is not round, so a circle comes out an oval.
+ * So: the line runs through the middle of the flesh, height by height, and the angle is replaced by the share of the way round ON THE SKIN
+ * (`arc`), with the part's own girth at each height (`round`). A round design is round, and a band closes on itself. Everything downstream is
+ * unchanged: the "angle" still runs −π to π from the front. Heights along a part are the first chart's own.
+ * Arms and legs only.
+ *
+ * A layer says which chart it was placed on (`PaintLayer.wrap` 2; absent = the first), so a look saved before today is drawn exactly as it was.
+ */
+export interface ChartWrap {
+  /** per group: the first height of its tables (m along the axis) */
+  t0: Float32Array;
+  /** per group: how many heights */
+  n: Int32Array;
+  /** per group: the flesh's middle, off the axis along f and along r (m), per height; limbs only (0 elsewhere) */
+  midF: Float32Array[]; midR: Float32Array[];
+  /** per group: the girth ÷ 2π (m) per height */
+  round: Float32Array[];
+  /** per group: WRAP_BINS + 1 shares (−π..π) per height: the way round on the skin at each plain angle, from −π */
+  arc: Float32Array[];
+}
+export const WRAP_STEP = 0.02;
+export const WRAP_BINS = 48;
+/** How far below its joint a limb is whole all the way round (m). assumption: 10 cm, read off both kit bodies and both finished ones. */
+const LIMB_ROOT = 0.1;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -176,6 +208,8 @@ export interface SkinInput {
   J2?: ArrayLike<number> | null; W2?: ArrayLike<number> | null;
   /** the mesh's skeleton's bone names, in its joint-index order */
   bones: readonly string[];
+  /** lane/builder-bar: its triangles, for the second chart only (it measures the skin between the vertices too) */
+  F?: ArrayLike<number> | null;
 }
 
 /** Per-vertex bone-class weights: [head, torso, ...atoms] where HEAD/TORSO are still unsplit. */
@@ -287,6 +321,14 @@ export function buildBodyChart(joints: Partial<Record<ChartJoint, V3>>, body: Sk
     face: { front: FACE_FRONT, top: Number.isFinite(headTop) ? headTop * FACE_TOP : 0.05, soft: 0.008 },
     ears: { lateral: (skull || 0.07) * EAR_LATERAL, hLo: EAR_BAND.h[0], hHi: EAR_BAND.h[1], fLo: EAR_BAND.f[0], fHi: EAR_BAND.f[1], soft: EAR_SOFT },
   };
+  measureChart(chart, body);
+  return chart;
+}
+
+/** Each group's mean radius and each atom's extent, read off the body with the chart as it stands. */
+function measureChart(chart: BodyChart, body: SkinInput): void {
+  const { groups } = chart, P = body.P, n = P.length / 3;
+  const pt = (v: number): V3 => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
   // each group's mean radius, from the vertices mostly in it
   const sum = new Float64Array(GROUP_COUNT), cnt = new Float64Array(GROUP_COUNT);
   const atomW = classify(chart, body).atomW;
@@ -302,8 +344,11 @@ export function buildBodyChart(joints: Partial<Record<ChartJoint, V3>>, body: Sk
   for (let g = 0; g < GROUP_COUNT; g++) if (cnt[g]) groups[g].radius = sum[g] / cnt[g];
   // a left group and its right twin share one radius, so mirrored stamps are the same size on both sides
   for (let g = 0; g < GROUP_COUNT; g++) { const m = GROUP_MIRROR[g]; if (m > g) { const r = (groups[g].radius + groups[m].radius) / 2; groups[g].radius = r; groups[m].radius = r; } }
-  // each atom's extent in its group's chart, from the vertices mostly in it
-  const ext = chart.extent;
+  extents(chart, body);
+}
+/** Each atom's extent in its group's chart, from the vertices mostly in it. */
+function extents(chart: BodyChart, body: SkinInput): void {
+  const { groups, extent: ext } = chart, n = body.P.length / 3;
   for (let a = 0; a < ATOM_COUNT; a++) { ext[a * 4] = Infinity; ext[a * 4 + 1] = -Infinity; ext[a * 4 + 2] = 0; ext[a * 4 + 3] = 0; }
   const cl = classify(chart, body);
   for (let v = 0; v < n; v++) for (let a = 0; a < ATOM_COUNT; a++) {
@@ -321,8 +366,105 @@ export function buildBodyChart(joints: Partial<Record<ChartJoint, V3>>, body: Sk
     if (m <= a) continue;
     for (let k = 0; k < 4; k++) { const v = (ext[a * 4 + k] + ext[m * 4 + k]) / 2; ext[a * 4 + k] = v; ext[m * 4 + k] = v; }
   }
+}
+
+const WRAPPED = (g: number): boolean => /^(arm|leg)/.test(GROUPS[g]);
+/** A table's value at height `t` (linear between its heights, held past its ends). */
+function atHeight(tab: Float32Array, t0: number, n: number, t: number): number {
+  const x = (t - t0) / WRAP_STEP, i = Math.min(n - 1, Math.max(0, Math.floor(x))), j = Math.min(n - 1, i + 1), f = Math.min(1, Math.max(0, x - i));
+  return tab[i] * (1 - f) + tab[j] * f;
+}
+/** The second chart of the same body (see ChartWrap), from the first and the body's triangles. */
+export function wrapChart(first: BodyChart, body: SkinInput): BodyChart {
+  const F = body.F, P = body.P, n = P.length / 3;
+  const cl = classify(first, body), t0 = new Float32Array(GROUP_COUNT), nn = new Int32Array(GROUP_COUNT);
+  const W: ChartWrap = { t0, n: nn, midF: [], midR: [], round: [], arc: [] };
+  // how much of each vertex is this group's, and the group's heights
+  const own = (v: number, g: number): number => { let w = 0; for (let a = 0; a < ATOM_COUNT; a++) if (ATOM_GROUP[a] === g) w += cl.atomW[v * ATOM_COUNT + a]; return w; };
+  const chart: BodyChart = { ...first, groups: first.groups.map((G) => ({ ...G })), extent: new Float32Array(first.extent.length), wrap: W };
+  /** every sample of the group's skin, about 6 mm apart: its place off the axis (forward, right) and its height */
+  const samples = (g: number): number[] => {
+    const G = first.groups[g], out: number[] = [], w = Float32Array.from({ length: n }, (_, v) => own(v, g));
+    const put = (x: number, y: number, z: number): void => { const p: V3 = [x, y, z], d = sub(p, axisPoint(first, g, p)); out.push(dot(d, G.f), dot(d, G.r), dot(sub(p, G.o), G.a)); };
+    if (!F) { for (let v = 0; v < n; v++) if (w[v] > 0.5) put(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); return out; }
+    for (let i = 0; i + 2 < F.length; i += 3) {
+      const a = F[i], b = F[i + 1], c = F[i + 2];
+      if (w[a] + w[b] + w[c] <= 1.5) continue;
+      const len = (p: number, q: number): number => Math.hypot(P[p * 3] - P[q * 3], P[p * 3 + 1] - P[q * 3 + 1], P[p * 3 + 2] - P[q * 3 + 2]);
+      const k = Math.min(12, Math.max(1, Math.ceil(Math.max(len(a, b), len(b, c), len(c, a)) / 0.006)));
+      for (let u = 0; u <= k; u++) for (let v = 0; v <= k - u; v++) {
+        const x = u / k, y = v / k, z = 1 - x - y;
+        put(P[a * 3] * x + P[b * 3] * y + P[c * 3] * z, P[a * 3 + 1] * x + P[b * 3 + 1] * y + P[c * 3 + 1] * z, P[a * 3 + 2] * x + P[b * 3 + 2] * y + P[c * 3 + 2] * z);
+      }
+    }
+    return out;
+  };
+  const S = GROUPS.map((_, g) => (WRAPPED(g) ? samples(g) : []));
+  for (let g = 0; g < GROUP_COUNT; g++) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 2; i < S[g].length; i += 3) { lo = Math.min(lo, S[g][i]); hi = Math.max(hi, S[g][i]); }
+    if (!Number.isFinite(lo)) { lo = 0; hi = WRAP_STEP; }
+    t0[g] = lo; nn[g] = Math.max(1, Math.ceil((hi - lo) / WRAP_STEP) + 1);
+    W.midF.push(new Float32Array(nn[g])); W.midR.push(new Float32Array(nn[g])); W.round.push(new Float32Array(nn[g])); W.arc.push(new Float32Array(nn[g] * (WRAP_BINS + 1)));
+  }
+  const smoothTab = (t: Float32Array, times = 2): void => { for (let k = 0; k < times; k++) { const s = Float32Array.from(t); for (let i = 0; i < t.length; i++) t[i] = (s[Math.max(0, i - 1)] + 2 * s[i] + s[Math.min(t.length - 1, i + 1)]) / 4; } };
+  /** fill what no sample reached from the nearest height that has one */
+  const fill = (t: Float32Array): void => { for (let i = 0; i < t.length; i++) if (Number.isNaN(t[i])) { let k = 1; while (k < t.length && Number.isNaN(t[i - k] ?? NaN) && Number.isNaN(t[i + k] ?? NaN)) k++; t[i] = Number.isNaN(t[i - k] ?? NaN) ? t[i + k] ?? 0 : t[i - k]; } };
+  // a limb's middle: the centre of the box round its flesh, height by height (each sample counts for the heights either side of it)
+  for (let g = 0; g < GROUP_COUNT; g++) {
+    if (!WRAPPED(g)) continue;
+    const N = nn[g], box = Array.from({ length: N }, () => [Infinity, -Infinity, Infinity, -Infinity]);
+    for (let i = 0; i < S[g].length; i += 3) {
+      const k = Math.min(N - 1, Math.max(0, Math.round((S[g][i + 2] - t0[g]) / WRAP_STEP))), b = box[k];
+      b[0] = Math.min(b[0], S[g][i]); b[1] = Math.max(b[1], S[g][i]); b[2] = Math.min(b[2], S[g][i + 1]); b[3] = Math.max(b[3], S[g][i + 1]);
+    }
+    // where the limb runs into the trunk its skin is only part of the way round, so the box is not the flesh's: the line is held from there on.
+    // An arm meets the trunk at the armpit, a leg at the crotch.
+    const cut = Math.min(N - 1, Math.max(0, Math.floor((-LIMB_ROOT - t0[g]) / WRAP_STEP)));
+    for (let k = 0; k < N; k++) { const b = box[k], ok = Number.isFinite(b[0]) && k <= cut; W.midF[g][k] = ok ? (b[0] + b[1]) / 2 : NaN; W.midR[g][k] = ok ? (b[2] + b[3]) / 2 : NaN; }
+    fill(W.midF[g]); fill(W.midR[g]); smoothTab(W.midF[g]); smoothTab(W.midR[g]);
+  }
+  // the way round, height by height: the skin's distance from the middle in each direction, then the length along it
+  for (let g = 0; g < GROUP_COUNT; g++) {
+    const N = nn[g], far = new Float32Array(N * WRAP_BINS).fill(NaN);
+    // the trunk, head and feet keep the first chart: measured on all six bodies, this one gains nothing there
+    if (!WRAPPED(g)) { W.round[g].fill(first.groups[g].radius); for (let i = 0; i < W.arc[g].length; i++) W.arc[g][i] = -Math.PI + ((i % (WRAP_BINS + 1)) / WRAP_BINS) * 2 * Math.PI; continue; }
+    for (let i = 0; i < S[g].length; i += 3) {
+      const t = S[g][i + 2], f = S[g][i] - atHeight(W.midF[g], t0[g], N, t), r = S[g][i + 1] - atHeight(W.midR[g], t0[g], N, t);
+      const k = Math.min(N - 1, Math.max(0, Math.round((t - t0[g]) / WRAP_STEP))), b = Math.min(WRAP_BINS - 1, Math.floor(((Math.atan2(r, f) + Math.PI) / (2 * Math.PI)) * WRAP_BINS)), d = Math.hypot(f, r);
+      const at = k * WRAP_BINS + b; if (!(far[at] >= d)) far[at] = d;   // the outside skin (the mouth's lining is inside the head)
+    }
+    const row = new Float32Array(WRAP_BINS);
+    for (let k = 0; k < N; k++) {
+      let seen = 0; for (let b = 0; b < WRAP_BINS; b++) { row[b] = far[k * WRAP_BINS + b]; if (!Number.isNaN(row[b])) seen++; }
+      if (seen < WRAP_BINS / 4) { W.round[g][k] = NaN; for (let b = 0; b <= WRAP_BINS; b++) W.arc[g][k * (WRAP_BINS + 1) + b] = -Math.PI + (b / WRAP_BINS) * 2 * Math.PI; continue; }
+      // directions no skin was seen in (an armpit): the two nearest, blended
+      const full = Float32Array.from(row);
+      for (let b = 0; b < WRAP_BINS; b++) if (Number.isNaN(row[b])) { let u = 1, d = 1; while (Number.isNaN(row[(b + u) % WRAP_BINS])) u++; while (Number.isNaN(row[(b - d + WRAP_BINS * 2) % WRAP_BINS])) d++; full[b] = (row[(b + u) % WRAP_BINS] * d + row[(b - d + WRAP_BINS * 2) % WRAP_BINS] * u) / (u + d); }
+      // the outline is a body's, not a comb's: three passes over the neighbours
+      for (let q = 0; q < 3; q++) { const s = Float32Array.from(full); for (let b = 0; b < WRAP_BINS; b++) full[b] = (s[(b + WRAP_BINS - 1) % WRAP_BINS] + 2 * s[b] + s[(b + 1) % WRAP_BINS]) / 4; }
+      const step = (2 * Math.PI) / WRAP_BINS, edge = (b: number): number => (full[(b + WRAP_BINS - 1) % WRAP_BINS] + full[b % WRAP_BINS]) / 2;   // the distance at a bin's lower edge
+      let sum = 0; const run = new Float32Array(WRAP_BINS + 1);
+      for (let b = 0; b < WRAP_BINS; b++) { const p = edge(b), q = edge(b + 1); sum += Math.sqrt(p * p + q * q - 2 * p * q * Math.cos(step)); run[b + 1] = sum; }
+      W.round[g][k] = sum / (2 * Math.PI);
+      // measured from the front both ways, so the front stays 0 and the back stays ±π (a shape that is not even would drift off its own midline)
+      const h = WRAP_BINS / 2, l = run[h], rr = sum - l;
+      for (let b = 0; b <= WRAP_BINS; b++) W.arc[g][k * (WRAP_BINS + 1) + b] = b <= h ? -Math.PI * ((l - run[b]) / l) : Math.PI * ((run[b] - l) / rr);
+    }
+    fill(W.round[g]); smoothTab(W.round[g], 1);
+    // neighbours in height agree (a rough row would show as a wobble in a straight line)
+    const m = WRAP_BINS + 1, A = Float32Array.from(W.arc[g]);
+    for (let k = 0; k < N; k++) for (let b = 0; b < m; b++) W.arc[g][k * m + b] = (A[Math.max(0, k - 1) * m + b] + 2 * A[k * m + b] + A[Math.min(N - 1, k + 1) * m + b]) / 4;
+  }
+  measureChart(chart, body);
+  // a part's mean radius is its girth's here, so half the way round is π × radius
+  for (let g = 0; g < GROUP_COUNT; g++) if (WRAPPED(g)) { let r = 0; for (const v of W.round[g]) r += v; chart.groups[g].radius = r / nn[g]; }
+  for (let g = 0; g < GROUP_COUNT; g++) { const m = GROUP_MIRROR[g]; if (m > g) { const r = (chart.groups[g].radius + chart.groups[m].radius) / 2; chart.groups[g].radius = r; chart.groups[m].radius = r; } }
+  extents(chart, body);
   return chart;
 }
+/** The part's girth ÷ 2π (m) at a height: the second chart's; the first has one for the whole part. */
+export function roundAt(c: BodyChart, g: number, t: number): number { return c.wrap ? atHeight(c.wrap.round[g], c.wrap.t0[g], c.wrap.n[g], t) : c.groups[g].radius; }
 
 /** The face starts this far (m) in front of the head's centre: just in front of the ears on both kits. */
 export const FACE_FRONT = 0.015;
@@ -344,6 +486,8 @@ export const EAR_SOFT = 0.003;
  *  back with height (the chest is forward of the belly, the seat behind it). */
 function axisPoint(c: BodyChart, g: number, p: V3): V3 {
   const G = c.groups[g];
+  const w = c.wrap;
+  if (w && WRAPPED(g)) { const t = dot(sub(p, G.o), G.a); return add(G.o, add(scl(G.f, atHeight(w.midF[g], w.t0[g], w.n[g], t)), scl(G.r, atHeight(w.midR[g], w.t0[g], w.n[g], t)))); }
   if (GROUPS[g] !== 'torso') return G.o;
   const h = dot(sub(p, G.o), c.up);
   const m = c.torsoMid;
@@ -360,7 +504,12 @@ function axisPoint(c: BodyChart, g: number, p: V3): V3 {
 export function chartCoords(c: BodyChart, g: number, p: V3): { ang: number; t: number } {
   const G = c.groups[g];
   const d = sub(p, axisPoint(c, g, p));
-  return { ang: Math.atan2(dot(d, G.r), dot(d, G.f)), t: dot(sub(p, G.o), G.a) };
+  const ang = Math.atan2(dot(d, G.r), dot(d, G.f)), t = dot(sub(p, G.o), G.a), w = c.wrap;
+  if (!w || !WRAPPED(g)) return { ang, t };
+  // the second chart: the share of the way round on the skin, between the two nearest heights
+  const m = WRAP_BINS + 1, x = ((ang + Math.PI) / (2 * Math.PI)) * WRAP_BINS, b = Math.min(WRAP_BINS - 1, Math.max(0, Math.floor(x))), u = x - b, n = w.n[g];
+  const y = (t - w.t0[g]) / WRAP_STEP, i = Math.min(n - 1, Math.max(0, Math.floor(y))), j = Math.min(n - 1, i + 1), v = Math.min(1, Math.max(0, y - i)), A = w.arc[g];
+  return { ang: (A[i * m + b] * (1 - u) + A[i * m + b + 1] * u) * (1 - v) + (A[j * m + b] * (1 - u) + A[j * m + b + 1] * u) * v, t };
 }
 
 export interface Classified {

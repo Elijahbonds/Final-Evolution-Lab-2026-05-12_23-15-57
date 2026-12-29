@@ -10,12 +10,14 @@ import type { CharacterAnimator } from '../CharacterAnimator';
 import { OPT_IN_SUITES, ledgerFor, scopeAllows, scopeForScene, suiteOfClip, type ClipScope } from '../clipScope';
 import { buildEastbay } from './eastbay';
 import { buildChargeGather, buildLaunch, buildScoreHang, buildLandCrouch } from './dunkSuite';
+import { capturedBuilders } from '../captureClip';   // lane/motion-bar: the owner's captured moves, whole body, by clip name (knob anim.captureMovesOn)
+import { OWN_MOVES } from '../ownMoves';
 import { buildDunkLandAbsorb, buildDunkLandAbsorbDeep } from './dunkLandAbsorb';
 import { buildMocapDunk } from './mocapDunk';
 import { buildCarryUpOne, buildCarryUpLeft, buildCarryUpTwo, buildFlushOne, buildFlushLeft, buildFlushTwo } from './dunkFlush';   // DUNK MOTION phase 4
 import { buildGatherOne, buildGatherTwo, buildTakeOffOne } from './dunkTakeoff';   // DUNK MOTION phase 7: push 1-2 and the one-foot take-off
 import { buildFinishWindmill, buildFinishTomahawk, buildFinishBlown, buildCelebrateBig, buildFinishReverse, buildFinishPower, buildFinishTwoHand } from './dunkFinishes';
-import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildContactReact, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
+import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildDefRetreatRun, buildContactReact, buildPassBody, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
 import { buildScoopLayup, buildSpinLayup, buildHangLayup, buildShimmy, buildDropStep } from './basketball';   // ACROBATIC LAYUPS + THE POST GAME (2026-09-18)
 import { buildStackBase, buildStackRider, buildRowStand, buildRowCrouch, buildDubbleHold, buildDubbleKneel, buildBikeRider, buildSkateRider } from './stackProp';
 import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCelebTooSmall } from './dunkCelebrations';
@@ -58,8 +60,9 @@ import {
 } from './exercise';   // LIBRARY-ANATOMY (2026-10-25): the exercise library's demo loops — opt-in suite, built on the library stage only
 
 /** Every authored clip as [name, builder] for this skeleton (the table registerAuthoredClips walks). */
-function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
-  return [
+/** (exported 2026-12-27 for the foot planter's control sweep, scripts/probes/library-audit/down-rule.ts: read only) */
+export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
+  return capturedBuilders(scene, skeleton, OWN_MOVES, [
     ['idle_stand', () => buildIdleStand(scene, skeleton)],
     ['strafe_left', () => buildStrafe(scene, skeleton, 'left')],
     ['strafe_right', () => buildStrafe(scene, skeleton, 'right')],
@@ -261,12 +264,15 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['bball_closeout_step', () => buildCloseoutStep(scene, skeleton)],                       // hoops-p05b: …and the closeout that steps at its pace
     ['bball_contact_react', () => buildContactReact(scene, skeleton)],                      // the bump (2026-09-17): hands in FRONT, never the fighter's flinch
     ['bball_catch', () => buildCatchBall(scene, skeleton)],                                 // HOOPS-10PHASE-2 phase 6: hands out to meet the pass, then in to secure it
+    ...(['chest', 'lob', 'bounce'] as const).map((k): [string, () => AnimationGroup | null] => [`bball_pass_${k}`, () => buildPassBody(scene, skeleton, k)]),   // lane/motion-bar: the thrower's body
     ['bball_defend_slide_hard_left', () => buildDefendSlideHard(scene, skeleton, 'left')],   // …and the sat-down slide (intense D)
     ['bball_defend_slide_hard_right', () => buildDefendSlideHard(scene, skeleton, 'right')],
     ['bball_defend_slide_left_v2', () => buildDefendSlideStep(scene, skeleton, 'left')],          // lane/hoops-anim: the stepping slide (HOOPS-GAP-PLAN §6b #1–#4; played by hoops.steppingDefenceOn)
     ['bball_defend_slide_right_v2', () => buildDefendSlideStep(scene, skeleton, 'right')],
     ['bball_defend_slide_hard_left_v2', () => buildDefendSlideStep(scene, skeleton, 'left', true)],
     ['bball_defend_slide_hard_right_v2', () => buildDefendSlideStep(scene, skeleton, 'right', true)],
+    ['bball_def_retreat_run_left', () => buildDefRetreatRun(scene, skeleton, 'left')],            // hoops-step-route: the turn-and-run (§6b #5–#6; played by hoops.steppingDefenceOn on a beaten diagonal)
+    ['bball_def_retreat_run_right', () => buildDefRetreatRun(scene, skeleton, 'right')],
     ['bball_block_reach', () => buildBlockReach(scene, skeleton)],
     ['bball_steal_reach', () => buildStealReach(scene, skeleton)],
     ['bball_follow_through', () => buildFollowThrough(scene, skeleton)],   // BIOMECH-HOOPS-WAVE1 (2026-09-08): the shot's follow-through (G5)
@@ -909,6 +915,7 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['ex_door_row', () => buildExerciseClip('ex_door_row', scene, skeleton)],
     ['ex_turn_stop', () => buildExerciseClip('ex_turn_stop', scene, skeleton)],
     ['ex_pogo_stick', () => buildExerciseClip('ex_pogo_stick', scene, skeleton)],
+    ['ex_worlds_greatest', () => buildExerciseClip('ex_worlds_greatest', scene, skeleton)],
     ['ex_squat_reach', () => buildExerciseClip('ex_squat_reach', scene, skeleton)],
     // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
     ['ex_cable_row_hk', () => buildExerciseClip('ex_cable_row_hk', scene, skeleton)],
@@ -1267,7 +1274,7 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['ex_sprint_spot', () => buildExerciseClip('ex_sprint_spot', scene, skeleton)],
     ['ex_spider_crawl', () => buildExerciseClip('ex_spider_crawl', scene, skeleton)],
     ['ex_combo_cross_between', () => buildExerciseClip('ex_combo_cross_between', scene, skeleton)],
-  ];
+  ]);
 }
 
 /**

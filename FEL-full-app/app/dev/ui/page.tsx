@@ -20,7 +20,7 @@ export default function DevUiPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   const sw = (name: string, v: string) => (
     <div key={name} className="flex flex-col gap-2">
-      <span className="h-14 rounded-[16px] border border-white/10" style={{ background: v }} />
+      <span className="h-14 rounded-[16px] border border-fel-wire-10" style={{ background: v }} />
       <span className={`${TYPE.label} text-fel-dim`}>{name}</span>
     </div>
   );
@@ -66,7 +66,7 @@ export default function DevUiPage() {
           <div className="grid gap-3 md:grid-cols-3">
             <MediaCard href="#" image="/venues/venicebeach.jpg" title="Venice Beach" line="The court. Five games." badge={<Chip tone="accent">Live</Chip>} />
             <MediaCard href="#" image="/venues/musclebeachgym.jpg" title="The Sand Pit Gym" line="Lift, jump, measure." />
-            <MediaCard href="#" image="/venues/dojo.jpg" title="The Dojo" line="Strike and block." />
+            <MediaCard href="#" image="/venues/dojo-card.jpg" title="The Dojo" line="Strike and block." />
           </div>
           <StatCard label="This week" value={5} max={7} display="5/7" sub="Days trained" href="#" />
           <div className="fel-surface p-2">

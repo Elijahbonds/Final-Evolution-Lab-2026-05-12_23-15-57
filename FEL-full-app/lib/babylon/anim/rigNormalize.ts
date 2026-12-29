@@ -19,6 +19,7 @@
 
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
 import { auditRig } from '../avatar/RigValidator';
+import { auditExtras, felRigOf } from './rigExtras';
 
 /** Matches `mixamorig:`, `mixamorig`, `mixamorig1:`, `MIXAMORIG_`, etc. */
 const PREFIX = /^mixamorig\d*[:_]?/i;
@@ -85,6 +86,9 @@ export function gateContainerRig(container: AssetContainer, sourceId: string): b
       `[FEL-RIG] ${sourceId} REJECTED at import: ${report.notes.join(' | ') || 'non-conformant rig'}`,
     );
   }
+  // lane/rig-bar: a file that says it has the extended skeleton must have all of it, hung where the driver expects (rigExtras.ts)
+  const extras = auditExtras(skeleton, felRigOf(container.transformNodes ?? []));
+  if (extras.length) throw new Error(`[FEL-RIG] ${sourceId} REJECTED at import: extended skeleton: ${extras.slice(0, 6).join(' | ')}`);
   storeBoneMatricesInTexture(container);
   return true;
 }

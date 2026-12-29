@@ -7,6 +7,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Ruler, Check } from 'lucide-react';
 import type { RepMetric } from '@/lib/social/challenge-terms';
+import { withRef } from '@/lib/rewards/shareRef';
 
 type State = { s: 'idle' | 'busy' } | { s: 'sent'; url: string } | { s: 'line'; line: string; href?: string };
 
@@ -23,7 +24,7 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
       });
       const j = await r.json().catch(() => null);
       if (r.ok && typeof j?.path === 'string') {
-        const url = `${window.location.origin}${j.path}`;
+        const url = withRef(`${window.location.origin}${j.path}`);   // lane/rewards-a (L8): ?ref= for a verified adult
         try { if (navigator.share) await navigator.share({ title: 'Beat my jump on FEL', url }); else await navigator.clipboard.writeText(url); } catch { /* shown below */ }
         setState({ s: 'sent', url });
         return;
@@ -37,19 +38,19 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
   };
   return (
     <div>
-      <button type="button" onClick={tap} disabled={state.s === 'busy'} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#00E5FF]/40 px-5 py-3 font-mono text-sm text-[#00E5FF] disabled:opacity-60" data-action={`rep-mint-${metric}`}>
+      <button type="button" onClick={tap} disabled={state.s === 'busy'} className="flex w-full items-center justify-center gap-2 rounded-xl border border-fel-cyan/40 px-5 py-3 font-mono text-sm text-fel-cyan disabled:opacity-60" data-action={`rep-mint-${metric}`}>
         <Ruler className="h-4 w-4" aria-hidden /> {state.s === 'busy' ? 'MAKING…' : label}
       </button>
       {canShowName && state.s !== 'sent' && (
-        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-white/55">
+        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-fel-white-55">
           <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} /> Put my first name on it
         </label>
       )}
       {state.s === 'sent' && (
-        <p className="mt-2 flex items-start gap-2 break-all font-mono text-[12px] text-[#00FF9D]"><Check className="h-4 w-4 shrink-0" aria-hidden /> {state.url}</p>
+        <p className="mt-2 flex items-start gap-2 break-all font-mono text-[12px] text-fel-emerald"><Check className="h-4 w-4 shrink-0" aria-hidden /> {state.url}</p>
       )}
       {state.s === 'line' && (
-        <p className="mt-2 text-xs text-white/60" role="status">{state.line} {state.href && <Link href={state.href} className="text-[#00E5FF] underline">Go</Link>}</p>
+        <p className="mt-2 text-xs text-fel-white-60" role="status">{state.line} {state.href && <Link href={state.href} className="text-fel-cyan underline">Go</Link>}</p>
       )}
     </div>
   );

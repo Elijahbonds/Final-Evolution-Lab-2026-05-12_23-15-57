@@ -27,6 +27,8 @@ import { CARD_H, CARD_POSES, CARD_W, cardMaterial, cardQuad, paintAtlas, snapsho
 import { SEAT_TOP_M } from './crowdClips';
 import { layoutSeats, splitSeats, crowdTierOf, rand01, type CrowdVenue, type Seat, type CrowdTierName } from './crowdLayout';
 import { feel } from '../../../feel-panel/feel';
+import { sceneOneLook } from '../../scene/oneLook';
+import { CARD_CLOTHES, crowdShadeOne } from '../oneLookCrowd';
 import { lookFeatureOn } from '../../scene/graphicsSetting';
 import { CrowdDirector, type ClipChange, type ReactionKind } from './crowdReact';
 import { frontStepSeconds } from './crowdFrontClips';
@@ -52,7 +54,7 @@ export interface CrowdOptions {
   /** lane/city-c8 (city.lifeNpcs): clone each block's body with its VAT manager detached. Mesh.clone deep-copies the manager, and
    *  the copy's RawTexture.clone allocates a fresh float texture it then drops for the shared one: ~0.17 MB of GPU memory per block
    *  that nothing frees (measured on the phone rig: +0.34 MB at the courts). The block wears the body's own manager either way.
-   *  Absent: as before (every other crowd is unchanged). */
+   *  Absent: as before. lane/perf-carry: every other caller now passes `crowdShareVatOn()` (knob crowd.shareVat, below). */
   shareVat?: boolean;
 }
 
@@ -87,6 +89,12 @@ export interface CrowdHandle {
   /** Resolves when the meshes are in the scene (false: the crowd could not be built, the cards stand alone or nothing does). */
   readonly ready: Promise<boolean>;
   react(kind: ReactionKind, strength?: number): void;
+  /** quality pass 13 (city.peopleReact): ONE seat's fan reacts (a city person's wave or cheer); `seat` indexes `opts.seats`. A card
+   *  or a seat with no fan: nothing. */
+  reactSeat(seat: number, kind: ReactionKind, strength?: number): void;
+  /** quality pass 13: turn one seat's fan to `yaw` and shift it (dx, dz) metres from its seat; null puts it back as laid. Rewrites
+   *  that fan's instance matrix only (the block's buffer is set again: a few people, a few times a second at most). */
+  poseSeat(seat: number, pose: { yaw: number; dx?: number; dz?: number } | null): void;
   /** The meshes the crowd draws (for tests and the probes). */
   meshes(): AbstractMesh[];
   /** The director (tests read who plays what). */
@@ -94,7 +102,7 @@ export interface CrowdHandle {
   dispose(): void;
 }
 
-interface FanBlock { mesh: Mesh; settings: Float32Array; index: Map<number, number>; dirty: boolean }
+interface FanBlock { mesh: Mesh; settings: Float32Array; index: Map<number, number>; dirty: boolean; mats: Float32Array; w0: Matrix; w0inv: Matrix }   // quality pass 13: mats, w0, w0inv (poseSeat)
 
 const ZERO = new Float32Array(16);
 const CARD_POSE_OF: Record<CrowdClipName, CardPose> = {
@@ -119,14 +127,25 @@ export function crowdHeightScale(s: Pick<Seat, 'pos' | 'posture'>, on: boolean):
   return 1 + (seatRand(s, 1) * 2 - 1) * spread;
 }
 /** Pure: one fan's shade, RGBA multiplying its body's colours (null with the knob off: no colour buffer at all). */
-export function crowdShade(s: Pick<Seat, 'pos'>, on: boolean): [number, number, number, number] | null {
+export function crowdShade(s: Pick<Seat, 'pos'>, on: boolean, one = false): [number, number, number, number] | null {
   if (!on) return null;
+  if (one) return crowdShadeOne(seatRand(s, 2), seatRand(s, 3));   // lane/one-look: a wider spread, so four or five bodies read as a crowd
   const v = 0.84 + seatRand(s, 2) * 0.24;            // 0.84 .. 1.08: darker and lighter clothes
   const warm = (seatRand(s, 3) - 0.5) * 0.08;        // a slight warm or cool cast, never a hue of its own
   return [v * (1 + warm), v, v * (1 - warm), 1];
 }
 /** `?lookon=crowdvariety` turns it on for one load (the A/B). */
 export const crowdVarietyOn = (): boolean => feel('crowd.varietyV2', CROWD_VARIETY_V2) >= 0.5 || lookFeatureOn('crowdvariety');
+
+// ── lane/perf-carry (2026-12-17; FEEL-PANEL "city-c8" carry-over): crowd.shareVat ──────────────────────────────────────────────
+// city-c8 found that each fan block's Mesh.clone deep-copies its body's baked-animation manager, whose RawTexture.clone allocates a
+// fresh float texture (~0.17 MB on the GPU) that nothing frees; it opted the city's life crowds out of the copy (`shareVat`). Every
+// other caller (Venice's watchers, the court watchers, every mode's stands) asks through this switch. Each fan's own phase lives in
+// its block's per-instance VAT numbers (loopOffset of Seat.phase), not in the manager, so sharing the manager keeps every fan out of
+// step. 0 = those crowds clone as before (the city's life crowds always share).
+export const CROWD_SHARE_VAT = 1;
+/** Should a crowd's blocks share their body's VAT manager (no stray copy)? Read at mount. */
+export const crowdShareVatOn = (): boolean => feel('crowd.shareVat', CROWD_SHARE_VAT) >= 0.5;
 
 export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions = {}): CrowdHandle {
   const tier = crowdTierOf(opts.tier ?? (scene.metadata as { felTier?: string } | null)?.felTier);
@@ -208,7 +227,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
         Matrix.ComposeToRef(sc.set(h, h, h), q, p, place);
         body.w0.multiply(place).multiply(body.w0inv).copyToArray(mats, j * 16);
         const rg = rangesOfFan(fi, b);
-        const shade = crowdShade(s, variety);
+        const shade = crowdShade(s, variety, sceneOneLook(scene));
         if (shades && shade) shades.set(shade, j * 4);
         const idle = s.posture === 'seated' ? rg.sit_idle : rg.stand_idle;
         settings.set([idle.start, idle.end, loopOffset(idle, s.phase), idle.speed], j * 4);
@@ -225,7 +244,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
       const llo = corners.reduce((a, c) => Vector3.Minimize(a, c)), lhi = corners.reduce((a, c) => Vector3.Maximize(a, c));
       mesh.setBoundingInfo(new BoundingInfo(llo, lhi, body.w0));   // the world matrix is frozen: hand the box its world now
       mesh.doNotSyncBoundingInfo = true;
-      const block: FanBlock = { mesh, settings, index, dirty: false };
+      const block: FanBlock = { mesh, settings, index, dirty: false, mats, w0: body.w0, w0inv: body.w0inv };
       blocks.push(block);
       list.forEach((fi, j) => { (fanBlock[fi] ??= []).push({ block, slot: j }); });
       owned.push(mesh);
@@ -422,7 +441,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
         if (cards.length) { atlas = await snapshotAtlas(scene, bake); if (disposed) { atlas.dispose(); return false; } }
       }
     }
-    if (!atlas && cards.length) atlas = paintAtlas(scene, 4, opts.seed ?? 5);
+    if (!atlas && cards.length) atlas = sceneOneLook(scene) ? paintAtlas(scene, 4, opts.seed ?? 5, CARD_CLOTHES) : paintAtlas(scene, 4, opts.seed ?? 5);
     if (atlas && cards.length) buildCards(atlas);
     quarantine();
     obs = scene.onBeforeRenderObservable.add(tick);
@@ -439,6 +458,21 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
     react(kind: ReactionKind, strength = 1): void {
       if (disposed) return;
       director.react(kind, strength, clock, reduced());
+    },
+    reactSeat(seat: number, kind: ReactionKind, strength = 1): void {   // quality pass 13
+      const fi = disposed || !seats[seat] ? -1 : fans.indexOf(seats[seat]);
+      if (fi >= 0) director.reactOne(fi, kind, strength, clock, reduced());
+    },
+    poseSeat(seat: number, pose: { yaw: number; dx?: number; dz?: number } | null): void {   // quality pass 13
+      const s = disposed ? undefined : seats[seat];
+      const fbs = s ? fanBlock[fans.indexOf(s)] : undefined;
+      if (!s || !fbs) return;
+      const h = crowdHeightScale(s, crowdVarietyOn());
+      const place = Matrix.Compose(new Vector3(h, h, h), Quaternion.RotationYawPitchRoll(pose ? pose.yaw : s.yaw, 0, 0), new Vector3(s.pos[0] + (pose?.dx ?? 0), s.pos[1], s.pos[2] + (pose?.dz ?? 0)));
+      for (const fb of fbs) {
+        fb.block.w0.multiply(place).multiply(fb.block.w0inv).copyToArray(fb.block.mats, fb.slot * 16);
+        fb.block.mesh.thinInstanceSetBuffer('matrix', fb.block.mats, 16, true);
+      }
     },
     meshes: () => owned.slice(),
     dispose(): void {

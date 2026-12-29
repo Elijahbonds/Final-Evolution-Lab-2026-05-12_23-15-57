@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HoopsShotClock } from './hoops-shot-clock';
-import { hudColor } from './tv-hud';
+import { hudColor, hudTextColor } from './tv-hud';
 
 const html = (v: unknown) => renderToStaticMarkup(h(HoopsShotClock, { value: v }));
 
@@ -19,6 +19,8 @@ describe('the shot clock cell', () => {
     expect(m).toContain(hudColor('text'));
     const late = html('4.2');
     expect(late).toContain('>4.2<');
-    expect(late).toContain(hudColor('danger'));
+    // owner 2026-12-26 ("Yes, lighten both"): the last-seconds red is drawn in its readable step (was hudColor('danger'), 2.71:1 over sunlit sand)
+    expect(late).toContain(hudTextColor('danger'));
+    expect(hudTextColor('danger')).not.toBe(hudColor('danger'));
   });
 });

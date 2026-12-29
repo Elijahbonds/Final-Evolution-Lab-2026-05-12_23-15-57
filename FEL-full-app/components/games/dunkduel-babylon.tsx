@@ -14,7 +14,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue, t
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudLowerThird } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudLowerThird, HudTopBar } from './tv-hud';
 import { JudgeCards } from './judge-cards';
 import { MicCaption, MicToggle } from './mic-caption';
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
@@ -111,13 +111,13 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
   const { device: hintDevice, family: padFamilyDD } = useHintDevice();   // hoops-p08: no pad or key words on a touch screen; LANG-PASS B5: the pad's family
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/hud-hoops): the duel's readouts on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {showHud && (
-        <div className="absolute inset-x-0 top-0 flex justify-between px-4 py-3">
+        <HudTopBar align="stretch">
           <div className="flex flex-col gap-1">
             <HudChip tone="you" size="value" className="self-start">P1: {hnum(hud.p1Score, 0)}</HudChip>
           </div>
@@ -141,7 +141,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-end gap-1">
             <HudChip tone="them" size="value">P2: {hnum(hud.p2Score, 0)}</HudChip>
           </div>
-        </div>
+        </HudTopBar>
       )}
 
       {/* SLAM pulse — the QTE window, impossible to miss (the ping stills under reduced motion) */}
@@ -159,7 +159,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" plate={false} className="top-1/3" />}
+      {phase === 'playing' && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} className="top-1/3" />}
 
       {/* WAVE 3 (lane/w3-present): the player-turn name card — a lower third that slides in when the floor changes hands (the active
           player and the dunk's number are the key), from the keys the duel already sends. It sits above the hint and clear of the MC's caption. */}

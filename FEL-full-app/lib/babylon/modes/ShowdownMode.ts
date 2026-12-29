@@ -81,6 +81,11 @@ import { readBodyKicks } from '@/lib/move/bodyPlayChoice';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
+import { combatUltimatesOn, supersOf, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
+import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 
@@ -137,6 +142,9 @@ export const ShowdownMode: ModeDefinition = (() => {
   };
   let ultTimer = 0, assistTimer = 0, assistActive = 0;
   let myRounds = 0, foeRounds = 0, drawnRounds = 0;   // DUEL-IDLE-FIX: a level round on the clock is nobody's
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
+  let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
   // IMPROVE (2026-10-06): the one-beat guard flashes, per fighter, SET when the defence lands (they were only ever counted
   // down, so the tree never played the parry or the guard impact)
   let parryFlash = 0, giFlash = 0, foeParryFlash = 0, foeGiFlash = 0;
@@ -217,6 +225,9 @@ export const ShowdownMode: ModeDefinition = (() => {
   /** COMBAT DIFFICULTY (2026-10-06): the rival's power for this round (rivalPower; set in roundStartRival). */
   let foePower: RivalPower = rivalPower(1, null);
   let arena: CombatArena = arenasFor('showdown')[0]; let arenaHandle: ArenaHandle | null = null;   // phase 7
+  // lane/combat-hud (combat.ultimates): a SPECIAL / FINISHER rides the Y swing it is armed on (the rival's ultimate's way); the
+  // ULTIMATE is the RISING DRAGON FLASH as shipped (its cut, its gate), now once a round each. null at 0: as before.
+  let sups: SuperDirector | null = null, meSup: { def: SuperDef; strike: unknown } | null = null;
   let fx: CombatFx | null = null, pres: Presentation | null = null;   // VISUAL PASS: pooled hit sparks / rings / auras; the whole-screen beats
   const koCue = new KoReplayCue();   // WAVE 3: a round's KO plays back once, a beat after the fall
   // MOVEMENT PLAY P7: the body's fight read (see KarateVSMode: the same seam) — the strikes through the book and the
@@ -267,8 +278,10 @@ export const ShowdownMode: ModeDefinition = (() => {
     // IMPROVE (2026-10-06): does this swing carry the rival's ultimate? Taken once, as the swing resolves (a body player's is
     // carried into the deferred resolve); a dodge, a whiff or any defence below spends it for nothing
     let ult = !!body?.ult;
+    const mySup = mine && !body && meSup && meSup.strike === strikeC.current ? meSup.def : null;   // lane/combat-hud
     if (!body) {
       if (!strikeC.current!.hitLive) return;
+      if (mySup) meSup = null;
       if (!mine) ult = foeUlt.take(strikeC.current);
       strikeC.current!.consumeHit();
       // P7: the rival's fist on a BODY player waits for the body's frames to cover the impact (DefenseLedger)
@@ -294,7 +307,9 @@ export const ShowdownMode: ModeDefinition = (() => {
     // hitTaken (4) and nothing paid it. Storm's rule, both fighters; it is what lets a stun-locked rival afford the
     // substitution out of a mashed string (ComboBreaker — measured: without it, 0.4 of ~4 chances a round were affordable)
     if (outcome === 'hit') (mine ? foeChakra : chakra).gain('hitTaken');
+    if (mySup && outcome !== 'hit') sups?.abort();   // lane/combat-hud: no blow, the cut eases out
     if (ult && outcome !== 'hit') { banner(ctx, outcome === 'whiff' ? 'RIVAL ULTIMATE MISSED!' : 'RIVAL ULTIMATE STOPPED!', 800); console.info(`[SD-STORM] rival ultimate answered (${outcome})`); }
+    countBlow(perfT, mine, outcome, !!mySup);   // lane/fight-perf: the grade's counts
 
     switch (outcome) {
       case 'whiff': break;
@@ -332,7 +347,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         if (ult) { startUltimate(ctx, 'foe'); break; }   // IMPROVE (2026-10-06): the opener landed — the rival's cut plays
         const w = move.weight;
         const scale = Math.max(0.4, 1 - 0.12 * atkState.combo);
-        const dealt = Math.round(move.atk.dmg * scale * (mine ? 1 : foePower.dmg) * (mine && focus.active ? FOCUS.damageMult : 1) * defCtrl.counterMult(now()));   // COMBAT DIFFICULTY (2026-10-06): the rival's power   // phase 8: a Focus strike lands harder; IMPROVE (2026-10-06): a read substitution eats COUNTER damage
+        const dealt = mySup ? mySup.damage : Math.round(move.atk.dmg * scale * (mine ? 1 : foePower.dmg) * (mine && focus.active ? FOCUS.damageMult : 1) * defCtrl.counterMult(now()));   // lane/combat-hud: a super deals its own number (supers.ts, flagged)   // COMBAT DIFFICULTY (2026-10-06): the rival's power   // phase 8: a Focus strike lands harder; IMPROVE (2026-10-06): a read substitution eats COUNTER damage
         if (mine) focus.gain(FOCUS.hitGain);
         defState.hp = Math.max(0, defState.hp - dealt);
         defState.stunSec = Math.max(defState.stunSec, move.atk.stunSec);
@@ -344,6 +359,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         if (fx && (w === 'finisher' || (mine && move.slam))) fx.slam(defChar.root.position, w === 'finisher' ? 1.2 : 0.9, '#ffb070');   // VISUAL PASS: a slam cracks the floor — a shockwave, a crack that stays a few seconds, debris
         // phase 5: the knock slide (constant speed, ease-out) instead of a velocity impulse the movement damped in a frame
         knockSlide(ctx, defChar, atkChar.root.position, move.atk.knockback, ropeClamp(ctx, defChar, mine));
+        if (mySup) { sups?.land(mySup, true); defState.stunSec = Math.max(defState.stunSec, mySup.tier === 'special' ? 0.7 : 1.2); banner(ctx, `${sups?.call(mySup) ?? ''}!`, 900); }   // lane/combat-hud: the tier's beat
         if (mine && move.launch) { foeLaunchedSec = LAUNCH_AIR_SEC; console.info('[SD-STORM] LAUNCHED — air string open'); }
         else if (mine && move.air && !move.slam) foeLaunchedSec = Math.max(foeLaunchedSec, 0.5);
         else if (mine && move.slam) foeLaunchedSec = 0;
@@ -549,6 +565,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     ctx.camDirector.setPreset('fight');
     setPhase('fighting');   // (before endRound, which may close the round or the match — it used to be set after, over matchOver)
     if (ultimateReaches(dist)) {
+      countBlow(perfT, mine, 'hit', true);   // lane/fight-perf: the RISING DRAGON FLASH connected
       defState.hp = Math.max(0, defState.hp - Math.round(ULT_DMG * (mine ? 1 : foePower.dmg)));   // COMBAT DIFFICULTY (2026-10-06): the rival's ultimate carries its power
       defState.staggerSec = 1.6;
       hitReact(!mine, 'finisher', SHOWDOWN.ultReactSec);
@@ -652,6 +669,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     koCue.cancel();
     meState.resetRound(); foeState.resetRound(); xBtn.reset(); padGuard.reset(); guardUp = false; book.reset(); stringLabels = []; deferred.clear(); ledger.reset(); bodyShift = null; foeLaunchedSec = 0; rival.root.position.y = 0; focus.stop(); focusHeld = false; rival.animator.setTimeScale(1); player.animator.setTimeScale(1); ctx.juice.tint(null);
     timers.clear(); foeUlt.clear(); hideAssist(); charging = false; meSubstituted = 0; foeSubstituted = 0;
+    sups?.newRound(); meSup = null;   // lane/combat-hud: one ultimate a round
     meHitT = 0; foeHitT = 0; meHitBy = null; foeHitBy = null; parryFlash = 0; giFlash = 0; foeParryFlash = 0; foeGiFlash = 0;
     meAnim.reset(); foeAnim.reset();
     player.root.position.set(0, 0, 4); rival.root.position.set(0, 0, -4);
@@ -659,7 +677,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     squareUp(); roundStartRival();
     setPhase('ready');
     const round = myRounds + foeRounds + drawnRounds + 1;
-    ctx.setHud({ round: `${round}`, hp: meState.hp, foeHp: foeState.hp });
+    ctx.setHud({ round: `${round}`, hp: meState.hp, foeHp: foeState.hp, foeHpMax: foeState.maxHp });   // lane/combat-hud: foeHpMax (the shared bars scale to the powered body)
     banner(ctx, roundCall(round), Infinity);
     SoundKit.play('whoosh', { pitch: 0.7, volume: 0.35 });
   }
@@ -765,6 +783,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena, look: readPlaceLook('showdown') });   // PLACE: the splash's pick
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
+      sups?.dispose(); sups = combatUltimatesOn('showdown') ? mountSuperDirector({ mode: 'showdown', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
       if (!modeVenue) VenueKit.buildDojo(ctx.scene);
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 4), startClip: 'karate_idle_stance', modeId: 'showdown-me',
@@ -792,6 +811,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       wallMesh = MeshBuilder.CreateBox('shatter_gate', { width: 3, height: 2.6, depth: 0.3 }, ctx.scene);
       wallMesh.position.set(0, 1.3, gateZ);
       wallMesh.material = gateMaterial(ctx.scene, arena);   // VISUAL PASS: a lit timber-and-iron door in the arena's accent (it was a flat brown box)   // IMPROVE (2026-10-06): disposed with the gate (shatter or dispose) — it leaked before
+      markFightersMovers(ctx.scene, [wallMesh]);   // lane/fight-b (perf.fightPhoneSet): it breaks. Taken for scenery, its going re-baked every still caster in one frame (36 shadow draws, 121 on a row of 99)
 
       meState = new FighterState(100); foeState = new FighterState(100);
       // ONE MOVESET OBJECT WAS HANDED TO BOTH FIGHTERS. StrikeController holds what it is given, so the two
@@ -814,7 +834,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         const c = foeStrike.current;
         if (!c || c.phase !== 'startup') return -1;
         return threatLandsIn(Vector3.Distance(rival.root.position, player.root.position), c.move.atk.range, c.secToActive);
-      } };
+      }, foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       meMove = new CombatMovement(); foeMove = new CombatMovement();
       meDef = new DefenseController(); foeDef = new DefenseController();
       meAnim = new CombatAnimTree(player.animator); foeAnim = new CombatAnimTree(rival.animator);
@@ -831,11 +851,17 @@ export const ShowdownMode: ModeDefinition = (() => {
       }
       chakra = new ResourceMeter(CHAKRA); foeChakra = new ResourceMeter(CHAKRA);
       koCue.reset(); myRounds = 0; foeRounds = 0; drawnRounds = 0; assistTimer = 0; mbus.reset(); matchLatch = false; heavyAt = 0;
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now());
+      perfDrop?.(); perfDrop = perfLiveSource('showdown', () => ({ foeRounds, drawnRounds, ...fightTallyStats(perfT, now()), perfScore: Math.max(0, myRounds * 100 - foeRounds * 40), perfOpp: foeRounds * 100 }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('showdown');   // lane/fight-perf: the phone rig reads the played run's tally
       clock = 0; timers.clear(); bannerSlot.clear(); foeUlt.clear(); foeFullCalled = false; charging = false; knock.clear();
       for (const k of Object.keys(hudSent)) delete hudSent[k];
 
       SoundKit.startAmbient('dojo');
       EffectsKit.ambient(ctx.scene, 'dojo');
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
+      markFightersMovers(ctx.scene, [player?.root, rival?.root, support?.root]);   // lane/fight-perf (perf.fightPhoneSet): their bits never re-bake the phone shadow map
       ctx.heroRef.current = player.root;
       ctx.objectiveRef.current = rival.root.position;
       ctx.camDirector.snapTo(player.root.position, rival.root.position);
@@ -851,6 +877,7 @@ export const ShowdownMode: ModeDefinition = (() => {
 
     onInput(ctx: ModeContext, e: FelInput) {
       SoundKit.unlock();
+      if (e.t === 'button' && sups?.swallow(e.pressed)) return;   // lane/combat-hud: a press skips a playing stinger
       if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
       if (e.t === 'stick' && e.side === 'R') { lookX = e.x; lookY = e.y; }
       if (e.t === 'trigger' && e.side === 'R') focusHeld = e.value > 0.35;   // phase 8: MATRIX FOCUS   // MODE-STICK-FACE: R stick → the director's look orbit
@@ -875,7 +902,19 @@ export const ShowdownMode: ModeDefinition = (() => {
       };
       if (e.pressed && e.btn === 'A') pressBook('jab', 1.5);
       if (e.pressed && e.btn === 'B') pressBook('kick', 1.1);
-      if (e.pressed && e.btn === 'Y') {
+      if (e.pressed && e.btn === 'Y' && sups) {
+        // lane/combat-hud (combat.ultimates): the finisher (rival at 25% or under, reeling, in reach), a SPECIAL (stick back on a string
+        // opener, 40% of the chakra), the ULTIMATE (full, once a round), else the heavy — a full bar with the ultimate spent is a heavy
+        const sup = sups.pick({ stickAway: stickDirToFoe() === 'b' && book.opensAt(now() / 1000), meter01: chakra.ratio01, foeHp01: foeState.hp / Math.max(1, foeState.maxHp),
+          foeStaggered: foeState.stunSec > 0 || foeState.staggerSec > 0, inReach: Vector3.Distance(player.root.position, rival.root.position) <= supersOf('showdown').finisher.reachM });
+        const who = { mine: true, atk: () => ({ x: player.root.position.x, z: player.root.position.z }), def: () => ({ x: rival.root.position.x, z: rival.root.position.z }), windupSec: 0.28 };
+        if (sup?.tier === 'ultimate') { tryUltimate(ctx); if ((phase as Phase) === 'ultimate') sups.start(sup, { ...who, noSwing: true }); }   // (the cut started: the gate passed)
+        else {
+          const before = meStrike.current;
+          pressBook('heavy', 0.85);
+          if (sup && meStrike.current && meStrike.current !== before && (sup.cost01 <= 0 || chakra.spend(sup.cost01 * CHAKRA.max))) { meSup = { def: sup, strike: meStrike.current }; sups.start(sup, who); }
+        }
+      } else if (e.pressed && e.btn === 'Y') {
         if (chakra.full) tryUltimate(ctx);
         else pressBook('heavy', 0.85);
       }
@@ -915,6 +954,8 @@ export const ShowdownMode: ModeDefinition = (() => {
     },
 
     update(ctx: ModeContext, dt: number) {
+      if (sups?.hold(dt)) return;   // lane/combat-hud: an ultimate's clip stinger holds the fight (combat.clipStingers; never at 0)
+      sups?.step(dt);
       phaseSec += dt;
       clock += dt;   // IMPROVE (2026-10-06): the mode's game clock (banners, the assist's hit)
       ctxRef = ctx;
@@ -1063,7 +1104,9 @@ export const ShowdownMode: ModeDefinition = (() => {
         // IMPROVE (2026-10-06): the rival's ULTIMATE is real. Its full bar rides the heavy the brain throws for it, and the
         // cut plays if that opener lands clean (resolveActiveStrike); blocked, parried, dodged or substituted, the bar is
         // gone for nothing. It used to drain the bar and throw a plain heavy — no attack of its own, no cinematic.
+        if (decision.spend === 'ultimate' && sups?.ledger.spent('foe')) decision.spend = null;   // lane/combat-hud: once a round, the rival too (its bar waits)
         if (decision.spend === 'ultimate' && thrown && foeStrike.current && foeChakra.spendUltimate()) {
+          sups?.ledger.spend('foe');   // lane/combat-hud: the rival's ultimate, once a round too
           foeUlt.arm(foeStrike.current);
           ctx.juice.flash('#ff3344', 90); ctx.juice.callout('RIVAL ULTIMATE!', '#ff4d5e', 500);
           SoundKit.play('powerUp', { pitch: 0.45, volume: 0.6 });
@@ -1114,6 +1157,9 @@ export const ShowdownMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06): nothing waits on a disposed rig — the timers, the slides and the banner go with the mode
       timers.clear(); knock.clear(); bannerSlot.clear(); foeUlt.clear(); charging = false;
       modeVenue?.dispose?.(); modeVenue = null; arenaHandle?.dispose(); arenaHandle = null;
+      sups?.dispose(); sups = null; meSup = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
+      setBatchDrop?.(); setBatchDrop = null;   // lane/fight-perf: the set batcher
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset();
       support?.dispose(); support = null;
       wallMesh?.dispose(false, true); wallMesh = null;   // IMPROVE (2026-10-06): the gate's material with it

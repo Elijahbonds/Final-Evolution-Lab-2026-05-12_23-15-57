@@ -36,7 +36,7 @@ export function CompactHeaderStyle() {
 }
 
 const row = 'flex min-h-11 items-center justify-between gap-2';
-const label = 'font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-white/50';
+const label = 'font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-fel-white-50';
 
 /**
  * The header's tools, as the "⋯" menu draws them on an upright phone: BODY, the PRQ line (never "NOT MEASURED" as a badge),
@@ -45,6 +45,7 @@ const label = 'font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-
 export function MenuGameTools({ body, graphics, prq, fullscreen }: {
   body: ReactNode;
   graphics: ReactNode;
+  /** undefined: not here yet. null (PRQ-REAL, prq.realOn 1): there is nothing to print. */
   prq: PrqDisplay | null | undefined;
   fullscreen: { available: boolean; on: boolean; toggle: () => void } | null;
 }) {
@@ -62,15 +63,15 @@ export function MenuGameTools({ body, graphics, prq, fullscreen }: {
           onClick={fullscreen.toggle}
           aria-label={fullscreen.on ? 'Leave full screen' : 'Full screen'}
           className="flex min-h-11 items-center gap-2 rounded-lg border border-white/12 px-2.5 font-mono text-[12px] font-bold
-                     uppercase tracking-[0.12em] text-white/60 transition-colors hover:text-white"
+                     uppercase tracking-[0.12em] text-fel-white-60 transition-colors hover:text-white"
         >
           {fullscreen.on ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           <span>{fullscreen.on ? 'Exit full screen' : 'Full screen'}</span>
         </button>
       ) : null}
-      <p data-testid="menu-prq" className="pt-1 font-mono text-[12px] text-white/55" style={prq && prq.score !== null ? { color: prq.color } : undefined}>
+      {prq !== null && <p data-testid="menu-prq" className="pt-1 font-mono text-[12px] text-fel-white-55" style={prq && prq.score !== null ? { color: prq.color } : undefined}>
         {menuPrqLine(prq)}
-      </p>
+      </p>}
     </div>
   );
 }

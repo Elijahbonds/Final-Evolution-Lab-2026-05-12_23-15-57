@@ -15,11 +15,11 @@
 // RENDER ON DEMAND. The preview's loop asks `due()` each frame and draws only when the gate says so (renderGate.ts): the
 // camera easing, the turntable turning, a pose playing, paint compositing, a drag — or a short while after any edit.
 
-import { Color3, Color4, DirectionalLight, HemisphericLight, MeshBuilder, SpotLight, StandardMaterial, Vector3 } from '@babylonjs/core';
+import { Color3, Color4, DirectionalLight, DynamicTexture, HemisphericLight, MeshBuilder, SpotLight, StandardMaterial, Vector3 } from '@babylonjs/core';
 import type { ArcRotateCamera, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import {
-  AUTO_SPIN, BODY_HEIGHT, SPIN_PER_PX, approach, approachAngle, clampTilt, clampZoom, decaySpin, frameShot, settled,
-  type CameraPose, type Framing, type StudioShot,
+  AUTO_SPIN, BAR_SHOTS, BODY_HEIGHT, SPIN_PER_PX, approach, approachAngle, clampTilt, clampZoom, decaySpin, frameShot, settled,
+  type CameraPose, type Framing, type ShotDef, type StudioShot,
 } from '../../../creator/look/studio/framing';
 import { RenderGate } from '../../../creator/look/studio/renderGate';
 import type { StudioPose, StudioVenue } from '../../../creator/look/studio/poses';
@@ -39,10 +39,35 @@ export const STUDIO_LIGHT: LightSpec = {
   key: '#FFF1E0', keyI: 1.25, rim: '#D8ECFF', rimI: 1.1, back: '#00E5FF', backI: 2.2, sky: '#8C9BB0', ground: '#0C0C11', fillI: 0.45, env: 'nightGame',
 };
 
+/** The new builder's light (art.builderBar, lane/builder-bar 2026-12-25). Today's key shines on the body's BACK (it was aimed before the
+ *  camera moved to the front), so the face is lit by the cool rim alone. Here: a soft warm key from the camera's upper left, the rim and the
+ *  coloured light behind him, and more fill, so a deep skin keeps its shape and a pale one is not burnt. */
+export const BAR_LIGHT: LightSpec = {
+  key: '#FFF3E6', keyI: 2.1, rim: '#D8ECFF', rimI: 1.5, back: '#00E5FF', backI: 1.4, sky: '#C9CFDA', ground: '#4A403A', fillI: 0.75, env: 'nightGame',
+};
+/** Where each light stands: [key, rim, the back light's place, the back light's aim]. The camera is at +z and sees +x on its left. */
+const AIM = { today: [[0.45, -0.75, 0.6], [-0.35, -0.35, -0.85], [0, 1.4, 1.6], [0, -0.15, -1]], bar: [[-0.5, -0.5, -0.85], [0.6, -0.4, 0.8], [-0.7, 1.9, -1.4], [0.45, -0.25, 1]] } as const;
+/**
+ * THE FABRIC LIGHT (closet.stageV2, the outfit pass 2026-12-26). The first light was tuned blind ("never seen on screen"); seen on
+ * the outfit sheet it does three things to clothes: the grey-blue fill and the night-game environment tint a white garment blue,
+ * the cyan back light at 2.2 rims every dark cloth in cyan, and nothing grounds the feet. V2: a slightly stronger, warmer key from
+ * higher up (form in the folds), a near-neutral fill with a warm floor bounce, the cyan kept as an accent at 1.1, and the
+ * environment from the daylight mood (neutral reflections). Measured against the old one with scripts/probes/outfits/jobs/stage.ts.
+ * NEW NUMBERS, unseen by the owner.
+ */
+export const STUDIO_LIGHT_V2: LightSpec = {
+  key: '#FFFAF3', keyI: 1.5, rim: '#E4EEFF', rimI: 1.25, back: '#00E5FF', backI: 1.1, sky: '#C0C4CC', ground: '#232120', fillI: 0.42, env: 'daylight',
+};
+/** The key light's direction with the fabric light: higher and more from the side than the first (0.45, −0.75, 0.6). */
+export const STUDIO_KEY_DIR_V2: readonly [number, number, number] = [0.55, -0.9, 0.5];
+/** The soft shadow under the feet (closet.stageV2): a dark disc on the plinth, densest under the body. One draw, no shadow map
+ *  (the phone has no depth pass to spare here). Radius in metres, and its darkness at the centre. NEW, unseen by the owner. */
+export const STAGE_SHADOW = { radius: 0.46, alpha: 0.62 } as const;
+
 /** A venue's light, from its mood (scene/moods.ts): the key is the mood's sun, the fill its sky and ground, the back
  *  light its sky; the environment map is built from the same mood. */
-export function lightFor(venue: StudioVenue['id']): LightSpec {
-  if (venue === 'studio') return STUDIO_LIGHT;
+export function lightFor(venue: StudioVenue['id'], v2 = false): LightSpec {
+  if (venue === 'studio') return v2 ? STUDIO_LIGHT_V2 : STUDIO_LIGHT;
   const m = MOODS[venue];
   return {
     key: m.sun, keyI: Math.min(1.6, m.sunIntensity * 0.55), rim: m.sky, rimI: 0.9, back: m.sky, backI: 1.6,
@@ -62,6 +87,7 @@ export class StudioStage {
   /** the framing the editor asked for */
   shot: StudioShot = 'full';
   facing: number | null = null;
+  private def: ShotDef | undefined;
   /** the player's own offsets on top of the shot (pinch / wheel / triggers, tilt, orbit) */
   zoom = 1;
   tilt = 0;
@@ -77,16 +103,20 @@ export class StudioStage {
   private envOk: boolean;
   private poseClip: string | null = null;
 
-  constructor(private scene: Scene, private camera: ArcRotateCamera, private opts: { tier: StudioTier; env?: boolean; now?: () => number }) {
+  constructor(private scene: Scene, private camera: ArcRotateCamera, private opts: { tier: StudioTier; env?: boolean; now?: () => number; bar?: boolean; v2?: boolean }) {
     this.gate = new RenderGate(opts.now);
     this.envOk = opts.env !== false;
     scene.clearColor = new Color4(0, 0, 0, 0);
-    const key = new DirectionalLight('studioKey', new Vector3(0.45, -0.75, 0.6), scene);
-    const rim = new DirectionalLight('studioRim', new Vector3(-0.35, -0.35, -0.85), scene);
-    const back = new SpotLight('studioBack', new Vector3(0, 1.4, 1.6), new Vector3(0, -0.15, -1), Math.PI / 2.2, 2, scene);
+    const [k, r, bp, bd] = AIM[opts.bar ? 'bar' : 'today'].map(([x, y, z]) => new Vector3(x, y, z));
+    if (opts.bar) { this.autoSpin = false; this.shot = 'face'; this.facing = 0; }
+    const key = new DirectionalLight('studioKey', k, scene);
+    const rim = new DirectionalLight('studioRim', r, scene);
+    const back = new SpotLight('studioBack', bp, bd, Math.PI / 2.2, 2, scene);
     const fill = new HemisphericLight('studioFill', new Vector3(0, 1, 0), scene);
     this.lights = { key, rim, back, fill };
+    if (opts.v2 && !opts.bar) key.direction = new Vector3(...STUDIO_KEY_DIR_V2);
     this.buildPlinth();
+    if (opts.v2) this.buildShadow();
     this.setVenue('studio');
     this.cam = this.target();
     this.applyCamera(this.cam);
@@ -109,10 +139,38 @@ export class StudioStage {
     for (const m of [disc, ring]) { m.isPickable = false; m.checkCollisions = false; m.metadata = { felStudioStage: true }; this.plinth.push(m); }
   }
 
+  /** closet.stageV2: the soft shadow under the feet. A radial gradient drawn once into a small texture. */
+  private buildShadow(): void {
+    const size = this.opts.tier === 'mobile' ? 64 : 128;
+    let tex: DynamicTexture;
+    try {
+      tex = new DynamicTexture('studioShadowTex', { width: size, height: size }, this.scene, true);
+      const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0, `rgba(0,0,0,${STAGE_SHADOW.alpha})`); g.addColorStop(0.45, `rgba(0,0,0,${STAGE_SHADOW.alpha * 0.55})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.clearRect(0, 0, size, size); ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+      tex.hasAlpha = true; tex.update(false);
+    } catch { return; }   // no 2D canvas (a headless engine): the stage goes without
+    const disc = MeshBuilder.CreateDisc('studioShadow', { radius: STAGE_SHADOW.radius, tessellation: 32 }, this.scene);
+    disc.rotation.x = Math.PI / 2;
+    disc.position.y = 0.006;
+    const m = new StandardMaterial('studioShadowMat', this.scene);
+    m.disableLighting = true; m.diffuseColor = Color3.Black(); m.emissiveColor = Color3.Black(); m.specularColor = Color3.Black();
+    m.opacityTexture = tex; m.useAlphaFromDiffuseTexture = false;
+    disc.material = m;
+    disc.isPickable = false; disc.checkCollisions = false; disc.metadata = { felStudioStage: true };
+    this.plinth.push(disc);
+  }
+
+  /** The light a venue gets: the new builder's own in the studio, else the venue's (or the fabric light). */
+  private light(venue: StudioVenue['id']): LightSpec {
+    return this.opts.bar && venue === 'studio' ? BAR_LIGHT : lightFor(venue, !!this.opts.v2);
+  }
+
   /** The venue's light (read-only for the look). */
   setVenue(venue: StudioVenue['id']): void {
     this.venue = venue;
-    const L = lightFor(venue);
+    const L = this.light(venue);
     const { key, rim, back, fill } = this.lights;
     key.diffuse = Color3.FromHexString(L.key); key.intensity = L.keyI;
     key.specular = key.diffuse.scale(0.6);
@@ -132,7 +190,7 @@ export class StudioStage {
     if (!this.envOk) return;
     // a float cube map: a NullEngine or a device without float textures throws — the Studio goes without reflections
     import('../../scene/EnvironmentIBL').then(({ mountEnvironmentIBL }) => {
-      if (lightFor(this.venue).env !== mood) return;   // a later venue won
+      if (this.light(this.venue).env !== mood) return;   // a later venue won
       try { this.disposeEnv = mountEnvironmentIBL(this.scene, mood); this.scene.environmentIntensity = 0.7; this.gate.kick(); }
       catch { this.envOk = false; }
     }).catch(() => { this.envOk = false; });
@@ -172,8 +230,8 @@ export class StudioStage {
   /** Move to the framing the editor wants (a tab or a selection). Resets the player's zoom and tilt; a facing turns the
    *  turntable to show that side and stops the auto spin. */
   frame(f: Framing): void {
-    if (f.shot === this.shot && f.facing === this.facing) return;
-    this.shot = f.shot;
+    if (f.shot === this.shot && f.facing === this.facing && f.def === this.def) return;
+    this.shot = f.shot; this.def = f.def;
     this.facing = f.facing;
     this.zoom = 1; this.tilt = 0;
     if (f.facing != null) { this.autoSpin = false; this.spinVelocity = 0; }
@@ -229,7 +287,7 @@ export class StudioStage {
 
   /** The camera pose the framing and the player's offsets ask for. */
   target(): CameraPose {
-    const s = frameShot(this.shot, this.height, this.presentation);
+    const s = frameShot(this.shot, this.height, this.presentation, this.def ?? (this.opts.bar ? BAR_SHOTS[this.shot] : undefined));
     return { targetY: s.targetY, radius: s.radius * this.zoom, beta: s.beta + this.tilt };
   }
 
@@ -274,7 +332,7 @@ export class StudioStage {
 
   dispose(): void {
     this.disposeEnv?.();
-    for (const m of this.plinth) { m.material?.dispose(); m.dispose(); }
+    for (const m of this.plinth) { (m.material as StandardMaterial | null)?.opacityTexture?.dispose(); m.material?.dispose(); m.dispose(); }
     for (const l of Object.values(this.lights)) l.dispose();
   }
 }

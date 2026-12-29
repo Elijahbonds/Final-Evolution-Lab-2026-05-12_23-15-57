@@ -41,7 +41,7 @@ export const REAL_CLIPS = new Set<string>([
   // DEMO-LOOPS (2026-10-27): the checks and drills the owner sees (built by name, authored/exercise.ts buildExerciseClip)
   'ex_overhead_squat', 'ex_knee_to_wall', 'ex_sl_squat_partial', 'ex_jump_hands_hips', 'ex_cmj_dip', 'ex_wall_drive', 'ex_wall_march', 'ex_decel_three', 'ex_t_drill', 'ex_approach_one', 'ex_approach_two', 'ex_wake_up', 'ex_def_stance', 'ex_sl_balance', 'ex_sl_balance_head', 'ex_seated_breathe', 'ex_adductor_squeeze', 'ex_band_row', 'ex_tke', 'ex_lateral_walk', 'ex_back_wall_arm_raise', 'ex_wall_chin_tuck', 'ex_wall_slide_liftoff', 'ex_box_jump', 'ex_broad_jump_stick', 'ex_sl_hop_stick', 'ex_lateral_hop_stick', 'ex_drop_landing', 'ex_snap_down', 'ex_supported_sl_rdl', 'ex_hip_airplane', 'ex_two_point_start', 'ex_arm_swing', 'ex_prone_t', 'ex_incline_scap_push_up', 'ex_approach_jump_one_step', 'ex_approach_jump_two_step', 'ex_approach_jump_three_step', 'ex_approach_jump_one_foot', 'ex_decel_stick', 'ex_jump_stop', 'ex_lateral_skip', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr', 'ex_set_shot', 'ex_form_shot_one', 'ex_catch_shoot_hop', 'ex_pullup_jumper', 'ex_power_layup', 'ex_jab_crossover',
   // DEMO-LOOPS-4 (2026-11-03): the generated warm-up's and cool-down's steps (authored/exerciseWarmup.ts)
-  'ex_ankle_rock', 'ex_wall_calf_rock', 'ex_deep_squat_rock', 'ex_hinge_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_doorway_chest_rock', 'ex_wall_locks', 'ex_breathe_ribs', 'ex_breathe_supine', 'ex_tripod', 'ex_joint_circles', 'ex_launch', 'ex_squat_jump_stick', 'ex_fast_squat', 'ex_hip_snap', 'ex_split_drive', 'ex_split_hop', 'ex_fast_pushup', 'ex_door_row', 'ex_turn_stop', 'ex_pogo_stick', 'ex_squat_reach',
+  'ex_ankle_rock', 'ex_wall_calf_rock', 'ex_deep_squat_rock', 'ex_hinge_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_worlds_greatest', 'ex_doorway_chest_rock', 'ex_wall_locks', 'ex_breathe_ribs', 'ex_breathe_supine', 'ex_tripod', 'ex_joint_circles', 'ex_launch', 'ex_squat_jump_stick', 'ex_fast_squat', 'ex_hip_snap', 'ex_split_drive', 'ex_split_hop', 'ex_fast_pushup', 'ex_door_row', 'ex_turn_stop', 'ex_pogo_stick', 'ex_squat_reach',
   // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
   'ex_cable_row_hk', 'ex_carry_suitcase', 'ex_band_pulldown', 'ex_pull_through', 'ex_pike_pushup', 'ex_stepin_climber', 'ex_ninety_lean', 'ex_elbows_back', 'ex_butt_kick_one', 'ex_seated_calf_one',
   // DEMO-LOOPS-4: the biggest families (exerciseFamilies.ts)
@@ -135,7 +135,9 @@ export const REAL_CLIPS = new Set<string>([
   'bball_euro_step_left', 'bball_defend_backpedal', 'bball_closeout', 'bball_closeout_step', 'bball_contact_react', 'bball_defend_slide_hard_left',
   'bball_defend_slide_hard_right',
   'bball_defend_slide_left_v2', 'bball_defend_slide_right_v2', 'bball_defend_slide_hard_left_v2', 'bball_defend_slide_hard_right_v2',   // lane/hoops-anim: the stepping slide (§6b #1–#4)
+  'bball_def_retreat_run_left', 'bball_def_retreat_run_right',   // hoops-step-route: the turn-and-run (§6b #5–#6)
   'bball_catch',   // HOOPS-10PHASE-2 phase 6: authored/basketball.ts — hands out to meet a pass, in to secure it
+  'bball_pass_chest', 'bball_pass_lob', 'bball_pass_bounce',   // lane/motion-bar: the thrower's body (hoops/passBody.ts)
   // the quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): authored/party.ts
   'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_win', 'party_win_in', 'party_lose',
   'party_talk', 'party_present',   // BRAINBRAWL-RESIDUAL: the podiums and the host talk

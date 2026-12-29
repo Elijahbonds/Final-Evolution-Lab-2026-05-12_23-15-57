@@ -8,6 +8,8 @@ import { isProUser, paywall, PAYWALL_STATUS } from '@/lib/pro-guard';
 import { RECENT_SETS, recordCheckValues } from '@/lib/mirror/baselines';
 import { valueFromRow } from '@/lib/mirror/progressReading';
 import { canSaveScanNumbers, refuseScanSave } from '@/lib/privacy/scanSaveGate';
+import { recordTrainingDay } from '@/lib/training-day/server';   // lane/rewards-a (L1)
+import { recordDeps } from '@/lib/training-day/deps';
 
 /**
  * The Neuromechanic Mirror's training record.
@@ -73,6 +75,9 @@ export async function POST(req: NextRequest) {
       faultCounts,
     },
   });
+  // lane/rewards-a (L1, rewards plan R2/R3): a saved Mirror set is a training day (verified adults who opted in: the gate above).
+  // Best-effort and after the save: it never changes this answer.
+  await recordTrainingDay(prisma, session.user.id, 'mirror', new Date(), recordDeps(prisma)).catch((e) => console.warn('[mirror/sessions] training day not recorded', e));
   return NextResponse.json(recent === undefined ? { id: created.id, saved: true } : { id: created.id, saved: true, recent });
 }
 

@@ -53,7 +53,7 @@ let clipSerial = 0;
 
 async function buildStage(gone: () => boolean): Promise<Host | null> {
   releaseParkedStage();
-  const body = warmDemoBody();
+  const body = warmDemoBody('lesson', () => import('@/lib/babylon/core/playerIdentity').then((m) => m.resolveIdentity()));
   let bodyIn = false;
   void body.then(() => { bodyIn = true; });
   const [
@@ -85,6 +85,7 @@ async function buildStage(gone: () => boolean): Promise<Host | null> {
   engine.canvasTabIndex = 0;
   const scene = new Scene(engine);
   (scene.metadata ??= {}).felModeId = 'library';
+  scene.metadata.felPlace = 'lesson';   // lane/hero-closet: playerBody.ts answers which body, as everywhere
   const tier = deviceTierDecision().tier;
   scene.metadata.felTier = tier;
   installPhoneTextureCap(engine, tier);

@@ -16,7 +16,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PadChips } from '@/lib/babylon/ui/PadChips';   // CONTROLLER-UNIVERSAL-MULTI: pass-the-pad nights name each controller
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, HudTopBar } from './tv-hud';
 import { gameResultFromSession, opponentScoreFromStats } from '@/lib/sessions/gameResultFromSession';
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): the MC's words and the voice switch
 /** The between-events scoreboard rows the mode publishes (HudScoreCard shape). */
@@ -107,13 +107,13 @@ export default function CarnivalBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/hud-hoops): the carnival's readouts on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* HUD bezel — Carnival Points vs rival + event counter + clock */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">
+      <HudTopBar align="center">
         <Scorebug>
           <ScoreCell inline label={hnode(hud.p1name, 'YOU')} labelTone="you" value={hnode(hud.score, 0)} size="stat" />
           <HudText size="label" alpha={HUD_TEXT_ALPHA.faint}>vs</HudText>
@@ -133,7 +133,7 @@ export default function CarnivalBabylon({ onEnd }: GameProps) {
             <HudChip tone="score" size="value">{hnode(hud.time, 0)}s</HudChip>
           )}
         </div>
-      </div>
+      </HudTopBar>
 
       {/* per-event hint line */}
       {typeof hud.hint === 'string' && hud.hint && phase === 'playing' && (
@@ -157,7 +157,7 @@ export default function CarnivalBabylon({ onEnd }: GameProps) {
       {/* reveal / result / finale card — A+ mission #3: title, the verb line, and the scoreboard between events */}
       {typeof hud.banner === 'string' && hud.banner && (
         <div className="absolute inset-x-0 top-[22%] flex flex-col items-center gap-2 px-4 text-center">
-          <HudBanner flow text={hud.banner} tone="you" />
+          <HudBanner flow text={hud.banner} />
           {typeof hud.blurb === 'string' && hud.blurb && (
             <HudPlate className="px-4 py-1.5"><HudText size="value" alpha={0.9}>{hud.blurb}</HudText></HudPlate>
           )}

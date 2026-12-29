@@ -70,7 +70,7 @@ describe('arenaStartVerdict — never "nothing was used" on an outcome the room 
     for (const error of ['TOO_LATE', 'EXPIRED', 'ALREADY_SCORED', 'NOT_SUBMITTABLE', 'PRE_HOUSE_BEAT']) {
       expect(v({ status: 409, body: { error, detail: `because ${error}` } })).toEqual({ kind: 'refused', line: `because ${error}` });
     }
-    expect(v({ status: 403, body: null })).toEqual({ kind: 'refused', line: 'The Arena said no (403).' });
+    expect(v({ status: 403, body: null })).toEqual({ kind: 'refused', line: 'Practice Duels said no (403).' });
   });
 });
 
@@ -83,7 +83,7 @@ describe('arenaFinishVerdict — onEnd only once the Arena has the set', () => {
   it('no answer / 5xx: UNSENT and retryable (kept on the device); a refusal a retry cannot change: unsent and final', () => {
     expect(arenaFinishVerdict({ status: null, body: null })).toEqual({ kind: 'unsent', line: ARENA_FINISH_UNSENT, final: false });
     expect(arenaFinishVerdict({ status: 500, body: null })).toMatchObject({ kind: 'unsent', final: false });
-    expect(arenaFinishVerdict({ status: 409, body: { error: 'EXPIRED', detail: 'This duel has expired.' } })).toEqual({ kind: 'unsent', line: 'Your set was refused by the Arena: This duel has expired..', final: true });
+    expect(arenaFinishVerdict({ status: 409, body: { error: 'EXPIRED', detail: 'This duel has expired.' } })).toEqual({ kind: 'unsent', line: 'Your set was refused by Practice Duels: This duel has expired..', final: true });
   });
 });
 

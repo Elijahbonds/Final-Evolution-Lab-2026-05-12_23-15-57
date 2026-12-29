@@ -1,6 +1,6 @@
 // perf.autoLod (lane/art-pipeline, art plan phase 2): which file a body loads, against the real LOD manifest.
 import { describe, expect, it } from 'vitest';
-import { AUTO_LOD_ON, bodyFileForTier, hasLodSet, lodFileFor, lodSets } from './autoLod';
+import { AUTO_LOD_ON, AUTO_LOD_ROWS, AUTO_LOD_ROWS_ON, autoLodValueOf, bodyFileForTier, hasLodSet, lodFileFor, lodSets } from './autoLod';
 import { heightShare, partKey } from './autoLodDistance';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL } from './heroBody';
 
@@ -26,6 +26,24 @@ describe('the file a body loads', () => {
     }
     expect(bodyFileForTier(SCAN_BODY_URL, 'mobile', 'player')).toBe(SCAN_BODY_MOBILE_URL);
     expect(KIT_BODY_MOBILE_URL.male).toBe('/models/candidates/fel-kit-male.mobile.glb');   // still there for the knob off
+  });
+});
+
+describe('perf.autoLodRows (lane/models-p): mode by mode', () => {
+  it('a mode is on when perf.autoLod is, or when the rows knob is on and lists it; nothing else', () => {
+    expect(autoLodValueOf('onevone', 0, 0, ['onevone'])).toBe(0);
+    expect(autoLodValueOf('onevone', 0, 1, ['onevone'])).toBe(1);
+    expect(autoLodValueOf('threevthree', 0, 1, ['onevone'])).toBe(0);
+    expect(autoLodValueOf(null, 0, 1, ['onevone'])).toBe(0);
+    expect(autoLodValueOf('threevthree', 1, 0, [])).toBe(1);   // the global switch still wins
+  });
+  it('ships as measured: the knob and its list, and with the knob at its default a phone in a listed mode loads its LOD', () => {
+    expect([0, 1]).toContain(AUTO_LOD_ROWS_ON);
+    for (const m of AUTO_LOD_ROWS) expect(typeof m).toBe('string');
+    const listed = AUTO_LOD_ROWS[0];
+    if (AUTO_LOD_ROWS_ON && listed) expect(bodyFileForTier('/models/rivals/ace.glb', 'mobile', 'opponent', listed)).toBe('/models/rivals/ace.lod2.glb');
+    else expect(bodyFileForTier('/models/rivals/ace.glb', 'mobile', 'opponent', listed ?? 'onevone')).toBe('/models/rivals/ace.glb');
+    expect(bodyFileForTier('/models/rivals/ace.glb', 'mobile', 'opponent', 'not-a-mode')).toBe('/models/rivals/ace.glb');
   });
 });
 

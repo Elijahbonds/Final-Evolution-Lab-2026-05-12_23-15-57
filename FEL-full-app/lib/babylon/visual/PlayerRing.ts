@@ -6,6 +6,17 @@
 // glyph puck LOW, beside the ring on the camera's right (owner: "put the icon low next to the stamina bar"). The ring rides
 // the root; the puck follows the root each frame at a camera-relative offset; the glyph is drawn once, the arc only when it changes.
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Scene } from '@babylonjs/core';
+import { feel } from '@/lib/feel-panel/feel';
+
+/** look.ringChevronFit (lane/fel-quality-phase1, Track 1 quick win T1.5): the tag's "this one is you" chevron was drawn to y 292 on a
+ *  256 px texture, so only a flat band (y 236..256) was left of it: the stray dash under the badge. 1 = the whole triangle inside the
+ *  texture (48 x 22 px, from the puck's outer edge to 4 px inside the foot); 0 = the old points, as before. Same texture, same plane. */
+export const RING_CHEVRON_FIT = 0;
+export const TAG_TEX_PX = 256;
+/** The chevron's three points on the tag texture: [x, y] x 3. Pure. */
+export function ringChevronPoints(fit: boolean = feel('look.ringChevronFit', RING_CHEVRON_FIT) >= 0.5): readonly [number, number][] {
+  return fit ? [[104, 230], [152, 230], [128, 252]] : [[96, 236], [160, 236], [128, 292]];
+}
 
 // QA P1-01 (2026-09-27): the sports have their own glyphs. Every sport used to share the basketball, so a fighter's or a
 // skater's ring carried a 🏀 into Storm Duel, Ring's Edge and Venice Lines.
@@ -16,6 +27,9 @@ export const RING_GLYPH: Record<RingIcon, string> = {
   basketball: '🏀', music: '♪', camera: '🎥', controller: '🎮', dance: '💃', art: '🎨', pen: '✍', chef: '🍳', fashion: '👕',
   martial: '🥋', skate: '🛹', snow: '🏂', surf: '🏄', golf: '⛳', soccer: '⚽', tennis: '🎾', volleyball: '🏐', football: '🏈', baseball: '⚾',
 };
+
+/** The dark edge's whole width, px of the 256 px ring canvas: 9 px showing each side of the 14 px ring, inside the disc (108 + 16 < 128). */
+export const RING_EDGE_PX = 32;
 
 export interface PlayerRingHandle { set(stamina01: number): void; setIcon(icon: RingIcon): void; /** GC-7: hide the ring and glyph during play — boost reads on the HUD bar instead. */ setPlayVisible(on: boolean): void; /** lane/hoops-powers: the ring's arc in another colour (an evolution's), null = its own again — the same disc and texture, no new draw. Optional: a mode that never tints never calls it. */ setTint?(hex: string | null): void; dispose(): void }
 
@@ -35,6 +49,9 @@ export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color
   const draw = (v: number) => {
     const ctx = tex.getContext() as CanvasRenderingContext2D; ctx.clearRect(0, 0, 256, 256);
     const c = 128, rad = 108, hex = color.toHexString();
+    // owner 2026-12-26 (court.ownFloor): the court's own dark edge under the ring, on this same canvas (nexus/courtPaint.ts ringEdge; none = as before)
+    const edge = (scene.metadata as { felRingEdge?: string } | null)?.felRingEdge;
+    if (edge) { ctx.lineWidth = RING_EDGE_PX; ctx.strokeStyle = edge; ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.stroke(); }
     ctx.lineWidth = 14; ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.stroke();   // the full ring, faint
     if (v > 0.005) { ctx.strokeStyle = hex; ctx.beginPath(); ctx.arc(c, c, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v); ctx.stroke(); }   // the stamina arc, from the top clockwise
@@ -59,7 +76,7 @@ export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color
     ctx.fillStyle = 'rgba(8,10,14,0.72)'; ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.fill();   // the puck
     ctx.lineWidth = 10; ctx.strokeStyle = hex; ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.stroke();
     ctx.font = '110px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText(RING_GLYPH[icon], 128, 136);
-    ctx.fillStyle = hex; ctx.beginPath(); ctx.moveTo(96, 236); ctx.lineTo(160, 236); ctx.lineTo(128, 292); ctx.closePath(); ctx.fill();   // the chevron: this one is you
+    const ch = ringChevronPoints(); ctx.fillStyle = hex; ctx.beginPath(); ctx.moveTo(ch[0][0], ch[0][1]); ctx.lineTo(ch[1][0], ch[1][1]); ctx.lineTo(ch[2][0], ch[2][1]); ctx.closePath(); ctx.fill();   // the chevron: this one is you
     tagTex.update();
   };
   drawTag(opts.icon ?? 'basketball');

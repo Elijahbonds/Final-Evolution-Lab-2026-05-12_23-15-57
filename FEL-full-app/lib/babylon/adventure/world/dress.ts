@@ -33,11 +33,14 @@ import {
   type AbstractMesh, type DynamicTexture, type Scene, type TransformNode,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
+import { feel } from '@/lib/feel-panel/feel';
 import { groundTexture } from '../../visual/groundTextures';
+import { ownPlaces } from '../../visual/ownPlaces';
 import { buildRailPath } from '../rails/railMath';
 import { groundYOf, type GroundPiece } from './pieces';
 import { markGraded, textureTintScale } from './grade';
 import type { StoryWorldSpec } from './story/spec';
+import { registeredMood } from '../worlds/registry';   // quality pass 26
 
 /** story.worldDressed: 1 = textures, trims and the nature kit; 0 = the plain colours (before this pass).
  *  SHIPS OFF (lane C, 2026-11-23): no measured win on the phone rig, 3 runs a side, twice. Load: hub 15.3 → 15.5 s and World 1
@@ -49,6 +52,10 @@ import type { StoryWorldSpec } from './story/spec';
  *  World 1's real draws 46 → 54 a frame (worst 55 → 82) and active meshes 24 → 52, over the story's phone row (64 draws, 23 meshes):
  *  still 0, the owner's call (raise the row, or a phone check). docs/FEEL-PANEL.md (look-world). */
 export const STORY_WORLD_DRESSED = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
+
+/** art.dressPlacesOwn (lane/scenery-seat, 2026-12-24): 1 = each world's grass, bushes, rocks and trees are drawn where that world put them;
+ *  0 = as before: the worlds' sets shared one geometry, which holds the places, so a model both worlds use was drawn at one world's only. */
+export const DRESS_PLACES_OWN = 1;
 
 // ── the plan (pure) ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -295,7 +302,7 @@ export function mountWorldDress(scene: Scene, worlds: readonly StoryWorldSpec[],
   const stoneScale = tScale(stone);
   const lin = !!opts.linear;
   for (const w of worlds) {
-    const L = DRESS_LOOK[w.id] ?? DEFAULT_DRESS;
+    const L = DRESS_LOOK[w.id] ?? registeredMood(w.id)?.dressed ?? DEFAULT_DRESS;   // quality pass 26: a registered world's own colours (none while its switch is off)
     const topTex = cut.tex ? groundTexture(scene, L.top) : null;
     if (topTex) topTex.anisotropicFilteringLevel = DRESS_ANISO;
     // the surfaces: the ground (tops textured, sides stone), the blocks and the walls (stone), all in world metres
@@ -363,8 +370,9 @@ export function mountWorldDress(scene: Scene, worlds: readonly StoryWorldSpec[],
       if (disposed || scene.isDisposed) { for (const m of masters) m.dispose(); return drawn; }
       const casts = !opts.phone && DRESS_MODELS[id].tall;   // C1: only a desktop's trees throw a shadow
       const here = plans.map((p) => ({ wid: p.id, mine: p.plan.filter((x) => x.model === id) })).filter((p) => p.mine.length);
-      // the masters serve the first world; each other world gets clones made before any instance is added (they share the geometry)
+      // the masters serve the first world; each other world gets clones made before any instance is added (they share the geometry until ownPlaces)
       const sets = here.map((_, i) => (i === 0 ? masters : masters.map((m) => { const c = m.clone(m.name, null, true, false) as Mesh; c.material = m.material; return c; })));
+      if (feel('art.dressPlacesOwn', DRESS_PLACES_OWN) >= 0.5) ownPlaces(sets.flat());   // scenery-seat: each world's props at that world's places
       here.forEach(({ mine }, i) => {
         const mats = mine.map((p) => Matrix.Compose(new Vector3(p.scale, p.scale, p.scale), Quaternion.RotationYawPitchRoll(p.yaw, 0, 0), new Vector3(p.x, p.y, p.z)));
         for (const m of sets[i]) {

@@ -11,6 +11,8 @@
  */
 
 import { ALL_SEASON_WEARABLES, getSeasonWearable } from '@/lib/season/golden-hour';
+// lane/rewards-a: chapter and friends-ladder looks, earned only (resolved like the season items, never listed or bought)
+import { ALL_EARNED_LOOKS, getEarnedLook } from '@/lib/rewards/earnedLooks';
 import { sanitizeMorphWeights } from '@/lib/creator/look/faceMorphList';
 
 export interface FaceConfig {
@@ -117,7 +119,9 @@ export function getWearable(itemId: string): Wearable | null {
   const store = WEARABLES.find((w) => w.itemId === itemId);
   if (store) return store;
   const season = getSeasonWearable(itemId);
-  return season ? seasonAsWearable(season) : null;
+  if (season) return seasonAsWearable(season);
+  const earned = getEarnedLook(itemId);
+  return earned ? seasonAsWearable(earned) : null;
 }
 
 /** Can this be bought with coins? False for anything earned on the season pass. */
@@ -132,7 +136,7 @@ export function wearablesForSlot(slot: WearableSlot): Wearable[] {
 
 /** Everything wearable in a slot, earned items included (closet rendering). */
 export function allWearablesForSlot(slot: WearableSlot): Wearable[] {
-  return [...WEARABLES, ...ALL_SEASON_WEARABLES.map(seasonAsWearable)].filter((w) => w.slot === slot);
+  return [...WEARABLES, ...ALL_SEASON_WEARABLES.map(seasonAsWearable), ...ALL_EARNED_LOOKS.map(seasonAsWearable)].filter((w) => w.slot === slot);
 }
 export function defaultEquipped(): Record<WearableSlot, string | null> {
   return { headwear: null, tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight', accessory: null };

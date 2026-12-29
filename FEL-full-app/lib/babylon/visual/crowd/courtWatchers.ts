@@ -29,7 +29,7 @@ import type { AbstractMesh, Observer, Scene } from '@babylonjs/core';
 import type { ModeContext } from '../../core/ModeHarness';
 import { feel } from '../../../feel-panel/feel';
 import { motionPolicy } from '../../../a11y/reducedMotion';
-import { mountCrowd, CROWD_MESH, type CrowdHandle } from './crowdStands';
+import { crowdShareVatOn, mountCrowd, CROWD_MESH, type CrowdHandle } from './crowdStands';
 import type { CrowdVenue, Seat } from './crowdLayout';
 import { rand01 } from './crowdLayout';
 import { crowdReactionsOn, reactionForEvent, registerStands } from './crowdLife';
@@ -189,7 +189,7 @@ export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' |
   const seats = watcherSeats(kind, n, phone ? feel('art.courtWatchersPhoneBodies', COURT_WATCHERS_PHONE_BODIES) : undefined);
   let crowd: CrowdHandle;
   // tier 'desktop' on every device: real baked bodies on a phone too (the owner's "not cut-outs"); a handful costs one draw each
-  try { crowd = mountCrowd(scene, watcherVenue(), { seats, tier: 'desktop', bodies: Math.min(5, new Set(seats.map((x) => x.body)).size), reduced: () => motionPolicy().reduced }); }
+  try { crowd = mountCrowd(scene, watcherVenue(), { seats, tier: 'desktop', bodies: Math.min(5, new Set(seats.map((x) => x.body)).size), reduced: () => motionPolicy().reduced, shareVat: crowdShareVatOn() }); }   // lane/perf-carry: crowd.shareVat
   catch (e) { console.warn('[FEL-WATCHERS] not mounted', (e as Error)?.message ?? e); return null; }
 
   // the plays: the meter's reports (named with art.crowdReactions on), its rise to ON FIRE, the mic's calls (the registry), the end

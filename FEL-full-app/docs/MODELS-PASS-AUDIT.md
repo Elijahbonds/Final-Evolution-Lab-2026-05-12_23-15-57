@@ -555,3 +555,61 @@ terms for its outputs (ART-BRIEF §0).
   ride dragon inside a mode (none mounts it); the people's saved looks; the Sanctuary with seven creatures at once (the row's own sweep
   owns that).
 - Nothing in the app changed. No knob was added, so no knob ships; no tuned number moved; no test was relaxed.
+
+---
+
+## 10. Phases 2, 3, 4, 5 and 10 carried out (lane/models-c, 2026-12-22)
+
+- **Phase 2** (`art.creatureBodyV1`, ships 0): `lib/sanctuary/bodyBake.ts` bakes a built garden body into one vertex-coloured mesh whose
+  vertices follow the body's own nodes on the CPU (no skeleton: a skinned mesh counts as a person in `skinnedBodies` and takes the
+  people's AnimeInk, kicker, ramp and rim passes; phase 9 should know). `lib/babylon/adventure/world/creatureBody.ts` wears it on the
+  road through one hook each in `AdventureMode.ts`, `AdventureBRMode.ts` and `zoneLife.ts`; a failing build falls back to the capsule.
+  Phone cost +3 draws / +1 mesh a creature (the bar: +7 / +3). Not shot: the modes at play distance.
+- **Phase 3** (`art.creatureGait`, **ships 1**): `lib/sanctuary/gait.ts`. Slide (`scripts/probes/models-c/gait-measure.ts`, both feet
+  of a pair counted, which is why today's cycle reads about 100 % where §3 F3 counted the stance half): pup 100 % → 0–0.2 %, strider
+  100–170 % → 0 %, sprout 99–100 % → 0.8–3.9 % (a hop with a Hermite flight curve).
+- **Phase 4** (`art.foeBodiesV1`, ships 0): `lib/babylon/adventure/world/foeBodies.ts`, one hook in `world/view.ts buildMonsterBody`.
+  Tests pin each body inside its capsule and each weak point's centre on or outside the surface, facing out. The Stillwarden's
+  weak points are on its surface now (F4). Left: the read at play distance (§8 note in OWNER-DECISIONS).
+- **Phase 5** (`art.growthReads`, ships 0): `lib/sanctuary/{face,reads}.ts` and `body.ts`: a mouth and brows (the five faces by
+  ART-BRIEF §4's names), membrane wings over three bones, paws, the evolution eased over 1.1 s with a burst, the body baked to one mesh
+  in the garden (a failing bake keeps the parts). Left: the 27-tile sheet.
+- **Phase 10**: the rows re-measured upright and sideways (FEEL-PANEL, "models-c"); none rose, so `mobileBudget.json` is unchanged
+  (as shipped every row is its value with the knobs at 0, which matches the file's `sanctuary` 232 / 154 / 50). Finding:
+  `coast_zone` reads 84 MB of texture with every knob at 0, over its 76; not this lane's. The sheets were re-shot under the FEL Look,
+  before beside after, desktop and phone.
+- `assumption:` the road partner wears no growth-look size; `assumption:` the strider's wings are membranes as the pup's; the growth
+  look's warmth now glows every baked part (it lit only the body's own material before).
+
+---
+
+## Phases 8 and 9, as built (lane/models-k, 2026-12-22)
+
+- **Phase 8**, `lib/sanctuary/kaelorLine.ts`, one hook in `body.ts` (the frame before the trim and the bake), the partner's spec in
+  `SanctuaryMode.ts` and `creatureBody.ts` (`partnerRoadSpec`). `art.kaelorLine` ships **1**: the bar held (the `sanctuary` row in
+  every finish, worst 265 / 171 sideways of 279 / 185; the road rows reachable only with `art.creatureBodyV1`, where the partner stays one
+  mesh inside the capsule; the 3 species x 4 finishes sheet). With `art.growthReads` 1 the frame costs nothing (baked into the one mesh).
+- **Phase 9**, `lib/babylon/creatures/{creatureGate,creatureLoader}.ts`, a fixture made in code, `scripts/creature-gate-tests.ts`.
+  `art.partnersV2` ships **0** (no art yet; no mode calls it). The dragon passes its own rules and loads at each LOD; seven ride dragons
+  at LOD2 cost 63 draws / 49 meshes on the phone profile against today's seven procedural bodies' 81 / 60 (the gallery, not the row's
+  sweep: an estimate until the first file).
+- Rows, numbers, flags and what is left: `docs/FEEL-PANEL.md`, "models-k".
+
+## 11. Phases 6 and 7: results (lane/models-p, 2026-12-22)
+
+The rows, the method and the pictures are in docs/FEEL-PANEL.md, "lane/models-p". The decisions and the findings for the owner are in
+docs/OWNER-DECISIONS.md, "The models pass, phases 6 and 7". The evidence (sheets and raw rows) was left in the lane's scratch folder
+and named in its report. The evidence is not in the repository.
+
+| Item | Result | Knob, ships |
+|---|---|---|
+| F11 (the hair on a second spawn) | **fixed**: CPU skinning wrote the posed shape into geometry shared with the loaded file; the part now copies it first. Pinned by `scripts/kit-respawn-tests.ts` | `art.sharedSkinGuard` **1** |
+| Chapter 2's shadow rival | not a second kit spawn as built: a tinted request gets a forge roster rival (`rosterUrlFor`), so it never hit F11 and does not wear the player's look (§2c's row is what the outline wants, not what is built) | none; recommendation in OWNER-DECISIONS |
+| `perf.autoLod`'s 1v1 rise (101 → 110) | not reproduced on today's tree; the rise left is the Dunk's onlookers casting into the phone shadow map, a load-timing race that also happens with every knob at 0 | `perf.crowdPhoneCastNow` 0 (it reaches every phone mode with onlookers; those rows were not re-measured) |
+| `perf.autoLod` row by row | `onevone`, `threevthree`, `dunkduel`, `threepoint`, `volleyball` hold on draws and meshes upright and sideways and drop 41 to 73 MB of texture memory. The LOD1 file's maps are closer to desktop at the court camera. `dunk` holds only with the crowd fix. `football` is not listed | `perf.autoLodRows` 0, `AUTO_LOD_ROWS` measured; the pictures are not complete |
+| `art.clothSway` on the hoops rows | **bug fixed**: with the knob at 1, 1v1 failed to load on phones and the Dunk's kit drew white (the cloth plugin was not registered, so a cloned garment material threw). With the fix, the 1v1 and Dunk rows hold upright and sideways (no draw added); 3v3, Dunk Duel and 3-Point not re-measured | 0 (the owner's eye) |
+| `crowd.forgeFront` (phase 7) | phone rows identical on and off in both modes and orientations (a phone never bakes the fans); the desktop picture could not be shot on software GL | `crowd.forgeFront` 0 |
+
+What is left: the desktop pictures of `crowd.forgeFront`; the sideways and three remaining modes' pictures and a same-frame LOD-geometry A/B for
+`perf.autoLodRows`; the other phone onlooker rows for `perf.crowdPhoneCastNow` (then the Dunk joins `AUTO_LOD_ROWS`); a football repeat;
+the owner's look at `art.clothSway`.

@@ -21,10 +21,13 @@ import { buildNexusScene, type BuiltScene } from '../nexus/NexusWebScene';
 import { mountVenueProps, propSetFor, type VenuePropsHandle } from '../visual/VenueProps';
 import { VENUE_PROP_SETS, surroundSize, surroundColor, surroundDetail } from '../visual/venuePropSets';
 import { mountStructures, type StructuresHandle } from '../visual/venueStructureBuild';
+import { noteFieldVenue } from '../modes/fieldPhoneSet';
 import { VENUE_STRUCTURES, structureKeys, structuresOn } from '../visual/venueStructures';
 import { Color3, MeshBuilder, PBRMaterial } from '@babylonjs/core';
 import { dressHoop } from '../visual/meshyProps';
 import { VQ } from '../scene/venueQualityV1';
+import { sceneOneLook } from '../scene/oneLook';
+import { hideMeltedScan } from '../scene/oneLookField';
 import { decorateVeniceBoardwalk, HALF_COURT_CROWD_CARDS, type DressingHooks } from '../nexus/veniceBoardwalk';
 import { feel } from '@/lib/feel-panel/feel';   // hoops-p08: venue.halfCourtCrowdCards, perf.coveredSkyOff
 /** perf.coveredSkyOff: 1 = a phone's basketball court drops the backdrop dome its venue sky covers (new); 0 = kept, as before. */
@@ -36,10 +39,14 @@ import { specFor } from '../nexus/venueSpecs';
 import { applyFloorDetail, applyFloorDetailToMesh } from '../visual/groundTextures';
 import { flattenMapBoxes, type FlattenBox } from '../visual/mapSurgery';
 import { applyLocation, COURT_LOCATIONS, isCourtLocationId } from '../nexus/courtLocations';
+import { mountRooftopNight, rooftopNightOn } from '../nexus/rooftopNight';
+import { mountCourtPhoneSet } from '../nexus/courtPhoneSet';   // phone-cloth: a picked court's decor merged on a phone (perf.courtPhoneSet)
+import { paintCourtFloor } from '../nexus/courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)
 import { fieldMaterial } from '../visual/PlacePack';
 import type { CombatArena } from '../combat/arenas';
 import type { PlaceLook } from '../nexus/placeLooks';
 import { onePerFrame } from './onePerFrame';   // RUNUP-STALL-4
+import type { DarkBackdrop } from './RenderWatchdog';   // owner 2026-12-26: a place whose sky is black by design
 
 export interface VenueHandle {
   /** Ship pass 4, phase 3: the walkable-area navmesh baked from this venue's map (null until loaded, or when the venue has no map). */
@@ -275,7 +282,19 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
       console.info(`[NEXUS] surround ${sw.toFixed(0)} x ${sd.toFixed(0)} m under "${propSet}" (ground ${spec.ground.size.join('x')})`);
     }
   }
+  if (location) paintCourtFloor(ctx.scene, built.root, location.id);   // owner 2026-12-26: the place's own floor colours on the canvas the court already has (court.ownFloor), before decorate() wears the paint
   if (location?.decorate) location.decorate(ctx.scene, built.root);   // blossom trees, starfields: meshes after the build, under the venue root
+  // owner 2026-12-26: the rooftop's real night (court.rooftopNight): the place's share of the light, the pool on the floor, the lamps behind the
+  // hoop. After decorate(); the kit's fences and the roof's gear stream in later and are taken in then (`late`, below).
+  const night = location?.id === 'rooftop' && rooftopNightOn() ? mountRooftopNight(ctx.scene, built.root, venueBounds(spec)) : null;
+  const courtSet = location ? mountCourtPhoneSet(ctx.scene, built.root) : null;
+  // DARK ON PURPOSE (owner 2026-12-26): on a place whose sky is black by design the watchdog judges the court's floor when the whole
+  // frame reads black (core/RenderWatchdog.ts). The floor is the spec's own ground rectangle, the one the court is painted on.
+  if (location?.darkBackdrop) {
+    const b = venueBounds(spec);
+    const dark: DarkBackdrop = { floor: { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, y: b.minY } };
+    (ctx.scene.metadata ??= {}).felDarkBackdrop = dark;
+  }
   // The scanned court is mounted for the half-court rim (z −1.32). Dunk's rim is at z −11, so under dunk the scan slides −9 so
   // its north baseline meets the rim (owner's Luma reference, 2026-09-06: the hoop stands on the apron right behind the paint).
   // Per-mode slide of the mounted map along z (metres), applied once the async mount lands:
@@ -311,6 +330,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
       if (node) {
         if (flatten) { const n = flattenMapBoxes(node, flatten); console.info(`[NEXUS] map "${spec.mapKey}": flattened ${n} vertices in ${flatten.length} boxes`); }
         if (scanShiftZ) node.position.z += scanShiftZ;
+        if (sceneOneLook(ctx.scene)) hideMeltedScan(node, spec.mapKey!);   // the one look: the bowl, the stands and the glass stand without the scan's melted lumps
         return;
       }
       if (tries++ < 80) setTimeout(settle, 250);
@@ -372,10 +392,14 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   let dressing: Promise<void> | null = null;
   let dressingPaced = false;   // RUNUP-STALL-4: paceDressing() (knob on only); off, the jobs start together as before
   const pacedJobs = (): Promise<unknown> => onePerFrame(dressingJobs.map((job) => () => Promise.resolve(job())), (cb) => { ctx.scene.onBeforeRenderObservable.addOnce(cb); }, () => disposed);
+  let dressed!: () => void; const late = new Promise<void>((r) => { dressed = r; });   // scenery-seat: the dressing is in, whenever it was asked for
   const mountDressing = (): Promise<void> => (dressing ??= (dressingPaced ? pacedJobs() : Promise.all(dressingJobs.map((job) => job()))).then(() => {
     if (!propsGone) for (const job of landedJobs) job();
+    dressed();
   }));
   if (!options.deferDressing) void mountDressing();
+  if (night) void late.then(() => { if (!disposed && !ctx.scene.isDisposed) night.dim(); });
+  noteFieldVenue(ctx.scene, modeId, built.root, () => dressing, late);   // lane/field-perf: read by the phone set of the field modes only
 
   // M104: hand the shot back to the mode's follow-cam. The venue's ArcRotate
   // camera stays in the scene (its scenery is unaffected by which camera
@@ -463,6 +487,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     dispose() {
       disposed = true;
       ctx.camDirector?.invalidateBounds?.();
+      courtSet?.dispose();   // before the pieces it stands in for
       propsGone = true; props?.dispose(); props = null; structures?.dispose(); structures = null;
       built.dispose();
     },

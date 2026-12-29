@@ -28,6 +28,7 @@ import type { Mesh } from '@babylonjs/core';
 import { ATOMS, ATOM_COUNT, classify } from '../paint/bodyChart';
 import { chartForBody, restSkin } from '../paint/surfaceMap';
 import { clothFieldOf, type ClothBodyField } from '../clothes/bodyField';
+import { buildHeadSkin, type HeadSkin } from './headSkin';
 
 export type V3 = [number, number, number];
 
@@ -77,8 +78,12 @@ export interface HeadField {
   L: HeadLandmarks;
   /** the body skeleton's joint indices a hair vertex is skinned to (null when the rig has no such bone) */
   joints: { head: number; neck: number | null; spine2: number | null };
+  /** the head and neck's own skin, for the hair to follow (headSkin.ts, art.hairFollow); null without skin data. Built when first asked. */
+  skin?: () => HeadSkin | null;
   /** rest (skeleton space) → the body's own vertex space: local = (rest − offset) / scale */
   local: { scale: number; offset: V3 };
+  /** a face the player made (lane/builder-bar): the same head as it was before, and where a place on this face lay on that one. A beard's lines are drawn there. */
+  plain?: { H: HeadField; at: (p: V3) => V3 };
 }
 
 // ── the maps ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -211,6 +216,8 @@ export interface HeadInput {
   neckW: ArrayLike<number>; armW: ArrayLike<number>; handW: ArrayLike<number>; legW: ArrayLike<number>; footW: ArrayLike<number>;
   bones: string[];
   local: { scale: number; offset: V3 };
+  /** the body's four joints and weights per vertex (headSkin.ts) */
+  J?: ArrayLike<number>; W?: ArrayLike<number>;
 }
 
 const dot3 = (a: ArrayLike<number>, i: number, b: V3) => a[i] * b[0] + a[i + 1] * b[1] + a[i + 2] * b[2];
@@ -270,7 +277,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
     if (inp.faceW[v] > 0.3) {
       const k = Math.round(hy[v] / 0.0025);
       prof.set(k, Math.max(prof.get(k) ?? -Infinity, hz[v]));
-      if (hz[v] > noseZ) { noseZ = hz[v]; noseY = hy[v]; }
+      if (hz[v] > noseZ && hy[v] > eBot - oy - 0.022) { noseZ = hz[v]; noseY = hy[v]; }   // (never a strong chin)
       if (inp.faceW[v] > 0.5 && hy[v] > hairFront) { hairFront = hy[v]; foreheadZ = hz[v]; }
     }
   }
@@ -309,6 +316,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
   }
   fillMap(clear, CLEAR_NT, CLEAR_NY);
   const neck = inp.bones.indexOf('Neck'), spine2 = inp.bones.indexOf('Spine2');
+  let skin: HeadSkin | null | undefined;
   return {
     key: inp.key, c, X: left, Y: up, Z: fwd, R, Rf, clear,
     L: {
@@ -323,6 +331,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
     },
     joints: { head, neck: neck >= 0 ? neck : null, spine2: spine2 >= 0 ? spine2 : null },
     local: inp.local,
+    skin: () => (skin === undefined ? (skin = inp.J && inp.W ? buildHeadSkin(Q, ind, inp.J, inp.W, head, neck) : null) : skin),
   };
 }
 
@@ -379,7 +388,7 @@ export function headFieldOf(body: Mesh): HeadField | null {
   const field = measureHeadField({
     key, P, ind: F.ind, up: F.L.up, left: F.L.left, fwd: F.L.fwd, mid: F.L.mid,
     headW: F.headW, faceW: F.faceW, earW: reg.earW, scalpW: reg.scalpW, neckW: F.neckW, armW: F.armW, handW: F.handW, legW: F.legW, footW: F.footW,
-    bones: F.bones, local: F.local,
+    bones: F.bones, local: F.local, J: F.J, W: F.W,
   });
   fields.set(key, field);
   while (fields.size > HEAD_FIELD_CACHE_MAX) fields.delete(fields.keys().next().value as string);
@@ -387,4 +396,18 @@ export function headFieldOf(body: Mesh): HeadField | null {
 }
 
 /** Tests and probes: forget the cached fields. */
+/** A head with the front hairline of the face it was made from (lane/builder-bar): a longer nose or chin moves the landmarks, never the hair. */
+export function withLineOf(H: HeadField, from: HeadField | null): HeadField { return from ? { ...H, L: { ...H.L, hairFront: H.L.top - (from.L.top - from.L.hairFront) } } : H; }
+/** The same, knowing both bodies (one vertex order): every place on the made face can be found again on the plain one, so the lips a beard goes round are the lips he has. */
+export function withPlainOf(H: HeadField, body: Mesh, from: HeadField | null, fromBody: Mesh): HeadField {
+  const out = withLineOf(H, from), P = clothFieldOf(body)?.P, P0 = clothFieldOf(fromBody)?.P; if (!from || !P || !P0 || P.length !== P0.length || body === fromBody) return out;
+  const CELL = 0.01, key = (x: number, y: number, z: number): number => (Math.floor(x / CELL) + 64) * 65536 + (Math.floor(y / CELL) + 128) * 256 + Math.floor(z / CELL) + 64;
+  let cells: Map<number, number[]> | null = null; const Q: number[] = [], D: number[] = [], into = (h: HeadField, p: ArrayLike<number>, i: number): V3 => { const x = p[i] - h.c[0], y = p[i + 1] - h.c[1], z = p[i + 2] - h.c[2]; return [x * h.X[0] + y * h.X[1] + z * h.X[2], x * h.Y[0] + y * h.Y[1] + z * h.Y[2], x * h.Z[0] + y * h.Z[1] + z * h.Z[2]]; };
+  const build = (): Map<number, number[]> => { const m = new Map<number, number[]>(); for (let i = 0; i < P.length; i += 3) { const q = into(H, P, i); if (q[2] < -0.02 || q[1] < -0.2 || q[1] > 0.12 || Math.abs(q[0]) > 0.12) continue; const w = into(from, P0, i), k = key(q[0], q[1], q[2]), l = m.get(k); (l ?? (m.set(k, []), m.get(k)!)).push(Q.length); Q.push(...q); D.push(w[0] - q[0], w[1] - q[1], w[2] - q[2]); } return m; };
+  return { ...out, plain: { H: from, at: (p) => {
+    cells ??= build(); let n = 0, x = 0, y = 0, z = 0;
+    for (let r = 1; r <= 2 && !n; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) for (const i of cells.get(key(p[0] + a * CELL, p[1] + b * CELL, p[2] + c * CELL)) ?? []) { const d = (Q[i] - p[0]) ** 2 + (Q[i + 1] - p[1]) ** 2 + (Q[i + 2] - p[2]) ** 2, w = 1 / (d * d + 1e-10); n += w; x += w * D[i]; y += w * D[i + 1]; z += w * D[i + 2]; }
+    return n ? [p[0] + x / n, p[1] + y / n, p[2] + z / n] : p;
+  } } };
+}
 export function clearHeadFields(): void { fields.clear(); regionCache.clear(); }

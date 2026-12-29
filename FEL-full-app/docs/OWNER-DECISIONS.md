@@ -2503,3 +2503,1232 @@ The plan is **`docs/PLAN-CONSOLE-10PHASE.md`**. What was decided:
 
 Waiting on the owner (none blocks phases 1, 2 or 6): the motion-capture days, the realistic / stylised split, cars earned and never sold
 for speed, the owned-cars table, and Forza Horizon as the car benchmark. Recommendations are in the plan's last section.
+### perf-carry (lane/perf-carry, 2026-12-17)
+
+Two carried perf items (docs/FEEL-PANEL.md, "perf-carry"):
+
+- **`crowd.shareVat` ships 1.** Every crowd shares its body's animation texture, as the city already did. That saves about
+  0.68 MB of GPU texture memory on venice_hub and the city, and 0.34 MB on onevone and threevthree. Draws and meshes are
+  unchanged, and the fans still move out of step (each fan keeps its own loop offset). No budget row was moved.
+- **`kit.bakedHide` and `perf.mergeAfterFit` ship 0.** The skin-hiding is baked into the 6 kit body files and the 24 forge rivals.
+  Only new extra data was added to each file's JSON; the geometry, textures and look are byte for byte the same. With the knob on,
+  a spawn wears that mask before its first frame. In the real spawn it did not measure safe:
+  - the settled frame differs by about 100 to 150 pixels per rival;
+  - there is no measurable spawn-time gain on the phone profile;
+  - a body's late accessory fit re-runs the mask anyway, and that re-run leaves out the shoes.
+
+Waiting on the owner (a look change, so not taken by the lane):
+- Whether a re-mask should keep hiding the foot under multi-primitive shoes, such as the evo shoe. Today it stops after a body's
+  accessories fit. Fixing that, and making the tight fit independent of which mask came first, is what `kit.bakedHide` needs
+  before it can be turned on.
+
+Defaults taken by lane/perf-carry (reversible, flagged):
+- `crowd.shareVat` is on.
+- The bake pose is `idle_stand` one frame in, mode onevone.
+- LOD files are not baked (they load only with `perf.autoLod` on).
+
+### perf-carry coast add-on (lane/perf-carry, 2026-12-18)
+
+The coast_zone phone row was over its limits on finish-release (sideways about 171-185 draws / 103-105 meshes / 84 MB against
+164 / 81 / 76) because of the four townsfolk: full body files, and all four drawn in pieces in the window before each is joined into
+one mesh. Both fixes ship on, reversible, flagged (docs/FEEL-PANEL.md, "perf-carry, coast add-on"):
+- `coast.townsfolkLod` 1: phone townsfolk use their LOD2 bodies (textures 84 -> 50 MB).
+- `coast.townsfolkWaitMerge` 3: the next townsperson comes only once the last is joined, or after 3 s (sideways worst 171 / 105 ->
+  146-154 / 73 at the gate ring).
+
+The row's budget is not raised and its measured numbers are not re-written. For the owner's eye: the LOD2 townsfolk close up.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1, rw2, rw3's cap, rw4 and sharing (carried out on `lane/rewards-a`, 2026-12-21)
+
+Bundles L1, L4, L7 and L8 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-a".
+
+- **rw1, the training loop:** one "Trained today" tick a day from the daily drill, a FEL program day, a coach session or a Mirror
+  set. It pays 20 XP once a day inside the daily XP cap, and a coach session or Mirror set counts the streak day (no Lab Credits).
+  A youth's Mirror and program rows are never read. The Train line and its route wait on `TRAINING_DAYS_ENABLED` (env, off).
+- **rw2, chapter pay:** once per chapter per account, 2,000 XP + 300 season XP + 100 Lab Credits + one earned-only look, with
+  server-time plausibility. The route waits on `ADVENTURE_CHAPTER_PAY_ENABLED` (env, off).
+- **rw3, the cap only:** Lab Credits from wins stop at 150 a day. The closet of earned-only looks priced in Lab Credits is another
+  lane's.
+- **rw4:** the end card no longer shows the profile shards.
+- **Sharing:** every share link carries a verified adult's code; "Share FEL" on the end card and the profile; the friends ladder.
+  A tap pays nothing; teens and under-13s earn nothing from sharing and their links carry no code. The referral pay is unchanged.
+
+Waiting on the owner: the two env flags; the look names; whether a Pacific-day streak (`rewards.streakPtDay`) and the PRQ split
+(`rewards.prqSplit`) ship.
+
+Defaults taken by lane/rewards-a (reversible, flagged): the win cap 150; 90 seconds a checkpoint; the training kinds;
+"Friends you brought" counts sign-ups.
+
+## 2026-12-22 — the models pass: Kaelor and the retired athletes (owner, in chat: "Yes to both")
+
+- **Which Kaelor (MODELS-PASS-AUDIT §8, call 1): A, as recommended.** Kaelor's frame is every species' last, flying stage, with four
+  finishes chosen by the care line (Ember = War, Sand = Swift, Tide = Sage, Court = no line); Sand opens in Chapter 6, Tide in Chapter 7.
+  Call 2 follows: the care picks the finish, not the player. Built by lane K (phases 8–9) after lane C's phase 5.
+- **The retired athletes off the deploy (call 3): yes.** `public/models/athletes/` (41 Meshy bodies and their sidecars, 64 MB, loaded by
+  nothing) is removed from the tree; the files stay in git history. The Meshy credit keeps `docs/CAST-MESHY-2026-09-22.md` as its record.
+- **Story Chapter 2 stays off** (`story.ch2` 0) until the owner writes its names, real-life moments and title (assumption: "both" meant
+  the two yes/no calls; the Chapter 2 question had the recommended default "off").
+- Call 4 (mount the ride dragon): not asked again; not in this pass, as recommended.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1's player and goal pieces, rw3's closet, the kit, lifts (carried out on `lane/rewards-b`, 2026-12-22)
+
+Bundles L3, L5 and L6 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-b".
+
+- **rw1, player upgrades:** a training day pays 3 hoops upgrade points inside the 10 a day (never on top). On 2 or 3 seeded days a
+  week the third daily goal is "Train today" (a play goal and a win goal stay); it pays 100 season XP once, like any goal.
+- **rw3, the closet:** a Lab Credits shelf of four `[PLACEHOLDER]` looks. Never sold for coins or money; the earned-only looks
+  (chapter, friends, Training Kit, season) are never priced anywhere.
+- **The Training Kit:** earned-only looks at 1, 2, 4 and 8 training weeks.
+- **Lifts:** your own Lifted board (friends who finished week one, verified adults only; squad days; client training weeks).
+  Counts only, never paid.
+- **rw5** (a scan only raises a ceiling) is built behind `rewards.scanOnlyRaises` at 0, as the brief says, for the lane that
+  turns it on. **rw6** (a coach's public Lifted count, opt-in) is built at 0 with an `[OWNER COPY]` slot for the privacy sentence.
+
+Waiting on the owner: the privacy sentence for rw6 (`components/lift/coach-lifted-optin.tsx` COACH_LIFTED_PRIVACY_COPY); the Lab
+Credits prices (150, 200, 300, 500); the look names; world spec #12 before the card frame (`rewards.cardFrame`) ships; whether the
+mastery badges (`rewards.masteryBadges`) ship once seen.
+
+Defaults taken by lane/rewards-b (reversible, flagged): the shelf prices; 2 or 3 train days a week by a weekly seed; squad days
+counted over the squad streak's 35-day window and client weeks over 52 weeks; the card frame's steps.
+## The models pass, phases 2, 3, 4, 5 and 10: the creatures (carried out on `lane/models-c`, 2026-12-22)
+
+The plan is `docs/MODELS-PASS-AUDIT.md` (owner 2026-12-17, above). This lane built the creature phases behind four switches and shipped
+only the one that met the audit's §4 bar in full (the table, the rows and the reasons are in `docs/FEEL-PANEL.md`, "models-c"):
+
+- `art.creatureGait` **1**: every garden body's feet plant (slide 100 % → under 4 %), the sprout hops. No mesh, no gameplay number.
+- `art.creatureBodyV1` **0**, `art.foeBodiesV1` **0**, `art.growthReads` **0**: built, tested, measured inside every phone row, and
+  waiting on the owner's eye (each is one switch in the feel panel). The pictures are the lane's before / after sheets.
+
+For the owner (taste, reversible; recommendations, nothing waits on them):
+- **The road partner's size.** The garden's body on the road is about a fifth smaller at play distance than the capsule it replaces,
+  because the road wears the garden's stage scale (0.62 / 0.82 / 1.02). Recommended: keep the garden's size (one creature, one size)
+  and turn `art.creatureBodyV1` on after a look at the story, the Coast and the BR at play distance, which this lane did not shoot.
+- **The foes at play distance.** The stand-ins are drawn inside the capsules the game hits, so the brute and Stonebanner read smaller
+  and quieter than the boxes (Stonebanner was a loud red box; it is brown stone with a red banner). Recommended: on, for the motion and
+  the Stillwarden's weak points (now visible on its surface); if the read at play distance matters more, a brighter palette is a
+  colour change, not a size change.
+- **Growth that reads.** Recommended: on once the 27-tile sheet (shape × stage × line) is shot; the five tiles shot all read better.
+
+## 2026-12-22 — creatures' size, streak days, the coach's Lifted count and eight look names (owner, answered in chat)
+
+- **Creature bodies: scale up, then on.** The road partner, the brute and Stonebanner are made to read as big at play distance as the
+  capsule and boxes they replace, the phone rows are re-measured, then `art.creatureBodyV1` and `art.foeBodiesV1` go to 1.
+- **A streak day stays a rolling 24 hours** (`rewards.streakPtDay` stays 0). No payout timing changes.
+- **rw6, the coach's public Lifted count: approved,** with this sentence word for word: "Your public card will show one number: the
+  training weeks your adult clients have finished. It never shows names or who they are, clients under 18 are never counted, and you
+  can turn it off any time." `rewards.liftPublicCoach` 0 → 1. Each coach is off until they turn it on.
+- **Look names ("Dunker's climb").** Training Kit at 1, 2, 4 and 8 weeks: First Step Wristband, Lift Off Headband, Hang Time Shorts,
+  Above the Rim Jersey. Lab Credits closet: Sidewalk Headband, Chain Net Sleeve, Blacktop Shorts, Corner Court Tee. The chapter and
+  friends looks stay [PLACEHOLDER].
+
+## The models pass, phases 8 and 9: the Kaelor line and the creature loader (carried out on `lane/models-k`, 2026-12-22)
+
+The owner's call 1 (A, 2026-12-22, above) built as `docs/MODELS-PASS-AUDIT.md` §5 phases 8 and 9 describe; the rows, the pictures and
+the reasons are in `docs/FEEL-PANEL.md`, "models-k":
+
+- `art.kaelorLine` **1**: a grown partner (stage 2) grows Kaelor's frame in its own colours and with its own head; the care line picks
+  the finish (call 2). The `sanctuary` phone row stays inside 279 / 185 in every finish (worst: Court, 265 / 171 sideways). On the road
+  it shows only with lane C's `art.creatureBodyV1` (0), as one mesh inside the capsule.
+- `art.partnersV2` **0**: the creature loader and its Gate 0, proven on the ride dragon's files and a fixture; it turns on with the
+  first creature file that passes. The ride dragon stays unmounted (call 4).
+
+For the owner (taste, reversible; recommendations, nothing waits on them):
+- **The finishes at play distance.** The frame (wings, tail, horn) reads; the finishes are small at the story camera (Tide's fins and
+  Court's claws read only close up). Recommended: keep as is until the art; if they should read from the play camera, a stronger
+  colour per finish is a colour change, not a size change (the road capsule bounds the size).
+- `assumption:` Ember and Court open from the start (the card named only Sand's and Tide's chapters). Chapters 6 and 7 are not written,
+  so a Swift or Sage partner shows the bare frame for now.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1's partner and story pieces (carried out on `lane/rewards-c`, 2026-12-22)
+
+Bundle L2 of the rewards plan (R4, R5, R30); switches and proofs in docs/FEEL-PANEL.md, "rewards-c".
+
+- **Your partner trains with you:** each training day gives the partner 4 training XP and 1 bond on your next Sanctuary visit (today
+  and the 2 days before), leaning the way you trained, inside the same 7 XP and 2 bond a day as care (care tops up the rest). A
+  "trained with you" heart plays. A teen's phone-only FEL program counts on the phone, never sent.
+- **A training day charges the story:** the day's first Open Run session starts with a special charged and 60 training XP, inside
+  the Mirror's session caps. Story only.
+
+Defaults taken by lane/rewards-c (reversible, flagged): 3 days back means today and the 2 before, sharing the visit day's cap;
+strength leans to power. Nothing waits on the owner here except `TRAINING_DAYS_ENABLED`, which turns the whole training loop on.
+
+## The models pass, phases 6 and 7: the people (carried out on `lane/models-p`, 2026-12-22)
+
+Owner, 2026-12-17: "There needs to be a 10 phase pass on all the models". The plan is docs/MODELS-PASS-AUDIT.md, §5 phases 6 and 7.
+The rows and the pictures are in docs/FEEL-PANEL.md, "lane/models-p".
+
+- **F11, the kit hair floating above the head on a later spawn: fixed, `art.sharedSkinGuard` 1.** A body switched to CPU skinning
+  wrote its posed shape into the geometry it shares with the loaded file. Our own SkinningGuard stall check does that, and so does the
+  engine's shader fallback. The next spawn of that file took the posed shape as its rest shape. Pinned by `scripts/kit-respawn-tests.ts`.
+- **Chapter 2's shadow rival (finding, not changed).** The audit listed it as "the player's own look, spawned a second time". As
+  built it is not: `spawnShadow` asks for `boss.shadow` with a grey tint, and a tinted request always gets a forge roster rival
+  (`rosterUrlFor`), not the player's kit. So it never hit F11, and it does not "wear your look" as the story outline says.
+  Recommendation: give the spawn an option that keeps the player's body for that call. With the F11 guard on, a second spawn of the
+  kit is now safe. The chapter is off (`story.ch2` 0), so nothing ships either way.
+- **`perf.autoLodRows` 0 (measured, recommended to turn on once the pictures are complete).** With it on, phones would load the lighter LOD files (you LOD1, every other body LOD2) in 1v1, 3v3, Dunk Duel,
+  3-Point and Volleyball. Each row held on draws and active meshes, upright and sideways, and dropped 41 to 73 MB of texture memory.
+  `perf.autoLod` (every mode) stays 0.
+- **The Dunk is not on the list yet.** Its onlookers sometimes cast into the phone shadow map (a load-timing race that exists today,
+  seen in a run with every knob at 0). `perf.crowdPhoneCastNow` fixes it, measured on the Dunk. It ships 0 because it reaches every
+  phone mode with onlookers, and those rows were not re-measured. Once they are, it can ship 1 and the Dunk can join the list
+  (measured with it: 81 / 57 and 131 / 76, both holding).
+- **`crowd.forgeFront` stays 0.** The phone rows hold in both modes and both orientations, with the same numbers on and off: a phone never bakes the stands' fans,
+  so the forge row cannot reach it. The desktop picture, the only place it changes anything, could not be taken on this box (the desktop
+  tier on software GL does not reach a frame inside a hold). It waits for that picture and your look.
+- **`art.clothSway` stays 0** (owner, earlier: how much the cloth moves is the owner's call). **Bug found and fixed on the way.** With
+  the knob at 1, 1v1 did not load on phones and the Dunk's kit drew white: a cloned garment material could not rebuild the cloth plugin.
+  The fix is one registration line, pinned by a test. At 0 nothing changed. With the fix, the 1v1 and Dunk phone rows hold upright and sideways.
+  The sway adds no draw. It waits for your look; 3v3, Dunk Duel and 3-Point are not re-measured.
+- `assumption:` the F11 pictures were shot on the models-audit gallery rig, which has its own lighting, not inside a mode under the
+  FEL Look. The rows and the mode pictures were taken with the FEL Look at its defaults (all on).
+- **Finding:** on this lane's sweep the football phone frame is over its row with every knob at 0 (worst 240 / 283 draws and
+  84 / 117 active meshes against a 221 / 62 budget). Not changed here.
+- No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed. Nothing under
+  `public/models/` was removed.
+
+## Creatures' size on the road (carried out on `lane/creature-size`, 2026-12-23)
+
+The owner's "Scale up, then on" (2026-12-22, above). `art.creatureBodyV1` and `art.foeBodiesV1` go 0 → 1. The numbers and the phone rows
+are in FEEL-PANEL "creature-size".
+
+- **Size met.** At play distance the partner (every species and stage) and the Coast's creatures stand 98 to 108 % of the capsule's
+  height, the brute 96 % and Stonebanner 97 % of their boxes. The other foes and the Stillwarden also grew.
+- **A bug fixed first.** With the switches on, a creature vanished once the spot it was built at left the view (the story's partner, the
+  Battle Royale's summon, the Coast's creatures). They shipped 0, so no player saw it.
+- **Stopped short on width, on purpose.** The old boxes' corners stood 25 to 31 cm outside the circle the game hits. The brute and
+  Stonebanner fill that circle and no more: about three quarters of the boxes' width.
+- **For the owner's eye:** Stonebanner's brighter stone and red, and the heavies' slower, flatter stride.
+- Looks only: no hitbox, reach, speed, health, damage, timing or camera moved. `art.growthReads` stays 0.
+
+## 2026-12-23: Kaelor's look (the coordinator's note, written by lane/models-q)
+
+- Kaelor's look (`art.kaelorLine` 1): PR #862 was merged at 04:17 UTC from the owner's GitHub account while it was on hold for the
+  owner's look. No lane and no coordinator call did it, so it is taken as the owner's yes; the owner was told, and can switch it back off.
+
+## The models pass, what was left of phase 6, and the shadow rival (carried out on `lane/models-q`, 2026-12-23)
+
+The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
+
+- `perf.autoLodRows` **stays 0.** The phone rows hold, but on the same frozen frame the lighter body files can be told apart at play distance
+  and the face close up is further from desktop than today's phone file. It wants a new LOD build, not a switch.
+- `perf.crowdPhoneCastNow` **0 → 1** in the 14 modes measured, upright and sideways. The fight modes and the Coast's towns are not listed.
+- **Chapter 2's shadow rival wears the player's own look**, drained to grey. `story.ch2` stays 0 and no story text changed.
+  `assumption:` the grey is drawn at 0.8 brightness.
+- **For the owner:** Skateboarding and the Dunk were over their phone limits sideways, with the knob off too (read before lane/play-fixes,
+  which works on Skateboarding's row, was merged in); and the guest player's hair
+  leaves a bald patch at the back of the head today, on phones and desktop.
+- No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.
+
+## One look for every mode (2026-12-24, built on `lane/one-look`)
+
+- The owner, 2026-12-24: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the
+  overall quality."
+- **The plan.** One standard every mode must meet: light and shadow with a direction, a sky that belongs to the place, no large surface in one
+  flat colour, a crowd of different people, one colour family a frame. Shared engine code holds it, not a mode at a time. It is built, then
+  proven on tennis, football and golf, in docs/ONE-LOOK.md. One knob: `look.oneLook`.
+- **The rollout is approved.** The owner, 2026-12-24: "I say yes", after the coordinator wrote that the look "only goes to the other modes if
+  you say yes". `assumption:` the yes is about this look rollout. It does not cover the new player body (`art.heroOne`), which still waits for
+  the owner's look at the pictures.
+- **How it goes out.** A mode has the look on only once its pictures are clearly better on a phone upright, a phone sideways and a desktop, on
+  the same frozen frame, with every phone budget row held and the ball and players at least as easy to see. A mode that misses any of these
+  stays off the list, with the reason in docs/ONE-LOOK.md. The first four modes with the FEL Look (Dunk, Dunk Duel, Skateboarding, Karate Versus) do
+  not change. The other modes follow in batches after the first three.
+- **On now:** tennis, football and golf passed that bar, so `look.oneLook` ships at 1 for these three. 0 puts them back. One exception, not
+  caused by the look: football and golf are over their phone particle row with the look off too, and that cut already waits for the owner.
+- **Boards carry our own names only.** The rule "no ads inside the app, in-house promos only" also covers the boards round a court. Tennis,
+  Tie Break and the volleyball gym named made-up sponsors, and some may be real companies. They read FEL, FEL Sports, Final Evolution Lab,
+  Nexus and our own modes now, with the look on or off.
+- `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).
+
+### The players' light, one wall tag and the HOOPBUS name (owner, 2026-12-24, built on `lane/one-look-b`)
+
+The coordinator asked these three together in one message. The owner replied: "Yes I have permission". The coordinator read that as yes to all
+three and told the owner so.
+
+1. **More soft light on the players.** `look.bodyFormLight` **0.3 → 0.6**, in every mode that passes a same-moment check of the two. The owner was
+   told that it softens the dark side, and that the other modes are checked first. The **Physics Arena keeps 0.3**: it is frozen. This is instead
+   of a separate light from the camera's side, which was built, measured and taken out again.
+2. **The graffiti tag Z-BOYS reads FEL CREW** (`visual/PlacePack.ts`). This is the one approved change to Skateboarding's walls.
+3. **HOOPBUS stays.** The owner says they have permission to use the name.
+
+What was built: 0.6 passed in all twelve modes compared, so none needed a value of its own but the Arena. The shared look is on in **1v1, 3v3 and 3-Point**
+(batch 1 of the owner's "I say yes"), with the pink sunset kept. Two things found on the way reach further and wait for the owner's eye: the added
+jerseys had been lit inside out since 2026-11-18 (fixed), and a guest's default jersey in football, the Dunk Duel and the Carnival was grey on grey once
+lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:` the coordinator asked for those colours; the owner has not seen them.
+
+### Batch 2 of the shared look (built on `lane/one-look-c`, 2026-12-24)
+
+Under the owner's "I say yes" the look is now also on in **Tie Break, Home Run Derby, Baseball, Penalty and Sprint**. Picture only: no ball, body, camera,
+clock or wall moved. `assumption:` in the two ballpark modes the scanned park's own field is put under the floor, so the diamond the mode paints shows;
+the park the owner picked keeps its stands. `assumption:` Penalty no longer draws the old small stadium scan inside the real bowl.
+
+## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
+
+- **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator
+  recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
+  and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
+- **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
+- **Approved as the new standard, with a higher bar (owner, 2026-12-24, after seeing the side-by-side sheet):** "Use the new models." and
+  then "The ones that beat Avaturn and jump force and 2k." He had set the same bar on 2026-12-21: "My character models need to beat 2k and
+  jump force." So hero-one is the approach, not the finished quality: `lane/cast-one` raises him and one woman to that bar before anyone
+  builds a cast (`docs/CAST-ONE.md`). Those names are quality bars only: nothing of theirs is copied, and no game text or code names them.
+  The rollout (the player's body, then the 24 rivals) waits for the owner's look at those two; both stay behind knobs at 0.
+- `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
+- The switch is `art.heroOne`, and it ships 0.
+
+## How well the players move (carried out on `lane/motion-bar`, 2026-12-24)
+
+- **2026-12-24, owner:** after asking for characters that beat the best on the market: "Make sure the quality of movement is good and
+  beats those standards as well." Other products are a quality bar only: never named in the app or the code, nothing of theirs copied.
+- The numbers of the bar are the owner's plan (`docs/PLAN-CONSOLE-10PHASE.md`, phase 4): 2 or fewer hard pops a minute in every court
+  mode, planted feet sliding 3 cm a frame or less at p90, a press showing motion within 100 ms on a phone.
+- **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
+  So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
+- The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
+  other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
+  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+- **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
+  and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
+- **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
+  move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
+- `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.
+- **2026-12-25, owner:** "Compare it to footage of me." His public page refuses us without a sign-in, and nobody goes round that or looks for him
+  elsewhere. Done instead: his own raw takes beside the game's dunks, measured, and a local tool that is ready for a video he hands us:
+  `docs/DUNK-COMPARE.md`. Pictures of him stay on the machine: never committed, never sent anywhere.
+- **2026-12-25, owner:** he sent a real dunk of his, a between-the-legs, from two angles ("Here's some old footage"). It was solved from both videos and replaces the
+  drawn one, behind `anim.captureMovesOn`; its stride, arms, long arm at the ring and landing now serve every contest dunk. Only joint turns are in the project
+  (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
+- **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
+  quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.
+
+## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
+
+- **2026-12-24, owner**, after seeing the finished 1v1 player beside today's: **"Use the new models"**, then that the ones to use are those that
+  clear a higher bar than the first one does. Those bodies are being built on `lane/cast-one`.
+- He had been told the finished player could not wear Closet items yet, so the order is opponents first, then "make this work with the Closet and
+  switch players over". This lane is that second half: `art.heroOne` takes a value 2, which still ships at 0.
+- **The rule:** the finished body only where every part of the player's look shows on it. Nothing a player made, bought or earned goes missing;
+  anyone it cannot show in full keeps today's body. The list is `docs/HERO-CLOSET.md`.
+- **Not switched on.** It waits for the better bodies and the owner's look at them.
+- `assumption:` the three free starter items are what an account is born in, so the modelled kit may stand for them, in the player's colours.
+- `assumption:` long and tied hair, buns, puffs and wraps keep today's body until there is a finished woman.
+- **2026-12-24, owner:** "Are the new characters/models in all modes and the ones in the builder? Same model on your profile- PRQ page and the same
+  model demoing workouts?" and "Models that beat the competition". The coordinator reads it as the goal: **one character, the same one, everywhere a
+  player sees themself.** `art.heroOne` 2 now means every place that has been checked with the finished body (today: 1v1, the profile, the Closet, the Creator and the workouts), 3 adds the places still being
+  checked; both ship off. Every door asks one rule (`lib/babylon/core/playerBody.ts`), and a test fails if one stops asking.
+- The order: the screens (the profile, the Closet, the Creator, the workouts), then the hoops modes, each inside today's phone rows. The owner's own
+  account keeps his scan body everywhere.
+- `assumption:` a colour nobody picked stays the one the kit was made in, so changing the skin or the hair never changes the clothes.
+
+## The muscle view (carried out on `lane/muscle-view`, 2026-12-24)
+
+- **2026-12-24, owner,** after asking whether the same new model demos the workouts: "Models that beat the competition", then "And beating
+  muscle in motion".
+- `assumption:` read as the exercise anatomy app the owner named as a benchmark on 2026-10-20 and 2026-10-25. It is a quality bar only: its
+  name never appears in app text or code, and nothing of it is opened, copied, traced or measured.
+- **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
+  the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
+- **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## The owner's own dunks, and what they are called (carried out on `lane/motion-dunks`, 2026-12-25)
+
+- **2026-12-25, owner,** naming the dunks in three clips of himself: "1 and 2 are 360 scoops, one off lob , 2 off dribble. 6 ish an Air up there
+  AUT 360". So:
+  - a **360 scoop off a lob** and a **360 scoop off the dribble** are the same dunk with two ways in, and it is not a windmill: the ball goes out
+    wide and low on one open hand and comes up over the top;
+  - the two-handed 360 with the ball swung low is the **AUT 360**. The game had no such dunk.
+- The AUT 360 pays homage to a late dunker. **2026-12-25, owner,** asked whether that dunker's name may be shown: "No, if his family wants him to have a
+  creator card later yes, for now, no." The label on screen is "AUT 360", the credit stays FLIGHT NIGHT, and no real name goes on screen. A creator
+  card is for later, and only if the family wants it.
+- `assumption:` the one-foot catches off a lob, the 360 between the legs and the plain between the legs in the same clips are named by us, not by him.
+- **Waiting for the owner:** a button, a score and a place in a signature chain for the AUT 360. It has none of them yet.
+
+## owner 2026-12-25: indie game makers market their games here, as creators, and may pay for ad time (planned on `lane/indie-stage-plan`)
+
+- **2026-12-25, owner:** "Needs to be the place indie game developers market their game as well."
+- **2026-12-25, owner:** "It'd fall under being a creator- they'd have a controller logo. If they have a creator card then yes they can advertise and
+  pay for a subscription and ad time at the designated areas."
+- **What it settles:** an indie game maker is a kind of creator. Their Creator Card carries a controller logo. Only a card holder may advertise. They
+  may pay for a subscription and for ad time, in designated places only.
+- **What it amends:** "No ads ever inside the app" (2026-10-20) and "Ads: in-house promos only" (2026-12-07) now have one exception: creators' ads in
+  designated places. The brand line of 2026-12-17 still says "no ads"; its new words are the owner's to choose.
+- **What still holds:** no ads in a match, and the boards round a court keep our own names only (2026-12-24). No ad networks, no tracking, no outside
+  trackers. Health data is never used for ads. The movement screen keeps its line, "no ads and no outside trackers". Public listing needs a person's
+  approval (2026-10-20). Real-money competition stays off.
+- `assumption:` ads are shown to verified adults only; everyone else sees our own posters. Every ad is marked "Ad" and opens a page inside FEL.
+- `assumption:` money buys time in a marked place, never rank, launch week, review or numbers. The page and the launch week stay free.
+- `assumption:` first places: the Stage page, the city's Arcade of Made Games and two of its four billboards. The subscription is the switched-off
+  Studio Creator plan.
+- **Nothing is built, priced or on sale.** The plan, with every line that still promises "no ads", is `docs/INDIE-STAGE-PLAN.md`.
+- **Waiting for the owner:** the five calls in the plan's §9, the new brand line, prices, a lawyer's read of the ad, refund and privacy words, the new
+  tables, and payments going live.
+
+## The finished players, everywhere (carried out on `lane/swap-in`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's swap the good models in instead too", then **"All new bodies everywhere, no more weak models"**. The finished pair, the
+  man and the woman, goes on by default. A place that fails its check is fixed, not left on the old body.
+- What that makes the plan: the player's own body first (this lane: the hoops modes, then the hubs, Adventure and the lessons), the opponents and
+  teammates as they are built (`lane/cast-one`), what a player can wear and choose (`lane/builder-bar`), then the sports with a uniform of their own,
+  then the townsfolk, the onlookers and the stands.
+- `art.heroOne` set back to 0 restores the old bodies everywhere, at once.
+- **2026-12-25, owner: "Yes"** to rebuilding the character of his own account from his own scan. The old one is kept, he is shown the new one before
+  anything changes, and it is wired in only after he says so. Until then his account keeps the body it has.
+- **2026-12-25, owner: "Yes"** to the new bodies in the Physics Arena, **bodies only**: how it moves, plays, times, films and lights, and its courts, stay
+  exactly as they are. It goes last, and only with the same replay played on the old and the new body coming out the same.
+- `assumption:` a woman whose saved hair style is the one every account starts with ("Fade") never picked one, so she keeps the braids she was made with.
+
+## owner 2026-12-25: their own character, the between-the-legs, and a second shoe
+
+The coordinator asked three questions in one message. **2026-12-25, owner:** "Yes to the above questions".
+
+- **"Is the new character you?"** Yes. The owner's own character, rebuilt from the scan already in the game, replaces that scan for the owner's account
+  only. No other player, opponent, preset or builder face may use it. The old files stay.
+  `assumption:` the owner named no change to hair, kit or height, so they stay as offered: locs like the scan, navy, purple and gold with number 1,
+  about 1.80 m. The skin tone of the pictures they saw was too dark and is corrected to the scan's.
+- **"Does the between-the-legs dunk move like you now?"** Yes. It may be switched on in the Dunk Contest, and the other dunks from the owner's clips
+  may be built: the two 360 scoops (off a lob, off the dribble), then the AUT 360, then the rest. Each is shown to the owner before it goes on.
+- **"Should the 800-coin Low-Tops get their own shoe?"** Yes. A second shoe is modelled for the finished bodies. The price does not change.
+
+**Then, the same day, owner: "Yes"** to the two older questions, asked again together:
+
+- **"Should the slam glow and the hidden rim match the rim you see?"** Yes. In the Dunk Contest the slam glow and the iron a lob can clank off go from
+  0.45 m to the seen ring's 0.30 m. A tuned number, changed on the owner's word: lobs clank a little less often.
+- **The five calls in `docs/INDIE-STAGE-PLAN.md` §9, all as recommended:** ads only in the indie section, the city's arcade and two of its four
+  billboards; one creator subscription, with ad time sold separately to anyone with a creator card; four free ad weeks, then one flat weekly price the
+  owner sets; signed-out visitors may play approved games; the next game types are a beat game, an obstacle run and a race track.
+- **Order, as told to the owner:** built after the new characters are in and the public launch is out.
+- **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
+  payments going live.
+
+## owner 2026-12-25 (the launch card): Chapter 2 on, and Kaelor's wings
+
+Two answers on the owner's launch card, which only the owner can write to. The coordinator read them about six hours late.
+
+- **"Story Chapter 2: on now, or after your words?" → "Switch it on now".** `story.ch2` 0 → 1 (`lane/story-ch2-on`). It replaces the
+  assumption of 2026-12-22 that the chapter stays off until it is written. The names, the title and the real-life lines stay the owner's to
+  write: until then players see plain names (Mentor, Shadow, Friend, Downpour) and a pause for an open line.
+- **"Kaelor's frame on grown partners" → "Rebuild the wings as real wing shapes, then show me".** The rebuild was already in since 2026-12-23
+  (PR #862, `art.kaelorLine` 1), and the card still showed the old question. The before and after pictures went to the owner the same day.
+
+## owner 2026-12-26: the between-the-legs goes on
+
+Asked, after two new films (today's beside the rebuilt one; called in the last strides beside called in the air): "Want me to turn on your
+between-the-legs in the Dunk Contest once the second round of dunk tests and the phone speed check pass?" **2026-12-26, owner: "Yes".**
+
+- `anim.wholeDunkOn` goes 0 → 1 once both checks pass: no other dunk worse with it on, and the phone no slower than before.
+- What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
+  kick-up.
+- Both checks passed the same day (second seed: no other dunk worse; phone: level).
+
+## owner 2026-12-26: the turn under the rim stays
+
+Shown a 1v1 film, today beside a fix that keeps the dunker facing the backboard: "It looks good with the turn", then "I liked the today side
+better". So `hoops.dunkNoTurn` stays 0: after a dunk in the 1v1 and 3v3 the player swings round under the net and lands facing the court. Do
+not "fix" it again.
+
+- The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
+  turn before it goes on.
+
+## The two sessions of 2026-12-24 to 26, joined (coordinator, 2026-12-26)
+
+**2026-12-26, owner: "Yes"** to bringing the rest of `claude/bold-mayer-in5glq` into the version after next, piece by piece, with pictures of the
+courts first. The sections below are that branch's record, as written there. Where one says "on this branch" it means that one. Chapter 2's words
+came first, on their own (`lane/ch2-words`).
+
+## The four-area interview (branch `claude/bold-mayer-in5glq`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make the basketball simulation gameplay beat 2k", "Combat beat sparking zero", "Open world beat GTA", "Story beat
+  Kingdom hearts", then "Interview me for answers so we can build". The named games are quality bars only: nothing of them (names, characters,
+  moves, art, worlds, plot) is copied. The answers below are the owner's picks from that interview.
+- **Build order: basketball first**, then the other three areas.
+- **3v3 defenders recover (`hoops.aiRecover3v3On`): keep it on** for PRO and ELITE. Measured headless only; the owner has not felt it on a phone.
+- **Combat — build all four, in this order:** the chase dash (Showdown and Duel), the strike clash (with a no-mash option), the energy blast and
+  beam (Showdown first), a rival who strings moves and can launch the player. The last one may need the rival's tuned power re-balanced: flag
+  the numbers.
+- **Open world (the city) — build all four:** the mini-map and waypoints, street activities (no XP or coins unless the owner says so), the camera
+  kept out of buildings and wall-running on them, people who notice the player (walking pedestrians on desktop and TV only).
+- **Story, Chapter 2:** the title is **Play Through It**. The shadow rival is **Greyside**. All four real-life slots (the court, what pulled the
+  player away, the mentor, the friend) **stay fictional**.
+  - **Still open, the owner's:** the names of the mentor and the friend (the game refuses names the owner did not pick), the names of the Downpour
+    and the storm foes, the approval of Chapter 2's words, and the yes to turn `story.ch2` on. Chapter 2 stays off until then.
+- **Story, Chapter 1 — build all four, no new words:** the partner's evolution as a moment, cutscene staging on the approved lines, the
+  Stillwarden's fight telling his story, and the Chapter 1 choice mattering with bond tiers teaching Give and Go and Alley-Oop (the unlock
+  points are new tuning: flag them).
+
+### The remaining story answers (same interview, 2026-12-25)
+
+- **The mentor is The Timekeeper. The friend is Dez.**
+- **The storm names are approved as they stand:** the Downpour, Drizzle, Gust, Storm Skitter.
+- **The board of people you helped is The Lifted.**
+- **Chapter 2's three open lines, the owner's picks:**
+  - The court (the owner's own words, typed): "First Dunk, one side is 2 inches lower than regulation, only those who tried to dunk on it
+    would know." `assumption:` it is spoken as "My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones
+    who tried to dunk on it would know." — the wording waits for the owner's yes on the script page.
+  - The Timekeeper: "I've seen this storm before. It doesn't stop. You learn to play in it."
+  - Dez: "Me? I've never even made one."
+- **Not approved yet:** Chapter 2's words as a whole, and turning `story.ch2` on. The owner asked to see the whole script first. Nothing in
+  the chapter's files has been changed; it stays off.
+
+### Chapter 2 approved and turned on (same interview, 2026-12-25; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **2026-12-25, owner:** "I approve this story." Written after reading the whole Chapter 2 script, as shown. This closes the two points the
+  section above lists as "Not approved yet".
+- **The words are placed, exactly as shown.** `lib/adventure/story/chapters/02-stormside.json` is `placeholder: false` and cites
+  `owner 2026-12-25 (interview)` (names.ts `OWNER_CARD_2026_12_25`); `ch2-index.json` carries the title, the cast (The Timekeeper, Greyside,
+  Dez) and the "to be continued" line. The court line is the spoken wording the script page showed ("My first dunk was on this rim. One side
+  sits two inches lower than regulation. Only the ones who tried to dunk on it would know."), so the `assumption:` above is settled.
+  `story/data.test.ts` pins every line, objective, choice and the end card word for word.
+- **The names are in the owner-name set** (names.ts `CH2_NAMES`): Chapter 2 — Play Through It, Greyside, The Timekeeper, Dez, The Downpour,
+  Drizzle, Gust, Storm Skitter, and The Lifted (recorded only: nothing is built for it yet).
+- **`story.ch2` 0 → 1 on this branch.** `assumption:` "I approve this story" answered a question that asked for both the approval and the
+  switch; it is one knob and reversible (0 puts the story back to Chapter 1 only).
+- **Left as approved, flagged:** Dez says "Me? I've never even made one." in beat 17, after making a basket in beat 16. The owner saw the
+  script in that order.
+- **Not asked about, so still marked:** the rim anchor's name (`[PLACEHOLDER] Rim`), and the three callers' labels
+  (`[REAL-LIFE SLOT: …]`, which a player reads as "…": the slots stay fictional and no line was written for them).
+- **Fixed with it:** finishing Chapter 1 now goes on to Chapter 2 in the same session (dismissing the end card starts it); before, Chapter 2
+  began only after a reload. The end card's button still reads "Keep exploring": its wording when a next chapter follows is the owner's.
+- **For the owner to know:** the chapter-pay rule of 2026-12-17 (once per chapter per account: 2,000 XP, 300 season XP, 100 Lab Credits, one
+  cosmetic) lists Chapter 2 already, so wherever that pay is switched on, finishing Chapter 2 pays it. Chapter 2's own beats pay nothing.
+  Nothing about pay was changed here.
+- **Not seen on a screen.** Checked by tests and the headless playthrough only (Chapter 1 then Chapter 2 in one session, start to end).
+
+## Creator stories and the monster maker (interview, 2026-12-25; nothing built yet)
+
+- **2026-12-25, owner:** "On the creator cards- I want people to be able to create their own story mode- like DLC experience tied into/connected
+  to the creator cards … I want there to be many story mode experiences too. Also like sparking zeros story mode how they have different
+  timelines." and "Let people be able to draw and create monsters too." The named games are quality bars only; every pack is original.
+- **Who publishes a story pack:** verified adults. Teens build, but their packs stay private.
+- **Before a pack is public:** an automatic word and name filter, then the owner's approval of each pack.
+- **Money:** free first; the price slot is built but off. Paid packs wait for the owner to switch payments on.
+- **Timelines:** creators may branch the main story too (labelled not canon, through the same review), as well as their own packs.
+- **Monster maker — the look:** the drawing becomes a 3D model, made by **an in-house builder that is free and part of our own ecosystem**
+  (the owner's words: "3rd choice but have a in house builder that's free do it. Make it part of our ecosystem."). Not an outside paid
+  service. `assumption:` drawings do not leave our own systems. How the in-house builder is made is not decided; a new dependency or a model
+  run on the owner's machines still needs the owner's yes.
+- **Monster maker — what a creator sets:** stats within a point budget; an element and attacks from the moves that exist; a name and a
+  description (through the filter and approval); a boss version.
+- **Where drawn monsters appear:** the creator's own story packs; a gallery on their Creator Card; as a partner creature; a shared library
+  other creators can use, with credit.
+- **Teens:** draw and play privately (themselves and invited friends); nothing of theirs is public.
+
+### Four follow-up answers (same interview, 2026-12-25)
+
+- **Chapter 2's callers:** "Homework, a shift, your little brother". Placed as "Homework" (the first caller), "Your little brother needs
+  picking up" and "A shift at the store". `assumption:` the wording of the second and third is the one shown to the owner on the question.
+- **The end card's button** reads **"Next chapter"** when a next chapter exists; "Keep exploring" stays for the last one.
+- **Defenders' feet: on in 1v1 only.** `hoops.defFeet1v1On` 1 turns the stepping clips and the travel route on while a 1v1 runs; the two
+  global knobs stay 0, so 3v3 is as before. Measured in 1v1 play (browser rig, 5 seeds): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91
+  cm a frame (p50 / p90). The owner has not seen it; the retreat-run clips were authored blind.
+- **Chapter 2's reward** is the **Stormside Headband**. (Chapter 1's wristband was not asked about and keeps its placeholder name.)
+
+## Basketball courts and 5-on-5 (interview, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make our basketball environments beat 2k, 1v1, 3v3 and 5 on 5 basketball like Rec beat 2k." The named game is a
+  quality bar only; nothing of it is copied.
+- **Courts — build all four, in this order:** each court lit by its own hour (Night Rooftop at night); each court with its own sound bed;
+  the moving net everywhere (phones, 3-Point, Dunk) if it measures inside the phone rows; real-sky reflections and weather moods, only if
+  they measure inside the texture budget.
+- **The indoor gym: yes, build it** as a sixth court and the home of 5-on-5. Code-built hardwood gym. It ships switched off until the owner
+  has looked at it. (This is the owner's call on "the indoor arena" recorded 2026-12-02.)
+- **5-on-5: online first.** Ten humans is the goal, not an offline mode with online later.
+  - Not the owner's to wait on, so built first: the full court (two rims), the full-court rules, a team-size-neutral game core, ten seats.
+  - **Waiting on the owner (irreversible / deploy):** the game server (netd) redeploy with the room cap raised from 6 to 10. Until then
+    5-on-5 can only run with fewer humans and AI in the other seats.
+- **Who is matched with strangers:** verified adults only. Teens play invited friends, with AI in the other seats (the existing rule).
+- **Not decided:** the place's name; game length, fouls and free throws; positions; rewards and ranking; whether to pay for a server that
+  runs the game itself (today one player's page runs it, which can be cheated); what phones get if ten bodies do not fit their budget.
+
+## Online, the game server, 5-on-5 rules, and two names (decision card, 2026-12-25)
+
+- **The netd redeploy: prepare it; the owner triggers it.** Agents write and test the server changes and a one-page checklist: the cap of
+  10 for 5-on-5, input sent to the host only, per-room socket lists, an explicit connection limit, size and rate limits, signed seats.
+  Nothing goes live until the owner runs the deploy.
+- **A server that runs the game itself: yes, and straight for basketball** (not battle royale first). It runs on the owner's Google Cloud,
+  sized from a load test, with a monthly cost estimate brought to the owner **before anything is switched on**.
+- **Dependencies: ask each time.** The standing rule holds, for the game server too.
+- **The city: friends only, with a bigger party** than six once the server is redeployed. Strangers are never shown.
+- **5-on-5:**
+  - **Four 5-minute quarters.**
+  - **Fouls with free throws and a bonus:** shooting fouls go to the line; from the fifth team foul in a quarter every foul does; six fouls
+    and the player fouls out, replaced by AI.
+  - **Positions: your build decides** (height and ratings set it; no picker).
+  - **Rewards: XP and a win-loss record only** until the game server exists. No rank, no Lab Credits, no stakes.
+  - **The place is called Evolution Rec.** The indoor gym is its home.
+- **The monster maker's 3D builder is code-built** from the drawing (outline inflated to a body, painted with the drawing, fitted to an
+  existing monster skeleton). No AI model; it runs on the player's device and the drawing does not leave it.
+- **Chapter 1's reward is the Stonerise Wristband.**
+
+## Courts on, Nexus and the Hub, and the Hub builder (2026-12-25)
+
+- **"Tune both on."** Each court's own light and own sound ship ON, tuned by measurement (nobody has seen or heard them yet).
+- **"Connect Nexus and the Hub."** A Hub agent answers with a "Nexus request"; the Studio's "Paste from Hub" reviews it and applies it as
+  one undo step. An agent can never publish. This lifts the "no Nexus/Cell orchestration code in this repo" firewall for this intake,
+  inside `/studio` and `lib/nexus-studio` only. See `docs/NEXUS-HUB.md`.
+- **"I should be able to chat normal language and get changes like I do with you."** A **builder agent on the owner's Mac Mini**, in the Hub:
+  - It works in its own copy of the game, runs the full gate, pushes only its own `hub/...` branch and opens a pull request against
+    `lane/finish-release` that **the owner merges**.
+  - **Only the owner's own typed messages** can start or steer a build.
+  - It may change, without asking first: look and screens; gameplay and feel numbers (flagged from → to); Nexus Studio and content tools
+    (never published); online and server code (never a deploy). Everything on the stop-and-ask list still stops and asks.
+  - Up to about an hour per job, one at a time. Its own "Builder" chat with a thread per change, plus @mention from any room.
+  - It reuses the Mini's existing GitHub sign-in; no key is added anywhere. Cyber reviews it before it is switched on.
+
+## Four open calls answered (decision card, 2026-12-26)
+
+- **The Hub's Nexus skill and Builder go to Cyber as one pull request** (`fel-agent-hub#27`). The Builder uses **the Mac Mini's existing
+  Claude sign-in**.
+- **The black-screen check learns about dark courts.** A court may declare itself dark on purpose; the check then judges the lit court
+  floor. A truly black screen is still caught. Only Orbit declares it.
+- **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
+  blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
+  "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.
+
+## The clothes and the Closet (decision card, 2026-12-26; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **The bar: beat the best-looking modern games.** High-fantasy RPG outfits, anime arena-fighter outfits and the top basketball sim's
+  apparel are the **quality bar only**. Every outfit is an original FEL design; never reproduce another game's outfit, character, logo or
+  name.
+- **Outfits are whole outfits, with colour and trim choices**: one finished, tailored set per outfit, not freely mixed pieces. **This
+  approves the rollout of the 2026-12-24 note** "Whole outfits swap, instead of mixing any shirt with any shorts."
+- **The first style families, all four:** pro athletic; high-fantasy adventurer; anime fighter; streetwear.
+- **Where the art comes from: both.** The scripted tailoring pipeline already in the repo (hero-one's pattern-and-drape scripts,
+  `scripts/avatar/hero-one/`) and the owner's 3D art agent supplying bases that are finished here.
+- **Cloth motion: the question was skipped, so the 2026-11-13 rule stands:** "a sway in the renderer, no rig change". No cloth bones on
+  the 22-bone spec. Swinging pieces on their own small chains (as `lib/babylon/creator/parts/swing.ts` does) are inside the rule.
+- `assumption:` existing item ids, owned looks and the Lab Credits rule ("Never sold for coins or money") are untouched by any of this;
+  an outfit is put on by writing the fields a character already saves.
+- What was built, what it measures and what still needs art: `docs/OUTFITS.md`.
+
+## Quality: closed rooms, one Store, Play, and honest grades (decision card, 2026-12-26)
+
+Asked from `docs/QUALITY-PLAN.md` section 9. The owner's standing line for this work: **quality is the priority; the app must look
+designed, not vibe-coded.**
+
+- **Rooms that are not open come off the menus.** They stay reachable by direct link, nothing is deleted, and each returns to the
+  menus the day it opens. (Plan call 1.)
+- **One Store with tabs instead of six shops.** The top bar shows **Lab Credits only, named, and only when the player holds some.**
+  Layout only: nothing about what anything costs or how anything is bought changes. (Plan calls 2 and 4.)
+- **Play leads with one main button and four choices that follow the player** (most recent / most played), with defaults for a new
+  player. "All modes" is cut to at most four phone screens. (Plan call 6.)
+  - `assumption:` the new-player defaults are **The Dunk, Ones (1v1), Story, Lanternside**, the audit's recommendation. The owner chose
+    "let it follow the player" and did not name the defaults.
+- **Grades stay honest from the first run: "An F is an F."** First-run grades are **not** softened. This declines the grade part of
+  plan item Q11 (call 5); the rest of the copy sweep stands.
+- **Not answered yet** (still the owner's): call 3 (three things called "Arena"), call 7 (one start-button colour), and calls 8 to 13.
+
+## Four more calls answered: 5-on-5 threes and overtime, the alarm on phones, sentences (decision card, 2026-12-26)
+
+- **5-on-5: an open three by a pro-level AI goes in about 40%** (rookie lower, elite a little higher). A first value for the owner to
+  feel. Built as 5-on-5's own model on top of the shared shot model, which is not edited: PRO 40% (feel knob `hoops.fiveThreeProPct`);
+  `assumption:` ROOKIE 30%, ELITE 45%. Twos, 1v1 and 3v3 are untouched.
+- **5-on-5 overtime is 2 minutes 30 seconds.** (It was the assumed value; it is now the owner's.)
+- **The black-screen alarm ignores the empty border of its sample**, so it means the same on a phone as on desktop. The threshold, the
+  strikes, the rescue and the messages are unchanged.
+  Measured when built: the border was counted on desktops too, not only on phones. The old "8" was about 17 of 255 on a phone,
+  12.8 on a 1440×900 desktop, 14.2 on a 16:9 one, and 8 only on a square window. So every screen's reading goes up (phone × 2.13,
+  1440×900 × 1.6, 16:9 × 1.78) and the alarm is less jumpy on all of them, not on phones alone. A truly black screen reads 0 and is
+  still caught everywhere.
+  *Merged (2026-12-26):* this was first held back because the card had not said desktop is affected too (readings rise about ×1.6
+  at 1440×900). The owner saw the desktop numbers and chose **"Merge as built"**.
+- **Public pages hide only the sentence that still has a blank**, not the whole paragraph. A paragraph with no finished sentence is still
+  not drawn; wholly unfinished sections (bio, highlights, past partners, packages) stay hidden; an admin still sees everything. This
+  refines "Unfinished public sections are hidden" in the section above.
+
+
+## Decision card answers (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **The black-screen alarm fix: "Merge as built".** Asked: the fix also makes the alarm less sensitive on desktop (readings rise about
+  ×1.6 at 1440×900), not only on phones; a truly black screen is still caught. The change is in: the alarm reads the frame's own
+  pixels, not the empty border of its square sample. Threshold, strikes, rescue and messages are unchanged.
+- **Four menu entries kept only by old tests: "Yes, take all four off".** The Books door (Profile row), the Ladder door (Play row), the
+  Squads card and the Fuel card (Train) follow the closed-rooms list like every other closed room. Each page still opens by its
+  address, nothing is deleted, and each returns to its place the day its room opens (one line in `lib/nav/rooms.ts`). The pin fields
+  that kept them are removed.
+- **Two sentences that read oddly alone: "Hide until you rewrite".** On `/press`, "The books behind it are below." and on `/team`,
+  "The people building Final Evolution Lab." (it repeated the line above it) are not drawn for the public until the owner rewrites
+  them. The admin view, the data and the words are unchanged; `/press` shows no "About" heading over nothing. They are held by name
+  in `lib/creator/publicSections.ts` (`OWNER_HELD_SENTENCES`); rewriting a sentence, or deleting its line there, releases it.
+- **The first four outfits are named by the owner** (no longer placeholders): pro athletic **"Tip-Off Set"**, high-fantasy adventurer
+  **"Wayfarer Coat"**, anime fighter **"First Form"**, streetwear **"After Hours"**. The starter kit and hero-one's set keep their
+  working names and their `[PLACEHOLDER]` marks.
+- **The Store's eight tab names: "Approve as listed".** Coins, Shards, Cards, Card shop, Books, Marketplace, Pro, Wallet. The
+  "needs approval" marker in `lib/nav/store.ts` is removed. What a player sees today is unchanged by this: four tabs (Coins, Shards,
+  Cards, Wallet), because the Card shop, Books, Marketplace and Pro rooms are closed; a closed shop's tab shows only on its own
+  page when reached by link, and each returns the day its room opens.
+- **Three places called "Arena": "Practice Duels and Versus".** The **Physics Arena** keeps its name. The room at `/arena` is
+  **Practice Duels** and the room at `/multiplayer` is **Versus** wherever a player reads a name: titles, door and link labels, the
+  end-of-run card, the wallet's history lines and the refusal lines. Routes, file names, identifiers, analytics keys and stored values
+  are unchanged. Left as they were: venue names (Triumph Arena in Lanternside, Glitch Arena, Neuro Arena, Dunk Duel Arena, the fight
+  modes' "ARENA" stage picker) and the music room's own in-game lines.
+  - `assumption:` the adult, Lab-Credits-entry view of `/arena` (it was titled "TRIUMPH ARENA") also takes the name Practice Duels,
+    since the answer names the room, not one view of it. The teen view was "PRACTICE ARENA".
+- **Start screens, one start-button colour with the mode's colour on its title: "Yes, switch it on".** `ui.oneStartCard` 0 → 1. Every
+  mode's start card is its title in the mode's own colour, one start button in the one cyan, and one "Options" button that holds
+  the controls table and every picker. Two faults were found in the pictures and fixed before the switch: on a phone held sideways
+  the pickers were still drawn with Options closed, and the Options button stood as a loose third column that pushed the title off
+  the left edge; it now sits under START in the left column. The word "Options" is still a new on-screen word the owner has not
+  named. Switching the knob back to 0 draws the card as it was.
+- **Creature art, the partner line and Chapter 1's two bosses: "Yes, send the brief".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/CREATURES-BRIEF.md`: Hearthpup, Skipwing and Mossbud at three stages with Kaelor's frame and its four finishes,
+  then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
+  story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
+  Stonebanner is, the attack names).
+
+## 2026-12-26: rim landing, courts, a second Dunk Contest place, three lifts, faces and arms
+
+Given on question cards and in chat.
+
+- **Coming off a rim hang: "Turned to the court".** `anim.hangTurn` goes to 1 together with `anim.rigExtras` and `hoops.madeBallClear`.
+- **Courts: "Yes to both".** Each basketball court gets its own floor colour, and Night Rooftop gets darker. Pictures to the owner before
+  either is switched on.
+- **Dunk Contest: "Yes, as a second place".** A dark, packed indoor gym with a bright spotlight on the rim, picked beside the beach. The
+  beach stays the one it opens with. The owner sees it before it goes on.
+- **Which muscles light up (as a coach), all three changes:** squat, the glutes are a main muscle beside the quads; Romanian deadlift, more
+  glutes and no calves; push-up, more triceps beside the chest. In `scripts/library/coachMuscles.ts`, applied to the data files (154 entries).
+  `assumption:` split, single-leg and hack squats count as squats; sissy squats, quad rehab, jumps and mobility flows are left alone.
+- **"Let's fix the faces and the arms"** (the new players). Same two people, only better. Before and after pictures from the real game to
+  the owner; the bodies stay switched off until then.
+- **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
+  it is switched on.
+- The two court answers above are built on `lane/court-look` behind `court.ownFloor` and `court.rooftopNight`; the gym follows on its own
+  branch. `assumption:` Venice keeps its blue floor.
+
+## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **A privacy test that failed by chance: "Yes, tighten it".** Asked: one test looked for the digits "1980" anywhere in what the
+  route handed on, and the current time sometimes contains them (seen: `"now":1798281980348`). It now looks for the forged field
+  itself, as a key or as a value at any depth, and skips no key by name. An echoed field still fails it (shown by a temporary change
+  to the route, then reverted); a timestamp holding those digits does not. `tests/try-age-bands-fix-1/routes.test.ts`.
+- **The start card's fold button: "Settings".** It said "Options", a word the lane had made up. Only the word changed. This closes
+  the open point in the section above ("The word 'Options' is still a new on-screen word the owner has not named").
+- **"Choose your arena" and the music room's lines: "Yes, rename all".** On the Practice Duels page the heading is "Choose your
+  duel", and the music room's own lines say Practice Duels ("A Practice Duels set runs to its end", "PRACTICE DUELS SET · THE HOUSE
+  BEAT", "Sending your set to Practice Duels…" and the rest). **This supersedes "the music room's own in-game lines" in the "Left as
+  they were" list of the section above.** Venue names and the Physics Arena keep their names; identifiers and routes are unchanged.
+- **Doors inside Adventure's city to closed rooms: "Show 'Opens soon'".** The door, stand or screen stays in the world. A button
+  whose page is in a closed room is not drawn as a button: its words are drawn as a line, "Books: Opens soon", and nothing there
+  navigates. It reads the one list (`lib/nav/rooms.ts`), so reopening a room reopens every door to it. It covers every closed room,
+  not only the four named on the card (Books, Ladder, Squads, Kitchens): also the Marketplace, the shop, FEL Pro, Teach, Groups and
+  the Live page, including the channel's house promo on billboards and stop panels.
+  - `assumption:` the line reads "<the button's words>: Opens soon". The owner gave the phrase, not the layout.
+  - For the owner: "Your library" sits under the closed Books room, so a player who owns a book cannot open their library from the
+    Pressroom door either. Opening it alone is one line in `lib/nav/rooms.ts`.
+- **Outfits at the bar: "Art agent builds, coat stays as placeholder".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/OUTFITS-BRIEF.md`: Tip-Off Set, Wayfarer Coat, First Form and After Hours, on both kit bodies. Writing it into
+  the repo is the send; nothing was posted anywhere. It turns each thing the scripted coat could not do into a requirement, and
+  lists five points not decided yet (the skirt bones' naming, the bulk data's format, the extra colourways, piece names, any fifth
+  outfit). The scripted Wayfarer Coat stays in the game as the placeholder.
+
+## Beating the fitness bars (decision card, 2026-12-26)
+
+The owner asked for questions on how to beat three kinds of product: the leading anatomy-and-exercise app, the creator
+app-builders and the coach software. These are the answers. The other products are quality bars only: nothing of theirs is
+copied (no names, art, layouts, text or look). The measured audit and the build order are in `docs/LIBRARY-VS-BAR.md`.
+
+- **What an exercise demo shows: "Both, switchable".** The player's own avatar by default, with the working muscles lit while it
+  moves. One tap peels to a separate muscle-and-skeleton anatomy figure doing the same movement.
+- **A free-rotate 3D anatomy explorer: "Yes, and tapping a muscle opens its exercises".**
+- **Who writes the training knowledge (cues, common mistakes, theory lessons, research summaries): "I draft with sources, you or a
+  coach approve".** Every claim carries its source. Nothing is public until the owner or a coach approves it.
+- **Footage: "Coaches can attach their own clips".** Otherwise demos stay fully 3D. FEL does not film or license footage of people.
+- **What creators and coaches get: "Their own branded space inside FEL".** They may sell programmes and plans, 1-to-1 coaching,
+  courses and challenges, and game content. Payments are still not live; this decides what gets built, not what is charged.
+- **What a coach must be able to do with a client:** build and assign programmes; see graded reps and results; message and check
+  in; run groups and teams.
+- **Money between FEL and coaches: "Coach pays a monthly fee, keeps client income".**
+- **What "the most premium service in fitness" means: all three.** A real human coach on top of everything, the best self-guided
+  product, and a concierge tier.
+- **Who it is for first: "Everyone, tiered".** Free game, paid training, premium coaching.
+- **Build first: "Exercise library that beats the anatomy bar".**
+- **The coach-software bar** is all the leading ones, not one product.
+
+## Fitness service card (2026-12-26)
+
+The third decision card of the day, asked from `docs/LIBRARY-VS-BAR.md` §5 and `docs/PREMIUM-FITNESS-RESEARCH.md` §6.
+Each answer is the owner's own words from the card. It builds on "Beating the fitness bars" above, whose answers stand:
+the demo is the player's avatar with the working muscles lit, switchable to an anatomy figure; a 3D explorer where
+tapping a muscle opens its exercises; knowledge drafted with sources and approved by the owner or a coach; coaches can
+attach their own clips; creators and coaches get a branded space inside FEL; the coach pays a monthly fee and keeps
+client income; premium is a human coach, the best self-guided product and a concierge tier, tiered for everyone.
+
+**The exercise library**
+
+- **173 of 942 exercise animations fail a basic motion check; fix them by fault type, with a before/after strip for
+  each: "Yes, all fault types".** Legs snapping at the loop join, hands passing through the body, feet dragging.
+  Carried out by the library lane.
+- **64 visible exercises have demos that fail the check; what players see until they are fixed: "Hide the clearly
+  broken demos".** The exercise stays on the shelf; its demo is not shown until it is fixed. Library lane.
+- **Nothing held in the hand is drawn today; draw simple original equipment in the hands: "Yes, ball and bar first".**
+  Original shapes, made here. Library lane; attaching to hands is RIG-ADJACENT and is flagged per clip.
+- **Where the muscle-and-skeleton figure comes from: "Art agent builds an original; placeholder here meanwhile".**
+  FEL owns it outright; no share-alike source is used. The brief is `docs/art-briefs/ANATOMY-FIGURE-BRIEF.md`.
+  Writing it into the repo is the send; nothing was posted anywhere.
+- **4,153 exercises are drafts players cannot see; how they are approved: "In batches by family, clean demos first".**
+  The proposed batches are `docs/LIBRARY-DRAFT-BATCHES.md`. **Nothing is approved by that file or by any agent:**
+  approval is the owner's or a coach's.
+- **Where bookmarks and viewing history are stored: "Device only for under-18s, account for adults".** A requirement
+  on slice 4 of `docs/LIBRARY-VS-BAR.md`. Not built yet.
+- **"Your library" sits inside the closed Books room, so owners cannot reach their books; open the library alone:
+  "Yes, keep owned books reachable".** `/press/library` is open; the `/press` room, the Store's Books tab and every
+  other door to the shop stay closed. One line in `lib/nav/rooms.ts`, the way `/shop/shards` is open under `/shop`.
+
+**Coaches and money**
+
+- **The code still took 15% in the coach store and 5% from free-plan coaches; change the fees: "0% on paid plans, 5% on
+  free, retire 15%".** What a coach earns from a client pays FEL by the coach's plan and nothing else: 0% on a paid
+  coach plan, 5% on the free plan. One table, `lib/fees.ts`. Payments are still not live; this changes the arithmetic
+  only. What is not coach income (the creator marketplace's 15%, the card shop, Practice Duels, the ladder) is
+  unchanged.
+  - Found while doing it, not on the card: the legacy coach block (`/api/stripe/checkout` `COACH_PROGRAM`) took **30%**.
+    It is coach income, so it now follows the same plan rule. `assumption:` the owner's "keeps client income" covers it.
+  - A consequence: the coach store's referral reward is a share of FEL's fee, so a sale by a coach on a paid plan
+    (fee 0) pays no referral reward. The store terms say FEL "may pay" one, so no policy sentence changed.
+  - `assumption:` "paid plan" is what `lib/coach-business/plan.ts` already calls Pro: an active FEL Coach or FEL
+    Facility subscription, or a coach on the store allow-list (the owner's own store).
+- **Premium coaching and concierge at launch, who can buy and who coaches: "Adults only, you as first coach".** Buyers
+  are verified adults. The owner is the first coach. Teens follow only when the guardian wording and the withdraw path
+  are live. A requirement on steps 3 and 9 of `docs/PREMIUM-FITNESS-RESEARCH.md` §5.4. Not built yet.
+- **A lawyer reads the premium pages, the camera and health data handling, and the coach terms before anything premium
+  sells: "Yes, before premium sells".** What to hand them is `docs/LEGAL-REVIEW-PACK.md`: facts from the code, and the
+  questions for counsel kept apart. It draws no legal conclusion.
+- **Most coach and store features are built but switched off, waiting on steps only the owner can do; prepare a single
+  guided switch-on session: "Yes, prepare the checklist".** `docs/SWITCH-ON-SESSION.md`, in three sessions: the coach
+  loop without money, paid training, premium coaching. Agents change nothing live.
+
+**Order of work**
+
+- **The second track while the library is built: "Finish the in-game screens phase".** Quality plan phase 3.
+
+## Group sessions, in-game screens and service answers not yet built (decision cards, 2026-12-26)
+
+Recorded so they are not lost: the builds paused on a usage limit before these were handed over. Each is the owner's
+answer, quoted. Nothing here is built unless another section says so.
+
+**Group sessions** (request: "Make my training sessions in the app group sessions. Mirror what I was doing at the dstrkt.")
+- Format: "Stations / circuit". Size: "Small group, 3-8". Attend: "Live online, each on their own phone".
+- What made them his (all four): "Competition and leaderboards", "Your coaching voice and cues", "Testing and measurable
+  progress", "Community and accountability".
+- Shape of a session: "25 min strength and conditioning  25 min skill/ movement/ plyos".
+- Stations per block: "5-6 stations, quick rotations". Rotation: "The clock, and I can hold or skip".
+- Scoring: "Graded reps only". Plyo and skill stations: "Jump measures where possible, coach-entered otherwise".
+- Coach voice: "Live voice, adults only".
+- Testing to track session to session: "Vertical / broad jump", "Strength numbers".
+- Joining: "Both" (a standing crew he invites has first claim; unfilled spots open for booking).
+- Sold as: "Included with premium coaching only".
+- Equipment: "Body weight and a band- Best case a PJF band. Best case ever they have a total body board for a 1 on 1."
+  `assumption:` these are named products he used; they appear as equipment an athlete can tick, with no brand name or
+  artwork used in the app until he says so.
+- Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
+  each athlete", "Shareable card" (adults only; never for teens).
+- **Built 2026-12-27, switched off** (`GROUP_SESSIONS_ON = 0`; plan and open calls: `docs/GROUP-SESSIONS-PLAN.md`):
+  the session engine, the coach's board and the athlete's screen, over an in-memory transport with simulated
+  athletes, on the dev harness only. Not built: the real link between phones, live voice (needs the relay), the
+  crew, schedule and booking (need the database), streak, notes and the shareable card. Every coach line is a
+  `[PLACEHOLDER]` slot. `assumption:` a jump height or a coach-entered number wins its own station and is not added
+  into the clean-rep standings; every timing and every exercise in the default session is a first value.
+
+**In-game screens**
+- New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".
+- Faint red and purple over bright sand: "Yes, lighten both". Small tap targets: "Yes, all four to 44 px".
+
+**Library and animation**
+- "I approve the animations being built." Foot planter: "Fix clips only; bring me the planter evidence".
+- Muscle view until the anatomy figure exists: "Clothes fade over the lit area". Colour: "A dedicated warm red, its own token".
+
+**Service**
+- Date of birth: "Build everything up to the database step". Founders: "Founders = first 10 of the 25, at $129 locked".
+- Training pay: "XP per completed session, daily cap; teens by training day only".
+- Reminders: "Build to the edge, I apply at switch-on".
+- Live-session button word: "Change the button to 'Turn on video'" (the sentence under it stays).
+- Privacy corrections: "Send me the eight as a card, one by one" (owed to the owner; no policy page changes until then).
+## Fitness service card 2 (2026-12-26)
+
+The fourth decision card of the day. Each answer is the owner's own words from the card. It builds on "Fitness service
+card" above, whose answers stand. Carried out on a worktree branch off `claude/bold-mayer-in5glq`, one commit per item;
+nothing was pushed, deployed or switched on, no database command was run, and no policy page was edited.
+
+**Money and age**
+
+- **If Stripe replays a checkout event for an active coach subscription, a sale may be recorded twice; fix it now:
+  "Yes, fix it now".** Payments are off and stay off. Fixed in `lib/coach-store/webhook.ts`: a membership's money is
+  recorded on its paid invoice and nowhere else, so a checkout event that finds the membership already open records
+  nothing. Measured before the fix on one $29.99 payment: two sales, the coach credited $58.80; after: one sale,
+  $29.40. The same fault also fired with no replay at all, when the buyer's return page and the webhook both ran, or
+  when the invoice event arrived first. `lib/coach-store/membership-replay.test.ts`.
+- **The age check uses birth year with "older than 18", so someone in the year they turn 18 is not treated as an
+  adult; how it should work: "Ask for full date of birth".** This is the shared Profile and a database change, so it
+  is a plan, not a build: `docs/PROPOSAL-DATE-OF-BIRTH.md`. **It needs the owner's sign-off before any Profile or
+  schema work.** Until then the year-only rule is unchanged. Built now: one pure age rule (`lib/age/ageOn.ts`) that
+  reads a year or a full date and keeps the strict reading for a year alone.
+- **The privacy policy says the camera picture "never leaves your browser", but adult live coaching sessions send
+  video directly between coach and client; it also states two different rules for under-18 health data: "I draft
+  corrections, you approve".** The draft is `docs/DRAFT-privacy-corrections.md`. No policy page was touched; every
+  proposal is marked for the owner's approval and a lawyer's read.
+- **The referral share on coach sales is a cut of FEL's fee, so it is zero when the coach is on a paid plan; how
+  referrals are paid: "Accept zero on paid plans".** No change to the code: a sale by a coach on a paid plan pays no
+  referral reward. This closes the consequence noted in the section above.
+
+**Live coaching sessions**
+
+- **What the coach sees of the client: "Skeleton and rep count by default, video if both agree".** The default a
+  coach receives is the stick figure and the rep count. Video is sent only after both people say yes during the
+  session; either can take it back at any moment and the picture stops at once; an under-18 or an account of unknown
+  age can never turn video on; both people can see the state. Live sessions stay switched off.
+
+**Prices and places**
+
+- **The paid training tier above the $9.99 FEL Pro game upgrade: "One training plan at the low end, $15-20 a month".**
+  One plan. The exact price inside $15 to $20 is not chosen yet: it stays the owner's step
+  (`docs/SWITCH-ON-SESSION.md` 2.1). FEL Pro stays the game upgrade.
+- **Premium coaching with the owner as first coach, where in the $149-300 a month range: "Around $199".**
+- **How many premium coaching clients the owner personally takes at launch: "Up to 25".**
+  - Both are held as data in `lib/coach-store/premiumCoaching.ts`: $199 a month, 25 places, adults only, `sellable`
+    false, no Stripe id. Nothing imports it, no page shows it, no checkout sells it. The places rule is pure and
+    tested (the 25th client is taken, the 26th is refused; a bad count reads as full). It is not wired to a checkout.
+  - `assumption:` "around $199" is held as exactly $199.00 until the owner sets the figure in Stripe.
+  - **Open, the owner's call:** Founders Coaching already exists in the store's words and cap at **$129 a month, 10
+    spots, price locked for life** (`lib/coach-store/storeOffers.ts`, `foundersCap.ts`). Is premium coaching a second
+    offer beside it, or its replacement? Do the 25 places include the 10 Founders spots? Founders was not changed.
+
+**Exercise words**
+
+- **The draft exercises' cues and mistakes are heavily templated and none cites a source; how their words are brought
+  up to the bar before approval: "I rewrite per exercise with sources, you or a coach approve batches".** The pipeline
+  is `docs/LIBRARY-WORDS-PIPELINE.md`. No words were written yet.
+- **The named reviewer for training knowledge alongside the owner: "Just me for now".** The owner alone approves
+  training knowledge for now. Where an earlier line says "the owner or a coach", read "the owner" until a coach is
+  named.
+
+**Phone and game**
+
+- **Push notifications and an installable phone app, when: "Installable web app with reminders, soon".** The plan is
+  `docs/PROPOSAL-INSTALLABLE-APP.md`. Notifications to under-18s stay off, and so do they for an account of unknown
+  age. The 2026-10-20 order (web launch first, stores after) is unchanged: this is the web app made installable, not a
+  store app.
+- **Should workouts and programmes pay out inside the game (XP, looks, season progress) so training upgrades the
+  player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
+  `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
+  sets the numbers.
+
+## Fitness service card 3 (2026-12-26)
+
+The owner's answers to the calls "Fitness service card 2" left open, in the owner's own words, and what was done with
+each. Carried out on the same worktree branch, one commit per item. Nothing was pushed, deployed or switched on; no
+database command was run; `prisma/schema.prisma`, the committed client, `firebase.json` and every policy page are
+untouched; no package was added.
+
+- **Date of birth: "Build everything up to the database step".** Built and **off** behind `BIRTH_DATE_ENABLED`: a
+  storage seam with a test stand-in and a real implementation that answers "no date" until the column exists
+  (`lib/age/accountBirth.ts`); adding a birthday once, month and day only, in the year already on file; a screen and a
+  route that are 404s while off; and four doors (saved movement numbers, health data and with it the coach store,
+  purchases, live sessions) that ask for the date only after the year has said no. With the switch off they read
+  nothing new and answer as before. **Risk MEDIUM: this is the shared Profile's age, and the switch is the owner's.**
+  The doors not moved, and the fact that nothing links to the screen yet, are in `docs/PROPOSAL-DATE-OF-BIRTH.md` §8b.
+  The owner's steps (apply the SQL, add the schema line, regenerate the committed client on Linux, flip the switch)
+  are `docs/SWITCH-ON-SESSION.md` 1.2b. `assumption:` with a full date, a person is 18 once their birthday has arrived
+  in the last time zone on Earth: up to a day late, never early.
+- **Founders: "Founders = first 10 of the 25, at $129 locked".** `lib/coach-store/premiumCoaching.ts`: the first 10
+  clients ever taken get the Founders price, locked; clients 11 to 25 pay $199; 25 is full. Data and a pure rule only,
+  not for sale. `assumption:` a Founder who leaves frees a place at $199, not a new Founders place. The older Founders
+  cap (`FOUNDERS_CAP_ENABLED`, off) counts places held, so it disagrees; it was not changed. The owner picks one.
+- **Training pay: "XP per completed session, daily cap; teens by training day only".** `lib/rewards/trainingEarn.ts`:
+  one completed, camera-read session pays once a day; a teen is paid nothing by this rule and stays on the training
+  day. Pays 0 and is wired to nothing until the owner sets the numbers (`docs/PROPOSAL-TRAINING-EARNS.md`).
+  `assumption:` "completed" means every planned set reached 80% of its planned reps, read by the camera.
+- **Group sessions.** Decided on the session cards (station circuits, 3 to 8 athletes each on their own phone, two
+  25-minute blocks, graded reps only, the coach's live voice for adults). Another lane builds them. Recorded here: a
+  placeholder step in `docs/SWITCH-ON-SESSION.md` 3.7b, and the rule that **a group session never carries an
+  athlete's video**, whoever agrees (`docs/COACH-LIVE.md`; video by agreement is for one coach and one client only).
+- **A booked call opens the coach's live session.** With live sessions on, `/session/<booking>` leads to the live
+  room for that booking (stick figure, rep count, voice; video only by agreement) and keeps "Reschedule" and "Switch
+  to video review". With them off it is the older call room, unchanged. Lost in the live room: screen sharing.
+- **Live-session button word: "Change the button to 'Turn on video'".** Done. The sentence under it and "Stop video"
+  are unchanged.
+- **Reminders: "Build to the edge, I apply at switch-on".** Built and **off** behind `REMINDERS_ENABLED`, with no
+  package (Node's own crypto, checked against the standard's published example): encrypting and sending a reminder,
+  the place a device is kept (a seam; the real one waits for its table), saying yes and taking it back, and the
+  service worker's handlers. Never to an under-18 or an unknown age. The words are five fixed lines, drafts for the
+  owner. Not built: the opt-in screen, anything that raises a reminder, the scheduled job. The owner's steps (the
+  table, two secrets, three values, the words) are `docs/SWITCH-ON-SESSION.md` 3.9.
+- **Privacy corrections: "Send me the eight as a card, one by one".** The eight are listed as cards at the top of
+  `docs/DRAFT-privacy-corrections.md`, ready to send. No policy page changes until each is answered.
+
+## Library card answers (2026-12-26)
+
+The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
+the next lane builds what was chosen.
+
+- **Failing exercise animations: "Yes, all fault types".** Asked: 173 of 942 exercise loops fail a basic motion check; may they be
+  fixed by fault type, with a before and after strip for each? Fixes edit authored clip data and its authoring helpers only. The
+  skeleton, the rig, physics, the Profile, the shared animation code and the foot planter are not touched; a class whose root cause
+  is in shared code is stopped on and reported. The guard is `scripts/library-clip-quality-tests.ts`; its list
+  (`scripts/library-clip-quality-allowlist.ts`) only shrinks. The grouped fix list is in `docs/LIBRARY-VS-BAR.md`.
+- **Visible exercises on failing loops: "Hide the clearly broken demos".** Until a loop is fixed, an exercise whose loop is broken
+  beyond doubt in pictures shows no demo; its words, cues and muscles stay, and the sheet shows the cue card it already had for
+  exercises with no demo (no new word). One list, keyed by loop: `lib/library/demo.ts` `HIDDEN_DEMOS`. It only shrinks.
+- **Things held in the hand: "Yes, ball and bar first".** Simple original equipment drawn in the hands, the ball and the bar
+  first. Not built in this lane. `docs/LIBRARY-VS-BAR.md` names the failing loops that are unreadable only because the ball or bar
+  is missing; they stay on the list until the equipment is drawn.
+- **The muscle-and-skeleton figure: "Art agent builds an original; placeholder here meanwhile".** The peel-to-anatomy view and the
+  3D explorer wait for an original figure from the owner's art agent. Until then the app uses a placeholder (today: painted zones
+  on the athlete, `library.musclesLit`, off by default).
+- **The 4,153 draft exercises: "In batches by family, clean demos first".** Drafts are approved a family at a time, and families
+  whose demos pass the motion guard go first.
+- **Premium coaching and concierge at launch: "Adults only, you as first coach".** Only adults can buy; the owner is the first
+  coach.
+- **Bookmarks and viewing history: "Device only for under-18s, account for adults".**
+- **Coach fees: "0% on paid plans, 5% on free, retire 15%".** A coach on a paid plan keeps all client income; a coach on the free
+  plan pays 5%; the coach store's 15% is retired. Asked because the code still took 15% in the coach store and 5% from free-plan
+  coaches after "coach pays a monthly fee, keeps client income". Payments are not live; this decides what gets built.
+- **"Your library" under the closed Books room: "Yes, keep owned books reachable".** A player who owns a book can open their
+  library while the Books room stays closed.
+- **A lawyer's read: "Yes, before premium sells".** The premium pages, the camera and health data handling and the coach terms are
+  read by a lawyer before anything premium is sold.
+- **The switched-off coach and store features: "Yes, prepare the checklist".** One guided switch-on session is prepared for the
+  steps only the owner can do (database changes, email, Stripe, a relay for live video, consent wording).
+- **The second track of work while the library is built: "Finish the in-game screens phase".**
+
+### Three more answers for the library lane (2026-12-26)
+
+- **How the demo shows working muscles until the anatomy figure exists: "Clothes fade over the lit area".** Garments go
+  see-through where muscles are lit, and the stage camera is nudged so the muscle is in view. This is what the
+  `library.musclesLit` knob does when on. The knob still ships 0 (off).
+- **The foot planter: "Fix clips only; bring me the planter evidence".** No agent changes the planter. Where a loop's fault is the
+  planter's rule, the evidence and a proposed change go to the owner (see `docs/LIBRARY-VS-BAR.md`).
+- **"I approve the animations being built".** Missing or replacement exercise loops may be authored where a fix is not enough:
+  authored clip data only, under the same motion guard, with strips opened.
+- **Not answered: a dedicated colour for "working muscle".** The lit colour is still the crimson token (which is also the error
+  colour). A separate "work" accent stays a flagged proposal.
+
+## Two shared-code fixes approved, and the working-muscle colour (2026-12-26)
+
+- **The foot planter and a body on the floor: "Yes make both fixes.."** Asked: build the fix behind an off switch, so the planter
+  does not plant feet while the body is lying or kneeling down, with before and after on the game modes shown before it is
+  switched on. Built as `anim.plantDownOff` (ships 0). The owner switches it on.
+- **The body under faded clothes: "Yes make both fixes.."** The body is drawn under a garment only while that garment is fading in
+  the exercise demo, on the library stage only, while `library.musclesLit` is on. No other screen changes.
+- **The working-muscle colour: "A dedicated warm red, its own token".** Not the error crimson.
+
+
+## Muscles lit switched on, and the owner's footage (2026-12-26)
+
+- Asked: "switch muscles-lit on in the exercise library? It now reads on legs, back and arms, and is weak on chest and
+  abs." Owner: "Yes". `library.musclesLit` 0 → 1. It can go back to 0 in the feel panel.
+- Footage for motion: the dunker in the clips he sent is him ("That's correct"); of a clip posted by another account,
+  "Use the footage cause it's me" and "I work with Hoopbus, I can use that. I'm one of the earliest members". Rule kept:
+  his own motion is usable on his word; a brand's name, logo or vehicle appears in the game only with that brand's
+  written yes. Trial result and filming guide: `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+
+## Footage, signature moves, courts and 5-on-5 style (decision cards, 2026-12-26/27)
+
+The owner's answers, quoted. Built only where another section says so.
+
+- Footage pipeline: asked "build the single-view pipeline now… or wait"; owner: "Yes do that".
+- Filming: "One phone on a tripod". Who is filmed: "Just me". First session: shooting, handles, finishing and the
+  exercise library (all four groups).
+- Captured moves: "Yes, a signature move set under my name".
+- 5-on-5 AI teammates: "Rec-run realism".
+- Courts wanted: "A rec gym", "An outdoor car-park court with a hoop on a vehicle", "A night event court". He also ticked
+  "None for now", then said: "I want it, I have consent already, don't want to fish for it right now."
+  `assumption:` all three courts are wanted now.
+- Hoopbus: he works with them ("I'm one of the earliest members") and says he has their consent. Rule for agents: the
+  car-park court may be BUILT with their name and bus behind a switch that ships off, on his word. It is switched on for
+  players only once written consent (an email, message or screenshot from them) is on file with the owner; until then
+  the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
+- After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
+  fixes; in-game screens follow-ups), plus the three courts.
+## The three courts as built (2026-12-27)
+
+Built from the answers above; nothing here is a new owner decision. Detail in `docs/SPEC-COURT-LOCATIONS.md`, "Three more
+courts".
+
+- Names are placeholders for the owner to pick: `[PLACEHOLDER]` "Rec Gym", `[PLACEHOLDER]` "Lot Court",
+  `[PLACEHOLDER]` "Night Run". They are plain descriptions on screen until he chooses.
+- The car-park court's vehicle is an original design (teal, cream, coral; no name, no logo). The partner slot
+  (`LOT_PARTNER_SKIN` in `lib/babylon/nexus/courtSets.ts`) ships EMPTY and its switch (`court.lotPartnerSkin`) ships 0.
+  No partner's name is anywhere in the shipped data. To turn it on the owner needs the partner's written consent on file,
+  then: fill the slot (a name and three colours; no logo art) and set the switch to 1.
+- `assumption:` the three borrow an MC each (Uncle June, Uncle June, Velvet) until the mic lane writes them their own.
+- `assumption:` no referee in the gym: the crowd bodies cannot wear stripes without new art.
+- Already in the game before this rule and NOT changed here: the Dunk mode's corner ride is a bus that
+  `lib/babylon/core/DunkParkour.ts` labels with the partner's name (since 2026-09-18), on every court. Under the rule
+  above it needs the same written consent or a rename. Waiting for the owner.
+
+## Footage to motion: build the single-view tool (2026-12-26)
+
+- Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
+  the guide… I'd start with single view". Owner: **"Yes do that"**.
+- What it is: an owner-side tool, not a player feature. A video the owner films to the capture guide becomes a clip in the
+  rig's own format. Code in `lib/footage/` and `scripts/footage/`; how to use it in `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+- Kept from the trial: only the owner's own movement or a consenting adult's, never a minor, never someone else's video.
+  The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
+- Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
+
+## The new court colours and the darker Night Rooftop: on (2026-12-27)
+
+- Asked, with the before and after sheets for phone and computer: may the new court colours and the darker Night Rooftop go into the next
+  version, once the ring on Blossom Park is easier to see? Owner: **"I like them. Turn it on"**.
+- Done: `court.ownFloor` 0 -> 1 and `court.rooftopNight` 0 -> 1. Blossom Park (rose and plum), Orbit (violet), the Canopy Court (green and
+  brown) and the Night Rooftop (charcoal, maroon, yellow lines, a real night under its lamps); Venice keeps its blue. The ring on Blossom Park
+  got a dark edge first. The Dunk Contest's gym stays off until the owner has seen it.
+
+## 2026-12-27: the PRQ becomes a real rating of the body
+
+Owner, in chat: "Our PRQ needs to be comparable to the 2K rating system but with this actually giving us real data about our body." (The
+owner's own words, kept here as a record only. No other game is named on screen, in code or in copy.) Then on question cards:
+
+- **Compared with: "Your age and sex".** The real result (inches, seconds, pounds) always stands beside the rating. Sex is optional.
+- **In the game: "Casual games only".** A better real sprint or jump gives a small edge in casual play. Ranked, staked, arena, challenge,
+  online and party games stay even for everyone, as today.
+- **The overall: "Body only, skills beside it".** Jump, speed, agility, strength, endurance and movement make the overall. Real shooting
+  and handles get their own Hoops rating next to it.
+
+Built behind `prq.realOn` (0) to `docs/PRQ-REAL-PLAN.md`; the owner sees it on a phone before it goes on. Waiting for the owner when they come
+up: the words that ask for sex and any new line in the privacy policy, and any new database table.
+
+Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
+old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
+"earlier version" for the owner to check, and no book text is in the repo.
+
+### 2026-12-27, the words about sex and body weight
+
+Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- For the privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+How it is built (`lane/prq-screen`): both questions are optional, adults only, and the middle of men and women is used until answered. The privacy line shows only once
+`prq.realOn` ships as 1, so the page and the feature go live together; the policy version moves in that same change, not before. Flagged: on a computer the words still say "this phone".
+## In-game screens card (2026-12-26)
+
+The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
+
+- New pause menu and countdown for the four basketball modes: **"Yes, on for the four"**. `ui.inGameKit` 0 → 1 for Ones,
+  Threes, Downtown and Flight Night (`lib/ui/inGameKit.ts`). 0 still draws the old screens exactly. Before the flip
+  Restart and Quit were tapped in real play: Restart rebuilds the game with one canvas, one live graphics context and one
+  audio context (none left over); Quit goes to `/play`. The card named a side effect, the "USB controller?" line hiding
+  while paused in Flight Night and Downtown: that line is now drawn INSIDE the pause sheet (same words), so nothing is
+  hidden. The phone-link QR panel is still folded while paused; it is on the start card.
+- The score laid out three ways: **"Yes, one layout, switch it on"**. One two-sided score cell (`HudScore`): yours, a
+  faint dash, theirs, 18 px, at the bar's left end; the clock or target at the right end. Ships on, no switch. The visible
+  change is Flight Night ("0 vs 0" with a small "vs" became "0 – 0"). Downtown keeps its large centred score, as the card's
+  recommendation said: it is a solo score.
+- Faint red and purple over bright sand: **"Yes, lighten both"**. Text only: the last-seconds red #FF3366 → #FF93AE and
+  the purple power tone #A855F7 → #CEA0FB (tokens `crimsonRead`, `violetRead`). Fills, glows and meters keep the old
+  colours. Both now read 4.6:1 over bright sand (were 2.7 and 2.4). A look change: the red text reads pinker.
+- Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
+  Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
+  invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.
+
+## Merging, shipping and the privacy cards (2026-12-27)
+
+- Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
+  want those done. Everything live and deployed when it's done, merged properly." Asked whether the coordinator session
+  merges green, finished pull requests into `lane/finish-release` itself or leaves the button to him: "Yes merge please".
+  `assumption:` that yes also covers the coach-fee and double-count changes shipping with the branch (payments stay off).
+  Still his: dispatching the deploy (asked, not yet answered), deploy config, schema, payments going live, policy pages.
+- Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
+  "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
+  until he applies it (`docs/DRAFT-privacy-corrections.md`).
+
+## Seeing the athlete, the ride's name, and the deploy (decision card, 2026-12-28)
+
+- Live sessions. Owner, on privacy card 3: "I'd rather I actually see the athlete too". Asked how the athlete's camera
+  comes on (adults only; under-18 never): "Athlete is asked at the start of each session". This refines the earlier
+  "skeleton and rep count by default, video if both agree": the coach's ask is made at the start; the athlete chooses
+  and can stop at any time.
+- Group sessions: "Yes, I see each athlete's video on my board". This REPLACES "group sessions never carry athlete
+  video". Video goes to the coach only; athletes never see each other's video; a tile falls back to the stick figure
+  when an athlete says no. Needs the relay from the switch-on checklist.
+- The ride in Dunk mode that carries the partner's name: "Leave it, I have their consent". It stays, on his word.
+  The Lot Court's partner skin still ships off with an empty slot until he fills it.
+- Deploy: "You dispatch it when main is green". The coordinator session may dispatch the manual deploy workflow once
+  `main` is updated and its checks are green. Still his alone: deploy config, schema, payments going live, policy pages.
+- Privacy card 3 wording is redrafted for his approval in `docs/DRAFT-privacy-corrections.md`.
+
+## Video ask, card 3 and moment text (decision card, 2026-12-28, second)
+
+- "Ask to see your client on camera" on the coach's start screen: "Start ticked". The client still chooses.
+- Privacy card 3, approved wording: "In a live session your coach sees a stick figure of your movement and your rep
+  count, and you can talk. At the start your coach may ask to see you on camera: you choose, and you can stop at any
+  time. In a group session only the coach can see your video. Nothing is recorded." Approved as the draft; the policy
+  page itself still changes only when the owner publishes it.
+- The athlete's ask words: approved. "Your coach would like to see you on camera." / "You choose. You can stop at any
+  time. Nothing is recorded." / "Turn on video" / "Not now"; groups add "Only your coach sees it. The other athletes
+  do not." These are no longer drafts.
+- Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
+  ten modes; to be built and flagged per mode.
+  Built 2026-12-28 (`components/games/tv-hud/moment.ts`; `docs/QUALITY-PLAN.md` 7.3 slice 10). Words, timing, size and
+  place unchanged. What changed, old to new:
+  - Ones, Threes, the dunk duel, the duel, the three fighters: cyan with no plate, now on the plate.
+  - Ones, Threes, Downtown, Flight Night, the carnival, the sprint: all cyan (Downtown's MISS white), now cyan for a
+    call, yellow for a line with "+N", green for a success word.
+  - Football, Free Run, the kart, the planes: all yellow, now cyan for a call (WRONG WAY), yellow only with "+N",
+    TOUCHDOWN! green.
+  - The karate run, the three boards, the timing games: all green, now cyan for a call (WAVE 2, STRIKE!), green only
+    for a success (WAVE 2 CLEAR, GOAL!), yellow with "+N". The keeper's dive prompt green to cyan.
+  - Spot the Scene and Brain Brawl: white, now by the rule.
+  - Big Air's trick line: cyan with no plate (found in the picture), now on the kit's plate and by the rule.
+  - `assumption:` which words mean success: PERFECT, GREEN!, GOAL!, TOUCHDOWN, CORRECT, CLEAR, CLEARED, CLEAN, NEW
+    BEST, NEW RECORD. SAVED!, STRIKE!, HIT! and RIGHT are calls (SAVED! is your own kick saved in the shoot-out). A
+    minus or a time penalty is a call. On the boards "SAVED IT!" and "GATE (tick) 3 IN A ROW" are calls too (no
+    success word, no points), so they went from green to cyan. A line about the other side (THEY, THEIR, RIVAL) is always a call. His to change:
+    the list is one line in that file.
+  - Not under the rule, by name: the fighters' full-screen ROUND / FIGHT / K.O. text, Brain Brawl's line in the
+    category's colour while the wheel spins, Flight Night's night-card headline, the Studio's scripted banner.
+  - Seen: 27 scenes in the real game at 390 x 844, the line placed on the mode's own HUD with the frame held (not
+    earned in play). Not seen: Free Run, which does not start on the rig (a fixture picture only); a real phone.
+## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
+
+Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.
+
+- **2026-12-27, about live sessions: "I'd rather I actually see the athlete too".** He is the coach. He wants the
+  athlete's camera picture in a live session, not only the stick figure. This was also his card 3 answer ("Change it"
+  plus this sentence).
+- **2026-12-28, asked how the athlete's camera should come on (adults only; under 18 never): "Athlete is asked at the
+  start of each session".** Built: the coach's own start screen has "Ask to see your client on camera" (on to start
+  with, chosen each session, never saved); the client is asked once on their phone, "Turn on video" or "Not now".
+  Video is still sent only while both yeses stand, no camera track exists before the client's own tap, either stops it
+  at once, and an under-18 or an account of unknown age is never asked and can never send video. Behind the existing
+  live-session switch (`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off). `docs/COACH-LIVE.md` "Coach sees the athlete".
+- **2026-12-28, asked whether that applies to group sessions too: "Yes, I see each athlete's video on my board".**
+  This REPLACES the rule of 2026-12-26 that a group session never carries an athlete's video. Built behind
+  `train.groupSessions` (0): each adult athlete is asked at the start (the same action); the picture goes to the coach
+  only and no athlete receives another athlete's; a tile shows the picture while that athlete agrees and the stick
+  figure otherwise; the athlete can stop at any time; under 18 or unknown age, never. It needs the relay (TURN) to
+  work on every network. `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+- **The vehicle ride's name already in Dunk mode: "Leave it, I have their consent".** Nothing was changed.
+- **Deploying:** asked who dispatches the deploy: "You dispatch it when main is green" (to the coordinator).
+- `assumption:` "Ask to see your client on camera" starts ON for an adult client, because he said he would rather see
+  the athlete; a coach can turn it off before starting. His call.
+- Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
+  draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
+  for a teen (today: never).
+
+## Switch-ons, owner 2026-12-28 (chat, about 20:45Z)
+
+The owner wrote "I approve all 3" and, asked what that covers, picked "Everything":
+
+- **The three new courts** stay on under the names they have: Rec Gym, Lot Court, Night Run (no longer placeholders).
+- **The body rating replaces the old PRQ number** in the next version (`prq.realOn`, `lib/prq-real/shipped.ts`, the approved
+  privacy line, and every place that showed the old number).
+- **The new 360** goes on once its last checks pass (`anim.wholeScoopOn`). Right + B in the last strides calls it on the floor;
+  the kick-up moves to another button. The other 360s (`anim.spinBodyOn`) were not shown yet and are not covered.
+- **From the films, each once its named fix is done:** the new magic look (`fx.magicOne`, `fx.hitsOne`; the water wave first);
+  skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
+  `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
+  behind a big enemy first).

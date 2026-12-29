@@ -1,9 +1,10 @@
 /**
- * Coach-store money. FEL keeps 15% (lib/fees.ts). Stripe's card fee comes out of the coach's 85%.
+ * Coach-store money. FEL's share follows the coach's PLAN (lib/fees.ts, owner 2026-12-26: 0% on a paid coach plan, 5% on
+ * the free plan; the store's old flat 15% is retired). Stripe's card fee comes out of the coach's share.
  * The referral cut is a share of FEL's fee, tracked on CoachStoreReferral, never as a ledger posting
- * and never taken from the coach.
+ * and never taken from the coach. So a sale by a coach on a paid plan (FEL's fee 0) pays no referral cut.
  */
-import { PLATFORM_FEE_RATE } from '@/lib/fees';
+import { COACH_FEE_MAX_BPS, coachFeeCents, feeBpsLabel, type CoachFeePlan, type CoachFeeRates, type CoachIncomeProduct } from '@/lib/fees';
 import {
   CREDIT_CAP,
   MAX_REFERRAL_RENEWALS,
@@ -20,6 +21,13 @@ export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+/**
+ * The buyer-facing fee line on a coach's store page and on the receipt. It states the most FEL keeps from any coach's
+ * sale, read from lib/fees.ts, and so never tells a buyer which plan the coach is on (plan.ts ROSTER_FULL: a client is
+ * never told the coach's plan or billing). It said "FEL keeps 15%." until 2026-12-26.
+ */
+export const STORE_FEE_LINE = `FEL keeps at most ${feeBpsLabel(COACH_FEE_MAX_BPS)} of the price. Stripe's card fee comes out of the coach's share. You pay one price.`;
+
 export interface CoachSplit {
   priceCents: number;
   platformFeeCents: number;
@@ -27,11 +35,23 @@ export interface CoachSplit {
   coachCents: number;
 }
 
-/** price − 15% − the actual Stripe fee. The fee is whatever the balance transaction reported. */
-export function coachStoreSplit(priceCents: number, stripeFeeCents: number): CoachSplit {
+/** The coach-store doors, as lib/fees.ts names them. */
+export type CoachStoreProduct = Extract<CoachIncomeProduct, `store_${string}`>;
+
+/** FEL's share of a coach-store sale: the plan rule in lib/fees.ts, nothing of its own. */
+export function coachStoreFeeCents(plan: CoachFeePlan, product: CoachStoreProduct, priceCents: number, rates?: CoachFeeRates): number {
+  return coachFeeCents(plan, product, priceCents, rates);
+}
+
+/**
+ * price − FEL's share − the actual Stripe fee. The Stripe fee is whatever the balance transaction reported.
+ * `platformFeeCents` is FEL's share AS DECIDED FOR THIS SALE (coachStoreFeeCents at the moment it was paid, or the
+ * amount the paid row stored): it is an input so a replayed event posts what the first delivery posted.
+ */
+export function coachStoreSplit(priceCents: number, stripeFeeCents: number, platformFeeCents: number): CoachSplit {
   if (!Number.isInteger(priceCents) || priceCents <= 0) throw new Error('price');
   if (!Number.isInteger(stripeFeeCents) || stripeFeeCents < 0) throw new Error('stripe fee');
-  const platformFeeCents = Math.floor(priceCents * PLATFORM_FEE_RATE);
+  if (!Number.isInteger(platformFeeCents) || platformFeeCents < 0 || platformFeeCents > priceCents) throw new Error('platform fee');
   const coachCents = priceCents - platformFeeCents - stripeFeeCents;
   return { priceCents, platformFeeCents, stripeFeeCents, coachCents };
 }

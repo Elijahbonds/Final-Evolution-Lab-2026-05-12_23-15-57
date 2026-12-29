@@ -24,9 +24,11 @@ import { detectRenderTier, mountSsao, tierRigSettings, type QualityTier, type Ss
 import { mountLightRig, type LightRigHandle } from '../scene/LightRig';
 import type { VenueMood } from '../scene/moods';
 import { mountBackdrop, MOOD_TO_FAMILY, type BackdropFamily } from '../visual/Backdrops';
-import { autoInk, inkStyleFor } from '../visual/AnimeInk';
+import { autoInk, inkStyleFor, noteInkMood } from '../visual/AnimeInk';
 import { mountLetterbox } from '../visual/Letterbox';
 import { installPhoneActiveTrim } from '../scene/phoneTrim';   // lane/owner-1016: a phone's active list leaves out the loaders' empty roots
+import { hintRouteMode } from './webgpuRoute/modeAllow';   // quality pass 27
+import { noteEngineOnScene } from './webgpuRoute/engineNote';   // quality pass 27: the live engine's note, badge and proof recorder (all off by default)
 import { installPhoneTextureCap } from '../scene/phoneTextureCap';   // phone-perf: model textures ≤ 1024² on a phone
 
 export interface LookStackOpts {
@@ -79,6 +81,7 @@ function refitForTier(engine: AbstractEngine, canvas: HTMLCanvasElement, tier: Q
 export async function mountLookStack(o: LookStackOpts): Promise<LookStack> {
   // DEMO-SPEED-2 (coordinator 2026-10-28): a parked exercise-demo stage gives its engine and body back before a mode builds
   releaseParkedStage();
+  if (!o.engine) hintRouteMode(o.modeId);   // quality pass 27: the mode, for the WebGPU route's allow list (read by createEngine only when the route is wanted; gpu.webgpuRoute 0 = unread)
   const engine = o.engine ?? await createEngine(o.canvas!);
   // M95 (Pass 2): cap DPR + backing pixels; Ship pass: the tier is decided once, from the same fill-rate signal
   let fit = o.engine || !o.canvas ? null : applyCanvasFit(engine, o.canvas);
@@ -91,6 +94,7 @@ export async function mountLookStack(o: LookStackOpts): Promise<LookStack> {
   installPhoneTextureCap(engine, tier, undefined, o.modeId);   // hoops-p08: + the mode, for the far vehicles' cap
   installPhoneActiveTrim(scene, tier);   // lane/owner-1016 (2026-10-16): empty `__root__` meshes leave the active list on a phone; no pixel changes (phoneTrim.ts)
   scene.metadata.felModeId = o.modeId;      // read by kit.applyKit for the sport's default kit (owner decision 2026-09-05)
+  noteEngineOnScene(scene, engine, o.modeId, tier);   // quality pass 27: which engine is live (nothing unless the WebGPU route, its badge or a proof run asked)
   o.onScene?.(scene, { engine, fit, tier });
   const camera = new TargetCamera('cam', new Vector3(0, 3, -8), scene);
   const ssaoCamera = o.onCamera?.(scene, camera) ?? camera;
@@ -101,6 +105,7 @@ export async function mountLookStack(o: LookStackOpts): Promise<LookStack> {
   // M61: painted sky + horizon backdrop (2 meshes, unlit, auto-rotating)
   const backdrop = mountBackdrop(scene, o.backdrop?.() ?? MOOD_TO_FAMILY[mood] ?? 'park', mood);
   // M59 / A9.6: the ink outlines (the anime line for the party modes, a distance-true contour for the sports)
+  noteInkMood(scene, mood);   // T1.7 (art.inkDaylightSoft, 0 = the same line in every mood): the mood autoInk picks its line by
   const unink = autoInk(scene, inkStyleFor(o.modeId));
   const camDirector = new CameraDirector(scene, camera, o.camPreset);
   const letterbox = mountLetterbox(scene, o.canvas, () => camDirector.cinematic01);   // A9.12: the intro's and the replays' bars

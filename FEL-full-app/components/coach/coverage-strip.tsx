@@ -10,9 +10,9 @@ import { coverageLine, type CoverageState, type CoverageStrip as Strip } from '@
 
 const LOOK: Record<CoverageState, string> = {
   done: 'border-[#7BD389]/60 bg-[#7BD389]/15 text-[#7BD389]',
-  open: 'border-white/25 text-white/70',
-  notProgrammed: 'border-dashed border-white/15 text-fel-quiet',
-  untagged: 'border-white/10 text-fel-dim',
+  open: 'border-fel-wire-25 text-fel-white-70',
+  notProgrammed: 'border-dashed border-fel-wire-15 text-fel-quiet',
+  untagged: 'border-fel-wire-10 text-fel-dim',
 };
 
 export function CoverageStrip({ strip }: { strip: Strip }) {

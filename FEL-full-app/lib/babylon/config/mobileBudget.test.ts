@@ -73,4 +73,13 @@ describe('mobile budget rules', () => {
     expect(checkTable({ ...table({ a: row({}) }), textureUnit: 'rgba' }).fail.join()).toMatch(/textureUnit is "gpu"/);
     expect(checkTable({ ...table({ a: row({}) }), textureUnit: 'gpu' }).fail).toEqual([]);
   });
+  // play-fixes-b (2026-12-24): /play/tiebreak plays TennisTiebreakMode, tennis's own court and bodies, so it is held to tennis's own row. The old
+  // row (88 / 38 / 3 / 63 / 12) was measured on TiebreakMode, which no page mounts. Tennis re-measured moves both, or this fails.
+  it('the tiebreak has no row of its own: it is the tennis court, on the tennis row', () => {
+    const t = JSON.parse(readFileSync(join(__dirname, 'mobileBudget.json'), 'utf8')) as BudgetTable;
+    expect(t.modes.tiebreak).toEqual(t.modes.tennis);
+    const src = (f: string) => readFileSync(join(__dirname, '../../..', f), 'utf8');
+    expect(src('app/play/tennis/_components/loader.tsx')).toContain("modeKey: 'tiebreak', def: t.TennisTiebreakMode");
+    expect(src('app/play/tiebreak/page.tsx')).toContain('redirect(TIEBREAK_VARIANT_PATH)');
+  });
 });

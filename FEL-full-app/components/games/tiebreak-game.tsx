@@ -3,6 +3,7 @@
 // Tiebreak Blitz — thin host. The rally is a 3D court (TiebreakMode). This file keeps the start card and
 // posts the score the arena ceiling is built from. There is no photo backdrop and no 2D court overlay.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps, GameResult } from '@/components/games/game-shell';
 import { useStartWake } from '@/components/games/use-start-wake';
 import { BootSplash } from '@/components/games/boot-splash';
@@ -120,12 +121,12 @@ export default function TiebreakGame({ grade, prq, onEnd }: GameProps) {
     // holding its canvas directly, so the console stage's own rule (game-surface.css §1, `> div:has(> canvas)`) frames it like
     // every other host; the SWING buttons ride inside it, one per bottom corner (thumbs; the shell's buttons own the
     // bottom centre).
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
         {started && phase === 'playing' && (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3 font-mono">
             <span className="fel-panel px-3 py-1 text-lg text-white">YOU {myPts}</span>
-            <span className="fel-panel px-3 py-1 text-sm text-white/80">
+            <span className="fel-panel px-3 py-1 text-sm text-fel-white-80">
               {warmup > 0 ? `WARM-UP ${warmTotal - warmup + 1}/${warmTotal}` : call || `TO ${TARGET} · WIN BY 2`}
             </span>
             <span className="fel-panel px-3 py-1 text-lg text-white">AI {aiPts}</span>
@@ -136,7 +137,7 @@ export default function TiebreakGame({ grade, prq, onEnd }: GameProps) {
             <span className="fel-panel px-4 py-2 text-center text-xl font-black text-[#00FF9D]">{banner}</span>
             {hitAt >= 0 && (
               // #12: where the swing landed in the window — the left edge is the ring closing, the right edge the ball on you
-              <span className="fel-panel relative h-2 w-40 overflow-hidden rounded-full bg-white/10" aria-label="swing timing">
+              <span className="fel-panel relative h-2 w-40 overflow-hidden rounded-full bg-fel-wash-10" aria-label="swing timing">
                 <span className="absolute inset-y-0 w-1 rounded-full bg-[#00FF9D]" style={{ left: `calc(${Math.round(hitAt * 100)}% - 2px)` }} />
               </span>
             )}
@@ -146,13 +147,13 @@ export default function TiebreakGame({ grade, prq, onEnd }: GameProps) {
           // #11: the live rally, so a long one is felt building, and the match's best
           <div className="pointer-events-none absolute left-3 top-14 font-mono">
             <span className="fel-panel px-3 py-1 text-sm text-white">
-              RALLY <span className="text-[#00FF9D]">{rally}</span>{bestRally > 0 && <span className="text-white/50"> · BEST {bestRally}</span>}
+              RALLY <span className="text-[#00FF9D]">{rally}</span>{bestRally > 0 && <span className="text-fel-white-50"> · BEST {bestRally}</span>}
             </span>
           </div>
         )}
         {started && phase === 'playing' && (
-          <div className="pointer-events-none absolute bottom-3 right-3 font-mono text-[12px] text-white/50">
-            PRQ {prq.toFixed(0)} · {gradeRef.current.label}
+          <div className="pointer-events-none absolute bottom-3 right-3 font-mono text-[12px] text-fel-white-50">
+            {oldPrqLine(prq, gradeRef.current.label)}
           </div>
         )}
         <BootSplash
@@ -167,13 +168,13 @@ export default function TiebreakGame({ grade, prq, onEnd }: GameProps) {
             starts the boot) covered it: the player saw LOADING ARENA… with no end — the audit rig sat on it 170 s, twice —
             and the FIRST SERVE card that starts everything was underneath. */}
         {!started && (
-          <div onPointerDown={wake.onPointerDown} className="absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div onPointerDown={wake.onPointerDown} className="absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">TIEBREAK BLITZ</h2>
             <p className="max-w-md text-sm text-gray-300">
               First to {TARGET}, win by 2. The ball comes in on one side — swing <span className="text-[#00FF9D]">← / →</span> when the green ring closes on it. The window tightens as the rally and the lead grow.
             </p>
             <button onClick={() => setStarted(true)} className="rounded-lg bg-[#00FF9D] px-8 py-3 font-bold text-black transition hover:bg-[#00d986]">FIRST SERVE</button>
-            <p className="font-mono text-[12px] tracking-widest text-white/50">ANY KEY · ANY BUTTON · TAP</p>
+            <p className="font-mono text-[12px] tracking-widest text-fel-white-50">ANY KEY · ANY BUTTON · TAP</p>
           </div>
         )}
       {started && (

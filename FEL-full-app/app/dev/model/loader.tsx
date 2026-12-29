@@ -13,7 +13,7 @@ import { VenueKit } from '@/lib/babylon/visual/VenueKit';
 
 export function ModelViewer() {
   const params = useSearchParams();
-  const url = params?.get('url') ?? '/models/athletes/flint.glb';
+  const url = params?.get('url') ?? '/models/fel-hero.glb'   // owner 2026-12-22: the retired athletes/ folder is off the deploy;
   const clip = params?.get('clip') ?? 'idle_stand';
   const yaw = Number(params?.get('yaw') ?? 0);
   const isStatic = params?.get('static') === '1';   // a prop / vehicle body: no rig, no Gate 0 — loaded as meshes, measured and framed
@@ -143,9 +143,9 @@ export function ModelViewer() {
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black font-mono text-xs text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
-      <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[60%] rounded bg-black/70 p-2">
-        <p className="text-white/60">DEV · model · <span className="text-[#00E5FF]">{url}</span> · {clip}</p>
-        <p className="mt-1 text-[10px] text-white/50" id="fel-model-msg">{msg}</p>
+      <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[60%] rounded bg-fel-backdrop-70 p-2">
+        <p className="text-fel-white-60">DEV · model · <span className="text-fel-cyan">{url}</span> · {clip}</p>
+        <p className="mt-1 text-[10px] text-fel-white-50" id="fel-model-msg">{msg}</p>
       </div>
     </div>
   );

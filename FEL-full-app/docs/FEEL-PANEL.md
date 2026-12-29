@@ -513,6 +513,13 @@ yet.
   rig; none with the planter off). Aero now marks its pilot seated. 0 = the mark is ignored, exactly the old layer. Feel-check: Aero
   Aces, watch the pilot's knees through a loop.
 
+- Same group (`anim/footUndo.ts`, lane/foot-base, 2026-12-26), **NEW (on / off, no tuned number)**: `anim.footUndo` 1. A leg layer's
+  turn of the foot lasts one frame. footGlide, the crossover dip and the protect sink turn each ankle back so the foot stays flat, from
+  whatever is on the bone; no hoops clip measured moves the feet itself, so that was their own last turn and the turns piled up: in 1v1
+  and 3v3 the soles ended up facing the camera (ankles up to 180 degrees over; on the bench 6 of 6 clips, now 0 of 6). 0 = the old
+  behaviour. A body with only the posture layer on its feet (karate, the sprints, dance) is unchanged. Feel-check: 1v1, stand and dribble
+  for ten seconds, watch the shoes. Since lane/hand-base the same switch covers the hands: the crouch layers turned them the same way.
+
 **assumption:** the bounds (0 to 0.4 s) are safe, not tuned. A ranked, staked or head-to-head run reads the defaults.
 
 ## Owner calls, 2026-11-10 (delegated: "handle those 5 open calls"; lane/owner-calls-1110)
@@ -1387,6 +1394,7 @@ No existing tuned number moved.
 | `ui.firstRunCard` | **0** (ships off) | 0 | Phase A3 (b). `/try`'s birth-date step on the sign-up card (the glow, the panel, the owner's crest: same words, same rule). A look change, and on the phone tier (390 × 844, DPR 3, CPU 4×) `/try`'s first contentful paint was 296 / 296 / 524 ms before and 304 / 368 / 864 ms with the card (median +24 %, best +3 %; the bar is 10 %; the untouched pages moved as much from run to run). The A/B pictures are the owner's call. Not a play page: the panel's overrides never reach it, so this is the shipped value, changed by a commit. (`lib/ui/firstRun.ts`) |
 | `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
 | `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
+| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Settings" button (the owner's word, 2026-12-26; it said "Options"). **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Settings sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Settings closed and opened, at 390×844, 844×390 and 1440×900. |
 
 ## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
 
@@ -2634,6 +2642,7 @@ Every switch below is new, its 0 the rival before, and none of the tuned numbers
 | Knob | Ships | What it does |
 |---|---|---|
 | `hoops.aiRecoverOn` | **1** | A beaten man (the handler nearer the rim than he is) runs a recovery path on his own legs: the first spot on your line to the rim he can still reach before you (the cut-off: back in front, the contest at the rim), else beside your hip on his side where you will be `aiRecoverLeadSec` from now (the trail: the chase-down). 0 = he ran to a fixed point 60 % of the way to the rim. |
+| `hoops.aiRecover3v3On` | **1** | (2026-12-25, branch claude/bold-mayer-in5glq) 3v3: a defender beaten on the ball runs the 1v1 rival's recovery path (cut-off or trail) with the same burst; the recovery only, no cut-off lead, so an unbeaten 3v3 man is unchanged. PRO and ELITE; needs `hoops.aiRecoverOn`. 0 = the 3v3 defence before, exactly. Measured headless only (`scripts/probes/ai-defender/chase-sim.mts --run 3.8`, 300 drives a cell, cut-off lead 0): a turbo spin beat 5 m out, the gap at the release 1.52 → 1.35 m (PRO) / 1.33 m (ELITE) and the contest 0.59 → 0.67 / 0.68; a jog beat and a defender shaken 6 m out are unchanged (0.84; still wide open). Not measured: the 3v3 browser rig, the help defender with it, a phone. A difficulty change: the owner's eye is the judge. |
 | `hoops.aiRecoverBurstX` | **1.3** | His top × this while he recovers (4.32 → 5.6 m/s; your turbo is 6.4). The AiMover's accel / brake limits still hold: no teleport. |
 | `hoops.aiRecoverLeadSec` | **0.35 s** | How far ahead of you the trail aims. |
 | `hoops.aiRecoverRookie` | **0** | ROOKIE gets the whole group too (1). Measured at 1, ROOKIE out-defended ELITE: 3.3 stops in 10, 5 blocks in 22. |
@@ -3811,6 +3820,8 @@ Owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1. Group **Hoops · 
 | `net.quickMatch` | **0** | today: no pickup button | FIND A PICKUP GAME on the 1v1 / 3v3 start cards: netd's queue (`/match`, `quick1`), verified adults only, bots fill after 20 s (1v1) / 30 s (3v3). Off until the owner says public matchmaking is wanted. |
 | `net.predictLocal` | **0** | today: drawn as the world says | Prototype: a page that DRAWS the shared game leads its own player by its stick (speed × the lag its input has), eased and capped. Measured in docs/ONLINE-FINISH-PLAN.md §9. |
 | `net.predictMaxM` | 0.9 m | (new number) | The prototype's cap on the lead. |
+| `net.inputToRunner` | **1** | 0 = every page hears every page's buttons | netd-redeploy (2026-12-26): a page that draws a shared game addresses its input to the page that runs it. A game server with the December update relays it to that page alone; an older one ignores the address. Not used in 1v1's possession swap. Traffic: `docs/NETD-REDEPLOY-CHECKLIST.md`. |
+| `net.orderedTakeover` | **1** | 0 = every drawing page takes over at once, settled by peer id | netd-redeploy (2026-12-26): the pages take a shared game over in seat order (the next one at once, each one further down 1 s later), and the newer hand-over always wins. A fix: `tests/online-play/takeover-order.test.ts`. Not seen on real devices. |
 
 The feel panel's session gate keeps overrides off in online and party runs, so the two `net.*` switches are set in code for real games;
 the lane's rig turns them on through its own seam (`scripts/probes/hoops-online/stage-entry.tsx ?feel=`).
@@ -6471,14 +6482,181 @@ Flags:
   made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
   told when watching is full).
 
+## combat-hud, 2026-12-18 (owner 2026-12-17: health and energy bars; specials, finishers and ultimates; the Higgsfield stinger slot; group "Combat · bars and supers")
+
+The owner, 2026-12-17: *"For the combat we should have health bars/energy bars. There should also be clips from higgsfield to create
+special moves and special finishers, ultimate attacks."* Built behind three switches; the moves run in the engine, a clip may only
+open an ultimate and shows no person (`docs/CLIPS.md`). The Physics Arena is frozen and untouched.
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `combat.bars2` | **0** (see "Shipped values" below) | One look for every fight's numbers (`components/games/combat-bars.tsx`): health, energy and guard as bars with the figure beside each and a trailing chunk on a hit; the rival's side mirrored and scaled to its powered body (`foeHpMax`); the story's HEART / STAMINA / SPELL column; a boss bar with a tick at each phase threshold (`fromHp01`); small bars over enemies only while hurt (4 s after a hit) or locked, as DOM overlays (0 draw calls; the horde's mesh bars stand down). Each mode's numbers are untouched. |
+| `combat.ultimates` | **0** (see below) | Three tiers on the HEAVY button in every fighting mode: a **special** (stick pulled back on a string opener; 40% of the meter), a **finisher** (the foe at or under its threshold and reeling, in reach; free), the **ultimate** (a full meter; once a round, once a wave in the horde, once on each foe in the story and the BR). The beat (`superDirector.ts`): a camera swing on the cinema rig, a hit-stop, a shake, a colour grade, speed lines, an impact frame; no new particles. |
+| `combat.clipStingers` | **0** | Before an ultimate, a muted, skippable stinger of at most 2 s from `public/clips/ultimates/<id>.mp4` when the file exists. No clip ships. The story and the BR never play one (their sims do not hold). |
+
+**Flagged — new tuned numbers** (all in `lib/babylon/combat/supers.ts`; each from nothing to the value; the owner's eye is the judge):
+- Costs: every special 40% of its mode's meter (chi, chakra, the story's special); a finisher 0; an ultimate the whole meter.
+- Damage on a 100-health fighter: specials 16 (the BR's 14); finishers 25 (the BR's 22); ultimates: Karate VS / Mixed Combat keep the
+  DRAGON's 26, Showdown keeps the RISING DRAGON FLASH's 38, Duel's new `[PLACEHOLDER] Full-Court Press` 30, the story's
+  `[PLACEHOLDER] Downtown` 35, the BR's `[PLACEHOLDER] Lights Out` 30. The story and the BR apply the share to the foe's own pool
+  (`superDamageFor`), capped at 20% / 30% / 40% for special / finisher / ultimate. The horde lands its special and finisher through its
+  own `HIT_DAMAGE` weights (heavy and a launched finisher); the CHI BURST is unchanged.
+- Finisher thresholds: 25% of health in the duels and the horde, 20% in the story and the BR.
+- Reach: specials / finishers 2.2–2.6 m, ultimates 2.2–4.6 m (the shipped ones keep theirs).
+- The duels' super swings: the special 260 ms startup, 0.7 s stun, 1.8 m knockback, 40 guard chip; the finisher 300 ms, 1.2 s, 3.4 m,
+  a guard break (100).
+- The beat: special grade 0.3 s, lines 380 ms, hit-stop 70 ms, shake 0.08 / 120 ms; finisher 0.5 s, 520 ms, 85 ms, 0.12 / 180 ms, an
+  impact frame, a camera swing; ultimate 0.7 s, 640 ms, 90 ms, 0.14 / 220 ms, an impact frame, a camera swing (the hit-stops sit inside
+  the repo's 90 ms cap, `HITSTOP_MAX_MS`, which the FEL hero cam keeps too).
+
+**Flagged — behaviour the switch changes** (at 1 only): the shipped ultimates become once a round (the DRAGON in Karate VS and Mixed
+Combat — the rival's too; Showdown's — the rival's too; the horde's CHI BURST once a wave, R1 says "CHI BURST SPENT — NEXT WAVE"). In
+Mixed Combat the DRAGON gets the camera swing it never had. Duel's player gets an ultimate (the rival keeps its CRITICAL EDGE).
+
+`assumption:` "staggered" for a finisher = the foe is stunned or staggered at the press (`stunSec > 0 || staggerSec > 0`; the story:
+`stunSec > 0`; the horde: `stunUntil` ahead). `assumption:` the bots throw no special or finisher (their brains are unchanged); in the
+BR every seat, bots included, reads the same super table off its heavy. `assumption:` names are court words from STORY-PROPOSALS §1.12
+that the owner has not used, each `[PLACEHOLDER]` until named; the three shipped names stay.
+
+Hooks: `StringBook.opensAt(now)` (HordeDynamics, additive), `CombatSystem.bossDefOf` / `drainSupers` and the `supers` option (A2),
+A3 spends the meter on a super's blow (`via: 'super:<id>'`, once per swing), `foeHpMax` / Duel's `chi` HUD keys.
+
+### Shipped values (combat-hud, measured 2026-12-21)
+
+**Both switches ship 0.** The rule was 1 only where measured inside each mode's phone row. On today's rig four of the seven fighting
+modes (Mixed Combat, Duel, Showdown, the Karate horde) are over their rows **with both switches at 0**, so neither switch can be shown
+inside them, and both are one global knob; Karate VS and the story sandbox were inside at 0 but each went over in one sideways run at 1
+(Karate VS active meshes 66 > 63, another run at 1 read 55; the sandbox one particle burst, 64 > 24). Only the BR is inside at 1 in both
+orientations. Otherwise at 1 and at 0 the counts match within the run-to-run spread (the bars are DOM, the beat is a uniform grade,
+a DOM speed-line overlay and the camera; no mesh, no particle).
+
+The rig: the esbuild page (`scripts/probes/depth-world/hold.sh` with `ENTRY=../physics-arena/entry.mjs`), `_perf-sweep.mts` 390 × 844
+upright and 844 × 390 sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, the sweep's default pad,
+12 s of game, `IDLE_REAL_MS=1000` (finish-p7's fix: without it the phone shader pre-warm waits forever on the sweep's frozen clock and
+no fighting mode ever reaches READY). Worst frame; draws / active meshes / skinned bodies / particles / texture MB.
+
+| Mode | Row (budget) | Knobs 0, upright · sideways | Knobs 1, upright · sideways | Inside at 1? |
+|---|---|---|---|---|
+| karate_vs | 162 / 63 / 8 / 5 / 256 | 103/54/6/5/104 · 117/57/6/5/104 | 103/54/6/5/104 · 118/**66**/6/5/104 | no, one sideways run (another run at 1: 55) |
+| mixedcombat | 160 / 62 / 8 / 0 / 232 | 120/51/6/**7**/102 · 128/**68**/6/**11**/102 | 125/55/6/**14**/102 · 139/**66**/6/**11**/102 | no; over at 0 |
+| duel | 213 / 92 / 3 / 35 / 60 | 179/66/2/**51**/54 · 204/**95**/2/**52**/54 | 179/66/2/**52**/54 · 204/**95**/2/**52**/54 | no; over at 0 |
+| showdown | 99 / 51 / 3 / 23 / 86 | **134**/51/2/**51**/74 · **121**/**54**/2/**59**/74 | **118**/51/2/**90**/74 · **132**/**55**/2/**110**/74 | no; over at 0 |
+| karate (horde) | 185 / 72 / 16 / 24 / 98 | **281**/**87**/14/15/**115** · **318**/**99**/14/12/**115** | **277**/**85**/14/9/**115** · **314**/**96**/14/9/**115** | no; over at 0 |
+| adventure | 83 / 34 / 2 / 24 / 122 | 46/19/1/0/23 · 46/19/1/0/23 | 46/19/1/0/23 · 48/19/1/**64**/23 | no, one sideways particle burst |
+| adventure_br | 104 / 41 / 4 / 591 / 203 | 74/35/3/149/127 · 96/40/3/147/127 | 74/35/3/129/127 · 96/40/3/146/127 | yes |
+
+Bold = over the row. **Finding (not this lane's to fix):** Mixed Combat, Duel, Showdown and the Karate horde are over their phone rows
+at 0 on this rig (the rows were measured 2026-10-14); the particle max moves a lot between runs of the same fight (Showdown at 1 read
+81–110 across three runs, at 0 51–103), so a particle row of 0 or 5 cannot hold any fight that sparks on a hit. The adventure-story row
+(`adventure-story`) is measured by the whole-world sweep, not this page, and was not run.
+
+The bot fight (`lib/babylon/combat/supers.botfight.test.ts`, knobs at 1): the story and BR arenas with two bot teams for 60 s and the
+meter topped up, no fighter goes from full to KO on one ultimate, one ultimate per attacker and foe, finishers only under the threshold;
+the duels' ultimate never exceeds the rival's health at any tier. It passes; it is the proof behind a later flip.
+
+To ship: flip `COMBAT_BARS2` / `COMBAT_ULTIMATES` in `lib/babylon/combat/supers.ts` and the two rows' `def` once the rows are re-measured
+(or re-baselined by their owners). Evidence (JPGs and the JSONL of every run): the lane's scratch `combat-hud/evidence/`.
+
+## perf-grade, 2026-12-18 (owner 2026-12-17: the Performance Grade, every mode, 1v1 included; group "Performance grade")
+
+One grade for every mode on one scale, **A+ A A- B+ B B- C+ C C- D F**, with the two or three parts that counted most and one or
+two "Next time" tips. Shown on the end card (GameShell's side-card slot, the first side card) and, where the mode has a HUD, as a small
+live **GRADE** chip. Kept on this device only (`fel.perfGrade.last.v1`: the last grade per mode, read back as "Last time: B"); no table,
+no server write, never sent. It pays nothing: no XP, no credits, no shards. The same grade and the same words for every age: the copy is
+coach lines only ("Next time, …"), no shame words, no names, and passes `scripts/lang-guard-tests.ts` (lane/lang-pass, checked against
+this tree before it landed).
+
+**Code.** `lib/performance-grade/`: `scale.ts` (the letters and cut lines), `grade.ts` (pure: weighted parts 0..1 → score 0..100 →
+letter; the top parts; the tips that cost most), `specs.ts` (one recipe per mode; `NOT_GRADED` lists the rest with a reason),
+`bots.ts` (seeded bot matches per mode: the calibration), `live.ts` (the tally a mode registers: counts the grade needs that the
+server-bound stats do not carry), `store.ts`, `switches.ts`. UI: `components/games/perf-grade/{grade-card,grade-chip}.tsx`.
+
+**Switches.** `perf.grade` (1) turns the whole grade on or off; `perf.grade<Mode>` per mode. 0 = the end card and the HUD exactly as
+before (no card, no chip, nothing stored).
+
+| Mode | Parts (weight) | Shipped |
+|---|---|---|
+| hoops1v1 | Shooting 30, Shot choice 20, Defence 25, Release timing 15, Moves 10, Scoreboard 25 | **1** (rig-proved) |
+| hoops3v3 | Teammate 30 (assists, passes, an unselfish share of the shots), Shooting 25, Help defence 20, Shot choice 15, Overdrive 10, Scoreboard 20 | **1** (rig-proved) |
+| threePoint | Shooting 45, Consistency 25, Against the field 30 | 0 |
+| dunkContest | Finishing 40, Consistency 25, Against the rival 35 | 0 |
+| dunkduel | Against the rival 60, Average dunk 40 | 0 |
+| tennis, volleyball | Points won 55, Consistency 20, Court skills 25 (the cage's wall runs, smashes, saves) | 0 |
+| tiebreak | Points won 60, Rally length 40 | 0 |
+| golf | Scoring 60, Course management 40 | 0 |
+| derby | Power 45, Longest hit 20, Against the rival 35 | 0 |
+| baseball | Contact 45, Power 10, Plate discipline 20, Runs 25 | 0 |
+| soccer | Finishing 40, Keeping 30, Style 30 | 0 |
+| football | Yards 40, Evasion 30, Power runs 15, Medal 15 | 0 |
+| sprint | Time 45, Rhythm 30, Start 25 | 0 |
+| freerun | Lines 30, Clean run 30, Tricks 40 | 0 |
+| bigAir | Landing 50, Tricks 50 | 0 |
+| skateboarding | Lines and goals 30, Tricks 40, Combos 20, Coins 10 | 0 |
+| snowboarding | Lines 40, Clean run 20, Tricks 25, Pace 15 | 0 |
+| surfing | Tricks 40, Barrels 25, Combos 20, Speed 15 | 0 |
+| velocityKart | Racing line 35, Finish 35, Drifting 15, Medal 15 | 0 |
+| aeroAces | Finish 35, Clean flying 25, Stunts 20, Medal 20 | 0 |
+| karateVersus, mixedcombat, duel | Rounds 35, Hits landed 30, Guard and parries 20, Specials or Ring control 15 | 0 |
+| showdown | Rounds 45, Hits landed 35, Guard and parries 20 | 0 |
+| karateEndless | Survival 40, Knockouts 30, Flow 30 | 0 |
+| carnival | Events won 50, Points 50 | 0 |
+| whoSceneIt | Right answers 55, Streak 25, Categories 20 | 0 |
+| brainBrawl | Categories claimed 50, Score 30, Steady answers 20 | 0 |
+| dance, music | Timing 40, Consistency 30, Clean run 30 | 0 |
+
+Not graded (`NOT_GRADED`): storyMode (its own chapter results), training (parked), mirror (a coached movement screen, not a game),
+irl and acting (no event counts), marketplace and kitchens (pages), the Physics Arena's four games (their own per-game card), made games
+(authored rules; a later call). The fights read hits landed and taken only when the fight modes register a tally (`perfLanded`,
+`perfTaken`, `perfBlocked`, `perfParried`, `perfSpecials`); none does yet, so their hits part is left out and they ship 0.
+
+**Calibration (TUNED, all new).** Every recipe is checked on 24 seeded bot matches a mode (`bots.ts`, the test file): a good bot B or
+better and a passive one D or worse on every seed. The rig then played the real 1v1 and 3v3 (below) and moved three hoops numbers:
+the shooting ramp 0.30–0.58 → 0.25–0.55 and shot choice 0.70–1.25 → 0.60–1.15 points a shot (the real release meter is harder than the
+model: the rig's scripted player shot 0 of 2 to 3 of 8), and the scoreboard's weight 15 → 25 (1v1) and 10 → 20 (3v3) (a 5-0 win read D).
+The other new numbers: the cut lines (A+ 95, A 90, A- 85, B+ 80, B 75, B- 70, C+ 65, C 60, C- 55, D 45), a tip only for a part
+under 0.8, few tries count toward the middle of a ramp (`STEADY_TRIES` 4), shooting counts in full from 5 shots (1v1) and 3 (3v3),
+the chip reads once a second and shows no letter before 45 s of play and half way to the target.
+
+**The rig** (`scripts/probes/perf-grade/`: the real mode through runMode, hoops-gap's deterministic clock and page bot, the real
+`EndScreen` with the grade card in its side-card slot fed the way GameShell feeds it, the chip in a copy of the hosts' top bar; the
+dev-only `playTo` seam ends the game at 5 / 7 through the game's own ending). Phone portrait 390×844 and landscape 844×390:
+
+| Run | Score | Card |
+|---|---|---|
+| 1v1, page bot, seed 7 | 7-2 win | C (63.5): shooting 3 of 8, 4 of 8 releases on time, 3 stops |
+| 1v1, page bot, seed 23 | 5-0 win | C- (59.1) |
+| 1v1, page bot, seed 11 | 0-6 loss | F (5.7) |
+| 1v1, nobody playing | 0-6 loss | F (0) |
+| 3v3, page bot + a pass habit, seed 7 | 8-2 win | C (63.3): 3 assists, 6 passes, 7 stops, 1 of 5 shots |
+| 3v3, same, seed 11 | 7-4 win | D (52.5) |
+| 3v3, nobody playing | 0-8 loss | F (0) |
+
+The chip and the card sit inside the screen in both orientations on every run (the card at y 306, 143 px tall, in portrait, above
+Play again; at y 116 in landscape). **Phone rows, before → after:** the chip and the card are DOM; they add no draw, mesh, material or
+texture. Measured at the same frame (1808 / 1812) of the same seeded game with `perf.grade` 0 and 1: 1v1 84 → 84 draw calls, 43 → 43
+active meshes, 302 → 302 meshes, 182 → 182 materials, 136 → 136 textures; 3v3 170 → 170 draws, 66 → 66 active meshes, 396 → 396,
+286 → 286, 169 → 169. No `mobileBudget.json` row or limit changed. Evidence: `/tmp/claude-0/s/588657014458/scratchpad/perf-grade/evidence/`
+(`<mode>-<run>-chip<n>-<orientation>.jpg`, `<mode>-<run>-end-<orientation>-<top|card>.jpg`; the canvas is black: the rig runs with
+draws off).
+
+Flags:
+- `assumption:` spacing (a 3v3 teammate part the brief names) has no event to read, so it is left out; help defence is read from steals,
+  blocks and points allowed.
+- `assumption:` a release the meter calls "good" counts as on time, with "perfect".
+- `assumption:` the party games (carnival, whoSceneIt, brainBrawl) are graded head to head, with no teammate part.
+- hoops-gap's page bot throws no pass the 3v3 takes; the rig's good 3v3 run adds a pass press on about half its checks with the ball.
+
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
 Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
-chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+chapter's beats pay no XP and no Lab Credits. Its names and words are the owner's since 2026-12-25 (`docs/OWNER-DECISIONS.md`): the
+chapter is `placeholder: false`, cites `owner 2026-12-25 (interview)`, and its lines are pinned word for word in `story/data.test.ts`.
+Two marks are left: the rim anchor's name (`[PLACEHOLDER] Rim`, not asked about) and the three callers' labels (`[REAL-LIFE SLOT: …]`,
+shown to a player as "…": the owner kept them fictional and wrote no line for them).
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2` | **1** (was 0 until 2026-12-25) | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
 | `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
 
 **Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
@@ -6508,16 +6686,16 @@ Every cell is inside the row; no limit was raised. Getting there took four cuts,
 
 The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
 
-**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
+**Why `story.ch2` stayed 0 until 2026-12-25, and what changed.** Both of the brief's conditions held on 2026-12-18, but at 1 the
+shipped story's own tests went red (they pinned the story as Chapter 1 only, with the upper gate leading nowhere) and players would
+have read placeholder text. On 2026-12-25 the owner named the cast, picked the three open lines, read the whole script and wrote
+"I approve this story". The words went in, the knob went 0 → 1, and those tests now pin the two-chapter story (each still holds the
+Chapter 1 only case against the knob-off index and map). Also fixed then: finishing Chapter 1 now goes on to Chapter 2 in the same
+session (`StorySession.advance`, called when the end card is dismissed); before, Chapter 2 began only after a reload. The rig rows
+above are from 2026-12-18 and were not re-run on 2026-12-25: nothing drawn was changed, only words, names and the knob's default.
 
-- `data.test.ts`: 2
-- `progress.test.ts`: 4
-- `shown.test.ts`: 1
-- `storyMap.test.ts`: 2
-- `gates.test.ts`: 1
-
-They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
-means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+**The launch card said the same on 2026-12-25** ("Switch it on now"). `shown.test.ts` plays Chapter 2 to its end and no line, choice, name, objective or end card shows a tag
+or a note to the owner. The once-per-account chapter pay (rw2) pays it wherever `ADVENTURE_CHAPTER_PAY_ENABLED` is set.
 
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
@@ -6671,3 +6849,3763 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 **What is left.** The Help Desk's drop-in queue (needs new storage: an owner decision); the publishing rooms (with `/studio`);
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
+
+## models-c, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 2, 3, 4, 5 and 10: the creatures; group "Art · models", lane/models-c)
+
+Four switches, each judged on the audit's §4 bar (0 restores today; every reachable phone row re-measured upright and sideways and
+inside; the pictures before beside after at play distance and close up; no gameplay number moved; a failing build falls back; the
+full gate). A switch ships 1 only when the whole bar is met.
+
+| Knob | Ships | What 1 does | Why it ships what it ships |
+|---|---|---|---|
+| `art.creatureBodyV1` | **0** | The partner on the road (the story, the Coast, the Battle Royale) and the Coast's four creatures wear the garden's body, its parts baked into one vertex-coloured mesh (`lib/sanctuary/bodyBake.ts`, `lib/babylon/adventure/world/creatureBody.ts`), moved by the garden's own `animateBody` from the road's speed and air | Phone cost met (a road creature +3 draws / +1 mesh against the capsule's +7 / +3) and every row held, but two parts of the bar are not: the mode pictures (the story, the Coast and the BR at play distance, in the modes) were not shot, and on the sheets the body reads about a fifth smaller at play distance than the capsule it replaces (the pup at stage 2: 161 → 129 px tall on the phone; the garden's own size, which the road does not wear: an owner's call). The close-ups are far better (a face, legs, paws, wings). |
+| `art.creatureGait` | **1** | Every garden body plants its feet: a stance foot moves back at exactly the ground speed, the stride lengthens with speed, the sprout hops, a lean into turns, the head leads (`lib/sanctuary/gait.ts`) | Bar met: foot slide 100 % → 0–0.2 % (pup), 0 % (strider), 0.8–3.9 % (sprout hop), walk and run, every stage (`scripts/probes/models-c/gait-measure.ts`); no mesh added, so the `sanctuary` row is today's; the move frames on the sheets plant. Visual only: no speed, path or timing changed. |
+| `art.foeBodiesV1` | **0** | The story's foes and bosses as stand-ins that move, built in code from ART-PROMPTS §3b (the Glint an orb with ribbons, the Skitter a bramble critter, the Flyer a wind sprite, the Brute and Stonebanner stacked stone, the Caster, the Swarmling, the Stillwarden a stone gatekeeper with its two weak points set in its surface); one mesh each; the tell leans, the strike, a flinch, a collapse, all from the defs' own timings (`lib/babylon/adventure/world/foeBodies.ts`) | Rows held (story worst frame 79 → 80 draws of 86, meshes 39 → 38 of 52; the boss on the phone 15 → 11 draws), capsules and weak points pinned by tests, a failing build falls back to the primitives. Not met: the play distance. Drawn inside their capsules, the brute and Stonebanner read smaller and quieter than the boxes they replace (phone play distance 395 → 318 and 477 → 389 px; Stonebanner was a loud red box, it is now brown stone with a red banner). The Stillwarden is better at both distances. An owner's eye call. |
+| `art.growthReads` | **0** | The garden body at console intent: a mouth and brows the five faces move, membrane wings over three bones, paws, marks that read at play distance, the evolution eased in over 1.1 s with a burst of the element's light, and the body baked to one mesh in the garden | The `sanctuary` row falls (sideways 183 → 115 draws, worst 232 → 161; meshes worst 154 → 131) and the sheets read better at both distances, but the phase's own bar is the full 3 × 3 × 3 sheet (shape × stage × line, 27 tiles), and five garden subjects were shot. |
+
+Phone rows (this lane's sweeps, `_perf-sweep.mts` SEED 7, RASTER 4, THROTTLE 4; story: `phone-rig.mts JOB=perf`), the four knobs at 0
+→ all four at 1, typical frame (worst frame), as draws / active meshes / texture MB (GPU):
+
+| Row (budget) | Upright | Sideways |
+|---|---|---|
+| `sanctuary` (279 / 185 / 60) | 136 (176) / 58 (98) / 50 → 86 (106) / 56 (76) / 50 | 183 (232) / 105 (154) / 50 → 115 (161) / 85 (131) / 50 |
+| `coast_zone` (164 / 81 / 76) | 80 (111) / 36 (49) / **84** → 71 (100) / 34 (47) / **84** | 89 (126) / 45 (63) / **84** → 82 (117) / 43 (61) / **84** |
+| `adventure_br` (104 / 41 / 203) | 65 (90) / 31 (35) / 147 → the same | 67 (91) / 31 (37) / 147 → the same |
+| `adventure-story` (86 / 52 / 48) | worst 79 / 39 / 30 → 80 / 38 / 30 | worst 79 / 39 / 30 → 80 / 38 / 30 |
+
+As shipped (only `art.creatureGait` 1, which adds no mesh) every row is its knobs-at-0 value. Finding, not this lane's: `coast_zone`
+reads **84 MB** of texture on both sides, with every knob at 0, against its 76 (the file records 63 measured); nothing
+here touches a texture. The BR sweep shows no change at all: its page's partner did not draw differently (`assumption:` the BR bots
+wear the default look and the sweep's camera frames the player's body, not the partner's).
+
+**Flags.** No tuned feel number, speed, camera, timing, hitbox or budget moved. Tests moved with the design, none relaxed:
+`bodyBake.test.ts` checks the vertex colour is the material's diffuse (the baked material's colour step moved before the lights, see
+below), `gait.test.ts` pins the shipped 1 and that 0 keeps the sine. The baked material: Babylon's standard material clamps
+(light × diffuse + glow) before it multiplies by the vertex colour, so a white-diffuse bake under the golden rig's bright sun read
+darker and redder than the parts; a small material plugin (`BakeColourPlugin`) makes the vertex colour the diffuse, so the lit colour
+is the part's own (the sheets: before and after now match in colour).
+
+## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
+
+Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:
+
+| Knob | Group | Ships | What it does |
+|---|---|---|---|
+| `crowd.shareVat` | Crowd | **1** | Every crowd (the Venice watchers, the court watchers, the arena crowds) shares its body's vertex-animation manager, as the city's crowd already did. 0 = each fan block copies the animation texture, as before. |
+| `kit.bakedHide` | Kit · fit | **0** | A kit body or forge rival hides the skin under its clothes from bits stored in its file, before the first frame. 0 = the skin is measured and hidden after the first frame, as before. |
+| `perf.mergeAfterFit` | Hoops · phone budget | **0** | The body merge waits until the body's fitting has finished, so a body merges once. 0 = the merge settles on its own 12-frame clock, as before. |
+
+**crowd.shareVat (ships 1).** A cloned crowd block deep-copied its animation manager, and that copy cloned the animation texture
+(a stray texture of about 0.17 MB per block). Sharing cannot make fans move in step, because each fan's place in its loop lives in
+its own per-instance setting, not in the manager. Measured on the probe (`scripts/probes/perf-carry/spawn.mts JOB=crowd`, Venice's
+phone watchers): every fan's loop offset is the same with the knob at 0 and at 1, and all six offsets are different. With the knob
+at 1 a re-mount adds 0 textures; at 0 it adds 4. The figures still animate between frames.
+
+Phone rows, measured on the same profile as `mobileBudget.json` (esbuild static page, 390×844 and 844×390, DPR 3, mobile tier,
+4× CPU throttle, SwiftShader, SEED 7, RASTER 4, `?perf=off`). Texture memory is on the GPU, and the same in both orientations:
+
+| Row | Texture MB, shareVat 0 → 1 | Budget | Draws (worst) | Active meshes (worst) |
+|---|---|---|---|---|
+| venice_hub | 85.75 → 85.07 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| city (standing in Venice) | 85.16 → 84.48 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| onevone | 133.16 → 132.82 | 156 | 86 / 98 (unchanged) | 45 / 53 (unchanged) |
+| threevthree | 169.36 → 169.03 | 174 | 186 / 187 (unchanged) | 72 / 73 (unchanged) |
+| dunk | 202.27 → 202.27 | 220 | 83 / 130 vs 81 / 130 | 57 / 76 (unchanged) |
+
+No budget was raised or lowered, and every row is inside its limits. threepoint was not re-measured: the change only removes a
+texture copy, so it cannot add a draw, a mesh or a megabyte. threevthree reads 169.4 MB with the knob at 0 on today's release,
+above the 166 MB its row records, but still under its 174 MB budget. That is a finding, not something this lane changed.
+
+**kit.bakedHide and perf.mergeAfterFit (both ship 0, measured not safe to turn on).**
+- *The bake:* `scripts/avatar/kit-fit/hide-bake.ts` runs the real fitting headless on every kit body file (male and female, desktop,
+  phone and phone KTX2) and on the 24 forge rivals, in the idle pose one frame in. It measures each garment alone on the exact
+  surfaces the fitting measures. For every top × short pair it checks that the union of those masks equals the fitting's own mask,
+  vertex for vertex, and it stops if they differ. It then writes the bits to the Body node's `extras.felHide`.
+- *What changed in the files:* only the JSON chunk. Every BIN byte is the same. The kit files grew by about 35 KB and each rival by
+  about 10 KB. `scripts/kit-hide-tests.ts` holds that.
+- *Headless:* with the knob at 1, the body wears exactly the runtime mask's indices when applyKit returns, before any frame
+  (`bodyHideBake.test.ts`, ace).
+- *In the browser,* through the real spawn (`spawn.mts JOB=shots` and `JOB=time`, the phone profile), it is not equivalent:
+  - *A later re-mask takes over.* A body's late accessory fit re-runs the mask through `withSiblings`, which reads only the
+    body's direct siblings. That leaves out the shoes, which are multi-primitive meshes one level down, so the mask the player
+    finally wears hides no foot skin. The bits do hide it: 2,532 to 2,563 foot vertices more than that final mask on every body
+    measured.
+  - *The settled frame differs a little.* After that re-mask, the settled frame with the knob at 1 still differs from the frame
+    at 0 on every rival by 94 to 151 pixels (largest step 66 to 72 of 255), where two spawns at 0 differ by 0 pixels. The tight
+    fit tightens the clothes once, over the skin that the first mask hides, so a different first mask leaves slightly different
+    clothes.
+  - *No measured spawn-time gain.* The first 30 frames take 544 to 665 ms at 1 and 567 to 682 ms at 0 (male, ace, grit; 4×
+    throttle; warm), which is within run-to-run noise. Every spawn merged once (12 frames after the mask) with 0 dissolves at both
+    settings, so the merge, unmerge and merge again that §9.5 described does not happen on this rig.
+- *What turning it on would need:* the re-mask's mesh list fixed to include nested garment meshes, and the tight fit made
+  independent of which mask came first. Both change today's look, so that is the owner's call.
+
+Evidence (JPGs and JSON): `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/` (`crowd/`, `spawn-shots/` with the
+before-bake / baked-knob-off / baked-knob-on set for the kits on phone, desktop and phone KTX2 and for 4 rivals, `spawn-time/`,
+`phone-rows/`).
+
+- *Re-baked file, knob 0, against the file before the bake:* 0 px on the male kit and on every rival.
+- *The female kit:* differs by about 2,300 to 2,650 px, but two spawns of the same file differ by 5,000 to 5,700 px (that shot
+  is not deterministic), so the difference is inside its noise.
+
+Flags:
+- `crowd.shareVat` ships 1. This is a behaviour change, not a relaxed test: `cityLifeCrowd.test.ts` pinned that only the city
+  opts in, and it now pins that every other crowd opts in through the knob.
+- Re-pinned: in `meshyProps.draco.test.ts`, `fel-kit-male.glb`'s whole-file sha moved from `d2aa002f…` to `e68e3a16…` and its
+  JSON-rest sha from `bf2a2e43…` to `045e030b…`. Its 54-view geometry hash did not change. The bake also updated the source
+  `sha256` values in `bodyLods.json` (the geometry is the same, so the LOD sets are current).
+- `scripts/avatar/kit-fit/glb.ts` `rigPrint` ignores `extras.felHide`, so the kit-fit rig pins stand as they were.
+- Finding, not changed: any re-mask that goes through `bodyMask.withSiblings` (the accessories' late fit, `kit.ts`'s sibling
+  re-fit) drops multi-primitive garments such as the evo shoe, so the shoe stops hiding the foot after that re-mask.
+- `assumption:` the bake pose is `idle_stand` one frame in (CharacterLibrary's base loop), mode onevone. In the browser the bits
+  and the runtime mask disagree on up to 60 non-foot vertices per rival.
+
+### perf-carry, coast add-on (2026-12-18): the coast_zone phone row back inside its limits
+
+The coordinator's add-on: lane/sanctuary-finish found the coast_zone phone row over its limits on lane/finish-release as shipped
+(walking from the Landing into its gate ring, with no sanctuary change: sideways 185 draws / 103 active meshes / 84 MB textures, upright
+124-136 / 66 / 84 MB, against the row's 164 / 81 / 76). The row's budget is not raised.
+
+*What pushed it over:* the four townsfolk. Each is a forge rival standing on the street (visual/Onlookers), and on the phone each
+loaded its full body file. They come one a frame, and on the phone each is joined into one mesh (perf.bodyMergeOn) a few frames after
+it lands, but the four land close together, so for a moment all four are drawn in pieces at once. Measured at the gate ring on
+finish-release's code (`crowd.shareVat` 0, every other knob as shipped):
+- the 4 townsfolk hold 37.3 MB of the 84.02 MB of textures (110 textures), and about 60 draws and 46 meshes of the worst frames;
+- with `coast.townsfolk` 0 the same walk reads 46.5 MB, 113 draws, 58 meshes sideways;
+- once every body is joined the frame is inside (sideways 151 draws / 69 meshes): the worst frame is the spawn window.
+
+`assumption:` the row (136 / 67 / 63 MB) was measured in a 6 s window that ended before the townsfolk landed (they land 9 to 16 s in on
+this rig), so it never saw them.
+
+*Two new knobs (group "Coast · zone"), both shipped on:*
+- `coast.townsfolkLod` 0 -> 1: on the phone tier each townsperson loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps), the
+  autoLod rule for a body that is not you, whatever `perf.autoLod` says. Desktop and TV are not touched.
+  (`lib/babylon/core/CharacterLibrary.ts` SpawnOpts.phoneLod, `lib/babylon/visual/Onlookers.ts` opts.phoneLod.)
+- `coast.townsfolkWaitMerge` 0 -> 3 s: the next townsperson is asked for only once the last one is joined into one mesh, or after
+  3 s. A body with no join (desktop, TV) does not wait. (`Onlookers` opts.nextAfterMergeSec, read through a new read-only
+  `bodyMergeState(scene, root)` in `lib/babylon/core/bodyMerge.ts`.) `assumption:` 3 s as the cap; every body joined well inside it.
+
+Measured on the phone profile (390x844 / 844x390, DPR 3, mobile, SwiftShader, RASTER 4, SEED 7, ?perf=off), the esbuild coast page
+(`scripts/probes/perf-carry/coast-{entry,build,inv}`), 22 s from playable, the worst frame of the run, one run per setting
+(draws / active meshes / texture MB on the GPU):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring (drive 85,19) | finish-release (both 0, shareVat 0) | 137 / 69 / 84.0 | **171 / 105 / 84.0** |
+| gate ring | townsfolkLod 1 only | 142 / 70 / 50.1 | **168 / 103** / 50.1 |
+| gate ring | townsfolkWaitMerge 3 only | 123 / 58 / **84.0** | 160 / 73 / **84.0** |
+| gate ring | both | 111 / 55 / 50.1 | 154 / 73 / 50.1 |
+| gate ring | both, shareVat 1 (as shipped) | 124 / 54 / 50.1 | 146 / 73 / 50.1 |
+| the zone spawn | finish-release | 102 / 46 / 84.0 | 124 / 58 / 84.0 |
+| the zone spawn | both | 102 / 46 / 50.1 | 114 / 58 / 50.1 |
+| the street (drive 104,22) | finish-release | 149 / 80 / 84.0 | **171 / 104 / 84.0** |
+| the street | both | 130 / 59 / 50.1 | 139 / 75 / 50.1 |
+
+Row: 164 / 81 / 76 MB. Bold = over. Both knobs together are inside it everywhere measured, in both orientations; neither alone is.
+Bodies are 5 in every run (the player and 4 townsfolk, as before); particles not changed by this work. The row's numbers in
+`mobileBudget.json` are not re-written (that file is not this lane's). Evidence: `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/coast/`
+(a JPG and the full inventory JSON per run).
+
+Not seen: a close look at a LOD2 townsperson. The probe's shots show them only at street distance, where they read the same.
+
+Re-measured after merging finish-release 5af1aa59 (with lane/sanctuary-finish's gate sign by the Landing), the same rig, as shipped
+(no feel override) against everything new off (`coast.townsfolkLod` 0, `coast.townsfolkWaitMerge` 0, `crowd.shareVat` 0):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 142 / 69 / 84.0 | **175 / 103 / 84.0** |
+| gate ring | as shipped | 125 / 54 / 50.1 | 149 / 72 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **174 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 138 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv6/`.)
+
+Re-measured again after merging finish-release e0240487 (movement-depth's Coast changes, coast.assetDetail among them; story-ch2), the
+same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **170 / 104 / 84.0** |
+| gate ring | as shipped | 113 / 53 / 50.1 | 155 / 74 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **173 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 140 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv7/`.)
+
+And after merging finish-release f06df132 (the owner's FEL Look switches, look.fel*, all on; models-audit), the same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **173 / 104 / 84.0** |
+| gate ring | as shipped | 112 / 60 / 50.1 | 155 / 81 / 50.1 |
+| the street | before | 149 / 80 / **84.0** | **173 / 105 / 84.0** |
+| the street | as shipped | 128 / 59 / 50.1 | 139 / 78 / 50.1 |
+
+Inside, but sideways at the gate ring the active meshes reach the row's 81 exactly (one frame in the first 14 s, while the townsfolk
+were still landing; 73 once they had): no headroom left there. A finding for the owner, not changed here. (`evidence/coast/coast-inv8/`.)
+
+## rewards-a — training day, honest counters, chapter pay, share to earn (groups "Rewards · training", "Rewards · counters", "Rewards · story", "Rewards · sharing", lane/rewards-a, 2026-12-21)
+
+Owner 2026-12-17: "Rewards, upgrades, fitness tie in", yes to the rewards calls as recommended, and "include sharing the game as a
+way to earn rewards". Every piece is its own switch (`lib/rewards/switches.ts`); a switch ships 1 only with its proof. The server
+reads them as constants (`feel()` returns the default there), so a device override never moves a payout.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainStreak` | **1** | A finished coach session or a saved Mirror set counts the play streak day, as a FEL program day does. No Lab Credits. | `training-day-pg.ts`: 8 concurrent calls, one streak day |
+| `rewards.trainDayXp` | **1** | A training day (drill, program, coach session or Mirror set) pays 20 XP once a Pacific day, inside the day's 50,000 XP cap. | same probe: one tick, 20 XP once; 3 sources, 1 tick |
+| `rewards.trainLine` | **1** | Train shows "Trained today" and the training weeks. Also needs the server env `TRAINING_DAYS_ENABLED`, which is off. | the probe's view check; nothing shows until the env is set |
+| `rewards.streakUncapped` | **1** | The streak counter counts past 7. Streak Lab Credits still stop at day 7 (5 × min(day, 7)). | `streakSim.test.ts`: 30-day sim, Lab Credits identical |
+| `rewards.streakPtDay` | **0** | The streak day by the Pacific calendar, not a rolling 24 h. It moves when streak Lab Credits are paid: the owner's call. | — |
+| `rewards.prqSplit` | **0** | The profile's PRQ as "N measured · M from play". Not shown to the owner on a screen yet. | — |
+| `rewards.endCardProfileShards` | **0** (was 1) | The end card's profile "+N shards" tile. rw4: stop showing it. | end-card before/after pictures |
+| `rewards.winLcCap` | **1** | Lab Credits from wins stop at 150 a Pacific day (10 wins at 15). The streak's Lab Credits are not capped. | `winLcCap.test.ts` |
+| `rewards.chapterPay` | **1** | A finished story chapter pays once per account: 2,000 XP (inside the day cap), 300 season XP, 100 Lab Credits and its earned-only look. Also needs the server env `ADVENTURE_CHAPTER_PAY_ENABLED`, which is off. | `chapter-pay-pg.ts`: once per account, refusals, 0 pays nothing |
+| `rewards.shareRef` | **1** | Every share sheet carries the sharer's `?ref=` link, verified adults only. | `shareRef.test.ts`: teen and unknown-age links carry no code |
+| `rewards.shareButton` | **1** | "Share FEL" on the end card and the profile, and "Friends you brought: N" under it (adults). The tap pays nothing. | `shareRef.test.ts`: the tap makes no request |
+| `rewards.friendsLadder` | **1** | Earned-only looks at 1, 3, 5 and 10 friends who finish week one. Looks only. | `friendsLadder.test.ts`, `friends-ladder-pg.ts` |
+
+The probes run on a throwaway Postgres 16 cluster (`scripts/probes/rewards-a/pg.sh`: initdb in the scratchpad, the schema from
+`prisma/schema.prisma` as SQL, never `db push` or `migrate`), port 3951 inside a gate hold. The end-card pictures come from the real
+`EndScreen` on the esbuild rig (`scripts/probes/rewards-a/ui-{entry,build,shots}`). Evidence:
+`/tmp/claude-0/s/588657014458/scratchpad/rewards-a/evidence/`.
+
+Results: `training-day-pg.ts` 19/19, `chapter-pay-pg.ts` 22/22, `friends-ladder-pg.ts` 16/16 (each with a mutation control that
+shows the race or the read it says is closed); the end card before shows "+2 Shards", after shows none (the same run).
+
+Tests changed for intended behaviour (named here so nobody has to find them in the diff):
+- `lib/session-payout.test.ts`: the 8346808f reference streak now lets the counter pass 7 when `rewards.streakUncapped` is on;
+  its Lab Credits stay 5 × min(day, 7), so the money assertions are unchanged.
+- `lib/privacy/scan-save-mirror-sessions.test.ts` and `tests/mirror-progress/sessions-progress-route.test.ts`: a saved Mirror set
+  now also writes the player's own profile and wallet (the training day). The set is still the first write, nothing else of
+  anyone's is written, and a new assertion checks the ledger row carries nothing of the set.
+
+No new table: the training day's tick and a chapter's start are zero-delta ledger rows, a chapter's pay is its 100 Lab Credits
+row (unique key `adventure:<chapterId>:<userId>`), looks are `OwnedWearable` rows, the ladder reads `ReferralConversion` and the
+week-one ledger rows.
+
+Flags:
+- `assumption:` `WIN_LC_DAILY_CAP` 150 (the plan's example).
+- `assumption:` 90 seconds a checkpoint is the floor for a chapter claim (15 minutes for Chapter 1's 10 checkpoints).
+- `assumption:` the training kinds: the drill by its focus, Mirror form, coach and program strength, the movement screen mobility.
+- `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
+- `[PLACEHOLDER]` names on the six earned-only looks.
+
+## models-k, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 8 and 9: the Kaelor line and the creature loader; group "Art · models")
+
+The owner picked Kaelor version A on 2026-12-22 (OWNER-DECISIONS, "the models pass: Kaelor"). Two switches, each judged on the audit's
+§4 bar.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** | A grown partner (stage 2) grows Kaelor's frame: two swept membrane wings raised in a V, a long tail with a fin, a brow horn, a chest plate, in its own colours and with its own head. The finish follows the care line: Ember (War: glowing veins on the wings, back and tail, a horn 1.5x), Sand (Swift: wings 1.15x and pale, sand-gold bands on the wings, back and tail), Tide (Sage: fins at the elbows and on the tail, a water-blue membrane and a sheen down the back), Court (no line: three claws a foot, court lines and an arc on each wing). A finish shows once its chapter opened it (Ember, Court: from the start; Sand: ch06; Tide: ch07); before that, the bare frame. | The `sanctuary` row holds in every finish (below); the road rows cannot be reached by it alone (below); 0 builds today's body (tested); the sheet of 3 species x 4 finishes. |
+| `art.partnersV2` | **0** | A creature with art files loads them through `lib/babylon/creatures/creatureLoader.ts` and its Gate 0; the procedural body otherwise. | No creature art has arrived and no mode calls the loader yet (PLAN-ART's name; it turns on with the first file). |
+
+**The `sanctuary` row** (`scripts/probes/models-k/rows.sh`: `_perf-sweep.mts`, the fullest garden, `seed=1&met=all`, 7 creatures, SEED
+7, RASTER 4, THROTTLE 4, the page built from this lane; the worst frame, draws / active meshes; budget 279 / 185 for both). The
+partner is a stage-2 cinderpup (the quad, the heaviest frame: 27-28 meshes trimmed) with care toward each line, chapter 7 open:
+
+| Finish (care) | Upright, knob 0 → 1 | Sideways, knob 0 → 1 |
+|---|---|---|
+| Ember (power) | 182 / 101 → 206 / 113 | 238 / 157 → 263 / 170 |
+| Sand (speed) | 180 / 100 → 204 / 112 | 236 / 156 → 261 / 169 |
+| Tide (focus) | 182 / 101 → 205 / 112 | 238 / 157 → 263 / 170 |
+| Court (none) | 180 / 100 → 207 / 113 | 236 / 156 → **265 / 171** (the worst; 14 / 14 left) |
+
+The other two species, knob 1: a stage-2 strideraptor in Sand 200 / 110 upright, 257 / 167 sideways; a stage-2 gardenite in Tide
+203 / 109, 256 / 162. Every run inside (the sweep's own CHECK).
+Texture 49.6 MB GPU in every run (budget 60); no errors. With lane C's `art.growthReads` 1 (the garden bodies baked to one mesh each),
+the frame costs nothing: Court 161 / 131 sideways with or without it (106 / 76 upright).
+
+**The road rows (`adventure-story`, `coast_zone`, `adventure_br`).** The frame reaches the road only through lane C's
+`art.creatureBodyV1` (`partnerRoadSpec`), which ships 0: at 0 the road draws the capsule and `art.kaelorLine` changes nothing there.
+With `art.creatureBodyV1` 1 the grown partner is still one baked mesh (12 draws, 1 mesh on the gallery, before and after, every finish
+shot), inside the capsule's height (1.8 m) and reach (1.05 m) in every species x finish (`kaelorLine.test.ts`). Not re-swept: the zone
+page's partner is a guest's (not grown), so a sweep would not show the frame.
+
+**Numbers.** No tuned feel number, no gameplay number, no budget. New constants of this lane (`kaelorLine.ts`, marked `[new, this
+lane]`): the frame per shape (span, tail, tail radius, horn), SWEEP 0.32, LIFT 0.5 (from 0.16 after the first sheet: the membrane read
+as a stick), SAND_SPAN 1.15, EMBER_HORN 1.5, the finish colours; `creatureLoader.ts` RUN_MPS 2.5 and ACT_CLIP.
+
+**Phase 9, the loader.** `creatureGate.ts` (one prefix, at most 70 bones, the eight clips, the five faces; materials and triangles are
+notes, never failures), `creatureLoader.ts` (one LOD per load: LOD0 desktop and TV, the last on a phone; clips in the file or as
+separate files retargeted by node name; the gate before anything is added; any failure falls back to the procedural body),
+`scripts/creature-gate-tests.ts`. The shipped ride dragon passes its own rules (65 `DR_` bones, its eight clips and five morphs; 6
+materials is a note) and loads, plays and disposes through it at each LOD; as a partner it fails, naming the missing clips and faces.
+The ride dragon stays unmounted (call 4). The people counter (`skinnedBodies.ts`) skips a skeleton the loader tagged, so creatures never
+count as people. The people's look passes pick bodies by `m.skeleton` (lane C's note); a loaded creature is handled there on
+purpose: its meshes carry AnimeInk's own `felNoInk` skip (no outline draws, as the procedural bodies have none), and it takes the rim,
+ramp and kicker material plugins as a person does (no draw of their own). Phase 9's bar, the garden with 7 creatures at LOD2, measured on the gallery's phone profile (the subject alone, the
+control's 8 / 1 taken off, play camera): today's seven procedural bodies 81 draws / 60 meshes; seven ride dragons at LOD2 (the heaviest
+file we have, 6 materials, twice the brief's 3) 63 / 49; seven fixture creatures 10 / 14. `assumption:` a creature file inside the
+brief costs no more than the dragon, so the `sanctuary` row with 7 at LOD2 is at most today's (an estimate from the gallery, not the
+row's own sweep: that waits for the first file).
+
+**Flags and assumptions.**
+- The finishes' colours go through lane C's bake path (`partColour`, `BakeColourPlugin`): each part is a `StandardMaterial` with its
+  diffuse and emissive, as the garden's parts; the baked sheet (lane C's knobs on) keeps the colours.
+- `assumption:` Ember and Court open from the start (the card ties only Sand and Tide to chapters). Chapters 6 and 7 do not exist yet,
+  so today Swift and Sage partners show the bare frame.
+- `assumption:` the strider keeps its two legs; the tail, horn and plate arrive with the evolution's size ease (only the wings grow in
+  from nothing: easing the rest would be a second hook in `body.ts`).
+- With the Sanctuary's growth look off (`sanctuary.growthLookOn` 0) no line is read, so a grown partner shows Court.
+- Not a relaxed test: `kaelorLine.test.ts` pins the shipped default at 1 with this measurement (it pinned 0 while unmeasured).
+- Pictures: `scripts/probes/models-k/gallery.sh` (sheets) and `grid.sh` (the 3 x 4 grids), before / after / with lane C's knobs.
+
+**What is left.** The creature art (the loader waits for it; `art.partnersV2` turns on with the first file that passes the gate, after
+the `sanctuary` row's own sweep); the loader wired into the Sanctuary, the road and the Coast (one call each); the look passes that pick bodies by
+their skeleton were not measured on a real creature file (the ink is skipped by tag; the rim and ramp apply); Chapters 6 and 7 for Sand and Tide; the names stay [PLACEHOLDER].
+
+## rewards-b — player upgrades and goals, the Training Kit and the Lab Credits closet, lifts (lane/rewards-b, 2026-12-22)
+
+Owner 2026-12-17 "Rewards, upgrades, fitness tie in": rewards plan bundles L3 (R6, R7, R17), L5 (R12, R13, R28, rw3) and L6 (R18,
+R25, rw6). Every piece has its own switch in `lib/rewards/switches.ts` (`feel()` on the server returns the default, so a device
+override never pays). A switch ships 1 only where its proof passed.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.hoopsTrainDay` | **1** | A training day pays 3 hoops upgrade points, folded with the games on the same cursor and INSIDE the 10 a UTC day. It also files the day's tick when `rewards.trainDayXp` is off (no XP then). | `hoopsTrainDay.test.ts` (the old fold bit for bit with no ticks, over 200 random histories; 10/day with games + training); `rewards-b-pg.ts`: 4 wins + a training day = 10 (never 13), 8 concurrent training writes file one tick, 8 concurrent visits pay it once |
+| `rewards.goalTrain` | **1** | On 2 or 3 days a week (seeded by the UTC week) the third daily goal is "Train today"; a play goal and a win goal always stay. It pays 100 season XP once, like any goal. | `daily-goals-train.test.ts` (60 weeks of rotation; identical draw on other days and when off); `rewards-b-pg.ts`: 8 concurrent claims pay once, the day reads it done |
+| `rewards.scanOnlyRaises` | **0** | rw5: a scan can only raise a creator ceiling, never put it under the no-scan cap. Built for the lane that turns it on. | `ceilings-scan.test.ts`: at 0 every rated row × 19 axis values is bit for bit the old formula, and the hoops ceilings too |
+| `rewards.trainingKit` | **1** | Earned-only looks at 1, 2, 4 and 8 training weeks (3 Pacific training days in a Monday week). Granted on a training write and on the Lifted board's read. | `trainingKit.test.ts` (one grant per week key); `rewards-b-pg.ts`: 8 concurrent settles grant each rung once; a teen's Mirror rows never count, an opted-in adult's do (control) |
+| `rewards.masteryBadges` | **0** | One profile badge per mastery tier reached, per mode (display only). Waits for the owner to see it. | `badges.test.ts` |
+| `rewards.cardFrame` | **0** | R28: the card frame steps with training weeks, a measured gain and the mastery tier. Pure, not wired: waits on world spec #12. | `badges.test.ts` |
+| `rewards.lcCloset` | **1** | rw3: a closet shelf of four looks bought with Lab Credits only, one charge per look per account. | `lcCloset.test.ts` (no earned-only or shelf look in the coin list, a coin SKU, a coin pack, a shard pack or a shop card); `rewards-b-pg.ts`: 8 concurrent buys charge once, too few Lab Credits charges nothing, a kit look is not for sale |
+| `rewards.lift` | **1** | The profile's Lifted board: friends who finished week one (verified adults only), squad training days, client training weeks. Counts only; nothing pays. | `lift.test.ts`; `rewards-b-pg.ts`: a teen's referral rows are never queried (an adult read does query them, the control) |
+| `rewards.liftPublicCoach` | **1** (was 0) | rw6: a coach's opt-in "Clients lifted" line on the public coach page, verified-adult clients only. On since the owner approved the privacy sentence (2026-12-22); each coach is off until they turn it on. | `lift.test.ts`: null at 0, without the opt-in and for a teen coach; youth clients never counted |
+| `rewards.shipSlot` | **0** | R25: the ship's hull, engine and wings tiers written to the story save flags (data only; R26 flight is not built). | `lift.test.ts`: tiers never go down |
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-b/evidence/rewards-b-pg.{json,log}` (28/28, on a throwaway Postgres 16
+cluster: `scripts/probes/rewards-a/pg.sh`, port 3951 inside a gate hold).
+
+No new table: the train goal and the coach opt-in are zero-delta ledger rows under unique keys; the closet's charge is an `applyLc`
+spend under `lc-closet:<itemId>:<userId>`; looks are `OwnedWearable` rows; ticks are rewards-a's `TRAINING_DAY` rows.
+
+Tests changed (named here so nobody has to find them in the diff):
+- `lib/goals/daily-goals-db.test.ts`: it pins 2026-10-06, which the rotation makes a train day; it now runs with
+  `rewards.goalTrain` at 0, its assertions unchanged (the switch-on reader has its own tests).
+- `lib/training-day/server.test.ts`: "both switches off" also turns off `rewards.hoopsTrainDay`, the third switch that files the
+  tick; two tests added (the tick without XP, and afterTraining never failing the write).
+- `lib/lcNoOnRamp.guard.test.ts`: `lib/rewards/rewardsBDeps.ts` added to the reviewed applyLc callers (a Lab Credits spend only).
+- `lib/feel-panel/knobs.test.ts`: the rewards group pattern gains `upgrades`, `closet` and `lift`.
+
+Flags:
+- A FEL program session now records the training day (in `app/api/signature-programs/[id]/route.ts`, around the session's own
+  reward): a tick with 0 XP (the program pays its own 20), so the hoops points, the train goal and the kit see program days.
+- The movement screen does not call the training-day write, so it moves the kit only on the next read of the Lifted board.
+- `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
+- `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
+- `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
+
+## grade-rig — the Performance Grade proved mode by mode on played rig runs (group "Performance grade", lane/grade-rig, 2026-12-22)
+
+Owner 2026-12-17: the grade covers every mode. perf-grade proved the 1v1 and the 3v3; this lane plays each other mode through a rig,
+reads the grade the real game's end stats give, and turns a mode's switch on only where it holds: a good player B or better, a
+passive one D or worse, the card inside the screen in both orientations, and the phone row unmoved. A mode that cannot be proven
+ships 0 with the reason. The fights stay with lane/combat-hud.
+
+**The rig** (`scripts/probes/grade-rig/`): the real route loader in `PlayLayout` (so the real `GameShell`, its end screen and the grade
+card in its side-card slot, fed the way GameShell feeds it), built as a static site (`build.mjs`, esbuild, the game-hud rig's stubs).
+`drive.mjs` plays one seeded game in Chromium at 390×844 (the phone, isMobile, touch) on a virtual clock (1/60 s a frame, seeded
+`Math.random`, virtual timers and `Date`; draws are no-ops, so the canvas in the pictures is black), with a page bot
+(`bots.page.js`) that reads only what the mode already shows a probe (`scene.metadata`'s read-only seams, the harness's
+`__FEL_QA__.rawHud()`, the meshes) and plays through the mode's own input bus. At the end it records what GameShell posted, the grade,
+and the card's rectangle in portrait and in landscape 844×390 (and after scrolling it into view), with pictures. `run.sh` runs a hold;
+every run went through `gate-run.sh`.
+
+**Phone rows.** The per-mode switch is read in one place in play (GameShell's end-screen side cards; the hoops chips read their own),
+so the scene cannot see it. Measured anyway: the same seeded game with `perf.grade` 0 and the mode's switch 1, `?perf=off`, at frame 900
+and the worst frame of frames 1-905 (draws, active meshes, skinned bodies, particles; texture MB as PerfMonitor counts it). Where a
+number differs between the two it is the asset loader's real-time arrival landing on a different virtual frame (the threePoint pair:
+meshes 459 / 470 at the same frame), not the switch.
+
+### Group 1, hoops and courts: `perf.gradeThreePoint`, `perf.gradeDunkContest`, `perf.gradeDunkduel` 0 → **1** (rig-proved)
+
+| Run | Posted | Grade |
+|---|---|---|
+| threePoint, page bot good, seed 7 | 30-17 win, 1st | A+ (100): rack 1.00, streak 1.00 (best 25), head to head 1.00 |
+| threePoint, poor, seed 11 | 14-22, 5th | F (37.9) |
+| threePoint, nobody playing | 0-22, 6th | F (0) |
+| dunkContest, good (a trick in the rise, the slam on the beat), seed 7 | 167-129 win, 4 of 4 made, best chain 2 | B+ (83.3) |
+| dunkContest, good without tricks, seed 7 | 75-76 loss, 2 of 2 made, chain 0 | C (64.6) |
+| dunkContest, poor (slam 0.1-0.3 s late), seed 11 | 42-71, 0 of 2 | F (0) |
+| dunkContest, runs only (no trick, no slam) | 42-61, 0 of 2 | F (5.6) |
+| dunkContest, nobody playing | the night waits at the line for the run: no end, no card | none |
+| dunkduel, P1 good / P2 poor, seed 7 | 83-0 | A+ (100) |
+| dunkduel, P1 poor / P2 good, seed 11 | 0-79 | F (0) |
+| dunkduel, both only run | 0-0 (three dunk-off rounds) | F (39.1) |
+
+The card sits inside the screen on every run: portrait 390×844 at x 36, 319 wide (y 320-419 at open, partly under the sticky Play
+again bar until scrolled; y 200-212 scrolled), landscape 844×390 at x 404-406, 351-378 wide (the end screen keeps its scroll on the
+turn; scrolled into view y 31-73), no sideways overflow; the grade card is the first side card.
+
+Phone rows, grade off → on (frame 900 | worst of frames 1-905), budget row in brackets:
+
+| Mode, view | draws | active meshes | skinned bodies (worst) | particles | texture MB |
+|---|---|---|---|---|---|
+| threepoint portrait [264 / 103 / 10 / 18 / 173] | 96 → 87 \| 188 → 179 | 48 → 48 \| 90 → 82 | 9 → 9 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| threepoint landscape | 186 → 177 \| 247 → 248 | 80 → 92 \| 106 → 113 | 12 → 12 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| dunk portrait [155 / 81 / 9 / 12 / 220] | 91 → 92 \| 127 → 128 | 55 → 55 \| 61 → 62 | 10 → 10 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunk landscape | 123 → 123 \| 174 → 174 | 74 → 74 \| 79 → 79 | 11 → 11 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunkduel portrait [172 / 100 / 9 / 10 / 219] | 103 → 103 \| 131 → 131 | 63 → 62 \| 64 → 64 | 10 → 10 | 7 → 7 \| 78 → 78 | 183 → 183 |
+| dunkduel landscape | 144 → 144 \| 186 → 189 | 83 → 83 \| 84 → 84 | 11 → 11 | 7 → 7 \| 78 → 78 | 183 → 183 |
+
+No row moved with the switch and no limit changed. **Finding (not this lane's, not changed):** on this rig's profile (1× pixels, no
+CPU throttle, the page bot's play, not the sweep's fake pad) some worst frames sit over their row with the grade off as much as on:
+threePoint particles 21 (row 18) and, in landscape, 106-113 active meshes (103) and 12 skinned bodies (10); the dunk contest's skinned
+bodies 10-11 (9); the dunk duel's particles 78 (10, the landing bursts). The rows were measured portrait-only by
+`scripts/probes/_perf-sweep.mts`; a re-sweep there is the place to judge them.
+
+Flags:
+- Labels: "Against the field" and "Against the rival" → **"Head to head"** in threePoint, dunkContest and dunkduel: the card's label
+  column (7.5em) cut them to "Against the ri…" on the phone in both orientations (seen in the rig's pictures).
+- `assumption:` the dunk duel's card grades P1 (the device's first player), as the stats the duel posts are P1's; P2's night is the
+  rival's column.
+- `assumption:` a passive dunker is one who holds the run each turn and does nothing in the air: with no run at all the contest never
+  ends, so there is no card to read.
+- No recipe number changed for this group: every reading above held as calibrated.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-rig/evidence/` (`<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`; the
+run records beside them as `<mode>-<run>.json`).
+
+### Group 2, racquet and field: `perf.gradeTennis`, `perf.gradeVolleyball`, `perf.gradeTiebreak`, `perf.gradeGolf`, `perf.gradeDerby`, `perf.gradeBaseball` 0 → **1**; `perf.gradeSoccer`, `perf.gradeFootball` stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| tennis, good (a swing 10-50 ms early, feet to the ball), seed 7 | won on the rackets (their third racket broke), 1 game to 0 | A+ (100): points 1, best streak 1, court skills 1 |
+| tennis, poor (0.2-0.55 s early), seed 11 | 0-6 | F (25) |
+| tennis, nobody playing | 1-6 | F (12.5) |
+| volleyball, good, seed 7 | 25-0 | A+ (100) |
+| volleyball, poor, seed 11 | 2-25 | F (0) |
+| volleyball, nobody playing | 0-25 | F (0) |
+| tiebreak (/play/tiebreak, the tennis court's tiebreak), good, seed 7 | 7-2, best streak 5 | A+ (100) |
+| tiebreak, poor, seed 11 | 0-7 | F (0) |
+| tiebreak, nobody playing | 0-7 | F (0) |
+| golf, good (power and accuracy within 0.02), seed 7, twice | 5 under par, 5 holes | A+ (100) |
+| golf, poor (power off 0.15-0.35, accuracy off 0.12-0.25), seed 11 | 3 over par, no pick-ups | B+ (82) on the old ramp; C+ (68) on the new one (below) |
+| golf, nobody aiming (A pressed every 0.7 s) | 28 over, 4 pick-ups | F (0) |
+| home run derby, good (contact within ±20 ms, reticle on the pitch), seed 7 | 1226 | A+ (100) |
+| derby, poor (±80-200 ms), seed 11 | 100 | F (7) |
+| derby, nobody swinging | 0 | F (7) |
+| baseball, good, seed 7 | 26-0 | A+ (100) |
+| baseball, poor, seed 11 | 0-0 | F (10.2) |
+| baseball, nobody swinging | 0-0 | F (0) |
+
+Every card sat inside the screen in both orientations (scrolled into view; no sideways overflow), first among the side cards, no page
+errors.
+
+Phone rows, grade off → on, worst frame of frames 1-905 (draws / active meshes / skinned / particles; texture MB the same on and off):
+tennis portrait 124 → 124 / 58 → 58 / 6 → 6 / 30 → 30 (58 MB), landscape 132 → 132 / 64 → 64 / 6 / 30; volleyball portrait 204 → 204 /
+73 → 73 / 8 / 64 → 64 (125 MB), landscape 220 → 220 / 89 → 89 / 8 / 64; tiebreak portrait 206 → 194 / 57 → 57 / 6 / 30 (58 MB),
+landscape 131 → 131 / 63 → 63 / 6 / 30; golf portrait 151 → 151 / 96 → 89 / 9 / 41 → 41 (103 MB), landscape 173 → 173 / 109 → 109 / 9 /
+47 → 42; derby portrait 223 → 224 / 115 → 108 / 10 / 130 → 10 (151 MB), landscape 338 → 338 / 129 → 129 / 14 / 10 → 10; baseball
+portrait 186 → 186 / 68 → 68 / 6 / 0 (101 MB), landscape 276 → 211 / 93 → 93 / 6 / 0. Where off and on differ it is the run, not the
+switch (a second off run of the same game differs as much: golf portrait 93 / 96 active meshes; derby's 130 particles were a homer's
+burst landing inside the window on one run). No limit changed.
+
+**Findings (not this lane's; grade off as much as on, not changed):** on the rig's profile golf's worst particles 41-47 (row 0) and
+landscape active meshes 109 (93); derby particles 10-130 (0) and landscape skinned 14 (12); volleyball particles 64 (46); landscape
+baseball draws 211-276 (214). The `tiebreak` row (88 / 38 / 3 / 63 / 12) is under what the routed /play/tiebreak draws (131-206 / 57-63 /
+6 / 58 MB / 30 particles): that row reads like the old unrouted TiebreakMode, and the page has been the tennis court since the
+TENNIS-TIEBREAK-FOLD. A re-sweep in `scripts/probes/_perf-sweep.mts` is the place to judge these.
+
+Recipe fixes (flagged):
+- **Tiebreak read nothing.** The page posts the net sports' shape (`theirs`, `streak`), never the `myPts` / `aiPts` / `bestRally` the
+  recipe asked for, so a played tiebreak had no grade at all. It now reads points 60 (the same ramp) and the best run of points 40 in place
+  of the rally length the mode does not keep; the old shape still reads as before.
+- **Best streak.** NetSportMode posts `streak` as the run standing at the END (0 after a lost last point), and the recipe called it the
+  best. The mode now hands the grade its best run through the live tally (`perfBestStreak`, `lib/performance-grade/live.ts`, the 1v1's
+  pattern; a five-line commented hook in `NetSportMode.ts`, never posted); without it the part says "N points in a row at the end".
+- **The racket end.** Tennis also ends when a third racket breaks, and that end posts `rackets` and the player's games only, so a racket
+  loss with 2 games read "2 to 0" and full points. The points part reads the result on that end (won 1, lost 0).
+- **Golf, TUNED** the scoring ramp per hole from (+2 → 0) to (+1.5 → −0.4): a poor round 3 over on 5 holes read B+ (82), one step
+  under a 5-under round. Now 3 over reads C+ (68), level par A- (87), 5 under A+. The calibration bot's good round moved with the evidence
+  (5 holes, a birdie on half of them; it was 9 holes around par), and still grades B or better on all 24 seeds (lowest 81).
+- Wording: golf "-5 over 5 holes" → "5 under par, 5 holes"; "Course management" → "Clean holes" and derby's "Against the rival" →
+  "Head to head" (the card cut both).
+
+**Ships 0:**
+- **Soccer (penalties).** The page waits for a kick with nobody playing (no end, no card), and the rig's keeper cannot read the
+  kicker's run-up tell without a probe seam, so a good run keeps at coin-flip odds: the good kicker scored 1 of 4 into a keeper who read
+  three (F 21.8 at 1-3). Not proved. Seen on the way: a kick left in the middle is never read (the keeper's read takes a side), so the poor
+  bot, which never aimed, scored 6 and won 6-5 (F 40 on its keeping).
+- **Football.** The prod page has no read of the defence for a bot (the `football` seam is dev-only), and the blind runner landed no
+  evades (two touchdowns, F 5). The recipe also reads `yards` as the run's total, but the mode posts the last play's yards (reset each
+  drive; 9 on a run whose best drive was 43): a finding for whoever proves football, not changed here.
+
+### Group 3, movement: `perf.gradeSprint`, `perf.gradeBigAir`, `perf.gradeAeroAces` 0 → **1**; freerun, skateboarding, snowboarding, surfing and Velocity Kart stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| sprint, good (off the gun in 0.19-0.23 s, strides 200 ± 12 ms, the dip), seed 7 | won | A (94.2): time 1, rhythm 1, start 0.77 |
+| sprint, poor (late start, 260 ± 70 ms strides, same-foot slips), seed 11 | did not finish | F (0) |
+| sprint, nobody running | did not finish | F (40) |
+| big air, good (the run to launch speed, the spin planted at its size, the stick before touchdown), seed 7 | 2400, a stuck landing, best jump 8.5 | A+ (100) |
+| big air, poor (a slow run, a random plant, no stick), seed 11 | 1193, a clean landing, best jump 7 | B (75) |
+| big air, nobody playing | 0 | F (16.7) |
+| Aero Aces, good (the line, a roll on the straights), seed 7 | 1st of 8, 44 stunts, 2 hits | A- (87.5) |
+| Aero Aces, good without stunts, seed 7 | 1st of 8, 1 hit | B- (73.8) |
+| Aero Aces, poor (half gas, a weave), seed 11 | 3rd | C (63.8) |
+| Aero Aces, nobody flying | last | F (25) |
+
+Cards inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames 1-905: sprint portrait
+85 → 102 draws (frame 900: 51 → 51) / 33 → 33 / 6 → 6 / 99 → 99 particles, landscape 89 → 89 / 37 → 37 / 6 / 99 → 106; big air portrait
+213 → 213 / 94 → 94 / 11 → 11 / 434 → 434 (106 MB), landscape 258 → 258 / 97 → 97 / 11 / 429 → 429; Aero Aces portrait 110 → 110 / 64 → 64 /
+3 / 136 → 136 (64 MB), landscape 118 → 118 / 87 → 87 / 3 / 136. No limit changed. **Findings (grade off as much as on):** sprint
+particles 99-106 (row 39); big air particles 429-434 (374) and skinned 11 (2) and landscape draws 258 (214); Aero Aces particles 136 (0)
+and landscape active meshes 87 (69).
+
+Flags:
+- assumption: big air reads the best jump of five (as its recipe always did), so a poor run with one lucky clean landing reads B (75);
+  the good line and the passive line both hold, so it is not changed here. Worth a look if the owner wants a poor run lower.
+- assumption: a "nobody playing" sprint reads F (40) - Rhythm is full marks for no stumbles. Still under the passive line.
+
+**Ships 0** (the rig's bots could not prove a B; nothing loosened to make them pass):
+- **Snowboarding.** The bot that hits every gate lands one trick at most (B- 72.9 on seeds 7 and 9; a first cut with a full tuck missed
+  14 of 30 gates, D 48.9). The weaving poor bot hit all 30 gates with no tricks (C+ 68.8), so the line is not the issue; a good bot needs
+  to fit tricks between gates.
+- **Freerun.** The generic rider bailed 11 times (C- 55). Finding: the recipe reads `tricks` as a count (full marks at 8) but the mode
+  posts its banked trick POINTS there (`S.combo.banked`, 9218 on that run), so the tricks part is full on any run that banks anything.
+- **Skateboarding.** The generic rider hit 3 of 9 goals (C+ 69.2).
+- **Surfing.** The generic rider never pumped or found a barrel (C 60 good, F poor and nobody).
+- **Velocity Kart.** The rig's driver finished last (3 gates in 151 s, F 42.9). Finding: a parked kart reads full marks on "Racing line"
+  (0 s off the track).
+
+### Group 4, party and rhythm: `perf.gradeWhoSceneIt` 0 → **1**; carnival, Brain Brawl, dance and music stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| Who Scene It, good (the right card 90 % of the time, in 0.8-1.4 s), seed 7 | 6 of 8 right, best streak 5, 4 categories | A (90) |
+| Who Scene It, poor (40 % right, 2.5-4.5 s), seed 11 | 4 of 8 right, best streak 3 | D (52.5) |
+| Who Scene It, nobody answering | the question waits (550 s, nothing posted): no card | none |
+| Brain Brawl, good, seed 7 | 5 categories to the CPU's 0, 847 to 289, 2 strikes | C+ (69.4) |
+| Brain Brawl, poor, seed 11 | 4 to 1, 720 to 460, 3 strikes | C (60.8) |
+| Brain Brawl, nobody answering | 0 | F (0) |
+
+Who Scene It's cards sat inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames
+1-905: portrait 112 → 99 draws / 56 → 57 active meshes / 8 → 8 skinned / 66 → 66 particles, landscape 121 → 162 / 75 → 70 / 8 → 6 / 66 → 66;
+texture 220-293 MB on every run, off and on. This page streams its scene pictures in real time, so the frame-900 picture differs run to
+run (320-560 meshes loaded at frame 900 across the four runs); the switch is read only by the end screen. **Findings (off as much as on):**
+draws 99-162 (row 80), active meshes 56-75 (33), skinned 6-8 (3), particles 66 (0), texture 220-293 MB (183). Brain Brawl's runs: draws
+up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
+
+`assumption:` Who Scene It's passive line is the poor bot (D 52.5): with nobody answering the question waits and no card is shown.
+
+**Ships 0:**
+- **Brain Brawl.** The recipe does not separate a 90 %-right player from a 40 % one on the real game (C+ 69.4 vs C 60.8): a game against
+  the CPU posts `players: 1`, so it reads as solo (claims full at 4, the score against a fixed 2000, strikes), and both bots claimed 4-5.
+  Not tuned on two runs; a recalibration wants more played games. Its "Categories claimed" label is also cut on the phone.
+- **Carnival.** Six timed mini-events, each with its own controls: no rig bot was written, so it was not played.
+- **Dance.** The song runs on the audio clock (`SongClock`, the AudioContext), which the rig's virtual clock does not drive; not played.
+- **Music.** The Studio's PERFORM screen; no rig bot, not played.
+
+### models-k → coordinator change (2026-12-22)
+- `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
+  (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
+  reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
+
+## rewards-c — your partner trains with you, a training day charges the story (lane/rewards-c, 2026-12-22)
+
+Owner 2026-12-17 "Rewards, upgrades, fitness tie in", yes to rw1 (the training loop): rewards plan bundle L2 (R4, R5, R30), the last
+rewards bundle. Two switches in `lib/rewards/switches.ts` (the plan's names `sanctuary.trainDayOn` and `story.trainDayCharge` became
+`rewards.*` rows, as every rewards switch is). Both also need the server env `TRAINING_DAYS_ENABLED` (the owner's): without it
+`GET /api/training-days` answers 404 and nothing happens, the phone's days included.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainDayPartner` | **1** | R4 + R30. On a Sanctuary visit every training day not yet credited (today and the 2 days before) gives your partner 4 training XP and 1 bond, leaning by the kind trained (jump and strength → power, form and mobility → agility, conditioning → speed; a species without that family grows through its own first one), INSIDE care's 7 XP and 2 bond a UTC day (the same counters, through growth.ts's own careTrain / careBond). Hearts burst over the partner and a "{name} trained with you" line shows for 4 s. R30: a teen's phone-only FEL program sessions (`fel.signature.v1`) count, read on the phone and never sent. | `lib/sanctuary/trainDay.test.ts`, the headless sim: 3 species × 120 random days of visits, missed days, up to 3 visits a day and any care: never more than 7 XP or 2 bond a day; train only reaches stage 1 on day 7, care + train on day 4, the same day as care alone; a visit writes only the partner and `sanctuary.*` flags. `lib/rewards/trainDayClient.test.ts`: phone days one a day, a GET with no body, the phone store never written, nothing when the route does not answer. |
+| `rewards.trainDayCharge` | **1** | R5. The first Open Run session on a training day starts with 1 special charged and 60 Adventure training XP (the kind's attributes, the Mirror's rows), once a Pacific day (`train.charge` in the save's flags). Booked on the Mirror's own session ledger, so the Mirror and the charge together stay inside 3 specials and 300 XP. Story only: `grantTraining` is called from the story's load and nowhere else. | `lib/babylon/adventure/stats/trainDay.test.ts`: special full and 60 XP on the first step, Mirror setting off; nothing on a day without training or twice a day; Mirror first then charge, and charge first then Mirror, both end at 300 XP and ≤ 3 specials. |
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-c/evidence/` (the sim's day-by-day table and the test logs).
+
+New numbers (no tuned number changed): 4 XP and 1 bond a training day, 3 days looked back, 1 special and 60 XP a training day's first
+story session, the line's 4 s. `growth.ts` and `body.ts` are untouched (models-k's area).
+
+Flags:
+- `assumption:` "up to 3 days back" = today and the 2 days before; days credited on one visit share that visit's 7 / 2 (what does not
+  fit is not carried over), so a missed visit is caught up only as far as one day's cap. The caps are the owner's (2026-12-01).
+- `assumption:` strength (a coach's or a FEL program session) leans to power; the training kinds are rewards-a's.
+- `assumption:` the phone's FEL program days count only where the route answers (the loop is on only where the owner turned it on).
+- The story's charge goes through the `xp` event as source `mirror` (the Mirror's path), so the Mirror's session readout includes it.
+- The "trained with you" heart is a hearts burst and a line; it does not add a care heart (affinity), which would be a new allowance.
+
+## lane/models-p (2026-12-22): the people (docs/MODELS-PASS-AUDIT.md phases 6 and 7)
+
+| Knob | Ships | What 1 does | What 0 does |
+|---|---|---|---|
+| `art.sharedSkinGuard` | **1** | a body part the engine moves to CPU skinning takes its own copy of its geometry first | as before: the posed shape leaks into the next spawn of that body file |
+| `perf.autoLodRows` | 0 | the LOD rule of `perf.autoLod` runs on the phone in the modes listed in `AUTO_LOD_ROWS` (`lib/babylon/core/autoLod.ts`) | only `perf.autoLod` decides, as before |
+
+**F11, the kit hair floating above the head on a later spawn (fixed, `art.sharedSkinGuard` 1).** Measured on the gallery rig
+(`scripts/probes/models-p/rig.mts JOB=f11`, `diag.ts`): a spawned body shares its geometry with the scene's cached container. When a
+body is switched to CPU skinning (on the rig by our own `SkinningGuard`, which logged "SKINNING STALL ... Forcing CPU skinning for
+this character" 45 drawn frames after the spawn; the engine's shader-compile fallback does the same), the CPU skinning writes the
+posed positions into the geometry, which is the container's. The next spawn of the file read them as its rest shape; the kit's parts are quantized (the
+dequantization sits in the inverse bind matrices), so the buzz cut came out as a 2 cm sliver at 1.81-1.83 m over a head at 1.54 m.
+On the rig it struck whichever spawn followed the fallback (the third of three, or the second), and only with `art.faceRig` on
+(with the face rig off, three spawns were clean). The guard copies the geometry before the first CPU skinning; a part on GPU skinning
+is never touched. Pinned by `scripts/kit-respawn-tests.ts` (NullEngine: spawn, force the fallback on the hair, dispose, spawn: the
+hair sits on the head; a control with the guard at 0 must reproduce the float, and does: 1.814-1.838 m over 1.540 m).
+
+### models-p, phase 6: `perf.autoLod` row by row (`perf.autoLodRows`), and the Dunk's onlookers (`perf.crowdPhoneCastNow`)
+
+| Knob | Ships | What 1 does | What 0 does |
+|---|---|---|---|
+| `perf.autoLodRows` | **0** | the LOD rule of `perf.autoLod` (you wear LOD1, every other body LOD2) runs on the phone in `onevone`, `threevthree`, `dunkduel`, `threepoint` and `volleyball` (`AUTO_LOD_ROWS`) | only `perf.autoLod` (0) decides: every phone body loads as before |
+| `perf.crowdPhoneCastNow` | 0 | a phone onlooker is taken out of the sun's shadow map when it lands and held out at every distance check, whatever it is made of by then | as before: out at the first check only |
+
+**Why the 1v1 row's draws rose 101 → 110 (art pass, `perf.autoLod` 1).** Not reproduced on today's tree: the 1v1 row reads the same
+with the LOD files on and off (below). The skinned meshes drawn per frame are the same with the knob off and on (10 upright, 12 sideways on
+1v1), and the LOD files carry the same parts and materials as the files they replace, so the body merge joins them the same way. The bodies'
+own draws did not rise. The rise the art pass saw came before the body-merge and shadow-join fixes that have landed since (assumption:
+it was not re-run on the old tree). What still rose was on the Dunk: **+2 to +5 shadow draws** with the LOD files on. The probe's caster
+list, the body merge's per-group verdicts and the shadow cache's moving casters (`scripts/probes/models-p/sweep.mts`) name it: an
+**onlooker's merged body casting into the phone shadow map**, two draws each. On the phone the crowd never casts (`CrowdLod.ts`), but
+that rule ran once, at the first distance check, on the parts the body had when it landed. A body the body merge joined while its parts
+were in the map (put there by the light rig's late judgement, or a re-fitted garment) cast for good. It is a load-timing race and
+it happens **without the LOD files too**: one of the three Dunk landscape runs at knob 0 read 7 shadow draws, an onlooker
+casting. `perf.crowdPhoneCastNow` holds the rule at every check, on every skinned mesh the body has by then (its parts, the merged mesh,
+the merged mesh's shadow stand-in). With it on, the Dunk reads 6 shadow draws every time, LOD files on or off.
+
+**The rows** (worst frame of the run, draws / active meshes / texture MB on the GPU; `scripts/probes/models-p/rows.sh` with
+`SWEEP=scripts/probes/models-p/sweep.mts`: the static zone page, 390×844 and 844×390 at DPR 3, mobile tier, SwiftShader, 4× CPU throttle,
+RASTER 4, SEED 7, 6 game s, `?perf=off`; one run a side unless noted; FEL Look at its defaults, all on):
+
+| Row (budget draws / meshes / MB) | Orientation | Knob 0 | LOD files on | Verdict |
+|---|---|---|---|---|
+| `onevone` (126 / 69 / 156) | upright | 86 / 45 / 134 | 86 / 45 / 93 | holds; −41 MB |
+| | sideways (2 runs) | 97 / 52 / 134 · 98 / 53 / 134 | 97 / 53 / 93 · 97 / 53 / 93 | holds (the 52/53 is a court scuff decal stamped or not by the play, in both states); −41 MB |
+| `threevthree` (208 / 98 / 174) | upright | 186 / 72 / 170 | 186 / 72 / 97 | holds; −73 MB |
+| | sideways | 187 / 73 / 170 | 187 / 73 / 97 | holds; −73 MB |
+| `dunkduel` (172 / 100 / 219) | upright | 103 / 61 / 183 | 103 / 61 / 117 | holds; −66 MB |
+| | sideways | 143 / 83 / 183 | 143 / 83 / 117 | holds; −66 MB |
+| `threepoint` (264 / 103 / 173) | upright | 146 / 67 / 162 | 146 / 67 / 96 | holds; −66 MB |
+| | sideways | 236 / 97 / 162 | 236 / 97 / 96 | holds; −66 MB |
+| `volleyball` (242 / 92 / 147) | upright | 175 / 68 / 125 | 175 / 68 / 84 | holds; −41 MB (`IDLE_REAL_MS=3000`: without it the static page never left loading, both states) |
+| | sideways | 217 / 86 / 125 | 217 / 86 / 84 | holds; −41 MB |
+| `dunk` (155 / 81 / 220) | upright (4 runs) | 81 / 57 / 203 | 83, 83, 83, 86 / 57 / 131 | **rises** (+2 to +5 shadow draws: the onlookers above) |
+| | sideways (2 runs) | 131, 130 / 76 / 203 | 141, 133 / 76 / 131 | **rises** |
+| `dunk`, `perf.crowdPhoneCastNow` 1 | upright | 81 / 57 / 203 | 81 / 57 / 131 | holds; −72 MB |
+| | sideways | 130 / 76 / 203 | 131 / 76 / 131 (knob 0 in the same hold: 131) | holds; −72 MB |
+| `football` (221 / 62 / 232) | upright | 240 / 84 / 137 | 196 / 87 / 73 | meshes +3 in one run (the play differs with the load); not listed |
+| | sideways | 283 / 117 / 137 | 283 / 117 / 73 | holds |
+
+So `AUTO_LOD_ROWS` lists the five modes that hold in both orientations. **`dunk` is not listed:** it holds only with
+`perf.crowdPhoneCastNow` at 1, and that knob reaches every phone mode with onlookers (the karate dojos, dance, the skate, surf and
+snow worlds, the kart track, the arenas). Those rows were not re-measured here. It can only take a crowd body's shadow draws away, but
+the bar wants them measured. **`football` is not listed** (one run, +3 meshes upright). **Finding, not changed:** on this sweep the
+football frame is over its row with the knob at 0 (worst 240 / 283 draws and 84 / 117 active meshes against a 221 / 62 budget; the row's
+measured numbers are 184 / 51).
+
+**The face at the court camera** (the bar's PSNR to desktop, lane/phone-ktx2's method: `scripts/probes/phone-ktx2/closeup.mjs`, the
+real 1v1 on the phone profile, the game camera parked in front of the player's head, each file's maps put on the same frozen frame):
+PSNR against the desktop file's maps, face / head-and-shoulders. At 0.9 m: today's phone file 52.57 / 53.75 dB, the LOD1 file
+**56.10 / 57.97 dB**. At 3.5 m: 47.44 / 49.39 against **51.59 / 53.66**. Detail energy is the same for all three. The LOD1 file's maps are closer
+to desktop than today's. The probe's own control (today's file swapped back in against the frame as loaded) is not identical (55.9 / 57.8 dB at 0.9 m,
+51.3 / 53.3 at 3.5 m). The swap itself moves some pixels, so these numbers are a comparison between files, not proof. The skin
+map is the skin library's in all three (`light-male-2048.ktx2`): the files differ in the eyes and the hair. Sheet:
+`autolod-face-today-lod1-ref.jpg` in this lane's evidence. `assumption:` the LOD1 file's geometry (fewer triangles) is not in this
+comparison: the probe swaps maps, not meshes. The play-distance pictures are `autolod-<mode>-<profile>-lod0-lod1.jpg`.
+
+**Why `perf.autoLodRows` ships 0 although its rows hold.** The bar also wants the pictures tile for tile, before beside after, at
+play distance and close up, on both profiles. The frozen-frame shots (`scripts/probes/models-p/shots.mts`, SHOT_AT 3, the phone
+profile at full resolution) take about 5 minutes per mode and side on this box. One hold shot 3v3 and 1v1 upright, off and on:
+- **3v3** (`autolod-threevthree-portrait-lod0-lod1.jpg`): the same play in both, and the bodies match at play distance and close up.
+  The LOD2 rivals and your LOD1 body cannot be told from today's.
+- **1v1** (`autolod-onevone-portrait-lod0-lod1.jpg`): the LOD files load faster, so the play at the frozen second is a different moment.
+  The pictures are not a tile-for-tile comparison.
+
+What is left before it can ship 1:
+- the sideways shots;
+- the other three modes;
+- a same-frame A/B of the LOD geometry. The face close-up above swaps maps, not meshes; a probe that puts the LOD file's geometry on the
+  frozen frame, the way `autoLodDistance.ts` puts LOD3's on a far body, would give this for every mode at once.
+
+The list path itself was checked on its own (`perf.autoLodRows` 1 with `perf.autoLod` 0, same build, same hold): `onevone` upright
+85 / 44 / 133 → 86 / 45 / 93 (the +1 is the court scuff decal, stamped in this run with the knob on only) and `threepoint` upright 146 / 67 / 162
+→ 146 / 67 / 96. A repeat of the 1v1 sideways row at knob 0 in a later hold read 108 / 59 / 133 (p50 96 / 52): the worst frame of
+one run moves by about 10 draws between runs, still inside 126 / 69.
+
+### models-p, `art.clothSway` on the hoops rows (stays 0)
+
+**Found and fixed: with the knob at 1, 1v1 did not load** on the phone rig (upright and sideways: `[FEL-MODE] onevone load failed:
+Cannot read properties of undefined (reading 'ClothSwayPlugin')`), and the Dunk's kit drew white (`clothsway-dunk-mobile-bug.jpg`). The identity pass clones
+the garment materials, and Babylon rebuilds a clone's plugins by their registered class name. The cloth plugin was not registered, so
+the clone threw, the identity was not applied, and on 1v1 the mode load failed. The fix is one line, `RegisterClass` (as `faceRig.ts`
+and `eyeLife.ts` do), pinned in `clothSway.test.ts`. Knob 0 never makes the plugin, so nothing at 0 changes.
+**The rows with the fix** (`art.clothSway` 1, phone rig, worst frame, draws / active meshes / texture MB; 0 is the same build's
+rows from the holds before):
+
+| Row (budget) | Orientation | 0 | 1 |
+|---|---|---|---|
+| `onevone` (126 / 69 / 156) | upright | 86 / 45 / 133 | 86 / 45 / 133 |
+| | sideways | 97 / 52 · 98 / 53 · 108 / 59, all / 133 or 134 | 98 / 53 / 133 |
+| `dunk` (155 / 81 / 220) | upright | 81 / 57 / 203 | 81 / 57 / 203 |
+| | sideways | 131 · 130 / 76 / 203 | 130 / 76 / 203 |
+
+It holds. The sway is a vertex-shader term on the garments' own draws: no draw, mesh or map is added. The picture with the fix
+(`clothsway-dunk-portrait-off-on-fixed.jpg`, the Dunk upright, off beside on in the same frame) has the kit in its colours again; the hem's
+movement at a frozen frame is a few pixels. The knob stays 0 because how much the cloth moves is the owner's call
+(PLAN-ART-10PHASE phase 2) and because 3v3, Dunk Duel and 3-Point were not re-measured with it.
+
+### models-p, phase 7: `crowd.forgeFront` (stays 0)
+
+The phone rows (same build; 3-Point's 0 and 1 in one hold, the Dunk's 0 from the two holds before it), worst frame, draws / active meshes / texture MB:
+
+| Row (budget) | Orientation | 0 | 1 |
+|---|---|---|---|
+| `dunk` (155 / 81 / 220) | upright | 81 / 57 / 203 | 81 / 57 / 203 |
+| | sideways | 131 / 76 / 203 | 130 / 76 / 203 |
+| `threepoint` (264 / 103 / 173) | upright | 146 / 67 / 162 | 146 / 67 / 162 |
+| | sideways | 236 / 97 / 162 | 236 / 97 / 162 |
+
+The rows are the same because a phone never bakes the stands' fans (`crowdStands.ts`: the mobile tier draws cards). The forge front row
+can change only the desktop and TV picture, so the phone part of the bar is met by construction, and measured.
+**Why it stays 0.** The desktop picture never came. With the tier forced to desktop (`?tier=desktop`), the Dunk did not reach a
+frozen frame inside a hold on this box's software GL, at 960×600 or at 640×400 (both runs, off and on, were stopped at their time
+limit). Without `?tier=`, a 960×600 window is read as a phone (`[FEL-TIER] mobile (auto: phone-sized viewport ...)`), so the
+earlier "desktop" pictures were phone pictures. Their fans are the same off and on, which is what the rows say (no forge body loads
+on a phone). Also not measured: the desktop frame's cost of four forge bodies of about 31k triangles each (desktop has no
+`mobileBudget.json` row). What is left: the off/on desktop picture of the Dunk and 3-Point stands (`shots.mts JOB=stands` frames the
+fan nearest the camera; `TIER=desktop` in the lane's runner) on a machine with a GPU, then the owner's look.
+
+## fight-perf — every fight inside its phone row, the Performance Grade in four fights (group "Combat · phone", lane/fight-perf, 2026-12-23)
+
+Owner 2026-12-17: "Let's finish everything that's specced." Every fighting mode inside its `mobileBudget.json` phone row with the bars
+and supers off, then measured with them on, and the Performance Grade in the fights. **No row was raised. No feel number moved**
+(damage, timing, speeds, hit-stop, camera distances, the horde's live cap `HORDE_LIVE_CAP_MOBILE` 10: `combat/fightPhone.test` holds it).
+Every switch is the phone tier only; 0 = exactly as before. Constants in `lib/babylon/combat/fightPhone.ts`.
+
+| Knob | Shipped | What it does on a phone |
+|---|---|---|
+| `perf.fightPhoneFx` | **1** | Showdown, Duel and Mixed Combat take a particle ceiling under their rows (20 / 30 / 0, `ParticleBudget.FIGHT_PHONE_CEILING`) with Karate VS's one-hit rule, and pinned steady streams (Showdown no petals and no aura motes, Duel petals 8 and motes 3, Mixed motes 0). A row of 0 (Mixed Combat) fires no burst at all: its hits read by the flash, the edge and the shake. **Look cut.** |
+| `perf.fightPhoneSet` | **1** | The set's twin lamps and banners batched (3-Point's way), the cage ropes, rails and pads merged, the fighters, weapons and trails drawn into the cached shadow map as movers, and combatFx's aura pool kept out of it (it was re-baking every static caster). Same pixels. |
+| `perf.fightPhonePlain` | **1** | Mixed Combat's onlookers wear no dealt accessories (sleeves, chains, bands). **Look cut.** |
+| `perf.fightPhoneFar` | **1** | The dojo fights draw no scenery whose every copy stands past 25 m (`FIGHT_FAR_M`: the back wall line and its trees), nor the two apron stones and the two lone side trees (`FIGHT_PHONE_TRIM`). Hidden from the camera (layerMask 0), never disabled: a disabled static re-bakes the phone's shadow map. The pavilion, the pine ring, the columns, the statue and the banners stay. Not in the Duel. **Look cut.** |
+| `perf.hordePhoneBodies` | 0 | The Hundred's agents and onlookers load their LOD2 body (its KTX2 maps). **Look cut.** |
+| `perf.hordePhoneCrowd` | 0 | The Hundred stands no onlookers round the ring (4 bodies). **Look cut.** |
+| `perf.hordePhoneSet` | 0 | The Hundred takes the three set cuts above too (batch, plain, far). |
+| `combat.supersDuel` | **1** | The Duel's own gate for the shared bars and the three supers (step 2 below); 0 = the global switches. |
+| `combat.supersMixedcombat` | **1** | Mixed Combat's own gate, the same. |
+
+**The rig.** The esbuild page (`scripts/probes/depth-world/hold.sh`), `scripts/probes/_perf-sweep.mts`, 390 × 844 upright and 844 × 390
+sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, 12 s, `IDLE_REAL_MS=1000`; worst frame per metric
+after the first 30 frames. Two sweeps ran side by side inside one gate hold (the counts are content, not pace). Draws / active meshes /
+skinned bodies / texture MB / particles; bold = over the row.
+
+| Mode | Row | Before (all 0), upright · sideways | Shipped, worst of 3, upright · sideways |
+|---|---|---|---|
+| showdown | 99 / 51 / 3 / 86 / 23 | **121**/49/2/74/**52** · **127**/**53**/2/74/**61** | 96/43/2/74/20 · 99/47/2/74/20 |
+| duel | 213 / 92 / 3 / 60 / 35 | 179/66/2/54/**51** · 203/**95**/2/54/**51** | 89/39/2/54/15 · 92/42/2/54/15 |
+| mixedcombat | 160 / 62 / 8 / 232 / 0 | 116/57/6/102/**7** · 139/**65**/6/102/**7** | 103/51/6/102/0 · 120/56/6/102/0 |
+| karate_vs | 162 / 63 / 8 / 256 / 5 | (not changed by these knobs) | 104/46/6/104/5 · 119/62/6/104/5 (one run) |
+| adventure | 83 / 34 / 2 / 122 / 24 | (not changed) | 46/19/1/23/0 · 46/19/1/23/0 (one run) |
+| adventure_br | 104 / 41 / 4 / 203 / 591 | (not changed) | 74/35/3/127/149 · 96/40/3/127/150 (one run) |
+| karate (horde) | 185 / 72 / 16 / 98 / 24 | **294**/**92**/13/**115**/14 · **344**/**99**/13/**115**/14 | shipped as before; with every horde cut on: **260**/62/9/72/12 · **256**/69/9/72/15 |
+
+Showdown's three shipped runs: 95 / 96 / 90 draws upright, 99 / 98 / 97 sideways. It holds, at its row with no headroom sideways.
+
+**Step 2: the bars and the supers on** (`combat.bars2` 1, `combat.ultimates` 1, the shipped phone switches on, `PAD=supers` and
+`STAGE_SUPERS=1`: the rig's pad rarely fills a meter, so the sweep stages a special, an ultimate and a finisher in turn every 2.4 s
+through the super director's own seam, each landing with a heavy hit and, past a special, the slam; 5-7 supers a run). One run each:
+
+| Mode | Row | Bars and supers on, upright · sideways | Holds? |
+|---|---|---|---|
+| showdown | 99 / 51 / 3 / 86 / 23 | **103**/47/2/74/22 · **106**/49/2/74/22 | no: the supers' auras, their floor pools, the slam's cracks and ring add 7-10 draws on a row met with no headroom |
+| duel | 213 / 92 / 3 / 60 / 35 | 94/42/2/54/32 · 99/44/2/54/32 | yes |
+| mixedcombat | 160 / 62 / 8 / 232 / 0 | 97/54/6/102/0 · 122/53/6/102/0 | yes |
+| karate_vs | 162 / 63 / 8 / 256 / 5 | 110/49/6/104/**11** · 133/60/6/104/**9** | no: the super's afterimage (`cfx_ghost`) and the glitch pool are not under the one-hit rule |
+| karate (horde) | 185 / 72 / 16 / 98 / 24 | **292**/**74**/12/72/**37** · **253**/68/2/72/**39** (every horde cut on too) | no; over at 0 already |
+| adventure | 83 / 34 / 2 / 122 / 24 | 62/28/1/23/**65** · 70/28/1/23/**65** | no: the supers' speed lines (`speedLines`, 65 live) on a row of 24 (`PAD=supers`, not staged) |
+| adventure_br | 104 / 41 / 4 / 203 / 591 | 87/39/4/127/168 · **124**/**52**/4/127/174 | no, one sideways run: a shadow re-bake (30 shadow draws) on a bot's move; one run, not proven either way |
+**So the two global switches stay 0**, and a per-mode gate ships the bars and the supers where every row held: `combat.supersDuel` **1** and
+`combat.supersMixedcombat` **1** (`supers.ts COMBAT_SUPERS_BY_MODE`; a reader passes its mode, `combatBars2On('duel')`; a mode with no
+entry reads the global switch exactly as before). What it would take for the others: Showdown, the supers' auras and pools on a phone
+drawn as one mesh or dropped (a look cut on the supers, about 4 draws) and the slam's crack capped at one; Karate VS, the afterimage and
+the glitch pool counted under its one-hit ceiling; the horde, its row at 0 first. `assumption:` the staged beat (director start, its
+land, a heavy hit and a slam) is what a real super draws; the slam is called by the stage, so a mode whose own land draws no slam reads
+one crack more here than in play.
+
+**The horde does not hold, and the choice is the owner's.** Measured draws on its row of 185 (worst frame): as shipped 294 / 344;
+LOD2 agents and plain accessories 268 / 296; and no ring onlookers 234 upright; and the set cuts 260 / 256; a near-only ink contour on
+far agents 259 (no gain: the engaged agents stand inside 5 m; the knob was dropped); every ink contour off, a probe only (it also
+loses the hit edge's look) 192 sideways. A merged body still draws once per part (each part keeps its own material), so the draws per
+agent are the cost. Options: (a) fewer live agents on a phone (a difficulty number: not changed here); (b) one baked body per agent
+(one mesh, one material, one draw plus one ink draw), not built: the kit bodies are textured (KTX2 maps a CPU cannot read back), so the
+colour needs either flat per-part colours (the prints and faces go) or an atlas baked offline per kit in the asset pipeline; plus the
+face morphs baked in, the shadow casters swapped, a pooled agent re-baked on each spawn, and the swap kept pop-free. Estimate: one day
+for a flat-colour version and one more for the rig and the look; two to three days and a pipeline step for the atlas version. Expected,
+from the parts count: about 13 draws fewer per agent, about 170-180 draws, inside but near the row.
+
+**Performance Grade** (owner 2026-12-17, in all modes). The fights' live tally (`combat/fightTally.ts`: hits landed and taken, blocks,
+parries, the specials, finishers and ultimates that connected) feeds the existing recipes (`lib/performance-grade/specs.ts`; the
+Specials part ramps 0 -> 3, TUNED new). Proved on lane grade-rig's rig (`scripts/probes/grade-rig/`, this lane's additions: the five
+fight routes and a `fighter` page bot that reads the fights' read-only seam `scene.metadata.fight`), on this lane's port 3981, seed 7:
+
+| Mode | Good bot | Passive | Card inside both orientations | Shipped |
+|---|---|---|---|---|
+| showdown | A+ 100 (won 2-0; 24 landed, 7 taken, 5 specials) | F 11 | yes (once scrolled to) | `perf.gradeShowdown` **1** |
+| mixedcombat | A- 86 (won 2-0) | F 0 | yes | `perf.gradeMixedcombat` **1** |
+| karateVersus | A- 85 (won) | F 0 | yes | `perf.gradeKarateVersus` **1** |
+| duel | B 77 (won 2-0 with the blade; with the fists the bot lost 0-2 by KO at 19 landed, 6 taken: D 45) | F 0 | yes | `perf.gradeDuel` **1** |
+| karateEndless | F 23 | F 14 | yes | 0: not proven (the bot does not survive a wave, so good and passive do not separate) |
+
+The grade's switch is read only in GameShell's end-screen side card, so the phone rows above are unmoved by it.
+
+**Flags.** Look cuts: the four shipped knobs above. Tests changed: `performance-grade.test`'s proven list gains the four fights;
+`ParticleBudget.test`'s two CONTROL lines and `combatFx.test`'s blink CONTROL used Showdown as "a mode with no phone ceiling" and now use
+Tennis (Showdown has one); `arenaBuild.dressing.test`'s cage test keeps its assertion as the control at `perf.fightPhoneSet` 0 and checks
+the merged rope mesh (same material, every vertex) at the shipped 1. New
+TUNED numbers: `FIGHT_FAR_M` 25, the ceilings 20 / 30 / 0, the pins, the Specials ramp. `assumption:` one run is enough for karate_vs,
+adventure and adventure_br, whose numbers these knobs do not change (the aura pool fix aside); the evidence JPGs show the canvas only
+(the bars are DOM and the esbuild page draws no HUD).
+
+## kaelor-wings, 2026-12-22 (the owner's card on the Kaelor line: "Rebuild the wings as real wing shapes, then show me"; group "Art · models")
+
+The coordinator switched `art.kaelorLine` 1 → 0 because on the sheets the first frame's wings read as thin yellow sticks. They were a
+fan of three thin finger cylinders with a skin laid flat between them, lifted 0.5 rad: from the side, the front and the play camera the
+skin was nearly edge-on. This lane rebuilt the wings (`lib/sanctuary/kaelorWing.ts`, procedural vertex data) and ships the knob 1 again.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** (was 0) | As in "models-k" above, with the wings rebuilt: each wing is one plane through the shoulder, raised and swept back and turned so its face shows to the side, the front, the back and the camera above. It has a leading-edge bone (thick at the root, from inside the shoulder through the elbow and wrist to the outer tip), three finger spars fanned back from the wrist, a broad membrane between them (about 0.36 m² a wing on the grown pup) with a scalloped trailing edge and a root on the flank, two layers so it never vanishes edge-on, and a thumb claw. Colours: the partner's own, the spars a shade darker, the membrane a shade lighter; Ember's spars and veins glow, Sand's wings are pale and banded in gold and longer in span, Tide's membrane is water-blue, Court has crisp light lines. | The wings read as wings on every sheet (3 species × 4 finishes; front, three-quarter, side, back, move, close-up, play distance). The `sanctuary` row holds in every finish, and is lighter than the first frame's (below). The road body is still one mesh inside the capsule. 0 builds today's body (tested). The owner sees the sheets before it reaches main. |
+
+**The `sanctuary` row** (the same probe as "models-k": `scripts/probes/models-k/rows.sh` on this lane's port 3985, the fullest garden
+`seed=1&met=all`, 7 creatures, SEED 7, RASTER 4, THROTTLE 4, CHECK; the worst frame's draws / active meshes; budget 279 / 185 for both).
+Knob 0 measured again as the control: Court 180 / 100 upright and 236 / 156 sideways, the same as models-k's, so the columns compare.
+
+| Partner (care) | Upright: first frame → rebuilt | Sideways: first frame → rebuilt |
+|---|---|---|
+| Pup, Ember (power) | 206 / 113 → 195 / 108 | 263 / 170 → 251 / 164 |
+| Pup, Sand (speed) | 204 / 112 → 192 / 106 | 261 / 169 → 249 / 163 |
+| Pup, Tide (focus) | 205 / 112 → 197 / 108 | 263 / 170 → 255 / 166 |
+| Pup, Court (none) | 207 / 113 → 198 / 108 | **265 / 171** → 257 / 167 |
+| Strider, Sand | 200 / 110 → 189 / 105 | 257 / 167 → 245 / 161 |
+| Sprout, Tide | 203 / 109 → 195 / 105 | 256 / 162 → 247 / 157 |
+
+The worst is now the pup in Court sideways, 257 / 167 (22 / 18 left; budget 279 / 185). Every run is inside (the sweep's own CHECK); texture 49.6 MB GPU in every run; no errors.
+Why it is lighter: a wing is at most three meshes hanging straight from the stage's wing node (the spars with Ember's veins and Sand's
+bands in their colour, the membrane, Court's lines), where the first frame had a node and a mesh per bone. Trimmed, a grown partner is 4
+to 6 meshes lighter in every species and finish (`kaelorLine.test.ts` pins it); baked (`art.growthReads` 1) it is one mesh either way.
+
+**The road.** With `art.creatureBodyV1` 1 the grown partner is still ONE baked mesh: on the gallery's phone profile 11 draws with 2
+active meshes (the subject and the floor; the empty control 8 / 1) for the pup in Court and Sand, the strider in Sand and the sprout in
+Ember (models-k's 12 draws was the desktop sheet's). Inside the capsule in every species × finish (`kaelorLine.test.ts`): the widest
+reach is the pup in Sand, 0.999 m (limit 1.05 m; the first frame's widest was 0.993 m, the pup's tail), the tallest the strider in Sand,
+1.54 m (limit 1.8 m).
+
+**Numbers.** No tuned feel number, no gameplay, growth, stage or care number, no budget. Changed or new constants (all lane-new, never
+signed off by the owner, flagged):
+- `FRAME.span` (k) pup 0.68 → 0.78, strider 0.66 → 0.76, sprout 0.62 → 0.72: the wings are bigger so they read on a phone at play
+  distance; held by the road capsule's reach. New `FRAME.root` (the membrane's root on the flank) per shape.
+- `SWEEP` 0.32 and `LIFT` 0.5 are gone: the wing's directions are `WING_SPAN_DIR` (0.66, 0.66, −0.2) and `WING_CHORD_DIR` (0.3, −0.3,
+  −0.9); the outline (`WING_ELBOW`, `WING_WRIST`, four `WING_TIPS`), `SCALLOP_DEPTH` 0.3 / `SCALLOP_LAST` 0.18, `BILLOW` 0.035,
+  `BONE_R`, `SKIN_UP` 0.7 (the membrane's normals lean up so its underside is lit, not black, from the front).
+- `SAND_SPAN` stays 1.15, now on the span only (the chord is unchanged): a longer, glider's wing that stays inside the reach.
+- The palette (`finishPalette`): the bare frame's spars body → a shade darker (mix with #2b1d14, 0.35), its membrane 0.35 → 0.22 toward
+  white (#fff7ed); Tide's spars a shade toward deep blue; Sand's membrane keeps the partner's hue (mix with #f3e3b5, 0.65; was #f3e3b5).
+
+**Tail, horn and plate.** Checked on the sheets and left as they are: the tail and its fin read from the side and the back (Sand's
+rings, Ember's vein, Tide's fins show), the brow horn reads beside the ears, the plate reads as a pale shell on the chest from the
+front and the three-quarter. No idle fold: the stage's own flap still moves the wings.
+
+**Pictures** (`scripts/probes/models-k/gallery.sh`, `SIDE_SHOT=1` for the side view; `scripts/probes/kaelor-wings/sheets.sh`): in
+`/tmp/claude-0/s/588657014458/scratchpad/kaelor-wings/evidence/`. The "stick" side is the first frame (`587bba50`, knob 1), the
+"after2" side this lane's. `grid-kgarden-{close,tq,play}.jpg` (before above after) and `-stick` / `-after2` alone;
+`finish-{ember,sand,tide,court}-after2.jpg` (one a finish: the three species across every view) and their `-stick` twins. `grid-kgarden-play-crop.jpg`: the play-distance
+shots cropped 4x around the creature (before above after), to judge the phone read.
+
+**What is left.** The owner's look at the sheets before main. The names stay [PLACEHOLDER]; Chapters 6 and 7 (Sand, Tide) still do not
+exist, so today a Swift or Sage partner shows the bare frame.
+
+## grade-b — the Performance Grade's remaining modes, the recipe mis-reads fixed, the phone re-sweep (group "Performance grade", lane/grade-b, 2026-12-22)
+
+Owner 2026-12-17: the grade covers every mode. grade-rig (above) proved three groups and listed what it found wrong in the recipes; this
+lane fixes those mis-reads (each with a test in `lib/performance-grade/performance-grade.test.ts`), plays the remaining modes on the same
+rig with better bots, and turns a switch on only on grade-rig's bar: a good player B or better, a passive one D or worse, the card the first
+side card and inside the screen in portrait 390×844 and landscape 844×390, no page errors. The fights stay with lane/fight-perf.
+
+### The recipe mis-reads, fixed (`lib/performance-grade/specs.ts`; each a stat the mode really posts)
+
+- **Football.** The mode posts `yards` as the LAST play's gain (reset on every tackle and drive: 9 on a run whose best drive was 43).
+  FootballRushMode now also posts `yardsTotal` (the session's yards, additive; `yards` is unchanged), and the recipe reads it, falling
+  back to `yards` on an older run. **Flag:** the per-drive ramp **(10 → 60) → (5 → 40) yards a drive**, because the field is
+  FIELD_LENGTH 40 m = 43 yards: a touchdown on every drive is 43 a drive, and the old ramp could not be filled (0.66 on a perfect run).
+  A mis-read fix, not tuned to a bot.
+- **Free run.** The mode posts its banked trick POINTS in `tricks` (9218 on one run), which the recipe read as a count (full at 8).
+  FreeRunMode now also posts `tricksLanded` (a count, kept beside `combo.bank()` in one helper, additive), and the recipe reads it; with no
+  count posted it falls back to the best chain alone. **Finding (not changed, not mine):** `lib/proofLine.ts` also reads freerun `tricks`
+  as a count.
+- **Velocity Kart.** A kart that never leaves the grid had full marks on Racing line (0 s off the track). Now `gates` 0 gives 0 ("never
+  left the grid"); a run from before `gates` was posted reads as it did. The parked kart: F 35 → F 0.
+- **Brain Brawl.** A night against the CPU posts `players: 1, cpu: 1`, and the recipe read it as a pure solo run. Now a CPU night reads
+  the claims as "N to M" against the CPU; **flag:** the score is ramped to **900** (`BB_SOLO_PERFECT`, a night of right fast answers:
+  847-866 on the rig's good nights), **was 2000** (0.42 on a 5-0 night); the label **"Categories claimed" → "Categories"** (the phone
+  card cut the long one); a duel's "Steady answers" is **left out** (`best` there is the device's best score, not a streak). Weights
+  unchanged (50 / 30 / 20).
+- **Soccer, classic pens.** A classic shootout can never earn a bank, rainbow, curler or wall run (those are the breakaway's), so its
+  Style read 0 on every classic run. PenaltyMode's end stats now also post `breakaway` (1 / 0) and `feints` (the feints that went in:
+  `stylePts / FEINT_STYLE_PTS`, the only style a classic pen pays), additive; a classic run's Style reads its feints (full at 3) with
+  a new tip, "Next time, flick the stick one way then the other before you kick." The breakaway reads as before.
+
+No weight changed. No gameplay or feel number changed.
+
+### Read-only probe seams (dev / agent only, behind `devOrAgentHooks()`)
+
+`scene.metadata.footballRead.state()` (FootballRushMode: the carrier, the snap, the kick-return, the down, the defenders),
+`scene.metadata.penaltyRead.state()` (precisionModes PenaltyMode: phase, style, round, keeping, the kicker's lean, the reticle),
+`scene.metadata.danceRead.state()` (DanceMode: the phase, the heard song time and the next step). The rig's `drive.mjs` now also puts
+`AudioContext.currentTime` on its virtual clock (a rig-only instrument), so the dance's `SongClock` runs on the rig.
+
+### The bots (`scripts/probes/grade-rig/bots.page.js`)
+
+Football (catches the kick, picks the open lane, dodges on the closing speed, trucks when ready); free run (re-latches the camera-relative
+stick and steers in the camera's basis; the low lane; under a gap's anchor it grapples, else jumps at the lip; vaults, slides, overdrive);
+penalty (classic: one feint, a driven kick 0.5 m off centre at knee height where the keeper's dive to a post leaves room, power 0.48-0.53
+before the curl; in goal it reads the kicker's lean at the strike); dance (taps on the next step, good ± 15 ms, poor 80-200 ms off and a
+step in three skipped); skateboarding (ollie, grabs, manuals balanced on the needle, the line toward coins); surfing (pumps, wave moves,
+pop and air); snowboarding (hops and a grab); carnival (one strategy per event); Velocity Kart (the racing line ahead, braking over the
+hold speed, boost on straights, items); Brain Brawl (the quiz bot: good 90 % right in 0.8-1.4 s, poor 40 % in 2.5-4.5 s).
+
+### Every remaining mode, played (posted stats regraded on the recipes above; every card the first side card, inside the screen in both views, 0 page errors)
+
+| Mode | Good | Poor | Nobody playing | Switch |
+|---|---|---|---|---|
+| Snowboarding | A (93.8) seeds 7, 9: 30 of 30 gates, 17 tricks | C+ (68.8) (grade-rig's poor rider) | F (0) | 0 → **1** |
+| Surfing | A+ (100) seed 7: 191 pumps, 4 barrels | F (5) seed 11 | F (0) | 0 → **1** |
+| Free run | B (77) seeds 7, 9, 3: the course in 35 s, 0 bails, 11 tricks landed | F (31.5) seed 11, F (42) seed 7 | F (30) | 0 → **1** |
+| Brain Brawl (a CPU night) | A- (85.5) seed 7, A+ (98.7) seed 11 | F (0) seed 3, F (15.8) seed 5; B+ (83.8) seed 11 (5 of 7 right by the dice) | F (0) | 0 → **1** |
+| Dance | A+ (100) seeds 7, 9: 29 of 29 perfect | F (8.2) seed 11 | F (0) | 0 → **1** |
+| Soccer (penalties) | classic pens A (90) seeds 7, 9, 3: 4 goals, 2 feints, they scored 1-2 | classic F (40) seeds 11, 7 | breakaway F (21.8); classic: the aim waits, nothing posted | **0** |
+| Football | B (75) seed 7, C+ (66) seed 3, D (52) seed 11 | D (45): 5 touchdowns, 215 yards | D (45): 5 touchdowns | **0** |
+| Skateboarding | C+ (69.7) seed 7, C+ (69) seed 9: 2 of 9 goals, 2 coins | D (46.7) (grade-rig) | F (0) | **0** |
+| Velocity Kart | F (30.4) seed 7: 17 gates, 4th of 4 | F (25) (grade-rig) | F (0) (was F 35) | **0** |
+| Carnival | B+ (84.7) seed 7; F (27.3 / 26.8 / 8.9) seeds 9, 3, 11 | F (9.2) seed 11 | the board waits for GO, nothing posted | **0** |
+| Music | not played | | | **0** |
+
+**Why each 0:**
+- **Soccer.** The bar holds on classic pens (A 90 three times, poor F 40). But the pens a player gets by default are the BREAKAWAY
+  (Y switches), and no rig bot plays the breakaway well yet: the switch covers both, so it waits for a good breakaway run.
+- **Football. Finding (gameplay, not changed):** a player who touches nothing scores a touchdown on every drive. The snap goes by itself
+  after PRESNAP_AUTOSNAP_SEC (3 s) and the kick return runs the ramp lane, so the passive run posts 5 of 5 drives, 215 yards, D 45, and a
+  good run reads B 75 at best. A grade cannot separate players the game itself does not separate; the owner's call on the auto-snap.
+- **Skateboarding.** The good bot lands 55-63 tricks and 14-22 chains but reaches 2 of 9 goal lines and 2 coins (C+ 69-70); the line
+  through the plaza needs a better bot. Not tuned toward it.
+- **Velocity Kart.** The bot holds the track now (11 s off it, was 28-63) but finishes last of 4; not yet a good driver.
+- **Carnival.** Six events with six control sets; the bot wins some (B+ on one night) and loses Hot Shot and Coin Storm on the others.
+- **Music.** The Studio's PERFORM set has no probe seam and no bot.
+
+`assumption:` "passive" is the nobody-playing run and a do-the-minimum run, as grade-rig read it; a poor bot is a separate, weaker player
+and its grade is reported, not held to D. Two poor runs grade above D: snowboarding's C+ 68.8 (grade-rig's poor rider clears gates) and
+Brain Brawl's seed 11 (the 40 % bot answered 5 of 7 right, a ~10 % chance; that night was a good night and the grade says so).
+
+`assumption:` Brain Brawl was played as one player against the CPU (what a player alone gets); a two-player duel was not played on the
+rig (one pad). Its recipe is the duel family's (claims against the other player, the score), covered by the unit test; flagged here in
+case the owner wants a played duel before it counts.
+
+**Phone rows**, grade off → on (the mode's switch; `?perf=off`), the same seeded game, frame 900 | worst of frames 1-905:
+
+| Mode, view | draws | active meshes | skinned (worst) | particles (worst) | texture MB |
+|---|---|---|---|---|---|
+| dance portrait [226 / 76 / 10 / 120 / 134] | 112 → 112 \| 116 → 222; repeat 226 → 228 | 42 → 42 | 10 → 10 | 174 → 174 | 96 → 96 |
+| dance landscape | 189 → 189 \| 372 → 380 | 59 → 59 | 12 → 12 | 174 → 174 | 96 → 96 |
+| snowboard portrait [227 / 120 / 11 / 275 / 173] | 107 → 113 \| 187 → 187 | 75 → 75 \| 109 → 109 | 8 → 8 | 913 → 911 | 153 → 153 |
+| snowboard landscape | 180 → 180 \| 218 → 218 | 101 → 101 \| 117 → 117 | 11 → 11 | 911 → 910 | 153 → 153 |
+| surf portrait [184 / 92 / 9 / 53 / 210] | 70 → 70 \| 151 → 151 | 41 → 41 \| 76 → 76 | 11 → 11 | 670 → 670 | 136 → 136 |
+| surf landscape | 153 → 152 \| 159 → 159 | 76 → 75 \| 124 → 129 | 11 → 11 | 674 → 673 | 136 → 136 |
+| Brain Brawl portrait [370 / 130 / 16 / 34 / 179] | 132 → 132 \| 166 → 260; repeat 260 → 166 | 59 → 59 | 7 → 7 | 60 → 60 | 91 → 91 |
+| Brain Brawl landscape | 272 → 272 \| 306 → 306 | 108 → 108 | 17 → 17 | 60 → 60 | 149 → 149 |
+| free run portrait [166 / 66 / 5 / 72 / 65] | 64 → 64 \| 121 → 126 | 34 → 34 \| 47 → 47 | 8 → 8 | 113 → 113 | 54 → 54 |
+| free run landscape | 66 → 66 \| 147 → 147 | 36 → 36 \| 54 → 54 | 8 → 8 | 113 → 113 | 54 → 54 |
+
+The switch is read only by the end screen, which these runs never reach. The portrait worst-draw jumps (dance 116 → 222, Brain Brawl
+166 → 260) are the rig's draw-counter step catching two renders in one sampled frame: the repeat pair reversed Brain Brawl (260 off, 166
+on) and evened dance (226 / 228). Frame 900 matches in every pair. **Findings (off as much as on; no limit changed):** dance's worst draws
+226-380 (row 226), particles 174 (120), skinned 12 (10) in landscape; snowboarding's particles 910 (275); surfing's particles 670 (53),
+skinned 11 (9), active meshes 124-129 (92) in landscape; Brain Brawl's particles 60 (34), skinned 17 (16) in landscape; free run's skinned
+8 (5), particles 113 (72). These are the rig's profile (1× pixels, no throttle, the page bot's play), not `_perf-sweep.mts`'s, where the rows
+were measured; a sweep of these modes there is the place to judge them.
+
+### The phone re-sweep (`scripts/probes/_perf-sweep.mts`, as the rows were measured), worst of 3 runs, both orientations
+
+`scripts/probes/grade-rig/sweep.sh` runs the unchanged probe on a static page (`sweep-entry.mjs`: the registry's mode, and
+`?mode=tiebreak_v` for `TennisTiebreakMode`, the tiebreak /play/tiebreak routes to today): 390×844 and 844×390, DPR 3, the mobile tier,
+4× CPU, SwiftShader, `?perf=off`, RASTER 4, 6 game seconds, seeds 7, 8, 9; three probes at a time inside each gate hold, a hold resuming
+the last. golf, derby and volleyball never reached READY on it: they wait on the shader pre-warm's 8 s cap, which reads
+`performance.now()` and the probe's virtual clock freezes while nothing renders (finish-p7's finding), so those three run with
+finish-p7's `IDLE_REAL_MS=3000` (`assumption:` volleyball's stall is the same pre-warm wait; it played once given the real clock).
+
+| Mode, view | draws | active meshes | skinned bodies | texture MB | particles | page errors |
+|---|---|---|---|---|---|---|
+| threepoint portrait | 149 / 264 | 69 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| threepoint landscape | 239 / 264 | 99 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| golf portrait | 118 / 192 | 67 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| golf landscape | 138 / 192 | 75 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| derby portrait | 191 / 344 | 77 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| derby landscape | 319 / 344 | 118 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| sprint portrait | 84 / 107 | 33 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| sprint landscape | 91 / 107 | 37 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| volleyball portrait | 175 / 242 | 68 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| volleyball landscape | 217 / 242 | 86 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| aeroaces portrait | 110 / 161 | 66 / 69 | 1 / 2 | 64 / 256 | **60** / 0 | 0 |
+| aeroaces landscape | 118 / 161 | **93** / 69 | 1 / 2 | 64 / 256 | **71** / 0 | 0 |
+| who_scene_it portrait | 65 / 80 | 25 / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| who_scene_it landscape | **103** / 80 | **38** / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| tiebreak (the registry's `TiebreakMode`) portrait | 79 / 88 | 37 / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak (the registry's) landscape | 84 / 88 | **42** / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak as routed (`TennisTiebreakMode`) portrait | **124** / 88 | **56** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+| tiebreak as routed, landscape | **130** / 88 | **63** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+
+Measured / the `mobileBudget.json` row (portrait rows, read against both views); **bold** is over. No limit changed, and none of this is
+the grade's: the sweep plays the scene only, and the grade lives in the end screen, which it never reaches. **Findings for the rows'
+owners:** golf and Aero Aces draw particles their rows hold at 0 (10; 60-71); the tiebreak row was measured on `TiebreakMode`, but
+/play/tiebreak plays `TennisTiebreakMode`, which is over it on draws, active meshes and particles in both views; in landscape (where no
+row was measured) Who Scene It, Aero Aces and the registry tiebreak go over on active meshes, and Who Scene It on draws. threePoint,
+derby, sprint and volleyball sit inside their rows, and threePoint's particles are at its 18.
+
+**Flags:** football's per-drive yards ramp (10 → 60) → (5 → 40); Brain Brawl's solo score ramp 2000 → 900, its label, and a duel's
+Steady answers left out; classic pens' Style reads feints (new tip). All are mis-read fixes, each with a test; no weight changed and
+no bot was tuned toward a grade. No feel or gameplay number changed.
+
+**Knobs:** no new knob. The switches flipped follow grade-rig's precedent (the knob's def and the switches.ts constant):
+`perf.gradeFreerun`, `perf.gradeSnowboarding`, `perf.gradeSurfing`, `perf.gradeBrainBrawl`, `perf.gradeDance` 0 → 1.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
+pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.
+
+---
+
+## grade-c — the Performance Grade in the last six modes, and football's defence reads an idle runner (groups "Performance grade" and "Football", lane/grade-c, 2026-12-23)
+
+Owner 2026-12-17: the grade covers every mode. grade-b (above) left six at 0. Same rig (`scripts/probes/grade-rig`), same bar: a good
+player B or better, a player who plays nothing D or worse, the card the first side card and inside the screen in portrait 390×844 and
+landscape 844×390, no page errors. All six are on now.
+
+### Every mode, played on the final bots (0 page errors; the card is the first side card and fits in both views in every run that
+showed it: the seed 7, 3 and 11 skateboarding runs of the second hold were played with the switch still off)
+
+| Mode | Good | Poor | Nobody playing | Switch |
+|---|---|---|---|---|
+| Soccer (penalties) | the breakaway: A+ (100) seeds 5, 9, 11; A- (86.7) seed 7, (86.2) seed 3; B (76.7) seed 13. Classic pens: A (90) seed 9 | breakaway F (20.9) seed 7; classic F (40) seed 7 | F (21.8) seed 7 | 0 → **1** |
+| Skateboarding | A (91.7) and B (78.7) seed 7; B+ (82.7) and B (79.2) seed 3; B (78.5, 76.5) seed 11: 3-6 of 9 goals, 46-58 tricks | F (40.7) seed 7 | F (0) seed 7 | 0 → **1** |
+| Velocity Kart | B (79) seed 7; B+ (80.9) seeds 3, 11: 1st of 4, gold | D (46) seed 7 | F (0) seed 7 | 0 → **1** |
+| Carnival | A+ (100) seeds 7, 9, 11, 3 | F (28.2) seed 7 | F (30) seed 7 | 0 → **1** |
+| Music | A+ (100) seed 7, A+ (99.5) seed 3, A (91.1) seed 11 (regraded on the recipe below; the cards read A 92, B 78, B- 72) | F (2.4) seed 7 | F (0) seed 7 | 0 → **1** |
+| Football | A- (85) seed 7, A (90) seeds 3, 11 | D (45) seeds 7, 3, 11 (also a player who only leans the stick) | F (11) seeds 7, 3, 11 | 0 → **1** |
+
+`assumption:` "nobody playing" is a player who only does what starts the mode: music's PLAY and END SET, the carnival's night card. The
+music room and the carnival board wait for that press, so without it nothing is ever posted.
+
+### Recipe mis-reads, fixed (`lib/performance-grade/specs.ts`; each with a test; no weight changed)
+
+- **Soccer.** A loose ball hit again (an overdrive) counted as another kick, so a parry you put in read as one goal from two kicks.
+  Kicks are now strikes − overdrives, never under 5. It is rare: only the poor bot hit one
+  (one strike of five), and its grade did not move.
+- **Music.** The streak was read as a share of every note in the set, and a set runs as long as the player likes, so the same playing
+  read lower the longer it went on: three sets of 338 notes at 94-96 % accuracy (the room's own grades A, A, S) read B- 72, B 78, A 92 by
+  where the few misses fell. **Flag:** the streak is read against at most **`MUSIC_STREAK_NOTES` 100** notes (new), so full marks come at
+  60 in a row, was 60 % of the whole set (203 in a row here). A set under 100 notes reads as it did, and dance is untouched.
+- **Football.** Evasion was full at 3 men beaten a drive. The front is three men and the two blockers see to most of them, so a drive that
+  scores on its first run meets one: 20 clean drives on the rig were 20 touchdowns, no tackle and 20 men beaten, and read 0.33. Only a
+  player tackled over and over met three. **Flag:** full at **3 → 1** a drive. **Football's pass rests on this change:** on the old
+  mark the same good runner read C 60 to C+ 65 (four runs), and grade-b's runner C- 56 to B 75. On the new one grade-b's runner reads
+  C+ 68 to A+ 95, five of six at B or better (the C+ is seed 3 with the idle defence on: one truck, bronze). If the owner wants three
+  men a drive kept, football's switch goes back to 0.
+- **Tips.** Music gave the dance's tips ("keep the moves small") and the skate plaza the slope's ("look ahead to the next gate"). Both
+  have their own words now: `setBeat`, `setCombo`, `setClean`, `plazaGoals`, `plazaCoins`.
+
+### The bots (`scripts/probes/grade-rig/bots.page.js`)
+
+- **Soccer, the breakaway.** Good: three runs in five go round the keeper (3-4 m wide, cut across him as he comes, finish into the corner
+  he left, half of them off the slide), the rest are the rainbow flick. The first version only flicked and read C 60, C 64, C+ 68, B+ 84,
+  A- 87, A+ 100 on the same six seeds: see finding 1.
+  Poor: straight up the middle, an early shot.
+- **Skateboarding.** The golden patrol rail as it moves, the flat bar over the gap, the pyramid's hubba, and coins between them; the tricks
+  as in grade-b.
+- **Velocity Kart.** The rocket start on "2", the gas squeezed again when the speed sags (finding 2), the drift held through the bend.
+- **Carnival.** Varied flips, one Hot Shot corner, and Coin Storm's live coins (the bot read a stale list before).
+- **Music.** New: builds a kick, snare and hats beat with the page's own buttons, opens PERFORM, plays H J K L on the notes, ends the set
+  after 24 bars. The virtual clock now runs in the room (it has no 3D scene, so nothing asked for frames).
+
+Read-only probe seams, dev and agent runs only (`devOrAgentHooks()`): `penaltyRead.state()` carries the breakaway (never the keeper's read),
+`__FEL_PERFORM__.read` the open notes.
+
+- **Football.** Good: takes the nearest man on while a move is ready and times it on the tackler's own lead on him (head on, the hit comes
+  from 2-3 m away: grade-b's runner pressed late, and half its moves met nobody). New, `light`: leans the stick from side to side and
+  presses nothing.
+
+### Football: the defence stops a runner who does nothing (knob `football.idleDefence`, 0 or 1, ships **1**; the owner can turn it back)
+
+The ball snaps by itself after 3 s and the carrier jogs upfield with no stick, both on purpose. So a player who touched nothing scored on
+all 5 drives, on seeds 3, 7 and 11. The coordinator chose to keep both and have the defence read him (reversible).
+
+*What it does* (`lib/babylon/core/idleDefence.ts`, pure, with a test; the wiring is in `FootballRushMode.ts`): after a play nobody touched,
+if still nobody touches anything, the front walks up into the box in front of him before the ball comes out and holds there, and a man he
+runs into tackles him. The hint says "THEY ARE CROWDING THE LINE — steer, or make a move". One steer, push, button or trigger before the
+snap puts the front back in its own places before the snap reads it; one after the snap sets the men running as usual. Somebody playing
+never meets it: a play with one input in it makes the next front the usual one.
+
+| Player | Seeds | Touchdowns of 5, before → after | Points, before → after |
+|---|---|---|---|
+| touches nothing | 7, 3, 11 | 5, 5, 5 → **1, 1, 1** | 650, 650, 650 → 130, 130, 130 |
+| only leans the stick | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 595, 605, 565 → 595, 600, 605 |
+| poor | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 560, 560, 560 → 560, 560, 560 |
+| good | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 780, 770, 760 → 850, 685, 800 (grade-b's runs before it: 690-815) |
+
+The one touchdown left is the first drive: nobody has read him yet. `assumption:` holding the stick straight up counts as playing (it is
+more than nothing, and a small child does it), so a player who only pushes up still scores; so does one who only leans.
+
+**Flag, new numbers (`IDLE_BOX`; none existed before):** the box 2.2 m in front of him, men 1.3 m apart, rows of three 1.6 m apart; the walk
+up runs from 25 % to 92 % of the wait for the ball; a stick or trigger past 0.2 is somebody playing; the tackle at 0.9 m, the running man's
+own contact radius. No running speed, no auto-snap time and no other football number changed.
+
+**Phone row** (221 draws / 62 active meshes), the idle runner's second drive, frame 1100, 0 → 1: sideways 210 → 210 draws, 56 → 56 meshes;
+upright 144 → 204 draws, 42 → 54 meshes (the two games are at different moments there: a runner loose upfield against one stopped at the
+line). Both inside the row at that frame. The worst
+single frame in the first 1500: sideways 286 → 286 draws, 56 → 57 meshes; upright 304 → 324 draws, 49 → 55 meshes, so one frame is over 221
+with the knob off as well. The men are the pooled front, so no body, mesh or texture is added. A play somebody touches is the same as
+before.
+
+### Phone rows, grade off → on, the same seeded game, frame 900 | worst of frames 1-905
+
+| Mode, view | draws | active meshes | skinned (worst) | particles | texture MB |
+|---|---|---|---|---|---|
+| soccer portrait | 79 → 79 \| 115 → 115 | 34 → 34 \| 38 → 38 | 6 → 6 | 34 → 34 \| 40 → 40 | 72 → 72 |
+| soccer landscape | 84 → 84 \| 121 → 121 | 39 → 39 \| 44 → 44 | 6 → 6 | 34 → 34 \| 40 → 40 | 72 → 72 |
+| skateboarding portrait | 120 → 121 \| 323 → 323 | 70 → 79 \| 94 → 83 | 8 → 7 | 48 → 20 \| 65 → 62 | 172 → 172 |
+| skateboarding landscape | 161 → 161 \| 374 → 374 | 103 → 103 \| 136 → 136 | 12 → 12 | 47 → 47 \| 64 → 64 | 172 → 172 |
+| Velocity Kart portrait | 88 → 88 \| 253 → 253 | 50 → 50 \| 88 → 88 | 6 → 6 | 118 → 115 \| 290 → 290 | 117 → 117 |
+| Velocity Kart landscape | 93 → 93 \| 263 → 263 | 56 → 56 \| 115 → 115 | 6 → 6 | 118 → 115 \| 290 → 290 | 117 → 117 |
+| carnival portrait | 51 → 45 \| 100 → 100 | 22 → 17 \| 53 → 53 | 6 → 6 | 18 → 0 \| 240 → 240 | 181 → 189 |
+| carnival landscape | 73 → 85 \| 117 → 313; repeat 313 → 117 | 23 → 48 \| 70 → 82; repeat 82 → 70 | 6 → 6 | 130 → 0 \| 240 → 240 | 195 → 195 |
+| football portrait (frame 900) | 126 → 133 \| 187 → 187 | 37 → 37 \| 45 → 45 | 8 → 8 | 31 → 30 \| 198 → 197 | 137 → 137 |
+| football landscape (frame 900) | 208 → 208 \| 286 → 286 | 54 → 54 \| 56 → 56 | 10 → 10 | 30 → 30 \| 195 → 196 | 137 → 137 |
+
+The switch is read only by the end screen, which these runs never reach, so off and on should match. Where they do not (the carnival,
+skateboarding in portrait) the two runs parted by a few frames; the carnival's repeat pair came out the other way round. Music has no 3D
+scene and no row. No limit was changed. **Findings, off as much as on, for the rows' owners** (this rig: 1× pixels, no throttle, a page bot):
+over their `mobileBudget.json` rows here are soccer's draws (row 98), skinned bodies (3) in both views; skateboarding's draws (317),
+active meshes in landscape (98), skinned in landscape (11), particles (0); Velocity Kart's active meshes (80), particles (0); the carnival's
+skinned (3), particles (0), and its worst frame's draws (255) and meshes (71) in landscape.
+
+### Findings (gameplay; not changed, the owner's call)
+
+1. **Soccer: the parry off a rainbow flick cannot be hit again.** The banner says "PARRIED — BACK AT YOU! hit it again", but the ball
+   passes the striker while the flick still has him in the air (A answers "IN THE AIR"), and by the time he lands it is 5 m behind a
+   runner who only jogs forward. None of the 25 such parries in the flick-only runs was hit again. The keeper reads a corner 62 % of the time, so flicks alone lose.
+2. **Velocity Kart: a hit sticks to a held gas.** While the kart spins, `S.input.throttle *= 0.3` (`VelocityKartMode.ts`) rewrites the held
+   value every frame, and nothing puts it back until the trigger moves. A player who holds the gas through a hit crawls until they let
+   go and squeeze again.
+3. **Carnival: SLAM RUSH never counts.** Its one verb, CHARGE, is the right trigger, and the empty-round check
+   (`carnivalEmptyRound.ts` `isPlayInput`) does not count triggers, so a player who only charges is told "NO PLAY, NOTHING SAVED", 0-0.
+   On a night with it the best is 3 events of 4 (still full marks on the card).
+4. **Carnival: nobody playing reads 0.60 on Points.** 0-0 is a level score, so the passive night is F 30, not 0. Under the bar, not changed.
+5. **Football: leaning the stick scores every drive.** The light runner and the poor one score 5 of 5 as well, so touchdowns alone do not
+   tell a good player from a poor one: the grade does it on men beaten, power runs and the medal (D 45 against B and up).
+
+### Small leftovers, done
+
+`lib/proofLine.ts` read free run's `tricks` (points) as a count; it reads `tricksLanded` now and says no count on an older result, with a
+test. Comments naming other companies' games were reworded in the files this lane touched (`kartRules.ts`,
+`precisionModes.ts`, `FootballRushMode.ts`).
+
+**Knobs:** new, `football.idleDefence` (ships 1). `perf.gradeSoccer`, `perf.gradeFootball`, `perf.gradeSkateboarding`, `perf.gradeVelocityKart`, `perf.gradeCarnival`, `perf.gradeMusic` 0 → 1.
+No feel or gameplay number changed but football's idle defence, above.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-c/evidence/` (each run's JSON, and the end-card pictures).
+
+---
+
+## football-perf (2026-12-23): football back inside its phone row
+
+Football's row in `mobileBudget.json` is 221 draws, 62 active meshes, 8 bodies, 232 MB of textures and 12 live particles. The row was measured
+**upright only** (2026-10-06); sideways had never been held against it. Method: `_perf-sweep.mts`, the phone tier, seed 7, the worst frame of
+3 runs an orientation, on the esbuild static page.
+
+| Orientation | `perf.footballPhoneSet` | draws (221) | shadow draws in that frame | active meshes (62) | bodies (8) | texture MB (232) | particles (12) |
+|---|---|---|---|---|---|---|---|
+| upright | 0 | **241** | 120 | **84** | 6 | 137 | **90** |
+| upright | **1 (ships)** | 173 | 18 | 48 | 6 | 137 | **90** |
+| upright | 1, `perf.footballPhoneFx` 1 (one run) | 173 | 18 | 49 | 6 | 137 | 8 |
+| sideways | 0 | **336** | 120 | **117** | 6 | 137 | **90** |
+| sideways | **1 (ships)** | 212 | 18 | 56 | 6 | 137 | **90** |
+| sideways | 1, `perf.footballPhoneFx` 1 (one run) | 210 | 18 | 56 | 6 | 137 | 8 |
+
+**What the worst frame was.** Two things on top of each other.
+1. *The shadow map redrawn whole.* A phone bakes the still casters into its shadow map once. Football's aim arrow, catch ring, coin and balls
+   counted as still, so the first time one was shown or moved (about 1.7 s in) the whole stadium was baked again: 119 or 120 shadow draws in
+   that frame against 18 in an ordinary one.
+2. *The set, a mesh a piece.* Sideways about 67 of the 117 active meshes were still scenery. The built scenery of 2026-12-17
+   (`venue.structuresV1`, commit d3ec9b961) is 19 of them (98 with it off; 13 upright, 71 with it off), so it is the largest dated addition
+   since the row, and not the whole of it: without it football was still over. The rest cannot be dated: the history before 2026-11-24 is one
+   squashed merge. The 14 to 16 "skeletons" are skinned meshes; the people are 6, as when the row was measured.
+
+**`perf.footballPhoneSet` (0 to 1, ships 1).** The phone tier only. The 74 still pieces are baked into 6 meshes with 47 looks
+(`scene/staticSetMerge.ts`), and the marks and balls are shadow movers from the start (`modes/footballPhoneSet.ts`). The pieces keep casting
+their own shadows; any piece that is hidden, faded, moved or repainted puts its group back in the same frame. No re-bake is left in play.
+*The same picture, proved in one frame* (`scripts/probes/football-perf/ab.mts`: the clock stopped, merged against pieces at 1, 3 and 6 s,
+upright and sideways, at the phone's own backing): with the bodies out of the picture 0 pixels differ in four of the six, and one pixel by
+1/255 in the other two. With the bodies in, a body's own cloth and hair move between two renders of the same frame, with or without the merge.
+At 1 s up to 28 pixels on one far defender differ (at most 33/255); why was not established.
+
+**`perf.footballPhoneFx` (0 to 1, ships 0: the owner's call).** The particle row was 12 and 90 are live: 22 to 29 moths under the floodlights, and a
+tackle's 26 dust and 42 turf pieces. This knob holds them to 8 (about 3 moths, about 7 pieces off a tackle). It is a visible cut, so it waits.
+The touchdown's pyro jets are not held by it, and no run here scored.
+
+**Cost.** The baked copies are 51k more vertices sent a frame upright and 48k sideways (a merged look is drawn whole when any of it is in view), and
+about 5 MB of heap.
+assumption: that is cheaper on a phone than the draws it saves; it was measured on a software renderer, not on a phone.
+
+**The same drift elsewhere** (one run an orientation, seed 7, worst frame, measured budgets in brackets as draws / meshes / particles; nothing changed there):
+
+| Mode | upright | sideways | over |
+|---|---|---|---|
+| `penalty` (98 / 44 / 47) | 85 / 40 / 40 | 93 / **48** / 40 | meshes, sideways |
+| `tennis` (138 / 59 / 36) | 120 / 54 / 30 | 131 / **62** / 30 | meshes, sideways |
+| `golf` (192 / 93 / 0) | 118 / 67 / **10** | 138 / 75 / **10** | particles, both |
+| `baseball` (214 / 93 / 0) | 182 / 65 / 0 | 211 / 93 / 0 | nothing; sideways it is on the mesh limit |
+| `derby` (344 / 123 / 0) | 191 / 77 / 0 | 319 / 118 / 0 | nothing |
+| `volleyball` (242 / 92 / 46) | 174 / 68 / 19 | 217 / 86 / 38 | nothing |
+
+Derby, golf, tennis and volleyball need `IDLE_REAL_MS=3000` on the static page, or they never leave loading (the models-p finding). In all of
+them but penalty the worst frame carries far more shadow draws than an ordinary one (30 to 80 against 5 to 18), as football's did.
+
+---
+
+## creature-size, 2026-12-23 (owner 2026-12-22: "Scale up, then on"; group "Art · models", lane/creature-size)
+
+| Knob | Ships | What changed |
+|---|---|---|
+| `art.creatureBodyV1` | **0 → 1** | The road partner (story, yard, Coast, Battle Royale) and the Coast's creatures wear the garden body, drawn bigger on the road (`ROAD_SIZE` in `creatureBody.ts`) |
+| `art.foeBodiesV1` | **0 → 1** | The story's foes and bosses are the built stand-ins, rebuilt broader and taller inside the same solids (`foeBodies.ts`) |
+
+**A bug found on the way, fixed first.** A baked body's bounding box stayed where the body was built (`bodyBake.ts`, `doNotSyncBoundingInfo`),
+so with either switch at 1 a partner or foe vanished once that spot left the view. In the real game before the fix the story's partner,
+the Battle Royale's summon and the Coast's creatures were not drawn at all. Both switches shipped 0, so no player saw it. It is also why
+the models-c Battle Royale row "showed no change": the body was not being drawn. The box now travels with the body
+(`bodyBake.test.ts` "its box travels with it").
+Checked over live frames (`WATCH=1` in `scripts/probes/creature-size/shots.mts`; Battle Royale upright, the story's camp and Stillwarden
+sideways): bodies on the screen that the engine did not draw were 84 of 302 before the fix and 0 of 301 after it.
+
+**Size on the phone's story camera** (`scripts/probes/creature-size/measure.ts`, CSS px of height at play distance; the old stand-in by its
+box, as models-c measured it, and by what it really shows, since a capsule does not fill its box):
+
+| Body | Old, box (visible) | New, before | New, now |
+|---|---|---|---|
+| Pup, stage 0 / 1 / 2 | 96 / 129 / 162 (72 / 96 / 124) | 80 / 105 / 131; 181 with Kaelor's wings | 98 / 129 / 161; 209 with Kaelor's wings |
+| Strider, stage 0 / 1 / 2 | the same | 103 / 137 / 170; 188 | 104 / 138 / 172 (15 % wider); 190 |
+| Sprout, stage 0 / 1 / 2 | the same | 65 / 86 / 107; 150 | 98 / 130 / 161; 195 |
+| Brute | 395 | 325 | 380 |
+| Stonebanner | 477 | 400 | 463 |
+| Stillwarden | 693 (547) | 510 | 613 |
+| Skitter / caster / flyer / swarm / Glint | 193 / 267 / 170 / 124 / 142 (143 / 211 / 116 / 85 / 97) | 94 / 215 / 93 / 70 / 65 | 153 / 234 / 116 / 87 / 94 |
+
+**The gap, on purpose.** The brute and Stonebanner stand 220 and 274 px wide against the boxes' 297 and 373. The boxes' corners stood
+0.25 to 0.31 m outside the circle the game hits; a player's hit passed through them. The new bodies stay inside that circle at rest, about
+as wide as it allows. In a swing they go no farther than the old boxes did (1.15 m and 1.39 m; the boxes 1.15 and 1.41); the Stillwarden's
+wind-up reaches 2.10 m (1.99 before this lane).
+
+**Kaelor's wings.** Never drawn smaller than lane/kaelor-wings shipped them (1.00 to 1.10 of that size, every species and finish) and
+inside the 1.05 m limit. On the pup and the sprout the tail is drawn in 1 to 7 % to make room. One finish needed more: the pup's Sand
+wing at full size on the full body reached 1.056 m, so that body is 1.13 of the garden's instead of 1.23 (still taller than the
+capsule: 1.46 m to 1.20 m).
+
+**Phone rows**, both switches 0 → 1 with `art.kaelorLine` 1: typical frame (worst frame) as draws / active meshes / texture MB on the GPU.
+At 1 each is the worst of 3 runs (`scripts/probes/creature-size/rows.sh`, seeds 7, 8, 9); at 0 one run. Every row holds; no budget moved.
+
+| Row (budget) | Upright | Sideways |
+|---|---|---|
+| `adventure`, the yard (83 / 34 / 122) | 45 (46) / 18 (19) / 23 → 41 (42) / 16 (17) / 23 | 45 (46) / 19 (19) / 23 → 42 (42) / 17 (17) / 23 |
+| `coast_zone` (164 / 81 / 76) | 82 (106) / 36 (49) / 50 → 75 (99) / 35 (48) / 50 | 92 (121) / 45 (63) / 50 → 83 (110) / 44 (59) / 50 |
+| `adventure_br` (104 / 41 / 203) | 65 (90) / 31 (35) / 147 → 65 (90) / 31 (35) / 147 | 67 (91) / 31 (37) / 147 → 67 (91) / 31 (37) / 147 |
+| `adventure-story`, worst frame (86 / 52 / 48) | 78 / 39 / 30 → 78 / 39 / 30 | 79 / 39 / 30 → 79 / 39 / 30 |
+
+Two sweeps do not exercise these bodies: the Battle Royale's never calls the partner out and the story's never starts a fight. So
+`shots.mts` counts one frozen frame with them on the screen (old stand-in → new, draws / active meshes): the Battle Royale's summon
+66 / 31 → 65 / 32 upright, 67 / 33 → 63 / 31 sideways; the story's camp 72 / 28 → 72 / 28 and 73 / 29 → 62 / 29, Stonebanner 66 / 33 →
+66 / 33 and 67 / 33 → 67 / 33, the Stillwarden 62 / 34 → 61 / 33 and 62 / 34 → 77 / 45 (the hub's trees were in that second frame, not in
+the first). All inside their rows.
+
+**Flags** (looks only: no hitbox, reach, speed, health, damage, timing or camera moved)
+- New: `ROAD_SIZE` pup 1.23, sprout 1.5, strider 1 tall and 1.15 wide (each was 1). The garden keeps its size.
+- Stonebanner's stone `#78716c` → `#8f867d` and red `#7f1d1d` → `#b91c1c`, so it reads against dark stone; its shield is strapped to its
+  chest (on the arm it swung into the torso).
+- Motion, so the bigger bodies stay in their solids and off the ground: a heavy's stride 0.5 → 0.3 rad with flat feet, its breath 2 % →
+  0.8 %, its banner's sway 0.12 → 0.07 rad; the skitter's hop 0.18 → 0.10 of its height.
+- The sprout's body trails its actor by up to 0.46 m in mid-hop (0.38 before): its feet plant, and a bigger body takes a longer hop.
+- Tests: the two that pinned the switches at 0 now pin 1 and set 0 themselves to check the old stand-ins;
+  `storyPhonePerf.test.ts`'s join test asks for the primitives it is about. None loosened.
+
+## field-perf (2026-12-23): the other field and court modes back inside their phone rows
+
+football-perf found the same drift in the other field modes. This lane measured it again (phone tier, both ways up, seed 7, the worst frame
+of 3 runs) and fixed it with football's two tools and one more, on the phone tier only. No budget row was raised, and no feel or gameplay
+number moved. Desktop is untouched: every switch asks for `felTier === 'mobile'` first.
+
+`perf.fieldPhoneSet` 0 -> **1 (ships)**, worst of 3 (derby and volleyball upright at 0: worst of 2). Budgets in brackets, bold = over its row.
+
+| Mode (draws / meshes / particles) | upright 0 -> 1 | sideways 0 -> 1 | worst shadow draws, sideways |
+|---|---|---|---|
+| `penalty` (98 / 44 / 47) | 85 / 40 / 40 -> 79 / 30 / 38 | 93 / **48** / 40 -> 83 / 34 / 40 | 7 -> 7 |
+| `tennis` (138 / 59 / 36) | 120 / 54 / 30 -> 96 / 32 / 30 | 132 / **63** / 30 -> 103 / 38 / 29 | 30 -> 7 |
+| `baseball` (214 / 93 / 0) | 182 / 65 / 0 -> 97 / 26 / 0 | 211 / 93 / 0 -> 105 / 28 / 0 | 80 -> 8 |
+| `who_scene_it` (80 / 33 / 0) | 45 / 24 / 0 -> 38 / 12 / 0 | **82** / **39** / 0 -> 80 / 27 / 0 | 6 -> 6 |
+| `derby` (344 / 123 / 0) | 191 / 77 / 0 -> 118 / 48 / 0 | 319 / **126** / 0 -> 232 / 64 / 0 | 73 -> 12 |
+| `volleyball` (242 / 92 / 46) | 174 / 68 / 38 -> 129 / 67 / 38 | 217 / 86 / 38 -> 166 / 85 / 38 | 60 -> 11 |
+| `aeroaces` (161 / 69 / 0) | 110 / 64 / **26** -> 70 / 28 / **69** | 118 / **95** / **26** -> 72 / 49 / **69** | 33 -> 15 |
+| `golf` (192 / 93 / 0) | 118 / 67 / **10** -> 117 / 66 / **10** | 138 / 75 / **10** -> 138 / 74 / **10** | 36 -> 36 |
+| the tiebreak the page plays (88 / 38 / 12) | **124** / **56** / **29** -> **92** / 30 / **29** | **130** / **63** / **29** -> **102** / 34 / **29** | 30 -> 7 |
+
+Who Scene It sideways is at its limit of 80 draws with nothing to spare.
+
+**Why they were over.**
+1. *The still set, a mesh a piece* (penalty, tennis, tiebreak, Aero Aces, Who Scene It, derby in one run of three, and baseball at its limit). Merged by material with
+   football-perf's `scene/staticSetMerge.ts`, one draw a look.
+2. *The shadow map redrawn whole.* The ball, landing rings and planes counted as scenery, so the first showing or move of one drew every still
+   caster again in that frame. They are shadow movers from the start now.
+3. *Two skies.* The harness hangs its backdrop dome before the venue builds its own, smaller and opaque one round the camera, so the dome was
+   drawn and never seen. It is hidden while the venue sky covers it (basketball's `perf.coveredSkyOff`, for these modes).
+
+**What does not hold.**
+- *Golf's shadow redraw stays* (36 in one frame): the aim line reaches past the shadow map's frozen edge, another cause than the one above. Its
+  draws are well inside the row.
+- *The tiebreak.* Its row was measured on `TiebreakMode`, which the page no longer plays; it plays `TennisTiebreakMode` on the tennis court. The
+  merge takes 28 to 32 draws off it without a change to the picture and it is still over. Tennis's own row (138 / 59 / 36) would cover it.
+- *Particles* in golf, the tiebreak and Aero Aces: only a visible cut brings them down, so it is built and off (below).
+
+**The same picture** (`scripts/probes/field-perf/ab.mts`: one stopped frame drawn merged and in pieces, bodies out, at the phone's own backing,
+9 modes, both ways up, 2 or 3 moments each). 0 pixels differ in most; the most is 37 in derby, 11 in baseball, 10 in tennis, 2 in Aero Aces, out
+of about 3 million, on far edges. What the check caught on the way: scanned shells round differently when baked and are left out; draw order decides
+between two pieces at one depth and is kept; and the next point.
+
+**Found, not fixed (desktop too).** A kit model placed both plain and tinted shares one geometry, and Babylon keeps the copies' places on the
+geometry, so the last upload wins and the other set is drawn at its places. In Aero Aces some authored rocks and pines are never seen where they
+were put. The merge keeps to what is really drawn, so nothing changed. Fixing it would show rocks the owner has not seen.
+
+**`perf.golfPhoneFx` and `perf.fieldPhoneFx` (0 to 1, both ship 0: the owner's call).** One run each at 1:
+
+| Mode (budget) | live particles, `fieldPhoneSet` 1 | with its cut at 1 |
+|---|---|---|
+| `golf` (0) | 10 / 10 | 0 / 0 |
+| `aeroaces` (0) | 69 / 69 | 0 / 0 |
+| the tiebreak (12) | 29 / 29 | 10 / 10 (its draws stay over: 92 / 102 of 88) |
+
+Golf loses about 8 faint dots round the ball in flight and the sparks through a ring; its drawn shot line stays. Aero Aces loses its speed and boost
+streaks, sparks, dust and confetti. The tiebreak keeps a shorter ball trail and about a third of the sparks off a strike.
+
+**Flags.** With the switch on a seeded run plays out differently (building a merged mesh draws from `Math.random`), so particle counts move between 0
+and 1: Aero Aces reads 0, 26 or 69 by run. Nothing about the play changed.
+No CPU gain is claimed. Frame times drifted by a third with how busy the machine was; back-to-back in one build, volleyball
+and golf read the same with the switch on and off (two pairs each). assumption: fewer draws is cheaper on a phone; it was measured on a software renderer.
+
+## play-fixes, 2026-12-23: four play bugs, and four modes inside their phone rows over a whole game (group "Perf · play phone", lane/play-fixes)
+
+**Four bugs lane grade-c found.** Each was seen happening first, and each has a test that fails on the old code.
+
+| Mode | What was wrong | Why | Now |
+|---|---|---|---|
+| Soccer | A parried rainbow flick said to hit the ball again, and A did nothing | The ball was past the striker in under 0.3 s, and he was still in the air | It takes 0.5 s to reach him and he is on his feet: 6 of 6 hit again on the page, 0 before |
+| Velocity Kart | After a hit, a held throttle crept at 1 to 3 m/s until let go | The hit's slow-down was written into the held input itself, every frame | The slow-down is its own number and ends with the spin: back to 26 m/s |
+| Carnival | SLAM RUSH always said NO PLAY | The trigger, its only control, was not counted as playing | A trigger pulled past 0.15 counts |
+| Football | The end card gave two yard counts | One line read the last play's gain, the others the drive's | The drive's yards everywhere. Nothing scored, saved or targeted reads the other |
+
+**Flags.** A parried flick's return: 9 m/s → its distance over 0.5 s, at most 9 (`Breakaway.counterSpeedFor`); every other parry keeps 9.
+The striker stops on that parry. A on a loose ball after a parry is always the OVERDRIVE (a flick or a curler could take it before).
+`PLAY_TRIGGER_MIN` 0.15 is new (assumption: past a trigger's resting noise). The Kart's 30 % drive while spinning is the old number, named.
+
+**Grades** on the real page. Good play: penalty 91.8 A, 76.7 B, 76.7 B; carnival A+ three times; nobody playing: 21.8, 0 and 30, all F.
+Kart, six seeds, old code → new: 80.9 B+ on 3, 7, 11, 13 for both; seed 5 65.0 C+ → 80.9 B+; seed 9 69.4 C+ on both. A good kart run that goes
+wide still misses B, as before; its off-road share does it, not the throttle.
+
+**Which phone rig is right.** Both are. They agree on tier, knobs, picture size and orientation. `_perf-sweep.mts` starts reading a
+second after START and leaves out its first 30 frames; the grade rig counts from the press. Football's 286 was ONE frame, the third after
+START: the floodlight's lamp faces turn to the camera, the shadow cache read that as scenery moving, and re-drew every still caster (122
+draws). The rule used from here: count from the press, since the phone draws that frame too. Upright read 187, not grade-c's 304.
+
+**The fix, one for all four modes.** Football's own two tools (`staticSetMerge`, shadow movers), pointed at the skatepark, the kart course,
+the trick gauntlet and the fair by `lib/babylon/modes/playPhoneSet.ts`. Football only needed its lamps named as movers.
+
+Worst single frame of a whole game, draws / active meshes. Before is one run; after is the worst of 3 (seeds 7, 3, 11), counted from START.
+
+| Mode (row) | Upright | Sideways |
+|---|---|---|
+| Football (221 / 62) | 187 / 48 → 164 / 48 | **286** / 56 → 210 / 56 |
+| Skateboarding (317 / 98) | **324 / 119** → 178 / 64 | **374 / 181** → 225 / 89 |
+| Velocity Kart (388 / 80) | 253 / **116** → 152 / 60 | 263 / **146** → 169 / 78 |
+| Carnival (255 / 71) | **278** / 63 → 176 / 41 | **313 / 82** → 201 / 55 |
+
+People and texture memory were inside every row and did not change. The Kart's 78 of 80 is the thin one: 18 balloons, 7 gates and 5 riders'
+gear are most of it, all of them things that move or change colour.
+
+**Pictures.** One frozen frame drawn both ways, the phone's own pixels, 17 moments: the set differs in 0 to 121 of 1.3 million pixels, single
+dots on far edges (`scripts/probes/football-perf/ab.mts`, now with `MODE` and `FEEL`). Desktop never mounts it.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `perf.playPhoneSet` | **1** | Phones: the still set of these three modes merged, their boards, karts and balls shadow movers |
+| `perf.playPhoneFx` | 0 | Phones: no live particle in these three modes. A visible cut, so the owner's |
+
+**Still over: particles.** The three rows allow 0 and football's 12. Live at once: football 199, skateboarding 429, Kart 330, carnival 1524
+(the trophy's confetti). Only a cut the owner would see brings that inside: `perf.playPhoneFx` 1 and `perf.footballPhoneFx` 1. With the first
+at 1, one run each way read no live particle in all three modes.
+
+**Soccer (98 / 44)** went over on this lane's own branch, 115 / 40 upright and 121 / 46 sideways, on one frame just after START. Lane field-perf's
+`perf.fieldPhoneSet` covers it: 85 / 37 and 86 / 37 over a whole game (measured on that lane's branch, not on the merged tree).
+
+### models-q: the LOD pictures, the onlookers' phone rows, and the shadow rival in your own look (lane/models-q, 2026-12-23)
+
+What lane/models-p left. No tuned feel number, gameplay number or budget changed; desktop is unchanged.
+
+| Knob | Ships | Why |
+|---|---|---|
+| `perf.autoLodRows` | **0** (unchanged) | the pictures fail: the lighter files can be told apart at play distance, and the face close up is further from desktop than today's phone file |
+| `perf.crowdPhoneCastNow` | **1** (from 0), in 14 modes | no measured phone row went up on shadow draws because of it; it rules out the load where an onlooker keeps casting (the Dunk upright, 8 shadow draws a frame instead of 6) |
+
+**1. `perf.autoLodRows`: the same-frame pictures** (`scripts/probes/models-q/`: `build-site.mjs`, `ab.sh`, `lod-ab.mts`). The real mode is
+loaded once per file on the phone profile (390×844 and 844×390 at DPR 3, full resolution, seed 7), stopped at game second 3, and the first load's bones,
+ball and camera are put on every other load. Every body is the one the mode built, with its file's own geometry, maps, hair fit, masks
+and merge. **Control:** today's file loaded a second time. PSNR of the player's face at 0.9 m (higher is closer):
+
+| Mode | View | Today's file, loaded again | Today's file against desktop | LOD1 against desktop |
+|---|---|---|---|---|
+| 1v1 | upright | 52.9 | 53.9 | **24.8** |
+| 1v1 | sideways | 52.3 | 56.7 | **28.9** |
+| 3v3 | upright | 61.2 | 54.1 | **26.5** |
+| 3v3 | sideways | 61.8 | 61.4 | **32.2** |
+| Dunk Duel | sideways | 60.6 | 48.7 | **41.7** |
+| Volleyball | upright | 68.3 | 51.6 | **31.8** |
+| Volleyball | sideways | 50.9 | 50.0 | **33.9** |
+| 3-Point | upright | 67.3 | not shot | **22.5** against today's file |
+| 3-Point | sideways | 56.0 | not shot | **28.6** against today's file |
+
+Left: the Dunk Duel upright, and 3-Point's desktop side (the rig's START press paused those loads). They cannot turn the verdict: every cell
+shot fails. The 1v1 rival close-ups are not used (their camera drifted between loads).
+
+- **Close up it is worse, not no worse.** Today's phone file is all but the desktop file; the LOD1 file moves the hair on the head
+  (the hairline sits higher and the back of the head is covered).
+- **At play distance the bodies can be told apart.** The player's hair differs from behind, a rival's collar and sleeves fold differently
+  and tear, and shoes and headwear break up. A 3v3 rival close up on LOD2 loses most of his hair: the scalp comes through it.
+- This corrects models-p's note above that the 3v3 bodies match: its two shots were not the same frame.
+- The rows still hold (above) and the memory saving is real (41 to 73 MB). What would make it shippable is a new LOD build that keeps the
+  scalp under the hair and the garment edges closed. Not done here: it rewrites files under `public/models/`.
+- **Finding, not changed:** today, on the phone and on desktop, the guest player's hair leaves a bald patch at the back of the head (the
+  skull comes through the hair mesh). The LOD1 file happens to hide it.
+
+**2. `perf.crowdPhoneCastNow`: the phone rows** (`scripts/probes/models-p/rows.sh` with its `sweep.mts`, `IDLE_REAL_MS=3000`; 0 and 1 side by side in the
+same hold; one run a side; worst frame as draws / active meshes / shadow draws, one figure = the same on both sides; texture MB equal on both sides, two figures = upright and sideways):
+
+| Mode | Row limit | Upright, 0 → 1 | Sideways, 0 → 1 | Texture MB |
+|---|---|---|---|---|
+| Skateboarding | 317 draws, 98 meshes, 255 MB | 142/84/15 → 143/85/15 | 192/118/15 → 193/119/15 | 172 |
+| Dance | 226 draws, 76 meshes, 134 MB | 103/39/4 | 183/58/4 | 96 |
+| Snowboard Slalom | 227 draws, 120 meshes, 173 MB | 172/114/4 → 172/113/4 | 203/115/4 → 203/114/4 | 153 |
+| Big Air | 214 draws, 101 meshes, 118 MB | 139/88/58 | 191/97/58 | 106 |
+| Surf | 184 draws, 92 meshes, 210 MB | 150/75/6 | 160/85/6 | 136 |
+| Golf | 192 draws, 93 meshes, 183 MB | 118/67/36 | 139/75/36 | 103 |
+| Home Run Derby | 344 draws, 123 meshes, 177 MB | 188/77/76 → 191/77/79 (typical shadow 15 → 18) | 319/118/73 | 151 |
+| Velocity Kart | 388 draws, 80 meshes, 284 MB | 251/67/160 → 252/68/160 | 261/78/160 → 262/79/160 | 117 |
+| Brain Brawl | 370 draws, 130 meshes, 179 MB | 127/55/20 → 162/55/55 | 312/111/54 | 91, 149 |
+| Dunk | 155 draws, 81 meshes, 220 MB | 106/58/38 (typical shadow 8 → 6) | 162/78/38 → 161/78/38 | 203 |
+| 1v1 | 126 draws, 69 meshes, 156 MB | 86/45/7 | 98/53/7 | 133 |
+| 3v3 | 208 draws, 98 meshes, 174 MB | 186/72/15 | 187/73/15 | 170 |
+| Dunk Duel | 172 draws, 100 meshes, 219 MB | 107/66/10 | 145/85/7 | 183 |
+| 3-Point | 264 draws, 103 meshes, 173 MB | 155/68/30 | 235/96/21 | 162 |
+
+- **The Dunk's 8 → 6 depends on the load.** At 0 an onlooker sometimes keeps casting for good and sometimes does not: a second pair on the shipped
+  build read 6 on both sides. 1 rules the bad load out; it is not a steady saving. That pair also held for the slalom (172/114/4 on both sides).
+- **It ships by a list** (`CROWD_PHONE_CAST_ROWS` in `CrowdLod.ts`), one name per mode measured. **Not listed, so as before:** the fight modes
+  (`karate`, `karate_vs`, `mixedcombat`; lane/fight-b was changing them) and the Coast's zone towns. The slalom is listed by its scene's name, `snowboard`.
+- **The Derby's 15 → 18 is not the knob.** With the order swapped, 0 reads 18 as well, twice, and so does an unrelated knob: the body merge
+  gives a body up when its shaders are not ready in time, and on this busy machine it did so 3 to 6 times a run.
+- **Brain Brawl's 20 → 55 is not the knob.** It is one frame that re-bakes the still shadows. Two repeats read 162/55/55 on both sides.
+- **One more draw and mesh in Skateboarding and Velocity Kart is the player's name badge**, shown or not by load timing: kart shows it at 0 too.
+- **Finding, not changed: two rows are over their limit sideways already at 0.** Skateboarding draws 118 meshes at worst (limit 98, set on an
+  upright row) and the Dunk 162 draws (limit 155; it read 129 on 2026-12-05). No limit was raised.
+  Every row here was read before lane/play-fixes (#869) and lane/field-perf were merged in; both change phone rows, Skateboarding's among them.
+
+**3. Chapter 2's shadow rival wears your own look** (`story.ch2` stays 0; no story text changed). `CharacterLibrary.spawn` takes `playerLook`: the
+player's own file, Closet look and accessories on a second body with its own copy of every material. `core/mirrorLook.ts` drains it to grey in the shader (assumption: ×0.8 brightness, so it
+reads as a shadow of you) and keeps it out of the shadow map. Proof: `scripts/player-mirror-tests.ts` (a Closet look on both tiers, a guest, and a
+control that must fail), and `scripts/probes/models-q/shadow.mts` in the real story page, upright and sideways: with both on screen all 19 of the
+player's parts keep their material, colour and maps, the body merge keeps the same groups, and no material is worn by both.
+- **A bug fixed on the way:** a material carrying the hair coverage, the character ramp or the cyan rim could not be copied (the three
+  plugins were not registered with Babylon), so a second body that needed a copy failed to spawn. Registered.
+
+## play-fixes-b, 2026-12-24: the keeper's save, scenery drawn where it was put, the tiebreak's phone row (lane/play-fixes-b)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `soccer.keeperFullPath` | 1 | The breakaway: the keeper off his line saves whatever crosses his hands at any step of the ball's flight. 0 = asked once a frame, as before |
+| `art.tintedPlacesOwn` | 1 | A kit model placed both plain and tinted stands where each copy was put: about 390 rocks and pines appear along Aero Aces' canyon, glacier and volcano. Read when the mode loads. 0 = as before |
+
+**The save.** The ball flies in 240ths of a second, 4 steps to a frame at 60 a second and 8 at 30. The save was asked once a frame, about the
+last step only, so a ball that crossed him in an earlier step went through him. Counted on the real mode over 1200 seeded breakaways each way
+(`penaltySavePath.test.ts`, `KEEPER_SEEDS=1200`):
+
+| | shots | crossed him inside his reach | stopped before → after | went through before → after | goals before → after |
+|---|---|---|---|---|---|
+| 60 a second | 818 | 475 | 109 → 475 | 366 (77 %) → 0 | 383 → 317 |
+| 30 a second | 821 | 471 | 53 → 471 | 418 (89 %) → 0 | 387 → 317 |
+
+Most of the ones that went through were still called saved at the goal line; 66 and 70 of them went in. None is saved outside his reach. His
+reach, dive, reads and timing are the same numbers. **Performance Grade** on the real page (grade rig, seeds 7, 3, 11, and 5, 9, 13 for good
+play): the same letter, score and goals at 0 and at 1 in every run. Good play B+ A- A- B A+ B (22 goals from 31 shots over six games), leaning
+on the stick F, nobody playing F. A player who puts the ball where he is not scores as before; one who hits him no longer does.
+
+**The scenery.** A tinted copy of a kit model is a clone of the plain one and shares its geometry, and the engine keeps the copies' places on the
+geometry: the last of the two to upload won, and the other was drawn at its places. `scripts/probes/play-fixes-b/survey.ts` walked 33 sets (every
+authored venue, the five Aero Aces courses, the seven kart courses, the snow): three were wrong, Aero Aces' canyon, glacier and volcano, where
+the whole near band of the models the far band also uses was never seen. What appears stands outside the flight corridor and is let into its slope (a pine's trunk
+all the way, a rock 0.6 of the drop under its low side); 35 stepped spires on the steepest walls (33 canyon, 2 volcano) are left out, because let
+in they read as loose shards. What was already on screen keeps its place, and on desktop its colour; on phones some of the volcano's far rocks
+go from pale to the dark basalt desktop already showed. Worst frame of a 6 s run on a phone, draws / meshes, row 161 / 69:
+
+| | upright before → after | sideways before → after | shapes in memory, phone | desktop |
+|---|---|---|---|---|
+| canyon | 71 / 29 → 68 / 27 | 70 / 49 → 69 / 47 | 20.1 → 19.0 MB | 8.5 → 8.6 MB |
+| glacier | 82 / 47 → 70 / 34 | 86 / 65 → 73 / 51 | 15.6 → 20.3 MB | 8.6 → 8.6 MB |
+| volcano (8 fixed places, not a run) | 46 / 20 → 45 / 20 | 71 / 54 → 71 / 54 | 23.8 → 23.8 MB | 11.8 → 11.9 MB |
+
+Textures are the same. Live particles read 26 to 69 both ways, over the row's 0 as before (`perf.fieldPhoneFx`). `perf.fieldPhoneSet` merges the new places
+right: merged against pieces, 12 moments, at most 5 pixels apart by 1 of 255. The volcano never leaves loading in the row sweep's own clock, at 0 or at 1; it loads and
+plays in the picture rigs. **Same fault, not fixed here (the Adventure lane's file):** `lib/babylon/adventure/world/dress.ts` draws the Chapter 1 hub's 13 grass,
+bush, rock and oak placements at the first world's places.
+
+**The tiebreak's phone row** (no knob). `mobileBudget.json` `tiebreak` is now `tennis`'s own row: draws 88 → 138, meshes 38 → 59, texture 63 → 170 MB,
+particles 12 → 36, bodies 3 → 3. The old one was measured on `TiebreakMode`, which no page mounts; `/play/tiebreak` redirects to the tennis page
+and plays `TennisTiebreakMode` on tennis's court. Measured there: 92 draws / 30 meshes upright, 102 / 34 sideways, 29 particles, 58 MB: inside.
+`mobileBudget.test.ts` holds the two rows equal and the page to that mode. `perf.fieldPhoneFx`'s cut for the tiebreak (10 particles) was made for the
+old 12 and is no longer needed there; it still waits at 0.
+
+## fight-b: the horde inside its phone row, the bars and supers in four more fights, the horde's grade (group "Combat · phone", lane/fight-b, 2026-12-23)
+
+Owner 2026-12-17: combat gets health and energy bars plus specials, finishers and ultimates; the Performance Grade in all modes, fights
+included. **No row was raised. No feel number moved**: the horde's live cap on a phone is still 10, and the AI, hitboxes, timing and damage
+are untouched (`combat/hordeBody.test` and `combat/fightPhone.test` hold it). Every `perf.*` switch below is the phone tier only; a desktop
+draws exactly as before. Constants in `lib/babylon/combat/fightPhone.ts` and `supers.ts`.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `perf.hordeBakedBody` | **1** | Each horde agent and each onlooker at the ring is ONE mesh on its own skeleton: skin, kit, hair, eyes and accessories joined, their colours read out of their maps into the vertices, one shared material (`combat/hordeBody.ts`). One draw, one ink draw. The hit flash, stagger, KO, lit edge and shadow all work on it. **Look cut**: the shirts lose their prints and numbers, and skin is a little darker; a face is softer close up. A reused agent's shirt shows this wave's colour alone (built from parts it keeps the last wave's faint glow, so blue over green reads teal; left as it was on a desktop). |
+| `perf.hordeFullNear` | 0 | How many of the nearest agents keep the full body. 1 costs about 10 meshes and broke the row sideways (78 against 72). |
+| `perf.hordePhoneBodies` | **1** (was 0) | The agents load their lighter body file. Needed for the texture row: 115 MB without it, 98 allowed. **Look cut**, small once baked. |
+| `perf.fightPhoneOneFx` | **1** | The chi auras, floor pools and shock rings are one mesh, the slam's cracks another (`combat/fightFxOne.ts`). The same look. |
+| `perf.fightPhoneFold` | **1** | The venue's flat-coloured pieces that share a surface are one mesh: the wooden structures, the pines and rocks, the twin lamps (`combat/fightSetFold.ts`). The same look but for the light rig's floor glow (6 % of a colour), which a join averages. |
+| `perf.fightPhoneTight` | **1** | Karate VS, Showdown and the horde: smoke, chunks, afterimages and glitches take only the particle room a blow leaves. The horde's chi motes 40 → 5. In Showdown a new blow puts out what is left of the last one's star and ring. **Look cut.** |
+| `perf.adventurePhoneStreaks` | **1** | The Adventure yard: speed streaks at most 10 (were 300), grind sparks 5 (were 140), hit sparks 9 together (one hit threw 32). **Look cut.** The story keeps its own caps. |
+| `perf.brPhoneSet` | **1** | The battle royale: the island's still pieces are one mesh a surface, a rival out of view is not skinned or drawn, and at most 480 particles are alive (the row is 591, 942 were measured). **Look cut**: fewer sparks in a crowded fight. |
+| `perf.brBakedBody` | **1** | The battle royale's rivals are one mesh each, as the horde's agents. You keep your full body. **Look cut**, close up only. |
+| `combat.supersShowdown`, `.supersKarateVs`, `.supersKarate`, `.supersAdventure` | **1** | The bars and the three supers in that mode, desktop and phone. Adventure is the yard and the story. |
+| `combat.supersAdventureBr` | 0 | Its row counts four people, and a crowded fight shows more, with or without supers: see below. |
+| `perf.gradeKarateEndless` | **1** | The horde's end card and grade. |
+| `combat.hordeStandUp` | **1** | A horde agent whose body is used again in a later wave stands at full height. Before, on the shipped build too, it fought waist-deep in the floor (its knockdown had lowered its hips). Looks only (`combat/hordeReuse.ts`). |
+
+`perf.hordePhoneCrowd` and `perf.hordePhoneSet` (no onlookers; no scenery past 25 m) stay **0**: they were not needed.
+
+**The rows, worst of 3 seeds (7, 8, 9), a super fired every 2.4 s** (the rig of "fight-perf" above, `PAD=supers STAGE_SUPERS=1 SECS=20`).
+Draws / meshes / bodies / texture MB / particles, upright · sideways; bold = over.
+
+| Mode | Row | Before | Now, supers on |
+|---|---|---|---|
+| Karate horde | 185 / 72 / 16 / 98 / 24 | **289 / 94** / 7 / **115** / **32** · **308 / 97** / 8 / **115** / **29** | 134 / 59 / 16 / 75 / 17 · 140 / 65 / 16 / 75 / 19 |
+| Showdown | 99 / 51 / 3 / 86 / 23 | **103** / 47 / 2 / 74 / 22 · **106** / 49 / 2 / 74 / 22 | 97 / 42 / 2 / 76 / 20 · 97 / 48 / 2 / 76 / 20 |
+| Karate VS | 162 / 63 / 8 / 256 / 5 | 110 / 49 / 6 / 104 / **11** · 133 / 60 / 6 / 104 / **9** | 116 / 51 / 6 / 105 / 5 · 137 / 61 / 6 / 105 / 5 |
+| Adventure yard | 83 / 34 / 2 / 122 / 24 | 62 / 28 / 1 / 23 / **65** · 70 / 28 / 1 / 23 / **65** | 53 / 26 / 1 / 23 / 10 · 58 / 26 / 1 / 23 / 10 |
+| Adventure story | 86 / 52 / 8 / 48 / 80 | not measured with supers | 79 / 39 / 1 / 30 / 48 · 79 / 39 / 1 / 30 / 48 |
+| Battle royale (supers ship 0) | 104 / 41 / 4 / 203 / 591 | 92 / **44** / 4 / 127 / 174 · **109 / 49** / 4 / 127 / 273 | 90 / 36 / **6** / 147 / 504 · 88 / 35 / **6** / 147 / 501 |
+| Duel (its supers shipped before) | 213 / 92 / 3 / 60 / 35 | 94 / 42 / 2 / 54 / 32 · 99 / 44 / 2 / 54 / 32 | 109 / 38 / 2 / 56 / 32 · 113 / 41 / 2 / 56 / 32 |
+| Mixed Combat (the same) | 160 / 62 / 8 / 232 / 0 | 97 / 54 / 6 / 102 / 0 · 122 / 53 / 6 / 102 / 0 | 109 / 53 / 6 / 104 / 0 · 134 / 54 / 6 / 104 / 0 |
+
+"Before": the horde with every phone knob here at 0 and the same supers staged, seed 7; the battle royale the same with no super, seed 7; the
+others fight-perf's run with supers on (its step 2, one run). Pictures: the lane report.
+
+**What made the difference, for the next lane.** (1) A full agent is about 14 draws; baked it is 4 with its shadow. (2) A pickup, a shock
+ring, a late join or a far stand-in that the shadow cache takes for scenery re-bakes every still caster in one frame, 24 to 50 draws: mark it
+a mover, or keep it out. (3) The light rig puts a new mesh into the shadow map a task after it is made. A breakable that goes does the same: Showdown's gate (121 draws in one frame on a row of 99, now a mover). (4) The rig also lifts every material
+by 6 % of its own colour, so a test for "does it glow" must allow for that.
+
+**The battle royale: what overran, and what is left.** Sideways it read 109 draws and 49 meshes without a single super. Two causes: the far
+rivals' stand-in shapes were taken for scenery, so each of their steps re-baked every still shadow (22 to 26 draws in one frame), and each
+rival near the camera drew 5 to 9 meshes. Both are fixed, and draws, meshes, texture and particles now hold with a super fired on three
+seeds. The people count does not: the row allows 4, and seed 7 shows 6 (five rivals close by); seed 8 did too on a run without supers. A super adds none of them. So the supers
+stay 0. Two ways to turn them on, both the owner's call: let the fourth and later rival in view wear the plain stand-in at any distance (a
+visible cut), or let the row count 6 people now that each rival is one mesh instead of 5 to 9.
+
+**The horde's grade.** The rig's bot now plays it: it moves, dodges the read, chains blows, spends its meter and shops between waves
+(`scripts/probes/grade-rig/bots.page.js`). Good play on seeds 7 to 11: B 80, A- 88, B 75, A+ 97, A- 87. Nobody playing: F every time (23, 14, 14,
+23, 23). No weight and no gameplay number was touched. One oddity, left alone: the Knockouts part counts the ally's knockouts, so it can read
+full with nobody playing; the other parts hold that run at F.
+
+**A super's camera in the adventure family** (`combat/superCut.ts`). The cut was written for a flat ring at height 0; on a ramp or a roof it
+looked at empty ground, or out of a wall. It now stands at the fighters' height and shoots from the side it can see from; with neither side
+clear the play camera stays, and the grade, the lines and the hit-stop still play. The ring modes are exactly as before.
+
+**Numbers moved, all phone only, all looks** (from, to, why): the horde's chi motes 40 to 5 (24 particles allowed); the yard's speed streaks 300
+to 10, grind sparks 140 to 5 and hit sparks 32 to 9 (24 allowed in all); the battle royale's particles 900 to 480 (591 allowed); `perf.hordePhoneBodies` 0 to 1 (98 MB allowed, 115 measured); a new blow in Showdown puts out the
+last one's star and ring (Showdown read 101 to 103 draws against 99). `assumption:` 0.5 of a piece's 6 % glow goes into its baked colour; matched
+by eye on a stopped frame, and the baked skin is a touch less pink and an arm sleeve less bright than the full body's.
+
+**What a player sees on a phone.** In the yard: clearly fewer speed streaks while running, and a hit throws a few sparks in place of a spray.
+On the island: next to nothing while running (the particles cut are mostly other people's fights far off); a rival right beside you has a
+plainer shirt. In the story: no cut, only the new bars.
+
+**Thin margins.** Showdown holds by 2 draws, on the first build of the day it read 100 sideways once. A new effect there needs room made first.
+
+## scenery-seat, 2026-12-24: scenery that stands on the ground, the hub's own trees (lane/scenery-seat)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.scenerySeat` | 1 | Aero Aces: every rock, tree, lamp and flag tower stands on ground it could stand on. Read when the course loads. 0 = as before |
+| `art.dressPlacesOwn` | 1 | The Adventure: each world draws its own grass, rocks and trees. Read when the props load. 0 = as before |
+| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark never re-draws the still shadows. Read when the mode loads. 0 = as before |
+| `perf.crowdInkHold` | 1, then 2 (`lane/dunk-row`, below) | Phones, the Dunk: 1 = an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
+| `perf.crowdPhoneCastNow` | 1 (unchanged) | Now also in `karate`, `karate-vs`, `mixedcombat` and `coast_zone` |
+
+**Aero Aces scenery** (`racing/aeroScenery.ts`). Half the canyon's and the glacier's pieces were put on walls up to 77 degrees steep: whole trunks
+showed and rocks hung in the air. Each piece is now seated on the terrain the player sees. One on gentle ground stays; one on ground too
+steep slides to the nearest place it could stand (the foot of the wall, a ledge, the rim), out of the corridor, the lava tube and the
+arches' feet. Rocks and grass lie to their slope; trees and towers stand upright. The same for every player.
+
+| Course | Pieces | Stayed | Slid | Farthest | Left out |
+|---|---|---|---|---|---|
+| Canyon | 425 | 178 | 247 | 36 m | 0 |
+| Glacier | 403 | 170 | 233 | 24 m | 0 |
+| Volcano | 435 | 311 | 124 | 78 m | 0 |
+| Island | 101 | 93 | 8 | 24 m | 0 |
+| City | 19 | 12 | 7 | 6.5 m | 0 |
+
+`assumption:` the limits are 30 degrees for plants and lamps, 36 for rocks, 18 for stepped spires and 48 for flag towers; a rock may shrink to 0.6 of
+its size where the foot of the wall is narrow; a tree or spire over 6 m keeps 14 m off the corridor. The test holds every piece to its limit, to 0.12 m
+of gap, to half its height showing, and out of the corridor (0.35 m of slack). **What a player will notice:** the walls of the canyon and the
+glacier are bare now, with the trees and spires along the rim and the towers at the foot. A tower slid from the wall stands lower than it did.
+
+Phone row (161 draws / 69 meshes), worst frame of 6 s, before -> after: canyon 62 -> 61 / 17 -> 16 upright, 62 -> 61 / 21 -> 20 sideways; glacier 64 -> 63 /
+23 -> 22, 64 -> 64 / 25 -> 25; island 62 / 20 and 62 / 26, city 62 / 24 and 63 / 30, both unchanged. The volcano never loads in the sweep's own clock; at 18
+fixed places its draws and meshes are the same number for number. Textures are the same. Live particles read 26 both ways, over the row's 0 as
+before (`perf.fieldPhoneFx`).
+
+**The Adventure's hub** (`world/dress.ts`). World 1's props were clones on the hub's shapes, and the engine keeps the places on the shape, so 13 of the
+hub's 17 props were drawn hundreds of metres away, among World 1's. Desktop now shows the hub's two oaks, its grass, bushes and rocks. A phone
+already had them right, because its hub is folded into one mesh from each prop's own places. The story's phone row (86 / 52 / 80 / 48 MB) with
+the hub's three sides added to the sweep: 66 / 39 / 48 / 30 before and after, upright and sideways.
+
+**The city** was checked for the same fault on the running mode, desktop and phone: 16 and 25 thin-instanced sets, no two on one shape. Nothing changed.
+
+**The Dunk's phone row, sideways** (155 draws / 81 meshes / 220 MB), whole attempts, seeds 7, 3 and 11, worst frame of each:
+
+| Seed 7, 3, 11 | Draws | Meshes | MB | Particles (row 12) |
+|---|---|---|---|---|
+| Before | 174, 164, 174 | 83, 84, 83 | 203 | 12, 14, 12 |
+| Measured on `8052d67f` | **161, 161, 165 (over by 6 to 10)** | 76, 76, 76 | 203 | 14, 10, 12 |
+
+Three causes. (1) The take-off mark was taken for scenery: its first showings re-drew every still shadow, 31 draws a frame, three frames running
+(gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the ink pass put
+it back a frame later (gone). (3) The corner bus and tent land after the shadow bake and joined it later, two more full re-draws (gone, at 2 to 3
+shadow draws a frame while they were movers). What was left over the row: the nearest onlooker, 13.3 m away in the slam's close shot, still inked by the rule. `lane/dunk-row`
+below takes the rest. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, nine moments.
+
+**Onlookers' shadows** (`perf.crowdPhoneCastNow` 0 -> 1), shadow draws in the worst frame, upright / sideways: `karate` 14 -> 14 / 14 -> 14, `karate_vs` 6 -> 6 /
+6 -> 6, `mixedcombat` 7 -> 7 / 7 -> 7, the Coast's harbour town 22 -> 18 / 18 -> 18. None rises, so all four are on the list. One run each.
+
+## dunk-row, 2026-12-24: the Dunk's phone row sideways, the last ten draws (lane/dunk-row)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `perf.crowdInkHold` | 1 -> **2** | Phones, the Dunk: no ink line on an onlooker at any distance. 1 = none past 14 m, 0 = as before. The player, the opponent and the ball keep theirs. |
+| `perf.shadowAddBake` | **1** (new) | Phones, the Dunk: a prop that lands after the still shadows were drawn (the corner bus and tent) is drawn over the kept map on its own. 0 = every still shadow is re-drawn for it, 31 more draws on that frame. |
+| `perf.dunkPhoneFxCap` | **1** (new) | Phones, the Dunk: a burst that finds 11 or 12 particles up fires only what the row (12) has room for. 0 = it always keeps 2. |
+
+Also: the take-off mark, a flat see-through strip on the court, casts no shadow on a phone (`scene/phoneCasters.ts`).
+
+Whole attempts, worst frame, phone row 155 draws / 81 meshes / 220 MB / 12 particles. No limit was raised.
+
+| Run | `8052d67f` | Now, round 1 | Now, round 2 (`4b142efd`) |
+|---|---|---|---|
+| Sideways, seed 7 | 161 draws, 14 particles | 152, 12 | **152**, 78 meshes, 12 |
+| Sideways, seed 3 | 161, 10 | 148, 10 | **148**, 76 meshes, 12 |
+| Sideways, seed 11 | 165, 12 | 148, 12 | **148**, 76 meshes, 12 |
+| Upright, seed 7 | not run | 122, 12 | **122**, 60 meshes, 12 |
+
+No frame of any run is over the row; textures 203 MB. Seed 7 is 2 over the 150 this aimed at: the opponent waiting beside the court there has a
+haircut with its own ink line and shadow (4 draws), and the opponent keeps its line. The next draws that could go without touching a
+player are the onlookers' eyes (2 each, 10 in all) and their headbands and sleeves (9 in all); neither is changed.
+
+The same frozen frame, drawn both ways (`SLAM=1` in `scripts/probes/grade-rig/drive.mjs`): the ink line changes a one-pixel edge round the one
+near onlooker (1,562 of 1.3 million pixels, 10 draws); the joined shadows against a full re-draw: 0 pixels in six close shots (three with the bus and tent joined;
+the ground under the bus is mostly out of those shots); the particle cap removes 2 of 10 confetti pieces.
+
+## hair-fit, 2026-12-24: the hair moves with the head (group "Art · models", lane/hair-fit)
+
+**The report:** the guest player's hair leaves a bald patch at the back of the head, on phones and on desktop.
+
+**The cause.** `creator/hair/build.ts bindAt` shared every vertex of the code-built hair between Head, Neck and Spine2 by its height. The head's
+band ran from the neck top less 3 cm up to the chin. On both kit bodies the first is ABOVE the second (male: neck top −6.3 cm, chin −10.8 cm; female
+−5.9 and −9.5, from the head joint), so the band was upside down and all 34 styles and both beards were fixed to the **Neck**, none of them to the Head.
+At rest nothing shows. The moment the head turns, nods or looks up, the skull comes out of its own hair. In 3v3 the guest's head is turned 20° three
+seconds in, and the back of it is bare. The male kit's LOD1 to 3 and the female's LOD2 and 3 have the band the right way up, so far bodies looked right.
+
+| Knob | What it does | At 0 | Shipped |
+|---|---|---|---|
+| `art.hairFollow` | the code-built hair and beards are bound the way the skin under them is, and by height (the right way up) away from it | the old shares and the old cache key (tested) | **1** |
+
+How (`creator/hair/headSkin.ts`): within 1.5 cm of the skin a vertex takes the Head / Neck / Spine2 shares of the closest point on the body; from
+there to 4.5 cm it goes over to its share by height; the head band is at least 3 cm deep; the free end of a beard is the jaw's; a hanging piece
+(braids, tails) swings from the joint its root is on instead of always the Neck. No file under `public/models/` changed; style, colour, shape, vertices and
+draws are the same, only the weights differ.
+
+**New numbers (assumptions, all four in `headSkin.ts`):** 1.5 cm and 4.5 cm (skin to height), 3 cm (least head band), 0.5 (a chain is the Head's from this share).
+**Cost:** once per hairstyle at load: about 14 to 28 ms for the skin's grid; then nothing for a Fade on a phone (15 → 15 ms), and 17 → 57 ms for the
+longest hair (Straight) on a phone, 29 → 114 ms on desktop (this machine, Node). Nothing per frame.
+
+**Measured** (`npx tsx scripts/probes/hair-fit/measure.ts --out <dir> --knob 0|1 --tier desktop|mobile`): every body and hairstyle a player or a rival can wear,
+109 pairs, on the real files, at rest, turned (60°), bent forward, looking up, and at frame 0.55 of the two-hand dunk with the eyes on the rim. Three readings
+in cm²: **poke** = skin above the hair that should cover it (never a style), **bare** = skin covered at rest and open now, **over** = skin open at rest and
+covered now. The script checks itself first: a pair known good reads 0.0, the same hair pushed 12 mm forward reads about 255, no hair reads 0.
+Worst of the four poses, before → after, desktop files:
+
+| Style | male poke | male bare | male over | female poke | female bare | female over |
+|---|---|---|---|---|---|---|
+| Space Buns | 415 → 0 | 579 → 0 | 277 → 1 | 396 → 0 | 479 → 2 | 232 → 9 |
+| Pigtails | 404 → 0 | 562 → 38 | 280 → 33 | 390 → 0 | 475 → 30 | 235 → 25 |
+| Buzz | 406 → 0 | 558 → 1 | 179 → 1 | 384 → 0 | 459 → 0 | 147 → 8 |
+| Waves | 421 → 0 | 536 → 2 | 177 → 0 | 400 → 0 | 442 → 0 | 150 → 8 |
+| Braided Ponytail | 447 → 0 | 507 → 11 | 178 → 9 | 400 → 0 | 414 → 9 | 152 → 9 |
+| Mohawk | 425 → 0 | 508 → 1 | 180 → 1 | 362 → 0 | 417 → 0 | 147 → 6 |
+| Durag | 411 → 0 | 522 → 3 | 187 → 4 | 391 → 0 | 424 → 4 | 159 → 7 |
+| Frohawk | 476 → 0 | 428 → 2 | 177 → 1 | 391 → 0 | 340 → 3 | 147 → 7 |
+| Ponytail | 410 → 0 | 486 → 6 | 184 → 6 | 380 → 0 | 402 → 6 | 154 → 9 |
+| Top Knot | 382 → 0 | 503 → 1 | 177 → 0 | 378 → 0 | 417 → 0 | 152 → 7 |
+| Taper | 393 → 0 | 461 → 1 | 182 → 1 | 354 → 0 | 389 → 0 | 163 → 8 |
+| Bun | 372 → 1 | 470 → 1 | 186 → 12 | 348 → 4 | 378 → 2 | 161 → 17 |
+| Afro Puffs | 359 → 0 | 455 → 1 | 176 → 0 | 353 → 0 | 372 → 0 | 150 → 8 |
+| Spiky | 356 → 0 | 445 → 0 | 181 → 0 | 328 → 0 | 370 → 0 | 166 → 8 |
+| Cropped | 364 → 0 | 436 → 1 | 175 → 0 | 309 → 0 | 361 → 0 | 164 → 8 |
+| Hijab | 328 → 0 | 426 → 62 | 231 → 51 | 313 → 0 | 364 → 67 | 200 → 53 |
+| Twists | 325 → 0 | 428 → 28 | 245 → 22 | 280 → 0 | 362 → 26 | 201 → 22 |
+| Fade | 288 → 0 | 463 → 1 | 181 → 0 | 293 → 0 | 391 → 0 | 146 → 8 |
+| Swept | 341 → 0 | 408 → 0 | 181 → 1 | 287 → 0 | 331 → 0 | 170 → 11 |
+| Mullet | 339 → 1 | 380 → 4 | 200 → 36 | 299 → 0 | 306 → 8 | 184 → 12 |
+| Straight | 302 → 1 | 411 → 17 | 241 → 41 | 292 → 2 | 335 → 16 | 198 → 32 |
+| Drop Fade | 346 → 0 | 342 → 2 | 201 → 4 | 320 → 0 | 297 → 0 | 163 → 15 |
+| High-Top Fade | 262 → 0 | 421 → 1 | 172 → 0 | 279 → 0 | 371 → 0 | 140 → 8 |
+| Locs | 302 → 0 | 376 → 20 | 231 → 22 | 245 → 2 | 298 → 15 | 196 → 14 |
+| Box Braids | 265 → 0 | 406 → 37 | 205 → 34 | 244 → 4 | 318 → 23 | 181 → 17 |
+| Bob | 279 → 1 | 350 → 18 | 169 → 13 | 291 → 1 | 305 → 12 | 142 → 15 |
+| Streaks | 258 → 0 | 304 → 6 | 213 → 23 | 216 → 0 | 238 → 5 | 187 → 26 |
+| Wavy | 242 → 4 | 305 → 24 | 205 → 39 | 213 → 3 | 236 → 15 | 175 → 31 |
+| Long Layered | 220 → 0 | 282 → 12 | 233 → 53 | 184 → 1 | 213 → 10 | 196 → 52 |
+| Cornrows | 220 → 4 | 227 → 22 | 136 → 18 | 230 → 8 | 201 → 19 | 138 → 24 |
+| Curly | 140 → 0 | 244 → 36 | 194 → 15 | 81 → 0 | 216 → 16 | 164 → 13 |
+| Bantu Knots | 114 → 0 | 191 → 0 | 140 → 1 | 110 → 0 | 169 → 0 | 144 → 9 |
+| beard full | 111 → 2 | 184 → 19 | 158 → 33 | 68 → 0 | 150 → 33 | 132 → 16 |
+| beard long | 100 → 2 | 189 → 15 | 166 → 35 | 56 → 1 | 150 → 32 | 137 → 21 |
+| Headwrap | 45 → 0 | 221 → 2 | 220 → 19 | 39 → 0 | 174 → 2 | 185 → 24 |
+| Afro | 31 → 0 | 203 → 1 | 212 → 45 | 26 → 0 | 162 → 5 | 193 → 36 |
+
+At rest every row is the same before and after (poke 0 to 2). The phone files read the same within a few cm² (worst poke 476 → 9, Long Layered).
+What is left after the fix is hanging hair that swings and cloth that folds. **One cell got larger: the Hijab bent forward, "over" 13 → 51 cm² (female 10 → 53).** In the
+pictures that is the drape staying on the shoulders and the forehead; before, it slid back and left 274 cm² of forehead and temple bare.
+
+**In the running game** (`scripts/probes/hair-fit/{build-site.mjs,hold.sh,shots.mts}`, 3v3, the same frozen frame at 0 and at 1): phone upright: the guest's Fade and the three worst
+pairs (Space Buns, Pigtails, Buzz on the male kit), and the female kit bent forward (Hijab, Fade); phone sideways: the Fade. Draws and active meshes are equal at 0 and
+1 in every view (guest, as played: 183 draws and 69 meshes upright, 186 and 73 sideways; these are the probe's own counts, not the budget's rows). Desktop: the same four pairs on the male kit, each loaded once at 0 and once at 1 with the game putting the hair on itself, the second load held on the first one's
+pose and camera: draws as played move by up to 6 between loads, in both directions (guest 1103 → 1109, Space Buns 1107 → 1103, Pigtails 1114 → 1110, Buzz 1103 → 1103).
+Every "after" covers the head from behind, from the front and from the side. Left: one speck of skin, a few millimetres, low on the nape of the guest's Fade on desktop, and one by the covered ear in Space Buns and Pigtails on a phone.
+A hairstyle swapped in while a mode is running is not drawn on the desktop, at 0 or at 1; no mode does that (hair goes on at spawn), so it only matters to a probe.
+
+**For the owner's eye, not changed.** The hair that is baked into the model files moves with the head already. Some of it shows a little skin at rest, a thin rim along the hairline
+and at the ears, which may be the style (cm²): colt 19, bolt 12, blaze 10, kite 8, sol 7, female bun 6, male bun 6, umber 5, wisp 5, male afro 4, female afro 3, lux 2, quill 2. Colt's is the largest: thin strands with slivers of skin between them at the back. Changing these means
+new model files. The owner's own scan was not measured: its hair is part of its one mesh.
+
+## br-online: the battle royale with friends (group "Online play", lane/br-online, 2026-12-24)
+
+| Knob | Ships | Other | What |
+|---|---|---|---|
+| `net.brOnline` | **0** | 1 | 0: the battle royale is offline only, as it was. 1: a party can start it together (up to 6 people, bots for the rest), and its page has a party button and, with `net.quickMatch` on too, a pickup game for verified adults. |
+
+It ships off because it needs the owner's game server update and a test on real devices first (`docs/BR-ONLINE.md` §6). The panel's
+overrides are off in online games, so it is turned on in the code (`lib/net/br/knobs.ts`), not here.
+
+**The phone row, and the supers on.** The people number of the battle royale's row went from **4 to 6** (measured 3 to 6): a match can put six
+real people side by side, the mode already showed 6, and each rival is one mesh since "fight-b". No other number of the row moved. With
+that, `combat.supersAdventureBr` went from **0 to 1**: the shared bars, the specials, finishers and ultimates in the battle royale, offline too.
+Worst frame of 20 s, seeds 7, 8 and 9, a super fired every 2.4 s (`scripts/probes/br-online/rows.sh`), as draws / meshes / people / MB / particles:
+
+| | The row | Upright | Sideways |
+|---|---|---|---|
+| Offline | 104 / 41 / **6** / 203 / 591 | 94 / 36 / 5 / 147 / 505 | 92 / 37 / 5 / 147 / 500 |
+| Online, all six people within a few metres | the same | 81 / 32 / 6 / 145 / 503 | 89 / 35 / 6 / 136 / 560 |
+
+With bots alone (24 matches each) the supers land about 3 times a match and hardly change its length: the middle one is 86 s, from 89, and
+68 s from 69 in duos. The margin is thin on particles (31 left). Undo the supers alone: `combat.supersAdventureBr` 0.
+
+## one-look: one look standard for every mode (group "Look", lane/one-look, 2026-12-24)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football, golf, 1v1, 3v3, 3-Point, Tie Break, Home Run Derby, Baseball, Penalty and Sprint wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
+
+The Dunk, the Dunk Duel, Skateboarding and Karate Versus never change with it. **Looks only:** light, sky, surfaces, contact shadows on phones,
+the crowd's clothes, readable boards, clearer glass on the tennis court, and a finished paint on golf's rings and springboard (same size, same
+place). No ball, body, camera, clock or hitbox number is read by it or changed.
+
+**Numbers set by eye** (`scene/oneLook.ts`): on the night field, fill 0.45 → 0.68, key 2.25 → 2.7, exposure 1.0 → 1.14 and edge light 1.6 → 2.2
+against the first wave's night rig, because players on a dark pitch stood out less than before without it. Tennis glass keeps 14 % of its milk.
+The audit, the pictures and the rollout list: `docs/ONE-LOOK.md`.
+
+**On the sunset courts** (1v1, 3v3, 3-Point; `scene/oneLookCourt.ts`; the Venice court only) the sky, grade and bloom stay their own. By eye: sun 2.4 → 2.7
+and lower, colour `#ffb473`; fill 0.75 → 0.68 in the sky's rose; the air night blue → `#e3a08d`, 0.008 → 0.0023; the sea near black → teal.
+
+**The players' light** (owner, 2026-12-24): `look.bodyFormLight` **0.3 → 0.6** in every mode. The Physics Arena keeps 0.3 until the knob is moved. It costs
+nothing: the same light and the same image light, both at a higher strength.
+
+## hero-one: one finished player for 1v1 (group "Art · players", lane/hero-one, 2026-12-24)
+
+| knob | ships | what it does |
+|---|---|---|
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads. **2** (lane/hero-closet) = the same, only for a player whose whole look shows on it, wearing that look, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts); everybody else keeps today's player. **3** = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, the motion lessons) |
+
+Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
+1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
+on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
+If the file cannot be loaded, the player gets today's body.
+
+**At 2** the body wears the player's skin tone, eyes, hair, kit colours, number and name. A guest or an account that never changed anything gets
+it as made. Anyone with something it cannot show (a bought or earned garment, Creator work, a woman's body, another height or build) plays
+as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-CLOSET.md`.
+
+Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
+
+## Finished players: the woman, and soft skin edges (lane/cast-one, 2026-12-25)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.castOne` | 0 | 1 = the 1v1 player is the finished woman, a preview. 0 = as before: none of it loads |
+| `art.skinEdge` | 1 | Finished players only: soft, warmer light where skin turns out of the light. 0 = a hard edge |
+
+Both do nothing while `art.heroOne` and `art.castOne` are 0. Read when the body spawns: start a new match, or open the page with `?art.castOne=1`.
+How these characters are made and scored: `docs/CAST-ONE.md`. How to make another: `docs/MAKE-A-CHARACTER.md`.
+
+## motion-bar: how the players move (group "Anim · hoops", lane/motion-bar, 2026-12-24)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.captureMovesOn` | 0 | Your own captured moves instead of today's clip of the same move: 0 = none, 1 = the ones you passed, 2 = the ones on trial too (the dunk's last step, slam and landing, and the 360). Read when a game starts |
+| `anim.polishCarryOn` | 0 | 1 = a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, in place of being held to a set pace; the arm that catches the ball comes back smoothly with the ball in its hand. The clips keep their own clock, so no press is answered later |
+| `anim.cleanClipsOn` | 0 | 1 = the clips cleaned in Blender play instead of today's, under the same names and lengths (some moves have two to four versions that take turns, and in 3v3 the man who passes throws it): feet on the floor instead of through it, no one-frame jumps, elbows that do not fold through the arm, the spine and shoulder blades sharing a turn. Read when a body spawns. Every mode except the Physics Arena |
+
+No speed, distance, timing window or hitbox changes with any of them. What was measured: `docs/MOTION-BAR.md`. Adding a move: `docs/CAPTURE-A-MOVE.md`.
+
+## muscle-view: the library's Muscles tab, moving (group "Art · players", lane/muscle-view, 2026-12-24)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.muscleLayer` | 0 | 1 = the Muscles tab plays the exercise, the skin fades to the muscles, and they light with the rep; slow motion, pause, front and back. 0 = as before: a coloured body standing still, and nothing of the layer loads |
+
+It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
+finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
+on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.
+
+## motion-dunks: one whole dunk (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
+
+It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
+
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
+
+**Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
+
+| What | From | To | Why |
+|---|---|---|---|
+| Flight camera, distance from the ring | 3.47 m | 4.67 m (upright phone 6.07 m) | his feet and half the pass under the leg were below the picture |
+| Flight camera, aim over the floor point under him | 1.5 m | 0.5 m (upright phone: 2.2 to 0.6 m) | the same; the camera keeps its side and, sideways, its height of 1.15 m (upright phone 1.5 m) |
+| Flight camera, how long it holds | to the press | to the feet on the floor (through a hang) | the cut at the press moved the picture in the middle of the slam |
+| The ball off the floor after the slam | up to 5 m, through the net again | 1.0 m at most, then as any ball, rolling away from him at 0.9 m/s | it came back through the ring |
+| The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
+
+A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
+
+**Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
+of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
+of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (`SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+number when both have landed).
+
+**The ring is one number now, on** (owner, 2026-12-25: match the rim you see). It is `SCAN_IRON.r` in `anim/seenIron.ts`: 0.323 m, the middle of the iron on the
+screen, whose bar runs from 0.302 to 0.344 m out from the centre. Two earlier readings were smaller, 0.296 and 0.31, because the net's collar, which starts
+right inside the bar, was counted in.
+
+| Number | From | To | What it moves |
+|---|---|---|---|
+| the slam's glow, ring (TUNED) | 0.45 m | 0.323 m, and 1.2 cm lower, the middle of the bar | the glow, in every mode with a made basket (the same scanned hoop) |
+| the slam's glow, net, top / bottom | 0.82 / 0.44 m across | 0.589 / 0.316 m | the same share of the ring as before |
+| the net's light and the ring of fire (`hoops/RimFx.ts` `RIM_R`, TUNED) | 0.45 m; the light 0.84 / 0.40 m across | 0.323 m; 0.603 / 0.287 m | Dunk Contest, Dunk Duel, 3-Point: the light stood 9 cm outside the iron |
+| the glow's dip on a slam / in a hang | 3.5 / 5 cm | 1.1 cm at most | the scan does not bend, so more than that drew a second ring under the iron |
+| the iron a lob can clank off (TUNED) | 0.45 m | 0.323 m | the Dunk Contest |
+| the hand in a hang | 0.296 m | 0.323 m | the Dunk Contest |
+
+The shot's ring (0.2286 m), the dunk's contact test (0.225 m) and the built hoop (`DUNK_RIM_RADIUS` 0.45 m, hidden under the scan, seen in the city) are not touched.
+
+**A drawing fault fixed, on in every mode with a made basket:** the post and the board flashed white with the ring, and again when a hang let go. The scanned hoop is
+one piece with one material, and the flash lit that material. Only the glow's ring and net flash now, once, on the make; the hoop's material is left alone.
+
+Read in the running game, from the hoop's own points in the world (`scripts/probes/motion-bar/iron-ext.mjs`): the bar runs from 0.301 to 0.344 m, the same in the
+Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the same dice), the lob's iron at 0.45 m and at 0.323 m:
+
+| | 0.45 m | 0.323 m |
+|---|---|---|
+| Lobs off the iron | 7 of 35 | 7 of 35 |
+| Caught / lost | 29 / 6 | 28 / 7 |
+| Slams made, of 40 jumps | 33 | 33 |
+
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. See the off-glass lob below.
+
+**A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
+made its basket and played 3.9 of the five seconds when its time ran out.
+
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
+
+**The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
+played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
+hand is more than 0.8 m off the ring. The ball crosses the iron 0.15 to 0.17 m over the rim (0.127 clears it), comes no nearer the bar than 0.147 m from its middle (its radius is 0.12) and does not leave the hand before the make:
+`scripts/probes/motion-bar/ballpath.py`, which fails on the wrong film.
+
+**On against off** (the same presses, a contest round with judges, one round each): the slam window (0.30 s, 0.34 s on the second jump), its centre, the marks line
+("0/1 on the beat", 78 and 79 %) and the rival's choice are the same. On a phone (390 x 844, the mobile level, two runs each) a frame of the dunk takes 7.0 and 7.4 ms with
+it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.8 and 9.8. About six more objects are in the picture, because the camera stands further back. (These runs were made before the hand was put right.)
+
+**One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
+under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
+
+### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.polishLand` | 0 | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
+| `anim.polishKnee` | 0 | 1 = when a layer moves a foot, the knee keeps the side it has in the clip; a planted or held foot is held only as far as the leg reaches; what is left of a swinging knee is eased, the foot staying where it is. 0 = the knee side is worked out from the middle of the leg, and can turn over in one frame. Needs `anim.polishCarryOn` for the easing |
+
+**The trade, read in live games** (night field, PRO, the same presses; planted feet = the fastest tenth, cm a frame, bar 3.0; one run each, so small
+differences in pops are inside the noise):
+
+| | Today | The three motion switches on (clean clips, captures at 2, the carry) | …and `anim.polishLand` |
+|---|---|---|---|
+| Planted feet, 1v1 (you / rival) | 2.5 / 2.2 | 2.4 / 2.0 | **1.6 / 1.9** |
+| Planted feet, 3v3 (six bodies) | 2.2 to 6.9 | 2.2 to 6.0 | **2.0 to 2.2** |
+| Joint pops a minute, you in 1v1 | 204 | 106 | 116 |
+| Joint pops a minute, you in 3v3 | 188 | 121 | 89 |
+
+On the build before the name fault was fixed the same pair read 62 and 109 for you in 1v1. The gain in the feet is large; the price is that some small pops come back, still
+about half of today's.
+
+**The hard pops were knees, not joins** (2026-12-25). Fifteen a minute for you in 1v1 with everything above on. Read frame by frame, layer by layer
+(`scripts/probes/motion-bar/layers-ext.mjs`), the three moments that made nearly all of them:
+
+| Moment | What happened | Cure behind `anim.polishKnee` |
+|---|---|---|
+| Closing out, and out of a jump shot | the standing-foot layer and the foot lock took the knee's side from the middle of hip and foot; with the foot held past the knee that turns over (28 to 99 degrees and back in two frames) | the side is the clip's own knee, turned with the leg |
+| Closeout into the dribbling jog, at a turnover | a planted foot was held while the body ran a metre past it: the leg dragged out straight, then let go at once | a plant holds as far as the leg reaches (97 % of its length) |
+| In-and-out into the spin layup | the plant had the knee 144 degrees off the clip's, given back in one frame | the plant uses the clip's own knee |
+
+**Read in live games** (night field, PRO, one minute, hard pops = a bone turning 3,000 degrees a second or more in one frame; bar 2 a minute):
+
+| Mode | Off | On | How it was compared |
+|---|---|---|---|
+| 1v1, you | 15 | **1** | live, the same game both times; feet 1.6 and 1.7 cm a frame, all pops 116 and 112 |
+| 3v3, the other five together | 17 | **1** | one live minute drawn again with the switch off and on |
+| 3v3, you | 7 | 9 | the same minute. **Over the bar, not cured** |
+
+What is left for you in 3v3 is not in the foot layers: the leg already jumps in the pose under them, about 0.3 s into a crossover, a hesitation, an in-and-out and a
+behind-the-back, and an arm does in the scoop layup. That is the next thing to trace.
+
+**A name fault, fixed in two places (both behind switches that ship off).** On a player spawned for a match every node's name carries a suffix (`LeftFoot_c86`).
+A rule that looks for the END of a name never finds one there.
+
+| Where | What it did in a match | What changes, and behind which switch |
+|---|---|---|
+| `animPolish.ts`, the carry's legs | no leg was known as a leg, so each was carried on its own and planted feet slid | a leg is carried only when the body changes clip with it · `anim.polishCarryOn` |
+| `captureClip.ts`, a captured upper body over today's legs | the one-foot take-off (`dunk_take_off_one`) kept today's arms | the captured arm swing plays, today's legs and length stay · `anim.captureMovesOn` 2 |
+| `core/OccluderFade.ts` `AIM_RE` | head, chest and hips were never found, so what stands between them and the camera was judged at 1.6, 1.1 and 0.9 m over the floor point instead | **fixed, on in today's game** (coordinator, 2026-12-25): the three points follow the body. The dunk, 1v1 and 3v3 do not run this fade at all (`OCCLUDER_FADE_OFF`), so nothing changes there. Counts: 1v1 0 before and 0 after (the fade does not run there: a box put in front of him was not faded either); the three-point shootout, where it does run, 1 fade of 35 frames in 1,800 before and the same after, so nothing flickers |
+
+`lib/babylon/anim/matchNames.test.ts` spawns a body as a match does and runs every such rule on it; it refuses a new one in the animation code.
+
+## rig-bar: the finished players' skeleton (group "Art · players", lane/rig-bar, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.rigExtras` | 0 | 1 = the finished man and woman get finger bones and small helper bones: the palm turns to the ball, the fingers close until they touch it or the rim, and turned forearms, bent elbows and knees and raised shoulders keep their thickness. 0 = the same file and bones as before |
+
+It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
+sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
+`?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.
+
+## swap-in (2026-12-25): the finished players
+
+| knob | was | ships | what changes |
+|---|---|---|---|
+| `art.heroOne` | 0 | 0 (2 with the lane's last commit) | at 2 the player stands in the finished body, in their own skin, hair, face, colours, number and name, in 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts. A player who chose a woman's body gets the finished woman |
+| `art.heroMaps` | (new) | **1** | on a computer, the finished player's hair, shine and bare-skin pictures go up at half size; the face, the jersey and the relief stay whole. 0 = every picture whole. It does nothing on a phone, and nothing while `art.heroOne` is 0 |
+
+At 0 every old body stands. At 2 a player whose look the finished body cannot show in full keeps the body they had. The owner's account keeps its
+scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of looks, places and numbers.
+
+## builder-bar: the new character builder (group "Art · players", lane/builder-bar, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.builderBar` | 0 | 1 = the Closet opens as the new builder: starting faces and a mix, skin with its undertone and marks, tattoos that sit in the skin, the light and the camera on the face, tabs first on a phone. 0 = the Closet as it was |
+
+It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
+with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: the off-glass lob on the run goes over the iron (group "Dunk · lobs", lane/motion-dunks-glass, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.glassClearOn` | **1** (a plain fix, 2026-12-25) | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as before |
+
+**Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
+its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.
+
+**The same eight throws, called 7 to 3.4 m from the ring** (`scripts/probes/motion-bar/lobs-ext.mjs`, three seeds, each off and on): clanked 7 -> 1, caught and made 1 -> 7, the same on every seed. Every other lob is as it was, off and on: the bounce, the kick-up, the
+one off the billboard, the cartwheel's, off the glass asked for standing, the passer's lob and the passer's off the glass (25 of 25 caught or dribbled in, and made). The rival throws no lobs. The one that is
+left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves it. A throw that clears the iron today keeps its beat.
+
+**What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
+window, the button and the score are the same.
+
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | **1** (a plain fix; 0 = as it was) | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (five slams each way, seeds 8 to 12, one of them held and one off one foot; the first one read, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13.
+All five: off 0.48 at the iron (0.68 off one foot), on 0.14 or less, from -9 on. The ball is at the iron 67 ms after the press both ways, the execution is the same, and the free hand's
+top speed goes from 19.5 to 17.4 m/s. The plain slam, the REVERSE and the tomahawk are the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
+## rig-bar-dead: a basket ends the play, and the body's height in the air goes on (group "Hoops · rules" and "Hoops · contact", lane/rig-bar-dead, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.noCallAfterBasket` | 1 | 1 = from a counted basket to the check-up nothing is called, on either player or team, in the 1v1 and the 3v3. 0 = as before |
+| `hoops.heldHeight` | 1 (was 0) | as described above; it now ships on |
+
+**The fault it fixes.** After a basket the ball stays the scorer's for 0.7 to 1.6 s, until the check-up, and the referee went on calling. Measured with
+`hoops.whistleStopsPlay` at 0 and at 1, so it is older than that rule: in the 3v3, waiting under the ring and then laying it in, one of five baskets was followed by a
+three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
+in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
+Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.
+
+## rig-bar-hang: the rim hang of the finished players (group "Art · players", lane/rig-bar-hang, 2026-12-26)
+
+No new knob: it is part of `anim.rigExtras` (still 0), and only a body with finger bones has it. At 1 a dunker who earns a hang stops in front of the ring, takes it with both hands, keeps
+facing it and comes down where he hung. **Numbers it brings with it at 1** (`RIM_GRIP` in `lib/babylon/anim/rimReach.ts`, by eye): the head stays 0.42 m in front of the ring's middle on
+every such dunk, hang or not, so he also lands up to about half a metre further out than before; the way down after a hang runs at 0.7 of its pace (0.21 s becomes 0.30 s).
+What happens to the shot, the score and the time of the slam is the same. At 0: everything as before, also his half turn under the ring, which is an old fault of every body.
+
+## rig-bar-turn: a dunker does not spin under the ring (group "Hoops · big plays", lane/rig-bar-turn, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.dunkNoTurn` | 0 | 1 = in the 1v1 and the 3v3 a dunker looks along the line he jumped on until he lands. 0 = as before: he turns to the ring from where he is, and because his body passes under it he spins half round (17 of 24 recorded hangs) |
+
+Every body, both sides. Where he flies, the ball and the odds do not change. The dunk contests have their own flight code and are not touched.
+
+## hoops-step-route, 2026-12-25: the defender's loop follows his travel (group "Hoops · transitions")
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.stepRouteOn` | **0 (ships off)** | 1 = a moving AI defender (mates and rivals, 1v1 and 3v3) plays the loop whose feet go the way he travels against his chest. 2 = your own defender too. 0 = as before: the loop is chosen from the man, else the lateral slide. |
+| `hoops.steppingDefenceOn` | 0 (unchanged) | Also finds the new turn-and-run pair `bball_def_retreat_run_left/_right` (it replaces the reversed capture in the 100–160° band at 3.2 m/s and over). |
+
+**What the route does** (`anim/basketballTree.ts` `routeDefence`, pure; the modes pass the AI's `travelOffRad` only while the knob is on):
+
+- within 38° of his chest: the run (from 1.2 m/s; out at 0.9), or the closeout step while he closes out;
+- past 128° (114° where the body plays the turn-and-run pair, at its speed): the backpedal, which the stepping knob turns into the pair;
+- between: the slide on the side he TRAVELS; the crossover step when the mode's flag says so or his whole speed is past
+  `DEF_RUN_ENTER_MPS` (2.6, out at `DEF_RUN_EXIT_MPS` 2.1: both reused, neither changed);
+- 6° of hysteresis on each line, and a box-out that travels faster than 1.2 m/s runs instead of standing.
+
+**New numbers** (all behind the knobs): `ROUTE_FWD_DEG` 38, `ROUTE_BACK_DEG` 128, `ROUTE_RETREAT_DEG` 114, `ROUTE_HYST_DEG` 6,
+`ROUTE_RUN_ENTER_MPS` 1.2, `ROUTE_RUN_EXIT_MPS` 0.9. The turn-and-run clip (`anim/authored/basketball.ts` `buildDefRetreatRun`):
+stride 4.0 m/s, 135° off the chest, loop 0.27 s, foot lift 0.08 m, hips −48°, spine 34°, neck 12°. The lines come from the bench
+(`scripts/probes/hoops-gap/slide-bench.mts --state … --dirs aN`, `NOSTEER=1 TOP=3.6`: an AI body, each loop forced at each angle).
+
+**The legs layer** (`stepLegs()`): confirmed and fixed. Under a held defensive beat (hand up, steal reach) with the stepping knob on,
+the legs played the OLD captured slide while the tree played the `_v2` slide. Bench, hand up over a lateral slide at 1.5 / 2 / 2.5 m/s,
+planted-foot p90 cm a frame: 4.2 / 6.2 / 1.0 before the fix, 1.0 / 0.0 / 0.0 after. It changes nothing while the stepping knob is 0.
+
+**Measured in play** (the rig, `scripts/probes/hoops-gap/def-feet-ext.mjs` + `def-feet-read.mjs`; 1 min of bot play a run, 1v1 seeds
+7 11 23 31 47, 3v3 seeds 7 11 23; EVERY defending frame moving at 0.5 m/s or more, whatever clip plays; planted lower foot, cm a frame,
+p50 / p90):
+
+| | both 0 | stepping 1 | route 1 | stepping 1 + route 1 | stepping 1 + route 2 |
+|---|---|---|---|---|---|
+| 1v1 AI defender | 2.08 / 9.52 | 1.74 / 9.18 | 2.11 / 9.92 | **1.14 / 7.91** | 1.25 / 8.42 |
+| 1v1 you (bot) | 0.30 / 5.72 | 0.49 / 5.89 | 0.54 / 6.71 | 0.61 / 5.53 | 0.96 / 7.82 |
+| 3v3 AI defenders | 2.12 / 10.15 | 2.23 / 10.48 | 1.97 / 10.45 | 1.99 / 10.18 | 1.60 / 9.40 |
+| 3v3 you (bot) | 1.34 / 10.25 | 0.69 / 7.79 | 1.74 / 9.72 | 0.79 / 8.93 | 0.54 / 7.50 |
+
+(The "route 2" column was run before the last two changes to the route, so read it as a guide only.)
+
+**Both ship 0.** The 1v1 AI defender is better in every seed but one at p50 (five seeds: 2.09 → 1.22, 1.87 → 1.17, 1.94 → 0.54,
+2.01 → 1.76, 2.88 → 0.80). The 3v3 AI defenders are not better (three seeds: 1.98 → 2.49, 1.93 → 1.97, 3.40 → 1.86), and your own
+1v1 defender's p50 is worse with the stepping slide on. Each run plays a different game after the first possession, so differences
+under about 0.4 cm at p50 are noise. Nobody has looked at it: the meter reads feet, not how the run or the turn-and-run looks.
+
+**Controls.** The recorder's clip-name subset gives the old meter's number exactly (1v1 seed 7: 140 frames, 1.97 / 9.43, the same as
+`scripts/probes/hoops-anim/anim-ext.mjs`). With both knobs 0 the final build replays the pre-change build bit for bit (1v1 seed 7,
+3 600 frames of every body's root and feet), and the bench's 56 knobs-off rows are identical.
+
+**What still skates with both on** (AI, most frames first): the run and the closeout step when the travel is 20–40° off the chest at
+2.8 m/s and over (p50 2.4–4.5), the stance and idle loops in the 13 frames before a loop may change, the crossover step going forward
+of 60°, and every loop past about 1.5× its stride. The reversed capture backpedal still reads 1–5 cm between 160° and 180°.
+
+### 1v1-only defence feet (owner 2026-12-25: "On in 1v1 only")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
+
+## Courts: each court's own hour and sound (owner 2026-12-25, "each court lit by its own hour", "each court has its own sound", then "Tune both on")
+
+Group **Courts · hour and sound**. All three are read when a game loads. Both ship ON. Nobody has seen the light or heard the sound:
+every number below was set by measurement.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.ownLight` | **1** | On Blossom Park, Orbit, the Canopy Court and the Night Rooftop (1v1, 3v3, 3-Point) the sun, sky fill, grade, player rim light, sky dome and the end of a game come from `COURT_HOURS` (`lib/babylon/scene/courtHours.ts`). 0 = the golden hour on every court, as before. Venice keeps its sunset either way. Numbers on lights that already exist: nothing is added. |
+| `court.ownSound` | **1** | 1v1 and 3v3 play the place under the crowd (`COURT_BEDS`, `lib/babylon/audio/court/courtBed.ts`), through the weather beds' channel into the SFX bus. 0 = the crowd bed alone, as before (nothing is built). |
+| `court.ownSoundLevel` | **1** (0–1.5) | × every layer of the court's sound. |
+
+**The before pictures.** With the golden hour everywhere the Night Rooftop was lit as a sunset: sun `#FFB36B` at 2.4, sky fill
+`#FFD9A0` at 0.75, a sandy daylight deck under a night skyline, and it "went to dusk" like the others.
+
+**The light table** (`COURT_HOURS`; every number is new):
+
+| Court | Hour | Key | Fill | Exposure / contrast | Rim | End of a game |
+|---|---|---|---|---|---|---|
+| Blossom Park | spring afternoon, the pink hour | `#ffc4a8` 2.6, from [-0.6, -1, -0.35] | `#e8a0c8` 0.6 | 1.2 / 1.35 | `#ffdbe8` 1.4 | sun ×0.94 toward `#ff9a7c`, fill ×0.94 toward `#b48ac6`, mix 0.5 |
+| Orbit | one hard amber sun | `#ff9444` 2.4, from [-0.75, -0.68, -0.4] | `#b4a8d4` 0.55 | 1.46 / 1.4 | `#bcd2ff` 1.5 | nothing moves |
+| Canopy Court | afternoon under the leaves | `#ffdca0` 2.6, from [-0.6, -0.75, -0.4] | `#f0dc9c` 0.5 | 1.16 / 1.36 | `#f2ffd6` 1.4 | sun ×0.9 toward `#ffb36b`, fill ×0.84 toward `#e8d29a`, mix 0.6 |
+| Night Rooftop | night, under the court floodlights | `#eedcff` 2.7, from [-0.5, -0.82, -0.35] | `#b4a8d4` 0.3 | 1.38 / 1.38 | `#c4a6ff` 1.8 | the night deepens: key ×0.89, fill ×0.8, colours unchanged, the court's lamps ×2.2 |
+
+(Golden hour, for comparison: key `#ffb36b` 2.4 from [-0.6, -1, -0.35], fill `#ffd9a0` 0.75, exposure 1.12, contrast 1.12.)
+Also per court: the vignette (Rooftop 1.8 navy, Orbit 0.4, the parks 1.4), the bloom (Rooftop 0.15, the others the golden 0.35: under
+the Rooftop's key the ball bloomed into a pale halo), the colour curves (Orbit keeps the golden hour's) and the sky dome.
+
+**What the tuning found.** The floor is blue paint, the ball is orange and the home shirt is teal. The painted lines want a BRIGHT
+floor (they fell 5–7 % on a desktop and in 3v3 whenever key, fill or exposure came down); your own player against the backdrop and the
+ball against the body behind it want it DIMMER. The golden hour sits in the middle, so each court's own hour is a narrow step from it.
+**The Night Rooftop is still a floodlit lilac night, not a dark one.** Darker was tried three ways and each lost a number: a cool dim
+key (ball against floor 3.13 → 2.33), a low fill (rival against backdrop −4 %, lines on a desktop −5 %), and a heavy dark vignette
+around the court (fine in 1v1, lines in 3v3 3.96 → 3.67). Readability won; the night is in the colour and in how a game ends.
+
+**Readability, measured** (`scripts/probes/court-hours/shots.mts`, `GOLDEN=1`: the real mode, seed 7, frozen 3 game seconds in; WCAG
+contrast ratio; each cell is golden rig → the court's own hour ON THE SAME FROZEN FRAME, so the two differ by the light alone).
+1v1:
+
+| Court | View | Stop | you vs backdrop | rival vs backdrop | ball vs floor | court lines | ball vs what is behind it |
+|---|---|---|---|---|---|---|---|
+| Night Rooftop | phone sideways | start | 2.23 → 2.38 | 1.19 → 1.23 | 3.05 → 3.46 | 3.07 → 3.14 | 1.99 → 2.03 |
+| Night Rooftop | phone sideways | end | 2.45 → 2.52 | 1.29 → 1.28 | 3.22 → 3.60 | 3.02 → 3.12 | 1.99 → 2.05 |
+| Night Rooftop | phone upright | start | 2.44 → 2.54 | 1.12 → 1.16 | 2.90 → 3.01 | 3.02 → 3.07 | 1.83 → 1.87 |
+| Night Rooftop | phone upright | end | 2.69 → 2.70 | 1.22 → 1.20 | 3.09 → 3.13 | 3.01 → 3.09 | 1.80 → 1.87 |
+| Night Rooftop | desktop | start | 2.55 → 3.01 | 1.28 → 1.38 | 3.21 → 4.00 | 3.25 → 3.23 | 2.19 → 2.54 |
+| Night Rooftop | desktop | end | 2.79 → 3.19 | 1.41 → 1.46 | 3.46 → 4.18 | 3.06 → 3.11 | 2.16 → 2.55 |
+| Orbit | phone sideways | start | 2.24 → 2.84 | 1.06 → 1.30 | 2.77 → 3.16 | 3.07 → 3.12 | 1.82 → 1.89 |
+| Orbit | phone sideways | end | 2.45 → 2.84 | 1.15 → 1.30 | 2.94 → 3.15 | 3.01 → 3.12 | 1.82 → 1.89 |
+| Orbit | phone upright | start | 2.46 → 2.94 | 1.07 → 1.30 | 2.61 → 3.09 | 3.04 → 3.14 | 1.93 → 1.90 |
+| Orbit | phone upright | end | 2.70 → 2.94 | 1.16 → 1.29 | 2.79 → 3.09 | 3.04 → 3.13 | 1.93 → 1.90 |
+| Orbit | desktop | start | 2.42 → 3.37 | 1.18 → 1.53 | 3.28 → 4.00 | 3.32 → 3.27 | 2.29 → 2.43 |
+| Orbit | desktop | end | 2.65 → 3.37 | 1.30 → 1.53 | 3.53 → 4.00 | 3.08 → 3.27 | 2.27 → 2.43 |
+| Blossom Park | phone sideways | start | 2.17 → 2.37 | 1.08 → 1.12 | 3.13 → 3.33 | 2.98 → 3.06 | 2.17 → 2.23 |
+| Blossom Park | phone sideways | end | 2.39 → 2.50 | 1.17 → 1.17 | 3.31 → 3.46 | 2.92 → 3.04 | 2.15 → 2.24 |
+| Blossom Park | phone upright | start | 2.39 → 2.58 | 1.08 → 1.12 | 2.86 → 2.90 | 3.02 → 3.14 | 2.21 → 2.24 |
+| Blossom Park | phone upright | end | 2.62 → 2.72 | 1.18 → 1.18 | 3.08 → 3.21 | 3.01 → 3.16 | 2.17 → 2.27 |
+| Blossom Park | desktop | start | 2.44 → 2.75 | 1.21 → 1.27 | 3.17 → 3.50 | 3.16 → 3.23 | 2.10 → 2.21 |
+| Blossom Park | desktop | end | 2.68 → 2.90 | 1.32 → 1.33 | 3.40 → 3.65 | 2.95 → 3.09 | 2.06 → 2.20 |
+| Canopy Court | phone sideways | start | 2.17 → 2.57 | 1.05 → 1.11 | 2.58 → 2.86 | 2.95 → 3.14 | 1.81 → 1.87 |
+| Canopy Court | phone sideways | end | 2.32 → 2.77 | 1.13 → 1.17 | 2.71 → 3.03 | 2.90 → 3.10 | 1.76 → 1.88 |
+| Canopy Court | phone upright | start | 2.33 → 2.98 | 1.05 → 1.11 | 2.57 → 2.89 | 2.96 → 3.18 | 2.02 → 2.13 |
+| Canopy Court | phone upright | end | 2.54 → 3.18 | 1.13 → 1.18 | 2.83 → 3.12 | 2.97 → 3.20 | 2.02 → 2.14 |
+| Canopy Court | desktop | start | 2.45 → 2.90 | 1.19 → 1.29 | 3.13 → 3.63 | 3.14 → 3.31 | 2.82 → 2.88 |
+| Canopy Court | desktop | end | 2.69 → 3.13 | 1.30 → 1.38 | 3.36 → 3.89 | 2.95 → 3.09 | 2.87 → 2.96 |
+
+3v3 (phone sideways):
+
+| Court | View | Stop | you vs backdrop | rival vs backdrop | ball vs floor | court lines | ball vs what is behind it |
+|---|---|---|---|---|---|---|---|
+| Night Rooftop | phone sideways | start | 3.01 → 3.05 | 1.44 → 1.49 | 5.38 → 5.82 | 3.96 → 3.89 | 3.11 → 3.27 |
+| Night Rooftop | phone sideways | end | 3.09 → 3.22 | 1.48 → 1.52 | 5.17 → 5.71 | 3.52 → 3.62 | 2.96 → 3.24 |
+| Orbit | phone sideways | start | 3.05 → 2.75 | 1.44 → 1.64 | 6.12 → 5.51 | 4.08 → 4.92 | 4.28 → 2.57 |
+| Orbit | phone sideways | end | 3.11 → 2.75 | 1.48 → 1.64 | 5.84 → 5.51 | 3.60 → 4.92 | 4.03 → 2.57 |
+| Blossom Park | phone sideways | start | 3.02 → 3.13 | 1.35 → 1.37 | 5.35 → 5.55 | 3.88 → 3.89 | 3.79 → 3.77 |
+| Blossom Park | phone sideways | end | 3.10 → 3.27 | 1.39 → 1.39 | 5.14 → 5.44 | 3.42 → 3.61 | 3.59 → 3.71 |
+| Canopy Court | phone sideways | start | 2.64 → 2.77 | 1.33 → 1.39 | 5.41 → 5.79 | 3.92 → 3.91 | 2.38 → 2.35 |
+| Canopy Court | phone sideways | end | 2.86 → 2.98 | 1.35 → 1.39 | 5.17 → 5.60 | 3.50 → 3.48 | 2.24 → 2.30 |
+
+Worst cells: −1.8 % (Orbit, phone upright, ball vs what is behind it; the Rooftop's lines at the start of a 3v3). Everything else
+is level or up. Three limits of the measure: (1) the golden comparison is made after the end-of-game stop, so the court's lamps
+are at their end-of-game strength in it; (2) the "ball" mask grows when the ball blooms, which is how the Rooftop's bloom was
+found; (3) **3v3 in Orbit is not a clean comparison**: see the next paragraph. Its row compares the court's own hour with every light
+×1.5 against a golden rig at ×1. Against knob-0 loads that had the same ×1.5 (separate loads): you 2.50–2.51 → 2.75, rival
+1.35–1.41 → 1.64, ball vs floor 5.48–5.59 → 5.51, lines 4.93–4.95 → 4.92.
+
+**Found on the way: the black-screen watchdog fires in Orbit 3v3, with the knob off too.** The 3v3 opening shot over Orbit is mostly
+black space. `core/RenderWatchdog.ts` reads it as a black screen and runs its rescue (every light ×1.5 for the rest of the game) on
+every load the probe made, knob 0 and knob 1. That is how Orbit 3v3 plays today on this rig; a real device was not checked. With the
+first own-hour table for Orbit (a black sky dome and a 1.6 vignette) the shot was darker still and the watchdog ended the game with
+"Display problem detected" (3 loads of 3); Orbit's sky now keeps a faint blue band and a 0.4 vignette, the shot is as bright as with
+the knob off or brighter (page luma 15.0 / 17.5 / 17.5 against 14.4 / 17.3 / 17.2), and 3 loads of 3 play (6 of 6 counting the first, dimmer fix). The rescue itself was
+not touched.
+
+**Controls.** Knob 0: the build's lights and grade equal the build before this work value for value (Rooftop and Blossom, start and
+end). Venice: equal with the knob 1. `CONTROL=dark` (every light ×0.15) drops the lines 3.05 → 1.81 and the mean luminance
+0.134 → 0.038 with 43 % of the picture crushed, so the probe tells a bad light from a good one; the contrast ratio alone does not (a
+dark body on a lit deck scores higher), so read it beside the lines. 3-Point on the Rooftop and in Orbit loads and plays with the
+knob on (pictures only: the probe's measure needs a rival).
+
+**Phone rows, Night Rooftop, both knobs 0 → 1** (`scripts/probes/_perf-sweep.mts` on the zone page, SEED 7, RASTER 4, 6 game s,
+THROTTLE 4, `CHECK=1`): the counted rows are the same with the knobs off and on, and the check
+passes both ways ("CHECK: 2 modes inside their budgets").
+
+| Mode | Phone | Draws | Meshes | Vertices | Texture MB |
+|---|---|---|---|---|---|
+| 1v1 | upright | 85 → 85 | 44 → 44 | 152k → 152k | 152 → 152 |
+| 1v1 | sideways | 97 → 97 | 53 → 53 | 178k → 178k | 152 → 152 |
+| 3v3 | upright | 179 → 179 | 69 → 69 | 228k → 228k | 188 → 188 |
+| 3v3 | sideways | 187 → 187 | 73 → 73 | 251k → 251k | 188 → 188 |
+
+**The sound table** (`COURT_BEDS` and `COURT_CUE_TRIM`; **nobody has heard any of it**):
+
+| Court | Layers (level) | Cue volume × |
+|---|---|---|
+| Venice | waves 1, gulls 0.3, wind 0.6 | 0.5 |
+| Blossom Park | birds 0.8, wind 0.8 | 0.35 |
+| Canopy Court | birds 1, wind 0.9 | 0.35 |
+| Orbit | hum 0.85, wind 0.5 (the station's air: the part a phone can carry) | — |
+| Night Rooftop | wind 0.8, hum 0.6 | — |
+
+A level multiplies the weather beds' own gain for a loop (wind 0.028, hum 0.012) and, for a cue (a wave, a bird, a gull), both how
+often it comes and its volume; the cue trim multiplies its volume only (`cueTrim`, a new optional input of `mountBeds`, absent = 1).
+
+**Levels, measured** (`scripts/probes/court-hours/sound.mts`). The crowd bed is the recording; on its bus in a live 1v1, un-ducked,
+its median RMS is −44.2 to −44.7 dBFS (46 ms windows) and it peaks at −19 to −22. Each layer rendered offline at its level:
+
+| Court | Bed, whole (dBFS RMS) | under the crowd | above 300 Hz | loudest single layer while it sounds | highest peak |
+|---|---|---|---|---|---|
+| Venice | −54.2 | 9.8 dB | −55.3 | a wave −51.9 | −32.3 (a wave) |
+| Blossom Park | −55.5 | 11.1 dB | −54.0 | wind −55.7, a bird −56.0 | −38.1 (a bird) |
+| Canopy Court | −54.3 | 9.9 dB | −53.0 | a bird −52.5 | −36.1 (a bird) |
+| Orbit | −54.4 | 10.0 dB | −58.2 | hum −55.9 | −44.5 |
+| Night Rooftop | −54.0 | 9.6 dB | −54.2 | wind −55.7 | −41.7 |
+
+Before the tuning a bird sounded at −43 (over the crowd) and peaked at −27, a wave peaked at −30, Blossom's bed sat at −58.8 and
+Orbit had −71.9 above 300 Hz (the hum alone: nothing a phone would play). On the live 1v1, all five courts: the bed starts with the
+crowd bed, the SFX bus it plays into falls 1 → 0.631 (−4.0 dB) under a voice line, the bed stops with the mode, and with a net and two
+bounces played on top the two buses' peaks sum to −18.4 dBFS at most, 15 dB under the limiter's −3. That last read is thin: the
+slow rig gave 55–108 windows a court, so a short peak can be missed; the bed itself adds at most −32 dBFS to any peak. With
+`court.ownSound` 0 no bed is mounted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> gb     # the picture page
+ENTRY=../court-hours/sound-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> snd  # the sound page
+node scripts/probes/hoops-gap/serve.mjs <site> 3998
+GOLDEN=1 PAGE=http://127.0.0.1:3998/gb.html OUT=<dir> LOCATIONS=rooftop,orbit,blossom,canopy PROFILES=landscape,portrait,desktop TAG=after npx tsx scripts/probes/court-hours/shots.mts
+GOLDEN=1 MODE=threevthree PAGE=... PROFILES=landscape TAG=after npx tsx scripts/probes/court-hours/shots.mts
+FEEL='{"court.ownLight":0}' ... TAG=before npx tsx scripts/probes/court-hours/shots.mts    # the before pictures
+VARIANTS=<json> ... npx tsx scripts/probes/court-hours/shots.mts                           # try lights on the frozen frame, no rebuild
+BEFORE=<dir> AFTER=<dir> OUT=<dir> npx tsx scripts/probes/court-hours/sheet.mts            # before | after contact sheets
+PAGE=http://127.0.0.1:3998/snd.html LOCATIONS=venice,blossom,canopy,orbit,rooftop SECONDS=32 npx tsx scripts/probes/court-hours/sound.mts
+```
+
+### 5-on-5 (five-on-five slice 1, 2026-12-25; owner: "5 on 5 basketball", online first)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveOn` | **0** | The switch for the 5-on-5 full-court mode. Slice 1 built the foundations only (the full-court rules, five roles, ten seats, a headless ten-AI game: `docs/FIVE-ON-FIVE-PLAN.md`), so there is no mode to turn on yet and 1 changes nothing today. The next slice's mode mounts only behind it. Ten humans online also needs the game server updated and started with its own switch (`NETD_FIVE_ON=1`), which is the owner's to do. |
+
+### 5-on-5, the AI's three (owner, decision card 2026-12-26: "about 40%")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveThreeProPct` | **0.40** | How often an OPEN three by a PRO-level AI goes in, in 5-on-5 only. A first value for the owner to feel. The shot model 3-a-side plays with gives a PRO AI 81% on an open jumper from 7.7 m, which on the full court made AI threes go in 56% overall; that shared model is not edited. `lib/babylon/hoops/fullcourt/threes.ts` sits on top of it: an open three goes in at this number, a contested one less, by the shared model's own falloff under that contest. ROOKIE is 30% and ELITE 45% (fixed constants beside it; `assumption:` the owner said "rookie lower, elite a little higher"). Twos are untouched, and so are 1v1 and 3v3. There is no playable 5-on-5 yet, so today it moves the headless ten-AI game only. |
+
+Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes made 87 of 154 (56%) before, 45 of 148 (30%) after; points
+a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
+`--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
+
+## rig-bar-drop: two ways down from the rim (group "Art · players", lane/rig-bar-drop, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.hangTurn` | 0 | Needs `anim.rigExtras` 1. 1 = he lets go of the rim with one hand first and turns to land facing the court. 0 = he faces the board until he lands |
+| `hoops.madeBallClear` | 0 | Turn it on together with `anim.rigExtras`. 1 = after such a dunk the ball drifts out of the net to the other side of the ring from him, at the same speeds. 0 = toward the court, where he lands: it bounced up through him (7 to 9 frames, up to 24 cm deep in the 1v1; 17 cm clear at 1). Today's hang has no such fault and is not touched |
+
+Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
+`lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `boards.styleV1` | 1 | Skate, snow and surf: the trick book, the SPECIAL meter and the mixed line (`core/boardStyle.ts`). 0 = the scoring before, and no SPECIAL trick |
+
+The numbers beside the code (`STYLE` in `core/boardStyle.ts`). All are new and unfelt.
+
+| Number | Value | What it does |
+|---|---|---|
+| `firstBonus` | 0.5 | A trick's first landing in a run pays 50 % more and reads NEW |
+| `fillBase`, `fillPerDifficulty` | 0.08, 0.02 | What a clean landing adds to the SPECIAL meter: a varied run lights it in 6 to 10 tricks |
+| `fillRepeat`, `fillSketchy` | 0.4, 0.5 | A trick already landed, and a sketchy landing, fill that share |
+| `idleSec`, `fadePerSec` | 5 s, 0.06 | The meter fades after 5 s with no trick. A bail empties it |
+| `specialSec`, `specialMult`, `specialExtendSec` | 12 s, 1.5, 1.5 s | Lit: how long, what every trick pays, and the time a clean landing gives back |
+| `familyStep`, `familyMax` | 0.1, 0.3 | Spins, flips, grabs, rails and ground moves: each new family in one chain pays the next landings 10 % more, up to 30 % |
+
+New tricks, all reached by pressing the same trick again in the air (`core/boardTrickUps.ts`): 20 in all. Eleven are plain
+upgrades (a 720 shuv-it, Japan 180 and 360, a power method, a backside 1080, a 1080 melon, Japan 360 and 720 on snow, a rodeo 900,
+a stalefish 180). Nine are SPECIAL: offered only while the meter is lit (quad kickflip and heelflip, backside and frontside 720, a
+900 indy, a frontside 1260, a 1260 indy, a cork 1260, an alley-oop 540, a 720 air). No rider goes head over heels in any of them.
+
+Scores go up: one landing can pay up to 2.93 times what it did (`STYLE_MAX_MULT`). The server's ceilings for skate, snow and surf
+are raised by the same factor (`lib/arena-score-integrity.ts`). The win targets of the three modes are NOT changed, so a win is
+easier to reach than before: the owner's call.
+
+
+### Library demo: the working muscles lit while it moves (LIBRARY slice 1, 2026-12-26)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
+| `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+
+## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.madeBallClear` | 0 (as before) | At 1 it now also acts after a dunk nobody hung from, **on every body, today's too**. The ball leaves the net straight away from the dunker at 2.6 m/s (a dunk's drift was 0.9, a showtime's 1.2; the poster's 2.6 stays), or it falls on his arms 0.1 s after the net. It falls at the same speed. After a finger body's hang it does what it did, after today's own hang nothing |
+
+Replayed on 70 dunks recorded in the 1v1 (today's body, him, her): the ball touched the dunker in 62, and in 8 with this; in 7 of those 8 it is still in the net beside him, which no way out can change.
+The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by eye and by that replay. Turn it on together with `anim.rigExtras`.
+
+## rig-dunk-release: a standing dunk keeps its ball (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.standDunkHolds` | **1 (changes today's game)** | 1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab during the 0.22 s squat: the ball stayed behind, 0.95 m up, while he flew to the rim without it, and it flew up into the ring by itself. He also drifted up to 35 cm in the squat and jumped back to where he had pressed. 1 = no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands. 0 = as it was |
+
+### court-look: each court its own floor and a real night on the rooftop (group "Courts · look", lane/court-look, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `court.ownFloor` | **1** (was 0) | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue. On Blossom Park the player's ring gets a dark edge, on the ring's own canvas. 3-Point and Dunk Duel no longer lay their old blue sheet over a picked court |
+| `court.rooftopNight` | **1** (was 0) | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
+
+Both are read when a game loads. On since 2026-12-27: the owner saw the sheets and said "I like them. Turn it on". 0 puts the old blue and the lilac
+evening back. A player's own court art lies on top of the new floors as it did on the blue. The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
+and paint area, the ring and the ball no harder to see than on today's blue, and every two courts apart for full, red-weak and green-weak sight. The
+night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`.
+The Dunk Contest's gym follows on its own branch.
+
+```
+ENTRY=../court-look/entry.mjs node scripts/probes/hoops-gap/build.mjs <site> look --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3996
+LOOK=1 PAGE=http://127.0.0.1:3996/look.html OUT=<dir> LOCATIONS=rooftop,orbit PROFILES=landscape,desktop TAG=new FEEL='{"court.ownFloor":1}' npx tsx scripts/probes/court-hours/shots.mts
+PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same             # try a paint on the frozen frame, no rebuild
+WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
+```
+
+| `perf.heroPhoneFile` | **0** | a request for `fel-hero.glb` loads that file on every device | on a phone it loads `fel-hero.mobile.glb` (same body, smaller pictures: 2.24 MB against 3.17 MB) |
+| `perf.ladderHoldBackoff` | **0** | the phone quality ladder as shipped | once the wait before quality steps back up has grown to 2 minutes, it stays there until the phone has been calm for 2 minutes |
+
+- **`perf.heroPhoneFile` (#54).** Read before turning it on: a phone already gets phone files for the player's body (the
+  scan, the coach and both kit bodies; `heroBody.bodyUrlForTier`), and no game path asks for `fel-hero.glb` directly, so
+  today this switch changes no request a player makes. It completes the rule for the one body that had a phone file and no
+  entry. Needs a reload. Proof owed: `scripts/qa/network-check.mts` on a browser.
+- **`perf.ladderHoldBackoff` (#53).** A finding from the new ladder test (`lib/qa/ladderGate.test.ts`): under a load on the
+  edge of a level the wait before each step up measured 22, 123, 32, 113, 33, 114 s as shipped (it falls back to the start
+  once it reaches its limit), and 22, 123, 113, 114, 113, 112 s with the switch on. No level, cap or threshold changes.
+  Read when a game starts. Proof owed: a phone, ten minutes of a heavy mode each way.
+
+Not switches, and unchanged: `city.lifeTime` and `city.weather` stay **0** (#70 is proof only; the phone recipe is in the
+runbook).
+
+`assumption:` numbers the agent chose, none measured on a device: the frame bar's 5 % slack and 250 ms freeze line
+(`lib/qa/frameGate.ts`); the screenshot diff's blur 2 px, 12 of 255 and 2 % (`lib/qa/shotDiff.ts`); the four camera angles
+and device scale 1 (`lib/qa/shotPlan.ts`); the split of the plan's 1.5 ms across the six look items
+(`lib/qa/modeBudgets.ts`); the wording of the local model's prompts (`lib/qa/visionReview.ts`).
+
+Tests: `lib/qa/*.test.ts` (9 files) and `lib/babylon/core/heroPhoneFile.test.ts`.
+
+## quality pass 10 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 11, first third: a repeatable dressing kit, and one Lanternside district taken as far as code can take it. Group
+**"City · quality pass 10"**, 2 switches, both **0** (the city exactly as before). **Nothing here was seen on a screen.**
+Every colour, size and position in the new district is a guess. It is vertex-colour scenery built in code, as pass 7's was:
+no texture, no file, no model, and no colliders (a bench can be walked through).
+
+| Switch | Ships | 0 means | 1 means |
+|---|---|---|---|
+| `city.dressKit` | **0** | a dressed district is drawn by pass 7's builder | it is drawn by the kit: one set of three near meshes for every dressed district. Floodlight Hill moves onto it when `city.districtDressed` is on, vertex for vertex the same |
+| `city.dressCrossroads` | **0** | Crossroads Court as before | Crossroads Court is dressed by the kit (it needs no other switch) |
+
+Both are read when the city starts: reload after changing one.
+
+### The kit (`lib/adventure/city/cityDressKit.ts`)
+
+A district's dressing is a `DistrictDressSpec`: a palette, a motif in words, and a list of rules. A rule is one piece, the
+lots it goes on (`plaza`, `venue`, `open`, `blocks` or `door`, decided by what stands on the piece), the frame its
+coordinates are measured in (the lot, the whole piece, each building, or a point of the map) and the phone's cut. One
+builder turns every dressed district into at most three meshes together (`city_dress_kit_near`, `_glow`, `_feet`), near
+pieces only: a phone its 3 × 3 ring, a desktop every piece that is not far.
+
+The piece kinds:
+
+| Kind | What it is |
+|---|---|
+| `kerb` | a low kerb round the frame, cut at doors and rings |
+| `laneDash` | marks down the middle of the north and west streets |
+| `crosswalk` | stripes across the north street at the lot's west end |
+| `paving` | a flat rectangle of paving |
+| `rays` | flat rays from a point (a compass, a star, a runner) |
+| `pole` | a pole, with a banner if asked |
+| `gate` | a ticket gate: a canopy on two posts, turnstiles, a light strip |
+| `bench` | a seat and a back |
+| `planter` | a box with a bush |
+| `awning` | a canopy off a building face, with a light strip |
+| `plinth` | a skirt round a building foot, cut at doors |
+| `bollard` | a short tapered post |
+| `lantern` | a post with a glowing lantern and a cap |
+| `tree` | a tree silhouette: trunk, one or two tapered crowns, a pot |
+| `stall` | a market stall against a wall: counter, back panel, canopy |
+| `sign` | a post with a board and a colour band (no words) |
+| `string` | a wire between the two walls that flank a point, lanterns under it |
+| `doorDress` | for every door on the piece: a runner from its foot to its ring, a lantern each side |
+
+**Placed by rule.** A spec with `clear: true` never puts a raised piece in a walk-up ring, on a door, inside a building or
+lamp post, in a street, on a stop or on a walk line: the piece is left out (the build lists each one and why), and kerbs
+and plinths are cut round the gap. Paint may lie under a ring. Rings of doors that are switched off are kept clear too, so
+turning a door family on later finds no planter in its doorway.
+
+**Adding a district (pass 11), in data only.** In `lib/adventure/city/cityDressSpecs.ts`: write the district's spec
+(palette, rules, `clear: true`, its triangle caps, its walk lines if it has an open space), add it to `DRESS_SPECS` with its
+switch, and add the switch's row to the feel panel and its constant to `cityDressSwitches.ts`. No builder code, no line in
+`CityMode`. Then add the district to the two lists in `cityDressKit.test.ts` so the caps and the keep-out are held for it.
+A piece kind the district needs and the kit lacks is the one thing that needs code (one `case` in `emit`).
+
+### The two districts
+
+- **Floodlight Hill** (`FLOODLIGHT_DRESS`): pass 7's dressing as a spec. The test compares it with pass 7's builder piece by
+  piece, phone and desktop, under four mixes of door switches: the same vertices, colours and triangles in the same order.
+- **Crossroads Court** (`CROSSROADS_DRESS`): chosen because it is where a first visit lands (`FIRST_STOP`, the square) and
+  the middle of the map. Palette: warm stone, terracotta, amber, teal (no colour shared with Floodlight Hill). Motif:
+  lanterns and a compass. The 12 blocks get a warm kerb, amber studs down the street, a wide crossing, a star in each
+  crossing, an awning over each tower's street door, a stall and a string of lanterns in the alleys, planters at the alley
+  mouths. The 4 pieces of the square get an inlaid band and bollards on their outer sides, trees and lanterns down the
+  west and east, a compass of rays from the fountain, a runner to each gate, four lanterns and two benches round the
+  fountain, lanterns beside each gate arch and the Map Stone, and an arrival mat with a star under the stop. Every door
+  gets a runner. The Tall Screen's piece gets a marquee in two halves, a plinth and a pocket garden on the open side of
+  its lot.
+
+### Numbers held by tests (`lib/adventure/city/cityDressKit.test.ts`)
+
+| What | Phone | Desktop |
+|---|---|---|
+| Crossroads Court, worst near triangles (cap) | 2348 (2500) | 9812 (10500) |
+| Floodlight Hill, worst near triangles (pass 7's cap) | 2004 (2200) | 6600 (7000) |
+| Both districts at once (kit cap) | 2348 (2600) | 13260 (14000) |
+| Meshes, materials, textures added | 3, 3, 0 | 3, 3, 0 |
+
+`assumption:` numbers the agent chose, none seen: every colour and size in `CROSSROADS_DRESS`; the caps above
+(`maxTris`, `KIT_MAX_TRIS`); `HEAD_Y` 2.4 m (a part whose underside is this high may hang over a ring or a walk line) and
+`OVER_ROAD_Y` 3 m (it may reach over a street edge); the keep-out sizes (2.6 m round a door foot, 2 m round a stop, 1.5 m
+each side of a walk line, 1.6 m round standing people); the square's walk lines (stop to Map Stone, fountain to each gate
+and to the east, south and west sides).
+
+### Not done, and what the owner needs to look at
+
+- No capture was taken. To judge: `/city?at=crossroads` with `city.dressCrossroads` off and on, at 1280×800 and 390×844,
+  from the stop (608, 52) looking at the fountain, from the fountain looking at each gate, down one alley (for example
+  the block at 480..544, −128..−64) and at the Tall Screen from the square; then Floodlight Hill from its stop with
+  `city.districtDressed` on and `city.dressKit` off and on (the two frames should be the same picture).
+- **There is no phone record at Crossroads Court** (`scripts/probes/city-cull/record.jsonl` has none at its stop). The city
+  row is at its budget elsewhere (76 draws, 56 meshes at the Commons). The kit adds 3 draws: a phone sweep at
+  `at=crossroads` with the switch on is owed before it is turned on for players.
+- The glow mesh has one lamp colour (pass 7's), which multiplies each district's glow colour. A district that needs a cold
+  light needs a second look at that.
+- Pass 7's Floodlight Hill was not placed by rule. With every door family on, the test measures 2 of its raised
+  parts in a walk-up ring (its kerb crosses the rings of `fh.arena` and `fh.banners`). Its output is held unchanged; moving it to `clear: true` changes what is drawn.
+- A street lamp of the city shell stands inside the fountain (613.6, 8): a finding in `cityBlocks`, not touched here.
+- No district has interiors, night lighting of its own or textures. Signs carry no words (words need a texture).
+
+## quality pass 12 (2026-12-23, docs/PASS-LEDGER.md)
+
+The traversal kit for the open world (Lanternside and the Venice hub): a ledge catch and climb, a vault, a charged super-jump, and
+the city's board turned into a hover board. Group **"Traversal · quality pass 12"**, 4 switches, all **0**: with them at 0 nothing
+is mounted and the player's movement is the sim's own, tick for tick (proved in `lib/adventure/traverse/traverseHost.test.ts`).
+**Nothing here was seen or felt.** Every number below is an `assumption:` until the owner has played it.
+
+**Where it lives.** `lib/adventure/traverse/`: `traverseModel.ts` (pure rules), `traverseTune.ts` (numbers and knob reads),
+`traverseHook.ts` (the kit on the movement sim, through `MovementSystem.setTraverse`), `traverseWorld.ts` (the world as the kit reads
+it), `traverseLook.ts` (clips), `traverseRoutes.ts` (routes as data and a scripted player), `traverseMount.ts` (mounted by
+`VeniceHubMode`, which is also the city's host).
+
+**What existed before (audit).** Wall-run is in the sim but the city and the hub have no wall segments, so it reaches nothing there.
+Free Run has a vault as a scoring verb only. No climb, mantle, ledge catch, super-jump or hover board anywhere. Two things the sim does
+today, measured and pinned as controls in the host test: a plain jump INTO a tall face lands on its roof (the air has no walls), and
+in the Venice hub alone a jump over the 1 m rim falls out of the world. Both are unchanged at the shipped defaults; with any one
+traversal switch on the kit holds a body out of faces in the air, which closes both.
+
+| knob | default | what it does |
+| --- | --- | --- |
+| `traverse.climb` | 0 | JUMP facing a ledge within standing reach climbs it; in the air a ledge within the hands' reach is caught |
+| `traverse.vault` | 0 | JUMP at a run toward a low thin obstacle carries the body over it |
+| `traverse.superJump` | 0 | stand still, hold DASH to charge, JUMP releases a higher jump (no spin, no ball, no air dash on top) |
+| `traverse.hoverBoard` | 0 | the city's board floats, DASH gives a short boost, off a ledge it glides (needs the city's vehicles switch) |
+| `traverse.climbGroundM` | 2.2 | tallest ledge climbed from standing (m) |
+| `traverse.grabReachM` | 1.9 | how far above the feet the hands catch a ledge in the air (m) |
+| `traverse.climbSpeed` | 4 | climb rate (m/s) |
+| `traverse.vaultMaxDepthM` | 2 | deepest obstacle a vault carries over (m) |
+| `traverse.superJumpApexM` | 5 | height of a full charge (m); the plain jump is about 2.2 |
+| `traverse.superJumpChargeSec` | 0.6 | time to a full charge (s) |
+| `traverse.hoverFloatM` | 0.35 | how high the board is drawn off the ground (m, drawing only) |
+| `traverse.hoverBoostMult` | 1.35 | boost pace over the board's own |
+| `traverse.hoverGlideSink` | 2.5 | fastest fall while gliding (m/s) |
+
+**Not on a knob (constants in `traverseTune.ts` / `traverseModel.ts`, all assumptions).** top-out 0.22 s; reach to a face 0.9 m on
+the ground, 0.6 m in the air; stand 0.5 m in from the edge with 0.45 m of level room; air step 0.1 m (in the air anything higher
+than this above the feet is a face); vault: pace at least 2.6 m/s and height at most 1.4 m (both copied from Free Run), drop at most
+1.5 m, 0.25 m clearance, carried at 4 to 12 m/s, lands 0.5 m past; super-jump: least charge 0.15 s, 0.35 s grace after letting go
+of DASH, still means under 1 m/s; hover: float eases at 6 per second, boost lasts 1.2 s with a 3 s cooldown; probes 0.1 m, side
+inset 0.05 m, air sweep 0.12 m, stick counted as aimed past 0.2; charge crouch shows after 0.06 s.
+
+**Rules the tests hold.** A move never ends inside a solid, never leaves the world, never stands on a no-go block or a rim; a top
+that is not standable is not climbed; one airtime cannot gain more than the jump plus the reach (`airGainCap`), so a wall above that
+is never topped; a landing is exactly on the ground; every place the kit can reach in the city can reach the square again.
+
+**Inputs.** Only the two verbs the hub already has: JUMP and DASH, plus the stick. No key, button or touch control is added or
+taken. Proposed, not bound: d-pad down (the sim's mount action, unused in the hub) to step on and off the board from a pad.
+
+**Clips.** There is no climb, mantle or vault clip in the city's scope, so the nearest are used: `freerun_rise` then
+`freerun_land_light` (climb), `freerun_leap` (vault), `jump_land` (the charge crouch), `board_ride_idle` (a glide after the board
+lets go). The super-jump's air is the sim's own jump and fall clips. No flip, spin or tuck clip is used (pinned in
+`traverseLook.test.ts`).
+
+**Routes (data in `traverseRoutes.ts`).** `yard.containers`, `yard.stack`, `yard.shed` (rooftop lines in the container yard) and
+`square.stone` (a vault). With a switch on and dev hooks, `window.__TRAVERSE__.run('<id>')` runs one with a scripted thumb.
+
+**Not built.** Wall-run and wall-kick in the city (needs wall segments made from building faces); real climb and vault clips (an
+art ask); a pad button for the board; a hover board that keeps the ride through a glide (the board's own flat-ground rule steps off
+at a ledge). Grapple, mounts and partner flight are out of this pass.
+
+## quality pass 13 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 12, first third: **city people react to the player and remember them.** Group **"City people · quality pass
+13"**. Every switch ships **0**: nobody has seen this build, and 0 is the city exactly as before (nothing mounts, the
+device's storage is not read or written, the page draws no line). Each needs a reload, and all need `city.lifeNpcs`.
+
+What was there before: the city's people (city-c8) are the baked crowd on stands, by day part. They did nothing when the
+player came near. The bleacher clapped the pickup run's makes and that was all.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `city.peopleReact` | 0 | People near you pick one of: a glance (a part turn), a wave (a full turn, held), a step aside, a greeting, a cheer, or nothing. Kind only: no reaction is afraid, cross or after you. Nobody is solid, so nobody blocks you. |
+| `city.peopleRemember` | 0 | The named people (Uncle June, Velvet, Scoop, Cass, Ty, Pilot, Zo, Stack, Boardwalk) remember you on this device: days met, the last day, the last thing they saw. Key `fel.city.people.v1` in localStorage. No server, no account, nothing about who you are. Needs `city.peopleReact`. |
+| `city.peopleGreetLines` | 0 | A greeting is a short line over the person too, one at a time, drawn by the page over the canvas. Needs `city.peopleReact`. |
+| `city.peopleReactRadius` | 7 m | How near you must be before someone facing you notices. Someone with their back to you notices at half this. |
+| `city.peopleReactCap` | 3 | The most people reacting at once on a desktop or TV. |
+| `city.peopleReactCapPhone` | 1 | The same on a phone. |
+| `city.peopleReactCooldown` | 20 s | How long one person carries on after reacting. |
+
+- **What picks the reaction.** How far you are, whether you are in front of them, what you just did (walked up, ran past,
+  stopped, stopped facing them which is a hello, jumped, came back from a game at their court, walked into them), how well
+  they know you, and a reputation step that is handed in. Warmer people react more often and more openly.
+- **Reputation.** Nothing here imports `lib/reputation`. The adapter is `CityReputationRead` in
+  `lib/adventure/city/cityReact.ts`: `setCityReputation({ stepAt: (place) => 0..4 })`, where the steps are the design
+  doc's five (New here to Local legend) and `place` is a door id or null. Until it is connected everyone reads 0.
+- **Memory.** A meeting counts once a person a day. 1, 3 and 7 days met make a familiar face, someone who knows you, a
+  friend. A person greets you from what they knew when the city loaded, so "Back again" comes on the next visit, not a
+  minute later. Corrupt or oversized storage is a fresh start. A week away gets "Been a while. Good to see you."
+- **What a reaction is made of.** No new art and no new body. One person's instance in the crowd is turned or shifted
+  (new: `CrowdHandle.poseSeat`), and one person plays the crowd's own clap or cheer (new: `CrowdHandle.reactSeat`,
+  `CrowdDirector.reactOne`). **The crowd's bake has no wave clip**, so a wave is the full turn held, with no arm. A real
+  wave needs a clip baked into the crowd, which is an art task.
+- **Cost, unmeasured.** A list walk ten times a second over the people drawn, and one small matrix buffer set again each
+  time a pose moves (about fifteen times a second while someone turns). No draw call, no texture, no mesh.
+
+`assumption:` every number, none seen or played: radius 7 m, caps 3 and 1, cooldown 20 s (the four knobs); bump 0.8 m,
+step aside 0.5 m, hello within 3.5 m and 0.6 rad, front cone 1.25 rad, behind share 0.5, ask-again wait 4 s, start gap
+0.5 s, line gap 6 s, reaction lengths 2.2 / 3 / 1.5 / 4 / 3.2 s (glance, wave, aside, greet, cheer), run 7 m/s, stopped
+0.4 m/s for 0.8 s, jump 0.3 s in the air, a jump remembered 3 s and a game 30 s, the reaction odds (0.3 + 0.15 a step of
+warmth), tier days 1 / 3 / 7, 32 people and 4096 characters at most in storage, a week away, glance share 0.55, turn
+limits 2.4 rad standing and 0.6 rad seated, pose ease 6 /s, line height 2.1 m and 1.55 m, reputation neutral = step 0.
+
+Proof owed (nothing here has been seen): the turn reads as a person looking at you and not a statue rotating; the step
+aside does not slide; the line sits over the right head on a phone and a desktop; a reload greets you as a familiar face;
+phone frame time with one person turning.
+
+Tests: `lib/adventure/city/cityReact.test.ts`.
+
+## quality pass 14 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 12, middle third: Reputation and Rivalries, the clean stand-in for wanted levels.** The city notices you because
+you play well, show up and help; never through trouble. Spec: `docs/DESIGN-REPUTATION-RIVALRIES-HYPE-EVENTS.md` §1 and §2
+(Tournament Hype and World Events are pass 15). Group **"Reputation · quality pass 14"**. Every switch ships **0**: nothing here
+has been seen on a screen. 0 = the app exactly as before: nothing counted, nothing drawn, the device store never read or written.
+
+**Nothing here pays or changes a stat.** No XP, credits, coins, shards or looks; no score, rating, attribute or difficulty reads
+it. `lib/reputation/isolation.test.ts` holds that by reading the source both ways: `lib/reputation` imports no XP, attribute,
+wallet, payment, reward or server module, and only the named feeds and surfaces import `lib/reputation`. No new table, no route,
+no network: what is kept is kept on the device (`fel.reputation.v1`), the same for every age.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `rep.reputation` | 0 | The meter per place and its five steps, counted on this device from accepted runs, training sessions and city errands. |
+| `rep.rivalries` | 0 | The city rivals: head-to-head, streak, heat, the rival's line and the rematch offer. Needs `rep.reputation`. |
+| `rep.card` | 0 | The Reputation card on Train: the step, the way to the next one in words, the rivals with rematch links. Needs `rep.reputation`. |
+
+The design doc names the switches `city.reputation` / `city.rivals` under a master `city.livingWorld`; this pass uses `rep.*`
+with `rep.reputation` as the master of its two. `assumption:` the owner can rename them when pass 15 adds the rest.
+
+**Reputation** (`lib/reputation/ledger.ts`, pure). A meter from 0 to 100 per place (`lib/reputation/places.ts`: 14 of the city's
+own places, each mode with one home place) and a city-wide read that is the average of the best three. The player sees a step
+name (New here, Seen around, Regular, Known, Local legend) and words for the way to the next one, never the number. Every event
+adds 0 or more: a loss still counts as a game played, and nothing is ever taken away for losing. The only way down is time away:
+after a week with no visit a place drifts a point a day, never below the start of the step under the best one it reached.
+It cannot be farmed: one run counts once (its session id), a repeat of the same thing the same day is worth half the one before,
+each source has a daily cap per place, a place has a daily cap and so does the whole city.
+- `assumption:` step thresholds 0 / 12 / 30 / 55 / 80 of 100.
+- `assumption:` points: game 2, win +1, played well up to +2 (times the Performance Grade as 0..1), finished a game you lost +1,
+  rematch with a rival +1, training session 2, city errand 1, World Event 6 (pass 15 reports these), days-in-a-row step 3.
+- `assumption:` daily caps per place by source: game 5, win 2, played well 3, lost-and-finished 2, rematch 2, training 3,
+  errand 2, World Event 12, days in a row 3. A place 14 a day; the whole city 24 a day.
+- `assumption:` repeat falloff 0.5; the first event of the day at a place counts double; days in a row pay at 3, 7, 14, 30.
+- `assumption:` drift starts after 7 quiet days, 1 point a day; 80 event ids remembered.
+- `assumption:` which place is each mode's home (a run does not say which door it came through).
+
+**Rivalries** (`lib/reputation/rivals.ts`, pure). Eight city rivals, each a forge roster body from the cast its mode already
+draws (`MODE_CAST`): Ace (1v1, the Commons Courts), Mako (3v3, the Commons Courts), Lux (dunk duel, Blossom Park Court), Quill
+(3-point, Blossom Park Court), Grit (karate versus, the Ring Hall), Nyx (mixed combat, the Ring Hall), Halo (tennis, the Clay
+Courts), Dash (soccer, Floodlight Stadium). No new character and no new model. One becomes your rival after three games in
+their mode; at most three are live. Heat (0 to 5) rises most from a close game and least from a blowout, more for a rematch
+within three days, for trading wins and for a big stage (pass 15); it cools a step a week after two weeks apart. Five wins in a
+row settle the rivalry to heat 1 with a respectful line; five losses in a row set an "easing off" flag and the rival offers a
+tip. A cooled, settled or stepped-back rivalry is kept with its record. A rival is never another real player: an Arena duel
+moves no city rivalry.
+- `assumption:` the cast, their styles, 3 meetings to start, 3 live at once.
+- `assumption:` heat: close +1, clear +0.5, blowout +0.2, rematch within 3 days +0.5, trading wins +0.5, big stage +1, at most
+  +2 a day; cooling after 14 days, 1 step every 7; a run of 5 settles or eases; settled heat 1.
+- `assumption:` close = a gap of at most 2 points or 12% of the higher score; blowout = 40% or more.
+- Not met: the body on the court is still the mode's rotating rival, not forced to be the named rival. The "easing off" flag
+  tunes nothing: making the next game kinder is a tuned number and the owner's call.
+
+**Lines** (`lib/reputation/lines.ts`). Two lines per heat for a rival who lost, two for one who won, two rematch offers per
+heat naming the venue, and the settle, ease-off and welcome-back lines. `lines.test.ts` sweeps every string against a banned-word
+list (insult, threat, shame, crime, money, anything about who the player is). `assumption:` every line is a first draft.
+
+**Feeds** (`lib/reputation/feed.ts`), each behind `rep.reputation`:
+- `components/games/game-shell.tsx`: the end screen's side-card slot mounts `ReputationRunFeed`. A run counts only when the
+  server accepted and paid it (not a NO PLAY, not refused, not unpaid, with a session id). Training and IRL runs count as a
+  training session at Dawnline Fitness.
+- `app/play/city/lifeTwo.tsx`: opening an errand place's page (Laundromat, Photo Booth, Mailbox) counts once per errand per day.
+- `recordWorldEvent` has no caller: it is the seam for pass 15.
+
+**Surfaces.** `components/reputation/reputation-card.tsx`, mounted on Train under the year grid (`rep.card`): built from the
+premium kit's `Chip` and `EmptyNote`, every link a real route. `components/reputation/run-feed.tsx` shows a note on the end card
+only when a place moved up a step or your rival has a line.
+
+**Read API** (`lib/reputation/index.ts`): `reputationTier()`, `reputationTierName()`, `placeReputationTier(placeId)`,
+`districtReputationTier(district)`, `currentRivals()`, `rivalHeat(rivalId)`, `reputationSnapshot()`, `subscribeReputation(fn)`.
+With the switch at 0 each answers the empty read without looking at the store.
+
+**Owed to the owner.** Carrying this across devices needs a place on the account (a schema change); under-18 accounts stay
+device-only either way. The step names and the rival cast are the owner's to name. Nothing was seen on a screen.
+
+## quality pass 11 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 11, middle third: the other ten districts dressed with pass 10's kit, and a dressing kit for the rooms. Group
+**"City · quality pass 11"**, 2 switches, both **0** (the city and its rooms exactly as before). **Nothing here was seen on a
+screen.** Every colour, size, count and position is a guess. It is vertex-colour scenery built in code: **not final art**. No
+texture, no file, no model, no collider (a dressing bench can be walked through, in the street and in a room).
+
+| Switch | Ships | 0 means | 1 means |
+|---|---|---|---|
+| `city.dressAll` | **0** | only what `city.districtDressed`, `city.dressKit` and `city.dressCrossroads` dress, as pass 10 left them | every district that has a spec is drawn by the kit: all twelve. Floodlight Hill too, unless pass 7's own builder is drawing it (`city.districtDressed` on without `city.dressKit`), so it is never drawn twice |
+| `city.dressRooms` | **0** | a room is the one mesh it was | a room you go into gets its dressing: at most two more meshes, nothing solid |
+
+`city.dressAll` is read when the city starts (reload after changing it). `city.dressRooms` is read each time you go into a room.
+Pass 10's three switches work as they did: pass 10's tests are unchanged and green.
+
+### The districts (`lib/adventure/city/cityDressDistricts.ts`)
+
+Ten more `DistrictDressSpec`s, in data only: no builder code, no line in `CityMode`, and **no new piece kind** (the kit's
+eighteen were enough). One switch for all of them, so they are not in pass 10's `DRESS_SPECS` list (that list is one switch a
+district); `ALL_DRESS_SPECS` in `cityDressSpecs.ts` is all twelve. Every one is `clear: true` (placed by rule) and has a phone cut.
+
+| District | Palette | Motif | Worst near triangles, phone (cap) | Desktop (cap) |
+|---|---|---|---|---|
+| Floodlight Hill | district blue and floodlight gold over concrete | banners on poles, ticket gates, awnings over the venue doors (pass 7, unchanged) | 2004 (2200) | 6600 (7000) |
+| Crossroads Court | warm stone, terracotta, amber, teal | lanterns and a compass (pass 10, unchanged) | 2348 (2500) | 9812 (10500) |
+| Hearth Market | ember orange, brick red and cream over soot iron | hearths and awnings: an awning on every market row, stalls and lantern strings in the covered alleys, a hearth bowl at each alley mouth, a clock face painted round the clock tower | 2272 (2500) | 5964 (6400) |
+| Lantern Line Yard | rail iron and gravel, signal red and green, sodium amber | tall yard lanterns down the first rail, signal posts between the rails, a platform shelter with a bench, crates, eaves on the sheds | 1286 (1500) | 3362 (3700) |
+| Soundcheck Row | old brick and charcoal, magenta, violet and cyan neon, warm bulbs | string lights over the yard between the warehouses, amp stacks, two mural bands down the yard, neon canopies, poster boards | 1494 (1700) | 6270 (6800) |
+| The Commons | cream stone and path gravel, picnic red, flower pink, a pale night light | a cross of gravel paths through every lawn, night lights where they meet, red benches, flower boxes, picnic blankets, a lit canopy on each pavilion | 2052 (2300) | 10068 (10600) |
+| Stormside | wet asphalt greys, one cold blue, one worn yellow | fence posts along the alley walls, bins, puddles, a cold lamp at each alley crossing, a yellow box at the bus stop. Grey on purpose: the district's mood line says the colour comes back in Chapter 2 | 1450 (1700) | 6778 (7300) |
+| Dawnline Campus | glass blue and white, sunrise coral, peach and gold | a track-red running loop painted round every lot, a painted sunrise, flag poles, a glass canopy on each hall, bike posts | 1620 (1800) | 9280 (9800) |
+| Cedar Steps | weathered stone and moss, one vermilion, paper-lantern white | a gravel path with stone steps up every lot, stone lanterns in pairs, a vermilion gate at its foot, mossy rocks, stepping stones down the streets | 1906 (2100) | 7114 (7800) |
+| Harborline | tarmac and steel, hazard yellow, sodium orange, one dock blue | a yellow line and a white arrow down each aisle, tall sodium lamps, mooring bollards, oil drums, boards with no words | 1100 (1300) | 5388 (5800) |
+| Skyfield | runway white and taxi yellow over grass, wind-sock orange, pale blue | a taxi line and a hold bar across every lot, low blue edge lights, wind socks on masts, centre marks and edge lights down the runway | 1124 (1300) | 7638 (8200) |
+| Highpine Lift | dark timber and snow white, lodge red, warm amber | a snow trail with red and white marker poles, log benches, trail-head lanterns, a lit lodge canopy and wood piles at the base station | 1252 (1500) | 2412 (2800) |
+
+No two of the ten share a colour with each other or with pass 10's two (a test holds it).
+
+**How the kit's cap is held with twelve districts.** Pass 10's cap is 2600 triangles on a phone and 14000 on a desktop
+(`KIT_MAX_TRIS`, unchanged), and pass 10's two districts already use 13260 of the desktop's 14000 by themselves. Two rules
+were added to the kit, neither of which changes what pass 10's switches draw:
+
+- A spec may say `reach: 'full'`: on a desktop too it is dressed only in the player's full ring (5 × 5 pieces), not the lod
+  ring. All ten say it. Pass 10's two do not.
+- `kitNearCapped` takes the near pieces nearest first and stops at the first one that would take the total over the cap, so
+  the cap holds by construction. The view uses it. With pass 10's two districts it never cuts anything (tested).
+
+Measured over every piece of the map, every seam between pieces and beyond the map's edges, under four mixes of door switches
+(10016 samples a tier):
+
+| All twelve at once | Phone | Desktop |
+|---|---|---|
+| Worst near triangles (kit cap) | 2348 (2600) | 13996 (14000) |
+| What it would be with no cap | 2348 | 17966 |
+| Samples where the cap leaves pieces undressed | 0 | 1421 of 10016, 9 pieces at most |
+| Meshes, materials, textures | 3, 3, 0 | 3, 3, 0 |
+
+So on a phone nothing is ever left out. On a desktop, near Floodlight Hill and Crossroads Court, the farthest pieces of the
+ring stay undressed until the player walks closer. Raising the desktop cap would remove that; it is pass 10's number and the
+owner's call.
+
+Tests: `lib/adventure/city/cityDressDistricts.test.ts` (keep-out for each of the ten under four door mixes on both tiers,
+the caps, determinism, JSON, the switch).
+
+### The rooms (`lib/adventure/city/interior/roomDress.ts`, `lib/adventure/city/cityRoomDressSpecs.ts`)
+
+**The audit.** With every door family switched on the city has 124 doors. 23 lead into a room; the rest are a front and a card.
+
+| Door family | Doors | Lead into a room |
+|---|---|---|
+| The arts and the party | 14 | 9 |
+| Services (Evolution Hall, the Nexus and the rest) | 53 | 6 |
+| Sports grounds and the fighting quarter | 21 | 5 |
+| Wheels and edges | 11 | 2 |
+| Stormside | 6 | 1 |
+| C2's game doors, the dark arches, the life places | 19 | 0 |
+
+By district: Soundcheck Row 9, Crossroads Court 4, Cedar Steps 3, Floodlight Hill 2, and one each in Venice, the Commons,
+Harborline, Highpine and Stormside. **Hearth Market, Dawnline Campus, Lantern Line Yard and Skyfield have no room at all.**
+
+**No new room was added.** A new room is a spec plus a card's `room` flag, but the sets of rooms are held by existing tests
+(for example `cityHouseRooms.test.ts` lists the six house rooms exactly), and the rooms still closed wait on things that are
+not built (publishing, storage). Adding one would have meant changing an existing assertion.
+
+**The room dressing kit.** The street kit's idea indoors. A room takes a theme: a palette, a motif in words and a list of
+pieces. A piece names a wall and the places along it to try; the first free place is used. A place is free when the piece
+touches nothing the room already has, is inside the walls, keeps off the door, and stands clear of the desk's ring, the way
+out's ring, the spot you arrive on and the straight walks between them. What does not fit is left out and listed.
+
+| Kind | What it is |
+|---|---|
+| `inlay` | a frame painted in the floor, a little in from the walls |
+| `band` | a strip high on a wall, end to end |
+| `bench` | a seat with a back board, against a wall |
+| `shelf` | a hung board with three things on it |
+| `lamp` | a floor lamp; its shade is the one lit part (the second mesh) |
+| `plant` | a pot and leaves |
+| `rug` | a flat mat with a border, where the room has no rug or stage already |
+| `counter` | a low counter against a wall |
+| `banner` | a rod and a hanging, high on a wall |
+
+| Theme | Rooms | Motif |
+|---|---|---|
+| `venice` | `ven.arcade` | pennants, two palms by the door, a striped mat |
+| `commons` | `com.clubhouse` | two checked rugs, plants, a red bench each side, a shelf |
+| `soundcheck` | the seven `sr.*` rooms | gig banners, neon floor lamps, a merch counter, a shelf of records |
+| `nexus` | `nx.classroom`, `nx.helpdesk` | two shelves of parts, a side bench, cool lamps, a teal band |
+| `crossroads` | the four `ev.*` rooms | a gold line and band, plum banners, two plants, warm lamps, a bench |
+| `floodlight` | `fh.arena`, `fh.banners` | four pennants, a trophy shelf, two benches, a blue band |
+| `cedar` | `cs.dojo`, `cs.ringhall`, `cs.cage` | vermilion hangings, paper lamps, a low bench, a small tree, a mat |
+| `harbor` | `hb.garage` | a hazard line and band, two parts shelves, a workbench, a sodium lamp |
+| `highpine` | `hp.lift` | a log bench, red hangings, an amber lamp, a small pine, a red mat |
+| `stormside` | `sts.cornerstore` | two more shelves, a side counter, one yellow hanging, a cold lamp |
+
+Measured: 220 to 340 triangles a room (cap 600), 9 to 12 pieces placed, at most 2 left out in any room, two extra
+meshes at most. **Nothing is solid**: `roomSolids` is not touched, and a test holds that a room's solids are the same list with the
+switch on. Tests: `lib/adventure/city/interior/roomDress.test.ts`.
+
+**Adding a room's dressing** is one line in `ROOM_THEME_OF`; a new look is one more theme in `ROOM_DRESS_THEMES`.
+
+### `assumption:` numbers the agent chose, none seen
+
+- Every colour, size, count and position in the ten district specs and the ten room themes.
+- Each district's `maxTris` (the table above): set a little over what was measured.
+- `reach: 'full'` for the ten (5 × 5 pieces on a desktop), and nearest-first as the order the cap cuts in.
+- The room kit: 600 triangles a room; 0.3 m clear of a ring's edge, 1 m round the arrival spot, 1 m each side of a walk; a
+  part whose underside is 2.4 m up may hang over a walk; the band 0.2 to 0.34 m under the ceiling; every piece's size.
+- Door lanterns in the ten stand 4.3 m to each side of a door (pass 10 used 3.7 m; at 3.6 m most were inside the door's ring
+  and left out).
+
+### Not done, and what the owner needs to look at
+
+- No capture was taken. To judge the streets: `/city?at=<stop>` for each of `market`, `yard`, `soundcheck`, `commons`,
+  `stormside`, `dawnline`, `cedar`, `harbor`, `skyfield`, `highpine`, with `city.dressAll` off and on, at 1280×800 and
+  390×844, looking down a street and into a lot. Then the border between Crossroads Court and Hearth Market on a desktop
+  (around 608, 130), to see how the cap's undressed far pieces read.
+- To judge the rooms: go into one room of each theme with `city.dressRooms` off and on (`ven.arcade`, `com.clubhouse`,
+  `sr.studio`, `nx.classroom`, `ev.hall`, `fh.arena`, `cs.dojo`, `hb.garage`, `hp.lift`, `sts.cornerstore`), from the door
+  and from the desk.
+- **No phone sweep was run.** The kit still adds 3 draws at most, and the city row is at its budget elsewhere. A sweep at
+  each stop with `city.dressAll` on is owed before it is turned on for players. A room adds up to 2 draws to a scene that
+  measured 35 draws on a phone; unmeasured with the switch on.
+- The glow mesh still has one warm lamp colour that multiplies each district's glow colour, so Stormside's cold lamps and
+  Skyfield's blue edge lights will not read as cold as their palettes say. Pass 10 noted the same.
+- A room's dressing bench and counter can be walked through. Making them solid is a change to `roomSolids` and needs the
+  walk tests rerun; not done on purpose.
+- In `ev.walls` one banner and the rug do not fit (its walls and floor are full); in `sr.cypher` and `sr.cinema` two
+  banners do not fit, in `sr.chair` one. The build lists each.
+- Skyfield's hangar stands across a street in the city shell (`cityBlocks`), so it gets no foot. A finding, not touched.
+- Four districts have no enterable room. Rooms for them are new content, not dressing.
+
+## quality pass 15 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 12, last third: Tournament Hype and World Events, heroic and mentor; and reputation connected to the city's
+people.** Spec: `docs/DESIGN-REPUTATION-RIVALRIES-HYPE-EVENTS.md` §3 and §4. Group **"Living world · quality pass 15"**. Every
+switch ships **0**: nothing here has been seen on a screen. 0 = the city and the card exactly as before: nothing mounts, nothing
+is connected, no device storage is read or written.
+
+**Nothing here pays or changes a stat.** A finished World Event adds Reputation only, through pass 14's ledger and its caps.
+Hype changes words. No XP, credits, coins or looks; no score, rating or difficulty reads any of it.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `city.peopleReputation` | 0 | The connection pass 13 left open. A person on a stand reads the Reputation step of the place their stand belongs to; someone in the square reads the city-wide step. Needs `rep.reputation` and `city.peopleReact`. |
+| `rep.hype` | 0 | Tournament Hype: a meter per big game on a fixed calendar, shown as a stage in words on the Reputation card, a poster line in the city, and what people at the venue say. Needs `rep.reputation`. |
+| `city.worldEvents` | 0 | World Events in the city: one on offer at a time, started by stopping at its marker. Kept on this device (`fel.city.events.v1`). |
+
+The design doc names more switches (`city.eventsMentor`, `city.eventsHeroic`, `city.hypeDressing`, a master). `assumption:` one
+switch per system is enough for a first look; the owner can split them.
+
+**Connected** (`lib/adventure/city/cityRepLink.ts`, the one city file that imports `lib/reputation` and `lib/hype`). With all
+three switches on, `connectCityLivingWorld()` calls pass 13's `setCityReputation`. A court door's id is the Reputation place's
+id, so the people at the Commons Courts read the Commons Courts' step. It is read live: no reload is needed when a step changes.
+
+**Tournament Hype** (`lib/hype/`, the model pure). `assumption:` there is no tournament mode and no way to enter one, so the
+calendar is fixed data and everyone counts as entered: the Commons Cup (every 14 days), the Blossom Showcase (21), the Ring Hall
+Open (28), the Floodlight Opener (28), each on a Saturday at its venue. The "big game" is the venue's own game played that day.
+- The meter is 0 to 100. Time alone gives 5 when the poster goes up, 30 at three days out and 60 on the day. You add up to 40:
+  the venue's Reputation step, games taken off a city rival there (counted to 6), and that rival's heat.
+- Stages in words: Nothing coming up yet, The poster is up, Word is getting round, The city is buzzing, It is today, Winding down.
+- It never falls for resting: with the same facts a later day of the lead-up is never lower. A loss is not an input. After the
+  day it settles over three days and a thank-you banner stays a week.
+- Surfaces: rows on the Reputation card (`rep.card`), each with a link to the venue's real game; a poster line on the city page
+  while you stand in the venue's district; flags per place for dressing to read (`hypeFlags()`: poster, countdown, banner);
+  greetings at the venue (half of them) through pass 13's line bank hook.
+- A run of the venue's game on the day sets pass 14's `RunReport.stage`, which moves rival heat a full step. It moves no score.
+- Not built: banners, posters and fuller stands as meshes (pass 11 owns dressing); a walk-in; music; a result on the banner.
+
+**World Events** (`lib/adventure/city/cityEvents.ts` pure, `cityEventsView.ts` the view). Four as data:
+
+| Event | Kind | Where | When | What you do |
+|---|---|---|---|---|
+| Set up the street tournament | heroic | the Commons Courts | midday, evening; needs "Seen around" there | carry cones to both ends, hold the banner 3 s |
+| Coach a new player | mentor | Blossom Park Court | midday, evening | walk the run-up, jump once, stay by the bench 4 s |
+| Bring back the ball | heroic | the square | morning to evening | walk to the ball, carry it to the players |
+| Light the lanterns | heroic | the Commons Courts | evening, night | two lanterns, then hold the last one 2 s |
+
+- Verbs are the city's own: walk to a spot, stay at a spot, jump. No new control and no button.
+- The order comes from the day alone (a hash of the day and the event). One on offer at a time, three finished a day at most.
+- Gentle: walking past costs nothing. Walking 90 m from one you started ends it quietly and it is not offered again that day.
+- When one is finished: `recordWorldEvent(place, "<event>:<day>")` once; the people near are told through pass 13's reactor (a
+  new act, `helped`: everyone who saw it cheers, a stranger too); for 25 s a cheer or greeting there is the event's thank-you.
+- View: one small ring (one mesh, one unlit material, no texture) at the offer or the step, and one prompt chip on the page.
+- Storage: one versioned key, rebuilt field by field, capped at 2048 characters; anything unreadable is a fresh start; nothing is
+  read on the server. A reload in the middle of an event resumes at the same step.
+
+**Changed in pass 13's files** (additive): `cityReact.ts` has the act `helped`; `cityReactLines.ts` has the optional hook
+(`setCityLineHook`, `hookedLine`); `cityReactView.ts` asks the hook first. With no hook the bank speaks exactly as before.
+
+`assumption:` every number, none seen or played: the calendar and its periods; lead-up 10 days, final 3, settle 3, banner 7;
+time 5 / 30 / 60; 3 a step, 2 a game to 6, 2 a heat step, hot bonus 6 at heat 3; building at 25, high at 55; hype talk share
+0.5; events 3 a day, start dwell 0.6 s, leave 90 m, notice 45 m, marker drawn within 140 m, done line 6 s, thanks 25 s, jump
+0.15 s in the air; every spot and radius (2.5 m, 4 m for the jump) and every stay (3 s, 4 s, 2 s); the minimum step of 1 for
+the tournament; the marker's size, height, spin and colours; the prompt's place on the page; every line.
+
+**A finding for the owner.** With pass 14's numbers (World Event 6, first of the day doubled, 12 a day from events) two events a
+day at the Commons Courts reach the top step there in a week without a game played. That is inside the ledger's caps as
+written; whether helping alone should get there is a tuning call.
+
+Proof owed (nothing here has been seen): the marker reads at a distance and is not lost against the court; the prompt does not
+cover the place line or a walk-up card on a phone; each spot is where its words say (the cones, the bench, the lanterns are not
+drawn: the steps are bare spots today); people cheering after an event reads as thanks; phone frame time with the marker up.
+
+Tests: `lib/adventure/city/cityEvents.test.ts`, `lib/hype/hype.test.ts`.
+
+## quality pass 16 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 13, first third: elemental skill trees for the 8 elements.** Group **"Adventure · skill trees (pass 16)"**, one
+switch, **0**. **Nothing here was seen or played**: the pass was built headless. 0 = the story exactly as before: no SKILLS
+button, every cast reads the identity modifiers, and this pass never writes the save.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `advSkills.trees` | 0 | The story's pause screen gets a SKILLS button; owned skills change the story player's casts a little. Story only: the test yard and the Battle Royale never read it. |
+
+**What was there before (the audit).** Eight elements (`contracts.ts` `ELEMENTS`: fire, water, earth, wind, lightning, ice, light,
+shadow). Each has exactly one cast, its bolt (`magic/spells.ts`: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass, Ice Water,
+Spotlight, No-Look), all one shape with a different temper. The partner's two casts (Give and Go, Alley-Oop) take the partner's
+element. Four mind powers have no element. A player does not choose an element: it is their partner's, and a bolt is learned
+when the story sets its `learned:` flag and adds it to `save.player.spells.known`. The save keeps the known and equipped spells
+and nothing else about magic. There was no tree, no skill point and no per-element upgrade.
+
+**The trees** (`lib/babylon/adventure/skills/trees.ts`, data only). One shape for all eight, so a player who has read one can
+read them all: nine nodes in three steps. A cast line of three, a reach line of two, a guard line of two, one focus node, and a
+capstone that needs the cast line and the focus node. What differs is what each node changes: fire leans on strength, water on
+cost, earth on weight, wind on speed, lightning on tempo, ice on holding foes off balance, light on protecting, shadow on reach
+and a calm head. Costs 1 / 2 / 3 and 4 for the capstone: 18 points for a whole tree. Step 2 opens after 2 points spent in that
+tree, step 3 after 7.
+
+**What a node may change** (`skills/mods.ts`): only a multiplier on a number the magic code already has. Cooldown, charge time,
+energy cost, strength, bolt speed, bolt size, reach, how long a cast leaves a foe off balance, push-back, the barrier's strength
+and time, foresight's time, and the energy slow-time and a lift use per second. A whole tree stays inside stated bands, and the
+resolver clamps to the same bands as a backstop:
+
+| Value | Band for a whole tree |
+|---|---|
+| cooldown, charge time | never under 75% of today |
+| energy cost, slow-time and lift energy use | never under 80% of today |
+| strength | never over 115% of today |
+| bolt speed and size, reach, off-balance time, push-back, barrier strength and time, foresight time | never over 125% of today |
+
+**Which casts a tree touches.** A cast in that element (its bolt, and the partner's casts while the partner is that element).
+The mind powers read the tree of the player's own element, which is their partner's, so a guard or focus node only does
+something while your partner is that element; each such node's description says "With a fire partner, …".
+
+**Points** (`skills/progress.ts`). No new currency and nothing new stored: points are counted, every time, from what the save
+already keeps. 1 per Adventure level after the first, 3 per finished chapter, 2 per restored boss, 1 per 10 partner bond, capped
+at 80 (a little under four and a half whole trees of the eight). The save has no count of restored foes; the Adventure level
+stands in for it (each restored foe pays XP). A tree can be bought into once the player can cast that element (the partner's, or
+a learned bolt); the others can be read. Giving every point back is free and complete, any time, behind one confirm.
+
+**The save.** The only thing kept is the list of owned node ids, in a new optional field `save.player.skills`. The save stays
+version 1 with no migration: a save without the field loads byte for byte as before, the field is written only when something is
+owned, and giving everything back removes it. It rides the story's own save path (the device, and the account copy where the
+save policy already allows one). No table, no route, no schema change.
+
+**The screen** (`components/adventure/skill-tree.tsx`). On the story pause screen: element tabs, each node a button that says
+its name, cost and state in words (OWNED / READY / LOCKED), the picked node's description, the button that gets it or the plain
+reason it is not ready, the points left, and "Give all points back" with a confirm. By pointer, like the rebinding screen.
+
+**Not done, and owed.**
+- `assumption:` every number: the costs, the step gates, every multiplier, the bands, the four point rates and the cap.
+- `assumption:` every node name is the agent's draft (the screen shows a "Draft names" tag). The owner names things in this game.
+- No node changes movement. The plan's "movement / utility node" is a reach node here (bolt speed, bolt size, reach); a real
+  movement effect needs a read in the movement code.
+- `scripts/fight-balance-tests.ts` is the Karate VS rival script and has no way to take these modifiers; balance here rests on
+  the bands and on `skills/resolver.test.ts`, which casts every element's bolt with a whole tree owned.
+- Push-back from a cast can now be up to 25% longer with the switch on. Pass 17 adds ring-outs: the two should be played together
+  before either goes on.
+- Buying a skill does not show in the fight HUD, and there is no sound or effect for it.
+
+## quality pass 17 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 13, middle third ("posture and shield breaks, knockback and ring-outs, light-burst KOs"), in the Adventure's fights.
+Group **"Adventure · win conditions (pass 17)"**, 13 knobs: eight switches and five numbers. A switch at 0 is the fight as it was
+before this pass: `combat/winConditions.test.ts` replays the existing fight tests' inputs and compares every hit, KO and final
+position against fingerprints taken before the pass was written. The rules are in `lib/babylon/adventure/combat/winConditions.ts`,
+the switches in `combat/winSwitches.ts`, the ring's stepping in `combat/ringStep.ts`, the data (which foes, which arenas) in
+`combat/rings.ts`, the HUD values in `combat/hud.ts`, the HUD markup in `components/adventure/FightHud.tsx` (`WinExtras`).
+
+**Not felt, not seen.** Built and tested headless. Nobody has played a fight with any of this on, or looked at the HUD on a phone or
+at 390 px. **Every switch ships 0.** `assumption:` every number below is a first guess.
+
+| Knob | Ships | Range | What it does |
+|---|---|---|---|
+| `advWin.posture` | 0 | 0–1 | A posture meter per fighter. Full = the fighter is opened for a short window. 0 = no posture. |
+| `advWin.postureMax` | 100 | 40–300, step 5 | The size of the meter. |
+| `advWin.postureDrainPerSec` | 14 | 0–60, step 1 | Posture lost per second when left alone. |
+| `advWin.postureBreakSec` | 1.6 | 0.6–3, step 0.1 | How long a fighter stays open after a break. |
+| `advWin.shield` | 0 | 0–1 | A foe with an aura must have it broken before its health moves. 0 = no auras. |
+| `advWin.knockback` | 0 | 0–1 | Knockback reads posture; a guarded hit pushes the guard back. 0 = the push as before. |
+| `advWin.knockbackScale` | 1 | 0–3, step 0.05 | Knockback multiplier, read only with `advWin.knockback` on. |
+| `advWin.ringOut` | 0 | 0–1 | An arena that declares a ring can be won by pushing a foe out of it. 0 = health only. |
+| `advWin.teeterSec` | 0.9 | 0–3, step 0.1 | How long a fighter pushed to the ring edge teeters there. |
+| `advWin.postureFinish` | 0 | 0–1 | A finisher on an open foe ends the fight; a boss drops one phase. |
+| `advWin.result` | 0 | 0–1 | Every end writes one result record and goes in the light burst. |
+| `advWin.airFollow` | 0 | 0–1 | A launcher lifts an open foe for two air hits. |
+| `advWin.hud` | 0 | 0–1 | Posture bar, aura pips, ring edge warning, result line. |
+
+**Posture.** The meter fills: a guarded hit adds 1.5 times the damage it would have done to the guard; a parry adds 40 to the
+attacker; a clean hit adds half its poise damage to the target. After 1.2 s with no fill it drains at 14 a second, but not while the
+guard is held. Full, it breaks: the fighter is open for 1.6 s, a stagger on the reaction the fight already has (the stun the body
+already shows). A break on a guarded hit is sent as a guard break, so pass 1's hit-stop, lean and light for a guard break apply to it.
+A fighter who was just opened cannot be opened again for 4 s after the window, so one stagger never chains into another. A guard
+break from an empty stamina bar opens the fighter too. Players, partners and Battle Royale fighters all have a meter. Among foes,
+only the five yard monsters and the placeholder boss do; a story body (the light spirit, the rim, a chapter boss) has none.
+
+**Aura.** Yard brute 40, caster 20, placeholder boss 120; the other yard foes and every story foe have none. While an aura is above
+zero a hit takes aura and no health. The hit that empties it opens the foe. A boss gets its aura back at each new phase.
+**The element weakness input** is `HitSpec.shieldMult` in `combat/damage.ts`: a plain multiplier on the aura a hit removes, 1 unless
+the caller sets it, held between 0.25 and 4, never applied to health. Nothing sets it yet (pass 16 may).
+
+**Knockback.** At scale 1 with an empty meter the push is the push each move already had. An open fighter is pushed 1.6 times as far,
+a fighter under pressure up to 1.5 times (at a full meter), and a guarded hit pushes the guard 0.35 of the hit's push (it pushed them
+not at all before). An open armoured foe can be pushed. `stepSlide` is the same slide as a pure function (friction 10 a second, a
+wall stops it); the HUD uses it to warn a player who is sliding toward a ring edge.
+
+**Ring-out.** Only the test yard's boss arena declares a ring (a disc 18 m in radius round the boss's spawn). No story arena does,
+and the Battle Royale is given none. Walking out is never a ring-out. A fighter pushed over the edge is caught there and teeters
+for 0.9 s; a second push while teetering sends them out; if none comes, or they step 0.5 m back inside, they have recovered. A
+fighter who has just come into the ring, or has i-frames, cannot be caught or sent out for 2 s. A foe sent out goes the way any
+cleared foe goes (its health to zero, the KO, the light). In the yard the player can be sent out too: the round starts again in the
+same step. The player is put back 10 m inside the ring with full health and stamina and 2 s of protection, and the foes still
+standing get their health, aura and posture back (a boss to the top of the phase it is in). There is no state where the player waits
+outside the ring.
+
+**Posture finish.** A finisher (a string ender, a route payoff, a DRIVE tier move) on a foe that was already open, and whose aura is
+gone, ends the fight whatever its health. A boss drops to its next phase threshold instead, so every phase is still entered. Yard
+foes only; never a player or a Battle Royale fighter.
+
+**Result.** Health gone, a posture finish and a ring-out each write one record, `{ id, how, by, at, to }`, with `how` one of
+`restored`, `ringOut`, `postureFinish`. `combat.winState()` holds the last 16; the HUD line reads "STONE WARDEN · RESTORED",
+"· OUT OF THE RING" or "· CLEARED", and a rung-out player reads "OUT OF THE RING · THE ROUND STARTS AGAIN". With this switch on a
+cleared foe goes in pass 1's light burst and dissolve even if `advFight.koLightBurst` is off, and a rung-out player leaves one burst
+where they left the ring.
+
+**Air follow-ups.** With the switch on, a launcher lifts an open foe even if it is armoured, and that launch allows two air hits
+(the usual launch allows four). It comes down on its feet. No new clip, no flip.
+
+**HUD.** In the HUD column, under the old rows: POSTURE (amber, then red and "OPEN"); for the locked target, else the boss, AURA as
+pips of 20 and a thin posture bar; "NEAR THE RING EDGE" or "AT THE RING EDGE · STEP BACK IN"; the result line for 3 s. Each part shows
+only while its own switch and `advWin.hud` are both on. 12 px labels, the same row layout as pass 1's bars; whether it reads at 390 px
+has not been looked at. The Battle Royale's HUD does not draw these yet.
+
+**Scripted boss fight** (`boss.test.ts`'s script, run to the end, player health 4000): off 47.8 s; posture 44.5 s; aura 68.8 s; aura,
+posture, finish and result 71.5 s; all eight 35.9 s (the boss is pushed out of a 14 m test ring). The other switches alone leave that
+fight as it was. These are a script's numbers, not a person's.
+
+`assumption:` list (all unfelt): meter 100; drain 14/s after 1.2 s; window 1.6 s; immunity 4 s; fills 1.5 × guarded damage, 40 a
+parry, 0.5 × poise damage; auras 40 / 20 / 120 and back each boss phase; weakness bounds 0.25–4; open push 1.6; pressure push up to
+1.5; guarded push 0.35; slide friction 10/s; pushed for 1.2 s; teeter 0.9 s; arrival protection 2 s; recover 0.5 m inside; left the
+fight 6 m out; edge warning 2.5 m; yard ring radius 18 m, restart 10 m inside; two air hits; aura pip 20, 8 pips at most; result line
+3 s; a boss can be rung out in the yard; a rung-out player restarts with full health and the foes restored.
+
+## quality pass 18 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 13, last third: "roaming encounters and co-op challenges". Group **"Adventure · roaming (pass 18)"**, six knobs: two
+switches and four numbers. **Both switches ship 0**, and with both at 0 nothing of this pass is built: `roam/mount.ts` returns null
+before it makes anything, so there is no listener on the host, no storage read, no mesh and no HUD line. `roam/roam.test.ts` holds
+that (a store that throws when touched, a 40 s run with no new body) and replays the yard's scripted 30 s run with the mount in the
+load path, step for step the same. The code is `lib/babylon/adventure/roam/`; the HUD line is `components/adventure/RoamHud.tsx`.
+
+**Not played, not seen.** Built and tested headless. Nobody has met a group, stood in a circle or looked at the line on a phone.
+`assumption:` every number below is a first guess. Turning a switch on needs a reload.
+
+| Knob | Ships | Range | What it does |
+|---|---|---|---|
+| `advRoam.encounters` | 0 | 0–1 | A small group of restless foes may turn up, out of sight, in a world's roaming zones. 0 = worlds as before. |
+| `advRoam.challenges` | 0 | 0–1 | Challenge circles stand in a world; step into one to start it with your partner. 0 = none. |
+| `advRoam.maxLive` | 5 | 1–8 | The most roaming foes in the world at once. A phone never holds more than 3. |
+| `advRoam.spawnMinM` | 40 | 25–80 | A group never turns up nearer the player than this. |
+| `advRoam.cooldownSec` | 120 | 30–600, step 10 | The quiet after a group that was fought. Its zone rests twice as long. |
+| `advRoam.groupsPerDay` | 6 | 1–12 | The most groups in one day. |
+
+**What was there before (the audit).**
+- *Where a fight can happen.* Three places, all authored. The test yard (`world/sandboxSetup.ts`): a camp of ten foes, then a boss
+  behind a gate, then the camp again. The story (`world/story/runtime.ts`): a chapter beat starts an encounter of named foes at
+  fixed spots, and Chapter 1 has three of those and a boss; the only bodies that live "in the world" are the three Glints over the
+  chasm, which notice nobody and are there to be homed onto. The Battle Royale (`br/`): one match of fighters and bots on its own
+  map. Five foe kinds and one boss shape exist (`combat/monsters/defs.ts`, `combat/bosses/defs.ts`).
+- *Roaming.* None. No spawner, no schedule, no foe that turns up on its own anywhere in the Adventure.
+- *Playing together.* None in the Adventure's story or yard: the host has one player seat and a partner the game drives. The Battle
+  Royale has seats and a duo mode, with the comment "later, a net peer's wire": no wire is attached. `lib/net` and `server/netd`
+  carry the 1v1 and 3v3 court games only. `lib/adventure/city/cityPresence.ts` shows party members to each other in `/play/city`
+  (ships 0), which is a different page with no fights. Nothing connects two people to one Adventure host.
+
+**Roaming encounters.** Five groups in data (`roam/data.ts`), made only of the five foes the fights already have: restless
+swarmlings (from level 1), skitters (2), casters (3), flyers (4) and a brute with swarmlings (5). A group's size grows with the
+player's level (2 to 5 swarmlings, 1 to 3 for the brute's group) and is one more when two take part. Each group leans on one
+element. Where: zones declared in `roam/data.ts` against the worlds as they are built (the world files are not edited; the tests
+hold each zone to the live world). The yard has three zones. Chapter 1's world has two, both in its last arena, because that is
+its only open ground clear of every spawn point and story fight. The hub has none and is refused one: it is safe ground.
+
+- *The day.* A day has six slots, drawn from the day and the world alone, so the same day gives the same order. One group at a time.
+- *Turning up.* Only at a place that is at least 40 m from the player, at most 90 m, and out of sight: outside the camera's cone
+  (70° either side), or behind something solid, or more than 70 m off. Never within 16 m of a named spawn point, 14 m of a gate, 12 m
+  of a story fight's place or 10 m of a challenge circle. `assumption:` a body turning up 70 m away in front of the camera has not
+  been looked at.
+- *The budget.* Never more live foes than `advRoam.maxLive` (a phone 3), and never more bodies in the scene than the plan's budget
+  (a phone 12, a desktop 24). A group that will not fit is made smaller. On a phone the yard with its camp standing is already at 12,
+  so nothing roams there until the camp is cleared.
+- *The tell.* A group stands and notices nobody. When a player comes within 12 m the HUD says "… HAVE NOTICED YOU · Stand ready, or
+  walk away" and the group waits 1.6 s. Step back 4 m and it rests again. Only after the wait does it fight, with the brains, tells
+  and attack tokens the foes already have. If the party hits a resting group, it is roused at once.
+- *Walking away.* Past 28 m from where the group stood, or with the player down, the group calms, walks back and rests. A foe carried
+  6 m past the leash calms the whole group. A resting group more than 110 m from the player is taken out of the world.
+- *The end.* Every foe restored: the group's reward (20 to 40 XP, through the same bus event the story's rewards use), the line
+  "GROUP RESTORED · +N XP", and the foes are cleared away after 3 s. Then the world is quiet for the cooldown.
+- *The story.* While a chapter is running, every group is taken away and none turns up. Roaming in the story is for the time
+  between chapters. The owner may want it during a chapter's free stretches; that needs the story to say where its next beat is.
+
+**Co-op challenges.** Four kinds, as data, each a circle to step into (stand 2 s; no button). The yard has all four; Chapter 1's
+last arena has the ring and the aura. Each is a pure state machine (`roam/challenge.ts`): start, progress, clear or not this time,
+and a retry is free.
+
+| Challenge | Clear | Not this time |
+|---|---|---|
+| Hold the lantern ring | 60 s counted while enough of you are inside a 5 m ring; two groups come at 10 s and 35 s | the ring empty for 6 s; 150 s gone |
+| Restore three groups | three groups, one after another, 3 s apart | hit twice (three times with two taking part); 240 s gone |
+| Guide the lantern cart | walk the cart 120 m; it rolls only while you are within 8 m; two groups come on the way | its light gone (8 a second for each roused foe within 4 m); 240 s gone |
+| Break the aura together | wear down a warden's aura (100; 160 with two) | 180 s gone |
+
+Any of them also ends if the player walks 45 m away or goes down. The aura goes down only from a hit that is the partner's own or
+carries the partner's element; with two taking part, only if the other also landed a hit in the last 5 s. The warden is a brute
+with four times its health, so the aura goes first; restoring it the long way clears the challenge as well. A clear pays 60 to 100
+XP, once a day each; a second clear the same day is playable and pays nothing.
+
+**Two people playing together is NOT built.** Today a challenge is played by one person and the partner the game drives, and the
+HUD says so ("Your partner counts as the second player"). The partner is counted as the second in the ring (with 3 m of slack, since
+it cannot be told to stand on a spot), in the group sizes, in the hits allowed and in the aura rule. The number of players is an
+input to the machine, so a second person is a number and one port method (`ChallengePort.second()`), not a rewrite. What a second
+person needs, none of which exists: a second seat in `AdventureHost`, a connection that carries the sim to another browser (pass
+19's server decision), who owns the sim when one of them leaves, and the day ledger on the account so both are paid once.
+
+**No farming.** Device-only ledger, one key (`fel.adv.roam.v1`), no account, table or save field: today's groups, today's challenge
+starts and which challenges were paid today. A day's slot is spent at the first restored foe of a group, so restoring one foe and
+walking off still uses the day up. Challenge starts are counted, 12 a day, a retry included; after that the circles say "THE
+LANTERNS ARE RESTING". The stated bounds, pinned in the tests: this pass pays at most 720 XP a day (six groups at 40, each challenge
+once). The foes it makes also pay what every restored foe already pays (12 XP, `stats/index.ts`): at most 360 a day from roaming,
+and at most 1,872 a day from challenge retries in the worst case (level 12 and up, every foe of every start restored, only the
+three-group challenge played). Clearing this device's storage resets the day; closing that needs the account. The partner bond
+grows as it already does for a foe restored side by side; this pass adds no bond and no new currency.
+
+**The view.** Roaming foes wear the bodies the yard's foes wear. A circle is a thin ring on the ground, the lantern ring a wider
+one, the cart a small lit box (`roam/view.ts`): stand-in shapes. The cart is not a body: nothing can hit it or bump into it.
+
+**Not done, and owed.**
+- `assumption:` every number: the six knobs; the group sizes, levels and rewards; 70° and 70 m for out of sight; 110 m to be taken
+  away; 12 m notice, 1.6 s tell, 4 m step back; 28 m leash, 6 m slack, 10 s to walk back; 3 s before a restored foe is cleared; 20 s
+  of quiet at the start of a visit; the four safe distances (16, 14, 12, 10 m); 2 s to start a challenge, 5 s for a result, 45 m to
+  walk away, 12 starts a day; every challenge's time, size and reward; the partner's 3 m of slack; groups coming from 9 m.
+- `assumption:` every name and line is the agent's draft. The owner names things in this game.
+- No sound, no map marker, no effect for the tell beyond the HUD line. A group that has noticed you does not turn to face you.
+- A foe's health is not given back when its group calms, so a group can be worn down over several visits. Kinder to the player;
+  the owner may want it the other way.
+- With `advWin.shield` on, a brute or caster that calms and is roused again gets its aura back (the fight registers it afresh).
+- Chapter 2's world has no zone or circle (pass 23 is changing it). The Battle Royale is untouched.
+- The challenge circles are not drawn on any map and nothing in the story points to them.
+- Pass 17's `combat.winState()` records are not read: a group's end is read from its foes' health, which is the same fact.
+
+## quality pass 20 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 14, second pass: crews and the social layer.** A crew is a squad or a team (`lib/groups`) seen as a crew: the
+same name, the same members, plus a look and a standing in the city. Design and the audit of what already exists:
+`docs/DESIGN-CREWS-SOCIAL.md`. Group **"Social · quality pass 20"**. Every switch ships **0**: nothing here has been seen on a
+screen. 0 = the app exactly as before: nothing drawn, the device store never read or written.
+
+**Nothing here is a way to reach another person.** No invite, join, message, list of people, upload or typed word; no route, no
+table, no network call; no age gate was added, changed or read. `lib/crews/crews.test.ts` holds that by reading the source.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `crew.card` | 0 | The crew card on a squad or team page (`/squads/[id]`): the group's own name, the member count, the home place and the crew standing. |
+| `crew.identity` | 0 | Pick a crew colour, an emblem and a home place from fixed lists, kept on this device (`fel.crews.v1`). Needs `crew.card`. |
+| `crew.rivalry` | 0 | The crew rivals on the card: the city rivals this device knows, the ones at the home place first. Needs `crew.card`, `rep.reputation` and `rep.rivalries`. |
+
+**The card** (`lib/crews/model.ts`, pure; `components/crews/crew-card.tsx`). Mounted in `components/groups/group-screen.tsx`
+under the group header. It is handed the group's id, kind, name, colour key, home court and a member **count**: no member's name
+or id reaches it. Squads and teams still wait on their pending SQL, so where the page says "coming soon" there is no card either.
+
+**Crew standing** is the step the home place has for the player on this device (`lib/reputation` read API through
+`lib/crews/rivalry.ts`). Reputation is kept per device, so no other member's step exists to read: the card says "1 of N members"
+in words. With `rep.reputation` at 0 the card says the standing is not counted yet.
+
+**Crew rivals** are the city rivals of pass 14 (roster characters, never real players, never another crew).
+
+- `assumption:` the twelve emblems (star, bolt, flame, shield, crown, wave, mountain, rocket, leaf, anchor, compass, sun) and the
+  default, the star. The colours are the eight group colour keys that already exist: no new colour.
+- `assumption:` the table that joins a group's home court (a venue key) to a city place (`VENUE_HOME_PLACE`, 13 venues).
+- `assumption:` two rivals at most on a card; ten crews remembered on a device (the groups-per-account limit); a stored value
+  over 4,000 characters is never read or written.
+- Not built, and why: a look other members can see (needs a column on the group row); every member's standing and crew against
+  crew (need a server; pass 19); anything said between members (pass 22, the owner's policy).
+
+## quality pass 23 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 15, first pass: Chapter 2, audited and finished.** Group **"Adventure · story (pass 23)"**, one switch, **0**.
+**Nothing here was seen or played**: the pass was built headless. 0 = the story exactly as before. The full audit, the beat table,
+the art asks and what is left before Chapter 2 can be turned on are in `docs/CHAPTER-2-READINESS.md`.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `advStory.chapter2Polish` | 0 | Chapter 2's finish pass. It needs `story.ch2` on to show anything, and it does not turn Chapter 2 on. |
+
+**It is not Chapter 2's switch.** Chapter 2 is still `story.ch2` (group "Story · chapter 2", section "story-ch2" above), which
+ships 0 by the owner's decision of 2026-12-22. This pass did not flip it and did not change how it works.
+
+**What the knob adds at 1** (with `story.ch2` at 1):
+
+- Stormside in the city relights beat by beat. The chapter now writes the three flags the city has read since 2026-12-16
+  (`ch02.b04`, `ch02.b09`, `ch02.b10`). As built nothing wrote them, so Stormside relit only at the chapter's end.
+- Five drafted lines: one says the Downpour is rain again, four answer the choice of beat 13 (its flag was written and never read).
+- A caller's HUD words read as plain stand-ins ("A voice at the gate") while its real-life slot is open. As built a player saw
+  "… · answer it". Review (`story.showDraftTags` 1) still shows the slot's note.
+- The flight up to the gate (beat 2) fuses the party again 3 s after a fusion runs out on the ground (`REFUSE_AFTER_SEC`, new, a
+  guess). As built a player who lingered was left under the gate with no way up until a reload (measured headless).
+- Chapter 2 starts when Chapter 1's end card closes. As built it started only after a reload.
+- The friend stands on the event court from the pass of beat 16 and after the chapter. As built it stayed at the fence and was
+  hidden when the chapter ended. It is still the capsule (an art ask).
+
+The words live in `lib/adventure/story/ch2-polish.json`, laid over the chapter's file and never written into it. All eight strings
+are drafts for the owner. Tests: `lib/babylon/adventure/story/ch2Readiness.test.ts` (29).
+
+Flags:
+- No tuned number and no existing test assertion changed. Two numbers are new: `REFUSE_AFTER_SEC` 3 and the friend's spot on the
+  court (`FRIEND_ON_COURT`, 2.5 m off centre, 4 m in from the north end).
+- `assumption:` the three beat flags are set when their beat is completed (the makes made, the wall crossed, the Downpour down).
+- `assumption:` closing the end card with a chapter still to play should start it; the button still says "Keep exploring".
+
+## quality pass 28 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 16, second pass: world audio for the open world (Lanternside and the Venice hub it grew from). Group
+**"Audio · world (pass 28)"**, 6 knobs (3 switches, 3 levels). Constants in `lib/audio/world/worldSwitches.ts`; the code is
+`lib/audio/world/**`.
+
+**Every switch ships 0, and nothing here has been heard.** The pass was built and tested headless on a Web Audio stand-in: the
+tests prove what is built, when, how many voices, at what gains, and that it all goes away, never how it sounds. With the three
+switches at 0 `mountWorldAudio` returns null: no audio node, no listener, no timer, nothing read from SoundKit or the soundtrack.
+
+**No new audio file, no download, no stream.** Everything new is synthesised from noise in Web Audio (the idiom of
+`SoundKit.startAmbient` and `lib/envWeather/beds.ts`). The radio plays only what the soundtrack already plays.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `audio.districtAmbienceOn` | 0 | Each district has its own ambience (seven beds), crossfaded at the borders, quieter in a room. |
+| `audio.districtAmbienceVolume` | 1 (0 to 2) | × the beds. At 1 their summed gain is capped at 0.07, the hub's own ocean bed. |
+| `audio.weatherSoundOn` | 0 | The world layer makes the rain (by the ground, muffled in a room), the gusts and a soft far thunder; the older rain and thunder stand down. |
+| `audio.weatherSoundVolume` | 1 (0 to 2) | × the rain, the gusts and the thunder. At 1 the rain is at the older beds' measured level. |
+| `audio.cityRadioOn` | 0 | In the city the soundtrack is heard at the radios and fades with distance; it dips under a greeting line or an event prompt. |
+| `audio.cityRadioVolume` | 1 (0 to 2) | × the soundtrack beside a set. At 1 it is as loud there as it is everywhere today. |
+
+**What was there before (the audit).**
+- `lib/babylon/audio/SoundKit.ts`: one audio context, built on the first input (`unlock`). Buses: voice, effects, music, and a
+  crowd duck, into one master (0.55), a glue compressor and a limiter. Every cue is synthesised; the court modes also load the CC0
+  recordings in `public/audio/hoops`. One looping bed at a time (`startAmbient`: stadium, dojo, ocean, wind), into the crowd duck.
+- The Venice hub, and so the city, starts the `ocean` bed. It plays at one level across the whole city, Crossroads Court and
+  Cedar Steps included. This pass does not touch it.
+- `lib/envWeather/beds.ts` already had places' layers (wind, a far crowd, a brook; `env.ambientBeds`, 0) for Venice's own areas,
+  and a rain hiss and a far thunder wherever a world's weather is on, at one level indoors and out.
+- Music: `lib/soundtrack` is one page-wide player (two `<audio>` decks into SoundKit's music bus). It plays FEL's own six
+  generated songs (`public/audio/songs`, "FEL original, generated", `PROVENANCE.json`) and the reviewed creator tracks its
+  catalogue serves, 14 dB down under every game (`enterBed`), by its own rules (never on the Quick Screen, for an age-locked
+  visitor, on data saver, or with the player's switch off).
+- Files in `public/audio`: `hoops` (24 CC0 recordings, `CREDITS.md`), `songs` (six songs, a preview and eight stems each),
+  `kits/808` (8), `pd` (6 public-domain recordings, `PROVENANCE.json`), `flip` (69), `voice`. None was added, moved or changed.
+
+**1. District ambience** (`districtAmbience.ts`, pure; `worldAudio.ts` `buildBed`). Seven beds: `air` (open air), `crowd` (a far
+crowd), `market` (a murmur close by), `water` (harbour water), `insects` (night), `hum` (a city with no traffic) and `trees`.
+`DISTRICT_RECIPES` holds a level per bed for all 12 Lanternside districts, Venice and the three drawn edges, read off each
+district's own mood line in `cityLayout.ts`; `DAY_PART_K` moves each bed through the day (the day part is the one the city's
+people already use, `dayPartOf`). Within 24 m of a piece edge the district across it is heard too, half and half on the edge
+(`districtWeights`, bilinear, so the mix is continuous everywhere); the result is slew-limited (`AmbienceSlew`), so a fast travel
+or a door is a fade. In a room every bed is at 0.25 and the district heard is the one outside the door. Rain hushes the people
+and the insects; a storm lifts the air and the trees. `air` and `crowd` are `lib/envWeather/beds.ts`'s own wind and crowd loops
+at its measured gains; the other five are new: one looping noise source, one filter and one to three slow LFOs each.
+- `assumption:` every level in `DISTRICT_RECIPES` and `DAY_PART_K`.
+- `assumption:` `BORDER_BLEND_M` 24; `INDOOR_K` 0.25; `AMBIENCE_RISE_PER_SEC` 0.5 and `AMBIENCE_FALL_PER_SEC` 0.35.
+- `assumption:` `BED_GAIN` market 0.02, water 0.03, insects 0.008, hum 0.03, trees 0.016 (air 0.028 and crowd 0.022 are the older
+  beds' figures); `AMBIENCE_SUM_CAP` 0.07.
+- `assumption:` the five new synths' filters: market 520 Hz and 1.7 kHz bands with a 5.7 Hz flutter; water a 420 Hz low-pass
+  that moves; insects a 4.6 kHz band with a 17 Hz chirr; hum a 160 Hz low-pass; trees a 3.2 kHz band that moves.
+- `assumption:` the sky's effect (`skyK`): people × (1 − 0.5 × rain), insects × (1 − 0.9 × rain), air + 40 % and trees + 50 % in a full storm.
+- `assumption:` the voice budget: five beds, three on a phone (`BED_VOICES`); a sounding bed is kept unless a challenger is 15 % louder.
+- The hub's ocean bed still plays under all of it, city-wide, as before. Whether it should stand down away from the sea is the
+  owner's call once this is heard; it is not changed here.
+
+**2. Weather sound** (`weatherSound.ts`, pure). Read only: it takes the sky the weather drew last frame (`LifeTwo.sky()`, one
+additive accessor over `lib/envWeather`'s own state) and never writes it. `city.lifeTime` and `city.weather` are untouched and
+unread by this code. With both at their shipped 0 there is no weather, so this switch is silent except near the drained Block Court.
+- Rain: the level is `lib/envWeather/beds.ts`'s own curve and measured gains (0.015 steady, 0.0235 in a storm). It is heard
+  through one more low-pass by what it lands on (`RAIN_TONE`: stone 7 kHz, water 5.5 kHz, grass and sand 4.2 kHz at 0.8) and
+  in a room 650 Hz at 0.45; the ground is each district's (`DistrictRecipe.ground`), blended at borders, and a door is a 0.67 s glide.
+- Gusts: a second wind loop that swells and falls (a raised cosine, 3 to 6 s), sized by the sky's wind (`windiness`); none under
+  a clear sky; 0.3 in a room; no gust voice on a phone.
+- Thunder: a far roll, brown noise low-passed at 170 Hz. The kids rule (no sudden bang) is a function the tests read:
+  `thunderEnvelope` is a half-cosine up over 1.2 s (twice as slow as the older roll), a 0.4 s hold and a 3.4 s fall, under 2 % of
+  its top after 0.1 s, never above `THUNDER.peakGain` 0.064 × the knob (the older roll's own peak), 0.6 in a room, one at a time,
+  at the older roll's waits (14 to 32 s).
+- While the layer is mounted with this switch on, the older rain and thunder stand down (`weatherHandover.ts`, read by
+  `lib/envWeather/beds.ts`), so there is never two of either. Off, and in every other world, they sound as before.
+- `assumption:` `RAIN_TONE`, `INDOOR_PER_SEC` 1.5, `RAIN_RISE_PER_SEC` 0.4, `RAIN_FALL_PER_SEC` 0.3, `GUST_GAIN` 0.03, `GUST_SEC`,
+  `GUST_WAIT_SEC`, `GUST_INDOOR_K` 0.3, `windiness` (0.25 × cover + 0.75 × storm), `THUNDER` (all five), `THUNDER_INDOOR_K` 0.6.
+
+**3. The in-world radio** (`cityRadio.ts`, pure). **It is a level over the existing soundtrack, not a second source.** The
+soundtrack is one chain for the whole app; a positional source would need a node in that chain (every page's music through it) or
+a second copy of a song played outside the player's rules. So `SoundtrackPlayer.setWorldGain` (additive; exactly 1 unless set)
+multiplies the soundtrack's in-game level by how close the nearest set is: 1 beside it, a smooth fall to 0 at its reach, and
+**0 away from every set**. It picks no song, loads no file and makes no request. It is placed by distance only: there is no left
+or right. `RADIO_STATIONS` (data) are three kinds of set: Courtside (full to 8 m, heard to 42 m), The Corner Set (4 m, 24 m, 0.8)
+and The Back Room (a room's set, 0.9). `RADIO_SETS` (data) puts them at six courts, four small places and six rooms; a set
+stands only where its place is built. A greeting line (`city.peopleReact`) or an event prompt (`city.worldEvents`) dips it to
+0.35 in under a quarter second and lets it back over about a second. Leaving the city hands the level back.
+- `assumption:` the three stations' distances and levels; the list of sets; `RADIO_FAR_K` 0; `RADIO_DUCK_K` 0.35;
+  `RADIO_DUCK_IN_PER_SEC` 3, `RADIO_DUCK_OUT_PER_SEC` 0.6; `RADIO_RISE_PER_SEC` and `RADIO_FALL_PER_SEC` 0.8.
+- With the switch on, most of the city has no music (the far share is 0). That is the intent of an in-world radio and the
+  biggest change a listener will notice; `RADIO_FAR_K` is the number to raise if it is wrong.
+- An event's prompt stays on screen for the whole event, so the radio stays dipped for the whole event.
+
+**The layer** (`worldAudio.ts`). Plays into SoundKit's crowd duck, where the hub's ocean bed plays: the ambience tier of the mix
+order (`lib/audio/mixOrder`, rank 3), so with `audio.mixOrderOn` it rests at the crowd's trim, and it steps down the furthest
+under every voice line. It sounds only while `SoundKit.musicOn` (the hub bed's own rule). It never builds or resumes the audio
+context: it waits for `SoundKit.audioRunning` (the harness's first-input unlock). On a hidden tab every voice fades and is stopped
+0.3 s later, and is rebuilt from silence when the tab is shown. The model is stepped every 0.1 s and every gain is written as a
+glide (`setTargetAtTime`), never set.
+- **Headroom: 0.4.** With every bed, a storm's rain, a gust and a roll at their most and both level knobs at their top (2), the
+  gains the layer asks for sum to 0.375 (0.14 ambience + 0.235 weather), before the crowd duck (1) and the master (0.55). At the
+  shipped knobs (1, 1) it is 0.19. The sources are filtered noise, well under full scale; an LFO inside a loop can lift one by
+  up to 1.35 × for a moment. The radio's ceiling is 2 × the soundtrack's own in-game level. `assumption:` that this is enough room.
+- Voices at most: 8 on a desktop (5 beds, rain, a gust, a roll), 5 on a phone (3 beds, rain, a roll).
+- `assumption:` everything plays into the crowd duck, so the player's SFX level does not move it (as it does not move the ocean bed).
+- Not done: `lib/credits/credits.ts` names the files that hold FEL's own synthesised sound; `lib/audio/world/worldAudio.ts` is
+  not added to that list (credits text was left alone).
+
+**Existing code touched, all additive:** `lib/babylon/modes/CityMode.ts` (an import, the mount, a frame line, a dispose line);
+`lib/adventure/city/cityLifeTwo.ts` (`sky()`); `lib/envWeather/beds.ts` (`noise` exported; the stand-down read);
+`lib/soundtrack/player.ts` and `client.ts` (`setWorldGain`, `setSoundtrackWorldGain`). `SoundKit.ts` was not edited.
+
+**To listen for, each switch alone first** (`/play/city`): the border walk Commons to Crossroads (x 480) for a step or a pump;
+the five new beds one at a time for anything that reads as hiss or tone and not as a place; night insects for harshness on a
+phone speaker; rain with `?weather=rain` and `?weather=storm` on stone, on grass and through a room door; the thunder for
+anything startling at volume 2; the radio's fall-off walking away from the Commons Courts, the silence between sets, and the dip
+under a greeting line.
+
+## quality pass 9 (2026-12-23, docs/PASS-LEDGER.md)
+
+Plan Phase 2, "Characters & Avatar Builder" (#7–#12, #63–#65). The item texts were never transcribed into
+`docs/QUALITY-PLAN-ITEMS.md`, so this pass was built from the ledger line ("the builder tabs, the heights and the rig fixes
+(#7, #9, #12), not the sculpt") and the repo's own records. Group **"Characters · quality pass 9"**, three switches, all **0**.
+Nothing here has been seen on a screen.
+
+- `chars.builderTabs` **0** (`lib/creator/look/studio/tabGuide.ts` `CHARS_BUILDER_TABS`). The Studio at `/closet`. 1 = one tool
+  row under the tabs, the same on all eight: a line of plain words for the open tab, Undo, Redo and **Reset this tab** (asked
+  twice; one undo step on the character; disabled with "Nothing to reset here yet" when the tab is at its start). The open
+  tab's chip is scrolled into view on a phone. Eye Shape, Mouth and Nose (no 3D shape behind any option today) move under
+  one heading, "Sketch only for now". The height slider is read out in words ("3 percent taller than standard") with the
+  line that height never changes reach or score. 0 = the Studio exactly as before (the switch is read after mount; the
+  first paint is the old one).
+  - Not in a reset: the jersey number and name (kept beside the characters, outside the undo history). The card skin's
+    reset clears it directly and is not an undo step; the tool row says so by leaving out "Undo brings it back".
+  - `assumption:` under half a percent reads as "Standard height".
+  - Left as it was: the Face, Shape, Parts, Paint and Clothing tabs keep their own Undo and Redo row, so with the switch
+    on those five tabs show Undo twice. Taking the old rows out is a follow-up for after the owner has seen the new row.
+- `chars.heightOneSource` **0** (`lib/babylon/core/drawnHeight.ts` `CHARS_HEIGHT_ONE_SOURCE`). A player has two heights:
+  the Closet's (a look, 96–104 %, with a build) and the hoops builder's playing height. In Venice (and the Coast) the second
+  was applied on top of the first, so they multiplied: 104 % × 104 % = 108.2 %, 96 % × 96 % = 92.2 %, outside the owner's
+  cosmetic range, and the recorded play-frame scale lost the build. 1 = the playing height replaces the Closet height in a
+  rated run, the Closet build stays, the recorded scale is the one on the root. 0 = the old call exactly. Wired in
+  `VeniceHubMode.ts` only; `CoastZoneMode.ts` has the same two lines and was left for the Coast builder (pass 25).
+  - `assumption:` where both exist the playing height wins (owner 2026-11-12, "the body on screen follows the playing
+    height"). Drawing only: neither place reads reach.
+  - Not changed: 1v1, 3v3, Dunk and 3-Point spawn every body on the standard frame (REACH-FREEZE); a rated casual hoops run
+    still gives the playing height its reach numbers (owner 2026-11-12). Height is drawn at the root, never on a bone.
+- `chars.rigSafeFit` **0** (`lib/babylon/core/rigSanity.ts` `CHARS_RIG_SAFE_FIT`). Measured on the files: the Head joint is
+  not above the Neck joint on ten of the 24 rivals (colt, echo, halo, kite, nyx, quill, sol, umber, wisp, yara) and on the
+  female kit body as it ships. A headband is hung off that joint until it has been measured on the skin (and for good if
+  the skin cannot be read in 180 frames). 1 = on such a body the band is not drawn until it is measured, and is left off if
+  it never is. 0 = as before. The joints themselves need Blender: `docs/CHARACTERS-ART-BRIEF.md`.
+  - `assumption:` `HEAD_ABOVE_NECK_MIN_SHARE` 0.02 (the Head joint must sit above the Neck joint by 2 % of the hips-to-neck
+    length; placed joints measure 6.5 % and up, the stale ones 1.9 % down to minus 19 %). `SIDE_MATCH_M` 0.001 and
+    `T_POSE_DEG` 5 are audit thresholds only (no runtime reader).
+
+**The audit, pinned as a test.** `lib/babylon/core/rigSanity.test.ts` measures every hero, kit, coach, crowd and rival file
+(`scripts/probes/_characters-measure.mts`, also runnable by hand) and pins the known defects by name, so a new export is
+measured before it ships. **Existing code touched, all additive:** `components/closet-view.tsx`,
+`components/closet/character-controls.tsx` (one optional prop), `lib/babylon/core/accessories.ts` (the hold),
+`lib/babylon/modes/VeniceHubMode.ts` (one call).
+
+**To look at, each switch alone:** `/closet` on a phone with `chars.builderTabs` 1: every tab's chip reachable, the tool row
+not crowding the first control, Reset then Undo on each tab. Venice with a 104 % Closet height and a 6 ft 8 playing height,
+`chars.heightOneSource` 0 then 1. A 1v1 against kite or wisp in a headband with `chars.rigSafeFit` 0 then 1, watching the
+first second after the spawn.
+
+## quality pass 21 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 14, third pass: "Live tournaments and spectator arenas". Live tournaments between people and spectator arenas
+are a design only (`docs/DESIGN-TOURNAMENTS-SPECTATORS.md`): they wait on pass 19 (a server) and pass 22 (moderation policy).
+What was built is a pure tournament model and a SOLO tournament against city roster characters. Group
+**"Tournaments · quality pass 21"**. Both switches ship 0; nothing was seen or played.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `tourney.solo` | 0 | The Tournaments card on `/train` (under the Reputation card), the draw, and the end card counting an accepted run as the player's next bracket game. 0 = no card, nothing counted, the device store never read. |
+| `tourney.reputation` | 0 | A tournament won counts once at its venue through Reputation's existing World Event entry (its daily caps apply). Needs `tourney.solo`; counts nothing unless `rep.reputation` is on. 0 = a title is words only. |
+
+- A big game from the hype calendar is offered only on its day and only with `rep.reputation` and `rep.hype` on; otherwise the
+  card offers venue brackets (four names, knockout). So the table and ladder formats are only reachable with hype on.
+- No number here is a slider: sizes, tie-breaks, the simulated odds (`SIM_PER_SEED` 0.07, limits 0.25 to 0.75), the 7 days an
+  entered tournament stays open, the 4 offers shown and the storage caps are constants in `lib/tournaments/`. Each is an
+  `assumption:`.
+- The name in the draw does not change who the mode puts on the court: a stand-in, said on the card.
+- A panel override does not reach this feature: overrides apply only on a `/play/<mode>?playtest=1` run
+  (`lib/feel-panel/sessionGate.ts`), which is unpaid and has no session id, and the card is on `/train`. So the card is not
+  drawn and no run counts from a slider. To see or play it the constants `TOURNEY_SOLO` (and `TOURNEY_REPUTATION`) have to be 1
+  in a build, as with `rep.reputation` and `rep.card`. The rows are in the panel as the record of the switch.
+
+**Existing code touched, all additive:** `components/games/game-shell.tsx` (two imports, one element in the end card's side
+cards, beside the Reputation feed); `app/train/page.tsx` (one import, one element); `lib/reputation/isolation.test.ts` (one
+allow-list entry, `lib/tournaments/cast.ts`, with its reason).
+
+**To look at, with `tourney.solo` on:** `/train` for the card (four offers, Enter, the draw on a phone and wide), one bracket
+game played through to the end card note and back to the draw, a loss, Leave, and a finished bracket. With `rep.reputation` and
+`rep.hype` on, a Saturday that is a big game day for the event card, the table and the ladder.
+
+## quality pass 24 (2026-12-23, docs/PASS-LEDGER.md)
+
+**Audit Phase 15, second pass: Chapter 3's scaffold and side stories.** Group **"Adventure · story (pass 24)"**, two switches,
+both **0**. **Nothing here was seen or played**: the pass was built headless. 0 = the story exactly as before. The audit, the beat
+tables, every slot the owner must write, the art asks and what is left are in `docs/CHAPTER-3-AND-SIDE-STORIES.md`.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `story.ch3` | 0 | Chapter 3's **draft scaffold** joins the story after Chapter 2. It needs `story.ch2` on; alone it changes nothing. |
+| `advStory.sideStories` | 0 | Side stories are offered in free roam. The rival's also needs `story.ch2` on and Chapter 2 finished. |
+
+**Neither holds approved words.** There is no approved outline for Chapter 3. Its file is a draft outline of ten beats in which
+every spoken line is an open slot (a player sees "…"), played in the hub and Stormside as stand-ins. The two side stories are drafts
+with `[DRAFT]` lines and open real-life slots. The owner writes the story's names and real-life moments (owner, 2026-12-22).
+
+**What `story.ch3` adds at 1** (with `story.ch2` at 1): the index lists `[PLACEHOLDER] Chapter 3 — Break Out` third, so it starts
+once Chapter 2's done flag is set; one new encounter of existing storm foes is laid over World 2's park court. Chapter 2 and its
+switch are not changed.
+
+**What `advStory.sideStories` adds at 1:** in free roam, a side story that is unlocked waits on the hub's south landing. Standing
+there for 1.5 s, after having been somewhere else, starts it. It plays through the story's own dialogue box and HUD line, saves its
+place in three story flags, and pays Adventure XP and a story fusion at the end.
+
+Flags:
+- No tuned number and no existing test assertion changed.
+- `assumption:` numbers, none felt: `SIDE_START_HOLD_SEC` 1.5 (`story/sideDirector.ts`); `SIDE_XP_MAX` 200 and 3 to 5 beats
+  (`story/sideStories.ts`); in the two draft files a start radius of 3 m, 40 and 60 XP, a bond of 10 to unlock the rival's story;
+  the places of the seven draft foes (offsets from `w1.start` and `w2.court`); `FLY_OVER_M` 13 (the test script's climb, not a
+  game number).
+- `assumption:` there is no way to grant bond directly, so a side story's bond reward is a story fusion (the partner system's own
+  rule: +3 bond). No bond function was added.
+- `assumption:` `[LINE SLOT: …]` is shown as "…", like a real-life slot (`story/shown.ts`). Only Chapter 3's scaffold carries it.
+- Tests: `lib/babylon/adventure/story/sideStories.test.ts` (26), `lib/babylon/adventure/story/ch3.test.ts` (19).
+
+## quality pass 25 (2026-12-23, docs/PASS-LEDGER.md)
+
+**The Coast and islands as story ground** (audit Phase 15, third pass). The map, what needs art, the budgets and the owner's
+calls are in `docs/COAST-AND-ISLANDS.md`. Two switches, group "Coast · quality pass 25", both ship **0**. With both at 0 the
+Coast is exactly as before: no anchors handed out, nothing mounted, no mesh built, no storage read (held by tests).
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `coast.ground` | 0 | `groundAnchors()` (lib/adventure/coast/coastGround.ts) hands the Coast's story anchors, event spots and roaming-zone candidates to whoever asks. Draws nothing. Nothing asks yet, so alone it changes no screen. |
+| `coast.events` | 0 | Three small things to do turn up on the Coast: tidy the beach, light the sandbar, show the lookout. One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only (`fel.coast.events.v1`). |
+
+- No `coast.dress` knob: the islands exist as geometry, and the city scenery kit does not fit the Coast without loading the
+  city into its page (the doc says why).
+- `assumption:` not on the panel, in `coastEvents.ts`: 2 finished a day, a 0.6 s stop under 1 m/s starts one, 90 m away ends it
+  quietly, the prompt shows within 40 m and the marker within 130 m, a jump counts after 0.15 s off the ground, the stay steps
+  are 2 s and 3 s, every step ring is 2.5 m (4 m at the lookout). In `coastEventsView.ts`: the ring is 2.4 m across, 0.35 m
+  over the ground, gold for helping and blue for showing. In `coastGround.ts`: every spot, radius, facing and walk line, the
+  day-part bands (the city's), 1 m off every door ring, 40 m between a roaming candidate and any door.
+- **Existing code touched, all additive:** `lib/babylon/modes/CoastZoneMode.ts` (an import and three lines: mount, frame,
+  close) and `app/play/coast/stage.tsx` (an import and the chip). No coast layout, town, quest or tuning number changed.
+- **To look at, `coast.events` on, `/play/coast?daypart=evening`** (the override picks which activities are on offer): where the
+  chip sits on a phone, whether the ring can be found on sand and over the shallows, and whether the lantern wade is too long.
+  Nothing is drawn at the steps themselves (no litter, bin, lantern or visitor): the prompt carries them.
+
+## quality pass 26 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 15, last pass: "the other worlds and planets". The full write-up is `docs/WORLDS-AND-PLANETS.md`. Nothing here
+was seen or played: the pass was built headless.
+
+| Knob | Ships | Source | What it does |
+|---|---|---|---|
+| `worlds.proving` | **0** | `lib/babylon/adventure/worlds/switches.ts` `WORLDS_PROVING` | 1 = the proving world joins the Open Run story map 150 m east of the hub, and a gate to it (`gate.pw`) stands on the hub's plaza. 0 = the map and the hub exactly as before: the registry lists nothing and `storyWorlds()` gets back the very array it built. |
+
+- **It is a stand-in.** The proving world is plain boxes drawn by the story view that already draws the hub. It has no model,
+  texture, sound, foe, name or story. Its name in the data is `[PLACEHOLDER] Proving world (stand-in)`. It exists to prove a
+  world can be added as data; it is not one of the planned worlds, and it should not be shown to players as a place.
+- **Read when Open Run loads.** Change it, then reload the page.
+- **Not a tuning knob.** There is nothing to tune. The lint's margins (`WORLD_LINT` in the same file) are code constants, not
+  knobs: each is an `assumption:` listed in `docs/WORLDS-AND-PLANETS.md` §7.
+- **Phone budget.** Counted from code, not measured: 4 meshes, 4 draws, 2,412 triangles for the undressed view, inside the
+  `adventure-story` row with 1 draw to spare on paper. The world dressing that ships on (`story.worldDressed`) adds 2 trim
+  meshes and 17 nature-kit props over 5 kit models, which is more than the row has on paper. A phone measurement is owed before
+  this switch is turned on for anyone on a phone.
+- **To look at, `worlds.proving` on, `/play/adventure` with a finished Chapter 1:** whether the new gate on the hub's plaza
+  (south-west, x −22, z −20) is in the way of anything; what being put back at the rim looks like when you jump into it (the
+  keeper, `lib/babylon/adventure/worlds/keeper.ts`); and whether the dressing's trees and grass make the stand-in look like more
+  than it is.
+
+## quality pass 27 (2026-12-23, docs/PASS-LEDGER.md)
+
+Audit Phase 16, first pass: "a proven WebGPU route". Group **"Platform · quality pass 27"**, 5 knobs (3 switches, 2 waits).
+Constants in `lib/babylon/core/webgpuRoute/switches.ts`; the code is `lib/babylon/core/webgpuRoute/**`, called from
+`createEngine.ts` and `lookStack.ts`.
+
+**Every switch ships 0, and nothing here has been proven.** The pass was built with no browser and no GPU. The tests prove
+what the route decides and what it leaves behind when WebGPU does not hold; they never ran a frame on WebGPU. With
+`gpu.webgpuRoute` 0 and no `?engine=route` in the address, `createEngine` builds its WebGL engine exactly as before: no
+adapter request, no owner check, nothing stored, nothing counted (`webgpuRoute/createEngine.route.test.ts`).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `gpu.webgpuRoute` | 0 | A mode on the allow list, on a device the probe accepts, starts on WebGPU; anything else, any failure and any slow start is WebGL. Read when a game loads: change it, then reload. |
+| `gpu.webgpuPhones` | 0 | The route may run on a phone or tablet. 0 = desktop only. |
+| `gpu.webgpuBadge` | 0 | A small corner label names the live engine and, when the route stepped aside, why. This device only. |
+| `gpu.probeTimeoutMs` | 1500 (250 to 10000) | The longest wait for the browser to hand over a WebGPU adapter. A guess. |
+| `gpu.initTimeoutMs` | 6000 (1000 to 30000) | The longest wait for the WebGPU engine to start. A guess. |
+
+**How to turn it on for a look.** The knob is read once, as the game loads, and only applies on a run where feel overrides
+apply. If the panel has not answered yet when the game loads, the knob reads 0 that time. The sure way is the address:
+add `?engine=route` (honoured on a dev build, and for the owner on the live site; anyone else who types it gets WebGL).
+`?engine=route` also shows the label, lets a phone through the phone rule, and clears the "bad start" note below.
+
+**The order of the checks** (cheapest first; the GPU is not touched until the free ones pass): who asked, the allow list,
+the tab's "bad start" note, then the probe (WebGPU present, an adapter inside the timeout, not a software adapter, not on
+the deny list, three limits, the phone rule), then the engine with its own timeout.
+
+- **Allow list** (`webgpuRoute/modeAllow.ts`, data): `threepoint` only, marked `unproven`. A proposal, not a finding.
+- **Deny list** (`webgpuRoute/gpuProbe.ts`, data): SwiftShader (measured: `docs/PHONE-PERF-CHECK.md`), and two more software
+  renderers by name (guesses of the same kind).
+- **A bad start is remembered for the tab.** Before WebGPU starts, the tab's session storage gets a one-word note; 120 good
+  frames clear it. A crash, a hang, a failed start or a lost device leaves it, and the next load in that tab is WebGL.
+- **Counted locally, sent nowhere:** how often the route was asked, started WebGPU, fell back (by reason), threw an engine
+  away, lost a device, and which GLSL-only effects it kept off. In memory on the page; the proof recorder reads it.
+
+**What changed for WebGPU only** (WebGL builds what it always built; each is one language check):
+- the heat haze over fire and lava is not mounted (`scene/HeatHaze.ts`), and the baked ground light is not wanted
+  (`scene/artBake.ts`): both are written in GLSL only. Each logs why.
+- the grass, the horizon haze (`scene/envScale.ts`) and World 1's sway (`adventure/world/art/stonerise.ts`) hand a WebGPU
+  material no shader code. Before, they said they supported WebGPU and handed it GLSL.
+
+**Proof:** `docs/QA-GATE-RUNBOOK.md`, "WebGPU proof": one command for the numbers and the pictures, one for the picture
+diff, a by-hand table for the fallbacks. Every bar there is a guess until a real capture exists.
+
+## Landing the quality waves (lane/land-waves, 2026-12-28): one new switch, and corrections to the sections above
+
+The waves' passes were written against an older release. This is what is different in the tree they landed in.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `advStory.keepFused` | 1 | Chapter 2, "up to the gate": if the fusion runs out before the party reaches the gate, it fuses again after 3 seconds. 0 = as before: fused once, for 30 to 60 seconds, and a player who lingers is left 8 m below the gate until they reload. No new words. |
+
+- **Pass 17's section speaks of pass 1** (`advFight.*` knobs, `advFight.koLightBurst`, pass 1's bars and guard-break light). Those
+  pieces are not in this tree. The light burst and dissolve it means are the ones already here (`combat.koBurst` and the KO
+  dissolve): `advWin.result` 1 turns them on for a cleared foe even with `combat.koBurst` 0. The HUD lines are drawn by
+  `components/adventure/FightHud.tsx`, under the bars that ship.
+- **`docs/PASS-LEDGER.md`**, which many of the passes' comments name, was never committed. The passes' own sections here are the record.
+- **`chars.builderTabs`** is drawn by the Closet now: the row with Undo, Redo and Reset this tab, over the classic tabs. It is not
+  drawn over the ten-tab builder's panels (`ui.closetBuilderTabs`), which have their own row. The Face tab's reset also clears skin marks.
+- **`advStory.chapter2Polish`** adds five lines the owner has not read. Chapter 2 starts by itself after Chapter 1 without it.
+- **What ships off is not downloaded, where it was heavy:** the city's dressing kit and its districts, the skill screen, the
+  Reputation, tournament and crew cards are fetched only when their switch is on (`components/ui/when-on.tsx`,
+  `lib/adventure/city/cityDressLater.ts`). The kit is mounted when its file arrives, a moment after the city.
+## motion-clips: two recorded clips that broke (lane/motion-clips, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.flinchOnFeetOn` | **1 (changes today's game)** | A small hit (`karate_hit_react` on every body that wears the captures) rocks the head and the chest back, the knees give, both feet stay where they stand, and he stands again. 0 = the capture as recorded. Read when a body spawns. |
+| `anim.dribbleElbowOpen` | **42° (changes today's game)** | The least the elbow of the ball hand opens to in the standing dribble (`bball_mc_dribble_idle`). 0 = as recorded. Read when a body spawns. |
+
+**The flinch.** The capture was the first 0.3 s of a knockback: it ended with the hips half way down and both feet 1.2 m up. The idle after it keys no
+leg, so the player stood up with his legs still in the air (hips 0.95 m, feet 1.25 to 1.30 m) for a whole stun, until he walked. Now, over the second
+after a hit from a stand or a step, no foot is over 0.12 m and he ends at 0.06 m. Same name, same 0.3 s, so no stun, window or hit changed. The blow
+that knocks a body off its feet (`karate_mc_knockdown`) is another clip and is as it was.
+
+**The dribble.** The recorded ball hand came up to his own shoulder: the elbow bent 162° at the top (0 = straight) and over 150° for a quarter of the loop.
+Now 132° at the top; the hand tops out 4 cm lower and 10 cm further out; from 115° of bend down, and in the other arm, nothing moved. Three seconds of the
+protect crouch on this clip: the hand turned 58° off the forearm at worst, now 30°. The ball's path, its pace and every window are as they were.
+
+**The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
+
+Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
+
+## motion-clips-2: a wrist that stayed turned (lane/motion-clips-2, 2026-12-28)
+
+| Knob | Ships | 0 |
+| --- | --- | --- |
+| `anim.wristOnceOn` | 1 | the flex is added again each time a crouch begins or ends |
+
+A plain fix, seen in a live 1v1 (seed 7): when he lost the ball his left hand went round in seven frames and stood 109° off for the rest of the
+game, through the run, the stance and the block. The whole 109° was a turn about one axis, the wrist layer's own flex: the crouch noted the hand
+with a flex in it, that was put back for the next frame, and the wrist layer took it for a clip's value and flexed it again. Now it knows its own
+flex in the value put back (`WristLayer.once`). A body that never crouches draws as before. The Physics Arena is frozen and draws as before.
+## The real PRQ (lane `prq-real`, 2026-12-27)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.realOn` | 0 | 0 = the PRQ exactly as today. 1 = six ratings from real body results (`lib/prq-real/`, `docs/PRQ-REAL-PLAN.md`). No screen reads it yet, so 1 changes nothing today |
+
+Update, step 3 and step 6 (same lane, same day): `prq.realOn` 1 now changes games. The old PRQ starts from random numbers, and at 1 no game reads it:
+everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). Still 0.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
+| `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+
+Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
+or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
+### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
+| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+
+1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
+
+| court | before | with `perf.courtPhoneSet` 1 |
+|---|---|---|
+| Venice Beach | 99 / 93 | the same |
+| Blossom Park | 179 / 126 | 96 / 91 |
+| Canopy Court | 182 / 142 | 100 / 100 |
+| Orbit | 66 / 66 | the same |
+| Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+| Rec Gym | 69 / 69 | the same: its set is already three draws |
+| Lot Court | 69 / 69 | the same |
+| Night Run | 70 / 70 | the same |
+
+The last three came with #944 and were counted on `lane/join-12` (2026-12-28). In 3-Point (row 264) they draw 182 / 131, 185 / 133 and 182 / 134.
+
+3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
+the row, all its trees and lights in view; a new court fails there until it has been counted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> cloth --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3995
+PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom PICS=3 npx tsx scripts/probes/phone-cloth/cloth.mts     # the set on and off, one frame
+... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
+... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
+```
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
+
+The switch ships off. The three timings are first values nobody has felt.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `train.groupSessions` | 0 | 1: group sessions may be offered once their pages exist. Nothing a player can reach reads it yet; the screens are on the dev harness only. `lib/group-sessions/switches.ts`. |
+| `train.groupStrengthWorkSec` | **40** | Seconds of work at a strength and conditioning station. First value. |
+| `train.groupSkillWorkSec` | **30** | Seconds of work at a skill, movement or plyometric station. First value. |
+| `train.groupRotateSec` | **20** | Seconds to move to the next station and set the phone, both blocks. First value. |
+
+### Three more courts: the rec gym, the car-park court, the night court (owner decision cards 2026-12-26/27)
+
+Group "Courts · three more". The courts are `lib/babylon/nexus/courtSets.ts`; the plan and the measurements are in
+`docs/SPEC-COURT-LOCATIONS.md`, "Three more courts". Their light (`COURT_HOURS`), sound bed (`COURT_BEDS`), music
+(`COURT_STYLES`) and PA (`PA_PRESETS`) rows are new numbers of 2026-12-27 that the owner has not seen or heard; they are tuned by
+the same two court knobs as every other court (`court.ownLight`, `court.ownSound`).
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.recGym` | **1** | 1: the Rec Gym is on the court picker. 0: it is not offered, and a remembered pick of it plays Venice. Read when a page loads. |
+| `court.lotCourt` | **1** | 1: the Lot Court (a car park in daylight, the hoop on a rig off the back of an original parked vehicle) is on the picker. 0: not offered. |
+| `court.nightRun` | **1** | 1: the Night Run (a dark hall, green and purple light tubes, a floodlit court, a crowd at the lines) is on the picker. 0: not offered. |
+| `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
+| `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
+| `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |

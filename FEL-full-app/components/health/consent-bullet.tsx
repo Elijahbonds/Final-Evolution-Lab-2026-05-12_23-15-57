@@ -9,7 +9,7 @@ export function ConsentBulletText({ text }: { text: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <Link href="/account" className="font-semibold text-[#00E5FF] underline underline-offset-2">
+      <Link href="/account" className="font-semibold text-fel-cyan underline underline-offset-2">
         {ACCOUNT_SETTINGS_PHRASE}
       </Link>
       {text.slice(at + ACCOUNT_SETTINGS_PHRASE.length)}

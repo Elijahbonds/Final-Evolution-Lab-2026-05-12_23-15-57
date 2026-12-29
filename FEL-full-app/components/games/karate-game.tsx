@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { createShake, triggerShake, updateShake, applyShake, resetShake, addPopup, createPopups, updatePopups, drawPopups, createFlash as createJFlash, triggerFlash as triggerJFlash, drawFlash as drawJFlash, flashFor } from '@/lib/canvas-juice';
 import { SessionRecorder } from '@/lib/game-systems';
@@ -338,7 +339,7 @@ export default function KarateGame({ grade, prq, onEnd, gamepad }: GameProps) {
       // PRQ ticker top-right
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       // LANG-PASS L11: the rival's tuning readout is a developer's, so it draws in development builds only
       if (process.env.NODE_ENV !== 'production') {
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
@@ -405,14 +406,14 @@ export default function KarateGame({ grade, prq, onEnd, gamepad }: GameProps) {
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">THE HUNDRED</h2>
-            <p className="mt-2 max-w-md text-center text-sm text-white/60">
+            <p className="mt-2 max-w-md text-center text-sm text-fel-white-60">
               Survive escalating waves. Chain strikes inside the 0.5s window to build your multiplier.
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>□ J — Jab (1pt)</span><span>△ K — Kick (2pt)</span>
               <span>✕ L — Block (hold)</span><span>○ ; — Special (3pt)</span>
               <span>A / D — Move</span><span>Block → 0.15s counter</span>
@@ -427,8 +428,8 @@ export default function KarateGame({ grade, prq, onEnd, gamepad }: GameProps) {
       {started && (
         <div className="mx-auto mt-3 flex max-w-[960px] items-center justify-between gap-2 !hidden">
           <div className="flex gap-2">
-            <button onTouchStart={() => act('left', true)} onTouchEnd={() => act('left', false)} onMouseDown={() => act('left', true)} onMouseUp={() => act('left', false)} className="h-14 w-14 rounded-full border border-white/20 bg-[#16161A] text-xl text-white">◀</button>
-            <button onTouchStart={() => act('right', true)} onTouchEnd={() => act('right', false)} onMouseDown={() => act('right', true)} onMouseUp={() => act('right', false)} className="h-14 w-14 rounded-full border border-white/20 bg-[#16161A] text-xl text-white">▶</button>
+            <button onTouchStart={() => act('left', true)} onTouchEnd={() => act('left', false)} onMouseDown={() => act('left', true)} onMouseUp={() => act('left', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-[#16161A] text-xl text-white">◀</button>
+            <button onTouchStart={() => act('right', true)} onTouchEnd={() => act('right', false)} onMouseDown={() => act('right', true)} onMouseUp={() => act('right', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-[#16161A] text-xl text-white">▶</button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button onTouchStart={() => act('kick', true)} className="h-12 w-12 rounded-full border border-[#00FF9D]/50 bg-[#16161A] text-sm font-bold text-[#00FF9D]">△</button>

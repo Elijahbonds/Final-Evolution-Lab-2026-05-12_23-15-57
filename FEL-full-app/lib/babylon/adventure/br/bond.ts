@@ -69,6 +69,11 @@ export interface BondSystem extends AdventureSystem {
   summoned(): number;
   /** Why the last summon press did nothing (null when it summoned). */
   lastSummonRefusal(id: ActorId): 'cooldown' | 'cap' | 'state' | null;
+  /**
+   * lane/br-online: make the bond's own books match a fighter another page stepped (its summoned partner, its fusion), so this page
+   * can predict a mount, or carry the match on. No press, no cost, no event.
+   */
+  adopt(f: BondFighter, a: AdventureActor | null): void;
   /** Start every fighter's drop: fused, flying (a spawn's first value for the flight wish is the match's). */
   beginDrop(f: BondFighter, a: AdventureActor): void;
 }
@@ -83,6 +88,13 @@ export function stageAfterShards(def: PartnerDef, baseStage: number, shards: num
 
 /** [TUNE] A shard's bond for a built character partner (one fusion tier's worth). */
 export const SHARD_BOND = 25;
+
+/** One shard used: the creature grows a stage (for the match), a character's bond deepens. */
+export function spendShard(f: Pick<BondFighter, 'partner' | 'shardsUsed'>): void {
+  f.shardsUsed++;
+  if (f.partner.kind === 'creature' && f.partner.creature) f.partner.creature.stage = stageAfterShards(f.partner, f.partner.creature.stage, 1);
+  else f.partner.bond = Math.min(100, f.partner.bond + SHARD_BOND);
+}
 
 export function createBondSystem(host: BondHost): BondSystem {
   const phantoms = new Map<ActorId, AdventureActor>();
@@ -174,6 +186,16 @@ export function createBondSystem(host: BondHost): BondSystem {
     summoned: () => summonOwner.size,
     lastSummonRefusal: (id) => refusals.get(id) ?? null,
 
+    adopt(f, a) {
+      for (const [id, o] of summonOwner) if (o === f && id !== f.summonId) summonOwner.delete(id);
+      if (f.summonId) summonOwner.set(f.summonId, f);
+      if (!a) return;
+      const p = phantom(f, a);
+      if (!a.fusion.active) syncIdleTier(a, p, f.partner.bond, f.partner.element);
+      a.fusion.element = f.partner.element; a.fusion.grantsFlight = a.fusion.active; a.fusion.partnerId = a.fusion.active ? p.id : null;
+      p.fusion.active = a.fusion.active; p.fusion.partnerId = a.id; p.fusion.remainingSec = a.fusion.remainingSec;
+    },
+
     beginDrop(f, a) {
       const p = phantom(f, a);
       syncIdleTier(a, p, f.partner.bond, f.partner.element);
@@ -198,12 +220,7 @@ export function createBondSystem(host: BondHost): BondSystem {
           continue;
         }
         // shards: the creature grows a stage (for the match), a character's bond deepens
-        while (f.shardsUsed < f.kit.shards) {
-          f.shardsUsed++;
-          if (f.partner.kind === 'creature' && f.partner.creature) {
-            f.partner.creature.stage = stageAfterShards(f.partner, f.partner.creature.stage, 1);
-          } else f.partner.bond = Math.min(100, f.partner.bond + SHARD_BOND);
-        }
+        while (f.shardsUsed < f.kit.shards) spendShard(f);
         if (!a.fusion.active) syncIdleTier(a, p, f.partner.bond, f.partner.element);
 
         // the drop: fused and free until the feet touch the ground

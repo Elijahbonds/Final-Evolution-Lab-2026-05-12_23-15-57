@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FreeCamera, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
-import { attachContactShadow, contactPoolAlphas, contactPoolBodies, contactPoolMatrix, followFloor, type FloorState } from './contactShadow';
+import { anchorContactShadow, attachContactShadow, contactPoolAlphas, contactPoolBodies, contactPoolMatrix, followFloor, type FloorState } from './contactShadow';
 
 describe('the contact disc never floats over the feet (GATE-CRASHER-MAJOR)', () => {
   it('follows a body down a slope at once', () => {
@@ -22,6 +22,12 @@ describe('the contact disc never floats over the feet (GATE-CRASHER-MAJOR)', () 
     expect(st.floorY).toBe(0);
     followFloor(st, 1.2, 1.8);                 // still up there 1.7 s later: a platform
     expect(st.floorY).toBe(1.2);
+  });
+  it('a long hang on the rim is not a new floor: the disc stays down and follows nobody', () => {
+    const st: FloorState = { floorY: 0, awaySince: -1 };
+    for (let f = 1; f <= 240; f++) followFloor(st, 1.1, f / 60, true);
+    expect(st.floorY).toBe(0);
+    for (let y = 1.1, f = 241; y > 0; y -= 0.05, f++) { followFloor(st, y, f / 60); expect(st.floorY).toBeLessThan(0.05); }   // …nor on the way down
   });
   it('rides a small step without a pop', () => {
     const st: FloorState = { floorY: 0, awaySince: -1 };
@@ -183,5 +189,36 @@ describe('the contact disc over the court (look.discOverCourt)', () => {
     const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
     setFeelUser(true); setFeelSession(null); setFeelOverride('look.discOverCourt', 0);
     try { for (const tier of ['mobile', 'desktop']) expect(disc(tier).zOffset, tier).toBe(0); } finally { resetFeelForTests(); }
+  });
+});
+
+// VISUAL-PASS-2 (2026-12-26): the library stage's hurdle hops move the hips 1.9 m while the root stays; the disc stayed behind.
+describe('a disc can be anchored away from its root (a loop that travels)', () => {
+  const mk = (tier: string) => {
+    const scene = new Scene(new NullEngine());
+    (scene.metadata ??= {}).felTier = tier;
+    new FreeCamera('c', new Vector3(0, 2, -8), scene);
+    const root = new TransformNode('__root___c0', scene); root.position.set(1, 0, 1);
+    const disc = attachContactShadow(scene, root);
+    return { scene, root, disc };
+  };
+  it('CONTROL: with no anchor the disc lies under the root, on both paths', () => {
+    const d = mk('desktop'); d.scene.render();
+    expect([d.disc.position.x, d.disc.position.z]).toEqual([1, 1]);
+    const m = mk('mobile'); m.scene.render();
+    const mat = contactPoolMatrix(m.scene, 0);
+    expect([mat[12], mat[14]]).toEqual([1, 1]);
+  });
+  it('anchored: the disc lies under the anchor at the root\'s floor height, and goes back when the anchor is dropped', () => {
+    for (const tier of ['desktop', 'mobile']) {
+      const { scene, root, disc } = mk(tier);
+      const where = () => { scene.render(); if (tier === 'desktop') return [disc.position.x, disc.position.y, disc.position.z]; const mat = contactPoolMatrix(scene, 0); return [mat[12], mat[13], mat[14]]; };
+      anchorContactShadow(root, () => ({ x: 2.9, z: -0.5 }));
+      const a = where();
+      expect(a[0], tier).toBeCloseTo(2.9, 5); expect(a[2], tier).toBeCloseTo(-0.5, 5); expect(a[1], tier).toBeCloseTo(0.02, 5);
+      anchorContactShadow(root, null);
+      const b = where();
+      expect(b[0], tier).toBeCloseTo(1, 5); expect(b[2], tier).toBeCloseTo(1, 5);
+    }
   });
 });

@@ -9,7 +9,7 @@ export function GameLoading({ className = 'h-[60vh]', label = GAME_LOADING }: { 
   return (
     <div role="status" className={`flex ${className} flex-col items-center justify-center gap-3`}>
       <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" />
-      <p className="text-[16px] text-white/60">{label}</p>
+      <p className="text-[16px] text-fel-white-60">{label}</p>
     </div>
   );
 }

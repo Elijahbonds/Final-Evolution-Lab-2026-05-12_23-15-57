@@ -3,6 +3,9 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { isSignatureId } from '@/lib/signature/content';
 import { completeSession, defaultDeps, programPage, signatureViewer, startProgram, stopProgram } from '@/lib/signature/server';
+import { prisma } from '@/lib/db';
+import { recordTrainingDay } from '@/lib/training-day/server';
+import { recordDeps } from '@/lib/training-day/deps';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +13,19 @@ async function viewerOf() {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id?: string; role?: string } | undefined;
   if (!user?.id) return null;
-  const deps = defaultDeps();
+  const base = defaultDeps();
+  // lane/rewards-b (rewards plan R6, R7, R12): a paid program session is a training day too — its tick moves the hoops points, the
+  // "Train today" goal and the Training Kit. No XP of its own (the program pays its SESSION_XP; lib/training-day/server.ts
+  // programToday). Best-effort: it never changes the session's answer. Here, in the route, so lib/signature/server.ts (which a
+  // client component imports a type from) does not pull the training-day graph into the client scan.
+  const deps = {
+    ...base,
+    reward: async (userId: string, now: Date) => {
+      const r = await base.reward(userId, now);
+      await recordTrainingDay(prisma, userId, 'program', now, recordDeps(prisma)).catch((e) => console.warn('[signature] training day not recorded', e));
+      return r;
+    },
+  };
   return { deps, viewer: await signatureViewer(user.id, user.role, deps) };
 }
 

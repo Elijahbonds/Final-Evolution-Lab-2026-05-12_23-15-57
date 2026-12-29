@@ -59,24 +59,24 @@ export default async function BookPage({
 
   return (
     <PressFrame signedIn={signedIn}>
-      <p className="mt-6 text-xs text-white/50">
+      <p className="mt-6 text-xs text-fel-white-50">
         <Link href="/press" className="hover:text-white">Press</Link>
         <span> / {book.title}</span>
       </p>
       {searchParams.checkout === 'cancel' ? (
-        <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70">
+        <p className="mt-4 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-fel-white-70">
           Checkout cancelled. Nothing was charged.
         </p>
       ) : null}
       <div className="mt-4 grid gap-6 md:grid-cols-[220px_1fr]">
         <BookCover title={book.title} tall />
         <div>
-          {book.eyebrow ? <p className="text-[12px] uppercase tracking-[0.16em] text-white/50">{book.eyebrow}</p> : null}
-          {book.track ? <p className="text-[12px] uppercase tracking-[0.16em] text-white/50">{book.track}</p> : null}
+          {book.eyebrow ? <p className="text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{book.eyebrow}</p> : null}
+          {book.track ? <p className="text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{book.track}</p> : null}
           <h2 className="fel-heading text-[30px] text-white">{book.title}</h2>
-          <p className="mt-2 text-sm text-white/60">{publicBookDescription(book)}</p>
+          <p className="mt-2 text-sm text-fel-white-60">{publicBookDescription(book)}</p>
           {chapterNotice ? (
-            <p className="mt-2 text-[12px] text-white/50">{chapterNotice}</p>
+            <p className="mt-2 text-[12px] text-fel-white-50">{chapterNotice}</p>
           ) : null}
         </div>
       </div>

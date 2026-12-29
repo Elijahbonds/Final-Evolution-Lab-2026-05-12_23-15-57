@@ -22,6 +22,7 @@
 //     cards, each opening /card/<slug>; the portals' approved games), and on a court door's card who is here, the poster, the trophies.
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
+import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0)
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, DoorClosed, Map as MapIcon, Play, Sailboat, Users } from 'lucide-react';
@@ -55,6 +56,9 @@ import { SERVICE_FLAGS_OFF, serviceOpens, type ServiceFlags } from '@/lib/advent
 // house promo (FEL's own, label 'FEL'; no tracking) and a closed room says it opens soon
 import { houseCardById } from '@/lib/adventure/city/cityServiceLinks';
 import { cityPromoOpen } from '@/lib/adventure/city/cityHouse';
+// owner 2026-12-26 ("Show 'Opens soon'"): a door to a room that is not open (lib/nav/rooms.ts) says so and goes nowhere
+import { cityOpensSplit, cityPageOpen } from '@/lib/adventure/city/cityClosedRooms';
+import { SoonLines } from './soonLines';
 // lane/city-c4a: the arts and the party (city.arts) and their rooms (city.artsRooms)
 import { artsDoorById, artsRoomOf } from '@/lib/adventure/city/cityArts';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
@@ -80,6 +84,8 @@ import { DailyCardLines, EnterRoomButton } from './houseCard';   // lane/city-fi
 import { cityHouseRoomsOn, houseRoomOf } from '@/lib/adventure/city/cityHouseRooms';   // lane/city-finish
 // lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
 import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
+import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGreetLines, ships 0: draws nothing)
+import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 
 const MODE_KEY = 'city';
@@ -183,10 +189,16 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
-  const svcOpens: Array<{ key: string; label: string; href: string; at?: string }> = svc ? [...(promo ? [{ key: `promo:${promo.path}`, label: promo.cta, href: promo.at ? '' : `${cityDoorHref(svc, promo.path)}${promo.hash}`, at: promo.at }] : []),
-    ...serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) }))] : [];
+  // owner 2026-12-26: a button whose page is in a closed room is not offered; its words are drawn as an "Opens soon" line (svcSoon).
+  // A promo for a closed room (the channel's /live) is the same: its headline stays, its button is a line.
+  const promoOpen = !!promo && (!!promo.at || cityPageOpen(promo.path));
+  const svcSplit = cityOpensSplit(svc ? serviceOpens(svc, flags) : []);
+  const svcOpens: Array<{ key: string; label: string; href: string; at?: string }> = svc ? [...(promo && promoOpen ? [{ key: `promo:${promo.path}`, label: promo.cta, href: promo.at ? '' : `${cityDoorHref(svc, promo.path)}${promo.hash}`, at: promo.at }] : []),
+    ...svcSplit.open.map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) }))] : [];
+  const svcSoon: Array<{ label: string }> = svc ? [...(promo && !promoOpen ? [{ label: promo.cta }] : []), ...svcSplit.soon].filter((o, i, all) => all.findIndex((x) => x.label === o.label) === i) : [];
   // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
-  const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? door.opens.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
+  const doorSplit = cityOpensSplit(door && (door.needs !== 'arena' || c2.arena) ? door.opens : []);
+  const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? doorSplit.open.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
   // the party seat (city.partySeat): the party's host on a court with an online seat; your party only, never strangers
   const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
   const crowd = party.members.filter((m) => m.connected).length;
@@ -197,7 +209,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
   const markBack = (id: string) => { try { window.history.replaceState(window.history.state, '', cityHrefFor(id)); } catch { /* history is a convenience */ } };
   const play = (href: string | undefined = choices[0]?.href ?? doorOpens[0]?.href) => {
-    if (!spot || !href) return;
+    if (!spot || !href || !cityPageOpen(href)) return;
     writeCityReturn(spot.id, href, Date.now());
     markBack(spot.id);
     router.push(cityNavigationHref(href, signedIn));
@@ -209,7 +221,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
   // lane/city-c3: a service page opens directly — the page's own gate (sign-in, age, coaches only) decides, never the city
   const openService = (href: string | undefined = svcOpens[0]?.href) => {
-    if (!spot || !href) return;
+    if (!spot || !href || !cityPageOpen(href)) return;
     writeCityReturn(spot.id, href, Date.now());
     markBack(spot.id);
     router.push(href);
@@ -217,7 +229,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // lane/city-c4a: an arts button — a game as a door's game (sign-in for a guest, its end screen comes back), a page as a service's
   // (opened directly, its own gate decides); the way back is the place's door, inside a room too
   const openArts = (o: { href: string; game: boolean } | undefined = art ? artsButtons(art, flags)[0] : undefined) => {
-    if (!art || !o) return;
+    if (!art || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(art, o.href);
     // lane/city-c7 (city.restore): a place with no game (the Corner Store, the Fence) is relit by opening its page from its door;
     // a game relights its place when its end screen brings you back (cityReturn.consumeCityReturnHref)
@@ -229,7 +241,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnter = !!art && !inRoom && ((roomsOn && !!artsRoomOf(art.id)) || !!stormRoomOf(art.id));   // lane/city-c7: the Corner Store's room
   // lane/city-c5: a sports button, as an arts button (a game: sign-in for a guest; a page: its own gate decides, the fights' age rule too)
   const openSports = (o: { href: string; game: boolean } | undefined = sport ? artsButtons(sport, flags)[0] : undefined) => {
-    if (!sport || !o) return;
+    if (!sport || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(sport, o.href);
     writeCityReturn(sport.id, href, Date.now());
     markBack(sport.id);
@@ -239,7 +251,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnterHouse = !!svc && !inRoom && houseRoomsOn && !!houseRoomOf(svc.id);   // lane/city-finish
   // lane/city-c6: an edges button, as an arts button (a mode: sign-in for a guest, its end screen comes back to the place or grid)
   const openEdges = (o: { href: string; game: boolean } | undefined = edge ? artsButtons(edge, flags)[0] : undefined) => {
-    if (!edge || !o) return;
+    if (!edge || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(edge, o.href);
     writeCityReturn(edge.id, href, Date.now());
     markBack(edge.id);
@@ -248,14 +260,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnterEdge = !!edge && !inRoom && edgesRoomsOn && !!edgesRoomOf(edge.id);
   // lane/city-c8: a life card's button: a card page opens directly (public); a game (a court's, a portal's) as a door's game
   const openLife = (href: string, game: boolean) => {
-    if (!life) return;
+    if (!life || !cityPageOpen(href)) return;
     writeCityReturn(life.id, href, Date.now());
     markBack(life.id);
     router.push(game ? cityNavigationHref(href, signedIn) : href);
   };
   // lane/city-c9: an errand place's page opens directly (its own gate decides); the way back is beside the place
-  const openErrand = (href: string | undefined = errand?.opens[0]?.href) => {
-    if (!errand || !href) return;
+  const openErrand = (href: string | undefined = errand ? cityOpensSplit(errand.opens).open[0]?.href : undefined) => {
+    if (!errand || !href || !cityPageOpen(href)) return;
     writeCityReturn(errand.id, href, Date.now());
     markBack(errand.id);
     router.push(href);
@@ -280,21 +292,21 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Lanternside: walk the city; step into a gold ring to play" tabIndex={0} />
-      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-base">The city did not load. {err}</p>}
-      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Heading into Lanternside…</p>}
+      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-base">The city did not load. {err}</p>}
+      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Heading into Lanternside…</p>}
       {phase === 'playing' && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
           <RideChip on={two.vehicles} />{/* lane/city-c9 */}
-          {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-black/60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
+          {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold">
-            <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-white/30 px-1 text-xs" aria-hidden>M</span>}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold">
+            <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
           </button>
         </div>
       )}
       {cardUp && spot && (
-        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
@@ -306,31 +318,32 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? `Play ${c.label}` : `Sign in to play ${c.label}`}
               </button>
             ))}
-            {door && <p className="text-base text-white/80">{door.line}</p>}
+            {door && <p className="text-base text-fel-white-80">{door.line}</p>}
             {door && c2.doors.life && <CourtLifeLines doorId={door.id} life={lifeData} />}{/* lane/city-c8 */}
-            {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-white/70">{door.drained}</p>}
-            {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
-            {door && !doorOpens.length && <p className="text-base text-white/70">Closed for now.</p>}
+            {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-fel-white-70">{door.drained}</p>}
+            {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-fel-white-70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
+            {door && !doorOpens.length && !doorSplit.soon.length && <p className="text-base text-fel-white-70">Closed for now.</p>}
+            {door && <SoonLines soon={doorSplit.soon} />}
             {doorOpens.map((o, i) => (
               <button key={o.key} type="button" data-testid={i === 0 ? 'city-door-open' : `city-door-open-${i}`} onClick={() => play(o.href)} className={btn}>
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? o.label : `Sign in: ${o.label}`}
               </button>
             ))}
             {canPartyStart && (
-              <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
+              <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">
                 <Users aria-hidden className="h-4 w-4" /> Play with your party
               </button>
             )}
             {together && spot && cityPartyMode(spot.id) && <TogetherDoorLines on spotId={spot.id} at={spot.at} party={party} />}{/* lane/city-c10 */}
-            {svc && inRoom?.kind === 'exit' && <RoomExitBody name={svc.name} onExit={fade.exit} />}{/* lane/city-finish */}
+            {svc && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(svc.name)} onExit={fade.exit} />}{/* lane/city-finish */}
             {svc && inRoom?.kind !== 'exit' && (
               <>
-                <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
-                {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
-                {promo && <p data-testid="city-promo" className="text-base font-bold text-[#facc15]">{promo.headline}</p>}
+                <p data-testid="city-service-line" className="text-base text-fel-white-80">{svc.line}</p>
+                {svc.note && <p data-testid="city-service-note" className="text-sm text-fel-white-70">{svc.note}</p>}
+                {promo && <p data-testid="city-promo" className="text-base font-bold text-fel-them">{promo.headline}</p>}
                 {canEnterHouse && <EnterRoomButton onEnter={() => fade.enter(svc.id)} />}{/* lane/city-finish: the house rooms */}
                 {svc.id === 'xr.board' && <DailyCardLines daily={lifeData.cards.daily} onOpen={(h) => openService(h)} />}{/* lane/city-finish: the daily card challenge */}
-                {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-white/70">{house.soon}</p>}
+                {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-fel-white-70">{house.soon}</p>}
                 <div className={`grid gap-2 ${svcOpens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {svcOpens.map((o, i) => (
                     <button key={o.key} type="button" data-testid={i === 0 ? 'city-service-open' : `city-service-open-${i}`} onClick={() => openSvc(o)}
@@ -339,22 +352,23 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                     </button>
                   ))}
                 </div>
+                <SoonLines soon={svcSoon} />
               </>
             )}
-            {art && inRoom?.kind === 'exit' && <RoomExitBody name={art.name} onExit={fade.exit} />}
+            {art && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(art.name)} onExit={fade.exit} />}
             {art && inRoom?.kind !== 'exit' && <ArtsCardBody door={art} flags={flags} signedIn={signedIn} canEnter={canEnter} onOpen={(o) => openArts(o)} onEnter={() => fade.enter(art.id)} />}
-            {sport && inRoom?.kind === 'exit' && <RoomExitBody name={sport.name} onExit={fade.exit} />}{/* lane/city-c5 */}
+            {sport && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(sport.name)} onExit={fade.exit} />}{/* lane/city-c5 */}
             {sport && inRoom?.kind !== 'exit' && <ArtsCardBody door={sport} flags={flags} signedIn={signedIn} canEnter={canEnterSport} onOpen={(o) => openSports(o)} onEnter={() => fade.enter(sport.id)} />}
-            {edge && inRoom?.kind === 'exit' && <RoomExitBody name={edge.name} onExit={fade.exit} />}{/* lane/city-c6 */}
+            {edge && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(edge.name)} onExit={fade.exit} />}{/* lane/city-c6 */}
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
-            {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
+            {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-fel-white-70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
             {together && life?.look === 'portals' && <TogetherPortalLines on portals={litPortals(lifeData.cards)} party={party} />}{/* lane/city-c10 */}
             {errand && <ErrandCardBody place={errand} signedIn={signedIn} party={party} onOpen={openErrand} />}{/* lane/city-c9 */}
             {rack && <RackCardBody />}{/* lane/city-c9 */}
             {arch && (
               <>
-                <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>
+                <p data-testid="city-arch" className="text-base text-fel-white-80">{arch.note}</p>
                 <button type="button" data-testid="city-arch-menu" onClick={openMenu} className={btn}><DoorClosed aria-hidden className="h-4 w-4" /> Open the menu</button>
               </>
             )}
@@ -363,6 +377,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       )}
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
+      <PeopleLine on={phase === 'playing' && !mapOpen} />{/* quality pass 13 */}
+      <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}

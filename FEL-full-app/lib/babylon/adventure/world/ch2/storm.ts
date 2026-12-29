@@ -34,6 +34,10 @@ import { FighterState } from '@/lib/babylon/core/FightCore';
 import { RING_ID, W2_CALLERS, W2_COURTS, W2_ID, type CourtSpec } from './world2';
 import type { BlockPiece } from '../pieces';
 import type { StoryCallerSpec } from '../story/spec';
+import { callerWords, ch2PolishOn } from '../../story/ch2Polish';
+import { showDraftTags } from '../../story/shown';
+import { chapterDoneFlag } from '../../story/flags';
+import { CH2 } from '../../story/ch2';
 
 /** The storm's circle round the court: dark (light 0) and lit (light 1), metres. Lit reaches past the fence line. [TUNE] */
 export const STORM_R = { min: 7, max: 30 } as const;
@@ -72,7 +76,8 @@ export interface Ch2View {
   storm: ZoneCircle | null;
   wall: Record<CourtId, number>;
   callers: { id: string; state: CallerState; pos: Vec3; drop: Vec3 }[];
-  friend: { pos: Vec3; passed: boolean };
+  /** `onCourt` (quality pass 23, advStory.chapter2Polish): the friend took the pass and stands on the event court, and stays there. */
+  friend: { pos: Vec3; passed: boolean; onCourt: boolean };
   makes: number;
   shadowPhase: ShadowPhase;
   shadowMakes: number;
@@ -83,6 +88,9 @@ const beatNo = (id: string | null | undefined): number => { const m = /^b(\d+)/.
 
 /** Where the friend stands, by beat: outside the park's fence, then outside the event court's (world2's w2.friend). */
 const FRIEND_PARK: Vec3 = { x: 18, y: 0, z: 214 };
+/** quality pass 23 (advStory.chapter2Polish): where the friend stands once they are on the court: the event court, by its north rim.
+ *  As built the friend never left the fence and was hidden the moment the chapter ended. New; [TUNE], never seen. */
+export const FRIEND_ON_COURT: Readonly<Vec3> = { x: 2.5, y: 0, z: W2_COURTS.event.z + W2_COURTS.event.halfL - 4 };
 
 export class Ch2Director {
   light01 = 1;
@@ -193,11 +201,21 @@ export class Ch2Director {
 
   view(): Ch2View {
     const court = this.court();
+    const onCourt = this.friendOnCourt();
     return {
       court, light01: this.light01, storm: court ? this.zone.cur : null, wall: this.wall,
       callers: [...this.callers.values()].map((c) => ({ id: c.spec.id, state: c.state, pos: c.spec.pos, drop: c.spec.drop })),
-      friend: { pos: this.friendPos, passed: this.friendPassed }, makes: this.makes, shadowPhase: this.shadowPhase, shadowMakes: this.shadowMakes,
+      friend: { pos: onCourt ? FRIEND_ON_COURT : this.friendPos, passed: this.friendPassed, onCourt }, makes: this.makes, shadowPhase: this.shadowPhase, shadowMakes: this.shadowMakes,
     };
+  }
+
+  /** quality pass 23: the friend is on the court from the pass of beat 16 on, through beat 17, and in World 2 after the chapter. */
+  private friendOnCourt(): boolean {
+    if (!ch2PolishOn()) return false;
+    const n = beatNo(this.beatId);
+    if (n === 16) return this.friendPassed;
+    if (n >= 17) return true;
+    return this.beatId === null && this.host.save.story.flags[chapterDoneFlag(CH2.chapterId)] === true && this.inW2();
   }
 
   /** Is this spot in the storm's grey (the grade)? */
@@ -211,7 +229,9 @@ export class Ch2Director {
     if (b.kind === 'objective' && b.goal.type === 'callers') {
       const ids = b.goal.callers;
       const c = [...this.callers.values()].find((x) => ids.includes(x.spec.id) && (x.state === 'calling' || x.state === 'carrying' || x.state === 'returning'));
-      if (c) return `${c.spec.label} · ${c.state === 'calling' ? 'answer it' : c.state === 'carrying' ? 'take it to the mark' : 'back to the court'}`;
+      // quality pass 23 (advStory.chapter2Polish): an open real-life slot reads as a plain stand-in to a player, never as "…"
+      const words = c && ch2PolishOn() && !showDraftTags() ? callerWords(c.spec.id, c.spec.label) : c?.spec.label;
+      if (c) return `${words} · ${c.state === 'calling' ? 'answer it' : c.state === 'carrying' ? 'take it to the mark' : 'back to the court'}`;
     }
     if (b.kind === 'objective' && b.goal.type === 'storm') return `${base} · ${Math.round(this.light01 * 100)}%`;
     if (b.kind === 'boss' && this.shadowPhase === 1) return `Beat your shadow to the rim · ${this.shadowMakes} of ${SHADOW.raceMakes}`;

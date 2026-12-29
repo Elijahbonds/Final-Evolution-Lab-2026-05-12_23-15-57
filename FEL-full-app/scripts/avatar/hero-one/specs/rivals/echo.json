@@ -1,0 +1,37 @@
+{
+  "name": "echo",
+  "role": "opponent",
+  "note": "Tall forward, braids.",
+  "sex": "woman",
+  "age": 25,
+  "build": "athletic",
+  "roots": {
+    "african": 85,
+    "european": 10,
+    "asian": 5
+  },
+  "skin": "deep",
+  "eyes": "dark brown",
+  "expression": "sure",
+  "face": {
+    "shape": "oval",
+    "brows": "natural",
+    "brow_shape": "arched",
+    "cheekbones": 2,
+    "lips": 2,
+    "nose_width": 1,
+    "eye_size": 1,
+    "jaw_width": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 47,
+    "main": "#9566cc",
+    "side": "#33204f",
+    "trim": "#e9e3d6",
+    "shorts": "#e9e3d6"
+  }
+}

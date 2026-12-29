@@ -16,7 +16,9 @@ import { CH1_BOSS, CHAMPION, WISP } from '../world/ch1/bestiary';
 import { buildStoryMap, validateStoryMap } from '../world/story/storyMap';
 import { STORY_INDEX, chapterById } from './data';
 import { creatureChoices } from './party';
-import { OWNER_CARDS, OWNER_CARD_V14, SPECIES_NAMES, SPELL_NAMES, STORY_NAMES, isOwnerName, namedOrPlaceholder } from './names';
+import { CH2_NAMES, OWNER_CARDS, OWNER_CARD_2026_12_25, OWNER_CARD_V14, SPECIES_NAMES, SPELL_NAMES, STORY_NAMES, isOwnerName, namedOrPlaceholder } from './names';
+import { CH2_BESTIARY, CH2_BOSSES } from '../world/ch2/bestiary';
+import { STORY_INDEX_CH2 } from './data';
 
 describe('the owner\'s names (card v14), exactly as picked', () => {
   it('the story\'s names', () => {
@@ -25,7 +27,29 @@ describe('the owner\'s names (card v14), exactly as picked', () => {
       chapter1: 'Chapter 1 — Where You Go, I Go', guide: 'The Lamplighter', warden: 'The Stillwarden', midBoss: 'Stonebanner',
       boss: 'The Stillwarden', lightSpirits: 'Glints', lightSpirit: 'Glint', storyGate: 'The Lamplit Gate',
     });
-    expect(OWNER_CARDS).toEqual([OWNER_CARD_V14]);
+    expect(OWNER_CARDS).toEqual([OWNER_CARD_V14, OWNER_CARD_2026_12_25]);
+    expect([OWNER_CARD_V14, OWNER_CARD_2026_12_25]).toEqual(['owner 2026-12-03 (card v14)', 'owner 2026-12-25 (interview)']);
+  });
+
+  it('Chapter 2\'s names (owner 2026-12-25, the interview), exactly as picked, and where they show', () => {
+    expect(CH2_NAMES).toEqual({
+      chapter2: 'Chapter 2 — Play Through It', shadow: 'Greyside', mentor: 'The Timekeeper', friend: 'Dez',
+      downpour: 'The Downpour', drizzle: 'Drizzle', gust: 'Gust', stormSkitter: 'Storm Skitter', lifted: 'The Lifted',
+      callerFirst: 'Homework', callerHome: 'Your little brother needs picking up', callerStore: 'A shift at the store',   // the callers' words, given later the same day
+    });
+    for (const n of Object.values(CH2_NAMES)) expect(isOwnerName(n), n).toBe(true);
+    expect(STORY_INDEX_CH2.cast).toMatchObject({ mentor: { name: 'The Timekeeper' }, shadow: { name: 'Greyside' }, friend: { name: 'Dez' } });
+    expect(Object.fromEntries(Object.values(CH2_BESTIARY).map((d) => [d.id, d.name]))).toEqual({
+      rim: '[PLACEHOLDER] Rim',   // the rim anchor was not asked about: it keeps its mark
+      debris: 'Storm Skitter', drizzle: 'Drizzle', gust: 'Gust', downpour: 'The Downpour',
+    });
+    expect([CH2_BOSSES.shadow.id, CH2_BOSSES.shadow.name]).toEqual(['boss.shadow', 'Greyside']);
+    for (const d of Object.values(CH2_BESTIARY)) expect(validateMonsterDef(d), d.id).toEqual([]);
+    expect(validateBossDef(CH2_BOSSES.shadow)).toEqual([]);
+    // a name nobody picked still fails, for Chapter 2's cast as for Chapter 1's
+    expect(namedOrPlaceholder('Shadow Rival')).toBe(false);
+    expect(namedOrPlaceholder('The Mentor')).toBe(false);
+    expect(validateMonsterDef({ ...CH2_BESTIARY.downpour, name: 'Downpour' }).join('\n')).toMatch(/name must stay \[PLACEHOLDER\]/);
   });
 
   it('the partners and the court-word spells (STORY-PROPOSALS §1.11, §1.12 option 1)', () => {
@@ -38,7 +62,7 @@ describe('the owner\'s names (card v14), exactly as picked', () => {
   });
 
   it('the standing lines: no "Hero", "Dark" or "Chaos" in any name, no bracket tag, nothing empty', () => {
-    const all = [...Object.values(STORY_NAMES), ...Object.values(SPECIES_NAMES), ...Object.values(SPELL_NAMES)];
+    const all = [...Object.values(STORY_NAMES), ...Object.values(CH2_NAMES), ...Object.values(SPECIES_NAMES), ...Object.values(SPELL_NAMES)];
     for (const n of all) {
       expect(n, n).not.toMatch(/\b(hero|dark|chaos)\b/i);
       expect(n).not.toMatch(/\[|\]/);

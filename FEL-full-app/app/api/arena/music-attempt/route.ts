@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       if (!(await lockMatchRow(tx, matchId))) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
       const match = await tx.competitionMatch.findUnique({ where: { id: matchId } });
       if (!match) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
-      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not an Arena match', 400);
+      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not a Practice Duels match', 400);
       if (!isMusicDuel(match.mode)) throw new ArenaError('NOT_A_MUSIC_DUEL', 'Only a Groove Academy duel plays a house-beat attempt.', 400);
       const isP1 = match.player1Id === userId;
       const isP2 = match.player2Id === userId;

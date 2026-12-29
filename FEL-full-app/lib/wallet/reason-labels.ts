@@ -15,10 +15,10 @@ export const REASON_LABELS: Record<string, ReasonLabel> = {
   // lab credits, folded into the wallet 2026-09-04
   WELCOME_GRANT: { label: 'Welcome grant', kind: 'earn' },
   LC_MIGRATION: { label: 'Balance carried into the wallet', kind: 'earn' },
-  ARENA_ENTRY: { label: 'Arena entry', kind: 'spend' },
-  ARENA_WINNINGS: { label: 'Arena winnings', kind: 'earn' },
-  ARENA_REFUND: { label: 'Arena refund', kind: 'earn' },
-  ARENA_TEEN_PRIZE: { label: 'Arena practice prize', kind: 'earn' },   // ARENA-AGE-1
+  ARENA_ENTRY: { label: 'Practice Duels entry', kind: 'spend' },
+  ARENA_WINNINGS: { label: 'Practice Duels winnings', kind: 'earn' },
+  ARENA_REFUND: { label: 'Practice Duels refund', kind: 'earn' },
+  ARENA_TEEN_PRIZE: { label: 'Practice Duels prize', kind: 'earn' },   // ARENA-AGE-1
   SHOP_PURCHASE: { label: 'Shop purchase', kind: 'spend' },
   LESSON_COMPLETE: { label: 'Lesson complete', kind: 'earn' },
   LADDER_PRIZE: { label: 'Ladder prize', kind: 'earn' },

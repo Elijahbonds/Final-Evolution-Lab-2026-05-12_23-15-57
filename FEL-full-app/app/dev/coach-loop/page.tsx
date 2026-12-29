@@ -20,7 +20,7 @@ export default function DevCoachLoopPage({ searchParams }: { searchParams: { res
   if (process.env.NODE_ENV !== 'development') notFound();
   const view = searchParams.view === 'today' ? 'today' : searchParams.view === 'training' ? 'training' : 'builder';
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-4">
         <CoachLoopHarness reset={searchParams.reset === '1'} view={view} />
       </main>

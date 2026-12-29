@@ -13,7 +13,7 @@ export default async function CoachVelocityPage() {
   const session = await getServerSession(authOptions);
   if (!(session?.user as { id?: string } | undefined)?.id) redirect(loginPath('/coach/velocity'));
   return (
-    <main className="mx-auto min-h-screen max-w-xl bg-[#050505] px-4 py-6 pb-20">
+    <main className="mx-auto min-h-screen max-w-xl bg-fel-bg px-4 py-6 pb-20">
       <CoachVelocity />
     </main>
   );

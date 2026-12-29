@@ -17,7 +17,7 @@
 import type { ModeContext } from '../../core/ModeHarness';
 import type { MomentumEvent, MomentumTier } from '../../core/MomentumBus';
 import { motionPolicy } from '../../../a11y/reducedMotion';
-import { mountCrowd, type CrowdHandle, type CrowdOptions } from './crowdStands';
+import { crowdShareVatOn, mountCrowd, type CrowdHandle, type CrowdOptions } from './crowdStands';
 import { crowdVenue, type CrowdVenueKey } from './crowdVenues';
 import type { CrowdVenue } from './crowdLayout';
 import type { ReactionKind } from './crowdReact';
@@ -55,7 +55,7 @@ export function mountModeCrowd(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'ph
   if (!venue || venue.stands.length === 0) return null;
   // a crowd is dressing: it must never take a mode down (a context built by a test, a scene that cannot draw it)
   let crowd: CrowdHandle;
-  try { crowd = mountCrowd(ctx.scene, venue, { reduced: () => motionPolicy().reduced, ...opts }); }
+  try { crowd = mountCrowd(ctx.scene, venue, { reduced: () => motionPolicy().reduced, shareVat: crowdShareVatOn(), ...opts }); }   // lane/perf-carry: crowd.shareVat
   catch (e) { console.warn('[FEL-CROWD] not mounted', (e as Error)?.message ?? e); return null; }
   // art.crowdReactions (crowdLife.ts; 0 = as before): on the hoops stands the play's kind is named (a dunk, a block, a make), and the
   // stands also hear the mic's calls through the registry. Every other sport's stands hear the meter exactly as before.

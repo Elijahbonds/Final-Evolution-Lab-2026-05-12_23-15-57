@@ -35,7 +35,7 @@ export default async function CoachReferralsPage() {
   }
   if (result.kind === 'adults_only') return stop('adults-only', C.adultsOnly);
   return (
-    <div className="min-h-screen bg-[#050505]" data-coach-referral="open">
+    <div className="min-h-screen bg-fel-bg" data-coach-referral="open">
       <CoachReferralCard initial={result.view} />
     </div>
   );

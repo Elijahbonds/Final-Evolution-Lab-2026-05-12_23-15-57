@@ -19,7 +19,14 @@ import { ALLERGEN_NOTE, loadAllergies, saveAllergies, type Allergen } from '@/li
 import { AllergenChips, AllergyPicker } from './allergy-picker';
 import { GroceryList } from './grocery-list';
 import { YourBuildPanel } from './your-build-panel';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { scoreForPlay } from '@/lib/prq-real/play';
+import { BodyMarkLine, useBodyMark } from '@/components/prq-real/mark';
+// quality pass 6 (#60, mirrorLoop.nutritionLog): the meal log and the rings; nothing drawn at 0. Adult floor only (this file).
+import { NutritionLog } from './nutrition-log';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { Title } from '@/components/ui/fel/title';
 
 const THEME_LABEL: Record<string, string> = {
   recovery: 'Recovery', 'protein-rebuild': 'Protein rebuild', 'anti-inflammatory': 'Anti-inflammatory',
@@ -28,6 +35,8 @@ const THEME_LABEL: Record<string, string> = {
 const BAND_LABEL: Record<string, string> = { easy: 'EASY DAY', train: 'TRAIN DAY', hard: 'HARD DAY' };
 
 export function FuelView() {
+  // PRQ-REAL (prq.realOn 1): your own body rating beside the plan, or nothing; the plan itself is a training day's, not a seed's
+  const [body, setBody] = useState<BodyWho | null>(null), real = prqRealOn(), mark = useBodyMark(body);
   const [rx, setRx] = useState<MealRx | null>(null);
   const [prq, setPrq] = useState<number | null>(null);
   /** QA P0-01: the chip prints the measured PRQ; `prq` above (the profile's seeded number) only feeds the plan. */
@@ -44,9 +53,9 @@ export function FuelView() {
     try {
       const r = await fetch('/api/profile', { cache: 'no-store' });
       const j = r.ok ? ((await r.json()) as { prq?: number }) : {};
-      const score = typeof j.prq === 'number' ? j.prq : 0;
+      const score = scoreForPlay(typeof j.prq === 'number' ? j.prq : 0);
       setPrq(score);
-      setShownPrq(readPrqDisplay(j));
+      if (real) setBody(readBodyWho(j)); else setShownPrq(readPrqDisplay(j));
       // The Build store is read-only upstream; the snapshot is built from the profile's PRQ and the movement screen the
       // athlete entered (Your Build) until a Mirror scan lands. Keyed by today's date, so a rebuild in the same day is
       // idempotent — and an unchanged plan keeps its id, so the basket ticks stay.
@@ -102,11 +111,11 @@ export function FuelView() {
     <div className="mx-auto max-w-3xl px-4 pt-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">FEL Kitchens · Fuel</p>
-          <h1 className="fel-heading mt-1 text-[30px] font-bold text-white">Today&apos;s fuel</h1>
-          <p className="mt-1 text-sm text-white/60">Your Build&apos;s current leak and load, as a plate. Food tags only.</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">FEL Kitchens · Fuel</p>
+          <Title className="mt-1">Today&apos;s fuel</Title>
+          <p className="mt-1 text-sm text-fel-white-60">Your Build&apos;s current leak and load, as a plate. Food tags only.</p>
         </div>
-        <button type="button" onClick={() => void rebuild()} className="flex min-h-11 items-center gap-1 rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-xs font-bold text-white/80 hover:bg-white/10">
+        <button type="button" onClick={() => void rebuild()} className="flex min-h-11 items-center gap-1 rounded-md border border-fel-wire-15 bg-white/[0.04] px-2.5 py-1.5 text-xs font-bold text-fel-white-80 hover:bg-fel-wash-10">
           <RefreshCw className="h-3.5 w-3.5" /> Rebuild
         </button>
       </div>
@@ -117,38 +126,41 @@ export function FuelView() {
 
       <AllergyPicker avoid={avoid} onChange={applyAllergies} />
 
+      <NutritionLog />
+
       {rx && (
         <>
           <section className="fel-panel mt-4 rounded-2xl p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#A855F7]/40 bg-[#A855F7]/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="rx-leak">LEAK · {rx.leakLabel.toUpperCase()}</span>
-              <span className="rounded-full border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-2.5 py-1 text-xs font-bold text-[#00E5FF]" data-testid="rx-band">{BAND_LABEL[rx.loadBand]}</span>
-              {shownPrq && <span className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-xs text-white/70">{shownPrq.label}</span>}
-              <span className="font-mono text-[12px] text-white/50">scan {rx.sourceScanDate}</span>
+              <span className="rounded-full border border-fel-violet/40 bg-fel-violet/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="rx-leak">LEAK · {rx.leakLabel.toUpperCase()}</span>
+              <span className="rounded-full border border-fel-cyan/40 bg-fel-cyan/10 px-2.5 py-1 text-xs font-bold text-fel-cyan" data-testid="rx-band">{BAND_LABEL[rx.loadBand]}</span>
+              {real && <BodyMarkLine mark={mark} />}
+              {shownPrq && <span className="rounded-full border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-white-70">{shownPrq.label}</span>}
+              <span className="font-mono text-[12px] text-fel-white-50">scan {rx.sourceScanDate}</span>
             </div>
-            <p className="mt-3 text-sm text-white/85">{LEAK_ONE_LINER[rx.leak]}</p>
+            <p className="mt-3 text-sm text-fel-white-85">{LEAK_ONE_LINER[rx.leak]}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {rx.themes.map((t) => <span key={t} className="rounded-md bg-white/[0.06] px-2 py-1 text-[12px] font-bold uppercase tracking-wider text-white/70">{THEME_LABEL[t] ?? t}</span>)}
+              {rx.themes.map((t) => <span key={t} className="rounded-md bg-white/[0.06] px-2 py-1 text-[12px] font-bold uppercase tracking-wider text-fel-white-70">{THEME_LABEL[t] ?? t}</span>)}
             </div>
           </section>
 
           <section className="mt-4">
-            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">Day plan</p>
+            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Day plan</p>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="day-plan">
               {rx.dayPlan.map((s) => (
                 <li key={`${s.slot}-${s.recipeId}`} className="fel-panel rounded-xl p-3" data-slot={s.slot} data-recipe={s.recipeId}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#00FF9D]">{s.slot}</span>
-                    <span className="font-mono text-[12px] text-white/50">{s.minutes} min</span>
+                    <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">{s.slot}</span>
+                    <span className="font-mono text-[12px] text-fel-white-50">{s.minutes} min</span>
                   </div>
                   <p className="mt-1 text-sm font-bold text-white">{s.title}</p>
-                  <p className="mt-1 font-mono text-[12px] tabular-nums text-white/60">{s.macros.kcal} kcal · P {s.macros.proteinG} · C {s.macros.carbG} · F {s.macros.fatG}</p>
+                  <p className="mt-1 font-mono text-[12px] tabular-nums text-fel-white-60">{s.macros.kcal} kcal · P {s.macros.proteinG} · C {s.macros.carbG} · F {s.macros.fatG}</p>
                   {/* allergens: the slot's own, or (a plan stored before they existed) the catalogue's; a hit is badged */}
                   <AllergenChips allergens={s.allergens ?? KITCHEN_RECIPES.find((r) => r.id === s.recipeId)?.allergens ?? []} avoid={avoid} />
                 </li>
               ))}
             </ul>
-            <p className="mt-2 px-1 text-base leading-snug text-white/50">{ALLERGEN_NOTE}</p>
+            <p className="mt-2 px-1 text-base leading-snug text-fel-white-50">{ALLERGEN_NOTE}</p>
           </section>
 
           <div className="mt-4">
@@ -156,23 +168,23 @@ export function FuelView() {
           </div>
 
           <section className="mt-4">
-            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">Get it</p>
+            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Get it</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               {availablePaths({ instacart: instacart.available }).map((o) => (
                 <button key={o.path} type="button" onClick={() => choose(o.path, o.available)} disabled={!o.available}
-                  className={`fel-panel rounded-xl p-3 text-left ${path === o.path && o.available ? 'border border-[#00E5FF]/50' : 'border border-transparent'} ${o.available ? 'hover:bg-white/[0.06]' : 'opacity-60'}`}>
+                  className={`fel-panel rounded-xl p-3 text-left ${path === o.path && o.available ? 'border border-fel-cyan/50' : 'border border-transparent'} ${o.available ? 'hover:bg-white/[0.06]' : 'opacity-60'}`}>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-white">{o.label}</span>
                     {!o.available && <Lock className="h-3.5 w-3.5 text-white/50" />}
                   </div>
-                  <p className="mt-1 text-[12px] text-white/55">{o.path === 'instacart' && instacart.note ? instacart.note : o.available ? (o.note ?? 'Live now — copy or share the list') : o.note}</p>
-                  {o.path === 'instacart' && instacart.url && <a href={instacart.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-[#00E5FF] underline">{instacart.url}</a>}
+                  <p className="mt-1 text-[12px] text-fel-white-55">{o.path === 'instacart' && instacart.note ? instacart.note : o.available ? (o.note ?? 'Live now — copy or share the list') : o.note}</p>
+                  {o.path === 'instacart' && instacart.url && <a href={instacart.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-fel-cyan underline">{instacart.url}</a>}
                 </button>
               ))}
             </div>
           </section>
 
-          <p className="mt-6 pb-4 text-center text-base leading-relaxed text-white/50">{rx.disclaimer}</p>
+          <p className="mt-6 pb-4 text-center text-base leading-relaxed text-fel-white-50">{rx.disclaimer}</p>
         </>
       )}
     </div>

@@ -19,10 +19,20 @@ import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
+import { feel } from '@/lib/feel-panel/feel';
 // open-world pass, phase 5 (coast.assetDetail): the houses', the decks' and the markers' details, merged into the town's one mesh
 import { townDetails } from './zoneAssets';
 import { buildDetailBox } from './zoneAssetsView';
 import { HOUSES, MARKET, MARKET_KIT_URL, RING_SEGMENTS, SPORT_SPOTS, STREET, TOWNSFOLK, houseBase, type SportSpot } from './zoneTown';
+
+/** lane/perf-carry (coast_zone phone row, `coast.townsfolkLod`): 1 = on the phone tier the townsfolk load their LOD2 bodies (the
+ *  rivals' lighter files and KTX2 maps, autoLod's rule for a body that is not you); 0 = their full files, as before. Desktop and TV
+ *  are never touched. */
+export const COAST_TOWNSFOLK_LOD = 1;
+/** lane/perf-carry (coast_zone phone row, `coast.townsfolkWaitMerge`): above 0, each townsperson is asked for only once the last one has
+ *  been joined into one mesh (bodyMerge, the phone tier), or after this many seconds — the four bodies are never all drawn in pieces in
+ *  the same frame. 0 = the next one comes the frame after the last lands, as before. */
+export const COAST_TOWNSFOLK_WAIT_MERGE = 3;
 
 /** A flat band on the ground (radius r, width w): RING_SEGMENTS × 2 triangles (a torus at the same look was 2,592). */
 function groundRing(name: string, r: number, w: number, scene: Scene): Mesh {
@@ -164,7 +174,7 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
   const folk = TOWNSFOLK.slice(0, Math.max(0, Math.min(TOWNSFOLK.length, Math.round(o.townsfolk))));
   let crowd: Onlookers | null = null;
   const loadCrowd = () => folk.length ? new Onlookers(scene, folk.map((p) => new Vector3(p.at[0], terrainY(p.at[0], p.at[1]), p.at[1])), '#2b3550',
-    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, onSpawn: (b) => { mark('body'); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
+    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), onSpawn: (b) => { mark('body'); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
 
   // "!" over a townsperson whose quest is on offer
   const bang = new DynamicTexture('coast_bang', 64, scene, false); texs.push(bang);

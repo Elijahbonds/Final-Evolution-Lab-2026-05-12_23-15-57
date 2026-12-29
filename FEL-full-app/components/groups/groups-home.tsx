@@ -30,7 +30,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
 
   if (!initial.available) {
     // EVERY-SCREEN P1: the notice names the drills and the streak; they are links now (the screen had no way on)
-    return <section className={card} data-groups-coming-soon><p className="text-base leading-relaxed text-white/70">{COMING_SOON}</p><DarkInstead links={[{ href: '/train/today-drill', label: "Today's drill" }, { href: '/play', label: 'Play a game' }]} /></section>;
+    return <section className={card} data-groups-coming-soon><p className="text-base leading-relaxed text-fel-white-70">{COMING_SOON}</p><DarkInstead links={[{ href: '/train/today-drill', label: "Today's drill" }, { href: '/play', label: 'Play a game' }]} /></section>;
   }
 
   const post = async (url: string, body: Record<string, unknown>) => {
@@ -52,7 +52,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
     <div className="space-y-4">
       <section className={card} data-my-groups>
         <h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Yours</h2>
-        {initial.groups.length === 0 && <p className="mt-2 text-[13px] text-white/55">None yet. Start a squad with friends, or type the code someone gave you.</p>}
+        {initial.groups.length === 0 && <p className="mt-2 text-[13px] text-fel-white-55">None yet. Start a squad with friends, or type the code someone gave you.</p>}
         <ul className="mt-2 space-y-2">
           {initial.groups.map((g) => (
             <li key={g.id}>
@@ -73,21 +73,21 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
         <h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Join with a code</h2>
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void post('/api/groups/join', { code }); }}>
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))} placeholder="ABCD-2345" aria-label="Invite code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-            className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 font-mono text-[16px] tracking-[0.15em] text-white placeholder:text-white/50" />
+            className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 font-mono text-[16px] tracking-[0.15em] text-white placeholder:text-fel-white-50" />
           <button disabled={busy || !code.trim()} className="min-h-[48px] rounded-lg bg-fel-cyan px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Join</button>
         </form>
       </section>
 
       <section className={card} data-start-squad>
         <h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Start a squad</h2>
-        <p className="mt-1 text-[12.5px] text-white/50">Pick a name and a color. Friends join with your code.</p>
+        <p className="mt-1 text-[12.5px] text-fel-white-50">Pick a name and a color. Friends join with your code.</p>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Squad name">
           {names.map((n) => (
             <button key={n} role="radio" aria-checked={name === n} onClick={() => setName(n)}
-              className={`min-h-[44px] rounded-full border px-3 text-[13px] font-bold ${name === n ? 'border-white bg-white/10 text-white' : 'border-white/15 text-white/60'}`}>{n}</button>
+              className={`min-h-[44px] rounded-full border px-3 text-[13px] font-bold ${name === n ? 'border-white bg-fel-wash-10 text-white' : 'border-fel-wire-15 text-fel-white-60'}`}>{n}</button>
           ))}
           <button onClick={() => { const next = squadNameChoices(Math.random); setNames(next); setName(next[0]); }} aria-label="Other names"
-            className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-white/60"><RefreshCw className="h-4 w-4" /></button>
+            className="grid h-11 w-11 place-items-center rounded-full border border-fel-wire-15 text-fel-white-60"><RefreshCw className="h-4 w-4" /></button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
           {(Object.keys(GROUP_COLORS) as GroupColor[]).map((c) => (
@@ -103,10 +103,10 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
       {initial.certifiedCoach && (
         <section className={card} data-start-team>
           <div className="flex items-center gap-2"><Users className="h-4 w-4 text-fel-violet" /><h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Start a team</h2></div>
-          <p className="mt-1 text-[12.5px] text-white/50">For coaches: athletes who join a team join your roster. The color above is the team’s too.</p>
+          <p className="mt-1 text-[12.5px] text-fel-white-50">For coaches: athletes who join a team join your roster. The color above is the team’s too.</p>
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void create('team'); }}>
             <input value={teamName} onChange={(e) => setTeamName(e.target.value.slice(0, 32))} placeholder="Team name" aria-label="Team name" maxLength={32}
-              className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-[15px] text-white placeholder:text-white/50" />
+              className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-[15px] text-white placeholder:text-fel-white-50" />
             <button disabled={busy || teamName.trim().length < 2} className="min-h-[48px] rounded-lg bg-fel-violet px-4 text-[13px] font-bold text-white disabled:opacity-50">Create</button>
           </form>
         </section>

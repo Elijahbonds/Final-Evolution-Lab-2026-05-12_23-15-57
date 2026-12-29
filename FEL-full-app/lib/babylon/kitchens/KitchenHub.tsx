@@ -11,6 +11,7 @@ import {
   KitchenMarket, COMPLIANCE_NOTICE, checkoutNote, heldKitchenLabel, hubCheckout, listedNote, mealSubLabel, planPublishedNote,
   takenShiftLabel, type KitchenCheckout, type KitchenShift,
 } from './KitchenMarket';
+import { HUB_LOOK as L } from '@/lib/design/hubLook';
 
 type Floor = 'eat' | 'cook' | 'kitchens';
 
@@ -80,33 +81,18 @@ export default function KitchenHub({
     say(planPublishedNote(checkoutLive));
   };
 
-  const S: Record<string, React.CSSProperties> = {
-    root: { color: '#f4efe6', background: 'linear-gradient(160deg,#2e1c14 0%,#3a2a1a 55%,#1c2a20 100%)', padding: 16, borderRadius: 12 },
-    h1: { fontSize: 20, fontWeight: 800, color: '#ffb347' },
-    tabs: { display: 'flex', gap: 8, margin: '10px 0' },
-    tab: { minHeight: 44, padding: '6px 14px', borderRadius: 20, border: '1px solid #8a6a3a', background: 'transparent', color: '#e8dcc2', cursor: 'pointer' },
-    tabOn: { background: '#8a6a3a', color: '#fff' },
-    row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 },
-    input: { padding: 8, borderRadius: 8, border: '1px solid #8a6a3a', background: '#241a10', color: '#f4efe6' },
-    area: { width: '100%', minHeight: 90, padding: 10, borderRadius: 8, border: '1px solid #8a6a3a', background: '#241a10', color: '#f4efe6', fontFamily: 'inherit' },
-    btn: { minHeight: 44, padding: '8px 14px', borderRadius: 8, border: 'none', background: '#ffb347', color: '#241505', fontWeight: 700, cursor: 'pointer' },
-    btnAlt: { minHeight: 44, padding: '6px 12px', borderRadius: 8, border: '1px solid #ffb347', background: 'transparent', color: '#ffb347', cursor: 'pointer', fontSize: 14 },
-    card: { padding: 12, borderRadius: 10, background: 'rgba(0,0,0,0.3)', marginTop: 8 },
-    tagRow: { display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 },
-    tag: { fontSize: 12, padding: '3px 8px', borderRadius: 10, background: '#3a2a14', color: '#e8cf9e' },
-    compliance: { marginTop: 14, padding: '8px 12px', borderLeft: '3px solid #ffb347', fontSize: 16, opacity: 0.8, lineHeight: 1.5 },
-    note: { marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#8a6a3a', color: '#fff', width: 'fit-content' },
-    notLive: { marginTop: 8, padding: '6px 10px', borderRadius: 8, border: '1px solid #ffb347', fontSize: 16, color: '#ffd9a0' },
-  };
+  // QUALITY-PLAN Q3 (2026-12-26): the app's system (lib/design/hubLook.ts), not the amber room it was. Words unchanged;
+  // the compliance paragraph and the not-live notice keep every word and their 16 px size.
+  const S = { ...L, h1: L.title, compliance: L.legal, notLive: L.notice };
 
   return (
     <div style={S.root}>
       {/* FEL Kitchens lane (2026-09-05): the Fuel floor — today's MealRx from Your Build + grocery list. */}
-      <a href="/kitchens/fuel" className="mb-3 flex items-center justify-between rounded-xl border border-[#00E5FF]/30 bg-[#00E5FF]/[0.06] px-4 py-3 text-sm font-bold text-[#00E5FF] hover:bg-[#00E5FF]/[0.12]">
+      <a href="/kitchens/fuel" className="mb-3 flex items-center justify-between rounded-xl border border-fel-cyan/30 bg-fel-cyan/[0.06] px-4 py-3 text-sm font-bold text-fel-cyan hover:bg-fel-cyan/[0.12]">
         <span>Today&apos;s fuel — your Build, as a plate</span><span aria-hidden>→</span>
       </a>
       <div style={S.h1}>FEL KITCHENS</div>
-      <div style={{ fontSize: 12, opacity: 0.75 }}>idle kitchens working · chefs cooking · meal prep on subscription</div>
+      <div style={L.lede}>idle kitchens working · chefs cooking · meal prep on subscription</div>
       {!checkoutLive && (
         <div style={S.notLive}>
           NOT LIVE YET — checkout isn&apos;t connected, so SUBSCRIBE and shift bookings charge nothing and book nothing. Listings stay on this device.
@@ -121,16 +107,16 @@ export default function KitchenHub({
 
       {floor === 'eat' && (
         <>
-          {KitchenMarket.plans().length === 0 && <div style={{ opacity: 0.6, fontSize: 14 }}>no meal plans yet — chefs are firing up</div>}
+          {KitchenMarket.plans().length === 0 && <div style={L.quiet}>no meal plans yet — chefs are firing up</div>}
           {KitchenMarket.plans().map((p) => {
             const kitchen = KitchenMarket.kitchen(p.kitchenId);
             const mine = KitchenMarket.myMealSubs(profile.id).some((s) => s.planId === p.id);
             return (
               <div key={p.id} style={S.card}>
-                <div style={{ fontWeight: 700 }}>{p.title} <span style={{ opacity: 0.6, fontWeight: 400 }}>· {p.chefName}</span></div>
+                <div style={{ fontWeight: 700 }}>{p.title} <span style={{ color: L.meta.color, fontWeight: 400 }}>· {p.chefName}</span></div>
                 {/* HOTFIX (2026-09-24): with no live checkout nobody has subscribed, so a count here is only the device's
                     own simulated subscriptions from before the fix. It shows when checkout is live. */}
-                <div style={{ fontSize: 12, opacity: 0.8 }}>
+                <div style={L.meta}>
                   {p.mealsPerWeek} meals/wk · ${(p.weeklyUsdCents / 100).toFixed(2)}/wk · made at {kitchen?.name ?? 'a partner kitchen'}{kitchen ? `, ${kitchen.city}` : ''}{checkoutLive ? ` · ${p.subscribers} subscribed` : ''}
                 </div>
                 <div style={S.tagRow}>{p.weeklyMenu.slice(0, 5).map((m, i) => <span key={i} style={S.tag}>{m}</span>)}</div>
@@ -138,7 +124,7 @@ export default function KitchenHub({
                   {/* HOTFIX (2026-09-24): a subscription saved by the old simulated checkout reads as saved, not booked
                       (see mealSubLabel). */}
                   {mine
-                    ? <span style={{ color: checkoutLive ? '#7ee2a0' : '#ffd9a0', fontWeight: 700 }}>{mealSubLabel(checkoutLive)}</span>
+                    ? <span style={checkoutLive ? L.good : L.held}>{mealSubLabel(checkoutLive)}</span>
                     : <button style={S.btn} onClick={() => void KitchenMarket.subscribeMeals(p.id, profile.id, checkout).then((ok) => { setRev((r) => r + 1); say(checkoutNote('meals', ok, checkoutLive)); })}>SUBSCRIBE</button>}
                 </div>
               </div>
@@ -149,14 +135,14 @@ export default function KitchenHub({
 
       {floor === 'cook' && (
         <>
-          <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>1 — GET A KITCHEN</div>
+          <div style={{ ...L.step, marginTop: 6 }}>1 — GET A KITCHEN</div>
           {KitchenMarket.kitchens().map((k) => (
             <div key={k.id} style={S.card}>
-              <div style={{ fontWeight: 700 }}>{k.name} <span style={{ opacity: 0.6, fontWeight: 400 }}>· {k.city}</span></div>
-              <div style={{ fontSize: 12, opacity: 0.8 }}>{k.blurb}</div>
+              <div style={{ fontWeight: 700 }}>{k.name} <span style={{ color: L.meta.color, fontWeight: 400 }}>· {k.city}</span></div>
+              <div style={L.meta}>{k.blurb}</div>
               <div style={S.tagRow}>
                 {k.amenities.map((a) => <span key={a} style={S.tag}>{a}</span>)}
-                {k.certClaims.map((c) => <span key={c} style={{ ...S.tag, background: '#2a3a24', color: '#bfe8a0' }}>claims: {c}</span>)}
+                {k.certClaims.map((c) => <span key={c} style={{ ...S.tag, ...L.tagClaim }}>claims: {c}</span>)}
               </div>
               <div style={S.row}>
                 {k.shifts.map((s) => (
@@ -169,7 +155,7 @@ export default function KitchenHub({
               </div>
             </div>
           ))}
-          <div style={{ fontSize: 14, fontWeight: 700, marginTop: 16 }}>2 — PUBLISH YOUR MEAL PLAN</div>
+          <div style={L.step}>2 — PUBLISH YOUR MEAL PLAN</div>
           <div style={S.row}>
             <input style={S.input} placeholder="plan title…" value={pTitle} onChange={(e) => setPTitle(e.target.value)} />
             <select style={S.input} value={pKitchen} onChange={(e) => setPKitchen(e.target.value)}>
@@ -179,10 +165,10 @@ export default function KitchenHub({
                 return k ? <option key={s.kitchenId + s.shiftId} value={k.id}>{`${k.name}${heldKitchenLabel(checkoutLive)}`}</option> : null;
               })}
             </select>
-            <label style={{ fontSize: 12 }}>meals/wk
+            <label style={L.meta}>meals/wk
               <input style={{ ...S.input, width: 64, marginLeft: 6 }} type="number" min={3} value={pMeals} onChange={(e) => setPMeals(Number(e.target.value))} />
             </label>
-            <label style={{ fontSize: 12 }}>$/wk
+            <label style={L.meta}>$/wk
               <input style={{ ...S.input, width: 72, marginLeft: 6 }} type="number" min={15} value={pPrice} onChange={(e) => setPPrice(Number(e.target.value))} />
             </label>
           </div>
@@ -201,7 +187,7 @@ export default function KitchenHub({
           <div style={S.row}>
             <input style={S.input} placeholder="kitchen name…" value={kName} onChange={(e) => setKName(e.target.value)} />
             <input style={S.input} placeholder="city…" value={kCity} onChange={(e) => setKCity(e.target.value)} />
-            <label style={{ fontSize: 12 }}>base $/mo
+            <label style={L.meta}>base $/mo
               <input style={{ ...S.input, width: 80, marginLeft: 6 }} type="number" min={100} value={kRate} onChange={(e) => setKRate(Number(e.target.value))} />
             </label>
           </div>
@@ -213,7 +199,7 @@ export default function KitchenHub({
           <div style={S.row}>
             <button style={S.btn} onClick={listKitchen}>LIST IT (3 standard shifts auto-created)</button>
           </div>
-          <div style={{ fontSize: 12, opacity: 0.75, marginTop: 8 }}>
+          <div style={{ ...L.meta, marginTop: 8 }}>
             AM prep · late-night · weekend shifts are generated from your base rate; a real listing flow would let you edit each — kept simple for v1.
           </div>
         </>

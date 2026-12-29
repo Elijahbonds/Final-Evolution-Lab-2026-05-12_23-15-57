@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function DevSendPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="min-h-screen bg-[#050505] p-4">
+    <div className="min-h-screen bg-fel-bg p-4">
       <div className="mx-auto max-w-[900px]">
         <SendView me={{ coachId: 'dev_coach', displayName: 'Coach Mike', credentialed: true }} />
       </div>

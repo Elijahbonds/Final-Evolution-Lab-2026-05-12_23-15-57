@@ -55,7 +55,7 @@ describe('HOOP-UNIFY', () => {
 
   it('HU-3: RimPhysics RIM_RADIUS is HOOP.RIM_RADIUS; Dunk mode\'s ring is the named, non-regulation DUNK_RIM_RADIUS, which the dunk hoop\'s torus also uses', () => {
     expect(PHYS_RIM_RADIUS).toBe(HOOP.RIM_RADIUS); expect(RIM_RADIUS).toBe(0.2286); expect(DUNK_RIM_RADIUS).toBe(0.45);
-    expect(read('lib/babylon/modes/DunkMode.ts')).toMatch(/rimRing\(\{ x: 0, y: CFG\.rimHeight, z: CFG\.rimZ \}, DUNK_RIM_RADIUS\)/);
+    expect(read('lib/babylon/modes/DunkMode.ts')).toMatch(/rimRing\(\{ x: 0, y: CFG\.rimHeight, z: CFG\.rimZ \}, SCAN_RING_M\)/);   // the seen iron, 0.45 → 0.323 (owner, 2026-12-25)
     expect(read('lib/babylon/nexus/NexusWebScene.ts')).toMatch(/CreateTorus\('rim', \{ diameter: DUNK_RIM_RADIUS \* 2 \* s/);
   });
 
@@ -77,10 +77,10 @@ describe('HOOP-UNIFY', () => {
     expect(sdf).not.toMatch(/(?<![\d.])(3\.05|0\.45|2\.63|2\.975)(?![\d])/);
   });
 
-  it('HU-7: DUNK_RIM_RADIUS is read only by the Dunk-mode / dunk-hoop paths; 1v1, 3v3 and RimPhysics use RIM_RADIUS', () => {
+  it('HU-7: DUNK_RIM_RADIUS (the BUILT ring) is read only by the built hoop; the dunk, its lobs and the glow read the seen iron (seenIron SCAN_IRON); 1v1, 3v3 and RimPhysics use RIM_RADIUS', () => {
     const users = walk(path.join(APP, 'lib')).filter((f) => /\bDUNK_RIM_RADIUS\b/.test(code(readFileSync(f, 'utf8')))).map(rel).sort();
-    // HoopJuice's ring outlines the hoop prop's torus (the dunk-hoop visual), so it reads the same named radius.
-    expect(users).toEqual(['lib/babylon/core/courtDims.ts', 'lib/babylon/modes/DunkMode.ts', 'lib/babylon/nexus/NexusWebScene.ts', 'lib/babylon/visual/HoopJuice.ts']);
+    // HoopJuice's ring lies on the scanned iron (seenIron SCAN_IRON); this one is the built hoop's, hidden on a dressed court and drawn in the city.
+    expect(users).toEqual(['lib/babylon/core/courtDims.ts', 'lib/babylon/nexus/NexusWebScene.ts']);
     for (const f of ['lib/babylon/modes/OneVOneMode.ts', 'lib/babylon/modes/ThreeVThreeMode.ts', 'lib/babylon/core/RimPhysics.ts']) expect(code(read(f))).not.toMatch(/DUNK_RIM_RADIUS/);
     expect(code(read('lib/babylon/modes/OneVOneMode.ts'))).toMatch(/\bRIM_RADIUS\b/);
   });

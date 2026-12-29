@@ -44,7 +44,7 @@ export function SceneTree({ venues, activeId, venue, selection, onSelectRow, onC
   const idsFor = (id: string) => (selection.includes(id) ? [...selection] : [id]);
   return (
     <div className="flex min-h-0 flex-col">
-      <PanelTitle right={<button type="button" onClick={onAddVenue} title="New venue" aria-label="New venue" className="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-white/5"><Plus className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>Venues</PanelTitle>
+      <PanelTitle right={<button type="button" onClick={onAddVenue} title="New venue" aria-label="New venue" className="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-fel-wash-5"><Plus className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>Venues</PanelTitle>
       <ul className="px-2 pb-1">
         {venues.map((v) => (
           <li key={v.id}>

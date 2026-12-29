@@ -46,7 +46,7 @@ export function MadeTestPad({ mode, patch }: { mode: StudioModeDef; patch: (p: P
       {playing && (
         <div className="fixed inset-0 z-[80]">
           <MadeGamePlay def={mode} ver={1} title={mode.name} maker={null} />
-          <button type="button" onClick={() => setPlaying(false)} className="fixed right-3 top-12 z-[90] rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[12px] text-white">Close</button>
+          <button type="button" onClick={() => setPlaying(false)} className="fixed right-3 top-12 z-[90] rounded-full border border-fel-wire-20 bg-fel-backdrop-70 px-3 py-1 text-[12px] text-white">Close</button>
         </div>
       )}
     </div>

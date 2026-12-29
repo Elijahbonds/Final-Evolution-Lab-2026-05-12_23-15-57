@@ -1,7 +1,7 @@
 // depth pass phase 2 (lane depth-light, 2026-11-25): the bodies' own share of the hemisphere (look.bodyFormLight, 0 = today).
 import { describe, it, expect } from 'vitest';
 import { FreeCamera, HemisphericLight, MeshBuilder, NullEngine, Scene, Skeleton, Vector3 } from '@babylonjs/core';
-import { BODY_FORM_LIGHT, bodyFillShare, mountBodyFill } from './bodyFill';
+import { BODY_FORM_LIGHT, bodyFormDefault, bodyFillShare, mountBodyFill } from './bodyFill';
 
 const mk = () => {
   const scene = new Scene(new NullEngine());
@@ -14,8 +14,10 @@ const mk = () => {
 };
 
 describe('the body fill (look.bodyFormLight)', () => {
-  it('ships at 0.3 (owner 2026-12-01); 0 mounts nothing, and the hemisphere lights every mesh as before', () => {
-    expect(BODY_FORM_LIGHT).toBe(0.3);
+  it('ships at 0.6 (owner 2026-12-24, was 0.3), the frozen Physics Arena at 0.3; 0 mounts nothing, and the hemisphere lights every mesh as before', () => {
+    expect(BODY_FORM_LIGHT).toBe(0.6);
+    expect(['onevone', 'dunk', 'karate', null].map(bodyFormDefault)).toEqual([0.6, 0.6, 0.6, 0.6]);
+    expect(['physics_arena', 'physics_arena_3pt', 'physics_arena_3v3', 'physics_arena_soccer', 'physics_arena_soccer_3v3'].map(bodyFormDefault)).toEqual([0.3, 0.3, 0.3, 0.3, 0.3]);
     expect(bodyFillShare(0)).toBeNull(); expect(bodyFillShare(-1)).toBeNull(); expect(bodyFillShare(Number.NaN)).toBeNull();
     const { scene, hemi } = mk();
     expect(mountBodyFill(scene, hemi, 0)).toBeNull();

@@ -1,10 +1,13 @@
 // ballRig (Babylon) — the ball lives in the hands. Ends the floor-ball and
 // invisible-flight bugs. Eastbay path is keyed to timing.ts timestamps.
 
-import { Matrix, Vector3 } from '@babylonjs/core';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
+import { shapeReach, type ArmChain } from './HandIK';
 import type { AbstractMesh, Skeleton, TransformNode } from '@babylonjs/core';
 import { EASTBAY_TIMING as T } from './authored/timing';
 import { boneNode, findBone } from './boneLookup';
+import { feel } from '../../feel-panel/feel';
+import { cleanRiggingOn } from '../core/cleanRiggingSwitch';
 
 // A+ P8 H4 (2026-09-07): the ball's centre in the ball hand's node frame. Measured on the live hero rig (probe: the forearm sits at
 // (-0.197, 0.059, -0.116) in RightHand space, so the fingers run along (0.835, -0.25, 0.49) and the palm faces (0.47, -0.14, -0.87)).
@@ -21,8 +24,68 @@ export const PALM_OFFSET_READONLY: Readonly<Vector3> = PALM_OFFSET;
 // (the dunk's does); other modes keep their tuned left-hand carries until they are re-eyed.
 const PALM_OFFSET_LEFT = new Vector3(-PALM_OFFSET.x, PALM_OFFSET.y, PALM_OFFSET.z);
 /** The ball's centre in `hand`'s frame for this ball (the mirrored left palm when the ball opted in). */
-export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' | string): Readonly<Vector3> {
-  return ball.metadata?.felPalmMirrorLeft && /Left/.test(hand) ? PALM_OFFSET_LEFT : PALM_OFFSET;
+export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' | string, node?: TransformNode | null): Readonly<Vector3> {
+  // lane/rig-bar: a body with fingers says where its own palm holds a ball (rigExtras, knob anim.rigExtras; no other body carries it)
+  const own = (node?.metadata as { felPalm?: Vector3 } | null | undefined)?.felPalm; if (own) return own;
+  return (ball.metadata?.felPalmMirrorLeft || cleanRiggingOn()) && /Left/.test(hand) ? PALM_OFFSET_LEFT : PALM_OFFSET;
+}
+
+/**
+ * lane/rig-bar: where a dunk lets the ball go, and what its forward carry is read from. A body with fingers (rigExtras, knob anim.rigExtras) holds the ball
+ * 5 to 10 cm further out in its own palm; past about 20 cm from the middle the flush rolls it round the lip instead of dropping it through, and the carry
+ * put him down 25 cm further on. So a dunk that will not hang (`own` false) is let go from the palm every other body has. Any other body, or a dunk
+ * that may hang: the ball where it is. Only the difference of the two palms is taken off: a ball still on its way into the hand, or held to its speed, stays behind as it does today.
+ */
+export function dunkBallAt(ball: AbstractMesh, own: boolean): Vector3 {
+  const hand = ball.parent as TransformNode | null, palm = (hand?.metadata as { felPalm?: Vector3 } | null | undefined)?.felPalm; if (own || !palm) return ball.getAbsolutePosition();
+  hand!.computeWorldMatrix(true); return Vector3.TransformCoordinates(ball.position.subtract(palm).addInPlace(palmOffsetOf(ball, hand!.name, null) as Vector3), hand!.getWorldMatrix());
+}
+
+const WRIST_ROUNDS = 7;
+const _wd = new Vector3(), _wn = new Vector3(), _wf = new Vector3(), _wh = new Vector3(), _wl = new Vector3(), _wt = new Vector3(), _we = new Vector3(), _wq = new Quaternion();
+/**
+ * lane/rig-bar: the wrist's place for a PALM on the ball. The dribble aims the hand joint at a point `above` the ball's centre (a wrist standing on the
+ * ball), which put the wrist and the forearm in the ball on a body with a real hand. A body with fingers (rigExtras, knob anim.rigExtras) carries where its
+ * own palm holds a ball: `along` the hand's line and `off` it. The wrist moves back along the hand by the one and stands off by the other. Any
+ * other body: nothing changes.
+ */
+export function wristForPalm(arm: ArmChain, target: Vector3, above: number, pole: Vector3): void {
+  const m = (arm.hand.metadata as { felPalmAt?: { along: number; off: number; fore: Vector3 } } | null | undefined)?.felPalmAt; if (!m) return;
+  arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+  const s = arm.shoulder.getAbsolutePosition(), e = arm.elbow.getAbsolutePosition(), h = arm.hand.getAbsolutePosition(), A = Vector3.Distance(s, e), B = Vector3.Distance(e, h);
+  // the hand need not run straight on from the forearm (a dribble cocks the wrist): it keeps the angle the clip gives it while the arm swings to the ball
+  h.subtractToRef(e, _wf).normalize(); Vector3.TransformNormalToRef(m.fore, arm.hand.getWorldMatrix(), _wh).normalize();
+  target.y -= above; _wt.copyFrom(target); _wt.y += m.off; _we.copyFrom(e);
+  // the solve moves the elbow, and the hand's line with it: a few rounds find the wrist and the elbow that belong together
+  for (let k = 0; k < WRIST_ROUNDS; k++) {
+    if (pole.lengthSquared() > 1e-8) {
+      const r = shapeReach(s, e, h, _wt, pole), d = r.target.subtract(s), l = Math.max(1e-4, Math.min(A + B - 1e-4, d.length())); d.normalize();
+      const a = Math.max(-A, Math.min(A, (A * A + l * l - B * B) / (2 * l))), q = r.pole.subtract(d.scale(Vector3.Dot(r.pole, d)));
+      if (q.lengthSquared() > 1e-8) s.addToRef(d.scale(a), _we).addInPlace(q.normalize().scaleInPlace(Math.sqrt(Math.max(0, A * A - a * a))));
+    }
+    _wt.subtractToRef(_we, _wd); if (_wd.lengthSquared() < 1e-6) break; _wd.normalize();
+    Quaternion.FromUnitVectorsToRef(_wf, _wd, _wq); _wh.rotateByQuaternionToRef(_wq, _wd);
+    _wn.set(0, 1, 0).subtractInPlace(_wl.copyFrom(_wd).scaleInPlace(_wd.y)); if (_wn.lengthSquared() < 1e-3) break; _wn.normalize();
+    _wl.copyFrom(target).addInPlace(_wn.scaleInPlace(m.off)).subtractInPlace(_wd.scaleInPlace(m.along)); Vector3.LerpToRef(_wt, _wl, k === 0 || k === WRIST_ROUNDS - 1 ? 1 : 0.6, _wt);
+  }
+  target.copyFrom(_wt);
+}
+
+/**
+ * lane/rig-bar: the bounce was lifted until the WRIST could follow it standing on the ball (Dribble.fitDribbleToReach). A real palm lies on the ball with
+ * the wrist behind and above it, so at that height the wrist met the shoulder at the top of every bounce. A body with its own palm bounces this much lower (m).
+ */
+export const PALM_BOUNCE_LOWER = 0.08;
+export function lowerForPalm<P extends { palmY: number }>(hand: TransformNode | null | undefined, p: P): P {
+  return (hand?.metadata as { felPalmAt?: unknown } | null | undefined)?.felPalmAt ? { ...p, palmY: p.palmY - PALM_BOUNCE_LOWER } : p;
+}
+
+/**
+ * lane/rig-bar: the hand the polish may put on a live dribble (animPolish `dribbleHand`). The polish knows one palm for every body and would pull a hand
+ * that already lies on the ball 8 cm into it: a body with its own palm place is left to the carry, which put it there. Any other body: `hand` as given.
+ */
+export function polishDribbleHand<T>(skeleton: Skeleton, hand: T): T | null {
+  return hand !== null && (boneNode(skeleton, 'LeftHand')?.metadata as { felPalmAt?: unknown } | null | undefined)?.felPalmAt ? null : hand;
 }
 
 function handNode(skeleton: Skeleton, hand: 'LeftHand' | 'RightHand'): TransformNode | null {
@@ -38,7 +101,7 @@ export function attachBallToHand(
   endBallGather(ball);   // a snap supersedes any gather still easing the ball in
   ball.setParent(node);
   (ball.metadata ??= {}).felReleased = false;
-  ball.position.copyFrom(palmOffsetOf(ball, hand));
+  ball.position.copyFrom(palmOffsetOf(ball, hand, node));
   ball.rotationQuaternion = null;
   return true;
 }
@@ -69,6 +132,8 @@ export const GATHER_STEP_M = GATHER_MPS / 60;
 /** On top of the body's own travel a gathered ball may move this much faster (m/s): a body running 9 m/s into a dunk carries the
  *  ball it gathers at its own pace, and the ease still closes on the palm. */
 export const GATHER_OVER_MPS = 1.8;
+/** With the captured moves on: a ball this near its place in the palm (m) is in the hand. (new) */
+export const GATHER_IN_PALM_M = 0.03;
 interface BallGatherState { node: TransformNode; hand: 'LeftHand' | 'RightHand'; from: Vector3; t: number; dur: number; prevWorld: Vector3; obs: unknown; scene: import('@babylonjs/core').Scene; body: TransformNode; prevBody: Vector3 }
 /** The body a hand belongs to: its topmost ancestor (a spawn's root node) — whose travel a gathered ball is allowed to share. */
 function bodyOf(n: TransformNode): TransformNode { let b = n; while (b.parent) b = b.parent as TransformNode; return b; }
@@ -103,7 +168,7 @@ export function gatherBallToHand(ball: AbstractMesh, skeleton: Skeleton, hand: '
   const scene = ball.getScene();
   ball.computeWorldMatrix(true);
   const at = ball.getAbsolutePosition().clone();
-  const palm = palmWorld(node, palmOffsetOf(ball, hand), new Vector3());
+  const palm = palmWorld(node, palmOffsetOf(ball, hand, node), new Vector3());
   if (!(sec > 0) || !ball.isEnabled() || Vector3.Distance(at, palm) > GATHER_MAX_M) return attachBallToHand(ball, skeleton, hand);
   endBallGather(ball);
   ball.setParent(node);   // the world transform kept: the ball has not moved yet
@@ -147,7 +212,7 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   const bodyStep = Vector3.Distance(bp, g.prevBody); g.prevBody.copyFrom(bp);
   const speedCap = Math.max(stepCap ?? GATHER_MPS * dt, bodyStep < 0.5 ? bodyStep + GATHER_OVER_MPS * dt : 0);   // (a reset is not travel)
   const k0 = Math.min(1, g.t / g.dur), k = k0 * k0 * (3 - 2 * k0);
-  const target = palmOffsetOf(ball, g.hand);
+  const target = palmOffsetOf(ball, g.hand, g.node);
   Vector3.LerpToRef(g.from, target, k, _gl);
   g.node.computeWorldMatrix(true);
   const m = g.node.getWorldMatrix();
@@ -159,7 +224,12 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   g.prevWorld.set(g.prevWorld.x + dx * f, g.prevWorld.y + dy * f, g.prevWorld.z + dz * f);
   m.invertToRef(_gInv);
   Vector3.TransformCoordinatesToRef(g.prevWorld, _gInv, ball.position);   // the drawn point, in the hand's frame
-  if (k0 >= 1 && f === 1) { ball.position.copyFrom(target); endBallGather(ball); return false; }
+  // lane/motion-bar: a captured dunk's hand can whip the moment the ball is in it, and a gather that is still running then holds the BALL to its
+  // speed while the hand goes on without it (measured in 1v1: 0.68 m apart on the way to the rim). Once the ball has reached the palm the gather
+  // is over, and the carry's own limit takes over: it slows the ball and the arm TOGETHER (ballCarry limitHeldBall). Only with the captured
+  // moves on (`anim.captureMovesOn`); at 0 the gather ends as it always did.
+  const inPalm = f === 1 && Vector3.Distance(_gl, target) < GATHER_IN_PALM_M && feel('anim.captureMovesOn', 0) >= 0.5;
+  if ((k0 >= 1 && f === 1) || inPalm) { ball.position.copyFrom(target); endBallGather(ball); return false; }
   return true;
 }
 
@@ -203,10 +273,10 @@ export function runHandOffPath(
     return false;
   }
   if (state.inLeftHand !== toLeft || ball.parent !== takeNode) { attachBallToHand(ball, skeleton, spec.to); state.inLeftHand = toLeft; swapped = true; }
-  if (t >= spec.at + blend) { ball.position.copyFrom(palmOffsetOf(ball, spec.to)); return swapped; }
+  if (t >= spec.at + blend) { ball.position.copyFrom(palmOffsetOf(ball, spec.to, takeNode)); return swapped; }
   // inside the blend: world ease from the giving palm to the receiving palm, expressed in the receiving hand's frame
   const k0 = (t - (spec.at - blend)) / (2 * blend), k = k0 * k0 * (3 - 2 * k0);
-  palmWorld(giveNode, palmOffsetOf(ball, spec.from), _palmA); palmWorld(takeNode, palmOffsetOf(ball, spec.to), _palmB);
+  palmWorld(giveNode, palmOffsetOf(ball, spec.from, giveNode), _palmA); palmWorld(takeNode, palmOffsetOf(ball, spec.to, takeNode), _palmB);
   Vector3.LerpToRef(_palmA, _palmB, k, _palmA);
   takeNode.getWorldMatrix().invertToRef(_inv);
   Vector3.TransformCoordinatesToRef(_palmA, _inv, ball.position);

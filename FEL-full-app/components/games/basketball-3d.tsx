@@ -16,6 +16,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -597,7 +598,7 @@ function BasketballScene({
         aim: s.aim, power: s.power, defenseTimer: s.defenseTimer,
         aiAttackZone: s.aiAttack,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
         distToHoop, isBeyondArc,
         clutchIntensity: clutchRef.current.intensity,
@@ -701,7 +702,7 @@ export default function Basketball3D(props: GameProps) {
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{
         aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9',
         maxWidth: orient === 'portrait' ? 560 : 960,
@@ -736,7 +737,7 @@ export default function Basketball3D(props: GameProps) {
               style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}
             >
               <span className="text-5xl font-black text-[#00E5FF] leading-none" style={{ textShadow: '0 0 18px rgba(0,229,255,0.55)' }}>{hud.myScore}</span>
-              <span className="text-[12px] text-white/60 font-mono">1V1 · FIRST TO {TARGET}</span>
+              <span className="text-[12px] text-fel-white-60 font-mono">1V1 · FIRST TO {TARGET}</span>
               <span className="text-5xl font-black text-[#FF3366] leading-none" style={{ textShadow: '0 0 18px rgba(255,51,102,0.5)' }}>{hud.aiScore}</span>
             </div>
 
@@ -766,10 +767,10 @@ export default function Basketball3D(props: GameProps) {
               </span>
             </div>
             <div
-              className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70"
+              className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70"
               style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               {hud.phase === 'dribble' && (
                 <span style={{ color: hud.isBeyondArc ? '#FFD700' : '#00FF9D' }}>
@@ -782,8 +783,8 @@ export default function Basketball3D(props: GameProps) {
           {/* Aim bar */}
           {hud.phase === 'aim' && (
             <div className="absolute left-1/2 bottom-20 -translate-x-1/2 w-64">
-              <div className="text-center text-xs font-mono text-white/70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>LOCK YOUR AIM</div>
-              <div className="relative h-2 rounded bg-black/60 overflow-hidden">
+              <div className="text-center text-xs font-mono text-fel-white-70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>LOCK YOUR AIM</div>
+              <div className="relative h-2 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="absolute inset-y-0 bg-[#00FF9D]/25" style={{ left: `${(1 - AIM_CENTER_THRESHOLD) * 50}%`, width: `${AIM_CENTER_THRESHOLD * 100}%` }} />
                 <div className="absolute h-full w-1 rounded bg-[#FFD700]" style={{ left: `${((hud.aim + 1) / 2) * 100}%`, transition: 'none' }} />
               </div>
@@ -793,8 +794,8 @@ export default function Basketball3D(props: GameProps) {
           {/* Power bar */}
           {hud.phase === 'power' && (
             <div className="absolute left-1/2 bottom-20 -translate-x-1/2 w-64">
-              <div className="text-center text-xs font-mono text-white/70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>RELEASE AT THE GOLD LINE</div>
-              <div className="relative h-3 rounded bg-black/60 overflow-hidden">
+              <div className="text-center text-xs font-mono text-fel-white-70 mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>RELEASE AT THE GOLD LINE</div>
+              <div className="relative h-3 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="absolute inset-y-0 bg-[#00FF9D]/30" style={{ left: `${(GOLD_LINE - sweet) * 100}%`, width: `${sweet * 200}%` }} />
                 <div className="absolute inset-y-0 w-0.5 bg-[#FFD700]" style={{ left: `${GOLD_LINE * 100}%` }} />
                 <div className="h-full rounded" style={{ width: `${hud.power * 100}%`, background: Math.abs(hud.power - GOLD_LINE) < sweet ? '#00FF9D' : '#00E5FF' }} />
@@ -814,14 +815,14 @@ export default function Basketball3D(props: GameProps) {
                     className={`px-5 py-3 rounded-lg font-bold text-sm transition ${
                       z === hud.aiAttackZone && Math.floor(hud.defenseTimer * 6) % 2 === 0
                         ? 'bg-[#FF3366]/40 text-[#FF3366] ring-1 ring-[#FF3366]/50 animate-pulse'
-                        : 'bg-white/10 text-white/60'
+                        : 'bg-fel-wash-10 text-fel-white-60'
                     }`}
                   >
                     {z === 'left' ? '←' : z === 'center' ? '↑' : '→'}
                   </button>
                 ))}
               </div>
-              <div className="h-1.5 w-48 mx-auto rounded-full bg-black/60 overflow-hidden">
+              <div className="h-1.5 w-48 mx-auto rounded-full bg-fel-backdrop-60 overflow-hidden">
                 <div className="h-full rounded-full bg-[#FFD700]" style={{ width: `${Math.max(0, hud.defenseTimer / DEFENSE_TIMER) * 100}%` }} />
               </div>
             </div>
@@ -829,7 +830,7 @@ export default function Basketball3D(props: GameProps) {
 
           {/* Prompt */}
           {prompt && hud.phase !== 'defense' && (
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-white/90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-fel-white-90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
               {prompt}
             </div>
           )}
@@ -871,9 +872,9 @@ export default function Basketball3D(props: GameProps) {
 
           {/* Touch controls */}
           <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto !hidden">
-            <button onClick={() => doGuard('left')} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-black/50 text-sm font-bold text-[#FF3366]">◀</button>
-            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#00E5FF]/60 bg-black/50 text-xs font-bold text-[#00E5FF]">SHOOT</button>
-            <button onClick={() => doGuard('right')} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-black/50 text-sm font-bold text-[#FF3366]">▶</button>
+            <button onClick={() => doGuard('left')} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-fel-backdrop-50 text-sm font-bold text-[#FF3366]">◀</button>
+            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#00E5FF]/60 bg-fel-backdrop-50 text-xs font-bold text-[#00E5FF]">SHOOT</button>
+            <button onClick={() => doGuard('right')} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-fel-backdrop-50 text-sm font-bold text-[#FF3366]">▶</button>
           </div>
         </div>
       )}

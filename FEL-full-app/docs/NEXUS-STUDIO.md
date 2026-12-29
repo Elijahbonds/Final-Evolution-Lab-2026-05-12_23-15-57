@@ -1016,3 +1016,10 @@ restarted the round and said so.
 
 **Overflow and touch.** At 390 px, no track, sheet or playing state is wider than the screen. A touch-only session placed a
 stamp, moved its group with one drag, edited a colour, undid twice and published.
+
+## 17. Requests from the Hub (2026-12-25)
+
+Owner: "Connect Nexus and the Hub, I should be able to make meaningful additions that way." A FEL Hub agent answers with a
+Nexus request (the venue and made-game vocabularies of §10.1 and §14.7 inside a small envelope); the Studio's AI-builder track
+has **Paste from Hub**, which reviews it and applies it as one undo step. No model call, no network, no publish. The whole
+account, with what is not covered yet, is in `docs/NEXUS-HUB.md`.

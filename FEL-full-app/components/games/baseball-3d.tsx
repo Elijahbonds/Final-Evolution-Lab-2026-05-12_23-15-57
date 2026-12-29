@@ -17,6 +17,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -297,7 +298,7 @@ function BaseballScene({
         phase: s.phase, swingBar: s.phase === 'pitch' ? Math.min(s.pitchT, 1) : 0,
         barActive: s.phase === 'pitch',
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT, lastDist: s.result?.distanceM ?? 0,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -389,7 +390,7 @@ export default function Baseball3D(props: GameProps) {
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -413,11 +414,11 @@ export default function Baseball3D(props: GameProps) {
           {/* scoreboard */}
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
             <div className="flex items-center gap-5 px-5 py-1.5 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}>
-              <span className="text-2xl font-bold text-[#00FF9D]">{hud.homers}<span className="text-[12px] text-white/50"> HR</span></span>
-              <span className="text-[12px] text-white/60 font-mono">SCORE {hud.score}</span>
-              <span className="text-2xl font-bold text-[#FF3366]">{hud.outs}<span className="text-[12px] text-white/50"> OUT</span></span>
+              <span className="text-2xl font-bold text-[#00FF9D]">{hud.homers}<span className="text-[12px] text-fel-white-50"> HR</span></span>
+              <span className="text-[12px] text-fel-white-60 font-mono">SCORE {hud.score}</span>
+              <span className="text-2xl font-bold text-[#FF3366]">{hud.outs}<span className="text-[12px] text-fel-white-50"> OUT</span></span>
             </div>
-            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <span>PITCH {hud.pitch.toUpperCase()}</span>
               <span>{WIN_HOMERS} HR TO WIN · {MAX_OUTS} OUTS</span>
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
@@ -425,12 +426,12 @@ export default function Baseball3D(props: GameProps) {
           </div>
 
           {/* PRQ */}
-          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>DERBY · {hud.prqLabel}</div>
+          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>DERBY{hud.prqLabel && ` · ${hud.prqLabel}`}</div>
 
           {/* Wii-Sports style timing readability bar */}
           {hud.barActive && (
             <div className="absolute left-1/2 bottom-16 -translate-x-1/2 w-72">
-              <div className="relative h-4 rounded bg-black/70 overflow-hidden border border-white/10">
+              <div className="relative h-4 rounded bg-fel-backdrop-70 overflow-hidden border border-fel-wire-10">
                 {/* solid band */}
                 <div className="absolute inset-y-0 bg-[#00E5FF]/30" style={{ left: `${(BAR_CENTER - BB_SOLID) * 100}%`, width: `${solidPct * 2}%` }} />
                 {/* perfect band */}
@@ -438,11 +439,11 @@ export default function Baseball3D(props: GameProps) {
                 {/* moving marker */}
                 <div className="absolute inset-y-0 w-1 bg-[#FFD700]" style={{ left: `${hud.swingBar * 100}%`, transition: 'none' }} />
               </div>
-              <p className="mt-1 text-center text-[12px] font-mono text-white/60">SWING IN THE GREEN FOR A BARREL</p>
+              <p className="mt-1 text-center text-[12px] font-mono text-fel-white-60">SWING IN THE GREEN FOR A BARREL</p>
             </div>
           )}
 
-          {prompt && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-white/70">{prompt}</div>}
+          {prompt && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-fel-white-70">{prompt}</div>}
 
           {hud.msg && hud.msgT > 0 && (
             <div className="absolute top-[38%] left-1/2 -translate-x-1/2">
@@ -452,7 +453,7 @@ export default function Baseball3D(props: GameProps) {
 
           {/* touch swing button */}
           <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto">
-            <button onClick={swing} className="h-12 w-20 rounded-full border border-[#00FF9D]/60 bg-black/50 text-xs font-bold text-[#00FF9D]">SWING</button>
+            <button onClick={swing} className="h-12 w-20 rounded-full border border-[#00FF9D]/60 bg-fel-backdrop-50 text-xs font-bold text-[#00FF9D]">SWING</button>
           </div>
         </div>
       )}

@@ -28,8 +28,10 @@ import {
   type GearBonus,
 } from './derive';
 import { addAdventureXp, adventureLevelFor, clampAdventureXp } from './level';
+import { superById } from '@/lib/babylon/combat/supers';   // lane/combat-hud
 import { EnergyRegen, addSpecial, specialForDealer, specialForTarget } from './regen';
-import { MirrorLedger } from './mirror';
+import { MIRROR_SPECIAL_SESSION_CAP, MIRROR_XP_SESSION_CAP, MirrorLedger } from './mirror';
+import type { TrainGrant } from './trainDay';   // lane/rewards-c (R5)
 
 export * from './derive';
 export * from './level';
@@ -91,6 +93,9 @@ export interface StatsSystem extends AdventureSystem {
   mirrorOn(): boolean;
   /** This session's Mirror books for an actor. */
   mirrorSession(id: ActorId): { special: number; xp: number; counted: number } | null;
+  /** lane/rewards-c (R5, rewards.trainDayCharge): a training day's charge for an actor, booked on its Mirror ledger so the session's
+   *  caps hold (stats/trainDay.ts). What fits is applied at the next step; the answer is what fits (null: untracked or no progress). */
+  grantTraining(id: ActorId, g: TrainGrant): { special: number; xp: number } | null;
 }
 
 interface Tracked {
@@ -151,6 +156,8 @@ export function createStatsSystem(opts: StatsSystemOptions = {}): StatsSystem {
   let actors: ReadonlyMap<ActorId, AdventureActor> | null = null;
   /** Energy owed from rail tricks since the last step (granted at the top of the next). */
   const pendingEnergy = new Map<ActorId, number>();
+  /** lane/rewards-c (R5): a training day's charge, granted at the end of the next step (after the first spawn fills the pools). */
+  const pendingGrant = new Map<ActorId, TrainGrant>();
 
   function register(setup: StatsActorSetup): void {
     const p = setup.progress;
@@ -195,11 +202,20 @@ export function createStatsSystem(opts: StatsSystemOptions = {}): StatsSystem {
     }
   }
 
+  const superPaid = new Set<string>();   // lane/combat-hud: a nova's six hits pay once (tSec + via)
   function onDamage(e: AdventureEvents['damage']): void {
     const dealer = e.sourceId ? tracked.get(e.sourceId) : undefined;
     if (dealer && e.sourceId !== e.targetId) {
       const a = actors?.get(dealer.setup.id);
       if (a) addSpecial(a.stats, specialForDealer(e) * (dealer.derived?.specialGainMult ?? 1));
+      // lane/combat-hud (combat.ultimates): a super's blow spends the dealer's meter here — `special` is A3's field (A2 only arms
+      // the swing). A special spends its share, an ultimate the lot; a finisher is free. Once per swing: the first body it lands on.
+      const sup = a && e.via?.startsWith('super:') ? superById(e.via.slice(6)) : undefined;
+      if (a && sup && e.outcome === 'hit' && !superPaid.has(`${e.sourceId}|${e.tSec}|${e.via}`)) {
+        superPaid.add(`${e.sourceId}|${e.tSec}|${e.via}`);
+        if (superPaid.size > 64) superPaid.clear();
+        a.stats.special = sup.tier === 'ultimate' ? 0 : Math.max(0, a.stats.special - sup.cost01);
+      }
     }
     const target = tracked.get(e.targetId);
     if (target) {
@@ -289,6 +305,17 @@ export function createStatsSystem(opts: StatsSystemOptions = {}): StatsSystem {
         if (!(a.stats.special >= 0)) a.stats.special = 0;
         else if (a.stats.special > 1) a.stats.special = 1;
       }
+      // lane/rewards-c (R5): a training day's charge, once the actor is spawned (its first derivation zeroes the special)
+      for (const [id, g] of pendingGrant) {
+        const t = tracked.get(id), a = ctx.world.actors.get(id);
+        if (!t?.progress || !a || !t.spawned) continue;
+        pendingGrant.delete(id);
+        addSpecial(a.stats, g.special);
+        if (g.xp > 0) {
+          addTraining(t.progress.training, g.attrs, g.xp * TRAINING_PER_XP);
+          bus?.emit('xp', { actorId: id, amount: g.xp, source: 'mirror' });   // the Mirror's path: XP in, its training already added
+        }
+      }
     },
 
     register,
@@ -313,6 +340,17 @@ export function createStatsSystem(opts: StatsSystemOptions = {}): StatsSystem {
     mirrorSession(id) {
       const t = tracked.get(id);
       return t ? { special: t.ledger.specialGiven, xp: t.ledger.xpGiven, counted: t.ledger.counted } : null;
+    },
+    grantTraining(id, g) {
+      const t = tracked.get(id);
+      if (!t?.progress) return null;
+      const special = Math.max(0, Math.min(finite(g.special, 0), MIRROR_SPECIAL_SESSION_CAP - t.ledger.specialGiven));
+      const xp = Math.max(0, Math.min(Math.round(finite(g.xp, 0)), MIRROR_XP_SESSION_CAP - t.ledger.xpGiven));
+      t.ledger.specialGiven += special;
+      t.ledger.xpGiven += xp;
+      const prev = pendingGrant.get(id);
+      pendingGrant.set(id, { special: (prev?.special ?? 0) + special, xp: (prev?.xp ?? 0) + xp, attrs: g.attrs });
+      return { special, xp };
     },
     dispose() { for (const u of unsubs) u(); unsubs = []; bus = null; },
   };

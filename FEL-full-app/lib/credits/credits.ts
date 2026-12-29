@@ -180,7 +180,7 @@ export const CREDITS: Credit[] = [
     link: 'https://www.meshy.ai/',
     recordedIn: [
       'scripts/map/pipeline.mts', 'scripts/backdrop/pipeline.mts', 'docs/history/MESHY-ASSETS-2026-09-05.md',
-      'docs/CAST-MESHY-2026-09-22.md', 'public/models/athletes/*.json', 'public/models/crowd/*.json', 'scripts/mocap/sources.mts',
+      'docs/CAST-MESHY-2026-09-22.md', 'public/models/crowd/*.json', 'scripts/mocap/sources.mts',
       'docs/SPEC-COURT-LOCATIONS.md',
     ],
     evidence: [
@@ -262,11 +262,24 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/builder-bar (2026-12-25): the hair library's one sheet, painted by our own script (no photograph, no asset pack)
+    id: 'fel-hair',
+    section: 'models',
+    title: 'Hair and beard sheet',
+    by: 'Final Evolution Lab',
+    used: 'The strands of every hair style and beard on the finished players, painted by code.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: ['scripts/avatar/hair/atlas.ts'],
+    covers: ['models/hair/'],
+    manifestLicences: [],
+  },
+  {
     id: 'makehuman',
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
     by: 'MakeHuman Community',
-    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short.',
+    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short; the finished 1v1 players\u2019 bodies, face shapes and skin (skin by Mindfront).',
     licence: 'CC0',
     licenceUrl: OPEN_LICENCES.CC0,
     status: 'open',
@@ -276,9 +289,19 @@ export const CREDITS: Credit[] = [
       // lane/kit-mac-jobs (2026-11-18): the garment sets, built from the CC0 asset packs shirts01 / pants01 (static.makehumancommunity.org)
       'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh',
       // lane/players-cc0 (2026-12-07): the CC0 face rig (faceunits01 by Mika Suominen, the high-poly eyes, teeth_base, tongue01, eyelashes01)
-      'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md'],
+      'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md',
+      // lane/hero-one (2026-12-24): the finished 1v1 player (skins02's male skin by Mindfront; the system pack's brow; MakeHuman's face targets)
+      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md',
+      // lane/cast-one (2026-12-24): the finished woman, by the same builder (the system pack's young_african_female skin for detail)
+      'public/models/players/cast-one/CREDITS.md',
+      // outfits (2026-12-26): the Closet's outfit cards are our own renders of these CC0 kit bodies in code-built clothes
+      'scripts/probes/outfits', 'docs/OUTFITS.md',
+      // tailored outfits (2026-12-26): cloth cut by our own script from the CC0 kit bodies' own surface (their skin weights and 22 joints); nothing else is used
+      'scripts/avatar/outfits/build.py', 'public/models/outfits/adventurer_first/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/',
+      // lane/muscle-view (2026-12-24): the muscle layer's shapes sit on the kit's base mesh; its pictures are ours (the 'fel' entry)
+      'models/muscle/hero-one.felm', 'models/muscle/hero-one.mobile.felm', 'models/muscle/kit-female.felm', 'models/muscle/kit-female.mobile.felm', 'models/muscle/kit-male.felm', 'models/muscle/kit-male.mobile.felm', 'outfits/thumbs/', 'models/outfits/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED
@@ -296,6 +319,21 @@ export const CREDITS: Credit[] = [
     link: 'https://github.com/makehumancommunity/mpfb2',
     recordedIn: ['lib/babylon/core/heroBody.ts', 'lib/babylon/core/demoModels.ts'],
     covers: ['models/coach/'],
+    manifestLicences: ['CC0 (MakeHuman community assets)'],
+  },
+  // lane/owner-one (2026-12-25): the owner's own likeness as a finished body, behind art.ownerOne, on his account only
+  {
+    id: 'owner-body',
+    section: 'models',
+    title: 'The owner’s finished body (his own likeness)',
+    by: 'Likeness by the owner; MakeHuman Community (base mesh and sculpting targets); skin detail by Mindfront',
+    used: 'The owner’s own character, shown on his account only. Built from the MakeHuman base mesh and shaped only to measurements of his own scan, which is already in the game. His likeness is his own: only the sources are CC0.',
+    licence: 'CC0',
+    licenceUrl: OPEN_LICENCES.CC0,
+    status: 'open',
+    link: 'https://github.com/makehumancommunity/mpfb2',
+    recordedIn: ['lib/babylon/core/ownerOne.ts', 'public/models/players/owner-one/CREDITS.md'],
+    covers: ['models/players/owner-one/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   {
@@ -603,18 +641,20 @@ export const CREDITS: Credit[] = [
     section: 'ours',
     title: 'Final Evolution Lab',
     by: 'Final Evolution Lab',
-    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the places’ sound beds and weather sounds (waves, wind, birds, a distant crowd, a brook, rain and far thunder, made in code from noise), the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the link-preview image, the navigation meshes, the icon and the app’s data files.',
+    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the places’ sound beds and weather sounds (waves, wind, birds, a distant crowd, a brook, rain and far thunder, made in code from noise), the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the muscle pictures in the workout library, the link-preview image, the navigation meshes, the icon and the app’s data files.',
     licence: 'Our own work',
     status: 'first-party',
     recordedIn: [
       'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
+      'scripts/avatar/muscle/anatomy.py', 'public/models/muscle/CREDITS.md',
       'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md', 'public/models/crowd-forge-v4/CREDITS.md', 'public/models/crowd-forge-v4set/CREDITS.md',
     ],
     evidence: [
       'models/_forge/: the FORGE hero and its roster, "built from nothing but code" (scripts/avatar/forge.mts, scripts/avatar/roster.mts), archived there 2026-09-04 (docs/history/SHIP-PASS-3.md)',
       'models/props/venice/: "the second writer\'s venice kit (far pier, three sail billboards)" (docs/history/SHIP-PASS-6-LOOK.md); the files are Blender boxes and cylinders (pier_deck, pier_post_*, sail_hull/mast/cloth) with flat materials and no textures',
       'models/props/smooth/: VENUE-SMOOTH-1 (2026-10-29), the Venice market tent v2, modelled and textured on the box by the 3D Art lane with its own glbw.py writer (geometry and procedural stripe fabric; no outside source); listed in that folder\'s CREDITS.md',
+      'models/muscle/: the muscle layer of the workout library (2026-12-24), drawn as fibre lines in scripts/avatar/muscle/ from written anatomy; no anatomy model, scan, picture or atlas was copied or traced; listed in that folder\'s CREDITS.md. The body shape under it is MakeHuman\'s and is credited there',
       'og-image.png: the app\'s name and tagline in the brand colours over plain circles and lines; no outside imagery in it',
       'icons/: the installable-app icons (192, 512, maskable 512, apple-touch 180), drawn from favicon.svg by scripts/brand/make-app-icons.ts (APP-FEEL, 2026-10-25); no outside imagery',
       'models/crowd-forge-v4/: CROWD-FORGE-IDLE-1 v4 (2026-11-16), the four per-body front-row cheer clips, authored procedurally in free Blender 4.2.3 by the 3D Art lane on 2026-11-10 ("Original FEL work ... No Mixamo, no mocap, no third-party clip", fel-specs crowd-forge-idle-2026-11-10/NOTES.md, Licence of the clips); listed in that folder\'s CREDITS.md',
@@ -623,7 +663,7 @@ export const CREDITS: Credit[] = [
     ],
     covers: [
       'favicon.svg', 'models/navmesh/', 'anim-audit/', 'agent-manifest.json', 'backdrops/baked/beach.jpg',
-      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'icons/', 'models/crowd-forge-v4/', 'models/crowd-forge-v4set/',
+      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'models/muscle/', 'icons/', 'models/crowd-forge-v4/', 'models/crowd-forge-v4set/',
     ],
     manifestLicences: [],
   },

@@ -22,6 +22,7 @@ const { ONEVONE_TIER } = await import(APP + '/lib/babylon/modes/onevoneRules.ts'
 const { Vector3 } = await import('@babylonjs/core');
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
+const RUN = Number(arg('--run', '3.6'));   // the defender's run top: 3.6 = the 1v1 rival, 3.8 = a 3v3 defender (FOE_RUN_MPS)
 const N = Number(arg('--n', '300')); const SEED = Number(arg('--seed', '7'));
 const mkRng = (seed: number) => { let s = seed >>> 0; return () => { s += 0x6D2B79F5; let r = Math.imul(s ^ (s >>> 15), 1 | s); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
 const DT = 1 / 60; const RIM = new Vector3(0, 0, -0.6);
@@ -48,7 +49,7 @@ for (const tier of ['rookie', 'pro', 'elite'] as const) {
       const ctl = new DribbleController(); ctl.setFacing(Math.atan2(toRim.x, toRim.z));
       const aggr = (ONEVONE_TIER as Record<string, { defenderAggression?: number }> | null)?.[tier]?.defenderAggression ?? AGGR[tier];
       const brain = new DefenderBrain(aggr, null, rng); const lens = new ReactiveDefender(brain); lens.setTier(tier);
-      const mover = new AiMover(3.6);
+      const mover = new AiMover(RUN);
       let stun = 0, beatDone = false, gatherT = -1, sawCut = false, sawTrail = false;
       const side = rng() < 0.5 ? -1 : 1;
       for (let t = 0; t < 7; t += DT) {
@@ -61,7 +62,7 @@ for (const tier of ['rookie', 'pro', 'elite'] as const) {
         if (gatherT < 0) { ctl.update(DT, tr.x, -tr.z, c.sprint); hero.addInPlace(ctl.vel.scale(DT)); }
         else { const s = Math.max(0, 1 - (t - gatherT) / 0.3); hero.addInPlace(ctl.vel.scale(DT * s)); }   // the gather's hop carries a little
         // the mode's wiring (OneVOneMode): the recovery config, the burst while he recovers, a stunned man stands
-        const rec = { recover: AD.aiRecoverOn(tier), leadSec: AD.aiRecoverLeadSec(), sprintMps: 3.6 * AI_SPRINT_X * AD.aiRecoverBurstX(), cutoffLeadSec: AD.aiCutoffLeadSec() };
+        const rec = { recover: AD.aiRecoverOn(tier), leadSec: AD.aiRecoverLeadSec(), sprintMps: RUN * AI_SPRINT_X * AD.aiRecoverBurstX(), cutoffLeadSec: AD.aiCutoffLeadSec() };
         brain.recovery = rec.recover || rec.cutoffLeadSec > 0 ? rec : null;
         const it = lens.decide(DT, def, hero, RIM, [def], [hero]);
         mover.speedScale = brain.recoveryKind ? AD.aiRecoverBurstX() : 1;

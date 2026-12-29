@@ -80,6 +80,8 @@ import { canonicalModeKey, MODE_INFO } from '@/lib/game-data';
 import { scoreCeilingFor, killSwitchOn, SCORE_CEILINGS, sessionRulesMax, MIRRORED } from '@/lib/arena-score-integrity';
 import { performSetMax } from '@/lib/babylon/music/performSet';
 import { arenaWon, isArenaSession } from '@/lib/sessions/arenaScore';
+import { streakPtDayOn, streakUncappedOn } from '@/lib/rewards/switches';   // lane/rewards-a (L4: R9, R11)
+import { ptDay, ptDayBounds } from '@/lib/wallet/dailyKey';
 
 /**
  * Does the shell forward the room's `stats` to POST /api/sessions yet? YES since 2026-09-26: GameShell's handleEnd sends
@@ -633,10 +635,14 @@ export function streakStep(p: StreakProfile | null | undefined, nowMs: number, k
   const days = p?.streakDays ?? 0;
   // route.ts's own expressions: a missing lastStreakAt is the epoch (due, a restart), an unreadable one is never due
   const lastStreak = new Date(p?.lastStreakAt ?? 0).getTime();
-  const daysSince = Math.floor((nowMs - lastStreak) / STREAK_DAY_MS);
+  // lane/rewards-a R11 (rewards.streakPtDay, shipped 0): the day is the Pacific calendar day instead of the rolling 24 h
+  const daysSince = streakPtDayOn() ? ptDaysBetween(lastStreak, nowMs) : Math.floor((nowMs - lastStreak) / STREAK_DAY_MS);
   if (daysSince >= 1) {
-    const streakDays = daysSince === 1 ? Math.min(days + 1, STREAK_CAP_DAYS) : 1;
-    return { due: true, streakDays, streakBonus: kind === 'creation' ? 0 : STREAK_LC_PER_DAY * streakDays, owed: false };
+    // lane/rewards-a R9 (rewards.streakUncapped): the COUNTER may count past STREAK_CAP_DAYS; the Lab Credits never do
+    // (5 × min(day, 7), exactly what a capped counter paid: lib/rewards/streakSim.test.ts runs 30 days both ways)
+    const next = daysSince === 1 ? days + 1 : 1;
+    const streakDays = streakUncappedOn() ? next : Math.min(next, STREAK_CAP_DAYS);
+    return { due: true, streakDays, streakBonus: kind === 'creation' ? 0 : STREAK_LC_PER_DAY * Math.min(streakDays, STREAK_CAP_DAYS), owed: false };
   }
   if (kind === 'play' && creationOpenedStreakDay(p)) {
     const streakDays = Math.min(days, STREAK_CAP_DAYS);
@@ -653,9 +659,18 @@ export function streakStep(p: StreakProfile | null | undefined, nowMs: number, k
  * client waits until then. `lostRace` = the day was due but another request counted it a moment ago (so it is a day from
  * now). null = it counted.
  */
+/** lane/rewards-a R11: whole Pacific calendar days from `fromMs` to `toMs` (NaN when either is unreadable). */
+export function ptDaysBetween(fromMs: number, toMs: number): number {
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return NaN;
+  const utc = (ms: number) => { const [y, m, d] = ptDay(new Date(ms)).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(toMs) - utc(fromMs)) / STREAK_DAY_MS);
+}
+
 export function creationNextDueAt(p: StreakProfile | null | undefined, nowMs: number, o: { counted: boolean; due: boolean }): number | null {
   if (o.counted) return null;
   if (o.due) return nowMs + STREAK_DAY_MS;                                     // lost the race to a post that just counted
   const last = new Date(p?.lastStreakAt ?? 0).getTime();
+  // lane/rewards-a R11 (shipped 0): on the Pacific day, the next day opens at the next Pacific midnight
+  if (streakPtDayOn() && Number.isFinite(last)) return ptDayBounds(new Date(last)).end.getTime();
   return Number.isFinite(last) ? last + STREAK_DAY_MS : nowMs + STREAK_DAY_MS;
 }

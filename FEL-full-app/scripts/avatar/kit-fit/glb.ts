@@ -215,7 +215,9 @@ export function worldToBindDelta(skinM: M4[], J: ArrayLike<number>, Wt: ArrayLik
  *  every skin (joints, skeleton) with its inverse-bind bytes, and every animation channel. */
 export function rigPrint(g: Glb): string {
   const h = createHash('sha256');
-  h.update(JSON.stringify((g.json.nodes as Json[]).map((n) => [n.name, n.translation, n.rotation, n.scale, n.matrix, n.children, n.skin, n.mesh, n.extras])));
+  // lane/perf-carry: the Body node's baked hide bits (extras.felHide, hide-bake.ts) are not rig: a node whose only extra it is prints as before
+  const rigExtras = (x: Json | undefined) => { if (!x || !('felHide' in x)) return x; const { felHide: _h, ...rest } = x; return Object.keys(rest).length ? rest : undefined; };
+  h.update(JSON.stringify((g.json.nodes as Json[]).map((n) => [n.name, n.translation, n.rotation, n.scale, n.matrix, n.children, n.skin, n.mesh, rigExtras(n.extras)])));
   for (const s of (g.json.skins ?? []) as Json[]) { h.update(JSON.stringify([s.joints, s.skeleton])); h.update(Buffer.from(readAccessor(g, s.inverseBindMatrices).buffer)); }
   h.update(JSON.stringify(g.json.animations ?? []));
   return h.digest('hex');

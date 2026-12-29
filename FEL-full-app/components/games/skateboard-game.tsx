@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { flashFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash too
@@ -240,7 +241,7 @@ export default function SkateboardGame({ grade, prq, onEnd, gamepad }: GameProps
       ctx.fillText('SCORE', W / 2 - 110, 57); ctx.fillText('COMBO', W / 2 + 60, 57);
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       // miss pips
       ctx.textAlign = 'left';
       for (let i = 0; i < 3; i++) {
@@ -268,12 +269,12 @@ export default function SkateboardGame({ grade, prq, onEnd, gamepad }: GameProps
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">VENICE LINES</h2>
-            <p className="mt-2 max-w-md text-center text-sm text-white/60">Hit trick prompts as they cross the zone, hold grinds on gold rails, keep the combo alive. Three straight misses and you bail.</p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <p className="mt-2 max-w-md text-center text-sm text-fel-white-60">Hit trick prompts as they cross the zone, hold grinds on gold rails, keep the combo alive. Three straight misses and you bail.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>← KICKFLIP · ↑ HEELFLIP</span><span>→ 360 FLIP · ↓ GRAB</span>
               <span>HOLD SPACE — Grind rails</span><span>120s run · 2000 pts to win</span>
             </div>

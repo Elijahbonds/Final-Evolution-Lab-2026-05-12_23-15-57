@@ -1,3 +1,6 @@
+import { SoundKit } from '../../audio/SoundKit';
+import { phase6AudioAllowed } from '../../audio/phase6/phase6Guard';
+import { classifyAdventureHit, combatLayersOn, playCombatImpact, playTelegraphReleaseCue } from '../../audio/phase6/combatImpactSfx';
 /**
  * THE STORY'S SOUND (improve pass phase 5, lane/improve-world, 2026-11-22; docs/IMPROVE-10-PHASE-AUDIT.md §2.5, finding #8).
  *
@@ -20,7 +23,10 @@
  * PURE: no Babylon, no audio. The mode hands in the bus, two read-outs and `play`. `story.sfxOn` 0 builds none of it (today).
  */
 
+import { combatLockHudOn, PERFECT_BLOCK_CHIME } from '../combat/barsTuning';
+import { feel } from '@/lib/feel-panel/feel';
 import type { ActorId, AdventureActor, AdventureBus, Element, MovementState } from '../contracts';
+import { COMBAT_FEEL_RELEASE_CUE, combatFeelOn } from '../combat/barsTuning';
 
 /** story.sfxOn: 1 = the story's sound effects; 0 = the wind bed and the spoken lines only (before this pass). */
 export const STORY_SFX_ON = 1;
@@ -120,6 +126,15 @@ export class StorySfx {
         if (k <= 0) return;
         const big = Math.min(1, Math.max(0, e.amount) / 30), mine = e.targetId === this.src.playerId, pan = this.panAt(at);
         const tag = e.source === 'partner' ? 'hit.partner' : e.source === 'spell' ? 'hit.spell' : 'hit';
+        if (combatLayersOn() && phase6AudioAllowed('adventure')) {
+          const p6Kind = classifyAdventureHit(e.outcome, e.amount);
+          const g = p6Kind ? SoundKit.phase6Graph() : null;
+          if (p6Kind && g) {
+            const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: p6Kind, gainScale: (0.65 + 0.35 * big) * k, pan, targetId: e.targetId }, this.rand);
+            if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            return;
+          }
+        }
         switch (e.outcome) {
           case 'hit': this.cue('impact', (0.3 + 0.45 * big) * k, (mine ? 0.8 : 1.1) + this.rand() * 0.1, tag, pan); break;
           case 'blocked': this.cue('clang', 0.28 * k, 1.2, 'block', pan); break;
@@ -174,6 +189,14 @@ export class StorySfx {
       const k = this.beatKinds.get(e.beatId);
       if (k === 'fight' || k === 'boss') this.cue('score', k === 'boss' ? 0.5 : 0.35, 1, k === 'boss' ? 'boss.cleared' : 'camp.cleared');
     } else if (e.kind === 'chapter') this.cue('score', 0.55, 0.9, 'chapter');
+  }
+
+  /** #14 Wind-up -> strike release cue (gated behind fel.combat.feel; silent when OFF). */
+  tellRelease(actorId: ActorId, feelOverride?: boolean): void {
+    if (!combatFeelOn(feelOverride)) return;
+    const a = this.src.actor(actorId), k = this.near(a);
+    if (k <= 0 || !a) return;
+    this.cue(COMBAT_FEEL_RELEASE_CUE.cue, COMBAT_FEEL_RELEASE_CUE.volume * k, COMBAT_FEEL_RELEASE_CUE.pitch, COMBAT_FEEL_RELEASE_CUE.tag, this.panAt(a));
   }
 
   /** The party went through a gate (the story runtime's warp). */
@@ -231,6 +254,25 @@ export class StorySfx {
       this.gustWait = AMBIENT.gustMin + this.rand() * AMBIENT.gustSpan;
       this.cue('wave', 0.25, 1.6, 'amb.gust', this.rand() * 1.2 - 0.6);
     }
+  }
+
+  /** #17 Perfect-block chime, gated on story.sfxOn and fel.combat.lockHud. */
+  perfectBlock(actorId?: ActorId, lockHudOverride?: boolean): boolean {
+    if (!(feel('story.sfxOn', 1) >= 0.5)) return false;
+    if (!combatLockHudOn(lockHudOverride)) return false;
+    const a = actorId ? this.src.actor(actorId) : this.src.actor(this.src.playerId);
+    this.cue(PERFECT_BLOCK_CHIME.cue, PERFECT_BLOCK_CHIME.volume, PERFECT_BLOCK_CHIME.pitch, PERFECT_BLOCK_CHIME.tag, this.panAt(a));
+    return true;
+  }
+
+  /** Phase 6 Audio (#34 / Q-5): fire crisp release chime on wind-up -> strike transition (silent if interrupted or muted). */
+  telegraphRelease(actorId: string): void {
+    if (!combatLayersOn() || !phase6AudioAllowed('adventure')) return;
+    const a = this.src.actor(actorId), k = this.near(a);
+    if (k <= 0 || !a) return;
+    const g = SoundKit.phase6Graph();
+    if (!g) return;
+    playTelegraphReleaseCue(g.ctx, g.sfx, { boss: a.kind === 'boss', gainScale: k, pan: this.panAt(a) });
   }
 
   dispose(): void { for (const f of this.off.splice(0)) f(); this.later.length = 0; }

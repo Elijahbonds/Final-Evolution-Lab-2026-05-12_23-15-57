@@ -16,6 +16,8 @@
 import { prqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { latestVectorFrom, traceableFrom, ATTR_LABELS } from '@/lib/prq-entries';
 import { PRQ_CAMERA_SOURCE, type PrqAttr } from '@/lib/prq';
+import { prqSplit, type PrqSplit } from '@/lib/rewards/prqSplit';   // lane/rewards-a (L4, R14)
+import { prqSplitOn } from '@/lib/rewards/switches';
 import { levelFor, type LevelInfo } from '@/lib/player-level';
 import { MODE_INFO, canonicalModeKey } from '@/lib/game-data';
 import { masteryLabel } from '@/lib/creator/card-stats';
@@ -59,7 +61,7 @@ export interface Opponent { name: string; wins: number; losses: number; draws: n
 
 export interface ProfileV2Data {
   identity: { name: string; avatarKey: string | null; cosmeticAssetId: string | null; level: LevelInfo | null; memberSince: string | null };
-  prq: Pick<PrqDisplay, 'score' | 'label' | 'status' | 'coverage' | 'color' | 'measured' | 'total'>;
+  prq: Pick<PrqDisplay, 'score' | 'label' | 'status' | 'coverage' | 'color' | 'measured' | 'total'> & { split?: PrqSplit | null };
   gates: Pick<ProfileGates, 'adult' | 'canSaveScan'>;
   tiles: ProgressTile[];
   stats: {
@@ -216,7 +218,10 @@ export function assembleProfile(userId: string, rows: ProfileRows, nowDate: Date
       level,
       memberSince: rows.user?.createdAt ? rows.user.createdAt.toISOString() : null,
     },
-    prq: { score: disp.score, label: disp.label, status: disp.status, coverage: disp.coverage, color: disp.color, measured: disp.measured, total: disp.total },
+    prq: {
+      score: disp.score, label: disp.label, status: disp.status, coverage: disp.coverage, color: disp.color, measured: disp.measured, total: disp.total,
+      ...(prqSplitOn() ? { split: prqSplit(vec) } : {}),   // lane/rewards-a (L4, R14): measured vs from play, display only
+    },
     gates: { adult: gates.adult, canSaveScan: gates.canSaveScan },
     tiles: [jumpTile(jumpPoints, now, gates), formTile(formPoints, now, gates), reactionTile(), streakTile(streakDays, played, now)],
     stats: {

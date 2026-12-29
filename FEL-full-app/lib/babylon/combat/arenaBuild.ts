@@ -1,3 +1,4 @@
+import { sceneModeId } from '../scene/lookPolicy';
 // ARENA BUILD — the meshes for a combat arena (combat/arenas.ts): its walls, ropes, pillars, hazards, and for a drop
 // arena the platform and the pit under it. Everything under one root, so dispose() is total (the NexusVenue rule).
 //
@@ -17,6 +18,7 @@ import {
 } from '@babylonjs/core';
 import type { AbstractMesh, LinesMesh, ShadowGenerator } from '@babylonjs/core';
 import type { CombatArena } from './arenas';
+import { fightPhoneSet } from './fightPhone';   // lane/fight-perf: the cage merged by material on a phone (perf.fightPhoneSet)
 import { addHeatSource } from '../scene/HeatHaze';   // w3-atmos: a fire pit's column of hot air (the light rig mounts the pass once load() is done)
 import { paintDot, paintFlame, paintGate, paintLightPool, type Ctx } from './fxPaint';
 import {
@@ -164,11 +166,11 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
   } else {
     const pm = pbr(scene, `arena_${arena.id}_wall_m`, '#ffffff', 0.92);
     // the tile: albedo painted from the arena's own wall colour; vents / the lit board ride an emissive texture
-    const albedo = paintedTexture(scene, `arena_${arena.id}_wall_t`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A); }, true);
+    const albedo = paintedTexture(scene, `arena_${arena.id}_wall_t`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, false, sceneModeId(scene)); }, true);
     albedo.hasAlpha = false; owned.push(albedo);
     pm.albedoTexture = albedo; wallAlbedo = albedo;
     if (WALL_HAS_EMISSIVE.has(wallStyle)) {
-      const em = paintedTexture(scene, `arena_${arena.id}_wall_e`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, true); }, true);
+      const em = paintedTexture(scene, `arena_${arena.id}_wall_e`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, true, sceneModeId(scene)); }, true);
       em.hasAlpha = false; owned.push(em);
       // the vents / the lit board shine through BLOOM (depth-aware), not the foundation's GlowLayer: its include list does not
       // occlude, so a glowing wall behind the pillars and the fighters bleeds over them (measured on the Foundry's vents)
@@ -181,6 +183,7 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
   const railMat = glow(scene, ropesArena ? `neon_arena_${arena.id}_rail_m` : `arena_${arena.id}_rail_m`, A);   // only the cage's ropes are named for the glow list: thin tubes, far from the bodies
   owned.push(railMat);
   const wallPanels: Mesh[] = [], wallCaps: Mesh[] = [];   // a phone merges each set into one mesh (below)
+  const cageRail: Mesh[] = [], cagePads: Mesh[] = [];   // lane/fight-perf: the cage's rails, posts and bands (one material) and its pads
   arena.walls.forEach((w, i) => {
     const dx = w.b.x - w.a.x, dz = w.b.z - w.a.z, len = Math.hypot(dx, dz);
     const thick = ropesArena ? 0.06 : 0.35;
@@ -199,6 +202,7 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
       for (const y of [w.height, w.height * 0.66, w.height * 0.33]) {
         const r = MeshBuilder.CreateBox(`arena_${arena.id}_rail_${i}_${y.toFixed(1)}`, { width: len + 0.12, height: 0.06, depth: 0.08 }, scene);
         r.position.set((w.a.x + w.b.x) / 2, lift + y, (w.a.z + w.b.z) / 2); r.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; r.material = railMat; r.isPickable = false; r.parent = root;
+        cageRail.push(r);
       }
     } else {
       // a cap line along the top, in the arena's accent, so the edge reads from the fight camera
@@ -225,7 +229,18 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
       pad.position.set(w.a.x, lift + w.height * 0.4 + 0.1, w.a.z); pad.material = padMat; pad.isPickable = false; pad.parent = root;
       const band = MeshBuilder.CreateTorus(`arena_${arena.id}_postband_${i}`, { diameter: 0.34, thickness: 0.035, tessellation: 14 }, scene);
       band.position.set(w.a.x, lift + w.height * 0.8 + 0.1, w.a.z); band.material = railMat; band.isPickable = false; band.parent = root;
+      cageRail.push(post, band); cagePads.push(pad);
     });
+    // lane/fight-perf (perf.fightPhoneSet, phone only): the cage never moves either, so a phone draws it by material: the rope panels
+    // as one mesh (named `wall_arena_*`, so the camera's occlusion probe still sees them), the rails, posts and bands as one, the pads
+    // as one. Measured on Duel's cage sideways: 56 of its 95 active meshes and as many draws were these pieces. The same geometry,
+    // UVs and materials; the rope panels are one translucent colour facing in (culled from behind), so drawing them as one mesh
+    // blends the same. The owner-1016 note above kept the cage out of the wall merge; this merges it only with the switch on.
+    if (fightPhoneSet(scene)) {
+      mergeWallSet(wallPanels, `wall_arena_${arena.id}`, root);
+      mergeWallSet(cageRail, `arena_${arena.id}_cage_rail`, root);
+      mergeWallSet(cagePads, `arena_${arena.id}_cage_pads`, root);
+    }
   }
 
   // ── pillars ──
@@ -246,12 +261,12 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
     const H = arena.shape.kind === 'disc' ? arena.shape.radius * 2 : arena.shape.halfZ * 2;
     const px = 1024, py = Math.max(256, Math.round((1024 * H) / W));
     const fp = { accent: A, wall: arena.look.wallColor, w: px, h: py, disc: arena.shape.kind === 'disc' };
-    const tex = paintedTexture(scene, `arena_${arena.id}_floor_t`, px, py, (c) => paintFloor(c, floorStyle, fp)); owned.push(tex);
+    const tex = paintedTexture(scene, `arena_${arena.id}_floor_t`, px, py, (c) => paintFloor(c, floorStyle, fp, false, sceneModeId(scene))); owned.push(tex);
     const mat = pbr(scene, `arena_${arena.id}_floor_m`, '#ffffff', 0.9); owned.push(mat);
     mat.albedoTexture = tex; mat.useAlphaFromAlbedoTexture = true; mat.transparencyMode = 2;   // ALPHABLEND
     mat.environmentIntensity = 0.3; mat.zOffset = -2; mat.backFaceCulling = false;
     if (FLOOR_HAS_EMISSIVE.has(floorStyle)) {
-      const em = paintedTexture(scene, `arena_${arena.id}_floor_e`, px, py, (c) => paintFloor(c, floorStyle, fp, true)); owned.push(em);
+      const em = paintedTexture(scene, `arena_${arena.id}_floor_e`, px, py, (c) => paintFloor(c, floorStyle, fp, true, sceneModeId(scene))); owned.push(em);
       mat.emissiveTexture = em; mat.emissiveColor = Color3.White(); mat.emissiveIntensity = 1.3;
       // (bloom, not the glow layer: a glowing line under the fighters' feet would bleed over their legs)
     }

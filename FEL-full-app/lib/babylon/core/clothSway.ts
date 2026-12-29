@@ -17,7 +17,7 @@
 // inside the flared side.
 //
 // FEEL NUMBERS (new, flagged; how much the cloth moves is the owner's call, PLAN-ART-10PHASE phase 2): the gain, the cap, the spring.
-import { MaterialPluginBase, ShaderLanguage, Vector3, VertexBuffer } from '@babylonjs/core';
+import { MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Material, Mesh, Nullable, Observer, Scene, Skeleton, SubMesh, TransformNode, UniformBuffer } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
@@ -111,6 +111,12 @@ export class ClothSwayPlugin extends MaterialPluginBase {
     ubo.updateFloat2('felSwayBand', this.bandTop, this.bandHeight);
   }
 }
+
+// models-p (2026-12-22): a material carrying the plugin is CLONED later (the identity pass, the Closet): Babylon's clone serializes the
+// plugins and builds them again by class name (Material._ParsePlugins -> Tools.Instantiate('BABYLON.ClothSwayPlugin')). Unregistered,
+// that threw, the identity was not applied (a white kit) and on 1v1 the mode failed to load. Registered as faceRig and eyeLife are; the
+// clone's plugin is built off and the next dress() turns it on with the garment's own band.
+RegisterClass('BABYLON.ClothSwayPlugin', ClothSwayPlugin);
 
 function pluginOf(mat: Material): ClothSwayPlugin {
   return (mat.pluginManager?.getPlugin(PLUGIN) as ClothSwayPlugin | null) ?? new ClothSwayPlugin(mat);

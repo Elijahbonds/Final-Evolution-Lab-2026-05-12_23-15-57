@@ -7,6 +7,7 @@ import {
   STORY_PHONE_CAPS, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, STORY_PHONE_STREAKS, storyStreakCaps, UNCAST_SWEEP_FRAMES,
 } from './storyPhonePerf';
 import { SPARK_CAPACITY, SPEED_LINE_CAPACITY, SPEED_LINE_RATE } from '../../racing/speedFx';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { buildHub } from './hub/hub';
 
@@ -165,6 +166,8 @@ describe('the far hub on a scene', () => {
 describe('the placeholder bodies\' parts joined', () => {
   it('one mesh per material under the same pose, the same triangles where they stood; a lone part and another material untouched', async () => {
     const { buildCreatureBody, buildMonsterBody } = await import('./view');
+    // lane/creature-size: the foes ship as one-mesh bodies now (art.foeBodiesV1 1); the join is for the primitives, so the test asks for them
+    setFeelUser(true); setFeelSession(null); setFeelOverride('art.foeBodiesV1', 0);
     const scene = new Scene(new NullEngine());
     const actor = (id: string) => ({ id, radius: 0.5, height: 1.6, pos: { x: 0, y: 0, z: 0 }, facingYaw: 0 }) as never;
     const worldVerts = (ms: { computeWorldMatrix(f: boolean): Matrix; getVerticesData(k: string): ArrayLike<number> | null }[]) => {
@@ -197,5 +200,6 @@ describe('the placeholder bodies\' parts joined', () => {
     pal.dispose(); flyer.dispose();
     expect(pal.pose.isDisposed() && pal.meshes[0].isDisposed()).toBe(true);
     scene.dispose();
+    resetFeelOverride('art.foeBodiesV1'); setFeelUser(false);
   });
 });

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function DevProgramBuilderPage({ searchParams }: { searchParams: { reset?: string } }) {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-4">
         <BuilderHarness reset={searchParams.reset === '1'} />
       </main>

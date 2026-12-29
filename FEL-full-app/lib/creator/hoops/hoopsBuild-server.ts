@@ -12,6 +12,7 @@
 // the retry read, or it is counted now.
 
 import type { PrqAxisId } from '../schema/types';
+import { hoopsTrainDayOn } from '@/lib/rewards/switches';   // lane/rewards-b (R6)
 import {
   HOOPS_POINT_MODES, accrue, applyChoice, countFrom, readHoopsBuild,
   type HoopsBuild, type HoopsChoice, type HoopsIssue, type HoopsRun,
@@ -32,6 +33,44 @@ export interface HoopsDb {
       select: { finishedAt: true; durationMs: true; result: true };
     }): Promise<Array<{ finishedAt: Date | null; durationMs: number | null; result: unknown }>>;
   };
+  /** lane/rewards-b (R6): the training-day ticks (lib/training-day/server.ts TRAINING_DAY rows). Optional: a database without it
+   *  (an older test's fake) reads no ticks. */
+  walletLedgerEntry?: {
+    findMany(args: {
+      where: { wallet: { playerId: string }; reasonCode: string; createdAt: { gt: Date } };
+      orderBy: { createdAt: 'asc' };
+      take: number;
+      select: { createdAt: true };
+    }): Promise<Array<{ createdAt: Date }>>;
+  };
+}
+
+/** lane/rewards-b (R6): the training-day tick's ledger reason (lib/training-day/server.ts TRAINING_DAY_REASON; a string here so the
+ *  hoops build does not import the training-day server module). One row a Pacific day, unique, so a day is one tick. */
+export const TRAINING_TICK_REASON = 'TRAINING_DAY';
+/** Ticks read per claim: one a day, so two months of them. */
+export const TICKS_PER_CLAIM = 62;
+
+/** lane/rewards-b (R6): the moments of the player's training-day ticks after `from`. None while rewards.hoopsTrainDay is 0, so the
+ *  fold is then the games-only fold it always was. */
+export async function trainTicksSince(db: HoopsDb, userId: string, from: Date, on: () => boolean = hoopsTrainDayOn): Promise<Date[]> {
+  if (!on() || !db.walletLedgerEntry) return [];
+  const rows = await db.walletLedgerEntry.findMany({
+    where: { wallet: { playerId: userId }, reasonCode: TRAINING_TICK_REASON, createdAt: { gt: from } },
+    orderBy: { createdAt: 'asc' }, take: TICKS_PER_CLAIM, select: { createdAt: true },
+  });
+  return rows.map((r) => new Date(r.createdAt)).filter((d) => Number.isFinite(d.getTime()));
+}
+
+/** lane/rewards-b (R6): runs and ticks are read with a cap each, oldest first. When one list is cut, nothing of the other past the
+ *  cut is folded this time (the cursor would otherwise jump over what was not read). With no ticks this returns the runs as read. */
+export function foldable(runs: HoopsRun[], ticks: Date[]): { runs: HoopsRun[]; ticks: Date[] } {
+  if (!ticks.length) return { runs, ticks };
+  let horizon = Infinity;
+  if (runs.length >= RUNS_PER_CLAIM) horizon = Math.min(horizon, runs[runs.length - 1].finishedAt.getTime());
+  if (ticks.length >= TICKS_PER_CLAIM) horizon = Math.min(horizon, ticks[ticks.length - 1].getTime());
+  if (horizon === Infinity) return { runs, ticks };
+  return { runs: runs.filter((r) => r.finishedAt.getTime() <= horizon), ticks: ticks.filter((t) => t.getTime() <= horizon) };
 }
 
 export const WRITE_TRIES = 3;
@@ -92,8 +131,10 @@ export async function loadHoops(db: HoopsDb, userId: string, now: Date = new Dat
   for (let i = 0; i < WRITE_TRIES; i++) {
     const row = await db.athleteBuild.findUnique({ where: { userId }, select: { build: true, updatedAt: true } });
     const { build, fromFuture } = readHoopsBuild(asObject(row?.build).hoops);
-    const runs = await hoopsRunsSince(db, userId, countFrom(build.points, now));
-    const { points, gained } = accrue(build.points, runs, now);
+    const from = countFrom(build.points, now);
+    const [runs, ticks] = await Promise.all([hoopsRunsSince(db, userId, from), trainTicksSince(db, userId, from)]);
+    const f = foldable(runs, ticks);
+    const { points, gained } = accrue(build.points, f.runs, now, f.ticks);
     const next = { ...build, points };
     // nothing new (and a ledger already started): no write, so a plain visit does not touch the row
     if (fromFuture || (gained === 0 && build.points.through !== null && points.through === build.points.through)) return { build: next, gained: 0, fromFuture };
@@ -112,8 +153,11 @@ export async function saveHoops(db: HoopsDb, userId: string, choice: HoopsChoice
     const row = await db.athleteBuild.findUnique({ where: { userId }, select: { build: true, updatedAt: true } });
     const { build, fromFuture } = readHoopsBuild(asObject(row?.build).hoops);
     if (fromFuture) return { ok: false, status: 409, issues: [{ field: 'points', message: 'Your ratings were saved by a newer version of the app. Reload to change them.' }] };
-    const runs = await hoopsRunsSince(db, userId, countFrom(build.points, now));
-    const claimed = { ...build, points: accrue(build.points, runs, now).points };
+    const from = countFrom(build.points, now);
+    // the same fold as loadHoops, ticks included: a save that moved `through` past a tick without paying it would lose it
+    const [runs, ticks] = await Promise.all([hoopsRunsSince(db, userId, from), trainTicksSince(db, userId, from)]);
+    const f = foldable(runs, ticks);
+    const claimed = { ...build, points: accrue(build.points, f.runs, now, f.ticks).points };
     const r = applyChoice(claimed, choice, prq);
     if (!r.ok) return { ok: false, status: 422, issues: r.issues };
     if (await writeHoops(db, userId, row, r.build)) return { ok: true, build: r.build };

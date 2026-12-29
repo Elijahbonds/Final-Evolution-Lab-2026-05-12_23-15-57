@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { createGameSystems, type GameSystems } from '@/lib/game-systems';
 import { flashFor } from '@/lib/canvas-juice';   // HOTFIX (2026-09-24): reduced motion reaches this game's own flash too
@@ -318,7 +319,7 @@ export default function DunkGame({ grade, prq, onEnd, gamepad }: GameProps) {
       // ticker
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''} · HANG +${(gradeRef.current?.hangBonus ?? 0).toFixed(2)}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, `${gradeRef.current?.label ?? ''} · HANG +${(gradeRef.current?.hangBonus ?? 0).toFixed(2)}`), W - 14, 24);
       // charge bar
       if (st.phase === 'charge') {
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(px - 40, py - 160, 80, 10);
@@ -365,12 +366,12 @@ export default function DunkGame({ grade, prq, onEnd, gamepad }: GameProps) {
   return (
     <div className="select-none">
       <div className="relative mx-auto w-full max-w-[960px]">
-        <canvas ref={canvasRef} className="w-full rounded-lg border border-white/10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
+        <canvas ref={canvasRef} className="w-full rounded-lg border border-fel-wire-10 bg-[#0F0F13]" style={{ aspectRatio: '16/9' }} />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/70 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-fel-backdrop-70 backdrop-blur-sm">
             <h2 className="fel-heading text-4xl font-bold text-white">FLIGHT NIGHT</h2>
-            <p className="mt-2 max-w-md text-center text-sm text-white/60">Charge the jump, tap the apex QTE, pick your style. First to 21 style points beats the rival.</p>
-            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+            <p className="mt-2 max-w-md text-center text-sm text-fel-white-60">Charge the jump, tap the apex QTE, pick your style. First to 21 style points beats the rival.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
               <span>HOLD SPACE — Charge</span><span>RELEASE — Jump</span>
               <span>SPACE at apex — Trick QTE</span><span>↑ POWER · ←→ FLASHY · ↓ SIGNATURE</span>
             </div>

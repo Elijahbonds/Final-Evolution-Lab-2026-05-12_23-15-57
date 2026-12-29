@@ -32,11 +32,11 @@ export function CodeForm({ initial }: { initial: string }) {
 
   return (
     <form onSubmit={go} className="mt-6 w-full max-w-xs">
-      <label htmlFor="invite-code" className="block text-xs text-white/50">Invite code</label>
+      <label htmlFor="invite-code" className="block text-xs text-fel-white-50">Invite code</label>
       <input
         id="invite-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters"
         spellCheck={false} inputMode="text" placeholder="ABCD-2345" maxLength={16}
-        className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-center font-mono text-2xl uppercase tracking-[0.2em] text-white"
+        className="mt-2 w-full rounded-xl border border-fel-wire-15 bg-fel-backdrop-40 px-4 py-3 text-center font-mono text-2xl uppercase tracking-[0.2em] text-white"
         data-invite-code-input
       />
       <button type="submit" disabled={busy}

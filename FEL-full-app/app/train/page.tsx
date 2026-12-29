@@ -11,6 +11,20 @@ import { TabPage } from '@/components/shell/tab-page';
 import { DailyDrillCard } from '@/components/daily-drill/daily-drill-card';
 import { loadDailyDrill } from '@/lib/daily-drill/load';
 import { loadWarmupContext } from '@/lib/coach/warmupServer';
+// lane/rewards-a (L1): the "Trained today" line and training weeks, behind TRAINING_DAYS_ENABLED and rewards.trainLine
+import { TrainedTodayLine } from '@/components/training-day/trained-today-line';
+import { loadTrainingView } from '@/lib/training-day/server';
+import { programDoneFrom } from '@/lib/training-day/deps';
+import { isTrainingDaysEnabled } from '@/lib/flags';
+import { trainLineOn } from '@/lib/rewards/switches';
+// quality pass 5 (#61, progress.yearGrid): the year grid, the monthly hours and the countdown (nothing drawn at 0)
+import { ConsistencyPanel } from '@/components/progress/consistency-panel';
+// quality pass 6 (#59, #47, #62; mirrorLoop.strainMap / planLinks / athleteBrain): each draws nothing at 0
+import { StrainMapPanel } from '@/components/mirror-loop/strain-map';
+import { PlanLinksPanel } from '@/components/mirror-loop/plan-links';
+import { AthleteBrainPanel } from '@/components/mirror-loop/athlete-brain';
+import { ReputationCard } from '@/components/reputation/when-on';
+import { TournamentCard } from '@/components/tournaments/when-on';
 import { DoorsRow } from '@/components/shell/doors-row';
 // MIRROR-PROGRESS (2026-10-07): a coached athlete's door to today's session, first on the page (nothing for anyone else)
 import { TodayCard } from '@/components/coach/today-card';
@@ -36,6 +50,7 @@ import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
 import { groupsReady } from '@/lib/groups/store';
 import { signatureReady } from '@/lib/signature/store';
 import { combineReady } from '@/lib/combine/store';
+import { roomOpen } from '@/lib/nav/rooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +78,8 @@ export default async function TrainPage() {
   const me = (session?.user as { id?: string } | undefined)?.id;
   if (!me) redirect(loginPath('/train'));
 
+  // lane/rewards-a (L1): started beside the batch below; null (nothing drawn) unless the flag and the switch are on
+  const trainingLine = isTrainingDaysEnabled() && trainLineOn() ? loadTrainingView(prisma, me, new Date(), { programDone: programDoneFrom(prisma) }).catch(() => null) : Promise.resolve(null);
   const [coachLink, coachesAnyone, programCount, todayCard, dailyDrill, groupsOpen, squadsOpen, signatureProgramsOpen, combineResultsOpen] = await Promise.all([
     prisma.coachClient.findFirst({ where: { clientId: me, endedAt: null }, select: { coach: { select: { name: true } } } }).catch(() => null),
     prisma.coachClient.findFirst({ where: { coachId: me, endedAt: null }, select: { id: true } }).catch(() => null),
@@ -70,8 +87,10 @@ export default async function TrainPage() {
     todayCardFor(prisma, me),
     loadDailyDrill(prisma, me, { warmupContext: (id, now) => loadWarmupContext(prisma, id, now) }).catch(() => null),
     // EVERY-SCREEN P5: the doors to group training and 1:1s, only once booking is open (the owner set, the tables applied)
-    groupBookingOpen(prisma as unknown as GroupDb),
-    pendingReady(groupsReady),
+    // QUALITY-PLAN Q12 (owner, 2026-12-26): and only while the room is open on the one list (lib/nav/rooms.ts)
+    roomOpen('/groups') ? groupBookingOpen(prisma as unknown as GroupDb) : false,
+    // squads: the card needs its tables AND an open room (owner, decision card 2026-12-26: "Yes, take all four off")
+    roomOpen('/squads') ? pendingReady(groupsReady) : false,
     pendingReady(signatureReady),
     pendingReady(combineReady),
   ]);
@@ -160,13 +179,15 @@ export default async function TrainPage() {
       href: '/learn', group: 'learn' as Group, icon: BookOpen, accent: PALETTE.violet, title: t('train.cards.playbook.title'),
       line: t('train.cards.playbook.line'),
     },
-    {
+    // QUALITY-PLAN Q12 (owner, 2026-12-26): a room that is not open is off the menus (lib/nav/rooms.ts); it returns by itself
+    // (the Fuel card too: owner, decision card 2026-12-26, "Yes, take all four off")
+    ...(roomOpen('/kitchens') ? [{
       href: '/kitchens', group: 'learn' as Group, icon: UtensilsCrossed, accent: PALETTE.ember, title: t('train.cards.fuel.title'),
       // MIRROR-COACH P1 review (2026-09-25): was "Your meal prescription from your own movement screen". The Kitchens
       // input is sliders the athlete sets (sample numbers "until a Mirror scan lands": your-build-panel.tsx), not their
       // screen, and "prescription" is a treatment word (lib/share/screen.ts). Said as what it is.
       line: t('train.cards.fuel.line'),
-    },
+    }] : []),
     ...(groupsOpen ? [{
       href: '/groups', group: 'program' as Group, icon: Users, accent: PALETTE.emerald, title: GROUP_COPY.title,
       line: GROUP_COPY.inPerson,
@@ -228,6 +249,13 @@ export default async function TrainPage() {
       {groupsOpen ? <MyGroupSessions compact /> : null}
       <ResumeProgramCard />
       <DailyDrillCard view={dailyDrill} />
+      <TrainedTodayLine view={await trainingLine} />
+      <ConsistencyPanel trainedDays={(await trainingLine)?.days.map((d) => d.day) ?? null} />
+      <StrainMapPanel />
+      <PlanLinksPanel />
+      <AthleteBrainPanel />
+      <ReputationCard />
+      <TournamentCard />
       <WeekCardEntry />
       {GROUPS.map((g) => (
         <section key={g} aria-labelledby={`train-${g}`} className="mt-8 first:mt-0">

@@ -20,6 +20,13 @@
 // into a pose), except the snap, which is fast by definition.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { TransformNode } from '@babylonjs/core';
+import { foldWeights } from './rigNames';
+import { feel } from '../../feel-panel/feel';
+import { notedTurn } from './footUndo';
+import { motionFrozen } from './clipScope';
+
+/** A wrist's flex counts once under a crouch (0 = it is added again each time a crouch begins or ends). Knob `anim.wristOnceOn`. */
+export const WRIST_ONCE_ON = 1;
 
 /** ballRig's measured palm normal in RightHand space (the ball's side of the hand); the left is its mirror across x. */
 export const PALM_LOCAL = { Right: new Vector3(0.47, -0.14, -0.87), Left: new Vector3(-0.47, -0.14, -0.87) };
@@ -67,7 +74,8 @@ export function handPointsFromMeshes(meshes: { skeleton: { bones: { name: string
   for (const m of meshes) {
     const sk = m.skeleton; if (!sk) continue;
     const bi = sk.bones.findIndex((b) => clean(b.name) === boneName); if (bi < 0) continue;
-    const idx = m.getVerticesData('matricesIndices'), w = m.getVerticesData('matricesWeights'); if (!idx || !w) continue;
+    const idx0 = m.getVerticesData('matricesIndices'), w0 = m.getVerticesData('matricesWeights'); if (!idx0 || !w0) continue;
+    const { idx, w } = foldWeights(sk.bones, idx0, w0);   // lane/rig-bar: on the extended skeleton the palm and the fingers are this hand
     let any = false; for (let v = 0; v < w.length / 4 && !any; v++) for (let k = 0; k < 4; k++) if (idx[v * 4 + k] === bi && w[v * 4 + k] >= 0.6) { any = true; break; }
     if (!any) continue;
     const pos = m.getPositionData(true, true); if (!pos) continue;
@@ -81,20 +89,22 @@ export function handPointsFromMeshes(meshes: { skeleton: { bones: { name: string
   return pts;
 }
 
-interface HandState { n: TransformNode; axis: Vector3; base: Quaternion; wrote: Quaternion | null; flex: number }
+interface HandState { n: TransformNode; axis: Vector3; base: Quaternion; wrote: Quaternion | null; flex: number;
+  /** The hand with none of this layer's flex in it, and the flex (degrees) in the value a crouch noted, which footUndo puts back. */
+  clean: Quaternion; put: Quaternion | null; putFlex: number }
 const _r = new Quaternion();
 
 export class WristLayer {
   private readonly hands: Partial<Record<Side, HandState>> = {};
   /** `axis`: the flexion axis in the hand's frame (handFlexAxisFromPoints, or flexAxisLocal as the fallback). */
   add(side: Side, n: TransformNode, axis: Vector3): void {
-    this.hands[side] = { n, axis: axis.clone().normalize(), base: (n.rotationQuaternion ?? Quaternion.Identity()).clone(), wrote: null, flex: 0 };
+    this.hands[side] = { n, axis: axis.clone().normalize(), base: (n.rotationQuaternion ?? Quaternion.Identity()).clone(), wrote: null, flex: 0, clean: (n.rotationQuaternion ?? Quaternion.Identity()).clone(), put: null, putFlex: 0 };
   }
   get sides(): Side[] { return Object.keys(this.hands) as Side[]; }
   /** Current eased flexion (degrees) of a hand, for probes. */
   flexOf(side: Side): number { return this.hands[side]?.flex ?? 0; }
   /** Drop the eased state (a teleport / a new attempt): the next apply starts from 0°. */
-  reset(): void { for (const h of Object.values(this.hands)) if (h) { h.flex = 0; h.wrote = null; } }
+  reset(): void { for (const h of Object.values(this.hands)) if (h) { h.flex = 0; h.wrote = null; h.put = null; } }
   /**
    * Ease each hand toward `want` degrees of flexion (smoothing time `smooth` s; the snap passes a short one) and write it,
    * `weight` of the way, on top of the hand's own rotation this frame.
@@ -103,7 +113,7 @@ export class WristLayer {
     for (const side of this.sides) {
       const h = this.hands[side]!; const q = h.n.rotationQuaternion; if (!q) continue;
       // a fresh value (a clip wrote it this frame) is the new base; our own last write means nothing did — use the base
-      if (!h.wrote || !quatEq(q, h.wrote)) h.base.copyFrom(q);
+      if (!this.once(h, q) && (!h.wrote || !quatEq(q, h.wrote))) h.base.copyFrom(q);
       const target = (want[side] ?? 0) * Math.max(0, Math.min(1, weight));
       const tau = smooth[side] ?? 0.07;
       h.flex += (target - h.flex) * (dt <= 0 ? 0 : 1 - Math.exp(-dt / Math.max(1e-3, tau)));
@@ -111,6 +121,23 @@ export class WristLayer {
       h.base.multiplyToRef(_r, q);
       h.wrote = (h.wrote ?? new Quaternion()).copyFrom(q);
     }
+  }
+  /**
+   * THE FLEX COUNTS ONCE (lane/motion-clips-2, 2026-12-28). A crouch (legSink's restoreHands) turns the hand before this runs, and footUndo
+   * puts back what it found: this layer's own last write, flex and all. Taken as a fresh value that is a base with a flex in it, and the
+   * flex went on top again, once for every crouch that began or ended: in a live 1v1 the left hand stood 109 degrees round for the rest of
+   * the game after he lost the ball. So the start of the frame is looked at (the noted value, else what is on the node), the flex this
+   * layer had in it is known, and the base is without it. Returns true when it has set the base.
+   */
+  private once(h: HandState, q: Quaternion): boolean {
+    if (feel('anim.wristOnceOn', WRIST_ONCE_ON) < 0.5 || motionFrozen(h.n.getScene())) { h.clean.copyFrom(h.base); h.put = null; return false; }
+    const pre = notedTurn(h.n), at = pre ?? q;
+    const had = h.wrote && quatEq(at, h.wrote) ? h.flex : h.put && quatEq(at, h.put) ? h.putFlex : null;
+    if (had === null) h.clean.copyFrom(at);   // a clip's value, or the first frame: none of this layer's flex in it
+    if (pre) { h.put = (h.put ?? new Quaternion()).copyFrom(pre); h.putFlex = had ?? 0; } else h.put = null;
+    if (!pre) h.base.copyFrom(h.clean);
+    else { Quaternion.RotationAxisToRef(h.axis, (-(had ?? 0) * Math.PI) / 180, _r); q.multiplyToRef(_r, h.base); }   // the crouch's turn, without the flex it carried along
+    return true;
   }
 }
 const quatEq = (a: Quaternion, b: Quaternion) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) + Math.abs(a.w - b.w) < 1e-7;

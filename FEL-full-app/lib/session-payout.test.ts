@@ -19,6 +19,7 @@ import {
   judgeHeadToHead,
 } from './session-payout';
 import { SCORE_CEILINGS } from './arena-score-integrity';
+import { streakUncappedOn } from './rewards/switches';
 import { gradeFor } from './babylon/core/danceTracks';
 import { accuracyOf } from './babylon/core/DanceCore';
 import {
@@ -438,8 +439,10 @@ function routeStreakAt8346808f(profile: StreakProfile, now: number) {
   const daysSince = Math.floor((now - lastStreak) / DAY_MS);
   let streakBonus = 0;
   if (daysSince >= 1) {
-    streakDays = daysSince === 1 ? Math.min(streakDays + 1, 7) : 1;
-    streakBonus = 5 * streakDays;
+    // lane/rewards-a R9 (rewards.streakUncapped, owner rw "honest counters"): with the switch on the COUNTER goes past 7; the
+    // MONEY is the 8346808f rule unchanged, 5 x min(day, 7) (lib/rewards/streakSim.test.ts runs it over 30 days). At 0: verbatim.
+    streakDays = daysSince === 1 ? (streakUncappedOn() ? streakDays + 1 : Math.min(streakDays + 1, 7)) : 1;
+    streakBonus = 5 * Math.min(streakDays, 7);
   }
   return { due: daysSince >= 1, streakDays, streakBonus };
 }
@@ -473,10 +476,11 @@ describe('MUSIC-SUITE P3: the daily streak, moved to streakStep unchanged', () =
   });
 
   it('a creation session steps the streak exactly as a play would, and pays nothing for it', () => {
-    for (const [hours, days, next] of [[25, 3, 4], [30, 7, 7], [49, 5, 1], [24 * 30, 2, 1]] as const) {
+    // lane/rewards-a R9: day 7 then a day counts 8 with rewards.streakUncapped on (7 at 0); the play's LC is day 7's either way
+    for (const [hours, days, next] of [[25, 3, 4], [30, 7, streakUncappedOn() ? 8 : 7], [49, 5, 1], [24 * 30, 2, 1]] as const) {
       const p = { streakDays: days, lastStreakAt: NOW - hours * H, lastActiveAt: NOW - hours * H };
       expect(streakStep(p, NOW, 'creation')).toEqual({ due: true, streakDays: next, streakBonus: 0, owed: false });
-      expect(streakStep(p, NOW, 'play')).toMatchObject({ due: true, streakDays: next, streakBonus: 5 * next });
+      expect(streakStep(p, NOW, 'play')).toMatchObject({ due: true, streakDays: next, streakBonus: 5 * Math.min(next, 7) });
     }
   });
 

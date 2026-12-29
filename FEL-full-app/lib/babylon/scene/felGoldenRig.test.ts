@@ -39,7 +39,7 @@ describe('look.felGoldenRig knob', () => {
 describe('FEL Look gating', () => {
   it('first wave is skateboard, karate-vs, dunk, dunkduel only', () => {
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) expect(felLookFirstWave(id), id).toBe(true);
-    for (const id of ['tennis', 'karate', 'surf', 'onevone', '', null, undefined]) expect(felLookFirstWave(id), String(id)).toBe(false);
+    for (const id of ['volleyball', 'karate', 'surf', 'onevone', '', null, undefined]) expect(felLookFirstWave(id), String(id)).toBe(false);
   });
   it('is on by default in the first wave, off with knob 0, off elsewhere, off under ?look=legacy', () => {
     expect(felGoldenRigOn('dunk')).toBe(true);
@@ -47,7 +47,7 @@ describe('FEL Look gating', () => {
     expect(felGoldenRigOn('dunk')).toBe(false);
     knob(1);
     expect(felGoldenRigOn('dunk')).toBe(true);
-    expect(felGoldenRigOn('tennis')).toBe(false);
+    expect(felGoldenRigOn('volleyball')).toBe(false);
     expect(felGoldenRigOn(null)).toBe(false);
     vi.stubGlobal('window', { location: { search: '?look=legacy' } });
     expect(felGoldenRigOn('dunk')).toBe(false);
@@ -73,7 +73,7 @@ describe('golden rig on the rig', () => {
   });
   it('a non-first-wave mode is untouched with the knob at 1', () => {
     knob(1);
-    const rig = mountLightRig(sceneFor('tennis'), 'indoorArena', 'desktop');
+    const rig = mountLightRig(sceneFor('volleyball'), 'indoorArena', 'desktop');
     expect(rig.sun.intensity).toBe(MOODS.indoorArena.sunIntensity);
   });
   it.each(['skateboard', 'karate-vs', 'dunk', 'dunkduel'])('%s gets the golden values (knob 1)', (id) => {

@@ -6,6 +6,9 @@
 //   &met=all                  (lane/finish-p6) with seed=1: all four Coast creatures met (seven creatures in the garden)
 //   &basket=1                 (lane/finish-p6) with seed=1: two of each fruit in the basket
 //   &grown=<0..2>             (lane/finish-p6) with seed=1: the partner at that stage, trained toward power, bond 40
+//   &species=<id>             (lane/models-k) with seed=1: the partner's species (cinderpup, strideraptor, gardenite; default cinderpup)
+//   &lean=<power|speed|focus|none>  (lane/models-k) with grown: what its training leans to (War, Swift, Sage, no line; default power)
+//   &chapter=<chNN>           (lane/models-k) with seed=1: the story's current chapter (the Kaelor finishes Sand ch06 and Tide ch07 open)
 //   &race=1                   (lane/sanctuary-finish) with seed=1 and sanctuary.exhibitionsOn 1: a Garden run starts as the garden opens
 //                             (window.__sanct().race follows it), so the phone sweep measures the frames of a run
 //   ?feel=<json>              feel-panel values, e.g. {"sanctuary.careOn":0}
@@ -37,7 +40,8 @@ const card = document.getElementById('card') as HTMLDivElement;
 
 if (q.get('seed') === '1') {
   try { localStorage.clear(); } catch { /* none */ }
-  const save = { ...emptyAdventureSave(Date.now()), partner: createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' }) };
+  const save = { ...emptyAdventureSave(Date.now()), partner: createCreaturePartner({ id: 'partner', speciesId: q.get('species') ?? 'cinderpup' }) };   // lane/models-k: &species
+  if (q.get('chapter')) save.story.chapterId = q.get('chapter');   // lane/models-k: &chapter
   save.story.flags['coast.log.embergull'] = 2;
   save.story.flags['coast.log.shellhopper'] = 2;
   // lane/finish-p6: &met=all — every Coast creature met, so all four visit (the fullest garden a save makes: 7 creatures)
@@ -49,7 +53,10 @@ if (q.get('seed') === '1') {
   if (Number.isFinite(grown) && save.partner?.creature) {
     save.partner.creature.stage = Math.max(0, Math.min(2, Math.round(grown)));
     save.partner.creature.xp = save.partner.creature.stage * 25 + 15;
-    save.partner.attrs.power += 6; save.partner.attrs.strength += 4;
+    const lean = q.get('lean') ?? 'power';   // lane/models-k: &lean (the care line: War, Swift, Sage, none)
+    if (lean === 'power') { save.partner.attrs.power += 6; save.partner.attrs.strength += 4; }
+    else if (lean === 'speed') { save.partner.attrs.speed += 6; save.partner.attrs.agility += 4; }
+    else if (lean === 'focus') { save.partner.attrs.endurance += 6; }
     save.partner.bond = 40;
   }
   storeAdventureSave(save, { now: Date.now(), policy: adventureSavePolicy({ signedIn: false }) });

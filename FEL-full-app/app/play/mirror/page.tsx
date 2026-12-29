@@ -9,6 +9,9 @@ import { canSaveScanNumbers, logGateFailure } from '@/lib/privacy/scanSaveGate';
 import { canWriteHealthData } from '@/lib/privacy/healthWriteGate';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { MirrorHarness } from './_components/mirror-harness';
+// quality pass 6 (#43): the 18+ camera rule for the Mirror, built and OFF (lib/mirror/cameraAgeGate.ts says why)
+import { mirrorCameraAdultsOnly, mirrorCameraAnswer } from '@/lib/mirror/cameraAgeGate';
+import { MirrorAdultsOnly } from './_components/adults-only';
 import { DEFAULT_MIRROR_TAB, tabFromParam } from '@/lib/mirror/patternParam';
 import { HealthIntakeGate } from './_components/health-intake-gate';
 import { UNKNOWN_LOCAL_STATUS, type LocalIntakeStatus } from './_components/intake-refusal';
@@ -48,6 +51,11 @@ export default async function MirrorPage(props: { searchParams?: { pattern?: str
   const user = userId
     ? await prisma.user.findUnique({ where: { id: userId }, select: { dobYear: true } }).catch(() => null)
     : null;
+  // quality pass 6 (#43): with MIRROR_CAMERA_ADULTS_ONLY on (default off: nothing changes), an account that is not a verified
+  // adult gets a camera-free card here, before the intake or the harness (the only place the Mirror opens a camera) is built.
+  if (mirrorCameraAnswer(youthGateFor(user?.dobYear), mirrorCameraAdultsOnly()) === 'refused') {
+    return <div className="min-h-screen bg-fel-bg pb-20"><MirrorAdultsOnly /></div>;
+  }
   // WHO CAN SAVE (R-HEALTH-CLIENT, 2026-09-30; FE PM 19:38, 19:53 PT): asked ONCE, here, on the server — the client never
   // asks. Mirror saves follow canSaveScanNumbers (the database's dobYear verified 18+ AND opted in); the intake's saves
   // follow canWriteHealthData (verified 18+, no opt-in part: the intake has its own health_data consent screen). Both
@@ -74,7 +82,7 @@ export default async function MirrorPage(props: { searchParams?: { pattern?: str
   // Mirror's results by canSaveScan (a verified adult who has opted in). Everyone else runs both in page memory and sends
   // nothing. MIRROR-COACH P5's GuardianConsentGate is no longer in this flow; the component stays, for /consent/guardian.
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <HealthIntakeGate canWriteHealth={canWriteHealth} localStatus={localStatus}>
         <MirrorHarness
           youth={youthGateFor(user?.dobYear)}

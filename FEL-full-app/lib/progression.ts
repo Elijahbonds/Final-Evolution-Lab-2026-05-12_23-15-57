@@ -19,6 +19,7 @@
  *  - Next recommended node = first unlocked, incomplete node in campaign order.
  */
 
+import { prqRealOn } from './prq-real/knob';
 import {
   CAMPAIGN,
   getNodeById,
@@ -175,7 +176,8 @@ export function zoneUnlockLabel(zone: StoryZone): string {
     const prev = getZoneById(zone.unlock.requiresZone);
     if (!isHiddenStoryZone(prev)) parts.push(`Clear ${prev.title}`);
   }
-  if (zone.unlock.prqGate !== undefined) {
+  // PRQ-REAL: at prq.realOn 1 the old number opens every door (lib/story-service.ts), so the label must not name it
+  if (zone.unlock.prqGate !== undefined && !prqRealOn()) {
     parts.push(`PRQ ${zone.unlock.prqGate}+`);
   }
   if (zone.unlock.lessonGate !== undefined) {

@@ -100,6 +100,12 @@ export function crossesKeeper(prevZ: number, z: number, keeperZ: number): boolea
 export function parryRead(ballX: number, keeperX: number, clock: number, kind: ShotKind): boolean {
   return Math.abs(ballX - keeperX) <= KEEPER.parryBodyM && clock > KEEPER.parryMinClock && kind !== 'overdrive';
 }
+/** play-fixes (2026-12-23): how fast a parry comes back. A flick is parried from arm's length (the keeper was 0.8-2.4 m ahead), and at
+ *  `counterSpeed` the ball was past the striker before anyone could press. It now takes as long to reach him as a parry from the keeper's
+ *  usual distance does (closeLead at counterSpeed: half a second). Every other parry keeps its speed. */
+export function counterSpeedFor(kind: ShotKind, distM: number): number {
+  return kind === 'rainbow' ? Math.min(KEEPER.counterSpeed, distM / (KEEPER.closeLead / KEEPER.counterSpeed)) : KEEPER.counterSpeed;
+}
 
 // ── THE STICK AIMS (owner decision 2026-10-06, "Stick aims") ─────────────────────────────────────────────────────────
 // IMPROVE (2026-10-06): the corner used to be read off the ball's distance ahead of the striker at the strike. Off the

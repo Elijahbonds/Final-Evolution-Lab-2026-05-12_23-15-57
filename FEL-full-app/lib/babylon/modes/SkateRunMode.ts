@@ -54,6 +54,7 @@ import { BoardAnimTree } from '../anim/boardTree';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { BoardTrickLayer } from '../anim/BoardTrickLayer';   // TRICK POSE (2026-09-15): tricks recognisable on sight
 import { trickSeconds, BOARD_ONLY_SPINS } from '../core/TrickPose';
+import { BoardStyle } from '../core/boardStyle';   // boards-fun (2026-12-21): the trick book, the SPECIAL meter, the mixed line
 import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { boardPose, boardBank, lookAhead, BOARD_INPUT_IDLE, type BoardPostureInput } from '../core/BoardPosture';
 import { angulate } from '../core/DynamicPosture';   // a rider ANGULATES: the board banks, the spine comes back out of it
@@ -73,6 +74,8 @@ import { mountWarehouseDressing, type DressingHandle } from '../visual/warehouse
 import { CoinField } from '../core/Pickups';
 import { RIDE_CONFIG as CFG } from './modeConfigs';
 import { mountVenueProps, type VenuePropsHandle } from '../visual/VenueProps';
+import { mountPlayPhoneSet } from './playPhoneSet';   // play-fixes: the still park merged on a phone (perf.playPhoneSet)
+import { mountPlayPhoneFx } from './playPhoneFx';
 // MOVEMENT PLAY P8 (2026-09-26): the body's own verbs on the board — a hand at the edge in the air (GRAB), a real quarter-turn
 // in the air (the game throws and finishes the spin), a kick-push with the back foot (PUSH, off the claimed step)
 import { RideIntents, KickPush, rideLines, stickXFromBody, BODY_COYOTE_MS, type RideIntent } from '../core/rideBody';
@@ -127,6 +130,7 @@ export const SkateRunMode: ModeDefinition = (() => {
    *  ground); the plant lands the frame the face comes into reach, inside KICK_PLANT.askMs. */
   let plantAskedAt = -1;
   let wallCue = '';
+  let phoneSet: ReturnType<typeof mountPlayPhoneSet> = null, phoneFx: ReturnType<typeof mountPlayPhoneFx> = null;
   let props: VenuePropsHandle | null = null, propsGone = false;   // ship pass 4: CC0 prop dressing (visual/venuePropSets.ts)
   /** Seconds rolling clean on the ground before the pot banks (revert window). */
   let settleT = 0;
@@ -252,6 +256,7 @@ export const SkateRunMode: ModeDefinition = (() => {
   let animTree: InstanceType<typeof BoardAnimTree>;
   let posture: { layer: PostureLayer; dispose(): void } | null = null;
   let trickLayer: BoardTrickLayer | null = null;
+  let style = new BoardStyle('skate'), styleHud = '';
   const bio: BoardPostureInput = { ...BOARD_INPUT_IDLE };
   let boardSync: BoardSync;
   let grindCh: BalanceChannel | null = null;
@@ -501,7 +506,7 @@ export const SkateRunMode: ModeDefinition = (() => {
     if (!liveTrick || !trickLayer || trickLayer.current.trick !== liveTrick || !air.state.chain.length) return false;
     if (lastTrickAt - timeLeft < TRICK_CADENCE_SEC) return false;   // (the trick door answers it: LET IT TURN)
     const a = airNow(), was = liveTrick;
-    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, a.left, a.budget);
+    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, a.left, a.budget, style.lit);
     if (!up) return false;
     const t = up.trick, rad = Math.PI / 180;
     const spin = BOARD_ONLY_SPINS.has(t.id) ? 0 : (was.id.startsWith('bs') ? -1 : 1) * (t.spinDeg - was.spinDeg) * rad;
@@ -618,7 +623,7 @@ export const SkateRunMode: ModeDefinition = (() => {
     fenceHit = true;
     // `tall`: a face under knee height (a manual pad, a stair) is a BONK the board bounces off, never a slam
     if (tall && move.slammedWall && bailBeatT <= 0) {
-      combo.bail();
+      combo.bail(); style.bail();
       mbus.report({ kind: 'miss' });
       bannerFlash(ctx, 'SLAMMED', 900, BANNER_PRIO.beat);
       SoundKit.play('miss');
@@ -711,7 +716,8 @@ export const SkateRunMode: ModeDefinition = (() => {
       console.info(`[SKATE-VENUE] ${venue.name} · bound ${venue.bound} · ${venue.mood}`);
       plazaCity?.dispose(); plazaCity = venue.id === 'city-plaza' ? mountPlazaCity(ctx.scene, world.bound, (ctx.scene.metadata as { felTier?: string } | null)?.felTier) : null;   // vis-board: a city behind the fence, traffic on the road
       venueDressing?.dispose(); venueDressing = venue.id === 'warehouse' ? mountWarehouseDressing(ctx.scene, world.bound, (ctx.scene.metadata as { felTier?: string } | null)?.felTier) : null;   // vis-board: the room's own light
-      propsGone = false; void mountVenueProps(ctx.scene, 'skatepark', undefined, { spread: world.bound / 36 }).then((h) => { if (propsGone) h?.dispose(); else props = h; });
+      propsGone = false; const dressed = mountVenueProps(ctx.scene, 'skatepark', undefined, { spread: world.bound / 36 }).then((h) => { if (propsGone) h?.dispose(); else props = h; });
+      phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'skateboard', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'skateboard');
       // GATE 0 is the rider's own spawn: buildRig loads the hero through CharacterLibrary.spawn, whose load gates the rig
       // (gateContainerRig: the 22-bone FEL spec, AGENT-OPERATING-RULES). IMPROVE (2026-10-06, item 1): the throwaway
       // "validation" hero this load spawned at y −1000 and disposed again is gone — a full character load and skeleton
@@ -815,7 +821,7 @@ export const SkateRunMode: ModeDefinition = (() => {
       grindCh = null; manualCh = null; save = null;
       stickFromBody = false; leftGroundAt = -1; poppedAt = -1; wasGrounded = true; bodySynced = false; rideIntents.reset(); kickPush.reset();   // MOVEMENT PLAY P8
       Object.assign(bodyStats, { grabs: 0, spins: 0, pushes: 0, latePops: 0, last: '' });
-      landed.reset(); grabs.reset(); popApex = 0; hudSwitch.reset();   // SKATE-SCORE: a remount starts the card and the HUD over
+      landed.reset(); grabs.reset(); popApex = 0; hudSwitch.reset(); style = new BoardStyle('skate'); styleHud = '';   // SKATE-SCORE: a remount starts the card and the HUD over
       // 'stadium' is a crowd bed with a breathing LFO -- wrong for a solo run
       // in an outdoor plaza. 'wind' is the open-air option in SoundKit's set.
       SoundKit.startAmbient('wind');
@@ -1053,7 +1059,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         // less per line since the repeat decay, so the par sits at 1500) — it ended 'RUN_COMPLETE' with no win before
         const won = finalScore >= SKATE_WIN_SCORE;
         console.info(`[SKATE-END] ${won ? 'win' : 'complete'} banked ${combo.banked} coins ${coins.collected} best ${combo.bestCombo}x`);
-        return ctx.end(won ? 'win' : 'complete', finalScore, { runSec: RUN_SEC, coinsCollected: coins.collected, bestCombo: combo.bestCombo, tricksLanded: landed.total, goalsHit: goals.doneCount, goals: SKATE_GOALS.length });   // SK-3: landed tricks only; RESULTS-TRUTH: goals on the card
+        return ctx.end(won ? 'win' : 'complete', finalScore, { runSec: RUN_SEC, coinsCollected: coins.collected, bestCombo: combo.bestCombo, tricksLanded: landed.total, tricksFound: style.found, trickBook: style.total, specials: style.specials, goalsHit: goals.doneCount, goals: SKATE_GOALS.length });   // SK-3: landed tricks only; RESULTS-TRUTH: goals on the card
       }
       // IMPROVE (2026-10-06, item 19): THE BUZZER WARNS. It burns a pot still in the air, on a rail or in a manual, and the
       // clock just ran out on it: the ten-second call as the clock crosses it, and LAND IT! while a pot rides into it.
@@ -1091,7 +1097,7 @@ export const SkateRunMode: ModeDefinition = (() => {
           grindCh = null; grindPose = null; grindLink = null;
           rig.rider.dismount('slip', side);
           relockUntil = performance.now() + RELOCK_MS;
-          combo.bail();
+          combo.bail(); style.bail();
           mbus.report({ kind: 'miss' });
           bailBeatT = BAIL_BEAT_SEC;
           move.vel.set(rig.rider.vel.x, 0, rig.rider.vel.z); move.yaw = Math.atan2(move.vel.x, move.vel.z) || move.yaw;
@@ -1136,8 +1142,8 @@ export const SkateRunMode: ModeDefinition = (() => {
       }
       if (manualCh?.active) {
         const r = manualCh.update(dt, stickX, move.speed01);
-        if (r.slipped) { manualCh = null; console.info('[SKATE-MANUAL] lost it'); combo.bail(); bannerFlash(ctx, 'LOST THE MANUAL', 600, BANNER_PRIO.beat); }
-        else if (r.pts > 0) combo.accrue('MANUAL', Math.round(r.pts), 'manual');   // ANTI-MASH: one link, not one per frame
+        if (r.slipped) { manualCh = null; console.info('[SKATE-MANUAL] lost it'); combo.bail(); style.bail(); bannerFlash(ctx, 'LOST THE MANUAL', 600, BANNER_PRIO.beat); }
+        else if (r.pts > 0) { combo.accrue('MANUAL', Math.round(r.pts), 'manual'); style.touch('ground'); }   // ANTI-MASH: one link, not one per frame
       }
       if (manualCh?.active && (!rig.rider.grounded || move.speed01 < 0.05)) {
         manualCh.stop(); manualCh = null; console.info('[SKATE-MANUAL] out (rolled out)');
@@ -1188,7 +1194,14 @@ export const SkateRunMode: ModeDefinition = (() => {
         // a late hold (SKATE-MAJOR). SK-1: into the chain, so the grade pays it, names it and counts it with the rest
         letGoGrab();
         const res = resolveLanding(air, move.balance, { error01, slopeMismatch01: 0, speed01: move.speed01 });
-        const chainPts = res.chain.reduce((sum, t) => sum + t.basePts, 0);
+        // boards-fun (2026-12-21): each trick of the air through the run's style — a first landing, a lit SPECIAL, a mixed line
+        const styleTags: string[] = [];
+        const chainPts = res.grade === 'bail' ? res.chain.reduce((sum, t) => sum + t.basePts, 0) : res.chain.reduce((sum, t) => {
+          const st = style.land(t.label, res.grade === 'clean' ? 'clean' : 'sketchy', { families: [], difficulty: t.difficulty });
+          for (const g of st.tags) if (!styleTags.includes(g)) styleTags.push(g);
+          return sum + Math.round(t.basePts * st.mult);
+        }, 0);
+        if (styleTags.length) ctx.juice.callout(styleTags.join(' · '), '#f0abfc', 700);
         bailLatch = false;                       // A+ P0: a fresh touchdown gets one bail punch at most
         landed.touchdown(res.grade, res.chain.length);   // phase 10 + SK-3: the card counts what LANDED, never a bail's chain
         if (rig.char.root.position.y < FLAT_FLOOR_Y) {   // vis-board: the wheels' mark where the board came down (the flat slab only)
@@ -1210,7 +1223,7 @@ export const SkateRunMode: ModeDefinition = (() => {
           save = res.save; lastLanding = 'sketchy'; landingBeatT = 0.5;
           bannerFlash(ctx, 'SKETCHY — SAVE IT!', 800, BANNER_PRIO.beat);
         } else {
-          combo.bail();
+          combo.bail(); style.bail();
           mbus.report({ kind: 'miss' });
           lastLanding = 'none';
           bannerFlash(ctx, 'BAILED', 900, BANNER_PRIO.beat);
@@ -1250,7 +1263,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         const lean: 'LEFT' | 'RIGHT' = save.wobble > 0 ? 'LEFT' : 'RIGHT';
         if (lean !== saveLean) { saveLean = lean; ctx.setHud({ saveDir: lean }); ctx.juice.callout(lean === 'LEFT' ? 'LEAN ◀' : 'LEAN ▶', '#fde047', 320); }
         if (save.saved) { landed.saveResolved(true); console.info('[SKATE-LAND] save held'); bannerFlash(ctx, 'SAVED IT!', 700, BANNER_PRIO.beat); mbus.report({ kind: 'big_make' }); save = null; saveLean = null; ctx.setHud({ saveDir: '' }); }   // SK-3: a saved landing's tricks count now
-        else if (save.failed) { landed.saveResolved(false); console.info('[SKATE-LAND] save failed'); if (rig.char.root.position.y < FLAT_FLOOR_Y) stampMarks(ctx.scene, landingMarks({ x: rig.char.root.position.x, z: rig.char.root.position.z }, move.yaw, 'bail', move.speed01, 0.3), 'concrete', 0); combo.bail(); bannerFlash(ctx, 'BAILED', 900, BANNER_PRIO.beat); bailBeatT = BAIL_BEAT_SEC; move.vel.scaleInPlace(0.15); bailPunch(ctx); save = null; saveLean = null; ctx.setHud({ saveDir: '' }); }   // A+ P0: the failed save is a bail too
+        else if (save.failed) { landed.saveResolved(false); console.info('[SKATE-LAND] save failed'); if (rig.char.root.position.y < FLAT_FLOOR_Y) stampMarks(ctx.scene, landingMarks({ x: rig.char.root.position.x, z: rig.char.root.position.z }, move.yaw, 'bail', move.speed01, 0.3), 'concrete', 0); combo.bail(); style.bail(); bannerFlash(ctx, 'BAILED', 900, BANNER_PRIO.beat); bailBeatT = BAIL_BEAT_SEC; move.vel.scaleInPlace(0.15); bailPunch(ctx); save = null; saveLean = null; ctx.setHud({ saveDir: '' }); }   // A+ P0: the failed save is a bail too
       }
 
       // grind catch: airborne near a rail
@@ -1287,7 +1300,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         // Item 12: the link decays by the RAIL — re-locking the same bar in one combo paid full and raised the multiplier.
         grindPose = grindTrickFor(heldTrickDir(stickX, stickY)); grindYaw = grindPose.bodyYaw; grindSwitchT = 0;
         grindLink = { label: grindLabel(grindPose, line.bonus), key: railKey(line.gapId, world.grindLines.indexOf(line)) };
-        const paid = combo.add(grindLink.label, line.bonus, 'grind', grindLink.key);
+        const paid = combo.add(grindLink.label, line.bonus, 'grind', grindLink.key); style.touch('rail');
         bannerFlash(ctx, line.bonus >= TRANSFER_BONUS ? `${grindLink.label} +${line.bonus}` : `${grindLink.label}!`, 700);
         SoundKit.play('powerUp', { volume: 0.4, pitch: line.bonus >= TRANSFER_BONUS ? 1.3 : 1 });
         ctx.feel?.impact?.(0.3);
@@ -1495,7 +1508,7 @@ export const SkateRunMode: ModeDefinition = (() => {
       if (combo.active && rig.rider.grounded && !grindCh && !manualCh && !air.state.airborne) {
         settleT += dt;
         if (settleT >= BANK_SETTLE_SEC) {
-          const banked = combo.bank();
+          const banked = combo.bank(); style.chainEnd();
           if (banked > 0) {
             // Phase 7: the big moment has to SOUND different from a routine one.
             // A pitch-shifted copy of the routine cue is still the routine cue,
@@ -1538,6 +1551,8 @@ export const SkateRunMode: ModeDefinition = (() => {
       // combo HUD — IMPROVE (2026-10-06): sent only when a value moved (item 2); and THE THPS LINE (item 10): the links by
       // name ("KICKFLIP + 50-50 + MANUAL") and what the pot is waiting on. `chainLink` was published and never drawn, and it
       // repeated the "Nx" the ticker already shows; it is the settle prompt now.
+      style.tick(dt);   // boards-fun (2026-12-21): the SPECIAL meter fades and burns on the run's clock
+      { const k = `${style.hud.specialLit}`; if (k !== styleHud) { if (style.hud.specialLit) { SoundKit.play('powerUp', { volume: 0.5, pitch: 1.4 }); bannerFlash(ctx, 'SPECIAL!', 800); } styleHud = k; } }
       const ch = combo.hud;
       pushHud(ctx, {
         combo: ch.combo,
@@ -1546,7 +1561,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         comboLine: combo.active ? comboLine(combo.links) : '',
         chainLink: settlePrompt(combo.active, settleT > 0),
         momentum: Math.round(mbus.score01 * 100),
-        ...boost.hud(),
+        ...boost.hud(), ...style.hud,
       });
       // THE FENCE HAS TO TAKE YOUR SPEED. This clamped the POSITION and left the velocity alone, so a rider who rode
       // into the boundary was pinned there while the movement model still reported 6-8 m/s — measured: position frozen
@@ -1592,6 +1607,6 @@ export const SkateRunMode: ModeDefinition = (() => {
       ctx.camera.fov = stepSpeedFov(ctx.camera.fov, baseFov * (boostFx?.fovMult(boost) ?? 1), Math.hypot(rig.rider.vel.x, rig.rider.vel.z), SKATE_TUNING.maxSpeed, dt);   // the momentum ceiling, not the Rider's clearance cap (BOARD-SPEED)
     },
 
-    dispose() { venueDressing?.dispose(); venueDressing = null; plazaCity?.dispose(); plazaCity = null; banners.clear(); trickLayer?.dispose(); trickLayer = null; boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null; posture?.dispose(); posture = null; propsGone = true; props?.dispose(); props = null; rig?.dispose(); world?.dispose(); coins?.dispose(); patrolRail?.dispose(); crowd?.dispose(); SoundKit.stopAmbient(); },
+    dispose() { phoneSet?.dispose(); phoneSet = null; phoneFx?.dispose(); phoneFx = null; venueDressing?.dispose(); venueDressing = null; plazaCity?.dispose(); plazaCity = null; banners.clear(); trickLayer?.dispose(); trickLayer = null; boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null; posture?.dispose(); posture = null; propsGone = true; props?.dispose(); props = null; rig?.dispose(); world?.dispose(); coins?.dispose(); patrolRail?.dispose(); crowd?.dispose(); SoundKit.stopAmbient(); },
   };
 })();

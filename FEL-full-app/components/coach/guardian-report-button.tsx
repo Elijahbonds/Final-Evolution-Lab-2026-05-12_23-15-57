@@ -26,7 +26,7 @@ export function GuardianReportButton({ clientId, name, emailOn }: { clientId: st
   };
   return (
     <button onClick={() => void send()} disabled={busy || !emailOn} title={emailOn ? 'Email the guardian a training-only report' : 'Email is off'}
-      className="mt-1 inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5 text-[12px] text-white/70 disabled:opacity-40" data-guardian-report-button>
+      className="mt-1 inline-flex items-center gap-1 rounded-md border border-fel-wire-15 px-2 py-0.5 text-[12px] text-fel-white-70 disabled:opacity-40" data-guardian-report-button>
       {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />} Guardian report
     </button>
   );

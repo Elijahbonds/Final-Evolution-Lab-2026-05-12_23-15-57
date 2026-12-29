@@ -5,7 +5,7 @@ money paths in Stripe **test** mode and turned nothing on. Every switch below is
 key exists in the repo. This page is the owner's checklist for the day he turns selling on.
 
 The owner's decisions it follows (2026-10-20): sell first FEL Pro, courses and coaching, cosmetics and the season pass
-PRO lane, and the owner's books. The platform fee is 15% (`lib/fees.ts`). Real-money competition stays off. No ads,
+PRO lane, and the owner's books. The creator marketplace's platform fee is 15% (`lib/fees.ts` `MARKETPLACE_FEE_RATE`); coach income is 0% on a paid coach plan and 5% on the free plan (owner 2026-12-26, `lib/fees.ts` `COACH_FEE_BPS`; the coach store's 15% is retired). Real-money competition stays off. No ads,
 ever.
 
 ---

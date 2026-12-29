@@ -12,6 +12,7 @@ import {
 import { alternating, kneel, oneArm } from './exerciseMore';
 import { run, at, other, sx } from './exerciseBody';
 import { LIE_BACK, POSITIONS, QUAD_HANDS, QUAD_POSE } from './exerciseFloor';
+import { PAD_ELBOW, padElbowRep } from './exerciseProps';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -241,11 +242,13 @@ const jmPress: Builder = (scene, sk) => rep(scene, sk, 'ex_jm_press',
   lie({ hands: both(0.12, 1.10, -0.48), poles: bothDir(0.2, 0.2, 1) }),
   lie({ hands: both(0.12, 0.76, -0.58), poles: bothDir(0.2, 0.4, 1) }), 1.0, 0.3, 0.9, 0.3);
 /** ex_machine_triceps — seated, the upper arms down the pad in front: from the elbows bent, hands near the shoulders, the
- *  arms push straight down the pad, held, and back. */
-const machineTriceps: Builder = (scene, sk) => {
-  const base: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [8, 0, 0] }, hipsY: SEAT_Y };
-  return rep(scene, sk, 'ex_machine_triceps', { ...base, hands: both(0.17, 1.00, 0.30), poles: bothDir(0.2, -0.4, 1) }, { ...base, hands: both(0.18, 0.54, 0.58), poles: bothDir(0.3, 1, 0.4) }, 0.8, 0.3, 1.0, 0.3);
-};
+ *  arms push straight down the pad, held, and back.
+ *
+ *  ANIM-FIX-2 (2026-12-26; the preacher curl's defect, exerciseProps.ts). It was a two-pose rep whose arms-long pose carried an
+ *  UPWARD elbow pole (0.3, 1, 0.4): the in-between keys solved a bent arm with it, so the elbows stood 0.37 m out to the side
+ *  and came up to 1.5 cm under the shoulders, and wandered 0.19 m through a rep. It is now the pad's own rep (padElbowRep):
+ *  the elbow fixed on the pad, the wrist on the forearm's arc, the pole down throughout. Same 2.4 s and the same timing. */
+const machineTriceps: Builder = (scene, sk) => padElbowRep(scene, sk, 'ex_machine_triceps', false, PAD_ELBOW.bent, PAD_ELBOW.long, [0.8, 0.3, 1.0], 2.4);
 
 // ── sprint drills ─────────────────────────────────────────────────────────────────────────────────────────────────
 

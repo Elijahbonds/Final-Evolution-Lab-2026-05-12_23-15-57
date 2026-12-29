@@ -7,11 +7,13 @@
 // about the server changes.
 import { ONLINE_MODES, type OnlineMode } from '@/server/netd/src/partyRules';
 import { feel } from '@/lib/feel-panel/feel';
+import { netBrOnline } from '@/lib/net/br/knobs';
 
 /** 0 = Karate co-op is not offered by "Start together" (its two pages are two fights). 1 = offered, as before this lane. */
 export const NET_KARATE_TOGETHER = 0;
 
 export function startableModes(): readonly OnlineMode[] {
   const karate = feel('net.karateTogether', NET_KARATE_TOGETHER) >= 0.5;
-  return ONLINE_MODES.filter((m) => m.id !== 'karate' || karate);
+  const br = netBrOnline();   // lane/br-online: the battle royale, once the owner turns it on (net.brOnline)
+  return ONLINE_MODES.filter((m) => (m.id !== 'karate' || karate) && (m.id !== 'adventure_br' || br));
 }

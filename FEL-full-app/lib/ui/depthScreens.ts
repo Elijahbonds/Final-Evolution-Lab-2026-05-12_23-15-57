@@ -111,7 +111,7 @@ export const VENUE_PHOTO: Readonly<Record<string, string>> = {
   'coastal-links': '/venues/links.jpg',
   'ballpark': '/venues/baseballpark.jpg',
   'fc-stadium': '/venues/soccerstadium.jpg',
-  'shimogamo-dojo': '/venues/dojo.jpg',
+  'shimogamo-dojo': '/venues/dojo-card.jpg',   // was dojo.jpg, which is a scrambled texture sheet, not a photograph (the start card of every dojo mode showed it)
 };
 
 /** The picture layer of a loading card: the venue photograph at step 2 where one ships, else the drawn art (today's). */

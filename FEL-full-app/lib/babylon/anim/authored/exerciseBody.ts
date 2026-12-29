@@ -87,6 +87,11 @@ function kickstandRdl(scene: Scene, sk: Skeleton): AnimationGroup | null {
 
 // ── on the back: crunches, sit-ups, leg work ───────────────────────────────────────────────────────────────────────
 const LEGS_TABLE: Record<string, Deg3> = { LeftUpLeg: [-90, 0, 4], RightUpLeg: [-90, 0, -4], LeftLeg: [90, 0, 0], RightLeg: [90, 0, 0] };
+/** CLIP-FIX (2026-12-26, the knee rock's defect: exerciseFloor.ts kneeRockAt). SUPINE rests its ankles at ANKLE (0.095 m), half
+ *  a centimetre over the foot planter's contact band (0.09). On the stage an ankle dipped into the band, the planter took the foot
+ *  as stood on, and at the loop join it threw the knee to a standing leg's pole (sit-up 0.276 m, heel touch 0.259 m). The
+ *  sit-up's and the heel touch's feet rest 2 cm higher, clear of the band, as the knee rock's do. */
+const SUPINE_FEET_CLEAR: Pair = both(0.14, ANKLE + 0.02, 0.50);
 const HEAD_HANDS = (curl: number): Pair => both(0.11, 0.18 + 0.14 * curl, -0.62 + 0.12 * curl);
 const HEAD_POLES = bothDir(1, 0.3, 0);
 
@@ -100,9 +105,14 @@ function reverseCrunch(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_situp / ex_situp_34 — knees bent, feet flat, the hands crossed on the chest: the trunk rolls up (to upright, or
  *  three-quarters of the way) and lowers. */
 function situp(scene: Scene, sk: Skeleton, name: string, top: number): AnimationGroup | null {
-  const down: Pose = { ...SUPINE, rel: { Left: [0.16, 0.10, 0.06], Right: [-0.16, 0.10, 0.06] }, poles: bothDir(1, 0.3, 0) };
-  const mid: Pose = { ...SUPINE, bones: { Hips: [-70, 0, 0], Spine: [20, 0, 0], Neck: [16, 0, 0] }, rel: { Left: [0.16, 0.0, 0.14], Right: [-0.16, 0.0, 0.14] }, poles: bothDir(1, 0, 0) };
-  const up: Pose = { ...SUPINE, bones: { Hips: [top, 0, 0], Spine: [12, 0, 0], Neck: [0, 0, 0] }, rel: { Left: [0.16, -0.18, 0.18], Right: [-0.16, -0.18, 0.18] }, poles: bothDir(1, -0.4, 0) };
+  // CLIP-FIX (2026-12-26, class A: hand target in the trunk). The crossed wrists were keyed 5 to 9 cm in front of the spine line,
+  // inside a chest that is ~11 cm deep there (in the trunk on 26% of the sit-up and 68% of the three-quarter one). Each pose's
+  // wrists are moved out along the chest's own front at that lean, to ~13 cm: lying (front is up), half-way, and at the top
+  // (`back`: how far short of upright the top is, 0 for the sit-up, 1 for the three-quarter).
+  const back = Math.max(0, -top - 8) / 32;
+  const down: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, rel: { Left: [0.16, 0.15, 0.06], Right: [-0.16, 0.15, 0.06] }, poles: bothDir(1, 0.3, 0) };
+  const mid: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [-70, 0, 0], Spine: [20, 0, 0], Neck: [16, 0, 0] }, rel: { Left: [0.16, 0.06, 0.175], Right: [-0.16, 0.06, 0.175] }, poles: bothDir(1, 0, 0) };
+  const up: Pose = { ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [top, 0, 0], Spine: [12, 0, 0], Neck: [0, 0, 0] }, rel: { Left: [0.16, -0.18 + 0.05 * back, 0.18 + 0.075 * back], Right: [-0.16, -0.18 + 0.05 * back, 0.18 + 0.075 * back] }, poles: bothDir(1, -0.4, 0) };
   return run(scene, sk, name, 2.8, [at(down, 0, true), at(mid, 0.55), at(up, 1.1, true), at(up, 1.4, true), at(mid, 1.95)], true);
 }
 
@@ -120,8 +130,11 @@ function bicycle(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  reaching down along the floor toward its heel. */
 function heelTouch(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const side = (s: Side): Pose => ({
-    ...SUPINE, bones: { Hips: [-86, 0, 0], Spine: [16, 0, sx(s, -16)], Spine1: [6, 0, sx(s, -10)], Neck: [14, 0, 0] },
-    hands: { [s]: [sx(s, 0.34), 0.10, 0.20], [other(s)]: [sx(other(s), 0.04), 0.20, -0.08] } as Pair, poles: bothDir(0.6, 0.6, 0),
+    ...SUPINE, feet: SUPINE_FEET_CLEAR, bones: { Hips: [-86, 0, 0], Spine: [16, 0, sx(s, -16)], Spine1: [6, 0, sx(s, -10)], Neck: [14, 0, 0] },
+    // CLIP-FIX (2026-12-26, class A: hand target in the trunk). The hand that is NOT reaching was keyed on the body's midline
+    // ([0.04, 0.20, -0.08]: 2.9 cm from the spine line, inside the belly, on half the loop). It lies along its own side on the
+    // floor, drawn back a little as the trunk bends away from it.
+    hands: { [s]: [sx(s, 0.34), 0.10, 0.20], [other(s)]: [sx(other(s), 0.30), 0.08, -0.10] } as Pair, poles: bothDir(0.6, 0.6, 0),
   });
   return run(scene, sk, 'ex_heel_touch', 1.6, [at(side('Left'), 0, true), at(side('Right'), 0.8, true)], true);
 }
@@ -182,10 +195,21 @@ function plankAct(scene: Scene, sk: Skeleton, name: string, base: Pose, act: Pla
       case 'leg': return { ...base, feet: { [o]: base.feet![o], [s]: [sx(s, 0.14), footY + (base === BEAR ? 0.24 : 0.30), footZ - 0.06] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [0, -1, -0.2] } as Pair };
       case 'reach': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(s, 0.16), shoulderY, handZ + 0.48] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.3), -1, 0] } as Pair };
       case 'knee': return { ...base, bones: { ...base.bones, Hips: [((base.bones!.Hips as Deg3)[0]) - 6, 0, 0] }, feet: { [o]: base.feet![o], [s]: [sx(s, 0.30), handY + 0.20, footZ + (base === BEAR ? 0.30 : 0.62)] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [sx(s, 0.9), 0.2, 0.6] } as Pair };
-      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
+      // CLIP-FIX (2026-12-27, class A): on the bear the trunk is level, so its chest faces the floor: a tapping hand keyed 6 cm
+      // ABOVE the shoulder line was inside the chest, and its elbow (pole straight out) lay along the spine. The bear's hand goes
+      // to the FRONT of the far shoulder (under it) and its elbow points down and out. The high plank's tap is unchanged.
+      case 'tap': return base === BEAR
+        ? { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.18), shoulderY - 0.14, handZ - 0.12] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.5), -1, 0] } as Pair }
+        : { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
     }
   };
   const D = act === 'tap' ? 1.6 : 2.4, q = D / 4;
+  if (act === 'tap' && base === BEAR) {
+    // (the bear's tap, CLIP-FIX above) `run` carries a travelling hand 10 cm ABOVE both ends at the half-way key: under a level
+    // trunk that is up into the chest and the hanging head. The hand crosses LOW under the chest instead.
+    const under = (s: Side): Pose => ({ ...mix(base, move(s), 0.5), hands: { [other(s)]: base.hands![other(s)], [s]: [sx(s, 0.02), 0.24, handZ - 0.10] } as Pair, poles: move(s).poles });
+    return loop(scene, sk, name, D, [at(base, 0, true), at(under('Left'), q * 0.5), at(move('Left'), q, true), at(under('Left'), q * 1.5), at(base, 2 * q, true), at(under('Right'), q * 2.5), at(move('Right'), 3 * q, true), at(under('Right'), q * 3.5)], { pivot: true });
+  }
   return run(scene, sk, name, D, [at(base, 0, true), at(move('Left'), q, true), at(base, 2 * q, true), at(move('Right'), 3 * q, true)], true);
 }
 
@@ -273,9 +297,9 @@ const STAR: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [0,
 function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const low = (front: Side): Pose => {
     const back = other(front);
-    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.0), -0.40, -0.16], [back]: [sx(back, -0.02), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
+    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.08), -0.40, -0.16], [back]: [sx(back, 0.06), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
   };
-  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [0.04, -0.12, 0.30], Right: [-0.04, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };
+  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
   return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(air, 0.6), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(air, 1.7)]);
 }
 

@@ -20,6 +20,9 @@
  * perf: `city.streamOn` 1 streams; 0 draws every piece near (the measuring control).
  */
 
+import { sceneModeId } from '@/lib/babylon/scene/lookPolicy';
+import { p5CrossroadsDressOn, isCrossroadsPiece, crossroadsFaceUvs, createCrossroadsAtlasTexture, mountPhase5CrossroadsDress, buildCrossroadsFacadeMesh, type CrossroadsDressHandle } from './phase5CrossroadsDress';
+import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0)
 import {
   Color3, DynamicTexture, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Texture, TransformNode, Vector3, VertexData,
   type InstancedMesh, type Scene,
@@ -168,16 +171,24 @@ export function landmarkGeometry(doors: DoorsOn = DOORS_OFF): Geo {
 }
 
 /** The facades of the buildings on `pieces`: a quad over each wall, windows by the metre (u: 4 m a bay, v: 3.5 m a floor). */
-export function facadeGeometry(pieces: readonly PieceContent[]): Geo {
+export function facadeGeometry(pieces: readonly PieceContent[], modeId?: string | null): Geo {
   const g = new Geo(), o = 0.06, BAY = 4, FLOOR = 3.5;
-  for (const p of pieces) for (const b of p.buildings) {
-    if (!b.windows || b.open || b.h < 4) continue;
-    const y0 = 0.4, y1 = b.h - 0.8, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
-    const uvs = (len: number): number[][] => [[0, y0 / FLOOR], [len / BAY, y0 / FLOOR], [len / BAY, y1 / FLOOR], [0, y1 / FLOOR]];
+  const p5On = p5CrossroadsDressOn(modeId);
+  for (const p of pieces) {
+    const useAtlas = p5On && isCrossroadsPiece(p);
+    let bIdx = 0;
+    for (const b of p.buildings) {
+      bIdx++;
+      if (!b.windows || b.open || b.h < 4) continue;
+      const y0 = 0.4, y1 = b.h - 0.8, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+      const seed = (p.k * 31 + p.r * 17) | 0;
+      const uvs = (len: number): number[][] =>
+        useAtlas ? crossroadsFaceUvs(seed, bIdx, false) : [[0, y0 / FLOOR], [len / BAY, y0 / FLOOR], [len / BAY, y1 / FLOOR], [0, y1 / FLOOR]];
     g.quad([[b.minX, y0, b.minZ - o], [b.maxX, y0, b.minZ - o], [b.maxX, y1, b.minZ - o], [b.minX, y1, b.minZ - o]], [0, 0, -1], b.wall, uvs(w));
     g.quad([[b.maxX + o, y0, b.minZ], [b.maxX + o, y0, b.maxZ], [b.maxX + o, y1, b.maxZ], [b.maxX + o, y1, b.minZ]], [1, 0, 0], b.wall, uvs(d));
     g.quad([[b.maxX, y0, b.maxZ + o], [b.minX, y0, b.maxZ + o], [b.minX, y1, b.maxZ + o], [b.maxX, y1, b.maxZ + o]], [0, 0, 1], b.wall, uvs(w));
     g.quad([[b.minX - o, y0, b.maxZ], [b.minX - o, y0, b.minZ], [b.minX - o, y1, b.minZ], [b.minX - o, y1, b.maxZ]], [-1, 0, 0], b.wall, uvs(d));
+    }
   }
   return g;
 }
@@ -213,7 +224,7 @@ function signAtlas(scene: Scene, texts: string[]): { tex: DynamicTexture; slot: 
     g.fillStyle = '#20232A'; g.fillRect(cx + 2, cy + 2, cw - 4, ch - 4);
     g.strokeStyle = '#F2C14E'; g.lineWidth = 3; g.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
     g.fillStyle = '#FFFFFF'; g.font = `bold ${Math.round(ch * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(t.replace('[PLACEHOLDER] ', ''), cx + cw / 2, cy + ch / 2 + 1, cw - 24);
+    g.fillText(sweepPlaceholder(t.replace('[PLACEHOLDER] ', '')), cx + cw / 2, cy + ch / 2 + 1, cw - 24);
     // uv rect (v up from the bottom of the texture)
     slot.set(t, [cx / SIGN.texW, 1 - (cy + ch) / SIGN.texH, (cx + cw) / SIGN.texW, 1 - cy / SIGN.texH]);
   });
@@ -316,6 +327,9 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   // courts never pays for them
   const facadeMat = mat('city_facade_mat');
   let facades: Mesh | null = null;
+  let p5Crossroads: CrossroadsDressHandle | null = null;
+  let p5CrossroadsFacades: Mesh | null = null;
+  let p5CrossroadsFacadeMat: StandardMaterial | null = null;
   const propMat = mat('city_prop_mat');
   propMat.emissiveColor = new Color3(0.12, 0.1, 0.08);
   const lamps = propMaster(scene, 'lamp', propMat); lamps.parent = root;
@@ -363,11 +377,32 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     st.full = full.length; st.lod = near.length - full.length;
     if (near.length && !facadeMat.diffuseTexture) facadeMat.diffuseTexture = windowTile(scene);
     facades?.dispose(); facades = null;
-    const fg = facadeGeometry(near);
+    (p5CrossroadsFacades as Mesh | null)?.dispose(); p5CrossroadsFacades = null;
+    p5Crossroads?.dispose(); (p5CrossroadsFacades as Mesh | null)?.dispose(); p5CrossroadsFacadeMat?.diffuseTexture?.dispose(); p5CrossroadsFacadeMat?.dispose(); p5Crossroads = null;
+    const modeId = sceneModeId(scene);
+    const crOn = p5CrossroadsDressOn(modeId);
+    const basePieces = crOn ? near.filter((p) => !isCrossroadsPiece(p)) : near;
+    const crPieces = crOn ? near.filter(isCrossroadsPiece) : [];
+    const fg = facadeGeometry(basePieces, modeId);
     if (!fg.empty) { facades = freeze(fg.mesh('city_facades', scene, true)); facades.material = facadeMat; }
-    st.facades = fg.idx.length / 6;
-    const fill = (m: Mesh, kinds: ReadonlyArray<string>): number => {
-      const spots = full.flatMap((p) => p.props.filter((q) => kinds.includes(q.kind)));
+    let crFaceCount = 0;
+    if (crPieces.length) {
+      if (!p5CrossroadsFacadeMat) {
+        p5CrossroadsFacadeMat = new StandardMaterial('p5_crossroads_facade_mat', scene);
+        p5CrossroadsFacadeMat.diffuseTexture = createCrossroadsAtlasTexture(scene);
+        p5CrossroadsFacadeMat.specularColor = Color3.Black();
+      }
+      const crFg = facadeGeometry(crPieces, modeId);
+      if (!crFg.empty) {
+        p5CrossroadsFacades = freeze(buildCrossroadsFacadeMesh(crFg, 'p5_crossroads_facades', scene));
+        p5CrossroadsFacades.material = p5CrossroadsFacadeMat;
+        crFaceCount = crFg.idx.length / 6;
+      }
+    }
+    st.facades = fg.idx.length / 6 + crFaceCount;
+    const fill = (m: Mesh, kinds: ReadonlyArray<string>, excludeCrossroads = false): number => {
+      const src = excludeCrossroads ? full.filter((p) => !isCrossroadsPiece(p)) : full;
+      const spots = src.flatMap((p) => p.props.filter((q) => kinds.includes(q.kind)));
       const buf = new Float32Array(spots.length * 16);
       spots.forEach((q, i) => { Matrix.ComposeToRef(ONE.scaleToRef(q.s, TMP_V), Q, TMP_P.set(q.x, 0, q.z), TMP_M); TMP_M.copyToArray(buf, i * 16); });
       m.thinInstanceSetBuffer('matrix', buf, 16, true);
@@ -375,8 +410,9 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
       if (spots.length) m.thinInstanceRefreshBoundingInfo(false);
       return spots.length;
     };
-    st.lamps = fill(lamps, ['lamp']);
+    st.lamps = fill(lamps, ['lamp'], crOn);
     st.trunks = fill(trunks, ['tree', 'pine']);
+    p5Crossroads = mountPhase5CrossroadsDress(scene, near);
     signMesh?.dispose(); signMesh = null;
     const nearSigns = signs.filter((s) => { const k = Math.floor((s.x - CITY_RECT.minX) / 64), r = Math.floor((s.z - CITY_RECT.minZ) / 64); return (tiers.get(cellKey(k, r)) ?? 'far') !== 'far'; });
     if (nearSigns.length && !atlas) { atlas = signAtlas(scene, [...new Set(signs.map((s) => s.text))]); signMat.emissiveTexture = atlas.tex; }
@@ -406,7 +442,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     stats: () => ({ ...st, far: far.isEnabled() }),
     dispose() {
       for (const r of rings) r.dispose();
-      facades?.dispose(); signMesh?.dispose(); far.dispose(); landmarks.dispose(); lamps.dispose(); trunks.dispose();
+      facades?.dispose(); p5Crossroads?.dispose(); (p5CrossroadsFacades as Mesh | null)?.dispose(); p5CrossroadsFacadeMat?.diffuseTexture?.dispose(); p5CrossroadsFacadeMat?.dispose(); signMesh?.dispose(); far.dispose(); landmarks.dispose(); lamps.dispose(); trunks.dispose();
       atlas?.tex.dispose(); facadeMat.diffuseTexture?.dispose();
       for (const m of mats) m.dispose();
       root.dispose();

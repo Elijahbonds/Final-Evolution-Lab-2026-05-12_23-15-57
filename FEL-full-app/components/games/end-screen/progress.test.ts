@@ -89,6 +89,10 @@ describe('highlights: the mode\'s own stats, never computed', () => {
     expect(highlights({ stats: { wave: 6, kos: 41, bestFlow: 3 } }).map((h) => h.key)).toEqual(['wave', 'kos']);
     expect(highlights({ stats: {}, maxCombo: 14 })).toEqual([{ key: 'maxCombo', label: 'Max combo', value: '×14' }]);
     expect(highlights({ stats: { foeScore: 9, momentum: 3 } })).toEqual([]);
+    // play-fixes: football's chip is the session's yards (yardsTotal), the number the grade and the proof line say
+    expect(highlights({ stats: { yards: 43, yardsTotal: 215 } })).toEqual([{ key: 'yards', label: 'Yards', value: '215' }]);
+    expect(highlights({ stats: { yards: 0, yardsTotal: 73 } })).toEqual([{ key: 'yards', label: 'Yards', value: '73' }]);
+    expect(highlights({ stats: { yards: 12 } })).toEqual([{ key: 'yards', label: 'Yards', value: '12' }]);
     expect(highlights({ stats: { a: 1, gatesHit: 12, gates: 14, tricksLanded: 5, bestCombo: 4, place: 2 } })).toHaveLength(3);
   });
 });

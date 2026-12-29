@@ -14,7 +14,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar, hudMomentTone } from './tv-hud';
 import { PausedLayer, BodyReadyLine } from './paused-layer';
 import { ControlsPanel } from './controls-panel';
 import { whoSceneItStageBox } from '@/lib/babylon/modes/whoSceneItFrame';
@@ -122,14 +122,14 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
   }, []);
 
   return (
-    <div className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/10 bg-black" style={{ width: box.width, height: box.height, maxWidth: '100%' }}>
+    <div className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black" style={{ width: box.width, height: box.height, maxWidth: '100%' }}>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/tv-hud): the readouts in the shared frame; the question card and the between-rounds screens
           keep their own layers (they carry the tap targets) and draw with the same palette and 10-foot scale. */}
       <HudFrame>
       {/* top bar: pack · question · clock · score */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 px-4 py-3">
+      <HudTopBar gap>
         <div className="flex items-center gap-2">
           <HudChip tone="you">{hnode(hud.pack, '')}</HudChip>
           {hud.question != null && <HudChip alpha={0.7}>{hnode(hud.question)}</HudChip>}
@@ -155,7 +155,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
           )}
           {Number(hud.streak) > 1 && <HudChip tone="score" size="value">x{hnode(hud.streak)}</HudChip>}
         </div>
-      </div>
+      </HudTopBar>
       </HudFrame>
 
       {/* the question card + four answers (also the pad's A B X Y) */}
@@ -186,7 +186,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
           </div>
           <div className="flex items-center gap-2">
             {hud.lockedP1 === true && <HudChip tone="you">P1 OUT</HudChip>}
-            {typeof hud.banner === 'string' && hud.banner && <HudChip tone="score" size="value">{hud.banner}</HudChip>}
+            {typeof hud.banner === 'string' && hud.banner && <HudChip tone={hudMomentTone(hud.banner)} size="value">{hud.banner}</HudChip>}
             {hud.lockedP2 === true && <HudChip tone="them">{p2name} OUT</HudChip>}
           </div>
           {revealing && <HudPlate className="max-w-[560px] px-3 py-1 text-center"><HudText size="label" alpha={0.7}>{hud.reveal as string}</HudText></HudPlate>}
@@ -203,7 +203,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
               {typeof hud.recapTitle === 'string' && hud.recapTitle && <HudText as="div" size="label" tone="score" className="mt-1">{hud.recapTitle}</HudText>}
               <div className="mt-3 grid gap-1.5">
                 {recap.map((r, i) => (
-                  <div key={`${r.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg bg-black/40 px-3 py-1.5">
+                  <div key={`${r.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg bg-fel-backdrop-40 px-3 py-1.5">
                     <HudText size="value" className="truncate text-left">{r.name}</HudText>
                     <HudText size="label" alpha={0.6} className="shrink-0">{r.line}</HudText>
                     <ScoreValue value={r.score} size="value" pop={false} className="w-12 shrink-0 text-right" />
@@ -218,7 +218,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
               <HudText as="div" size="score">SCOREBOARD</HudText>
               <div className="mt-3 grid gap-2">
                 {hud.board.map((r, i) => (
-                  <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-black/40 px-3 py-2">
+                  <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-fel-backdrop-40 px-3 py-2">
                     <HudText size="value" tone={i === 0 ? 'you' : 'them'}>{r.name}</HudText>
                     <HudText size="label" alpha={0.6} className="truncate">{r.line}</HudText>
                     <ScoreValue value={r.score} size="stat" />
@@ -229,7 +229,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
             </HudPlate>
           ) : typeof hud.banner === 'string' && hud.banner ? (
             <>
-              <HudBanner flow text={hud.banner} tone="text" size="hero" />
+              <HudBanner flow text={hud.banner} size="hero" />
               {typeof hud.hint === 'string' && hud.hint && <HudChip alpha={0.7} size="body">{hud.hint}</HudChip>}
               {/* PHONE CONTROLS (FINISH-RELEASE, 2026-09-15): the player-count screen said "any face button starts" and a phone
                   has no face buttons — the only way in was waiting out the pick timer, and a second player could never be added.
@@ -251,9 +251,9 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
 
       {/* ready / countdown / error gates */}
       {phase === 'ready' && (
-        <button onClick={tapStart} className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 text-center">
+        <button onClick={tapStart} className="absolute inset-0 flex flex-col items-center justify-center bg-fel-backdrop-40 text-center">
           <span className="fel-heading text-3xl font-black text-white">SPOT THE SCENE</span>
-          <span className="mt-2 font-mono text-xs text-white/70">name the place · A B C D answer · faster pays more · ◀ ▶ on the first screen adds a second player (arrows)</span>
+          <span className="mt-2 font-mono text-xs text-fel-white-70">name the place · A B C D answer · faster pays more · ◀ ▶ on the first screen adds a second player (arrows)</span>
           {/* CONTROLS SCREEN (2026-10-06): the same panel as every BootSplash card — spans only, inside this button */}
           <ControlsPanel modeId="who_scene_it" chooser={false} className="mt-4" />
           <span className="mt-6 rounded-xl bg-[var(--fel-cyan)] px-6 py-3 font-bold text-black">TAP TO START</span>
@@ -266,7 +266,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
       {phase === 'paused' && <PausedLayer onResume={tapStart} modeId="who_scene_it" />}
       {phase === 'countdown' && countdown != null && <div className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="fel-heading text-7xl font-black text-white drop-shadow">{countdown}</span></div>}
       {phase === 'error' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-6 text-center">
+        <div className="absolute inset-0 flex items-center justify-center bg-fel-backdrop-70 p-6 text-center">
           <div className="fel-panel max-w-md rounded-2xl [border-color:color-mix(in_srgb,var(--fel-red)_50%,transparent)] px-6 py-5">
             <div className="font-mono text-sm text-[var(--fel-red)]">{loadError}</div>
             <button

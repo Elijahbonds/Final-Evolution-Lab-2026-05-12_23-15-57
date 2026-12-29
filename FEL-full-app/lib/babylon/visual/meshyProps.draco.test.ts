@@ -157,10 +157,13 @@ describe.each(DRACO_FILES)('$url is 3D Art\'s Draco file, and it decodes to the 
 });
 
 describe('fel-kit-male.glb is the KIT-NO-HIGH-BOOTS kit (pass 3): low shoes, compression tee, the same body', () => {
-  it('is the pass-3 file (sha256 d2aa002f…); its JSON and all 54 geometry, skin and morph views are pinned', () => {
+  // lane/perf-carry (KIT-FIT-PLAN 9.5, flagged re-pin): the file is the pass-3 kit with the baked skin-hiding bits added to its Body
+  // node's extras (felHide, scripts/avatar/kit-fit/hide-bake.ts): its BIN chunk is byte for byte the pass-3 one (the 54-view hash
+  // below is unchanged), so only the whole-file sha (was d2aa002f…) and the JSON-rest sha (was bf2a2e43…) moved
+  it('is the pass-3 file with its baked hide bits (sha256 e68e3a16…); its JSON and all 54 geometry, skin and morph views are pinned', () => {
     const KIT = urlForHeroBody('kit-male');   // the guest's own body on /try
     expect(KIT).toBe('/models/candidates/fel-kit-male.glb');
-    expect(createHash('sha256').update(readFileSync(pub(KIT))).digest('hex')).toBe('d2aa002f378cd73b1f560b288b3c7e701a0a04a171f042b219451cf4fab1016e');
+    expect(createHash('sha256').update(readFileSync(pub(KIT))).digest('hex')).toBe('e68e3a1614ac5681cc52d23dc68af2b44a296c691c0ad3fb3d7c8aaffbaf1c54');
     const { json, bin } = glb(KIT);
     const images = new Set((json.images ?? []).map((i) => i.bufferView));
     expect(images.size).toBe(11);   // the image order phoneTextureCap's #image7 reads is the source's (#image7 is still the 2048² skin)
@@ -170,7 +173,7 @@ describe('fel-kit-male.glb is the KIT-NO-HIGH-BOOTS kit (pass 3): low shoes, com
     // pinned from the pass-3 kit (KIT-NO-HIGH-BOOTS, 2026-10-20, rebuilt on 4c45862a's textures), measured from the file
     expect(h.digest('hex')).toBe('5ed36a554d2e85c0a31b4dcbcf8c45184bacac03c7e58920a54c9a268bcb0773');
     const { bufferViews: _v, buffers: _b, ...rest } = json;
-    expect(createHash('sha256').update(JSON.stringify(rest)).digest('hex')).toBe('bf2a2e438dba0bd717e5dcff1d70eb96eed3a1a945d60fb591c2ba809000d0ea');
+    expect(createHash('sha256').update(JSON.stringify(rest)).digest('hex')).toBe('045e030b6a22507cc5ee1257c0a42e82bc27233c77d18955616d144564cce12e');
     expect([...(json.extensionsRequired ?? [])].sort()).toEqual(['EXT_texture_webp', 'KHR_mesh_quantization']);
   });
 });

@@ -32,7 +32,7 @@ export default async function ShotsPage({ searchParams }: { searchParams?: Recor
     <TabPage eyebrow="Train" title="Shots & dribbles" accent="#FF8A3D">
       <div className="mx-auto max-w-md">
         {access.ok ? <ShotSession tier={access.tier} startMode={mode} serverKeep={serverKeep} /> : (
-          <div className="fel-card rounded-xl p-5 text-sm text-white/75" data-hoops-refused={access.error}>{access.error === 'under_13' ? UNDER_13_LINE : AGE_UNKNOWN_LINE}</div>
+          <div className="fel-card rounded-xl p-5 text-sm text-fel-white-75" data-hoops-refused={access.error}>{access.error === 'under_13' ? UNDER_13_LINE : AGE_UNKNOWN_LINE}</div>
         )}
       </div>
     </TabPage>

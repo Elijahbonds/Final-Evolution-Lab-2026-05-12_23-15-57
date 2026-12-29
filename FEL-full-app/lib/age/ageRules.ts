@@ -66,10 +66,13 @@ export function gapUnderEighteenYears(dobYear: number, now: Date = new Date()): 
  * verbatim) — a year gap of exactly 18 may still be a 17-year-old, so it is NOT treated as verified 18+.
  */
 export function isVerifiedAdultStrict(dobYear: number | null | undefined, now: Date = new Date()): boolean {
-  if (typeof dobYear !== 'number' || !Number.isInteger(dobYear)) return false;
-  const thisYear = now.getFullYear();
-  if (dobYear < EARLIEST_BIRTH_YEAR || dobYear > thisYear) return false;
-  return gapExceedsEighteenYears(dobYear, now);
+  // 2026-12-26: the answer is read from the one age rule (isAdultOn, at the foot of this file; lib/age/ageOn.ts is its
+  // public name), which gives a year alone the strict reading: the youngest the person can be. For a year that is this
+  // same `> 18` line, with these same guards; ageOn.test.ts holds a frozen copy of the lines that stood here and proves
+  // the two agree for every year and every odd input. Only a number is passed on, so a string or a date handed to this
+  // function is still refused, as it always was.
+  if (typeof dobYear !== 'number') return false;
+  return isAdultOn(now, dobYear);
 }
 
 /**
@@ -153,4 +156,64 @@ export function isAdult18(dob: string | Date | null | undefined, now: Date = new
   const leapDayInPlainYear = birth.month === 2 && birth.day === 29 && !isLeapYear(year);
   const eighteenth: CalendarDate = leapDayInPlainYear ? { year, month: 3, day: 1 } : { year, month: birth.month, day: birth.day };
   return compareDates(todayOf(now), eighteenth) >= 0;
+}
+
+// ── ONE RULE FOR A YEAR OR A FULL DATE (owner, 2026-12-26: "Ask for full date of birth") ──────────────────────────────
+//
+// Import it from lib/age/ageOn.ts, which explains it. It lives in this file so this module stays import-free
+// (lib/prq-recovery-self-reports.test.ts pins the import graph that reaches it).
+
+/** What a caller may hold for a birth: a year alone, a full date, or nothing. */
+export type Birth = number | string | Date | CalendarDate | null | undefined;
+
+/** The age from which a person is an adult. */
+export const ADULT_AGE = 18;
+
+const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+
+/** The day `on` names. A Date is read on the local calendar; an invalid Date or an impossible day is null. */
+function dayOf(on: Date | CalendarDate): CalendarDate | null {
+  if (on instanceof Date) return Number.isFinite(on.getTime()) ? todayOf(on) : null;
+  if (!on || typeof on !== 'object') return null;
+  if (!isInt(on.year) || !isInt(on.month) || !isInt(on.day)) return null;
+  if (on.month < 1 || on.month > 12 || on.day < 1 || on.day > daysInMonth(on.year, on.month)) return null;
+  return { year: on.year, month: on.month, day: on.day };
+}
+
+/** True when `birth` is a year alone, so the strict reading applies. */
+export function isYearOnly(birth: Birth): birth is number {
+  return typeof birth === 'number';
+}
+
+/**
+ * Age in whole years on `on`, or null when it cannot be known. A year alone gives the youngest possible age: the person
+ * is treated as born on 31 December of that year. Never negative: a year alone that is this year is 0.
+ */
+export function ageOn(on: Date | CalendarDate, birth: Birth): number | null {
+  const today = dayOf(on);
+  if (!today) return null;
+  if (typeof birth === 'number') {
+    if (!Number.isInteger(birth) || birth < EARLIEST_BIRTH_YEAR || birth > today.year) return null;
+    return Math.max(0, today.year - birth - 1);
+  }
+  if (birth === null || birth === undefined) return null;
+  const born = typeof birth === 'object' && !(birth instanceof Date) ? calendarDate(birth.year, birth.month, birth.day) : parseBirthDate(birth);
+  if (!born || compareDates(born, today) > 0) return null;
+  // The birthday in the year of `on`: 29 February falls on 1 March when that year has no 29 February.
+  const leapDayInPlainYear = born.month === 2 && born.day === 29 && !isLeapYear(today.year);
+  const birthday: CalendarDate = leapDayInPlainYear ? { year: today.year, month: 3, day: 1 } : { year: today.year, month: born.month, day: born.day };
+  return today.year - born.year - (compareDates(today, birthday) >= 0 ? 0 : 1);
+}
+
+/** True only when the age on `on` is known and 18 or more. Unknown is false. */
+export function isAdultOn(on: Date | CalendarDate, birth: Birth): boolean {
+  const age = ageOn(on, birth);
+  return age !== null && age >= ADULT_AGE;
+}
+
+/** The calendar date at UTC-12 at the instant `now`: the last "today" on Earth. Used by nothing yet. */
+export function earliestTodayOnEarth(now: Date = new Date()): CalendarDate | null {
+  if (!Number.isFinite(now.getTime())) return null;
+  const shifted = new Date(now.getTime() - 12 * 60 * 60 * 1000);
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
 }

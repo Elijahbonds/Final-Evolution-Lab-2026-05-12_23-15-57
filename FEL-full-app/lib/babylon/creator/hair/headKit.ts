@@ -13,7 +13,8 @@ export const CLOTH_ROOM = 0.034;
 export type HairlineKind = 'standard' | 'ears' | 'low' | 'wrap';
 
 export class HeadKit {
-  constructor(readonly H: HeadField) {}
+  /** `room`: how far off the skin below the neck hair hangs (a finished body's jersey lies on the skin, so its hair can too) */
+  constructor(readonly H: HeadField, readonly room = CLOTH_ROOM) {}
   get L() { return this.H.L; }
 
   /** The scalp's radius in a direction (with the ears when `full`). */
@@ -58,7 +59,7 @@ export class HeadKit {
 
   /** How far out clothes may stand off the skin below the neck (a code-built top's loosest fit plus a jacket and a layer,
    *  clothes.FIT_OFFSET; a kit top sits inside that): hair and a drape hang outside it. 0 on the head. */
-  clothGap(y: number): number { return CLOTH_ROOM * smooth(this.L.neckTop - 0.01, this.L.neckBase - 0.02, y); }
+  clothGap(y: number): number { return this.room * smooth(this.L.neckTop - 0.01, this.L.neckBase - 0.02, y); }
 
   /** The body's horizontal reach at height `y` in bearing `a` (the head where the head is, the clearance below it, plus the
    *  room clothes take below the neck). */

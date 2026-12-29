@@ -15,6 +15,7 @@ import type { ActorId, AdventureActor, Element } from '../contracts';
 import type { MonsterArchetype } from '../combat/monsters/defs';
 import { PLACEHOLDER_BOSS } from '../combat/bosses/defs';
 import { buildRailMeshes } from '../rails/view';
+import { buildFoeBody, foeBodiesV1On, type FoeTellSource } from './foeBodies';   // lane/models-c (models pass phase 4)
 import type { GroundPiece } from './pieces';
 import type { SandboxSpec } from './sandbox';
 
@@ -136,7 +137,9 @@ function sharedMat(scene: Scene, key: string, hex: string, emissive = 0): Standa
 }
 
 /** A monster's or the boss's placeholder: primitives sized to its capsule, in its archetype's colour. */
-export function buildMonsterBody(scene: Scene, a: AdventureActor, archetype: MonsterArchetype | 'boss'): PlaceholderBody {
+export function buildMonsterBody(scene: Scene, a: AdventureActor, archetype: MonsterArchetype | 'boss', tell?: FoeTellSource | null): PlaceholderBody {
+  // lane/models-c (art.foeBodiesV1, models pass phase 4): the stand-ins that move, one mesh each; a failing one falls back to these primitives
+  if (foeBodiesV1On()) { try { return buildFoeBody(scene, a, archetype, tell); } catch (e) { console.warn('[FEL-MODELS] foe body: the primitives instead', e); } }
   const root = new TransformNode(`adv_${a.id}`, scene);
   const pose = new TransformNode(`adv_${a.id}_pose`, scene);
   pose.parent = root;

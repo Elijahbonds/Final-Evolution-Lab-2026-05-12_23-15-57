@@ -8,6 +8,8 @@ import { DoorsRow } from '@/components/shell/doors-row';
 import { CompactDoors } from '@/components/shell/compact-doors';   // look-screens A3
 import { compactAppHeader } from '@/lib/ui/firstRun';
 import { PlayShelf } from '@/components/shell/play-shelf';
+import { PlayLead } from '@/components/shell/play-lead';
+import { leadPlaces } from '@/lib/nav/playLeadPlaces';
 import { SHELF_MODE_COUNT } from '@/lib/nav/families';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { Chip } from '@/components/ui/fel/chip';
@@ -33,13 +35,19 @@ import { sanctuaryDoorOn, SANCTUARY_HREF } from '@/lib/sanctuary/door';
 // LANTERNSIDE (owner card 2026-12-08, pick 4: a City chip on Play once /play/city is measured on a phone; lane/city-c2, city.playChip)
 import { cityPlayChipOn } from '@/lib/adventure/city/cityUi';
 import { CITY_ROUTE } from '@/lib/adventure/city/cityLinks';
+import { GuestPlayShelf } from '@/components/shell/guest-play-shelf';
+import { isP7First60On } from '@/lib/ui/phase7/switches';
 
 export const dynamic = 'force-dynamic';
 
 /** PLAY — every game, on a shelf, grouped into families. */
 export default async function PlayPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect(loginPath('/play'));
+  const p7First60 = isP7First60On();
+  if (!session) {
+    if (p7First60) return <GuestPlayShelf />;
+    redirect(loginPath('/play'));
+  }
   const me = (session.user as { id?: string } | undefined)?.id;
   const todayCard = me ? await todayCardFor(prisma, me) : null;
   const homebrewRow = await homebrewRowFor(me);
@@ -65,31 +73,37 @@ export default async function PlayPage() {
             </PrimaryCta>
           </div>
         ),
-        chips: (
-          // LOOK-SCREENS A3 (ui.compactAppHeader): on a phone the doors are a two-column grid (they wrapped in ragged rows); wider, the
-          // grid steps aside (display: contents) and they flow in the hero's row as before
-          <CompactDoors on={compactAppHeader()}>
-            {/* MULTIPLAYER (2026-10-06): the couch — one screen, phones and pads, friends join by QR. */}
-            {veniceDoorOn() && <Chip href={VENICE_DOOR_HREF} prefetch={false} testId="play-venice-entry" icon={<MapPin aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.venice')}</Chip>}
-            {arenaOn() && <Chip href={ARENA_HREF} prefetch={false} testId="play-arena-entry" icon={<Atom aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.arena')}</Chip>}
-            {sanctuaryDoorOn() && <Chip href={SANCTUARY_HREF} prefetch={false} testId="play-sanctuary-entry" icon={<Sprout aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.sanctuary')}</Chip>}
-            {cityPlayChipOn() && <Chip href={CITY_ROUTE} prefetch={false} testId="play-city-entry" icon={<Building2 aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.city')}</Chip>}
-            <Chip href="/play/party" testId="play-party-entry" icon={<Users aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.couch')}</Chip>
-            <Chip href="/multiplayer" icon={<Swords aria-hidden className="h-4 w-4 text-fel-crimson" />}>{t('play.versus')}</Chip>
-            {/* VERTICAL-EASY (2026-10-27): the one front door to measuring a vertical, one tap from the signed-in home */}
-            <Chip href={MEASURE_VERTICAL_HREF} testId="play-vertical-entry" icon={<ArrowUpFromLine aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.vertical')}</Chip>
-            {/* SCREEN-EASY (2026-10-28): the full movement screen's front door, one tap from the signed-in home */}
-            <Chip href={FULL_SCREEN_HREF} testId="play-screen-entry" icon={<ScanLine aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.screen')}</Chip>
-          </CompactDoors>
-        ),
+        // QUALITY-PLAN Q5 (owner, 2026-12-26: "Let it follow the player"): ONE main button and four tiles. The tiles are the
+        // four places this player opened last; a new player gets the defaults (lib/nav/playLead.ts). The eight doors that
+        // stood here are all still on this page, in one row above the foot (data-play-more-doors): none was removed.
+        chips: <PlayLead places={leadPlaces({ city: cityPlayChipOn(), cityLabel: t('play.city') })} />,
       }}
     >
       <TodayCard view={todayCard} />
       <PlayShelf />
       <HomebrewShelfRow show={homebrewRow} />
       <VenueStrip />
-      <div className="mt-10 empty:mt-0"><SeasonPassTrack /></div>
+      {!p7First60 && <div className="mt-10 empty:mt-0"><SeasonPassTrack /></div>}
+      {/* the doors that used to crowd the top: every one is still here, as quiet chips */}
+      {/* LOOK-SCREENS A3 (ui.compactAppHeader): on a phone the doors are a two-column grid (they wrapped in ragged rows); wider, the
+          grid steps aside (display: contents) and they flow in the hero's row as before */}
+      <div data-play-more-doors className="mt-10 flex flex-wrap gap-2">
+        <CompactDoors on={compactAppHeader()}>
+          {/* MULTIPLAYER (2026-10-06): the couch — one screen, phones and pads, friends join by QR. */}
+          {veniceDoorOn() && <Chip href={VENICE_DOOR_HREF} prefetch={false} testId="play-venice-entry" icon={<MapPin aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.venice')}</Chip>}
+          {arenaOn() && <Chip href={ARENA_HREF} prefetch={false} testId="play-arena-entry" icon={<Atom aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.arena')}</Chip>}
+          {sanctuaryDoorOn() && <Chip href={SANCTUARY_HREF} prefetch={false} testId="play-sanctuary-entry" icon={<Sprout aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.sanctuary')}</Chip>}
+          {cityPlayChipOn() && <Chip href={CITY_ROUTE} prefetch={false} testId="play-city-entry" icon={<Building2 aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.city')}</Chip>}
+          <Chip href="/play/party" testId="play-party-entry" icon={<Users aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.couch')}</Chip>
+          <Chip href="/multiplayer" icon={<Swords aria-hidden className="h-4 w-4 text-fel-crimson" />}>{t('play.versus')}</Chip>
+          {/* VERTICAL-EASY (2026-10-27): the one front door to measuring a vertical, one tap from the signed-in home */}
+          <Chip href={MEASURE_VERTICAL_HREF} testId="play-vertical-entry" icon={<ArrowUpFromLine aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.vertical')}</Chip>
+          {/* SCREEN-EASY (2026-10-28): the full movement screen's front door, one tap from the signed-in home */}
+          <Chip href={FULL_SCREEN_HREF} testId="play-screen-entry" icon={<ScanLine aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.screen')}</Chip>
+        </CompactDoors>
+      </div>
       <DoorsRow tab="play" />
+      {p7First60 && <div data-testid="p7-season-pass-below" className="mt-10 empty:mt-0"><SeasonPassTrack /></div>}
     </TabPage>
   );
 }

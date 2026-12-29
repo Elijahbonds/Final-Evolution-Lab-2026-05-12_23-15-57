@@ -24,7 +24,7 @@
 // Everything is read once, when a game mounts (a pipeline rebuild or a new material variant compiles shaders, which never happens
 // mid-play). A development build publishes `window.__FEL_EDGES__` (apply / state) so a probe can draw the SAME frozen frame both ways.
 
-import { MaterialPluginBase, PBRMaterial, ShaderLanguage, Texture } from '@babylonjs/core';
+import { MaterialPluginBase, PBRMaterial, RegisterClass, ShaderLanguage, Texture } from '@babylonjs/core';
 import type { AbstractEngine, Material, Nullable, Scene, SubMesh, UniformBuffer, DefaultRenderingPipeline } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { TV_UA } from '../../controller-link/tvMode';   // owner-picks-1208: a TV browser keeps its backing budget
@@ -235,11 +235,15 @@ if (alpha<ALPHATESTVALUE) discard;
   }
 }
 
-/** The plugin on one material (made on first ask), and the unbind that switches the coverage off after the draw. */
+// models-q (2026-12-23): a material that carries the plugin may be CLONED later (a body spawned a second time in one scene: the identity
+// clones the hair, a mirror copies everything). Babylon rebuilds a clone's plugins by class name; unregistered, the clone threw and the
+// second body lost its look. Registered as clothSway, eyeLife and faceRig are.
+RegisterClass('BABYLON.EdgeCoveragePlugin', EdgeCoveragePlugin);
+
+/** The plugin on one material (made on first ask), and the unbind that switches the coverage off after the draw (a clone arrives with
+ *  the plugin and without the unbind, so both are asked for). */
 export function edgeCoverageOf(mat: Material): EdgeCoveragePlugin {
-  const have = mat.pluginManager?.getPlugin(PLUGIN) as EdgeCoveragePlugin | null | undefined;
-  if (have) return have;
-  const p = new EdgeCoveragePlugin(mat);
+  const p = (mat.pluginManager?.getPlugin(PLUGIN) as EdgeCoveragePlugin | null | undefined) ?? new EdgeCoveragePlugin(mat);
   const m = mat as Material & { __felCovUnbind?: boolean };
   if (!m.__felCovUnbind) {
     m.__felCovUnbind = true;

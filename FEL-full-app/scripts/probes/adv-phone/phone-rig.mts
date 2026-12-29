@@ -38,9 +38,11 @@ const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const RASTER = Number(process.env.RASTER ?? 4);
 const SIDES = (process.env.SIDES ?? 'on={}').split(';').filter(Boolean).map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), feel: JSON.parse(s.slice(i + 1)) as Record<string, number> }; });
 /** w1-rig's spots (x, z, yaw; 0 = north, toward the hub), all seven. */
-const ALL_SPOTS: Record<string, { x: number; z: number; yaw: number }> = {
+const ALL_SPOTS: Record<string, { x: number; z: number; yaw: number; hub?: true }> = {
   causeway: { x: 0, z: -566, yaw: 0 }, wall: { x: -2, z: -436, yaw: 0 }, chain: { x: 0, z: -384, yaw: 0 }, field: { x: 0, z: -330, yaw: 0 },
   arena: { x: 0, z: -176, yaw: 0 }, court: { x: -12, z: -150, yaw: Math.PI / 2 }, edge: { x: 0, z: -118, yaw: 0 },
+  // lane/scenery-seat: the hub's own props along its rim (asked for by name: not in the row's sweep)
+  hubSouth: { x: 0, z: -14, yaw: Math.PI, hub: true }, hubWest: { x: -14, z: -8, yaw: -Math.PI / 2, hub: true }, hubEast: { x: 14, z: -8, yaw: Math.PI / 2, hub: true },
 };
 const SPOTS = (process.env.SPOTS ?? (JOB === 'shots' ? 'causeway,field,arena' : 'causeway,wall,chain,field,arena,court,edge')).split(',').filter((s) => ALL_SPOTS[s]);
 fs.mkdirSync(OUT, { recursive: true });
@@ -150,12 +152,18 @@ async function open(browser: Browser, vp: { w: number; h: number; dpr: number; t
 /** w1-rig's warp: the runtime's own, so the camera snaps; then the party placed at the spot facing `yaw`, the camera settling `ms`. */
 async function goTo(page: Page, name: string, ms = 2500) {
   const spot = ALL_SPOTS[name];
-  await page.evaluate(`(() => { window.__spot = ${JSON.stringify(name)}; const a = ${SEAM}; a.session.runtime.warpParty('w1', 'w1.start'); const p = a.host.player;
+  await page.evaluate(`(() => { window.__spot = ${JSON.stringify(name)}; const a = ${SEAM}; a.session.runtime.warpParty(${spot.hub ? `'hub', 'hub.home'` : `'w1', 'w1.start'`}); const p = a.host.player;
     p.pos.x = ${spot.x}; p.pos.z = ${spot.z}; p.pos.y = 0; p.vel.x = 0; p.vel.y = 0; p.vel.z = 0; p.facingYaw = ${spot.yaw};
     const q = a.host.partnerActor; if (q) { q.pos.x = ${spot.x} + 1.6; q.pos.z = ${spot.z} - 1.2; q.pos.y = 0; } })()`);
   await page.waitForTimeout(ms);
 }
 
+const STAGE = `(() => { let k = 0; window.__staged = 0; setInterval(() => { try {
+  const S = window.__FEL_DEV__.scene.metadata.felSupers, a = ${SEAM}; if (!S || !a) return; const p = () => a.host.player.pos;
+  const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
+  const n = 'stage' + k, d = S.pick(asks[k++ % 3], n); if (!d) return; window.__staged++;
+  S.start(d, { mine: true, atk: () => ({ x: p().x, z: p().z }), def: () => ({ x: p().x, z: p().z - 1.5 }), windupSec: 0.28 }, undefined, n); setTimeout(() => S.land(d, true), 300);
+} catch (e) { window.__stErr = String(e).slice(0, 200); } }, 2400); })()`;
 const LAUNCH = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
 
 async function perf(SIDES: { name: string; feel: Record<string, number> }[], TAG: string) {
@@ -171,10 +179,14 @@ async function perf(SIDES: { name: string; feel: Record<string, number> }[], TAG
       if (o.ok) {
         if (RASTER !== 1) await o.page.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); })()`).catch(() => {});
         await o.page.evaluate('window.__spot = "play"; window.__rec = []; window.__bySpot = {}; window.__worst = { d: null, m: null, p: null }');
+        // lane/fight-b (STAGE_SUPERS=1): a super's beat every 2.4 s through the director's seam (felSupers), the three tiers in turn, at a
+        // foe 1.5 m ahead of the player (_perf-sweep.mts's staging: the look only, no damage and no meter)
+        if (process.env.STAGE_SUPERS === '1') await o.page.evaluate(STAGE);
         const end = Date.now() + 8000; let i = 0;
         while (Date.now() < end) { const k = ['w', 'd', 's', 'a'][i % 4]; await o.page.keyboard.down(k).catch(() => {}); await sleep(700); await o.page.keyboard.up(k).catch(() => {}); await o.page.keyboard.press(i % 2 ? 'Space' : 'j').catch(() => {}); i++; await sleep(700); }
         for (const s of SPOTS) await goTo(o.page, s, 2500);
         const rec = await o.page.evaluate('window.__rec') as number[][];
+        if (process.env.STAGE_SUPERS === '1') { row.staged = await o.page.evaluate('[window.__staged, window.__stErr || null]').catch(() => null); console.log(`   supers staged ${JSON.stringify(row.staged)}`); }
         const max = (k: number) => rec.reduce((m, f) => Math.max(m, f[k]), 0);
         const med = (xs: number[]) => { const v = [...xs].sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
         // per frame: the scene's draws (the largest viewport) and the shadow map's (a square one); the frames a bake happened on

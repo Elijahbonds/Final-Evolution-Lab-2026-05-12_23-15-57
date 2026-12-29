@@ -132,7 +132,7 @@ export const TRACKS: Track[] = [
         title: 'Module 1 — The Vertical',
         lessons: [
           { key: 'l1', title: 'Charge Mechanics', concept: 'Jump power scales with charge time. A full charge bar maximizes launch velocity — but overcharging past the sweet spot costs control. Watch the bar: release inside the highlighted band.', drill: 'Play Flight Night and land 3 jumps with 80%+ charge.' },
-          { key: 'l2', title: 'Hang Time Physics', concept: 'In the air, the game slows down a little, so jumps feel floaty. A higher PRQ grade (your readiness score) gives you a bit more hang time. More hang means more time to finish your trick.', drill: 'Score at least 2 hang-time points in one dunk.' },
+          { key: 'l2', title: 'Hang Time Physics', concept: 'In the air, the game slows down a little, so jumps feel floaty. That is your time to finish your trick.', drill: 'Score at least 2 hang-time points in one dunk.' },
           { key: 'l3', title: 'The Gather Step', concept: 'Elite dunkers convert horizontal speed into vertical lift through the gather. In-game, your approach speed multiplies with your Speed attribute.', drill: 'Win a dunk round with a PERFECT timing bonus.' },
         ],
       },

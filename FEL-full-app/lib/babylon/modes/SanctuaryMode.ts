@@ -44,6 +44,7 @@ import { BASKET_MAX, GardenKeeper, basketTotal, readBasket, readCare, withBasket
 import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody, type PoseExtra } from '@/lib/sanctuary/body';
+import { kaelorFor, type KaelorSpec } from '@/lib/sanctuary/kaelorLine';   // lane/models-k (models pass phase 8)
 import { EmoteKit } from '@/lib/sanctuary/emotes';
 import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay } from '@/lib/sanctuary/rebirth';
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
@@ -66,6 +67,9 @@ import { SANCTUARY_GROWTH_SHOW_ON, easeLook, growthLook, NEUTRAL_LOOK, type Grow
 import { GardenRun, SANCTUARY_EXHIBITIONS_ON, readRibbons, runnerOf, startLine, withRibbon } from '@/lib/sanctuary/exhibition';
 import { mountRaceLine, type RaceLine } from '@/lib/sanctuary/raceView';
 import type { RaceView } from '@/lib/sanctuary/ui';
+import { growFromTraining, trainedWithUi, type TrainDayInput, type TrainDayResult } from '@/lib/sanctuary/trainDay';   // lane/rewards-c (R4, R30)
+import { trainingInput } from '@/lib/rewards/trainDayClient';
+import { trainDayPartnerOn } from '@/lib/rewards/switches';
 
 export const SANCTUARY_MODE_ID = 'sanctuary';
 const STICK_LATCH = 0.15;
@@ -267,23 +271,40 @@ function growPartner(S: St, action: CareAction, fruit: FruitKind | undefined, no
   }
 }
 
+/** lane/rewards-c (R4 + R30, rewards.trainDayPartner): the training days due on this visit train the partner inside care's own day caps
+ *  (lib/sanctuary/trainDay.ts); an evolution redraws it as care's does, and a "trained with you" heart plays. */
+function trainedWith(S: St, inp: TrainDayInput): void {
+  const now = Date.now();
+  let g: TrainDayResult | null = null;
+  S.keeper.update((sv) => { g = growFromTraining(sv, inp, now, { train: S.careTrain, bond: S.careBond }); return g ? g.save : null; });
+  const r = g as TrainDayResult | null;
+  if (!r) return;
+  if (r.evolved) { S.keeper.update((sv) => syncLastSince(sv, dayOf(now))); S.evolutions++; }
+  if (r.evolved || (S.growthLook && branchOf(r.after) !== branchOf(r.before))) redrawPartner(S, r.after);
+  const s = S.life.state(PARTNER_DWELLER_ID);
+  if (s) S.emotes.burst(s.x, s.y + 1, s.z, 10);
+  trainedWithUi.set({ name: r.after.name, days: r.days, at: now });
+}
+
 /** Rebuild the partner's body at its stage and line (an evolution, or a new line). */
 function redrawPartner(S: St, def: PartnerDef): void {
   const i = S.bodies.findIndex((b) => b.d.id === PARTNER_DWELLER_ID);
   const b = S.bodies[i];
   if (!b?.creature || def.kind !== 'creature' || !def.creature) return;
   b.creature.dispose();
+  const from = b.d.stage;   // lane/models-c (art.growthReads): an evolution eases in from the last stage (body.ts growFrom; ignored when off)
   b.d = { ...b.d, stage: def.creature.stage };
-  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null, ...partnerLook(S.keeper.doc), trim: S.trim, ownMaterial: S.growthShow });
+  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null, ...partnerLook(S.keeper.doc), trim: S.trim, ownMaterial: S.growthShow, growFrom: from });
   b.look = S.growthShow ? { ...NEUTRAL_LOOK } : null;   // eased in again from neutral: the new body grows into its look
   wantLook(S);
   b.top = (b.d.shape === 'strider' ? 1.45 : b.d.shape === 'round' ? 0.95 : 1.0) * b.creature.k + 0.35;
 }
 
 /** Slice 4: the partner's chosen tint and accessory, each only with its switch on (both ON since the owner's pick of 2026-12-01). */
-function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null } {
+function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null; kaelor: KaelorSpec | null } {
   const l = readLook(save);
   return {
+    kaelor: kaelorFor(save.story),   // lane/models-k (models pass phase 8, art.kaelorLine): the partner's stage 2 grows Kaelor's frame; null at 0
     tint: feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5 ? TINTS.find((t) => t.id === l.tint)?.hex ?? null : null,
     accessory: feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5 && l.accessory !== 'none' ? l.accessory : null,
   };
@@ -545,6 +566,8 @@ export const SanctuaryMode: ModeDefinition = {
     });
     // the day you first came (the card's "days together"); a loaned partner's visit does not count
     if (!loaned) keeper.update((sv) => withSince(sv, now));
+    // lane/rewards-c (R4 + R30, rewards.trainDayPartner): your training days reach your partner on arrival (nothing without the route)
+    if (!loaned && careOn && trainDayPartnerOn()) void trainingInput().then((inp) => { if (inp && live.has(S)) trainedWith(S, inp); });
     sanctuaryUi.onRenamePartner((name) => {
       if (S.loaned || !renameOn) return;
       if (!S.keeper.update((sv) => withPartnerName(sv, name))) return;
@@ -681,6 +704,7 @@ export const SanctuaryMode: ModeDefinition = {
 
   dispose() {
     sanctuaryUi.reset();
+    trainedWithUi.set(null);   // lane/rewards-c
     for (const S of live) {
       unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
       S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose(); S.raceLine?.dispose();
