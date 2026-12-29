@@ -37,7 +37,7 @@ const say = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'BAD '
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 if (!process.env.SHEET) {
   const token = await encode({ token: { sub: USER, role: 'player', roleAt: Date.now(), profileId: 'made-up', name: 'Made-up athlete' }, secret: 'dev' });
-  for (const s of (STAGE === 'on' ? ON : OFF).filter((x) => !runs[x.id])) {
+  for (const s of (STAGE === 'on' ? ON : OFF).filter((x) => !runs[x.id]).slice(0, Number(process.env.MAX ?? 99))) {
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     await c.addCookies([{ name: '__session', value: token, url: BASE }, { name: 'next-auth.session-token', value: token, url: BASE }]);
     await c.addInitScript('window.__name = (f) => f;');
