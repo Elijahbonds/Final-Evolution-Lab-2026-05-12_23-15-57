@@ -25,6 +25,7 @@ for (const mode of (process.env.MODES ?? 'onevone').split(',')) {
     for (let i = 0; i < 20; i++) { const at = g.from + ((g.to - g.from) * i) / 19; for (const { n, p, q } of bind) { n.position.copyFrom(p); n.rotationQuaternion!.copyFrom(q); }
       for (const ta of g.targetedAnimations) { const v = ta.animation.evaluate(at), k = ta.animation.targetProperty; if (k === 'rotationQuaternion' || k === 'position') ta.target[k].copyFrom(v); } poses.push(bind.map(({ n }) => ({ n, p: n.position.clone(), q: n.rotationQuaternion!.clone() }))); }
     const run = (step: boolean, R: number): [number, number] => { gc(); const h0 = process.memoryUsage().heapUsed, t0 = performance.now(); for (let r = 0; r < R; r++) { for (const { n, p, q } of poses[r % 20]) { n.position.copyFrom(p); n.rotationQuaternion.copyFrom(q); } if (step) h.step(); } return [(performance.now() - t0) / R, (process.memoryUsage().heapUsed - h0) / R]; };
-    run(true, 3000); const a = run(false, 600), b = run(true, 600); console.log(`${mode} ${g.name.padEnd(28)} ${((b[0] - a[0]) * 1000).toFixed(0)} us a step, ${((b[1] - a[1]) / 1024).toFixed(1)} KB of garbage; joints held ${h.lastClampedJoints}, lift ${(h.lastLiftM * 100).toFixed(1)} cm`); }
+    run(true, 3000); const best = (step: boolean): [number, number] => { const L = Array.from({ length: 25 }, () => run(step, 300)); return [Math.min(...L.map((x) => x[0])), Math.min(...L.map((x) => Math.max(0, x[1])))]; }, a = best(false), b = best(true);   // the quickest of 25: the machine is shared
+    console.log(`${mode} ${g.name.padEnd(28)} ${((b[0] - a[0]) * 1000).toFixed(0)} us a step, ${((b[1] - a[1]) / 1024).toFixed(1)} KB of garbage; joints held ${h.lastClampedJoints}, lift ${(h.lastLiftM * 100).toFixed(1)} cm`); }
 }
 process.exit(0);

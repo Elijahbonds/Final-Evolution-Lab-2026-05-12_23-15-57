@@ -144,7 +144,7 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
   private _enabled = false;
 
   constructor(material: Material, surface: Exclude<ShadingSurfaceKind, 'other'> = 'skin') {
-    super(material, STYLIZED_SHADING_PLUGIN_NAME, 285, { FEL_STYLIZED_SHADING: false });
+    super(material, STYLIZED_SHADING_PLUGIN_NAME, 285, { FEL_STYLIZED_SHADING: false, FEL_STYLE_HIGHLIGHT: false });
     this.surface = surface;
     this.profile = STYLIZED_SHADING_PROFILES[surface];
   }
@@ -167,6 +167,7 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
 
   prepareDefines(defines: Record<string, unknown>): void {
     defines.FEL_STYLIZED_SHADING = this._enabled;
+    defines.FEL_STYLE_HIGHLIGHT = this._enabled && this.profile.hairHighlight > 0;   // 0 on every surface since the tones were set: a power a pixel for nothing
   }
 
   getClassName(): string { return 'FelStylizedShadingPlugin'; }
@@ -224,9 +225,11 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
             finalDiffuse = finalDiffuse * mix(1.0, felSTone / max(felSW, 0.36), uniforms.felStyleTones.w);
             var felWarmBand: f32 = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
             finalDiffuse = finalDiffuse + surfaceAlbedo.rgb * vec3f(1.7, 1.5, 1.3) * (uniforms.felStyleSteps.w * felWarmBand);
+            #ifdef FEL_STYLE_HIGHLIGHT
             var felHalf: vec3f = normalize(normalize(uniforms.felStyleKey) + viewDirectionW);
             var felHSpec: f32 = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
             finalDiffuse = finalDiffuse + uniforms.felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (uniforms.felStyleRimCfg.z * felHSpec);
+            #endif
             var felSNV: f32 = clamp(dot(felSN, viewDirectionW), 0.0, 1.0);
             var felSDist: f32 = length(scene.vEyePosition.xyz - fragmentInputs.vPositionW);
             var felSRim: f32 = uniforms.felStyleRimCfg.x * pow(1.0 - felSNV, uniforms.felStyleRimCfg.y)
@@ -250,9 +253,11 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
           finalDiffuse *= mix(1.0, felSTone / max(felSW, 0.36), felStyleTones.w);
           float felWarmBand = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
           finalDiffuse += surfaceAlbedo.rgb * vec3(1.7, 1.5, 1.3) * (felStyleSteps.w * felWarmBand);
+          #ifdef FEL_STYLE_HIGHLIGHT
           vec3 felHalf = normalize(normalize(felStyleKey) + viewDirectionW);
           float felHSpec = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
           finalDiffuse += felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (felStyleRimCfg.z * felHSpec);
+          #endif
           float felSNV = clamp(dot(felSN, viewDirectionW), 0.0, 1.0);
           float felSDist = length(vEyePosition.xyz - vPositionW);
           float felSRim = felStyleRimCfg.x * pow(1.0 - felSNV, felStyleRimCfg.y)

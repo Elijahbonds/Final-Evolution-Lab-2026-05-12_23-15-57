@@ -10,6 +10,7 @@ import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@ba
 import { boneNode } from '../anim/boneLookup';
 import { cleanRiggingOn } from './cleanRiggingSwitch';
 import { sinkHipsKeepFeet, sinkRig } from '../anim/legSink';
+import { bendLegsUnder, plainLeg } from './legLift';
 
 /** Standard basketball radius (m) and hand half-thickness (m). */
 export const BALL_RADIUS_M = 0.12;
@@ -361,8 +362,13 @@ export function mountCleanRigging(
           const from = hipsNode.position.y;
           hipsNode.position.y += deltaY; hipsNode.computeWorldMatrix(true);
           const up = hipsNode.getAbsolutePosition().y, knees = legs ? kneeShareM(liftM, up - floorY) : 0;
-          if (legs && knees > 1e-3) { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet are: up here, not where they were)
-            sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }   // the feet stay where the lift put them
+          if (legs && knees > 1e-3) {   // the feet stay where the lift put them
+            if (hipsNode === legs.hips && legs.legs.every((l) => plainLeg(hipsNode, l))) {
+              hipsNode.position.y -= knees / parentScaleY; hipsNode.computeWorldMatrix(true);
+              const m = root.getWorldMatrix().m; bendLegsUnder(hipsNode, legs.legs, knees, _f.set(m[8], 0, m[10]));
+            } else { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet are: up here, not where they were)
+              sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }
+          }
           liftedTo = hipsNode.position.y; liftedBy = liftedTo - from;
         }
       }
@@ -380,7 +386,7 @@ export function mountCleanRigging(
   const endObs: Observer<Scene> = scene.onBeforeRenderObservable.add(() => {
     const stood = stoodM; stoodM = NaN; if (!hipsNode || !(stood < (soles.length ? 0 : soleOffsetM) + SOLE_LATER_MAX_M)) return;   // nothing written this frame, or a body well off the floor
     hipsNode.computeWorldMatrix(true); for (const n of inOrder) n.computeWorldMatrix(true);
-    let low = Number.POSITIVE_INFINITY; for (const f of footNodes) { f.computeWorldMatrix(true); low = Math.min(low, f.getAbsolutePosition().y); }
+    let low = Number.POSITIVE_INFINITY; for (const f of footNodes) { if (!inOrder.includes(f)) f.computeWorldMatrix(true); low = Math.min(low, f.getAbsolutePosition().y); }
     if (soles.length) low = lowestSole();
     const moved = Math.max(-SOLE_LATER_MAX_M, Math.min(SOLE_LATER_MAX_M, low - root.getAbsolutePosition().y - stood)); if (!Number.isFinite(moved)) return;
     handle.laterM += (moved - handle.laterM) * Math.min(1, (scene.getEngine().getDeltaTime() / 1000) / SOLE_EASE_SEC);

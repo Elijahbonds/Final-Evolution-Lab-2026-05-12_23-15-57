@@ -126,6 +126,9 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
       expect(now / was, k).toBeGreaterThan(0.7); expect(now / was, k).toBeLessThan(1.02);
     }
     expect(STYLIZED_SHADING_PROFILES.hair.hairHighlight).toBe(0);
+    const engine = new NullEngine(), scene = new Scene(engine);   // so its power a pixel is left out of the shader
+    for (const k of ['skin', 'hair', 'fabric'] as const) { const p = new FelStylizedShadingPlugin(new PBRMaterial(k, scene), k), d: Record<string, unknown> = {}; p.isEnabled = true; p.prepareDefines(d); expect(d).toEqual({ FEL_STYLIZED_SHADING: true, FEL_STYLE_HIGHLIGHT: false }); }
+    scene.dispose(); engine.dispose();
   });
 
   it('is a zero-touch no-op when OFF, and mounts + restores skin/hair/fabric shading cleanly when ON', () => {
