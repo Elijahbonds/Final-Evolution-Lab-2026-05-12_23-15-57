@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import type { GameProps, GameResult } from './game-shell';
 import { useBabylonPlaytestBridge } from './use-babylon-playtest-bridge';
 import { BootSplash } from './boot-splash';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { surfaceBootError } from './boot-error';
 import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
@@ -122,6 +123,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
   const focus = hud.focus == null ? null : Number(hud.focus);   // MATRIX FOCUS: the bullet-time meter (the horde publishes it)
   const focusOn = !!hud.focusOn;
   const bars2 = combatBars2On('karate');   // lane/combat-hud
+  const kitPause = inGameKitFor('karate');   // quality plan phase 3 (ui.inGameKit): this mode's pause is the kit's sheet
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
@@ -131,7 +133,9 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {/* HUD bezel */}
       {/* lane/fight-b: above a super's black bands (visual/Letterbox, z 1), as the other fights' bars are; upright they covered the health bar */}
-      <HudTopBar gap={3} style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>
+      {/* quality plan phase 3 (ui.inGameKit): under the kit's pause sheet the bar gives the lift back, so the health bars and the wave
+          line are behind the sheet like every other mode's HUD (pictured 2026-12-27: at z 35 they drew over its title and buttons) */}
+      <HudTopBar gap={3} style={bars2 && !(kitPause && phase === 'paused') ? { zIndex: COMBAT_HUD_Z } : undefined}>
         <div className="min-w-[7rem] space-y-1">
           {/* lane/combat-hud (combat.bars2): the same hp/chi on the shared fight bars; 0 = the two meters, as before */}
           {bars2 ? <FighterBars side="you" hp={hp} energy={chi} energyLabel="CHI" width="min(34vw, 11rem)" /> : <>
