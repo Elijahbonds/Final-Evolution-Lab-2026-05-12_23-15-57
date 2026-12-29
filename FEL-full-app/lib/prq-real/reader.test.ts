@@ -5,7 +5,8 @@ const knobs = vi.hoisted(() => new Map<string, number>());
 vi.mock('../feel-panel/feel', () => ({ feel: (id: string, def: number) => (knobs.has(id) ? knobs.get(id)! : def) }));
 import { fromCombine, jumpFromAssessment, liftsFrom, movementFromAssessment, pushUpsFromLog, standFromScreen, timesBody, unnamedEntries, type LoggedSet } from './fromStored';
 import { COMBINE_SQL, loadPrqReal, type PrqRealDb } from './server';
-import { bodyRatings, scoreOf } from './client';
+import { scoreOf } from './client';
+import { casualBody } from './mark';
 import { PRQ_CASUAL_POINTS, nudgeAthlete, nudgePoints } from './casual';
 import { gradeForPlay, scoreForGates, scoreForPlay } from './play';
 import { bodyPrq } from './score';
@@ -157,13 +158,14 @@ describe('casual hoops only (prq.casualOn)', () => {
     expect(a.ratings.finishing).toBe(86);
   });
   it('a teen’s own results rate nothing, so nudge nothing', async () => {
-    expect(await bodyRatings(server({ ...real, who: 'teen', dobYear: null }) as never)).toEqual([]);
+    expect(await casualBody(server({ ...real, who: 'teen', dobYear: null }) as never)).toEqual({ ratings: [] });
     expect(bodyPrq({ dobYear: NOW.getFullYear() - 15, sex: null }, real.results as never, [], new Date()).ratings.every((r) => r.rating === null)).toBe(true);
   });
 });
 
 describe('the random seeds leave play (prq.realOn)', () => {
   it('0: what came in goes out, the same object', () => {
+    knobs.set('prq.realOn', 0);   // (2026-12-28) it ships 1 now
     const g = prqGrade(85);
     expect(gradeForPlay(g)).toBe(g);
     expect([scoreForPlay(85), scoreForGates(41)]).toEqual([85, 41]);

@@ -54,6 +54,7 @@ import type { ReactionKind } from '../babylon/visual/crowd/crowdReact';
 import { mountScriptHost, type ScriptHost, type ScriptHostCtx } from './scriptHost';
 import { invalidateIdentity, primeIdentity } from '../babylon/core/playerIdentity';
 import { isStudioPath, type LiveLayer } from './playHere';
+import { mountBuildingLayer, type BuildingLayer } from './buildingLayer';   // lane/homes-cities
 
 // ── the mode's side: is there a Studio venue for this mode? ─────────────────────────────────────────────────────────
 
@@ -360,7 +361,7 @@ export interface StudioExtras extends Layer {
 }
 
 /** finish-p9: mountStudioExtras' layers, each re-mountable by a live swap. */
-type StudioLayers = { meshy: Layer; fixtures: Layer & { heads: Mesh[] }; decals: Layer; crowd: Layer & { crowd: StudioCrowd | null }; weather: Layer; crowdCast: Layer | null };
+type StudioLayers = { meshy: Layer; buildings: BuildingLayer; fixtures: Layer & { heads: Mesh[] }; decals: Layer; crowd: Layer & { crowd: StudioCrowd | null }; weather: Layer; crowdCast: Layer | null };
 
 /** Mount everything the export adds over the venue (call right after mountVenue with `studioLook(exp)`). */
 export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, opts: { stepIntro?: boolean } = {}): StudioExtras {
@@ -375,6 +376,7 @@ export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, op
     meshy: mountMeshyLayer(scene, null, exp.meshy),
     fixtures: mountFixtureLayer(scene, null, exp.fixtures),
     decals: mountDecalLayer(scene, tier, exp.decals),
+    buildings: mountBuildingLayer(scene, null, tier, exp.buildings ?? []),   // lane/homes-cities
     crowd: mountCrowdLayer({ scene, momentum: ctx.momentum, phase: ctx.phase }, exp.crowd),
     weather: mountWeatherLayer(scene, ctx.lights ?? null, exp.weather, family, { tier, keepSky: !!exp.look.sky }),
     crowdCast: null,
@@ -427,6 +429,7 @@ export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, op
         // the fixtures' own lights (desktop/high): only that line of captureVenue, centred where the round centred it
         ctx.lights?.recaptureFixtures?.(ctx.heroRef?.current?.getAbsolutePosition() ?? null);
       }
+      if (set.has('buildings')) { layers.buildings.dispose(); layers.buildings = mountBuildingLayer(scene, null, tier, next.buildings ?? []); }   // lane/homes-cities
       if (set.has('decals')) { layers.decals.dispose(); layers.decals = mountDecalLayer(scene, tier, next.decals); }
       if (set.has('crowd')) {
         layers.crowdCast?.dispose(); layers.crowd.dispose();

@@ -3,6 +3,7 @@
 // Tiebreak Blitz — thin host. The rally is a 3D court (TiebreakMode). This file keeps the start card and
 // posts the score the arena ceiling is built from. There is no photo backdrop and no 2D court overlay.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps, GameResult } from '@/components/games/game-shell';
 import { useStartWake } from '@/components/games/use-start-wake';
 import { BootSplash } from '@/components/games/boot-splash';
@@ -152,7 +153,7 @@ export default function TiebreakGame({ grade, prq, onEnd }: GameProps) {
         )}
         {started && phase === 'playing' && (
           <div className="pointer-events-none absolute bottom-3 right-3 font-mono text-[12px] text-fel-white-50">
-            PRQ {prq.toFixed(0)} · {gradeRef.current.label}
+            {oldPrqLine(prq, gradeRef.current.label)}
           </div>
         )}
         <BootSplash

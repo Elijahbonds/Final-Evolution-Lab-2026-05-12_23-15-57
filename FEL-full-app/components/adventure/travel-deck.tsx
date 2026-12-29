@@ -13,9 +13,10 @@ import { travelUi, type TravelState } from '@/lib/adventure/travel/travel';
 
 type Deck = Partial<Record<'A' | 'B' | 'X' | 'Y', Partial<VerbButton>>>;
 
-/** Pure: what the deck shows for a way of moving (undefined: the deck as it is). */
-export function travelDeck(s: TravelState): Deck | undefined {
-  if (!s.on) return undefined;
+/** Pure: what the deck shows for a way of moving (undefined: the deck as it is). `strikes` (world.showMoves on): on foot X and Y are the strikes and
+ *  the board stays on the d-pad; flying, riding and beside the plane they are travel's. */
+export function travelDeck(s: TravelState, strikes = false): Deck | undefined {
+  if (!s.on || (strikes && s.way === 'foot' && s.plane !== 'near')) return undefined;
   const inPlane = s.way === 'plane', fly = s.way === 'fly' || inPlane || s.way === 'partner', riding = s.way === 'board' || s.way === 'bike';
   const deck: Deck = {};
   if (inPlane || s.plane === 'near') deck.X = { label: inPlane ? 'OUT' : 'PLANE', color: SLOT_COLOR.X, emit: { t: 'dpad', dir: 'down', pressed: true } };
@@ -50,13 +51,14 @@ export function travelHint(s: TravelState, on: HintFor): string {
 
 const useTravel = (): TravelState => useSyncExternalStore(travelUi.subscribe, travelUi.getSnapshot, travelUi.getSnapshot);
 
-export function useTravelDeck(): Deck | undefined {
+export function useTravelDeck(strikes = false): Deck | undefined {
   const s = useTravel();
-  return useMemo(() => travelDeck(s), [s]);
+  return useMemo(() => travelDeck(s, strikes), [s, strikes]);
 }
 
-export function TravelHint({ on, under = 'top-[4.25rem]' }: { on: HintFor; /** where it hangs on a touch screen: below the page's own top row */ under?: string }) {
+/** `below`: under the page's own top row; the Coast's magic row holds the top of a sideways phone, so the line sits under it there. */
+export function TravelHint({ on, below = false }: { on: HintFor; below?: boolean }) {
   const s = useTravel();
   if (!s.on) return null;
-  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? under : 'bottom-4'}`}>{travelHint(s, on)}</p>;
+  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? (below ? 'top-[7.25rem] landscape:top-[10rem]' : 'top-[4.25rem]') : below ? 'bottom-24' : 'bottom-4'}`}>{travelHint(s, on)}</p>;
 }

@@ -48,10 +48,10 @@ export type MountWhy = 'ok' | 'none' | 'far' | 'cannot' | 'busy' | 'fusing' | 'd
 
 /** May `rider` mount `mount` now? (Pure; the reason is for tests and a HUD prompt.) */
 export function mountReason(
-  rider: AdventureActor, mount: AdventureActor | undefined, spec: MountSpec | null, reach: number, takenBy: string | null,
+  rider: AdventureActor, mount: AdventureActor | undefined, spec: MountSpec | null, reach: number, takenBy: string | null, fuseOpen = true,
 ): MountWhy {
   if (!mount) return 'none';
-  if (rider.fusion.active || rider.fusion.meter >= 1) return 'fusing';
+  if (rider.fusion.active || (fuseOpen && rider.fusion.meter >= 1)) return 'fusing';   // lane/open-fire: a full meter keeps the button for the fuse only where a fuse can happen
   if (!spec || !spec.canRide) return 'cannot';
   if (!(mount.stats.hp.cur > 0) || mount.state === 'ko' || mount.stunSec > 0) return 'down';
   if (mount.ridingId || (takenBy && takenBy !== rider.id)) return 'busy';

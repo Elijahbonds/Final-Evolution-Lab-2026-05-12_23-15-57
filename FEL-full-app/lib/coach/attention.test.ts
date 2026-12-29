@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// (2026-12-28, lane/prq-on) These hold the old number's own lines, which show only while prq.realOn is 0; at 1 there are none (tests/prq-real/places.test.tsx).
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => false, PRQ_REAL_ON: 0 }));
+
 import { attentionBoard, prqSnapshots, toAthleteRow, toClientActivity, type ClientFacts } from './attention';
 import { QUIET_DAYS } from './triage';
 

@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0)
 import { worldSeamsOn } from '@/lib/adventure/world/seam';
@@ -20,6 +21,7 @@ import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
 import { CoastMiniMap } from './wayfinding';
+import { CoastMagicBar } from './magic';   // lane/world-change
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
 import { CoastEventPrompt } from './eventPrompt';   // quality pass 25 (coast.events, ships 0: draws nothing)
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
@@ -36,7 +38,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
-  const travelDeck = useTravelDeck();   // lane/travel
+  const travelDeck = useTravelDeck(showMovesOn());   // lane/travel
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { logLoadError('The coast', err); }, [err]);
   const [touch, setTouch] = useState(false);
@@ -270,9 +272,11 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       )}
       {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} under="top-[7.25rem]" />}{/* lane/travel */}
+      {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
+      {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
+      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }

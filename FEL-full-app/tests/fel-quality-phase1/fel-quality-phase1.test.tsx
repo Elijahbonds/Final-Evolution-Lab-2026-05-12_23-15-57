@@ -681,6 +681,10 @@ describe('#5 art.duelRivalClean', () => {
 type SplashProps = Parameters<typeof SplashCard>[0];
 const paused = (modeId: string, onStart = () => {}): string =>
   renderToStaticMarkup(createElement(SplashCard, { modeId, title: 'TEST', phase: 'paused', onStart, onRetry: () => {} } as SplashProps));
+// TEST CHANGED (owner, in-game screens card 2026-12-26: "Yes, on for the four", ui.inGameKit 0 -> 1): onevone is in both lists and dunk / threevthree are on the
+// kit's, and the kit's sheet is drawn first. The two reads below are about ui.pauseSheet alone, so they hold ui.inGameKit at 0;
+// what they assert is unchanged.
+const kitOff = (): void => { if (!g.window) fakeWindow(); setFeelUser(true); setFeelSession(null); expect(setFeelOverride('ui.inGameKit', 0)).toBe(0); };
 describe('#6 ui.pauseSheet', () => {
   it('the first modes: 1v1, the karate duels, the kart and the three boards — never the endless karate run or the dunk', () => {
     expect([...PS.PAUSE_SHEET_MODES].sort()).toEqual(['duel', 'karate_vs', 'mixedcombat', 'onevone', 'showdown', 'skateboard', 'snowboard_slalom', 'surf', 'velocitykart']);
@@ -692,6 +696,7 @@ describe('#6 ui.pauseSheet', () => {
     for (const [dir, key] of [['skateboard', 'skateboard'], ['snowboard', 'snowboard_slalom'], ['surf', 'surf']]) expect(read(`app/play/${dir}/_components/loader.tsx`)).toContain(`modeKey: '${key}'`);
   });
   it('0: every mode\'s pause is the tap-to-resume layer, as before', () => {
+    kitOff();
     for (const m of PS.PAUSE_SHEET_MODES) {
       expect(PS.pauseSheetFor(m), m).toBe(false);
       const html = paused(m);
@@ -699,7 +704,7 @@ describe('#6 ui.pauseSheet', () => {
     }
   });
   it('1: the listed modes show one sheet with Resume, Restart and Quit to games (48 px buttons); every other mode keeps the layer', () => {
-    on('ui.pauseSheet');
+    on('ui.pauseSheet'); kitOff();
     for (const m of PS.PAUSE_SHEET_MODES) {
       expect(PS.pauseSheetFor(m), m).toBe(true);
       const html = paused(m);

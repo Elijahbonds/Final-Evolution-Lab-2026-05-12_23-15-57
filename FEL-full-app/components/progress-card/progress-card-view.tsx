@@ -46,7 +46,7 @@ function Games({ games }: { games: CardGames }) {
         </ul>
       ) : games.scope === 'device' ? (
         <p className="mt-2 text-[12px] leading-snug text-fel-dim">
-          Under 18, or with no birth year on the account, your game scores stay on this phone, so the card counts runs, not scores.{' '}
+          Under 18, or with no birth year on the account, your game scores stay on this device, so the card counts runs, not scores.{' '}
           <Link href="/profile#stats" className="font-bold text-fel-gold underline-offset-2 hover:underline">Your bests →</Link>
         </p>
       ) : (

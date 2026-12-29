@@ -98,6 +98,8 @@ export interface MoveInput {
   dashHeld: boolean;
   attackLight: boolean;
   attackHeavy: boolean;
+  /** lane/open-fire: the heavy button held (the drive's ultimate is a hold). Optional like `interactHeld`; absent reads as "just the press". */
+  attackHeavyHeld?: boolean;
   /** Toggle lock-on. */
   lock: boolean;
   /** Guard; a press inside the parry window is a parry. */
@@ -234,7 +236,7 @@ export const NO_FUSION: Readonly<FusionState> = Object.freeze({
  *                spinning; it CLEARS impulse (after adding it) and warp (after applying it); energy SPEND (fused flight).
  *                It never moves a partner whose fusion is active (that body belongs to A3 while fused, below).
  *   A2 combat:   stats.hp.cur (incl. the revive's restore), stats.poise.cur, stats.stamina.cur (spend and regen),
- *                energy SPEND, lock, stunSec, iframeSec, impulse, moveLockSec, warp (sets), maxSpeed.
+ *                energy SPEND, lock, stunSec, iframeSec, impulse, moveLockSec, warp (sets), maxSpeed, softAim.
  *   A3 partner:  every pool's max, energy regen and gain (a rail trick's energy), special, level, prqBand, element,
  *                school, attrs, fusion, partnerId; and a FUSED partner's pos / vel (the hidden body travels inside the
  *                player and reappears beside it at the unfuse).
@@ -259,6 +261,9 @@ export interface AdventureActor {
   height: number;
   stats: ActorStats;
   lock: LockTarget | null;
+  /** lane/lock-swarm (combat.lockAim): whom a spell would go to while nothing is locked. Only spells and its ring read it: it is not a lock, so it
+   *  turns nobody, sets no partner on anyone and shows no target. */
+  softAim?: ActorId | null;
   /** > 0 = stunned for that long (A2 sets; A1 turns it into the 'stunned' state). */
   stunSec: number;
   /** > 0 = invulnerable (dodge, phase change). */
@@ -311,7 +316,7 @@ export const ACTOR_FIELD_OWNERS: Readonly<Record<string, readonly FieldOwner[]>>
   spinning: ['movement'],
   'stats.hp.cur': ['combat'], 'stats.poise.cur': ['combat'], 'stats.stamina.cur': ['combat'],
   'lock.*': ['combat'], lock: ['combat'], stunSec: ['combat'], iframeSec: ['combat'], 'impulse.*': ['combat'],
-  impulse: ['combat'], moveLockSec: ['combat'], 'warp.*': ['combat'], warp: ['combat'], maxSpeed: ['combat'],
+  impulse: ['combat'], moveLockSec: ['combat'], 'warp.*': ['combat'], warp: ['combat'], maxSpeed: ['combat'], softAim: ['combat'],
   'stats.hp.max': ['partner'], 'stats.stamina.max': ['partner'], 'stats.energy.max': ['partner'],
   'stats.poise.max': ['partner'], 'stats.special': ['partner'], 'stats.level': ['partner'],
   'stats.prqBand': ['partner'], 'stats.school.*': ['partner'], 'stats.element': ['partner'], 'stats.attrs.*': ['partner'],

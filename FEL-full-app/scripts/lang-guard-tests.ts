@@ -163,7 +163,6 @@ const KNOWN = new Set<string>([
   "banned | lib/coach-service.ts | weakest :: Reference the athlete lightly by their weakest PRQ attribute when rele",
   "banned | lib/coach-service.ts | weakest :: - PRQ attributes (weakest first):",
   "banned | lib/curriculum/assessments.ts | lazy :: they are lazy",
-  "banned | lib/curriculum/blueprint.ts | lazy :: The Camp measures recovery two ways: the PRQ recovery attribute, and t",
   "banned | lib/drills/drills.ts | weaker :: Weeks 3–4: the same spring on one foot. The weaker ankle shows itself.",
   "banned | lib/education/chapterCheck.data.json | lazy :: A coach sees a lazy-looking lateral slide on film. What does the Playb",
   "banned | lib/education/chapterCheck.data.json | lazy :: If you are a coach and an athlete's lateral slide looks lazy on film, ",

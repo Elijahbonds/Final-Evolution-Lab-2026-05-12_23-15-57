@@ -88,7 +88,7 @@ describe('the detector loads only on the shots page', () => {
   // outside the tracker, a file may import only the chart side (DETECTOR_FREE), and that side reaches no detector module,
   // followed import by import.
   const DETECTOR = /^(lib\/hoops-cam\/(ball|track|live|dribble|shots|rim|frame|scene|bench)|components\/hoops-cam\/(shot-session|frame-grab))$/;
-  const DETECTOR_FREE = ['components/hoops-cam/coach-shots', 'lib/hoops-cam/server', 'lib/hoops-cam/store', 'lib/hoops-cam/coach'];
+  const DETECTOR_FREE = ['components/hoops-cam/coach-shots', 'lib/hoops-cam/server', 'lib/hoops-cam/store', 'lib/hoops-cam/coach', 'lib/hoops-cam/spot'];
   // a type-only import is erased at build: it loads nothing (spot.ts takes the Rim type from rim.ts)
   const specs = (src: string, from: string): string[] => [...src.replace(/import\s+type\s[^;]*?from\s*['"][^'"]+['"]/g, '').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
     .map((sp) => (sp.startsWith('@/') ? sp.slice(2) : sp.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(from), sp)) : ''))
@@ -114,7 +114,7 @@ describe('the detector loads only on the shots page', () => {
       .filter((f) => !/\.test\.tsx?$/.test(f) && !TRACKER.includes(f) && importsTracker(read(f)));
     const bad = outside.filter((f) => specs(read(f), f.split(path.sep).join('/')).some((m) => !DETECTOR_FREE.includes(m)));
     expect(bad).toEqual([]);
-    expect(outside.map((f) => f.split(path.sep).join('/')).sort()).toEqual(['app/api/coach/shots/route.ts', 'app/api/hoops-cam/sessions/route.ts', 'app/coach/shots/page.tsx', 'components/groups/group-screen.tsx', 'lib/prq-real/server.ts']);
+    expect(outside.map((f) => f.split(path.sep).join('/')).sort()).toEqual(['app/api/coach/shots/route.ts', 'app/api/hoops-cam/sessions/route.ts', 'app/coach/shots/page.tsx', 'components/groups/group-screen.tsx', 'components/prq-real/hoops-card.tsx', 'lib/prq-real/server.ts']);
   });
   it('/train and /play/drills import none of it (so their first load never fetches it)', () => {
     for (const rel of ['app/train/page.tsx', 'app/play/drills/page.tsx', ...sourceFiles(ROOT, ['app/play/drills'], fs, path)]) {

@@ -31,6 +31,7 @@ import type { AbstractMesh, FloatArray, IndicesArray, Skeleton } from '@babylonj
 import type { KitSlot } from './kit';
 import { isShrunk } from './bodyMask';
 import { liftScaleOf } from './fitTight';
+import { isTailored } from './clothTailored';
 import { feel } from '@/lib/feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothWhole=1 for one load
 
@@ -369,7 +370,7 @@ export function ensureGarmentUVs(mesh: AbstractMesh): boolean {
  */
 export const GARMENT_Z_OFFSET = -4;
 /**
- * WHOLE SHIRTS FROM A GAME CAMERA (lane/phone-cloth, 2026-12-27; `art.clothWhole`, 0 = the offset above, as before). That offset is a
+ * WHOLE SHIRTS FROM A GAME CAMERA (lane/phone-cloth, 2026-12-28; `art.clothWhole`, on; 0 = the offset above, as before). That offset is a
  * polygon offset FACTOR: it moves each triangle toward the camera by 4 times the depth one PIXEL of it spans. Close up a pixel is under a
  * millimetre and the pull is nothing. On a phone in 1v1 a player is ~180 pixels tall, a pixel is about a centimetre, and a triangle that
  * turns away from the camera is pulled forward by several: the shorts through the shirt over them, a sleeve's far side through its near one,
@@ -378,7 +379,7 @@ export const GARMENT_Z_OFFSET = -4;
  * off the skin, which is what the offset stood in for. With the switch on a garment has no offset: whatever is in front is in front.
  * creator/clothes/tailored.ts found the same on its own cloth and never used the factor. Read when a body is dressed.
  */
-export const CLOTH_WHOLE = 0;
+export const CLOTH_WHOLE = 1;
 export const clothWholeOn = (): boolean => (urlLook('art.clothWhole') ?? feel('art.clothWhole', CLOTH_WHOLE)) >= 0.5;
 /** The polygon offset factor a kit garment (and a code-built one) wears now. */
 export const garmentZOffset = (): number => (clothWholeOn() ? 0 : GARMENT_Z_OFFSET);
@@ -412,6 +413,7 @@ export function metresPerBind(ibms: readonly ArrayLike<number>[], mi: ArrayLike<
 
 export function liftOffBody(mesh: AbstractMesh, slot: 'tops' | 'shorts'): void {
   const mat = mesh.material;
+  if (isTailored(mesh)) { if (mat && mat.zOffset !== 0) mat.zOffset = 0; return; }   // lane/cloth-bar: cut to stand where it stands
   const z = garmentZOffset();
   if (mat && mat.zOffset !== z) mat.zOffset = z;
   if (!(mesh instanceof Mesh) || inflated.has(mesh)) return;

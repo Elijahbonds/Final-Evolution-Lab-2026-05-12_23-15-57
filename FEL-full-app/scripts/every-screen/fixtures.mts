@@ -96,6 +96,7 @@ const MAKERS: Record<string, Maker> = {
   '/coach/live/[room]': async () => ({ url: '/coach/live/none' }),
   '/coach/offers/[offer]': async () => ({ url: '/coach/offers/none' }),
   '/coach/review/[bookingId]': async () => ({ url: '/coach/review/none' }),
+  '/profile/body/[test]': async () => ({ url: '/profile/body/standing-long-jump', note: 'an adult or a teen signed in (a 404 at prq.realOn 0); /dev/prq?test=standing-long-jump draws the same screen' }),
   '/program/[accessId]': async () => ({ url: '/program/none' }),
   '/session/[bookingId]': async () => ({ url: '/session/none' }),
   '/play/shared/[token]': async () => ({ url: '/play/shared/none' }),

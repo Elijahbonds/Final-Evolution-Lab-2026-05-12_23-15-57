@@ -39,9 +39,10 @@ import { enrichGround, richProps } from './zoneDressing';
 import { boatDetails } from './zoneAssets';
 import { throughSteps } from './steps';
 import { buildDetailBox } from './zoneAssetsView';
+import { cutIndices } from '@/lib/adventure/change/patch';   // lane/world-change
 import {
   BOAT_AT, DECKS, ISLANDS, deckSurfaceY, PIECE_M, PROP_MODELS, SEA_Y, SEABED_Y, ZONE_SPOTS, propsDrawnAt, terrainY, zoneProps, zonePieces,
-  type Piece, type PropModel, type Tier,
+  type Piece, type PropModel, type PropPlace, type Tier,
 } from './zoneLayout';
 
 /** coast.streamOn: 1 = stream the 64 m pieces (new); 0 = every piece at full detail (the control). */
@@ -60,10 +61,32 @@ export interface ZoneView {
   ready: Promise<void>;
   /** Draw the pieces at these tiers (only `changed` keys are touched; all of them on the first call). */
   stream(tiers: ReadonlyMap<string, Tier>, changed: readonly string[]): void;
+  /** lane/world-change (`oneFar`): the player is in piece (i, j). A piece kept fine only by the streamer's hysteresis, more than one piece
+   *  away, shows the far ground (its fine mesh is kept, so nothing is built when you turn back). */
+  near(i: number, j: number): void;
   /** Once per frame: the sea and the sky travel with the camera; the waves and the boat move. */
   frame(camX: number, camZ: number, dt: number): void;
   stats(): ZoneViewStats;
   dispose(): void;
+  /** lane/world-change (world.change): the land under a change is drawn finer elsewhere (lib/adventure/change/patch.ts). */
+  ground: ZoneGround;
+  /** lane/world-change (world.breaks): how each prop stands now, asked when its model is laid. Null = as authored. `relay` lays them again. */
+  dressing: { look(fn: PropLook | null): void; relay(): void };
+}
+/** One prop as drawn: nothing (gone), or one or more copies (rubble is the rock itself, small, three times). */
+export interface PropCopy { x: number; y: number; z: number; yaw: number; scale: number; /** fallen this far (rad) toward `toYaw` */ tip?: number; toYaw?: number }
+export type PropLook = (p: PropPlace) => readonly PropCopy[] | null;
+export interface ZoneGround {
+  material: StandardMaterial;
+  /** Is the 2 m mesh of this piece the one on screen? */
+  fineOn(key: string): boolean;
+  /** The land's colour as its mesh has it. */
+  color(y: number, x: number, z: number, out: { r: number; g: number; b: number }): void;
+  /** Change the land's colour after its own rules (world.restore: the grey hollows); `recolor` paints the meshes round a point again. */
+  grade(fn: ((c: { r: number; g: number; b: number }, x: number, z: number) => void) | null): void;
+  recolor(x: number, z: number, r: number): void;
+  /** Leave these squares (col + row * FINE_DIV, Babylon's ground order) out of the piece's 2 m mesh; an empty set puts them back. */
+  cut(key: string, squares: ReadonlySet<number>): void;
 }
 
 // ── colours ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -210,10 +233,10 @@ export const COAST_STREAM_SLICED = 0;
 // 2.2-3.8 s). Kept as a knob for a phone with parallel shader compiles to try.
 export const COAST_PREWARM_LATE = 0;
 
-export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneView { return throughSteps(zoneViewSteps(scene, opts)); }
+export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): ZoneView { return throughSteps(zoneViewSteps(scene, opts)); }
 
 /** lane/travel (world.seams): the same build, able to stop between its steps. */
-export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean }): Generator<void, ZoneView> {
+export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** lane/travel: the first full ring is built a piece a frame too (with `sliced`) */ later?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-change: all the 8 m ground in one mesh, one draw (the same picture) */ oneFar?: boolean }): Generator<void, ZoneView> {
   const root = new TransformNode('coast_zone', scene);
   const mats: (StandardMaterial | PBRMaterial)[] = [], texs: Texture[] = [];
 
@@ -248,6 +271,21 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
   terrainMat.diffuseTexture = sand; terrainMat.specularColor = Color3.Black(); mats.push(terrainMat);
   const landPieces = zonePieces().filter((p) => p.kind !== 'sea');
   const coarse = new Map<string, Mesh>(), fine = new Map<string, Mesh>();
+  const cuts = new Map<string, ReadonlySet<number>>();   // lane/world-change
+  let baseIdx: number[] | null = null;
+  const cutC = new Color3();
+  let grade: Parameters<ZoneGround['grade']>[0] = null;
+  const repaint = (g: Mesh, p: Piece, isFine: boolean): void => {
+    const pos = g.getVerticesData(VertexBuffer.PositionKind)!, col = new Float32Array((pos.length / 3) * 4), cx = (p.rect.minX + p.rect.maxX) / 2, cz = (p.rect.minZ + p.rect.maxZ) / 2;
+    for (let v = 0, k = 0; v < pos.length; v += 3, k += 4) {
+      const x = cx + pos[v], z = cz + pos[v + 2], c = terrainColor(pos[v + 1], x, z);
+      if (opts.rich) enrichGround(c, pos[v + 1], x, z, isFine);
+      grade?.(c, x, z);
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; col[k + 3] = 1;
+    }
+    if (painted.has(g)) g.updateVerticesData(VertexBuffer.ColorKind, col); else { painted.add(g); g.setVerticesData(VertexBuffer.ColorKind, col, true); }
+  };
+  const painted = new WeakSet<Mesh>();
   const buildTerrain = (p: Piece, div: number): Mesh => {
     const g = MeshBuilder.CreateGround(`coast_t_${div === FINE_DIV ? 'f' : 'c'}_${p.key}`, { width: PIECE_M, height: PIECE_M, subdivisions: div, updatable: false }, scene);
     const cx = (p.rect.minX + p.rect.maxX) / 2, cz = (p.rect.minZ + p.rect.maxZ) / 2;
@@ -259,6 +297,7 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
       pos[v + 1] = y;
       const c = terrainColor(y, x, z);
       if (opts.rich) enrichGround(c, y, x, z, div === FINE_DIV);
+      grade?.(c, x, z);
       const k = (v / 3) * 4; col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; col[k + 3] = 1;
     }
     const idx = g.getIndices()!;
@@ -267,6 +306,7 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
     g.setVerticesData(VertexBuffer.PositionKind, pos, false);
     g.setVerticesData(VertexBuffer.NormalKind, nrm, false);
     g.setVerticesData(VertexBuffer.ColorKind, col, false);
+    if (div === FINE_DIV) { baseIdx ??= Array.from(idx); const c = cuts.get(p.key); if (c?.size) g.setIndices(cutIndices(baseIdx, FINE_DIV, c)); }   // lane/world-change
     g.position.set(cx, 0, cz);
     g.material = terrainMat; g.isPickable = false; g.receiveShadows = true; g.parent = root;
     g.refreshBoundingInfo();
@@ -274,6 +314,39 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
     return g;
   };
   for (const p of landPieces) { coarse.set(p.key, buildTerrain(p, COARSE_DIV)); yield; }
+  // lane/world-change: the far pieces stay as records of what is shown; one mesh draws those that are, its index list laid again when that
+  // changes (a walk of 64 m). The triangles, normals and colours are the pieces' own.
+  const far = opts.oneFar ? new Mesh('coast_t_far', scene) : null;
+  let farShown = '';
+  const farAt = new Map<string, number>();
+  if (far) {
+    const pos: number[] = [], nrm: number[] = [], uv: number[] = [], col: number[] = [];
+    for (const p of landPieces) {
+      const g = coarse.get(p.key)!, q = g.getVerticesData(VertexBuffer.PositionKind)!;
+      farAt.set(p.key, pos.length / 3);
+      for (let v = 0; v < q.length; v += 3) pos.push(q[v] + g.position.x, q[v + 1], q[v + 2] + g.position.z);
+      for (const v of g.getVerticesData(VertexBuffer.NormalKind)!) nrm.push(v);
+      for (const v of g.getVerticesData(VertexBuffer.UVKind)!) uv.push(v);
+      for (const v of g.getVerticesData(VertexBuffer.ColorKind)!) col.push(v);
+    }
+    const d = new VertexData(); d.positions = pos; d.normals = nrm; d.uvs = uv; d.colors = col; d.indices = [0, 0, 0]; d.applyToMesh(far, true);
+    far.material = terrainMat; far.isPickable = false; far.receiveShadows = true; far.parent = root; far.freezeWorldMatrix();
+    for (const g of coarse.values()) g.isVisible = false;
+  }
+  const layFar = (): void => {
+    if (!far) return;
+    const on = landPieces.filter((p) => coarse.get(p.key)!.isEnabled()), key = on.map((p) => p.key).join(' ');
+    if (key === farShown) return;
+    farShown = key;
+    const idx: number[] = [];
+    for (const p of on) { const at = farAt.get(p.key)!; for (const i of coarse.get(p.key)!.getIndices()!) idx.push(i + at); }
+    far.setIndices(idx.length ? idx : [0, 0, 0], null, true); far.setEnabled(idx.length > 0);
+  };
+  const paintFar = (key: string): void => {
+    if (!far) return;
+    const all = far.getVerticesData(VertexBuffer.ColorKind)!, c = coarse.get(key)!.getVerticesData(VertexBuffer.ColorKind)!, out = Float32Array.from(all);
+    out.set(c, farAt.get(key)! * 4); far.updateVerticesData(VertexBuffer.ColorKind, out);
+  };
 
   // the dock, the bridge, their rails and posts
   const planks = plankTexture(scene); texs.push(planks);
@@ -351,13 +424,16 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
   const props = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps();
   const masters = new Map<string, Mesh[]>();
   let tiersNow: ReadonlyMap<string, Tier> = new Map();
+  let propLook: PropLook | null = null;
+  const tipAxis = new Vector3(), tipQ = new Quaternion();
   const fill = (model: PropModel): number => {
     const list = masters.get(model.id);
     if (!list || !list.length) return 0;
-    const at = props.filter((p) => p.model === model.id && (!opts.streamOn || propsDrawnAt(tiersNow.get(p.piece) ?? 'far', model)));
+    const want = props.filter((p) => p.model === model.id && (!opts.streamOn || propsDrawnAt(tiersNow.get(p.piece) ?? 'far', model)));
+    const at: readonly PropCopy[] = propLook ? want.flatMap((p) => propLook!(p) ?? [p]) : want;
     const buf = new Float32Array(Math.max(1, at.length) * 16);
     const m = new Matrix(), q = new Quaternion(), s = new Vector3(), t = new Vector3();
-    at.forEach((p, i) => { Quaternion.RotationYawPitchRollToRef(p.yaw, 0, 0, q); s.setAll(p.scale); t.set(p.x, p.y, p.z); Matrix.ComposeToRef(s, q, t, m); m.copyToArray(buf, i * 16); });
+    at.forEach((p, i) => { Quaternion.RotationYawPitchRollToRef(p.yaw, 0, 0, q); if (p.tip) { const y = p.toYaw ?? 0; Quaternion.RotationAxisToRef(tipAxis.set(Math.cos(y), 0, -Math.sin(y)), p.tip, tipQ); tipQ.multiplyToRef(q, q); } s.setAll(p.scale); t.set(p.x, p.y, p.z); Matrix.ComposeToRef(s, q, t, m); m.copyToArray(buf, i * 16); });
     for (const mesh of list) {
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
       mesh.thinInstanceCount = at.length;
@@ -373,12 +449,34 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
   // phase F-lite (sliced): the full ring's fine ground still to build (first), the prop models still to refresh
   const urgent: Piece[] = [];
   const dirty = new Set<PropModel>();
-  const showFine = (key: string, t: Tier) => { const f = fine.get(key); f?.setEnabled(t === 'full'); coarse.get(key)!.setEnabled(!(t === 'full' && f)); };
+  let hereI = -99, hereJ = -99;
+  const up = (key: string, t: Tier): boolean => { if (t !== 'full') return false; if (!opts.oneFar || hereI < -9 || !opts.streamOn) return true; const [i, j] = key.split(',').map(Number); return Math.max(Math.abs(i - hereI), Math.abs(j - hereJ)) <= 1; };
+  const showFine = (key: string, t: Tier) => { const f = fine.get(key), on = up(key, t); f?.setEnabled(on); coarse.get(key)!.setEnabled(!(on && f)); };
   const jobsDone = { fine: 0, props: 0 };
   let streamed = !!opts.later;   // the first stream() (the load, around where you arrive) builds at once, sliced or not
   const sky: AbstractMesh[] = [];
   const view: ZoneView = {
     root,
+    dressing: { look(fn) { propLook = fn; }, relay() { for (const m of PROP_MODELS) fill(m); } },
+    ground: {
+      material: terrainMat,
+      fineOn: (key) => !!fine.get(key)?.isEnabled(),
+      color(y, x, z, out) { terrainColor(y, x, z, cutC); if (opts.rich) enrichGround(cutC, y, x, z, true); grade?.(cutC, x, z); out.r = cutC.r; out.g = cutC.g; out.b = cutC.b; },
+      grade(fn) { grade = fn; },
+      recolor(x, z, r) {
+        for (const p of landPieces) {
+          if (x + r < p.rect.minX || x - r > p.rect.maxX || z + r < p.rect.minZ || z - r > p.rect.maxZ) continue;
+          const f = fine.get(p.key), c = coarse.get(p.key);
+          if (f) repaint(f, p, true);
+          if (c) { repaint(c, p, false); paintFar(p.key); }
+        }
+      },
+      cut(key, squares) {
+        if (squares.size) cuts.set(key, squares); else if (!cuts.delete(key)) return;
+        const m = fine.get(key);
+        if (m && baseIdx) m.setIndices(squares.size ? cutIndices(baseIdx, FINE_DIV, squares) : baseIdx.slice());
+      },
+    },
     ready: Promise.allSettled(jobs).then(() => undefined),
     stream(tiers, changed) {
       tiersNow = tiers;
@@ -398,10 +496,16 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
         }
         if (t === 'lod' && !f && !ahead.includes(p)) ahead.push(p);
         if (t === 'far' && f) { f.dispose(); fine.delete(key); f = undefined; }
-        f?.setEnabled(t === 'full');
-        coarse.get(key)!.setEnabled(!(t === 'full' && f));
+        showFine(key, t);
       }
+      layFar();
       if (changed.length) for (const m of PROP_MODELS) { if (slice) dirty.add(m); else fill(m); }
+    },
+    near(i, j) {
+      if (!opts.oneFar || (i === hereI && j === hereJ)) return;
+      hereI = i; hereJ = j;
+      for (const p of landPieces) showFine(p.key, opts.streamOn ? tiersNow.get(p.key) ?? 'far' : 'full');
+      layFar();
     },
     frame(camX, camZ, dt) {
       // sliced (phase F-lite): ONE job a frame — a full-ring piece's fine ground, else one prop model's refresh, else load-ahead
@@ -410,8 +514,8 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
       if (opts.sliced) {
         while (!did && urgent.length) {
           const u = urgent.shift()!;
-          if (fine.has(u.key) || now(u.key) !== 'full') { if (fine.has(u.key)) showFine(u.key, now(u.key)); continue; }
-          fine.set(u.key, buildTerrain(u, FINE_DIV)); showFine(u.key, now(u.key)); jobsDone.fine++; did = true;
+          if (fine.has(u.key) || now(u.key) !== 'full') { if (fine.has(u.key)) { showFine(u.key, now(u.key)); layFar(); } continue; }
+          fine.set(u.key, buildTerrain(u, FINE_DIV)); showFine(u.key, now(u.key)); layFar(); jobsDone.fine++; did = true;
         }
         if (!did && dirty.size) { const m = dirty.values().next().value as PropModel; dirty.delete(m); fill(m); jobsDone.props++; did = true; }
       }

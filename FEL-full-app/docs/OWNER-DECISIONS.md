@@ -3314,6 +3314,12 @@ answer, quoted. Nothing here is built unless another section says so.
   artwork used in the app until he says so.
 - Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
   each athlete", "Shareable card" (adults only; never for teens).
+- **Built 2026-12-27, switched off** (`GROUP_SESSIONS_ON = 0`; plan and open calls: `docs/GROUP-SESSIONS-PLAN.md`):
+  the session engine, the coach's board and the athlete's screen, over an in-memory transport with simulated
+  athletes, on the dev harness only. Not built: the real link between phones, live voice (needs the relay), the
+  crew, schedule and booking (need the database), streak, notes and the shareable card. Every coach line is a
+  `[PLACEHOLDER]` slot. `assumption:` a jump height or a coach-entered number wins its own station and is not added
+  into the clean-rep standings; every timing and every exercise in the default session is a first value.
 
 **In-game screens**
 - New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".
@@ -3397,6 +3403,50 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
   `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
   sets the numbers.
+
+## Fitness service card 3 (2026-12-26)
+
+The owner's answers to the calls "Fitness service card 2" left open, in the owner's own words, and what was done with
+each. Carried out on the same worktree branch, one commit per item. Nothing was pushed, deployed or switched on; no
+database command was run; `prisma/schema.prisma`, the committed client, `firebase.json` and every policy page are
+untouched; no package was added.
+
+- **Date of birth: "Build everything up to the database step".** Built and **off** behind `BIRTH_DATE_ENABLED`: a
+  storage seam with a test stand-in and a real implementation that answers "no date" until the column exists
+  (`lib/age/accountBirth.ts`); adding a birthday once, month and day only, in the year already on file; a screen and a
+  route that are 404s while off; and four doors (saved movement numbers, health data and with it the coach store,
+  purchases, live sessions) that ask for the date only after the year has said no. With the switch off they read
+  nothing new and answer as before. **Risk MEDIUM: this is the shared Profile's age, and the switch is the owner's.**
+  The doors not moved, and the fact that nothing links to the screen yet, are in `docs/PROPOSAL-DATE-OF-BIRTH.md` §8b.
+  The owner's steps (apply the SQL, add the schema line, regenerate the committed client on Linux, flip the switch)
+  are `docs/SWITCH-ON-SESSION.md` 1.2b. `assumption:` with a full date, a person is 18 once their birthday has arrived
+  in the last time zone on Earth: up to a day late, never early.
+- **Founders: "Founders = first 10 of the 25, at $129 locked".** `lib/coach-store/premiumCoaching.ts`: the first 10
+  clients ever taken get the Founders price, locked; clients 11 to 25 pay $199; 25 is full. Data and a pure rule only,
+  not for sale. `assumption:` a Founder who leaves frees a place at $199, not a new Founders place. The older Founders
+  cap (`FOUNDERS_CAP_ENABLED`, off) counts places held, so it disagrees; it was not changed. The owner picks one.
+- **Training pay: "XP per completed session, daily cap; teens by training day only".** `lib/rewards/trainingEarn.ts`:
+  one completed, camera-read session pays once a day; a teen is paid nothing by this rule and stays on the training
+  day. Pays 0 and is wired to nothing until the owner sets the numbers (`docs/PROPOSAL-TRAINING-EARNS.md`).
+  `assumption:` "completed" means every planned set reached 80% of its planned reps, read by the camera.
+- **Group sessions.** Decided on the session cards (station circuits, 3 to 8 athletes each on their own phone, two
+  25-minute blocks, graded reps only, the coach's live voice for adults). Another lane builds them. Recorded here: a
+  placeholder step in `docs/SWITCH-ON-SESSION.md` 3.7b, and the rule that **a group session never carries an
+  athlete's video**, whoever agrees (`docs/COACH-LIVE.md`; video by agreement is for one coach and one client only).
+- **A booked call opens the coach's live session.** With live sessions on, `/session/<booking>` leads to the live
+  room for that booking (stick figure, rep count, voice; video only by agreement) and keeps "Reschedule" and "Switch
+  to video review". With them off it is the older call room, unchanged. Lost in the live room: screen sharing.
+- **Live-session button word: "Change the button to 'Turn on video'".** Done. The sentence under it and "Stop video"
+  are unchanged.
+- **Reminders: "Build to the edge, I apply at switch-on".** Built and **off** behind `REMINDERS_ENABLED`, with no
+  package (Node's own crypto, checked against the standard's published example): encrypting and sending a reminder,
+  the place a device is kept (a seam; the real one waits for its table), saying yes and taking it back, and the
+  service worker's handlers. Never to an under-18 or an unknown age. The words are five fixed lines, drafts for the
+  owner. Not built: the opt-in screen, anything that raises a reminder, the scheduled job. The owner's steps (the
+  table, two secrets, three values, the words) are `docs/SWITCH-ON-SESSION.md` 3.9.
+- **Privacy corrections: "Send me the eight as a card, one by one".** The eight are listed as cards at the top of
+  `docs/DRAFT-privacy-corrections.md`, ready to send. No policy page changes until each is answered.
+
 ## Library card answers (2026-12-26)
 
 The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
@@ -3481,6 +3531,23 @@ The owner's answers, quoted. Built only where another section says so.
   the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
 - After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
   fixes; in-game screens follow-ups), plus the three courts.
+## The three courts as built (2026-12-27)
+
+Built from the answers above; nothing here is a new owner decision. Detail in `docs/SPEC-COURT-LOCATIONS.md`, "Three more
+courts".
+
+- Names are placeholders for the owner to pick: `[PLACEHOLDER]` "Rec Gym", `[PLACEHOLDER]` "Lot Court",
+  `[PLACEHOLDER]` "Night Run". They are plain descriptions on screen until he chooses.
+- The car-park court's vehicle is an original design (teal, cream, coral; no name, no logo). The partner slot
+  (`LOT_PARTNER_SKIN` in `lib/babylon/nexus/courtSets.ts`) ships EMPTY and its switch (`court.lotPartnerSkin`) ships 0.
+  No partner's name is anywhere in the shipped data. To turn it on the owner needs the partner's written consent on file,
+  then: fill the slot (a name and three colours; no logo art) and set the switch to 1.
+- `assumption:` the three borrow an MC each (Uncle June, Uncle June, Velvet) until the mic lane writes them their own.
+- `assumption:` no referee in the gym: the crowd bodies cannot wear stripes without new art.
+- Already in the game before this rule and NOT changed here: the Dunk mode's corner ride is a bus that
+  `lib/babylon/core/DunkParkour.ts` labels with the partner's name (since 2026-09-18), on every court. Under the rule
+  above it needs the same written consent or a rename. Waiting for the owner.
+
 ## Footage to motion: build the single-view tool (2026-12-26)
 
 - Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
@@ -3517,7 +3584,292 @@ Later the same day, in chat, approving the plan: "That works, research our own m
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
 
+## owner 2026-12-28 (chat): travel, a world that answers to magic, cities and homes (lanes `travel`, `world-change`, `homes-cities`)
+
+Recorded once here for all three lanes. The owner, in their own words; the bracketed words stand for titles they named as benchmarks for
+feel and scope. Those titles never go into code, game text, commits or docs, and nothing of theirs is copied:
+
+- "We should be able to access all the modes of travel from the open world too like [the open-world anime action RPG]: planes, skateboard,
+  running, flying, flight with partner, magical attacks that change the environment."
+- "Let's get the cities and homes built too. Like [a cozy town game] x [a block-building game] x [a modern open-city game] for
+  customizability and templates for interactable buildings."
+
+Who carries out what: `travel` = moving across the open world and switching between ways of moving; `world-change` = how the world answers
+to magic and strikes; `homes-cities` = plots, homes, buildings, furniture, the build tool and the buildings you can enter
+(`docs/HOMES-CITIES-PLAN.md`). Still in force: big open zones joined by a hub with a load between; your party only walks your city; no food
+buffs; teens build but private, verified adults publish; "Opens soon" on doors to closed rooms; prices, new database tables, dependencies
+and policy text wait for the owner. Nothing is built or switched on by this entry.
+
+### 2026-12-27, the words about sex and body weight
+
+Asked to approve three lines, the owner said **"Yes"** to all three, word for word:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- For the privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+How it is built (`lane/prq-screen`): both questions are optional, adults only, and the middle of men and women is used until answered. The privacy line shows only once
+`prq.realOn` ships as 1, so the page and the feature go live together; the policy version moves in that same change, not before. Flagged: on a computer the words still say "this phone".
+## In-game screens card (2026-12-26)
+
+The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
+
+- New pause menu and countdown for the four basketball modes: **"Yes, on for the four"**. `ui.inGameKit` 0 → 1 for Ones,
+  Threes, Downtown and Flight Night (`lib/ui/inGameKit.ts`). 0 still draws the old screens exactly. Before the flip
+  Restart and Quit were tapped in real play: Restart rebuilds the game with one canvas, one live graphics context and one
+  audio context (none left over); Quit goes to `/play`. The card named a side effect, the "USB controller?" line hiding
+  while paused in Flight Night and Downtown: that line is now drawn INSIDE the pause sheet (same words), so nothing is
+  hidden. The phone-link QR panel is still folded while paused; it is on the start card.
+- The score laid out three ways: **"Yes, one layout, switch it on"**. One two-sided score cell (`HudScore`): yours, a
+  faint dash, theirs, 18 px, at the bar's left end; the clock or target at the right end. Ships on, no switch. The visible
+  change is Flight Night ("0 vs 0" with a small "vs" became "0 – 0"). Downtown keeps its large centred score, as the card's
+  recommendation said: it is a solo score.
+- Faint red and purple over bright sand: **"Yes, lighten both"**. Text only: the last-seconds red #FF3366 → #FF93AE and
+  the purple power tone #A855F7 → #CEA0FB (tokens `crimsonRead`, `violetRead`). Fills, glows and meters keep the old
+  colours. Both now read 4.6:1 over bright sand (were 2.7 and 2.4). A look change: the red text reads pinker.
+- Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
+  Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
+  invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.
+
+## Merging, shipping and the privacy cards (2026-12-27)
+
+- Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
+  want those done. Everything live and deployed when it's done, merged properly." Asked whether the coordinator session
+  merges green, finished pull requests into `lane/finish-release` itself or leaves the button to him: "Yes merge please".
+  `assumption:` that yes also covers the coach-fee and double-count changes shipping with the branch (payments stay off).
+  Still his: dispatching the deploy (asked, not yet answered), deploy config, schema, payments going live, policy pages.
+- Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
+  "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
+  until he applies it (`docs/DRAFT-privacy-corrections.md`).
+
+## Seeing the athlete, the ride's name, and the deploy (decision card, 2026-12-28)
+
+- Live sessions. Owner, on privacy card 3: "I'd rather I actually see the athlete too". Asked how the athlete's camera
+  comes on (adults only; under-18 never): "Athlete is asked at the start of each session". This refines the earlier
+  "skeleton and rep count by default, video if both agree": the coach's ask is made at the start; the athlete chooses
+  and can stop at any time.
+- Group sessions: "Yes, I see each athlete's video on my board". This REPLACES "group sessions never carry athlete
+  video". Video goes to the coach only; athletes never see each other's video; a tile falls back to the stick figure
+  when an athlete says no. Needs the relay from the switch-on checklist.
+- The ride in Dunk mode that carries the partner's name: "Leave it, I have their consent". It stays, on his word.
+  The Lot Court's partner skin still ships off with an empty slot until he fills it.
+- Deploy: "You dispatch it when main is green". The coordinator session may dispatch the manual deploy workflow once
+  `main` is updated and its checks are green. Still his alone: deploy config, schema, payments going live, policy pages.
+- Privacy card 3 wording is redrafted for his approval in `docs/DRAFT-privacy-corrections.md`.
+
+## Video ask, card 3 and moment text (decision card, 2026-12-28, second)
+
+- "Ask to see your client on camera" on the coach's start screen: "Start ticked". The client still chooses.
+- Privacy card 3, approved wording: "In a live session your coach sees a stick figure of your movement and your rep
+  count, and you can talk. At the start your coach may ask to see you on camera: you choose, and you can stop at any
+  time. In a group session only the coach can see your video. Nothing is recorded." Approved as the draft; the policy
+  page itself still changes only when the owner publishes it.
+- The athlete's ask words: approved. "Your coach would like to see you on camera." / "You choose. You can stop at any
+  time. Nothing is recorded." / "Turn on video" / "Not now"; groups add "Only your coach sees it. The other athletes
+  do not." These are no longer drafts.
+- Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
+  ten modes; to be built and flagged per mode.
+  Built 2026-12-28 (`components/games/tv-hud/moment.ts`; `docs/QUALITY-PLAN.md` 7.3 slice 10). Words, timing, size and
+  place unchanged. What changed, old to new:
+  - Ones, Threes, the dunk duel, the duel, the three fighters: cyan with no plate, now on the plate.
+  - Ones, Threes, Downtown, Flight Night, the carnival, the sprint: all cyan (Downtown's MISS white), now cyan for a
+    call, yellow for a line with "+N", green for a success word.
+  - Football, Free Run, the kart, the planes: all yellow, now cyan for a call (WRONG WAY), yellow only with "+N",
+    TOUCHDOWN! green.
+  - The karate run, the three boards, the timing games: all green, now cyan for a call (WAVE 2, STRIKE!), green only
+    for a success (WAVE 2 CLEAR, GOAL!), yellow with "+N". The keeper's dive prompt green to cyan.
+  - Spot the Scene and Brain Brawl: white, now by the rule.
+  - Big Air's trick line: cyan with no plate (found in the picture), now on the kit's plate and by the rule.
+  - `assumption:` which words mean success: PERFECT, GREEN!, GOAL!, TOUCHDOWN, CORRECT, CLEAR, CLEARED, CLEAN, NEW
+    BEST, NEW RECORD. SAVED!, STRIKE!, HIT! and RIGHT are calls (SAVED! is your own kick saved in the shoot-out). A
+    minus or a time penalty is a call. On the boards "SAVED IT!" and "GATE (tick) 3 IN A ROW" are calls too (no
+    success word, no points), so they went from green to cyan. A line about the other side (THEY, THEIR, RIVAL) is always a call. His to change:
+    the list is one line in that file.
+  - Not under the rule, by name: the fighters' full-screen ROUND / FIGHT / K.O. text, Brain Brawl's line in the
+    category's colour while the wheel spins, Flight Night's night-card headline, the Studio's scripted banner.
+  - Seen: 27 scenes in the real game at 390 x 844, the line placed on the mode's own HUD with the frame held (not
+    earned in play). Not seen: Free Run, which does not start on the rig (a fixture picture only); a real phone.
+## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
+
+Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.
+
+- **2026-12-27, about live sessions: "I'd rather I actually see the athlete too".** He is the coach. He wants the
+  athlete's camera picture in a live session, not only the stick figure. This was also his card 3 answer ("Change it"
+  plus this sentence).
+- **2026-12-28, asked how the athlete's camera should come on (adults only; under 18 never): "Athlete is asked at the
+  start of each session".** Built: the coach's own start screen has "Ask to see your client on camera" (on to start
+  with, chosen each session, never saved); the client is asked once on their phone, "Turn on video" or "Not now".
+  Video is still sent only while both yeses stand, no camera track exists before the client's own tap, either stops it
+  at once, and an under-18 or an account of unknown age is never asked and can never send video. Behind the existing
+  live-session switch (`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off). `docs/COACH-LIVE.md` "Coach sees the athlete".
+- **2026-12-28, asked whether that applies to group sessions too: "Yes, I see each athlete's video on my board".**
+  This REPLACES the rule of 2026-12-26 that a group session never carries an athlete's video. Built behind
+  `train.groupSessions` (0): each adult athlete is asked at the start (the same action); the picture goes to the coach
+  only and no athlete receives another athlete's; a tile shows the picture while that athlete agrees and the stick
+  figure otherwise; the athlete can stop at any time; under 18 or unknown age, never. It needs the relay (TURN) to
+  work on every network. `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+- **The vehicle ride's name already in Dunk mode: "Leave it, I have their consent".** Nothing was changed.
+- **Deploying:** asked who dispatches the deploy: "You dispatch it when main is green" (to the coordinator).
+- `assumption:` "Ask to see your client on camera" starts ON for an adult client, because he said he would rather see
+  the athlete; a coach can turn it off before starting. His call.
+- Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
+  draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
+  for a teen (today: never).
+
+## Switch-ons, owner 2026-12-28 (chat, about 20:45Z)
+
+The owner wrote "I approve all 3" and, asked what that covers, picked "Everything":
+
+- **The three new courts** stay on under the names they have: Rec Gym, Lot Court, Night Run (no longer placeholders).
+- **The body rating replaces the old PRQ number** in the next version (`prq.realOn`, `lib/prq-real/shipped.ts`, the approved
+  privacy line, and every place that showed the old number).
+- **The new 360** goes on once its last checks pass (`anim.wholeScoopOn`). Right + B in the last strides calls it on the floor;
+  the kick-up moves to another button. The other 360s (`anim.spinBodyOn`) were not shown yet and are not covered.
+- **From the films, each once its named fix is done:** the new magic look (`fx.magicOne`, `fx.hitsOne`; the water wave first);
+  skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
+  `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
+  behind a big enemy first).
 ## 2026-12-28: one world without seams
 
 Owner, passed on by the coordinator the same day: "Make sure the world and its places are integrated seamlessly". lane/travel leads. The survey and the plan are in
 `docs/WORLD-SEAMS.md`; built behind `world.seams` (0) until the owner has seen the film.
+
+## Switch-ons, owner 2026-12-29 (chat, about 00:27Z)
+
+Shown ten items, each with its condition, the owner wrote "Yes to all":
+
+1. **The new clothes** (`art.clothTailored`), once the specks of skin at the sleeves and neck on a phone are gone.
+2. **The Low-Tops' own shoe** (`art.finishedShoes`): it shows on the new players only, so it arrives with them.
+3. **The new lock-on and enemy crowds:** `combat.lockAim`, `lockCam`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`.
+   Not `combat.lockFeet` (waits for its clips).
+4. **The 720 and the 360 windmill** (`anim.spinBodyOn`), once the planted shoe no longer slides. The one-foot 360 shares the
+   switch: its film goes to the owner before the switch goes on.
+5. **Homes, the street and flying with your partner** (`homes.on`, `homes.build`, `homes.city`, `homes.nexus`, `travel.whistle`),
+   once the bed and the chair are fixed.
+6. **The new flying positions** (`travel.poses`).
+7. **Weights in the hands in the workout demos** (`library.heldGear`).
+8. **The new players' faces and arms are right**, so the 24 opponents are built from them. This is not the switch-on of the new
+   bodies: that is still asked, with the finished sheet.
+9. **The body rating counts in casual games** (`prq.casualOn`), after it has been tried on a phone.
+10. **"Stays on this phone" becomes "Stays on this device"**, those words.
+
+Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
+A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
+## Moves in the open areas, and the spell trainer (owner 2026-12-29, on question cards from lane/open-fire)
+
+- **Your strikes, guard and spells in the city, Venice and on the coast** (`world.showMoves`): **"On everywhere"**, computers and phones. Practice gear only: no person can be hit, nothing is earned.
+- **The spell trainer's look:** **"Keep this look, no name"**. A name and lines can come later.
+- **When the trainer goes on** (`story.trainer`): **"After the phone fix"**, then on every device at once. The card said the hub plaza draws 39 meshes on a phone against a limit of 34. That limit was the
+  training yard's; the story's own is 52, and the plaza is inside it (72 draws of 86, 44 meshes of 52, 36 MB of 48, worst of twelve directions, sideways). So nothing had to be fixed and it is on.
+- **Kicks:** **"Yes, stick back + light"**. The switch is lane/fight-moves' `combat.stickStrikesV1`; open-fire's own copy goes at the join.
+
+**Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.
+Shown the film of Karate Endless with the same effects, the owner answered "Leave it off". Karate Endless is a **locked mode**: its files are not changed, and the new effects
+are for the other fighting modes only, behind their switches (`fx.fightOne`). It has no switch for them.
+
+
+## In-game screens: three answers, decision card 2026-12-29
+
+Relayed by the coordinator session; each question is as it was put to him and each quote is the owner's answer as the
+coordinator recorded it.
+
+1. **Moment text.** Asked: "Moment text: "SAVED!", "STRIKE!", "HIT!", "CRUSHED!" and the boards' "SAVED IT!" came out
+   cyan (a call) under the new rule. Several were green before. What should they be?"
+   Answer: **"Green: they're successes"** (the recommended option).
+2. **End-screen buttons (Q18).** Asked: "End-screen buttons (mock-up sent). Which layout?"
+   Answer: **"One main action, two others, rest under "More""** (the recommended option; option A on the mock-up card).
+3. **The last five score bars.** Asked: "The last five score bars (Big Air, sprint, Brain Brawl, the timing games,
+   duel; mock-up sent)."
+   Answer: **"Same arrangement as the other 13 modes"** (the recommended option; option A on the mock-up card).
+
+On the same card, about the deploy (not part of this build): asked "Deploy: the only past run failed at the Firebase
+service-account secret. I'll run a dry run first. If it stops at the secret again:", he answered **"I already added
+it"**.
+
+What was built from each answer is written under this heading by the commit that built it.
+- **1, built 2026-12-29** (`components/games/tv-hud/moment.ts`). SAVED!, SAVED IT!, STRIKE!, HIT! and CRUSHED! are on
+  the success list, each only with its "!". Words, timing, size and place unchanged. Old to new, by mode:
+  - The boards (skate): "SAVED IT!" cyan to green.
+  - The shoot-out, you in goal: "SAVED!" cyan to green ("SAVED! — read it perfectly" was already green by PERFECT).
+  - The duel: "GUARD IMPACT! FREE HIT!" cyan to green (your guard impact: it is the branch that pays your Focus).
+  - The carnival: no change. Its "SAVED!" is the keeper saving YOUR shot (Hot Shot) and its "HIT!" is the rival's
+    punch landing on YOU, so both stay cyan. The host names itself and the two lines are listed in
+    `MOMENT_THEIRS_IN`.
+  - The breakaway (soccer): "PARRIED CLEAR — SAVED" green to cyan. It is the keeper parrying YOUR strike; it had read
+    as a success by the word CLEAR since 2026-12-28. Found while checking each SAVED line; listed the same way.
+  - "STRIKE!" and "CRUSHED!" are on the list as he answered, and no mode that runs says either: both are only in
+    `lib/babylon/modes/modeConfigs.ts` (DERBY_CONFIG), read by `TimingSportMode.ts`, which the registry does not
+    load. There "STRIKE!" is the batter's miss. If that mode is ever mounted, "STRIKE!" there needs a row in
+    `MOMENT_THEIRS_IN`. The live plate says "STRIKE — LOOKING" and "STRIKE THREE — YOU'RE OUT": no "!", still cyan.
+  - "SAVED" with no "!" (your own kick saved in the shoot-out), "DIRECT HIT — name", "HIT BY A …", "YOU HIT THE
+    ROPES!" and every THEY / THEIR / RIVAL line: calls, as before.
+  - Read from the code, not seen in play: the duel's "GUARD IMPACT! FREE HIT!" is the player's (the branch that is not
+    `mine` adds to the player's Focus and to `guardImpacts`). `assumption:` the carnival's two lines are the rival's
+    (read from the code, not seen in play).
+- **2, built 2026-12-29** behind `ui.endActionsMore` (ships 1; 0 is the tray exactly as it was, checked against the old
+  file's markup in seven runs). One `EndScreen` serves every mode, so the mapping is one list:
+  - **Main action:** Play again. On a Game Night stop it is "Next: <stop>" or "See Game Night results", in gold, as before.
+  - **Two others:** All modes, Home (a story run: All modes, Archive map). Today's first three in order, with one
+    exception the card named: the way back to Venice, the city or the coast was first in the second row and is now
+    under More. B and Escape still go straight to it.
+  - **More:** Challenge a friend, Share proof, a lane's own buttons (`extraActions`), the way back, Close. It is the
+    kit's sheet. A run with nothing to put there (a refused Arena score, no way back) has no More button.
+  - Look, old to new: the pills (37 px tall on a phone, 13.5 px words) are the kit's buttons (48 px, 16 px words; the
+    main one 20 px); rounded-rectangle, not pill; the purple and cyan share buttons are the kit's plain grey under More;
+    the three small icons are gone on a phone. Tray height on the rig: upright 300 px → 227 px (35.6 % → 26.9 % of the
+    screen); sideways 125 px → 79 px (32.1 % → 20.3 %; with a way back it was 170 px, 43.5 %); 1440 x 900 unchanged
+    (178 → 176 px). Sideways the tray is one row, so the "Next" teaser's reason line is cut to one line with "…".
+  - Pad and keyboard, driven on the rig at all three sizes: the focus walks Play again, Next, All modes, Home, More; A or
+    Enter on More opens it with the focus on its first button; up and down walk it and stop at Close; B or Escape closes
+    it and the focus is back on More; a tap on the dark around it closes it too.
+  - Not seen: a real phone, a real pad (the probe presses a stand-in), an end card earned in play (the fixture's).
+- **3, built 2026-12-29** behind `ui.scoreBarsOne` (ships 1; 0 is each bar as it was). Words and numbers unchanged; no
+  gameplay number touched. Old to new, by mode:
+  - **Big Air:** a column at the top-left (score with no plate, ATTEMPT line, chips, trick, note, judges) and the score
+    sheet at the top-right → a bar: the score on a plate at the left end, "ATTEMPT n · phase" on a plate at the right end.
+    Under it, in their old order, NEXT / COMBO / BEST (now on the HUD's dark plate; they were tinted, with no plate), the
+    trick's name, the note, the judges' best. The score sheet, spin dial and speed bar are under the bar at the right; on
+    an upright phone they drop below the left block (the sheet was beside the score).
+  - **The sprint:** one plate at the top-left holding the clock, "distance · phase" and the small print → a bar: the
+    clock (this mode's score) at the left end, PACER and SUB-13 between, "distance · phase" at the right end, in 14 px
+    (was 12 px). The small print (speed, top, rival), the split, the false starts and the controls hint are one row under
+    the bar. The hint no longer sits on the clock's plate (it overlapped it on a phone).
+  - **Brain Brawl:** same cells, same order; the row's gutter on a phone 8 px → 16 px (the frame's). Sideways: no change.
+  - **The timing games** (penalty, breakaway, volleyball, the rhythm and swing games): round, clock, FLOW, block, score,
+    combo, beat → score, combo, beat at the left end; FLOW and block between; round and clock at the right end. Same
+    cells, same px spacing.
+  - **The Duel:** as shipped the Duel draws the shared fight bars (`combat.supersDuel` is 1), which the card left out, so
+    **what players see in the Duel did not change**. The hand-written row the mock-up showed only draws with
+    `combat.supersDuel` 0 and `combat.bars2` 0; that row is what moved: two columns of plates with the round between →
+    rounds won "1 – 0" at the left end, the five plates in one row between, ROUND n with its clock at the right end on a
+    plate. On an upright phone the five plates wrap to four rows (the bar is 135 px tall; it was about 90).
+  - Seen in the pictures and not changed: in the fullest breakaway moment (FLOW with its KINETIC label, or a combo) the
+    timing row is wider than a 390 px phone, before and after; before, the score ran off the right edge, now the round
+    and the clock do. The plain kick row (round, clock, FLOW, points) fits both ways. On an upright phone Beach Rally's
+    top row is hidden behind the black band above its picture, before and after.
+  - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
+    `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.
+
+## Three answers, owner 2026-12-29 (chat, about 03:45Z)
+
+1. **The dunk contest stays as it is.** "No tomahawk swap in the Dunk Contest. The Venice dunk and dunk contest files stay locked, so leave today's dunk as it is."
+   No lane changes `DunkMode.ts`, `WholeDunk.ts`, `DunkAssist.ts` or their tests, and no shared change may alter how the contest's dunk moves, until the owner reopens it.
+   Held by this: the tomahawk, the 360 between the legs, the iron guard and the gym.
+   Asked back about item 4 of the "Switch-ons" above, the owner answered: "Yes, keep the 720, the 360 windmill and the one-foot 360 out of the Dunk Contest. The Dunk
+   Contest stays locked. The 360 already on main stays as it is." So `lane/motion-dunks-one` (PR #957) is not merged, `anim.spinBodyOn` stays 0, and
+   `anim.wholeScoopOn` stays 1.
+2. **Coach alerts:** yes, the new coach alerts and the "What to do next" card are ON in the next version (`prq.coachSignals` 1), since it removes the old alerts.
+3. **Deploys:** "No automatic live deploys. Each live deploy still needs the owner's own go." And: "local and PR work only": agents work on branches and pull requests.
+
+Also answered on 2026-12-29 in the lanes' own sessions, as those lanes recorded it: the new strikes and dodges go on in the horde, versus, mixed, Showdown and Duel
+(`combat.modeStrikesV1`, `combat.modeDodgesV1`), and the new hit effects in the four fight modes (`fx.fightOne`).
+
+Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorded them. Where they differ from the "Switch-ons" above, these count:
+
+- **Homes, the street, the walk-in doors, flying with your partner and the new flying positions** (`homes.*`, `travel.whistle`, `travel.poses`) are built and stay **off** until the
+  owner decides them in one review. No home is kept on an account.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.

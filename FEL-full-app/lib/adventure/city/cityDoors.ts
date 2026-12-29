@@ -59,10 +59,15 @@ export interface DoorsOn {
    *  people, the posters and the card walls. Absent = off. Not in `doorsKey` (no piece changes). */
   life?: boolean;
   lifeDrained?: boolean;
+  /** lane/homes-cities (`homes.on`): your plot on piece (7, 11) (lib/homes/plot): two placeholder blocks make room and Your Place's dark
+   *  arch goes. Absent = off. It changes a piece, so it is in `doorsKey` (as a suffix: every key without it is as before). */
+  home?: boolean;
+  /** lane/homes-cities (`homes.city`): the first street made of building templates, on piece (8, 12) (lib/homes/streetSites). Absent = off. */
+  street?: boolean;
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };
-export const doorsKey = (o: DoorsOn): string => `${+o.hoops}${+o.story}${+o.dark}${+o.drained}${o.stormside ? 's' : ''}`;   // lane/city-c7: Stormside's cleared blocks
+export const doorsKey = (o: DoorsOn): string => `${+o.hoops}${+o.story}${+o.dark}${+o.drained}${o.stormside ? 's' : ''}${o.home ? 'h' : ''}${o.street ? 't' : ''}`;   // lane/city-c7: Stormside's cleared blocks; lane/homes-cities: your plot's
 
 export interface DoorOpen {
   /** A MODE_INFO key: the card names the game as the shelf does. */

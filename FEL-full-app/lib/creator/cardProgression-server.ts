@@ -17,6 +17,7 @@
 
 import 'server-only';
 import type { PrismaClient } from '@/lib/generated/prisma';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { loadSharedProfile } from '../profile/profileServer';
 import { PLATFORM_PROTOCOLS } from '../profile/protocol';
 import { CURRICULUM_VERSION } from '../curriculum/blueprint';
@@ -48,7 +49,8 @@ export async function progressionFor(db: Db, ownerId: string, now: number = Date
   if (minor) return null;
 
   const profile = await loadSharedProfile(db, ownerId, now);
-  const card = projectCard(profile, {
+  // PRQ-REAL (prq.realOn 1): the old number, its change and its shield leave the public card, and with them the gates it cleared
+  const card = projectCard(prqRealOn() ? { ...profile, prq: [] } : profile, {
     minor,
     catalogue: PLATFORM_PROTOCOLS,
     curriculumVersion: CURRICULUM_VERSION,

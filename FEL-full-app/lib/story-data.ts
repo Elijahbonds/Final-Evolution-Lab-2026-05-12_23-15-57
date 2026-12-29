@@ -448,7 +448,7 @@ const ZONES: readonly StoryZone[] = [
       description: 'Top to bottom, one run, everything on the line and ice underneath.',
       targetScore: 1350,
       badgeName: 'Cold Honest',
-      badgeDescription: 'Summit run cleared above the PRQ line.',
+      badgeDescription: 'Summit run cleared, top to bottom.',
     },
   }),
 

@@ -56,7 +56,8 @@ describe('the game header on a phone', () => {
     // test changed (improve-screens phase 1, 2026-11-22): with the stage fitted to the header (ui.stageFitsHeader 1), a harness game holds
     // the pause's 44 px place from the first frame (an empty slot until play starts), because the pause arriving mid-countdown wrapped the
     // header one more row and shrank the stage under the player (layout shift). The order is unchanged: the pause, then BODY.
-    expect(header).toMatch(/<div className="ml-auto flex items-center gap-3">\s*(<PauseButton \/>|\{stageFitOn && isBabylon\(mode\) \? <span data-fel-pause-slot className="grid h-11 w-11 shrink-0 place-items-center"><PauseButton \/><\/span> : <PauseButton \/>\})\s*<BodyControl \/>\s*<\/div>/);
+    // test changed (2026-12-28, lane/prq-on, prq.realOn 1): the body rating stands first in the pushed-right group, on wide screens only; the order is unchanged
+    expect(header).toMatch(/<div className="ml-auto flex items-center gap-3">\s*(?:\{\s*\}\s*)?\{bodyBadge && <span data-game-body className="hidden [^\n]*\n\s*(<PauseButton \/>|\{stageFitOn && isBabylon\(mode\) \? <span data-fel-pause-slot className="grid h-11 w-11 shrink-0 place-items-center"><PauseButton \/><\/span> : <PauseButton \/>\})\s*<BodyControl \/>\s*<\/div>/);
   });
 
   it('keeps the PRQ badge on one line, and only BODY pushes the controls right', () => {

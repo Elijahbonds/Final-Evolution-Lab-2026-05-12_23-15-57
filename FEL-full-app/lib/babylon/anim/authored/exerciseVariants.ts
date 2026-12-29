@@ -6,7 +6,7 @@
 // Owner decision (2026-10-25): raise coverage only with correct, authored loops — never a near-miss. Each loop here is
 // the movement its entries name; a prop it leans on or sits on is drawn (demo.ts PROP_SHAPES, by exerciseProps.data.ts).
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, RACK, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, HIGH_PLANK, LOW_PLANK, STAND, HANG, HANG_POLES, RACK, ROUND_FACE, OVERHEAD, ELBOWS_BACK, SEAT_Y, both, bothDir, lie, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { MORE_UPPER, alternating, oneArm } from './exerciseMore';
 import { run, at } from './exerciseBody';
 
@@ -63,8 +63,8 @@ const LONG_SIT: Pose = {
   hipsY: -0.80,
 };
 const Z_PRESS = {
-  a: { ...LONG_SIT, rel: RACK, poles: bothDir(0.4, -1, 0.3) },
-  b: { ...LONG_SIT, bones: { ...LONG_SIT.bones, Neck: [6, 0, 0] as Deg3 }, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) },
+  a: { ...LONG_SIT, bow: ROUND_FACE, rel: RACK, poles: bothDir(0.4, -1, 0.3) },
+  b: { ...LONG_SIT, bones: { ...LONG_SIT.bones, Neck: [6, 0, 0] as Deg3 }, bow: ROUND_FACE, rel: OVERHEAD, poles: bothDir(1, 0.1, -0.1) },
   t: [0.8, 0.25, 1.0, 0.35] as [number, number, number, number],
 };
 
@@ -146,8 +146,8 @@ const DECLINE_SKULL = {
 const BENCH_FREE: Pose = { rel: { Left: [0.12, 0.06, 0.30] }, poles: { Left: [-0.6, 0.2, 0] } };
 
 // ── push-up variations ───────────────────────────────────────────────────────────────────────────────────────────────
-const PUSH_TOP: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, TOE_ANKLE, -0.90), kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-const PUSH_LOW: Pose = { ...PUSH_TOP, bones: { ...PUSH_TOP.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+const PUSH_TOP: Pose = HIGH_PLANK;
+const PUSH_LOW: Pose = LOW_PLANK;
 /** A loop through poses, each move solved at two eased in-between keys (a planted hand or foot stays planted). */
 function chain(scene: Scene, sk: Skeleton, name: string, dur: number, steps: [Pose, number, boolean?][]): AnimationGroup | null {
   const ease = (u: number) => u * u * (3 - 2 * u);
@@ -185,7 +185,7 @@ const seatedOver = (p: { a: Pose; b: Pose; t: [number, number, number, number] }
 // the hands hang a little wider than standing, clear of the shins and the outsides of the thighs
 const wide = (r: Pair | undefined, dx: number): Pair => ({ Left: [(r?.Left?.[0] ?? 0) - dx, r?.Left?.[1] ?? 0, r?.Left?.[2] ?? 0], Right: [(r?.Right?.[0] ?? 0) + dx, r?.Right?.[1] ?? 0, r?.Right?.[2] ?? 0] });
 const SEATED_REVERSE_FLY = (() => { const p = seatedOver(MORE_UPPER.reverseFly); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.10) } }; })();
-const SEATED_KICKBACK = (() => { const p = seatedOver(MORE_UPPER.kickback); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.06) }, b: { ...p.b, rel: wide(p.b.rel, 0.06) } }; })();
+const SEATED_KICKBACK = (() => { const p = seatedOver(MORE_UPPER.kickback); return { ...p, a: { ...p.a, rel: wide(p.a.rel, 0.12) }, b: { ...p.b, rel: wide(p.b.rel, 0.12) } }; })();
 
 // ── the pullover ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** ex_pullover — lying along the bench, the arms long over the chest: they arc back past the head to level with the

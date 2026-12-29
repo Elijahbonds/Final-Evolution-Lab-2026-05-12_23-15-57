@@ -12,7 +12,9 @@ import {
   type StudioBackdrop, type StudioDecalKind, type StudioFixtureRole, type StudioGroundKind, type StudioIntro,
   type StudioMeshyKey, type StudioMood, type StudioPosture, type StudioReplayAngle, type StudioSky, type StudioSpecPropKind,
   type StudioScript, type StudioVenue, type StudioWeather, type V3,
+  sanitizeBuilding,
 } from './doc';
+import type { BuildDoc } from '../homes/doc';
 import { targetOf } from './targets';
 import { sanitizeCast, type ExportCast } from './cast';
 import { sanitizeGraph, type ScriptGraph } from './scripts';
@@ -20,6 +22,9 @@ import { sanitizeGraph, type ScriptGraph } from './scripts';
 /** A script the mode runs (track 4): its id and the graph. Disabled scripts are not exported. */
 export interface ExportScript extends ScriptGraph { id: string }
 export const EXPORT_SCRIPTS_MAX = 16;
+
+/** Buildings a venue may stand (each is a few thousand triangles on a phone; the budget meter shows the rest). */
+export const BUILDINGS_MAX = 24;
 
 export const EXPORT_KIND = 'nexus-studio-venue' as const;
 export const EXPORT_VERSION = 1 as const;
@@ -31,6 +36,9 @@ export interface ExportFixture { id: string; role: StudioFixtureRole; at: V3; ya
 export interface ExportStand { id: string; front: V3; yaw: number; width: number; rows: number; step: [number, number]; posture: StudioPosture; benches: boolean; gaps: number }
 export interface ExportCrowd { stands: ExportStand[]; focus: V3; eye: V3; camera: { at: V3; into: [number, number]; margin: number } }
 export interface ExportDecal { kind: StudioDecalKind; at: V3; yaw: number; scale: number }
+
+/** lane/homes-cities: a building from a template, or a whole home. */
+export interface ExportBuilding { template: string; at: V3; yaw: number; scale: number; wall?: number; trim?: number; roof?: number; doc?: BuildDoc }
 
 export interface StudioVenueExport {
   kind: typeof EXPORT_KIND;
@@ -51,6 +59,8 @@ export interface StudioVenueExport {
   fixtures: ExportFixture[];
   crowd: ExportCrowd | null;
   decals: ExportDecal[];
+  /** lane/homes-cities: absent = none (every older export reads the same). */
+  buildings?: ExportBuilding[];
   weather: StudioWeather;
   glossyFloor: boolean;
   /** Where the play happens (the previews' subject); null = the target's own. */
@@ -72,6 +82,7 @@ export function exportVenue(v: StudioVenue, cast?: ExportCast | null, scripts?: 
   const live = v.objects.filter((o) => !o.hidden);
   const props: ExportSpecProp[] = [], kit: ExportKitProp[] = [], meshy: ExportMeshyProp[] = [];
   const fixtures: ExportFixture[] = [], stands: ExportStand[] = [], decals: ExportDecal[] = [];
+  const buildings: ExportBuilding[] = [];
   let subject: V3 | null = null;
   for (const o of live) {
     const at = v3(o.t.p), yaw = r3(o.t.ry), scale = r3(o.t.s);
@@ -84,6 +95,7 @@ export function exportVenue(v: StudioVenue, cast?: ExportCast | null, scripts?: 
       case 'crowdStand': stands.push({ id: o.id, front: at, yaw, width: r3(o.width), rows: o.rows, step: [r3(o.step[0]), r3(o.step[1])], posture: o.posture, benches: o.benches, gaps: r3(o.gaps) }); break;
       case 'decal': decals.push({ kind: o.kind, at, yaw, scale }); break;
       case 'cameraMark': subject = at; break;
+      case 'building': buildings.push({ template: o.template, at, yaw, scale, ...(o.wall !== undefined ? { wall: o.wall } : {}), ...(o.trim !== undefined ? { trim: o.trim } : {}), ...(o.roof !== undefined ? { roof: o.roof } : {}), ...(o.doc ? { doc: o.doc } : {}) }); break;
     }
   }
   const target = targetOf(v.base.target);
@@ -101,7 +113,7 @@ export function exportVenue(v: StudioVenue, cast?: ExportCast | null, scripts?: 
       ...(v.ground ? { ground: { ...v.ground } } : {}),
       props,
     },
-    baseDressing: v.baseDressing, kit, meshy, fixtures, crowd, decals,
+    baseDressing: v.baseDressing, kit, meshy, fixtures, crowd, decals, ...(buildings.length ? { buildings } : {}),
     // §11: where the mode's weather is gameplay (targets.ts modeWeather) the venue does not set it
     // …and where the mode lays its own field over the spec (targets.ts furniture: Football Rush's turf), there is no wooden
     // court for GlossyFloor to varnish, so the ask is not exported either
@@ -161,6 +173,7 @@ export function sanitizeVenueExport(raw: unknown): StudioVenueExport | null {
       posture: oneOf(s.posture, POSTURES) ?? 'seated', benches: s.benches !== false, gaps: clampNum(s.gaps, 0, 0.9, 0.12),
     };
   }) : [];
+  const buildingsIn: ExportBuilding[] = list<ExportBuilding>(raw.buildings, BUILDINGS_MAX, (b) => { const q = sanitizeBuilding(b); return q ? { ...q, at: pos(b.at), yaw: yawOf(b.yaw), scale: scaleOf(b.scale) } : null; });   // lane/homes-cities
   const cast = sanitizeCast(raw.cast);
   const scripts: ExportScript[] = [];
   for (const sc of Array.isArray(raw.scripts) ? raw.scripts : []) {
@@ -204,6 +217,7 @@ export function sanitizeVenueExport(raw: unknown): StudioVenueExport | null {
       camera: { at: pos(cam.at), into: [clampNum(into[0], -1, 1, 0), clampNum(into[1], -1, 1, -1)], margin: clampNum(cam.margin, 0, 60, 5) },
     } : null,
     decals: list(raw.decals, n, (d) => { const kind = oneOf(d.kind, DECAL_KINDS); return kind ? { kind, at: pos(d.at), yaw: yawOf(d.yaw), scale: scaleOf(d.scale) } : null; }),
+    ...(buildingsIn.length ? { buildings: buildingsIn } : {}),
     weather: oneOf(raw.weather, WEATHER_PICKS) ?? 'natural',
     glossyFloor: raw.glossyFloor === true,
     subject: Array.isArray(raw.subject) ? pos(raw.subject) : null,

@@ -21,6 +21,9 @@ export const PLAYERS: Record<string, Who> = {
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
+  // her in the fitted hijab (lane/cast-one: the hood on a changed head)
+  hijab0: { body: 'kit-female', face: { hairStyle: 'Hijab' } },
+  ...(process.env.WHO_FILE ? JSON.parse(process.getBuiltinModule('node:fs').readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // (asked of node, not imported: the test page carries this list into the browser too) more players, by name: { "built": { "doc": … } }
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {
   const doc = w.doc ? w.doc : w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;

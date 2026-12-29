@@ -7,12 +7,12 @@ const ROOT = resolve(__dirname, '../..');
 const BRANDS = /\b(kh2|kingdom hearts|naruto|storm|dbz|dragon ball|street fighter|tekken|elden ring|sekiro|dmc|devil may cry|god of war|fortnite)\b/i;
 
 describe('FEL Quality Phase 3 Slice 2 invariants', () => {
-  it('registers all 6 switches in Combat · bars and supers at def 0 with safe labels and zero brand names', () => {
+  it('registers all 6 switches in Combat · bars and supers at def 0 (the KO light burst 1: owner, 2026-12-29) with safe labels and zero brand names', () => {
     const ids = ['combat.bars', 'combat.react', 'combat.lockHud', 'combat.energy', 'combat.cutins', 'combat.koBurst'];
     for (const id of ids) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, `missing knob ${id}`).toBeDefined();
-      expect(k!.def).toBe(0);
+      expect(k!.def, id).toBe(id === 'combat.koBurst' ? 1 : 0);
       expect(k!.group).toBe('Combat · bars and supers');
       expect(k!.label).not.toMatch(/['<>&]/);
       expect(k!.label).not.toMatch(BRANDS);

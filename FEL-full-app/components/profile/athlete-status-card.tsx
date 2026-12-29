@@ -6,6 +6,7 @@
 //   - <AthleteStatusCard status={...} /> : presentational, no data access;
 //   - <AthleteStatusSection userId={...} /> : async server component, loads then renders the card or nothing.
 // Read-only on the shared Profile. Copy and layout are the #337 draft's, unchanged.
+import { prqRealOn } from '@/lib/prq-real/knob';
 import Link from 'next/link';
 import { Activity, ArrowRight, Target } from 'lucide-react';
 import { prisma } from '@/lib/db';
@@ -13,6 +14,7 @@ import { biggestMovers, type AthleteStatus } from '@/lib/profile/dashboard';
 import { loadAthleteStatus } from '@/lib/profile/athleteStatusServer';
 
 export async function AthleteStatusSection({ userId }: { userId: string | null | undefined }) {
+  if (prqRealOn()) return null;   // PRQ-REAL: every line of this card is worked out from the old eight numbers; the body rating has its own next test
   const status = await loadAthleteStatus(prisma, userId);
   return status ? <AthleteStatusCard status={status} /> : null;
 }

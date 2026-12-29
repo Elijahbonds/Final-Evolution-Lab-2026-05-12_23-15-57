@@ -4,8 +4,8 @@
 //
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
-import { run, at, sx, other } from './exerciseBody';
+import { PLANK_ANKLE, PLANK_TOP, plank, ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3, loop } from './exerciseKit';
+import { run, at, sx, other, dense } from './exerciseBody';
 import { SUPINE, PRONE } from './exerciseFloor';
 
 type Pose = Omit<ExKey, 't'>;
@@ -108,17 +108,24 @@ export const legs = (thigh: number, knee: number): Record<string, Deg3> => ({ Le
 export const LANDED = (z: number, x = 0, y = 0): Pose => ({ bones: { Hips: [24, 0, 0], Spine: [10, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, feet: { Left: [x - 0.14, ANKLE + y, z], Right: [x + 0.14, ANKLE + y, z] }, kneePoles: bothDir(0.15, 0, 1), rel: { Left: [0.06, -0.20, 0.32], Right: [-0.06, -0.20, 0.32] }, poles: bothDir(0.3, -1, 0), hipsY: -0.24 + y, hipsX: x, hipsZ: z - 0.12 });
 export const STANDING = (z: number, x = 0, y = 0, lz = z, rz = z): Pose => ({ bones: { ...STAND }, feet: { Left: [x - 0.12, ANKLE + y, lz], Right: [x + 0.12, ANKLE + y, rz] }, kneePoles: bothDir(0.1, 0, 1), hands: { Left: [x - 0.24, 0.84 + y, z], Right: [x + 0.24, 0.84 + y, z] }, poles: HANG_POLES, hipsY: y, hipsX: x, hipsZ: z - 0.06 });
 export const DIPPED = (z: number, y = 0): Pose => ({ bones: { Hips: [26, 0, 0], Spine: [12, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: both(0.13, ANKLE + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.26, 0.62 + y, z - 0.36], Right: [0.26, 0.62 + y, z - 0.36] }, poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.28 + y, hipsZ: z - 0.10 });
+/** Between the dip and the push: the arms come down past the hips and through in front, long, as they swing (lane/workout-moves: straight from
+ *  behind the hips to over the head the hands cut past the shoulders and the elbows folded and turned over in a frame or two). */
+export const SWING = (z: number, y = 0): Pose => ({ bones: { Hips: [21, 0, 0], Spine: [8, 0, 0], Neck: [-9, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.13, ANKLE + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.27, 0.70 + y, z + 0.16], Right: [0.27, 0.70 + y, z + 0.16] }, poles: bothDir(0.4, 0.1, -0.9), hipsY: -0.19 + y, hipsZ: z - 0.07 });
 /** The push: the feet still down on their balls, the legs driving long, the arms swinging through (the take-off's last contact). */
-export const PUSH = (z: number, y = 0): Pose => ({ bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, feet: both(0.13, ANKLE + 0.06 + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.24, 1.30 + y, z + 0.20], Right: [0.24, 1.30 + y, z + 0.20] }, poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.0 + y, hipsZ: z + 0.02 });
+export const PUSH = (z: number, y = 0): Pose => ({ bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, feet: both(0.13, ANKLE + 0.06 + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.24, 1.22 + y, z + 0.44], Right: [0.24, 1.22 + y, z + 0.44] }, poles: bothDir(0.6, -0.4, -0.3), hipsY: 0.0 + y, hipsZ: z + 0.02 });
 export const FLIGHT = (z: number, y: number, x = 0): Pose => ({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], ...legs(-30, 50), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, hands: { Left: [x - 0.22, 1.60 + y, z + 0.30], Right: [x + 0.22, 1.60 + y, z + 0.30] }, poles: bothDir(0.9, 0.1, -0.3), hipsY: y, hipsX: x, hipsZ: z });
+/** CLIP-FIX (2026-12-27, class B): the arms half-way from the dip to the push. Without this key the half-way pose was the straight
+ *  mix of the two hand targets (back-and-low to forward-and-high), a line that runs past the shoulder: the arm folded up and
+ *  flicked out again (hands 10 to 12 m/s in one frame, peaks of 16 to 17). An arm swing is an arc: the hands pass low, by the hips. */
+export const THROUGH = (z: number, z2 = z, y = 0): Pose => ({ ...mix(DIPPED(z, y), PUSH(z2, y), 0.5), hands: { Left: [-0.25, 0.80 + y, z + 0.16], Right: [0.25, 0.80 + y, z + 0.16] }, poles: bothDir(0.3, 0.3, -0.9) });
 /** Walking back from (x, z) to the start in short steps (the loop closes standing where it began). */
 export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0): ExKey[] {
   const keys: ExKey[] = [];
   const n = Math.max(1, Math.ceil(Math.hypot(z0, x0) / step));
   for (let i = 1; i <= n; i++) {
     const f = 1 - i / n, fPrev = 1 - (i - 1) / n;
-    keys.push(at(STANDING(z0 * f, x0 * f, 0, z0 * f, z0 * fPrev), t0 + (i - 0.5) * dt));
-    keys.push(at(STANDING(z0 * f, x0 * f), t0 + i * dt, i === n));
+    keys.push(at({ ...STANDING(z0 * f, x0 * f, 0, z0 * f, z0 * fPrev), hipsY: -0.03 }, t0 + (i - 0.5) * dt));   // (a step's length lower: the back knee snapped straight)
+    keys.push(at(i === n ? STANDING(z0 * f, x0 * f) : { ...STANDING(z0 * f, x0 * f), hipsY: -0.04 }, t0 + i * dt, i === n));
   }
   return keys;
 }
@@ -126,11 +133,14 @@ export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0):
 /** ex_box_jump — a two-foot dip and jump up onto the box in front (demo.ts PROP_SHAPES box), landing soft on top; stand
  *  tall, step back down, one foot then the other. */
 function boxJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top = 0.40, zb = 0.42;
+  const top = 0.40, zb = 0.42, z0 = -0.14;   // (a shin's length off the box: the knees dipped into it)
   return run(scene, sk, 'ex_box_jump', 4.4, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0), 0.66), at(FLIGHT(0.22, 0.40), 0.86), at(LANDED(zb, 0, top), 1.1, true), at(LANDED(zb, 0, top), 1.5, true),
-    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, 0.0] }, hipsY: top - 0.22, hipsZ: zb - 0.20 }, 2.6, true),
-    at(STANDING(0), 3.3, true),
+    at(STANDING(z0), 0, true), at(DIPPED(z0), 0.42, true), at(SWING(z0), 0.54), at(PUSH(z0), 0.66), at(FLIGHT(0.16, 0.42), 0.86), at(LANDED(zb, 0, top), 1.1, true), at(LANDED(zb, 0, top), 1.5, true),
+    // (steps down backwards, one foot at a time, each straight down behind the box's edge: they went 10 cm through it)
+    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE + top + 0.08, 0.10] }, hipsY: top - 0.08, hipsZ: zb - 0.14 }, 2.3),
+    at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, -0.18] }, hipsY: top - 0.36, hipsZ: zb - 0.30 }, 2.75, true),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + top + 0.04, 0.02], Right: [0.12, ANKLE, -0.18] }, hipsY: 0, hipsZ: -0.16 }, 3.1), at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + 0.14, -0.14], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.18 }, 3.35),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.16 }, 3.6, true), at(STANDING(z0), 3.95, true),
   ]);
 }
 
@@ -139,7 +149,7 @@ function boxJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function broadJumpStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.95;
   return run(scene, sk, 'ex_broad_jump_stick', 5.0, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.45, 0.20), 0.84), at(LANDED(d), 1.1, true), at(LANDED(d), 1.9, true), at(STANDING(d), 2.3, true),
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.45, 0.20), 0.84), at(LANDED(d), 1.1, true), at(LANDED(d), 1.9, true), at(STANDING(d), 2.3, true),
     ...walkBack(d, 2.3),
   ]);
 }
@@ -149,18 +159,23 @@ export function oneLegLand(s: Side, x: number, z: number, deep: number): Pose {
   const o = other(s);
   return { bones: { Hips: [22 + deep * 8, 0, 0], Spine: [8, 0, 0], Neck: [-12, 0, 0], [`${o}UpLeg`]: [-40 - deep * 12, 0, 0], [`${o}Leg`]: [92, 0, 0], [`${o}Foot`]: [20, 0, 0], [`${s}Foot`]: [-20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, rel: { Left: [0.04, -0.22, 0.30], Right: [-0.04, -0.22, 0.30] }, poles: bothDir(0.3, -1, 0), hipsY: -0.20 - deep * 0.06, hipsX: x, hipsZ: z - 0.10 };
 }
+/** CLIP-FIX (2026-12-27, class B3): the one-leg push and air keyed their hands as points in the room (0.24 m out, 1.10 and 1.20 m
+ *  up, 0.24 m ahead) while the landing before and after them keys the hands from the shoulders. A half-way key takes a target only
+ *  one of its two keys has from the later key, so half-way into the push the arms were already there: the elbow jumped (4.7 to
+ *  5.9 m/s in one frame). The same arms, keyed from the shoulders like the landing's, so the half-way key is half-way. */
+const ONE_LEG_ARMS: Pair = { Left: [-0.06, -0.32, 0.26], Right: [0.06, -0.32, 0.26] };
 /** The one-leg push: the stance foot still down on its ball, the leg driving long. */
 function oneLegPush(s: Side, x: number, z: number): Pose {
   const o = other(s);
-  return { bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [84, 0, 0], [`${o}Foot`]: [20, 0, 0], [`${s}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE + 0.06, z] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, hands: { Left: [x - 0.24, 1.10, z + 0.24], Right: [x + 0.24, 1.10, z + 0.24] }, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.0, hipsX: x, hipsZ: z - 0.04 };
+  return { bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [84, 0, 0], [`${o}Foot`]: [20, 0, 0], [`${s}Foot`]: [12, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE + 0.06, z] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, rel: ONE_LEG_ARMS, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.0, hipsX: x, hipsZ: z - 0.04 };
 }
 function oneLegStand(s: Side, x: number, z: number): Pose {
   const o = other(s);
-  return { bones: { ...STAND, [`${o}UpLeg`]: [-30, 0, 0], [`${o}Leg`]: [70, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, hands: { Left: [x - 0.24, 0.86, z], Right: [x + 0.24, 0.86, z] }, poles: HANG_POLES, hipsY: 0, hipsX: x, hipsZ: z - 0.06 };
+  return { bones: { ...STAND, [`${o}UpLeg`]: [-30, 0, 0], [`${o}Leg`]: [70, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE, z] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, rel: { Left: [-0.06, -0.56, 0.04], Right: [0.06, -0.56, 0.04] }, poles: HANG_POLES, hipsY: 0, hipsX: x, hipsZ: z - 0.06 };   // (CLIP-FIX 2026-12-27: the hanging hands keyed from the shoulders too; they were points in the room, 0.24 m out and 0.86 m up)
 }
 function oneLegAir(s: Side, x: number, z: number): Pose {
   const o = other(s);
-  return { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], [`${s}UpLeg`]: [-10, 0, 0], [`${s}Leg`]: [20, 0, 0], [`${s}Foot`]: [14, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [80, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, hands: { Left: [x - 0.24, 1.20, z + 0.24], Right: [x + 0.24, 1.20, z + 0.24] }, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.12, hipsX: x, hipsZ: z };
+  return { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], [`${s}UpLeg`]: [-10, 0, 0], [`${s}Leg`]: [20, 0, 0], [`${s}Foot`]: [14, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [80, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), ANKLE + 0.15, z - 0.12] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, rel: ONE_LEG_ARMS, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.12, hipsX: x, hipsZ: z };   // (the ankle named, so the half-way keys carry it across: it waited over its first spot and shot forward)
 }
 /** ex_sl_hop_stick — on the right leg: dip, hop forward, land on the same leg and hold the stick; step back. */
 function slHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
@@ -174,29 +189,42 @@ function slHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function lateralHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.40;
   return run(scene, sk, 'ex_lateral_hop_stick', 4.0, [
-    at(oneLegStand('Right', 0, 0.04), 0, true), at(oneLegLand('Right', 0, 0.04, 0), 0.4, true), at(oneLegPush('Right', 0, 0.04), 0.52), at(oneLegAir('Right', d / 2, 0.04), 0.68), at(oneLegLand('Right', d, 0.04, 1), 0.9, true), at(oneLegLand('Right', d, 0.04, 1), 1.6, true),
-    at(STANDING(0.04, d), 1.95, true), at(oneLegStand('Left', d - 0.02, 0.04), 2.2, true), at(oneLegLand('Left', d - 0.02, 0.04, 0), 2.45, true), at(oneLegPush('Left', d - 0.02, 0.04), 2.56), at(oneLegAir('Left', d / 2, 0.04), 2.72), at(oneLegLand('Left', 0.02, 0.04, 1), 2.95, true), at(oneLegLand('Left', 0.02, 0.04, 1), 3.4, true),
-    at(oneLegStand('Left', 0.02, 0.04), 3.65, true), at(STANDING(0.04), 3.85, true),
+    at(oneLegStand('Right', 0, 0.04), 0, true), at(oneLegLand('Right', 0, 0.04, 0), 0.4, true), at(oneLegPush('Right', 0, 0.04), 0.52), at(oneLegAir('Right', d / 2, 0.04), 0.68), at(oneLegLand('Right', d, 0.04, 1), 0.9, true), at(oneLegLand('Right', d, 0.04, 1), 1.5, true),
+    at(STANDING(0.04, d), 1.85, true), at(oneLegStand('Left', d - 0.02, 0.04), 2.18, true), at(oneLegLand('Left', d - 0.02, 0.04, 0), 2.45, true), at(oneLegPush('Left', d - 0.02, 0.04), 2.56), at(oneLegAir('Left', d / 2, 0.04), 2.72), at(oneLegLand('Left', 0.02, 0.04, 1), 2.95, true), at(oneLegLand('Left', 0.02, 0.04, 1), 3.2, true),
+    at(oneLegStand('Left', 0.02, 0.04), 3.52, true), at({ ...mix(oneLegStand('Left', 0.02, 0.04), STANDING(0.04), 0.5), feet: { Left: [-0.09, ANKLE, 0.04], Right: [0.11, ANKLE + 0.17, 0.08] } }, 3.67), at(STANDING(0.04), 3.82, true),
   ]);
 }
 /** ex_drop_landing — standing on a low box (demo.ts PROP_SHAPES stepbox), step off forward (not a jump), land on both feet
  *  and stick; step back up. */
 function dropLanding(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const top = 0.40, z1 = 0.52;
-  return run(scene, sk, 'ex_drop_landing', 4.6, [
+  // CLIP-FIX (2026-12-28, class B): half-way off the box `run` lifted the hands 10 cm ABOVE the flight's (a hand travelling over
+  // 0.18 m is lifted like a stepping foot): 2.0 m up on a step-off, reached in five frames (7.0 m/s in one frame, peak 10.3).
+  // The half-way key is the plain mix now: the hands come forward and up together.
+  const keys = dense([
     at(STANDING(0, 0, top), 0, true),
     at({ ...STANDING(0, 0, top), bones: { ...STAND, RightUpLeg: [-34, 0, 0], RightLeg: [30, 0, 0] }, feet: { Left: [-0.12, ANKLE + top, 0] }, hipsZ: 0.02 }, 0.5, true),
     at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at(LANDED(z1), 1.9, true), at(STANDING(z1), 2.3, true),
     at({ ...STANDING(z1), feet: { Left: [-0.12, ANKLE, z1], Right: [0.12, ANKLE + top, 0.02] }, hipsY: 0.10, hipsZ: 0.30 }, 3.0, true),
     at(STANDING(0, 0, top), 3.8, true),
-  ]);
+  ], 4.6);
+  const i = keys.findIndex((e) => Math.abs(e.t - 0.675) < 1e-6);
+  keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
+  return loop(scene, sk, 'ex_drop_landing', 4.6, keys);
 }
 /** ex_snap_down — tall on the toes, the arms up; snap down fast into the landing position (hips back, the arms swung back),
  *  held; and up. */
 function snapDown(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const tall: Pose = { bones: { ...STAND, LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, feet: both(0.13, ANKLE + 0.08, 0.08), kneePoles: bothDir(0.1, 0, 1), hands: both(0.22, 2.06, 0.10), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.08 };
   const low: Pose = { ...DIPPED(0.08), hipsZ: -0.02 };
-  return run(scene, sk, 'ex_snap_down', 2.6, [at(tall, 0, true), at(tall, 0.5, true), at(low, 0.75, true), at(low, 1.6, true)]);
+  // CLIP-FIX (2026-12-28, class B): the snap itself. `run`'s half-way key lifted the hands 10 cm ABOVE the overhead reach (a hand
+  // travelling over 0.18 m is lifted like a stepping foot), so they hung up there and then fell 1.5 m in three frames with the
+  // elbows flung wide (12.7 m/s in one frame, peak 15.3). The arms now swing down through the FRONT on an arc: three keys, the
+  // hands ahead and high, ahead and low, then down past the hips.
+  const arc = (u: number, y: number, z: number): Pose => ({ ...mix(tall, low, u), hands: both(0.24, y, z) });
+  const keys = dense([at(tall, 0, true), at(tall, 0.5, true), at(low, 0.75, true), at(low, 1.6, true)], 2.6);
+  keys.splice(3, 1, at(arc(0.25, 1.68, 0.61), 0.5625), at(arc(0.5, 0.99, 0.67), 0.625), at(arc(0.75, 0.60, 0.18), 0.6875));
+  return loop(scene, sk, 'ex_snap_down', 2.6, keys);
 }
 
 // ── hinges, the start, the arms ───────────────────────────────────────────────────────────────────────────────────
@@ -248,9 +276,9 @@ function proneT(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_incline_scap_push_up — the hands on a bench (demo.ts PROP_SHAPES handbench), the arms straight: the chest sinks
  *  between the shoulder blades and pushes away (the blades only, no elbow bend). */
 function inclineScapPushup(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top: Pose = { bones: { Hips: [56, 0, 0], Spine: [-4, 0, 0], Neck: [-20, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: both(0.11, TOE_ANKLE + 0.04, -0.78), kneePoles: bothDir(0, -1, 0.1), handsAt: both(0.22, 0.47, 0.52), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.33, hipsZ: -0.04 };
-  const sink: Pose = { ...top, bones: { ...top.bones, Spine: [6, 0, 0] }, hipsY: -0.38 };
-  return run(scene, sk, 'ex_incline_scap_push_up', 2.0, [at(top, 0, true), at(sink, 0.7, true), at(sink, 1.0, true)], true);
+  // (one straight body from the toes, as ex_incline_pushup's; only the shoulders sink, 4 cm)
+  const line = (sink: number): Pose => ({ ...plank(0.44 + PLANK_TOP - 0.02 - sink, PLANK_ANKLE, -0.66), handsAt: both(0.24, 0.47, 0.54), poles: bothDir(0.6, 0.2, -0.7) });
+  return rep(scene, sk, 'ex_incline_scap_push_up', line(0), line(0.045), 0.7, 0.3, 0.7, 0.3, { pivot: true, palm: 0.44 });
 }
 
 // ── running a few steps, and stopping ─────────────────────────────────────────────────────────────────────────────

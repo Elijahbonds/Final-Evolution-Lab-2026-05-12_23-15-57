@@ -23,6 +23,7 @@
  * BodyState records made once; a tick allocates nothing for a body on the ground, in the air, on a rail or in flight.
  */
 
+import { swingYaw } from '../combat/fightNotes';   // lane/fight-moves
 import type {
   ActorId, AdventureActor, AdventureStepContext, AdventureSystem, FlightParams, FlightSource, MoveInput, MovementState,
 } from '../contracts';
@@ -39,6 +40,8 @@ import { newBody, type BodyState, type MountSpec, type StepEnv } from './body';
 import { groundJump, leaveGround, stepGround } from './ground';
 import { pushHint } from './hints';
 import { pickHomingTarget, startHoming, stepHoming } from './homing';
+import { lockFeetOn } from '../combat/swarmTuning';   // lane/lock-swarm
+import { lockedPace } from './lockFeet';
 import { wish, wishInto, type Wish } from './input';
 import { isFiniteVec } from './math';
 import { movementFeelFor, movementParams, type MovementParams } from './params';
@@ -57,6 +60,8 @@ export interface MovementSystemOptions {
   mountCanFly?: boolean | ((mountId: ActorId) => boolean);
   /** A mount's carry and pace (riding.mountSpecFromPartner). Without it: defaultMountSpec(mountCanFly). */
   mountSpecOf?: (mountId: ActorId) => MountSpec | null;
+  /** lane/open-fire: could a full meter fuse at all (the story opened it, the bond reaches a tier)? False: the one FUSE / RIDE button rides. Absent = true. */
+  fuseOpen?: () => boolean;
   params?: { [K in keyof MovementParams]?: Partial<MovementParams[K]> };
   flight?: Partial<FlightParams>;
   flightExtra?: Partial<FlightExtra>;
@@ -259,14 +264,17 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     if (a.state === 'wallrun') { b.wall = null; enterState(a, 'air', env.bus); }
     if (b.homingId) { const id = b.homingId; b.homingId = null; env.bus.emit('homing', { actorId: a.id, targetId: id, hit: false }); }
     if (a.state === 'flight' && b.fl.mode === 'cruise') { b.fl.mode = 'free'; b.fl.bank = 0; }
-    if (a.state === 'ground') {
+    // lane/fight-moves: a body that is still reeling on its feet is pushed and launched like any other. It was not: the push was added and then
+    // overwritten by the ground step, so no blow after the first of a string ever moved or lifted a foe.
+    const reeling = a.state === 'stunned' && a.grounded && a.kind === 'monster';
+    if (a.state === 'ground' || reeling) {
       a.vel.x = Math.sin(b.heading) * b.speed; a.vel.z = Math.cos(b.heading) * b.speed;
     }
     a.vel.x += im.x; a.vel.y += im.y; a.vel.z += im.z;
-    if (a.state === 'ground') {
+    if (a.state === 'ground' || reeling) {
       b.speed = Math.hypot(a.vel.x, a.vel.z);
       if (b.speed > 0.1) b.heading = Math.atan2(a.vel.x, a.vel.z);
-      if (im.y > 0.5) { leaveGround(a, b, env); b.coyote = Infinity; }
+      if (im.y > 0.5) { if (reeling) { a.grounded = false; b.rising = false; b.skidding = false; } else leaveGround(a, b, env); b.coyote = Infinity; }
     }
     if (im.y > 0.5 && !a.grounded) b.launched = true;
   }
@@ -415,7 +423,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       const m = env.world.actors.get(a.partnerId);
       const mSpec = m ? specOf(m.id) : null;
       const taken = m ? riderOf.get(m.id)?.id ?? null : null;
-      if (m && mountReason(a, m, mSpec, params.ride.mountReach, taken) === 'ok') {
+      if (m && mountReason(a, m, mSpec, params.ride.mountReach, taken, opts.fuseOpen?.() ?? true) === 'ok') {
         mount(a, b, m, env);
         riderOf.set(m.id, a);
         glueRider(a, m, mSpec!.seatHeight);
@@ -436,7 +444,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     const groundTop = isMount && spec ? spec.groundSpeed * b.feel.run
       : rideTop !== undefined && rideTop > 0 ? rideTop * b.feel.run
       : a.kind !== 'player' && a.maxSpeed !== undefined && a.maxSpeed > 0 ? a.maxSpeed
-      : locked !== null ? lockedTop * b.feel.run
+      : locked !== null ? lockedTop * b.feel.run * (lockFeetOn() && a.kind === 'player' ? lockedPace(w, locked) : 1)   // lane/lock-swarm
       : undefined;
 
     // A body that already wants flight and has a source flies (contracts: fusion.active && wantsFlight → 'flight'):
@@ -450,6 +458,8 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       case 'flight': {
         if (!source) { dropFromFlight(a, b, env); if (rider) rider.wantsFlight = false; break; }
         flightStep(a, b, inp, dt, source, spec);
+        // lane/lock-swarm (combat.lockFeet): free flight keeps its front to the enemy; the cruise flies where it points
+        if (locked !== null && !isMount && lockFeetOn() && b.fl.mode !== 'cruise') a.facingYaw = locked;
         break;
       }
       case 'grind':
@@ -464,6 +474,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         // The sprint (held dash) runs on stamina: an empty bar stops it (A2's handoff; read, never written).
         stepGround(a, b, inp.dashHeld && !(a.stats.stamina.cur > 0) ? noSprint(inp) : inp, w, env, dt, groundTop);
         if (locked !== null && a.state === 'ground') a.facingYaw = lockYaw(a) ?? locked;
+        else if (a.state === 'ground' && b.speed <= 0.1) { const sy = swingYaw(a); if (sy !== null) { a.facingYaw = sy; b.heading = sy; } }   // lane/fight-moves
         // A low rail run onto from the ground (a tighter window than the air's catch).
         if (!isMount && a.state === 'ground' && b.speed > 2 && b.recatchT <= 0) {
           if (findRailCatch(env.rails, a.pos, a.vel, a.facingYaw, groundRail, b.recatchId, caught)) enterGrind(a, b, caught, env);
@@ -486,6 +497,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
         // lane/travel: over the sea or the hills there is nothing to land on, so a body that can fly is flying again
         if (flow && source && a.vel.y <= 0 && overEdge(a, env)) { takeOff(a, b, env); break; }
         if (tryLand(a, b, env) && b.jumpBuffer > 0) groundJump(a, b, env);
+        if (locked !== null && !isMount && lockFeetOn() && !b.homingId && b.airDashT <= 0 && a.kind === 'player') a.facingYaw = locked;   // lane/lock-swarm
         break;
       }
     }

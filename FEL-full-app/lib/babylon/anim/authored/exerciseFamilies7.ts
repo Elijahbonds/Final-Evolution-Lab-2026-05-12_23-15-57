@@ -4,7 +4,7 @@
 // and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
-  ANKLE, STAND, STANCE, HANG, HANG_POLES, HIGH_PLANK, OVERHEAD, RACK, UPPER, both, bothDir, incline, rep, repOf, seat,
+  ANKLE, STAND, STANCE, HANG, HANG_POLES, FLOW_PLANK, OVERHEAD, RACK, UPPER, both, bothDir, incline, rep, repOf, seat,
   type Deg3, type ExKey, type Pair, type RepPair, type V3,
 } from './exerciseKit';
 import { alternating, kneel, oneArm } from './exerciseMore';
@@ -112,7 +112,7 @@ const pressBehindNeck: Builder = (scene, sk) => {
 /** ex_bradford_press (standing; ex_bradford_seated on a bench) — the bar racked on the front of the shoulders: pressed just
  *  over the head (the elbows never lock) and down behind the neck, then back over and down to the front. */
 function bradford(name: string, seated: boolean): Builder {
-  const over: Pair = pair(0.0, 0.42, -0.02), back: Pair = pair(-0.20, 0.03, -0.10);
+  const over: Pair = pair(-0.06, 0.48, 0.02), back: Pair = pair(-0.20, 0.03, -0.10);
   const p = (rel: Pair, poles: Pair): Pose => (seated ? seat({ rel, poles }) : { bones: { ...STAND, Spine: [0, 0, 0] }, feet: STANCE, rel, poles, hipsY: 0 });
   const front = p(RACK, bothDir(0.4, -1, 0.3)), top = p(over, bothDir(1, -0.1, 0)), behind = p(back, BAR_BACK_POLES);
   return (scene, sk) => twoKey(scene, sk, name, [[front, 0], [top, 0.7, false], [behind, 1.3], [top, 2.0, false], [front, 2.6]], 3.0);
@@ -229,10 +229,13 @@ const shoulderRolls: Builder = (scene, sk) => {
 /** ex_groiner — from the push-up position, both feet jump forward to land beside the hands (the hips low, the head up), and
  *  jump back out to the plank. */
 const groiner: Builder = (scene, sk) => {
-  const P = HIGH_PLANK;
-  const inn: Pose = { ...P, bones: { Hips: [64, 0, 0], Spine: [10, 0, 0], Neck: [-40, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.34, ANKLE, 0.16), kneePoles: bothDir(0.8, 0.2, 0.6), hipsY: -0.62 };
+  const P = FLOW_PLANK;
+  const inn: Pose = { ...P, bones: { Hips: [52, 0, 0], Spine: [16, 0, 0], Neck: [-40, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.34, ANKLE, 0.16), kneePoles: bothDir(0.8, 0.2, 0.6), hipsY: -0.54 };
   const air: Pose = { ...P, bones: { ...P.bones, Hips: [74, 0, 0] }, feet: both(0.22, ANKLE + 0.10, -0.40), kneePoles: bothDir(0.4, -0.6, 0.6), hipsY: -0.46 };
-  return twoKey(scene, sk, 'ex_groiner', [[P, 0], [air, 0.25, false], [inn, 0.5], [inn, 0.8], [air, 1.05, false], [P, 1.3]], 1.6);
+  // the feet come down onto their marks from 12 cm over them and leave straight up (they are stood on beside the hands: the
+  // stage's foot planter holds a flat foot that slides in or out along the floor, 0.16 to 0.18 m of drag)
+  const over: Pose = { ...inn, bones: { ...inn.bones, LeftFoot: [2, 0, 0], RightFoot: [2, 0, 0] }, feet: both(0.33, ANKLE + 0.12, 0.10), kneePoles: bothDir(0.6, -0.1, 0.8), hipsY: -0.50 };
+  return twoKey(scene, sk, 'ex_groiner', [[P, 0], [air, 0.25, false], [over, 0.40, false], [inn, 0.5], [inn, 0.8], [over, 0.90, false], [air, 1.05, false], [P, 1.3]], 1.6);
 };
 /** ex_hip_circle_quad (prone hip circles) — on the hands and knees, one knee lifted, still bent: the knee draws a big circle
  *  out to the side and round; then the other leg. */

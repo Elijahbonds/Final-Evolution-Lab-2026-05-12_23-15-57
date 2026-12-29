@@ -1,10 +1,11 @@
 // The Neuro-Mechanic's Blueprint — the curriculum the Camp certifies against.
 //
 // Owner decision (2026-09-02): Claude authors real lesson bodies from the story
-// spine and the PRQ pillars; the owner reviews and replaces text later. This
+// spine and the eight pillars; the owner reviews and replaces text later. This
 // file is CONTENT plus a pure resolver. It layers on lib/game-data.ts TRACKS
 // (the two mode tracks keep their keys; their lessons gain bodies here) and adds
-// the Blueprint track: eight lessons, one per PRQ attribute, in two modules.
+// the Blueprint track: eight lessons, one per pillar, in two modules. The body rating (lib/prq-real) has
+// six of its own; no lesson says a pillar is a number on a card (2026-12-28, lane/prq-coach).
 //
 // Versioned: a Credential and a CampTemplate record the version they were
 // earned/built on. Bump CURRICULUM_VERSION when content changes meaning, not
@@ -68,12 +69,12 @@ const pillars: BlueprintTrack = {
         {
           ref: 'blueprint/m1/strength', title: 'Strength — force you can hold',
           body: [
-            'Strength is the force a body can produce against something that does not move fast: a heavy bar, the ground under a squat, a rival leaning into a box-out. It is trained slowly and lost slowly. In the lab it is read from load-bearing drills and from the strength attribute on the PRQ card.',
+            'Strength is the force a body can produce against something that does not move fast: a heavy bar, the ground under a squat, a rival leaning into a box-out. It is trained slowly and lost slowly. In the lab it is read from a test with a number: a grip squeeze, sit-ups in 30 seconds, clean push-ups. The result stands beside people the same age.',
             'The mentor\'s job is not to make an athlete lift more this week. It is to notice when strength is the limiting pillar — when the jump is short because the legs cannot load, not because the timing is off — and to say so plainly, with the number.',
             'Mara Vane\'s tablet on the Blacktop fence holds old numbers. The first honest act of a mentor is to read the current ones without flinching.',
           ],
           keyPoints: ['Strength = force against slow or immovable resistance.', 'It changes over weeks, not sessions; judge trends, not days.', 'Name it as the limiter only when the data says so.'],
-          drill: { modeKey: 'onevone', text: 'Hold BOX OUT for three straight rebounds against the rival. The PRQ strength read moves the contest.' },
+          drill: { modeKey: 'onevone', text: 'Hold BOX OUT for three straight rebounds against the rival. Feel how early you have to get low.' },
         },
         {
           ref: 'blueprint/m1/power', title: 'Power — force in a hurry',
@@ -88,7 +89,7 @@ const pillars: BlueprintTrack = {
           ref: 'blueprint/m1/speed', title: 'Speed — covering ground',
           body: [
             'Speed is how fast a body crosses space once it is moving. It is the pillar players feel most and mentors overrate most: a fast athlete with poor reads arrives early to the wrong place.',
-            'The lab measures speed from movement drills and from mode telemetry — the sprint to a loose ball, the recovery slide on defense. Pair the number with a read: where did they go, and was it right?',
+            'The lab measures speed with a timed sprint over a marked distance. A game shows the rest: the sprint to a loose ball, the recovery slide on defense. Pair the number with a read: where did they go, and was it right?',
           ],
           keyPoints: ['Speed is movement rate once moving.', 'Pair every speed number with a decision read.', 'Fast to the wrong place is not speed.'],
           drill: { modeKey: 'threevthree', text: 'Win three loose-ball races in one game while your team keeps its matchups.' },
@@ -130,7 +131,7 @@ const pillars: BlueprintTrack = {
           ref: 'blueprint/m2/recovery', title: 'Recovery — the pillar that decides the others',
           body: [
             'Recovery is how fast a body returns to baseline after load: between reps, between sessions, after a loss. It decides whether the other seven pillars can be trained at all.',
-            'The Camp measures recovery two ways: the PRQ recovery attribute, and the resiliency log — the rate at which a mentee retries after a failed attempt and returns after a losing session. A mentee who stops retrying is not lazy; something in the plan is too heavy.',
+            'The Camp keeps no recovery score. It reads recovery from the resiliency log — the rate at which a mentee retries after a failed attempt and returns after a losing session. When a mentee stops retrying, look at the plan first: something in it is too heavy.',
           ],
           keyPoints: ['Recovery = return to baseline after load.', 'Resiliency = retry rate after failure + return after a loss.', 'A collapse in retries is a plan problem first.'],
           drill: { modeKey: 'baseball', text: 'After a whiff, swing again within the next pitch. Three retries after fails in one three-inning game.' },
@@ -163,7 +164,7 @@ const pillars: BlueprintTrack = {
         {
           ref: 'blueprint/m3/session', title: 'The session — curriculum beside the game',
           body: [
-            'An ongoing session runs the curriculum and a game mode side by side: a module\'s key points, then the drill that proves them, then the numbers. The session record captures the modules covered, the games played, the PRQ and movement deltas and the resiliency log.',
+            'An ongoing session runs the curriculum and a game mode side by side: a module\'s key points, then the drill that proves them, then the numbers. The session record captures the modules covered, the games played, what the body tests and the movement screen changed, and the resiliency log.',
             'The facilitator writes one honest note per session. Not a summary — the one thing that changed or did not.',
           ],
           keyPoints: ['Module → drill → numbers, in that order.', 'The record captures modules, games, deltas, resiliency.', 'One honest note per session.'],
@@ -183,8 +184,8 @@ const pillars: BlueprintTrack = {
     {
       // MODULE 4 — THE MECHANISMS (2026-09-13). The Coaching brief calls for a 12-module Academy and names
       // the topics: movement mechanics, vertical explosion, neuromuscular control, breathwork, force
-      // absorption. The eight PILLAR lessons in m1 and m2 cover WHAT a body produces (one per PRQ
-      // attribute); these four cover HOW it produces it, which is the stated goal of movement autonomy —
+      // absorption. The eight PILLAR lessons in m1 and m2 cover WHAT a body produces (one per
+      // pillar); these four cover HOW it produces it, which is the stated goal of movement autonomy —
       // an athlete learning why their body makes power, not only what to follow. Eight plus four is twelve.
       //
       // A NEW MODULE KEY RATHER THAN A RENUMBER, deliberately: `Credential.moduleKey` and
@@ -229,7 +230,7 @@ const pillars: BlueprintTrack = {
           body: [
             'Some movement is produced by pushing harder. Some is produced by the tissue itself returning energy it just stored — the stretch-shortening cycle, where a rapid load is immediately reversed and the body gets some of that load back for free. Short ground contacts, small amplitudes, repeated: that is oscillatory work, and it trains timing rather than force.',
             'The mistake is to do it hard. Oscillatory work done with maximum effort stops being elastic and becomes a set of small heavy repetitions, which trains the opposite of what it is for. The instruction is rhythm and quickness off the floor, not height.',
-            'This is the pillar the PRQ agility and power axes read together, and it is the clearest example of why the lab measures separately: an athlete can be strong and slow to react, or quick and unable to hold the position they react into.',
+            'An agility test and a jump test each read a part of it, and it is the clearest example of why the lab measures separately: an athlete can be strong and slow to react, or quick and unable to hold the position they react into.',
           ],
           keyPoints: [
             'Elastic return is energy you already paid for — the skill is not losing it.',
@@ -261,7 +262,7 @@ const pillars: BlueprintTrack = {
 
 const modeTrackBodies: LessonBody[] = [
   { ref: 'dunk-fundamentals/m1/l1', title: 'Charge Mechanics', body: ['Jump power scales with charge time up to a sweet spot; past it, control falls off faster than height rises. The bar shows the band — release inside it.'], keyPoints: ['Charge to the band, not the top.', 'Overcharge costs control.'], drill: { modeKey: 'dunk', text: 'Land three jumps with 80%+ charge.' } },
-  { ref: 'dunk-fundamentals/m1/l2', title: 'Hang Time Physics', body: ['In hang time gravity scales to 0.65 — the slow-motion window. PRQ grade adds hang: more hang is more time to execute.'], keyPoints: ['Hang time is a window, not a bonus.', 'PRQ grade lengthens it.'], drill: { modeKey: 'dunk', text: 'Score two hang-time points in one dunk.' } },
+  { ref: 'dunk-fundamentals/m1/l2', title: 'Hang Time Physics', body: ['In hang time gravity scales to 0.65 — the slow-motion window. That is the time you have to execute.'], keyPoints: ['Hang time is a window, not a bonus.'], drill: { modeKey: 'dunk', text: 'Score two hang-time points in one dunk.' } },
   { ref: 'dunk-fundamentals/m1/l3', title: 'The Gather Step', body: ['The gather turns approach speed into lift. Your Speed attribute multiplies the approach; the gather instant decides the jump.'], keyPoints: ['Horizontal speed becomes vertical lift at the gather.'], drill: { modeKey: 'dunk', text: 'Win a round with a PERFECT timing bonus.' } },
   { ref: 'dunk-fundamentals/m2/l1', title: 'Trick Complexity', body: ['POWER is safe; FLASHY raises complexity and tightens the window; SIGNATURE is maximum — reserve it for full-charge jumps.'], keyPoints: ['Complexity buys points and costs window.'], drill: { modeKey: 'dunk', text: 'Execute one of each style in a contest.' } },
   { ref: 'dunk-fundamentals/m2/l2', title: 'Timing Windows', body: ['The apex tap grades PERFECT, GREAT, GOOD; a MISS costs a point. The window shrinks as complexity rises.'], keyPoints: ['The window shrinks with complexity.'], drill: { modeKey: 'dunk', text: 'Chain two PERFECT dunks.' } },

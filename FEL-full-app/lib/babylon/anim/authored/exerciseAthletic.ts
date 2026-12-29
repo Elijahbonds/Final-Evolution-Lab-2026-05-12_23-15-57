@@ -110,7 +110,17 @@ function stanceAction(scene: Scene, sk: Skeleton, name: string, st: StanceId, ac
   keys.forEach((k, i) => {
     dense.push(k);
     const n = keys[i + 1] ?? { ...keys[0], t: A.dur };
-    dense.push({ ...mix(k, n, 0.5), t: (k.t + n.t) / 2 });
+    const m: ExKey = { ...mix(k, n, 0.5), t: (k.t + n.t) / 2 };
+    // CLIP-FIX (2026-12-28, class A): where the trunk TURNS between two keys, the half-way hands are mixed in the TRUNK's frame and
+    // turned with the half-way trunk (this file's own rule for the arms). They were mixed in the room's frame: the straight line
+    // between a hand beside the right hip with the chest turned right and the same hand at the left with the chest turned left
+    // runs through the body (a scoop's wrist came within 1.2 cm of the spine line on the reset, a shot put's within 0.6 cm).
+    const a = A.keys[i], b = A.keys[i + 1] ?? A.keys[0];
+    if ((a.yaw ?? 0) !== (b.yaw ?? 0)) {
+      const half = (x: V3, y: V3): V3 => [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2, (x[2] + y[2]) / 2], yaw = ((a.yaw ?? 0) + (b.yaw ?? 0)) / 2;
+      m.rel = { Left: turnV(half(a.L, b.L), yaw), Right: turnV(half(a.R, b.R), yaw) };
+    }
+    dense.push(m);
   });
   return loop(scene, sk, name, A.dur, dense);
 }
@@ -189,7 +199,7 @@ function sideBend(scene: Scene, sk: Skeleton): AnimationGroup | null {
   // the weighted hand, so the right shoulder rose over the hips and the hanging wrist was keyed through the hip (4.1 cm from the
   // spine line on 32% of the loop). It now leans TOWARD the weight, as the line above says, and the wrist slides down outside the
   // thigh. The free hand was a wrist riding the shoulder across the belly; it is a hand on the hip (a fixed point on the body).
-  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.03, -0.50, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
+  const at = (deg: number, t: number): ExKey => ({ t, hold: true, bones: { Hips: [0, 0, 0], Spine: [2, 0, deg * 0.55], Spine1: [0, 0, deg * 0.45], Neck: [0, 0, -deg * 0.2] }, feet: STANCE, rel: { Right: [0.09, -0.52, 0.04] }, handsAt: { Left: [-0.22, 1.02, 0.03] }, poles: { Right: [0.3, 0, -1], Left: [-0.8, 0, -0.6] }, hipsY: 0 });
   return loop(scene, sk, 'ex_side_bend', 3.0, [at(0, 0), at(32, 1.0), at(32, 1.3), at(-10, 2.2)]);
 }
 

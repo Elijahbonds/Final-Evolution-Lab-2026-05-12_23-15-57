@@ -5,9 +5,9 @@
 // named for the movement it shows, and lib/library/demo.ts maps entries to them by variation. Same kit and pipeline as the
 // library's loops: GATE 0 on every body is poseGuard.test.ts, the floor and the planted feet exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, STANCE, HANG, HANG_POLES, both, bothDir, loop, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, STAND, STANCE, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { mirror, SUPINE, LIE_BACK } from './exerciseFloor';
-import { run, at } from './exerciseBody';
+import { run, at, dense } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -55,7 +55,7 @@ const crossArm: Builder = (scene, sk) => {
 
 /** ex_stretch_reach_up — the fingers laced, the palms pushed up to the ceiling, standing tall; a little taller each breath out. */
 const reachUp: Builder = (scene, sk) => {
-  const p = (d: number): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0], Spine1: [-2 * d, 0, 0], Neck: [-4 * d, 0, 0] }, feet: STANCE, rel: { Left: [0.14, 0.58 + 0.03 * d, 0.02], Right: [-0.14, 0.58 + 0.03 * d, 0.02] }, poles: bothDir(1, 0.1, 0), hipsY: 0 });
+  const p = (d: number): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0], Spine1: [-2 * d, 0, 0], Neck: [-4 * d, 0, 0] }, feet: STANCE, rel: { Left: [-0.14, 0.58 + 0.03 * d, 0.02], Right: [0.14, 0.58 + 0.03 * d, 0.02] }, poles: bothDir(1, 0.1, 0), hipsY: 0 });   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the arms crossed overhead, elbows through the neck
   return hold(scene, sk, 'ex_stretch_reach_up', p(0), p(1));
 };
 
@@ -64,7 +64,7 @@ const reachUp: Builder = (scene, sk) => {
 const sideReach: Builder = (scene, sk) => {
   const feet = both(0.17, ANKLE, 0.06);
   const p = (d: number): Pose => ({
-    bones: { ...STAND, Spine: [0, 0, -14 * d], Spine1: [0, 0, -10 * d], Neck: [0, 0, 4 * d] }, feet, kneePoles: bothDir(0.1, 0, 1),
+    bones: { ...STAND, Spine: [0, 0, 14 * d], Spine1: [0, 0, 10 * d], Neck: [0, 0, -4 * d] }, feet, kneePoles: bothDir(0.1, 0, 1),   // CLIP-FIX (2026-12-27): the lean's sign was the mirror (the trunk bent INTO the raised arm)
     rel: { Right: ON_HIPS.Right, Left: [0.14, 0.24, -0.08] }, poles: { Right: HIPS_POLES.Right, Left: [-0.4, 1, 0.1] }, hipsY: -0.02,
   });
   return hold(scene, sk, 'ex_stretch_side_reach', p(0.4), p(1), true);
@@ -149,9 +149,18 @@ const hipCircles: Builder = (scene, sk) => {
     return { ...base(s), bones: { ...STAND, [`${leg}UpLeg`]: [-70 + 20 * Math.cos(a), 0, (24 * Math.sin(a) + 10) * s], [`${leg}Leg`]: [86, 0, 0], [`${leg}Foot`]: [10, 0, 0] } as Record<string, Deg3> };
   };
   const both2: Pose = { ...base(1), feet: both(0.10, ANKLE, 0.06), kneePoles: bothDir(0.05, 0, 1), hipsX: 0 };
-  return run(scene, sk, 'ex_circle_hip', 9.0, [
+  // CLIP-FIX (2026-12-28, class B2): the knee is keyed by bone angles and the stand by ankle targets. A half-way key takes a target
+  // only one of its two keys has from the LATER key, so half-way down the foot was already on the floor: it fell 0.27 m in
+  // three frames (4.5 m/s in one), while the lift takes 0.6 s. The two half-way keys of the step down now hold the ankle
+  // half-way (0.22 m up), so the foot is set down at one pace.
+  const keys = dense([
     at(both2, 0, true), ...circle((a) => knee(1, a), 0.6, 0.15), at(both2, 4.4, true), ...circle((a) => knee(-1, a), 5.0, 0.15),
-  ]);
+  ], 9.0);
+  for (const [t, leg, x] of [[4.3, 'Left', -0.105], [8.8, 'Right', 0.105]] as const) {
+    const i = keys.findIndex((e) => Math.abs(e.t - t) < 1e-6);
+    keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.25, 0.07] } };
+  }
+  return loop(scene, sk, 'ex_circle_hip', 9.0, keys);
 };
 
 /** ex_circle_wrist — the arms long out to the sides at shoulder height, palms down (carried a little forward of the T: the T is
@@ -170,7 +179,11 @@ const wristCircles: Builder = (scene, sk) => {
 function legSwing(dir: 'front' | 'side'): Builder {
   const name = `ex_leg_raise_${dir}`;
   const p = (u: number, v: number): Pose => ({
-    bones: { ...STAND, Hips: [dir === 'front' ? 6 * v : 0, 0, dir === 'side' ? -6 * u : 0], LeftUpLeg: dir === 'front' ? [-64 * u + 22 * v - 2, 0, 0] : [-2, 0, -36 * u + 10 * v], LeftLeg: [4, 0, 0], LeftFoot: [dir === 'front' ? -10 * u : 0, 0, 0] },
+    // CLIP-FIX (2026-12-27, class C: swapped sides). The side raise's sign was the body's mirror: the LEFT leg swung to the body's
+    // RIGHT, straight through the standing leg (the foot 0.53 m to the right of the hips at the top; bones 2 mm apart), and the
+    // trunk leaned after it. It lifts out to its own side now (36 u, was -36 u), the trunk leans a little away (6 u, was -6 u), and
+    // the swing back crosses in FRONT of the standing leg (the thigh 18 degrees forward at the cross, was 0; -10 v, was 10 v).
+    bones: { ...STAND, Hips: [dir === 'front' ? 6 * v : 0, 0, dir === 'side' ? 6 * u : 0], LeftUpLeg: dir === 'front' ? [-64 * u + 22 * v - 2, 0, 0] : [-2 - 18 * v, 0, 36 * u - 10 * v], LeftLeg: [4, 0, 0], LeftFoot: [dir === 'front' ? -10 * u : 0, 0, 0] },
     feet: { Right: [0.10, ANKLE, 0.06] }, kneePoles: { Right: [0.05, 0, 1] }, rel: ON_HIPS, poles: HIPS_POLES, hipsY: -0.005, hipsX: 0.06,
   });
   const swing = (t0: number, g: number): ExKey[] => [at(p(g, 0), t0 + 0.55, true), at(p(0, 0), t0 + 1.05), at(p(0, g), t0 + 1.5, true), at(p(0, 0), t0 + 1.95)];
@@ -216,6 +229,13 @@ const OVER_R: [number, number, number] = [-0.02, 0.60, 0.0];
 const RACK_POLES = (arms: Arms): Pair => (arms === 'two' ? bothDir(0.2, -1, 0.2) : { Right: [0.2, -1, 0.2], Left: HANG_POLES.Left });
 const OVER_POLES = (arms: Arms): Pair => (arms === 'two' ? bothDir(1, 0.1, -0.1) : { Right: [1, 0.1, -0.1], Left: HANG_POLES.Left });
 
+/** The keys of an elbow's turn from pose `a` (at `t0`) to pose `b` (at `t1`), at every quarter of the way, the elbow poles
+ *  mixed with the hands. (`run` takes the later key's poles whole at its one half-way key: with the hand almost still, the
+ *  elbow then made the whole turn, 0.2 m, in the first three frames.) */
+const turnover = (a: Pose, b: Pose, t0: number, t1: number): ExKey[] => [1, 2, 3].map((n) => {
+  const u = n / 4, m = mix(a, b, u), pole = (sd: 'Left' | 'Right'): [number, number, number] => { const x = a.poles![sd]!, y = b.poles![sd]!; return [x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u, x[2] + (y[2] - x[2]) * u]; };
+  return at({ ...m, poles: { Left: pole('Left'), Right: pole('Right') } }, t0 + (t1 - t0) * u);
+});
 /** ex_kb_clean_one / ex_kb_snatch_one / ex_kb_snatch_two — hike the bell back between the legs, snap the hips through and float
  *  it up close to the body to land soft in the rack at the shoulder (the clean) or punched straight up overhead (the snatch),
  *  a beat, and back down into the next hike. */
@@ -228,7 +248,7 @@ function ballistic(name: string, finish: 'rack' | 'overhead', arms: Arms): Build
   const caught = kb({ ...UP, Spine: [finish === 'overhead' ? -2 : 0, 0, 0] }, armsOf(arms, end), endPoles, -0.03, 8);
   const top = kb(UP, armsOf(arms, end), endPoles, 0, 2);
   return (scene, sk) => run(scene, sk, name, 2.8, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.56), at(caught, 0.76, true), at(top, 1.1, true), at(top, 1.5, true), at(pull, 1.85), at(drive, 2.05), at(hike, 2.4, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.56), ...turnover(pull, caught, 0.56, 0.76), at(caught, 0.76, true), at(top, 1.1, true), at(top, 1.5, true), at(pull, 1.85), ...turnover(pull, drive, 1.85, 2.05), at(drive, 2.05), at(hike, 2.4, true),
   ], true);
 }
 
@@ -260,13 +280,20 @@ const cleanJerkOne: Builder = (scene, sk) => {
   const under = kb({ ...DIPPED, Hips: [14, 0, 0] }, armsOf('one', OVER_R), OVER_POLES('one'), -0.20, 44);
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_clean_jerk_one', 5.6, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.56), at(caught, 0.76, true), at(rack, 1.2, true), at(dip, 1.6, true), at(push, 1.77), at(under, 2.0, true), at(under, 2.25, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.56), ...turnover(pull, caught, 0.56, 0.76), at(caught, 0.76, true), at(rack, 1.2, true), at(dip, 1.6, true), at(push, 1.77), at(under, 2.0, true), at(under, 2.25, true),
     at(lock, 2.75, true), at(lock, 3.1, true), at(rack, 3.8, true), at(rack, 4.1, true), at(pull, 4.45), at(drive, 4.75), at(hike, 5.15, true),
   ], true);
 };
 /** The split receive: the left foot forward, the right back on its ball, the hips low between them. */
 const SPLIT_FEET: Pair = { Left: [-0.13, ANKLE, 0.34], Right: [0.13, ANKLE + 0.06, -0.40] };
 const splitUnder = (rel: Pair, poles: Pair): Pose => ({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [-2, 0, 0], RightFoot: [26, 0, 0], LeftFoot: [-6, 0, 0] }, feet: SPLIT_FEET, kneePoles: { Left: [-0.1, 0, 1], Right: [0.1, -0.6, 0.6] }, rel, poles, hipsY: -0.30 });
+/** The keys of the drop into the split from pose `a` (at `t0`) to the split `b` (at `t1`), at every sixth of the step: the
+ *  feet come up, travel and come down, 13 cm off the floor at the middle (lower, the toes dragged). (`run` lifts a stepping foot 12 cm at its one half-way key, which on
+ *  a quarter-second step stopped the foot in the air: 3.5 m/s, a halt, 3 m/s.) */
+const splitStep = (a: Pose, b: Pose, t0: number, t1: number): ExKey[] => [1, 2, 3, 4, 5].map((n) => {
+  const u = n / 6, m = mix(a, b, (u + u * u * (3 - 2 * u)) / 2), up = 0.13 * Math.sin(Math.PI * u), f = m.feet!;
+  return at({ ...m, feet: { Left: [f.Left![0], f.Left![1] + up, f.Left![2]], Right: [f.Right![0], f.Right![1] + up, f.Right![2]] } }, t0 + (t1 - t0) * u);
+});
 /** ex_kb_split_jerk_one — the bell racked: dip, drive, and drop under the locked arm into a split, the front foot flat and
  *  the back on its ball; step the front foot back and the back foot up to stand; lower to the rack. */
 const splitJerkOne: Builder = (scene, sk) => {
@@ -276,7 +303,7 @@ const splitJerkOne: Builder = (scene, sk) => {
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
   const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
-  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), at(split, 0.88, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
+  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
 };
 /** ex_kb_split_snatch_one — hike the bell back, drive the hips through and pull it up overhead, dropping into a split to catch
  *  it on a locked arm; stand up out of the split, and bring it back down into the hike. */
@@ -288,7 +315,7 @@ const splitSnatchOne: Builder = (scene, sk) => {
   const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const top = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_split_snatch_one', 4.4, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), at(split, 0.86, true), at(split, 1.3, true), at(half, 1.75, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), at(half, 1.85, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
   ], true);
 };
 /** ex_kb_dead_clean — the bell on the floor between the feet: hips back and down to take it, then up through the legs and
@@ -300,7 +327,7 @@ const deadClean: Builder = (scene, sk) => {
   const pull = kb(UP, armsOf('one', [-0.08, -0.16, 0.22]), bothDir(1, 0.2, -0.2), 0.0, 2);
   const caught = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), -0.03, 8);
   const rack = kb(UP, armsOf('one', RACK_R), RACK_POLES('one'), 0, 2);
-  return run(scene, sk, 'ex_kb_dead_clean', 3.6, [at(floor, 0, true), at(floor, 0.3, true), at(drive, 0.75), at(pull, 0.95), at(caught, 1.15, true), at(rack, 1.5, true), at(rack, 1.9, true), at(pull, 2.3), at(drive, 2.6), at(floor, 3.1, true)], true);
+  return run(scene, sk, 'ex_kb_dead_clean', 3.6, [at(floor, 0, true), at(floor, 0.3, true), at(drive, 0.75), at(pull, 0.95), ...turnover(pull, caught, 0.95, 1.15), at(caught, 1.15, true), at(rack, 1.5, true), at(rack, 1.9, true), at(pull, 2.3), at(drive, 2.6), at(floor, 3.1, true)], true);
 };
 /** ex_kb_clean_alt (the alternating hang clean) — one bell racked at the shoulder, the other hanging: the racked bell drops as
  *  the hips sit back and the hanging one drives up to the rack, in one fluid move; then back the other way. */

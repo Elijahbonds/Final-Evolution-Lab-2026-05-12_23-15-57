@@ -125,7 +125,13 @@ describe('refusals on the end card (the arena integrity pass, re-applied)', () =
     // TEST CHANGED (lane/dance-extras-2, 2026-10-24): the challenge button is also held back for a FREE DANCE run (no score to beat);
     // the refused-Arena rule this pins is unchanged
     expect(card).toMatch(/\{!arenaRefused && !isFreeDanceResult\(run as never\) && \(\s*<button[^>]*onClick=\{guard\(share\.onChallenge\)\}/);
-    expect(card.match(/share\.on(Proof|Challenge)\b/g)).toHaveLength(2);   // those two buttons are the only mints
+    // TEST CHANGED (quality plan Q18, 2026-12-29): was `toHaveLength(2)`. The card has two trays behind ui.endActionsMore (the old
+    // one above, and the one with More), so the two mints are each written twice: 2 → 4, and the More tray's two are held to the
+    // same rules, by name, below
+    expect(card.match(/share\.on(Proof|Challenge)\b/g)).toHaveLength(4);   // those two buttons, in each tray, are the only mints
+    expect(card).toContain('const canChallenge = !arenaRefused && !isFreeDanceResult(run as never);');
+    expect(card).toMatch(/\{canChallenge && \(\s*<HudButton[^>]*onClick=\{guard\(share\.onChallenge\)\}/);
+    expect(card).toMatch(/\{proofLine && \(\s*<HudButton[^>]*onClick=\{guard\(share\.onProof\)\}/);
     expect(shell).toContain('share={{ state: shareState, url: shareUrl, onChallenge: () => void shareChallenge(), onProof: shareProof }}');
     expect(shell.match(/shareChallenge\(/g)).toHaveLength(2);   // shareProof's mint and the card's challenge button
   });
@@ -194,11 +200,11 @@ describe('the profile failure state is a stop, not a spinner plus a stop', () =>
 
 describe('the live game mount survives a 3D render failure', () => {
   it('wraps each mounted game in the shared 3D error boundary, reset per replay/remount', () => {
-    const profileMount = between(shell, '{profile ? (', ') : !unreachable ? (');
+    const profileMount = between(shell, '{realPrq ? null : profile ? (', ') : !unreachable ? (');
     expect(shell).toMatch(/import \{ ThreeDErrorBoundary \} from '@\/lib\/babylon\/error-boundary';/);
     expect(profileMount).toContain('<ReplayInPlaceContext.Provider value={registerReplay}>');
     expect(profileMount).toContain('<ThreeDErrorBoundary key={gameKey}>');
-    expect(profileMount).toContain('<Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />');
+    expect(profileMount).toContain('<Game grade={profile.grade} prq={profile.prq} prqDisplay={realPrq ? bodyBadge ?? undefined : profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />');
     expect(profileMount).toContain('</ThreeDErrorBoundary>');
   });
 });

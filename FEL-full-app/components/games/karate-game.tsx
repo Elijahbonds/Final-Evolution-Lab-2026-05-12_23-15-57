@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { createShake, triggerShake, updateShake, applyShake, resetShake, addPopup, createPopups, updatePopups, drawPopups, createFlash as createJFlash, triggerFlash as triggerJFlash, drawFlash as drawJFlash, flashFor } from '@/lib/canvas-juice';
 import { SessionRecorder } from '@/lib/game-systems';
@@ -338,7 +339,7 @@ export default function KarateGame({ grade, prq, onEnd, gamepad }: GameProps) {
       // PRQ ticker top-right
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
-      ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
+      ctx.fillText(oldPrqLine(prq, gradeRef.current?.label ?? ''), W - 14, 24);
       // LANG-PASS L11: the rival's tuning readout is a developer's, so it draws in development builds only
       if (process.env.NODE_ENV !== 'production') {
         ctx.fillStyle = 'rgba(255,255,255,0.6)';

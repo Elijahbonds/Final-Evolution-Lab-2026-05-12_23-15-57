@@ -32,9 +32,14 @@ import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import { equipWeapon, weaponById } from '../combat/arsenal';
 import type { ActorId, AdventureActor, MoveInput } from '../adventure/contracts';
-import { createInputMapper, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
+import { createInputMapper, loadBindings, lockKey, type InputMapper } from '../adventure/host/inputMap';
+import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
+import { MoveNotes, SUMMON_WORDS } from '../adventure/host/moveNotes';   // lane/open-fire
+import { mountStorySfx } from '../adventure/audio/playStory';   // lane/open-fire
+import type { StorySfx } from '../adventure/audio/storySfx';
 import { BodyBudget, type Fidelity } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
+import { registerFoeBody } from '../core/OccluderFade';
 import { GrindSparksView } from '../adventure/rails/view';
 import { SpeedFlightView } from '../adventure/flight/view';
 import { bindCombatView, type CombatView } from '../adventure/combat/view';
@@ -105,6 +110,11 @@ interface St {
   hudSec: number;
   frame: number;
   offKeys: (() => void) | null;
+  /** lane/open-fire: the story's strikes, spells, dodges, landings and tells, heard here too (it had the wind alone); why a press did nothing. */
+  sfx: StorySfx | null;
+  notes: MoveNotes | null;
+  note: string | null;
+  summons: number;
   lastHud: string;
   preset: string;
   rigKey: string;
@@ -218,7 +228,7 @@ export const AdventureBRMode: ModeDefinition = {
     const S: St = {
       match, mapper, mapView, zoneView, lootView, bodies, budget: new BodyBudget(), combatView, magicView, sparks, speed,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0, hudSec: 0,
-      frame: 0, offKeys: null, lastHud: '', preset: 'runner', rigKey: '', endAt: null, ended: false, tier, impMats,
+      frame: 0, offKeys: null, sfx: null, notes: null, note: null, summons: 0, lastHud: '', preset: 'runner', rigKey: '', endAt: null, ended: false, tier, impMats,
       online, me: meId, watch: null, tags: online ? mountNameTags(scene) : null, names: [], lastMs: 0,
       spawning: new Set(),
       budgetIn: {
@@ -227,21 +237,17 @@ export const AdventureBRMode: ModeDefinition = {
       },
     };
     states.set(scene, S);
+    if (meId) {   // lane/open-fire
+      const summon = (): ActorId | null => match.fighter(meId)?.summonId ?? null;
+      S.sfx = mountStorySfx({ bus, combat: match.combat, playerId: meId, partnerId: summon, actor: (id) => match.world.actors.get(id), ambient: false, movement: match.movement });
+      S.notes = new MoveNotes({ playerId: meId, bus, magic: match.magic, partner: { fuseRefusals: () => match.bond.refusedOf(meId).fuses, lastFuseRefusal: () => match.bond.refusedOf(meId).fuseWhy }, combat: match.combat });
+    }
     const fill = (out: MoveInput): void => {
       const p = match.player;
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: p?.state ?? 'ground', invertFlightY: save?.settings.invertFlightY });
     };
     if (online) online.setLocalInput(fill); else match.setInputSource(BR_PLAYER_ID, fill);
-    if (typeof window !== 'undefined') {
-      const onKey = (ev: KeyboardEvent) => {
-        const dir = DIGIT_DPAD[ev.key];
-        if (!dir || ev.repeat) return;
-        ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
-      };
-      window.addEventListener('keydown', onKey);
-      window.addEventListener('keyup', onKey);
-      S.offKeys = () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
-    }
+    S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: host/keys (1-4, and Z / X turn the view); lane/lock-swarm: U / O = the lock to the next one on the left / right
 
     ctx.heroRef.current = me.root;
     ctx.objectiveRef.current = null;
@@ -310,6 +316,7 @@ export const AdventureBRMode: ModeDefinition = {
 
 function makeBody(S: { impMats: Map<number, Material>; scene: Scene }, match: BRMatch, a: AdventureActor, root: TransformNode,
   pose: TransformNode, char: SpawnedCharacter | undefined, ph: PlaceholderBody | undefined, team: number): Body {
+  if (team !== (match.player ? match.fighter(match.player.id)?.team : undefined)) registerFoeBody(root);   // lane/fight-moves: a rival goes see-through while they hide the player
   const view = bindMovementView({
     animator: char ? char.animator : NO_ANIM, poseNode: pose, actor: () => match.world.actors.get(a.id),
     telemetry: () => match.movement.inspect(a.id), clock: () => match.tSec,
@@ -338,6 +345,7 @@ function skinnedVisible(S: St): number {
 function closeState(S: St): void {
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE_BR__?: unknown }).__FEL_ADVENTURE_BR__;
   S.offKeys?.(); S.offKeys = null;
+  S.sfx?.dispose(); S.sfx = null; S.notes?.dispose(); S.notes = null;
   S.combatView.dispose(); S.magicView.dispose(); S.sparks.dispose(); S.speed.dispose();
   S.mapView.dispose(); S.zoneView.dispose(); S.lootView.dispose();
   for (const b of S.bodies.values()) disposeBody(b);
@@ -437,6 +445,12 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   }
   S.combatView.sync();
   S.magicView.sync();
+  if (S.sfx) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.sfx.update(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z), S.ended); }   // lane/open-fire
+  if (S.notes && S.me) {
+    const n = m.bond.refusedOf(S.me).summons, why = m.bond.lastSummonRefusal(S.me);
+    if (n !== S.summons) { S.summons = n; if (why) S.notes.say(SUMMON_WORDS[why]); }
+    S.note = S.notes.update(dt);
+  }
   S.zoneView.sync(m.zone);
   S.lootView.sync(m.loot);
 
@@ -469,6 +483,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
       ...m.hud(S.watch ?? m.playerId),
       ...(S.online ? { watch: S.watch ? watchName(S, S.watch) : null, out: S.me ? m.fighter(S.me)?.place ?? null : null } : {}),
       slot: S.mapper.slot() + 1,
+      note: S.note,   // lane/open-fire
       spell: spellName(m, S.mapper.slot(), S.watch ?? S.me),
       mapHalf: m.map.bounds.maxX + 2,
       zx: Math.round(z.cur.x), zz: Math.round(z.cur.z), zr: Math.round(z.cur.r),

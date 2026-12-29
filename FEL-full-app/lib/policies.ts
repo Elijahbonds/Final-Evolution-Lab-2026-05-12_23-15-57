@@ -4,6 +4,7 @@
  * The text is final per the owner's sign-off on 2026-10-07 and carries no draft banner.
  */
 
+import { PRQ_REAL_ON } from './prq-real/shipped';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_LEGAL_NAME, REAL_MAILING_ADDRESS, isMailingAddressSet } from './legal/business';
 const MAIL_LINE = isMailingAddressSet(REAL_MAILING_ADDRESS) ? `\nMail: ${REAL_MAILING_ADDRESS.trim()}` : '';
 const WRITE_TO = isMailingAddressSet(REAL_MAILING_ADDRESS) ? `, or write to ${BUSINESS_LEGAL_NAME}, ${REAL_MAILING_ADDRESS.trim()}` : '';
@@ -117,7 +118,8 @@ const WRITE_TO = isMailingAddressSet(REAL_MAILING_ADDRESS) ? `, or write to ${BU
 // shipped, and '2026-10-27' already labels the release's text without the Studio save bullets (it is live on main, so
 // signups have recorded it). The combined text needs its own label: '2026-10-27b', the later date with a suffix, as
 // '2026-10-14b' was. No wording changed; the bullets are each side's approved text, unedited.
-export const CURRENT_POLICY_VERSION = '2026-10-27b';
+// PRQ-REAL: the body rating's sentence (BODY_RATING_LINE below) and its label go on and off together, with prq.realOn's shipped constant.
+export const CURRENT_POLICY_VERSION: string = PRQ_REAL_ON >= 0.5 ? '2026-12-28' : '2026-10-27b';
 
 export const TERMS_CONTENT = `
 # Terms of Service
@@ -196,7 +198,11 @@ ${BUSINESS_LEGAL_NAME}
 ${BUSINESS_CONTACT_EMAIL}${MAIL_LINE}
 `;
 
-export const PRIVACY_CONTENT = `
+// PRQ-REAL (owner 2026-12-27, "Yes" to these words; docs/OWNER-DECISIONS.md): §5 gains one sentence the day the body rating ships, not before:
+// it follows prq.realOn's shipped constant, so the page and the feature go live together. CURRENT_POLICY_VERSION
+// follows it too: '2026-12-28' with the sentence, '2026-10-27b' without it, that text unchanged (both fingerprints are in policies.test.ts).
+export const BODY_RATING_LINE = 'If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us.';
+export const privacyText = (bodyRating: boolean): string => `
 # Privacy Policy
 
 **Version: ${CURRENT_POLICY_VERSION}**
@@ -253,7 +259,7 @@ PRQ attributes (e.g. vertical, balance, recovery) are fitness metrics. We do not
 
 **Consumer health data laws.** Some places have a law specifically for data like this, beyond ordinary privacy law — for example Washington State's My Health My Data Act. Rather than work out where each law applies, we extend the same protections everywhere, to everyone: a specific opt-in kept separate from the rest of this Policy, no sale of this data under any circumstance, no use of it or of your location to target advertising, and the same view, export, deletion and consent-withdrawal rights described above, honored the same way regardless of where you are.
 
-**Training logs are not health data.** The sets, sessions, goals and program progress you log are training data, not the data this section covers. For a 13- to 17-year-old, a parent or guardian’s yes to coached training lets FEL save that training and lets the coach see it. That yes never unlocks the intake, pain check-ins, daily check-ins, the Dial-Up Breath or any other health data: those are saved only for players 18 and over, with or without it.
+**Training logs are not health data.** The sets, sessions, goals and program progress you log are training data, not the data this section covers. For a 13- to 17-year-old, a parent or guardian’s yes to coached training lets FEL save that training and lets the coach see it. That yes never unlocks the intake, pain check-ins, daily check-ins, the Dial-Up Breath or any other health data: those are saved only for players 18 and over, with or without it.${bodyRating ? `\n\n${BODY_RATING_LINE}` : ''}
 
 None of the above is medical advice, and nothing in this section changes §3's AI-Generated Content notice or the Mirror's own on-screen wording: camera-based reads are labelled estimates, they do not diagnose or name a condition, and they describe what a movement builds capacity for, never what it prevents or reduces the risk of.
 
@@ -308,3 +314,5 @@ This section covers the Final Evolution coach store: programs, memberships, live
 ${BUSINESS_LEGAL_NAME}
 ${BUSINESS_CONTACT_EMAIL}${MAIL_LINE}
 `;
+
+export const PRIVACY_CONTENT = privacyText(PRQ_REAL_ON >= 0.5);

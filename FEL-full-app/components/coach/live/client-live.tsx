@@ -10,6 +10,9 @@
 //     sent only after BOTH the client and the coach have agreed during the session (lib/coach/live/videoConsent.ts);
 //     the camera track for the link is not made until then (lib/coach/live/videoSender.ts), and either of them stops it
 //     at once. A teen's phone is never offered the choice: the door said no, so no yes counts.
+//   · is ASKED ONCE when the coach's yes arrives (owner, 2026-12-28: "Athlete is asked at the start of each session";
+//     lib/coach/live/videoAsk.ts): "Turn on video" is the same action as the standing button, "Not now" agrees to
+//     nothing. While the camera is going to the coach, a line on this screen says so.
 // The self-view is SelfView (components/games/body-play.tsx), the app's one way to show the camera picture.
 // Nothing is recorded.
 
@@ -25,6 +28,7 @@ import { createLiveReader, type LiveReader } from '@/lib/coach/live/reader';
 import { cueText, LIVE_SPECS, setupLine, type LiveMovement } from '@/lib/coach/live/movements';
 import { initialVideoConsent, videoAgreed, videoStateLine, VIDEO_WORDS, type VideoConsent } from '@/lib/coach/live/videoConsent';
 import { LiveVideoSender } from '@/lib/coach/live/videoSender';
+import { VIDEO_ASK_WORDS, videoAskShown } from '@/lib/coach/live/videoAsk';
 import { MODE_WORDS, NOT_RECORDED, type LiveJoin } from './live-words';
 import { Title } from '@/components/ui/fel/title';
 
@@ -41,6 +45,8 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
   const [cue, setCue] = useState<{ id: number; text: string } | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [sending, setSending] = useState<{ video: boolean; pose: boolean; voice: boolean }>({ video: false, pose: false, voice: false });
+  // The coach's question was answered on this page (either way): it is not put again this session.
+  const [askAnswered, setAskAnswered] = useState(false);
 
   const link = useRef<LiveLink | null>(null);
   const reader = useRef<{ id: number; movement: LiveMovement; r: LiveReader } | null>(null);
@@ -184,6 +190,7 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
   const chooseVideo = (agree: boolean) => {
     const sv = sender.current;
     if (!sv || !join.clientVideo) return;
+    setAskAnswered(true);
     sv.apply({ t: 'choose', who: 'client', agree });
     link.current?.sendCtl({ t: 'video', role: 'client', agree });
   };
@@ -199,7 +206,7 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
       {phase === 'lobby' && (
         <div className="fel-card space-y-3 rounded-xl p-4" data-live-lobby>
           <p className="text-sm text-fel-white-75" data-live-pose-only>
-            Your coach sees your movement as a stick figure, your rep count and form notes, and you can talk. Your camera picture stays on this phone.
+            Your coach sees your movement as a stick figure, your rep count and form notes, and you can talk. Your camera picture stays on this device.
           </p>
           {join.clientVideo && <p className="text-sm text-fel-white-60" data-live-video-lobby>{VIDEO_WORDS.lobby}</p>}
           <p className="text-xs text-fel-white-55">Prop your phone up so your whole body is in the picture.</p>
@@ -232,6 +239,19 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
               {movement ? <><div className="font-semibold">{LIVE_SPECS[movement].label}</div><div className="text-fel-white-60">{setupLine(movement)}</div></> : 'Your coach picks the exercise.'}
             </div>
           </div>
+          {phase === 'live' && videoAskShown(consent, askAnswered) && (
+            <div className="space-y-2 rounded-xl border border-cyan-300/60 bg-cyan-300/10 p-3" data-live-video-ask role="dialog" aria-label={VIDEO_ASK_WORDS.ask}>
+              <p className="text-base font-bold">{VIDEO_ASK_WORDS.ask}</p>
+              <p className="text-sm text-fel-white-70">{VIDEO_ASK_WORDS.detail}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" data-live-video-ask-yes onClick={() => chooseVideo(true)} className="min-h-11 rounded-xl bg-cyan-300 px-4 py-2 font-bold text-black">{VIDEO_ASK_WORDS.yes}</button>
+                <button type="button" data-live-video-ask-not-now onClick={() => setAskAnswered(true)} className="min-h-11 rounded-xl border border-fel-wire-20 px-4 py-2 text-sm font-bold text-fel-white-85">{VIDEO_ASK_WORDS.notNow}</button>
+              </div>
+            </div>
+          )}
+          {phase === 'live' && sending.video && (
+            <p className="rounded-lg border border-red-400/50 bg-red-400/10 p-2 text-sm font-semibold text-red-100" data-live-camera-on role="status">{VIDEO_ASK_WORDS.on}</p>
+          )}
           {join.clientVideo && phase === 'live' && (
             <div className="fel-card space-y-2 rounded-xl p-3" data-live-video-consent data-video-on={videoAgreed(consent) ? '1' : '0'}>
               <p className="text-sm font-semibold" data-live-video-state role="status">{videoStateLine(consent, 'client')}</p>

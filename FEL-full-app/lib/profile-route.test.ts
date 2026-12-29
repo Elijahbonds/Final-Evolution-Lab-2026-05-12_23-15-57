@@ -5,6 +5,9 @@
 // score, whatever the seeded profile says. `prq`/`grade` stay (the modes' difficulty reads them).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+// (2026-12-28, lane/prq-on) The old badge's data, as sent at prq.realOn 0; at 1 the same answer also says whose body rating it is (tests/prq-real/places.test.tsx).
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => false, PRQ_REAL_ON: 0 }));
+
 
 const getServerSession = vi.fn();
 vi.mock('next-auth', () => ({ getServerSession: (...a: unknown[]) => getServerSession(...a) }));

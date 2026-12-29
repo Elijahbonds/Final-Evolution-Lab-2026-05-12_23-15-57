@@ -21,6 +21,7 @@ import { MUSCLE_PLAIN, plainLabel } from '@/lib/library/musclePlain';
 import type { MuscleId } from '@/lib/library/vocab';
 import { layerShows, readMuscleLayer } from '@/lib/library/muscleLayerKnob';
 import type { Phase } from '@/lib/library/muscleTiming';
+import { handGear, heldGearOn } from '@/lib/library/heldGearKnob';
 import { LIT_MARK, musclesLitOn } from '@/lib/library/musclesLit';
 import { TYPE } from '@/lib/design/type';
 import type { StageSide } from './exercise-stage';
@@ -135,7 +136,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
         <div className={stageShown ? 'relative' : 'hidden'}>
           <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-[#0b0b12] to-[#05050a] sm:aspect-video">
             <div className={`h-full w-full transition-opacity duration-300 ${stageState === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
-              <ExerciseStage view={stageView} clip={clip} hold={entry.avatarHold} muscles={entry.muscleMap} side={side} onState={setStageState}
+              <ExerciseStage view={stageView} clip={clip} hold={entry.avatarHold} muscles={entry.muscleMap} {...(heldGearOn() ? { equipment: handGear(entry) } : {})} side={side} onState={setStageState}
                 {...(layer ? { layer, speed, paused, onPhase: setPhase } : {})} {...(litKnob ? { lit: litShown && litOn } : {})} />
             </div>
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />

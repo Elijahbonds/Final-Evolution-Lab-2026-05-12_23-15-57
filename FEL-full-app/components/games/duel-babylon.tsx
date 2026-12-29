@@ -15,7 +15,9 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { mergeHud } from '@/lib/babylon/core/hudMerge';   // IMPROVE (2026-10-06): an unchanged HUD patch is not a render
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
-import { HudBanner, HudFrame, HudText } from './tv-hud';
+import { HudBanner, HudFrame, HudPlate, HudScore, HudText, HudTopBar } from './tv-hud';
+import { ScoreBarBefore } from './score-bars-before';
+import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { CombatClock, CombatEdgeCall, CombatRound, CombatStat } from './combat-hud-band';
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
 import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
@@ -127,8 +129,29 @@ export default function DuelBabylon({ onEnd }: GameProps) {
           </DuelBarsRow>
         </div>
       )}
-      {showHud && !bars2 && (
-        <div className="absolute inset-x-0 top-0 flex justify-between px-4 py-3">
+      {/* The plain HUD (combat.bars2 and combat.supersDuel both 0; shipped, the Duel draws the fight bars above instead).
+          ui.scoreBarsOne (2026-12-29, owner: "Same arrangement as the other 13 modes"): the kit's bar, the rounds won at the left end
+          (yours, theirs), the five plates in one row between, the round and its clock at the right end. At 0 the row as it was. */}
+      {showHud && !bars2 && scoreBarsOneOn() && (
+        <HudTopBar gap>
+          <div data-hud-bar-end="score" className="shrink-0"><HudScore you={hnode(hud.wins, 0)} them={hnode(hud.foeWins, 0)} /></div>
+          <div data-hud-bar-mid="plates" className="flex min-w-0 flex-wrap items-start justify-center gap-1">
+            <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
+            <CombatStat label="GUARD" value={hnum(hud.guard, 100)} tone="them" />
+            <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
+            <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
+            <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
+          </div>
+          <HudPlate data-hud-bar-end="clock" className="flex shrink-0 flex-col items-end px-3 py-1.5 text-right">
+            <HudText size="stat">ROUND {hnode(hud.round, 1)}</HudText>
+            {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
+            {typeof hud.hint === 'string' && hud.hint && <HudText size="label" alpha={0.75} className="mt-1">{hud.hint}</HudText>}
+            <PerfGradeChip mode="duel" />
+          </HudPlate>
+        </HudTopBar>
+      )}
+      {showHud && !bars2 && !scoreBarsOneOn() && (
+        <ScoreBarBefore host="duel">
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
             <CombatStat label="GUARD" value={hnum(hud.guard, 100)} tone="them" />
@@ -145,7 +168,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
             {/* IMPROVE (2026-10-06): the rival's chi fills now — a dash, a substitution, at 100 its CRITICAL EDGE */}
             <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
-        </div>
+        </ScoreBarBefore>
       )}
 
       {/* IMPROVE (2026-10-06): the edge call has its own field — it used to overwrite the controls hint and never clear */}
@@ -157,7 +180,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      {showHud && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" size="hero" plate={false} />}
+      {showHud && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} size="hero" />}
       <ReplayBug on={replaying} />
       </HudFrame>
 

@@ -54,7 +54,7 @@ describe('the card, rendered', () => {
     const h = html(teenActive());
     expect(h).not.toMatch(/Sam|Jordan/);
     expect(h).not.toContain('9,100');
-    expect(h).toContain('your game scores stay on this phone');
+    expect(h).toContain('your game scores stay on this device');
     expect(h).toContain('5 runs this week');
   });
 });

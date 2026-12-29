@@ -9,7 +9,10 @@ import { Maximize2, Minimize2, ArrowLeft, Loader2 } from 'lucide-react';
 import { GAME_LOADING } from '@/components/games/game-loading';
 import type { PrqGrade } from '@/lib/prq';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
-import { gradeForPlay, scoreForPlay } from '@/lib/prq-real/play';   // lane/prq-real: at prq.realOn 1 no seeded PRQ reaches a game
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { markAsBadge, readBodyWho, type BodyWho } from '@/lib/prq-real/mark';
+import { useBodyMark } from '@/components/prq-real/mark';
+import { gradeForPlay, oldPrqGain, scoreForPlay } from '@/lib/prq-real/play';   // lane/prq-real: at prq.realOn 1 no seeded PRQ reaches a game
 import { PhysicalGamepadPoller } from '@/lib/gamepad-bridge';
 import { getScheme } from '@/lib/input-schemes';
 import { isBabylon } from '@/components/three/flags';
@@ -203,6 +206,7 @@ function GameShellInner({
   const shareRun = searchParams.has('share');
   // QA P0-01: `display` is what the header badge prints (the measured PRQ, lib/prq-display); prq / grade stay the modes'
   // difficulty inputs.
+  const [body, setBody] = useState<BodyWho | null>(null), realPrq = prqRealOn(), bodyBadge = markAsBadge(useBodyMark(body));
   const [profile, setProfile] = useState<{ prq: number; grade: PrqGrade; display: PrqDisplay } | null>(null);
   // Ship pass 2, Phase 4: the profile request failing (offline, server down)
   // used to leave the shell empty and silent — no game, no message. Measured
@@ -349,6 +353,7 @@ function GameShellInner({
       .then((j) => {
         if (!live) return;
         if (j?.grade) {
+          if (prqRealOn()) setBody(readBodyWho(j));   // PRQ-REAL: the badge is the body rating; it never holds the game back
           setProfile({ prq: scoreForPlay(j?.prq ?? 50), grade: gradeForPlay(j.grade), display: readPrqDisplay(j) });   // only the game reads prq and grade; the badge reads display
           // QA-H2: who is signed in; a finish a reload cut off is re-sent once that is known, and only that user's
           // (the server finishes a runId once: never paid twice)
@@ -421,7 +426,7 @@ function GameShellInner({
               // lane/rewards-a (L4, R15 / rw4 "stop showing the profile +N shards"): rewards.endCardProfileShards 0 = no shards tile
               shards: endCardShards(j?.shards ?? 0),
               credits: j?.credits ?? 0,
-              prqDelta: j?.prqDelta ?? 0,
+              prqDelta: oldPrqGain(j?.prqDelta ?? 0),
               prqAfter: j?.prqAfter ?? 0,
               grade: j?.grade,
               season: j?.season ?? null,
@@ -766,7 +771,7 @@ function GameShellInner({
   // The header itself is unchanged (CSS hides its tools upright); the menu draws its own BODY and graphics controls.
   const compact = useCompactHeader();
   const menuTools = compact.menu && !fullBleed && !streamOn
-    ? <MenuGameTools body={<BodyControl />} graphics={<GraphicsToggle id="fel-graphics-menu" />} prq={profile?.display}
+    ? <MenuGameTools body={<BodyControl />} graphics={<GraphicsToggle id="fel-graphics-menu" />} prq={realPrq ? bodyBadge : profile?.display}
         fullscreen={{ available: fsAvailable, on: fsOn, toggle: onFullscreen }} />
     : undefined;
 
@@ -801,12 +806,15 @@ function GameShellInner({
               header to one more row (117 -> 169 px on a 390 x 844 phone) and the stage shrank under the player mid-countdown (layout
               shift 0.006 -> 0.05 in 3v3, measured). A harness game holds its place from the first frame, so the header never moves. */}
           <div className="ml-auto flex items-center gap-3">
+            {/* PRQ-REAL (prq.realOn 1): your body rating, or nothing. First in the pushed-right group, so its arrival moves nothing;
+                not under 640 px, where that row is full (there it is in the game's menu) */}
+            {bodyBadge && <span data-game-body className="hidden whitespace-nowrap rounded-md border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-cyan sm:inline">{bodyBadge.badge}</span>}
             {stageFitOn && isBabylon(mode) ? <span data-fel-pause-slot className="grid h-11 w-11 shrink-0 place-items-center"><PauseButton /></span> : <PauseButton />}
             <BodyControl />
           </div>
           {/* EVERY-SCREEN P2: the badge's place is held while the profile loads (it arrived late and the wrapped row
               moved under it: layout shift on every game screen) */}
-          {profile ? (
+          {realPrq ? null : profile ? (
             <span
               className="whitespace-nowrap rounded-md border px-2.5 py-1 font-mono text-xs"
               style={{ borderColor: `${profile.display.color}55`, color: profile.display.color }}
@@ -882,7 +890,7 @@ function GameShellInner({
             <PauseActionsContext.Provider value={pauseActions}>
             <ReplayInPlaceContext.Provider value={registerReplay}>
               <ThreeDErrorBoundary key={gameKey}>
-                <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
+                <Game grade={profile.grade} prq={profile.prq} prqDisplay={realPrq ? bodyBadge ?? undefined : profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
               </ThreeDErrorBoundary>
             </ReplayInPlaceContext.Provider>
             </PauseActionsContext.Provider>

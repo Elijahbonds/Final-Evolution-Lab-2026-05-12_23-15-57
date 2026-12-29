@@ -110,11 +110,11 @@ export const MORE_UPPER = {
  *  the face). */
 function frontRaiseOverhead(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const arc = (deg: number): Pose => {
-    const r = (deg * Math.PI) / 180, L = 0.52;
-    return { ...UPPER.front.a, hands: undefined, rel: { Left: [0.03, -L * Math.cos(r), L * Math.sin(r)], Right: [-0.03, -L * Math.cos(r), L * Math.sin(r)] }, poles: bothDir(1, -0.2, -0.2) };
+    const r = (deg * Math.PI) / 180, L = 0.535;
+    return { ...UPPER.front.a, hands: undefined, rel: { Left: [-0.01, -L * Math.cos(r), L * Math.sin(r)], Right: [0.01, -L * Math.cos(r), L * Math.sin(r)] }, poles: bothDir(1, -0.2, -0.2) };
   };
   return loop(scene, sk, 'ex_front_raise_overhead', 3.2, [
-    { ...arc(8), t: 0, hold: true }, { ...arc(50), t: 0.4 }, { ...arc(90), t: 0.75 }, { ...arc(130), t: 1.05 }, { ...arc(168), t: 1.35, hold: true }, { ...arc(168), t: 1.6, hold: true },
+    { ...arc(17), t: 0, hold: true }, { ...arc(50), t: 0.4 }, { ...arc(90), t: 0.75 }, { ...arc(130), t: 1.05 }, { ...arc(168), t: 1.35, hold: true }, { ...arc(168), t: 1.6, hold: true },
     { ...arc(130), t: 1.95 }, { ...arc(90), t: 2.25 }, { ...arc(50), t: 2.55 },
   ]);
 }

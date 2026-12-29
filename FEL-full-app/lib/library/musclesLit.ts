@@ -74,9 +74,22 @@ export interface LitFrame { alpha: number; beta: number; radius: number; y: numb
  * is a front three-quarter; when more than half of the main muscles are on the back, the same framing is mirrored to the rear
  * three-quarter (the body faces +z, so the mirror is the angle's sign). Anything else keeps the demo's framing.
  */
-export function litFrame(base: LitFrame, muscles: { primary: readonly string[] }): LitFrame {
+/** Muscles on the front of the trunk: seen from above on a body lying face up, from low at the side on one face down. */
+export const FRONT_TRUNK_MUSCLES: ReadonlySet<string> = new Set(['chest', 'abs', 'obliques', 'serratus']);
+/** How the body lies in a loop, for the lit framing: on its back on a bench, or face down over the floor (a plank, a push-up). */
+export type LitLie = 'up' | 'down' | null;
+export const litLieOf = (clip: string | null | undefined, prop: string | null | undefined): LitLie =>
+  prop === 'bench' || prop === 'incline' ? 'up' : clip && /plank|pushup|climber|bear_|shoulder_tap/.test(clip) ? 'down' : null;
+export function litFrame(base: LitFrame, muscles: { primary: readonly string[] }, lie: LitLie = null): LitFrame {
   const back = muscles.primary.filter((m) => BACK_MUSCLES.has(m)).length;
-  return back * 2 > muscles.primary.length ? { ...base, alpha: -base.alpha } : base;
+  if (back * 2 > muscles.primary.length) return { ...base, alpha: -base.alpha };
+  const front = muscles.primary.filter((m) => FRONT_TRUNK_MUSCLES.has(m)).length;
+  if (front * 2 > muscles.primary.length) {
+    // on a bench the chest faces the ceiling: the camera goes up over it (shot 2026-12-27: the chest reads lit from there).
+    // Face down (a plank) no framing was kept: a camera at floor level was shot and the abs still face the floor.
+    if (lie === 'up') return { ...base, beta: 0.8 };
+  }
+  return base;
 }
 
 /** The legend's marks, as classes on the hue's token: a filled dot for a main muscle, a ring for an "also" one. Shape as
