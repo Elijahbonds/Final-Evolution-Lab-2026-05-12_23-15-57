@@ -1,7 +1,7 @@
 // cleanRiggingSwitch — Quality Phase 2 item #12 (lane/fel-quality-phase2-rigging):
 // Clean left-hand ball hold, floor-dip grounding clamp, and joint-volume stability. One switch, off by default.
 import { feel } from '@/lib/feel-panel/feel';
-import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
+import { isLockedMode, sceneModeId } from '../scene/lookPolicy';
 
 /** ui.cleanRigging: 1 = clean left-hand ball clearance, floor-dip clamp on standing/locomotion/jump clips, and joint-volume twist guards; 0 = today's rigging. */
 export const CLEAN_RIGGING = 1;
@@ -16,7 +16,7 @@ export const LOCKED_DUNK_MODES: readonly string[] = ['dunk', 'dunkduel'];
 /** Two places the owner wants as they are in every way, the light on a body too: the Physics Arena ("Fixes only, no new features") and Karate Endless ("Leave
  *  Karate Endless exactly as it is; don't touch it", 2026-12-29), whose id is `karate`. */
 export function looksLocked(scene: { metadata?: unknown }): boolean {
-  const id = sceneModeId(scene); return id === 'karate' || isFrozenArena(id);
+  return isLockedMode(sceneModeId(scene));   // the one list: scene/lookPolicy.ts LOCKED_MODES
 }
 /** No layer that moves a body, and no sculpted copy of one: the locked dunks and the two above. */
 export function movesLocked(scene: { metadata?: unknown }): boolean {
