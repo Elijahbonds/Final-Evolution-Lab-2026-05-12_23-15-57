@@ -10936,3 +10936,8 @@ judge those names as they did (`lib/babylon/scene/storyMarks.ts`).
 
 Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
 at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.
+
+## The storm monsters switched on (lane/monster-on; lands only with the owner's yes)
+
+`art.monsterOne`, `combat.lockRingLow` and `story.foeFacing` go 0 -> 1 together, in one commit: without the low ring the lock ring lies over the small faces.
+Each is still its own switch; 0 is as before. No number of the fight changes: health, damage, reach, timing, hit shapes and where blows land are the same.

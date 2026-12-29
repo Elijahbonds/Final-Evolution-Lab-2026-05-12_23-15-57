@@ -4,7 +4,7 @@ import type { AdventureActor } from '../contracts';
 import { FACE, STORY_FOE_FACING, drawnYaw, faceTarget } from './foeFacing';
 
 describe('a foe faces who it is fighting (story.foeFacing)', () => {
-  it('ships off', () => { expect(STORY_FOE_FACING).toBe(0); });
+  it('ships on', () => { expect(STORY_FOE_FACING).toBe(1); });
   it('turns to its target however it was pushed, no faster than its rate, and holds its line through a blow', () => {
     const go = (own: number, t: { x: number; z: number } | null, held = false) => { let y = 0; for (let i = 0; i < 90; i++) { const n = drawnYaw(y, own, { x: 0, z: 0 }, t, held, 1 / 30); expect(Math.abs(n - y)).toBeLessThanOrEqual(FACE.rate / 30 + 1e-9); y = n; } return y; };
     expect(go(Math.PI * 0.9, { x: 2, z: 0 })).toBeCloseTo(Math.PI / 2, 2); expect(go(1, null)).toBeCloseTo(1, 2); expect(go(1, { x: 0, z: 0 })).toBeCloseTo(1, 2); expect(go(1, { x: 2, z: 0 }, true)).toBe(0);

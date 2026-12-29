@@ -1,5 +1,5 @@
 /**
- * A FOE FACES WHO IT IS FIGHTING (lane/monster-bar, knob story.foeFacing, ships 0). A blow pushes a foe, and the movement turns a pushed body
+ * A FOE FACES WHO IT IS FIGHTING (lane/monster-bar, knob story.foeFacing, ships 1). A blow pushes a foe, and the movement turns a pushed body
  * the way it was pushed: away from whoever hit it. So after the first hit the player fights a back, while its blows still go at him. This
  * turns the DRAWN body to the foe's own target (you, or your partner when it is after him). The fight's facing is not written: guard arcs,
  * lock points and where a blow lands are as they were. Any body: the stand-ins and the sculpted ones.
@@ -8,7 +8,7 @@ import type { TransformNode } from '@babylonjs/core';
 import type { AdventureActor } from '../contracts';
 
 /** story.foeFacing: 1 = drawn turned to its target; 0 = as the push left it (before this lane). */
-export const STORY_FOE_FACING = 0;
+export const STORY_FOE_FACING = 1;
 /** How fast it turns (rad/s at most) and how it eases in (per s). [new, this lane; looks only] */
 export const FACE = { rate: 4.5, ease: 7 } as const;
 
