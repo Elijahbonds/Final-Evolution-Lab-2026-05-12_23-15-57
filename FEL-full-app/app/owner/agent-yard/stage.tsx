@@ -15,8 +15,11 @@ import { unclaimedWords } from '@/lib/agents/unclaimed';
 import { staleCloneWarning, yardFreshness } from '@/lib/agents/freshness';
 import { announce, stepFocus, yardKeyAction } from '@/lib/babylon/agents/agentKeys';
 import { agoWords } from '@/lib/agents/agentState';
+import { displayNameOf } from '@/lib/agents/agentDisplayNames';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
+import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeDoorway, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
+import { buildOfficeDoorway, type DoorwayHandle } from '@/lib/babylon/agents/agentOfficeDoorView';
 
 /**
  * How often the yard re-reads git. Each tick runs the same read-only survey the terminal script runs, so it costs a
@@ -40,8 +43,15 @@ interface YardRow {
   readonly lastMs?: number;
 }
 
-const rowOf = (m: YardMember): YardRow => ({
-  id: m.def.id, name: m.def.name, state: m.state, line: m.line, age: m.age, lastMs: m.lastMs,
+// The office keeps the commit time on the member and renders the words from it (agentState.agoWords), rather
+// than storing a pre-made string: the readout and the name tag then cannot disagree about how old something is.
+const rowOf = (m: YardMember, now: number): YardRow => ({
+  id: m.def.id,
+  name: displayNameOf(m.def),
+  state: m.state,
+  line: m.line,
+  age: agoWords(m.lastCommitMs, now),
+  lastMs: m.lastCommitMs,
 });
 
 /**
@@ -84,9 +94,16 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage({ interact = false, log = false, freshness = false, keys = false }: { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean }) {
+export function AgentYardStage(
+  { interact = false, log = false, freshness = false, keys = false, doorEnabled = false }:
+  { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean; doorEnabled?: boolean },
+) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
+  const doorway = useRef<DoorwayHandle | null>(null);
+  const [doorOn, setDoorOn] = useState(false);
+  // THE WALK-UP CARD: up while the walker stands in the doorway's ring, only while the switch is on.
+  const [atDoor, setAtDoor] = useState(false);
   const yard = useRef<YardHandle | null>(null);
   // `built` is the survey the scene was made from and is set ONCE: re-running the build effect on every tick would
   // tear the hub down and put the camera back where it started, every thirty seconds.
@@ -164,7 +181,7 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
       if (y.rosterKey === rosterKeyOf(next)) {
         const r = y.refresh(next, next.takenMs);
         setCounts(r.counts);
-        setRows(r.members.map(rowOf));
+        setRows(r.members.map((m) => rowOf(m, next.takenMs)));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
         // recordMoves returns the SAME array on a quiet tick, so this cannot repaint the panel for nothing
         if (log) setChanges((was) => recordMoves(was, r.moved, next.takenMs));
@@ -175,7 +192,7 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
         const ny = mountAgentYard(h.scene, next, next.takenMs);
         yard.current = ny;
         setCounts(ny.counts);
-        setRows(ny.members.map(rowOf));
+        setRows(ny.members.map((m) => rowOf(m, next.takenMs)));
         setMovedAt('the ranks changed \u2014 a lane came or went');
         (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: ny, engine: h.scene.getEngine() };
       }
@@ -192,11 +209,20 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
     proto.current = h;
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
+    // THE OPEN-WORLD LINK: the doorway at the gate, only while its own switch is on (off by default).
+    const door = agentOfficeDoorOn({ enabled: doorEnabled });
+    setDoorOn(door);
+    if (door) doorway.current = buildOfficeDoorway(h.scene);
     setCounts(y.counts);
-    setRows(y.members.map(rowOf));
+    setRows(y.members.map((m) => rowOf(m, built.takenMs)));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
+    // opened through the doorway from the world: stand at the gate, facing the ranks
+    if (door && cameFromWorld(window.location.search)) {
+      const g = y.gate;
+      h.view('walk', { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z });
+    }
     // dev-only handle, so a probe can measure the scene instead of guessing at it from pixels
     (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: y, engine };
     /**
@@ -222,17 +248,27 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
     const t = setInterval(() => {
       const s = h.stats();
       setStats({ drawCalls: s.drawCalls, textureMb: s.textureMb, fps: s.fps });
+      if (door) {
+        const cam = h.scene.activeCamera;
+        const walking = !!cam && cam.name === 'vh_walk';
+        const inside = walking && !!cam && inDoorRing(cam.position.x, cam.position.z);
+        setAtDoor((was) => (was === inside ? was : inside));
+      }
     }, 400);
     return () => {
       clearInterval(t);
       if (picker) h.scene.onPointerObservable.remove(picker);
       window.removeEventListener('resize', onResize);
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
+      doorway.current?.dispose();
+      doorway.current = null;
+      // a roster change may have replaced the first yard in this scene; that one holds the textures now
+      if (yard.current && yard.current !== y) yard.current.dispose();
       y.dispose();
       h.dispose();
       engine.dispose();
     };
-  }, [built]);
+  }, [built, doorEnabled]);
 
   const look = useCallback((where: 'yard' | 'close' | 'walk' | 'courts' | 'map') => {
     const h = proto.current, y = yard.current;
@@ -243,11 +279,13 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
       // Put you on the path at the hub's east edge, facing the ranks, on the prototype's OWN walk camera — so from
       // here the yard is a walk, not a cut. WASD takes you down the path and in among the bodies.
       const g = y?.gate;
-      h.view('walk', g ? { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
+      // with the doorway switch on, start inside the doorway's walk-up ring (3 m toward the town), so the card is up
+      const sx = g && agentOfficeDoorOn({ enabled: doorEnabled }) ? officeDoorway().ring[0] : g?.pos.x;
+      h.view('walk', g ? { x: sx ?? g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
       return;
     }
     if (y) yardCamera(h, y, where === 'close');
-  }, []);
+  }, [doorEnabled]);
 
   /** Look one agent in the face, from the readout. Same path a click in the scene takes. */
   const focusRow = useCallback((id: string) => {
@@ -366,6 +404,20 @@ export function AgentYardStage({ interact = false, log = false, freshness = fals
                 {counts[s]} {WORD[s]}
               </span>
             ))}
+          </div>
+        ) : null}
+
+        {doorOn ? (
+          <p className="text-xs">
+            <a className="rounded bg-fel-wash-15 px-2 py-1" href={officeExitHref()}>Back to the open world</a>
+          </p>
+        ) : null}
+
+        {doorOn && atDoor ? (
+          <div className="rounded-lg border border-fel-wash-15 bg-fel-backdrop-80 p-3" data-testid="agent-office-walk-up">
+            <p className="font-bold">Agent Office</p>
+            <p className="text-xs text-fel-white-60">The agents at their desks, each with a name tag.</p>
+            <a className="mt-2 inline-block rounded bg-fel-wash-15 px-3 py-1 text-sm font-semibold" href={officeEntryHref()}>Agent office</a>
           </div>
         ) : null}
 

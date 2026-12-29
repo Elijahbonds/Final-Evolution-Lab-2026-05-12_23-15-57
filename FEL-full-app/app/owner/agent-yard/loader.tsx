@@ -8,6 +8,9 @@ const Stage = dynamicImport(() => import('./stage').then((m) => m.AgentYardStage
   loading: () => <div className="h-screen bg-black" />,
 });
 
-export function AgentYardLoader({ interact = false, log = false, freshness = false, keys = false }: { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean }) {
-  return <Stage interact={interact} log={log} freshness={freshness} keys={keys} />;
+export function AgentYardLoader(
+  { interact = false, log = false, freshness = false, keys = false, doorEnabled = false }:
+  { interact?: boolean; log?: boolean; freshness?: boolean; keys?: boolean; doorEnabled?: boolean },
+) {
+  return <Stage interact={interact} log={log} freshness={freshness} keys={keys} doorEnabled={doorEnabled === true} />;
 }

@@ -11,13 +11,17 @@
  * It is owner-only. The route that mounts it 404s outside `next dev`, and nothing on any player route imports it.
  */
 
-import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, type Scene } from '@babylonjs/core';
+import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, Texture, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { FLEET, type AgentDef, type AgentPost } from '@/lib/agents/fleet';
 import { STATE_COLOUR, agentLineOf, agentStateOf, agoWords, tally, type AgentFacts, type AgentState } from '@/lib/agents/agentState';
 import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
 import type { FleetSurvey } from '@/lib/agents/survey';
-import type { YardMove } from '@/lib/agents/yardLog';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
+import { displayNameOf } from '@/lib/agents/agentDisplayNames';
+import { TAG_H, TAG_W, nameTagLift, nameTagLiftShare, nameTagNameOnly, nameTagScale } from './agentNameTag';
+import { buildFelAgentBody, retainFelTextures, type FelAgentBody } from './agentFelBody';
+import { felBodyKindFor, type FelLod } from './agentFelLod';
+import type { YardMove } from '@/lib/agents/yardLog';
 import { agentOfPick, focusViewOf, type FocusView, type Parented } from './agentFocus';
 
 /**
@@ -29,15 +33,17 @@ import { agentOfPick, focusViewOf, type FocusView, type Parented } from './agent
  * it. The texture itself was perfect — canvas pixels, upload size and `isReady` all checked out — which is what made
  * it worth measuring rather than guessing. `protoScene.ts`'s own signs are 512 x 128 for the same reason. [TUNE]
  */
-const PLATE_W = 2.2, PLATE_H = 0.55, PLATE_PX_W = 1024, PLATE_PX_H = 256;
+const PLATE_W = TAG_W, PLATE_H = TAG_H, PLATE_PX_W = 1024, PLATE_PX_H = 256;
 /** How high a plate floats above the agent's head (m). [TUNE] */
-const PLATE_Y = 2.22;
+const PLATE_Y = 2.42;
 
 /** One agent's standing in the yard: its roster row, where it stands, and what git says it is doing. */
 /** A nameplate and the hook that repaints it, so a state change does not rebuild the yard. */
 interface PlateHandle {
   readonly mesh: Mesh;
-  repaint(name: string, line: string, stateHex: string, age: string): void;
+  repaint(name: string, line: string, stateHex: string, age?: string): void;
+  /** Show the name alone, drawn larger (far tags), or the name with its status line. Repaints only on a change. */
+  setNameOnly(on: boolean): void;
 }
 
 export interface YardMember {
@@ -46,11 +52,13 @@ export interface YardMember {
   /** Mutable: `refresh()` moves a body between states in place. */
   state: AgentState;
   line: string;
-  /** How long since this agent last did anything here: "now", "12m", "3h", "2d", "5w", or '' if nothing has. */
-  age: string;
-  /** Epoch ms of its newest commit here, or undefined if it has landed nothing. What "last worked" sorts on. */
-  lastMs?: number;
   readonly body: AgentBody;
+  /** Its place in the roster, which picks hero-one or cast-one. */
+  readonly index: number;
+  /** The FEL body once it has loaded; null while the simple figure stands (and for good if the model fails). */
+  fel: FelAgentBody | null;
+  /** Epoch ms of its newest commit, for the tag's corner. */
+  lastCommitMs: number | undefined;
 }
 
 /** What a refresh changed, for the readout beside the canvas. */
@@ -59,11 +67,8 @@ export interface YardRefresh {
   readonly members: readonly YardMember[];
   /**
    * Agents whose state actually moved, for a log line. Empty on a quiet tick. Carries the agent's id, which is what
-   * the change log records and what makes a logged line clickable.
-   *
-   * This was briefly two lists — `moved` plus a `movedAgents` that added the id — because `moved`'s exact shape was
-   * pinned by a test that change was not allowed to rewrite. The owner lifted that on 2026-12-29 and the duplicate
-   * is gone: one list, one shape, no second thing to keep in step.
+   * the change log records and what makes a logged line clickable: the log records moves BY ID, and a name cannot be
+   * mapped back to an agent (ids reach names through a lossy transform, not the other way).
    */
   readonly moved: readonly YardMove[];
 }
@@ -86,15 +91,17 @@ export interface YardHandle {
    * one — a lane that appears or goes quiet changes the ranks, which is a rebuild. The caller compares this.
    */
   readonly rosterKey: string;
+  /** Resolves when every agent's FEL body has loaded or failed; the probe waits on it before a screenshot. */
+  readonly felReady: Promise<void>;
+  /** The detail level each agent's FEL body draws now (null: the simple figure stands). */
+  felLods(): (FelLod | null)[];
   /**
    * Re-read a newer survey onto the bodies already standing: posture, lamp, tint and plate, with no mesh rebuilt and
    * the camera left exactly where you put it. Only valid while `rosterKey` still matches the new survey.
    */
   refresh(next: FleetSurvey | null, now?: number): YardRefresh;
   /**
-   * Whose body is this? Give it whatever a pick landed on — a baked body, a desk, a nameplate — and it climbs to
-   * the agent that owns it, or answers null. Matching is by NODE, never by name: a name here comes from an agent's
-   * id through a lossy transform, so a name match would be a guess that usually works.
+   * Which agent a pointer pick landed on, or null for anything that is not a body. Matched by NODE, never by name.
    *
    * The yard installs no pointer handler of its own. Who listens, and whether anything listens at all, is the
    * caller's business — with AGENT_YARD_INTERACT_ENABLED unset, nothing calls this.
@@ -158,38 +165,49 @@ function ground(scene: Scene, parent: TransformNode): Mesh[] {
   return made;
 }
 
-function plate(scene: Scene, key: string, name: string, line: string, stateHex: string, age: string): PlateHandle {
+function plate(scene: Scene, key: string, name: string, line: string, stateHex: string, age = ''): PlateHandle {
   const tex = new DynamicTexture(
     `${AGENT_MESH}plate_${key}`, { width: PLATE_PX_W, height: PLATE_PX_H }, scene,
     false,                              // no mipmaps …
     Texture.BILINEAR_SAMPLINGMODE,      // … so say so in the sampling mode too, or the texture is incomplete
   );
   const c = tex.getContext() as CanvasRenderingContext2D;
-  const paint = (nm: string, ln: string, hex: string, ag: string) => {
+  let last: [string, string, string, string] = [name, line, stateHex, age];
+  let nameOnly = false;
+  const paint = (nm: string, ln: string, hex: string, ag = '') => {
+  last = [nm, ln, hex, ag];
   c.clearRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = '#100e14';                       // opaque: a translucent plate washed out against the sky
   c.fillRect(0, 0, PLATE_PX_W, PLATE_PX_H);
   c.fillStyle = hex;                             // the state's own stripe down the edge
   c.fillRect(0, 0, 22, PLATE_PX_H);
   const [top, bottom] = plateText(nm, ln);
-  // the age, right-aligned in the top line's corner: a station three weeks cold and one from five minutes ago read
-  // exactly alike without it. The name is clipped to what is left, so a long name can never run into it.
+  c.fillStyle = '#f5f3f0';
   c.textBaseline = 'top';
-  let right = PLATE_PX_W - 50;
+  if (nameOnly) {
+    // far away: the name alone, as large as the plate allows, so the back ranks still read
+    // shrink only as far as needed so a long lane name fits whole instead of being cut
+    let px = 132;
+    c.font = `bold ${px}px sans-serif`;
+    while (px > 64 && c.measureText(top).width > PLATE_PX_W - 90) { px -= 6; c.font = `bold ${px}px sans-serif`; }
+    c.textBaseline = 'middle';
+    c.fillText(top, 50, PLATE_PX_H / 2 + 6, PLATE_PX_W - 80);
+    c.textBaseline = 'top';
+  } else {
+    c.font = 'bold 80px sans-serif';
+    c.fillText(top, 50, 26, PLATE_PX_W - 80);
+    c.fillStyle = '#b9b2c2';
+    c.font = '52px sans-serif';
+    c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
+  }
   if (ag) {
-    c.font = '46px sans-serif';
-    c.fillStyle = '#8f8a99';
+    // the age of its newest commit, small in the top-right corner
+    c.fillStyle = '#d6d0de';
+    c.font = 'bold 46px sans-serif';
     c.textAlign = 'right';
-    c.fillText(ag, right, 36);
-    right -= c.measureText(ag).width + 26;
+    c.fillText(ag, PLATE_PX_W - 22, 18);
     c.textAlign = 'left';
   }
-  c.fillStyle = '#f5f3f0';
-  c.font = 'bold 80px sans-serif';
-  c.fillText(top, 50, 26, Math.max(80, right - 50));
-  c.fillStyle = '#b9b2c2';
-  c.font = '52px sans-serif';
-  c.fillText(bottom, 50, 140, PLATE_PX_W - 80);
   // the order and the flags that protoScene.ts's own signs use, and they render: update FIRST, then say it has no
   // alpha, and do NOT hand the same texture in as an opacity map. An earlier draft did both of those and every plate
   // came out a solid white rectangle with no text on it at all.
@@ -213,7 +231,15 @@ function plate(scene: Scene, key: string, name: string, line: string, stateHex: 
   q.material = mat;
   q.isPickable = false;
   q.billboardMode = Mesh.BILLBOARDMODE_Y;
-  return { mesh: q, repaint: paint };
+  return {
+    mesh: q,
+    repaint: paint,
+    setNameOnly(on: boolean) {
+      if (on === nameOnly) return;
+      nameOnly = on;
+      paint(last[0], last[1], last[2], last[3]);
+    },
+  };
 }
 
 /** Mounts the whole yard. `now` is passed in so a probe can pin the clock and get the same picture every run. */
@@ -234,27 +260,65 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
   // agentOfPick climbs the parent chain to the first node in here.
   const owners = new Map<unknown, YardMember>();
   const extra: Mesh[] = [...ground(scene, root)];
+  let index = -1;
   for (const { def, facts } of roster) {
+    index += 1;
     const station = stations.get(def.id);
     if (!station) continue;                       // laid out nowhere: never guess a place
     const state = agentStateOf(def, facts, now);
     const line = agentLineOf(def, facts, state);
-    const age = agoWords(facts?.lastCommitMs, now);
-    const lastMs = facts?.lastCommitMs;
     const body = buildAgentBody(scene, {
       id: def.id, hue: def.hue, post: def.post,
       at: stationAt(station.at), yaw: station.yaw, state,
     });
     body.root.parent = root;
-    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), def.name, line, STATE_COLOUR[state], age);
+    const p = plate(scene, def.id.replace(/[^a-z0-9]+/gi, '_'), displayNameOf(def), line, STATE_COLOUR[state], agoWords(facts?.lastCommitMs, now));
     p.mesh.parent = body.root;
     p.mesh.position.set(0, PLATE_Y, 0);
     extra.push(p.mesh);
-    const member: YardMember = { def, station, state, line, age, lastMs, body };
+    const member: YardMember = { def, station, state, line, body, index, fel: null, lastCommitMs: facts?.lastCommitMs };
     members.push(member);
     owners.set(body.root, member);
     plates.set(def.id, p);
   }
+
+  // NAME TAGS READABLE FROM THE RAISED CAMERA: each tag grows with its distance from the camera.
+  const tagObs = scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const eye = cam.globalPosition;
+    for (const m of members) {
+      const pl = plates.get(m.def.id);
+      const q = pl?.mesh;
+      if (!pl || !q) continue;
+      const d = Vector3.Distance(eye, q.getAbsolutePosition());
+      const k = nameTagScale(d);
+      q.scaling.set(k, k, 1);
+      // stagger by rank and by place in the rank, so neighbouring tags sit at different heights
+      q.position.y = PLATE_Y + nameTagLift(m.station.rank, m.station.slot, k) * nameTagLiftShare(eye.y);
+      pl.setNameOnly(nameTagNameOnly(d));
+    }
+  });
+
+  // FEL BODIES: loaded after the yard stands; the simple figure stays until its body is ready, and stays if it fails.
+  let disposed = false;
+  const releaseFelTextures = retainFelTextures(scene);
+  const felObs = scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const eye = cam.globalPosition;
+    for (const m of members) if (m.fel) m.fel.updateLod(Vector3.Distance(eye, m.body.root.getAbsolutePosition()));
+  });
+  const felReady = Promise.all(members.map(async (m) => {
+    const fel = await buildFelAgentBody(scene, m.body.root, { id: m.def.id, kind: felBodyKindFor(m.index), state: m.state }).catch(() => null);
+    if (!fel) return;
+    if (disposed) { fel.dispose(); return; }
+    m.fel = fel;
+    fel.state = m.state;
+    // the simple figure is the first of the body's two meshes (the desk is the second): hidden, not disposed
+    const figure = m.body.meshes[0];
+    if (figure) figure.setEnabled(false);
+  })).then(() => undefined);
 
   const counts = tally(members.map((m) => m.state));
   // a raised oblique from the yard's south-west corner: every rank in one frame, plates legible, not edge-on
@@ -272,11 +336,16 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     look,
     closeLook,
     members,
-    draws: members.reduce((n, m) => n + m.body.draws, 0) + extra.length,
+    // a FEL body replaces the simple figure's draw with its own parts' draws
+    get draws() {
+      return members.reduce((n, m) => n + (m.fel ? m.body.draws - 1 + m.fel.draws : m.body.draws), 0) + extra.length;
+    },
     counts,
     entry: yardEntry(),
     gate: yardGate(),
     rosterKey: rosterKeyOf(survey),
+    felReady,
+    felLods() { return members.map((m) => (m.fel ? m.fel.lod : null)); },
     /**
      * A newer survey onto the bodies already standing. Nothing is rebuilt: each body takes its new state (which
      * re-poses it, re-tints its lamp, and stops its per-frame work again if the new state is a frozen one) and its
@@ -292,17 +361,16 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         const facts = by.get(m.def.id) ?? null;
         const state = agentStateOf(m.def, facts, at);
         const line = agentLineOf(m.def, facts, state);
-        const age = agoWords(facts?.lastCommitMs, at);
-        if (state === m.state && line === m.line && age === m.age) continue;
+        if (state === m.state && line === m.line) continue;
         if (state !== m.state) {
           moved.push({ id: m.def.id, name: m.def.name, from: m.state, to: state });
           m.body.state = state;
         }
         m.state = state;
+        if (m.fel) m.fel.state = state;
         m.line = line;
-        m.age = age;
-        m.lastMs = facts?.lastCommitMs;
-        plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state], age);
+        m.lastCommitMs = facts?.lastCommitMs;
+        plates.get(m.def.id)?.repaint(displayNameOf(m.def), line, STATE_COLOUR[state], agoWords(facts?.lastCommitMs, at));
       }
       return { counts: tally(members.map((x) => x.state)), members, moved };
     },
@@ -314,11 +382,15 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
       return m ? focusViewOf(stationAt(m.station.at), m.station.yaw) : null;
     },
     dispose() {
-      for (const m of members) m.body.dispose();
-      // (false, true): dispose the TEXTURES too. Babylon's material.dispose() leaves them, and each nameplate carries a
-      // 1024x256 DynamicTexture — a census found all 28 still in the hub scene after the yard had been stood down.
+      disposed = true;
+      scene.onBeforeRenderObservable.remove(tagObs);
+      scene.onBeforeRenderObservable.remove(felObs);
+      for (const m of members) { m.fel?.dispose(); m.fel = null; m.body.dispose(); }
+      // (false, true): dispose the TEXTURES too. Babylon's material.dispose() leaves them, and each nameplate carries
+      // a 1024x256 DynamicTexture — a census found all 28 still in the hub scene after the yard had been stood down.
       for (const e of extra) { e.material?.dispose(false, true); e.dispose(); }
       root.dispose();
+      releaseFelTextures();
     },
   };
 }

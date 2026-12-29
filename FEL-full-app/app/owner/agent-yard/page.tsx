@@ -21,7 +21,16 @@ export const metadata: Metadata = {
 
 export default async function AgentYardPage() {
   if (!(await requireYardOwner())) notFound();
-  // The new interactions are their own switch and default OFF: unset, the yard behaves exactly as it did and the
-  // scene gets no pointer handler at all. Read here, on the server, so the flag never has to be a NEXT_PUBLIC_ one.
-  return <AgentYardLoader interact={isYardInteractEnabled()} log={isYardLogEnabled()} freshness={isYardFreshnessEnabled()} keys={isYardKeysEnabled()} />;
+  // Each of these is its own switch and every one defaults OFF; read on the server, so none has to be a
+  // NEXT_PUBLIC_ flag. The doorway uses the office's convention (exact '1'); the yard's own switches use envOn().
+  const doorEnabled = process.env.AGENT_OFFICE_DOOR_ENABLED === '1';
+  return (
+    <AgentYardLoader
+      interact={isYardInteractEnabled()}
+      log={isYardLogEnabled()}
+      freshness={isYardFreshnessEnabled()}
+      keys={isYardKeysEnabled()}
+      doorEnabled={doorEnabled}
+    />
+  );
 }
