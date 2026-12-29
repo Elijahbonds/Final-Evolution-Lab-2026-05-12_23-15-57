@@ -17,7 +17,7 @@ def nets(d, g, k):
         wear(d, g, m, 2 if rows is FINE else 4); out.append(m)
     for m in out: m['lift_ok'] = np.array([not (nm in BAND and ch < 0) for (nm, r), ch in zip(m['row'], m['chart'])])
     return out
-def ride(g, under, reach=(.17, .03)):
+def ride(g, under, reach=(.21, .08)):
     """A shirt's tail lies on the seat and the hips and goes where they go: its lowest hand's breadth takes the weights of what it lies on. Hung from the spine alone it was cut through by the seat whenever the body arched back (a dunk)."""
     k = smoothstep(reach[0], reach[1], edge_dist(g, ('hem',)))[:, None]; dd, i = cKDTree(under['poses']['idle']).query(g['poses']['idle'], k=16); q = np.exp(-(dd / (dd[:, :1] + .015)) ** 2); Wu = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), under['Wl'][i]); W = g['Wl'] * (1 - k) + Wu * k; W = smooth(W, adjacency(g['Fw'], g['n']), 6, .5); g['Wl'] = dense_w(*top4(np.where(k > 0, W, g['Wl'])))
 def lie_over(d, shorts, tops, gap=.0055):
@@ -69,7 +69,11 @@ def fold_picture(d, g, k, m, sh, px=512):
     q = shrink(np.clip(dilate(q, hit), -1, 1), 1024 // px); im = np.clip(np.round((q * .5 + .5) * 255), 1, 254).astype(np.uint8); f = io.BytesIO(); Image.fromarray(im, 'RGBA').save(f, 'WEBP', quality=88, alpha_quality=80, method=6, exact=True); return f.getvalue()
 def inner_last(m):
     """The turned-in insides at the end of the triangle list: the game asks only the outside where the cloth lies (bodyMask.ts)."""
+    if 'tuck' in m: return m      # already in order
     q = (~m['lift_ok'][m['F']]).any(1); m['F'] = np.r_[m['F'][~q], m['F'][q]]; m['inner'] = int(q.sum()); return m
+def tuck(shorts, tops, over=.015):
+    """What of the shorts lies well under every top they are worn with: those triangles sit together in the list, and the game leaves them out while such a top is on (clothTailored.tuckShorts). In a deep bend the belly folds past the waistband, and nothing else keeps it from showing."""
+    y = max(max(t['P'][i, 1] for i, (nm, r) in enumerate(t['row']) if nm == 'hem') for t in tops) + over; inner_last(shorts); F = shorts['F']; n = len(F) - shorts['inner']; up = (shorts['P'][F][:, :, 1] > y).all(1); a, b = np.flatnonzero(~up[:n]), np.flatnonzero(up[:n]); c, e = n + np.flatnonzero(up[n:]), n + np.flatnonzero(~up[n:]); shorts['F'] = F[np.r_[a, b, c, e]]; shorts['tuck'] = [int(len(a)), int(len(b) + len(c))]; print(f"  not drawn under a top: {shorts['tuck'][1]} of {len(F)} triangles")
 def finished(d, g, k, a, b, style=None, paint=None):
     """style: another ITEMS row wearing this same garment (a football shirt is the T-shirt's drape), paint(g, sh) → its own shade (stripes, a button band); it borrows the plain one's normals and folds."""
     out = []
@@ -81,7 +85,7 @@ def finished(d, g, k, a, b, style=None, paint=None):
             base = np.clip(base * np.clip(1 + .62 * nn[..., 1] - .55 * (1 - nn[..., 2]), .55, 1.22) * .94, 0, 1)
         pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' and style is None else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 
         if k in ('tee', 'sweat') and style != 'football': src, F, uv2 = np.arange(len(uv)), m['F'], None
-        nm, tgt, slot, items = ITEMS[style or k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' and style is None else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=k, **({'share': [f'/models/kits/sets/fel-kit-{d.name}.tailored.glb', ITEMS[k][0]]} if style and tier == 'desk' else {})))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
+        nm, tgt, slot, items = ITEMS[style or k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' and style is None else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=k, **({'tuck': m['tuck']} if 'tuck' in m else {}), **({'share': [f'/models/kits/sets/fel-kit-{d.name}.tailored.glb', ITEMS[k][0]]} if style and tier == 'desk' else {})))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
     return out
 if __name__ == '__main__':
     who = opt('--who'); tops = opt('--tops', 'jersey,tee').split(','); h = float(opt('--h', .0065)); work = opt('--work', os.path.expanduser('~/fel-tailor')); t0 = time.time(); os.makedirs(work, exist_ok=True); assert not os.path.abspath(work).startswith(os.path.dirname(APP) + os.sep)
@@ -99,7 +103,7 @@ if __name__ == '__main__':
         made[k] = (g, nets(d, g, k)); [sewn_right(m, k) for m in made[k][1]]; print(k, 'sewn', round(time.time() - t0), 's', flush=True)
     for k in made: [off_the_skin(d, m, *((.0028, .009) if i == 0 else (.0055, .020))) for i, m in enumerate(made[k][1])]      # a phone's wider net cuts corners: it stands a little further off
     for k in tops: [room_for_arms(d, m) for m in made[k][1]]
-    for i in (0, 1, 2): lie_over(d, made[legs][1][i], [made[k][1][i] for k in tops])
+    for i in (0, 1, 2): lie_over(d, made[legs][1][i], [made[k][1][i] for k in tops]); tuck(made[legs][1][i], [made[k][1][i] for k in tops])
     done = [finished(d, g, k, *ab[:2]) for k, (g, ab) in made.items()]; [pickle.dump(ab, open(f'{work}/{who}.{k}.nets', 'wb'), -1) for k, (g, ab) in made.items()]; print('baked', round(time.time() - t0), 's', flush=True)
     if who in KIT and legs == 'shorts':
         out = opt('--out', f'{APP}/public/models/kits/sets')

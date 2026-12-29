@@ -20,6 +20,9 @@ poses read off live play joined the 64 the tailor sews for.
 **Looked at with the switch on, in motion:** 1v1 (phone, replay camera too), 3v3 (phone with the replay camera, computer), 3-Point (phone), Dunk Contest (phone and computer), the Closet (phone and computer, real app on a
 local throwaway database). Him and her, and many more than three opponents. The profile loads the new clothes without an error, but see below.
 
+In a deep defensive bend, seen by the replay camera, the waistband showed as slits in the T-shirt's belly. The part of the shorts that lies under a tailored shirt is no longer drawn while one is worn (`tuckShorts`),
+and comes back under any other top.
+
 **Tests:** 38,712 unit tests green with the switch on (before the tail fix; the clothes' own suites again after it). CI: @@CI@@ Changed: "ships off" is now "ships on". New: the edge test above.
 
 **For other lanes**
@@ -32,7 +35,7 @@ local throwaway database). Him and her, and many more than three opponents. The 
 
 **The sports uniforms** (`uniforms.py`): football (two sleeve stripes, the player's number and name) and baseball (button band, piping) hang on the T-shirt's drape, in a file of their own that only football,
 baseball and the derby fetch. Filmed on a phone in play. Football: 149.0 MB of pictures (old 151.0), same draws, 8.4 ms (8.8). The baseball shirt is the default in its modes again: it had been taken
-off in September because the old one tore in the batting stance; this one holds through the stance and the swing. **Changed test:** that guard now asks for the new shirt with the clothes on, and still forbids
+off in September because the old one tore in the batting stance; this one holds through the stance and the swing. Changed test: that guard now asks for the new shirt with the clothes on, and still forbids
 the old one with them off. The derby is not timed (the timing tool gives no row for it).
 
 **Left, not started:** a karate gi. It is a new garment (a wrapped jacket and trousers), not a new picture on this drape, and no mode wears one today. The tank of the wardrobe list is the jersey's cut.
