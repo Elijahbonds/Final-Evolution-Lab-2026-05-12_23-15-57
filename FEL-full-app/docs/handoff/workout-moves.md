@@ -2,6 +2,17 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, fourteenth entry: jumps leave the floor and land where they stand
+
+**What a player notices.** In the jumps the pushing foot leaves from its spot and the landing foot comes down on its own; before, both were dragged along the floor. Lateral bound 67 -> 5 cm, split jump 15 -> 9, tuck jump 15 -> 11, star jump
+12 -> 9, single-leg hop and stick 19 -> 10, lateral skip 21 -> 13. The single-leg jump and the open book are clean. In the standing hip lifts the free foot hangs clear of the floor: flexion clean, extension 38 -> 18,
+adduction 30 -> 15, abduction 24 -> 22.
+
+**Lists:** form 354 -> 351, motion 62 -> 61 (the lateral skip). Nothing raised, nothing added.
+**Tuned numbers, from -> to (flag):** the lateral bound's hips at the top of the flight 6 -> 26 cm over standing (it was a slide, now it is a bound); the lateral skip's 10 -> 14 cm.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, thirteenth entry: 13 demos repaired, 10 much better
 
 **What a player notices.** Feet, hands and benches where they belong in demos people see often. Now clean on both bodies: the vertical jump and the single-leg RDL (the free toe scraped the floor), the supported single-leg RDL,
@@ -13,7 +24,7 @@ drill 30 -> 10 cm, the Copenhagen raise.
 **Tuned numbers, from -> to (flag):** box jump 3.6 -> 3.82 s to the last step down; the Copenhagen's bench 46 -> 41 cm; the wrist curl's bench is its own, 26 cm deep instead of 34.
 **Changed guard (flag).** The calf roll is on the guard's list of loops that move less on purpose: the hands stay planted and the body rolls over them; they slid 14 cm along the floor.
 
-**Sha:** c28a74e71. **CI:** running; result to follow here.
+**Sha:** c28a74e71. **CI:** all green on faf600018, the build included.
 
 ## 2026-12-29, twelfth entry: 11 more have a demo (93 -> 82), and why the rest keep the cue card
 
@@ -28,7 +39,7 @@ suspension straps, sled harness, tire, rope); one bell passed or held in ways no
 The cue card is the honest answer for the first two until the stage can move what it draws.
 **Found, not touched:** Conan's Wheel is a loaded carry with an ab wheel's words; Barbell Hack Squat is a bar held behind the legs with a machine's words. The owner's call, as Neck Press and Leg Lift were.
 
-**Sha:** d2a73eb53. **CI:** running; result to follow here.
+**Sha:** d2a73eb53. **CI:** all green on 64e7b966a, the build included.
 
 ## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
 
@@ -40,7 +51,7 @@ two-arm throw, foam rolling for the shins, the foot and the neck, hugging the ba
 **assumption:** the depth jump leap is the depth jump; the log lift is the clean and press; the leverage deadlift is the trap-bar one (the handles at the sides).
 **Not drawn:** the thrown ball, the log, the plates.
 
-**Sha:** c0df46110. **CI:** running; result to follow here.
+**Sha:** c0df46110. **CI:** all green on 1bcd2c5ae, the build included.
 
 ## 2026-12-29, tenth entry: Neck Press and Leg Lift are what the owner says they are
 

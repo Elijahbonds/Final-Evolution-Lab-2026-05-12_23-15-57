@@ -367,7 +367,7 @@ function jump(scene: Scene, sk: Skeleton, name: string, flight: Pose): Animation
   // (the take-off keeps its ankles on targets just off the floor: a free foot pointing as the hips rise put its toes through it)
   const off: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, feet: both(0.13, ANKLE + 0.14, 0.06), kneePoles: bothDir(0.1, 0, 1), hands: both(0.20, 2.15, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 };
   const land: Pose = { ...dip, bones: { ...dip.bones, Hips: [20, 0, 0], Spine: [10, 0, 0] }, hands: both(0.26, 0.70, 0.34), poles: HANG_POLES, hipsY: -0.22 };
-  return loop(scene, sk, name, 2.2, [at(stand, 0, true), at(dip, 0.45, true), at(off, 0.66), at(flight, 0.9, true), at({ ...off, hipsY: 0.08 }, 1.14), at(land, 1.36, true), at(stand, 1.8)]);
+  return loop(scene, sk, name, 2.2, [at(stand, 0, true), at(dip, 0.45, true), at(off, 0.66), at(flight, 0.9, true), at({ ...off, bones: { ...off.bones, LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] }, feet: both(0.13, ANKLE + 0.12, 0.08), hipsY: 0.08 }, 1.14), at(land, 1.36, true), at(stand, 1.8)]);
 }
 const TUCK: Pose = { bones: { Hips: [-4, 0, 0], Spine: [10, 0, 0], LeftUpLeg: [-108, 0, 6], RightUpLeg: [-108, 0, -6], LeftLeg: [118, 0, 0], RightLeg: [118, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, hands: both(0.20, 1.26 + 0.28, 0.34), poles: bothDir(0.8, -0.4, 0), hipsY: 0.28 };
 const STAR: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [0, 0, 30], RightUpLeg: [0, 0, -30], LeftLeg: [4, 0, 0], RightLeg: [4, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, hands: both(0.72, 1.86 + 0.22, 0.06), poles: bothDir(0.3, 0.5, -0.8), hipsY: 0.22 };
@@ -380,18 +380,19 @@ function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   };
   const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
   // (the feet leave the floor straight up and come down straight onto their new spots: they were dragged half a metre along it)
-  const off = (front: Side): Pose => { const p = low(front), up = (f?: V3): V3 => [f![0], f![1] + 0.07, f![2] * 0.92]; return { ...air, feet: { Left: up(p.feet!.Left), Right: up(p.feet!.Right) }, kneePoles: p.kneePoles, hipsY: 0.02 }; };
+  const off = (front: Side): Pose => { const p = low(front), up = (f?: V3): V3 => [f![0], f![1] + 0.11, f![2] * 0.94]; return { ...air, feet: { Left: up(p.feet!.Left), Right: up(p.feet!.Right) }, kneePoles: p.kneePoles, hipsY: 0.02 }; };
   const over: Pose = { ...air, feet: both(0.13, ANKLE + 0.17, 0.02), kneePoles: bothDir(0.1, 0, 1) };
   return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(off('Left'), 0.5), at(over, 0.68), at(off('Right'), 0.86), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(off('Right'), 1.6), at(over, 1.78), at(off('Left'), 1.96)]);
 }
 
 /** ex_sl_jump — a one-leg vertical jump: on the left, the right knee up; dip, jump, land soft on the same foot. */
 function slJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const free = { RightUpLeg: [-48, 0, 0] as Deg3, RightLeg: [80, 0, 0] as Deg3, RightFoot: [20, 0, 0] as Deg3 };
+  const free = { RightUpLeg: [-60, 0, 0] as Deg3, RightLeg: [98, 0, 0] as Deg3, RightFoot: [20, 0, 0] as Deg3 };
   const stand: Pose = { bones: { ...STAND, ...free }, feet: { Left: [-0.08, ANKLE, 0.06] }, kneePoles: bothDir(0, 0, 1), hands: HANG, poles: HANG_POLES, hipsY: 0 };
   const dip: Pose = { ...stand, bones: { Hips: [22, 0, 0], Spine: [10, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-20, 0, 0], ...free }, hands: both(0.26, 0.66, -0.26), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.20 };
   const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [-4, 0, 0], LeftLeg: [4, 0, 0], LeftFoot: [30, 0, 0], RightUpLeg: [-70, 0, 0], RightLeg: [90, 0, 0], RightFoot: [20, 0, 0] }, hands: both(0.20, 2.0 + 0.18, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.18 };
-  return loop(scene, sk, 'ex_sl_jump', 2.2, [at(stand, 0, true), at(dip, 0.45, true), at(air, 0.8, true), at({ ...dip, hipsY: -0.16 }, 1.25, true), at(stand, 1.7)]);
+  const offFloor: Pose = { ...air, bones: { ...air.bones, LeftFoot: [4, 0, 0] }, feet: { Left: [-0.08, ANKLE + 0.11, 0.06] }, kneePoles: bothDir(0, 0, 1), hipsY: 0.10 };   // (straight up and down over its spot)
+  return loop(scene, sk, 'ex_sl_jump', 2.2, [at(stand, 0, true), at(dip, 0.45, true), at(offFloor, 0.66), at(air, 0.8, true), at(offFloor, 1.02), at({ ...dip, hipsY: -0.16 }, 1.25, true), at(stand, 1.7)]);
 }
 
 /** Hops: two feet (or one) leaving and landing, `places` the spots they land on in turn (x, z offsets of the hips). */
@@ -421,8 +422,10 @@ function lateralBound(scene: Scene, sk: Skeleton): AnimationGroup | null {
       rel: { [o]: [sx(o, -0.30), -0.30, 0.26], [s]: [sx(s, 0.06), -0.42, -0.18] } as Pair, poles: bothDir(0.3, -0.6, -0.6), hipsY: -0.30, hipsX: x,
     };
   };
-  const air: Pose = { bones: { Hips: [8, 0, 0], Spine: [4, 0, 0], LeftUpLeg: [-14, 0, 6], RightUpLeg: [-14, 0, -6], LeftLeg: [30, 0, 0], RightLeg: [30, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [0.0, -0.36, 0.10], Right: [0.0, -0.36, 0.10] }, poles: bothDir(0.3, -0.6, -0.6), hipsY: 0.06, hipsX: 0 };
-  return loop(scene, sk, 'ex_lateral_bound', 2.0, [at(land('Right'), 0, true), at(land('Right'), 0.35, true), at(air, 0.65), at(land('Left'), 1.0, true), at(land('Left'), 1.35, true), at(air, 1.65)]);
+  const air: Pose = { bones: { Hips: [8, 0, 0], Spine: [4, 0, 0], LeftUpLeg: [-14, 0, 6], RightUpLeg: [-14, 0, -6], LeftLeg: [30, 0, 0], RightLeg: [30, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [0.0, -0.36, 0.10], Right: [0.0, -0.36, 0.10] }, poles: bothDir(0.3, -0.6, -0.6), hipsY: 0.26, hipsX: 0 };
+  // the foot that pushes leaves the floor where it stood, and the one that lands comes down where it will stand (it was dragged half a metre)
+  const off = (s: Side, out: number): Pose => { const p = land(s), f = p.feet![s]!; return { ...p, bones: { ...p.bones, Hips: [14, sx(s, 6), 0], [`${s}Foot`]: [24, 0, 0] } as Record<string, Deg3>, feet: { [s]: [f[0] - sx(s, 0.05), ANKLE + 0.15, f[2]] } as Pair, hipsY: 0.0, hipsX: sx(s, out) }; };
+  return loop(scene, sk, 'ex_lateral_bound', 2.0, [at(land('Right'), 0, true), at(land('Right'), 0.33, true), at(off('Right', 0.24), 0.52), at(air, 0.67), at(off('Left', 0.30), 0.84), at(land('Left'), 1.0, true), at(land('Left'), 1.33, true), at(off('Left', 0.24), 1.52), at(air, 1.67), at(off('Right', 0.30), 1.84)]);
 }
 
 // ── rope jumping footwork (the hands turning the rope low at the hips, as exercise.ts ex_jump_rope) ─────────────────

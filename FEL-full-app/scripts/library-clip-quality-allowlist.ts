@@ -34,7 +34,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_jump_stop: { fails: ['pop'], why: 'pop 3.4 m/s (x2.5) at LeftLeg@84. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_rip_through: { fails: ['pop'], why: 'pop 3.2 m/s (x3.2) at LeftHand@12. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_lateral_skip: { fails: ['pop'], why: 'pop 2.7 m/s (x2.7) at RightFoot@63. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
   ex_shuttle_5105: { fails: ['pop', 'trunk'], why: 'pop 16.6 m/s (x8.7) at LeftLeg@76; arm in the trunk 7% of the loop (nearest 0.015 m). KEY SPACING: a foot or knee target changes sides inside one or two frames. HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   // ---- AN ARM IN THE TRUNK (34; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend; four on 2026-12-27 before this batch, four in it)
@@ -94,4 +93,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 62;
+export const KNOWN_FAILING_CEILING = 61;

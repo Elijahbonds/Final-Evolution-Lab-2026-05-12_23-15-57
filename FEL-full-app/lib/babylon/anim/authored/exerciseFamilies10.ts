@@ -220,7 +220,8 @@ function hipStand(name: string, rest: Deg3, end: Deg3, knee: number, lean: numbe
     bones: { ...STAND, Hips: [lean * u, 0, 0], LeftUpLeg: leg, LeftLeg: [kneeDeg, 0, 0], LeftFoot: [0, 0, 0] },
     feet: { Right: [0.10, ANKLE, 0.06] }, kneePoles: { Right: [0.05, 0, 1] }, rel: ON_HIPS, poles: HIPS_POLES, hipsY: -0.005, hipsX: 0.06,
   });
-  return (scene, sk) => run(scene, sk, name, 2.8, [at(p(rest, 4, 0), 0, true), at(p(end, knee, 1), 0.9, true), at(p(end, knee, 1), 1.4, true), at(p(rest, 4, 0), 2.3, true)]);
+  const hang: Deg3 = [rest[0] - 12, rest[1], rest[2]];   // (the free foot hangs a hand's breadth off the floor: it scraped along it)
+  return (scene, sk) => run(scene, sk, name, 2.8, [at(p(hang, end[0] > 0 ? 44 : 26, 0), 0, true), at(p(end, knee, 1), 0.9, true), at(p(end, knee, 1), 1.4, true), at(p(hang, end[0] > 0 ? 44 : 26, 0), 2.3, true)]);
 }
 
 /** ex_donkey_kick (the glute kickback) — on the hands and knees: one leg lifts, its knee kept at a right angle, until the thigh

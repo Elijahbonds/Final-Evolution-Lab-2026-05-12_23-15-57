@@ -198,7 +198,7 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
   // side-lying: on the right side, the knees bent and stacked, the head on the bottom arm (side-lying breathing)
   side: [SIDE],
   // the side-lying windmill / open book: the top arm sweeps from on top of the bottom one over to the floor behind, the chest opening
-  openbook: [SIDE_ARMS, { ...SIDE_ARMS, bones: { ...SIDE_ARMS.bones, Spine: [0, -24, 0], Spine1: [0, -20, 0], Neck: [0, -16, 0] }, hands: { ...SIDE_ARMS.hands, Left: [-0.38, 0.24, -0.42] }, poles: { ...SIDE_ARMS.poles, Left: [0, 1, 0] } }],
+  openbook: [SIDE_ARMS, { ...SIDE_ARMS, bones: { ...SIDE_ARMS.bones, Spine: [0, -24, 0], Spine1: [0, -20, 0], Neck: [0, -16, 0] }, hands: { ...SIDE_ARMS.hands, Left: [-0.37, 0.30, -0.42] }, poles: { ...SIDE_ARMS.poles, Left: [0, 1, 0] } }],
   // the side-lying clamshell: knees bent and stacked, the top knee opens up toward the ceiling, the feet together
   clamshell: [SIDE, { ...SIDE, bones: { ...SIDE.bones, LeftUpLeg: [-45, 0, 36] } }],
   // the side-lying leg raise: the bottom leg bent, the top leg long, lifted and lowered
