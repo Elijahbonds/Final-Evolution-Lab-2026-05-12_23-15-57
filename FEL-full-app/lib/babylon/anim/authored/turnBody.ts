@@ -13,9 +13,11 @@ import { feel } from '../../../feel-panel/feel';
 import { buildCaptureClip, CAPTURE_Q, type CaptureClipData } from '../captureClip';
 import { OWN_MOVES } from '../ownMoves';
 
-/** Knob `anim.spinBodyOn`: 1 = the 360 family's body and the pace of its turn are the owner's. (new, off: the owner has not seen it) */
-export const SPIN_BODY_ON = 0;
+/** Knob `anim.spinBodyOn`: 1 = the contest's 360 off one foot, 720 and 360 windmill go over to his whole take (DunkMode `whole`). 2 = and every other 360 (off a lob, called late, the live
+ *  games) gets his body and the pace of his turn from the clips made here. (1 since the owner's yes to the 720 and the 360 windmill, 2026-12-29; 2 is not seen yet) */
+export const SPIN_BODY_ON = 1;
 export const spinBodyOn = (): boolean => feel('anim.spinBodyOn', SPIN_BODY_ON) >= 0.5;
+export const turnClipsOn = (): boolean => feel('anim.spinBodyOn', SPIN_BODY_ON) >= 1.5;
 /** The take, and the seconds of it from the feet leaving the floor to the ball at the ring (core/WholeDunk SCOOP_360: t0, off, ring). */
 export const TURN_FROM = { clip: 'dunk_whole_scoop', t0: 0.02, off: 0.538, ring: 1.158 } as const;
 /** Which second of the take (0 = the feet leave, 1 = the ring) each part of a clip shows. The 720 holds the fold through its second turn. */
@@ -46,9 +48,9 @@ export function turnBodyData(take: CaptureClipData, name: string, sec: number): 
   });
   return { fps, bones: take.bones, q, set: take.set, floor: '-'.repeat(n + 1), rest: take.rest };
 }
-/** `today` with his body in it, or `today` itself while the knob is 0 or the take is not here. */
+/** `today` with his body in it, or `today` itself while the knob is under 2 or the take is not here. */
 export function withTurnBody(scene: Scene, sk: Skeleton, name: string, today: AnimationGroup | null): AnimationGroup | null {
-  const take = OWN_MOVES[TURN_FROM.clip]; if (!today || !take || !spinBodyOn()) return today;
+  const take = OWN_MOVES[TURN_FROM.clip]; if (!today || !take || !turnClipsOn()) return today;
   const sec = (today.to - today.from) / today.targetedAnimations[0].animation.framePerSecond, his = buildCaptureClip(scene, sk, name, turnBodyData(take, name, sec), sec); if (!his) return today;
   if (!TURN_LEGS_ONLY.has(name)) { today.dispose(); return his; }
   for (const h of his.targetedAnimations) {
