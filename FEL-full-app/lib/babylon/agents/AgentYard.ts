@@ -17,6 +17,7 @@ import { STATE_COLOUR, agentLineOf, agentStateOf, agoWords, tally, type AgentFac
 import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPieces, type Station, type StationWanted } from '@/lib/agents/yardLayout';
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
+import { agentOfPick, focusViewOf, type FocusView, type Parented } from './agentFocus';
 
 /**
  * The nameplate's size in metres and in pixels.
@@ -46,6 +47,8 @@ export interface YardMember {
   line: string;
   /** How long since this agent last did anything here: "now", "12m", "3h", "2d", "5w", or '' if nothing has. */
   age: string;
+  /** Epoch ms of its newest commit here, or undefined if it has landed nothing. What "last worked" sorts on. */
+  lastMs?: number;
   readonly body: AgentBody;
 }
 
@@ -80,6 +83,17 @@ export interface YardHandle {
    * the camera left exactly where you put it. Only valid while `rosterKey` still matches the new survey.
    */
   refresh(next: FleetSurvey | null, now?: number): YardRefresh;
+  /**
+   * Whose body is this? Give it whatever a pick landed on — a baked body, a desk, a nameplate — and it climbs to
+   * the agent that owns it, or answers null. Matching is by NODE, never by name: a name here comes from an agent's
+   * id through a lossy transform, so a name match would be a guess that usually works.
+   *
+   * The yard installs no pointer handler of its own. Who listens, and whether anything listens at all, is the
+   * caller's business — with AGENT_YARD_INTERACT_ENABLED unset, nothing calls this.
+   */
+  memberOfPick(hit: unknown): YardMember | null;
+  /** Where to stand to look one agent in the face, or null if nobody by that id stands here. */
+  focusOn(id: string): FocusView | null;
   dispose(): void;
 }
 
@@ -208,6 +222,9 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
 
   const members: YardMember[] = [];
   const plates = new Map<string, PlateHandle>();
+  // which body belongs to whom, by NODE. A pick lands on a mesh, never on the root that identifies the agent, so
+  // agentOfPick climbs the parent chain to the first node in here.
+  const owners = new Map<unknown, YardMember>();
   const extra: Mesh[] = [...ground(scene, root)];
   for (const { def, facts } of roster) {
     const station = stations.get(def.id);
@@ -215,6 +232,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     const state = agentStateOf(def, facts, now);
     const line = agentLineOf(def, facts, state);
     const age = agoWords(facts?.lastCommitMs, now);
+    const lastMs = facts?.lastCommitMs;
     const body = buildAgentBody(scene, {
       id: def.id, hue: def.hue, post: def.post,
       at: stationAt(station.at), yaw: station.yaw, state,
@@ -224,7 +242,9 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
     p.mesh.parent = body.root;
     p.mesh.position.set(0, PLATE_Y, 0);
     extra.push(p.mesh);
-    members.push({ def, station, state, line, age, body });
+    const member: YardMember = { def, station, state, line, age, lastMs, body };
+    members.push(member);
+    owners.set(body.root, member);
     plates.set(def.id, p);
   }
 
@@ -273,9 +293,17 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
         m.state = state;
         m.line = line;
         m.age = age;
+        m.lastMs = facts?.lastCommitMs;
         plates.get(m.def.id)?.repaint(m.def.name, line, STATE_COLOUR[state], age);
       }
       return { counts: tally(members.map((x) => x.state)), members, moved };
+    },
+    memberOfPick(hit) {
+      return agentOfPick(hit as Parented | null, owners);
+    },
+    focusOn(id) {
+      const m = members.find((x) => x.def.id === id);
+      return m ? focusViewOf(stationAt(m.station.at), m.station.yaw) : null;
     },
     dispose() {
       for (const m of members) m.body.dispose();

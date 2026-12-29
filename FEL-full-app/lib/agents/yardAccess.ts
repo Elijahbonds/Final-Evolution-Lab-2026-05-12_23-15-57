@@ -29,6 +29,28 @@ export function isAgentYardEnabled(): boolean {
  * The gate itself. Returns true when this caller may see the yard, false otherwise — and the caller answers a 404
  * either way, so the two refusals are indistinguishable from outside.
  */
+/**
+ * ON only for an exact yes, the same spellings `isAgentYardEnabled` takes and the same ones lib/flags.ts takes.
+ * Anything else — unset, "0", "false", "" — is OFF. (That function keeps its own copy rather than being rewritten
+ * under the tests that already hold it; this is the shape they pin.)
+ */
+function envOn(raw: string | undefined): boolean {
+  const v = (raw ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+}
+
+/**
+ * THE NEW YARD INTERACTIONS — clicking a body to focus it, and re-ordering the readout. Default OFF.
+ *
+ * Owner, 2026-12-29: "Build new features switched OFF by default." So this is its own switch, separate from
+ * AGENT_YARD_ENABLED, which decides whether the yard exists at all outside a dev server. With this unset the yard
+ * behaves exactly as it did: the readout is in roster order, there is no sort control, and NO pointer handler is
+ * installed on the scene at all — the feature is absent, not merely hidden.
+ */
+export function isYardInteractEnabled(): boolean {
+  return envOn(process.env.AGENT_YARD_INTERACT_ENABLED);
+}
+
 export async function requireYardOwner(): Promise<boolean> {
   if (isLocalDev()) return true;
   if (!isAgentYardEnabled()) return false;

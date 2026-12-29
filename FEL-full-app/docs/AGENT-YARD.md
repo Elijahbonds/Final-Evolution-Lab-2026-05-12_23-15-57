@@ -169,6 +169,46 @@ at the cost of the one thing the plates exist to do, would not be an improvement
 
 ---
 
+## Clicking a body, and the order of the readout (owner, 2026-12-29) — DEFAULT OFF
+
+Two things the yard could not do: you could not ask one body what it was doing without flying the camera until its
+plate was big enough, and the readout only ever listed the fleet in the order the bodies stand in.
+
+**Both are behind `AGENT_YARD_INTERACT_ENABLED`, and it is off unless set.** Off is not "hidden": with the flag
+unset no pointer observer is installed on the scene at all, no row is a button, and the readout is in roster order
+with no control to change it. The probe measures that by loading the page twice, once with the flag and once
+without, and comparing — the yard must add exactly one observer with it and none without. An earlier version of
+that check asserted the scene had *zero* observers with the flag off and failed on the four the Venice hub installs
+for itself; the honest measure of a flag is the difference it makes, never an absolute count.
+
+**Click a body** — any part of it, the desk or the nameplate included — and the camera comes to stand in front of
+it, across its desk, with its plate readable. The matching row in the readout lights up. A click on the ground or
+the sky focuses nobody rather than the nearest body.
+
+Which agent a click belongs to is answered by NODE, climbing the picked mesh's parents to the first one the yard
+owns, never by matching a mesh name. Names here come from an agent's id through a lossy transform — `pm-2` and
+`pm_2` both become `pm_2` — so a name match would be a guess that usually works. The climb is bounded, so a
+malformed parent chain is a wrong answer rather than a hung tab.
+
+**The readout can be re-ordered** four ways, with `as they stand` the default because a row's place then matches a
+body's place in the yard:
+
+| Order | What it answers |
+|---|---|
+| `as they stand` | where to look in the yard for this row |
+| `who needs me` | blocked first, then waiting on a merge, then working, idle, and nothing-landed last |
+| `last worked` | newest first; an agent that has landed nothing has no place on a timeline, so it goes last |
+| `by name` | case-insensitive, so `builder` sorts with the Bs |
+
+Every sort is **stable** — ties keep roster order — so the list cannot reshuffle under the eye on a refresh when
+nothing meaningful has changed. An unknown sort key falls back to roster rather than throwing: the readout is a
+view, and a bad key is not worth a blank panel.
+
+`who needs me` is where the named conflicts earn their keep: the three blocked lane branches come to the top, each
+already saying which files are in the way.
+
+---
+
 ## Where the yard is, and why there
 
 East of the hub grid, past the town, joined to it by a path at `z = -30`.
@@ -210,11 +250,15 @@ walk camera rather than one of the yard's.
 | `lib/babylon/agents/AgentYard.ts` | The yard mounted: bodies, plates, ground, counts |
 | `app/owner/agent-yard/*` | The page. 404 to everyone but the owner |
 | `app/api/owner/agents/route.ts` | The survey, over HTTP. Behind the same gate |
-| `lib/agents/yardAccess.ts` | Who may see the yard. Fails closed on the flag and on the role |
+| `lib/agents/yardAccess.ts` | Who may see the yard, and whether the new interactions exist. Fails closed |
+| `lib/agents/yardSort.ts` | The readout's four orders. Pure, stable, roster by default |
+| `lib/babylon/agents/agentFocus.ts` | Which body a pick belongs to, and where to stand to see it. Pure |
 | `lib/babylon/agents/AgentYard.ts` → `refresh()` | A newer survey onto the bodies already standing, nothing rebuilt |
 | `scripts/agents-survey.mts` | The terminal readout |
 | `lib/testing/stubCanvas.ts` | The browser's canvas, stood in for under Node. Faithful enough to measure text |
 | `scripts/agent-yard-tests.ts` | The headless suite `ci-suite` finds |
+| `scripts/agent-yard-interact-tests.ts` | The fences round the new interactions, mostly the OFF case |
+| `scripts/probes/agent-yard/interact.mts` | The interactions in a real browser, flag on AND off |
 | `scripts/probes/agent-yard/shot.mts` | Screenshots, the cost, and the plate, mat and live-refresh guards |
 
 ---

@@ -5,9 +5,11 @@
 // than beside it: you can walk from the courts down the path to the ranks. Nothing of the prototype is edited — this
 // adds to its scene and nothing more.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArcRotateCamera, Engine, Vector3 } from '@babylonjs/core';
+import { ArcRotateCamera, Engine, PointerEventTypes, Vector3 } from '@babylonjs/core';
 import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/protoScene';
-import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
+import { mountAgentYard, rosterKeyOf, type YardHandle, type YardMember } from '@/lib/babylon/agents/AgentYard';
+import type { FocusView } from '@/lib/babylon/agents/agentFocus';
+import { YARD_SORTS, YARD_SORT_LABEL, sortYardRows, type YardSort } from '@/lib/agents/yardSort';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
 
@@ -23,6 +25,41 @@ const WORD: Record<AgentState, string> = {
 };
 
 /** Puts a camera over the yard, framed on the ranks. Additive: the prototype's own cameras are left as they are. */
+/** A readout row: what the list shows, plus the id a click focuses and the stamp "last worked" orders on. */
+interface YardRow {
+  readonly id: string;
+  readonly name: string;
+  readonly state: AgentState;
+  readonly line: string;
+  readonly age: string;
+  readonly lastMs?: number;
+}
+
+const rowOf = (m: YardMember): YardRow => ({
+  id: m.def.id, name: m.def.name, state: m.state, line: m.line, age: m.age, lastMs: m.lastMs,
+});
+
+/**
+ * Put the camera in front of one body. Separate from `yardCamera` because the yard view holds you 8 m out — far
+ * enough that the whole rank reads — and at that distance a face does not. The limits are set BEFORE the position,
+ * or the old floor clamps the new one and the camera stops short of where it was sent.
+ */
+function focusCamera(h: ProtoHandle, v: FocusView): void {
+  const scene = h.scene;
+  const existing = scene.getCameraByName('agent_yard_cam') as ArcRotateCamera | null;
+  const target = new Vector3(v.at[0], v.at[1], v.at[2]);
+  const cam = existing ?? new ArcRotateCamera('agent_yard_cam', 0, 0, 1, target, scene);
+  cam.lowerRadiusLimit = 1.5;
+  cam.upperRadiusLimit = 400;
+  cam.minZ = 0.2;
+  cam.maxZ = 2400;
+  cam.setTarget(target);
+  cam.setPosition(new Vector3(v.from[0], v.from[1], v.from[2]));
+  scene.activeCamera = cam;
+  const canvas = scene.getEngine().getRenderingCanvas();
+  if (canvas) cam.attachControl(canvas, true);
+}
+
 function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   const scene = h.scene;
   const pick = close ? y.closeLook : y.look;
@@ -42,7 +79,7 @@ function yardCamera(h: ProtoHandle, y: YardHandle, close = false): void {
   if (canvas) cam.attachControl(canvas, true);
 }
 
-export function AgentYardStage() {
+export function AgentYardStage({ interact = false }: { interact?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const proto = useRef<ProtoHandle | null>(null);
   const yard = useRef<YardHandle | null>(null);
@@ -52,10 +89,14 @@ export function AgentYardStage() {
   const [survey, setSurvey] = useState<FleetSurvey | null>(null);
   const [movedAt, setMovedAt] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<AgentState, number> | null>(null);
-  const [rows, setRows] = useState<{ name: string; state: AgentState; line: string; age: string }[]>([]);
+  const [rows, setRows] = useState<YardRow[]>([]);
   const [stats, setStats] = useState<{ drawCalls: number; textureMb: number; fps: number } | null>(null);
   // the list is the reference, not the view: the yard is what you came to look at
   const [open, setOpen] = useState(false);
+  // The new interactions, both behind AGENT_YARD_INTERACT_ENABLED. With the flag off `sort` never leaves 'roster'
+  // and `focused` never leaves null, so the readout and the scene behave exactly as they did before.
+  const [sort, setSort] = useState<YardSort>('roster');
+  const [focused, setFocused] = useState<string | null>(null);
 
   // the survey first: the yard is built from it, so a reload shows the fleet as git has it now
   useEffect(() => {
@@ -93,7 +134,7 @@ export function AgentYardStage() {
       if (y.rosterKey === rosterKeyOf(next)) {
         const r = y.refresh(next, next.takenMs);
         setCounts(r.counts);
-        setRows(r.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
+        setRows(r.members.map(rowOf));
         if (r.moved.length) setMovedAt(`${r.moved.map((m) => `${m.name} \u2192 ${m.to}`).join(', ')}`);
       } else {
         // a lane appeared or went quiet: the ranks themselves change, so the yard is rebuilt — the scene and your
@@ -102,14 +143,14 @@ export function AgentYardStage() {
         const ny = mountAgentYard(h.scene, next, next.takenMs);
         yard.current = ny;
         setCounts(ny.counts);
-        setRows(ny.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
+        setRows(ny.members.map(rowOf));
         setMovedAt('the ranks changed \u2014 a lane came or went');
         (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: ny, engine: h.scene.getEngine() };
       }
     };
     const t = setInterval(() => { void tick(); }, REFRESH_MS);
     return () => { alive = false; clearInterval(t); };
-  }, [built]);
+  }, [built, interact]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -120,12 +161,29 @@ export function AgentYardStage() {
     const y = mountAgentYard(h.scene, built, built.takenMs);
     yard.current = y;
     setCounts(y.counts);
-    setRows(y.members.map((m) => ({ name: m.def.name, state: m.state, line: m.line, age: m.age })));
+    setRows(y.members.map(rowOf));
     // a raised oblique over the yard: every rank in one frame. Replacing the active camera leaves the prototype's
     // own cameras untouched, so the 'courts' and 'map' buttons still put theirs back.
     yardCamera(h, y);
     // dev-only handle, so a probe can measure the scene instead of guessing at it from pixels
     (window as unknown as { __agentYard?: unknown }).__agentYard = { scene: h.scene, yard: y, engine };
+    /**
+     * CLICK A BODY TO LOOK AT IT. Installed only when AGENT_YARD_INTERACT_ENABLED is on — with the flag off there
+     * is no observer on the scene at all, which is why this sits inside the branch rather than checking the flag
+     * when a click arrives. POINTERPICK fires on a press-and-release in the same place, so dragging the camera
+     * round the yard never focuses somebody by accident.
+     */
+    let picker: ReturnType<typeof h.scene.onPointerObservable.add> | null = null;
+    if (interact) {
+      picker = h.scene.onPointerObservable.add((info) => {
+        if (info.type !== PointerEventTypes.POINTERPICK) return;
+        const m = y.memberOfPick(info.pickInfo?.pickedMesh ?? null);
+        if (!m) return;                              // the ground, the sky, a court: not everything is somebody
+        const v = y.focusOn(m.def.id);
+        setFocused(m.def.id);
+        if (v) focusCamera(h, v);
+      });
+    }
     engine.runRenderLoop(() => h.scene.render());
     const onResize = () => engine.resize();
     window.addEventListener('resize', onResize);
@@ -135,6 +193,7 @@ export function AgentYardStage() {
     }, 400);
     return () => {
       clearInterval(t);
+      if (picker) h.scene.onPointerObservable.remove(picker);
       window.removeEventListener('resize', onResize);
       delete (window as unknown as { __agentYard?: unknown }).__agentYard;
       y.dispose();
@@ -158,7 +217,17 @@ export function AgentYardStage() {
     if (y) yardCamera(h, y, where === 'close');
   }, []);
 
+  /** Look one agent in the face, from the readout. Same path a click in the scene takes. */
+  const focusRow = useCallback((id: string) => {
+    const h = proto.current, y = yard.current;
+    if (!h || !y) return;
+    const v = y.focusOn(id);
+    setFocused(id);
+    if (v) focusCamera(h, v);
+  }, []);
+
   const taken = survey ? new Date(survey.takenMs) : null;
+  const shown = interact ? sortYardRows(rows, sort) : rows;
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black text-white">
       <canvas ref={ref} className="h-full w-full touch-none outline-none" aria-label="The agent yard" tabIndex={0} />
@@ -192,17 +261,48 @@ export function AgentYardStage() {
           ))}
         </div>
 
+        {interact && open ? (
+          <div className="flex flex-wrap gap-1 pt-1">
+            {YARD_SORTS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={sort === m}
+                className={`rounded px-2 py-1 text-xs ${sort === m ? 'bg-fel-wash-15 font-semibold' : 'bg-fel-wash-5'}`}
+                onClick={() => setSort(m)}
+              >
+                {YARD_SORT_LABEL[m]}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <ul className={`space-y-1 pt-1 text-xs ${open ? '' : 'hidden'}`}>
-          {rows.map((r) => (
-            <li key={r.name} className="flex gap-2">
-              <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATE_COLOUR[r.state] }} />
-              <span>
-                <span className="font-semibold">{r.name}</span>
-                {r.age ? <span className="text-fel-white-50"> · {r.age}</span> : null}
-                <span className="text-fel-white-60"> — {r.line}</span>
-              </span>
-            </li>
-          ))}
+          {shown.map((r) => {
+            const body = (
+              <>
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATE_COLOUR[r.state] }} />
+                <span>
+                  <span className="font-semibold">{r.name}</span>
+                  {r.age ? <span className="text-fel-white-50"> · {r.age}</span> : null}
+                  <span className="text-fel-white-60"> — {r.line}</span>
+                </span>
+              </>
+            );
+            const lit = focused === r.id ? 'bg-fel-wash-15' : '';
+            return (
+              <li key={r.id} className={`rounded ${lit}`}>
+                {interact ? (
+                  // a button, not a clickable <li>: the list is as reachable by keyboard as the yard is by mouse
+                  <button type="button" className="flex w-full gap-2 px-1 py-0.5 text-left" onClick={() => focusRow(r.id)}>
+                    {body}
+                  </button>
+                ) : (
+                  <span className="flex gap-2 px-1 py-0.5">{body}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         {open && survey?.notes.length ? (

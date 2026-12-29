@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { requireYardOwner } from '@/lib/agents/yardAccess';
+import { isYardInteractEnabled, requireYardOwner } from '@/lib/agents/yardAccess';
 import { AgentYardLoader } from './loader';
 
 export const dynamic = 'force-dynamic';
@@ -21,5 +21,7 @@ export const metadata: Metadata = {
 
 export default async function AgentYardPage() {
   if (!(await requireYardOwner())) notFound();
-  return <AgentYardLoader />;
+  // The new interactions are their own switch and default OFF: unset, the yard behaves exactly as it did and the
+  // scene gets no pointer handler at all. Read here, on the server, so the flag never has to be a NEXT_PUBLIC_ one.
+  return <AgentYardLoader interact={isYardInteractEnabled()} />;
 }
