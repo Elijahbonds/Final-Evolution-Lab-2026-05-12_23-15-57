@@ -48,7 +48,7 @@ const SCULPT_WOMAN: number[][] = [[0, 1.516, 0.15, 0, 0, -1.8], [0, 1.504, 0.151
 export const TAKEN = ['hero-one', 'cast-one', 'face-cc0'];
 
 const FORM: Record<string, Record<string, string>> = {
-  '': { name: 'text', role: 'text', sex: 'text', build: 'text', age: 'number', skin: 'text', freckles: 'text', eyes: 'text', expression: 'text', roots: 'block', face: 'block', hair: 'block', beard: 'text', kit: 'block', note: 'text' },
+  '': { name: 'text', role: 'text', sex: 'text', build: 'text', height: 'number', age: 'number', skin: 'text', freckles: 'text', eyes: 'text', expression: 'text', roots: 'block', face: 'block', hair: 'block', beard: 'text', kit: 'block', note: 'text' },
   roots: { african: 'number', european: 'number', asian: 'number' },
   face: { shape: 'text', brows: 'text', brow_shape: 'text', ...Object.fromEntries(Object.keys(SLIDERS).map((k) => [k, 'number'])) },
   hair: { style: 'text', colour: 'text', fade: 'text', hairline: 'text' }, kit: { number: 'number', main: 'text', side: 'text', trim: 'text', shorts: 'text', fit: 'text' },
@@ -106,6 +106,7 @@ export function checkCharacter(text: string, taken: string[] = TAKEN): Checked {
   const role = word(s, '', 'role', ROLES, 'player');
   const sex = word(s, '', 'sex', ['man', 'woman'], null), build = word(s, '', 'build', BUILDS, 'athletic'), skin = word(s, '', 'skin', Object.keys(SKINS), null), freck = word(s, '', 'freckles', Object.keys(FRECKLES), 'none');
   const age = num(s, '', 'age', 18, 60, 25), old = Math.max(0, age - 25) / 65;      // the free shapes go from 25 to 90
+  const tall = num(s, '', 'height', 1.55, 2.15, 0); if (s.height !== undefined && role !== 'opponent') errors.push('height only works for an opponent: a player is as tall as the look someone gives them. Take the line out.');
   const eye = word(s, '', 'eyes', Object.keys(EYES), 'brown'), look = word(s, '', 'expression', Object.keys(EXPRESSIONS), 'calm'), beard = word(s, '', 'beard', Object.keys(BEARDS), 'none');
   if (sex === 'woman' && beard !== 'none') errors.push('beard only works for a man: his face is the one the stubble is drawn for. Take the line out.');
   const r = bag('roots'), roots = ['african', 'european', 'asian'].map((k) => num(r, 'roots', k, 0, 100, 0)), sum = roots.reduce((a, x) => a + x, 0);
@@ -148,7 +149,7 @@ export function checkCharacter(text: string, taken: string[] = TAKEN): Checked {
     ...(style === 'cornrows' ? { braids: { from: [0, ...both], tie: [0, 1.672, -0.06], bow: 0.1, radius: 0.0032, knot: 0.019, length: 0.235, band: main, hang: 0.0036 } } : {}) };
   const full_ = row([1, 1, 0.9, 0.5, 0.4]), sculpt = [...SCULPT_ALL, ...(man ? SCULPT_MAN : SCULPT_WOMAN)].map(([x, y, z, ...d]) => [x, y, z, ...d.map((v) => Number((v * full_).toFixed(2)))]);      // assumption: by eye
   const pale = Math.min(1, light(tone) / 0.42), full: Bag = {
-    id: (name as string).replace(/-/g, '_'), ...(role === 'opponent' ? { role } : {}), note: `Made from a short spec (docs/MAKE-A-CHARACTER.md). An invented adult, nobody's likeness.${typeof s.note === 'string' ? ` ${s.note}` : ''}`, sex: sexed,
+    id: (name as string).replace(/-/g, '_'), ...(role === 'opponent' ? { role } : {}), ...(tall ? { height: tall } : {}), note: `Made from a short spec (docs/MAKE-A-CHARACTER.md). An invented adult, nobody's likeness.${typeof s.note === 'string' ? ` ${s.note}` : ''}`, sex: sexed,
     race: { african: roots[0] / 100, caucasian: roots[1] / 100, asian: roots[2] / 100 }, body: { size: man ? 1.0 : 1.02, head: build === 'big' ? 0.985 : man ? 0.955 : 0.945, ...(man ? {} : { head_big: 1.13 }), ...(old ? { old: Number(old.toFixed(3)) } : {}), macro, shape: body }, face,
     skin: { photo: photoOf(man, age, roots), tone, lips: mix([tone[0] * 0.94, tone[1] * 0.72, tone[2] * 0.95], [0.56, 0.2, 0.17], pale * 0.85), palm: mix(tone, [0.62, 0.41, 0.31], 0.5), nail: mix(tone, [0.66, 0.44, 0.37], 0.6), ...(man ? (old ? { folds: Number((1 + old * 1.8).toFixed(2)) } : {}) : { folds: Number((0.25 + old * 1.6).toFixed(2)) }), melanin: 1, blood: Number((1.12 + 0.2 * pale).toFixed(2)), detail: man ? 0.85 : 0.7, lines: Number(((man ? 0.55 : 0.15) + old * 2.6).toFixed(2)), veins: man ? 0.6 : 0.2, relief: man ? 1 : 0.55, freckles: FRECKLES[freck] },
     hair, brow: BROWS[brows], brow_style: BROW_SHAPES[arch], ...(arch === 'full' ? {} : { brow_fit: 'surface', ...(man ? {} : { brow_level: 0.0036 }) }), kit: { number: n, main, panel: side, trim, ...(shorts === main ? {} : { shorts }), loose: { jersey: FITS[fit] } }, open_eyes: man ? 0.03 : -0.06, rest: man ? EXPRESSIONS[look] : { ...EXPRESSIONS[look], mouthPressLeft: 0.12, mouthPressRight: 0.12, mouthSmileLeft: Number(((EXPRESSIONS[look].mouthSmileLeft ?? 0) + 0.18).toFixed(2)), mouthSmileRight: Number(((EXPRESSIONS[look].mouthSmileRight ?? 0) + 0.18).toFixed(2)), browInnerUp: Number(((EXPRESSIONS[look].browInnerUp ?? 0) + 0.2).toFixed(2)) },      // (a woman's mouth on this head turns down at rest without it)

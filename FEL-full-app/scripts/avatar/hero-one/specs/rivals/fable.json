@@ -5,6 +5,7 @@
   "sex": "man",
   "age": 58,
   "build": "heavy",
+  "height": 2.0,
   "roots": {
     "african": 15,
     "european": 80,

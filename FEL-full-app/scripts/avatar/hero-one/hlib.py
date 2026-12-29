@@ -214,7 +214,7 @@ def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= 0.0031308, x * 12.92, 1.
 def linear(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
 
 # ── writing a glb ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
+def write_glb(path, prims, mats, images, rig, extras=None, quality=None, scale=None):
     """prims: [{name, p, n, uv, idx, W(22 dense) , mat, targets?}]; mats: glTF materials with texture names; images: name → (H,W,3|4) uint8 or bytes."""
     bufs = []; views = []; accs = []; off = 0
     def view(b, target=None):
@@ -271,7 +271,7 @@ def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
                      'sparse': {'count': len(hit), 'indices': {'bufferView': view(hit.astype(np.uint16).tobytes()), 'componentType': 5123}, 'values': {'bufferView': view(dp[hit].tobytes())}}}
                 accs.append(a); rec['targets'].append({'POSITION': len(accs) - 1})
         g['meshes'].append(me); roots.append(len(nodes)); nodes.append({'name': pr['name'], 'mesh': len(g['meshes']) - 1, 'skin': 0})
-    nodes.append({'name': 'Armature', 'children': [0, *roots], **({'extras': extras} if extras else {})})
+    nodes.append({'name': 'Armature', 'children': [0, *roots], **({'scale': [scale] * 3} if scale else {}), **({'extras': extras} if extras else {})})
     g.update(nodes=nodes, skins=[skinrec], scenes=[{'nodes': [len(nodes) - 1]}], scene=0, accessors=accs, bufferViews=views)
     pad = (-off) % 4; bufs.append(b'\0' * pad); off += pad; g['buffers'] = [{'byteLength': off}]
     if not g['extensionsUsed']: del g['extensionsUsed']

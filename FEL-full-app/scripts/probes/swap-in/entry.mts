@@ -1,14 +1,16 @@
 // swap-in: ../grade-rig/sweep-entry.mjs's page (the REAL mode through runMode) for a chosen player: ?who=<name in ../hero-closet/players.mts> answers the
 // two reads the spawn makes (the closet, the body) here, so ../_perf-sweep.mts and ../one-look/shots.mts measure and picture that player's body. No ?who=: a guest,
-// as the sweep's own page. ?feel=<json> as there. Read-only: nothing here ships.
+// as the sweep's own page. ?who=rival-<name>: the usual player against that one opponent, and the probes' close-ups look at the opponent (lane/rivals-one).
+// ?feel=<json> as there. Read-only: nothing here ships.
 import { answers, PLAYERS } from '../hero-closet/players.mts';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 import { runMode, InputBus } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
+import { MODE_CAST } from '@/lib/babylon/core/athleteRoster';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 
-const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), who = PLAYERS[q.get('who') ?? 'guest'], said = answers(who);
+const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z]+)$/.exec(asked)?.[1], who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
 const real = window.fetch.bind(window), json = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
@@ -20,6 +22,11 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 void (async () => {
   if (q.get('feel')) { const o = JSON.parse(q.get('feel')!) as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) setFeelOverride(k, Number(v)); W.__feel = o; }
   const def = MODES[q.get('mode') ?? 'onevone']; if (!def) { W.__err = 'no mode'; return; }
+  if (rival) {      // the mode's cast is that one person, on this page only; and the dev hook's "hero" is the opponent once he stands there
+    (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = [rival]; type Node = { parent: Node | null; metadata?: unknown };
+    const t = setInterval(() => { const dev = W.__FEL_DEV__; if (W.__phase !== 'playing' || !dev?.hero) return; const mine = dev.hero() as Node | null, under = (n: Node | null): boolean => { for (; n; n = n.parent) if (n === mine) return true; return false; };
+      const other = (dev.scene.meshes as (Node & { skeleton?: unknown; isEnabled(): boolean })[]).find((m) => m.skeleton && m.isEnabled() && !under(m)); if (!other) return; let top: Node = other; while (top.parent) top = top.parent; clearInterval(t); dev.hero = () => top; }, 100);
+  }
   const bus = new InputBus(); W.__bus = bus;
   try {
     W.__stop = await runMode(def, {
