@@ -3740,3 +3740,4 @@ Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOve
 A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
 
 **Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.
+Shown the film of Karate Endless with the same effects, the owner answered "Leave it off". `fx.hordeOne` stays 0; do not ask again unless the owner brings it up.

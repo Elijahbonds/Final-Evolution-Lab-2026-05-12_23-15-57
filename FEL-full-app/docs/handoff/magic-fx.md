@@ -1,8 +1,8 @@
 # Hand-off: magic-fx
 
-## 2026-12-29, later still: Karate Endless filmed with the effects, waiting for the owner
+## 2026-12-29, later still: Karate Endless filmed with the effects; the owner's answer: leave it off
 
-The owner asked for the film. It is sheet 3 now (`3-karate-endless-phone.jpg`; the sheet of the four fight modes, which was answered, is in git at `25af5ade`). `fx.hordeOne` is still **0**.
+The owner asked for the film, saw it and answered "Leave it off". It is sheet 3 now (`3-karate-endless-phone.jpg`; the sheet of the four fight modes, which was answered, is in git at `25af5ade`). `fx.hordeOne` is still **0**.
 
 **Found in the film and mended** (only seen with the kit on)
 - One special that lands on eight rivals drew eight full crossing cuts, which hid everyone it hit. Now the first has them full, the second at 0.6, the rest a flash each, when they land within 0.2 s of one another. First values, by eye. **This rule holds in the four switched-on modes too**; one rival at a time looks as it did.
