@@ -4578,7 +4578,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityTime.ts CITY_VEHICLES',
     hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace anywhere outside, slopes and ramps too. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
   },
-  // ── lane/travel (docs/TRAVEL-PLAN.md): one motion between the ways of moving. travel.flow and travel.plane on since 2026-12-28 (the owner saw the film); travel.poses and travel.whistle since 2026-12-29. ──
+  // ── lane/travel (docs/TRAVEL-PLAN.md): one motion between the ways of moving. travel.flow and travel.plane on since 2026-12-28 (the owner saw the film); travel.whistle waits. ──
   {
     id: 'travel.flow', label: 'Open world: run, board, ramp, jump, fly and land running in one motion (1) / as today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_FLOW',
@@ -4600,7 +4600,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',
   },
   {
-    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_WHISTLE',
     hint: 'Needs the one motion switch above. Off the ground the travel button whistles: your creature partner (a loaned one if you have none) flies in from behind and takes your pace. Again and it is under you, in the air and on the ground; again and you are off. It leaves when you walk about. Nothing is written to your save, and nothing is drawn until you whistle. 0 = the button readies the board for a landing instead. Applies on the next load.',
   },
