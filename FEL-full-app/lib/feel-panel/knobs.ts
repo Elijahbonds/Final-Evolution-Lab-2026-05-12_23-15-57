@@ -6257,11 +6257,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they had before.',
   },
   {
-    id: 'fx.hordeOne', label: 'Karate, the endless horde: the same shapes for hits (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
-    source: 'lib/babylon/visual/magicFx/switches.ts FX_HORDE_ONE',
-    hint: 'Waits for the owner to see it filmed with a crowd of rivals. 0 = the star and the sparks.',
-  },
-  {
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
     hint: 'Works with the switches above. The shapes stay; the glow and the number of loose pieces go down or up.',

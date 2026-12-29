@@ -3767,3 +3767,5 @@ A dunk that ends in a hang on the rim lifted the player far above it; it is aske
 - **Kicks:** **"Yes, stick back + light"**. The switch is lane/fight-moves' `combat.stickStrikesV1`; open-fire's own copy goes at the join.
 
 **Later the same day (magic-fx lane):** asked whether the new hit effects go on in the fight modes too (Karate VS, Showdown, the Duel, Mixed Combat), the owner wrote "All of them." `fx.fightOne` ships 1.
+Shown the film of Karate Endless with the same effects, the owner answered "Leave it off". Karate Endless is a **locked mode**: its files are not changed, and the new effects
+are for the other fighting modes only, behind their switches (`fx.fightOne`). It has no switch for them.
