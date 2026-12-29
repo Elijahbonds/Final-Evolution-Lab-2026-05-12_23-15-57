@@ -66,6 +66,8 @@ export interface CoastChangeOptions {
   extraProps?: readonly PropPlace[];
   /** lane/world-integrate: is the Coast the ground you are on now (it may stand in the city's scene, out of sight)? Absent = always. */
   active?: () => boolean;
+  /** lane/world-integrate: your hands are full (the plane): no spell is cast and the spell buttons are put away. */
+  busy?: () => boolean;
   /** The hollows already in colour (the save), and what to do when one comes back. */
   colour?: { mask: number; back: (h: Hollow, done: number, of: number) => void };
 }
@@ -175,7 +177,8 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   const magic = scene.getMeshByName('adv_bolt_none') ? null : bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId });
 
   const kept = { heavy: false, magic: false, slot: null as number | null };
-  changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
+  const openBar = (): void => changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
+  openBar(); let barOff = false;
   let paintSec = 0, told = 0, lampTold = false;
   (scene.metadata ??= {}).felCoastChange = { field, lamps };   // the probe seam
   return {
@@ -194,6 +197,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
     give(inp) {
       const tap = changeUi.take();   // a button on the page: that spell, now; or the slam
       inp.attackHeavy = kept.heavy || tap === 'slam'; inp.magic = kept.magic || typeof tap === 'number'; inp.magicSlot = typeof tap === 'number' ? tap : kept.slot;
+      if (o.busy?.()) { inp.attackHeavy = kept.heavy; inp.magic = false; inp.magicSlot = null; return; }   // at the plane's stick
       if (caster.slamming) inp.magic = false;
       caster.press(inp, host.player);
     },
@@ -212,6 +216,9 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
         if (!lampTold && lamps.darkBy(p.x, p.z)) { lampTold = true; changeUi.say('This old lamp is dark. Light wakes it.'); }
       }
       breaks?.frame(dt, host.tSec, host.player.pos); view.sync(dt); magic?.sync();
+      const off = !!o.busy?.();
+      if (off !== barOff) { barOff = off; if (off) changeUi.close(); else openBar(); }   // no spell buttons over the plane's
+      if (off) return;
       const e = host.player.stats.energy;
       changeUi.set(host.magic.selectedSlot(host.playerId), e.max > 0 ? e.cur / e.max : 0);
     },

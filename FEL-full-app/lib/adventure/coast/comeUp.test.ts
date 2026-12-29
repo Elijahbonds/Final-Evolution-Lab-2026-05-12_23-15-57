@@ -1,0 +1,60 @@
+// lane/world-integrate: a townsperson stands up whole, and only then; and in the plane no spell is cast and no spell button is up.
+// the view paints DynamicTextures, which reach for OffscreenCanvas — a no-op 2D surface lets it build under node.
+if (typeof (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas === 'undefined') {
+  const ctx2d = new Proxy({}, {
+    get: (_t, k) => (k === 'measureText' ? () => ({ width: 0 })
+      : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: () => undefined })
+      : k === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
+      : () => undefined),
+    set: () => true,
+  });
+  (globalThis as unknown as { OffscreenCanvas: unknown }).OffscreenCanvas = class {
+    width: number; height: number;
+    constructor(w: number, h: number) { this.width = w; this.height = h; }
+    getContext(): unknown { return ctx2d; }
+  };
+}
+import { describe, expect, it } from 'vitest';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
+import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
+import { changeUi } from '@/lib/adventure/change/ui';
+import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, type ComeUp } from './comeUp';
+import { coastField, lentLoadout, mountCoastChange } from './zoneChangeOn';
+import { dropGroundChange } from './zoneLayout';
+import { buildCoastWorld } from './zoneWorld';
+
+function town() {
+  const s = { t: 0, joining: true, gone: false, drawn: 0, waits: [] as Array<() => void>, let: () => {} };
+  const o: ComeUp = { joining: () => s.joining, gone: () => s.gone, now: () => s.t, next: (fn) => { s.waits.push(fn); }, ahead: () => { s.drawn++; return new Promise((r) => { s.let = r; }); } };
+  const frame = async () => { s.t += 0.5; for (const w of s.waits.splice(0)) w(); for (let i = 0; i < 4; i++) await Promise.resolve(); };
+  return { s, o, frame };
+}
+describe('a townsperson comes up', () => {
+  it('waits under its spot while it is joined and drawn ahead, then stands where it belongs', async () => {
+    const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o);
+    await frame(); expect([b.position.y, s.drawn]).toEqual([2 - WAIT_BELOW_M, 0]);
+    s.joining = false; await frame(); expect([b.position.y, s.drawn]).toEqual([2 - WAIT_BELOW_M, 1]);
+    s.let(); await frame(); expect(b.position.y).toBe(2);
+  });
+  it('one that is never joined comes up all the same', async () => {
+    const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o);
+    for (let i = 0; i <= WAIT_MERGE_SEC * 2 + 1; i++) await frame(); s.let(); await frame(); expect([b.position.y, s.drawn]).toEqual([2, 1]);
+  });
+  it('a town that is gone is left alone', async () => { const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o); s.gone = true; await frame(); expect(s.drawn).toBe(0); });
+});
+
+describe('your hands on the plane', () => {
+  it('no spell from any button, the bar put away; out of it, the bar is back and spells work', () => {
+    const scene = new Scene(new NullEngine()), field = coastField(false), world = buildCoastWorld(), host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: world.spawn, loadout: lentLoadout() }); let busy = false;
+    const quiet = new Proxy({}, { get: () => () => undefined }), ground = quiet, dressing = quiet;
+    const ch = mountCoastChange(scene, host, { field, ground, dressing, juice: null, busy: () => busy } as unknown as Parameters<typeof mountCoastChange>[2]);
+    const press = (tap: number | 'slam' | null, magic = false, heavy = false): MoveInput => { const i = { magic, magicSlot: magic ? 1 : null, attackHeavy: heavy } as MoveInput; ch.keep(i); if (tap !== null) changeUi.press(tap); ch.give(i); return i; };
+    ch.frame(1 / 60); expect(changeUi.getSnapshot().spells.length).toBeGreaterThan(0); expect(press(3)).toMatchObject({ magic: true, magicSlot: 3 });
+    busy = true; ch.frame(1 / 60); expect(changeUi.getSnapshot().spells).toHaveLength(0);
+    expect(press(2)).toMatchObject({ magic: false, magicSlot: null }); expect(press(null, true)).toMatchObject({ magic: false }); expect(press('slam')).toMatchObject({ attackHeavy: false });
+    expect(press(null, false, true), 'the plane\'s own button').toMatchObject({ attackHeavy: true });
+    busy = false; ch.frame(1 / 60); expect(changeUi.getSnapshot().spells.length).toBeGreaterThan(0); expect(press(2)).toMatchObject({ magic: true, magicSlot: 2 });
+    ch.dispose(); dropGroundChange(field); host.dispose();
+  });
+});

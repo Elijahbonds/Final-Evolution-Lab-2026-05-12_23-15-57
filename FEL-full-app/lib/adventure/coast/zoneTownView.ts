@@ -16,8 +16,11 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
+import type { AbstractMesh } from '@babylonjs/core';
 import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
+import { comeUp } from './comeUp';
+import { bodyMergeState } from '@/lib/babylon/core/bodyMerge';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
 import { feel } from '@/lib/feel-panel/feel';
@@ -72,7 +75,7 @@ const paint = (m: Mesh, hex: string): Mesh => {
 export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneTownView { return throughSteps(zoneTownSteps(scene, o)); }
 
 /** lane/travel (world.seams): the same build, able to stop between its steps. */
-export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): Generator<void, ZoneTownView> {
+export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean; /** lane/world-integrate: draws these ahead, out of sight (core/firstDraw); absent = the stalls and the people show the moment they land */ ahead?: (meshes: AbstractMesh[]) => Promise<void> }): Generator<void, ZoneTownView> {
   const root = new TransformNode('coast_town', scene);
   const mats: StandardMaterial[] = [], texs: DynamicTexture[] = [];
   const vcMat = new StandardMaterial('coast_town_mat', scene); vcMat.specularColor = new Color3(0.1, 0.1, 0.1); mats.push(vcMat);
@@ -174,6 +177,7 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   const kit = new Promise<void>((r) => { kitDone = r; });
   const loadKit = () => SceneLoader.ImportMeshAsync('', MARKET_KIT_URL.slice(0, slash + 1), MARKET_KIT_URL.slice(slash + 1), scene).then((r) => {
     if (disposed) { for (const m of r.meshes) m.dispose(false, true); return; }
+    if (o.ahead) { kitAt.setEnabled(false); void o.ahead(r.meshes).then(() => { if (!disposed) kitAt.setEnabled(true); }); }
     for (const m of r.meshes) { if (!m.parent) m.parent = kitAt; m.isPickable = false; m.receiveShadows = true; }
     mark('kit');
     if (o.prewarm) void prewarmMeshes(scene, r.meshes).then(() => mark('kit warm'));
@@ -182,8 +186,17 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   // the townsfolk: the Venice watchers' bodies, idling, facing the street; paused while off screen
   const folk = TOWNSFOLK.slice(0, Math.max(0, Math.min(TOWNSFOLK.length, Math.round(o.townsfolk))));
   let crowd: Onlookers | null = null;
+  // lane/world-integrate: a townsperson waits under the ground (there, so that the body merge goes on with it) until it is one body and drawn once
+  const below = new Set<TransformNode>();
+  const rise = (b: TransformNode): void => {
+    below.add(b);
+    void comeUp(b, {
+      joining: () => bodyMergeState(scene, b) === 'pending', ahead: () => o.ahead!(b.getChildMeshes().filter((m) => m.layerMask !== 0)),
+      gone: () => disposed || b.isDisposed(), next: (fn) => { scene.onBeforeRenderObservable.addOnce(fn); }, now: () => t,
+    }).finally(() => { below.delete(b); });
+  };
   const loadCrowd = () => folk.length ? new Onlookers(scene, folk.map((p) => new Vector3(p.at[0], terrainY(p.at[0], p.at[1]), p.at[1])), '#2b3550',
-    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), onSpawn: (b) => { mark('body'); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
+    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), onSpawn: (b) => { mark('body'); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
 
   // "!" over a townsperson whose quest is on offer
   const bang = new DynamicTexture('coast_bang', 64, scene, false); texs.push(bang);
@@ -212,7 +225,7 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
     update(dt) {
       t += dt;
       if (!heavy && !disposed && t >= o.heavyAfterSec!) startHeavy();
-      crowd?.update(dt);
+      if (!below.size) crowd?.update(dt);   // its breathing writes the height
       for (const m of marks.values()) if (m.isEnabled()) m.position.y += Math.sin(t * 3) * 0.002;
     },
     dispose() { disposed = true; crowd?.dispose(); for (const x of texs) x.dispose(); for (const m of mats) m.dispose(); root.dispose(false, true); },

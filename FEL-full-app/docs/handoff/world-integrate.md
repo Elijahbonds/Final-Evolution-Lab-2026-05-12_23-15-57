@@ -3,6 +3,20 @@
 Branch `lane/world-integrate`, from `lane/join-17` at `89e0d2d5a`. One new switch, `world.one`, ships **0**; no other default moved. What it does:
 `docs/WORLD-ONE.md`.
 
+## 2026-12-29, second pass: crossing without a hitch (`world.one`, still 0; no new switch)
+
+**What was wrong.** On the test drive single pictures took 0.5 to 0.9 s, setting off for the Coast, stepping ashore and sailing home, while the game's own
+code took 9 to 28 ms of them. The graphics driver finishes a shader's work the first time something is drawn with it, and a new place brought a dozen at once.
+**What is done.** What is about to be seen is drawn once beforehand, one new look a frame, clipped to one pixel (`lib/babylon/core/firstDraw.ts`): the Coast and
+the garden before you may come, what you never saw of the city before you sail home, the market and each townsperson as they land. A townsperson waits
+under their spot until they are one body, then stands up whole (`lib/adventure/coast/comeUp.ts`).
+**Measured, the same drive, phone profile, a computer without a graphics card:** pictures over 0.2 s after the start: 17 to 19 before, 5 now; the longest 0.92 to 1.06 s
+before, 0.31 s now; sailing home 0.78 to 0.87 s before, 0.26 s now. Draws and textures at most 119 and 141 MB, unchanged budgets.
+The drive's own clock was at fault for some of them (it stood still inside a frame, so "stop after 4 ms" loops never stopped); with that alone put right there were still
+nine up to the end of the beach, the longest 0.82 s. What is left is shaders being compiled, which this browser cannot do in the background and most phones can. **Still no real phone.**
+**Also:** in the plane on the Coast the spell buttons are put away and no spell is cast.
+`assumption:` a townsperson may take a second or two longer to appear; the city keeps you off its shore for at most 4 s while its unseen parts are drawn (not seen to matter).
+
 ## 2026-12-29: the parts act as one world (`world.one`, 0)
 
 **Connects now, in one scene with one player and no page load:** the city and Venice's park, your home and the street, the Coast with its magic, your home
@@ -24,4 +38,4 @@ textures at most 144 MB, 92 draws. A computer-size drive reads the same: 1 page 
 180 s after which an empty place is let go.
 
 **Not joined:** the story's scene (owner question in `docs/handoff/travel.md`).
-**Seen, not fixed:** the Coast's spell buttons stay on the screen while you fly the plane there. No loading screen, but the long frames above are felt as a hitch: the next thing to spread out.
+The long frames and the spell buttons over the plane: see the second pass above.
