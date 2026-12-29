@@ -27,6 +27,8 @@ import { traverseWorldOf } from './traverseWorld';
 import { wallRunOn, wallRunTune } from './traverseWallRun';
 // quality wave 13: the wall-run's pose (the free-runner's sprint while the feet are on the wall)
 import { wallRunClipFor } from './traverseWallLook';
+// quality wave 14: the grapple, traverse.grapple (0)
+import { grappleClipFor, grappleOn, grappleTune } from './traverseGrapple';
 
 /** The host, as much of it as the kit needs (lib/babylon/adventure/host AdventureHost). */
 export interface TraverseHost {
@@ -72,12 +74,12 @@ export const traverseOf = (host: object): TraverseMount | null => mounts.get(hos
 const BOARD_MESH = 'city_ride_board';
 
 export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): TraverseMount | null {
-  const wallRun = wallRunOn();
-  if (!traverseAnyOn(traverseSwitches()) && !wallRun) return null;
+  const wallRun = wallRunOn(), grapple = grappleOn();
+  if (!traverseAnyOn(traverseSwitches()) && !wallRun && !grapple) return null;
   const p = host.movement.params;
   const tune = traverseTune({ stepUp: p.ground.stepUp, gravity: p.air.gravity, jumpSpeed: p.air.jumpSpeed });
   const boardRidden = (): boolean => rideUi.getSnapshot().ride === 'board';
-  const kit = createTraverseKit({ world: traverseWorldOf(world), tune, hoverAsk: boardRidden, enabled: () => !world.rooms?.active, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null });
+  const kit = createTraverseKit({ world: traverseWorldOf(world), tune, hoverAsk: boardRidden, enabled: () => !world.rooms?.active, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null, grapple: grapple ? grappleTune({ stepUp: p.ground.stepUp }) : null });
   host.movement.setTraverse(kit);
 
   let rider: TraverseRider | null = null;
@@ -109,10 +111,12 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       // the board's own view steps off at a ledge (the ground is not flat there): through the glide the kit keeps the stance
       const glide = s.hover && !boardRidden();
       const c = traverseClipFor(s, glide, want) ?? wallRunClipFor(kit.wallRun, want);
-      if (c) {
-        if (!posing || c.clip !== playedName || rider.animator.currentGroup !== played) {
-          played = rider.animator.play(c.clip, { loop: c.loop, fadeSec: c.fadeSec }) ?? null;
-          playedName = c.clip; posing = true;
+      // (the line above is pinned by wave 13's test; the grapple's pose joins after it: the three are never on at once)
+      const pose = c ?? grappleClipFor(kit.grapple, want);
+      if (pose) {
+        if (!posing || pose.clip !== playedName || rider.animator.currentGroup !== played) {
+          played = rider.animator.play(pose.clip, { loop: pose.loop, fadeSec: pose.fadeSec }) ?? null;
+          playedName = pose.clip; posing = true;
         }
       } else if (posing) {
         rider.animator.play(rider.clip() ?? 'idle_stand', { loop: true, fadeSec: 0.15 });

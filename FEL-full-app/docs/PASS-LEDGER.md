@@ -246,3 +246,24 @@ Built, not proven: nothing was seen.
   the wall. A real one is an art ask, with the mantle and the vault pass 12 already listed.
 - Still not built: a scripted route that uses the wall-run (`traverseRoutes.ts` and its test pin the route list).
 
+## Wave 14 (2026-12-28, branch `lane/quality-wave14`): the grapple (audit Phase 11)
+
+Built, not proven: nothing was played or seen.
+
+- **The grapple** (`lib/adventure/traverse/traverseGrapple.ts`, in the kit through `traverseHook.ts`), behind the new switch
+  `traverse.grapple` (**0**), in its own knob group with three numbers (range 14 m, tallest ledge 9 m, pull 18 m/s). A LOCK press
+  aims along the stick; the first face ahead in range whose top is 2.4 to 9 m above the feet, with room to stand on it, pulls the
+  body in a straight line to the lip, and it steps over the edge and stands. From the ground or the air. It only ever ends
+  standing; there is no swing and no release in mid-air.
+- **Measured (headless, the real movement sim, a ringed yard):** a press in front of a 6 m building ends standing on its roof; a
+  14 m tower is refused from the ground (past the cap) and reached from the building's roof; a thin fence and the no-go ring are
+  never anchors; two minutes of random LOCK, JUMP and DASH with every traversal move on took 30 grapples and never ended under the
+  ground, out of the world or on its edge.
+- **What a screen will say first:** NO LINE IS DRAWN. The body is pulled by nothing the eye can see. The line is a view to build
+  with a screen to hand. The pose is the climb's two borrowed clips.
+- **It opens the rooftops.** With the switch on, any top within 9 m of the feet with room to stand can be stood on, roof to roof.
+  Whether every roof in the city is somewhere the player should be, and can get down from, was not checked against the city's
+  data. `assumption:` LOCK is free in the hub and the city (nothing to lock on to there).
+- **Still not built of the audit's Phase 11 list:** fantasy mounts or partner flight in the city (the Coast has riding, wave 2 of
+  the open-world pass), energy boards beyond the hover board, enterable interiors beyond the 23 rooms.
+

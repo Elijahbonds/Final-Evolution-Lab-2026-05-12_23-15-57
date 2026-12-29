@@ -6061,6 +6061,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/traverse/traverseWallRun.ts WALL_JUMP_APEX_M',
     hint: 'This is all the height a wall adds to one airtime. A guess.',
   },
+  // quality wave 14 (audit Phase 11's grapple). Its own group. The switch 0: nobody has played it; 0 is the open world as before. Every number is a guess.
+  {
+    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts TRAVERSE_GRAPPLE',
+    hint: 'Aim with the stick. The first face ahead in range, tall enough and not too tall, with room to stand on top: the body is pulled to the lip and stands. No line is drawn yet. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.grappleRangeM', label: 'Grapple: how far ahead a ledge is reached', def: 14, min: 4, max: 30, step: 1, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_RANGE_M',
+    hint: 'Over the ground, along the aim. A guess.',
+  },
+  {
+    id: 'traverse.grappleMaxRiseM', label: 'Grapple: the tallest ledge reached, above the feet', def: 9, min: 3, max: 20, step: 0.5, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_MAX_RISE_M',
+    hint: 'This is the height one grapple adds. Roofs under it can be stood on. A guess.',
+  },
+  {
+    id: 'traverse.grappleSpeed', label: 'Grapple: how fast the line pulls', def: 18, min: 6, max: 40, step: 1, unit: 'm/s', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_SPEED',
+    hint: 'A guess.',
+  },
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
   {

@@ -31,6 +31,8 @@ import {
 } from './traverseModel';
 import type { TraverseTune } from './traverseTune';
 // quality wave 10 (ledger pass 12): the wall-run and the wall-jump, traverse.wallRun (0)
+// quality wave 14: the grapple, traverse.grapple (0)
+import { newGrappleState, planGrapple, stepGrapple, stepGrappleWait, type GrappleState, type GrappleTune } from './traverseGrapple';
 import { newWallRunState, planWallRun, stepWallRun, wallJump, wallRunLanded, type WallRunState, type WallRunTune } from './traverseWallRun';
 
 export interface TraverseKitOpts {
@@ -42,6 +44,8 @@ export interface TraverseKitOpts {
   enabled?: () => boolean;
   /** The wall-run's numbers when traverse.wallRun is on; absent or null = no wall-run (the kit as pass 12 built it). */
   wallRun?: WallRunTune | null;
+  /** The grapple's numbers when traverse.grapple is on; absent or null = no grapple. */
+  grapple?: GrappleTune | null;
 }
 
 export interface TraverseKit extends TraverseHook {
@@ -51,6 +55,8 @@ export interface TraverseKit extends TraverseHook {
   readonly airStops: number;
   /** The wall-run's state (all at rest when it is off). */
   readonly wallRun: Readonly<WallRunState>;
+  /** The grapple's state (at rest when it is off). */
+  readonly grapple: Readonly<GrappleState>;
   reset(): void;
 }
 
@@ -65,7 +71,9 @@ export function createTraverseKit(o: TraverseKitOpts): TraverseKit {
   let airStops = 0;
   const WR = o.wallRun ?? null;
   const wr = newWallRunState();
-  const anyOn = t.climb || t.vault || t.superJump || t.hoverBoard || !!WR;
+  const G = o.grapple ?? null;
+  const gs = newGrappleState();
+  const anyOn = t.climb || t.vault || t.superJump || t.hoverBoard || !!WR || !!G;
   /** The air's own reading of a face: anything more than the air step above the feet (the ground's is the sim's step). */
   const tAir: TraverseTune = { ...t, stepUp: t.airStepM };
 
@@ -107,13 +115,14 @@ export function createTraverseKit(o: TraverseKitOpts): TraverseKit {
     tune: t,
     get airStops() { return airStops; },
     get wallRun() { return wr; },
-    reset(): void { Object.assign(s, newTraverseState()); Object.assign(wr, newWallRunState(), { runs: wr.runs, wallJumps: wr.wallJumps }); },
+    get grapple() { return gs; },
+    reset(): void { Object.assign(s, newTraverseState()); Object.assign(wr, newWallRunState(), { runs: wr.runs, wallJumps: wr.wallJumps }); Object.assign(gs, newGrappleState(), { grapples: gs.grapples }); },
 
     pre(a: AdventureActor, b: BodyState, inp: MoveInput, w: Wish, env: StepEnv, dt: number, groundTop: number | undefined): boolean {
       prev.x = a.pos.x; prev.y = a.pos.y; prev.z = a.pos.z;
       if (!anyOn || a.kind !== 'player') return false;
       if ((a.state !== 'ground' && a.state !== 'air') || (o.enabled && !o.enabled())) {
-        if (s.move !== 'none' || s.charge > 0 || s.hover || wr.on || wr.used) kit.reset();
+        if (s.move !== 'none' || s.charge > 0 || s.hover || wr.on || wr.used || gs.on) kit.reset();
         return false;
       }
 
@@ -125,6 +134,42 @@ export function createTraverseKit(o: TraverseKitOpts): TraverseKit {
         a.grounded = false;
         if (stepMove(s, t, a.pos, a.vel, dt)) finish(a, b, env, wasVault);
         return true;
+      }
+
+      // the grapple (traverse.grapple): under way, the body is the line's until it stands on the top
+      if (G) {
+        if (gs.on) {
+          a.facingYaw = gs.yaw;
+          if (a.state !== 'air') enterState(a, 'air', env.bus);
+          a.grounded = false;
+          if (stepGrapple(gs, G, a.pos, a.vel, dt)) {
+            const gy = world.groundY(a.pos.x, a.pos.z);
+            a.vel.x = 0; a.vel.y = 0; a.vel.z = 0; b.speed = 0;
+            if (gy !== null && Math.abs(gy - a.pos.y) <= t.stepUp) {
+              a.pos.y = gy; a.grounded = true; b.heading = gs.yaw;
+              b.coyote = 0; b.airDashes = 1; b.airDashT = 0; b.landedAt = env.tSec; b.landedMps = 0;
+              enterState(a, 'ground', env.bus);
+            }
+          }
+          return true;
+        }
+        stepGrappleWait(gs, dt);
+        // a LOCK press (nothing to lock on to in the open world): from the ground or the air, never on the board, in a charge, on a
+        // wall or in the sim's own homing dash
+        if (inp.lock && !s.hover && !wr.on && !b.homingId && s.charge <= 0) {
+          const air = !(a.grounded && a.state === 'ground');
+          aim(a, w, air);
+          if (planGrapple(world, air ? { ...G, stepUp: t.airStepM } : G, a.pos, dir.x, dir.z, gs)) {
+            a.grounded = false; a.facingYaw = gs.yaw;
+            b.rising = false; b.spinning = false; b.skidding = false; b.launched = false;
+            b.airDashT = 0; b.jumpBuffer = 0; b.coyote = Infinity;
+            s.charge = 0; s.grace = 0; s.superAir = false;
+            if (WR) wallRunLanded(wr);
+            enterState(a, 'air', env.bus);
+            stepGrapple(gs, G, a.pos, a.vel, dt);
+            return true;
+          }
+        }
       }
 
       const onGround = a.grounded && a.state === 'ground';
