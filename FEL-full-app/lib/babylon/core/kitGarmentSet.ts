@@ -18,8 +18,9 @@
 //   · `add`: a new mesh `Kit_<slot>_<item>` on the target garment's skeleton and parent, wearing a copy of its material renamed
 //     `<jersey|shorts>.<item>` (the Closet's tint lands by that prefix).
 // With both knobs at 0 nothing is fetched and nothing changes. A set that fails to load leaves the body exactly as it was.
-import { Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs/core';
+import { Mesh, PBRMaterial, Texture, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
+import { findBone } from '../anim/boneLookup';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { isFrozenArena, isLockedMode, sceneModeId } from '../scene/lookPolicy';
@@ -88,7 +89,7 @@ export interface SetGarment {
   fabric?: SetFabricMaps;
   /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
   /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
-  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean;
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean; /** its shoulder was set with the arms out (armsOut.ts) */ armsOut?: boolean;
     /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
@@ -166,6 +167,19 @@ function vertexData(g: SetGarment, sk: Skeleton): VertexData | null {
   vd.matricesIndices = g.joints.map((j) => map[j] ?? 0); vd.matricesWeights = g.weights;
   return vd;
 }
+/**
+ * lane/cloth-bar (2026-12-29): a set's garment is stored in the bind space of ONE mesh of the body (its `target`), and another item of the slot may be stored at another scale: `top_bonds` has 4.0 units a metre where
+ * `top_lab`, which the T-shirt was measured for, has 3.0 (3.5 and 2.2 on the woman). Put on as it was, the T-shirt came out a quarter too small in every mode that wears `top_bonds`: the city, tennis, golf, track. Its points
+ * are taken through the one bind into the other, so the bones carry them to the same place on the body. The same bind, or a body without the bones: as they are.
+ */
+export function rebind(positions: Float32Array, from: Skeleton, to: Skeleton): Float32Array {
+  const a = findBone(from, 'Hips'), b = findBone(to, 'Hips'); if (!a || !b || from === to) return positions;
+  const m = a.getAbsoluteInverseBindMatrix().multiply(b.getAbsoluteInverseBindMatrix().clone().invert()), e = m.asArray();
+  if (e.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-4)) return positions;
+  const out = new Float32Array(positions.length), p = new Vector3();
+  for (let i = 0; i < positions.length; i += 3) { Vector3.TransformCoordinatesFromFloatsToRef(positions[i], positions[i + 1], positions[i + 2], m, p); out[i] = p.x; out[i + 1] = p.y; out[i + 2] = p.z; }
+  return out;
+}
 const KIND_OF = /^Kit_(tops|shorts|shoes)_([A-Za-z0-9_-]+)$/;
 
 /** Put a parsed set into a loaded kit-body container. Returns what changed (names), for the console and the tests. */
@@ -180,6 +194,7 @@ export function applyGarmentSet(container: AssetContainer, set: readonly SetGarm
         const k = KIND_OF.exec(m.name);
         if (!k || k[1] !== g.slot || !g.items.includes(k[2]) || !(m instanceof Mesh) || !m.skeleton) continue;
         const vd = vertexData(g, m.skeleton); if (!vd) continue;
+        if (g.tailored && m !== target) vd.positions = rebind(vd.positions as Float32Array, target.skeleton, m.skeleton);
         const geo = m.geometry;
         if (geo && seen.has(geo)) { m.refreshBoundingInfo(); done.replaced.push(m.name); continue; }
         if (geo) {

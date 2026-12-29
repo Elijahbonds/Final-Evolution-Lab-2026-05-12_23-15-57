@@ -1,5 +1,176 @@
 # cloth-bar: notes
 
+## 2026-12-29, tenth entry: a new account wears the uniform of the mode (`closet.starterNoPick`, OFF, the owner is being asked)
+
+**What was wrong.** The first read of a new account's closet writes the starter set into it (Lab tee, Court Shorts, Flight trainers). "A Closet pick always wins" then took it for a pick, so a signed-in player who never dressed wore no uniform
+anywhere: guests and rivals did.
+
+**What it does at 1** (`core/starterPick.ts`, called where a body is dressed): a slot that still holds its starter item counts as empty in a mode with a uniform of its own (a row in `sportKitDefaults.ts`). Slot by slot; anything else wins as before.
+- **Colours:** one the player picked tints the uniform. One nobody picked is the uniform's own: the starter tee is violet, and without this the jersey and the gi were violet too.
+- **Karate VS** (where the gi is on): white, and barefoot, for the starter shoes are not a pick there either. Shoes the player chose stay on.
+- **Never** in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena; nothing changes in the city, the Coast, the story, or the Closet's own mirror. Nothing is stored or sent.
+
+**Can a starter tee chosen on purpose be told apart? No.** The Closet saves every slot at each save, touched or not (`closet-view.tsx` fills the empty ones in), so a player who chose the tee has the same row as one who only changed their hair. Both
+get the uniform. What can be told is an account that never saved anything (no `creatorSlots` in its `face`). A real answer needs the Closet to note which slots were touched from now on, a new field in the saved look: not built, since this was to be
+read time only. Until then such a player can still have a T-shirt: any other top, bought or earned, wins.
+
+**To know before it goes on:** the shoes change too (the hoops modes' uniform has the high shoe), and the modes whose "uniform" is only another plain tee (tennis, volleyball, soccer, golf, sprint, dance) go from violet to cyan with dark shorts.
+
+**Seen** in the joined version's page (a scratch copy, a real new account's answers, phone), today beside new, him and her: `cloth-bar-film/1-new-account-uniform.jpg`. 1v1, 3v3, football, soccer and Karate VS show the uniform; the Dunk Contest was
+run as well and wears the same with the switch at 0 and 1. The finished body (`art.heroOne`, 0) dresses by its own rules and is not touched.
+**Tests:** `starterPick.test.ts`, at 0 and at 1.
+
+## 2026-12-29, ninth entry: the shirt that tore at the shoulder. It was every T-shirt, in every sport but hoops
+
+The clothes check found the sewn baseball shirt torn open at the back shoulder in the derby. The plain sewn T-shirt tore the same way, in the same place: **putting the tee back as the default does not mend the derby for a woman's body,
+who wears the sewn tee there.** The two are one drape. Three causes:
+
+1. **Sewn for hoops alone.** All 112 poses the tailor fitted to were basketball. Now 72 poses of the other sports follow them (`poses.json`: bat, club, serve, punch, dive, skate, flight).
+2. **Measured with the arm hanging.** There a point of the arm pit is as near the ribs as the arm, and it went with the wrong one. The shoulder, the arm pit and the sleeve are now set with the arms OUT (`mesh.py yoke`).
+3. **In the game:** the skin under the clothes is cut in whatever pose the player holds at that moment. In the derby that is the stance, and the arm pit stayed drawn: skin in the hole for the whole match. A shirt made with the arms out
+   says so in its file and has its skin cut there (`core/armsOut.ts`, `bodyMask.ts`).
+
+Remade: the T-shirt, the football and baseball shirts, the rivals' T-shirts and polos, the gi jacket (its wide sleeve is left as cut) and its six rivals. **The jersey and shorts are byte for byte as they were** (`keep.py`), so
+the dunk contests' own clothes do not move; a rival who wears a T-shirt there wears the mended one. Karate Endless takes none of these files.
+Film: `cloth-bar-film/2-tshirt-today-bodies.jpg` (this sheet replaced the older one).
+
+**Each piece, in every clip of every mode that wears it** (`probes/cloth-bar/wear.mts`: the clothes check's own rule, over 2 % and 8 points, five moments a clip, LIVE = the standing moment that check photographs):
+
+| Piece | Computer, him / her | Phone, him / her |
+|---|---|---|
+| Baseball shirt (baseball, derby) | clean / clean | clean in the derby; baseball 2.6 % at most, unseen (below) / clean. Folded by the stance, see below |
+| T-shirt (21 more modes and places, city to karate) | clean / clean | 2 to 3 % in side-steps, unseen; a real gap on him at the back of the sleeve in the heavy punch and a patch in the golf finish / clean but for one moment of a spin |
+| Football shirt | clean / clean | clean / clean |
+| Jersey (1v1, 3v3, three-point, carnival) | 3 to 8 single moments of 841 to 1,406, 2 to 5 % (@@J@@) | clean / 2 to 4 moments of a skip gather and of two karate moves carnival loads, as before |
+| Shorts | clean / clean | thigh through in a kick, 3.7 %, in the plane mode only, where nobody kicks / clean |
+| Gi, switched off (karate match; offline check) | 2 of 58 moves, lying down / clean | 2 of 58, tucked or lying / 2 of 58, the same |
+
+Not measured: brainbrawl and who_scene_it on a computer (the probe finds no player there; on a phone both are as the T-shirt row). Not touched and not looked at: Karate Endless, Dunk Contest, Dunk Duel, Physics Arena.
+Before the repair the same run on a phone found the T-shirt torn in 19 of 24 modes, up to 10.8 % (the city's flight).
+
+**The clothes check itself** (run.sh of `lane/join-17` at `656dbf32`, this lane's files and `bodyMask.ts` put in, the baseball shirt switched on there, standing): 54 of 54 runs pass for the player, 0 or 1 point through: derby, baseball, golf, football,
+tennis, Karate VS (T-shirt), city, free run, 1v1, him and her, phone and computer. One neighbour does not: the T-shirt rival who stands in baseball, 8 to 9 points, 2.4 to 2.6 %. Not mended.
+
+**Baseball and the derby: please keep the sewn clothes out until the stance is mended** (below). The shirt is whole; the shoulder inside it is not.
+
+**What the check cannot see.** It counts skin. Where the skin is not drawn, a hole shows the inside of the cloth and passes. `scripts/avatar/tailor/holds.py` counts what is seen of a garment from its wrong side. The T-shirt on her, 175 poses of
+the other sports, a computer's: 132 torn before, 2 after. The gi on her: 43 of 58 karate moves before, none after. Please keep looking at the pictures as well.
+
+**Not mended, and not the shirt's:**
+- **The batting stance puts the lead upper arm through the chest** (it points 0.82 inward, 0.57 down and only 0.05 forward; turned 150 degrees from rest), so the body's own shoulder folds in, whatever is worn. On her a crumpled fold is
+  still seen there, on him a pinch. The cause is one line, `anim/authored/baseball.ts` `BACK_POLES.Left = [0.2, -0.6, -0.8]`: the elbow is told to point backward. With `[-0.5, -0.8, 0.6]` in a scratch copy both stood like batters and the shirt was whole.
+  Not changed here: it is the animation lane's, and a signed-off feel. The swing (`swingPoles`) wants the same look.
+- **His phone T-shirt** goes over the rule by a hair in side-steps and one celebration (2 to 3 %, 8 to 10 points): the sleeve's seam under the arm, pressed between arm and ribs, where nobody sees it. It was there before at 7 points. Standing it
+  passes, at up to 1.9 %, so a check may trip on it. Less room under the arm, a second clearance and a narrower cuff band were tried and change nothing.
+
+**Tuned numbers, by eye:** `yoke` soft .3 (the drape's share), gap 7 mm, room 13 mm under the arm; for the gi soft 1, no room, ending at .24 to .34 m along the arm. `arms.py` ROOM for the T-shirt .032 to .009: the web a raised arm used to
+draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
+
+**The two questions about `lane/join-17` (read at `0dcc4207`, so with `63a99bfa`; measured in a scratch copy, not merged: that waits for the owner's word here).** Five moments of every clip, phone, him and her, this lane's new shirts in both columns:
+
+| | join-17's rules alone | with this lane's arms-out cut on top |
+|---|---|---|
+| Gi (Karate VS, switched on in the copy) | her: 7 of 63 moves torn, 8.4 % in the high kick; him clean, at 2.3 % | both clean, 0.8 % at most |
+| Football shirt | both clean, 1.2 % | both clean, 1.2 % |
+| T-shirt in Big Air | him: 2 of 44 clips, 3.5 %; standing 1.3 % | him: 1 moment of a fall (`skate_bail`), 3.5 %; standing 0. Her clean |
+
+- **The sleeve rule** (a forearm is covered by a sleeve alone, no arm by shorts) is right for both. The gi's sleeve hangs wholly on the arm's bones, so it covers the forearm; no arm is missing in the high kick or the block, front and back.
+- **The 2 cm** is enough for the football shirt and not for the gi on her: its cloth stands further off, and an arm across the chest is no pose to measure it in. A bigger number is not the cure. With the arms out it is not asked at all: the gi, the
+  T-shirt, the football and the baseball shirt no longer go through that rule. It still serves the jersey and may stay.
+- **So keep both.** One place clashes in `skinnedWorld` (below); `armsOutHide` needs none of the new rules, because with the arms out no cuff lies on the ribs and no hand beside the shorts.
+- **The strip on her sleeve, running in the Dunk Contest, seen from behind: not reproduced.** Looked at by eye on a phone in that contest (no contest file touched), her in the sewn T-shirt, `run` at .1, .35, .6 and .85 and `bball_mc_dribble_run` at .5:
+  whole in all five with this lane's shirt and the arms-out cut, but whole in the old shirt as well, so this does not prove it mended. The frozen poses are dressed standing; the strip may need the moment she was dressed in. Please look at yours
+  again once this lane is in, and send the clip and moment if it is still there.
+- **Big Air** was the derby's shoulder. The same mend cures the arm across the body; the one moment of the fall is left.
+
+**The switches are turned on in `lane/join-17`, by the coordinator, not here:** in this lane every one stays 0, nothing was merged and no existing test edited. Ready for it:
+
+- `art.clothArms` can show in 1v1 alone (`clothArmsOn`, `clothArmsMode.test.ts`).
+- `art.clothMove` never reaches the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, whatever the switch says (`clothMoveOn`: the shared list of `lookPolicy.ts` and the two dunk modes; `clothMoveModes.test.ts`).
+- Tests that hold the three at 0, for you to turn: `clothArms.test.ts`, `clothMove.test.ts`, `clothGi.test.ts`, and the "ships off" case of the two new ones.
+- Seen with the switches on for the page only, phone and computer, him and her: `cloth-bar-film/5-karate-gi.jpg` (it replaced the older gi sheet). The gi is whole through a live match. The hems trail at a run's full lag (the clothes are held there
+  for the picture). **The raised sleeve is only a touch now**: the mended shoulder did most of its work. It is clean; it may not be worth its file (40 kB on a phone).
+- **Not measured: the speed on a phone** with them on. The 5 % you asked for is still to be checked where they are switched on.
+- **His basketball jersey on a computer, in a finger roll:** two small slivers of skin at the top of the chest, with the switch off and on alike. The jersey is byte for byte the old one, so this was there before. Not mended.
+
+**For the join:**
+- **The baseball shirt's switch:** I did not add one here. This branch's `sportKitDefaults.test.ts` asks for the sewn shirt as the default and I may not edit an existing test. `SEWN_BASEBALL = false` of `lane/join-17` already is that switch, and
+  I touched none of its lines. It can be true again when the stance is mended.
+- `bodyMask.ts` will conflict in `skinnedWorld`: keep join-17's `skinFloats` lines and this lane's third argument (`at?.M ?? …`, `at?.W ?? …`). I ran the clothes check on exactly that mix in the derby.
+- The binary sets under `models/kits/sets/` and `poses.json`: take this lane's whole.
+- `make.py` writes jersey, T-shirt and shorts together, and would fit the first and last to the new poses too (half a millimetre on average, 1 to 2 cm at a waistband). To change one cloth alone, run `keep.py` after it (`docs/TAILOR.md`).
+- No switch covers this: it repairs clothes that are on (`art.clothTailored`). At 0 none of it is loaded.
+
+## 2026-12-29, eighth entry: a T-shirt too small in the city (REPAIRED, and it must reach the release), and the violet on the hair
+
+**1. My fault, switched on in `lane/finish-release` at `a049c921`, not on `main`.** In every mode whose default top is `top_bonds` (the city, tennis, tiebreak, volleyball, sprint, soccer, penalty, golf, gymnastics, dance, and any mode without a
+row of its own) the sewn T-shirt came out a quarter too small on him and a third on her: skin tore through at the shoulders and the waist. The body file stores `top_bonds` at another scale than `top_lab`, which the shirt was measured for,
+and the shirt was put on both as it was. I had filmed only modes that wear `top_lab` or the jersey.
+Now its points are taken through the one bind into the other when it is put on (`kitGarmentSet.rebind`). `clothRebind.test.ts` reads both body files and holds the two items to half a millimetre of each other, at every tier.
+Seen in the city, him and her, front, side and back, beside the old clothes: `cloth-bar-film/2-tshirt-today-bodies.jpg`. **Please take this lane into the release (the repair, and the bone-lookup follow-up after it) before `art.clothTailored` ships, or ship with that switch at 0.**
+
+**2. The dark violet patches on the hair: already gone in the release, nothing to repair.** My gi sheet was shot before the merge. With every switch at 0:
+
+| | Before `18261f25` | The release (`a049c921`, merged here) |
+|---|---|---|
+| Karate match, phone and computer; the city, phone | Violet over the hair, the hair missing at the nape, red eyes, ragged sleeve ends | A line round the silhouette only |
+| 1v1 | Never had it: no line is drawn on heads there (`art.inkHeadOff`) | The same |
+
+The cause: after the body, the outline is drawn again into the depth alone, 15 mm in front of the skin. Close-lying hair is drawn later, lost to it, and left only its own violet hull. The facing rule of lane homes-cities (`18261f25`, 2026-12-29) ended
+that. All seven hair shapes of the cast looked at from three sides in the karate match on a phone (braids, cap, buzz, afro, bun, ponytail and the kit's own): clean. `cloth-bar-film/4-phone.jpg`. No look file was touched.
+**Since when:** not traced to its first commit. A locked mode is handed the old line on purpose, so Karate Endless still has the patches, "exactly as it is".
+
+**A correction:** the pale band on a rival's neck I reported in the sixth entry is my film rig (it puts one body's pose on another), not the body. The red eyes were real, and are mended by the same rule.
+
+## 2026-12-29, seventh entry: the pale patch in the gi's sleeve, still OFF
+
+The coordinator saw a grey-white patch where the elbow folds. It was not the inside of the cloth: it stayed with the inside faces hidden. It is the outside, stretched under the folded arm, where the normals stored in the
+file end up pointing away from the camera. The game's edge light, and the cloth's sheen a little, read that as an edge and painted it white. On the white gi nobody could see it.
+
+`clothInside.ts` turns such a normal back toward the camera and draws the cloth there at 0.74 of its colour (assumption: by eye). That covers a true inside as well. It sits on the materials of a gi and nothing else, phone and
+computer, and needs no picture and no extra draw. Seen on red, white and a near-black blue, frozen on one pose with it off and on, and again in the match on both devices: `cloth-bar-film/5-karate-gi.jpg`, old above, new below. On the
+near-black a faint sheen is left when looked at along the cloth.
+
+`art.clothGi` stays 0. A test holds that only the karate match wears a gi: not Karate Endless, the Dunk Contest, the Dunk Duel or the Physics Arena.
+
+**Tests:** 39,089 unit tests, all 240 suites that run here, types clean. New: `clothInside.test.ts`; no existing test edited.
+
+**Merged after the owner's yes (2026-12-29, 6:42 Pacific):** `lane/finish-release` at `a049c921`. Its list of locked modes (`lookPolicy.LOCKED_MODES`) now guards every garment here: Karate Endless and the Physics Arena keep
+what they had, whatever a switch says. What one mode alone wears (football, baseball, the gi) is added after that question, in `withModeSets` (`clothModeSets.test.ts`). The knit is off on both sides; here `art.clothKnit` can turn it on.
+A pale glow of the same kind shows on a sewn T-shirt with the arms up; those are switched on, so I left their look alone.
+
+## 2026-12-29: nothing left to build here without the owner
+
+Every phase of the brief is built. The questions, word for word, each with what I would do:
+
+1. **"Should the karate match be fought in the gi (`art.clothGi`)?"** I would switch it on: it costs nothing on the phone rig.
+2. **"Should computers show the knit and the live folds (`art.clothKnit`)?"** I would, after one look on a real graphics card.
+3. **"Should hems and sleeves trail the body (`art.clothMove`), and is this much right?"** How far the cloth moves was kept for the owner earlier.
+4. **"Should raised sleeves be drawn in (`art.clothArms`)?"** In 1v1 yes; in 3v3 only after its phone row is measured again (five more active meshes).
+5. **"In the karate match, should the gi win over clothes a player picked in the Closet?"** Built the way the standing rule says: the Closet wins.
+6. **"With the gi off, should the karate rival come from the six of the karate cast, as the list was written, or from all 24, as it has been?"** Left as it was.
+
+Needs a person: a real phone.
+
+## 2026-12-29, sixth entry: the gi finished, still OFF
+
+All four switches of the fifth entry are still 0. This closes most of its "not right yet" list.
+
+| What | Now |
+|---|---|
+| The rival's red was dark | It was not the light: each rival's own team colours were painted over the red (one brown, one navy, one near black). Cloth dyed in the piece now keeps its colour (`keepDye`, called by `fits.wearFit`) |
+| Shoes under a gi | Barefoot, both fighters, and the feet stand on the mat (`standsOn`). Shoes the player picked in the Closet stay on |
+| Only one rival looked at | All six of the cast filmed in the match on a phone |
+| Her jacket opened as low as his, over bare skin | Re-cut: hers closes just under the collarbones (`V_LOW` in `pattern.py`), on the kit body and on the women of the cast |
+| The raised sleeve on computers | The furthest cloth hangs 5 to 6 cm off the arm where it hung 7 to 11 (it was 6 to 9 in the fifth entry) |
+| `art.clothKnit` on the woman and on a T-shirt | Filmed on a computer: standing, close, crouched, one arm up |
+
+Files outside this lane's own that got a line each: `fits.ts`, `kit.ts`, `CharacterLibrary.ts`. With `art.clothGi` at 0 none of those lines does anything. New test: `clothBarefoot.test.ts`; no existing test was edited. 39,085 unit tests, all 240 suites that run here (11 more need a database), types clean.
+
+**Seen close up in the karate match, with the gi and without it, so not these clothes:** the woman's eyes are red, and the braided rival of the cast has a pale band round the neck. For whoever has the bodies. (The thick outline in the close pictures is the camera of the film rig: the line is drawn for the match's own distance.)
+
+**The owner's to decide:** which of the four go on. **Still open:** a real phone. A player with Closet clothes keeps them in the match. A far opponent on a phone keeps the old sleeve. The outline and the shadow draw a swaying hem at rest.
+
 ## 2026-12-29, fifth entry: sway, raised sleeves, the karate gi, all switched OFF
 
 **DONE, on `lane/cloth-bar` only.** Four new switches, every one 0. With them at 0 the game looks as it did. Pictures: `cloth-bar-film/3-raised-sleeves-sway-and-knit.jpg`, `5-karate-gi.jpg` (they replace the two sheets of the finished bodies).

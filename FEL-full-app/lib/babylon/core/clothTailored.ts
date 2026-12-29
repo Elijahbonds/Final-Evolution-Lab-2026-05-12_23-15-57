@@ -11,6 +11,7 @@ import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
 import type { SetGarment } from './kitGarmentSet';
 import { foldsOn } from './clothFolds';
+import { insideOn } from './clothInside';
 
 /** art.clothTailored: 1 = jersey, T-shirts and court shorts from the tailor on the two kit bodies and the rivals (shipped; the owner's yes of 2026-12-29, docs/OWNER-DECISIONS.md); 0 = as before. */
 export const CLOTH_TAILORED = 1;
@@ -46,11 +47,25 @@ export function rivalSetUrl(url: string, phone: boolean): string | null {
   const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
   return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
+/** Pure: is this set file a gi's? */
+export const isGiSet = (setUrl: string): boolean => setUrl.includes('.gi.');
 /** Pure: a rival's gi: the six of the karate cast have one (gi.py --rivals); a body without a set keeps its clothes. */
 export const rivalGiUrl = (url: string, phone: boolean): string | null => { const u = rivalSetUrl(url, phone); return u && GI_CAST.has(/rivals\/([a-z]+)/.exec(url)![1]) ? u.replace('.tailored', '.gi.tailored') : null; };
 export const GI_CAST: ReadonlySet<string> = new Set(['grit', 'blaze', 'rook', 'nyx', 'zeal', 'orbit']);
 /** Does this mesh wear a garment of the tailor's? */
 export const isTailored = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: unknown } | null | undefined)?.felTailored;
+
+type Worn = { name: string; isVisible: boolean; material: unknown; metadata?: unknown };
+/** Cloth dyed in the piece (a rival's red gi) keeps its colour: a rival's own team colours, painted over it, made one brown, one navy and one near black. After fits.wearFit. */
+export function keepDye(meshes: readonly Worn[]): number {
+  let n = 0;
+  for (const m of meshes) if ((m.metadata as { felTailored?: { dyed?: boolean } } | null | undefined)?.felTailored?.dyed && m.material instanceof PBRMaterial) { m.material.albedoColor = Color3.White(); n++; }
+  return n;
+}
+/** A gi is worn barefoot: is one of these visible tops a gi? */
+export const wearsGi = (meshes: readonly Worn[]): boolean => meshes.some((m) => m.isVisible && !!(m.metadata as { felTailored?: { gi?: boolean } } | null | undefined)?.felTailored?.gi);
+/** What of a body touches the floor, for groundSnap: a barefoot one's unworn shoes do not hold it up. */
+export const standsOn = <T extends Worn>(meshes: T[]): T[] => (wearsGi(meshes) && !meshes.some((m) => m.isVisible && /^Kit_shoes_/.test(m.name)) ? meshes.filter((m) => !/^(Kit_shoes_|KitSole_)/.test(m.name)) : meshes);
 
 const pictures = new WeakMap<Scene, Map<string, Texture>>();
 function picture(scene: Scene, bytes: Uint8Array, mime: string, key: string, colour: boolean): Texture {
@@ -95,6 +110,7 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
     if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false)).isEnabled = clothKnitOn();
     else if (!g.fabric.normal) mat.bumpTexture = null;
     if (g.tailored.dyed) mat.albedoColor = Color3.White();   // the cloth has its own colour, trousers too (a rival's shorts are tinted dark)
+    if (isGiSet(setUrl)) insideOn(mat);   // the inside of a sleeve in the cloth's own colour (clothInside.ts)
     mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
     letGo(container, before);
   }

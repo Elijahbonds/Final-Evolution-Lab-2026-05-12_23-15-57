@@ -15,6 +15,7 @@
 // THE VALUES ARE DARKER THAN THEY LOOK. The scene carries a lot of light — that is a separate finding (the venue used
 // to stack a second rig on the mode's own, NexusVenue.keepModeLights) — and a mid-tone albedo under a strong key
 // reads a full step lighter than its hex. These are picked to land where they are written, not where they are typed.
+import { keepDye } from './clothTailored';
 import { Color3 } from '@babylonjs/core';
 import { SLOT_KEYS, tintGarmentSlot } from './playerIdentity';
 import type { SpawnedCharacter } from './CharacterLibrary';
@@ -66,5 +67,6 @@ export function wearFit(spawn: Pick<SpawnedCharacter, 'meshes'>, fit: Fit): Colo
   tintGarmentSlot(spawn, SLOT_KEYS.jersey, fit.jersey);
   tintGarmentSlot(spawn, SLOT_KEYS.shorts, fit.shorts);
   tintGarmentSlot(spawn, SLOT_KEYS.shoes, fit.shoes);
+  keepDye(spawn.meshes);   // lane/cloth-bar: a gi is not painted over
   return Color3.FromHexString(fit.accent);
 }

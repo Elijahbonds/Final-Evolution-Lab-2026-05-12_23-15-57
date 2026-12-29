@@ -6,13 +6,13 @@ from uniforms import *
 from carry import Lite, carried, hexl
 from garment import OBI
 WIDE, THICK = .042, .0035      # the belt
-def wrap(g):
+def wrap(g, v):
     """The jacket closes left over right: from the point of the V the upper lapel runs on down to the wearer's right hip, and throws a shade on what lies under it."""
     front = next(p for p in g['panels'] if p.name == 'front'); tree = cKDTree(front.U); xy = front.X[:, 3:5]
     def f(p, u, aa):
         t = np.ones(len(u))
         if p.name != 'front': return t
-        dd, i = tree.query(u, k=6); q = 1 / (dd + 1e-4) ** 2; x, y = np.moveaxis(np.einsum('nk,nkd->nd', q / q.sum(1, keepdims=True), xy[i]), 1, 0); low = smoothstep(1.172, 1.160, y); c = -.115 * np.clip((1.165 - y) / .315, 0, 1.1) ** .85; e = (x - c) * .94
+        dd, i = tree.query(u, k=6); q = 1 / (dd + 1e-4) ** 2; x, y = np.moveaxis(np.einsum('nk,nkd->nd', q / q.sum(1, keepdims=True), xy[i]), 1, 0); low = smoothstep(v + .007, v - .005, y); c = -.115 * np.clip((v - y) / (v - .850), 0, 1.1) ** .85; e = (x - c) * .94
         t *= 1 - low * (.62 * np.exp(-(e / max(.0011, aa)) ** 2) + .34 * smoothstep(-.013, 0, e) * (e < 0))
         for k in (.008, .016, .024, .032, .040): t *= 1 - low * .13 * np.exp(-((e - k) / max(.0006, aa * .6)) ** 2)
         return t * (1 - low * .40 * np.exp(-((e - .046) / max(.0010, aa * .8)) ** 2))
@@ -71,11 +71,11 @@ elif __name__ == '__main__':
     if '--again' in A_: gs, g = (pickle.load(open(f'{work}/{who}.{k}.sim', 'rb')) for k in ('gipants', 'gi'))
     else:
         gs = simulate(d, 'gipants', h); pickle.dump({k: v for k, v in gs.items() if k != 'runs'}, open(f'{work}/{who}.gipants.sim', 'wb'), -1); g = simulate(d, 'gi', h, under=Under(gs, gs['runs'])); g.pop('runs'); pickle.dump(g, open(f'{work}/{who}.gi.sim', 'wb'), -1)
-    print('draped', round(time.time() - t0), 's', flush=True); learn(d, gs); learn(d, g); ride(g, gs); N_ = {k: nets(d, q, k)[:2] for k, q in (('gipants', gs), ('gi', g))}; [sewn_right(m, k) for k in N_ for m in N_[k]]
+    print('draped', round(time.time() - t0), 's', flush=True); learn(d, gs); learn(d, g); yoke(d, g, soft=1., room=0., end=(.24, .34)); ride(g, gs); N_ = {k: nets(d, q, k)[:2] for k, q in (('gipants', gs), ('gi', g))}; [sewn_right(m, k) for k in N_ for m in N_[k]]
     for k in N_: [off_the_skin(d, m, *((.0028, .009) if i == 0 else (.0055, .020))) for i, m in enumerate(N_[k])]
     [room_for_arms(d, m) for m in N_['gi']]
     for i in (0, 1): lie_over(d, N_['gipants'][i], [N_['gi'][i]]); tuck(N_['gipants'][i], [N_['gi'][i]])
-    legs = finished(d, gs, 'gipants', *N_['gipants']); top = finished(d, g, 'gi', *N_['gi'], paint=wrap(g), spot=paint_belt)
+    legs = finished(d, gs, 'gipants', *N_['gipants']); top = finished(d, g, 'gi', *N_['gi'], paint=wrap(g, V_LOW[d.woman]), spot=paint_belt)
     for i, m in enumerate(N_['gi']):
         at, wt = Read(g).where(m['Id'], m['UR']); m['ref'] = np.einsum('nk,nkd->nd', wt, g['X'][:, 3:6][at]); top[i] = with_belt(top[i], m, N_['gipants'][i], i == 0)
     for x in legs + top: x['mode'], x['on'] = 'add', x['target']      # no body carries one of its own
