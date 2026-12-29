@@ -27,7 +27,7 @@ const useHomeUi = () => useSyncExternalStore(homeUi.subscribe, homeUi.getSnapsho
 const ask = (a: HomeAsk): void => homeUi.ask(a);
 
 /** The two switches, read on the client after mount; and the signed-in player's own mastery, asked for once, for the trophy wall. */
-export function useHomes(signedIn: boolean): { on: boolean; build: boolean; building: boolean; indoors: boolean } {
+export function useHomes(signedIn: boolean): { on: boolean; build: boolean; building: boolean; indoors: boolean; seated: boolean } {
   const [s, setS] = useState({ on: false, build: false });
   useEffect(() => { setS({ on: homesOn(), build: homesBuildOn() }); }, []);
   useEffect(() => {
@@ -40,7 +40,7 @@ export function useHomes(signedIn: boolean): { on: boolean; build: boolean; buil
   }, [s.on, signedIn]);
   const ui = useHomeUi(), building = s.on && !!ui.building;
   useHomeAccount(s.on && signedIn, building);
-  return { ...s, building, indoors: ui.at === 'in' };
+  return { ...s, building, indoors: ui.at === 'in', seated: s.on && !!ui.live?.seated };
 }
 
 /** Is this walk-up one of the home's? (Your door has none: it opens as you come, and you walk in.) */
@@ -63,6 +63,7 @@ export function HomeCardBody({ inside, build, signedIn, onOpen }: { inside: bool
   if (!kind) return null;
   const use = USES[kind], { open, soon } = cityOpensSplit(use.opens), won = ui.trophies.filter((t) => t.piece !== 'trophy_empty'), next = ui.trophies.filter((t) => t.piece === 'trophy_empty' && t.words);
   // a thing that answers on the spot: one button, and it does it
+  if (ui.live?.seated) return <button type="button" data-testid="home-live" onClick={() => ask({ do: 'use' })} className={`${GOLD} shrink-0`}>{ui.live.label}</button>;
   if (ui.live) return (
     <>
       <button type="button" data-testid="home-live" onClick={() => ask({ do: 'use' })} className={GOLD}>{ui.live.label}</button>

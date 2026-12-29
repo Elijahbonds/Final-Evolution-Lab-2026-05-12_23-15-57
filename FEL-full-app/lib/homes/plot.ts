@@ -9,7 +9,7 @@ import { block, segmentHitsBlock, type BlockPiece } from '@/lib/babylon/adventur
 import type { HubWorld } from '@/lib/adventure/venice/hubWorld';
 import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
 import { edgePoint, frontDoor, type BuildDoc, type Turn } from './doc';
-import { turnXZ, walkBoxes } from './plan';
+import { itemBox, turnXZ, walkBoxes } from './plan';
 
 export const PLOT = { x: 333, z: 288, t: 1 as Turn, w: 32, d: 28 } as const;
 /** The plot on the city's ground: w runs along the street (z), d away from it (x). */
@@ -21,6 +21,11 @@ export const buildProtected = (x: number, z: number, m = 0): boolean => x >= PLO
 /** What of the home stands in the street's world: its fences and yard, and its real walls with the doorway open (you walk in: walkIn.ts). Every id starts `home.`: a player's own. */
 export function homePieces(d: BuildDoc): BlockPiece[] {
   return walkBoxes(d).map((b) => { const [ax, az] = toWorld(b.minX, b.minZ), [cx, cz] = toWorld(b.maxX, b.maxZ); return block(`home.${b.id}`, Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), b.y1 - b.y0 < 0.45 ? b.y1 : Math.max(1.2, b.y1), b.y0); });
+}
+/** The same as the eye meets it: each thing as high as it is, and a table only its top (you see under it), and what stands on it. */
+export function sightPieces(d: BuildDoc): BlockPiece[] {
+  const tables = new Set(d.items.filter((i) => /table/.test(i.k)).map((i) => i.id));
+  return [...walkBoxes(d), ...d.items.filter((i) => i.on).map((i) => itemBox(i))].map((b) => { const [ax, az] = toWorld(b.minX, b.minZ), [cx, cz] = toWorld(b.maxX, b.maxZ); return block(`home.${b.id}`, Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), b.y1, tables.has(b.id) ? b.y1 - 0.1 : b.y0); });
 }
 /** The front door on the ground: its ring, where you stand when you come out, and the point you face. */
 export function homeDoorSpot(d: BuildDoc): { ring: [number, number]; back: [number, number]; face: [number, number]; step: [number, number] } {

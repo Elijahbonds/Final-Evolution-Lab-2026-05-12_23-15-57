@@ -21,10 +21,10 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 const ALL: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, stormside: true, life: true };
 
 describe('the switches', () => {
-  it('ships on (owner 2026-12-29), the account copy off; at 0 the city asks for nothing of it', () => {
-    expect([HOMES_ON, HOMES_BUILD, HOMES_ACCOUNT]).toEqual([1, 1, 0]);
-    expect(homesOn()).toBe(true); expect(homesBuildOn()).toBe(true); expect(cityDoorsOn().home).toBe(true);
-    setFeelUser(true); setFeelSession(null); setFeelOverride('homes.on', 0); try { expect(homesOn()).toBe(false); expect(homesBuildOn()).toBe(false); expect('home' in cityDoorsOn()).toBe(false); } finally { resetFeelForTests(); }
+  it('ships off, all of it (the owner decides in one review), and the city asks for nothing of it; at 1 it does', () => {
+    expect([HOMES_ON, HOMES_BUILD, HOMES_ACCOUNT]).toEqual([0, 0, 0]);
+    expect(homesOn()).toBe(false); expect(homesBuildOn()).toBe(false); expect('home' in cityDoorsOn()).toBe(false);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('homes.on', 1); try { expect(homesOn()).toBe(true); expect(cityDoorsOn().home).toBe(true); } finally { resetFeelForTests(); }
     expect(doorsKey({ ...ALL, home: false })).toBe(doorsKey(ALL));
   });
 });

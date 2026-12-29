@@ -334,9 +334,9 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       )}
       {!cardUp && phase === 'playing' && !homes.building && !mapOpen && <div className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm"><HomeDoorNote /></div>}{/* lane/homes-cities */}
       {cardUp && spot && (
-        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
+        <div data-testid="city-walkup" className={homes.seated ? `absolute inset-x-4 ${touch ? 'bottom-[14.75rem] landscape:bottom-2' : 'bottom-6'} z-10 mx-auto flex max-w-[17rem] items-center justify-between gap-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-2 pl-4 backdrop-blur` : `absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>{/* lane/homes-cities: on a seat, a low bar at the foot: your face and feet stay clear */}
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
-          <div className="mt-2 flex flex-col gap-2">
+          <div className={homes.seated ? 'shrink-0' : 'mt-2 flex flex-col gap-2'}>
             {atHome && spot && <HomeCardBody inside={homes.indoors} build={homes.build} signedIn={signedIn} onOpen={openHome} />}{/* lane/homes-cities */}
             {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} />}{/* lane/homes-cities */}
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}

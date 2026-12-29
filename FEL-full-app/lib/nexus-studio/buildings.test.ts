@@ -29,8 +29,8 @@ describe('the Buildings shelf', () => {
     for (const t of ALL_TEMPLATES) { const o = at(`building:${t.id}`); expect(catalogIdOf(o)).toBe(`building:${t.id}`); expect(proxyBox(o).size).toEqual(catalogItem(`building:${t.id}`)!.size); }
     expect(new Set(ALL_TEMPLATES.map((t) => t.id)).size).toBe(ALL_TEMPLATES.length);
   });
-  it('ships on (owner 2026-12-29), and is not there while homes.nexus is 0; a project that holds one still reads', () => {
-    expect(HOMES_NEXUS).toBe(1); expect(shelfItems(false, null).some((c) => c.group === 'Buildings')).toBe(false); expect(shelfItems(false, null).length).toBe(catalog().length - ALL_TEMPLATES.length); expect(shelfItems(true, null)).toEqual(catalog());
+  it('is not there while homes.nexus is 0 (it ships 0); a project that holds one still reads', () => {
+    expect(HOMES_NEXUS).toBe(0); expect(shelfItems(false, null).some((c) => c.group === 'Buildings')).toBe(false); expect(shelfItems(false, null).length).toBe(catalog().length - ALL_TEMPLATES.length); expect(shelfItems(true, null)).toEqual(catalog());
   });
   it('the AI builder and the Hub do not know them yet: their list is as it was', () => { expect(aiCatalog().some((c) => c.id.startsWith('building:'))).toBe(false); expect(aiCatalogItem('building:cafe')).toBeNull(); expect(catalogItem('building:cafe')).not.toBeNull(); });
   it('a home you built is on it once this device keeps one, whole', () => {

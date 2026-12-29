@@ -127,11 +127,26 @@ felInkOff*=1.0-smoothstep(0.35,0.85,felHw);
 }
 vec3 offsetPosition=positionUpdated+(normalUpdated*felInkOff);`;
 
-/** Pure: the outline vertex source with the head mask in (idempotent; unchanged if Babylon's line is not found). */
+// ── THE HULL NOT TOWARD YOU (lane/homes-cities, 2026-12-29: "the woman in the armchair has red eyes") ──
+//
+// After the body Babylon draws the hull once more into the depth buffer alone, so that nothing drawn later paints over the line. That hull
+// swells toward the camera too: 15 mm in front of the skin, across the eye sockets. The eyeballs are drawn after it and lost to it, so in
+// every mode with the fixed line you looked at the red insides of the sockets, standing or seated, on a phone and on a computer.
+// The line is only ever seen at the body's edge. So where the skin faces you the hull lies on the skin, and it swells to its full width
+// where the skin turns away. (`viewProjection * (n, 0)`: its w is how far the normal points away from the camera.) [TUNE] FACING
+export const INK_FACING = [-0.15, 0.15] as const;
+const OUTLINE_WORLD = 'vec4 worldPos=finalWorld*vec4(offsetPosition,1.0);';
+const FACING_PATCH = `vec3 felInkN=normalize(mat3(finalWorld)*normalUpdated);
+float felInkF=-(viewProjection*vec4(felInkN,0.0)).w;
+vec3 felInkP=mix(offsetPosition,positionUpdated,smoothstep(${INK_FACING[0].toFixed(2)},${INK_FACING[1].toFixed(2)},felInkF));
+`;
+
+/** Pure: the outline vertex source with the head mask and the facing rule in (idempotent; a line of Babylon's that is not found stays as it is). */
 export function patchOutlineSource(src: string): string {
   if (src.includes('felInkOff') || !src.includes(OUTLINE_LINE)) return src;
-  return src.replace(OUTLINE_LINE, OUTLINE_PATCH);
+  return faceHull(src.replace(OUTLINE_LINE, OUTLINE_PATCH));
 }
+const faceHull = (src: string): string => src.replace(OUTLINE_WORLD, `${FACING_PATCH}${OUTLINE_WORLD.replace('offsetPosition', 'felInkP')}`);
 
 /**
  * Patch Babylon's GLSL outline vertex shader in the shader store, now and whenever it is (re)registered — Babylon 9 imports it on

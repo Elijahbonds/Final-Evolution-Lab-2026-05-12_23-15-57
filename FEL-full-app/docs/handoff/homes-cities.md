@@ -1,10 +1,30 @@
 # homes-cities: hand-off
 
-**Take this: `27458c4c0`** (branch `lane/homes-cities`, with `lane/join-15` merged in). `homes.on`, `homes.build`, `homes.city`, `homes.nexus` are 1 in it. `homes.doors` and `homes.account` are 0.
+**Ready to merge: the head of `lane/homes-cities`.** Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`. The owner,
+2026-12-29: homes, the street and the walk-in doors stay built and off for players, no home is kept on an account, and all of it is decided in one review. This replaces the switch-on this file named
+for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`).
 
-## 2026-12-29, switched on: homes, building, the street and the Nexus shelf; and room for them on a phone
+**What a player gets from this merge with the switches at 0:** three repairs, on.
+- **Red eyes, mended for every mode with the fixed ink line** (`AnimeInk.ts`, `INK_FACING`). Not the armchair: the same standing, on both bodies. After a body Babylon writes the ink line's swollen shell into the
+  depth buffer; it swelled toward the camera too, 15 mm before the skin, over the eye sockets, and the eyeballs behind it were lost. It now swells only where the skin turns away. The line round the body
+  looks as it did; the hairline is whole again too. **Shared file: worth a look in a fight.** On WebGPU, as before.
+- **Room in the city on a phone** (`city.veniceFar` 1), below.
+- **Standing still** (the earlier repair, already in the release).
 
-The owner's yes: docs/OWNER-DECISIONS.md, 2026-12-29, item 5, on the condition that the bed and the chair were mended. They are (`6-use.jpg`, below).
+## 2026-12-29: seats, the second look (sheet 6 filmed again, in the game's own camera, card and all)
+
+| Asked | Done |
+|---|---|
+| The card lay over the face | On a seat it is a low bar at the foot, over the controls. Everywhere else as it was |
+| Heads cut off | A camera of its own (`seatCam.ts`): it comes round to your front, as near as it can with head and feet in the free part of the picture, from the side with the least in the way. LOOK turns it round you. Phone upright and sideways, computer |
+| Red eyes | Above |
+| The shoes fall apart from the side | The model, not the seat and not the phone: the same 892 triangles are in the phone's and the computer's file, with spikes in them, also standing and with the ink off. **For the lane of the player bodies** |
+
+**Seen at a dining table:** the tabletop hides your legs from some sides; your face and the tips of your feet are in the picture. The spike under the shorts is the clothes lane's.
+**New numbers [TUNE]:** `FREE`, `SEAT_CAM` (`seatCam.ts`), `INK_FACING`. **Tests:** `seatCam`, `inkFacing`. The text guard in `city-budget-tests.ts` names the cull's new argument.
+**Not checked:** LOOK on a real thumb; a pad; a real phone.
+
+## 2026-12-29: room for them on a phone, and what a player will meet
 
 **Room in the Commons** (`city.veniceFar`, new, on; `16-commons-room.jpg`: top before, bottom after). Draws / active meshes at the stop, a full turn, the plane parked beside you; row 76 / 56, not raised:
 
@@ -15,12 +35,12 @@ The owner's yes: docs/OWNER-DECISIONS.md, 2026-12-29, item 5, on the condition t
 
 My street and your home cost nothing there: the same 75 / 55 with them off. It was Venice, 200 to 300 m off in the haze. Its posts, poles, benches, bushes, low palms and the pier are now one mesh from
 80 m; its watchers and gulls, about three pixels tall, are not drawn past 230 m. The same view off and on: 0.1 % of pixels differ at the stop, 0.4 % at the seam street, the player's own movement included.
-A partner out in the city was **not** counted again here; lane/travel measured it at 2 to 4 draws, so it fits by the sum.
+With `travel.whistle` at 1 and the partner out beside you in the air: 65 / 42 sideways, 65 / 41 upright.
 Round my own places, upright: at most 62 / 39 (the cafe's door).
 
 **The garden opposite your gate** has mown grass, a stone path to the old tree and round it, flowers, benches, leaves on its hedges and boards on its gate. As solid as before.
 
-**What a player meets the first time** (`15-first-visit.jpg`, `firstvisit.steps.mjs`, phone size, the switches as they ship):
+**What a player meets the first time** (`15-first-visit.jpg`, `firstvisit.steps.mjs`, phone size, every homes switch at 1):
 
 | Checked | Found |
 |---|---|
@@ -31,11 +51,10 @@ Round my own places, upright: at most 62 / 39 (the cafe's door).
 | All eleven street buildings | In and out of each; ten keepers' cards reached by the probe's straight walk, the library's is behind its tables (the walking test reaches it) |
 | Teens | **By reading, not run:** nothing here asks an age. No free text, no visitors, nothing sent; the pages behind the cards keep their own gates |
 
-**Tests changed, and why:** the three that held the switches at 0 now hold them at 1, and that 0 still asks for nothing. **New:** `gardenDress`, `cityVeniceFar`.
+**New:** `gardenDress`, `cityVeniceFar`.
 **New numbers [TUNE]:** `PLANT`; `VENICE_FAR_M` 80, `VENICE_FAR_HYST_M` 10, `VENICE_CROWD_M` 230.
 **Not checked:** a real phone, a pad, night.
-**For the owner, not switched on:** `homes.doors` (sheet 13): walk into thirteen of the older rooms.
-**Seen after the owner's yes:** the neighbour blocks' shop fronts and roofs (sheet 14) and the garden come with `homes.city`.
+**For the owner's review:** homes (sheets 1, 2, 3, 6, 8, 15), the street (4, 7, 10 to 12), its neighbour blocks and the garden (14, 15; both come with `homes.city`), the walk-in doors (13), Nexus (5, 9), and whether a home may be kept on the account.
 
 ## 2026-12-29, last: the street's shop fronts and roofs, carried into the neighbour blocks
 
