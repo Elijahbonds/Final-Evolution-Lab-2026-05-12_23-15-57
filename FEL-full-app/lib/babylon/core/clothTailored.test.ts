@@ -79,8 +79,8 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
   it('leaves the locked modes their clothes: Karate Endless "exactly as it is" (owner, 2026-12-29), asked before a file is fetched and before one is put on', () => {
     for (const id of ['karate', 'physics_arena', 'physics_arena_3v3']) expect(isLockedMode(id), id).toBe(true);
     for (const id of ['karate-vs', 'showdown', 'duel', 'mixedcombat', 'onevone', null, undefined, '']) expect(isLockedMode(id), String(id)).toBe(false);
-    const src = readFileSync('lib/babylon/core/kitGarmentSet.ts', 'utf8'); expect(src.match(/tailoredFor\(url\)/g)).toHaveLength(2);
-    expect(src).toContain('...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u)'); expect(src).toContain('...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))]');
+    const src = readFileSync('lib/babylon/core/kitGarmentSet.ts', 'utf8'); expect(src.match(/tailoredFor\(/g)).toHaveLength(2);
+    expect(src).toContain('...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u)'); expect(src).toContain('...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url, sceneModeId(container.scene)))]');
   });
   it('marks what it dressed', () => {
     expect(isTailored({ metadata: { felTailored: { side: 1 } } })).toBe(true);

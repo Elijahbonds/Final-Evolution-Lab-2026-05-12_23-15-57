@@ -24,6 +24,7 @@ const ROOT = join(__dirname, '..', '..');
 /** Files that are reached some way other than an import, each with the reason. */
 const NOT_IMPORTED: Record<string, string> = {
   'lib/coach-store/clipDeleteDryRun.ts': 'STAGED, not wired to prod — read-only dry run of the 30-day clip delete (one booking.findMany, no delete or storage call), off unless CLIP_DELETE_DRY_RUN is 1/true; wiring it needs Elijah\'s yes and a Cyber review, then delete this line',
+  'lib/babylon/visual/lockedMode.ts': 'lane/magic-fx (2026-12-29): the pointer to scene/lookPolicy.ts for the hit marks and the plant clean-up, should the owner want Karate Endless as it was before 2026-12-28 (docs/handoff/magic-fx-questions.md, question 1); until then those two keep what main has. Its test holds it to the one list',
   'lib/babylon/modes/registry.ts': 'the mode registry — loaded by key at runtime, not by a static import',
   // CUE-REWRITE (2026-10-27): the style screen's corpus — every line in scope, gathered for corpus.test.ts and the audit.
   // lane/perf-grade (2026-12-18): the Performance Grade's calibration matches

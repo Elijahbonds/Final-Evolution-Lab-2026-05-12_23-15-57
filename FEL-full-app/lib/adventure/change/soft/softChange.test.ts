@@ -37,7 +37,7 @@ describe('world.changeSoft', () => {
   it('ships 0; asks for world.showMoves too; and a phone is asked for by name (2), its draws being full', () => {
     expect(WORLD_CHANGE_SOFT).toBe(0); expect(FEEL_KNOB_BY_ID.get('world.changeSoft')!.def).toBe(0);
     expect(worldChangeSoftOn(false)).toBe(false);
-    on({ 'world.changeSoft': 1 }); expect(worldChangeSoftOn(false)).toBe(false);
+    on({ 'world.changeSoft': 1, 'world.showMoves': 0 }); expect(worldChangeSoftOn(false)).toBe(false);
     on({ 'world.showMoves': 1 }); expect([worldChangeSoftOn(false), worldChangeSoftOn(true)]).toEqual([true, false]);
     on({ 'world.changeSoft': 2 }); expect(worldChangeSoftOn(true)).toBe(true);
     on({ 'fx.magicOne': 0 }); expect(worldChangeSoftOn(false)).toBe(false);
