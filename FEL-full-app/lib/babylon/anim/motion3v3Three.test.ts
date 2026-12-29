@@ -1,5 +1,5 @@
 // lane/motion-3v3-3: the body that stood up after its legs were solved (riseFirst), the held leg that turned and snapped straight (legReach), the low hips let go of in
-// one frame (moveLegs), the arm that jumped to the ball (animPolish) and the arm through the chest in three finishes (the mended clips), each repair behind its own switch at 0; and the locked modes that none reaches.
+// one frame (moveLegs), the arm that jumped to the ball and the dribbling arm pulled past its shoulder (animPolish) and the arm through the chest in three finishes (the mended clips), each repair behind its own switch at 0; and the locked modes that none reaches.
 import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ import { RISE_FIRST_ON } from './riseFirst';
 import { LEG_REACH_ON, putElsewhere } from './legSink';
 import { FootGlide } from './footGlide';
 import { MoveLegs, PELVIS_EASE_ON } from './moveLegs';
-import { TAKE_BALL_ON, TAKE_FRAMES, mountAnimPolish, takeFrames } from './animPolish';
+import { DRIBBLE_ARM_ON, TAKE_BALL_ON, TAKE_FRAMES, mountAnimPolish, takeFrames } from './animPolish';
 import { FootPlant } from './basketballTree';
 import { mountFootPlanting } from './FootPlanting';
 import { ARM_CLIPS_ON, ARM_PACK, cleanerFor, setCleanPack, swapsClips, type CleanPack } from './cleanClips';
@@ -22,7 +22,7 @@ import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 const ROOT = join(__dirname, '..', '..', '..');
-const KNOBS = ['anim.riseFirstOn', 'anim.legReachOn', 'anim.pelvisEaseOn', 'anim.takeBallOn', 'anim.armClipsOn'] as const, DEG = 180 / Math.PI;
+const KNOBS = ['anim.riseFirstOn', 'anim.legReachOn', 'anim.pelvisEaseOn', 'anim.takeBallOn', 'anim.dribbleArmOn', 'anim.armClipsOn'] as const, DEG = 180 / Math.PI;
 const PACK = JSON.parse(readFileSync(join(ROOT, 'public/models/clips/clean/arms.json'), 'utf8')) as CleanPack;
 const set = (v: number) => { setFeelUser(true); setFeelSession(null); for (const k of KNOBS) setFeelOverride(k, v); setCleanPack(ARM_PACK, PACK); };
 const between = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * DEG;
@@ -45,7 +45,7 @@ const jump = (h: number[]) => Math.max(...h.slice(1).map((v, i) => Math.abs(v - 
 
 describe('the switches of lane/motion-3v3-3', () => {
   it('ship at 0, and each has its row in the panel', () => {
-    expect([RISE_FIRST_ON, LEG_REACH_ON, PELVIS_EASE_ON, TAKE_BALL_ON, ARM_CLIPS_ON]).toEqual([0, 0, 0, 0, 0]);
+    expect([RISE_FIRST_ON, LEG_REACH_ON, PELVIS_EASE_ON, TAKE_BALL_ON, DRIBBLE_ARM_ON, ARM_CLIPS_ON]).toEqual([0, 0, 0, 0, 0, 0]);
     for (const k of KNOBS) { const row = FEEL_KNOBS.find((r) => r.id === k); expect(row?.def, k).toBe(0); expect([row?.min, row?.max], k).toEqual([0, 1]); }
   });
 });
@@ -64,7 +64,7 @@ describe('the body stands up on its legs (anim.riseFirstOn)', () => {
 
 /** Stretches of the game's own play (joint turns only, scripts/probes/motion-bar/play-ext.mjs): a rival's dribble cut into his layup's gather, the ball taken into a scoop, a sprint out of a dribble. */
 interface Cut { chain: { p: number[]; q: number[]; s: number[] }[]; bones: { name: string; p: number[]; s: number[] }[]; root: number[][]; hips: number[][]; names: string[]; q: number[][]; ball: number[][]; hand: (string | null)[]; clip: string[] }
-const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Three.fixture.json'), 'utf8')) as { gather: Cut; scoop: Cut; sprint: Cut };
+const CUTS = JSON.parse(readFileSync(join(__dirname, 'motion3v3Three.fixture.json'), 'utf8')) as { gather: Cut; scoop: Cut; sprint: Cut; pickup: Cut };
 const V = (a: number[], o = 0) => new Vector3(a[o], a[o + 1], a[o + 2]), Q = (a: number[], o = 0) => new Quaternion(a[o], a[o + 1], a[o + 2], a[o + 3]).normalize();
 const PARTS = ['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
 /** A stretch with the polish pass over it: every joint as drawn, the ball as drawn, how far it is from the hand it hangs from, and is all of it put back after the draw. */
@@ -73,7 +73,7 @@ async function drawn(modeId: string, v: number, name: keyof typeof CUTS) {
   for (const n of c.chain.slice(1)) { const t = new TransformNode('over', b.scene); t.parent = top; t.position = V(n.p); t.rotationQuaternion = Q(n.q); t.scaling = V(n.s); top = t; }
   for (const x of c.bones) { const n = b.node(x.name); n.position = V(x.p); n.scaling = V(x.s); } b.node('Hips').parent = top;
   const ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, b.scene), g = { isPlaying: true, name: '', weight: 1, stop() { /* */ }, dispose() { /* */ }, targetedAnimations: [{ target: b.node('Hips') }] }; Object.defineProperty(b.scene, 'animationGroups', { value: [g], configurable: true });
-  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root, ball }), turns: Quaternion[][] = [], at: Vector3[] = [], gap: number[] = []; let put = true; const all = () => PARTS.map((n) => b.node(n).rotationQuaternion!.clone());
+  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root, ball, onBall: () => name === 'pickup', dribbleHand: () => (name === 'pickup' ? 'RightHand' : null) }), turns: Quaternion[][] = [], at: Vector3[] = [], gap: number[] = []; let put = true; const all = () => PARTS.map((n) => b.node(n).rotationQuaternion!.clone());
   b.scene.onAfterRenderObservable.add(() => { turns.push(all()); at.push(ball.getAbsolutePosition().clone()); gap.push(ball.parent ? Vector3.Distance(ball.getAbsolutePosition(), (ball.parent as TransformNode).getAbsolutePosition()) : 0); }, undefined, true);
   c.root.forEach((r, f) => {
     g.name = c.clip[f]; root.position = V(r); root.rotationQuaternion = Q(r, 3); b.node('Hips').position = V(c.hips[f]); b.node('Hips').rotationQuaternion = Q(c.hips[f], 3); c.names.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.q[f], k * 4); });
@@ -103,6 +103,10 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
     const off = await drawn(mode, 0, 'gather'), on = await drawn(mode, 1, 'gather'), step = (p: Vector3[]) => Math.max(...p.slice(1).map((x, i) => Vector3.Distance(x, p[i])));
     expect(most(off.turns, /Arm/)).toBeGreaterThan(70); expect(most(on.turns, /Arm/)).toBeLessThan(47); expect(step(off.at)).toBeGreaterThan(0.4); expect(step(on.at)).toBeLessThan(step(off.at) * 0.8); expect(on.put).toBe(true);
     const f = off.at.findIndex((p, i) => i > 0 && Vector3.Distance(p, off.at[i - 1]) > 0.4); for (const i of [f, f + 1]) expect(Math.abs(on.gap[i] - off.gap[i]), `in the hand ${i}`).toBeLessThan(0.01); expect(Vector3.Distance(on.at.at(-1)!, off.at.at(-1)!)).toBeLessThan(0.002);
+  }, 120_000);
+  it('the dribbling arm at a pick-up: turned to the ball no faster than an arm turns, not past its own shoulder, and put back after the draw', async () => {
+    const off = await drawn(mode, 0, 'pickup'), on = await drawn(mode, 1, 'pickup'); console.info(mode, 'pickup', most(off.turns, /Right(Arm|ForeArm|Hand)/).toFixed(0), most(on.turns, /Right(Arm|ForeArm|Hand)/).toFixed(0));
+    expect(most(off.turns, /Right(Arm|ForeArm|Hand)/)).toBeGreaterThan(70); expect(most(on.turns, /Right(Arm|ForeArm|Hand)/)).toBeLessThan(46); expect(on.put).toBe(true); CUTS.pickup.ball.forEach((p, f) => expect(Vector3.Distance(on.at[f], V(p)), `ball ${f}`).toBeLessThan(0.002));
   }, 120_000);
   it('the sprint: a held foot lets go as far as the leg is short of it, the knee does not snap straight and back', async () => {
     const off = await drawn(mode, 0, 'sprint'), on = await drawn(mode, 1, 'sprint'); expect(most(off.turns, /Leg$/, 40)).toBeGreaterThan(55); expect(most(on.turns, /Leg$/, 40)).toBeLessThan(40);
@@ -150,7 +154,7 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
 describe.each([['the Dunk Contest', 'dunk'], ['the Dunk Duel', 'dunkduel'], ['Karate Endless', 'karate'], ['the Physics Arena, 1v1', 'physics_arena'], ['the Physics Arena, 3v3', 'physics_arena_3v3']])('%s is locked', (_n, mode) => {
   it('bit for bit the same with every switch at 1: no height, no leg, no arm, no ball, no clip', async () => {
     set(0); const a = upInto(await body(mode), 'bball_block_reach'); set(1); const b = upInto(await body(mode), 'bball_block_reach'); expect(b).toEqual(a);
-    const raw = (d: Awaited<ReturnType<typeof drawn>>) => JSON.stringify([d.turns.map((r) => r.map((q) => [q.x, q.y, q.z, q.w])), d.at.map((p) => [p.x, p.y, p.z]), d.gap]); for (const c of ['gather', 'scoop', 'sprint'] as const) expect(raw(await drawn(mode, 1, c)) === raw(await drawn(mode, 0, c)), c).toBe(true);
+    const raw = (d: Awaited<ReturnType<typeof drawn>>) => JSON.stringify([d.turns.map((r) => r.map((q) => [q.x, q.y, q.z, q.w])), d.at.map((p) => [p.x, p.y, p.z]), d.gap]); for (const c of ['gather', 'scoop', 'sprint', 'pickup'] as const) expect(raw(await drawn(mode, 1, c)) === raw(await drawn(mode, 0, c)), c).toBe(true);
     for (const lock of [false, true]) expect(await knee(mode, 1, lock)).toEqual(await knee(mode, 0, lock));
     set(1); const l = await body(mode); expect(swapsClips(l.scene)).toBe(false); expect(putElsewhere(l.scene, 0.68, 1 / 60, 0.8)).toBe(false); expect(await cleanerFor(l.scene, l.sk)).toBeNull();
   }, 120_000);

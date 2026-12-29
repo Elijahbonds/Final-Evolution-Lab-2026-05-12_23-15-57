@@ -211,6 +211,16 @@ export const ARM_TOP_DEG = 45;
 const armPace = (recent: readonly number[], easeDegS: number): number => Math.min(ARM_TOP_DEG * 60, Math.max(CATCH_UP_DEG * 60, medianOf(recent) + easeDegS));
 const medianOf = (v: readonly number[]): number => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 
+/**
+ * lane/motion-3v3-3, knob `anim.dribbleArmOn` (0 = as before), 1v1 and 3v3 only: THE DRIBBLING ARM STAYS AN ARM. The free ball pulls the wrist up to HAND_REACH_M off its
+ * pose, in a straight line. An arm folded near its own shoulder (the spin, the hesitation, a pick-up into the layup) is pulled past it, and the upper arm turns half
+ * round and back in two or three frames (97, 136 and 87 degrees, live); a forearm pulled out to its limit falls back 50 to 75 degrees in the frame the pull
+ * ends. At 1 the reach turns the shoulder and the elbow at most DRIBBLE_ARM_OFF_DEG off the pose, and what is drawn turns no faster in a frame than the guide arm does
+ * (`anim.guideArmOn`), on the way to the ball, on the way back and as the ball is caught. Drawn only, as above.
+ */
+export const DRIBBLE_ARM_ON = 0;
+export const DRIBBLE_ARM_OFF_DEG = 60;
+
 // ── pure: the carry (lane/motion-bar, 2026-12-24) ────────────────────────────────────────────────────────────────────────────────
 // The easing above holds a snapping bone to a set pace and lets go when it catches up: the bone starts at that pace in one frame and stops in
 // one frame, so a big snap becomes two smaller ones. The carry takes the jump out of the pose, lets the bone go on at the speed it had, and
@@ -417,6 +427,8 @@ export interface AnimPolishHandle {
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
 interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean;
+  /** lane/motion-3v3-3 (DRIBBLE_ARM_ON): shoulder, elbow and hand as drawn last frame, and as their pose had them. */
+  was: Quaternion[] | null; pose: Quaternion[] | null;
   /** lane/motion-3v3-2 (GUIDE_ARM_ON): how far the arm has turned to the ball (0 to 1), and the reach's own shoulder and elbow turns. */
   turn: number; toS: Quaternion | null; toE: Quaternion | null; fromS: Quaternion | null; fromE: Quaternion | null; outS: Quaternion | null; outE: Quaternion | null; outH: Quaternion | null; fromH: Quaternion | null }
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
@@ -433,7 +445,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const arms: PArm[] = [];
   for (const sd of ['Left', 'Right'] as const) {
     const shoulder = node(`${sd}Arm`), elbow = node(`${sd}ForeArm`), hand = node(`${sd}Hand`);
-    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), last: [carryIdle(), carryIdle(), carryIdle()], whole: false, turn: 0, toS: null, toE: null, fromS: null, fromE: null, outS: null, outE: null, outH: null, fromH: null });
+    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), last: [carryIdle(), carryIdle(), carryIdle()], whole: false, turn: 0, was: null, pose: null, toS: null, toE: null, fromS: null, fromE: null, outS: null, outE: null, outH: null, fromH: null });
   }
   const neck = node('Neck'), head = node('Head'), chest = node('Spine2'), hips = node('Hips');
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
@@ -627,7 +639,28 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     a.outH = step(a.outH ?? h0, lq(a.shoulder).multiply(lq(a.elbow)).invert().multiply(chain).normalize(), over(own[2])); a.hand.rotationQuaternion = a.outH.clone();   // the hand keeps its turn, the wrist no faster than the rest
     a.hand.computeWorldMatrix(true);
   };
+  /** DRIBBLE_ARM_ON: `base` is this arm's pose (shoulder, elbow, hand), the arm stands where the reach put it. Drawn no further off than an arm goes, and no faster. */
+  const paceArm = (a: PArm, base: Quaternion[], kept: boolean): boolean => {
+    const J = [a.shoulder, a.elbow, a.hand], now = J.map((n) => lq(n).clone()), late = !!a.was && !!a.pose && a.was.some((q, k) => qDeg(q, a.pose![k]) > 1), off = now.some((q, k) => qDeg(q, base[k]) > 0.5);
+    const own = base.map((q, k) => (a.pose ? qDeg(a.pose[k], q) : 0)), was = a.was; a.pose = base; a.was = now; if (!was || a.turn || (!late && !off)) return false;   // (a guide arm on its way is paced by turnArm)
+    const chain = base[0].multiply(base[1]).multiply(base[2]), step = (k: number, to: Quaternion): Quaternion => { const q = near(to, was[k]), d = qDeg(was[k], q), m = Math.max(own[k], Math.min(own[k] + GUIDE_ARM_TURN_DEG, CATCH_UP_DEG)); return d > m ? towards(was[k], q, m / d) : q; };
+    const part = (k: number): Quaternion => { const q = near(now[k], base[k]), d = qDeg(base[k], q); return d > DRIBBLE_ARM_OFF_DEG ? towards(base[k], q, DRIBBLE_ARM_OFF_DEG / d) : q; };
+    const S = step(0, part(0)), E = step(1, part(1)), H = step(2, S.multiply(E).invert().multiply(chain).normalize());   // (the hand keeps its turn)
+    if (qDeg(S, now[0]) < 0.01 && qDeg(E, now[1]) < 0.01 && qDeg(H, now[2]) < 0.01) return false;
+    save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept); a.shoulder.rotationQuaternion = S; a.elbow.rotationQuaternion = E; a.hand.rotationQuaternion = H; a.was = [S.clone(), E.clone(), H.clone()];
+    for (const n of J) n.computeWorldMatrix(true); for (const d of a.hand.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true); return true;
+  };
   const applyHands = (dt: number, carry: boolean): void => {
+    if (!(feel('anim.dribbleArmOn', DRIBBLE_ARM_ON) >= 0.5 && courtGame(scene)) || carry) { if (arms[0]?.was) for (const a of arms) a.was = a.pose = null; reachHands(dt, carry); return; }
+    const base = arms.map((a) => [lq(a.shoulder).clone(), lq(a.elbow).clone(), lq(a.hand).clone()]), b = o.ball, at = b ? b.getAbsolutePosition().clone() : null; reachHands(dt, carry);
+    arms.forEach((a, i) => { const kept = ballAncestors.has(a.hand); if (paceArm(a, base[i], kept) && kept && !ballGoes && b?.parent && at) holdBall(b, at); });
+  };
+  /** The ball of the arm that has it, drawn at `at` (world) whatever that arm does this frame; its own place under the hand is put back after the draw. */
+  const holdBall = (b: TransformNode, at: Vector3): void => {
+    const par = b.parent as TransformNode; par.computeWorldMatrix(true); ballWas ??= { n: b, p: b.position.clone() };
+    b.position.copyFrom(Vector3.TransformCoordinates(at, par.getWorldMatrix().clone().invert())); b.computeWorldMatrix(true);
+  };
+  const reachHands = (dt: number, carry: boolean): void => {
     const b = o.ball; if (!b || !arms.length) { debug.hands[0] = debug.hands[1] = 0; return; }
     const reach = feel('anim.polishHandReachM', HAND_REACH_M);
     const finishReach = feel('anim.finishGuideM', FINISH_REACH_M); const finishOn = finishReach > 0 && finishPlaying();
@@ -719,8 +752,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     easedNodes.length = 0;
     if (!took) ballGoes = false;   // (the arm is there: the next one is judged afresh)
     if (took && !ballGoes && ballAt && o.ball?.parent) {   // the ball stays where the game has it while the hand is on its way
-      const b = o.ball, par = b.parent as TransformNode; par.computeWorldMatrix(true); ballWas = { n: b, p: b.position.clone() };
-      b.position.copyFrom(Vector3.TransformCoordinates(ballAt, par.getWorldMatrix().clone().invert())); b.computeWorldMatrix(true);
+      holdBall(o.ball, ballAt);
     }
     debug.eased = eased;
   };

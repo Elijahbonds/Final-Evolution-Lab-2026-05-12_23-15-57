@@ -1774,7 +1774,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
   },
   {
-    id: 'anim.riseFirstOn', label: '1v1 and 3v3: into a block or a hang the legs jump as the body has stood up (0) / the body stands up on its legs (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.riseFirstOn', label: '1v1 and 3v3: into a block the legs jump as the body has stood up (0) / the body stands up on its legs (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/riseFirst.ts RISE_FIRST_ON',
     hint: 'These moves have no hip height of their own, so the fade into them stands the body up. 0: the hips are raised after the legs were solved for a lower body, and both legs jump up to 90 degrees when the fade ends. 1: the hips are raised first. The height, the time it takes and the jump are the same.',
   },
@@ -1791,7 +1791,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.takeBallOn', label: '1v1 and 3v3: the arm that takes the ball jumps to it in one frame (0) / goes to it over two to five frames (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/animPolish.ts TAKE_BALL_ON',
-    hint: '0: as the ball is taken the arm turns 60 to 160 degrees in one frame. 1: it goes there over two to five frames, and the ball is drawn where the game has it all the while. Drawing only: the ball, the release and the press are the same.',
+    hint: '0: as the ball is taken the arm turns 60 to 160 degrees in one frame. 1: it goes there over two to five frames, and the ball is drawn where the game has it (when the ball jumps with the arm it goes along in the hand); no arm is drawn faster than 45 degrees a frame. Drawing only: the ball, the release and the press are the same.',
+  },
+  {
+    id: 'anim.dribbleArmOn', label: '1v1 and 3v3: the dribbling arm is pulled past its own shoulder to the ball (0) / turns to it as an arm does (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/animPolish.ts DRIBBLE_ARM_ON',
+    hint: '0: the free ball pulls the wrist in a straight line, so in a spin, a hesitation or a pick-up the upper arm can turn half round and back in two frames. 1: the arm turns at most 60 degrees off its move and no faster than the guide arm. Drawing only: the ball, the dribble and the press are the same.',
   },
   {
     id: 'anim.armClipsOn', label: '1v1 and 3v3: hang layup, spin layup and drop step with an arm through the chest or behind the back (0) / in front of it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
