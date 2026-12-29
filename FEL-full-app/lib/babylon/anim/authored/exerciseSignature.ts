@@ -306,13 +306,14 @@ function jumpStop(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const hop: Pose = { bones: { Hips: [12, 0, 0], Spine: [4, 0, 0], ...legs(-24, 40), LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [-0.02, -0.26, 0.26], Right: [0.02, -0.26, 0.26] }, poles: bothDir(0.3, -1, 0), hipsY: 0.06, hipsZ: z0 + 1.0 };
   return run(scene, sk, 'ex_jump_stop', 4.6, [
     at(STANDING(z0), 0, true), at(runStep('Right', z0 + 0.40, z0), 0.4), at(runStep('Left', z0 + 0.85, z0 + 0.40), 0.65), at(hop, 0.88), at(STICK(z0 + 1.20), 1.08, true), at(STICK(z0 + 1.20), 1.8, true), at(STANDING(z0 + 1.20), 2.2, true),
-    ...walkBack2(z0 + 1.20, z0, 2.2),
+    // (four steps back, not three of 0.40 m: at that length the back knee snapped straight as the foot reached, 3.4 m/s in two frames)
+    ...walkBack2(z0 + 1.20, z0, 2.2, 0.32),
   ]);
 }
 /** Walk from z1 back to z0 in short steps, ending standing at z0 (closing the loop). */
-function walkBack2(z1: number, z0: number, t0: number): ExKey[] {
+function walkBack2(z1: number, z0: number, t0: number, stride = 0.4): ExKey[] {
   const keys: ExKey[] = [];
-  const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.4));
+  const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / stride));
   for (let i = 1; i <= n; i++) {
     const zf = z1 + ((z0 - z1) * i) / n, zp = z1 + ((z0 - z1) * (i - 1)) / n;
     keys.push(at(STANDING(zf, 0, 0, zf, zp), t0 + (i - 0.5) * 0.45), at(STANDING(zf), t0 + i * 0.45, i === n));
@@ -324,7 +325,7 @@ function walkBack2(z1: number, z0: number, t0: number): ExKey[] {
 function lateralSkip(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const keys: ExKey[] = [];
   const W = 0.14, S = 0.34;
-  const ground = (x: number, open: boolean): Pose => ({ bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: { Left: [x - W - (open ? 0.08 : 0), ANKLE + 0.02, 0.06], Right: [x + W + (open ? 0.08 : 0), ANKLE + 0.02, 0.06] }, kneePoles: bothDir(0.2, 0, 1), rel: open ? { Left: [-0.30, -0.22, 0.10], Right: [0.30, -0.22, 0.10] } : { Left: [-0.04, -0.46, 0.06], Right: [0.04, -0.46, 0.06] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.06, hipsX: x });
+  const ground = (x: number, open: boolean): Pose => ({ bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: { Left: [x - W - (open ? 0.08 : 0), ANKLE + 0.02, 0.06], Right: [x + W + (open ? 0.08 : 0), ANKLE + 0.02, 0.06] }, kneePoles: bothDir(0.2, 0, 1), rel: open ? { Left: [-0.30, -0.22, 0.10], Right: [0.30, -0.22, 0.10] } : { Left: [-0.12, -0.40, 0.08], Right: [0.12, -0.40, 0.08] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.06, hipsX: x });
   const air = (x: number): Pose => ({ bones: { Hips: [4, 0, 0], ...legs(-10, 20), LeftUpLeg: [-10, 0, 10], RightUpLeg: [-10, 0, -10], LeftFoot: [28, 0, 0], RightFoot: [28, 0, 0] }, rel: { Left: [-0.40, -0.10, 0.08], Right: [0.40, -0.10, 0.08] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: 0.10, hipsX: x });
   let t = 0, x = 0;
   const dir = [1, 1, 1, -1, -1, -1];

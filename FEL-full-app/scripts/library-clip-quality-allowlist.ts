@@ -24,25 +24,15 @@ import type { FailKind } from '../lib/babylon/anim/authored/clipQuality';
 
 export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> = {
   // ---- A ONE-FRAME POP (48; eight fixed 2026-12-27)
-  ex_rebound_chin: { fails: ['pop'], why: 'pop 14.7 m/s (x3.9) at RightHand@14. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_slide_run_slide: { fails: ['pop'], why: 'pop 8.1 m/s (x4.4) at RightLeg@29. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_combo_cross_between: { fails: ['pop'], why: 'pop 7.3 m/s (x7.6) at RightHand@1. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_cross_layup: { fails: ['pop'], why: 'pop 6.1 m/s (x3.9) at RightHand@33. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_rope_highknee: { fails: ['pop'], why: 'pop 4.0 m/s (x2.7) at RightLeg@28. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_fast_leg: { fails: ['pop'], why: 'pop 3.7 m/s (x4.0) at RightForeArm@12. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
-  ex_jump_stop: { fails: ['pop'], why: 'pop 3.4 m/s (x2.5) at LeftLeg@84. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
-  ex_rip_through: { fails: ['pop'], why: 'pop 3.2 m/s (x3.2) at LeftHand@12. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_lateral_skip: { fails: ['pop'], why: 'pop 2.7 m/s (x2.7) at RightFoot@63. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
   ex_shuttle_5105: { fails: ['pop', 'trunk'], why: 'pop 16.6 m/s (x8.7) at LeftLeg@76; arm in the trunk 7% of the loop (nearest 0.015 m). KEY SPACING: a foot or knee target changes sides inside one or two frames. HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   // ---- AN ARM IN THE TRUNK (34; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend; four on 2026-12-27 before this batch, four in it)
-  ex_decline_skull_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
-  ex_decline_fly_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_turn_stop: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_band_shoulder_sink: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   // ---- AN ARM IN THE TRUNK AND THE HEAD (1)
   ex_backtoss_standing: { fails: ['trunk', 'head'], why: 'arm in the trunk 17% of the loop (nearest 0.033 m); wrist in the head 18% (nearest 0.018 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. HAND TARGET IN HEAD: the wrists pass through the skull on the way overhead. held equipment is not drawn' },
   // ---- ONE LEG IN THE OTHER (0; the side leg raise fixed 2026-12-27)
@@ -87,4 +77,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 55;
+export const KNOWN_FAILING_CEILING = 45;

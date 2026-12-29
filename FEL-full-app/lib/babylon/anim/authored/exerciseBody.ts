@@ -422,7 +422,7 @@ function lateralBound(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 // ── rope jumping footwork (the hands turning the rope low at the hips, as exercise.ts ex_jump_rope) ─────────────────
-type RopeStep = { feet: Pair; bones?: Record<string, Deg3>; hipsX?: number; hipsZ?: number };
+type RopeStep = { feet: Pair; bones?: Record<string, Deg3>; hipsX?: number; hipsZ?: number; /** the legs change over through the air (the high knees) */ change?: boolean };
 /** A rope loop: each step is a contact (its feet), a turn of the rope between contacts; `turns` turns per contact (2: double under). */
 function rope(scene: Scene, sk: Skeleton, name: string, steps: RopeStep[], hop: number, turns = 1): AnimationGroup | null {
   const per = 0.5, keys: ExKey[] = [];
@@ -434,7 +434,12 @@ function rope(scene: Scene, sk: Skeleton, name: string, steps: RopeStep[], hop: 
     const mx = ((st.hipsX ?? 0) + (n.hipsX ?? 0)) / 2, mz = ((st.hipsZ ?? 0) + (n.hipsZ ?? 0)) / 2;
     for (const f of [0.25, 0.5, 0.75]) {
       const a = 2 * Math.PI * turns * f;
-      keys.push({ t: t0 + per * f, bones: { ...STAND, LeftUpLeg: [-3, 0, 3], RightUpLeg: [-3, 0, -3], LeftLeg: [5, 0, 0], RightLeg: [5, 0, 0], LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0], ...(st.bones ?? {}) }, hands: hand(a, hop * Math.sin(Math.PI * f)), poles: bothDir(0.15, -0.4, -1), hipsY: hop * Math.sin(Math.PI * f), ...(mx ? { hipsX: mx } : {}), ...(mz ? { hipsZ: mz } : {}) });
+      // (`change`: the raised knee comes down and the other goes up THROUGH the air, a third of the way by half the turn and two
+      // thirds by three quarters; held up until the last eighth of a second, the knee rose 0.25 m in three frames, 4.2 m/s)
+      const AIR: Record<string, Deg3> = { LeftUpLeg: [-3, 0, 3], RightUpLeg: [-3, 0, -3], LeftLeg: [5, 0, 0], RightLeg: [5, 0, 0], LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] };
+      const w = st.change ? (f - 0.25) * (4 / 3) : 0;
+      const legs = w > 0 ? Object.fromEntries([...new Set([...Object.keys(st.bones ?? {}), ...Object.keys(n.bones ?? {})])].map((bn) => { const x = st.bones?.[bn] ?? AIR[bn] ?? [0, 0, 0], y = n.bones?.[bn] ?? AIR[bn] ?? [0, 0, 0]; return [bn, x.map((v, k) => v + (y[k] - v) * w) as Deg3]; })) : (st.bones ?? {});
+      keys.push({ t: t0 + per * f, bones: { ...STAND, ...AIR, ...legs }, hands: hand(a, hop * Math.sin(Math.PI * f)), poles: bothDir(0.15, -0.4, -1), hipsY: hop * Math.sin(Math.PI * f), ...(mx ? { hipsX: mx } : {}), ...(mz ? { hipsZ: mz } : {}) });
     }
   });
   return loop(scene, sk, name, steps.length * per, keys);
@@ -483,7 +488,7 @@ export const BODY_BUILDERS: readonly [string, Builder][] = [
   ['ex_lateral_hops_sl', (scene, sk) => hops(scene, sk, 'ex_lateral_hops_sl', [[0.20, 0], [-0.20, 0]], true, 0.14, 1.3)],
   ['ex_lateral_bound', lateralBound],
   ['ex_rope_alt', (scene, sk) => rope(scene, sk, 'ex_rope_alt', [{ feet: ONE('Left'), bones: LIFTED('Right') }, { feet: ONE('Right'), bones: LIFTED('Left') }], 0.05)],
-  ['ex_rope_highknee', (scene, sk) => rope(scene, sk, 'ex_rope_highknee', [{ feet: ONE('Left'), bones: LIFTED('Right', true) }, { feet: ONE('Right'), bones: LIFTED('Left', true) }], 0.06)],
+  ['ex_rope_highknee', (scene, sk) => rope(scene, sk, 'ex_rope_highknee', [{ feet: ONE('Left'), bones: LIFTED('Right', true), change: true }, { feet: ONE('Right'), bones: LIFTED('Left', true), change: true }], 0.06)],
   ['ex_rope_sl', (scene, sk) => rope(scene, sk, 'ex_rope_sl', [{ feet: ONE('Left'), bones: LIFTED('Right') }], 0.07)],
   ['ex_rope_side', (scene, sk) => rope(scene, sk, 'ex_rope_side', [{ feet: both(0.13, ANKLE, 0.08), hipsX: 0.12 }, { feet: both(0.13, ANKLE, 0.08), hipsX: -0.12 }].map((s) => ({ ...s, feet: Object.fromEntries(Object.entries(s.feet).map(([k, v]) => [k, [v[0] + s.hipsX, v[1], v[2]]])) as Pair })), 0.07)],
   ['ex_rope_fb', (scene, sk) => rope(scene, sk, 'ex_rope_fb', [{ feet: both(0.13, ANKLE, 0.20), hipsZ: 0.12 }, { feet: both(0.13, ANKLE, -0.04), hipsZ: -0.12 }], 0.07)],

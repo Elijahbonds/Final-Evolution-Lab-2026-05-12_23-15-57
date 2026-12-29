@@ -281,7 +281,7 @@ const doorRow: Builder = (scene, sk) => {
  *  then the other way. The feet stay where they are. */
 const turnStop: Builder = (scene, sk) => {
   const hands: Pair = { Left: [0.20, -0.20, 0.40], Right: [-0.20, -0.20, 0.40] };
-  const p = (yaw: number): Pose => ({ bones: { Hips: [4, yaw * 0.55, 0], Spine: [2, yaw * 0.30, 0], Spine1: [0, yaw * 0.15, 0], Neck: [0, -yaw * 0.2, 0] }, feet: both(0.16, ANKLE, 0.08), kneePoles: bothDir(0.15, 0, 1), rel: hands, poles: ELBOWS_DOWN, hipsY: -0.06 });
+  const p = (yaw: number): Pose => ({ bones: { Hips: [4, yaw * 0.55, 0], Spine: [2, yaw * 0.30, 0], Spine1: [0, yaw * 0.15, 0], Neck: [0, -yaw * 0.2, 0] }, feet: both(0.16, ANKLE, 0.08), kneePoles: bothDir(0.15, 0, 1), rel: hands, poles: bothDir(0.7, -1, 0) /* (the elbows a little out: straight down, the one on the side turned to sat 6 cm from the trunk's line through the stop) */, hipsY: -0.06 });
   return loop(scene, sk, 'ex_turn_stop', 3.6, [
     at(p(0), 0, true), at(p(0), 0.5, true), at(p(50), 0.75, true), at(p(50), 1.05, true), at(p(0), 1.3, true), at(p(0), 1.8, true), at(p(-50), 2.05, true), at(p(-50), 2.35, true), at(p(0), 2.6, true),
   ]);

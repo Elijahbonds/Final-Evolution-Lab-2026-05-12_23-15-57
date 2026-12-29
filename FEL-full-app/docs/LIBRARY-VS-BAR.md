@@ -659,3 +659,30 @@ female only: the head rests on the bottom arm, elbow 0.063 m from the spine line
 meet on purpose), `ex_lying_leg_out`, `ex_upper_back_smr`, `ex_slider_curl` (stage-clean, above), `ex_pushup_t` (the feet roll
 to their edges; stage 0.18 m, male only in the guard). `HIDDEN_DEMOS` is unchanged (`ex_landmine_180`,
 `ex_backtoss_standing`).
+
+### Fixed, round 2 (2026-12-29). Allowlist 62 -> 45 (pop 12 -> 6, trunk 7 -> 3, head 1, planter 44 -> 37)
+
+Clip data only (`lib/babylon/anim/authored/**`); the planter, the stage, the game clips and the rig are untouched.
+
+| What | Loops off the list | Cause | Fix |
+| --- | --- | --- | --- |
+| Floor flows, second pass | 7: squat-spider and the six three-position flows through squat and spider | both feet slid along the floor between the positions, where the stage's planter holds a flat foot | where both feet move they step one at a time, the other on the floor (`exerciseFloor.ts between`, pinned in `exerciseFlowSteps.test.ts`) |
+| Batch 9, pops | 6: rebound and chin, rip-through, jump stop, lateral skip, rope high knees, crossover layup | an arm swing or a leg change keyed on two keys a few frames apart | the swing or change keyed along its way (per loop: `exerciseFixes5.test.ts` header) |
+| Batch 9, trunk | 4: decline skull crusher and fly (one arm), turn and stop, banded shoulder sink | a resting wrist or elbow 6 to 7 cm from the trunk's line | the hand 2 cm out and up; the elbows a little out; the elbow pole to its own side |
+
+**What the stage measure showed about class D (the flows).** The first pass's reading ("the planter drags a foot 0.25 m and
+more") was the KNEE, not the foot: against the same loop with the planter off, the drawn ankle is at most 0.08 to 0.12 m off
+for 1 to 4 samples of 41. A foot the planter holds is drawn with its knee over it, not at the keyed pole (the plain squat demo
+reads 0.13 to 0.15 m this way), and a foot that lands while the hips are still moving keeps the knee plane it landed in. That
+is why a foot stepping alone into the spider was drawn wrong for the whole hold, and why those moves are left as they were.
+
+**Still on the list, and why.** `ex_shuttle_5105` and `ex_slide_run_slide`: the turn from the slide into the run is a quarter
+turn of the whole body between two keys 0.2 s apart; it needs the turn rebuilt, not a key moved. `ex_combo_cross_between` and
+`ex_combo_between_behind`: built from the game's handle moves, which this lane does not touch. `ex_fast_leg` and
+`ex_change_pace_dribble`: a knee up and down inside 0.25 s, over the gate on the female body only (x2.6 and x3.2 against 2.5);
+passing needs the step slowed, a feel number left for the owner. `ex_landmine_180` and `ex_backtoss_standing`: hidden demos.
+The 37 planter lines: kneeling, lying and waypoint flows, where no foot is stood on.
+
+**Doubtful, for the owner's eye:** `ex_rebound_chin`'s arms now swing out wide of the shoulders on the way up (front view);
+`ex_band_shoulder_sink`'s left hand is still not on the hip (it hangs in front of the thigh, before and after; the elbow is
+now on its own side); `ex_flow_frog_squat_spider` and `ex_flow_lizard_spider_squat` read one sample worse at the ankle.
