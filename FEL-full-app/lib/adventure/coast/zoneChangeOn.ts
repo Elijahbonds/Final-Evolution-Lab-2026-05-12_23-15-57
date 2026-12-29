@@ -23,7 +23,7 @@ import { coastKeepOuts, coastPlace } from './zoneChange';
 import { WORLD_BREAKS, propId } from './zoneBreaks';
 import { EDGE_M, GreyLand, WORLD_RESTORE, drain, type Hollow } from './zoneGrey';
 import { mountCoastBreaks, type CoastBreaks } from './zoneBreaksOn';
-import { FINE_DIV, drawnY, type ZoneGround, type ZoneView } from './zoneView';
+import { FINE_DIV, type ZoneGround, type ZoneView } from './zoneView';
 import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setGroundChange, terrainY, type PropPlace } from './zoneLayout';
 
 /** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 1: the owner approved the film, 2026-12-28. */
@@ -79,6 +79,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   }
   // how each prop stands: nothing grows in the grey (a bush springs up as the colour reaches it), then what broke
   if (grey || breaks) {
+    if (grey) o.dressing.fade((x, z) => grey.at(x, z));
     o.dressing.look((p) => {
       const g = grey && p.model === 'bush' ? grey.at(p.x, p.z) : 0;
       if (g > 0.02) return g > 0.95 ? [] : [{ ...p, scale: p.scale * (1 - g) }];
@@ -87,6 +88,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
     o.dressing.relay();
   }
   const b = breaks?.breaks;
+  if (b && grey) b.asleep = (t) => t.kind === 'bush' && grey.at(t.x, t.z) > 0.5;
   // with things that stand, the ground a body meets is the changed land and their tops
   const solid = b ? { land: field.land.bind(field), over: (x: number, z: number, y: number) => Math.max(field.over(x, z, y), b.topAt(x, z) ?? -Infinity), raisedAt: (x: number, z: number, pad = 0) => field.raisedAt(x, z, pad) || b.topAt(x, z, pad) !== null } : null;
   if (solid) setGroundChange(solid);
@@ -128,11 +130,11 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   const pieceOfQuad = (i: number, j: number): [number, number] => pieceAt(i * QUAD_M + 1, j * QUAD_M + 1);
   const view = mountChangeView(scene, field, {
     material: o.ground.material, uvM: PIECE_M, color: o.ground.color, trueY: terrainY,
-    cornerY: (x, z) => { const [a, b] = pieceAt(x, z); return drawnY(x, z, pieceRect(a, b)); },
+    cornerY: o.ground.drawnAt,
     open: (i, j) => inZoneAt(i * QUAD_M + 1, j * QUAD_M + 1) && o.ground.fineOn(pieceKey(...pieceOfQuad(i, j))),
     rev() {
       // the pieces whose 2 m mesh is up under a change: when that moves, the patch is laid again
-      const key = field.list.map((s) => (o.ground.fineOn(pieceKey(...pieceAt(s.x, s.z))) ? '1' : '0')).join('');
+      const key = field.list.map((s) => (o.ground.fineOn(pieceKey(...pieceAt(s.x, s.z))) ? '1' : '0')).join('') + o.ground.seams();
       if (key !== upKey) { upKey = key; upRev++; }
       return upRev;
     },
@@ -152,7 +154,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
 
   const kept = { heavy: false, magic: false, slot: null as number | null };
   changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
-  let paintSec = 0;
+  let paintSec = 0, told = 0;
   return {
     field, view, events, breaks,
     camBoxes() {
@@ -176,12 +178,16 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
       if (grey) {
         const waves = grey.step(host.tSec); paintSec += dt;
         for (let k = toOpen.length - 1; k >= 0; k--) if (grey.at(...toOpen[k]) < 0.1) { const [x, z] = toOpen.splice(k, 1)[0]; field.add({ k: 'bloom', x, z, y: terrainY(x, z), r: 2.6, len: 0, yaw: 0, h: 0, src: 'light' }); }
-        if (waves.length && paintSec > 0.06) { paintSec = 0; for (const h of waves) o.ground.recolor(h.x, h.z, h.r + EDGE_M); view.recolor(); o.dressing.relay(); }
+        const ended = waves.some((h) => grey.settled(h));   // the last picture is never skipped
+        if (waves.length && (paintSec > 0.06 || ended)) { paintSec = 0; for (const h of waves) o.ground.recolor(h.x, h.z, h.r + EDGE_M, grey.settled(h)); view.recolor(); o.dressing.relay(); }
+        // the first time you walk into each one: what is wrong here, and what helps
+        const h = grey.under(host.player.pos.x, host.player.pos.z);
+        if (h && !(told & (1 << h.bit))) { told |= 1 << h.bit; changeUi.say('The colour is gone here. Try Bloom.'); }
       }
       breaks?.frame(dt, host.tSec, host.player.pos); view.sync(dt); magic?.sync();
       const e = host.player.stats.energy;
       changeUi.set(host.magic.selectedSlot(host.playerId), e.max > 0 ? e.cur / e.max : 0);
     },
-    dispose() { o.ground.grade(null); o.dressing.look(null); offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
+    dispose() { o.ground.grade(null); o.dressing.look(null); o.dressing.fade(null); offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
   };
 }

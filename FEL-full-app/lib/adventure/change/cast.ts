@@ -53,7 +53,7 @@ export const RAISE = {
   stepTopY: 0.45, footY: -1.05,
 } as const;
 /** A bolt with no target: it meets level ground this far ahead (standing), and comes down this steeply from the air. */
-export const FALL = { groundM: 8, airSlope: 1.1, boltForce: 0.5, airForce: 0.85 } as const;
+export const FALL = { groundM: 8, steepest: 1.1, airSlope: 1.1, boltForce: 0.5, airForce: 0.85 } as const;
 export const CRATER = { bolt: { r: 1.9, h: 0.4 }, slamR: [2.2, 3.1] as const, slamH: [0.4, 0.66] as const, slamFallM: [1.5, 6] as const, minR: 1.2, propGap: 0.5 } as const;
 export const SLAM = { downMps: 27, armVy: 3, keepRun: 0.15, minAirM: 0.5 } as const;
 /** The mark each op leaves: its radius (m). */
@@ -242,8 +242,9 @@ export class ChangeCaster {
         const a = this.o.actorOf(b.ownerId);
         if (w.mine && this.spent.has(b.ownerId)) { b.active = false; w.live = false; continue; }   // it went into the ground at the hand
         if (w.mine && a && !a.lock && place.cls !== 'still' && b.spec.element) {
-          const flat = Math.hypot(b.vx, b.vz), up = b.y - this.topAt(b.x, b.z);
-          if (a.grounded) b.vy = -flat * Math.min(0.6, up / FALL.groundM);
+          const flat = Math.hypot(b.vx, b.vz) || 1;
+          // at the ground that really lies there, up or down a hill (level aim sailed off Reef Rock's top and faded in the air)
+          if (a.grounded) { const n = FALL.groundM / flat, y = this.topAt(b.x + b.vx * n, b.z + b.vz * n); b.vy = -flat * Math.max(-FALL.steepest, Math.min(FALL.steepest, (b.y - y) / FALL.groundM)); }
           else { b.vy = -flat * FALL.airSlope; w.force = FALL.airForce; }
         }
       }

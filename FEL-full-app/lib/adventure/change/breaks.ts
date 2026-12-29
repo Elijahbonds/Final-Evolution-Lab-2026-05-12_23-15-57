@@ -26,6 +26,8 @@ export class Breaks {
   private readonly cells = new Map<string, Thing[]>();
   private readonly solids = new Map<string, Thing[]>();
   private readonly alight: { t: Thing; at: number }[] = [];
+  /** Things that are not there now (a bush in the grey, world.restore): no blow or bolt meets them. */
+  asleep: ((t: Thing) => boolean) | null = null;
   /** Bumped when a thing breaks, catches or is whole again. */
   rev = 0;
 
@@ -37,7 +39,7 @@ export class Breaks {
 
   /** The whole things near (x, z), one cell round. */
   private *around(x: number, z: number): Iterable<Thing> {
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of this.cells.get(key(x + i * CELL, z + j * CELL)) ?? []) if (!this.fates.has(t.id)) yield t;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of this.cells.get(key(x + i * CELL, z + j * CELL)) ?? []) if (!this.fates.has(t.id) && !this.asleep?.(t)) yield t;
   }
 
   /** A blow lands. Returns what broke or caught fire. */

@@ -1144,7 +1144,8 @@ Group **Coast · zone**. All new; each off restores phase B.
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
 - `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
-  grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+  grey hollows (the southern dunes, Reef Rock, Gull Key); the land, palms and rocks are grey and no brush grows; light brings the colour back for good (save flag
+  `coast.colour`). Finished 2026-12-29, waits for the owner's review. 0 = all in colour, nothing painted.
 - `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
   palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
   crates and the ring are not there.

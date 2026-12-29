@@ -1,5 +1,38 @@
 # Hand-off: world-change
 
+## 2026-12-29: `world.restore` is finished behind its switch, and OFF (ready to merge)
+
+The owner decides the player switch-ons in one review (asked for on 2026-12-29). To switch it on: `WORLD_RESTORE` in `zoneGrey.ts`, `def` in its knob row
+and the FEEL-PANEL line, 0 > 1. Nothing else depends on it, and no budget number changes.
+
+**What a player gets, switched on.** Three places on the Coast have lost their colour: the southern dunes, Reef Rock and Gull Key. The land, the palms
+and the rocks are grey, and no brush grows. The first time you walk in, a note says "The colour is gone here. Try Bloom." One light spell and the colour
+runs out from where it lands over three seconds; palms and rocks take their colour as it passes, bushes spring up, flowers open. "Colour is back: 1 of 3."
+It stays for good. Films: sheets 6 (computer) and 7 (phone).
+
+**New since the first version**
+- Palms and rocks go grey too (before, only the land did). No draw added.
+- A bush the grey has taken cannot burn or stop a spell.
+- The note that says what helps.
+- The painting: only the grey is worked out again, not the land's own colours. In a test run without a graphics card, 95 of 100 frames under 2 ms and the
+  worst 9 ms. Not timed on a phone.
+
+**Repairs that players get now, because `world.change` is on (all of them picture or aim, no land moved)**
+| Fault | before | now |
+|---|---|---|
+| A spell thrown from a hilltop flew off level and did nothing | Reef Rock: always | meets the ground up or down hill |
+| Where two near 64 m pieces meet, the ground was drawn below the feet | up to 1.11 m (Reef Rock) | the true ground; no crack (tested on a walk there and back) |
+| Flowers or scorch changed the shape of a steep hill | up to 1.5 m | a mark is colour only |
+
+**Tested:** `zoneRestore.test.ts` mounts it as the game does: a light spell in each hollow, every ground colour back to the last vertex, the save told once,
+still there after a reload, and with the switch off nothing is painted. The random players are now sixty, a third of them with grey land about: none shut in.
+
+**Not mine, for whoever owns it**
+- Reef Rock's top has creases up to 1.5 m deep that the 2 m picture smooths over, so feet sink to the waist near the summit (2.5% of the island; Gull Key
+  0.5 m). `coastGround.test.ts` records the pinch as "a finding, not a fix". Fading the shore's wobble out inland cures it (1.51 > 0.26 m) but makes the
+  `palmkey-reefrock` walking line step 0.51 m at (-119, 67), over its 0.45: the line's points would need to move with it. I tried it and took it back.
+- On an upright phone the hint "JUMP twice to fly" lies over the Quests button.
+
 ## Switched on: `world.change` 0 > 1 and `world.breaks` 0 > 1 (owner's approval, 2026-12-28)
 
 `world.restore` stays 0: it was not in the approval. GitHub was green on `52cb5634a`, the last code before this. With both on, the full suites ran

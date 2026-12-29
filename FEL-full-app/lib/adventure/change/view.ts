@@ -150,7 +150,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
       for (const [x, z, size, turn, hue] of flowerSpots(s)) {
         if (n >= FMAX) break;
         const k = Math.max(0.01, size * a);
-        Quaternion.RotationYawPitchRollToRef(turn, (hue - 0.5) * 0.3, 0, Q); S3.set(k, k, k); T3.set(x, field.land(x, z, ground.trueY(x, z)), z);
+        Quaternion.RotationYawPitchRollToRef(turn, (hue - 0.5) * 0.3, 0, Q); S3.set(k, k, k); T3.set(x, patch.flatAt(x, z) ?? field.land(x, z, ground.trueY(x, z)), z);
         Matrix.ComposeToRef(S3, Q, T3, M); M.copyToArray(fm, n * 16);
         const p = PETALS[Math.floor(hue * PETALS.length) % PETALS.length]; fc[n * 4] = p.r; fc[n * 4 + 1] = p.g; fc[n * 4 + 2] = p.b; fc[n * 4 + 3] = 1;
         n++;
@@ -176,7 +176,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   };
 
   return {
-    recolor() { if (patch.count) { patch.forget(); layGround(); } },
+    recolor() { if (patch.count) { patch.recolor(); layGround(); } },
     sync(dt) {
       now += dt; sec += dt;
       const t = field.t, list = field.list;
@@ -184,6 +184,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
       if (field.rev !== rev || ground.rev() !== gRev) {
         const next = new Map(list.map((s) => [s.id, s]));
         for (const [id, s] of known) if (!next.has(id)) { local.delete(id); if (s.k === 'floe') sinking.push({ s, at: now }); }
+        if (ground.rev() !== gRev) patch.reshape();
         known = next; rev = field.rev; gRev = ground.rev();
         ground1 = stone1 = ice1 = flower1 = true;
       }
