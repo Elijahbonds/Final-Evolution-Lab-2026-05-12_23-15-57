@@ -54,6 +54,8 @@ export interface Member {
   buckets: Partial<Record<RateKind, Bucket>>;
   /** lane/city-c10 (city1): in /play/city (a flag only; no position is kept). Absent = not. */
   city?: boolean;
+  /** lane/homes-cities (p_home): their door is open to the party; who has asked to see the home and not had it yet. Absent = shut. The home itself is never kept. */
+  home?: Set<string>;
 }
 
 export interface StartPlan {

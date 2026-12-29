@@ -87,7 +87,9 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   let tool: BuildTool | null = null, on = true, shown = false, dead = false, kept = true, trophies: Trophy[] = [], heldKey = '', dirty = true, dirtyIn = true;
   let retry = 0, yaw = 0, dist = 1, camX = 0, camZ = 0, grabbed = false, storeIn = 0;
   const pad = { lx: 0, ly: 0, rx: 0 };
-  const home = (): BuildDoc => tool?.doc ?? save.home;
+  /** A party member's home, while you visit it (homes.visits): it stands here instead of yours, and nothing you do there is kept. */
+  let guest: BuildDoc | null = null;
+  const home = (): BuildDoc => tool?.doc ?? guest ?? save.home;
   /** You are on your own floor: the room stands inside its own walls (walkIn.ts), so inside and yard are one place. */
   const isIn = (): boolean => !!walk?.indoors;
   const place2world = (_p: Place, x: number, z: number): [number, number] => toWorld(x, z);
@@ -108,7 +110,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   solidNow();
 
   // ── drawing ──
-  const findTrophies = (): void => { trophies = trophiesOf({ flags: readDeviceStory()?.flags ?? null, mastery: homeUi.mastery }); };
+  const findTrophies = (): void => { trophies = guest ? [] : trophiesOf({ flags: readDeviceStory()?.flags ?? null, mastery: homeUi.mastery }); };
   findTrophies();
   let lastMastery = homeUi.mastery;
   const look = () => ({ trophies, live: used, skip: tool ? tool.hidden : undefined });
@@ -173,7 +175,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     tool.hold(ok[(i + by + ok.length) % ok.length]);
   };
   const open = (p: Place): void => {
-    if (tool || !o.build || !yard || !walk && p === 'in' || (p === 'in') !== isIn()) return;
+    if (tool || guest || !o.build || !yard || !walk && p === 'in' || (p === 'in') !== isIn()) return;
     sitter.up(); used.clear(); tool = new BuildTool(save.home, p, p === 'in' ? (storey as Level) : 0);
     o.body?.setEnabled(false);
     const [x, z] = world2place(p, o.player.pos.x, o.player.pos.z);
@@ -195,7 +197,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   function settle(): void {
     dirty = dirtyIn = true; setDoor(); solidNow();
     // never left standing inside something you just put down
-    const p = o.player.pos, stuck = (storey > 0 && storey < 4 && storeys(save.home) <= storey) || storeyPieces(save.home, storey).feet.some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
+    const p = o.player.pos, stuck = (storey > 0 && storey < 4 && storeys(home()) <= storey) || storeyPieces(home(), storey).feet.some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
     if (stuck) storey = 0;
     if (stuck) o.player.warp = { x: door.back[0], y: 0, z: door.back[1] };
   }
@@ -215,7 +217,11 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     if (a.do === 'open') { open(a.place); return; }
     if (a.do === 'shoot') { shoot(); return; }
     if (a.do === 'use') { use(); return; }
-    if (a.do === 'bring' && !tool) {   // from the card at the door
+    if (a.do === 'visit') {   // whoever is inside comes out to the path first: the walls round them are about to be other walls
+      if (tool) close();
+      const inside = isIn(); sitter.up(); used.clear(); guest = a.doc ? cloneBuild(a.doc) : null; findTrophies(); settle(); if (inside) { storey = 0; solidNow(); o.player.warp = { x: door.back[0], y: 0, z: door.back[1] }; } return;
+    }
+    if (a.do === 'bring' && !tool && !guest) {   // from the card at the door
       if (isIn()) return;
       if (save.rev > 0) save.spare = cloneBuild(save.home);
       save.home = cloneBuild(a.doc); commit(); settle(); return;
@@ -258,7 +264,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   function publish(): void {
     const t = tool, d = home(), m = t?.mark(), c = t?.chosen ?? null, it = c ? d.items.find((i) => i.id === c) : undefined, pt = c && !it ? d.parts.find((p) => p.id === c) : undefined;
     const s: HomeUiState = {
-      ready: !!kit, building: t?.place ?? null, level: t?.level ?? 0, floors: storeys(d), held: t?.held ? { k: t.held.k, col: t.held.col, fresh: t.fresh } : null,
+      ready: !!kit, building: t?.place ?? null, visiting: !!guest, level: t?.level ?? 0, floors: storeys(d), held: t?.held ? { k: t.held.k, col: t.held.col, fresh: t.fresh } : null,
       chosen: it ? { id: it.id, k: it.k, thing: true, col: it.col, m: 0 } : pt ? { id: pt.id, k: pt.p, thing: false, col: pt.col, m: pt.m } : null,
       brush: t?.brush ?? null, ok: m?.ok ?? true, why: m?.why ?? null, said: t?.said ?? null, used: Math.round((t?.used ?? 0) * 100) / 100, canUndo: !!t?.h.canUndo, canRedo: !!t?.h.canRedo, spare: !!save.spare, kept, name: buildName(d), trophies, useAt: useHere, at: isIn() ? 'in' : shown && inYard() ? 'yard' : null, live: hereLive(), shots: { ...shots, flying: !!fly },
     };

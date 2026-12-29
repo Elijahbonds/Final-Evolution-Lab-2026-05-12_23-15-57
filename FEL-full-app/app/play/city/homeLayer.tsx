@@ -51,17 +51,17 @@ export const isHomeSpot = (id: string | null | undefined): boolean => !!usedItem
 
 /** At home, beside the map button: change your room, or your house and yard. And on a device that has no home of yours, the one on your account. */
 export function HomeChip({ build }: { build: boolean }) {
-  const { at, ready } = useHomeUi();
-  if (!at || !build) return null;
+  const { at, ready, visiting } = useHomeUi();
+  if (!at || !build || visiting) return null;
   return <button type="button" data-testid="home-build" aria-label={at === 'in' ? 'Change your room' : 'Change your house and yard'} title={at === 'in' ? 'Change your room' : 'Change your house and yard'} onClick={() => ask({ do: 'open', place: at })} disabled={!ready} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-fel-them px-3 text-black"><Hammer aria-hidden className="h-5 w-5" /></button>;
 }
-export function HomeDoorNote() { const { at } = useHomeUi(); return at === 'yard' ? <HomeAccountCopy door /> : null; }
+export function HomeDoorNote() { const { at, visiting } = useHomeUi(); return at === 'yard' && !visiting ? <HomeAccountCopy door /> : null; }
 
 const GOLD = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black';
 const LINE = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white';
 
-export function HomeCardBody({ inside, build, signedIn, onOpen }: { inside: boolean; build: boolean; signedIn: boolean; onOpen: (href: string, game: boolean) => void }) {
-  const ui = useHomeUi();
+export function HomeCardBody({ inside, build: may, signedIn, onOpen }: { inside: boolean; build: boolean; signedIn: boolean; onOpen: (href: string, game: boolean) => void }) {
+  const ui = useHomeUi(), build = may && !ui.visiting;
   const kind = Object.keys(USES).find((u) => u === ui.useAt) as keyof typeof USES | undefined;
   if (!kind) return null;
   const use = USES[kind], { open, soon } = cityOpensSplit(use.opens), won = ui.trophies.filter((t) => t.piece !== 'trophy_empty'), next = ui.trophies.filter((t) => t.piece === 'trophy_empty' && t.words);
