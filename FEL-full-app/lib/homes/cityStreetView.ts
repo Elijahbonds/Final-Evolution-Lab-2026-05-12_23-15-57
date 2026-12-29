@@ -19,6 +19,7 @@ import { turnXZ } from './plan';
 import { Layer, buildHome, type HomeGeometry } from './build';
 import { pieceRect } from '@/lib/adventure/city/cityLayout';
 import type { PieceContent } from '@/lib/adventure/city/cityBlocks';
+import { GARDEN_PIECE, gardenDress } from './gardenDress';
 import { dressBuilding, markedSides, plainBlock, roofThings, type Mark } from './blockDress';
 import { DRESS_DISTRICTS } from './dressLooks';
 import { STREET_BLOCKS, STREET_SITES } from './streetSites';
@@ -117,12 +118,12 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   part = now();
 
   // ── the plain blocks round it, a piece at a time, one made a frame
-  const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false })).filter((p) => p.list.length);
+  const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false, garden: p.k === GARDEN_PIECE[0] && p.r === GARDEN_PIECE[1] })).filter((p) => p.list.length || p.garden);
   const dress = (x: number, z: number, live: boolean): void => {
     let made = false;
     for (const p of plainPieces) {
       const d = Math.hypot(Math.max(p.r.minX - x, 0, x - p.r.maxX), Math.max(p.r.minZ - z, 0, z - p.r.maxZ)), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
-      if (w && !p.view && !made) { made = true; const g = empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size)); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
+      if (w && !p.view && !made) { made = true; const g = p.garden && kit ? gardenDress(kit) : empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size)); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
       if (p.view && w !== p.shown) { p.shown = w; p.view.root.setEnabled(w); }
     }
   };

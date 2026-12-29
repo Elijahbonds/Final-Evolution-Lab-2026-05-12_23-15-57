@@ -1,6 +1,7 @@
 // lane/homes-cities: the street of templates: each building stands by its own rules, can be reached, entered and left, opens only real pages, keeps its
 // people off its furniture and inside a phone's cap, and the city without it is as it was.
 import { DRESS_DISTRICTS } from './dressLooks';
+import { GARDEN_PIECE } from './gardenDress';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,12 +32,13 @@ const world = withStreetWorld(wrapCityWorld(buildHubWorld(), on));
 const kit = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]);
 
 describe('the street of templates', () => {
-  it('ships off; on, only its own pieces change, and no arch moves', () => {
-    expect(HOMES_CITY).toBe(0); expect(homesCityOn()).toBe(false);
+  it('ships on (owner 2026-12-29); only its own pieces change, and no arch moves', () => {
+    expect(HOMES_CITY).toBe(1); expect(homesCityOn()).toBe(true);
     const a = cityPieces(ALL), b = cityPieces(on);
     // the neighbours' plain blocks take the street's colours (dressLooks.farColours); where everything stands, and every other piece, is as it was
     const bare = (p: (typeof a)[number]) => ({ ...p, buildings: p.buildings.map((q) => ({ ...q, wall: '', roof: '' })) });
-    a.forEach((p, i) => { if (STREET_CELLS.has(`${p.k}.${p.r}`)) return; if (DRESS_DISTRICTS.has(p.district)) expect(bare(b[i])).toEqual(bare(p)); else expect(b[i]).toEqual(p); });
+    a.forEach((p, i) => { if (STREET_CELLS.has(`${p.k}.${p.r}`) || (p.k === GARDEN_PIECE[0] && p.r === GARDEN_PIECE[1])) return;   // (the garden: gardenDress.test.ts)
+      if (DRESS_DISTRICTS.has(p.district)) expect(bare(b[i])).toEqual(bare(p)); else expect(b[i]).toEqual(p); });
     for (const id of STREET_CLEARED) expect(a.some((p) => p.buildings.some((q) => q.id === id)), id).toBe(true);
     for (const block of STREET_BLOCKS) { const now = b.find((p) => p.k === block.cell[0] && p.r === block.cell[1])!;
     expect(now.buildings.length).toBe(4 - block.cleared.length);   // their walls are the street's own, with doorways

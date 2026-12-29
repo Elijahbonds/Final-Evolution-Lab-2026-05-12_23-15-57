@@ -14,3 +14,9 @@ export const DRESS_DISTRICTS: ReadonlySet<string> = new Set(['stormside', 'marke
 export const plainBlock = (b: Building): boolean => !!b.windows && !b.open && !b.landmark && !(b.y0 ?? 0) && b.h >= 5 && b.h <= 40 && b.maxX - b.minX > 5 && b.maxZ - b.minZ > 5;
 /** The block as it looks from far away: its own wall and roof colours. */
 export function farColours(b: Building): Building { if (!plainBlock(b)) return b; const L = LOOKS[hashOf(b.id) % LOOKS.length]; return { ...b, wall: PAINTS[L[0]].hex, roof: ROOFS[L[5]].hex }; }
+/** The garden's old tree from far away: a trunk and a crown in place of a green heap, inside the tree gardenDress.ts plants near. */
+export function farTree(b: Building): Building[] {
+  if (b.id !== 'sts.garden.canopy.old') return [b];
+  const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, crown = 2.5, trunk = 0.5;
+  return [{ ...b, minX: x - crown, maxX: x + crown, minZ: z - crown, maxZ: z + crown, y0: 8.2, h: 13.2 }, { ...b, id: 'sts.garden.trunk.old', minX: x - trunk, maxX: x + trunk, minZ: z - trunk, maxZ: z + trunk, y0: 0, h: 8.4, wall: '#6B4A32', roof: '#6B4A32' }];
+}

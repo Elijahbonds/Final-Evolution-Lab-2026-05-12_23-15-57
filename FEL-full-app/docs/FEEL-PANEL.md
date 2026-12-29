@@ -10689,13 +10689,15 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 
 ### homes-cities: your home in Stormside (lane/homes-cities, 2026-12-28)
 
+On since 2026-12-29, on the owner's "Yes to all" (docs/OWNER-DECISIONS.md, item 5), except `homes.doors` and `homes.account`.
+
 | knob | ships | what it does |
 |---|---|---|
-| `homes.on` (group "City · homes") | **0** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
-| `homes.build` | **0** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
-| `homes.city` | **0** | 1 = a street of six buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments), each with an inside, a use and people with hours |
+| `homes.on` (group "City · homes") | **1** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
+| `homes.build` | **1** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
+| `homes.city` | **1** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
 | `homes.doors` | **0** | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
-| `homes.nexus` | **0** | 1 = the Buildings shelf in Nexus Studio: the six city templates, the three homes and your own. 0 = the shelf exactly as today |
+| `homes.nexus` | **1** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
 | `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
 
 ## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)

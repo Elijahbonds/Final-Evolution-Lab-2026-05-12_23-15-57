@@ -15,7 +15,7 @@ import {
 } from './cityLayout';
 import { DOORS_OFF, doorLot, doorsKey, type DoorsOn } from './cityDoors';   // lane/city-c2: a door's lot (absent = C1's massing)
 import { HOME_CELL, HOME_CLEARED, HOME_GRASS } from '@/lib/homes/plotCell';   // lane/homes-cities: your plot's ground
-import { DRESS_DISTRICTS, farColours } from '@/lib/homes/dressLooks';
+import { DRESS_DISTRICTS, farColours, farTree } from '@/lib/homes/dressLooks';
 import { STREET_BLOCKS, STREET_CLEARED } from '@/lib/homes/streetSites';
 import { STORMSIDE_CLEARED } from './cityRestoreLinks';   // lane/city-c7: the blocks Stormside's courts stand on
 
@@ -125,7 +125,7 @@ export function pieceContent(k: number, r: number, doors: DoorsOn = DOORS_OFF): 
     out.props.push(...streetLamps(k, r));
   }
   const door = doorLot(k, r, doors);   // lane/city-c2
-  if (door?.replace) { out.ground.push(...door.ground); out.buildings.push(...door.buildings); out.props.push(...door.props); return out; }
+  if (door?.replace) { out.ground.push(...door.ground); out.buildings.push(...(doors.street ? door.buildings.flatMap(farTree) : door.buildings)); out.props.push(...door.props); return out; }
   const m: Massing = d.massing;
   switch (m) {
     case 'downtown': {
@@ -235,7 +235,7 @@ export function pieceContent(k: number, r: number, doors: DoorsOn = DOORS_OFF): 
       break;
   }
   if (door) { out.ground.push(...door.ground); out.buildings.push(...door.buildings); out.props.push(...door.props); }   // lane/city-c2
-  if (doors.street && DRESS_DISTRICTS.has(out.district)) out.buildings = out.buildings.map(farColours);   // lane/homes-cities: the colours they wear when you come near (blockDress)
+  if (doors.street && DRESS_DISTRICTS.has(out.district)) out.buildings = out.buildings.map(farColours).flatMap(farTree);   // lane/homes-cities: the colours they wear when you come near (blockDress)
   return out;
 }
 
