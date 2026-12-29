@@ -26,7 +26,6 @@ import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { assertSpawned } from '../core/FrameGuard';
 import { BaseballAnimTree, type BaseballAnimInput } from '../anim/baseballTree';
 import { SoundKit } from '../audio/SoundKit';
-import { crowdSwell } from '../audio/crowdSwell';   // quality pass 30 (wave 8, #35): the crowd bed hears this mode's big plays (nothing changes with audio.crowdSwellOn at 0)
 import { VenueKit } from '../visual/VenueKit';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
 import { readPlaceLook } from '../nexus/placeLooks';
@@ -130,7 +129,6 @@ export const BaseballInningsMode: ModeDefinition = (() => {
           SoundKit.play('impact', { pitch: g.kind === 'homer' ? 1.5 : 1.25, volume: 0.9 });
           slots?.contact(g);   // the hit-stop waits for the swing clip's contact key (t 0.3): see update
           if (g.kind === 'homer') SoundKit.play('crowdCheer');
-          if (g.kind === 'homer') crowdSwell.bigPlay(1);   // quality pass 30 (wave 8, #35): a home run
           inbound = null;
           if (ball && flight) {
             ball.setEnabled(true);

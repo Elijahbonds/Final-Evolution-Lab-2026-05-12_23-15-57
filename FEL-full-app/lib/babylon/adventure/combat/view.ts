@@ -15,7 +15,7 @@
  * sim (combat/index.ts), not from here.
  */
 
-import {Color3, MeshBuilder, StandardMaterial, Vector3, type AbstractMesh, type Mesh, type Scene, VertexData } from '@babylonjs/core';
+import {Color3, MeshBuilder, StandardMaterial, Vector3, type AbstractMesh, Mesh, type Scene, VertexData } from '@babylonjs/core';
 import { EffectsKit, type BurstKind } from '@/lib/babylon/visual/EffectsKit';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { ActorId, AdventureActor, AdventureBus, Element } from '../contracts';
