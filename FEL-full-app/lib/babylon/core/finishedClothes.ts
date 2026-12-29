@@ -65,10 +65,10 @@ export function withoutPiece(ind: ArrayLike<number>, colour: ArrayLike<number>, 
 }
 
 /** Pure: which points of a body at rest (metres, arms out) lie well inside the hoodie, 1 = never seen: from a hand's breadth inside the cuffs to above the hem,
- *  but for the throat in its neck opening. The code-built piece's own mask keeps skin beside every seam; under this one an elbow or a shoulder blade came through. */
+ *  but for the throat in its neck opening, and nothing of the head. The code-built piece's own mask keeps skin beside every seam; under this one an elbow or a shoulder blade came through. */
 export function insideHoodie(P: ArrayLike<number>): Uint8Array {
   const out = new Uint8Array(P.length / 3);
-  for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; out[v] = Number(x < 0.625 && y > (x > 0.25 ? 1.2 : 1.0) && !(y > 1.36 && Math.hypot(x, z + 0.02) < 0.135)); }
+  for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; out[v] = Number(x < 0.625 && y > (x > 0.25 ? 1.2 : 1.0) && y < (x > 0.12 ? 1.52 : 1.43) && !(y > 1.36 && Math.hypot(x, z + 0.02) < 0.135)); }
   return out;
 }
 const covers = new WeakMap<Mesh, Uint8Array>();
