@@ -2,8 +2,8 @@
 
 ## DONE (2026-12-28). What is left, and why
 
-**Sha:** the commit that carries this file: hand-ins 1 and 2 (both GREEN on CI), the latest finish-release, and the guard widened to every screen.
-**CI:** running on this commit. Local: tsc clean, 238 headless suites green (11 database suites need CI), the guard 11 of 11.
+**Sha:** `77fe5b69b`: hand-ins 1 and 2 (both GREEN on CI), the latest finish-release, and the guard widened to every screen.
+**CI:** GREEN on `77fe5b69b` (37,941 unit tests, 249 suites with the database ones, production build). Only this line changed after it.
 
 - **The film is complete** for the football, sprint, net sports, fights, hoops charge, derby (home run and robbed), penalties (goal, keeper), Carnival, golf (out of bounds, springboard), baseball and Tiebreak. The end of a won board run was filmed in skate and surf: both arms go up. Not filmed: a holed putt (the bot never holed one; it plays the same two clips as the home run and the derby).
 - **Karate VS snaps are closed:** rival 105 to 28 degrees, frames 69 to 23; hero 62 to 25.
