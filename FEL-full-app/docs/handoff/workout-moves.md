@@ -2,6 +2,14 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, overlap with #965 (`claude/bold-mayer-in5glq`, "Exercise clips round 2"), read at 27a9b0f08
+
+Open, not merged into `lane/finish-release` yet. It is not merged here either: the user's standing rule for this lane is no merge, so that step waits for their yes.
+- **Left to #965, not to be redone here:** its 16 loops, and every flow that goes through the squat, spider lunge or cossack poses (its form list changes there too). The "most-used flows" phase is dropped from this lane.
+- **Changed by both:** one loop, `ex_lateral_skip`. The two versions have not been measured against each other yet.
+- **A trial merge (nothing written) clashes in three files:** `exerciseSignature.ts`, `library-clip-form-allowlist.ts`, `library-clip-quality-allowlist.ts`. The code clash is to be settled by measuring the lateral skip; the form list by its own `--write`.
+  The motion list has no `--write`: take off it every line either branch took off, lower the ceiling to the count, and run the check. Neither list is raised.
+
 ## 2026-12-29, nineteenth entry: the carries walk, two frozen wrist curls, jumps that leave the floor
 
 **What a player notices.** The Farmer's Walk, the Rickshaw Carry and the Yoke Walk really walk: four short steps forward and four back, each foot put down once. Before, the farmer's walk slid its feet 40 cm a step on the spot, and
