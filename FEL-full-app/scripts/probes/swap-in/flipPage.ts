@@ -15,6 +15,8 @@ export function flipScene(scene: any): void {
     FLIP.on = on; FLIP.since = 0;
     if (kind === 'knob') setFeelOverride(arg[0], Number(arg[on ? 1 : 2] ?? (on ? 1 : 0)));
     if (kind === 'light') { FLIP.n = 0; for (const m of scene.materials) { const p = m.pluginManager?.getPlugin('FELStylizedShading'); if (p) { p.isEnabled = on; FLIP.n++; } } }
+    if (kind === 'plugin') { FLIP.n = 0; for (const m of scene.materials) { const p = m.pluginManager?.getPlugin(arg[0]); if (p && (p.isEnabled || p.__flipped)) { p.__flipped = true; p.isEnabled = on; FLIP.n++; } } }
+    if (kind === 'mesh') { FLIP.n = 0; const re = new RegExp(arg[0]); for (const m of scene.meshes) if (re.test(m.name) && (m.isVisible || m.__flipped)) { m.__flipped = true; m.isVisible = on; FLIP.n++; } }
   }, undefined, true);
 }
 
@@ -22,7 +24,7 @@ export function flipScene(scene: any): void {
 export function flipLayer<A extends any[], R>(mount: (...a: A) => R): (...a: A) => R {
   return (...a: A): R => {
     const s: any = a.find((x: any) => x?.onBeforeRenderObservable && x?.getEngine); if (!s || kind !== 'layer') return mount(...a);   // (the same page serves the other kinds)
-    const e = s.getEngine(), at = [s.onBeforeAnimationsObservable, s.onAfterAnimationsObservable, s.onBeforeRenderObservable, s.onAfterRenderObservable, s.onBeforeCameraRenderObservable, e.onBeginFrameObservable, e.onEndFrameObservable];
+    const e = s.getEngine(), at = [s.onBeforeAnimationsObservable, s.onBeforeActiveMeshesEvaluationObservable, s.onAfterAnimationsObservable, s.onBeforeRenderObservable, s.onAfterRenderObservable, s.onBeforeCameraRenderObservable, e.onBeginFrameObservable, e.onEndFrameObservable];
     const had = at.map((l) => new Set(l.observers)), out = mount(...a); let any = 0;
     at.forEach((l, i) => { for (const o of l.observers) if (!had[i].has(o)) { any = 1; const was = o.callback; o.callback = function (this: unknown, ...x: any[]) { if (!FLIP.on) return; const t = now(); was.apply(this, x); FLIP.ms += now() - t; }; } });
     FLIP.n += any; return out;
