@@ -1,11 +1,13 @@
 # Hand-off: lane lock-swarm (2026-12-28)
 
+**Newest green sha: `e861c27b0`** (2026-12-29, switched on).
+
 The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adventure first (yard, story), then The Hundred. Branch
 `lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
 `docs/OWNER-DECISIONS.md`.
 
 ## Hand-in 3, 2026-12-29: switched on
-**Take the sha named in the next line once it is there; until then this is being checked on GitHub.**
+**Take `e861c27b0`: green on GitHub** (type-check, lint, unit tests, headless suites with the database, build), switches on, join-15 inside.
 The owner said yes (`docs/OWNER-DECISIONS.md`, 2026-12-29, item 3). On, default and panel row together: `combat.lockAim`, `lockCam`, `swarm`,
 `swarmRoles`, `edgeWarn`, `hordeTurns`, `koBurst`. `combat.lockFeet` stays 0. Built on `lane/join-15` (merged up to `cf3bb3698`). "Shipped" below
 is `main` at `c4ec84485`; what follows supersedes the crowd numbers of hand-in 2.
