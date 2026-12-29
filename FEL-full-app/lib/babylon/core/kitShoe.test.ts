@@ -7,7 +7,7 @@ import '@babylonjs/loaders/glTF';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { applyKit } from './kit';
 import { skinnedWorld } from './bodyMask';
-import { KIT_SHOE, oldShoeMode, SHOE, shoePoint, sockAt, sockCorners, sockPoint } from './kitShoe';
+import { KIT_SHOE, oldShoeMode, SHOE, shoeParts, shoePoint, sockAt, sockCorners, sockPoint } from './kitShoe';
 
 const FILES = ['candidates/fel-kit-male.mobile', 'candidates/fel-kit-female.mobile', 'candidates/fel-kit-male.lod2', 'rivals/ace', 'rivals/nyx'] as const;
 let scene: Scene, n = 0; const boxes = new Map<string, AssetContainer>();
@@ -68,14 +68,21 @@ describe('art.kitShoe: the kit shoe back in shape', () => {
       const q = [0, 1, 2].map((k) => Vector3.FromArray(B as number[], I[t + k] * 3)); if (Vector3.Dot(Vector3.Cross(q[1].subtract(q[0]), q[2].subtract(q[0])), Vector3.FromArray(N as number[], I[t] * 3)) > 0) lit[s]++; }
     const share = out.map((q, s) => q / all[s]); if (process.env.SAY) console.log(f, share, lit.map((q, s) => q / all[s])); expect(Math.abs(share[0] - share[1])).toBeLessThan(0.1); for (const q of share) expect(Math.abs(q - 0.5)).toBeGreaterThan(0.35); for (const s of [0, 1]) expect(Math.abs(lit[s] / all[s] - 0.5)).toBeGreaterThan(0.4); expect(Math.sign(lit[0] / all[0] - 0.5)).toBe(Math.sign(lit[1] / all[1] - 0.5));
   });
+  it.each(FILES)('%s: every part of both shoes faces out: wall, sole, underside, tongue, laces and bow', (f) => {
+    turn(1); const { m, sole } = shoeOf(f, 'evo', 'onevone'), P = m.getVerticesData(VertexBuffer.PositionKind)!, I = [...m.getIndices()!, ...sole.getIndices()!], parts = shoeParts(I, m.getVerticesData(VertexBuffer.UVKind)!), seen: Record<string, [number, number]> = {}; let lo = Infinity, hi = -Infinity; for (let v = 1; v < P.length; v += 3) { lo = Math.min(lo, P[v]); hi = Math.max(hi, P[v]); }
+    const mids = [1, -1].map((s) => { const q: number[] = []; for (let v = 0; v < P.length; v += 3) if (P[v] * s > 0) q.push(v); return [0, 2].map((k) => q.reduce((a, v) => a + P[v + k], 0) / q.length); });
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => Vector3.FromArray(P as number[], I[t + k] * 3)), n = Vector3.Cross(b.subtract(a), c.subtract(a)), part = I.slice(t, t + 3).some((v) => parts[v].part === 'tread') ? 'tread' : parts[I[t]].part, mid = mids[a.x > 0 ? 0 : 1], e = a.add(b).add(c).scale(1 / 3); if (n.length() < (hi - lo) ** 2 * 1e-6) continue;
+      const out = part === 'tread' ? -n.y : part === 'upper' || part === 'sole' ? n.x * (e.x - mid[0]) + n.z * (e.z - mid[1]) : n.z; const q = seen[part] ??= [0, 0]; q[1]++; if (out > 0) q[0]++; }
+    if (process.env.SAY) console.log(f, JSON.stringify(seen)); expect(Object.keys(seen).sort()).toEqual(/lod2/.test(f) ? ['sole', 'tongue', 'tread', 'upper'] : ['bow', 'lace', 'sole', 'tongue', 'tread', 'upper']); for (const [part, [ok, all]] of Object.entries(seen)) expect(ok / all, part).toBeGreaterThan(0.93);
+  });
   it('the loaded file is not touched: the next body in a locked mode still has the old shoe', () => { turn(1); shoeOf(FILES[1], 'evo', 'onevone'); const held = size(shoeOf(FILES[1], 'evo', 'dunk').m); expect(held[0].wide).toBeGreaterThan(0.155); });
   it('the toe is one smooth cap: neighbours on a row are close, and each row stands over the one below', () => {
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 20; c++) { const p = shoePoint(c / 20, r * 0.0775, 0.3).p, q = shoePoint((c + 1) / 20, r * 0.0775, 0.3).p, u = shoePoint(c / 20, (r + 1) * 0.0775, 0.9).p; expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeLessThan(0.05); expect(u[1]).toBeGreaterThan(p[1]); }
-    expect(shoePoint(0.25, 0.73, 0.1).p[2]).toBeCloseTo(SHOE.front, 3); expect(shoePoint(0.75, 0.73, 0.1).p[2]).toBeCloseTo(SHOE.back, 3);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 20; c++) { const p = shoePoint('upper', c / 20, r * 0.0775).p, q = shoePoint('upper', (c + 1) / 20, r * 0.0775).p, u = shoePoint('upper', c / 20, (r + 1) * 0.0775).p; expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeLessThan(0.05); expect(u[1]).toBeGreaterThan(p[1]); }
+    expect(shoePoint('sole', 0.25, 0.73).p[2]).toBeCloseTo(SHOE.front, 3); expect(shoePoint('sole', 0.75, 0.73).p[2]).toBeCloseTo(SHOE.back, 3);
   });
   it('the sock is a round tube on either foot, whichever way its corners go', () => {
     for (const side of [1, -1] as const) for (let v = 0; v < 33; v++) { const a = sockAt(v, side), p = sockPoint(a.y, a.turn).p, k = (v % 11) / 10 * Math.PI * 2; if (Math.abs(Math.cos(k)) > 0.1) expect(Math.sign((p[0] - 0.0015) * side)).toBe(Math.sign(Math.cos(k))); expect(p[1]).toBeCloseTo([0.078, 0.108, 0.15][Math.floor(v / 11)], 5); }
-    expect(sockPoint(2, 0).p[1]).toBeGreaterThan(shoePoint(0.75, 0.59, 0.9).p[1] + 0.01);   // over the collar
+    expect(sockPoint(2, 0).p[1]).toBeGreaterThan(shoePoint('upper', 0.75, 0.59).p[1] + 0.01);   // over the collar
   });
   it('the full sock is known corner by corner, a far copy is not', () => { for (const f of FILES) { const q = sockCorners(shoeOf(f, 'evo', 'dunk').sock.getVerticesData(VertexBuffer.PositionKind)!); if (/lod2/.test(f)) expect(q).toBeNull(); else expect(new Set(q).size).toBe(66); } });
   it.each(FILES.flatMap((f) => [0, 35, -35].map((d) => [f, d] as const)))('%s, ankle %i degrees: the leg ends inside the sock', (f, deg) => {
