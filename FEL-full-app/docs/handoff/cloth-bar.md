@@ -63,9 +63,15 @@ draw in (`art.clothArms`, still 0) is mostly gone, and at .032 it moved nothing.
   again once this lane is in, and send the clip and moment if it is still there.
 - **Big Air** was the derby's shoulder. The same mend cures the arm across the body; the one moment of the fall is left.
 
-**Open, for the owner, in this lane's own chat:** the coordinator passed on "Yes to the picks" (gi in Karate VS, trailing hems, raised arms in 1v1) with a merge of `lane/join-17` and changed tests. This lane's standing word is features off, no
-existing test edited, no merge but the one named, so nothing was switched, merged or edited. Ready for it, still at 0: `art.clothArms` can show in 1v1 alone (`ARM_MODES`, `clothArmsMode.test.ts`). To settle with it: trailing hems reach
-the dunk contests too unless they are named out.
+**The switches are turned on in `lane/join-17`, by the coordinator, not here:** in this lane every one stays 0, nothing was merged and no existing test edited. Ready for it:
+
+- `art.clothArms` can show in 1v1 alone (`clothArmsOn`, `clothArmsMode.test.ts`).
+- `art.clothMove` never reaches the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, whatever the switch says (`clothMoveOn`: the shared list of `lookPolicy.ts` and the two dunk modes; `clothMoveModes.test.ts`).
+- Tests that hold the three at 0, for you to turn: `clothArms.test.ts`, `clothMove.test.ts`, `clothGi.test.ts`, and the "ships off" case of the two new ones.
+- Seen with the switches on for the page only, phone and computer, him and her: `cloth-bar-film/5-karate-gi.jpg` (it replaced the older gi sheet). The gi is whole through a live match. The hems trail at a run's full lag (the clothes are held there
+  for the picture). **The raised sleeve is only a touch now**: the mended shoulder did most of its work. It is clean; it may not be worth its file (40 kB on a phone).
+- **Not measured: the speed on a phone** with them on. The 5 % you asked for is still to be checked where they are switched on.
+- **His basketball jersey on a computer, in a finger roll:** two small slivers of skin at the top of the chest, with the switch off and on alike. The jersey is byte for byte the old one, so this was there before. Not mended.
 
 **For the join:**
 - **The baseball shirt's switch:** I did not add one here. This branch's `sportKitDefaults.test.ts` asks for the sewn shirt as the default and I may not edit an existing test. `SEWN_BASEBALL = false` of `lane/join-17` already is that switch, and
