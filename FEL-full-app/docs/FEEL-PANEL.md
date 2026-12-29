@@ -11169,7 +11169,7 @@ the Dunk Duel, Karate Endless and both Physics Arenas are bit for bit the same w
 | forearm behind its move, mean, off and on | 1.95 and 1.84 degrees | |
 | wrist to the free ball while it is at the hand, off and on | 12.2 and 12.2 cm | |
 
-The bar is 2 a minute. LIVE_ROW
+The bar is 2 a minute. These counts come from recorded games whose last layers were run again, not from new live games.
 
 **What is left:** the reset cuts; a thigh in the defender's cross run (51 degrees), a knee in the frame after a reset (81), the same in the closeout (78 and 70).
 
