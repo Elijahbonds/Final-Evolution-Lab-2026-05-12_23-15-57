@@ -231,7 +231,7 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
 import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
-import { slamLipPace, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
+import { MATE_DUNK_FROM_M, mateDunkOn, slamLipPace, slamPlayBall, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
 import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
@@ -821,6 +821,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   let meFloored = false, meStunSec = 0;                    // D1: posterized BY the rival
   let driveStolen = false;                                 // D2: my poke took the driver's ball
   let foeDunkFlight: { k: number; made: boolean | null } | null = null;
+  let mateDunkFlight: { body: Body; k: number; made: boolean | null } | null = null, mateFlightTick: ((realMs: number) => void) | null = null;   // hoops.mateDunk: my teammate's slam, flown as the rival's is
   let defenseLuck: number | null = null;                   // dev: force the AI's rolls (1 = always, 0 = never)
   const roll = (): number => defenseLuck ?? Math.random();   // dev: the roll VALUE forced (0 = every chance lands, 0.99 = none)
   const JUMP_SEC = 0.75, JUMP_APEX = 0.46;
@@ -1231,7 +1232,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   /** THE WHISTLE STOPS THE PLAY (hoops/whistle, hoops.whistleStopsPlay): the call's hand-over, once everyone is down. */
   const whistle = new Whistle(() => possessionToken);
   function handOver(ms: number, against: 'me' | 'foe', go: () => void): void {
-    whistle.handOver(ms, against, later, () => dunking || shooting || !!finish || !!foeDunkFlight || arc.active || mateArc.active, go);
+    whistle.handOver(ms, against, later, () => dunking || shooting || !!finish || !!foeDunkFlight || !!mateDunkFlight || arc.active || mateArc.active, go);
     if (whistle.dead) { dunkGather = null; shotBuffer.clear(); }
   }
   /** A possession-changing timer: only fires if the possession it was scheduled in is still the live one. IMPROVE (2026-10-06) #10
@@ -1307,7 +1308,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       mbus = ctx.momentum;
       ctx0 = ctx;
       // IMPROVE (2026-10-06): a fresh run's clock, HUD memo, hint, box score, swing and drive state — the closure outlives a run
-      modeClock = 0; bannerUntil = 0; timers.length = 0; lastUpdateMs = -1; foeDriveTick = null; meFlightTick = null; foeFlightTick = null;
+      modeClock = 0; bannerUntil = 0; timers.length = 0; lastUpdateMs = -1; foeDriveTick = null; meFlightTick = null; foeFlightTick = null; mateFlightTick = null; mateDunkFlight = null;
       ctx.camDirector.holdAir(false);   // CAM-4: no flight, so no dunk framing held over from the last run
       hudMemo.clear(); hintShown = ''; hintAt = 0; hintDefence = null; box = emptyBox(); foeShotPoints = 2;
       perfT.passes = 0; perfT.mateFga = 0; perfT.t0 = performance.now();   // lane/perf-grade (the chip's clock: from the load, READY included; onPlay's text is pinned by nb1-start-picks.test.ts)
@@ -1466,7 +1467,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       for (const b of [me, ...mates, ...foes]) carries.set(b, mountBallCarry({ scene: ctx.scene, ball, root: b.char.root, skeleton: b.char.skeleton, hoops: true, idleStride: b === me }));
       carryList = [...carries.values()];   // #13: the carries, once (the loose-ball gate read them through a spread every frame)
       meReach?.dispose(); meReach = mountRimReach({ scene: ctx.scene, skeleton: me.char.skeleton, root: me.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL, others: () => bodiesAll.filter((b) => b !== me).map((b) => b.char.root) });
-      foeReaches.forEach((h) => h.dispose()); foeReaches.clear(); if (slamReach()) for (const b of foes) foeReaches.set(b, mountRimReach({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL, slamOnly: true, others: () => bodiesAll.filter((q) => q !== b).map((q) => q.char.root) }));
+      foeReaches.forEach((h) => h.dispose()); foeReaches.clear(); if (slamReach()) for (const b of mateDunkOn() ? [...mates, ...foes] : foes) foeReaches.set(b, mountRimReach({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL, slamOnly: true, others: () => bodiesAll.filter((q) => q !== b).map((q) => q.char.root) }));
       for (const b of [me, ...mates, ...foes]) { b.layers?.setBall(ball); b.layers?.mountHinge(); }   // HOOPS MOTION phase 3c: the hinged arm LAST, after the carries and the reach
       handSmooths.forEach((h) => h.dispose()); handSmooths.clear();
       contactReacts.forEach((h) => h.dispose()); contactReacts.clear();
@@ -1650,7 +1651,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // their swing, on the game's dt — none of the three moves while the game is paused
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
         const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000);
-        meFlightTick?.(stepMs); foeFlightTick?.(stepMs); }
+        meFlightTick?.(stepMs); foeFlightTick?.(stepMs); mateFlightTick?.(stepMs); }
       readRemote();   // lane/improve-hoops-2 phase 10: the remote humans' presses, once a frame, before anything acts on them
       foeDriveTick?.(Math.min(0.05, Math.max(0, dt)));
       foeSwingTick(ctx, dt);
@@ -2466,6 +2467,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // teammates: move via their brain; if they're carrying, chase the hoop a little
       for (let i = 0; i < mates.length; i++) {
         const body = mates[i];
+        if (mateDunkFlight?.body === body) {   // hoops.mateDunk: his flight moves him, as the rival's does
+          unplant(body); body.vel.setAll(0); mateVel[i]?.setAll(0); body.mover?.stop(); body.speed01 = 0; mateBalls[i].drop();
+          bioTick(body, dt, 'offense', mateDunkFlight.made === null, Infinity, false); body.bio.flight = mateDunkFlight; continue;
+        }
         let intent = aware.intent(body, dt) ?? body.slot.intent;   // lane/h3-aware (#313 H3c): on their ball he guards his man
         if (carrierId === (i === 0 ? 'mate0' : 'mate1') && mateReadOn()) { const t = mateTurn(ctx, body, i, dt); if (t?.call === 'drive') intent = { ...intent, moveX: t.dirX, moveY: -t.dirZ, sprint: true }; } else mateBalls[i].drop();   // lane/h3-aware (#315 H3e): with the ball he reads and plays
         const inMyWake = carrierId === 'me' && slipstreamRead(body.char.root.position, me.char.root.position, me.drib.vel);   // HOOPS KINETIC 3v3
@@ -2966,7 +2971,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade
       // IMPROVE (2026-10-06) #17: dispose ENDS the mode — `ended`, the possession token bumped (every later() checks both), the clock's
       // queue emptied and the drive / flights / swing grounded — so nothing queued or in the air reaches a disposed body
-      ended = true; possessionToken++; timers.length = 0; bannerUntil = 0; foeDriveTick = null; meFlightTick = null; foeFlightTick = null;
+      ended = true; possessionToken++; timers.length = 0; bannerUntil = 0; foeDriveTick = null; meFlightTick = null; foeFlightTick = null; mateFlightTick = null; mateDunkFlight = null;
       foePass.active = false; foePassTo = null; foePassFrom = null;
       net?.dispose(); net = null;
       sbs?.dispose(); sbs = null; sbsBody = null;   // lane/hoops-online: the bus back to one player
@@ -3028,12 +3033,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // (a putback slam at the iron reads the same as the oop's catch: H2 leftovers) — lane/hoops-shot-core: the pct moved verbatim
     // (RimForAll.matePct) and the RING decides it below, once the miss's shape is known; the dice were `Math.random() < pct`
     const mPct = matePct(finish, dist, mateContest, mateStyle);
-    releaseBall(ball);
+    const slam = finish === 'alleyoop' ? ALLEY_OOP : finish === 'putback' ? PUTBACK_DUNK : null;
+    const fly = !!slam && mateDunkOn() && !mateDunkFlight && distXZ(body.char.root.position, RIM_FLOOR) < MATE_DUNK_FROM_M, flyFrom = body.char.root.position.clone();   // hoops.mateDunk: he takes the ball to the ring in his hand
+    const ballFrom = ball.getAbsolutePosition().clone(); let handTo: (sec: number) => void = () => {};
+    if (fly) { parkCarries(); if (!ball.parent) gatherBallToHand(ball, body.char.skeleton, carries.get(body)?.handBone ?? hoopsHand(body.char)); handTo = dunkHandPass(ball, body.char.skeleton); } else releaseBall(ball);
     // BIOMECH-HOOPS-WAVE1: the tree owns the beat; a jumper flows into the held follow-through (G5); the ball FLIES (G6)
     // H2 leftovers: HIS oop (and his putback) is a DUNK that leaves the floor — the catch-and-flush clip on the bodies' own jump arc
     // (jumpY over JUMP_SEC, stepped for every body); it was a tomahawk beat played standing on the floor
-    const slam = finish === 'alleyoop' ? ALLEY_OOP : finish === 'putback' ? PUTBACK_DUNK : null;
-    if (slam) { body.tree.beat(slam.clip, { fadeSec: 0.05, speedRatio: dunkSpeedRatio(slam, JUMP_SEC) }); body.jumpAge = 0; console.info(`[3V3-DUNK] mate ${slam.label} (${slam.clip})`); }
+    if (fly) { body.tree.beat(slam!.clip, { holdEnd: true, fadeSec: 0.05, speedRatio: dunkSpeedRatio(slam!, DRIVE_DUNK.flightMs / 1000) }); console.info(`[3V3-DUNK] mate ${slam!.label} (${slam!.clip}) flies from ${distXZ(flyFrom, RIM_FLOOR).toFixed(1)} m`); }
+    else if (slam) { body.tree.beat(slam.clip, { fadeSec: 0.05, speedRatio: dunkSpeedRatio(slam, JUMP_SEC) }); body.jumpAge = 0; console.info(`[3V3-DUNK] mate ${slam.label} (${slam.clip})`); }
     else body.tree.beat('jumpshot', { onSettle: () => body.tree.beat('bball_follow_through', { fadeSec: 0.2 }) });
     body.shotWin = 'release'; body.shotSec = 0;
     // My teammate's miss is readable too, and it is MY team's board to go and get. It used to be three
@@ -3041,7 +3049,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // stand — the same failure the rival's profile fixed in 1v1. It now reads the contest and the range:
     // a hand in his face or a shot past his limit is short off the front, an open look sprays.
     mateMiss = {
-      from: ball.getAbsolutePosition().clone(), team: 'me',
+      from: fly ? ballFrom : ball.getAbsolutePosition().clone(), team: 'me',
       quality01: Math.max(0.15, 0.85 - mateContest * 0.5 - Math.max(0, dist - 6) * 0.05),
       short: mateContest * 0.8 + Math.max(0, dist - 7) * 0.12,
       lateral: (Math.random() - 0.5) * 0.9,
@@ -3054,38 +3062,66 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const mv = mRel && skillShotOn() ? rimFromRelease(RIM, flatFrom(mateMiss.from), mRel.verdict.made, mRel.verdict.closeness, mateMiss.quality01, { short: mateMiss.short, lateral: mateMiss.lateral })
       : mRel ? rimVerdictFor(mateMiss.from, mRel.ratePct, mateMiss.quality01, mateMiss.short, mateMiss.lateral)   // dice-off: hoops.skillShotOn 0
       : rimVerdictFor(mateMiss.from, mPct, mateMiss.quality01, mateMiss.short, mateMiss.lateral); const made = mv.made;   // the lob and the putback are DUNKS (their rate, as before); a jumper reaches here only with hoops.aiSharedShotOn 0
-    activeMatePlayKind = mv.play.kind;
+    activeMatePlayKind = mv.play.kind; perfT.mateFga++;   // lane/perf-grade: a teammate's shot (the grade's "not taking every shot")
+    const settle = (): void => {
+      if (made) {
+        whistle.basket(); myScore += evoC.points(points, finish !== 'shot'); evoScored(evoId(body), finish !== 'shot' ? 'dunk' : points === 3 ? 'three' : 'make');   // lane/hoops-powers
+        if (lastPasserWasMe) { assists++; putHud(ctx, { ast: assists }); if (synergy.add('assist')) igniteOverdrive(ctx); }
+        SoundKit.play('score'); EffectsKit.burst(ctx.scene, RIM, 'net');
+        putHud(ctx, { score: myScore, banner: finish === 'alleyoop' ? 'ALLEY-OOP!' : finish === 'putback' ? 'PUTBACK SLAM!' : 'ASSISTED BUCKET' });
+        // THE MIC: the oop, or my pass into his bucket — called at the release, where the make is decided and the banner says so
+        micOurs(finish === 'alleyoop' ? { moment: 'game.alleyoop', priority: 2, crowd: { moment: 'crowd.erupt', n: 2 } }
+          : finish === 'putback' ? { moment: 'game.dunk', priority: 2, crowd: { moment: 'crowd.erupt', n: 2 } }
+          : lastPasserWasMe ? { moment: 'game.assist', crowd: { moment: 'crowd.cheer', n: 1 } } : null);
+        if (finish === 'shot' && !lastPasserWasMe) mic?.crowd('crowd.cheer', 1);
+        swing(heroSwing({ play: 'make', by: 'mate', myPass: lastPasserWasMe })); putHud(ctx, { momentum });   // my assist is my bucket (his own is not mine)
+      } else {
+        SoundKit.play('miss');
+        putHud(ctx, { banner: `MISS${rimPlaySuffix(mv.play)}` });   // Phase 9: the iron the pass's shot found
+        mic?.crowd('crowd.groan', 1);   // THE MIC: the stands feel his miss; the booth keeps its calls for mine
+      }
+      lastPasserWasMe = false;
+      bannerClearLater(ctx, 800);
+      if (myScore >= TARGET_SCORE) { ended = true; SoundKit.play('whistle'); micEnd('WIN'); ctx.end('WIN', myScore, endStats()); return; }
+      // A MISS IS A REBOUND, NOT A HANDOVER. This used to schedule `opponentPossession` on a miss too, 900 ms
+      // after the release — while the arc's own miss branch was setting a LIVE board for the same shot. Two
+      // owners for one outcome: six bodies would go and contest the rebound and then the ball was taken off
+      // whoever won it and given to the other team anyway. The board decides a miss; only a MAKE is a
+      // possession change, and the FORMAT decides that.
+      if (!made) return;
+      const next = possessionAfterScore(FORMAT, 'me');
+      later(fly ? 1000 : 200, () => (next === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+    };
+    if (fly) { flyMate(ctx, body, flyFrom, handTo, made, mv, settle); return; }
     ballReleaseBlender.begin(finish !== 'shot' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25); ballReleaseBlender.follow(ctx.scene, ball, [body.char]);
     mateArc.start(ball.getAbsolutePosition(), RIM, made, finish !== 'shot' ? 'layup' : 'jumper', 0, null, mv.play);   // RIM PLAY
-    perfT.mateFga++;   // lane/perf-grade: a teammate's shot (the grade's "not taking every shot")
     if (finish !== 'shot') { ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5); }
-    if (made) {
-      whistle.basket(); myScore += evoC.points(points, finish !== 'shot'); evoScored(evoId(body), finish !== 'shot' ? 'dunk' : points === 3 ? 'three' : 'make');   // lane/hoops-powers
-      if (lastPasserWasMe) { assists++; putHud(ctx, { ast: assists }); if (synergy.add('assist')) igniteOverdrive(ctx); }
-      SoundKit.play('score'); EffectsKit.burst(ctx.scene, RIM, 'net');
-      putHud(ctx, { score: myScore, banner: finish === 'alleyoop' ? 'ALLEY-OOP!' : finish === 'putback' ? 'PUTBACK SLAM!' : 'ASSISTED BUCKET' });
-      // THE MIC: the oop, or my pass into his bucket — called at the release, where the make is decided and the banner says so
-      micOurs(finish === 'alleyoop' ? { moment: 'game.alleyoop', priority: 2, crowd: { moment: 'crowd.erupt', n: 2 } }
-        : finish === 'putback' ? { moment: 'game.dunk', priority: 2, crowd: { moment: 'crowd.erupt', n: 2 } }
-        : lastPasserWasMe ? { moment: 'game.assist', crowd: { moment: 'crowd.cheer', n: 1 } } : null);
-      if (finish === 'shot' && !lastPasserWasMe) mic?.crowd('crowd.cheer', 1);
-      swing(heroSwing({ play: 'make', by: 'mate', myPass: lastPasserWasMe })); putHud(ctx, { momentum });   // my assist is my bucket (his own is not mine)
-    } else {
-      SoundKit.play('miss');
-      putHud(ctx, { banner: `MISS${rimPlaySuffix(mateArc.play)}` });   // Phase 9: the iron the pass's shot found
-      mic?.crowd('crowd.groan', 1);   // THE MIC: the stands feel his miss; the booth keeps its calls for mine
-    }
-    lastPasserWasMe = false;
-    bannerClearLater(ctx, 800);
-    if (myScore >= TARGET_SCORE) { ended = true; SoundKit.play('whistle'); micEnd('WIN'); ctx.end('WIN', myScore, endStats()); return; }
-    // A MISS IS A REBOUND, NOT A HANDOVER. This used to schedule `opponentPossession` on a miss too, 900 ms
-    // after the release — while the arc's own miss branch was setting a LIVE board for the same shot. Two
-    // owners for one outcome: six bodies would go and contest the rebound and then the ball was taken off
-    // whoever won it and given to the other team anyway. The board decides a miss; only a MAKE is a
-    // possession change, and the FORMAT decides that.
-    if (!made) return;
-    const next = possessionAfterScore(FORMAT, 'me');
-    later(200, () => (next === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+    settle();
+  }
+
+  /** hoops.mateDunk: my teammate's oop or putback is a real dunk, flown as the rival's is (driverDunk): the same flight, the same reach, the ball through the ring from his hand. The verdict was the
+   *  ring's at the catch, at the chance it always had; the points come with his landing. */
+  function flyMate(ctx: ModeContext, body: Body, from: Vector3, handTo: (sec: number) => void, made: boolean, v: RimVerdict, settle: () => void): void {
+    const tok = possessionToken, reach = foeReaches.get(body), land = { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, root = body.char.root; let ms = 0, shift = 0, through = false;
+    body.jumpAge = Infinity; mateDunkFlight = { body, k: 0, made: null }; SoundKit.play('whoosh', { pitch: 0.85 });
+    const end = (): void => { mateFlightTick = null; mateDunkFlight = null; reach?.set(0); };
+    mateFlightTick = (realMs: number): void => {
+      if (possessionToken !== tok) { root.position.y = 0; end(); return; }
+      ms += realMs; handTo(ms / 1000); const k = Math.min(1, ms / DRIVE_DUNK.flightMs);
+      if (ball.parent && k <= DRIVE_DUNK.resolveK) shift = stepShift(shift, handShiftTarget(handForward(from, RIM, root.position, slamPlayBall(ball)?.at ?? dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK));
+      const p = driveDunkPos(from, RIM, land, k, DRIVE_DUNK.resolveK, shift); root.position.set(p.x, driveDunkY(k), p.z);
+      root.rotation.y = slewYaw(root.rotation.y, flightYaw(from, root.position, RIM), FACE_RIM_RATE, realMs / 1000);
+      mateDunkFlight = { body, k, made: through ? made : null }; reach?.fly(k, false, false); reach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, false));
+      if (!through && k >= DRIVE_DUNK.resolveK) {
+        through = true; const at = dunkBallAt(ball, false).clone(); releaseBall(ball); ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5);
+        if (made) dunkFlush = { releasePos: at, since: 0, kind: 'dunk' };
+        else { missClank(ctx); ballSim.launch(at, dunkMissVelocity(v, from, RIM)); board = { age: 0, contestedCalled: false, shooter: 'me' }; mateMiss = null; }
+      }
+      if (k < 1) return;
+      root.position.y = 0; end(); body.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
+      if (made && whistle.waves('me')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first'); return; }
+      settle();
+    };
   }
 
   async function resolveMyShot(ctx: ModeContext, quality: ShotQuality): Promise<void> {

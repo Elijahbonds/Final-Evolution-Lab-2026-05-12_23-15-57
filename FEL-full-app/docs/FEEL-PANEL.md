@@ -10899,3 +10899,11 @@ or the collisions changes, and no draw is added.
 
 Measured on frozen frames (`scripts/probes/monster-bar/br-dark.mts`): with you and the camera outside the circle, 44% of the picture was darkened by the storm
 at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The wall keeps both its sides here: it shows where safe ground ends. A phone has no such pass.
+
+## A teammate's dunk in the 3v3 (lane/hoops-dunk-more, 2026-12-29)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.mateDunk` | **0** (new) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
+
+The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.
