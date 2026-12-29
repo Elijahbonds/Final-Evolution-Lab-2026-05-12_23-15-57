@@ -5520,14 +5520,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = the builder kit tops and shorts, the kit garment sets, the baseball and football tops, and the coach garments load copies with fabric weave, seams and folds. 0 = today’s garments, unchanged.',
   },
   {
-    id: 'ui.phoneFullBodies', label: 'Phones load the full fabric and face files (1) / the light files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.phoneFullBodies', label: 'Phones get the full fabric and face files and the soft shading (1) / the light files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/clothingFabricSwitch.ts PHONE_FULL_BODIES',
     hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
   },
   {
     id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/stylizedShadingSwitch.ts STYLIZED_SHADING',
-    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. 0 = today’s shading, unchanged.',
+    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. Computers only: a phone keeps today’s shading, it cost 3v3 6 percent there. 0 = today’s shading, unchanged.',
   },
   {
     id: 'ui.cleanRigging', label: 'Clean ball-in-hand, grounded feet and steady joints (1) / today’s rigging (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',

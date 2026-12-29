@@ -131,6 +131,13 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     scene.dispose(); engine.dispose();
   });
 
+  it('stays off on a phone, where it made 3v3 slower, unless phones are given everything', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), m = new Mesh('Body', scene); m.material = new PBRMaterial('skin', scene); setFeelOverride('ui.stylizedShading', 1);
+    const url = '/models/candidates/fel-kit-male.mobile.glb'; scene.metadata = { felModeId: 'threevthree', felTier: 'mobile' }; expect(mountStylizedShading(scene, [m], url)).toBeNull();
+    setFeelOverride('ui.phoneFullBodies', 1); const h = mountStylizedShading(scene, [m], url); expect(h).not.toBeNull(); h!.dispose(); setFeelOverride('ui.phoneFullBodies', 0);
+    scene.metadata = { felModeId: 'threevthree', felTier: 'desktop' }; const d = mountStylizedShading(scene, [m], url); expect(d).not.toBeNull(); d!.dispose(); scene.dispose(); engine.dispose();
+  });
+
   it('is a zero-touch no-op when OFF, and mounts + restores skin/hair/fabric shading cleanly when ON', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
