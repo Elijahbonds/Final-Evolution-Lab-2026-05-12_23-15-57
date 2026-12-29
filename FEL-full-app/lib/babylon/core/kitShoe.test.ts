@@ -51,6 +51,16 @@ describe('art.kitShoe: the kit shoe back in shape', () => {
     expect(Math.abs(old.high - 1)).toBeGreaterThan(0.2);   // the bend reached the shoe
     expect(now.crushed).toBeLessThanOrEqual(old.crushed); expect(now.crushed).toBeLessThan(0.01); expect(now.high).toBeLessThan(old.high);
   });
+  it.each(FILES)('%s: both shoes are right side out', (f) => {
+    turn(1); const { m, sole } = shoeOf(f, 'evo', 'onevone'), P = skinnedWorld(m)!.P, idx = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!, N = m.getVerticesData(VertexBuffer.NormalKind)!;
+    const I = [...m.getIndices()!, ...sole.getIndices()!], left = (v: number): boolean => /Left/.test(m.skeleton!.bones.find((b) => (b as unknown as { _index: number })._index === idx[v * 4])!.name), out = [0, 0], all = [0, 0], lit = [0, 0], mid = [0, 1].map((s) => { const q: number[] = []; for (let v = 0; v < P.length / 3; v++) if (left(v) === (s === 0)) q.push(v); return [0, 2].map((k) => q.reduce((a, v) => a + P[v * 3 + k], 0) / q.length); }), B = m.getVerticesData(VertexBuffer.PositionKind)!;
+    const T = m.getVerticesData(VertexBuffer.UVKind)!;
+    for (let t = 0; t < I.length; t += 3) { if ([0, 1, 2].some((k) => T[I[t + k] * 2 + 1] > 0.6)) continue;   // (the wall alone: not the tongue, the laces or the sole)
+      const s = left(I[t]) ? 0 : 1, p = [0, 1, 2].map((k) => [P[I[t + k] * 3], P[I[t + k] * 3 + 1], P[I[t + k] * 3 + 2]]), n = Vector3.Cross(Vector3.FromArray(p[1]).subtract(Vector3.FromArray(p[0])), Vector3.FromArray(p[2]).subtract(Vector3.FromArray(p[0]))), c = [0, 1, 2].map((k) => (p[0][k] + p[1][k] + p[2][k]) / 3);
+      if (n.length() < 1e-7 || Math.abs(n.y) > 0.6 * n.length()) continue; all[s]++; if (n.x * (c[0] - mid[s][0]) + n.z * (c[2] - mid[s][1]) > 0) out[s]++;
+      const q = [0, 1, 2].map((k) => Vector3.FromArray(B as number[], I[t + k] * 3)); if (Vector3.Dot(Vector3.Cross(q[1].subtract(q[0]), q[2].subtract(q[0])), Vector3.FromArray(N as number[], I[t] * 3)) > 0) lit[s]++; }
+    const share = out.map((q, s) => q / all[s]); if (process.env.SAY) console.log(f, share, lit.map((q, s) => q / all[s])); expect(Math.abs(share[0] - share[1])).toBeLessThan(0.1); for (const q of share) expect(Math.abs(q - 0.5)).toBeGreaterThan(0.35); for (const s of [0, 1]) expect(Math.abs(lit[s] / all[s] - 0.5)).toBeGreaterThan(0.4); expect(Math.sign(lit[0] / all[0] - 0.5)).toBe(Math.sign(lit[1] / all[1] - 0.5));
+  });
   it('the loaded file is not touched: the next body in a locked mode still has the old shoe', () => { turn(1); shoeOf(FILES[1], 'evo', 'onevone'); const held = size(shoeOf(FILES[1], 'evo', 'dunk').m); expect(held[0].wide).toBeGreaterThan(0.155); });
   it('the toe is one smooth cap: neighbours on a row are close, and each row stands over the one below', () => {
     for (let r = 0; r < 8; r++) for (let c = 0; c < 20; c++) { const p = shoePoint(c / 20, r * 0.0775, 0.3).p, q = shoePoint((c + 1) / 20, r * 0.0775, 0.3).p, u = shoePoint(c / 20, (r + 1) * 0.0775, 0.9).p; expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeLessThan(0.05); expect(u[1]).toBeGreaterThan(p[1]); }
