@@ -112,7 +112,10 @@ import { Wing, WING } from '@/lib/adventure/travel/wing';
 import { mountWingView } from '@/lib/adventure/travel/wingView';
 import { COAST_STRIP } from '@/lib/adventure/travel/coastStrip';
 import { openSides } from '@/lib/adventure/world/cloudBase';
-import { travelCoastStripOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
+import { SoundKit } from '../audio/SoundKit';
+import { deviceStore, Finds, travelFinds } from '@/lib/adventure/travel/finds';
+import { mountFindsView } from '@/lib/adventure/travel/findsView';
+import { travelCoastStripOn, travelFindsOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
 
 export const CITY_MODE_ID = 'city';
 
@@ -373,6 +376,9 @@ export const CITY_EXTENSION: HubExtension = {
       if (life) { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(out() && host.player.pos.y > WING.peopleHiddenM)); }
       if (two) { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !out()); }
     }
+    // lane/travel (travel.finds, 0 = none): sky rings, roof lanterns and ramp rings. One draw, where one is near
+    const finds = travelFindsOn() ? new Finds(travelFinds((x, z) => hub.world.source.groundY(x, z), two0.ramps ?? [], (x, z) => cityDistrictAt(x, z)?.name ?? 'The city'), deviceStore()) : null;
+    const findsView = finds ? mountFindsView(ctx.scene, view.root, () => finds.open(), tier === 'mobile') : null;
     // lane/travel (world.seams): the Coast is built into this scene while you fly toward it; crossing puts the city away and shows the Coast, round the same you
     const grounds = groundsOf.get(hub.world) ?? null;
     let coastNow: CoastGuest | null = null, garden: GardenGuest | null = null, gone = false;
@@ -482,7 +488,7 @@ export const CITY_EXTENSION: HubExtension = {
       ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => home.input(e) } : {}),   // lane/homes-cities
       frame(dt: number) {
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
-        if (away) { if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
+        if (away) { finds?.rest(); if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
         if (ask) travel(ask);
         const p = host.player.pos;
@@ -501,6 +507,13 @@ export const CITY_EXTENSION: HubExtension = {
         if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
+        if (finds) {
+          const under = !!rooms?.inside() || indoors();
+          if (under) finds.rest();
+          const f = under ? null : finds.frame(p, host.player.state === 'flight' || !!plane?.flown || !!wing?.carrying);
+          if (f) SoundKit.play('score', { pitch: f.kind === 'roof' ? 1.3 : 1.6, volume: 0.35 });   // the Coast's sea glass sounds the same
+          findsView!.frame(dt, p);
+        }
         wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z));
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
@@ -528,7 +541,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

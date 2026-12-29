@@ -4716,6 +4716,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
+    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_FINDS',
+    hint: 'Needs the one motion switch. Five lines of five gold rings to fly through, a lantern on a roof in every district, and a teal ring over the landing of every kicker (a jump, not a flight, takes it). Each counts once, on this device only; nothing is paid and no save is touched. The counts and the places with something left are on the city map. 0 = none. Applies on the next load.',
+  },
+  {
     id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
