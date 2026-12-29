@@ -33,7 +33,8 @@ import { eyeParams } from '../creator/eyes/eyeTexture';
 import { RawTexture } from '@babylonjs/core';
 import { signedOutVisitor } from './visitor';
 import { takeHeroBodyRead } from './heroBodyRead';
-import { GUEST_COLOURS } from './sportKitDefaults';
+import { guestColours } from './sportKitDefaults';
+import { clothGiOn } from './clothTailored';
 
 type TintMat = Material & { albedoColor?: Color3; diffuseColor?: Color3; bumpTexture?: { dispose(): void } | null };
 
@@ -747,11 +748,20 @@ export function tintGarmentSlot(spawn: Pick<SpawnedCharacter, 'meshes'> & Partia
 /** lane/one-look-b: a GUEST's jersey and shorts in a mode with a default pair (sportKitDefaults.GUEST_COLOURS); nothing elsewhere. A
  *  player with a look of their own never comes here, and a colour picked anywhere still wins over the default, slot by slot. */
 export function tintGuestKit(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'custom' | 'palette'> | null, modeId: string | null | undefined): boolean {
-  const colours = modeId ? GUEST_COLOURS[modeId] : undefined;
+  const colours = guestColours(modeId);
   if (!colours || id?.custom) return false;
   const own = (slot: 'jersey' | 'shorts') => (id && id.palette[slot] !== FALLBACK_PALETTE[slot] ? id.palette[slot] : colours[slot]);
   tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], own('jersey'));
   tintSlot(spawn, ['shorts', 'pants', 'bottom'], own('shorts'));
+  return true;
+}
+
+/** lane/cloth-bar (art.clothGi): a player with a look of their own, who never picked a colour for the shirt or the shorts, wears the gi white; a colour picked anywhere still wins. */
+export function whitenGi(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'palette'>, modeId: string | null | undefined): boolean {
+  if (!clothGiOn(modeId)) return false;
+  const c = guestColours(modeId)!;
+  if (id.palette.jersey === FALLBACK_PALETTE.jersey) tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], c.jersey);
+  if (id.palette.shorts === FALLBACK_PALETTE.shorts) tintSlot(spawn, ['shorts', 'pants', 'bottom'], c.shorts);
   return true;
 }
 

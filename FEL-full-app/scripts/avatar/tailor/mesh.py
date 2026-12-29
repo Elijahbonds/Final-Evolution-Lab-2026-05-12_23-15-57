@@ -35,11 +35,11 @@ def learn(d, g, even_pose=8, sweeps=120, rounds=6, keep=2e-4):
             gr = np.einsum('nbc,nc->nb', G, V) + (keep + hold) * (V - W0); u = np.where(use, V - gr / L[:, None], -9); s = -np.sort(-u, 1); c = (np.cumsum(s, 1) - 1) / np.arange(1, 23); k = (s > c).sum(1) - 1; Wn = np.maximum(u - c[np.arange(len(u)), k][:, None], 0); tn = (1 + math.sqrt(1 + 4 * t_ * t_)) / 2; V = Wn + (t_ - 1) / tn * (Wn - W); W, t_ = Wn, tn
         W = smooth(W, A, 5 if r < rounds - 1 else 3, .5); j4, w4 = top4(W); W4 = dense_w(j4, w4); W = W4 if r == rounds - 1 else W
         T = np.einsum('nb,mbij->nmij', W, M); R, t = T[..., :3, :3], T[..., :3, 3]; N = np.einsum('m,nmij,nmik->njk', wt, R, R); rhs = np.einsum('m,nmij,nmi->nj', wt, R, Y.transpose(1, 0, 2) - t); P = np.linalg.solve(N, rhs[..., None])[..., 0]
-    if sleeve.any() or g['kind'] == 'joggers':      # below the arm hole a sleeve turns with the arm inside it, exactly: the captured runs turn the arm in its socket by 60 degrees and more, and a sleeve that shares a little of that with the chest is cut through by the arm. A trouser leg likewise
+    if sleeve.any() or g['kind'] in LONG_LEGS:      # below the arm hole a sleeve turns with the arm inside it, exactly: the captured runs turn the arm in its socket by 60 degrees and more, and a sleeve that shares a little of that with the chest is cut through by the arm. A trouser leg likewise
         legs = not sleeve.any(); t = smoothstep(.80, .66, g['X'][:, 4]) if legs else smoothstep(.185, .240, np.abs(g['X'][:, 3])) * (sleeve > 0); Wa = np.zeros_like(W)
         for S_, k in (('Left', 1), ('Right', -1)):
             c = np.flatnonzero((g['X'][:, 3] * k > 0) & (t > 0)); b = np.flatnonzero(d.W[:, [B[S_ + q] for q in (('UpLeg', 'Leg') if legs else ('Arm', 'ForeArm'))]].sum(1) > .55); dd, j = cKDTree(b0[b]).query(Y[i0][c], k=12); q = np.exp(-(dd / (dd[:, :1] + .010)) ** 2); Wa[c] = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), d.W[b][j])
-        if g['kind'] in RIBBED: Wa = smooth(Wa, A, 10, .5); Wa /= np.maximum(Wa.sum(1, keepdims=True), 1e-9)      # a long sleeve and a leg bend over a hand's breadth, not in a crease
+        if g['kind'] in RIBBED or g['kind'] in ('gi', 'gipants'): Wa = smooth(Wa, A, 10, .5); Wa /= np.maximum(Wa.sum(1, keepdims=True), 1e-9)      # a long sleeve and a leg bend over a hand's breadth, not in a crease
         t = t[:, None]; W = dense_w(*top4(W * (1 - t) + Wa * t)); P = unskin(Y[i0], W, M[i0]) * (t > 0) + P * (t <= 0)
     e1 = err(); print(f"  weights: off the simulation, mean / p95 mm, {', '.join(f'{k} {a.mean() * 1000:.0f}/{np.quantile(a, .95) * 1000:.0f}>{b.mean() * 1000:.0f}/{np.quantile(b, .95) * 1000:.0f}' for k, a, b in zip(names, e0, e1))}", flush=True); g['Wl'] = W; g['Pl'] = P; g['sleeve'] = smooth(sleeve[:, None], A, 14, .5); return W
 
@@ -53,6 +53,7 @@ PHONE = {'neck': [(.018, .018, 0), (.008, .008, .0016), (.0004, 0, .0006), (.009
          'cuff': [(.012, .012, 0), (.0003, 0, .0002), (.012, -.013, -.0015)], 'hem': [(.016, .016, 0), (.0003, 0, .0002), (.014, -.015, -.0015)], 'waist': [(.036, .036, 0), (.0004, 0, .0010), (.010, -.011, -.0016)]}
 def rows_of(kind, fine):
     R = FINE if fine else PHONE
+    if kind == 'gi': b = GI_BAND; return {**R, 'neck': [(b['neck'], b['neck'], 0), (b['neck'] - .001, b['neck'] - .001, .0016), (.023, .023, .0026), (.0014, .0014, .0020), (0, -.0006, -.0002), (.0014, -.0026, -.0022), (.014, -.0155, -.0020)] if fine else [(b['neck'], b['neck'], 0), (.020, .020, .0026), (.0004, 0, .0008), (.012, -.013, -.0020)]}
     if kind not in RIBBED: return R
     d = RIB; deep = [(d, d, 0), (d - .001, d - .001, .0010), (d * .5, d * .5, .0022), (.0014, .0014, .0014), (0, -.0006, -.0002), (.0014, -.0026, -.0020), (.014, -.0155, -.0018)] if fine else [(d, d, 0), (d * .45, d * .45, .0022), (.0004, 0, .0006), (.012, -.013, -.0018)]; return {**R, 'hem': deep, 'cuff': deep}
 class Line:

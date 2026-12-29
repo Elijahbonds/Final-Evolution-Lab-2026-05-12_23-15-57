@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, type PlayerIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, whitenGi, type PlayerIdentity } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -36,6 +36,8 @@ import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDe
 import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
+import { mountClothArms } from './clothArms';   // lane/cloth-bar: art.clothArms
+import { clothGiOn, standsOn } from './clothTailored';   // lane/cloth-bar: art.clothGi
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, type PlayerBodyContext } from './demoModels';
@@ -48,6 +50,8 @@ import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
 import { installStyleMotion } from '../anim/styleMotion';
 import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
+/** lane/cloth-bar: the karate cast is listed as `karate_vs` while the match calls itself `karate-vs`, so it drew from everybody. With the gi on it draws from its cast (they have one); off, as before. */
+const castMode = (modeId: string | undefined): string | null => (clothGiOn(modeId) ? 'karate_vs' : modeId ?? null);
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
 import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
@@ -444,7 +448,7 @@ export const CharacterLibrary = {
       const n = opponentSeq.get(scene) ?? 0; opponentSeq.set(scene, n + 1);
       rosterSeed = `opponent-${n}`;
     }
-    const pickRoster = (step: number) => rosterUrlFor(heroRequest ? DEFAULT_HERO_URL : url, rosterSeed, (scene.metadata?.felModeId as string | undefined) ?? null, rotationFor(scene) + step);   // phase 7: the mode's cast
+    const pickRoster = (step: number) => rosterUrlFor(heroRequest ? DEFAULT_HERO_URL : url, rosterSeed, castMode(scene.metadata?.felModeId as string | undefined), rotationFor(scene) + step);   // phase 7: the mode's cast
     let rosterUrl = role === 'opponent' && !mirror ? pickRoster(0) : null;
     // ONE PERSON PER BODY IN A SCENE (2026-10-16, the forge rivals): seeds hash over a cast, and five 3v3 seeds collided on every
     // rotation (measured: 40 of 40 had a repeat among the five AI bodies) — a body already standing in this scene steps the pick
@@ -661,6 +665,8 @@ export const CharacterLibrary = {
     const sway = mountClothSway(scene, skeleton, meshes);
     // art-pipeline: a far opponent on the phone wears its LOD3's triangles (autoLodDistance.ts; null off the phone or with the knob off)
     const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked && !rival ? rosterUrl! : effectiveUrl, tier) : null;
+    // cloth-bar: a raised arm draws its sleeve in (clothArms.ts, art.clothArms; null with the knob off); a body that wears a far copy's triangles is left alone
+    const arms = lodFar ? null : mountClothArms(scene, skeleton, meshes);
     const spawned: SpawnedCharacter = {
       id: `char_${spawnCounter}`,
       root, meshes, skeleton, animator, secondary,
@@ -675,6 +681,7 @@ export const CharacterLibrary = {
         art?.dispose();
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
+        arms?.dispose();
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
         variety?.dispose();   // lane/variety-presentation: the extra piece goes with its body
         planting?.dispose();
@@ -692,7 +699,7 @@ export const CharacterLibrary = {
     if (!finished && !rosterPicked && (role === 'player' || mirror) && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
       try {
         const id = await resolveIdentity();
-        if (id.custom) applyIdentity(spawned, id);
+        if (id.custom) { applyIdentity(spawned, id); whitenGi(spawned, id, scene.metadata?.felModeId as string | undefined); }
         // A guest on the kit body wears the Closet's OWN default look, not the library's hair fallback ('Straight' → the
         // cap node, which read as a woman's bun on the male kit body in the first guest frames, 2026-09-14).
         else {
@@ -723,7 +730,7 @@ export const CharacterLibrary = {
     // Quality Phase 2 height silhouette: behind ui.heightSilhouette, the coach stands at 1.91 m and the builder bodies at the
     // Height control's chosen height. Ranked and standard-frame modes stay at 1.0.
     stampSilhouette(root, meshes, effectiveUrl, opts.modeId ?? null);
-    snapToGround(root, meshes, opts.position?.y ?? 0);
+    snapToGround(root, standsOn(meshes), opts.position?.y ?? 0);   // standsOn: a barefoot gi (art.clothGi); every other body as it was
     guardSharedSkinning(root.getChildMeshes(false));   // lane/models-p (F11): and the parts hung since (accessories, kit packs, variety)
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge

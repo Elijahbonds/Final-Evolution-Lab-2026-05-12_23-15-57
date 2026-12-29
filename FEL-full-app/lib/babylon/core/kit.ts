@@ -10,6 +10,7 @@ import { SceneLoader, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Mesh, Scene, Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { sportKitDefault } from './sportKitDefaults';
+import { wearsGi } from './clothTailored';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
@@ -85,6 +86,8 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
     // fetch it, bind it to this body's skeleton, and swap it in when it lands
     if (want && !byId(want) && KIT_PACKS[want] && packFitsBody(meshes)) void attachKitPack(list[0], slot, want, list);
   }
+  // lane/cloth-bar (art.clothGi): a gi is worn barefoot, unless the player picked shoes for themselves
+  if (wearsGi(meshes) && !wardrobe?.shoes) for (const m of bySlot.get('shoes') ?? []) { m.isVisible = false; syncGarmentVisibility(m); }
   // CLOTHING-ALONE (2026-09-14): garments cull with the body, and the skin under a shown garment is not drawn (bodyMask.ts)
   const body = meshes.find((m) => isBodyMesh(m.name));
   // lane/perf-carry (kit.bakedHide, KIT-FIT-PLAN 9.5): a body file that carries baked hide bits for every shown garment hides its skin

@@ -4015,6 +4015,30 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The two kit bodies players see today, and the 24 rivals. At 1 the court jersey, the two T-shirts and the court shorts are new garments: a flat pattern, sewn and draped by cloth simulation, with a rib collar, bound arm holes, turned hems, seams, stitching and folds, and bigger numbers. Phones wear a lighter copy. Reload to change.',
   },
   {
+    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
+    id: 'art.clothKnit', label: 'Computers: the sewn clothes show their knit, and folds that answer the body (1) / plain cloth, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_KNIT',
+    hint: 'The clothes of art.clothTailored, on computers only. At 1 a jersey shows its mesh and a T-shirt its rib close up, at their true size, and a crouch or a raised arm brings its own folds. It was meant to be there from the start, but its numbers never reached the graphics card. No extra draws. Reload to change.',
+  },
+  {
+    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
+    id: 'art.clothGi', label: 'The karate match: both fighters wear a real gi with a tied belt (1) / a T-shirt and court shorts, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_GI',
+    hint: 'Only the one-on-one karate match, never Karate Endless. A wrap jacket with stitched lapels, loose trousers and a belt, cut, sewn and draped like the other clothes of art.clothTailored (which has to be on). White on a guest, red on the rival. Anything picked in the Closet still wins. Fetched only when on. Reload to change.',
+  },
+  {
+    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
+    id: 'art.clothMove', label: 'The hems and sleeves of the sewn clothes trail the body as it moves (1) / they stay still, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothSway.ts CLOTH_MOVE_ON',
+    hint: 'The jerseys, T-shirts and shorts of art.clothTailored. The last hand of a shirt and of the shorts trails the hips and swings past when the body stops, and each sleeve trails its own arm. Always outward, never into the skin. No extra draws. Reload to change.',
+  },
+  {
+    // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
+    id: 'art.clothArms', label: 'A raised arm draws the sleeve in, as real cloth does (1) / the sleeve stands wide, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothArms.ts CLOTH_ARMS',
+    hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. Read when a body is spawned: reload to change.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
