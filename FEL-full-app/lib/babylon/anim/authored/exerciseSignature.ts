@@ -324,7 +324,7 @@ function walkBack2(z1: number, z0: number, t0: number): ExKey[] {
 function lateralSkip(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const keys: ExKey[] = [];
   const W = 0.14, S = 0.34;
-  const ground = (x: number, open: boolean): Pose => ({ bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: { Left: [x - W - (open ? 0.08 : 0), ANKLE + 0.02, 0.06], Right: [x + W + (open ? 0.08 : 0), ANKLE + 0.02, 0.06] }, kneePoles: bothDir(0.2, 0, 1), rel: open ? { Left: [-0.30, -0.22, 0.10], Right: [0.30, -0.22, 0.10] } : { Left: [-0.04, -0.46, 0.06], Right: [0.04, -0.46, 0.06] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.06, hipsX: x });
+  const ground = (x: number, open: boolean): Pose => ({ bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: { Left: [x - W - (open ? 0.08 : 0), ANKLE + 0.02, 0.06], Right: [x + W + (open ? 0.08 : 0), ANKLE + 0.02, 0.06] }, kneePoles: bothDir(0.2, 0, 1), rel: open ? { Left: [-0.30, -0.22, 0.10], Right: [0.30, -0.22, 0.10] } : { Left: [-0.12, -0.40, 0.08], Right: [0.12, -0.40, 0.08] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.06, hipsX: x });
   const air = (x: number): Pose => ({ bones: { Hips: [4, 0, 0], ...legs(-10, 20), LeftUpLeg: [-10, 0, 10], RightUpLeg: [-10, 0, -10], LeftFoot: [28, 0, 0], RightFoot: [28, 0, 0] }, rel: { Left: [-0.40, -0.10, 0.08], Right: [0.40, -0.10, 0.08] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: 0.10, hipsX: x });
   let t = 0, x = 0;
   const dir = [1, 1, 1, -1, -1, -1];

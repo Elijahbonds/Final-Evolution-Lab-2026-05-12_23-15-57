@@ -458,7 +458,8 @@ const crossLayup: Builder = (scene, sk) => {
   return run(scene, sk, 'ex_cross_layup', 3.8, [
     at(set, 0, true), at(dribbleStride('Left', true), 0.3), at(dribbleStride('Right', false), 0.6), at(cross, 0.9, true),
     // (out of the low cross the left foot lifts first: left to the stride's bones from the floor, its toes went through it)
-    at({ ...cross, feet: { Left: [-0.18, ANKLE + 0.10, 0.10], Right: cross.feet!.Right }, hipsY: -0.14 }, 1.05), at(left('Left', true), 1.25), at(left('Right', false), 1.5), at(gather('Left'), 1.8), at(layupFinish('Left'), 2.15, true), at(layupFinish('Left'), 2.4, true),
+    at({ ...cross, feet: { Left: [-0.15, ANKLE + 0.08, -0.03], Right: cross.feet!.Right }, hipsY: -0.14 }, 1.05),   // (and back toward where the stride's angles carry it: lifted in place, it went 0.26 m back in two frames)
+    at(left('Left', true), 1.25), at(left('Right', false), 1.5), at(gather('Left'), 1.8), at(layupFinish('Left'), 2.15, true), at(layupFinish('Left'), 2.4, true),
     at({ ...STICK(0.06), rel: undefined, hands: { Right: [0.18, 0.80, 0.34], Left: [-0.16, 0.80, 0.36] }, poles: bothDir(0.6, -0.8, -0.2) }, 2.8, true), at(set, 3.4, true),
   ]);
 };
@@ -651,7 +652,7 @@ const hkHipShift: Builder = (scene, sk) => {
  *  hand on the hip; breathe, and ease up. */
 const bandShoulderSink: Builder = (scene, sk) => {
   const anchor: V3 = [0.18, 1.62, 0.86];
-  const up: Pose = { bones: { ...STAND, Hips: [12, 0, 0] }, feet: both(0.14, ANKLE, 0.0), kneePoles: bothDir(0.1, 0, 1), handsAt: { Right: anchor }, rel: { Left: [0.04, -0.42, 0.08] }, poles: { Right: [0.4, -0.2, -1], Left: [1, -0.2, 0] }, hipsY: -0.02, hipsZ: -0.04 };
+  const up: Pose = { bones: { ...STAND, Hips: [12, 0, 0] }, feet: both(0.14, ANKLE, 0.0), kneePoles: bothDir(0.1, 0, 1), handsAt: { Right: anchor }, rel: { Left: [0.04, -0.42, 0.08] }, poles: { Right: [0.4, -0.2, -1], Left: [-1, -0.2, -0.4] /* (out and back, the hand on the hip: it pointed across the body and the elbow sat in the waist) */ }, hipsY: -0.02, hipsZ: -0.04 };
   const sunk: Pose = { ...up, bones: { Hips: [62, 0, 0], Spine: [8, 0, 0], Spine1: [6, 0, 0], Neck: [-10, 0, 0], LeftLeg: [10, 0, 0], RightLeg: [10, 0, 0] }, hipsY: -0.10, hipsZ: -0.22 };
   return run(scene, sk, 'ex_band_shoulder_sink', 4.6, [at(up, 0, true), at(sunk, 1.3, true), at({ ...sunk, bones: { ...sunk.bones, Spine1: [9, 0, 0] } }, 2.4, true), at(sunk, 3.4, true)], true);
 };

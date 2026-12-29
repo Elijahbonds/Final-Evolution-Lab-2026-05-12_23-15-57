@@ -4,7 +4,7 @@
 // rest reuse the loops and court clips that already ARE the movement (lib/library/surfaceDemo.ts DRILL_DEMO_LOOPS). The
 // ball is not drawn (demo.ts isBallClip: the stage says so). Shooting poses: exerciseSignature.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, both, bothDir, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, STAND, both, bothDir, mix, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { run, at } from './exerciseBody';
 import { AT_CHEST, RELEASE, SET_POINT, jumpShotAir, shooter } from './exerciseSignature';
 
@@ -52,7 +52,9 @@ const ripThrough: Builder = (scene, sk) => {
   const hipL: Pair = { Right: [-0.10, 0.80, 0.26], Left: [-0.26, 0.82, 0.16] };
   const through = low({ Right: [-0.16, 0.66, 0.40], Left: [-0.30, 0.68, 0.30] }, { bones: { Hips: [30, -14, 0], Spine: [8, -8, 0], Neck: [-20, 10, 0], LeftFoot: [-26, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.18, ANKLE, 0.06], Right: [-0.24, ANKLE, 0.52] }, kneePoles: { Left: [-0.2, 0, 1], Right: [-0.3, 0, 1] }, hipsX: -0.10, hipsZ: 0.18, hipsY: -0.20 });
   return run(scene, sk, 'ex_rip_through', 3.6, [
-    at(low(hipR), 0, true), at(low(knees), 0.35), at(low(hipL), 0.6, true), at(through, 1.1, true), at(through, 1.5, true), at(low(hipL), 2.3, true), at(low(knees), 2.7), at(low(hipR), 3.0, true),
+    at(low(hipR), 0, true), at(low(knees), 0.35),
+    // (the ball's way up to the left hip keyed half-way: the half-way key the kit made left the right hand where it was, and it stalled and jumped)
+    at(low({ Right: [-0.04, 0.72, 0.32], Left: [-0.20, 0.74, 0.26] }), 0.475), at(low(hipL), 0.6, true), at(through, 1.1, true), at(through, 1.5, true), at(low(hipL), 2.3, true), at(low(knees), 2.7), at(low(hipR), 3.0, true),
   ], true);
 };
 
@@ -65,11 +67,15 @@ const reboundChin: Builder = (scene, sk) => {
   const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], Neck: [-14, 0, 0], ...legs }, hands: both(0.12, 2.22, 0.20), poles: bothDir(0.8, 0.1, -0.3), hipsY: 0.22 };
   const chin: Pose = { bones: { Hips: [22, 0, 0], Spine: [8, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, feet: both(0.22, ANKLE, 0.06), kneePoles: bothDir(0.3, 0, 1), hands: both(0.10, 1.18, 0.24), poles: bothDir(1, 0.1, 0.1), hipsY: -0.20 };
   // up onto the toes before the feet leave the floor (no toes through it on the way up)
-  const takeoff: Pose = { bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], Neck: [-12, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, feet: both(0.15, ANKLE + 0.09, 0.06), kneePoles: bothDir(0.15, 0, 1), hands: both(0.16, 1.80, 0.20), poles: bothDir(0.8, 0.1, -0.3), hipsY: 0.06 };
+  const takeoff: Pose = { bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], Neck: [-12, 0, 0], LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, feet: both(0.15, ANKLE + 0.09, 0.06), kneePoles: bothDir(0.15, 0, 1), hands: both(0.22, 1.30, 0.44), poles: bothDir(0.8, -0.3, -0.5), hipsY: 0.06 };
   // the feet reach the floor flat before the knees give (no toes through the floor on the way down)
   const touch: Pose = { ...chin, bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], Neck: [-12, 0, 0], LeftFoot: [4, 0, 0], RightFoot: [4, 0, 0] }, hands: both(0.12, 1.50, 0.24), hipsY: 0.0 };
   return run(scene, sk, 'ex_rebound_chin', 3.6, [
-    at(stand, 0, true), at(load, 0.45, true), at(takeoff, 0.62), at(air, 0.8, true), at(air, 0.95, true), at(touch, 1.1), at(chin, 1.3, true), at(chin, 2.3, true), at(stand, 3.0, true),
+    at(stand, 0, true), at(load, 0.45, true),
+    // (the arms swing down past the hips and up in front, keyed along the way: from behind the hips straight to overhead in two keys
+    // the hands crossed the shoulders and the arm folded and opened in one frame, 14.7 m/s)
+    at({ ...mix(load, takeoff, 0.4), hands: both(0.27, 0.70, 0.06), poles: bothDir(0.5, 0, -0.9) }, 0.52), at({ ...mix(load, takeoff, 0.75), hands: both(0.25, 0.96, 0.38), poles: bothDir(0.7, -0.2, -0.7) }, 0.57),
+    at(takeoff, 0.62), at(air, 0.8, true), at(air, 0.95, true), at(touch, 1.1), at(chin, 1.3, true), at(chin, 2.3, true), at(stand, 3.0, true),
   ], true);
 };
 
