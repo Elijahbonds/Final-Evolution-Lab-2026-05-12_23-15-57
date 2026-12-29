@@ -21,13 +21,13 @@ import { SLAM_LIFT, SLAM_LIP_PACE, slamLipPace, slamPlayBall } from './slamOver'
 const RIM = new Vector3(0, 3.05, 0), R = 0.2286, B = 0.12, K = 0.55;
 const file = (f: string): string => `data:model/gltf-binary;base64,${readFileSync(path.resolve(__dirname, '../../../public/models/players', f)).toString('base64')}`;
 /** One plain dunk flown again: where the ball is let go (out from the ring's middle, over its plane), the frames until it is down in the net, the hand's longest step. */
-async function dunk(which: number, on: number, f = 'hero-one/hero-one.glb', fingers = 0, scale = 1, clear = 0, man: Vector3 | null = null, push = 0, hangs = 0): Promise<{ out: number; over: number; frames: number; step: number; balls: Vector3[]; wrist: number; head: number; long: number; apart: number; going: boolean; gaps: number[]; pops: number; heads: number[]; plays: Vector3[]; roots: Vector3[]; hips: number[]; ks: number[]; hung: number[] }> {
+async function dunk(which: number, on: number, f = 'hero-one/hero-one.glb', fingers = 0, scale = 1, clear = 0, man: Vector3 | null = null, push = 0, hangs = 0): Promise<{ out: number; over: number; frames: number; step: number; balls: Vector3[]; wrist: number; head: number; long: number; apart: number; going: boolean; gaps: number[]; pops: number; heads: number[]; plays: Vector3[]; roots: Vector3[]; hips: number[]; ks: number[]; hung: number[]; hands: Vector3[]; drops: number[] }> {
   const s = new Scene(new NullEngine()); let T = 5000; const spies = [vi.spyOn(performance, 'now').mockImplementation(() => T), vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60)];
   new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', fingers); setFeelOverride('hoops.slamOver', on ? 1 : 0); setFeelOverride('hoops.slamReach', on > 1 ? 1 : 0); setFeelOverride('hoops.madeBallClear', clear);
   try {
     const c = await LoadAssetContainerAsync(file(f), s, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } }), i = c.instantiateModelsToScene((q) => q, false, { doNotInstantiate: true }); for (const g of i.animationGroups) g.stop();
     const root = i.rootNodes[0] as TransformNode, sk = i.skeletons[0], n = (q: string): TransformNode => boneNode(sk, q)!, hand = n('LeftHand'), bones = fixture.names.map(n), { clip, rec } = fixture.flights[which]; const body = man ? new TransformNode('man', s) : null; body?.position.copyFrom(man!); root.rotationQuaternion = null; root.scaling.scaleInPlace(scale);
-    const ball = MeshBuilder.CreateSphere('b', { diameter: 2 * B }, s); ball.metadata = { felPalmMirrorLeft: true }; let r = rec[0], still = false, sway = 0, swayed = NaN; const hung: number[] = [];
+    const ball = MeshBuilder.CreateSphere('b', { diameter: 2 * B }, s); ball.metadata = { felPalmMirrorLeft: true }; let r = rec[0], still = false, sway = 0, swayed = NaN; const hung: number[] = [], hands: Vector3[] = [], drops: number[] = []; let el0: Vector3 | null = null, hd0: Vector3 | null = null;
     s.onAfterAnimationsObservable.add(() => { if (still) return; bones.forEach((b, j) => { (b.rotationQuaternion ??= new Quaternion()).set(r.q[j * 4], r.q[j * 4 + 1], r.q[j * 4 + 2], r.q[j * 4 + 3]).normalize(); }); n('Hips').position.set(r.hips[0], r.hips[1], r.hips[2]); });
     if (hangs) s.onAfterAnimationsObservable.add(() => { const p = n('Hips').position; if (p.x !== swayed) sway = p.x; p.x = swayed = sway + 0.012; });   // the breathing layer: what it did not write itself it takes for a new pose
     const reach = mountRimReach({ scene: s, skeleton: sk, root, ball, rim: RIM, ringR: R, court: new Vector3(0, 0, 1), others: () => (body ? [body] : []) }); if (fingers) expect(installRigExtras({ scene: s, root, skeleton: sk, clip: () => clip, tier: 'desktop' })).not.toBeNull();
@@ -37,9 +37,9 @@ async function dunk(which: number, on: number, f = 'hero-one/hero-one.glb', fing
     const from = { x: rec[0].root[0], z: rec[0].root[2] }, balls: Vector3[] = [], plays: Vector3[] = [], roots: Vector3[] = [], hips: number[] = [], ks: number[] = [], gaps: number[] = [], heads: number[] = []; let pops = 0, prevHip: Vector3 | null = null, prevGo: Vector3 | null = null, fall: Vector3 | null = null, flyV: { x: number; y: number; z: number } | null = null, apart = 0, going = false, long = 0, len0 = 0, hw = 0, wrist = 0, head = -9, shift = 0, st: FlushState | null = null, out = 0, over = 0, frames = 0, step = 0, was: Vector3 | null = null;
     root.position.set(rec[0].root[0], 0, rec[0].root[2]); root.rotation.y = rec[0].root[3]; T += 1000 / 60; s.render(); { const h = at(hand); ball.position.set(h.x, h.y - 0.35, h.z); } gatherBallToHand(ball, sk, 'LeftHand');   // off the dribble, a forearm under the hand
     for (const q of rec) {
-      if (r !== q && r.k === q.k && r.k > 0) continue; r = q; at(hand); ball.computeWorldMatrix(true);   // a hang's still frames are left out: this is the dunk nobody hangs from
+      const stays = r !== q && r.k === q.k && r.k > 0; if (stays && hangs >= 0) continue; r = q; at(hand); ball.computeWorldMatrix(true);   // a hang's still frames are left out: this is the dunk nobody hangs from
       if (ball.parent && q.k <= K) shift = stepShift(shift, handShiftTarget(handForward(from, RIM, root.position, slamPlayBall(ball)?.at ?? dunkBallAt(ball, false)), q.k, K));   // as the modes do
-      const p = driveDunkPos(from, RIM, { x: 0, z: 0.5 }, q.k, K, shift); root.position.set(p.x, q.root[1], p.z); root.rotation.y = q.root[3]; reach.fly(q.k, false, false); reach.set(rimReachWeight(q.k, K, false));
+      const p = driveDunkPos(from, RIM, { x: 0, z: 0.5 }, q.k, K, shift); root.position.set(p.x, q.root[1], p.z); root.rotation.y = q.root[3]; reach.fly(q.k, false, false); if (hangs < 0) reach.hang(stays, 400); reach.set(rimReachWeight(q.k, K, false)); if (stays) { T += 1000 / 60; s.render(); hands.push(at(hand)); hung.push(at(n('Hips')).y); continue; }
       if (ball.parent && q.k >= K) { const go = balls[balls.length - 1].clone(); ball.parent = null; ball.position.copyFrom(go); st = startFlush(go, RIM, R, B, 4.2, 4.2, slamLipPace()); out = Math.hypot(go.x, go.z); over = go.y - RIM.y; wrist = hw - RIM.y; }
       T += 1000 / 60; s.render(); const h = at(hand); hw = h.y; { const a = at(n('LeftArm')), b = at(n('LeftForeArm')), l = Vector3.Distance(a, b) + Vector3.Distance(b, h); len0 ||= l; long = Math.max(long, Math.abs(l - len0)); } head = Math.max(head, at(n('Head')).y - RIM.y); if (was && q.k > 0.3 && q.k < 0.8) step = Math.max(step, Vector3.Distance(h, was)); was = h;
       { const q0 = at(n('Head')), q1 = at(n('Neck')); heads.push(Math.min(Math.hypot(q0.x, q0.z), Math.hypot(q1.x, q1.z))); }
@@ -49,11 +49,12 @@ async function dunk(which: number, on: number, f = 'hero-one/hero-one.glb', fing
         if (fall && fall.y < RIM.y - 0.15) gaps.push(Math.min(...([['Hips', 'Neck', 0.13, 0], ['Neck', 'Head', 0.1, 0.1], ['LeftUpLeg', 'LeftLeg', 0.08, 0], ['RightUpLeg', 'RightLeg', 0.08, 0], ['LeftArm', 'LeftForeArm', 0.05, 0], ['RightArm', 'RightForeArm', 0.05, 0], ['LeftForeArm', 'LeftHand', 0.04, 0.08], ['RightForeArm', 'RightHand', 0.04, 0.08]] as const).map(([a, b, thick, on]) => { const u = at(n(a)), v = at(n(b)), d = v.subtract(u), l = d.length(); v.addInPlace(d.scale(on / l)); const w = v.subtract(u), t = Math.max(0, Math.min(1, Vector3.Dot(fall!.subtract(u), w) / w.lengthSquared())); return Vector3.Distance(fall!, u.add(w.scale(t))) - thick - B; })));
       }
       if (hangs && !hung.length && q.k >= 0.62) { still = true; for (let j = 0; j < hangs; j++) { reach.fly(q.k, false, true); reach.hang(true, 400); reach.set(rimReachWeight(q.k, K, false)); T += 1000 / 60; s.render(); hung.push(at(n('Hips')).y); } still = false; reach.hang(false); }
+      if (hangs < 0 && hands.length) { const e = at(n('LeftForeArm')).subtract(root.position), g = at(hand).subtract(root.position); if (el0 && hd0) drops.push(Math.max(Vector3.Distance(e, el0), Vector3.Distance(g, hd0))); el0 = e; hd0 = g; }   // on the way down: the arm's step, past the body's own fall
       ks.push(q.k); roots.push(root.position.clone()); hips.push(at(n('Hips')).y);
       if (ball.parent) { ball.computeWorldMatrix(true); plays.push(playBallWorld(ball, false).clone()); balls.push(dunkBallAt(ball, false).clone()); apart = Vector3.Distance(balls[balls.length - 1], h); going = ballGathering(ball); }
     }
     for (; st && st.phase === 'lip' && frames < 90; frames++) stepFlush(st, RIM, R, B, 1 / 60);
-    return { out, over, frames, step, balls, wrist, head, long, apart, going, gaps, pops, heads, plays, roots, hips, ks, hung };
+    return { out, over, frames, step, balls, wrist, head, long, apart, going, gaps, pops, heads, plays, roots, hips, ks, hung, hands, drops };
   } finally { setFeelOverride('anim.rigExtras', 0); setFeelOverride('hoops.slamOver', 0); setFeelOverride('hoops.slamReach', 0); setFeelOverride('hoops.madeBallClear', 0); setFeelSession('UNKNOWN'); setFeelUser(false); for (const q of spies) q.mockRestore(); s.dispose(); }
 }
 describe('hoops.slamOver', () => {
@@ -95,6 +96,12 @@ describe('hoops.slamOver', () => {
   it('a hang on the rim: he stays where he is, for as long as he hangs (the lift was put on again every frame, and he rose 4 m)', async () => {
     const a = await dunk(0, 0, undefined, 0, 1, 0, null, 0, 22), b = await dunk(0, 2, undefined, 0, 1, 0, null, 0, 22);
     expect(b.hung.length).toBe(22); expect(Math.max(...b.hung) - b.hung[0], 'up, over the whole hang (m)').toBeLessThan(0.05); expect(Math.max(...b.hung) - Math.max(...a.hung), 'over today\'s hang (m)').toBeLessThan(SLAM_LIFT.most + 0.02);
+  }, 60_000);
+  it.each(fixture.flights.map((_, i) => [i]))('flight %s, its hang as recorded: the hand stays on the ring, it does not fly to and fro', async (i) => {
+    const b = await dunk(i, 2, undefined, 0, 1, 0, null, 0, -1), h = b.hands; let fro = 0; for (let j = 2; j < h.length; j++) { const u = h[j].subtract(h[j - 1]), v = h[j - 1].subtract(h[j - 2]); if (Vector3.Dot(u, v) < 0) fro = Math.max(fro, Math.min(u.length(), v.length())); }
+    const a = await dunk(i, 0, undefined, 0, 1, 0, null, 0, -1);
+    expect(h.length).toBeGreaterThan(10); expect(fro, 'there and back again (m)').toBeLessThan(0.05);
+    expect(b.drops.length).toBeGreaterThan(5); expect(Math.max(...b.drops), 'and it comes down with him about as fast as today (m a frame)').toBeLessThan(Math.max(...a.drops) + 0.11);
   }, 60_000);
   it('he does not come down on anybody', async () => {
     const free = await dunk(0, 2), today = (await dunk(0, 0)).roots.at(-1)!, end = free.roots.at(-1)!, man = new Vector3(end.x, 0, end.z), b = await dunk(0, 2, undefined, 0, 1, 0, man), flat = (p: Vector3): number => Math.hypot(p.x - man.x, p.z - man.z);

@@ -225,8 +225,8 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (other) other.shoulder.computeWorldMatrix(true);
     const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, fingers() && !plain ? chest() : bodyFrontWorld(o.skeleton, o.root));
     // a hand wound up behind him points away from the ring, and the shaping below lets go of an aim near a half turn (the arm flew back to its clip for one frame, 76 cm): with the ball in the hand the arm goes on from
-    // where it was last drawn
-    const on2 = slam && carried && handAt === stamp - 1; if (on2) { arm.shoulder.rotationQuaternion?.copyFrom(armWas[0]); arm.elbow.rotationQuaternion?.copyFrom(armWas[1]); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true); }
+    // where it was last drawn; so too all through a hang, whose clip holds the hand far from the ring (it flew off by 0.8 m and came back in steps, to and fro for a quarter of a second)
+    const on2 = slam && (carried || hangs) && handAt === stamp - 1; if (on2) { arm.shoulder.rotationQuaternion?.copyFrom(armWas[0]); arm.elbow.rotationQuaternion?.copyFrom(armWas[1]); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true); }
     const shaped = shapeReach(sh, on2 ? arm.elbow.getAbsolutePosition() : el, on2 ? arm.hand.getAbsolutePosition() : hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
     // a hanging arm is all but straight, where "which way the elbow points" flips on a millimetre and the forearm and hand spin with it: it keeps the side it took hold with
     if (along !== null && elbowTo) { Vector3.TransformNormalToRef(elbowTo, o.root.getWorldMatrix(), poleW); Vector3.LerpToRef(shaped.pole, poleW, gk, shaped.pole); }
