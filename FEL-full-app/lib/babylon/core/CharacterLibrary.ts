@@ -32,7 +32,7 @@ import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
 import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn, withoutFabric } from './clothingFabricSwitch';
 import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCopy, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
-import { phoneLightTry } from './phoneLight';
+import { phoneLightTry } from './phoneLightTry';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
 import { movesLocked, heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
