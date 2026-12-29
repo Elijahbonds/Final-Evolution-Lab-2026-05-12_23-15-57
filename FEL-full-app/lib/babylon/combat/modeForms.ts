@@ -1,7 +1,7 @@
 /**
  * THE NEW STRIKES AND DODGES IN THE OTHER FIGHT MODES (lane/fight-moves, 2026-12-28): the horde, versus, mixed, Showdown and Duel. Pure.
  * The Adventure's are adventure/combat/{strikeForms,dash}.ts. These modes have three strike buttons, so all 21 strikes of the book were always in reach
- * and the stick strikes are not needed; what they lacked is below. Both knobs are 0 until the owner has seen the film.
+ * and the stick strikes are not needed; what they lacked is below. Both knobs are on since the owner said so on 2026-12-29; 0 = as before.
  *
  * `combat.modeDodgesV1`: PICTURES ONLY. Every roll and dash played one clip whichever way it went (a duck in place, a run toward the foe; Duel showed
  *   nothing). Now the body goes the way it travels: a shoulder roll or a lunge ahead, a sidestep, a step back with the eyes on the foe. Distance, time
@@ -17,8 +17,8 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { MOVES, type MoveId, type StrikeBtn } from '../core/HordeDynamics';
 
-export const MODE_STRIKES_V1 = 0;
-export const MODE_DODGES_V1 = 0;
+export const MODE_STRIKES_V1 = 1;   // on: owner 2026-12-29 (docs/handoff/fight-moves.md)
+export const MODE_DODGES_V1 = 1;
 export const modeStrikesOn = (): boolean => feel('combat.modeStrikesV1', MODE_STRIKES_V1) >= 0.5;
 export const modeDodgesOn = (): boolean => feel('combat.modeDodgesV1', MODE_DODGES_V1) >= 0.5;
 
