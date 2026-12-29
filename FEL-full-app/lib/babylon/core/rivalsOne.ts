@@ -6,6 +6,7 @@
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
+import { LOCKED_MODES } from './playerBody';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 
 /** art.rivalsOne: 1 = opponents who have a finished body play in it; 0 = as before. Waits for the owner's look. */
@@ -13,7 +14,7 @@ export const RIVALS_ONE = 0;
 export function readRivalsOne(): number { const u = urlLook('art.rivalsOne'); return u !== null && Number.isFinite(u) ? u : feel('art.rivalsOne', RIVALS_ONE); }
 
 /** Where they may play: basketball, because the finished bodies wear a basketball kit. Other sports dress their people from the kit system, which
- *  these bodies do not take yet. The dunk contests are left out: they are locked (owner, 2026-12-28). */
+ *  these bodies do not take yet. The dunk contests are left out: they are locked (playerBody.ts LOCKED_MODES, Karate Endless with them). */
 export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'threepoint'];
 export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; hairColour: string; beard?: string }
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
@@ -50,7 +51,7 @@ export const RIVAL_LOOKS: Readonly<Record<string, RivalLook>> = Object.fromEntri
 const DIR = '/models/rivals-one/', TODAY = /^\/models\/rivals\/([a-z]+)\.glb$/, MINE = /^\/models\/rivals-one\/([a-z]+)\/\1(?:\.mobile)?\.glb$/;
 /** Pure: the finished file for one of today's opponents, or null (knob off, another sport, nobody built yet, any other body). */
 export function rivalOneUrl(url: string | null | undefined, mode: string | null | undefined, tier: string | null | undefined, on: number): string | null {
-  const key = on >= 0.5 && url && mode && RIVALS_ONE_MODES.includes(mode) ? TODAY.exec(url)?.[1] : undefined;
+  const key = on >= 0.5 && url && mode && RIVALS_ONE_MODES.includes(mode) && !LOCKED_MODES.includes(mode) ? TODAY.exec(url)?.[1] : undefined;
   return key && RIVAL_LOOKS[key] ? `${DIR}${key}/${key}${tier === 'mobile' ? '.mobile' : ''}.glb` : null;
 }
 export function rivalOneKey(url: string | null | undefined): string | null { const k = url ? MINE.exec(url)?.[1] : undefined; return k && RIVAL_LOOKS[k] ? k : null; }

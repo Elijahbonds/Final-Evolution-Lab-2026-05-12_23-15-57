@@ -8,6 +8,7 @@ import '@babylonjs/loaders/glTF';
 import { DEFAULT_HERO_URL, MODE_CAST } from './athleteRoster';
 import { CharacterLibrary } from './CharacterLibrary';
 import { hairMeshesOf } from '../creator/hair/renderHair';
+import { LOCKED_MODES } from './playerBody';
 import { RIVAL_LOOKS, RIVALS_BUILT, rivalOneUrl } from './rivalsOne';
 
 const real = SceneLoader.LoadAssetContainerAsync.bind(SceneLoader), asked: string[] = [];
@@ -24,7 +25,7 @@ it.each(RIVALS_BUILT.flatMap((k) => ['desktop', 'mobile'].map((t) => [k, t] as c
   expect(s.root.metadata.felBodyFile).toBe(asked.find((u) => u.includes('/rivals-one/')));
   expect(hairMeshesOf(s.root).length, RIVAL_LOOKS[k].hair).toBeGreaterThan(RIVAL_LOOKS[k].hair === 'Bald' ? -1 : 0); scene.dispose();
 }, 60_000);
-it.each(['dunk', 'dunkduel'])('%s keeps today\'s people at 1 (it is locked)', async (mode) => {
+it.each([...LOCKED_MODES])('%s keeps today\'s people at 1 (it is locked)', async (mode) => {
   (MODE_CAST as Record<string, readonly string[]>)[mode] = ['tusk']; asked.length = 0; const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const scene = new Scene(new NullEngine()); scene.metadata = { felTier: 'mobile', felModeId: mode };
   const s = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'opponent', tint: '#ff2d78' }); quiet.mockRestore();
