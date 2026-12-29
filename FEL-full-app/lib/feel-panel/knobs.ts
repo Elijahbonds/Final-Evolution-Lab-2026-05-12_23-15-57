@@ -6297,7 +6297,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // quality plan Q20 (phase 1): ships 0 until the owner has looked at the pictures; 0 = each page's own back link
-    id: 'ui.backOne', label: 'Way back on a page: one control, an arrow and the room\'s name, top-left above the title (1) / each page\'s own, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    id: 'ui.backOne', label: 'Way back on a page: one control, an arrow and the name of the room, top-left above the title (1) / as each page drew it before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
     source: 'lib/ui/pageFrame.ts BACK_ONE',
     hint: 'Quality plan Q20. On: the 17 pages that drew their own way back (a pill at the right, a line above the title, a chip) draw the kit\'s one control, which goes up one level and names the room: Train, Profile, All programs. Off: each as before. Read when the page loads.',
   },
