@@ -47,7 +47,7 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     softness: 0.22,
     // lane/art-on: 0.78 -> 0.55, part plain light, part the soft ramp
     rampStrength: 0.55,
-    warmShadowLift: 0.04,   // lane/art-on: 0.085 -> 0.04, it lightened every skin by 3 %
+    warmShadowLift: 0.015,   // lane/art-on: 0.085 -> 0.04 -> 0.015: of the 2.3 to 3.1 % a light or middle skin still gained at sunset, 1.5 to 2.6 were this (art-on/tones.py; limit 2)
     hairHighlight: 0.0,
     rimStrength: 0.2,
     rimPower: 3.1,

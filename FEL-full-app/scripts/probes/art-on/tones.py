@@ -13,9 +13,9 @@ for base in sorted(glob.glob(sys.argv[1]+'/try-*-0.6.jpg')):
     if not m: continue
     a,z=m.groups()
     for k in ('skin','hair','fabric'):
-        try: M=L(f'{a}-m{k}-{z}'); P={n:L(f'{a}-{n}-{z}') for n in ('on','fixed')}
+        try: M=L(f'{a}-m{k}-{z}'); P={n:L(f'{a}-{n}-{z}') for n in ('on','a','b','gloss','fixed') if glob.glob(f'{a}-{n}-{z}')}
         except FileNotFoundError: continue
-        g=np.asarray(Image.fromarray(((M[...,1]>235)&(M[...,1]-L(f'{a}-on-{z}')[...,1]>40)).astype('uint8')*255).filter(ImageFilter.MinFilter(3)))>0
+        g=np.asarray(Image.fromarray((((M[...,1]>M[...,0]+15)|(M[...,1]>235))&(M[...,1]-L(f'{a}-on-{z}')[...,1]>40)).astype('uint8')*255).filter(ImageFilter.MinFilter(3)))>0
         if g.sum()<400: continue
         b=lab(L(base)[g]); out=[]
         for n,p in P.items():

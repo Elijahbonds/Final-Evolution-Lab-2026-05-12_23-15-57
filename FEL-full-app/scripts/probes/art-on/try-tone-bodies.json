@@ -1,7 +1,7 @@
 [
  [
   "on",
-  "window.__land.set('ui.stylizedShading', 1); const C = window.__calls || []; const H = C.map((a) => [String(a[2]).split('/').pop(), !!window.__mount(...a)]); window.__land.set('ui.stylizedShading', 0); said = JSON.stringify(H) + ' ' + scene.materials.filter((t) => { const p = t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); return p && p.isEnabled; }).length + ' materials';"
+  "window.__land.set('ui.stylizedShading', 1); window.__land.set('ui.phoneLight', 1); const C = window.__calls || []; const H = C.map((a) => [String(a[2]).split('/').pop(), !!window.__mount(a[0], a[1], a[2], true)]); window.__land.set('ui.stylizedShading', 0); said = JSON.stringify(H) + ' ' + scene.materials.filter((t) => { const p = t.pluginManager && t.pluginManager.getPlugin('FELStylizedShading'); return p && p.isEnabled; }).length + ' materials';"
  ],
  [
   "fixed",
