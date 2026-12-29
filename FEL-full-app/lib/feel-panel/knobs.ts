@@ -1774,6 +1774,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
   },
   {
+    id: 'anim.armClipsOn', label: '1v1 and 3v3: hang layup, spin layup and drop step with an arm through the chest or behind the back (0) / in front of it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/cleanClips.ts ARM_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). 0: the free hand is held to a ball it cannot reach, the elbow locks and the arm goes through the chest; in the spin both hands go behind the back. 1: the free arm is bent in front of the chest, and the ball is tucked there through the spin. The release, the landing, the timing and the body are the same.',
+  },
+  {
     id: 'anim.plantHandBackOn', label: 'Dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_HAND_BACK_ON',
     hint: 'On a crossover, an in-and-out or a move behind the back the planted foot is held for 0.18 s and let go over 0.12 s. 0: about 0.3 s into the move that foot jumps back to where the cut was, for one frame. 1: it carries on with the step. The hold, its time and the speed of the move are the same.',

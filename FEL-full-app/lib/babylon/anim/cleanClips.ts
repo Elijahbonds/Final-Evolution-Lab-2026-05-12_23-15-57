@@ -32,8 +32,17 @@ export const cleanClipsOn = (): boolean => feel('anim.cleanClipsOn', CLEAN_CLIPS
 export const SHOULDER_CLIPS_ON = 0;
 export const SHOULDER_PACK = 'shoulder';
 export const shoulderClips = (scene: Scene): boolean => feel('anim.shoulderClipsOn', SHOULDER_CLIPS_ON) >= 0.5 && courtGame(scene);
+/**
+ * lane/motion-3v3-3: A HAND ASKED FOR A SPOT IT CANNOT REACH. In the hang and the spin layup the free hand was held to a ball 5 to 20 cm out of its reach: the elbow
+ * locked, the upper arm went across through the chest, and in the spin both hands went behind the back. The drop step began with the free arm folded behind the hip.
+ * Drawn again in Blender (scripts/anim/clean/clean.py --arms): the free arm bent in front of the chest, by the ball where it reaches it; in the spin the ball is tucked
+ * in front of the chest until the same release. Length, release, landing, body and legs are the clip's own. `arms.json`, knob `anim.armClipsOn`, 1v1 and 3v3 only.
+ */
+export const ARM_CLIPS_ON = 0;
+export const ARM_PACK = 'arms';
+export const armClips = (scene: Scene): boolean => feel('anim.armClipsOn', ARM_CLIPS_ON) >= 0.5 && courtGame(scene);
 /** Does this scene swap any clip as its bodies are built? */
-export const swapsClips = (scene: Scene): boolean => cleanClipsOn() || shoulderClips(scene);
+export const swapsClips = (scene: Scene): boolean => cleanClipsOn() || shoulderClips(scene) || armClips(scene);
 /** The files' folder. */
 export const CLEAN_DIR = '/models/clips/clean';
 export const CLEAN_FPS = 60;
@@ -79,7 +88,7 @@ export const cleanKey = (g: AnimationGroup): string => ((g.metadata as { own?: b
 /** Load what this scene's bodies need and return the swap for its clips, or null when there is nothing to swap. `more` is told of every
  *  further version of a move the files hold ("<clip>~2", "<clip>~3": moveVersions.ts), each built only when it is asked for. */
 export async function cleanerFor(scene: Scene, sk: Skeleton, more?: (move: string, make: () => AnimationGroup | null) => void): Promise<((g: AnimationGroup) => AnimationGroup) | null> {
-  const suites = [...(shoulderClips(scene) ? [SHOULDER_PACK] : []), ...cleanSuites(scene)]; if (!suites.length) return null;
+  const suites = [...(shoulderClips(scene) ? [SHOULDER_PACK] : []), ...(armClips(scene) ? [ARM_PACK] : []), ...cleanSuites(scene)]; if (!suites.length) return null;
   await Promise.all(suites.map(load));
   const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p);
   const told = new Set<string>(), tellMore = (g: AnimationGroup, p: CleanPack, key: string): void => {

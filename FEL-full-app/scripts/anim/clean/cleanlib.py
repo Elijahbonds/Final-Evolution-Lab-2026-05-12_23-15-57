@@ -198,6 +198,70 @@ def shoulders(c, rig, sides):
     note = dict(twist=(b, read(W)), hand_moved_mm=round(float(np.linalg.norm(P2 - P, axis=-1)[:, [rig.i[s + 'Hand'] for s in sides]].max()*1000), 2), most_a_frame=(v(L[:, k]), v(L2[:, k])), chest_cm=tuple(round(max(float(in_chest(V, p, rig, s).max()) for s in sides)*100, 1) for V, p in ((W, P2),)), wrist=tuple(round(float(deg(X[:, [rig.i[s + 'Hand'] for s in sides]], rig.q0[[rig.i[s + 'Hand'] for s in sides]][None]).max())) for X in (L, L2)))
     return dict(L=L2, H=H, bones=c['keyed'], loop=False, note=note)
 
+# ── an arm drawn again (lane/motion-3v3-3) ──
+def in_body(W, P, rig, s, A, K, C):
+    """in_chest, and the neck and the head too."""
+    I = rig.i; q = inv(mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), W[:, 0].shape))); o = P[:, I['Spine2']]; nk, hd = (rot(q, P[:, I[b]] - o) for b in ('Neck', 'Head')); up = np.array([0., 1, 0]); out = in_chest(W, P, rig, s, A, K, C)
+    for a, b, t in ((A, K, .6), (A, K, 1.), (K, C, .25), (K, C, .5), (K, C, .75), (K, C, 1.), (K, C, 1.3)):
+        p = rot(np.broadcast_to(q, K.shape[:-1] + (4,)), a + (b - a)*t - o); r = np.hypot(p[..., 0] - nk[:, 0], p[..., 2] - nk[:, 2]); h = p[..., 1] - nk[:, 1]
+        out = np.maximum(out, np.where((h > -.06) & (h < .08), .095 - r, 0)); out = np.maximum(out, .125 - np.linalg.norm(p - hd - up*.1, axis=-1))
+    return out
+def draw_arm(W, rig, H, s, home, hold=(), with_hand=None, until=0, apart=.17, step=10., stay=.6, palm=(-1, 0, 0)):
+    """One arm drawn again where its hand was asked for a spot it cannot reach, or one behind the back: every frame the hand is somewhere on the way from the clip's own
+    spot to `home` (out, up and front of the shoulder, metres, in the chest), the elbow somewhere round that line, and the cheapest way through the whole clip is
+    taken: near the clip's hand, out of chest, neck and head, the elbow neither locked nor shut, the upper arm not across the body, no quick swing. `hold`: frames
+    (from, to) that stay the clip's. `with_hand`: up to frame `until` the hand is asked for the other hand's ball, `apart` metres to its own side."""
+    I = rig.i; m = 1. if s == 'Left' else -1.; N = len(W); _, P = rig.fk(rig.local(W), H); A, K0, C0 = (P[:, I[s + n]] for n in ('Arm', 'ForeArm', 'Hand')); l1, l2 = np.linalg.norm(rig.p0[I[s + 'ForeArm']]), np.linalg.norm(rig.p0[I[s + 'Hand']])
+    ch = mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4))); ic = inv(ch); flip = np.array([m, 1., 1.]); loc = lambda X: rot(np.broadcast_to(ic, X.shape[:-1] + (4,)), X)*flip; glob = lambda X: rot(np.broadcast_to(ch, X.shape[:-1] + (4,)), X*flip)
+    h0 = loc(C0 - A); e0 = loc(K0 - A)
+    if with_hand:
+        o = loc(P[:, I[with_hand + 'Hand']] - A) + np.array([apart, 0., 0.]); w = smooth01((until + 5 - np.arange(N))/6.)[:, None]; h0 = h0*(1 - w) + o*w
+    lam = np.linspace(0, 1, 11); phi = np.radians(np.arange(0, 360, step)); far = (l1 + l2)*.985
+    def pose(h, ph):          # elbow for a hand at h, ph round the line, 0 = down
+        d = np.linalg.norm(h, axis=-1, keepdims=True); u = h/np.maximum(d, 1e-6); d = np.clip(d, abs(l1 - l2) + .06, far); h = u*d; r = np.array([.25, -1., -.15]); r = unit(r - u*(r*u).sum(-1, keepdims=True)); t = np.cross(u, r); al = (l1*l1 + d*d - l2*l2)/(2*d); y = np.sqrt(np.maximum(0, l1*l1 - al*al))
+        return h, u*al + (r*np.cos(ph)[..., None] + t*np.sin(ph)[..., None])*y
+    LA, PH = (x.ravel() for x in np.meshgrid(lam, phi, indexing='ij')); M = len(LA); held = np.zeros(N, bool)
+    for a, b in hold: held[a:b + 1] = True
+    h = h0[None]*(1 - LA[:, None, None]) + np.array(home)*LA[:, None, None]; h, e = pose(h, np.broadcast_to(PH[:, None], (M, N)))
+    def price(h, e):
+        deep = in_body(W, P, rig, s, A, A + glob(e), A + glob(h)); d = np.linalg.norm(h, axis=-1); bend = np.degrees(np.arccos(np.clip((l1*l1 + l2*l2 - d*d)/(2*l1*l2), -1, 1))); pl = np.maximum
+        return (pl(deep - .008, 0)/.008)**2 + (pl(bend - 150, 0)/10)**2 + (pl(66 - bend, 0)/8)**2 + (pl(-e[..., 0] - .8*pl(e[..., 2], 0), 0)/.03)**2 + (pl(-e[..., 2] - .10, 0)/.04)**2 + (pl(e[..., 1] - .05, 0)*pl(.02 - e[..., 2], 0)/.004)**2 + (pl(e[..., 2] - h[..., 2] - .01, 0)*(h[..., 1] < .1)/.03)**2, deep, bend
+    c, _, _ = price(h, e); c = c + stay*6*(LA[:, None]**2) + 4*(1 - np.cos(PH))[:, None]; c[:, held] = np.linalg.norm(e - e0, axis=-1)[:, held]**2*1e4 + 1e4*LA[:, None]**2
+    best, came = c[:, 0].copy(), np.zeros((N, M), int)
+    for f in range(1, N):
+        de = np.linalg.norm(e[:, None, f] - e[None, :, f - 1], axis=-1); dh = np.linalg.norm(h[:, None, f] - h[None, :, f - 1], axis=-1); j = best[None] + (de/.03)**2*.6 + (dh/.05)**2*.6 + (np.maximum(de - .07, 0)/.01)**2; came[f] = j.argmin(1); best = j.min(1) + c[:, f]
+    k = np.zeros(N, int); k[-1] = best.argmin()
+    for f in range(N - 1, 0, -1): k[f - 1] = came[f][k[f]]
+    g = np.exp(-.5*(np.arange(-5, 6)/2.)**2); g /= g.sum(); sm = lambda x: np.stack([np.convolve(np.pad(x[:, i], 5, mode='edge'), g, 'valid') for i in range(x.shape[1])], -1)
+    hh, ee = sm(h[k, np.arange(N)]), sm(e[k, np.arange(N)]); gap = np.array([min([abs(f - j) for j in np.where(held)[0]] + [99]) for f in range(N)]); keep = smooth01(gap/5.)[:, None]; hh, ee = h0*(1 - keep) + hh*keep, e0*(1 - keep) + ee*keep
+    # the elbow back on the line's own circle, then the bones: upper arm and forearm on the elbow's hinge as the rest pose has it, the hand as it lay on the forearm
+    d = np.linalg.norm(hh, axis=-1, keepdims=True); hh = hh/d*np.minimum(d, far); u = unit(hh); d = np.minimum(d, far); al = (l1*l1 + d*d - l2*l2)/(2*d); y = np.sqrt(np.maximum(0, l1*l1 - al*al)); ee = u*al + unit(ee - u*(ee*u).sum(-1, keepdims=True))*y
+    K, C = A + glob(ee), A + glob(hh); W = W.copy(); a0, f0, w0 = (W[:, I[s + b]].copy() for b in ('Arm', 'ForeArm', 'Hand'))
+    x0 = unit(rig.P0[I[s + 'ForeArm']] - rig.P0[I[s + 'Arm']]); n0 = unit(np.cross(x0, [0., 0, 1.])); y0 = np.cross(n0, x0); B0 = np.stack([x0, y0, n0], -1); x, z = unit(K - A), unit(C - K); n = np.cross(x, z); ln = np.linalg.norm(n, axis=-1, keepdims=True); n = unit(n)
+    def turn(dr):         # rest frame (bone line, front, hinge) onto the new one
+        B = np.stack([dr, np.cross(n, dr), n], -1) @ B0.T; t = np.stack([1 + B[:, 0, 0] - B[:, 1, 1] - B[:, 2, 2], 1 - B[:, 0, 0] + B[:, 1, 1] - B[:, 2, 2], 1 - B[:, 0, 0] - B[:, 1, 1] + B[:, 2, 2], 1 + B[:, 0, 0] + B[:, 1, 1] + B[:, 2, 2]], -1); q = np.sqrt(np.maximum(t, 0))/2; r = q.argmax(-1)
+        out = np.zeros((N, 4))
+        for f in range(N):
+            b = B[f]; full = np.array([[t[f, 0], b[0, 1] + b[1, 0], b[0, 2] + b[2, 0], b[2, 1] - b[1, 2]], [b[0, 1] + b[1, 0], t[f, 1], b[1, 2] + b[2, 1], b[0, 2] - b[2, 0]], [b[0, 2] + b[2, 0], b[1, 2] + b[2, 1], t[f, 2], b[1, 0] - b[0, 1]], [b[2, 1] - b[1, 2], b[0, 2] - b[2, 0], b[1, 0] - b[0, 1], t[f, 3]]])
+            out[f] = full[r[f]]
+        return unit(out)
+    ka = keep[:, 0]; WA, WF = mul(turn(x), np.broadcast_to(rig.W0[I[s + 'Arm']], (N, 4))), mul(turn(z), np.broadcast_to(rig.W0[I[s + 'ForeArm']], (N, 4)))
+    # the palm: to the other hand (the ball is between them), or the way `palm` says, by turning the forearm, 0 = as in the rest pose, 90 = thumb up, 170 at most
+    lr = mul(inv(rig.W0[I[s + 'ForeArm']]), rig.W0[I[s + 'Hand']]); to = P[:, I[with_hand + 'Hand']] - C if with_hand else glob(np.broadcast_to(np.array(palm, float), (N, 3))); to = unit(to - z*(to*z).sum(-1, keepdims=True)); p0 = n*m; side = np.cross(z, p0)
+    an = np.arctan2((to*side).sum(-1), (to*p0).sum(-1))*m; an = (an + np.pi/2) % (2*np.pi) - np.pi/2; an = np.clip(an, 0, np.radians(170)); an = np.convolve(np.pad(an, 5, mode='edge'), g, 'valid')*m; WH = mul(axis(z, an), mul(WF, np.broadcast_to(lr, (N, 4)))); WF = mul(axis(z, an*.5), WF)
+    W[:, I[s + 'Arm']], W[:, I[s + 'ForeArm']], W[:, I[s + 'Hand']] = slerp(a0, WA, ka), slerp(f0, WF, ka), slerp(w0, WH, ka)
+    return W, dict(hand_cm=round(float(np.linalg.norm(C - C0, axis=-1).max()*100), 1), frames=int((np.linalg.norm(C - C0, axis=-1) > .02).sum()))
+def arms_again(c, rig, spec):
+    """A clip with nothing changed but the arms named, drawn again in the order given (clean.py --arms)."""
+    L = steady(np.array(c['q'], float).reshape(len(c['q']), -1, 4)); H = np.array(c['h'], float); W, P = rig.fk(L, H); sides = [k['arm'] for k in spec]; moved = {}
+    def read(V):
+        _, p = rig.fk(rig.local(V), H); J = [[p[:, rig.i[s + n]] for n in ('Arm', 'ForeArm', 'Hand')] for s in sides]
+        return dict(body_cm=round(max(float(in_body(V, p, rig, s, *j).max()) for s, j in zip(sides, J))*100, 1), locked=int(sum((rig.bend(p, s + 'Arm', s + 'ForeArm', s + 'Hand') > 172).sum() for s in sides)), twist=round(max(float(np.abs(shoulder_twist(V, rig, s)).max()) for s in sides)))
+    b = read(W)
+    for k in spec: W, moved[k['arm']] = draw_arm(W, rig, H, k['arm'], k['home'], [tuple(x) for x in k.get('hold', [])], k.get('with'), k.get('until', 0), stay=k.get('stay', .6), palm=k.get('palm', (-1, 0, 0)))
+    L2 = rig.local(W); ks = [rig.i[s + n] for s in sides for n in ('Arm', 'ForeArm', 'Hand')]; v = lambda X: round(float(deg(X[1:][:, ks], X[:-1][:, ks]).max()), 1)
+    return dict(L=L2, H=H, bones=c['keyed'], loop=False, note=dict(before=b, after=read(W), most_a_frame=(v(L), v(L2)), moved=moved))
+
 def flat_foot(ankle_y, foot, up, toe):
     """The turns that put a foot on the floor instead of through it: up at the ankle, level across, the toes bent when the heel is up."""
     L = np.linalg.norm(foot, axis=-1); steep = 1 - np.minimum(1, np.hypot(foot[:, 0], foot[:, 2])/L); hx, hz = foot[:, 0], foot[:, 2] + .5*steep**2*L; hl = np.maximum(np.hypot(hx, hz), 1e-6); ax = np.stack([-hz/hl, 0*hx, hx/hl], -1)
