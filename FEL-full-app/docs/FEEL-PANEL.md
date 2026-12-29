@@ -5802,6 +5802,7 @@ record must be re-run (`PORT=3909 /home/user/wt/gate-run.sh 900 scripts/probes/c
 |---|---|---|
 | `city.veniceCull` | 1 | all of Venice while it is streamed in (before) |
 | `city.veniceBatch` | 1 | Venice's meshes as Venice builds them (needs the cull: it rides its look) |
+| `city.veniceFar` | 1 | each of Venice's small still things as its own mesh, and its watchers drawn to 360 m (needs the cull) |
 
 Flags:
 - No tuned number changed: `VENICE_HIDE_M` 360 and `VENICE_SHOW_M` 320 are as city-shell tuned them; no budget row moved.
@@ -10762,6 +10763,20 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
+
+### homes-cities: your home in Stormside (lane/homes-cities, 2026-12-28)
+
+On since 2026-12-29, on the owner's "Yes to all" (docs/OWNER-DECISIONS.md, item 5), except `homes.doors` and `homes.account`.
+
+| knob | ships | what it does |
+|---|---|---|
+| `homes.on` (group "City · homes") | **1** | 1 = your plot opposite the Garden Gate: a house you walk into, furniture that does something, a hoop in the yard, a trophy wall of what you really won. 0 = the placeholder blocks and the dark arch, nothing loaded |
+| `homes.build` | **1** | 1 = "Change your home": the build tool (furniture, walls, windows, colours, a bigger house, three templates). Needs `homes.on` |
+| `homes.city` | **1** | 1 = a street of eleven buildings made from templates in Stormside (corner store, barber, cafe, gym, community center, apartments, tailor, library, coaches' office, workshop, card shop), each with an inside, a use and people with hours |
+| `homes.doors` | **0** | 1 = the city's older rooms that fit (13) stand inside their own buildings: the doors open and you walk in. 0 = a card, a fade and a room elsewhere, as before |
+| `homes.nexus` | **1** | 1 = the Buildings shelf in Nexus Studio: the eleven city templates, the five homes and your own. 0 = the shelf exactly as today |
+| `homes.account` | **0** | Waits for the owner's answer (docs/HOMES-CITIES-PLAN.md section 5). Nothing is sent while it is 0 |
+
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
 
 The switch ships off. The three timings are first values nobody has felt.

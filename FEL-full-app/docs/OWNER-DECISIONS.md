@@ -3584,6 +3584,22 @@ Later the same day, in chat, approving the plan: "That works, research our own m
 old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
 "earlier version" for the owner to check, and no book text is in the repo.
 
+## owner 2026-12-28 (chat): travel, a world that answers to magic, cities and homes (lanes `travel`, `world-change`, `homes-cities`)
+
+Recorded once here for all three lanes. The owner, in their own words; the bracketed words stand for titles they named as benchmarks for
+feel and scope. Those titles never go into code, game text, commits or docs, and nothing of theirs is copied:
+
+- "We should be able to access all the modes of travel from the open world too like [the open-world anime action RPG]: planes, skateboard,
+  running, flying, flight with partner, magical attacks that change the environment."
+- "Let's get the cities and homes built too. Like [a cozy town game] x [a block-building game] x [a modern open-city game] for
+  customizability and templates for interactable buildings."
+
+Who carries out what: `travel` = moving across the open world and switching between ways of moving; `world-change` = how the world answers
+to magic and strikes; `homes-cities` = plots, homes, buildings, furniture, the build tool and the buildings you can enter
+(`docs/HOMES-CITIES-PLAN.md`). Still in force: big open zones joined by a hub with a load between; your party only walks your city; no food
+buffs; teens build but private, verified adults publish; "Opens soon" on doors to closed rooms; prices, new database tables, dependencies
+and policy text wait for the owner. Nothing is built or switched on by this entry.
+
 ### 2026-12-27, the words about sex and body weight
 
 Asked to approve three lines, the owner said **"Yes"** to all three, word for word:

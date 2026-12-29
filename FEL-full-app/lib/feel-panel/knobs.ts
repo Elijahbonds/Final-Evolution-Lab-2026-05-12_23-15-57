@@ -3850,6 +3850,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
     hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
   },
+  {
+    id: 'city.veniceFar', label: 'Lanternside: from the city, the small still things of Venice are drawn as one mesh, and its far watchers not at all (1) / each its own (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceFar.ts CITY_VENICE_FAR',
+    hint: 'The Commons looking back over Venice was at the city row on a phone (76 draws of 76). With 1, from the city (never in the park) the posts, poles, benches, bushes, low palms and the pier are one mesh once they are 80 m off, in the same places and colours, and the watchers of the courts, three pixels tall, are not drawn past 230 m. 0 = as before.',
+  },
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {
@@ -4603,6 +4608,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.presence', label: 'Lanternside: your party in the city (see each other, run the bench together, watch a friend, made-game rooms)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · together',
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
+  },
+  // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
+  // On since 2026-12-29 (owner "Yes to all", item 5): homes.on, homes.build, homes.city, homes.nexus. 0 = the city exactly as before. ──
+  {
+    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_ON',
+    hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',
+  },
+  {
+    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_BUILD',
+    hint: 'Needs the home switch. Furniture, walls, windows, colours, a bigger or smaller house and five templates, by one thumb, a pad or a keyboard. Everything is free and every change can be undone.',
+  },
+  {
+    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_CITY',
+    hint: 'A corner store, a barber, a cafe, a gym, a community center, apartments, a tailor, a library, a coaches\' office, a workshop and a card shop, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
+  },
+  {
+    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_DOORS',
+    hint: 'The music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: the doors open as you come and close behind you. The other rooms stay as they were. Reload the city after changing it.',
+  },
+  {
+    id: 'homes.nexus', label: 'Nexus Studio: the Buildings shelf, city templates and your own home (1) / the shelf as today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_NEXUS',
+    hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
+  },
+  {
+    id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
+    hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',
   },
   // ── lane/open-fire: every spell can be learned in normal play. Group "Story · trainer".
   {

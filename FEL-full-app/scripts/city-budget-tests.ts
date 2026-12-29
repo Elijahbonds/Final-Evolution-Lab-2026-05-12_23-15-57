@@ -517,7 +517,7 @@ if (isMain) {
     }
     ok(worst <= PHONE_MAX_PEOPLE, `with the party's figures a phone draws at most ${PHONE_MAX_PEOPLE} people in all (most ${worst})`);
     ok(control > PHONE_MAX_PEOPLE, `CONTROL: without the friends' places taken from the crowd it would be ${control} — the reserve is what holds it`);
-    ok(/cityPresenceOn\(\) \? mountCityTogether\(/.test(mode) && /reserve: cityPeopleReserve/.test(mode), 'the mode mounts the figures only with city.presence on, and hands the life view the reserve');
+    ok(/cityPresenceOn\(\) \? mountCityTogether\(/.test(mode) && /reserve: \(\) => cityPeopleReserve\(\) \+ \(streetPeople\?\.\(\) \?\? 0\)/.test(mode), 'the mode mounts the figures only with city.presence on, and hands the life view the reserve (lane/homes-cities: plus the people of the building street)');
   }
 
   console.log(`\ncity-budget: ${passed} passed, ${failed} failed`);
