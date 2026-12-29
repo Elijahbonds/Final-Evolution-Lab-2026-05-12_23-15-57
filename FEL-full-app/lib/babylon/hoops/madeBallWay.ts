@@ -6,7 +6,7 @@ import { feel } from '../../feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
 import { inLockedMode } from '../core/runningMode';
 import { slamReach } from './slamOver';
-import { NET_EXIT_DRIFT, netExitVelocity, type NetExitKind } from '../core/NetExit';
+import { NET_DROP_NUDGE, NET_EXIT_DRIFT, NET_EXIT_MPS, netExitVelocity, type NetExitKind } from '../core/NetExit';
 
 export const MADE_BALL_CLEAR = 1;
 /** How far from straight away the ball drifts (deg): `assumption:` by eye, wide enough to pass the post behind the board. */
@@ -33,7 +33,13 @@ export function madeBallWay(rim: FloorPoint, bodies: readonly FloorPoint[], stra
  *  With hoops.slamReach he hangs in front of the ring, on the court side, where the net's own drift goes, and his legs swing in under it:
  *  then the ball goes as after a dunk nobody hung from, straight away from him and as fast. */
 export function madeBallExit(kind: NetExitKind, rim: FloorPoint, cast: readonly { skeleton: Skeleton; root: TransformNode }[], hung: boolean): { x: number; y: number; z: number } {
-  if (slamReach()) hung = false; const v = netExitVelocity(kind); if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || inLockedMode() || (hung && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
+  if (slamReach()) hung = false; const v = { ...netExitVelocity(kind), y: -dunkNetMps(kind) }; if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || inLockedMode() || (hung && !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim))) return v;
   const w = madeBallWay(rim, cast.map((c) => { const h = findBone(c.skeleton, 'Hips')?.getTransformNode(); if (!h) return c.root.position; h.computeWorldMatrix(true); return h.getAbsolutePosition(); }), !hung); if (!w) return v;
   const d = hung ? NET_EXIT_DRIFT[kind] : Math.max(NET_EXIT_DRIFT[kind], MADE_BALL_PLAIN_DRIFT); return { x: w.x * d, y: v.y, z: w.z * d };
 }
+
+/** hoops.dunkBounceLow, 1v1 and 3v3: a plain dunk's ball left the net at 11.5 m/s and came back up over the ring (3.5 m). On: at this speed (m/s), so that it comes up to about 2.3 m off the game's own
+ *  floor bounce (0.62). A poster (the owner's 80 mph, NetExit) and a showtime slam keep theirs; so does the Dunk Contest, which asks nobody here. `assumption:` 2.3 m. */
+export const DUNK_BOUNCE_LOW = 0, DUNK_NET_LOW_MPS = 8.2;
+/** How fast a dunked ball goes down through the net and out of it (m/s). */
+export const dunkNetMps = (kind: NetExitKind): number => kind === 'dunk' && feel('hoops.dunkBounceLow', DUNK_BOUNCE_LOW) >= 0.5 && !inLockedMode() ? DUNK_NET_LOW_MPS : NET_EXIT_MPS[kind] + NET_DROP_NUDGE;

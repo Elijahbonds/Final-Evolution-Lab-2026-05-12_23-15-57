@@ -123,5 +123,5 @@ describe('hoops.slamOver', () => {
       expect(run(SLAM_LIP_PACE)).toBeLessThanOrEqual(9); expect(run(1)).toBe(run()); expect(run()).toBeGreaterThanOrEqual(run(SLAM_LIP_PACE));
     }
   });
-  it('both modes give the flush its pace', () => { for (const m of ['OneVOne', 'ThreeVThree']) expect(readFileSync(path.resolve(__dirname, `../modes/${m}Mode.ts`), 'utf8')).toMatch(/startFlush\(dunkFlush\.releasePos.*NET_DROP_NUDGE, slamLipPace\(\)\)/); });
+  it('both modes give the flush its pace', () => { for (const m of ['OneVOne', 'ThreeVThree']) expect(readFileSync(path.resolve(__dirname, `../modes/${m}Mode.ts`), 'utf8')).toMatch(/startFlush\(dunkFlush\.releasePos.*dunkNetMps\(dunkFlush\.kind\), slamLipPace\(\)\)/); });
 });

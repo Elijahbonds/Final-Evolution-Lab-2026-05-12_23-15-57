@@ -1,8 +1,11 @@
+import { Vector3 } from '@babylonjs/core';
+import { BallSim } from '../core/BallPhysics';
+import { setRunningMode } from '../core/runningMode';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { netExitVelocity, NET_EXIT_DRIFT } from '../core/NetExit';
-import { madeBallExit, madeBallWay, MADE_BALL_CLEAR, MADE_BALL_PLAIN_DRIFT } from './madeBallWay';
+import { DUNK_BOUNCE_LOW, dunkNetMps, madeBallExit, madeBallWay, MADE_BALL_CLEAR, MADE_BALL_PLAIN_DRIFT } from './madeBallWay';
 
 const RIM = { x: 0.4, z: -6 };
 const body = (at: { x: number; z: number }, on: boolean) => ({ skeleton: { bones: [] } as never, root: { position: at, metadata: { felOnRim: on } } as never });
@@ -38,4 +41,15 @@ describe('a made ball leaves the net past the player under it (hoops.madeBallCle
   it('only a dunked ball asks, in both modes: a jumper through the net and a miss keep their way', () => {
     for (const f of ['OneVOneMode', 'ThreeVThreeMode']) { const s = readFileSync(`lib/babylon/modes/${f}.ts`, 'utf8'); expect(s.match(/madeBallExit\(/g)?.length, f).toBe(1); expect(s, f).toMatch(/madeBallExit\(dunkFlush\.kind, RIM, /); }
   });
+});
+
+describe('hoops.dunkBounceLow', () => {
+  const up = (mps: number, dt: number): number => { const sim = new BallSim({ position: new Vector3(), rotate: () => {}, rotationQuaternion: null, rotation: new Vector3() } as unknown as ConstructorParameters<typeof BallSim>[0], 0.12); sim.launch(new Vector3(0, 2.4, 0), new Vector3(0, -mps, 0)); let hit = false, top = 0; for (let t = 0; t < 2; t += dt) { sim.step(dt); hit ||= sim.bounced; if (hit) top = Math.max(top, sim.pos.y); } return top; };
+  const low = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.dunkBounceLow', 1); try { run(); } finally { setFeelOverride('hoops.dunkBounceLow', DUNK_BOUNCE_LOW); setFeelSession('UNKNOWN'); setFeelUser(false); setRunningMode(null); } };
+  it('ships off: every kind leaves as NetExit has it', () => { for (const k of ['layup', 'jumper', 'dunk', 'showtime', 'poster'] as const) { expect(dunkNetMps(k)).toBe(-netExitVelocity(k).y); expect(madeBallExit(k, RIM, [], false)).toEqual(netExitVelocity(k)); } });
+  it('on: a plain dunk comes up to about 2.3 m at 30, 60 and 120 frames a second; the poster, the showtime slam and a locked mode keep theirs', () => low(() => {
+    for (const fps of [30, 60, 120]) { expect(up(dunkNetMps('dunk'), 1 / fps), String(fps)).toBeGreaterThan(2.1); expect(up(dunkNetMps('dunk'), 1 / fps), String(fps)).toBeLessThan(2.5); }
+    expect(up(-netExitVelocity('dunk').y, 1 / 60), 'as before').toBeGreaterThan(3.3); expect(madeBallExit('dunk', RIM, [], false).y).toBe(-dunkNetMps('dunk'));
+    for (const k of ['showtime', 'poster', 'jumper', 'layup'] as const) expect(dunkNetMps(k)).toBe(-netExitVelocity(k).y); setRunningMode('karate'); expect(dunkNetMps('dunk')).toBe(-netExitVelocity('dunk').y);
+  }));
 });

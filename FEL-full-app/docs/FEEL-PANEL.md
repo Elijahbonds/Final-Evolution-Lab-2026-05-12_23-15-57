@@ -10905,5 +10905,6 @@ at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The
 | Knob | Ships | What it does |
 |---|---|---|
 | `hoops.mateDunk` | **0** (new) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
+| `hoops.dunkBounceLow` | **0** (new) | 1: a plain dunk's ball leaves the net at 8.2 m/s and bounces up to about 2.3 m. 0: 11.5 m/s, up to 3.5 m, over the ring. A poster and a showtime slam keep their speeds |
 
 The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.

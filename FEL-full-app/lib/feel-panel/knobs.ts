@@ -2657,6 +2657,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3. Once the hand has let go, the ball crossed the lip at 1 m/s and sat above the ring for up to 28 frames. On: at the pace of a slam. Goes with hoops.slamReach.',
   },
   {
+    id: 'hoops.dunkBounceLow', label: 'A dunked ball bounces up to about 2.3 m (1) / it bounces back up over the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts DUNK_BOUNCE_LOW',
+    hint: '1v1 and 3v3. Out of the net at 8.2 m/s instead of 11.5, so it comes up to about 2.3 m instead of 3.5. A poster and a showtime slam keep their own speeds. Not the Dunk Contest.',
+  },
+  {
     id: 'hoops.mateDunk', label: 'A teammate dunks a lob or a putback for real, from the hand through the ring (1) / he hops and the ball leaves where he caught it (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts MATE_DUNK',
     hint: '3v3 only. He flies as the rival does and the ball goes down with his hand; goes with hoops.slamReach. The make chance stays as it is. The points come when he lands, about half a second later than today, and the next possession a second after that. From farther out than 3.4 m he keeps the hop.',
