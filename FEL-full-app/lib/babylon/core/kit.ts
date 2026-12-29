@@ -83,7 +83,7 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
     for (const m of list) { m.isVisible = kitOf(m.name)!.itemId === showId; found++; syncGarmentVisibility(m); }
     // the read fixes go on the garment's first primitive (the shoe, not its sock)
     const first = list.find((m) => m.isVisible && !/_primitive[1-9]/.test(m.name)) ?? show;
-    if (slot === 'shoes') mendKitShoe(first, list.find((m) => m.isVisible && /_primitive1/.test(m.name)));   // lane/closet-clothes (art.kitShoe): before the sole is split off
+    if (slot === 'shoes') mendKitShoe(first, list.find((m) => m.isVisible && /_primitive1/.test(m.name)), meshes.filter((m) => isBodyMesh(m.name)).sort((p, q) => q.getTotalVertices() - p.getTotalVertices())[0]);   // lane/closet-clothes (art.kitShoe): before the sole is split off
     fixGarment(first, slot, showId);
     // a garment the body does not carry but a kit PACK does (owner 2026-09-05: Meshy garments skinned to the rig):
     // fetch it, bind it to this body's skeleton, and swap it in when it lands

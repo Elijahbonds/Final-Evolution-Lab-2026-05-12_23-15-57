@@ -24,12 +24,15 @@ const WIDE = [1, 1.02, 1.01, 0.98, 0.95, 0.92, 0.9, 0.9, 0.92], SHIN = [0, 0, 0.
 /** The whole shoe on that body: outer edge from the ankle, height, its ends along the foot. */
 export const SHOE = { out: 0.062, high: 0.150, back: -0.092, front: 0.184 };
 export interface ShoePoint { p: [number, number, number]; toe: number; shin: number }
+/** How far the inner side of the shoe stands from the ankle, at the heel and at the ball of the foot, on the male kit body's scale. */
+export interface ShoeFit { heel: number; ball: number }
+export const FIT: ShoeFit = { heel: 0.038, ball: 0.056 };
 /** Half the last's width and its middle at `z`: a round heel, widest at the ball of the foot. */
-const last = (z: number): { half: number; mid: number } => { const t = ease(-0.05, 0.09, z); return { half: mix(0.037, 0.0515, t), mid: mix(-0.003, -0.0065, t) }; };
-const ring = (u: number, front: number, back: number, k: number): [number, number] => {
-  const a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mid = (front + back) / 2, z = mid + Math.sign(s) * Math.abs(s) ** 0.86 * (front - back) / 2, w = last(z); return [w.mid + Math.sign(c) * Math.abs(c) ** 0.8 * w.half * k, z]; };
+const last = (z: number, f: ShoeFit): { half: number; mid: number } => { const t = ease(-0.05, 0.09, z), inner = mix(f.heel, f.ball, t), outer = mix(0.036, 0.045, t); return { half: (inner + outer) / 2, mid: (outer - inner) / 2 }; };
+const ring = (u: number, front: number, back: number, k: number, f: ShoeFit): [number, number] => {
+  const a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mid = (front + back) / 2, z = mid + Math.sign(s) * Math.abs(s) ** 0.86 * (front - back) / 2, w = last(z, f); return [w.mid + Math.sign(c) * Math.abs(c) ** (c < 0 && s < 0 ? 0.42 : 0.66) * w.half * k, z]; };   // (a heel bone sits towards the inner side: that corner is fuller)
 const row = (v: number): { i: number; t: number } => { const q = Math.min(8, Math.max(0, v / 0.0775)), i = Math.min(7, Math.floor(q)); return { i, t: q - i }; }, at = (a: readonly number[], r: { i: number; t: number }): number => mix(a[r.i], a[r.i + 1], r.t);
-const upper = (u: number, v: number): ShoePoint => { const r = row(v), [x, z] = ring(u, at(FRONT, r), at(BACK, r), at(WIDE, r)), s = Math.sin(u * Math.PI * 2), y = mix(at(HIGH.side, r), at(s > 0 ? HIGH.front : HIGH.back, r), s * s); return { p: [x, y, z], toe: ease(0.075, 0.135, z), shin: at(SHIN, r) * (s > 0 ? 1 - 0.5 * s * s : 1) }; };
+const upper = (u: number, v: number, f: ShoeFit): ShoePoint => { const r = row(v), [x, z] = ring(u, at(FRONT, r), at(BACK, r), at(WIDE, r), f), s = Math.sin(u * Math.PI * 2), y = mix(at(HIGH.side, r), at(s > 0 ? HIGH.front : HIGH.back, r), s * s); return { p: [x, y, z], toe: ease(0.075, 0.135, z), shin: at(SHIN, r) * (s > 0 ? 1 - 0.5 * s * s : 1) }; };
 export type ShoePart = 'upper' | 'sole' | 'tread' | 'tongue' | 'lace' | 'bow';
 /** Pure: the part each corner is of. The shoe is made of pieces that share no corner, and each piece says what it is by the stretch of the sheet it covers. `n`: which lace from the toe (0-3), which
  *  half of the bow (0, 1); `tread`: the middle of the sole's underside. */
@@ -48,29 +51,36 @@ export function shoeParts(I: ArrayLike<number>, uv: ArrayLike<number>): { part: 
 }
 /** Pure: where the corner at (u, v) of a part belongs. `right`: both shoes' columns start on the same side of the court and run the same way round, so the right one's are its mirror's read
  *  backwards (else it is inside out). */
-export function shoePoint(part: ShoePart, u: number, v: number, n = 0, right = false): ShoePoint {
-  if (part === 'upper') return upper(right ? (1.5 - u) % 1 : u, v);
+export function shoePoint(part: ShoePart, u: number, v: number, n = 0, right = false, fit = FIT): ShoePoint {
+  if (part === 'upper') return upper(right ? (1.5 - u) % 1 : u, v, fit);
   if (part === 'tread') return { p: [-0.005, 0.002, 0.045], toe: 0, shin: 0 };
-  if (part === 'sole') {   // from the underside's edge up its wall to the rim on the upper
-    const k = v < 0.67 ? 0 : v < 0.78 ? 1 : 2, [x, z] = ring(right ? (1.5 - u) % 1 : u, [0.178, 0.184, 0.183][k], [-0.088, -0.092, -0.091][k], [1.05, 1.12, 1.1][k]);
-    return { p: [x, [0, 0.018, 0.038][k] + (k ? 0 : 0.004) * ease(0.11, 0.17, z), z], toe: ease(0.075, 0.135, z), shin: 0 };
+  if (part === 'sole') {   // from the underside's edge up its wall and in under the upper, so no gap shows between them
+    const k = v < 0.67 ? 0 : v < 0.78 ? 1 : 2, [x, z] = ring(right ? (1.5 - u) % 1 : u, [0.178, 0.184, 0.171][k], [-0.088, -0.092, -0.086][k], [1.05, 1.12, 0.97][k], fit);
+    return { p: [x, [0, 0.021, 0.041][k] + (k ? 0 : 0.004) * ease(0.11, 0.17, z), z], toe: ease(0.075, 0.135, z), shin: 0 };
   }
   if (part === 'tongue') { const t = (v - 0.84) / 0.16, x = (right ? 0.3 - u : u) / 0.15 - 1; return { p: [-0.005 - x * mix(0.021, 0.024, t), mix(0.112, 0.139, t) - 0.004 * x * x, mix(0.047, 0.041, t) - 0.010 * x * x], toe: 0, shin: mix(0.15, 0.2, t) }; }
   const far = u > 0.6 ? 1 : -1, across = right ? -1 : 1;
   if (part === 'bow') { const end = far > 0, top = (v > 0.92) === (n === 1); return { p: [-0.005 + (end ? 0.021 * across * (n ? 1 : -1) : 0), end ? (top ? 0.111 : 0.101) : 0.107, end ? 0.0665 : 0.071], toe: 0, shin: 0.1 }; }
-  const c = upper(0.25, 0.0775 * (4 + n * 0.95 + (v - (0.84 + 0.04 * n) > 0.02 ? 0.35 : -0.35))); return { p: [-0.005 + 0.021 * far * across, c.p[1] + 0.0015, c.p[2] - 0.001], toe: c.toe, shin: c.shin };   // a lace: a bar across the front, on it
+  const c = upper(0.25, 0.0775 * (4 + n * 0.95 + (v - (0.84 + 0.04 * n) > 0.02 ? 0.35 : -0.35)), fit); return { p: [-0.005 + 0.021 * far * across, c.p[1] + 0.0015, c.p[2] - 0.001], toe: c.toe, shin: c.shin };   // a lace: a bar across the front, on it
 }
-export interface ShoeBody { side: 1 | -1; ankle: readonly number[]; floor: number; k: readonly [number, number, number]; back: number }
+export interface ShoeBody { fit: ShoeFit; side: 1 | -1; ankle: readonly number[]; floor: number; k: readonly [number, number, number]; back: number }
 /** Pure: how the shoe on this body is measured against the male kit's: the file's own unit, the foot's length and its outer side. `P`: one foot's corners at the bind pose, `unit`: metres in one of its units. */
 export function measureShoe(P: ArrayLike<number>, of: readonly number[], ankle: readonly number[], side: 1 | -1): ShoeBody {
   let lo = Infinity, hi = -Infinity, b = Infinity, f = -Infinity, out = 0; for (const v of of) { const x = (P[v * 3] - ankle[0]) * side, y = P[v * 3 + 1], z = P[v * 3 + 2] - ankle[2]; lo = Math.min(lo, y); hi = Math.max(hi, y); b = Math.min(b, z); f = Math.max(f, z); out = Math.max(out, x); }
-  return { side, ankle, floor: lo, back: b, k: [out / SHOE.out, (hi - lo) / SHOE.high, (f - b) / (SHOE.front - SHOE.back)] };
+  return { fit: FIT, side, ankle, floor: lo, back: b, k: [out / SHOE.out, (hi - lo) / SHOE.high, (f - b) / (SHOE.front - SHOE.back)] };
+}
+/** Pure: the shoe's inner side for the foot in it: 5 mm clear of the widest the skin is there, and never narrower than FIT. The feet of the bodies differ by more than a centimetre. */
+export function fitFoot(b: ShoeBody, skin: ArrayLike<number>): ShoeFit {
+  let heel = 0, ball = 0; for (let v = 0; v < skin.length; v += 3) {
+    const x = (skin[v] - b.ankle[0]) * b.side / b.k[0], y = (skin[v + 1] - b.floor) / b.k[1]; if (y < 0.03 || y > 0.1 || x > 0 || x < -0.075) continue; const z = (skin[v + 2] - b.ankle[2] - b.back) / b.k[2] + SHOE.back;
+    if (z > -0.075 && z < 0.02) heel = Math.max(heel, -x); else if (z > 0.06 && z < 0.14) ball = Math.max(ball, -x); }
+  return { heel: Math.max(FIT.heel, heel + 0.005), ball: Math.max(FIT.ball, ball + 0.005) };
 }
 /** Pure: a point of the pattern on this body, in the file's own units. */
 export function onBody(b: ShoeBody, p: readonly [number, number, number]): [number, number, number] { return [b.ankle[0] + b.side * p[0] * b.k[0], b.floor + p[1] * b.k[1], b.ankle[2] + b.back + (p[2] - SHOE.back) * b.k[2]]; }
 /** The sock's three rings, metres on the male kit body: height from the shoe's lowest point, half its width, its front and back from the ankle, how much of it is the shin's. Its top
  *  stands 15 mm over the back of the collar (22 mm higher than the file's), so the skin always ends inside it. */
-const SOCK = [{ y: 0.078, w: 0.037, f: 0.071, b: -0.081, shin: 0.2 }, { y: 0.108, w: 0.0355, f: 0.038, b: -0.076, shin: 0.55 }, { y: 0.150, w: 0.0345, f: 0.029, b: -0.073, shin: 0.95 }], SOCK_X = 0.0015;
+const SOCK = [{ y: 0.072, w: 0.029, f: 0.055, b: -0.074, shin: 0.2 }, { y: 0.108, w: 0.0335, f: 0.036, b: -0.074, shin: 0.55 }, { y: 0.150, w: 0.0345, f: 0.029, b: -0.073, shin: 0.95 }], SOCK_X = 0.0015;
 /** Pure: a corner of the sock on ring `y` (0 low to 2 top) at `turn` round the leg (0 = the outer side, .25 the front), and the shin's share of it. `room`: room for a far copy, whose few corners cut across the leg. */
 export function sockPoint(y: number, turn: number, room = 0): ShoePoint {
   const i = Math.min(1, Math.max(0, Math.floor(y))), t = Math.min(1, Math.max(0, y - i)), a = SOCK[i], b = SOCK[i + 1], q = (k: keyof typeof a): number => mix(a[k], b[k], t), c = Math.cos(turn * Math.PI * 2), z = Math.sin(turn * Math.PI * 2);
@@ -89,16 +99,22 @@ const sockNear = (x: number, y: number, z: number): { y: number; turn: number } 
 
 const mended = new WeakSet<AbstractMesh>();
 const slotOf = (m: Mesh, name: string): { i: number; at: Vector3 } | null => { const b = findBone(m.skeleton!, name); if (!b) return null; return { i: (b as unknown as { _index: number | null })._index ?? m.skeleton!.bones.indexOf(b), at: Matrix.Invert(b.getAbsoluteInverseBindMatrix()).getTranslation() }; };
+/** The body's skin in the shoe's own space at the bind pose: on some files the two have a skeleton each, in units of their own. */
+function skinIn(shoe: Mesh, body: AbstractMesh): Float32Array | null {
+  const P = body.getVerticesData(VertexBuffer.PositionKind), a = body.skeleton && findBone(body.skeleton, 'LeftFoot'), b = findBone(shoe.skeleton!, 'LeftFoot'); if (!P || !a || !b) return null;
+  const m = a.getAbsoluteInverseBindMatrix().multiply(Matrix.Invert(b.getAbsoluteInverseBindMatrix())), out = new Float32Array(P.length), q = new Vector3(); for (let v = 0; v < P.length; v += 3) { Vector3.TransformCoordinatesFromFloatsToRef(P[v], P[v + 1], P[v + 2], m, q); out[v] = q.x; out[v + 1] = q.y; out[v + 2] = q.z; } return out;
+}
 /** Mend one shoe and its sock on a body that was just dressed. Returns whether it did; anything it does not know (a pack's shoe, a finished body's) is left alone. */
-export function mendKitShoe(shoe: AbstractMesh, sock: AbstractMesh | undefined): boolean {
+export function mendKitShoe(shoe: AbstractMesh, sock: AbstractMesh | undefined, body?: AbstractMesh): boolean {
   if (!kitShoeOn() || !(shoe instanceof Mesh) || oldShoeMode(sceneModeId(shoe.getScene())) || !shoe.skeleton || mended.has(shoe) || !/^Kit_shoes_shoes_(evo|flight)/.test(shoe.name.replace(/^.*?(?=Kit_)/, ''))) return false;
   const P = shoe.getVerticesData(VertexBuffer.PositionKind), uv = shoe.getVerticesData(VertexBuffer.UVKind), I = shoe.getIndices(), mi = shoe.getVerticesData(VertexBuffer.MatricesIndicesKind), mw = shoe.getVerticesData(VertexBuffer.MatricesWeightsKind), N0 = shoe.getVerticesData(VertexBuffer.NormalKind); if (!P || !uv || !I || !mi || !mw) return false;
   const j = (['Left', 'Right'] as const).map((s) => ({ foot: slotOf(shoe, `${s}Foot`), toe: slotOf(shoe, `${s}ToeBase`), shin: slotOf(shoe, `${s}Leg`) })); if (j.some((q) => !q.foot || !q.toe || !q.shin)) return false;
   const sideAt = (idx: ArrayLike<number>, w: ArrayLike<number>, v: number): number => { let l = 0; for (let k = 0; k < 4; k++) if (idx[v * 4 + k] === j[0].foot!.i || idx[v * 4 + k] === j[0].toe!.i || idx[v * 4 + k] === j[0].shin!.i) l += w[v * 4 + k]; return l > 0.5 ? 0 : 1; };
   const n = P.length / 3, sides = Array.from({ length: n }, (_, v) => sideAt(mi, mw, v)), bodies = [0, 1].map((s) => { const a = j[s].foot!.at, o = j[1 - s].foot!.at; return measureShoe(P, sides.flatMap((q, v) => (q === s ? [v] : [])), a.asArray(), a.x > o.x ? 1 : -1); });
   if (bodies.some((b) => !b.k.every((q) => q > 0 && Number.isFinite(q)))) return false;
+  const skin = body && skinIn(shoe, body); if (skin) for (const b of bodies) b.fit = fitFoot(b, skin);
   const out = new Float32Array(P.length), ji = new Float32Array(n * 4), jw = new Float32Array(n * 4);
-  const parts = shoeParts(I, uv); for (let v = 0; v < n; v++) { const s = sides[v], b = bodies[s], q = shoePoint(parts[v].part, uv[v * 2], uv[v * 2 + 1], parts[v].n, b.side < 0); out.set(onBody(b, q.p), v * 3); ji.set([j[s].foot!.i, j[s].toe!.i, j[s].shin!.i, 0], v * 4); const t = q.toe * (1 - q.shin); jw.set([1 - t - q.shin, t, q.shin, 0], v * 4); }
+  const parts = shoeParts(I, uv); for (let v = 0; v < n; v++) { const s = sides[v], b = bodies[s], q = shoePoint(parts[v].part, uv[v * 2], uv[v * 2 + 1], parts[v].n, b.side < 0, b.fit); out.set(onBody(b, q.p), v * 3); ji.set([j[s].foot!.i, j[s].toe!.i, j[s].shin!.i, 0], v * 4); const t = q.toe * (1 - q.shin); jw.set([1 - t - q.shin, t, q.shin, 0], v * 4); }
   // the underside faced up into the shoe: seen from below in a jump, it was open
   const F = Array.from(I); for (let t = 0; t < F.length; t += 3) if (parts[F[t]].part === 'tread' || parts[F[t + 1]].part === 'tread' || parts[F[t + 2]].part === 'tread') { const q = F[t + 1]; F[t + 1] = F[t + 2]; F[t + 2] = q; }
   put(shoe, out, F, N0); shoe.setIndices(F, null, true); shoe.setVerticesData(VertexBuffer.MatricesIndicesKind, ji, false); shoe.setVerticesData(VertexBuffer.MatricesWeightsKind, jw, false); mended.add(shoe);
@@ -107,7 +123,7 @@ export function mendKitShoe(shoe: AbstractMesh, sock: AbstractMesh | undefined):
     if (p && a && w && i) {
       const c = p.length / 3, of = sockCorners(p), o = new Float32Array(p.length), oi = new Float32Array(c * 4), ow = new Float32Array(c * 4);
       for (let v = 0; v < c; v++) {
-        const s = sideAt(a, w, of ? of.indexOf(of[v] < 33 ? 12 : 57) : v), b = bodies[s], at = of ? sockAt(of[v], b.side) : sockNear((p[v * 3] - b.ankle[0]) * b.side / b.k[0], (p[v * 3 + 1] - b.floor) / b.k[1], (p[v * 3 + 2] - b.ankle[2] - b.back) / b.k[2] + SHOE.back), q = sockPoint(at.y, at.turn, of ? 0 : 0.012);
+        const s = sideAt(a, w, of ? of.indexOf(of[v] < 33 ? 12 : 57) : v), b = bodies[s], at = of ? sockAt(of[v], b.side) : sockNear((p[v * 3] - b.ankle[0]) * b.side / b.k[0], (p[v * 3 + 1] - b.floor) / b.k[1], (p[v * 3 + 2] - b.ankle[2] - b.back) / b.k[2] + SHOE.back), q = sockPoint(at.y, at.turn, of ? 0 : mix(-0.006, 0.015, ease(0.3, 1.8, at.y)));
         o.set(onBody(b, q.p), v * 3); oi.set([j[s].foot!.i, j[s].shin!.i, 0, 0], v * 4); ow.set([1 - q.shin, q.shin, 0, 0], v * 4); }
       put(sock, o, i, sock.getVerticesData(VertexBuffer.NormalKind)); sock.setVerticesData(VertexBuffer.MatricesIndicesKind, oi, false); sock.setVerticesData(VertexBuffer.MatricesWeightsKind, ow, false); mended.add(sock);
     }
