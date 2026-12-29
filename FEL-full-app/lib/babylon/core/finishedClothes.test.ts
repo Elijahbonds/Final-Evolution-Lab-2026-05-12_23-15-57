@@ -7,7 +7,7 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { emptyCreatorDoc, type CreatorCloth, type CreatorDoc } from '../../creator/look/doc';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL, hideUnderBody } from './castOne';
-import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, drawnOf, insideHoodie, insideJacket, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
+import { bringClothes, buildOf, CLOSET_CLOTHES, colourPoints, drawnOf, insideHoodie, insideJacket, insideShoes, insideTrousers, legColours, MADE_CLOTHES, madeOf, madeOn, shoeColours, sunkUnder, withoutCovered, withoutPieces, zoneColours, ZONES, type MadePiece } from './finishedClothes';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne, skinOf } from './heroOneDress';
 import { ATOMS } from '../creator/paint/bodyChart';
@@ -86,7 +86,14 @@ describe('the skin under the trousers, and what of them is drawn', () => {
     expect(at([0.1, 0.49, 0.03], [0.1, 0.25, 0], [0, 0.86, -0.08])).toEqual([1, 1, 1]); expect(at([0.09, 0.08, 0.05], [0, 1.1, 0.1], [0.7, 1.4, 0], [0.09, 0.12, 0])).toEqual([0, 0, 0, 0]);
   });
   it('the open jacket leaves the strip between its fronts, and covers the back whole', () => { expect(Array.from(insideJacket([0, 1.25, 0.12, 0.08, 1.2, 0.12, 0.14, 1.25, 0.09, 0, 1.25, -0.12, 0.42, 1.39, 0]))).toEqual([0, 0, 1, 1, 1]); });
-  it('the shoe covers the foot and the ankle, and nothing above the sock', () => { expect(Array.from(insideShoes([0.09, 0.02, 0.1, -0.09, 0.15, 0, 0.09, 0.2, 0, 0.1, 0.5, 0]))).toEqual([1, 1, 0, 0]); });
+  it('of a tee under the jacket only the front strip, the neck and the hem are drawn; other pieces whole', () => {
+    const P = [[0, 1.2, 0.1], [0.03, 1.2, 0.1], [0, 1.25, 0.1], [0.15, 1.45, 0], [0.18, 1.4, 0], [0.2, 1.42, 0], [0.1, 0.93, 0.1], [0.12, 0.93, 0.1], [0.1, 0.99, 0.1]].flat(), ind = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    expect(withoutCovered(ind, Array(9).fill(2), P, [1])).toEqual([0, 1, 2, 6, 7, 8]); expect(withoutCovered([6, 7, 7], Array(9).fill(2), P, [1], [1])).toEqual([]); expect(withoutCovered(ind, Array(9).fill(2), P, [0])).toEqual(ind);
+  });
+  it('and it is drawn in under the jacket, but for that strip; other pieces stay where they are', () => {
+    const P = [0, 1.2, 0.1, 0.1, 1.2, 0.1, 0, 1.2, -0.1], N = [0, 0, 1, 0, 0, 1, 0, 0, -1], r = Array.from(sunkUnder(P, N, [2, 2, 3], [1])); expect(r[2]).toBeCloseTo(0.1, 5); expect(r[5]).toBeCloseTo(0.091, 5); expect(r[8]).toBeCloseTo(-0.091, 5); expect(Array.from(sunkUnder(P, N, [2, 2, 3], [0]))[5]).toBeCloseTo(0.1, 5);
+  });
+  it('the shoe covers the foot and the ankle, and nothing above the sock', () => { expect(Array.from(insideShoes([0.09, 0.02, 0.1, -0.09, 0.15, 0, 0.09, 0.2, 0, 0.1, 0.24, 0]))).toEqual([1, 1, 1, 0]); });
   it('the tape and the pockets only for a look that has them; nothing high up under a top', () => {
     const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], P = Array.from({ length: 12 }, (_, v) => [0, v < 3 ? 1 : 0.5, 0]).flat(), parts = { tape: [2, 1] as [number, number], cargo: [3, 1] as [number, number] };
     expect(drawnOf(whole, P, parts, { tape: false, cargo: false, tuck: false })).toEqual([0, 1, 2, 3, 4, 5]); expect(drawnOf(whole, P, parts, { tape: true, cargo: false, tuck: true })).toEqual([3, 4, 5, 6, 7, 8]); expect(drawnOf(whole, P, parts, { tape: true, cargo: true, tuck: false })).toEqual(whole);

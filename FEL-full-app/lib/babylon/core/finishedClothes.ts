@@ -39,8 +39,8 @@ export const MADE_CLOTHES: Readonly<Record<string, Readonly<Partial<Record<Build
 /** The colour zones of a file, in its own order (hoodie_net.py; trousers_net.py keeps the same places: the leg, its side tape, the waistband, the inside, the
  *  thigh pockets, the metal; court_shoe.py: the upper, the sole and the heel's crescent, the collar's lining, the outsole, laces and sock; jacket_net.py: the hoodie's places, with the collar, the zip's tape and the pockets among the ribs and the crescent on the chest for the cords): how many points of each stand in `extras.felCloth.zones`. */
 export const ZONES = ['body', 'sleeves', 'rib', 'lining', 'cord', 'metal'] as const;
-/** `style`: the cut's file; `tape`, `cargo`: what only some looks have on the trousers; `feet`: the look's own code-built shoes, which a hem always falls over. */
-export interface MadePiece { kind: 'top' | 'bottom' | 'feet'; style: string; at: number; piece: ResolvedCloth; tape: boolean; cargo: boolean; feet: number[] }
+/** `style`: the cut's file; `tape`, `cargo`: what only some looks have on the trousers; `feet`: the look's own code-built shoes, which a hem always falls over; `under`: the tops worn under a jacket; `short`: long trousers are worn over the sock, of which only the part at the hem is drawn. */
+export interface MadePiece { kind: 'top' | 'bottom' | 'feet'; style: string; at: number; piece: ResolvedCloth; tape: boolean; cargo: boolean; feet: number[]; under?: number[]; short?: boolean }
 type Look = Pick<CreatorDoc, 'clothes' | 'paint' | 'shape' | 'flags' | 'parts'>;
 
 /** An outfit's thigh pockets, hung as boxes: the tailored trousers have their own (trousers_net.py `cargo`). */
@@ -50,16 +50,16 @@ export function madeOf(doc: Look | null | undefined, sex: string | null | undefi
   const build = buildOf(sex); if (!on || !build || !doc?.clothes?.length || doc.flags.suit) return [];
   if (doc.paint.some((l) => l.surface !== 'skin' && l.type !== 'tattoo' && !l.hidden) || [doc.shape.body, doc.shape.girth ?? {}].some((s) => Object.values(s).some((v) => !!v))) return [];
   const all = doc.clothes.map((c, at) => ({ p: resolveCloth(c), at })), only = (kind: string) => { const q = all.filter((x) => x.p.kind === kind); return q.length === 1 ? q[0] : null; }, out: MadePiece[] = [];
-  const add = (kind: MadePiece['kind'], style: string, q: { p: ResolvedCloth; at: number }, more: { tape: boolean; cargo: boolean; feet: number[] }): void => { if (MADE_CLOTHES[style]?.[build]) out.push({ kind, style, at: q.at, piece: trueColours(q.p), ...more }); };
+  const add = (kind: MadePiece['kind'], style: string, q: { p: ResolvedCloth; at: number }, more: Pick<MadePiece, 'tape' | 'cargo' | 'feet' | 'under' | 'short'>): void => { if (MADE_CLOTHES[style]?.[build]) out.push({ kind, style, at: q.at, piece: trueColours(q.p), ...more }); };
   const top = only('top'), legs = only('bottom');
   if (top?.p.style === 'hoodie') { const p = top.p; if (p.sleeve === 'long' && (p.hem === 'hip' || p.hem === 'waist') && p.neck === 'crew' && p.hood === 'down' && p.open === 0 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', p.hem === 'waist' ? 'hoodie_waist' : 'hoodie', top, { tape: false, cargo: false, feet: [] }); }
   // the jacket goes over what is worn under it, so it may be the last of several tops. assumption: about half open is this one; zipped up or wide open is a cut of its own
   const tops = all.filter((x) => x.p.kind === 'top'), outer = tops[tops.length - 1], inner = tops.length > 1 && tops.slice(0, -1).some((x) => x.p.style === 'jacket' || x.p.style === 'hoodie');
-  if (outer?.p.style === 'jacket' && !inner) { const p = outer.p; if (p.sleeve === 'long' && p.hem === 'hip' && p.neck === 'collar' && p.hood === 'none' && p.open >= 0.3 && p.open <= 0.7 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', 'jacket', outer, { tape: false, cargo: false, feet: [] }); }
+  if (outer?.p.style === 'jacket' && !inner) { const p = outer.p; if (p.sleeve === 'long' && p.hem === 'hip' && p.neck === 'collar' && p.hood === 'none' && p.open >= 0.3 && p.open <= 0.7 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', 'jacket', outer, { tape: false, cargo: false, feet: [], under: tops.slice(0, -1).map((x) => x.at) }); }
   // assumption: a little flare (an outfit's 0.15 to 0.3) is this straight leg; more than that is a cut of its own
   if (legs?.p.style === 'pants') { const p = legs.p, boot = all.some((x) => x.p.kind === 'feet' && (x.p.shaft === 'mid' || x.p.shaft === 'knee')); if (p.leg === 'ankle' && p.rise === 'mid' && p.flare <= 0.35 && !boot && (!p.colour2 || p.tone === 'trim' || p.tone === 'stripe')) add('bottom', 'trousers', legs, { tape: !!p.colour2 && p.tone === 'stripe', cargo: (doc.parts ?? []).some(isThighBox), feet: all.filter((x) => x.p.kind === 'feet').map((x) => x.at) }); }
   // assumption: a low and an ankle-high shoe are both this one; boots, and anything higher, are cuts of their own
-  const shoe = only('feet'); if (shoe?.p.style === 'shoes' && (shoe.p.shaft === 'low' || shoe.p.shaft === 'ankle')) add('feet', 'shoes_court', shoe, { tape: false, cargo: false, feet: [] });
+  const shoe = only('feet'); if (shoe?.p.style === 'shoes' && (shoe.p.shaft === 'low' || shoe.p.shaft === 'ankle')) add('feet', 'shoes_court', shoe, { tape: false, cargo: false, feet: [], short: legs?.p.style === 'pants' && legs.p.leg === 'ankle' });
   return out;
 }
 /** An outfit writes its colours into its pieces already converted (lib/outfits/wear.ts OUTFIT_TRUE_COLOUR); here a colour is the swatch the player saw. */
@@ -106,12 +106,26 @@ export function insideHoodie(P: ArrayLike<number>, low = 1.0): Uint8Array {
   for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; out[v] = Number(x < 0.625 && y > (x > 0.25 ? 1.2 : low) && y < (x > 0.12 ? 1.52 : 1.43) && !(y > 1.36 && Math.hypot(x, z + 0.02) < 0.135)); }
   return out;
 }
-/** Pure: the same for the open jacket: the hoodie's, but for the strip its two fronts leave open and a hand's breadth beside it. */
-export function insideJacket(P: ArrayLike<number>): Uint8Array { const out = insideHoodie(P); for (let v = 0; v < out.length; v++) if (P[v * 3 + 2] > 0 && Math.abs(P[v * 3]) < 0.095) out[v] = 0; return out; }
+/** Pure: the same for the open jacket: the hoodie's, but for the strip its two fronts leave open and a hand's breadth beside it; and up to its collar, which stands closer to the neck than a hood. */
+export function insideJacket(P: ArrayLike<number>): Uint8Array {
+  const out = insideHoodie(P); for (let v = 0; v < out.length; v++) { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; if (z > 0 && x < 0.095) out[v] = 0; else if (y > 1.36 && y < 1.48 && x < 0.3 && Math.hypot(x, z + 0.02) > 0.105) out[v] = 1; } return out;
+}
+/** Pure: the built clothes' triangles without what a jacket covers whole of the tops `at` under it: their sleeves, back and sides, all but the strip between its fronts, the neck and
+ *  the hem. A tee's shoulder is as wide as the jacket's, and came through it. Of the pieces `tucked` into tailored trousers nothing is drawn below their waist either. `P`: the built mesh at rest. */
+export function withoutCovered(ind: ArrayLike<number>, colour: ArrayLike<number>, P: ArrayLike<number>, at: readonly number[], tucked: readonly number[] = []): number[] {
+  const in_ = (v: number): boolean => { const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; return (tucked.includes(colour[v] >> 1) && y < TUCK) || at.includes(colour[v] >> 1) && y > 0.975 && x < 0.64 && !(z > 0 && x < 0.062) && !(y > 1.40 && Math.hypot(x, z + 0.02) < 0.085); };
+  const out: number[] = []; for (let t = 0; t + 2 < ind.length; t += 3) if (!(in_(ind[t]) && in_(ind[t + 1]) && in_(ind[t + 2]))) out.push(ind[t], ind[t + 1], ind[t + 2]); return out;
+}
+/** How far a top worn under a jacket is drawn in where the jacket lies over it, metres. assumption: by eye; a tee's own ease is about a centimetre. */
+const SUNK = 0.009;
+/** Pure: the built points at rest with the tops `at` drawn in towards the skin (along the normals `N`) everywhere but in the strip between a jacket's fronts, whose edges they came through. */
+export function sunkUnder(P: ArrayLike<number>, N: ArrayLike<number>, colour: ArrayLike<number>, at: readonly number[]): Float32Array {
+  const out = Float32Array.from(P); for (let v = 0; v * 3 < out.length; v++) { if (!at.includes(colour[v] >> 1)) continue; const f = P[v * 3 + 2] > 0 ? Math.min(1, Math.max(0, (Math.abs(P[v * 3]) - 0.024) / 0.016)) : 1; for (let k = 0; k < 3; k++) out[v * 3 + k] -= N[v * 3 + k] * SUNK * f; } return out;
+}
 /** Pure: the same for the trousers: from a hand's breadth inside the hems to inside the waistband. */
 export function insideTrousers(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] > 0.16 && P[v * 3 + 1] < 1.012); return out; }
-/** Pure: the same for the shoe and its sock: the foot and the ankle, to a hand's breadth inside the sock's top. */
-export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.19); return out; }
+/** Pure: the same for the shoe and its sock: the foot and the ankle, to the sock's top (0.226). Lower, and the skin's long triangles under the kit's own sock stay and cut through the ankle. */
+export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.225); return out; }
 const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers, jacket: insideJacket, shoes_court: insideShoes };
 const covers = new WeakMap<Mesh, Map<string, Uint8Array>>();
 /** The skin a body's tailored garments cover for certain, or null when it wears none. `skin`: the body as one skin (finishedRef). */
@@ -152,10 +166,12 @@ export const madeOn = (root: TransformNode, kind: MadePiece['kind'] = 'top'): Me
 /** Above this height (metres, at rest) the trousers lie under the long hoodie in every pose, and are not drawn: a deep bend folds the waistband past it. Under a T-shirt
  *  they are drawn whole: its hem rides up over the belly. */
 const TUCK = 0.985;
+/** Above this height a sock under long trousers is not drawn: its top came through the shin in a crouch. */
+const SOCK = 0.155;
 /** Pure: the triangles drawn: the garment, the tape and the pockets only for a look that has them, and nothing that is tucked under a top. */
-export function drawnOf(whole: ArrayLike<number>, P: ArrayLike<number>, parts: Hung['parts'], want: { tape: boolean; cargo: boolean; tuck: boolean }): number[] {
+export function drawnOf(whole: ArrayLike<number>, P: ArrayLike<number>, parts: Hung['parts'], want: { tape: boolean; cargo: boolean; tuck: boolean }, above = TUCK): number[] {
   const out: number[] = [], leave = (['tape', 'cargo'] as const).filter((k) => !want[k]).map((k) => parts[k]).filter((q): q is [number, number] => !!q);
-  for (let t = 0; t * 3 + 2 < whole.length; t++) { if (leave.some(([a, n]) => t >= a && t < a + n)) continue; const q = [whole[t * 3], whole[t * 3 + 1], whole[t * 3 + 2]]; if (want.tuck && q.every((v) => P[v * 3 + 1] > TUCK)) continue; out.push(...q); }
+  for (let t = 0; t * 3 + 2 < whole.length; t++) { if (leave.some(([a, n]) => t >= a && t < a + n)) continue; const q = [whole[t * 3], whole[t * 3 + 1], whole[t * 3 + 2]]; if (want.tuck && q.every((v) => P[v * 3 + 1] > above)) continue; out.push(...q); }
   return out;
 }
 
@@ -170,15 +186,15 @@ export function wearMade(body: Body, asked: readonly MadePiece[], sex: string | 
     if (!p.ready) { void p.done.then(() => { if (p.boxed && me.asked === sig && !root.isDisposed()) then(); }); continue; }
     if (!p.boxed) continue;
     let h = st.hung.get(m.kind); if (h?.style !== m.style || h.mesh.isDisposed()) { h?.mesh.dispose(false, false); st.hung.delete(m.kind); const made = hang(body, m.style, p.boxed, scene, tier); if (!made) continue; st.hung.set(m.kind, h = made); }
-    h.mesh.setEnabled(true); h.mesh.isVisible = true; on.push(m); colour(h, m); const tuck = m.kind === 'bottom' && on.some((q) => q.style === 'hoodie'), drawn = `${m.tape}|${m.cargo}|${tuck}`;
-    if (h.drawn !== drawn) { h.mesh.setIndices(drawnOf(h.whole, h.rest, h.parts, { tape: m.tape, cargo: m.cargo, tuck }), null, true); h.drawn = drawn; }
+    h.mesh.setEnabled(true); h.mesh.isVisible = true; on.push(m); colour(h, m); const tuck = m.kind === 'feet' ? !!m.short : m.kind === 'bottom' && on.some((q) => q.style === 'hoodie'), drawn = `${m.tape}|${m.cargo}|${tuck}`;
+    if (h.drawn !== drawn) { h.mesh.setIndices(drawnOf(h.whole, h.rest, h.parts, { tape: m.tape, cargo: m.cargo, tuck }, m.kind === 'feet' ? SOCK : TUCK), null, true); h.drawn = drawn; }
   }
   for (const [kind, h] of st.hung) if (!on.some((m) => m.kind === kind)) h.mesh.setEnabled(false);
   // the pieces they stand for are made and hide what is under them, and are not drawn (taken off: the built mesh is a new one, or gone); a built bottom that
   // stands out further than a tailored top's hem pushes the hem out
   const built = clothPartsOf(root); if (!built) { st.cut = null; st.cutKey = ''; return; }
   const ats = on.map((m) => m.at), cutKey = `${built.key}|${ats.join()}`; if (st.cut === built.mesh ? st.cutKey === cutKey : !ats.length) return;
-  const keep = ats.length ? withoutPieces(built.geo.ind, built.geo.colour, ats) : Array.from(built.geo.ind); built.mesh.setIndices(keep, null, true); built.mesh.isVisible = keep.length > 0; st.cut = built.mesh; st.cutKey = cutKey;
+  const less = ats.length ? withoutPieces(built.geo.ind, built.geo.colour, ats) : Array.from(built.geo.ind), hid = on.flatMap((m) => m.under ?? []), keep = hid.length ? withoutCovered(less, built.geo.colour, built.mesh.getVerticesData(VertexBuffer.PositionKind)!, hid, hid.filter((q) => on.some((m) => m.kind === 'bottom' && m.at > q))) : less; built.mesh.setIndices(keep, null, true); let base = rests.get(built.mesh); if (hid.length || base) { if (!base) rests.set(built.mesh, base = Float32Array.from(built.mesh.getVerticesData(VertexBuffer.PositionKind)!)); built.mesh.setVerticesData(VertexBuffer.PositionKind, hid.length ? sunkUnder(base, built.geo.N, built.geo.colour, hid) : base, false); } built.mesh.isVisible = keep.length > 0; st.cut = built.mesh; st.cutKey = cutKey;
   // a later piece is worn over an earlier one, as the code-built layers are: a garment clears the built pieces under it (and trousers any shoe), and a built top
   // picked after the trousers is let out over them
   const of = (test: (at: number) => boolean): number[] => [...new Set(keep.filter((v) => test(built.geo.colour[v] >> 1)))];
@@ -192,6 +208,8 @@ export function wearMade(body: Body, asked: readonly MadePiece[], sex: string | 
   const G = letOut(take(at, over), F, h.mesh.getVerticesData(VertexBuffer.PositionKind)!, h.mesh.getVerticesData(VertexBuffer.NormalKind)!, 0.003), P = Float32Array.from(at); over.forEach((v, i) => { for (let k = 0; k < 3; k++) P[v * 3 + k] = G[i * 3 + k]; });
   built.mesh.setVerticesData(VertexBuffer.PositionKind, P, false);
 }
+/** A built mesh's points as they were made, once a jacket has drawn some of them in. */
+const rests = new WeakMap<Mesh, Float32Array>();
 const take = (A: ArrayLike<number>, ids: readonly number[]): Float32Array => { const out = new Float32Array(ids.length * 3); ids.forEach((v, i) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = A[v * 3 + k]; }); return out; };
 function colour(h: Hung, m: MadePiece): void {
   const key = JSON.stringify([m.piece.colour, m.piece.colour2, m.piece.tone]); if (key === h.colours) return;

@@ -4045,6 +4045,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     // lane/closet-clothes (2026-12-29)
+    id: 'art.kitShoe', label: 'The kit shoe every player and rival wears: put back in shape (1) / crumpled at the toes, as in the files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/kitShoe.ts KIT_SHOE',
+    hint: 'The low shoe of the kit bodies (not the finished ones) has its inner side pushed out and its toe crumpled in every body file. At 1 it is put back row by row as a player is dressed: same length, height, outer side, sole and colours, and its sock with it. No extra draws or downloads. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena keep the old shoe at any value. Takes a new match, or ?art.kitShoe=1 for one load.',
+  },
+  {
+    // lane/closet-clothes (2026-12-29)
     id: 'art.closetClothes', label: 'Finished players: the Closet hoodie, jacket, trousers and shoes are made like real ones (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/finishedClothes.ts CLOSET_CLOTHES',
     hint: 'Only on the finished bodies (art.heroOne). At 1 a hoodie, a jacket worn half open, full-length trousers or low shoes from the Closet or an outfit is a finished piece in the colours picked: a hoodie with ribbed cuffs and hem, a pocket, cords and a lined hood that lies down, a jacket with a standing collar and an open zip, trousers with a waistband, pockets and a hem that sits on the shoe, a leather court shoe, and folds that follow the arms and legs. Other cuts (short sleeves, hood up, a crop, capri, wide flares) stay as they are. Phones wear a lighter copy. Reload to change.',

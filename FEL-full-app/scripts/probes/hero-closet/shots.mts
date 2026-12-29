@@ -28,6 +28,11 @@ const SHOTS: Shot[] = [
   ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
   ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
   ['shoes', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.1, 50, 0.3],
+  ['shoerun', 'run@0.3', 'LeftFoot', 0.05, 1.1, 50, 0.2],
+  ['shoeland', 'dunk_land_absorb_deep@0.5', 'LeftFoot', 0.05, 1.2, 50, 0.25],
+  ['shoeslide', 'bball_defend_slide_left@0.4', 'RightFoot', 0.05, 1.2, -50, 0.25],
+  ['shoelean', 'bball_mc_dribble_idle@0.3', 'LeftFoot', 0.05, 1.2, 60, 0.2],
+  ['heel', 'bball_idle_stand@0.2', 'LeftFoot', 0.03, 0.8, 205, 0.22],
   ['arms', 'jumpshot@0.45', 'Spine2', 0.12, 2.1, 30, 0.0],
   ['dunk', 'dunk_finish_tomahawk@0.45', 'Hips', 0.15, 3.4, 40, -0.3],
   ['layup', 'bball_finger_roll@0.5', 'Hips', 0.15, 3.2, -35, -0.1],
@@ -81,6 +86,7 @@ const RIG = (P: string | null): string => `(() => {
       for (const [n, l] of (q.role === 'player' && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
     if (R.turn) { const b = bones(me); for (const [k, y, x] of [['Neck', R.turn[0] * 0.35, R.turn[1] * 0.4], ['Head', R.turn[0] * 0.65, R.turn[1] * 0.6]]) { const n = b.get(k); for (const a of chain({ body: { root: n } }).reverse()) a.computeWorldMatrix?.(true); n.rotate(V.Up(), y, 1); n.computeWorldMatrix(true); const r = V.Cross(V.Up(), R.fwd); r.normalize(); n.rotate(r, x, 1); } }
     for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
+    if (window.__CLEAN) for (const [root, h] of window.__CLEAN) if (!root.isDisposed()) { for (const b of bodies) if (b.body.root === root) for (const n of bones(b).values()) n.computeWorldMatrix(true); h.step(); }   // (a page built with the floor check's handles kept: the pose stands on the floor, as in play)
     const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
   };
   // a frozen frame can fall in a blink: the lids of every body are held open, both sides alike

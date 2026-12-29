@@ -52,7 +52,7 @@ def court(lod=1.0):
     rim = [top, top + Tn * pad * .62 + nn * pad * .10, top + Tn * pad * .95 - nn * pad * .55, top + Tn * pad * .60 - nn * pad * 1.35, top - Tn * pad * .5 - nn * pad * 1.75, top - up * (.004 + .020 * ank)[:, None] - nn * pad * 1.3]; rim = rim if hi else [rim[i] for i in (0, 1, 3, 5)]; M['rim'] = grid(np.array(rim), np.tile(u, (len(rim), 1)), np.tile(np.linspace(0, 1, len(rim))[:, None], (1, n)))
     for s, nm in ((1, 'moon_out'), (-1, 'moon_in')): M[nm] = moon(L, s, hi)
     # the heel tab over the two crescents' meeting line, folded over the collar
-    a = np.array([-1, -.94, -.5, 0, .5, .94, 1]) if hi else np.array([-1, 0, 1.]); w_ = lambda q: .62 + .16 * np.cos(q * math.pi); T = np.array([.0, .2, .45, .7, .9, .97]) if hi else np.array([.0, .35, .7, .97]); G = []
+    a = np.array([-1, -.94, -.5, 0, .5, .94, 1]); w_ = lambda q: .62 + .16 * np.cos(q * math.pi); T = np.array([.0, .2, .45, .7, .9, .97]) if hi else np.array([.0, .35, .7, .97]); G = []
     for q in T: kk = a * w_(q); uu = L.of_k(kk); G.append(L.S(uu, q) + L.n(uu, np.clip(q, .01, .99)) * np.where(np.abs(a) > .97, .0004, .0033)[:, None])
     e_ = L.S(L.of_k(a * w_(1.)), 1.); G += [e_ + up * .0050 + np.array([0, 0, -.0012]), e_ + up * .0054 + np.array([0, 0, .0052]), e_ - up * .0080 + np.array([0, 0, .0098])]; T = np.r_[T, 1.06, 1.14, 1.3]; M['tab'] = grid(np.array(G), np.tile(a * .5 + .5, (len(G), 1)), np.tile(T[:, None] / 1.3, (1, len(a))), close=False)
     # the tongue: thick, standing up behind the laces
@@ -93,6 +93,7 @@ def uv_of(name, U):
     if name == 'tongue': v = v / 1.08
     if name.startswith('moon'): u = (u - .2167) / (.8278 - .2167)      # (the arc's own share of a turn)
     return np.stack([x + np.clip(u, 0, 1) * w, y + (1 - np.clip(v, 0, 1)) * h], 1)
+SOCK_TOP = .226
 def free_sock(lod):
     """The free pair's ribbed sock, both legs, as it stands in the character's own file, on fewer rings and columns."""
     from cloth import components
@@ -105,9 +106,11 @@ def free_sock(lod):
             s = np.abs(q_[:, 1] - y) < .006; b, bw = q_[s], wq[s]; o = (b.min(0) + b.max(0)) / 2; th = np.arctan2(b[:, 0] - o[0], b[:, 2] - o[2]); R = np.hypot(b[:, 0] - o[0], b[:, 2] - o[2]); row, rw = [], []
             for t in np.arange(n) / n * 2 * math.pi: g = np.abs((th - t + math.pi) % (2 * math.pi) - math.pi); k = g < max(.10, np.sort(g)[4]); o_ = k & (R > np.max(R[k]) - .0035); row.append([o[0] + math.sin(t) * R[o_].mean(), y, o[2] + math.cos(t) * R[o_].mean()]); rw.append(bw[o_].mean(0))
             rows.append(row); ws.append(rw)
-        rows = np.array(rows); ws = np.array(ws); ctr = rows[-1].mean(0); lip = rows[-1] + (ctr - rows[-1]) * [.10, 0, .10] - [0, .002, 0]; rows = np.concatenate([rows, lip[None]]); ws = np.concatenate([ws, ws[-1:]]); yy = np.r_[ys, .218]; g = grid(rows, np.tile(np.arange(n) / n, (len(rows), 1)), np.tile(yy[:, None], (1, n))); ws = np.concatenate([ws, ws[:, :1]], 1).reshape(-1, 22)
+        # bare-legged, the skin's long triangles came through: a band higher (the calf widens a fifth of its height there), and looser towards the top, most on a phone's few columns
+        rows = np.array(rows); ws = np.array(ws); c0 = rows.mean(1, keepdims=True); d = (rows - c0) * [1, 0, 1]; r = np.linalg.norm(d, axis=2, keepdims=True); rows = rows + d / r * (smoothstep(.12, .20, rows[..., 1]) * (.0026 if hi else .0044))[..., None]
+        o = rows[-1].mean(0); d = (rows[-1] - o) * [1, 0, 1]; up = SOCK_TOP - ys[-1]; rows = np.concatenate([rows, (rows[-1] + d / np.linalg.norm(d, axis=1, keepdims=True) * .2 * up + [0, up, .18 * up])[None]]); ws = np.concatenate([ws, ws[-1:]]); ctr = rows[-1].mean(0); lip = rows[-1] + (ctr - rows[-1]) * [.10, 0, .10] - [0, .002, 0]; rows = np.concatenate([rows, lip[None]]); ws = np.concatenate([ws, ws[-1:]]); yy = np.r_[ys, SOCK_TOP, SOCK_TOP + .0055]; g = grid(rows, np.tile(np.arange(n) / n, (len(rows), 1)), np.tile(yy[:, None], (1, n))); ws = np.concatenate([ws, ws[:, :1]], 1).reshape(-1, 22)
         if (g['N'] * (g['P'] - ctr) * [1, 0, 1]).sum(1).mean() < 0: g['F'] = g['F'][:, ::-1]; g['N'] = -g['N']
-        out.append(dict(p=g['P'], n=g['N'], W=ws, idx=g['F'], uv=np.stack([g['U'][:, 0], (g['U'][:, 1] - SOCK_LOW) / (.218 - SOCK_LOW)], 1)))
+        out.append(dict(p=g['P'], n=g['N'], W=ws, idx=g['F'], uv=np.stack([g['U'][:, 0], (g['U'][:, 1] - SOCK_LOW) / (SOCK_TOP + .0055 - SOCK_LOW)], 1)))
     return out
 FLOOR, KNEEL = -.010, .10      # as the Low-Tops (lane/outfits lowtops.py `stood`): the pair pressed together under KNEEL so the sole ends just under the bare foot, where the game's floor is
 def stood(p, n):
@@ -116,14 +119,14 @@ def weights(P):
     """The shoe bends at the ball of the foot with the toes; the padded collar gives a little with the shin."""
     W = np.zeros((len(P), 22)); f = smoothstep(.095, .140, P[:, 2]) * smoothstep(.080, .050, P[:, 1]); s = .30 * smoothstep(.080, .115, P[:, 1]) * smoothstep(.075, .045, P[:, 2]); W[:, B['LeftToeBase']] = f; W[:, B['LeftLeg']] = s * (1 - f); W[:, B['LeftFoot']] = 1 - W.sum(1); return W
 def pair(lod):
-    """Both shoes and both socks: the right shoe is the left in a mirror, its lettering turned back."""
+    """Both shoes and both socks: the right shoe is the left in a mirror. The game draws every body mirrored left to right (hero-one/build.py), so the lettering is written reversed on both."""
     M = court(lod); out = []
     for right in (False, True):
         for nm, g in M.items():
             p, n, W, uv, F = g['P'].copy(), g['N'].copy(), weights(g['P']), uv_of(nm, g['U']), g['F']
             if right:
                 p[:, 0] *= -1; n[:, 0] *= -1; W = W[:, SWAP]; F = F[:, ::-1]
-                if nm in ('tongue', 'tab'): uv[:, 0] = 2 * SLOT[nm][0] + SLOT[nm][2] - uv[:, 0]
+            elif nm in ('tongue', 'tab'): uv[:, 0] = 2 * SLOT[nm][0] + SLOT[nm][2] - uv[:, 0]
             out.append(dict(p=p, n=n, W=W, uv=uv, idx=F, z=np.full(len(p), ZONE[nm])))
     x, y, w, h = SLOT['sock']
     for s in free_sock(lod):
