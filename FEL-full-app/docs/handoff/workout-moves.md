@@ -14,7 +14,7 @@ Lying raise: starts 11 cm higher (0.36 -> 0.47 m), over the hip. Front raise wit
 **New test file:** `lib/library/weightsInHand.test.ts` (10). No existing test file edited.
 **Seen on the real library screen (phone size):** Double Kettlebell Jerk, One Arm Dumbbell Preacher Curl, Dumbbell One-Arm Upright Row, Lying One-Arm Lateral Raise, Muscle Snatch, Front Raise And Pullover. The other three in stills only.
 **Checks here:** types clean; near tests 2,129 passed; form 9, motion 14, gear 4, library 30/30.
-**Sha:** 4f329d8ce. **CI:** running; result to follow here.
+**Sha:** 4f329d8ce. **CI:** green, read on d1bdcdfa4.
 
 **Left of the 20:** a barbell where the loop holds something else (one-arm bar lifts, Jefferson squat, incline bar curl, bar rows on a bench, the kneeling jump, the bar glute bridge, a weighted sissy squat); a landmine; a plate; a roller; hands on dumbbells on the floor.
 
@@ -28,7 +28,7 @@ Same switch as before (`library.heldGear`); no new one.
 **New test file:** `lib/library/barDemos.test.ts` (6). No existing test file edited.
 **Seen on the real library screen (phone size):** Barbell Shrug, Standing Barbell Calf Raise, Weighted Jump Squat (its take-off was reworked after the picture; that part in measurements only), Trap Bar Deadlift, and the handstand push-up of the last entry.
 **Checks here:** types clean; near tests 2,118 passed and the one added after them; form 9, motion 14, gear 4, library 30/30.
-**Sha:** f3d18a3e9. **CI:** running; result to follow here.
+**Sha:** f3d18a3e9. **CI:** green, read on de1794a57.
 
 **Left of the 31:** weights that meet the body on their path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise, muscle snatch, clean from blocks); one end of a long bar or a landmine; a plate; a roller;
 hands flat on the floor.
