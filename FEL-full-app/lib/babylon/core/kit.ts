@@ -13,9 +13,9 @@ import { sportKitDefault } from './sportKitDefaults';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { mendKitShoe } from './kitShoe';
 import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { heightSilhouetteOn } from './heightSilhouetteSwitch';
-import { mendKitShoe } from './kitShoe';
 import { clothingFabricOn, fabricLoadUrl } from './clothingFabricSwitch';
 import { isStandardFrame, playContextOf } from './playFrame';
 
