@@ -10934,6 +10934,50 @@ ENTRY=../motion-bar/play-entry.mjs node scripts/probes/hoops-gap/build.mjs <site
 FEEL='{"anim.glideKneeOn":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # the same play again; count with pops-again.py off.json on.json, the free hand with guide-again.py
 CUTS='[...]' EXT=scripts/probes/motion-bar/film-again.mjs ...                                 # draw a stretch of it on the court
 ```
+
+## motion-3v3-3: the held legs, the block, the hand that takes the ball, the dribbling arm (lane/motion-3v3-3, measured 2026-12-29)
+
+| Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
+|---|---|---|
+| `anim.riseFirstOn` | 0 | Into a block the body stands up first and its legs are solved after. At 0 it is the other way round, and both legs jump 50 to 90 degrees as the fade ends |
+| `anim.legReachOn` | 0 | A held foot goes no further than its leg reaches, with the leg's own knee. At 0 a sprint's held leg snaps straight and bends back (53 to 70 degrees), a planted knee turns to the front of the body (54 to 138), a plant he has run past is let go of in one frame (110) |
+| `anim.pelvisEaseOn` | 0 | A move out of the middle of a steal eases off the low hips over a tenth of a second. At 0 they rise 31 cm in one frame |
+| `anim.takeBallOn` | 0 | The hand that takes the ball gets to it over 2 to 5 drawn frames, and no arm is drawn faster than 45 degrees a frame. At 0 it is there at once (60 to 160 degrees) |
+| `anim.dribbleArmOn` | 0 | The dribbling arm turns to the ball at its joints. At 0 the ball pulls the wrist in a straight line, past its own shoulder in a spin, a hesitation or a pick-up (up to 136 degrees) |
+| `anim.armClipsOn` | 0 | The hang layup, the spin layup and the drop step with the arm in front of the chest and not through it (read when a body spawns, so a new game) |
+
+Speeds, distances, timing windows, the release and every press are the same. The hand that takes the ball starts in the same frame as before; it arrives later, and
+only in the drawing. The ball is drawn where the game has it, except when the game's own ball jumps with the arm: then it goes along in the hand. The Dunk Contest,
+the Dunk Duel, Karate Endless and both Physics Arenas are bit for bit the same with all six at 1 (`motion3v3Three.test.ts`).
+
+**Six recorded minutes of 3v3 and six of 1v1 (seeds 7 to 12), made with every switch of the three parts on, then replayed with the drawing switches off and on**
+(a hard pop: one bone, 50 degrees and more in one frame):
+
+| | 3v3 | 1v1 |
+|---|---|---|
+| parts 1 and 2 off and on, the older games (the section above) | 8.3 and 2.9 a body and minute | 25.9 and 7.2 |
+| off (what comes before the last two layers is in the recording, so repaired already) | 157 (5.1) | 164 (16.1) |
+| all on | 4 (0.13) | 8 (0.78) |
+| of those, in the frame a reset puts all bodies down elsewhere | 2 | 6 |
+| the player, off and all on | 60 and 0 | 82 and 7 (1.4 a minute; 5 of them in a reset) |
+| a planted foot, fastest tenth, cm a frame, both modes, off and on | 1.51 | 1.51 |
+| forearm behind its move, mean, off and on | 1.95 and 1.84 degrees | |
+| wrist to the free ball while it is at the hand, off and on | 12.2 and 12.2 cm | |
+
+The bar is 2 a minute. LIVE_ROW
+
+**What is left:** the reset cuts; a thigh in the defender's cross run (51 degrees), a knee in the frame after a reset (81), the same in the closeout (78 and 70).
+
+**Found, not changed:** in 3v3 the second defender's start spot (0, -1.9) is behind the hoop, 68 cm inside something solid, so on his first step of a possession the game
+moves him 68 cm in one frame. His legs no longer show it; the slide itself is there. Moving the spot changes where a man stands, so it is the owner's call.
+
+**The replay now has the dribbling hand in it.** `play-again.mts` left it out until this lane, so the counts in the section above are short of the running game by it.
+
+```
+EXT=scripts/probes/motion-bar/play-ext.mjs ...   and   FEEL='{...}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # as above
+python scripts/probes/motion-bar/pops-layers.py <play.json.gz> <out.json> [bone or clip]      # which layer makes each jump that is left
+npx tsx scripts/probes/motion-bar/cut-sheet.mts ...                                          # a stretch on the player's body, without a browser (its head has the line)
+```
 | `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
 | `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
