@@ -64,6 +64,8 @@ export interface CoastChangeOptions {
   juice: { shake(amp?: number, ms?: number): void } | null;
   animals?: () => readonly { x: number; z: number }[];
   extraProps?: readonly PropPlace[];
+  /** lane/world-integrate: is the Coast the ground you are on now (it may stand in the city's scene, out of sight)? Absent = always. */
+  active?: () => boolean;
   /** The hollows already in colour (the save), and what to do when one comes back. */
   colour?: { mask: number; back: (h: Hollow, done: number, of: number) => void };
 }
@@ -107,7 +109,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   const bare = coastPlace({ extra: o.extraProps, animals: o.animals, ...(grey ? { grey: (x: number, z: number) => grey.at(x, z) } : {}), ...(b ? { gone: (p: PropPlace) => !b.whole(propId(p)), stops: (x: number, y: number, z: number) => b.stops(x, y, z) } : {}) });
   // no stone comes up under a lamp, no hole opens at its foot, and a bolt stops on it
   const place = lamps ? { ...bare, propDist: (x: number, z: number) => Math.min(bare.propDist(x, z), lamps.distTo(x, z)), someoneAt: (x: number, z: number, r: number) => bare.someoneAt(x, z, r) || lamps.distTo(x, z) < r + 0.3, stops: (x: number, y: number, z: number) => lamps.stops(x, y, z) || !!bare.stops?.(x, y, z) } : bare;
-  const mine = (id: string): boolean => id === host.playerId || id === host.partnerId;
+  const here = o.active ?? ((): boolean => true), mine = (id: string): boolean => here() && (id === host.playerId || id === host.partnerId);
   /** Flowers waiting for the colour to reach them. */
   const toOpen: [number, number][] = [];
   const events: ChangeEvent[] = [], at = new Vector3();
@@ -142,7 +144,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
     },
   });
   const shared = mountShared(field, 'coast', false);   // world.changeShared (0 = null)
-  const offTick = host.onTick(() => { field.step(host.tSec, bodies()); caster.step(host.player); shared?.step(); });
+  const offTick = host.onTick(() => { field.step(host.tSec, here() ? bodies() : []); if (here()) { caster.step(host.player); shared?.step(); } });
   function* bodies(): Iterable<{ x: number; z: number }> { for (const a of host.world.actors.values()) yield a.pos; }
 
   // which 2 m squares are out of the drawn land, by piece

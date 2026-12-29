@@ -4726,6 +4726,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
   {
+    id: 'world.one', label: 'One world: city, Coast, homes, travel and magic act as one, no loading between them (1) / each on its own switch (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · one',
+    source: 'lib/adventure/world/oneWorld.ts WORLD_ONE',
+    hint: 'On, these count as on: world.seams, homes.on, homes.city, homes.doors, homes.coast, world.showMoves, world.changeSoft (computers), world.changeReact, world.changeStory, travel.coastStrip. And the Coast you fly to has its magic, your home there and a sparring ring; its spells are lent and handed back; one memory budget holds over every place. Not included: world.restore, world.changeShared, travel.whistle, travel.poses. Read when the place loads.',
+  },
+  {
     id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/world/seam.ts WORLD_SEAMS',
     hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',

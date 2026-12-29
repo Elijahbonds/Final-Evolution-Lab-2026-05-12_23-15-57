@@ -7,6 +7,7 @@
  *              racks. On the coast: flying, the sea included. Read once per load. The story and the royale never read it.
  */
 import { feel } from '@/lib/feel-panel/feel';
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate
 
 /** On since 2026-12-28: the owner saw the film and approved it (docs/OWNER-DECISIONS.md, "Switch-ons"). 0 = the open world as it was. */
 export const TRAVEL_FLOW = 1;
@@ -21,7 +22,7 @@ export const TRAVEL_COAST_STRIP = 0;
  *  owner's one review. Remembered on the device only. */
 export const TRAVEL_FINDS = 0;
 export const travelFindsOn = (): boolean => travelFlowOn() && feel('travel.finds', TRAVEL_FINDS) >= 0.5;
-export const travelCoastStripOn = (): boolean => travelPlaneOn() && feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5;
+export const travelCoastStripOn = (): boolean => travelPlaneOn() && (feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5 || oneWorldOn());
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;

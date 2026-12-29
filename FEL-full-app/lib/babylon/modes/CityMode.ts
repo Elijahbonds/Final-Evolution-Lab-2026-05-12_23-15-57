@@ -93,6 +93,10 @@ import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityS
 import { streetBuilding } from '@/lib/homes/cityStreet';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { boatReturnSpawn } from '@/lib/adventure/venice/coastDoor';
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate (world.one, ships 0)
+import { traverseOf } from '@/lib/adventure/traverse/traverseMount';   // lane/world-integrate
+import { WorldBudget, type GuestId } from '@/lib/adventure/world/budget';
+import { gpuTextureBytes } from '@/lib/babylon/core/textureBytes';
 import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
 import { twoGrounds, type TwoGrounds } from '@/lib/adventure/world/twoGrounds';
 import type { CoastGuest } from './CoastZoneMode';
@@ -387,6 +391,12 @@ export const CITY_EXTENSION: HubExtension = {
     const building = new Set<WorldPlace>(), fails = new Map<WorldPlace, number>();
     /** Step 4: the Sanctuary's island, where its door is open; else the city and the Coast. */
     const places = openPlaces(sanctuaryDoorOn());
+    // lane/world-integrate (world.one): one memory budget over every place that stands in this scene
+    const budget = grounds && oneWorldOn() ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
+    const heldMb = (): number => { let b = 0; for (const t of ctx.scene.getEngine().getLoadedTexturesCache()) if (t.width) b += gpuTextureBytes(t); return b / 1048576; };
+    const letGo = (id: GuestId): void => { if (id === place) return; if (id === 'coast') { coastNow?.dispose(); coastNow = null; } else { garden?.dispose(); garden = null; gardenUntil = Infinity; } budget?.gone(id); };
+    let budgetSec = 0;
+    const tendBudget = (dt: number): void => { if (!budget || (budgetSec += dt) < 2) return; budgetSec = 0; const out = budget.tend(heldMb(), host.tSec, place); if (out && !building.has(out)) letGo(out); };
     /** The plane's ways: never the Sanctuary's garden, which has nowhere to land (assumption). */
     const flown = openPlaces(false);
     if (strips) plane!.hugs = true;
@@ -399,6 +409,7 @@ export const CITY_EXTENSION: HubExtension = {
       at: () => place,
       want: (to) => {
         if (to === 'sanctuary') gardenUntil = Infinity;
+        if (budget && to !== 'city') { budget.touch(to, host.tSec); if (!guestAt(to) && !building.has(to)) { const out = budget.before(to, heldMb(), host.tSec, place); if (out) letGo(out); } }   // lane/world-integrate
         if (to === 'city' || guestAt(to) || building.has(to) || gone || (fails.get(to) ?? 0) >= 2) return;
         building.add(to);
         const made = to === 'coast' ? import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null)).then((g) => { if (gone) g?.dispose(); else coastNow = g; })
@@ -420,6 +431,7 @@ export const CITY_EXTENSION: HubExtension = {
         place = to; away = to !== 'city';
         const g = guestAt(to), src = g?.source ?? null;
         grounds.use(src);
+        traverseOf(host)?.setPlace(src ? { id: to, source: src } : null);   // lane/world-integrate
         host.world.bounds = (src ? src.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
         g?.show(true); guestNow = g;
@@ -485,8 +497,10 @@ export const CITY_EXTENSION: HubExtension = {
     return {
       get away() { return away; },
       get peaceful() { return place === 'sanctuary'; },
-      ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => home.input(e) } : {}),   // lane/homes-cities
+      get pad() { return place === 'coast' ? coastNow?.pad ?? null : null; },   // lane/world-integrate
+      ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => (away ? place === 'coast' && !!coastNow?.homeInput?.(e) : home.input(e)) } : {}),   // lane/homes-cities; lane/world-integrate: the home you are at
       frame(dt: number) {
+        tendBudget(dt);   // lane/world-integrate
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
         if (away) { finds?.rest(); if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
