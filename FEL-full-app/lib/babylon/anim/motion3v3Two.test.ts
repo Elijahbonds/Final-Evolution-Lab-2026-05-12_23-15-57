@@ -59,16 +59,19 @@ async function hesi(modeId: string, v: number): Promise<{ turns: Quaternion[][];
   polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { turns, feet };
 }
 /** The reverse layup with the polish pass over it: both arms as drawn, how far the free wrist is from the ball at its nearest, is the pose put back after the draw. */
-async function finish(modeId: string, v: number, name: 'finish' | 'letgo' = 'finish'): Promise<{ arm: Quaternion[][]; other: Quaternion[][]; gap: number; put: boolean }> {
+async function finish(modeId: string, v: number, name: 'finish' | 'letgo' = 'finish'): Promise<{ arm: Quaternion[][]; other: Quaternion[][]; gap: number; put: boolean; deep: number }> {
   set(v); const b = await body(modeId), c = CUTS[name], s = stand(b, c), ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, b.scene), ARMS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'];
   const g = { isPlaying: true, name: '', weight: 1, stop() { /* */ }, dispose() { /* */ }, targetedAnimations: [{ target: b.node('Hips') }] }; Object.defineProperty(b.scene, 'animationGroups', { value: [g], configurable: true });
-  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root, ball }), all = () => ARMS.map((n) => b.node(n).rotationQuaternion!.clone()), arm: Quaternion[][] = [], other: Quaternion[][] = []; let gap = 9, put = true;
-  b.scene.onAfterRenderObservable.add(() => { const q = all(); arm.push(q.slice(0, 3)); other.push(q.slice(3)); gap = Math.min(gap, Vector3.Distance(b.node('RightHand').getAbsolutePosition(), ball.getAbsolutePosition())); }, undefined, true);
+  const polish = mountAnimPolish({ scene: b.scene, skeleton: b.sk, root: s.root, ball }), all = () => ARMS.map((n) => b.node(n).rotationQuaternion!.clone()), arm: Quaternion[][] = [], other: Quaternion[][] = []; let gap = 9, put = true, deep = 0;
+  b.scene.onAfterRenderObservable.add(() => { const q = all(); arm.push(q.slice(0, 3)); other.push(q.slice(3)); gap = Math.min(gap, Vector3.Distance(b.node('RightHand').getAbsolutePosition(), ball.getAbsolutePosition()));
+    // how deep the right forearm is in the chest (15 cm to each side, 12 to the front, off the player's skin)
+    const at = (n: string) => b.node(n).getAbsolutePosition(), lo = at('Spine1'), up = at('Neck').subtract(lo).normalize(), sd = at('LeftArm').subtract(at('RightArm')).normalize(), fr = Vector3.Cross(sd, up).normalize(), top = Vector3.Dot(at('RightArm').subtract(lo), up);
+    for (const t of [0.25, 0.5, 0.75, 1]) { const q = Vector3.Lerp(at('RightForeArm'), at('RightHand'), t).subtract(lo), h = Vector3.Dot(q, up); if (h > 0 && h < top) deep = Math.max(deep, 0.12 * (1 - Math.hypot(Vector3.Dot(q, sd) / 0.15, Vector3.Dot(q, fr) / 0.12))); } }, undefined, true);
   c.root.forEach((r, f) => {
     g.name = c.clip[f]; s.at(r, c.hips[f]); c.names.forEach((n, k) => { if (n !== 'Hips') b.node(n).rotationQuaternion = Q(c.q[f], k * 4); }); ball.setParent(null); s.settle(); ball.position = V(c.ball[f]); ball.rotationQuaternion = Quaternion.Identity(); if (c.hand[f]) ball.setParent(b.node(c.hand[f]!)); ball.computeWorldMatrix(true);
     const before = all(); b.scene.render(); put = put && all().every((q, i) => q.equalsWithEpsilon(before[i], 1e-9));
   });
-  polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { arm, other, gap, put };
+  polish.dispose(); b.scene.dispose(); b.engine.dispose(); return { arm, other, gap, put, deep };
 }
 const place = (b: Body, n: string) => { b.root.computeWorldMatrix(true); for (const x of b.root.getDescendants(false)) (x as TransformNode).computeWorldMatrix?.(true); return b.node(n).getAbsolutePosition(); };
 /** The upper arm's turn about its own length against the chest, from the rest pose (degrees). */
@@ -94,8 +97,8 @@ describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
     const off = await hesi(mode, 0), on = await hesi(mode, 1); expect(most(off.turns, 60)).toBeGreaterThan(90); expect(most(on.turns, 60)).toBeLessThan(35);
     expect(Math.max(...on.feet.slice(120).map((p, i) => Vector3.Distance(p, off.feet[i + 120])))).toBeLessThan(0.02);
   }, 120000);
-  it('the reverse layup: the free arm turns to the ball at its joints, gets as near, and is put back after the draw', async () => {
-    const off = await finish(mode, 0), on = await finish(mode, 1); expect(most(off.arm)).toBeGreaterThan(100); expect(most(on.arm)).toBeLessThan(35); expect(on.gap).toBeLessThan(off.gap + 0.05); expect(on.put).toBe(true);
+  it('the reverse layup: the free arm turns to the ball at its joints, gets as near, stays out of the chest, and is put back after the draw', async () => {
+    const off = await finish(mode, 0), on = await finish(mode, 1); expect(most(off.arm)).toBeGreaterThan(100); expect(most(on.arm)).toBeLessThan(35); expect(on.gap).toBeLessThan(off.gap + 0.05); expect(on.put).toBe(true); expect(off.deep).toBeGreaterThan(0.06); expect(on.deep).toBeLessThan(0.03);
   }, 120000);
   it('the arm that let the ball go catches up with the move at the move\'s own pace, not in one jump', async () => {
     const off = await finish(mode, 0, 'letgo'), on = await finish(mode, 1, 'letgo'); expect(most(off.other)).toBeGreaterThan(75); expect(most(on.other)).toBeLessThan(40); expect(on.put).toBe(true);

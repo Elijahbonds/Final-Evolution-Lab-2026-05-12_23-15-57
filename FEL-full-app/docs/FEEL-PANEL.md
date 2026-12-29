@@ -10887,17 +10887,19 @@ instant replays left out):
 |---|---|---|
 | off | 255 (8.3 a body and minute) | 253 (25.9) |
 | `anim.glideKneeOn` alone | 121 | 167 |
-| `anim.guideArmOn` alone | 247 | 205 |
+| `anim.guideArmOn` alone | 247 | 210 |
 | `anim.easePaceOn` alone | 229 | 198 |
-| all three | 88 (2.9) | 66 (6.8) |
-| the player, off and all three | 107 and 37 (21.8 and 7.5 a minute) | 146 and 46 (29.9 and 9.4) |
+| all three | 88 (2.9) | 69 (7.1) |
+| the player, off and all three | 107 and 37 (21.8 and 7.5 a minute) | 146 and 48 (29.9 and 9.8) |
 | the stumble's legs, off and on | 72 and 1 | 19 and 1 |
 | a planted foot, fastest tenth, cm a frame, off and on | 0.80 and 0.81 | 2.21 and 2.21 |
 
 The reverse layup's arms go from 28 to 3 over the twelve. A foot is within a centimetre of where it was in 99.6 percent of the frames; in the rest the foot lock takes hold a
 frame earlier or later. The forearms are no further behind the move than before (0.37 against 0.39 degrees on average in 3v3, 1.21 against 1.25 in 1v1).
-The free hand is as near the ball as before over the 52 layups: 34 cm at the nearest (38 off), 45 cm at the release (46 off).
-Two jumps are new, both in 3v3: a thigh as a foot plant changes hands (a frame earlier it was 99 degrees with the switch off), and one arm of 52 degrees in a mikan.
+The free hand is as near the ball as before over the 52 layups: 35 cm at the nearest (38 off), 46 cm at the release (46 off), and its
+forearm is kept out of the chest, the neck and the head: over 3 cm deep in 1 frame, 35 off.
+Three jumps are new: a thigh as a foot plant changes hands (a frame earlier it was 99 degrees with the switch off), and an arm of 52 and one of 54 degrees in a mikan and a
+spin layup.
 
 The bar is 2 a minute for a body. What is left, by count: legs in the run (26 in 3v3), the standing legs (9), the captured dribble moves' legs, the closeout step in
 1v1 (5), and hands at the moment they take the ball. The layup hang (149 degrees), the drop step (137) and the spin layup (147) also turn an upper arm too far in the clip;

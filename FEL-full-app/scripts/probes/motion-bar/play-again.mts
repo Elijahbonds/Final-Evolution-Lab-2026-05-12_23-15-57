@@ -63,9 +63,15 @@ for (let b = 0; b < NB; b++) {
   });
   scene.onAfterAnimationsObservable.add(given, undefined, true);
   const pol = POLISH ? mountAnimPolish({ scene, skeleton: sk, root, ball, tag: 'r' }) : null; let drawnOff = 0, drawnN = 0;
+  // the body's own size, off the player's skin: chest 15 cm to each side and 12 to the front, neck 6.5, head 10 round
+  const bn = (n: string) => by.get(n)!.getAbsolutePosition(), inside = (side: string): number => {
+    const e = bn(`${side}ForeArm`), w = bn(`${side}Hand`), lo = bn('Spine1'), nk = bn('Neck'), hd = bn('Head'), sd = bn('LeftArm').subtract(bn('RightArm')).normalize(), up = nk.subtract(lo).normalize(), fr = Vector3.Cross(sd, up).normalize(), top = Vector3.Dot(bn(`${side}Arm`).subtract(lo), up), hc = hd.add(up.scale(0.1)), L = Vector3.Distance(e, w); let deep = 0;
+    for (const t of [0.25, 0.5, 0.75, 1, 1 + 0.08 / L, 1 + 0.14 / L]) { const p = Vector3.Lerp(e, w, t), q = p.subtract(lo), h = Vector3.Dot(q, up), a = Vector3.Dot(q, sd), b = Vector3.Dot(q, fr); if (h > 0 && h < top) deep = Math.max(deep, 0.12 * (1 - Math.hypot(a / 0.15, b / 0.12))); else if (h >= top && h < top + 0.12) deep = Math.max(deep, 0.065 - Math.hypot(a, b)); deep = Math.max(deep, 0.1 - Vector3.Distance(p, hc)); }
+    return deep;
+  };
   scene.onAfterRenderObservable.add(() => {
     if (CUT && CUT[1] === ids[b] && i >= +CUT[2] && i <= +CUT[3]) { cutStill = still; cut.push({ root: [...root.position.asArray(), ...root.rotationQuaternion!.asArray()], hips: hips.position.asArray(), q: order.flatMap((n) => n ? n.rotationQuaternion!.asArray() : [0, 0, 0, 1]), ball: ball.getAbsolutePosition().asArray() }); }
-    const o = (i * NB + b) * K, l = lf.getAbsolutePosition(), r = rf.getAbsolutePosition(), p = root.position, m = root.getWorldMatrix().m; pos.set([p.x, p.y, p.z, Math.atan2(m[8], m[10]), l.x, l.y, l.z, r.x, r.y, r.z, Vector3.Distance(lh.getAbsolutePosition(), ball.getAbsolutePosition()), Vector3.Distance(rh.getAbsolutePosition(), ball.getAbsolutePosition()), D[at() + 48 + NQ * 8]], o);   // (last: each wrist to the ball as drawn, and the bone the ball hangs from)
+    const o = (i * NB + b) * K, l = lf.getAbsolutePosition(), r = rf.getAbsolutePosition(), p = root.position, m = root.getWorldMatrix().m; pos.set([p.x, p.y, p.z, Math.atan2(m[8], m[10]), l.x, l.y, l.z, r.x, r.y, r.z, Vector3.Distance(lh.getAbsolutePosition(), ball.getAbsolutePosition()), Vector3.Distance(rh.getAbsolutePosition(), ball.getAbsolutePosition()), D[at() + 48 + NQ * 8], inside('Left'), inside('Right')], o);   // (last: each wrist to the ball as drawn, the bone the ball hangs from, how deep (m) each forearm and hand is in the chest, the neck or the head)
     W20.forEach((n, j) => { const x = ((i * NB + b) * NW + j) * 4, q = n.rotationQuaternion!; qd[x] = q.x; qd[x + 1] = q.y; qd[x + 2] = q.z; qd[x + 3] = q.w; const e = at() + 45 + NQ * 4 + order.indexOf(n) * 4; for (let k = 0; k < 4; k++) qr[x + k] = D[e + k]; if (i > 400 && j > 5) { const a = ang(n, e); drawnOff += a; drawnN++; } });
   }, undefined, true);
   for (i = 0; i < F; i++) {

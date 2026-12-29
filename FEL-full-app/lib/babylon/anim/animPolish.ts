@@ -139,6 +139,11 @@ export const GUIDE_ARM_STEP = 0.15;
 export const GUIDE_ARM_TURN_DEG = 24;
 /** The arm goes all the way to the ball once the pull's weight is past this (a part of a TURN leaves the hand far off: three quarters of it, half a metre). */
 export const GUIDE_ARM_ALL_AT = 0.4;
+/** An arm on its way out of the body may turn this much in one frame. */
+export const GUIDE_ARM_OUT_DEG = 36;
+/** The way there leads across the chest and past the neck: forearm and hand are kept outside them. Half widths of the chest (to the side, to the front), of the
+ *  neck and of the head, off the player's skin in its rest pose, and the room an arm needs over them (m). */
+export const GUIDE_ARM_BODY = { side: 0.15, front: 0.12, neck: 0.065, head: 0.1, room: 0.04 };
 export const FINISH_SIDE_SHARE = 0.6;
 export const FINISH_CLIP_RE = /layup|finger_roll|floater|euro|reverse|hook|runner|scoop|mikan|up_and_under/;
 /** The palm's centre: this far on from the wrist along the forearm (m; the hoops rig has no finger bones). The rig probe's PALM_M. */
@@ -555,6 +560,23 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const p = Math.sin((1 - w) * th) / sn, q = Math.sin(w * th) / sn; return new Quaternion(a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q).normalize();
   };
   const near = (q: Quaternion, to: Quaternion): Quaternion => (Quaternion.Dot(q, to) < 0 ? q.scale(-1) : q.clone());
+  /** The arm as it stands, turned at the shoulder until forearm and hand are clear of the body (in the rig's own frame, as every turn here). */
+  const clearBody = (a: PArm): void => {
+    if (!frame || !chest || !neck || !head) return; const inv = frame.getWorldMatrix().clone().invert(), at = (n: TransformNode): Vector3 => Vector3.TransformCoordinates(n.getAbsolutePosition(), inv), G = GUIDE_ARM_BODY;
+    const sh = at(a.shoulder), c0 = at(chest), nk = at(neck), up = nk.subtract(c0).normalize(), lo = c0.subtract(up.scale(0.15)), fr = Vector3.TransformNormal(chestFront(), inv); fr.subtractInPlace(up.scale(Vector3.Dot(fr, up))).normalize();
+    const sd = Vector3.Cross(up, fr).normalize(), hc = at(head).addInPlace(up.scale(0.1)), top = Vector3.Dot(sh.subtract(lo), up);
+    for (let pass = 0; pass < 4; pass++) {
+      const e = at(a.elbow), w = at(a.hand), L = Vector3.Distance(e, w) || 1; let deep = 1e-3, r: Vector3 | null = null, out = fr;
+      for (const t of [0.25, 0.5, 0.75, 1, 1 + 0.08 / L, 1 + 0.14 / L]) {
+        const p = Vector3.Lerp(e, w, t), q = p.subtract(lo), h = Vector3.Dot(q, up), x = Vector3.Dot(q, sd), z = Vector3.Dot(q, fr), k = Vector3.Distance(p, hc);
+        const low = h > 0 && h < top ? (G.front + G.room) * (1 - Math.hypot(x / (G.side + G.room), z / (G.front + G.room))) : h >= top && h < top + 0.12 ? G.neck + G.room - Math.hypot(x, z) : 0, d = Math.max(low, G.head + G.room - k);
+        if (d > deep) { deep = d; r = p.subtract(sh); out = sd.scale(x * 0.4).addInPlace(fr.scale(Math.max(z, 0) + 0.05)).normalize(); }   // (to the front, never out through his back)
+      }
+      if (!r || r.lengthSquared() < 1e-3) return;
+      const ax = Vector3.Cross(r, out), s = ax.length(); if (s < 1e-3) return;
+      rotateInFrame(a.shoulder, Quaternion.RotationAxis(ax.scaleInPlace(1 / s), Math.min(0.5, deep / s))); for (const n of [a.shoulder, a.elbow, a.hand]) n.computeWorldMatrix(true);
+    }
+  };
   /** GUIDE_ARM_ON: this arm turned to the ball at its joints. `target`: the wrist's spot this frame, or null while the arm goes back. */
   const turnArm = (a: PArm, target: Vector3 | null, kept: boolean): void => {
     a.turn += Math.max(-GUIDE_ARM_STEP, Math.min(GUIDE_ARM_STEP, (target ? Math.min(1, a.w / GUIDE_ARM_ALL_AT) : 0) - a.turn));
@@ -574,10 +596,12 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const own = [a.fromS ? qDeg(a.fromS, s0) : 0, a.fromE ? qDeg(a.fromE, e0) : 0, a.fromH ? qDeg(a.fromH, h0) : 0]; a.fromH = h0;
     a.fromS = near(s0, a.fromS ?? a.toS); a.fromE = near(e0, a.fromE ?? a.toE);
     // as drawn, each joint turns at most the clip's own turn this frame and GUIDE_ARM_TURN_DEG: two arms that point apart have no way between them that stays slow
-    const step = (was: Quaternion | null, to: Quaternion, most: number): Quaternion => { if (!was) return to; const q = near(to, was), d = qDeg(was, q); return d > most ? towards(was, q, most / d) : q; };
-    a.outS = step(a.outS, towards(a.fromS, a.toS, a.turn), own[0] + GUIDE_ARM_TURN_DEG); a.outE = step(a.outE, towards(a.fromE, a.toE, a.turn), own[1] + GUIDE_ARM_TURN_DEG);
-    pose(a.outS.clone(), a.outE.clone());
-    a.outH = step(a.outH, lq(a.shoulder).multiply(lq(a.elbow)).invert().multiply(chain).normalize(), own[2] + GUIDE_ARM_TURN_DEG); a.hand.rotationQuaternion = a.outH.clone();   // the hand keeps its turn, the wrist no faster than the rest
+    const step = (was: Quaternion, to: Quaternion, most: number): Quaternion => { const q = near(to, was), d = qDeg(was, q); return d > most ? towards(was, q, most / d) : q; };
+    pose(towards(a.fromS, a.toS, a.turn), towards(a.fromE, a.toE, a.turn)); clearBody(a);   // clear of the body first, then paced; what the pace leaves inside comes out as far as GUIDE_ARM_OUT_DEG lets it
+    const last = a.outS ?? s0;
+    a.outS = step(last, lq(a.shoulder).clone(), own[0] + GUIDE_ARM_TURN_DEG); a.outE = step(a.outE ?? e0, lq(a.elbow).clone(), own[1] + GUIDE_ARM_TURN_DEG);
+    pose(a.outS.clone(), a.outE.clone()); clearBody(a); a.outS = step(last, lq(a.shoulder).clone(), Math.max(own[0] + GUIDE_ARM_TURN_DEG, GUIDE_ARM_OUT_DEG)); pose(a.outS.clone(), a.outE.clone());
+    a.outH = step(a.outH ?? h0, lq(a.shoulder).multiply(lq(a.elbow)).invert().multiply(chain).normalize(), own[2] + GUIDE_ARM_TURN_DEG); a.hand.rotationQuaternion = a.outH.clone();   // the hand keeps its turn, the wrist no faster than the rest
     a.hand.computeWorldMatrix(true);
   };
   const applyHands = (dt: number, carry: boolean): void => {
