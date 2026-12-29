@@ -252,7 +252,11 @@ export function applyHit(bus: AdventureBus, tSec: number, attacker: AdventureAct
   const wasOpen = tfs.postureOpenSec > 0;
   // advWin.shield: a foe's aura takes the hit, and its health does not move until the aura is gone
   let auraBroke = false;
-  if (shieldOn() && tfs.shield > 0 && amount > 0) { auraBroke = hitShield(tfs, amount, spec.shieldMult); amount = 0; }
+  // owner 2026-12-28: the element counts once against an aura (it is already in `amount`), so the aura takes the hit as it is
+  if (shieldOn() && tfs.shield > 0 && amount > 0) {
+    auraBroke = hitShield(tfs, amount, spec.shieldMult);
+    amount = 0;
+  }
   // advWin.postureFinish: a finisher on an open foe whose aura is gone ends the fight (a boss drops to its next phase)
   let end: FightEnd = 'restored';
   if (postureFinishOn() && wasOpen && spec.finisher && spec.source === 'strike' && attacker && tfs.winFoe && !(shieldOn() && tfs.shield > 0)

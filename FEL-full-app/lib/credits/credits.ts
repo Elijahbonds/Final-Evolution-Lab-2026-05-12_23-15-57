@@ -649,7 +649,7 @@ export const CREDITS: Credit[] = [
     licence: 'Our own work',
     status: 'first-party',
     recordedIn: [
-      'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
+      'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/audio/world/worldAudio.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
       'scripts/avatar/muscle/anatomy.py', 'public/models/muscle/CREDITS.md', 'scripts/homes-kit/build_kit.py', 'scripts/homes-kit/sheet.py',
       'scripts/creatures/storm/downpour.py', 'public/models/story/CREDITS.md',

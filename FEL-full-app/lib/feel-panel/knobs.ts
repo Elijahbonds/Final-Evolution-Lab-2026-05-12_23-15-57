@@ -2616,6 +2616,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: windows, flower boxes, steps, awnings and chimneys on the houses; windows, rails, a mast and fenders on the boat; a lantern on every third post; a board rack, net strings, tee markers, start lights. Reload to apply.',
   },
   {
+    id: 'coast.postsInDeck', label: 'Coast zone: the dock and bridge posts drawn inside the decks one mesh (1) / as their own draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneView.ts COAST_POSTS_IN_DECK',
+    hint: 'Quality wave 11. Frees one draw on the Coast (the place counts 87 of 87, with no room for the activity marker). The same posts in the same places, tinted dark instead of a flat brown. Reload to apply. Unseen.',
+  },
+  {
     id: 'coast.creatureAware', label: 'Coast zone: the creatures notice you (1) / wander past you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneCreatures.ts COAST_CREATURE_AWARE',
     hint: 'On: the Shellhopper comes over to you, the Ember Gull and the Palm Glider watch you walk up but bolt if you run at them, the Reef Stone turns to keep you in view. Reload to apply.',
@@ -5547,6 +5552,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
   },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
+  // quality wave 12 (pass 5, item 51's open line "the player card has no 3D look"). Its own group, so the pinned Progression group is as it was.
+  {
+    id: 'progress.playerCardFigure', label: 'Player card: a small drawn figure of the look (1) / swatches only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression · player card figure (wave 12)',
+    source: 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE',
+    hint: 'Needs the player card on. A drawing made from the card look: skin tone, hair, top, shorts, shoes, headwear, number. Not the 3D body. Drawn on the device, never shared. Unseen.',
+  },
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
     source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
@@ -5734,6 +5745,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
     hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
+  },
+  // quality wave 15 (pass 6, item 62: personal records on the Athlete Brain). Its own group, so the pinned Mirror & coaching loop group is as it was.
+  {
+    id: 'athleteBrain.records', label: 'Athlete Brain: also show the bests in the kept sets and the workout log (1) / the brain as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop · brain records (wave 15)',
+    source: 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS',
+    hint: 'Needs the Athlete Brain on. Best kept set per Mirror movement, longest session per workout area, most sessions in a week. Each is linked only to the saved record that set it. Nothing new is stored or sent. Unseen.',
   },
   {
     id: 'combat.bars', group: 'Combat · bars and supers', label: 'Clear combat bars and nearby foe bars (off by default)',
@@ -5983,6 +6000,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
     source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
     hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
+  },
+  // quality pass 30 rows (keep this line)
+  // quality pass 30 (#55, the owner 2026-12-28: arena streaming means late dressing). Ships 0: nothing was measured on a phone or seen. 0 = every mode builds its dressing inside its load, as before.
+  {
+    id: 'perf.lateDressing', label: 'Load: pilot modes show the playable course first and build the scenery just after, a few ms a frame (1) / all of it inside the load, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · late dressing (wave 9)',
+    source: 'lib/babylon/core/lateDressing.ts LATE_DRESSING',
+    hint: 'Quality plan #55. Pilot: Free Run only (the props and yard beside the course; no collider, no light). They land together on one frame after READY: it pops, no fade. Read when a course is built. Not measured, not seen. Proof owed: a phone, the PERF report each way.',
   },
   // quality pass 26 rows (keep this line)
   // quality pass 26 (audit Phase 15, last pass: the other worlds and planets). Ships 0: the proving world is a stand-in made of boxes that nobody has seen. 0 = the story map and the hub as before.
@@ -6292,6 +6316,44 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'traverse.hoverGlideSink', label: 'Hover board: the fastest the board sinks off a ledge', def: 2.5, min: 1, max: 8, step: 0.5, unit: 'm/s', group: 'Traversal · quality pass 12',
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_GLIDE_SINK',
     hint: 'Lower glides further. A guess.',
+  },
+  // quality wave 10 (ledger pass 12, the part it left: "no wall-run"). Its own group, so pass 12's pinned group is as it was. The switch 0: nobody
+  // has played it; 0 is the open world as before. Every number is a guess until played.
+  {
+    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts TRAVERSE_WALL_RUN',
+    hint: 'In the air at a run, beside a wall, with the stick held: the body runs along it, sinking, for under a second. Jump leaves the wall. One wall an airtime. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.wallRunSec', label: 'Wall-run: the longest it lasts', def: 0.9, min: 0.3, max: 2, step: 0.1, unit: 's', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_RUN_MAX_SEC',
+    hint: 'The run sinks faster the longer it goes. A guess.',
+  },
+  {
+    id: 'traverse.wallJumpApexM', label: 'Wall-run: how high the jump off the wall rises', def: 1, min: 0, max: 2, step: 0.1, unit: 'm', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_JUMP_APEX_M',
+    hint: 'This is all the height a wall adds to one airtime. A guess.',
+  },
+  // quality wave 14 (audit Phase 11's grapple). Its own group. The switch 0: nobody has played it; 0 is the open world as before. Every number is a guess.
+  {
+    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts TRAVERSE_GRAPPLE',
+    hint: 'Aim with the stick. The first face ahead in range, tall enough and not too tall, with room to stand on top: the body is pulled to the lip and stands. No line is drawn yet. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.grappleRangeM', label: 'Grapple: how far ahead a ledge is reached', def: 14, min: 4, max: 30, step: 1, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_RANGE_M',
+    hint: 'Over the ground, along the aim. A guess.',
+  },
+  {
+    id: 'traverse.grappleMaxRiseM', label: 'Grapple: the tallest ledge reached, above the feet', def: 9, min: 3, max: 20, step: 0.5, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_MAX_RISE_M',
+    hint: 'This is the height one grapple adds. Roofs under it can be stood on. A guess.',
+  },
+  {
+    id: 'traverse.grappleSpeed', label: 'Grapple: how fast the line pulls', def: 18, min: 6, max: 40, step: 1, unit: 'm/s', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_SPEED',
+    hint: 'A guess.',
   },
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.

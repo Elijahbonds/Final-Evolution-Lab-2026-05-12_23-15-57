@@ -25,6 +25,12 @@ import { CITY_ROUTES, RoutePilot, routeById, type PilotOut } from './traverseRou
 import { traverseAnyOn, traverseSwitches, traverseTune } from './traverseTune';
 import { traverseWorldOf } from './traverseWorld';
 import { plugsOn, withPlugs, type TraverseGround } from './traversePlugs';   // lane/world-integrate: where the wall-run and the grapple plug in
+// quality wave 10 (ledger pass 12): the wall-run, traverse.wallRun (0)
+import { wallRunOn, wallRunTune } from './traverseWallRun';
+// quality wave 13: the wall-run's pose (the free-runner's sprint while the feet are on the wall)
+import { wallRunClipFor } from './traverseWallLook';
+// quality wave 14: the grapple, traverse.grapple (0)
+import { grappleClipFor, grappleOn, grappleTune } from './traverseGrapple';
 
 /** The host, as much of it as the kit needs (lib/babylon/adventure/host AdventureHost). */
 export interface TraverseHost {
@@ -73,7 +79,8 @@ const BOARD_MESH = 'city_ride_board';
 
 export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): TraverseMount | null {
   const plugs = plugsOn();
-  if (!traverseAnyOn(traverseSwitches()) && !plugs.length) return null;
+  const wallRun = wallRunOn(), grapple = grappleOn();
+  if (!traverseAnyOn(traverseSwitches()) && !wallRun && !grapple && !plugs.length) return null;
   const p = host.movement.params;
   const tune = traverseTune({ stepUp: p.ground.stepUp, gravity: p.air.gravity, jumpSpeed: p.air.jumpSpeed });
   const boardRidden = (): boolean => rideUi.getSnapshot().ride === 'board';
@@ -89,7 +96,7 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
     piecesAt: (x, z) => (there ? NONE : world.index?.at(x, z) ?? world.pieces),
   };
   const enabled = (): boolean => !world.rooms?.active;
-  const kit = createTraverseKit({ world: ground, tune, hoverAsk: boardRidden, enabled });
+  const kit = createTraverseKit({ world: ground, tune, hoverAsk: boardRidden, enabled, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null, grapple: grapple ? grappleTune({ stepUp: p.ground.stepUp }) : null });
   const plugged = plugs.length ? withPlugs(kit, plugs.map((p) => p.make(ground)), enabled) : null;
   host.movement.setTraverse(plugged ?? kit);
 
@@ -121,11 +128,13 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       const s = kit.state;
       // the board's own view steps off at a ledge (the ground is not flat there): through the glide the kit keeps the stance
       const glide = s.hover && !boardRidden();
-      const c = plugged?.clip() ?? traverseClipFor(s, glide, want);
-      if (c) {
-        if (!posing || c.clip !== playedName || rider.animator.currentGroup !== played) {
-          played = rider.animator.play(c.clip, { loop: c.loop, fadeSec: c.fadeSec }) ?? null;
-          playedName = c.clip; posing = true;
+      const c = traverseClipFor(s, glide, want) ?? wallRunClipFor(kit.wallRun, want);
+      // (the line above is pinned by wave 13's test; the grapple's pose joins after it: the three are never on at once)
+      const pose = plugged?.clip() ?? c ?? grappleClipFor(kit.grapple, want);
+      if (pose) {
+        if (!posing || pose.clip !== playedName || rider.animator.currentGroup !== played) {
+          played = rider.animator.play(pose.clip, { loop: pose.loop, fadeSec: pose.fadeSec }) ?? null;
+          playedName = pose.clip; posing = true;
         }
       } else if (posing) {
         rider.animator.play(rider.clip() ?? 'idle_stand', { loop: true, fadeSec: 0.15 });

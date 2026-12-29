@@ -10,6 +10,7 @@ import { clearScreen, localForClear, readAge, recall, tabStorage } from '@/lib/s
 import { ASSESS_PATH, SCREEN_HOME } from '@/lib/screen/routes';
 import type { ScreenSummary } from '@/lib/screen/checks';
 import { clearReplay, heldReplay } from '@/lib/screen/rep-memory';
+import { forgetSetup } from '@/lib/mirror-loop/setupTrust';   // quality pass 30 (#44): page memory, cleared with the results
 import type { FrozenRep } from '@/lib/assess/scoring';
 import { ResultsView } from './results-view';
 import { NotSavedCard } from './not-saved';
@@ -32,6 +33,7 @@ export function ResultsPage({ trainWithElijahHref = null, offer = null }: { trai
   const clear = () => {
     clearReplay();
     setReplay(null);
+    forgetSetup();
     clearScreen(tabStorage(), localForClear());
     router.replace(ASSESS_PATH);
   };

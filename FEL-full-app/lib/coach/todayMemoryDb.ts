@@ -132,6 +132,15 @@ export function todayMemoryDb(s: TodayStore) {
     // COACH-LOOP P1: the teen gate's consent read (every row naming this mentee)
     guardianConsent: {
       findMany: async (a: Row) => (s.guardianConsent ?? []).filter((g) => g.menteeId === a.where.menteeId).map((g) => pick(g, a.select)),
+      // SAFETY FIX, second pass (2026-12-28): the thread's consent read, as lib/coach/threadConsent.ts makes it (the
+      // newest accepted, unwithdrawn row naming this mentee). Added so Today's consent check can be answered here; no
+      // existing read changes.
+      findFirst: async (a: Row) => {
+        const rows = (s.guardianConsent ?? []).filter((g) => g.menteeId === a.where.menteeId
+          && (a.where.acceptedAt?.not === null ? g.acceptedAt != null : true) && (a.where.revokedAt === null ? g.revokedAt == null : true));
+        if (!rows.length) return null;
+        return pick([...rows].sort((x, y) => time(y.acceptedAt) - time(x.acceptedAt))[0], a.select);
+      },
     },
     user: {
       findUnique: async (a: Row) => { const u = s.user.find((x) => x.id === a.where.id); return u ? pick(u, a.select) : null; },

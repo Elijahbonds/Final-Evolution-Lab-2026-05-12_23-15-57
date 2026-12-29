@@ -2,7 +2,9 @@
 
 // quality pass 6, item #59: the front/back muscle map and the 7-day strain summary on Train. Behind mirrorLoop.strainMap
 // (0 = nothing drawn, nothing read, nothing stored). The workouts are the athlete's own entries, kept on this device with the
-// Mirror sets this phone already keeps; nothing is sent (lib/mirror-loop/strainMap.ts).
+// Mirror sets this phone already keeps; nothing is sent (lib/mirror-loop/strainMap.ts). quality pass 30: plus the sets logged for a
+// coach, read (never written) from the athlete's own Today, an existing read (lib/mirror-loop/strainCoachRows.ts), for a
+// verified adult only (the `coachRows` prop, owner 2026-12-28); anyone else's map stays device-only.
 //
 // 390 px: the two figures sit side by side at half width each; every muscle is a button of its own (tap or keyboard) and the same
 // muscles are listed under the figures with their label, so nothing depends on colour or on hitting a small shape.
@@ -16,6 +18,7 @@ import {
   type StrainState, type StrainStorage,
 } from '@/lib/mirror-loop/strainMap';
 import { COLOR } from '@/lib/design/tokens';
+import { COACH_TODAY_API, coachSessions } from '@/lib/mirror-loop/strainCoachRows';
 import { strainMapOn } from '@/lib/mirror-loop/switches';
 
 export const STRAIN_COPY = {
@@ -29,7 +32,8 @@ export const STRAIN_COPY = {
   efforts: ['Easy', 'Solid', 'Hard'] as const,
   onDevice: 'Your workouts stay on this device.',
   none: 'No logged work here in the last 4 days.',
-  from: { log: 'your log', mirror: 'Mirror set' } as const,
+  from: { log: 'your log', mirror: 'Mirror set', coach: 'coach session' } as const,
+  coach: 'Also counts the sets you logged for your coach. Those are read from your own plan; nothing new is sent.',
 } as const;
 
 /** The shades: a colour AND a pattern word, so the level never rests on colour alone. */
@@ -111,10 +115,20 @@ export function StrainView({ sessions, today, picked, onPick }: { sessions: read
   );
 }
 
-export function StrainMapPanel({ store, now = () => new Date() }: { store?: StrainStorage | null; now?: () => Date }) {
+export function StrainMapPanel({ store, now = () => new Date(), fetchImpl, coachRows = false }: {
+  store?: StrainStorage | null; now?: () => Date;
+  /** quality pass 30 (#59): tests hand a fetch in. With a test store and no fetch handed in, the coach's rows are not read. */
+  fetchImpl?: typeof fetch;
+  /** Whether the coach rows may be read from the server at all. False unless the page says so. Verified adults only (owner
+   *  2026-12-28): the Train page hands in true only from its server check of the account's year of birth
+   *  (lib/privacy/scanSaveGate.ts readDobYear + verifiedAdult). An under-18, an unknown age and a failed check get false, so
+   *  their map reads nothing from the server and stays on the device (owner 2026-10-07). */
+  coachRows?: boolean;
+}) {
   const on = strainMapOn();
   const [state, setState] = useState<StrainState | null>(null);
   const [mirror, setMirror] = useState<StrainSession[]>([]);
+  const [coach, setCoach] = useState<StrainSession[]>([]);
   const [picked, setPicked] = useState<MuscleId | null>(null);
   const [area, setArea] = useState<AreaId>('legs');
   const [effort, setEffort] = useState(2);
@@ -128,6 +142,17 @@ export function StrainMapPanel({ store, now = () => new Date() }: { store?: Stra
     for (const m of PROGRESS_MOVEMENTS) by[m] = store === undefined ? readDeviceEntries(m) : null;
     setMirror(mirrorSessions(by, (at) => ptDay(new Date(at))));
   }, [on, store]);
+  // quality pass 30 (#59): the sets logged for a coach, from the athlete's own Today (an existing read; read only, once, when the
+  // map is turned on). A refused or failed read, or no coach, is simply no rows.
+  useEffect(() => {
+    if (!on || !coachRows) return;
+    const f = fetchImpl ?? (store === undefined && typeof fetch === 'function' ? fetch : null);
+    if (!f) return;
+    let live = true;
+    void f(COACH_TODAY_API, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((payload) => { if (live) setCoach(coachSessions(payload, (at) => ptDay(new Date(at)))); });
+    return () => { live = false; };
+  }, [on, coachRows, store, fetchImpl]);
   if (!on || !state) return null;
   const today = ptDay(now());
   const keep = (next: StrainState) => { if (next === state) return; if (store === undefined) writeStrainState(next); else writeStrainState(next, store); setState(next); };
@@ -137,7 +162,7 @@ export function StrainMapPanel({ store, now = () => new Date() }: { store?: Stra
     <section data-testid="strain-map" className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{STRAIN_COPY.title}</h2>
       <p className="mt-1 text-[14px] text-fel-white-70">{STRAIN_COPY.sub}</p>
-      <StrainView sessions={[...sessionsOf(state), ...mirror]} today={today} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />
+      <StrainView sessions={[...sessionsOf(state), ...mirror, ...coach]} today={today} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />
       <form className="mt-5 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); keep(addEntry(state, { day: today, area, effort, minutes: m, note })); setMinutes(''); setNote(''); }}>
         <p className="w-full text-[16px] font-bold">{STRAIN_COPY.log}</p>
         <label className="grid gap-1 text-[14px] text-fel-white-80">{STRAIN_COPY.area}
@@ -159,6 +184,7 @@ export function StrainMapPanel({ store, now = () => new Date() }: { store?: Stra
         <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-md border border-fel-wire-20 px-4 text-[14px] font-bold disabled:opacity-50" disabled={!(m > 0)}>{STRAIN_COPY.add}</button>
       </form>
       <p className="mt-3 text-[12px] text-fel-white-60">{STRAIN_COPY.onDevice}</p>
+      {coach.length ? <p data-strain-coach={coach.length} className="mt-1 text-[12px] text-fel-white-60">{STRAIN_COPY.coach}</p> : null}
     </section>
   );
 }
