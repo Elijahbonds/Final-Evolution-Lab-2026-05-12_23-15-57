@@ -2,7 +2,7 @@
 # of pictures for both, in a file of its own that any finished body of that build puts on (lib/babylon/core/finishedClothes.ts).
 #   <blender python> -P scripts/avatar/tailor/hoodie.py --who hero_one        (the drape, about four minutes)
 #   <blender python> -P scripts/avatar/tailor/hoodie_net.py --who hero_one --out public/models/players/clothes
-from hoodie import *; from scipy.ndimage import gaussian_filter
+from hoodie import *; from sim import _q; from scipy.ndimage import gaussian_filter
 R_, C_ = RIB, RIB_C
 DESK_ROWS = {'hem': [(R_ + .007, R_ + .007, 0), (R_ + .001, R_ + .001, -.0004), (R_ - .002, R_ - .002, .0010), (R_ / 2, R_ / 2, .0014), (.0015, .0015, .0012), (0, -.0006, -.0004), (.0015, -.0028, -.0026), (.020, -.0215, -.0024)],
              'cuff': [(C_ + .007, C_ + .007, 0), (C_ + .001, C_ + .001, -.0004), (C_ - .002, C_ - .002, .0008), (C_ / 2, C_ / 2, .0011), (.0015, .0015, .0010), (0, -.0006, -.0004), (.0015, -.0028, -.0024), (.018, -.0195, -.0022)]}
@@ -15,7 +15,7 @@ def clear_of(d, m, other, gap, most, names=None, where=None, smooth_=6):
     for L in [clip_pose(k) for k in _q] + list(key_poses().values()):
         M = posed(d.b['rig'], L); q = skin(P2, W2, M); nq = vnormals(q, F2); p, np_ = skin(P, W, M, N); dd, i = cKDTree(q).query(p); a, b = q[i], nq[i]; h = ((p - a) * b).sum(1); need = np.maximum(need, np.where((dd < .035) & (np.abs(h) > dd * .6) & ((np_ * b).sum(1) > -.2), gap - h, 0))
     if where is not None: need = need * where(P, f)
-    o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, smooth_, .6)[:, 0], o * .5); o = smooth(o[:, None], A, 2, .5)[:, 0]; nn = vnormals(smooth(P, A, 4), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; m['N'] = vnormals(m['P'], m['F'], w); print(f"  let out at {(o > .001).sum()} of {len(P)} points, most {o.max() * 1000:.0f} mm, {(need > most).sum()} wanted more", flush=True); return m
+    o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, smooth_, .6)[:, 0], o * .5); o = smooth(o[:, None], A, 2, .5)[:, 0]; nn = vnormals(smooth(P, A, 4), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; shaded(d, m); print(f"  let out at {(o > .001).sum()} of {len(P)} points, most {o.max() * 1000:.0f} mm, {(need > most).sum()} wanted more", flush=True); return m
 class OnNet:
     """A place on a piece's flat pattern, read off the finished net."""
     def __init__(s, m, piece): s.m = m; ok = (m['Id'][m['F']] == piece).all(1) & m['lift_ok'][m['F']].all(1); s.F = m['F'][ok]; s.U = m['UC']; s.t = cKDTree(s.U[s.F].mean(1))
@@ -55,23 +55,37 @@ def cords(g, m, fine):
         if ((V - mid) * N_).sum() < 0: F = F[:, ::-1]; N_ = -N_
         vv = np.concatenate([np.full(sides + 1, i / (nr - 1) * (a - b)) for i in range(nr)]); uc = np.stack([.004 + np.tile(an / (2 * math.pi) * .019, nr) + (0 if sd > 0 else .028), vv + .004], 1); out.append(dict(P=V, W=Wv, F=F, N=N_, UC=uc, Id=np.full(len(V), fake), zone=z))
     return out
+COLS = ('P', 'N', 'W', 'Id', 'UC', 'zone', 'P0', 'N0')
 def merged(parts):
     off = 0; F = []
     for m in parts: F.append(m['F'] + off); off += len(m['P'])
-    return dict({k: np.concatenate([m[k] for m in parts]) for k in ('P', 'N', 'W', 'Id', 'UC', 'zone')}, F=np.concatenate(F))
+    return dict({k: np.concatenate([m[k] for m in parts]) for k in m if k in COLS and all(k in q for q in parts)}, F=np.concatenate(F))
 class Cord: """The cords' own place on the sheet."""; name = 'cords'; kind = 'cord'; curves = []; U = np.array([[0., 0], [.055, .24]]); X = np.zeros((2, 28))
 def together(g, hd):
     """Both cloths as one garment for the pictures."""
-    n, v, k = g['n'], len(g['U']), len(g['panels']); return dict(panels=g['panels'] + hd['panels'] + [Cord()], U=np.r_[g['U'], hd['U']], Id=np.r_[g['Id'], hd['Id'] + k], F=np.r_[g['F'], hd['F'] + v], w=np.r_[g['w'], hd['w'] + n], n=n + hd['n'], Fw=np.r_[g['Fw'], hd['Fw'] + n], poses={q: np.r_[g['poses'][q], hd['poses'][q]] for q in g['poses']}, kind='hoodie')
+    n, v, k = g['n'], len(g['U']), len(g['panels']); return dict(panels=g['panels'] + hd['panels'] + [Cord()], U=np.r_[g['U'], hd['U']], Id=np.r_[g['Id'], hd['Id'] + k], F=np.r_[g['F'], hd['F'] + v], w=np.r_[g['w'], hd['w'] + n], n=n + hd['n'], Fw=np.r_[g['Fw'], hd['Fw'] + n], poses={q: np.r_[g['poses'][q], hd['poses'][q]] for q in g['poses']}, shape=np.r_[g['shape'], hd['shape']], kind='hoodie')
+SOLVE = {'idle': 1.4, 'up': 1.3, 'dunk': 1., 'shot': 1., 'guard': .8, 'crouch': .8, 'run_a': .7, 'run_b': .7, 'twist_a': .5, 'twist_b': .5}
+def about_the_shoulder(d, g):
+    """Round the shoulder and under the arm the cloth keeps the shares of the skin it was cut on, which raises cleanly (given to the arm alone, what hangs under the arm swung out beside a
+    raised one like a wing); and its shape at rest is the one that serves every simulated pose best (least squares), held near the shape it was cut in."""
+    n = g['n']; K = key_poses(); X = g['X'][:, 3:6]; x = np.abs(X[:, 0]); A_ = adjacency(g['Fw'], n); Mi = posed(d.b['rig'], K['idle']); raw = g['poses']['idle']
+    r = smoothstep(.105, .165, x) * smoothstep(1.00, 1.14, X[:, 1]) * smoothstep(.40, .29, x); r = smooth(r[:, None], A_, 8, .5)[:, 0]
+    Wc = g['X'][:, 6:28].copy(); side = np.sign(X[:, 0])
+    for S_, k in (('Left', 1), ('Right', -1)):
+        for b in ('Arm', 'ForeArm', 'Hand', 'Shoulder'): Wc[side * k < 0, B[S_ + b]] = 0
+    Wc = smooth(Wc / np.maximum(Wc.sum(1, keepdims=True), 1e-9), A_, 6, .5); W = dense_w(*top4(g['Wl'] * (1 - r[:, None]) + Wc * r[:, None])); lam = .25 + 2.2 * r; A = lam[:, None, None] * np.eye(3); cut_ = X + vnormals(X, g['Fw']) * .006; b = lam[:, None] * cut_
+    for k, o in SOLVE.items(): T = np.einsum('nb,bij->nij', W, posed(d.b['rig'], K[k])); R = T[:, :3, :3]; A = A + o * np.einsum('nji,njk->nik', R, R); b = b + o * np.einsum('nji,nj->ni', R, g['poses'][k] - T[:, :3, 3])
+    P = np.linalg.solve(A, b[..., None])[..., 0]; Bs, G, _ = subdivide(d.R, d.F, d.W); Nb = vnormals(Bs, G); dd, i = cKDTree(Bs).query(P); h = ((P - Bs[i]) * Nb[i]).sum(1); P = P + Nb[i] * smooth(np.maximum(.0085 - h, 0)[:, None], A_, 3, .5) * (dd < .05)[:, None]      # never nearer the skin than a thick cloth lies
+    shift = smooth((skin(P, W, Mi) - raw) * r[:, None], A_, 4, .5); g['poses']['idle'] = raw + shift; g['Wl'] = W; g['Pl'] = unskin(g['poses']['idle'], W, Mi); m = np.linalg.norm(shift, axis=1) * 1000; print(f'  about the shoulder: moved {m[r > .5].mean():.0f} mm standing, most {m.max():.0f}')
 def dress(d, g, hd, who, tier):
     S = SIZE[tier]; fine = tier == 'desk'; k = len(g['panels']); u = Worn(d, FILE(who), f'Kit_shorts_{who}'); a = net(g, S['top'], dict(S['edge'], seam=S['top']), S['rows']); wear(d, g, a, 2 if fine else 5); a['lift_ok'] = np.array([ch >= 0 for ch in a['chart']]); a['zone'] = np.array([SLEEVE_ if g['panels'][i].kind == 'sleeve' else BODY for i in a['Id']]); rows = np.array([r if nm in S['rows'] else -1 for nm, r in a['row']]); a['rib'] = rows >= (2 if fine else 1)
-    off_the_skin(d, a, gap=.0036, most=.010); clear_of(d, a, (u.P[:], u.F, u.W), .0042, .016, where=lambda P, f: smoothstep(1.075, 1.045, P[:, 1]))
+    off_the_skin(d, a, gap=.0036, most=.010); clear_of(d, a, (u.P[:], u.F, u.W), .0034, .008, where=lambda P, f: smoothstep(1.075, 1.045, P[:, 1]))
     h = net(hd, S['hood'], dict(seam=S['hood']), {}); wear(d, hd, h, 2 if fine else 4); h['lift_ok'] = np.ones(len(h['Id']), bool); lin = np.array([hd['panels'][i].kind == 'lining' for i in h['Id']]); h['zone'] = np.where(lin, LINING, BODY); head = [B['Neck'], B['Head']]; over_ = np.maximum(h['W'][:, head].sum(1, keepdims=True) - .25, 0); h['W'][:, head] *= 1 - over_ / np.maximum(h['W'][:, head].sum(1, keepdims=True), 1e-9); h['W'][:, B['Spine2']] += over_[:, 0]
     aw, ai = a['w'], np.unique(a['w'], return_index=True)[1]; fa = aw[a['F'][a['lift_ok'][a['F']].all(1)]]; keep = (fa[:, 0] != fa[:, 1]) & (fa[:, 1] != fa[:, 2]) & (fa[:, 0] != fa[:, 2]); clear_of(d, h, (a['P'][ai], fa[keep], a['W'][ai]), .0030, .012, smooth_=3)
     # a rib's line and the colour change on it: faces of the rib take their own copies of the points
-    fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in ('P', 'N', 'W', 'Id', 'UC', 'zone')}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
-    left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in ('P', 'N', 'W', 'Id', 'UC', 'zone')}, F=back[F])
-    h2 = {x: h[x] for x in ('P', 'N', 'W', 'UC', 'zone', 'F')}; h2['Id'] = h['Id'] + k; g2 = dict(g, panels=g['panels'] + hd['panels']); m = merged([q, h2, pocket(g, a, fine)] + cords(g2 | {'panels': g['panels'] + hd['panels']}, a, fine)); m['w'] = weld_ids(m['P'], 2e-6); cloth = merged([q, h2]); cloth['w'] = weld_ids(cloth['P'], 2e-6); return m, cloth
+    fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
+    left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in COLS}, F=back[F])
+    h2 = {x: h[x] for x in (*COLS, 'F') if x != 'Id'}; h2['Id'] = h['Id'] + k; g2 = dict(g, panels=g['panels'] + hd['panels']); m = merged([q, h2, pocket(g, a, fine)] + cords(g2 | {'panels': g['panels'] + hd['panels']}, a, fine)); m['w'] = weld_ids(m['P'], 2e-6); cloth = merged([q, h2]); cloth['w'] = weld_ids(cloth['P'], 2e-6); return m, cloth
 
 def sewing(g, sh, hood_near):
     """What the needle and the knitting machine leave, at their true size: height (metres), and how dark it is."""
@@ -115,6 +129,6 @@ def write(path, m, sh, pics, rig):
     if pf: mat['occlusionTexture'] = '@folds'; im['folds'] = pf      # (not a shade: the game takes the fold picture from here and clears the slot)
     n = write_glb(path, [dict(name='Cloth_hoodie', p=m['P'][o], n=m['N'][o], uv=uv, idx=back[m['F']], W=m['W'][o], mat='cloth.hoodie')], [mat], im, rig); print(path, len(m['F']), 'triangles', len(m['P']), 'points', os.path.getsize(path) // 1024, 'kB', f'{sh.side:.2f} m', np.bincount(m['zone']).tolist(), flush=True)
 if __name__ == '__main__':
-    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.hoodie.sim', 'rb')); learn(d, g); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
+    who = opt('--who'); work = opt('--work', os.path.expanduser('~/fel-tailor')); out = opt('--out'); os.makedirs(out, exist_ok=True); d = wearer(who); g, hd = pickle.load(open(f'{work}/{who}.hoodie.sim', 'rb')); learn(d, g); about_the_shoulder(d, g); learn(d, hd); name = {'hero_one': 'him', 'cast_one': 'her'}[who]
     for tier, tag in (('desk', ''), ('phone', '.mobile')):
         full, cloth = dress(d, g, hd, who, tier); pickle.dump((full, cloth), open(f'{work}/{who}.hoodie.{tier}.net', 'wb'), -1); sh, *pics = picture(d, g, hd, full, cloth, tier); write(f'{out}/hoodie.{name}{tag}.glb', full, sh, pics, d.b['rig'])
