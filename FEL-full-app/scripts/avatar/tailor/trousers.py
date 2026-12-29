@@ -8,6 +8,7 @@ SHIN = .205      # below this height (metres, as it stands) the leg is no longer
 GIRTH = pch([.20, .30, .40, .49, .58, .68, .78, .86], [.374, .382, .402, .440, .495, .555, .600, .640])      # how wide the leg is round (metres), where the body leaves room for it
 EASE_T = pch([.20, .40, .49, .60, .72, .82, .90, 1.04], [.090, .030, .052, .042, .040, .040, .030, .012])      # and how much wider than the leg inside it at least
 HEM_T = dict(at=.050, rise=.16)      # the hem's height at the leg's middle line, and how much higher at the front than behind (per metre)
+BACK_RISE = .012      # how much higher the waistband stands at the back
 def leg_rings(P, ys, half=.006):
     """Round the leg at each height: its girth and its middle."""
     out = []
@@ -24,6 +25,7 @@ def cut_trousers(d):
     for k, (g_, cx, cz) in zip((1, -1), R):
         m = np.flatnonzero((X[:, 3] * k > 0) & (X[:, 1] < .82)); y = X[m, 1]; w = np.maximum(GIRTH(np.clip(y, .20, .86)), np.interp(y, ys, gaussian_filter1d(g_, 1.2, mode='nearest')) + EASE_T(np.clip(y, .20, 1.04))); c = np.stack([np.interp(y, ys, gaussian_filter1d(cx, 2, mode='nearest')), np.interp(y, ys, gaussian_filter1d(cz, 2, mode='nearest'))], 1); v = X[m][:, [0, 2]] - c; own = np.interp(y, ys, gaussian_filter1d(g_, 1.2, mode='nearest')); r = np.linalg.norm(v, axis=1, keepdims=True)
         out = ((w - own) / (2 * math.pi))[:, None] * smoothstep(.82, .66, y)[:, None] * np.maximum(smoothstep(.004, .055, X[m, 0] * k), smoothstep(.66, .56, y))[:, None]; low = smoothstep(.34, .22, y)[:, None]; r2 = (r + out) * (1 - low) + (w / (2 * math.pi))[:, None] * (.55 + .45 * (r + out) / (w / (2 * math.pi))[:, None]) * low; X[m[:, None], [0, 2]] = c + v / np.maximum(r, 1e-6) * r2; X[m, 0] = np.where((X[m, 0] * k < .003) & (y < .72), .003 * k, X[m, 0])      # wider all round by the ease; down the shin the shape turns towards a round tube
+    top = np.abs(X[:, 4] - BELT_TOP) < .008; y0, z0 = np.median(X[top, 1]), (X[top, 2].min() + X[top, 2].max()) / 2; level = BELT_TOP + X[:, 1] - y0 - BACK_RISE * smoothstep(-.02, .09, z0 - X[:, 2]); k = smoothstep(.92, .985, X[:, 4]); X[:, 4] += (level - X[:, 4]) * k      # the waist runs level round this body, a little higher behind: the reference body's height dips into a V at the spine
     F, X, _ = clip(F, X, BELT_TOP - X[:, 4]); F, X, _ = clip(F, X, X[:, 1] - SHIN); F, X = biggest(F, X); add, rows = [], int(round((SHIN - .004) / .009)); n0 = len(X); off = n0; Fs = [F]
     for L in boundary_loop(F):      # the leg drawn on from the shin: straight down, leaning forward to the shoe
         if X[L, 1].mean() > .4: continue

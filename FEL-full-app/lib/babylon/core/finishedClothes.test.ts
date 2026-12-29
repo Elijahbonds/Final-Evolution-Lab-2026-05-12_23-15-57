@@ -121,6 +121,14 @@ describe.each([['desktop', 'kit-male', HERO_ONE_URL], ['mobile', 'kit-male', HER
     const plain = leg.getTotalIndices(); dressHeroOne(b.body, player(doc([{ ...PANTS, colour2: '#FFFFFF', tone: 'stripe' }, HOODIE]), sex), b.scene, tier); expect(madeOn(b.body.root, 'bottom')).toBe(leg); expect(leg.getTotalIndices()).toBeGreaterThan(plain);
     dressHeroOne(b.body, player(doc([{ ...PANTS, leg: 'capri' }, HOODIE]), sex), b.scene, tier); expect(madeOn(b.body.root, 'bottom')).toBeNull(); expect(madeOn(b.body.root)).not.toBeNull(); expect(clothMeshOf(b.body.root)!.isVisible).toBe(true);
   });
+  it('trousers clear a tee tucked into them and the look’s own shoes; a tee picked after them is let out over them', async () => {
+    fromDisk(); turn(1); const b = await up(url, tier), TEE: CreatorCloth = { id: 't', kind: 'top', style: 'tee', colour: '#E8E4DA', fit: 0.4 }, SHOES: CreatorCloth = { id: 's', kind: 'feet', style: 'shoes', colour: '#D0C6AF', shaft: 'ankle' };
+    const wear = async (list: CreatorCloth[]): Promise<Float32Array> => { const d = doc(list); await bringClothes(b.scene, d, sex, tier); dressHeroOne(b.body, player(d, sex), b.scene, tier); return Float32Array.from(madeOn(b.body.root, 'bottom')!.getVerticesData('position')!); };
+    const far = (p: Float32Array, q: Float32Array, y0: number, y1: number): number => p.reduce((m, x, i) => { const y = p[i - (i % 3) + 1]; return y > y0 && y < y1 ? Math.max(m, Math.abs(x - q[i])) : m; }, 0);
+    const plain = await wear([PANTS]), tee = await wear([TEE, PANTS]); expect(far(plain, tee, 0.9, 1.1)).toBeGreaterThan(0.0005); expect(far(plain, tee, 0.9, 1.1)).toBeLessThan(0.05); expect(far(plain, tee, 0, 0.45)).toBeLessThan(0.0005);
+    const shod = await wear([PANTS, SHOES]); expect(far(plain, shod, 0, 0.2)).toBeGreaterThan(0.002); expect(far(plain, shod, 0.65, 1.1)).toBeLessThan(0.0005);
+    const later = await wear([PANTS, TEE]); expect(Array.from(later)).toEqual(Array.from(plain)); const built = clothMeshOf(b.body.root)!; expect(built.isVisible).toBe(true); expect(Array.from(built.getVerticesData('position')!).every(Number.isFinite)).toBe(true);
+  });
   it('trousers that stand out further push the hem out, and are still drawn', async () => {
     fromDisk(); turn(1); const b = await up(url, tier), d = doc([{ ...PANTS, fit: 1, leg: 'capri' }, HOODIE]);   // (a cut that has no file)
     await bringClothes(b.scene, d, sex, tier);
