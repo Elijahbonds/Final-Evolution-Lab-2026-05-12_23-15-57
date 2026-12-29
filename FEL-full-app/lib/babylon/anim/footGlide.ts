@@ -28,7 +28,7 @@ import type { Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { courtGame } from './clipScope';
 import { plantLeg } from './FootPlanting';
-import { kneeSide, kneeSideOn, legPole } from './legSink';
+import { kneeSide, kneeSideOn, legPole, putElsewhere } from './legSink';
 import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';
 import { noteTurn } from './footUndo';
@@ -85,7 +85,7 @@ export function stopPlantOn(): boolean {
  * each way (3v3: the stumble after an ankle breaker, the closeout step, the defensive slide; no clip does it, 18 degrees a frame at most). 1 = the clip's own knee, carried
  * along as the leg turns to its new foot (legSink.kneeSide), whatever `anim.polishKnee` says. Feel knob `anim.glideKneeOn`, 1v1 and 3v3 only. The foot lands where it did.
  */
-export const GLIDE_KNEE_ON = 0;
+export const GLIDE_KNEE_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
 /** (animPolish's foot lock asks too: it took the knee's side from the same middle, and turned a hesitation's thigh half round and back.) */
 export const glideKneeOn = (scene: Scene): boolean => feel('anim.glideKneeOn', GLIDE_KNEE_ON) >= 0.5 && courtGame(scene);
 /** The stop plant: the body starts to count as braking under this ground speed (m/s), slowing harder than STOP_PLANT_DECEL_MPS2 … (new) */
@@ -227,7 +227,7 @@ export class FootGlide {
     // further under the root; without this the layer held the feet 7 cm under the ROOT and a jump shot flew with its knees bent. Only the
     // cleaned clips let the legs hang (anim.cleanClipsOn, 0): off, `rise` is 0 and nothing here changes.
     const rise = this.air.at(rootY, dt), up = rise > 0;
-    const placed = rootStep > GLIDE_TELEPORT_M;
+    const placed = putElsewhere(this.scene, rootStep, dt, GLIDE_TELEPORT_M);
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
     // PASS-2 (anim.stopPlant): braking latches when the body, under STOP_PLANT_FROM_MPS, slows harder than STOP_PLANT_DECEL_MPS2; it lets
     // go once the body is still or speeds up again (read only with the knob on: off, none of this runs)

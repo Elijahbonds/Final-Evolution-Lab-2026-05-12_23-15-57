@@ -1,6 +1,6 @@
 // lane/motion-3v3-2: how far each upper arm is turned against the chest over a clip, on the player's body at 60 frames a second.
 //   npx tsx scripts/probes/motion-bar/clip-shoulder.ts <clip,clip,...> [trace=1] [hinge=1] [knob=value ...]
-// mended=1: with the mended clips (anim.shoulderClipsOn).  cut=<out prefix>: also every frame's joints, for film-again.mjs.
+// mended=1: with the mended clips (anim.shoulderClipsOn), mended=2: with the arms drawn again (anim.armClipsOn).  cut=<out prefix>: also every frame's joints, for film-again.mjs.
 // total: the whole turn of the arm from where it hangs in the rest pose, against the chest. twist: the part about the arm's own length (the rest is the swing that
 // points it). hinge=1: as the game draws it, after its own last arm layer (motionLayers.applyHinges) has rolled the arm onto the elbow's hinge. fore: the same twist of the forearm against the upper arm. The twist is what wrings a sleeve; a shoulder has about 90 degrees either way, a forearm 90.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { registerAuthoredClips } from '../../../lib/babylon/anim/authored';
 import { installOpponentMotion } from '../../../lib/babylon/anim/opponentMotion';
 import { sanitizeImportedGroups } from '../../../lib/babylon/anim/importSanitizer';
 import { boneNode } from '../../../lib/babylon/anim/boneLookup';
-import { SHOULDER_PACK, cleanerFor, setCleanPack } from '../../../lib/babylon/anim/cleanClips';
+import { ARM_PACK, SHOULDER_PACK, cleanerFor, setCleanPack } from '../../../lib/babylon/anim/cleanClips';
 import { MotionLayers } from '../../../lib/babylon/anim/motionLayers';
 const [clips = 'bball_hook', ...kv] = process.argv.slice(2);
 const DEG = 180 / Math.PI, turn = (q: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(q.w))) * DEG;
@@ -26,6 +26,7 @@ async function main(): Promise<void> {
   const A = new CharacterAnimator(scene, r.animationGroups), cut = kv.find((x) => x.startsWith('cut='))?.slice(4);
   if (!kv.includes('scene=0')) scene.metadata = { felModeId: 'onevone' };
   if (kv.includes('mended=1')) { setFeelOverride('anim.shoulderClipsOn', 1); setCleanPack(SHOULDER_PACK, JSON.parse(readFileSync('public/models/clips/clean/shoulder.json', 'utf8'))); A.refine = await cleanerFor(scene, sk); }
+  if (kv.includes('mended=2')) { setFeelOverride('anim.armClipsOn', 1); setCleanPack(ARM_PACK, JSON.parse(readFileSync('public/models/clips/clean/arms.json', 'utf8'))); A.refine = await cleanerFor(scene, sk); }
   registerAuthoredClips(A, scene, sk, null); installOpponentMotion(A, scene, sk, null);
   const n = (b: string) => boneNode(sk, b)!, S2 = ['Left', 'Right'] as const;
   // bind turns from the skin itself, so no clip or rest pose that ran before can move the zero

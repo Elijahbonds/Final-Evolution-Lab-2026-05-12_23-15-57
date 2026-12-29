@@ -2,8 +2,8 @@
 // given, frame by frame, with the switches you name: two runs differ by the switch and by nothing else.
 //   env CUT=<out>,<body id>:<first frame>:<last> also writes that stretch as drawn, every joint, for film-again.mjs
 //   FEEL='{"anim.x":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json> [polish=1] [body id ...]
-// Writes a dump that pops.py reads (qd: as drawn now; qr: as drawn in the game; miss: how far each frame's feet are off the glide's). Not in it: the head's look, the
-// dribbling hand's reach (a held ball's second hand is in it). `control` prints how far a run is from the recording: with no switch it must be next to nothing.
+// Writes a dump that pops.py reads (qd: as drawn now; qr: as drawn in the game; miss: how far each frame's feet are off the glide's). Not in it: the head's look.
+// Which hand was going to a free ball is not in the recording: it is read off the arm the game drew away from its pose, near the ball (lane/motion-3v3-3). `control` prints how far a run is from the recording: with no switch it must be next to nothing.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -62,7 +62,9 @@ for (let b = 0; b < NB; b++) {
     W20.forEach((n, j) => { const p = ((i * NB + b) * NW + j) * 4, q = n.rotationQuaternion!; qb[p] = q.x; qb[p + 1] = q.y; qb[p + 2] = q.z; qb[p + 3] = q.w; });
   });
   scene.onAfterAnimationsObservable.add(given, undefined, true);
-  const pol = POLISH ? mountAnimPolish({ scene, skeleton: sk, root, ball, tag: 'r' }) : null; let drawnOff = 0, drawnN = 0;
+  const reaches = (side: string, f: number): boolean => { if (f < 0 || f >= F) return false; const o = (f * NB + b) * W + 45, i0 = order.indexOf(by.get(`${side}Arm`)!) * 4, i1 = order.indexOf(by.get(`${side}ForeArm`)!) * 4, d2 = (k: number) => { let x = 0, m = 0, n = 0; for (let j = 0; j < 4; j++) { const u = D[o + k + j], v = D[o + NQ * 4 + k + j]; x += u * v; m += u * u; n += v * v; } return 2 * Math.acos(Math.min(1, Math.abs(x) / Math.sqrt(m * n || 1))) * 180 / Math.PI; }; return !D[o + NQ * 8 + 3] && Math.max(d2(i0), d2(i1)) > 2 && Math.hypot(D[o + NQ * 8] - D[o - 45], D[o + NQ * 8 + 2] - D[o - 43]) < 1.6; };
+  const to = () => { const l = reaches('Left', i), r = reaches('Right', i); return l && r ? 'both' : l ? 'LeftHand' : r ? 'RightHand' : null; };
+  const pol = POLISH ? mountAnimPolish({ scene, skeleton: sk, root, ball, tag: 'r', ...(args.includes('free=0') ? {} : { onBall: () => to() !== null, dribbleHand: to }) }) : null; let drawnOff = 0, drawnN = 0;
   // the body's own size, off the player's skin: chest 15 cm to each side and 12 to the front, neck 6.5, head 10 round
   const bn = (n: string) => by.get(n)!.getAbsolutePosition(), inside = (side: string): number => {
     const e = bn(`${side}ForeArm`), w = bn(`${side}Hand`), lo = bn('Spine1'), nk = bn('Neck'), hd = bn('Head'), sd = bn('LeftArm').subtract(bn('RightArm')).normalize(), up = nk.subtract(lo).normalize(), fr = Vector3.Cross(sd, up).normalize(), top = Vector3.Dot(bn(`${side}Arm`).subtract(lo), up), hc = hd.add(up.scale(0.1)), L = Vector3.Distance(e, w); let deep = 0;

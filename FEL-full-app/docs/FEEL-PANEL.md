@@ -11060,7 +11060,7 @@ the default. The game server (`server/netd`) only passes messages on and carries
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.plantHandBackOn` | 0 | 1 = after a dribble cut in 1v1 and 3v3 (crossover, in and out, behind the back, hesitation) the planted foot goes on with the step when the cut lets it go. 0 = about 0.3 s into the move that foot jumps back to where the cut was, for one frame |
+| `anim.plantHandBackOn` | **1** (owner, "Yes to the picks", 2026-12-29) | 1 = after a dribble cut in 1v1 and 3v3 (crossover, in and out, behind the back, hesitation) the planted foot goes on with the step when the cut lets it go. 0 = about 0.3 s into the move that foot jumps back to where the cut was, for one frame |
 
 The hold (0.18 s), its fade (0.12 s) and the speed of every move are the same. The Physics Arena is frozen and keeps the old hand-over (`motionFrozen`); the
 dunk contest builds no such lock, so no value of the switch reaches it.
@@ -11090,10 +11090,10 @@ SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   
 
 | Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
 |---|---|---|
-| `anim.glideKneeOn` | 0 | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
-| `anim.guideArmOn` | 0 | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
-| `anim.easePaceOn` | 0 | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
-| `anim.shoulderClipsOn` | 0 | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
+| `anim.glideKneeOn` | **1** (owner, "Yes to the picks", 2026-12-29) | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
+| `anim.guideArmOn` | **1** (owner, "Yes to the picks", 2026-12-29) | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
+| `anim.easePaceOn` | **1** (owner, "Yes to the picks", 2026-12-29) | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
+| `anim.shoulderClipsOn` | **1** (owner, "Yes to the picks", 2026-12-29) | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
 
 Speeds, distances, timing, the ball and every press are the same. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena are not on the list of
 modes that have the switches (`clipScope.COURT_GAMES`), so no value reaches them; `motion3v3Two.test.ts` holds each of them bit for bit.
@@ -11138,6 +11138,50 @@ The live game reads a little higher in 1v1 (341 with the switches off) because t
 ENTRY=../motion-bar/play-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> dev --dev   # then record: EXT=scripts/probes/motion-bar/play-ext.mjs (its head has the line)
 FEEL='{"anim.glideKneeOn":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # the same play again; count with pops-again.py off.json on.json, the free hand with guide-again.py
 CUTS='[...]' EXT=scripts/probes/motion-bar/film-again.mjs ...                                 # draw a stretch of it on the court
+```
+
+## motion-3v3-3: the held legs, the block, the hand that takes the ball, the dribbling arm (lane/motion-3v3-3, measured 2026-12-29)
+
+| Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
+|---|---|---|
+| `anim.riseFirstOn` | 0 | Into a block the body stands up first and its legs are solved after. At 0 it is the other way round, and both legs jump 50 to 90 degrees as the fade ends |
+| `anim.legReachOn` | 0 | A held foot goes no further than its leg reaches, with the leg's own knee. At 0 a sprint's held leg snaps straight and bends back (53 to 70 degrees), a planted knee turns to the front of the body (54 to 138), a plant he has run past is let go of in one frame (110) |
+| `anim.pelvisEaseOn` | 0 | A move out of the middle of a steal eases off the low hips over a tenth of a second. At 0 they rise 31 cm in one frame |
+| `anim.takeBallOn` | 0 | The hand that takes the ball gets to it over 2 to 5 drawn frames, and no arm is drawn faster than 45 degrees a frame. At 0 it is there at once (60 to 160 degrees) |
+| `anim.dribbleArmOn` | 0 | The dribbling arm turns to the ball at its joints. At 0 the ball pulls the wrist in a straight line, past its own shoulder in a spin, a hesitation or a pick-up (up to 136 degrees) |
+| `anim.armClipsOn` | 0 | The hang layup, the spin layup and the drop step with the arm in front of the chest and not through it (read when a body spawns, so a new game) |
+
+Speeds, distances, timing windows, the release and every press are the same. The hand that takes the ball starts in the same frame as before; it arrives later, and
+only in the drawing. The ball is drawn where the game has it, except when the game's own ball jumps with the arm: then it goes along in the hand. The Dunk Contest,
+the Dunk Duel, Karate Endless and both Physics Arenas are bit for bit the same with all six at 1 (`motion3v3Three.test.ts`).
+
+**Six recorded minutes of 3v3 and six of 1v1 (seeds 7 to 12), made with every switch of the three parts on, then replayed with the drawing switches off and on**
+(a hard pop: one bone, 50 degrees and more in one frame):
+
+| | 3v3 | 1v1 |
+|---|---|---|
+| parts 1 and 2 off and on, the older games (the section above) | 8.3 and 2.9 a body and minute | 25.9 and 7.2 |
+| off (what comes before the last two layers is in the recording, so repaired already) | 157 (5.1) | 164 (16.1) |
+| all on | 4 (0.13) | 8 (0.78) |
+| of those, in the frame a reset puts all bodies down elsewhere | 2 | 6 |
+| the player, off and all on | 60 and 0 | 82 and 7 (1.4 a minute; 5 of them in a reset) |
+| a planted foot, fastest tenth, cm a frame, both modes, off and on | 1.51 | 1.51 |
+| forearm behind its move, mean, off and on | 1.95 and 1.84 degrees | |
+| wrist to the free ball while it is at the hand, off and on | 12.2 and 12.2 cm | |
+
+The bar is 2 a minute. LIVE_ROW
+
+**What is left:** the reset cuts; a thigh in the defender's cross run (51 degrees), a knee in the frame after a reset (81), the same in the closeout (78 and 70).
+
+**Found, not changed:** in 3v3 the second defender's start spot (0, -1.9) is behind the hoop, 68 cm inside something solid, so on his first step of a possession the game
+moves him 68 cm in one frame. His legs no longer show it; the slide itself is there. Moving the spot changes where a man stands, so it is the owner's call.
+
+**The replay now has the dribbling hand in it.** `play-again.mts` left it out until this lane, so the counts in the section above are short of the running game by it.
+
+```
+EXT=scripts/probes/motion-bar/play-ext.mjs ...   and   FEEL='{...}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # as above
+python scripts/probes/motion-bar/pops-layers.py <play.json.gz> <out.json> [bone or clip]      # which layer makes each jump that is left
+npx tsx scripts/probes/motion-bar/cut-sheet.mts ...                                          # a stretch on the player's body, without a browser (its head has the line)
 ```
 | `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
 | `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |

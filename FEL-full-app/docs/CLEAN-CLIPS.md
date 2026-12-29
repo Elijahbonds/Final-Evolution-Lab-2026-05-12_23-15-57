@@ -78,6 +78,14 @@ its shoulder (both hook shots, the post-up, the ankle slip). The tool moves only
 (94 degrees at most), and the hand turns with the forearm. The wrist stays within 0.03 mm, the other bones and the length are the file's. It writes `shoulder.json`
 alone; the game plays it in 1v1 and 3v3 when `anim.shoulderClipsOn` is 1. Measure with `npx tsx scripts/probes/motion-bar/clip-shoulder.ts bball_hook hinge=1 [mended=1]`.
 
+## An arm that goes through the chest: `clean.py --arms`
+
+`packs.json` names under `arms` the hang layup, the spin layup and the drop step. In them the free hand was held to a ball out of its reach, so the elbow locked and the
+upper arm went across through the chest; in the spin both hands went behind the back. `--shoulder` cannot mend that (it only swings the elbow, and the only free place
+was in the chest), so this tool draws the hand's and the elbow's path again over the whole clip: the cheapest way that keeps the elbow bent, in front, and out of the
+chest, neck and head. The release, the landing, the length, the body and the legs are the file's. It writes `arms.json` alone; the game plays it in 1v1 and 3v3 when
+`anim.armClipsOn` is 1. In the spin the ball's way before the release is now tucked in front of the body.
+
 ## Rules
 
 - Never change a clip's length, the frame of a contact, a release or a take-off, a speed or a timing window. Write down what the clip needs and ask the owner.

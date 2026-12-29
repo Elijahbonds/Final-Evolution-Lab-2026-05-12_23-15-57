@@ -48,9 +48,9 @@ function rig() {
 
 const deg = (a: Quaternion, b: Quaternion): number => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * 180 / Math.PI;
 /** The cut at `mps`, and the most a hip or knee turns in one frame around the moment the lock is over. */
-function worst(mps: number, lifted: boolean, knobs: Record<string, number>, mode?: string): number {
-  for (const k of Object.keys(on)) delete on[k]; Object.assign(on, knobs);
-  const r = rig(); if (mode) r.scene.metadata = { ...r.scene.metadata, felModeId: mode }; for (let i = 0; i < 6; i++) r.frame(0.004);
+function worst(mps: number, lifted: boolean, knobs: Record<string, number>, mode = 'threevthree', shipped = false): number {   // (off unless a line says on; `shipped`: as the game has it)
+  for (const k of Object.keys(on)) delete on[k]; Object.assign(on, shipped ? {} : { 'anim.plantHandBackOn': 0 }, knobs);
+  const r = rig(); r.scene.metadata = { ...r.scene.metadata, felModeId: mode }; for (let i = 0; i < 6; i++) r.frame(0.004);
   const lock = new FootPlant(r.sk, r.mesh as never); lock.plant(); const side = lock.debugFoot!;
   const end = Math.round((PLANT_LOCK_SEC + PLANT_RELEASE_FADE_SEC) * 60); let most = 0, was = r.leg(side);
   for (let i = 0; i < end + 12; i++) {
@@ -60,7 +60,10 @@ function worst(mps: number, lifted: boolean, knobs: Record<string, number>, mode
   lock.dispose(); r.dispose(); return most;
 }
 describe('the cut gives the foot back once', () => {
-  it('ships off', () => expect(PLANT_HAND_BACK_ON).toBe(0));
+  it('ships on in 1v1 and 3v3 (the owner, "Yes to the picks", 2026-12-29), and no other mode has it', () => {
+    expect(PLANT_HAND_BACK_ON).toBe(1); for (const m of ['onevone', 'threevthree']) expect(worst(2.5, true, {}, m, true)).toBeLessThan(17);
+    for (const m of ['dunk', 'dunkduel', 'karate', 'physics_arena', 'physics_arena_3v3', 'story']) expect(worst(2.5, true, {}, m, true)).toBe(worst(2.5, true, {}, m));
+  });
   for (const knee of [0, 1]) for (const mps of [1.2, 2.5, 4]) it(`${mps} m/s, knees ${knee}: a foot the clip has lifted by then snapped back 36 to 98 degrees in one frame; it goes on with the clip now`, () => {
     expect(worst(mps, true, { 'anim.polishKnee': knee })).toBeGreaterThan(35); expect(worst(mps, true, { 'anim.polishKnee': knee, 'anim.plantHandBackOn': 1 })).toBeLessThan(17);
   });

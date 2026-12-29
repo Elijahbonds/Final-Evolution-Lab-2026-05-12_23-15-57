@@ -8,7 +8,8 @@
 // Run on the after-animations pass, after the clips and moveLegs, before FootPlanting and the carry.
 import { feel } from '../../feel-panel/feel';
 import { Quaternion, Vector3 } from '@babylonjs/core';
-import type { Skeleton, TransformNode } from '@babylonjs/core';
+import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
+import { courtGame } from './clipScope';
 import { findBone } from './boneLookup';
 import { plantLeg } from './FootPlanting';
 import { armChain, reachArm, type ArmChain } from './HandIK';
@@ -43,6 +44,21 @@ export function kneePoleToRef(bend: Vector3, prev: Vector3 | null | undefined, f
  *  spin, all of it gone in the frame it let go). At 1 it is the clip's own knee, carried along as the leg turns to its new foot. */
 export const KNEE_SIDE = 0;
 export const kneeSideOn = (): boolean => feel('anim.polishKnee', KNEE_SIDE) >= 0.5;
+/**
+ * lane/motion-3v3-3, knob `anim.legReachOn` (0 = as before), 1v1 and 3v3 only: A HELD FOOT GOES NO FURTHER THAN ITS LEG, WITH THE LEG'S OWN KNEE. Three layers hold a
+ * foot on the floor (the planter, the cut's plant lock, the polish pass's foot lock), and the glide's knee was put right alone (anim.glideKneeOn):
+ *   - the planter and the plant lock pointed the knee at the front of the BODY, off the leg's own by up to 140 degrees in a turn, and the thigh turned round in the
+ *     frame they took the foot or let it go (54 to 77 degrees in the spin layup, 57 in the crossover run, 138 at a catch);
+ *   - in a sprint the foot lock held a foot the hips had already run past: the leg snapped straight for one frame, and the knee bent back 53 to 70 degrees in the next.
+ *   - a body the game puts 68 cm further on in one frame kept its feet where they had been (a move under 80 cm was not taken for one), the legs pulled out straight;
+ *   - a plant he had run past was let go of from far behind him, all of it in the fade's last frame (`FootPlant.pinLeg`).
+ * It is what `anim.polishKnee` does, without that knob's other parts (no carry, no change in how a foot is let go).
+ */
+export const LEG_REACH_ON = 0;
+export const legReachOn = (scene: Scene): boolean => feel('anim.legReachOn', LEG_REACH_ON) >= 0.5 && courtGame(scene);
+/** Has the game put this body down elsewhere (`step` m in one frame of `dt` s)? Over `far` always; with the switch on also a shorter move no runner makes. */
+export const PUT_M = 0.4, PUT_MPS = 15;
+export const putElsewhere = (scene: Scene, step: number, dt: number, far: number): boolean => step > far || (step > PUT_M && step > PUT_MPS * dt && legReachOn(scene));
 /** Where the clip's knee stands off the line from hip to ankle (m, world), turned as that line turns to `to`. Nothing for a leg without a line. */
 export function kneeSide(hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3): Vector3 {
   const a = ankle.subtract(hip), b = to.subtract(hip), k = knee.subtract(hip); if (a.lengthSquared() < 1e-8 || b.lengthSquared() < 1e-8) return Vector3.Zero();

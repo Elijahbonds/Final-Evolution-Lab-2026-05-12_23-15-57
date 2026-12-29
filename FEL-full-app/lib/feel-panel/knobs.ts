@@ -1754,27 +1754,57 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a foot that plants again while its leg is still easing off the last plant keeps easing. Off: the old behaviour, the leg snapped onto the new plant in one frame (a body sliding in a wide stance popped a thigh about 33 degrees at every re-plant).',
   },
   {
-    id: 'anim.glideKneeOn', label: '1v1 and 3v3: a moved foot may flip the knee behind him for a frame (0) / the knee stays on the side the move has it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.glideKneeOn', label: '1v1 and 3v3: a moved foot may flip the knee behind him for a frame (0) / the knee stays on the side the move has it (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/footGlide.ts GLIDE_KNEE_ON',
     hint: 'The last two foot layers lift or hold a foot and bend the leg to it. 0: with the leg near straight the thigh can spin 100 to 150 degrees and back in two frames (the end of a hesitation, the stumble after an ankle breaker). 1: the knee keeps the side the clip has it on. The foot lands where it did, to the centimetre; the body and every press are the same.',
   },
   {
-    id: 'anim.guideArmOn', label: '1v1 and 3v3 layups: the free arm is pulled to the ball past its own shoulder (0) / turns to it at the shoulder and elbow (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.guideArmOn', label: '1v1 and 3v3 layups: the free arm is pulled to the ball past its own shoulder (0) / turns to it at the shoulder and elbow (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/animPolish.ts GUIDE_ARM_ON',
     hint: 'On a layup the free hand goes to the side of the ball. 0: its wrist is pulled there in a straight line, past the shoulder, and the arm can spin 60 to 146 degrees in one frame (the reverse layup, the gather). 1: shoulder and elbow turn to the ball over the same ten frames, the elbow on the side a real one has. Drawn only: the ball, the shot and every press are the same.',
   },
   {
-    id: 'anim.easePaceOn', label: '1v1 and 3v3: an arm that was held back for a frame catches up in a jump (0) / at the pace of the move (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.easePaceOn', label: '1v1 and 3v3: an arm that was held back for a frame catches up in a jump (0) / at the pace of the move (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/animPolish.ts EASE_PACE_ON',
     hint: 'The drawing pass holds a bone that jumps and lets it catch up. 0: the arm that has just let go of the ball is held for one frame and then catches up at 50 to 90 degrees a frame. 1: it catches up at the pace the move has, plus 12 degrees a frame. Drawn only: the ball, the shot and every press are the same.',
   },
   {
-    id: 'anim.shoulderClipsOn', label: '1v1 and 3v3: hook shots, post-up and ankle slip with one arm wrung round at the shoulder (0) / with the elbow where a real one is (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.shoulderClipsOn', label: '1v1 and 3v3: hook shots, post-up and ankle slip with one arm wrung round at the shoulder (0) / with the elbow where a real one is (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/cleanClips.ts SHOULDER_CLIPS_ON',
     hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
   },
   {
-    id: 'anim.plantHandBackOn', label: 'Dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.riseFirstOn', label: '1v1 and 3v3: into a block the legs jump as the body has stood up (0) / the body stands up on its legs (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/riseFirst.ts RISE_FIRST_ON',
+    hint: 'These moves have no hip height of their own, so the fade into them stands the body up. 0: the hips are raised after the legs were solved for a lower body, and both legs jump up to 90 degrees when the fade ends. 1: the hips are raised first. The height, the time it takes and the jump are the same.',
+  },
+  {
+    id: 'anim.legReachOn', label: '1v1 and 3v3: a held leg turns to the front of the body and snaps straight in a sprint (0) / keeps its own knee and its reach (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/legSink.ts LEG_REACH_ON',
+    hint: 'Three layers hold a foot on the floor. 0: they turn the knee to the front of the body, so the thigh spins in the frame a foot is taken or let go, and in a sprint a held leg snaps straight for one frame. 1: the knee stays where the move has it, and a foot is held only as far as the leg reaches.',
+  },
+  {
+    id: 'anim.pelvisEaseOn', label: '1v1 and 3v3: from a steal straight into a move the body stands up in one frame (0) / over a tenth of a second (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/moveLegs.ts PELVIS_EASE_ON',
+    hint: 'A reach keeps the low hips of the defensive step under it. 0: a move that starts in the middle of the reach lets go of them at once, 31 cm in one frame. 1: the hips and the legs go over to the new move. The move starts on the same frame.',
+  },
+  {
+    id: 'anim.takeBallOn', label: '1v1 and 3v3: the arm that takes the ball jumps to it in one frame (0) / goes to it over two to five frames (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/animPolish.ts TAKE_BALL_ON',
+    hint: '0: as the ball is taken the arm turns 60 to 160 degrees in one frame. 1: it goes there over two to five frames, and the ball is drawn where the game has it (when the ball jumps with the arm it goes along in the hand); no arm is drawn faster than 45 degrees a frame. Drawing only: the ball, the release and the press are the same.',
+  },
+  {
+    id: 'anim.dribbleArmOn', label: '1v1 and 3v3: the dribbling arm is pulled past its own shoulder to the ball (0) / turns to it as an arm does (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/animPolish.ts DRIBBLE_ARM_ON',
+    hint: '0: the free ball pulls the wrist in a straight line, so in a spin, a hesitation or a pick-up the upper arm can turn half round and back in two frames. 1: the arm turns at most 60 degrees off its move and no faster than the guide arm. Drawing only: the ball, the dribble and the press are the same.',
+  },
+  {
+    id: 'anim.armClipsOn', label: '1v1 and 3v3: hang layup, spin layup and drop step with an arm through the chest or behind the back (0) / in front of it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/cleanClips.ts ARM_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). 0: the free hand is held to a ball it cannot reach, the elbow locks and the arm goes through the chest; in the spin both hands go behind the back. 1: the free arm is bent in front of the chest, and the ball is tucked there through the spin. The release, the landing, the timing and the body are the same.',
+  },
+  {
+    id: 'anim.plantHandBackOn', label: '1v1 and 3v3, a dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_HAND_BACK_ON',
     hint: 'On a crossover, an in-and-out or a move behind the back the planted foot is held for 0.18 s and let go over 0.12 s. 0: about 0.3 s into the move that foot jumps back to where the cut was, for one frame. 1: it carries on with the step. The hold, its time and the speed of the move are the same.',
   },
