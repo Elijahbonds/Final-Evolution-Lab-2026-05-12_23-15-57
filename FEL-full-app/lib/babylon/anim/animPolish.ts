@@ -567,8 +567,8 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const sd = Vector3.Cross(up, fr).normalize(), hc = at(head).addInPlace(up.scale(0.1)), top = Vector3.Dot(sh.subtract(lo), up);
     for (let pass = 0; pass < 4; pass++) {
       const e = at(a.elbow), w = at(a.hand), L = Vector3.Distance(e, w) || 1; let deep = 1e-3, r: Vector3 | null = null, out = fr;
-      for (const t of [0.25, 0.5, 0.75, 1, 1 + 0.08 / L, 1 + 0.14 / L]) {
-        const p = Vector3.Lerp(e, w, t), q = p.subtract(lo), h = Vector3.Dot(q, up), x = Vector3.Dot(q, sd), z = Vector3.Dot(q, fr), k = Vector3.Distance(p, hc);
+      for (const t of [-0.6, -1e-3, 0.25, 0.5, 0.75, 1, 1 + 0.08 / L, 1 + 0.14 / L]) {   // (below 0: the upper arm, which reaches the far side only in front of the chest)
+        const p = t < 0 ? Vector3.Lerp(e, sh, -t) : Vector3.Lerp(e, w, t), q = p.subtract(lo), h = Vector3.Dot(q, up), x = Vector3.Dot(q, sd), z = Vector3.Dot(q, fr), k = Vector3.Distance(p, hc);
         const low = h > 0 && h < top ? (G.front + G.room) * (1 - Math.hypot(x / (G.side + G.room), z / (G.front + G.room))) : h >= top && h < top + 0.12 ? G.neck + G.room - Math.hypot(x, z) : 0, d = Math.max(low, G.head + G.room - k);
         if (d > deep) { deep = d; r = p.subtract(sh); out = sd.scale(x * 0.4).addInPlace(fr.scale(Math.max(z, 0) + 0.05)).normalize(); }   // (to the front, never out through his back)
       }
