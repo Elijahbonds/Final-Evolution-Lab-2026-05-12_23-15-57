@@ -22,6 +22,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
   portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
 };
+// DPR=1 draws a phone's picture at one pixel a point (its quality stays the phone's), for rounds over every mode (../clothes-check)
 const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
 const INIT = `(() => {
   // the pose play left: every node's place, taken when the clock stops and put back in every frame drawn after it. Without it the frame's own code
@@ -96,8 +97,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
   const name = `${TAG}-${mode}${place ? '-' + place : ''}-${prof}`;
   if (process.env.SKIP_DONE === '1' && fs.existsSync(`${OUT}/${name}.jpg`)) continue;
   if (Date.now() > LIMIT - 60000) { console.log(`SKIP ${name} (the hold is ending)`); continue; }
-  const v = VIEW[prof];
-  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.phone, hasTouch: v.phone });
+  const v = prof === 'desktop' && process.env.DESK ? { ...VIEW.desktop, width: Number(process.env.DESK.split('x')[0]), height: Number(process.env.DESK.split('x')[1]) } : VIEW[prof];   // DESK=420x640: a computer's quality in a small window
+  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: Number(process.env.DPR ?? v.dpr), isMobile: v.phone, hasTouch: v.phone });
   try {
     if (SITE) await ctx.route('**/*', async (r) => { if (!r.request().url().startsWith(new URL(process.env.PAGE!).origin)) return r.abort(); const f = fileFor(r.request().url()); return f ? r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: 'not found' }); });
     await ctx.addInitScript({ content: INIT });
