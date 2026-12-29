@@ -3,7 +3,7 @@
 # one wears, in which colours, with which print, is the roster's own (../rivalWear.mts, as prints.mts writes it down). Nothing is cut, sewn or folded here.
 #   once a body:   <blender python> -P ../tailor/make.py --who hero_one --tops jersey,tee --h .0085 --work <cloth work>     (and --who cast_one)
 #   once:          npx tsx scripts/avatar/tailor/prints.mts <cloth work>/prints
-import sys, os, pickle, json, hashlib; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../tailor'))
+import sys, os, copy, pickle, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../tailor'))
 import carry as K
 from carry import *
 from hlib import *
@@ -39,14 +39,14 @@ def known(d, f):
     g = pickle.load(open(f, 'rb')); learn(d, g); pickle.dump(g, open(w, 'wb'), -1); return g
 def rival_clothes(r, who, work, size):
     """r: the body as cloth.Dress holds it. → (top's name, {'desk'|'phone': [(net, uv, {base, normal, orm}) for top and shorts]})"""
-    name = who['id']; w = dict(json.load(open(f'{work}/prints/wear.json'))[name]); woman = w['sex'] == 'female'; base = 'cast_one' if woman else 'hero_one'; d = wearer(base); r.woman = woman; r.name = name
-    assert d.R.shape == r.R.shape and (d.F == r.F).all(), 'the two bodies are not the same net'
+    name = who['id']; w = dict(json.load(open(f'{work}/prints/wear.json'))[name]); woman = w['sex'] == 'female'; base = 'cast_one' if woman else 'hero_one'; d = wearer(base); b = r.b; assert (d.b['idx'] == b['idx']).all(), 'the two bodies are not the same net'
+    r = copy.copy(d); r.b = {**d.b, 'p': b['p'], 'W': b['W'], 'rig': b['rig']}; w_ = d.b['weld']; F, _, r.R, r.W, _ = compact(w_[b['idx']], *r._welded(w_)); assert (F == d.F).all()      # his body in the words of the one it was draped on: the same points, sewn together the same way
     top = 'jersey' if w['top'] == 'tank' else 'tee'; w['shirt'] = w['jersey']; g = {k: known(d, f'{work}/{base}.{k}.sim') for k in (top, 'shorts')}; raw = {k: nets_of(d, g[k], k, work, base) for k in g}; out = {}
     for k in g: g[k]['shape'] = raw[k][0]['shape']
     for i, tier in enumerate(('desk', 'phone')):
         m = {k: K.carried(d, r, raw[k][i]) for k in g}
-        for k in m: off_the_skin(r, m[k], *((.0028, .009) if i == 0 else (.0045, .011)))
-        lie_over(r, m['shorts'], [m[top]]); out[tier] = []
+        for k in m: off_the_skin(r, m[k], *((.0028, .024) if i == 0 else (.0045, .026)))
+        lie_over(r, m['shorts'], [m[top]]); out[tier] = []; low = m[top]['P'][[i for i, (nm, _) in enumerate(m[top]['row']) if nm == 'hem'], 1].mean(); y = m['shorts']['P'][:, 1]; m['shorts']['F'] = m['shorts']['F'][(y[m['shorts']['F']] < low + .10).any(1)]      # nobody changes his clothes: what of the shorts is never seen under the top is left out, and cannot come through it
         for k in (top, 'shorts'):
             px = size if i == 0 else size // 2; nm, orm = relief(d, g[k], k, raw[k][i], px, f'{work}/{base}.{k}.{tier}.{px}.relief.npz'); K.SEWN.clear()
             uv, base_, sh = K.dressed(d, g[k], k, raw[k][i], px, w, {q: f'{work}/prints/{name}-{q}.png' for q in ('front', 'back') if os.path.exists(f'{work}/prints/{name}-{q}.png')} if k != 'shorts' else {}, False)
@@ -57,10 +57,10 @@ def rival_clothes(r, who, work, size):
             m[k]['uv'] = uv; inner_last(m[k]); out[tier].append((m[k], dict(base=np.clip(np.round(srgb(lin) * 255), 0, 255).astype(np.uint8), normal=nm, orm=orm)))
     return top, out
 def yoke(sh, g, b):
-    from maps import flat_places
+    """A polo's darker shoulders: a straight cut across the flat pieces, and the head of each sleeve."""
     Id, U = flat_places(sh, g); t = np.ones(Id.shape)
     for i, p in enumerate(g['panels']):
-        q = Id == i
-        if p.kind == 'body': y = p.X[cKDTree(p.U).query(U[q])[1], 4]; t[q] = 1 - b['ink'] * .8 * smoothstep(1.352, 1.356, y)
-        else: t[q] = 1 - b['ink'] * .8 * smoothstep(p.U[:, 1].max() - .055, p.U[:, 1].max() - .051, U[q][:, 1])
+        if p.kind == 'body': mid = np.abs(p.X[:, 0]) < .012; o = np.argsort(p.X[mid, 4]); v = float(np.interp(1.353, p.X[mid, 4][o], p.U[mid, 1][o]))
+        else: v = p.U[:, 1].max() - .053
+        q = Id == i; t[q] = 1 - b['ink'] * .8 * smoothstep(v - .001, v + .001, U[q][:, 1])
     return t
