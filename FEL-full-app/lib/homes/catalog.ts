@@ -30,6 +30,14 @@ export const PARTS = {
   shop_window: { name: 'Shop window', edge: true, group: 'wall', h: 3 },
   shop_door: { name: 'Shop door', edge: true, group: 'wall', door: true, h: 3 },
   path: { name: 'Path', edge: false, group: 'yard', open: true, h: 0 },
+  // the ground of the open places and the ways to travel by (moreTemplates.ts): the build tool offers none of them
+  road: { name: 'Road', edge: false, group: 'yard', open: true, h: 0 },
+  road_line: { name: 'Road with its line', edge: false, group: 'yard', open: true, h: 0 },
+  kerb: { name: 'Pavement', edge: false, group: 'yard', open: true, h: 0 },
+  runway: { name: 'Runway', edge: false, group: 'yard', open: true, h: 0 },
+  runway_line: { name: 'Runway with its line', edge: false, group: 'yard', open: true, h: 0 },
+  runway_bars: { name: 'Runway end', edge: false, group: 'yard', open: true, h: 0 },
+  deck: { name: 'Dock boards', edge: false, group: 'yard', open: true, h: 0 },
 } as const satisfies Record<string, PartDef>;
 export type PartKind = keyof typeof PARTS;
 export const isDoor = (p: PartKind): boolean => !!(PARTS[p] as PartDef).door;
@@ -136,6 +144,18 @@ export const THINGS = t({
   clothes_rail: { name: 'Clothes rail', shelf: 'shops', w: 1.75, d: 0.6, h: 1.65, col: 13, where: 'in' },
   card_case: { name: 'Card counter', shelf: 'shops', w: 1.85, d: 0.65, h: 1.04, col: 19, where: 'in' },
   big_screen: { name: 'Big screen', shelf: 'shops', w: 2.2, d: 0.45, h: 1.86, col: 18, where: 'in' },
+  arcade_cab: { name: 'Game cabinet', shelf: 'shops', w: 0.8, d: 0.8, h: 1.78, col: 11, where: 'in' },
+  exam_bed: { name: 'Couch for a check', shelf: 'shops', w: 0.75, d: 1.9, h: 0.88, col: 14, where: 'in' },
+  school_desk: { name: 'School desk', shelf: 'shops', w: 1.2, d: 1, h: 0.73, col: 11, where: 'in' },
+  chalkboard: { name: 'Chalkboard', shelf: 'shops', w: 2.1, d: 0.45, h: 1.86, col: 18 },
+  workbench: { name: 'Workbench', shelf: 'shops', w: 2, d: 0.7, h: 1.75, col: 11, where: 'in' },
+  tyre_stack: { name: 'Tyres', shelf: 'shops', w: 0.7, d: 0.7, h: 0.67, col: 22 },
+  market_stall: { name: 'Market stall', shelf: 'shops', w: 2.4, d: 1.55, h: 2.42, col: 5, where: 'yard' },
+  bleachers: { name: 'Rows of seats', shelf: 'shops', w: 2, d: 2.1, h: 1.14, col: 11, where: 'yard' },
+  windsock: { name: 'Windsock', shelf: 'shops', w: 0.45, d: 0.45, h: 4.4, col: 5, where: 'yard' },
+  bollard: { name: 'Mooring post', shelf: 'shops', w: 0.35, d: 0.35, h: 0.66, col: 5, where: 'yard' },
+  street_lamp: { name: 'Street lantern', shelf: 'shops', w: 0.4, d: 0.4, h: 3.58, col: 22, where: 'yard' },
+  ramp: { name: 'Launch ramp', shelf: 'shops', w: 3, d: 5, h: 1.5, col: 18, where: 'yard' },
   stairs: { name: 'Stairs', shelf: 'living', w: 1.5, d: 4, h: 4.1, col: 18, where: 'in', fixed: true },
 });
 export type ThingKind = keyof typeof THINGS;

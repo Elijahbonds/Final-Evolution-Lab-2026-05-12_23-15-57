@@ -247,6 +247,8 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
         const ex = x + (p.t % 2 === 0 ? s : 0), ez = z + (p.t % 2 === 0 ? 0 : s), k = `${l}:${Math.round(ex)}:${Math.round(ez)}`, e = ends.get(k) ?? { x: ex, z: ez, l, dirs: 0, n: 0 };
         e.dirs |= p.t % 2 === 0 ? 1 : 2; e.n++; ends.set(k, e);
       }
+    } else if (p.p !== 'floor' && p.p !== 'path') {
+      if (yard && look.part !== 'shell') stamp(g, kit, p.p, { x: cellX(d, p.c[0]), y: 0, z: cellZ(d, p.c[2]), t: p.t, paint: p.col, trim: d.trim }, night);   // a road's square, a dock's
     } else if (p.p === 'path' && yard && look.part !== 'shell') {
       const x = cellX(d, p.c[0]), z = cellZ(d, p.c[2]), c = toneRgb(PAINTS[p.col].hex);
       for (const [ox, oz, w, h, s] of [[-0.42, -0.45, 1.0, 0.95, 1], [0.55, -0.55, 0.75, 0.72, 0.94], [0.48, 0.45, 0.9, 1.0, 1.03], [-0.55, 0.55, 0.72, 0.8, 0.96]] as const) {

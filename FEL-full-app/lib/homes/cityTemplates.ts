@@ -46,8 +46,10 @@ function make(p: Plan): BuildDoc {
   doc.roofs = roofsFor(doc, p.roof);
   return doc;
 }
-const T = (p: Plan, o: Omit<BuildingTemplate, 'id' | 'use' | 'make'>): BuildingTemplate => { let made: BuildDoc | null = null; return { id: p.id, use: p.use, ...o, make: () => cloneBuild((made ??= make(p))) }; };
+/** One building from its plan (moreTemplates.ts makes the rest of the kinds with it). */
+export const cityTemplate = (p: Plan, o: Omit<BuildingTemplate, 'id' | 'use' | 'make'>): BuildingTemplate => { let made: BuildDoc | null = null; return { id: p.id, use: p.use, ...o, make: () => cloneBuild((made ??= make(p))) }; };
 
+const T = cityTemplate;
 /** Corner store: 10 x 10 m. The front wall stands at z = 4, the pavement runs to z = 6. */
 const STORE = T({
   id: 'store', use: 'shop', w: 5, d: 5, floors: 2, wall: { m: 2, col: 5 }, front: { m: 0, col: 16 }, trim: 1, floor: { m: 1, col: 2 }, roof: { kind: 'flat', col: 4 },

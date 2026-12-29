@@ -848,6 +848,120 @@ def _(p):   # a wide screen on a stand, with a little world being built on it
     face(0.26, 0.66, 1.2, 1.26, '#C8553D', 0.014); face(0.78, 0.84, 0.86, 1.1, '#7B5236', 0.012); face(0.68, 0.94, 1.08, 1.4, '#4E9A4C', 0.013); face(-1.04, -0.86, 0.68, 1.8, '#2B3440', 0.015)
     for i, c in enumerate(('#E8573F', '#F2C14E', '#4F8FD0', '#79B45C')): face(-1.0, -0.9, 1.62 - i * 0.16, 1.72 - i * 0.16, c, 0.018)
 
+# ── the rest of the city's kinds: rooms, a market, and ways to travel by (homes.nexus) ──
+@piece('arcade_cab')
+def _(p):   # a game cabinet: a screen with a little hoop on it, no name
+    for s in (-1, 1): p.box(min(s * 0.33, s * 0.38), max(s * 0.33, s * 0.38), 0, 1.78, -0.36, 0.3, slot=PAINT, row='wood', b=0.03, grain='up')
+    p.box(-0.33, 0.33, 0.04, 0.86, -0.3, 0.24, slot=DARK, row='wood', b=0.02); p.box(-0.33, 0.33, 0.86, 0.94, -0.1, 0.4, col=IRON, b=0.02); p.box(-0.33, 0.33, 1.5, 1.76, -0.3, 0.3, slot=LIGHT, b=0.02); p.box(-0.33, 0.33, 0.92, 1.52, -0.32, 0.0, col=IRON, b=0.02)
+    p.quad([(-0.28, 0.99, 0.01), (0.28, 0.99, 0.01), (0.28, 1.46, 0.01), (-0.28, 1.46, 0.01)], col='#2B4C8C', glow=1); p.quad([(-0.28, 0.99, 0.016), (0.28, 0.99, 0.016), (0.28, 1.1, 0.016), (-0.28, 1.1, 0.016)], col='#E3B341', glow=1); p.quad([(0.04, 1.28, 0.018), (0.2, 1.28, 0.018), (0.2, 1.4, 0.018), (0.04, 1.4, 0.018)], col='#FAF7F0', glow=1); p.quad([(-0.16, 1.16, 0.018), (-0.08, 1.16, 0.018), (-0.08, 1.24, 0.018), (-0.16, 1.24, 0.018)], col='#E8703A', glow=1)
+    p.quad([(-0.3, 1.55, 0.306), (0.3, 1.55, 0.306), (0.3, 1.71, 0.306), (-0.3, 1.71, 0.306)], col='#FFDFA0', glow=1)
+    p.bar((-0.17, 0.94, 0.25), (-0.17, 1.04, 0.25), 0.012); p.blob(-0.17, 1.05, 0.25, 0.028, 0.028, 0.028, col='#E8573F', row='plain', rough=0, sub=1)
+    for i, c in enumerate(('#F2C14E', '#79B45C', '#4F8FD0')): p.lathe([(0, 0), (0.028, 0), (0.024, 0.018), (0, 0.02)], 8, x=0.04 + i * 0.09, y=0.94, z=0.25, col=c)
+
+@piece('exam_bed')
+def _(p):   # a raised couch with a paper sheet and a step
+    legs(p, 0.72, 1.9, 0.62, r=0.03, col=STEEL); p.box(-0.36, 0.36, 0.6, 0.76, -0.95, 0.95, slot=PAINT, row='fabric', b=0.05); p.box(-0.3, 0.3, 0.755, 0.772, -0.4, 0.95, col=WHITE, row='fabric', b=0.006); p.box(-0.3, 0.3, 0.75, 0.88, -0.93, -0.55, col=WHITE, row='fabric', b=0.05)
+    p.box(-0.3, 0.3, 0.18, 0.24, -0.6, 0.6, col=STEEL, b=0.015)
+
+@piece('school_desk')
+def _(p):   # a desk for two with its bench
+    p.box(-0.6, 0.6, 0.66, 0.71, -0.1, 0.42, col=OAK, row='wood', b=0.015); p.box(-0.58, 0.58, 0.5, 0.66, -0.08, 0.02, slot=PAINT, row='wood', b=0.01); p.box(-0.55, 0.55, 0.4, 0.45, -0.5, -0.2, col=OAK, row='wood', b=0.015)
+    for x in (-0.5, 0.5): p.bar((x, 0, 0.3), (x, 0.66, 0.3), 0.022); p.bar((x, 0, -0.35), (x, 0.4, -0.35), 0.022); p.bar((x, 0.06, -0.35), (x, 0.06, 0.3), 0.018)
+    p.box(-0.42, -0.18, 0.71, 0.735, 0.06, 0.3, col='#C8553D', b=0.005); p.box(0.14, 0.42, 0.71, 0.72, 0.05, 0.32, col=WHITE, b=0.002)
+
+@piece('chalkboard')
+def _(p):   # a play drawn on it: rings, crosses and an arrow
+    for x in (-0.95, 0.95): p.box(x - 0.03, x + 0.03, 0, 1.86, -0.03, 0.03, col=OAK, row='wood', b=0.01, grain='up'); p.box(x - 0.03, x + 0.03, 0, 0.05, -0.22, 0.22, col=OAK, row='wood', b=0.01)
+    p.box(-1.05, 1.05, 0.72, 1.84, -0.02, 0.025, slot=TRIM, row='wood', b=0.015); p.box(-0.98, 0.98, 0.79, 1.77, 0.02, 0.03, col='#2F5146', b=0.004); p.box(-0.9, 0.9, 0.7, 0.73, 0.02, 0.1, col=OAK, row='wood', b=0.008)
+    for x, y in ((-0.6, 1.5), (-0.15, 1.2), (0.55, 1.55)): p.ring(x, y, 0.036, 0.075, 0.009, axis='Z', segs=12, col=WHITE)
+    for x, y in ((-0.3, 1.55), (0.3, 1.05), (0.75, 1.2)):
+        for r in (45, -45): p.box(x - 0.08, x + 0.08, y - 0.008, y + 0.008, 0.03, 0.038, col='#FFE2A0', b=0, rot=('z', r))
+    for a, b in (((-0.5, 1.45), (0.1, 1.05)), ((0.1, 1.05), (0.02, 1.16)), ((0.1, 1.05), (-0.03, 1.05))): p.bar((*a, 0.036), (*b, 0.036), 0.008, segs=4, col=WHITE)
+
+@piece('workbench')
+def _(p):   # tools on a board over a bench with a vice
+    p.box(-1, 1, 0.82, 0.9, -0.32, 0.34, col=OAK, row='wood', b=0.02); p.box(-0.98, 0.98, 0.95, 1.75, -0.33, -0.29, slot=PAINT, row='wood', b=0.01)
+    for x in (-0.9, 0.9): p.box(x - 0.05, x + 0.05, 0, 0.82, -0.28, 0.3, col=IRON, b=0.012)
+    p.box(-0.85, 0.85, 0.25, 0.3, -0.26, 0.28, col=OAK, row='wood', b=0.01); p.box(-0.7, -0.2, 0.3, 0.56, -0.2, 0.2, col='#C8473A', b=0.02); p.box(0.5, 0.74, 0.9, 1.06, 0.1, 0.32, col=STEEL, b=0.02)
+    for i, (h, c) in enumerate(((0.34, STEEL), (0.28, STEEL), (0.4, '#E3B341'), (0.3, STEEL), (0.36, '#C8473A'))): x = -0.72 + i * 0.32; p.box(x - 0.018, x + 0.018, 1.62 - h, 1.62, -0.29, -0.265, col=c, b=0.006); p.box(x - 0.05, x + 0.05, 1.56, 1.64, -0.29, -0.26, col=IRON, b=0.01)
+
+@piece('tyre_stack')
+def _(p):
+    for i in range(3): p.lathe([(0.17, 0), (0.3, 0), (0.33, 0.05), (0.33, 0.17), (0.3, 0.22), (0.17, 0.22), (0.15, 0.11), (0.17, 0)], 18 if not PHONE else 12, y=i * 0.225, x=0.02 * (i - 1), z=0.015 * (i % 2), col=RUBBER)
+
+@piece('market_stall')
+def _(p):   # a striped cover over crates of fruit
+    for x in (-1.1, 1.1):
+        for z, h in ((-0.62, 2.35), (0.62, 2.0)): p.box(x - 0.035, x + 0.035, 0, h, z - 0.035, z + 0.035, col=OAK, row='wood', b=0.01, grain='up')
+    p.box(-1.12, 1.12, 0.7, 0.76, -0.6, 0.62, col=OAK, row='wood', b=0.015); p.box(-1.1, 1.1, 0.2, 0.7, 0.58, 0.61, slot=PAINT, row='wood', b=0.01)
+    n = 8
+    for i in range(n):
+        x0, x1 = -1.18 + 2.36 * i / n, -1.18 + 2.36 * (i + 1) / n; s = PAINT if i % 2 else OWN; q = [(x0, 2.0, 0.76), (x1, 2.0, 0.76), (x1, 2.42, -0.72), (x0, 2.42, -0.72)]
+        p.quad(q, slot=s, col=WHITE, row='fabric'); p.quad(q[::-1], slot=s, col=LINEN, row='fabric'); f = [(x0, 1.82, 0.77), (x1, 1.82, 0.77), (x1, 2.0, 0.76), (x0, 2.0, 0.76)]; p.quad(f, slot=s, col=WHITE, row='fabric'); p.quad(f[::-1], slot=s, col=LINEN, row='fabric')
+    for i, c in enumerate(('#E8573F', '#F2A33A', '#8FB84E', '#8E5BA6')):
+        x = -0.82 + i * 0.55; p.box(x - 0.24, x + 0.24, 0.76, 0.9, -0.2, 0.5, col=WOOD, row='wood', b=0.012)
+        for j in range(6 if not PHONE else 3): p.blob(x - 0.14 + 0.14 * (j % 3), 0.93, -0.02 + 0.26 * (j // 3), 0.075, 0.07, 0.075, col=c, row='plain', rough=0, sub=1)
+
+@piece('bleachers')
+def _(p):   # three rows of seats
+    for i in range(3): y, z = 0.42 + i * 0.36, 0.55 - i * 0.58; p.box(-1, 1, y - 0.05, y, z - 0.19, z + 0.19, slot=PAINT, row='wood', b=0.015); p.box(-1, 1, y - 0.36, y - 0.32, z - 0.42, z - 0.2, col=STEEL, b=0.008)
+    for x in (-0.85, 0, 0.85):
+        p.bar((x, 0.02, 0.7), (x, 1.05, -0.72), 0.028, col=STEEL); p.bar((x, 0, -0.72), (x, 1.05, -0.72), 0.028, col=STEEL); p.bar((x, 0, 0.0), (x, 0.6, 0.0), 0.024, col=STEEL)
+
+@piece('windsock')
+def _(p):   # which way the wind blows, at a landing strip
+    p.box(-0.22, 0.22, 0, 0.16, -0.22, 0.22, col=STONEC, row='stone', b=0.03); p.bar((0, 0.1, 0), (0, 4.4, 0), 0.04, col=WHITE); r = [0.2, 0.18, 0.155, 0.13, 0.1]
+    for i in range(4):   # it hangs along the pole, so its ground is only its foot
+        p.lathe([(r[i], 0), (r[i + 1], -0.28), (r[i + 1] - 0.012, -0.28), (r[i] - 0.012, 0)], 12, y=4.3 - i * 0.28, x=0.0, z=0.02, slot=PAINT if i % 2 == 0 else OWN, col=WHITE, row='fabric')
+
+@piece('bollard')
+def _(p):   # a boat is tied to it
+    p.lathe([(0, 0), (0.17, 0), (0.17, 0.05), (0.1, 0.1), (0.09, 0.45), (0.16, 0.55), (0.16, 0.62), (0, 0.66)], 14, slot=PAINT); p.ring(0, 0.22, 0, 0.115, 0.03, col=LINEN)
+
+@piece('street_lamp')
+def _(p):   # a lantern on a post: Lanternside's own
+    p.lathe([(0, 0), (0.17, 0), (0.15, 0.12), (0.07, 0.3), (0.05, 0.5), (0.04, 3.0), (0, 3.0)], 12, slot=TRIM); p.box(-0.2, 0.2, 2.9, 2.94, -0.02, 0.02, slot=TRIM, b=0.008)
+    p.lathe([(0, 0), (0.09, 0), (0.13, 0.08), (0.14, 0.34), (0.1, 0.4), (0, 0.4)], 10, y=3.02, col=WARM, glow=1); p.lathe([(0.18, 0), (0.12, 0.09), (0.03, 0.15), (0, 0.18)], 10, y=3.4, slot=TRIM)
+
+@piece('ramp')
+def _(p):   # boards over a frame: on at +z, off the lip at -z, 1.5 m up
+    w, d, h, n = 1.5, 2.5, 1.5, 10
+    y = lambda k: h * k   # straight, as the ground under it is (lib/adventure/travel/templates.ts rampGround)
+    for i in range(n):
+        k0, k1 = i / n, (i + 1) / n; z0, z1 = d - 2 * d * k0, d - 2 * d * k1; a = [(-w, y(k0), z0), (w, y(k0), z0), (w, y(k1), z1), (-w, y(k1), z1)]; p.quad(a, slot=PAINT, row='planks')
+        for s in (1, -1): q = [(s * w, 0, z0), (s * w, 0, z1), (s * w, y(k1), z1), (s * w, y(k0), z0)]; p.quad(q if s > 0 else q[::-1], slot=DARK, row='boards')
+    p.quad([(w, 0, -d), (-w, 0, -d), (-w, h, -d), (w, h, -d)], slot=DARK, row='boards'); p.box(-w, w, h - 0.05, h + 0.01, -d - 0.02, -d + 0.06, col=GOLD, b=0.01)
+
+def tile(p, col, y, row='plaster'): p.quad([(-1, y, 1), (1, y, 1), (1, y, -1), (-1, y, -1)], col=col, row=row)
+@piece('road', floor_shade=False)
+def _(p): tile(p, '#5A5E64', 0.035)
+
+@piece('road_line', floor_shade=False)
+def _(p):   # with the middle line, along z
+    tile(p, '#5A5E64', 0.035); p.quad([(-0.07, 0.042, 0.55), (0.07, 0.042, 0.55), (0.07, 0.042, -0.55), (-0.07, 0.042, -0.55)], col='#F0D9A0')
+
+@piece('kerb', floor_shade=False)
+def _(p):   # a pavement square
+    p.box(-1, 1, -0.05, 0.1, -1, 1, slot=PAINT, row='stone', b=0.02, seg=1, open='b')
+
+@piece('runway', floor_shade=False)
+def _(p): tile(p, '#474C54', 0.035)
+
+@piece('runway_line', floor_shade=False)
+def _(p):
+    tile(p, '#474C54', 0.035); p.quad([(-0.18, 0.042, 0.8), (0.18, 0.042, 0.8), (0.18, 0.042, -0.8), (-0.18, 0.042, -0.8)], col=WHITE)
+
+@piece('runway_bars', floor_shade=False)
+def _(p):   # its two ends
+    tile(p, '#474C54', 0.035)
+    for x in (-0.75, -0.25, 0.25, 0.75): p.quad([(x - 0.14, 0.042, 0.85), (x + 0.14, 0.042, 0.85), (x + 0.14, 0.042, -0.85), (x - 0.14, 0.042, -0.85)], col=WHITE)
+
+@piece('deck', floor_shade=False)
+def _(p):   # a dock's boards on piles that go down into the water
+    n = 6 if not PHONE else 4
+    for i in range(n): z = -1 + 2 * (i + 0.5) / n; p.box(-1, 1, 0.0, 0.07, z - 0.93 / n, z + 0.93 / n, slot=PAINT, row='wood', b=0.012, seg=1, open='b')
+    for x in (-0.85, 0.85): p.box(x - 0.09, x + 0.09, -2.2, 0.0, -0.09, 0.09, slot=DARK, row='wood', b=0.03, seg=1, grain='up', open='bt')
+
 # ── writing ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def write(path, phone, names):
     global PHONE; PHONE = phone
