@@ -23,8 +23,14 @@ import { CLIP_ALIASES } from './clipAliases';
 import { styleMotionOf, styleVariant } from './styleMotion';
 import { AIM_HOLD_SEC, AIM_OUT_SEC, paceStrike, STRIKE_READS, strikeSyncOn, type StrikeRead } from '../combat/strikeReads';   // lane/fight-moves
 import type { CharacterAnimator } from './CharacterAnimator';
+import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from './authored/fightMoves';
+import { lowHips } from './importSanitizer';
+import { evadePicture, reachStep } from '../combat/modeForms';
 import { combatGait } from '../core/StrideMatch';
 import { combatRateFor, StrideRateFilter } from '../core/StrideMatch';
+
+/** lane/fight-moves: how much longer than the dodge its clip runs, under the fade that follows (s). [TUNE] */
+const EVADE_TAIL_SEC = 0.1;
 
 export type StrikeWeight = 'light' | 'medium' | 'heavy' | 'finisher';
 
@@ -59,6 +65,8 @@ export interface CombatAnimInput {
   strikeSeq?: number;
   /** lane/fight-moves (combat.strikeSyncV1): when this swing's hit lands, seconds from its start: the clip is paced to have the blow out then. Absent = the clip's own pace. */
   strikeHitSec?: number;
+  /** lane/fight-moves (combat.modeStrikesV1): how far the foe is, if this swing can hit it: the body is drawn in to where the blow touches. Absent = it stays. */
+  strikeDistM?: number;
   /** The mode turns the body through this strike itself (the horde's spins): the tree does not aim it. */
   strikeTurned?: boolean;
   blocking: boolean;
@@ -77,6 +85,9 @@ export interface CombatAnimInput {
   rolling?: boolean;
   /** CombatMovement airborne — the tuck. */
   airborne?: boolean;
+  /** lane/fight-moves (combat.modeDodgesV1): which way a roll, a dash or a dodge travels against the facing (rad, + = right), and how long it lasts: the clip goes that way. Absent = the state's own clip. */
+  evadeWay?: number;
+  evadeSec?: number;
   /** The dodge's own clip (KARATE-NEO-COOP: the lean with no stick held, the juke with one); the juke plays when absent. */
   dodgeClip?: string;
   ulting: boolean;
@@ -235,6 +246,12 @@ export class CombatAnimTree {
   // ── lane/fight-moves: the blow is out on the hit, and points at the foe ──
   private pace: { contactF: number; startF: number; fps: number; /** The clip's own frames a second, its last frame, how long it used to run (s), the wind-up's rate. */ own: number; toF: number; total: number; wind: number; bear: number; group: AnimationGroup; hit: boolean } | null = null;
   private aim = 0;
+  /** How far in the body is drawn (m): now, where this strike began, where it goes. */
+  private inNow = 0; private inFrom = 0; private inTo = 0;
+  /** How far in this body is, or is on its way to (m): the other fighter's strike leaves it that much room. */
+  get drawnInM(): number { return Math.max(this.inNow, this.pace && !this.pace.hit ? this.inTo : 0); }
+  private readonly fwd = new Vector3(0, 0, 1);
+  private readonly baseP = new Vector3(); private readonly leftP = new Vector3(); private wroteP = false;
   private hips: TransformNode | null = null;
   /** The body is drawn as a mirror image (CharacterLibrary.spawn drops the importer's conversion): a clip's own bearing is then the other way. */
   mirrored = false;
@@ -249,35 +266,76 @@ export class CombatAnimTree {
     return r ? { r, k: al[1] } : null;
   }
   /** Found on the first strike: the hips, which way is up for them, and whether the body is a mirror image. */
-  private bindHips(g: AnimationGroup): void {
+  private bindHips(nodes: readonly (TransformNode | null)[]): void {
     if (this.hips) return;
-    const n = g.targetedAnimations.map((t) => t.target as TransformNode).find((t) => /(^|[:_])Hips(_|$)/.test(t.name ?? '')), base = n?.parent as TransformNode | null | undefined;
+    const n = nodes.find((t) => /(^|[:_])Hips(_|$)/.test(t?.name ?? '')), base = n?.parent as TransformNode | null | undefined;
     if (!n || !base) return;
     this.hips = n;
     const m = base.computeWorldMatrix(true);
     this.mirrored = m.determinant() > 0;
     Vector3.TransformNormalToRef(Vector3.UpReadOnly, m.clone().invert(), this.up); this.up.normalize().scaleInPlace(m.determinant() < 0 ? -1 : 1);
+    let top: TransformNode = base; while (top.parent) top = top.parent as TransformNode;
+    Vector3.TransformNormalToRef(Vector3.TransformNormal(new Vector3(0, 0, 1), top.computeWorldMatrix(true)).normalize(), m.clone().invert(), this.fwd);   // one metre toward the foe, in the hips' own space
     const scene: Scene = n.getScene();
+    const off = scene.onBeforeAnimationsObservable.add(() => { this.takeOff(); this.wrote = this.wroteP = false; });
     const obs = scene.onAfterAnimationsObservable.add(() => {
-      const q = this.hips?.rotationQuaternion; if (!q || Math.abs(this.aim) < 1e-3) return;
-      if (this.wrote && q.equals(this.left)) q.copyFrom(this.base);   // no clip wrote the hips this frame: never turn a turned body again
+      const h = this.hips, q = h?.rotationQuaternion; if (!h) return;
+      if (this.inNow > 1e-3) { this.baseP.copyFrom(h.position); this.fwd.scaleAndAddToRef(this.inNow, h.position); this.leftP.copyFrom(h.position); this.wroteP = true; }
+      if (!q || Math.abs(this.aim) < 1e-3) return;
       this.base.copyFrom(q); Quaternion.RotationAxisToRef(this.up, this.aim, this.turnQ); this.turnQ.multiplyToRef(q, q); this.left.copyFrom(q); this.wrote = true;
     });
-    n.onDisposeObservable.addOnce(() => { scene.onAfterAnimationsObservable.remove(obs); });
+    n.onDisposeObservable.addOnce(() => { scene.onBeforeAnimationsObservable.remove(off); scene.onAfterAnimationsObservable.remove(obs); });
+  }
+  /** Our turn and step come off the hips before the animations run and while a clip starts (it remembers the pose it finds and mixes that in: part of
+   *  the turn stayed on the body), and go on again after. */
+  private takeOff(): void {
+    const h = this.hips, q = h?.rotationQuaternion;
+    if (q && this.wrote && q.equals(this.left)) q.copyFrom(this.base);
+    if (h && this.wroteP && h.position.equals(this.leftP)) h.position.copyFrom(this.baseP);
+  }
+  private putOn(): void {
+    const h = this.hips, q = h?.rotationQuaternion;
+    if (q && this.wrote && q.equals(this.base)) q.copyFrom(this.left);
+    if (h && this.wroteP && h.position.equals(this.baseP)) h.position.copyFrom(this.leftP);
   }
   private wrote = false;
   private readonly base = new Quaternion();
   private readonly left = new Quaternion();
   /** Each frame of a paced strike: the rate changes over at the blow, and the turn follows the clip's own playhead. */
   private stepPace(): void {
+    const e = this.evade;
+    if (e && this.animator.currentGroup === e.group && !this.striking) {   // turned the way it goes, and back to the foe as it comes up
+      const k = (this.animator.currentFrame - e.fromF) / Math.max(1, e.toF - e.fromF), u = (x: number): number => { const v = Math.max(0, Math.min(1, x)); return v * v * (3 - 2 * v); };
+      this.aim = e.turn * u(k / 0.14) * (1 - u((k - 0.72) / 0.28)); return;
+    }
+    if (this.evade) { this.evade = null; if (this.hips) lowHips.delete(this.hips); }
     const p = this.pace;
-    if (!p || this.animator.currentGroup !== p.group || !this.striking) { this.pace = null; this.aim = Math.abs(this.aim) < 0.01 ? 0 : this.aim * 0.78; return; }
+    if (!p || this.animator.currentGroup !== p.group || !this.striking) { this.pace = null; this.inNow = this.inNow < 0.01 ? 0 : this.inNow * 0.82; this.aim = Math.abs(this.aim) < 0.01 ? 0 : this.aim * 0.78; return; }
     const f = this.animator.currentFrame, u = (x: number): number => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
     if (!p.hit && f >= p.contactF - 0.01) { p.hit = true;
       // from where the clip really is: what is left of it, in the time that is left of the strike as it always was
       const gone = (f - p.startF) / (p.own * p.wind), after = ((p.toF - f) / p.own) / Math.max(0.05, p.total - gone);
       p.group.speedRatio = (p.group.speedRatio * after) / p.wind; }
+    const since = (f - p.contactF) / p.fps;
+    this.inNow = since < 0 ? this.inFrom + (this.inTo - this.inFrom) * u((f - p.startF) / Math.max(0.5, p.contactF - p.startF)) : this.inTo * (1 - u((since - AIM_HOLD_SEC) / AIM_OUT_SEC));
     this.aim = f < p.contactF ? p.bear * u((f - p.startF) / Math.max(0.5, p.contactF - p.startF)) : p.bear * (1 - u(((f - p.contactF) / p.fps - AIM_HOLD_SEC) / AIM_OUT_SEC));
+  }
+  // ── lane/fight-moves (combat.modeDodgesV1): a dodge's body goes the way it travels ──
+  private evade: { turn: number; fromF: number; toF: number; group: AnimationGroup | null } | null = null;
+  private built = false;
+  private evadeClip(c: CombatClipChoice, i: CombatAnimInput): CombatClipChoice {
+    if (c.state !== 'roll' && c.state !== 'dash' && c.state !== 'dodge') return c;
+    if (!this.built) {   // the clips are built on the body once, the first time a dodge asks for one
+      this.built = true;
+      const g = this.animator.groupFor('karate_idle_stance'), node = g?.targetedAnimations[0]?.target as TransformNode | undefined;
+      const sk = node?.getScene().skeletons.find((s) => s.bones.some((b) => b.getTransformNode() === node));
+      if (g && node && sk) { this.bindHips(sk.bones.map((b) => b.getTransformNode())); for (const [n, build] of Object.entries({ ...DODGE_FORM_CLIPS, karate_dash: FIGHT_MOVE_CLIPS.karate_dash })) if (!this.animator.clipNames.has(n)) { const made = build(node.getScene(), sk); if (made) this.animator.register(made); } }
+    }
+    const p = evadePicture(c.state === 'dash' ? 'dash' : 'roll', i.evadeWay!, this.mirrored);
+    if (!this.animator.clipNames.has(p.clip)) return c;
+    if (this.hips && p.clip === 'karate_shoulder_roll') lowHips.add(this.hips);
+    this.evade = { turn: p.turn, fromF: 0, toF: 0, group: null };
+    return { state: c.state, clip: p.clip, loop: false, fadeSec: 0.05, speedRatio: p.clipSec / ((i.evadeSec ?? p.clipSec) + EVADE_TAIL_SEC) };
   }
   get state(): CombatAnimState | null { return this.current; }
   update(input: CombatAnimInput): CombatAnimState {
@@ -303,7 +361,7 @@ export class CombatAnimTree {
     // a cancelled swing into a new one: the same strike state, a new seq — replay from the top (restart), never a dedupe
     const reswing = input.strikeSeq !== undefined && input.strikeSeq !== this.strikeSeq && isStrike(c.state);
     if (input.strikeSeq !== undefined && isStrike(c.state)) this.strikeSeq = input.strikeSeq;
-    if (c.state !== cur || (reswing && cur !== null && isStrike(cur))) this.enter(c, reswing);
+    if (c.state !== cur || (reswing && cur !== null && isStrike(cur))) this.enter(input.evadeWay === undefined ? c : this.evadeClip(c, input), reswing);
     this.stepPace();
     // STRIDE MATCHING, every frame. Set on the RUNNING animation, never through play(): the state-change guard above is
     // what keeps this tree stable, and a per-frame play() would restart the clip every frame.
@@ -336,11 +394,15 @@ export class CombatAnimTree {
     const read = isStrike(st) && this.lastInput?.strikeHitSec !== undefined && strikeSyncOn() ? this.readOf(c.clip) : null;
     const pace = read ? paceStrike(read.r, (c.speedRatio ?? 1) * read.k, this.lastInput!.strikeHitSec!) : null;
     if (read && pace) Object.assign(opts, { speedRatio: pace.wind / read.k, from01: Math.min(0.95, pace.startSec / read.r.clipSec) });
+    this.takeOff();
     this.played = this.animator.play(c.clip, onEnd ? { ...opts, onEnd } : opts) ?? null;
+    this.putOn();
     this.pace = null;
     const g = this.played;
+    if (this.evade && !this.evade.group && g) { this.evade.group = g; this.evade.fromF = g.from; this.evade.toF = g.to; }
     if (read && pace && g && g.targetedAnimations?.length) {
-      this.bindHips(g);
+      this.bindHips(g.targetedAnimations.map((t) => t.target as TransformNode));
+      this.inFrom = this.inNow; this.inTo = this.lastInput?.strikeDistM === undefined ? 0 : reachStep(this.lastInput.strikeDistM, read.r.reachM, this.lastInput.strikeHitSec!);
       const span = g.to - g.from, at = (sec: number): number => g.from + (sec / read.r.clipSec) * span;
       this.pace = { contactF: at(read.r.contactSec), startF: at(pace.startSec), fps: span / read.r.clipSec, own: g.targetedAnimations[0].animation.framePerSecond, toF: g.to, total: span / g.targetedAnimations[0].animation.framePerSecond / ((c.speedRatio ?? 1) * read.k), wind: pace.wind, group: g, hit: false,
         bear: this.lastInput?.strikeTurned ? 0 : (read.r.bearDeg * Math.PI / 180) * (this.mirrored ? 1 : -1) };
@@ -360,7 +422,7 @@ export class CombatAnimTree {
   }
   /** True while a strike one-shot is the current state (the mode's "mid-swing"). */
   get striking(): boolean { return this.current !== null && isStrike(this.current); }
-  reset(): void { this.current = null; this.spent = null; this.lastInput = null; this.played = null; }
+  reset(): void { if (this.hips) lowHips.delete(this.hips); this.inNow = 0; this.current = null; this.spent = null; this.lastInput = null; this.played = null; }
 }
 
 const EMPTY_INPUT: CombatAnimInput = {
