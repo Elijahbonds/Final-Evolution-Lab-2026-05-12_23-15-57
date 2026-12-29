@@ -59,7 +59,7 @@ describe('the tree gives the hurdle its own fade, and nothing else changes', () 
     expect(chooseFootballClip({ ...base, move: 'juke', moveClip: 'football_juke_right' }).fadeSec).toBe(0.06);
     expect(chooseFootballClip({ ...base, move: 'spin', moveClip: 'football_spin_move' }).fadeSec).toBe(0.06);
     // a catch plays the same jump clip through its own state: untouched
-    expect(chooseFootballClip({ ...base, catching: 'clean' })).toMatchObject({ clip: 'jump_up', fadeSec: 0.08 });
+    expect(chooseFootballClip({ ...base, catching: 'clean' })).toMatchObject({ clip: 'football_catch', fadeSec: 0.08 });   // ANIM-WIRING (2026-12-28): the catch has its own clip (it was a jump); the fade is the same
   });
 });
 

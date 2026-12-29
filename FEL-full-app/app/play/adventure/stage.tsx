@@ -17,8 +17,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { buttonMap } from '@/lib/creator/cardSlot';
-import { CONTROLS_SHEET } from '@/lib/babylon/adventure/host/inputMap';
+import { MoveList } from '@/components/adventure/MoveList';   // lane/open-fire
+import { MoveNote } from '@/components/adventure/MoveNote';   // lane/open-fire
 import { storyUi, type StoryWho } from '@/lib/babylon/adventure/story/uiBridge';
 // STORY CLOUD SAVE (owner 2026-12-03; docs/CLOUD-SAVE-OWNER-STEPS.md)
 import { verifiedAdultFromCloset } from '@/lib/babylon/adventure/save/policy';
@@ -29,6 +29,7 @@ import { readLocalLook } from '@/lib/creator/localLook';
 import { STORY_INDEX } from '@/lib/babylon/adventure/story/data';
 import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 import { storyExitFor } from '@/lib/adventure/venice/storyDoor';
+import { withOrigin } from '@/lib/adventure/travel/origin';   // lane/travel: back from the Sanctuary, the way out is still the city's or Venice's
 import { progressLine, startProgressOn, storyProgress, type StoryProgress } from '@/lib/babylon/adventure/story/progress';
 import { StoryEndCard } from '@/components/adventure/StoryEndCard';
 import { BossBar, FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
@@ -69,7 +70,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   const [exit, setExit] = useState(() => storyExitFor(null));
   // story cloud save: where the save is kept, shown only while the switch is on and someone is signed in (null: say nothing new)
   const [saveWhere, setSaveWhere] = useState<SaveWhere | null>(null);
-  useEffect(() => { try { setExit(storyExitFor(window.location.search)); } catch { /* Play */ } }, []);
+  useEffect(() => { try { setExit(storyExitFor(withOrigin('story', window.location.search, Date.now()))); } catch { /* Play */ } }, []);
   const ui = useSyncExternalStore(storyUi.subscribe, storyUi.getSnapshot, storyUi.getSnapshot);
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);
@@ -173,6 +174,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
         </div>
       )}
       {gate === 'ready' && playing && <Hud hud={hud} />}
+      {gate === 'ready' && playing && !ui.dialogue && <MoveNote text={hud.note} />}
       {gate === 'ready' && playing && ui.dialogue && <DialogueBox d={ui.dialogue} cmd={storyUi.command} />}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && (
         <StoryTitleCard kicker={ADVENTURE_TITLE.toUpperCase()} line={startTitle} title={progress?.chapterTitle ? shown(progress.chapterTitle) : null}
@@ -235,26 +237,13 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   );
 }
 
-/** The controls screen: the start screen's button map for this mode, then the keyboard and touch columns. */
+/** The controls screen: every move and the buttons for it on this player's device (lane/open-fire: components/adventure/MoveList). */
 function Controls() {
-  const rows = buttonMap(MODE_KEY);
   return (
-    <div className="max-h-[60vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3" data-testid="adventure-controls">
-      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-fel-white-50">BUTTONS</p>
-      <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-        {rows.map((r) => (
-          <p key={r.input + r.action} className="flex justify-between gap-2"><span className="text-fel-white-50">{r.input}</span><span className="font-bold">{r.action}</span></p>
-        ))}
-      </div>
-      <table className="w-full text-left text-[12px]">
-        <thead className="text-fel-white-50"><tr><th className="pr-2">ACTION</th><th className="pr-2">PAD</th><th className="pr-2">KEYS</th><th>TOUCH</th></tr></thead>
-        <tbody>
-          <tr className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">STORY · FINISH A LINE · HOLD TO SKIP</td><td className="pr-2 text-fel-white-70">A</td><td className="pr-2 text-fel-white-70">SPACE · J</td><td className="text-fel-white-70">TAP THE BOX</td></tr>
-          {CONTROLS_SHEET.map((r) => (
-            <tr key={r.action} className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">{r.action}</td><td className="pr-2 text-fel-white-70">{r.pad}</td><td className="pr-2 text-fel-white-70">{r.keys}</td><td className="text-fel-white-70">{r.touch}</td></tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex w-full justify-center" data-testid="adventure-controls">
+      <MoveList drive={combatEnergyOn()} first={
+        <p className="mb-3 flex justify-between gap-3 border-b border-fel-wire-5 pb-1"><span>Story: finish a line · hold to skip the scene</span><span className="shrink-0 font-bold">A · SPACE · TAP THE BOX</span></p>
+      } />
     </div>
   );
 }

@@ -18,7 +18,7 @@
 import { Vector3, Mesh, MeshBuilder, type PBRMaterial } from '@babylonjs/core';
 import { CATCH, catchGrade, catchStack, type CatchGrade, BLOCK, blockerTarget, blockerLeadPoint, engageRead, hurdleRead, GUNSLING, gunslingRead, vaultArc, SLINGSHOT, parallelRead, draftingRead, slingshotStep, STIFF, stiffArmRead, LANES, railRead, rampAt, tunnelAt, POUNCE, pounceRead, STRIP, fumbleRead, type Exposure } from '../core/KickoffReturn';   // KICKOFF RETURN (owner brief, 2026-09-18)
 import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrary';
-import { Mob, MobPool, STEERING_PRESETS } from '../core/MobSteering';
+import { layDown, Mob, MobPool, STEERING_PRESETS } from '../core/MobSteering';
 import { CoinField } from '../core/Pickups';
 // HIT-CAM. This logic was written, unit-tested (scripts/football-cam-tests.ts) and then
 // wired ONLY into components/games/football-3d.tsx — the three.js fallback. Football has
@@ -43,6 +43,7 @@ import { readProfile, profileFor, blunders, DEFAULT_TIER } from '../core/Difficu
 //   G1/G5  nothing touched the thoracic chain or the head: a runner reading a front never looked at the man in front
 //          of him. The Posture Poses layer carries the body per window, eyes on the nearest defender inside 9 m.
 import { FootballAnimTree, type FootballAnimInput } from '../anim/footballTree';
+import { FOOTBALL_CATCH_CONTACT_SEC } from '../anim/authored/football';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { footballWindow, runPose, FOOTBALL_INPUT_IDLE, type FootballPostureInput } from '../core/RunPosture';
 import { assertSpawned } from '../core/FrameGuard';
@@ -178,6 +179,8 @@ export const FootballRushMode: ModeDefinition = (() => {
   let tdPending = false, celebrateUntil = 0;
   let posture: { layer: PostureLayer; dispose(): void } | null = null;
   const bio: FootballPostureInput = { ...FOOTBALL_INPUT_IDLE };
+  /** ANIM-WIRING (2026-12-28): the beats the return announces, for the tree — the kick being caught, the ball knocked out. Visual only. */
+  let catching = false, stripped = false;
   /** HUMAN-READY-HYGIENE (2026-09-07): tackled → DOWN until the reset. The runner kept running at full speed for the 1 s
    *  between the tackle and the pre-snap reset (measured: +7 m, 6 free yards a down, the fall clip cut by the run loop one
    *  frame later) and then jogged ON THE SPOT at the line through the whole pre-snap read (left foot 5 m in 1.4 s, root 0). */
@@ -197,7 +200,8 @@ export const FootballRushMode: ModeDefinition = (() => {
   // the stiff-arm, the three lanes, the gunners' pounce and the strip. Pure reads in core/KickoffReturn; this is the wiring.
   let kick: { k: number; caught: boolean; pressed: CatchGrade | null } | null = null;
   let kickBall: Mesh | null = null;
-  let blockers: { char: SpawnedCharacter; side: 1 | -1; busy: number; moving: boolean; speed: number }[] = [];
+  let blockers: { char: SpawnedCharacter; side: 1 | -1; busy: number; moving: boolean; speed: number; /** ANIM-WIRING: the loop his body is on (null: inside a block) */ shown: boolean | null }[] = [];
+  let slingSec = 0;                            // ANIM-WIRING: the slingshot's own share of launchSec, for the body only
   let launchSec = 0, launchMult = 1;          // a speed burst (catapult / vault / slingshot / tunnel exit): seconds left, its multiplier
   let vault: { from: Vector3; dir: Vector3; t: number } | null = null;
   let slingGauge = 0, slingCool = 0, immuneSec = 0, stiffCool = 0, slideHeld = false, gunslingNow: Mob | null = null;
@@ -486,10 +490,12 @@ export const FootballRushMode: ModeDefinition = (() => {
     bio.presnap = set; bio.speed01 = speed01;
     bio.move = move === 'spin' ? 'spin' : move === 'stiffArm' ? 'hurdle' : move === 'juke' ? 'juke' : null;
     bio.trucking = trucking; bio.downed = downed; bio.celebrating = celebrating;
+    bio.airborne = lane === 'air'; bio.sliding = lane === 'tunnel' || (slideHeld && lane === 'turf' && speed01 > 0.4);   // ANIM-WIRING
     const input: FootballAnimInput = {
       presnap: set, snapped: !set, isQB: false, droppingBack: false, throwing: false,
       runningRoute: false, carrying: !set && !downed && speed01 > 0.15,
-      move, moveClip: move ? moveClip : undefined, catching: 'none',
+      move: move ?? (trucking && !set && !downed ? 'truck' : null), bursting: slingSec > 0, moveClip: move ? moveClip : undefined, catching: catching ? 'clean' : 'none',
+      sliding: bio.sliding, airborne: bio.airborne, stripped,   // ANIM-WIRING
       beingTackled: downed, blocking: false, rushing: false, celebrating,
       speedMps, dtSec,   // GAMEPLAY-CLEAN P2 #6: the carry loop's stride paces to the carrier (footballTree)
     };
@@ -513,6 +519,8 @@ export const FootballRushMode: ModeDefinition = (() => {
     kick.k = Math.min(CATCH.lateK, kick.k + dt / CATCH.flightSec);
     const k = Math.min(1, kick.k);
     kickBall.position.set(kickLand.x * (0.3 + 0.7 * k), 1.2 + (9 - 1.2) * (1 - k) + Math.sin(k * Math.PI) * 6, 34 + (kickLand.z - 34) * k);
+    // ANIM-WIRING: the hands go up so that they meet the ball as it lands (a man with the kick out of his reach lets it bounce)
+    if (!catching && (1 - kick.k) * CATCH.flightSec <= FOOTBALL_CATCH_CONTACT_SEC && kick.k < 1 && positionedCatch('good', Math.hypot(runner.root.position.x - kickLand.x, runner.root.position.z - kickLand.z)) !== 'late') { catching = true; animTree?.clearBeat('catch_clean'); }
     if (kick.k < 1) return;
     // it lands: the press that came, graded; none at all is the free (bobbled) catch a beat late
     if (kick.pressed === null && kick.k < CATCH.lateK) return;
@@ -520,7 +528,8 @@ export const FootballRushMode: ModeDefinition = (() => {
     const reach = Math.hypot(runner.root.position.x - kickLand.x, runner.root.position.z - kickLand.z);
     const grade: CatchGrade | 'late' = positionedCatch(kick.pressed ?? 'late', reach);
     const stack = catchStack(grade);
-    kick.caught = true; kickBall.setEnabled(false); ret.catches++; if (grade === 'perfect') ret.perfect++;
+    kick.caught = true; catching = false;   // ANIM-WIRING: the ball is in, and he runs: the rest of the catch slid him along on standing legs
+    kickBall.setEnabled(false); ret.catches++; if (grade === 'perfect') ret.perfect++;
     snap(ctx);
     run = { vx: 0, vz: (RUN.base + RUN.push) * stack };
     if (stack > 0) { score += grade === 'perfect' ? 40 : 15; SoundKit.play('powerUp', { pitch: grade === 'perfect' ? 1.3 : 1 }); ctx.feel?.impact?.(0.25); }
@@ -539,15 +548,18 @@ export const FootballRushMode: ModeDefinition = (() => {
       if (!target) target = blockerLeadPoint(me, v, b.side);
       const dx = target.x - root.position.x, dz = target.z - root.position.z, d = Math.hypot(dx, dz);
       const step = Math.min(d, BLOCK.speed * dt);
-      const moving = d > 0.35 && !set;
-      b.speed = moving && dt > 1e-4 ? step / dt : 0;
-      if (moving) { root.position.x += (dx / d) * step; root.position.z += (dz / d) * step; root.rotation.y = stepYaw(root.rotation.y, Math.atan2(dx, dz), dt, 8); }
-      else if (set) { root.position.x += (dx) * Math.min(1, dt * 6); root.position.z += dz * Math.min(1, dt * 6); root.rotation.y = 0; }
-      if (moving !== b.moving) { b.moving = moving; b.char.animator.play(moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }
+      const moving = d > (set ? 0.6 : 0.35);   // ANIM-WIRING: they RUN back to their marks (they glided 1.5 m at 7 m/s standing still)
+      b.speed = moving && !set && dt > 1e-4 ? step / dt : 0;
+      if (moving && !set) { root.position.x += (dx / d) * step; root.position.z += (dz / d) * step; root.rotation.y = stepYaw(root.rotation.y, Math.atan2(dx, dz), dt, 8); }
+      else if (set) { root.position.x += (dx) * Math.min(1, dt * 6); root.position.z += dz * Math.min(1, dt * 6); root.rotation.y = moving ? Math.atan2(dx, dz) : stepYaw(root.rotation.y, 0, dt, 12); }
+      b.moving = moving;
+      if (b.shown !== null && b.shown !== moving) { b.shown = moving; b.char.animator.play(moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }   // ANIM-WIRING: read off the body, so a change that came during a block is not lost (he ran on the spot to the next snap)
       if (set || b.busy > 0) continue;
       for (const g of standing) {
         if (g.mob.state !== 'pursuing' || pounces.has(g.mob)) continue;
         if (!engageRead(root.position, g)) continue;
+        b.char.root.rotation.y = Math.atan2(g.mob.char.root.position.x - root.position.x, g.mob.char.root.position.z - root.position.z);
+        b.shown = null; b.char.animator.play('football_block', { fadeSec: 0.08, onEnd: () => { b.shown = b.moving; b.char.animator.play(b.moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.18 }); } });   // ANIM-WIRING: he drives him (he ran on past the man he put down)
         g.mob.down(); g.down = true; b.busy = BLOCK.busySec; ret.engages++;   // marked down in the frame's list: the other blocker's pick skips him
         EffectsKit.burst(ctx.scene, g.mob.char.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');
         SoundKit.play('impact', { pitch: 0.9, volume: 0.4 }); flash(ctx, 'BLOCKED! — HURDLE HIM (A)', 600);
@@ -592,6 +604,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     ball.position.set(Math.max(-FIELD_HALF_X + 1, Math.min(FIELD_HALF_X - 1, runner.root.position.x + Math.cos(a) * STRIP.launchM)), 0.15, Math.max(1, runner.root.position.z + 1.2 + Math.sin(a) * STRIP.launchM));
     fumble = { ball, t: 0 }; ret.fumbles++; score = Math.max(0, score + STRIP.pts);
     vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; move = null; dodging = false; cutSec = 0;
+    stripped = true; animTree?.clearBeat('stripped');   // ANIM-WIRING: the hit that knocked it out
     SoundKit.play('crowdGroan', { volume: 0.5 }); ctx.juice.shake(0.1, 140); ctx.feel?.impact?.(0.4);
     flash(ctx, 'STRIPPED — LIVE BALL! GET ON IT', 900); console.info('[FB-RETURN] fumble');
   }
@@ -637,7 +650,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     crowd?.react('groan', 0.6);   // w3-crowds
     EffectsKit.burst(ctx.scene, runner.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');
     courtFx?.tackle({ x: runner.root.position.x, z: runner.root.position.z });   // VIS-COURT: turf chunks, a scuff and a ring of dust
-    downed = true; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; hopSec = 0;
+    downed = true; stripped = false; catching = false; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; slingSec = 0; hopSec = 0;
     timers.clear('pursuit');   // IMPROVE (2026-10-06) #5: a release still pending from this play never fires into the next
     animTree?.clearBeat('tackled');
     driveEvades = 0; breakawaySec = 0;
@@ -665,6 +678,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       ctx.setHud({ down, toGo }); flash(ctx, `${how} — DOWN ${down}`, 1000);
     }
     mob.onContactResolved();
+    mob.char.animator.play('football_wrap', { fadeSec: 0.08 });   // ANIM-WIRING: the tackle has a tackler (he stood up straight beside the man he had brought down)
     // IMPROVE (2026-10-06) #5: the reset runs on the mode clock — a pause holds the runner down instead of resetting him
     // behind the pause card
     timers.later(clock, 1, () => {
@@ -781,6 +795,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     for (const [m] of pounces) { m.char.root.position.y = 0; } pounces.clear(); pounceCool = 1.5;
     if (fumble) { fumble.ball.setEnabled(false); fumble = null; }
     for (const b of blockers) { b.busy = 0; b.char.root.position.set(b.side * 2.4, 0, 2.5); b.char.root.rotation.y = 0; }
+    catching = false; stripped = false;   // ANIM-WIRING
     animTree?.reset();   // the tree is the one owner: the pre-snap idle is a WINDOW, not a play() from here
     ctx.camDirector.snapTo(runner.root.position, runner.root.position.add(new Vector3(0, 0, 12)));
     driveYards = 0;
@@ -846,7 +861,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       ctx.heroRef.current = runner.root;
       animTree = new FootballAnimTree(runner.animator);
       applyInertialBlend(runner.animator, 'football');   // GAMEPLAY-CLEAN-7: on by default on the runner (anim.inertialFootballOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
-      animTree.onSettle = (st) => { if (st === 'juke' || st === 'spin' || st === 'stiff_arm') { move = null; dodging = false; } };
+      animTree.onSettle = (st) => { if (st === 'juke' || st === 'spin' || st === 'stiff_arm') { move = null; dodging = false; } else if (st === 'catch_clean') catching = false; else if (st === 'stripped') stripped = false; };
       posture?.dispose();
       posture = mountPostureLayer(ctx.scene, runner.skeleton, runner.root, () => {
         const { window, pose, legs } = runPose(footballWindow(bio));
@@ -863,7 +878,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       // KICKOFF RETURN: the two lead blockers (my colours), the field's parkour, and the dev seam
       for (const [side, char] of [[1, blockR], [-1, blockL]] as const) {
         neverBindPose(char.animator, SPORT_CLIP.idle); installSafePlay(char.animator, 'football-blocker'); ctx.groundLock?.track(char.root, char.skeleton);
-        blockers.push({ char, side, busy: 0, moving: false, speed: 0 });
+        blockers.push({ char, side, busy: 0, moving: false, speed: 0, shown: false });
       }
       buildLanes(ctx);
       if (process.env.NODE_ENV === 'development') {
@@ -930,7 +945,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           const beside = blockers.some((b) => b.speed >= SLINGSHOT.mateMinSpeed && parallelRead(meP, velP, b.char.root.position));
           if (slingCool > 0) refuse(ctx, `SLINGSHOT COOLING — ${slingCool.toFixed(1)}s`);
           else if (beside || slingGauge >= SLINGSHOT.full) {
-            burst(SLINGSHOT.blastSec, SLINGSHOT.blastMult); immuneSec = SLINGSHOT.immuneSec; slingGauge = 0; slingCool = SLINGSHOT.cooldownSec; ret.slings++; score += SLINGSHOT.pts;
+            burst(SLINGSHOT.blastSec, SLINGSHOT.blastMult); slingSec = SLINGSHOT.blastSec; immuneSec = SLINGSHOT.immuneSec; slingGauge = 0; slingCool = SLINGSHOT.cooldownSec; ret.slings++; score += SLINGSHOT.pts;
             styleCredit(ctx, 'slingshot'); SoundKit.play('powerUp', { pitch: 1.2 }); ctx.juice.flash('#9ad7ff', 60); ctx.feel?.impact?.(0.3);
             flash(ctx, beside ? 'FIELD-LATERAL SLINGSHOT!' : 'SLINGSHOT — the seam!', 700); console.info(`[FB-RETURN] slingshot ${beside ? 'lateral' : 'gauge'}`);
           } else refuse(ctx, slingGauge > 0 ? `SLINGSHOT ${Math.round(slingGauge)}% — draft a blocker` : 'NO BLOCKER RUNNING BESIDE YOU');
@@ -1079,6 +1094,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       // (the breakaway flag rides the frame HUD below: it used to send { breakaway: false } every frame without one)
       // KICKOFF RETURN clocks: the burst, the immunity, the arm, the gauge, the scramble, the gunners' velocities
       launchSec = Math.max(0, launchSec - dt); if (launchSec === 0) launchMult = 1;
+      slingSec = Math.max(0, slingSec - dt);
       immuneSec = Math.max(0, immuneSec - dt); stiffCool = Math.max(0, stiffCool - dt); slingCool = Math.max(0, slingCool - dt);
       refreshReads();   // #14: once, before the draft read
       slingGauge = slingshotStep(slingGauge, !downed && blockers.some((b) => draftingRead(meP, velP, b.char.root.position)), dt);
@@ -1121,7 +1137,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       { const pounced = tickPounces(ctx, dt);
         if (pounced && !downed && !fumble) {
           if (fumbleRead(exposure())) { pounced.onContactResolved(); stripBall(ctx); }
-          else if (iframeSec > 0 || immuneSec > 0) { pounced.onContactResolved(); evades++; driveEvades++; score += 25; flash(ctx, 'POUNCE MISSED!', 500); }
+          else if (iframeSec > 0 || immuneSec > 0) { pounced.onContactResolved(); pounced.char.animator.play('football_wrap', { fadeSec: 0.08 }); evades++; driveEvades++; score += 25; flash(ctx, 'POUNCE MISSED!', 500); }
           else { if (tackledBy(ctx, pounced, 'POUNCED')) return; }
         } }
       if (!dodging && !held) {
@@ -1190,7 +1206,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           trucks++; evades++; driveEvades++;
           score += TRUCK_PTS * (breakawaySec > 0 ? 2 : 1);
           mob.onContactResolved();
-          mob.char.animator.play(SPORT_CLIP.footballTackled, {});
+          mob.char.animator.play(SPORT_CLIP.footballTackled, { onEnd: () => layDown(mob.char.animator) });   // ANIM-WIRING: and he stays down (the fall ended in his standing idle)
           truckPunch(ctx);   // A+ P0: hit-stop + shake + ONE low thud, once per window (replaces feel.impact + a second impact SFX)
           courtFx?.truck({ x: mob.char.root.position.x, z: mob.char.root.position.z });   // VIS-COURT
           EffectsKit.burst(ctx.scene, mob.char.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');   // turf at his feet (ANIM-SURGICAL)
@@ -1209,6 +1225,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           const mult = breakawaySec > 0 ? 2 : 1;
           score += 20 * mult;
           mob.onContactResolved();
+          mob.char.animator.play('football_wrap', { fadeSec: 0.08 });   // ANIM-WIRING: the lunge that closes on air
           ctx.feel?.impact?.(0.3);
           SoundKit.play('impact', { pitch: 1.3, volume: 0.35 });
           styleCredit(ctx, lastDodgeType || 'juke');   // credit the move that earned these iframes
@@ -1231,7 +1248,7 @@ export const FootballRushMode: ModeDefinition = (() => {
         // G5: the SPIKE is this mode's biggest end pose and it had never been seen — the per-frame carry run cut it on
         // the next frame and `newDrive` reset the body on this one. It holds for TD_HOLD_SEC now, feet planted.
         playOver();   // grade-c
-        tdPending = true; celebrateUntil = performance.now() + TD_HOLD_SEC * 1000; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; hopSec = 0;
+        tdPending = true; celebrateUntil = performance.now() + TD_HOLD_SEC * 1000; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; slingSec = 0; hopSec = 0;
         animTree?.clearBeat('celebrate');
         tdPunch(ctx);   // A+ P0: hit-stop + shake + gold flash + ONE slam, once per drive (replaces the bare feel.impact)
         courtFx?.touchdown();   // VIS-COURT: four jets of gold sparks at the pylons

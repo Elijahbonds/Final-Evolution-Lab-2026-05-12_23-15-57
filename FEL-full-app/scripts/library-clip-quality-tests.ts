@@ -29,7 +29,9 @@
  *      npx tsx scripts/library-clip-quality-tests.ts --no-cache
  */
 import assert from 'node:assert';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,6 +45,8 @@ import { KNOWN_FAILING, KNOWN_FAILING_CEILING } from './library-clip-quality-all
 process.chdir(path.join(__dirname, '..'));
 const args = process.argv.slice(2);
 const LIST = args.includes('--list'), NO_CACHE = args.includes('--no-cache');
+/** (lane/workout-moves) `--warm=<body>`: read that body into the store and stop. The guard starts one for each body side by side, then reads the store. */
+const WARM = args.find((a) => a.startsWith('--warm='))?.slice(7) as Body | undefined;
 
 let pass = 0, failed = 0;
 function ok(name: string, fn: () => void) {
@@ -59,7 +63,8 @@ async function main() {
   const readings = new Map<string, Record<Body, Reading>>();
   let reused = 0, read = 0;
   const rigs = {} as Record<Body, Awaited<ReturnType<typeof loadRig>>>;
-  for (const body of BODY_LIST) {
+  if (!WARM && !NO_CACHE) await Promise.all(BODY_LIST.map((b) => new Promise<void>((done) => { spawn(process.execPath, [createRequire(__filename).resolve('tsx/cli'), __filename, `--warm=${b}`], { stdio: 'ignore' }).on('exit', () => done()).on('error', () => done()); })));   // (one that fails only costs time: what it did not store is read below)
+  for (const body of WARM ? [WARM] : BODY_LIST) {
     const rig = rigs[body] = await loadRig(body);
     const file = path.join(os.tmpdir(), `fel-clip-quality-${body}-${measureId(body)}.json`);
     let store: Record<string, Stored> = {};
@@ -80,6 +85,7 @@ async function main() {
     }
     try { fs.writeFileSync(file, JSON.stringify(next)); } catch { /* a read-only temp folder only costs time */ }
   }
+  if (WARM) return;
   const failsOf = (clip: string): FailKind[] => FAIL_KINDS.filter((k) => BODY_LIST.some((b) => readings.get(clip)![b].fails.includes(k)));
   const worst = (clip: string): Reading => BODY_LIST.map((b) => readings.get(clip)![b]).sort((a, b) => b.score - a.score)[0];
   const says = (clip: string): string => {

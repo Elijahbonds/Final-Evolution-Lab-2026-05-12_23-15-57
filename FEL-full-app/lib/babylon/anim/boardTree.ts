@@ -70,7 +70,7 @@ const CLIP_FOR: Record<BoardAnimState, { clip: string; loop: boolean; fadeSec: n
   land_sketchy:  { clip: 'board_land_sketchy', loop: false, fadeSec: 0.08 },   // ANIM-READABILITY (2026-09-21): was the clean land — the judge said sketchy and the body said stomped
   bail:          { clip: 'skate_bail', loop: false, fadeSec: 0.05 },
   idle:          { clip: 'board_stand_idle', loop: true, fadeSec: 0.3 },   // ANIM-READABILITY (2026-09-21): was the ride idle — stopped looked exactly like cruising
-  celebrate:     { clip: 'board_land', loop: false, fadeSec: 0.15 },   // SHARED-ANIM-BUS: was the hoops score celebrate (→ karate uppercut) on a board; a rider stomps the landing
+  celebrate:     { clip: 'board_win', loop: false, fadeSec: 0.15 },   // ANIM-WIRING: arms up on the deck (it was the landing's stomp, which nobody reads as a win)
 };
 
 /** Carve hysteresis: enter above 0.4, leave below 0.3 — a lean hovering on one threshold used to flip the state every
@@ -145,6 +145,13 @@ export class BoardAnimTree {
     const clip = this.clips[st] ?? c.clip;
     this.animator.play(clip, onEnd ? { loop: c.loop, fadeSec: c.fadeSec, onEnd } : { loop: c.loop, fadeSec: c.fadeSec });
     this.current = st;
+  }
+  /** ANIM-WIRING (2026-12-28): the run is over and update() stops with it: the rider answers the result once (arms up for a win, up out of the
+   *  ride crouch for any other end) and stands on his board under the end card. A rider still in the air or down in a bail is left to it. */
+  finish(won: boolean): void {
+    if (this.current && /^(air_|ollie|bail|wallride)/.test(this.current)) return;
+    const st: BoardAnimState = won ? 'celebrate' : 'idle';
+    if (this.current !== st) this.enter({ state: st, ...CLIP_FOR[st] });
   }
   /** The mode's beat window closed: forget the beat state so the next update re-chooses (a no-op if already moved on). */
   clearBeat(...states: BoardAnimState[]): void {

@@ -38,7 +38,9 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { replayBrainBrawl } from '@/lib/babylon/modes/BrainBrawlMode';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
-import { HudChip, HudFrame, HudText, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, type HudTone, hudMomentTone, hudTextColor } from './tv-hud';
+import { ScoreBarBefore } from './score-bars-before';
+import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
+import { HudChip, HudFrame, HudText, HudTopBar, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, type HudTone, hudMomentTone, hudTextColor } from './tv-hud';
 import { useReplayInPlace } from './replay-in-place';
 import { CATEGORIES, CATEGORY_COLOR, type Category } from '@/lib/babylon/core/BrainBrawlCore';
 
@@ -274,8 +276,11 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
           their own layers — the card carries the tap targets — and draw with the palette and the 10-foot scale. The character
           grids (a memory grid, a shape row, a sequence) keep the mono face: their columns line up by it. */}
       <HudFrame>
-      {/* top bar: scores + claims strip + clock */}
-      <div data-bb="topbar" className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 px-2 py-2 sm:px-4 sm:py-3">
+      {/* top bar: scores + claims strip + clock. ui.scoreBarsOne (2026-12-29): the kit's bar, the frame's 16 px gutters at every
+          width; at 0 the row as it was (8 px gutters on a phone). The cells are the same either way. */}
+      {(() => {
+        const cells = (
+          <>
         <Scorebug>
           <ScoreCell inline label={seatName(0)} labelTone="you" value={hnode(hud.score, 0)} size="stat" />
           {twoP && <><ScoreDivider /><ScoreCell inline label={seatName(1)} labelTone="them" value={hnode(hud.p2score, 0)} size="stat" /></>}
@@ -308,7 +313,10 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
         </div>
         )}
         {typeof hud.clock === 'number' && <Scorebug><ScoreValue value={`${hud.clock}s`} tone={hud.clock <= 3 ? 'danger' : 'text'} pop={false} /></Scorebug>}
-      </div>
+          </>
+        );
+        return scoreBarsOneOn() ? <HudTopBar gap data-bb="topbar">{cells}</HudTopBar> : <ScoreBarBefore host="brainbrawl" data-bb="topbar">{cells}</ScoreBarBefore>;
+      })()}
       </HudFrame>
 
       {/* the room talking: the contestants over their podiums, the host over his head while the card is not in front of him */}

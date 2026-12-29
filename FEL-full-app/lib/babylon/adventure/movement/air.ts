@@ -13,6 +13,7 @@ import { LAUNCH_GRAVITY } from '../contracts';
 import type { BodyState, StepEnv } from './body';
 import type { Wish } from './input';
 import { yawOf } from './math';
+import { holdOut } from './solid';
 import { enterState } from './state';
 
 /** Above this planar speed the body faces where it is going; below it keeps its facing. [TUNE] */
@@ -64,9 +65,10 @@ export function integrateAir(a: AdventureActor, b: BodyState, inp: MoveInput, w:
     }
   }
   // Velocity Verlet on y (the mean of the old and new vertical speed), so the apex is v²/2g at any step size.
-  const vy0 = a.vel.y;
+  const vy0 = a.vel.y, px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.vel.y = Math.max(-air.maxFall, a.vel.y - air.gravity * gScale * dt);
   a.pos.x += a.vel.x * dt; a.pos.y += (vy0 + a.vel.y) * 0.5 * dt; a.pos.z += a.vel.z * dt;
+  holdOut(a, px, py, pz, env);   // lane/travel: a face stops the body (it used to end on the roof)
   // The facing follows a real run, not a homing bounce's small kick back (the next target stays ahead).
   if (Math.hypot(a.vel.x, a.vel.z) > FACE_RUN_SPEED) a.facingYaw = yawOf(a.vel.x, a.vel.z);
 }
@@ -80,7 +82,7 @@ export function tryLand(a: AdventureActor, b: BodyState, env: StepEnv): boolean 
   b.landedMps = -a.vel.y;
   a.vel.y = 0;
   a.grounded = true;
-  b.speed = Math.hypot(a.vel.x, a.vel.z);
+  b.speed = b.landCap = Math.hypot(a.vel.x, a.vel.z);
   if (b.speed > 0.1) b.heading = yawOf(a.vel.x, a.vel.z);
   b.coyote = 0;
   b.airDashes = 1; b.airDashT = 0;

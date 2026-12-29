@@ -42,8 +42,8 @@ describe('the Sanctuary\'s doors from the story and the Coast (lane/sanctuary-fi
   });
 
   it('the garden\'s corner link goes back where the door was: the Coast, the story; the city\'s own first; else Play', () => {
-    expect(sanctuaryBackFor('?from=coast')).toEqual({ href: '/play/coast', label: 'Coast' });
-    expect(sanctuaryBackFor('?from=story')).toEqual({ href: '/play/adventure', label: 'Story' });
+    expect(sanctuaryBackFor('?from=coast')).toEqual({ href: '/play/coast?from=sanctuary&spot=sanctuary.gate', label: 'Coast' });
+    expect(sanctuaryBackFor('?from=story')).toEqual({ href: '/play/adventure?from=sanctuary', label: 'Story' });
     expect(sanctuaryBackFor('?from=elsewhere')).toBeNull();
     expect(sanctuaryBackFor('')).toBeNull();
     expect(loader).toContain('cityBackFor(window.location.search) ?? sanctuaryBackFor(window.location.search)');

@@ -4,7 +4,7 @@
  *   a shooter     dribbles at a spot round the arc, rises into the shipped jump shot ('jumpshot'), holds the follow-through
  *                 ('bball_follow_through'), and the ball arcs to the rim — through it or off the iron — then back to the shooter;
  *   a rebounder   (desktop and up) waits under the hoop with a hand up ('bball_hand_up'), takes the ball off the floor and passes
- *                 it out; the shooter catches ('catch_pass') and moves to the next spot;
+ *                 it out; the shooter runs to the next spot ('run') and catches it there ('bball_catch');
  *   a jogger      (desktop and up) runs the bike path end to end and back ('run'). No cycling or skating clip fits a figure on a
  *                 path (the board clips are the skate modes' tricks on their own deck), so the path gets a jogger, not a rider.
  * The bodies are the shipped NPC path (CharacterPipeline.spawnNpc: the body merge, the shared animator), tinted apart. A PHONE GETS
@@ -54,9 +54,13 @@ export interface ShotFrame {
   rebounderClip: string | null;
   /** A sound on this frame, and where. */
   cue: { name: 'bounce' | 'swish' | 'rattle' | 'clang'; at: [number, number] } | null;
-  /** Where the shooter stands. */
+  /** Where the shooter stands, and the point he faces (the rim; where he is going while he runs). */
   shooter: [number, number];
+  face: [number, number];
 }
+
+/** ANIM-WIRING (2026-12-28): which of these clips run on (the rest are played once). */
+export const courtClipLoops = (clip: string): boolean => clip === 'bball_dribble_idle' || clip === 'bball_idle_stand' || clip === 'run';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -101,9 +105,9 @@ export class CourtShootaround {
       // the next spot; the ball goes back out (a rebounder passes it, or it rolls back to the shooter's new spot)
       go('pass'); this.spot = (this.spot + 1) % this.spots.length;
       if (this.withRebounder) rebounderClip = 'bball_idle_stand';
-      shooterClip = 'catch_pass';
+      shooterClip = 'run';   // ANIM-WIRING: 4 m in 0.75 s is a run. It was 'catch_pass', a clip nobody made: every body fell back to the karate guard and glided to the next spot in it
     } else if (this.phase === 'pass' && this.t >= BEAT.pass) {
-      go('settle');
+      go('settle'); shooterClip = 'bball_catch';   // ANIM-WIRING: the hands meet the ball as it arrives
     } else if (this.phase === 'settle' && this.t >= BEAT.settle) {
       go('dribble'); this.bounceAt = 0; shooterClip = 'bball_dribble_idle';
     }
@@ -136,7 +140,7 @@ export class CourtShootaround {
     const prev = this.spots[(this.spot + this.spots.length - 1) % this.spots.length], next = this.spots[this.spot];
     const walking = this.phase === 'pass' ? Math.min(1, u / BEAT.pass) : 1;
     const shooter: [number, number] = this.phase === 'pass' ? [lerp(prev[0], next[0], walking), lerp(prev[1], next[1], walking)] : next;
-    return { phase: this.phase, ball, shooterClip, rebounderClip, cue, shooter };
+    return { phase: this.phase, ball, shooterClip, rebounderClip, cue, shooter, face: this.phase === 'pass' ? next : [this.rim[0], this.rim[2]] };
   }
 }
 
@@ -200,10 +204,10 @@ export function mountCourtLife(scene: Scene, parent: TransformNode, tier: string
         c.ball.position.set(f.ball[0], f.ball[1], f.ball[2]);
         if (c.shooter) {
           c.shooter.root.position.set(f.shooter[0], 0, f.shooter[1]);
-          c.shooter.root.rotation.y = Math.atan2(c.run.rim[0] - f.shooter[0], c.run.rim[2] - f.shooter[1]);
-          if (f.shooterClip) c.shooter.animator.play(f.shooterClip, { loop: f.shooterClip === 'bball_dribble_idle', fadeSec: 0.2 });
+          c.shooter.root.rotation.y = Math.atan2(f.face[0] - f.shooter[0], f.face[1] - f.shooter[1]);
+          if (f.shooterClip) c.shooter.animator.play(f.shooterClip, { loop: courtClipLoops(f.shooterClip), fadeSec: 0.2 });
         }
-        if (c.rebounder && f.rebounderClip) c.rebounder.animator.play(f.rebounderClip, { loop: f.rebounderClip === 'bball_idle_stand', fadeSec: 0.2 });
+        if (c.rebounder && f.rebounderClip) c.rebounder.animator.play(f.rebounderClip, { loop: courtClipLoops(f.rebounderClip), fadeSec: 0.2 });
         if (f.cue && onCue) onCue(f.cue.name, f.cue.at[0], f.cue.at[1]);
       }
       if (jog.body) {

@@ -41,6 +41,20 @@ import { feel } from '../../feel-panel/feel';
  */
 export const FADE_HOLD_ENDED_ON = 1;
 
+/**
+ * ANIM-WIRING (2026-12-28): A FADE CUT SHORT NEVER SHOWS A POSE NO CLIP HOLDS, feel knob `anim.fadeKeepAll` (1 on).
+ *
+ * A play() inside an earlier play()'s crossfade had room for ONE outgoing clip. The clip still fading out from before was retired on the
+ * spot, and when it was the very clip asked for again it was restarted at weight 0: either way the weight it still had (0.9 of the body two
+ * frames into a 0.3 s fade) was gone in one frame, and Babylon fills a total under 1 with the bones' ORIGINAL value, a stale pose. Filmed:
+ * a false start as SET begins stood both crouched sprinters upright. Every quick change of mind on a linear body has it. Now each clip
+ * still fading keeps its share and they all fade together; a LOOP asked for again mid-fade carries on from where it is, up from the weight
+ * it has. The weights always make one. 0 = one outgoing clip, exactly as before. The inertial blend is untouched (it has no weights).
+ */
+export const FADE_KEEP_ALL_ON = 1;
+/** A clip with less of the body than this is dropped at the next change, so fast changes cannot pile clips up. */
+const TRAIL_MIN_WEIGHT = 0.01;
+
 /** AF-1: how a clip switch with fadeSec > 0 blends — 'linear' (the weight crossfade, the default) or 'inertial' (inertialize.ts). */
 export type BlendMode = 'linear' | 'inertial';
 
@@ -60,6 +74,9 @@ interface InertialTrack {
   /** SWITCH-ON (anim.inertialAllBones): the last clip keyed this node and the current one does not — it eases from the pose it showed
    *  onto its rest (where a linear fade-out leaves it) instead of freezing there. */
   toRest: boolean;
+  /** ANIM-WIRING (2026-12-28): the same for the Hips' HEIGHT: the last clip lowered the body and the current one has no height of its own,
+   *  so it rises to where it stands. Without it the football spin after a slide played knee-deep in the turf (filmed). */
+  posToRest: boolean;
   halfLife: number; hips: boolean; bone: boolean;
   /** The inertial frame number the pose was last recorded on (history older than the frame before is stale). */
   stamp: number;
@@ -107,6 +124,10 @@ export class CharacterAnimator {
   private fadingOut: AnimationGroup | null = null;
   /** The weight the in-flight fade has the outgoing clip at (so a freeze that starts under a fade joins it there). */
   private fadingOutWeight = 1;
+  /** ANIM-WIRING (anim.fadeKeepAll): clips an earlier, cut-short fade was still ramping down, each at the weight it has now. */
+  private trail: { g: AnimationGroup; w: number }[] = [];
+  /** Which way each group was last started (a loop played backwards is not the same loop). */
+  private forward = new Map<AnimationGroup, boolean>();
   /** HOTFIX (2026-09-24): freezes asked for while their group was stopped, waiting for a safe point to start — see
    *  freezeAtEnd. */
   private pendingFreeze = new Set<AnimationGroup>();
@@ -128,6 +149,7 @@ export class CharacterAnimator {
   private inertialHistDt = 0;
   private inertialFrameNo = 0;
   private inertialRest = new Map<InertialNode, Quat>();
+  private inertialRestP = new Map<InertialNode, [number, number, number]>();
 
   constructor(private scene: Scene, groups: AnimationGroup[]) {
     for (const g of groups) this.register(g);
@@ -149,6 +171,7 @@ export class CharacterAnimator {
       const n = ta.target as InertialNode | null;
       const q = n && ta.animation.targetProperty === 'rotationQuaternion' ? n.rotationQuaternion : null;
       if (n && q && !this.inertialRest.has(n)) this.inertialRest.set(n, [q.x, q.y, q.z, q.w]);
+      if (n?.position && isHips(n.name) && !this.inertialRestP.has(n)) this.inertialRestP.set(n, [n.position.x, n.position.y, n.position.z]);
     }
     this.groups.set(g.name, g);
     this.names = null;
@@ -229,14 +252,21 @@ export class CharacterAnimator {
     // the clip that had just cut it (a 0.5 s one-shot cut 26 frames in: the new clip at weight 0 by frame 20, measured).
     if (prev && prev !== next) this.detachEnd(prev);
 
+    // ANIM-WIRING (anim.fadeKeepAll): a loop asked for again while it is still fading out carries on: no restart, up from the weight it has
+    const fading = next !== prev && (next === this.fadingOut || this.trail.some((t) => t.g === next)) && next.isPlaying;
+    const keep = fading && fadeSec > 0 && this.blend === 'linear' && feel('anim.fadeKeepAll', FADE_KEEP_ALL_ON) >= 0.5;
+    const carryOn = keep && loop && !restart && next.loopAnimation && opts.phase01 === undefined && !opts.from01
+      && this.requested.get(next) !== CharacterAnimator.FREEZE_SPEED && this.forward.get(next) === finalSpeed >= 0;
+    const has = keep ? CharacterAnimator.weightOf(next) : 0;
+    this.forward.set(next, finalSpeed >= 0);
     next.speedRatio = Math.abs(finalSpeed) * this.timeScale;
     this.requested.set(next, Math.abs(finalSpeed));
     // negative speed = play from end (Babylon supports goToFrame + negative ratio)
     const from01 = Math.min(1, Math.max(0, opts.from01 ?? 0));
-    next.start(loop, Math.abs(finalSpeed) * this.timeScale,
+    if (!carryOn) next.start(loop, Math.abs(finalSpeed) * this.timeScale,
                finalSpeed < 0 ? next.to : from01 > 0 ? next.from + from01 * (next.to - next.from) : next.from,
                finalSpeed < 0 ? next.from : next.to, false);
-    next.setWeightForAllAnimatables(0);
+    next.setWeightForAllAnimatables(has);
     if (loop && opts.phase01 !== undefined && opts.phase01 > 0 && finalSpeed > 0 && next.to > next.from) next.goToFrame(next.from + Math.min(0.999, opts.phase01) * (next.to - next.from));   // H2: the loop's stride carries on
 
     if (onEnd) {
@@ -245,7 +275,7 @@ export class CharacterAnimator {
       this.endObs.set(next, obs as unknown as Observer<AnimationGroup>);
     }
 
-    this.crossFade(prev, next, fadeSec);
+    this.crossFade(prev, next, fadeSec, has);
     this.current = next;
     this.currentName = r.clip;
     this.currentSpeed = finalSpeed;
@@ -253,7 +283,12 @@ export class CharacterAnimator {
   }
 
   /** Frame-driven weight ramp: prev→0, next→1. */
-  private crossFade(prev: AnimationGroup | null, next: AnimationGroup, fadeSec: number): void {
+  private crossFade(prev: AnimationGroup | null, next: AnimationGroup, fadeSec: number, has = 0): void {
+    const keepAll = fadeSec > 0 && this.blend === 'linear' && !!prev?.isPlaying && prev !== next && feel('anim.fadeKeepAll', FADE_KEEP_ALL_ON) >= 0.5;
+    const trail = keepAll ? this.trail.filter((t) => t.g !== next && t.g !== prev && t.g.isPlaying && t.w > TRAIL_MIN_WEIGHT) : [];
+    if (keepAll && this.fadingOut && this.fadingOut !== next && this.fadingOut !== prev && this.fadingOut.isPlaying && this.fadingOutWeight > TRAIL_MIN_WEIGHT) { trail.push({ g: this.fadingOut, w: this.fadingOutWeight }); this.fadingOut = null; }
+    for (const t of this.trail) if (t.g !== next && t.g !== prev && !trail.some((k) => k.g === t.g)) this.retire(t.g);
+    this.trail = trail;
     // A fade already in flight owns an outgoing clip that has NOT been stopped
     // yet (it only stops when the ramp reaches 1). Dropping its observer below
     // would strand that clip playing forever at whatever partial weight it had
@@ -266,7 +301,9 @@ export class CharacterAnimator {
       this.retire(orphan);
     }
     this.fadeObs?.remove();
+    const rise = this.riseFor(prev, next, fadeSec);   // ANIM-WIRING: a clip with no height of its own stands the body up
     if (fadeSec <= 0) {
+      rise(1);
       if (prev && prev !== next) this.retire(prev); else prev?.stop();   // HOOPS MOTION phase 3d: a cut with no fade retires too
       this.fadingOut = null;
       next.setWeightForAllAnimatables(1);
@@ -302,6 +339,7 @@ export class CharacterAnimator {
     // that clip in one frame (the dunker's hands 0.47–0.61 m in a frame, measured). A clip at full weight fades exactly as before.
     const w0 = prev && prev !== next ? CharacterAnimator.weightOf(prev) : 1;
     this.fadingOutWeight = w0;
+    const from = trail.map((x) => x.w);   // ANIM-WIRING: what each clip of the cut-short fade still had
     let t = 0;
     // P5: the outgoing one-shot's playhead as the fade last saw it (and the step before): how it is known to have run to its END
     const out = prev && prev !== next ? prev : null;
@@ -317,7 +355,14 @@ export class CharacterAnimator {
           this.startFrozen(out, w0 * (1 - k));   // ran out inside its own fade-out: its last frame, at the fade's weight (set again below)
         }
       }
-      next.setWeightForAllAnimatables(k);
+      let kn = k;
+      if (trail.length || has > 0) {   // ANIM-WIRING: the others fade together, and the new clip has all they do not
+        let rest = out?.isPlaying ? w0 * (1 - k) : 0;
+        trail.forEach((x, i) => { x.w = from[i] * (1 - k); if (x.g.isPlaying) { x.g.setWeightForAllAnimatables(x.w); rest += x.w; } });
+        kn = Math.max(k, 1 - rest);
+      }
+      next.setWeightForAllAnimatables(kn);
+      rise(k);
       this.fadingOutWeight = w0 * (1 - k);
       if (prev && prev !== next) prev.setWeightForAllAnimatables(w0 * (1 - k));
       if (k >= 1) {
@@ -330,6 +375,7 @@ export class CharacterAnimator {
         this.fadeObs = null;
         this.fadingOut = null;
         if (prev && prev !== next) this.retire(prev);
+        this.dropTrail();
       }
     });
   }
@@ -343,6 +389,32 @@ export class CharacterAnimator {
    * dunk modes' clip tokens, Contestants.perform — already ignored a cut clip's end. The callback is removed as well, so it cannot fire
    * on a later play of the same clip that registers none.
    */
+  /**
+   * ANIM-WIRING (2026-12-28): A BODY A CLIP LOWERED STANDS UP AGAIN, on the plain crossfade too. `run` keys no hip height, and a bone the new
+   * clip does not key ends its fade on Babylon's stored "original value": the pose when the LAST low clip started. Out of the sprint's blocks
+   * (on your marks, then set: the second low clip starts low) that was the crouch, and both runners ran the race waist-deep in the track
+   * (filmed). The hips ease to where they stand over the fade, when the clip they leave had a height and the new one has none. The inertial
+   * blend does its own (posToRest).
+   */
+  private riseFor(prev: AnimationGroup | null, next: AnimationGroup, fadeSec: number): (k: number) => void {
+    const none = (): void => undefined;
+    if (this.blend === 'inertial' || !prev || prev === next || !inertialHipsPosOn()) { if (this.blend === 'inertial') this.rising = false; return none; }
+    if (this.inertialTargetsOf(next).some((x) => x.pos)) { this.rising = false; return none; }
+    if (!this.rising && !this.inertialTargetsOf(prev).some((x) => x.pos)) return none;
+    this.rising = fadeSec > 0;   // (still on the way up when the next clip cuts in: that one carries it on)
+    const from = [...this.inertialRestP].filter(([n]) => n.position).map(([n, rest]) => ({ n, rest, x: n.position!.x, y: n.position!.y, z: n.position!.z }));
+    return (k) => {
+      for (const { n, rest, x, y, z } of from) {
+        const px = x + (rest[0] - x) * k, py = y + (rest[1] - y) * k, pz = z + (rest[2] - z) * k;
+        if (n.getClassName?.() === 'Bone') { const q = n.position!.clone(); q.set(px, py, pz); n.position = q; } else n.position!.set(px, py, pz);
+      }
+      if (k >= 1) this.rising = false;
+    };
+  }
+  private rising = false;
+
+  private dropTrail(): void { const old = this.trail; this.trail = []; for (const t of old) if (t.g !== this.current) this.retire(t.g); }
+
   private retire(g: AnimationGroup): void {
     this.endObs.get(g)?.remove();
     this.endObs.delete(g);
@@ -424,6 +496,7 @@ export class CharacterAnimator {
     if (wasRunning) g.stop();
     if (this.fadingOut && this.fadingOut !== g) { const out = this.fadingOut; this.fadingOut = null; this.retire(out); }   // (3d: retired)
     this.fadeObs?.remove(); this.fadeObs = null;
+    this.trail = this.trail.filter((t) => t.g !== g); this.dropTrail();
     this.current = g; this.currentName = r.clip; this.currentSpeed = CharacterAnimator.FREEZE_SPEED;
     // HOTFIX (2026-09-24): a freezeAtEnd made by that stop()'s own end callback (a holdEnd beat) queued a deferred freeze
     // for this group; this start owns it, and the flush skips a started group.
@@ -524,7 +597,7 @@ export class CharacterAnimator {
     this.fadeObs?.remove();
     this.fadeObs = null;
     if (this.blend === 'inertial') this.inertialCut();   // AF-1: a parked body carries no offset into its next owner
-    this.fadingOut = null;
+    this.fadingOut = null; this.trail = [];
     this.current = null;
     this.currentName = '';
     this.groups.forEach((g) => g.stop());
@@ -570,7 +643,7 @@ export class CharacterAnimator {
   /** AF-1: drop the pending switch and every live offset (history stays: it is what the body showed). */
   private inertialCut(): void {
     this.inertialSwitch = null;
-    this.inertialTracks.forEach((t) => { t.rotOn = false; t.posOn = false; t.x = 0; t.v = 0; t.r3 = [0, 0, 0]; t.w3 = [0, 0, 0]; t.dstDue = false; t.toRest = false; });
+    this.inertialTracks.forEach((t) => { t.rotOn = false; t.posOn = false; t.x = 0; t.v = 0; t.r3 = [0, 0, 0]; t.w3 = [0, 0, 0]; t.dstDue = false; t.toRest = false; t.posToRest = false; });
   }
 
   /** AF-1: the nodes a clip keys — rotation-quaternion tracks, plus the Hips' position track — once per group. Only KEYED channels
@@ -601,7 +674,7 @@ export class CharacterAnimator {
       t = {
         last: null, prior: null, lastP: null, priorP: null,
         axis: [1, 0, 0], x: 0, v: 0, rotOn: false, pOff: [0, 0, 0], pVel: [0, 0, 0], posOn: false,
-        r3: [0, 0, 0], w3: [0, 0, 0], raw0: null, raw0P: null, dstDue: false, toRest: false,
+        r3: [0, 0, 0], w3: [0, 0, 0], raw0: null, raw0P: null, dstDue: false, toRest: false, posToRest: false,
         halfLife: 0, hips: isHips(n.name), bone: n.getClassName?.() === 'Bone', stamp: -1, scratchQ: null, scratchP: null,
       };
       this.inertialTracks.set(n, t);
@@ -625,7 +698,7 @@ export class CharacterAnimator {
     const capture = !!sw && !late;      // this frame starts the switch's offsets (no decay step on it)
     if (sw && capture) {
       this.inertialSwitch = null;
-      this.inertialTracks.forEach((t) => { t.rotOn = false; t.posOn = false; t.dstDue = false; t.toRest = false; });
+      this.inertialTracks.forEach((t) => { t.rotOn = false; t.posOn = false; t.dstDue = false; t.toRest = false; t.posToRest = false; });
       const hd = this.inertialHistDt;
       // GAMEPLAY-CLEAN-7 (anim.inertialEndedHold, 1): after a clip that ran to its end they HOLD instead (linear's behaviour there)
       if (inertialAllBonesOn() && !(sw.ended && inertialEndedHoldOn())) {
@@ -640,6 +713,15 @@ export class CharacterAnimator {
           t.halfLife = sw.halfLife; t.toRest = true; t.rotOn = true;
           t.r3 = [axis[0] * angle, axis[1] * angle, axis[2] * angle]; t.w3 = [0, 0, 0]; t.dstDue = false;
         }
+      }
+      // ANIM-WIRING: the height a clip took the body to goes back when the next clip has none of its own (one that ended low too)
+      if (inertialAllBonesOn() && inertialHipsPosOn()) for (const [n, rest] of this.inertialRestP) {
+        if (targets.some((x) => x.n === n && x.pos) || !n.position) continue;
+        const t = this.inertialTrack(n);
+        if (t.stamp !== frame - 1 || !t.lastP) continue;
+        t.pOff = [t.lastP[0] - rest[0], t.lastP[1] - rest[1], t.lastP[2] - rest[2]]; t.pVel = [0, 0, 0]; t.raw0P = null;
+        if (Math.hypot(...t.pOff) < 1e-5) continue;
+        t.halfLife = sw.halfLife; t.posOn = true; t.posToRest = true;
       }
       for (const { n, rot, pos } of targets) {
         const t = this.inertialTrack(n);
@@ -763,6 +845,15 @@ export class CharacterAnimator {
         if (sp) { t.priorP = contiguous ? t.lastP : null; t.lastP = [sp.x, sp.y, sp.z]; }
         t.stamp = frame;
       }
+    }
+    if (!late) for (const [n, rest] of this.inertialRestP) {
+      const t = this.inertialTracks.get(n); if (!t?.posToRest || !n.position) continue;
+      // (stepped with its rotation above where the clip, or its way back to rest, turns the hips; on its own where neither does)
+      if (mv && !capture && dt > 0 && !t.toRest && !targets.some((x) => x.n === n)) this.inertialStepMatched(t, null, null, dt);
+      const o = t.posOn ? t.pOff : [0, 0, 0], x = rest[0] + o[0], y = rest[1] + o[1], z = rest[2] + o[2];
+      if (t.bone) { const sp = (t.scratchP ??= n.position.clone()); sp.set(x, y, z); n.position = sp; } else n.position.set(x, y, z);
+      t.priorP = t.lastP; t.lastP = [x, y, z];
+      if (!t.posOn) t.posToRest = false;
     }
     // P6, PARTIAL CLIPS: a node the current clip does not key (the authored `guard` keys 7 bones; the jab before it keyed the legs)
     // is still shown — frozen at its last value — and the next clip that keys it must blend FROM that. It used to go unrecorded while

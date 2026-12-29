@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { GameLoading } from '@/components/games/game-loading';
 import { veniceReturnHref } from '@/lib/adventure/coast/door';
+import { withOrigin } from '@/lib/adventure/travel/origin';   // lane/travel: back from a game or the Sanctuary, the way out is still the city's
 
 // The Babylon stage is client-only (WebGL); the page stays a server component (its metadata and the session read).
 const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.CoastStage })), { ssr: false, loading: () => <GameLoading className="min-h-[60vh]" /> });
@@ -16,7 +17,7 @@ const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.Co
  */
 export function CoastLoader({ signedIn }: { signedIn: boolean }) {
   const [back, setBack] = useState('/play/venice');
-  useEffect(() => { setBack(veniceReturnHref(window.location.search)); }, []);
+  useEffect(() => { setBack(veniceReturnHref(withOrigin('coast', window.location.search, Date.now()))); }, []);
   return (
     <>
       <Stage signedIn={signedIn} back={back} />

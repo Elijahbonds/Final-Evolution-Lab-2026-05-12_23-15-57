@@ -17,6 +17,8 @@
 // (visual/ParticleBudget) and the tier the harness recorded on the scene; the sprites are procedural (fxPaint.ts).
 // Everything pooled is built once at mount and warmed there, so the first hit of a match never compiles a shader.
 
+import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { FightHits } from '../visual/magicFx/fightHits';
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
 import { fightPhoneOneFx, fightPhoneSet } from './fightPhone';   // lane/fight-perf; lane/fight-b: + the one-draw auras and marks
@@ -366,6 +368,10 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
   const sheets: FxSheet[] = [];
   if (fightPhoneOneFx(scene)) {
     const glow = sheetGlow(scene, 'cfx_sheet_m', sheetTex(scene)), crackM = cracks[0].mat.clone('cfx_cracks_m');
+    // lane/magic-fx repair (2026-12-28): cloning a material clones its textures, and a cloned DynamicTexture is a blank one that is never ready. So no slam
+    // left a crack on a phone, and the scene was never "ready" once a fight had its effects. The copy wears the painted one, as the cracks do.
+    for (const t of new Set([crackM.opacityTexture, crackM.emissiveTexture])) if (t && t !== crk) t.dispose();
+    crackM.opacityTexture = crk; crackM.emissiveTexture = crk;
     crackM.alpha = 1;
     sheets.push(own(mountFxSheet(scene, 'cfx_sheet', [
       ...[...auras.values()].flatMap((a) => [{ mesh: a.col, mat: a.colMat, rect: SHEET.column }, { mesh: a.pool, mat: a.poolMat, rect: SHEET.pool }]),
@@ -383,8 +389,14 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     fire(r, 1);
   };
 
+  let one: FightHits | null = null;   // lane/magic-fx (`fx.fightOne`): the hits in the shared kit's shapes, two draws for all of them; built at the first use
+  const kit = (): FightHits => (one ??= own(new FightHits(scene)));
+  if (fightOneOn()) kit();
+  const told = (what: string): void => { (scene.metadata as { felFxTold?: (what: string) => void } | null)?.felFxTold?.(what); };   // (a probe listens here to film each kind of moment: scripts/probes/magic-fx/fight.page.js)
   const fx: CombatFx = {
     hit(at, from, kind, tint) {
+      told(kind);
+      if (fightOneOn()) { kit().hit(at, from, kind, tint); return; }
       const L = HIT_LOOK[kind], plan = planHit(kind, tier);
       const hot = c4(L.colors[0]), body = c4(tint ?? L.colors[1]);
       hitSeq++;
@@ -439,17 +451,20 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     },
 
     slam(at, strength = 1, tint) {
+      told('slam');
       const k = Math.max(0.5, Math.min(2, strength));
       const hex = tint ?? '#ffb070';
       // shockwave: a flat ring that races outward and fades
+      const kitOn = fightOneOn(); if (kitOn) kit().slam(at, k, tint);   // lane/magic-fx: the ring, the stones and the dust in the kit; the crack stays this one
       const g = groundRings[ringCursor++ % groundRings.length];
       g.mesh.position.set(at.x, at.y + 0.04, at.z); g.mat.emissiveColor = Color3.FromHexString(hex);
       g.r0 = 0.4 * k; g.r1 = 3.6 * k; g.t = 0; g.life = 0.5; g.a = 0.9;
-      g.mesh.scaling.set(g.r0 * 2, 1, g.r0 * 2); g.mat.alpha = g.a; g.mesh.setEnabled(true);
+      g.mesh.scaling.set(g.r0 * 2, 1, g.r0 * 2); g.mat.alpha = g.a; g.mesh.setEnabled(!kitOn);
       // crack decal: stays and fades (cheap: one flat quad, enabled for ~6 s)
       const c = cracks[crackCursor++ % cracks.length];
       c.mesh.position.set(at.x, at.y + 0.012 + (crackCursor % 4) * 0.002, at.z); c.mesh.rotation.y = (crackCursor * 1.7) % TWO_PI;
       c.mesh.scaling.set(2.6 * k, 1, 2.6 * k); c.t = 0; c.life = 6; c.mat.alpha = 0.95; c.mesh.setEnabled(true);
+      if (kitOn) return;
       // debris: chunks thrown out and down, plus a dust ring
       if (tier !== 'mobile' || k > 1) {
         const d = nextOf(chunks, cur.chunk);
@@ -460,6 +475,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     },
 
     debris(at, amount = 1, tint) {
+      told('debris');
+      if (fightOneOn()) { kit().debris(at, amount, tint); return; }
       const d = nextOf(chunks, cur.chunk);
       (d.emitter as Vector3).copyFrom(at);
       const c = tint ?? '#6b5a48';
@@ -475,6 +492,7 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     },
 
     puff(at, scale = 1, tint) {
+      if (fightOneOn()) { kit().puff(at, scale, tint); return; }
       const d = nextOf(smokes, cur.smoke);
       (d.emitter as Vector3).copyFrom(at);
       const base = tint ?? '#e4ddd0';
@@ -484,6 +502,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     },
 
     blink(from, to, tint) {
+      told('blink');
+      if (fightOneOn()) { kit().blink(from, to, tint); return; }
       const hex = tint ?? '#cfe8ff';
       const tight = phoneModeCeiling(scene) !== null;   // lane/kvs-skin: a phone under a mode ceiling draws what fits (below)
       // phone-only, ceiling modes: two afterimages (both ends of the flicker), not four; lane/fight-perf: a row of 0 (Mixed Combat): none

@@ -3716,6 +3716,10 @@ The owner wrote "I approve all 3" and, asked what that covers, picked "Everythin
   skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
   `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
   behind a big enemy first).
+## 2026-12-28: one world without seams
+
+Owner, passed on by the coordinator the same day: "Make sure the world and its places are integrated seamlessly". lane/travel leads. The survey and the plan are in
+`docs/WORLD-SEAMS.md`; built behind `world.seams` (0) until the owner has seen the film.
 
 ## Switch-ons, owner 2026-12-29 (chat, about 00:27Z)
 
@@ -3738,3 +3742,86 @@ Shown ten items, each with its condition, the owner wrote "Yes to all":
 
 Withdrawn from the list before the answer: the new ordinary dunk (`hoops.slamOver`, `hoops.slamReach`, `hoops.madeBallClear`).
 A dunk that ends in a hang on the rim lifted the player far above it; it is asked again with a film of the hang and of a reverse.
+
+
+## In-game screens: three answers, decision card 2026-12-29
+
+Relayed by the coordinator session; each question is as it was put to him and each quote is the owner's answer as the
+coordinator recorded it.
+
+1. **Moment text.** Asked: "Moment text: "SAVED!", "STRIKE!", "HIT!", "CRUSHED!" and the boards' "SAVED IT!" came out
+   cyan (a call) under the new rule. Several were green before. What should they be?"
+   Answer: **"Green: they're successes"** (the recommended option).
+2. **End-screen buttons (Q18).** Asked: "End-screen buttons (mock-up sent). Which layout?"
+   Answer: **"One main action, two others, rest under "More""** (the recommended option; option A on the mock-up card).
+3. **The last five score bars.** Asked: "The last five score bars (Big Air, sprint, Brain Brawl, the timing games,
+   duel; mock-up sent)."
+   Answer: **"Same arrangement as the other 13 modes"** (the recommended option; option A on the mock-up card).
+
+On the same card, about the deploy (not part of this build): asked "Deploy: the only past run failed at the Firebase
+service-account secret. I'll run a dry run first. If it stops at the secret again:", he answered **"I already added
+it"**.
+
+What was built from each answer is written under this heading by the commit that built it.
+- **1, built 2026-12-29** (`components/games/tv-hud/moment.ts`). SAVED!, SAVED IT!, STRIKE!, HIT! and CRUSHED! are on
+  the success list, each only with its "!". Words, timing, size and place unchanged. Old to new, by mode:
+  - The boards (skate): "SAVED IT!" cyan to green.
+  - The shoot-out, you in goal: "SAVED!" cyan to green ("SAVED! — read it perfectly" was already green by PERFECT).
+  - The duel: "GUARD IMPACT! FREE HIT!" cyan to green (your guard impact: it is the branch that pays your Focus).
+  - The carnival: no change. Its "SAVED!" is the keeper saving YOUR shot (Hot Shot) and its "HIT!" is the rival's
+    punch landing on YOU, so both stay cyan. The host names itself and the two lines are listed in
+    `MOMENT_THEIRS_IN`.
+  - The breakaway (soccer): "PARRIED CLEAR — SAVED" green to cyan. It is the keeper parrying YOUR strike; it had read
+    as a success by the word CLEAR since 2026-12-28. Found while checking each SAVED line; listed the same way.
+  - "STRIKE!" and "CRUSHED!" are on the list as he answered, and no mode that runs says either: both are only in
+    `lib/babylon/modes/modeConfigs.ts` (DERBY_CONFIG), read by `TimingSportMode.ts`, which the registry does not
+    load. There "STRIKE!" is the batter's miss. If that mode is ever mounted, "STRIKE!" there needs a row in
+    `MOMENT_THEIRS_IN`. The live plate says "STRIKE — LOOKING" and "STRIKE THREE — YOU'RE OUT": no "!", still cyan.
+  - "SAVED" with no "!" (your own kick saved in the shoot-out), "DIRECT HIT — name", "HIT BY A …", "YOU HIT THE
+    ROPES!" and every THEY / THEIR / RIVAL line: calls, as before.
+  - Read from the code, not seen in play: the duel's "GUARD IMPACT! FREE HIT!" is the player's (the branch that is not
+    `mine` adds to the player's Focus and to `guardImpacts`). `assumption:` the carnival's two lines are the rival's
+    (read from the code, not seen in play).
+- **2, built 2026-12-29** behind `ui.endActionsMore` (ships 1; 0 is the tray exactly as it was, checked against the old
+  file's markup in seven runs). One `EndScreen` serves every mode, so the mapping is one list:
+  - **Main action:** Play again. On a Game Night stop it is "Next: <stop>" or "See Game Night results", in gold, as before.
+  - **Two others:** All modes, Home (a story run: All modes, Archive map). Today's first three in order, with one
+    exception the card named: the way back to Venice, the city or the coast was first in the second row and is now
+    under More. B and Escape still go straight to it.
+  - **More:** Challenge a friend, Share proof, a lane's own buttons (`extraActions`), the way back, Close. It is the
+    kit's sheet. A run with nothing to put there (a refused Arena score, no way back) has no More button.
+  - Look, old to new: the pills (37 px tall on a phone, 13.5 px words) are the kit's buttons (48 px, 16 px words; the
+    main one 20 px); rounded-rectangle, not pill; the purple and cyan share buttons are the kit's plain grey under More;
+    the three small icons are gone on a phone. Tray height on the rig: upright 300 px → 227 px (35.6 % → 26.9 % of the
+    screen); sideways 125 px → 79 px (32.1 % → 20.3 %; with a way back it was 170 px, 43.5 %); 1440 x 900 unchanged
+    (178 → 176 px). Sideways the tray is one row, so the "Next" teaser's reason line is cut to one line with "…".
+  - Pad and keyboard, driven on the rig at all three sizes: the focus walks Play again, Next, All modes, Home, More; A or
+    Enter on More opens it with the focus on its first button; up and down walk it and stop at Close; B or Escape closes
+    it and the focus is back on More; a tap on the dark around it closes it too.
+  - Not seen: a real phone, a real pad (the probe presses a stand-in), an end card earned in play (the fixture's).
+- **3, built 2026-12-29** behind `ui.scoreBarsOne` (ships 1; 0 is each bar as it was). Words and numbers unchanged; no
+  gameplay number touched. Old to new, by mode:
+  - **Big Air:** a column at the top-left (score with no plate, ATTEMPT line, chips, trick, note, judges) and the score
+    sheet at the top-right → a bar: the score on a plate at the left end, "ATTEMPT n · phase" on a plate at the right end.
+    Under it, in their old order, NEXT / COMBO / BEST (now on the HUD's dark plate; they were tinted, with no plate), the
+    trick's name, the note, the judges' best. The score sheet, spin dial and speed bar are under the bar at the right; on
+    an upright phone they drop below the left block (the sheet was beside the score).
+  - **The sprint:** one plate at the top-left holding the clock, "distance · phase" and the small print → a bar: the
+    clock (this mode's score) at the left end, PACER and SUB-13 between, "distance · phase" at the right end, in 14 px
+    (was 12 px). The small print (speed, top, rival), the split, the false starts and the controls hint are one row under
+    the bar. The hint no longer sits on the clock's plate (it overlapped it on a phone).
+  - **Brain Brawl:** same cells, same order; the row's gutter on a phone 8 px → 16 px (the frame's). Sideways: no change.
+  - **The timing games** (penalty, breakaway, volleyball, the rhythm and swing games): round, clock, FLOW, block, score,
+    combo, beat → score, combo, beat at the left end; FLOW and block between; round and clock at the right end. Same
+    cells, same px spacing.
+  - **The Duel:** as shipped the Duel draws the shared fight bars (`combat.supersDuel` is 1), which the card left out, so
+    **what players see in the Duel did not change**. The hand-written row the mock-up showed only draws with
+    `combat.supersDuel` 0 and `combat.bars2` 0; that row is what moved: two columns of plates with the round between →
+    rounds won "1 – 0" at the left end, the five plates in one row between, ROUND n with its clock at the right end on a
+    plate. On an upright phone the five plates wrap to four rows (the bar is 135 px tall; it was about 90).
+  - Seen in the pictures and not changed: in the fullest breakaway moment (FLOW with its KINETIC label, or a combo) the
+    timing row is wider than a 390 px phone, before and after; before, the score ran off the right edge, now the round
+    and the clock do. The plain kick row (round, clock, FLOW, points) fits both ways. On an upright phone Beach Rally's
+    top row is hidden behind the black band above its picture, before and after.
+  - Pictures (the readouts placed on each mode's own HUD on the rig, not earned in play):
+    `/tmp/claude-0/s/283993186575/scratchpad/quality-p3/sheets/answers-bars-phone-1.jpg` to `-3.jpg`, `answers-bars-side-1.jpg` to `-3.jpg`.

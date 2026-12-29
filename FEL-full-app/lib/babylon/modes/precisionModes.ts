@@ -113,6 +113,11 @@ let golfVenue: VenueHandle | null = null, derbyVenue: VenueHandle | null = null,
 
 const CLUTCH_MULT = 1.5;
 
+// ANIM-WIRING (2026-12-28): what a body does when the point is decided. The holed putt, the home run and the goal had a banner, a
+// flash, a crowd and a sound, and the player who made them stood in his finish. Party-suite one-shots the net sports react with too
+// (clipScope borrows them), and hoops's arms-up for a goal, a birdie or a dinger; a BeatOwner beat, so each settles back into whatever its mode asked for.
+const PITCH_SLIDE = 'freerun_slide', OVER_KEEPER = 'freerun_leap';   // the striker's slide (it was the KEEPER'S side dive) and the rainbow's vault over him (it was the kick's follow-through)
+const POINT_WON = 'party_yes', POINT_LOST = 'party_slump', BIG_WIN = 'dunk_celebrate_big';
 // ANIM-READABILITY (net / precision, 2026-09-07). Golf, derby and penalty each played clips from their event handlers with
 // neverBindPose's chain settling them, and the ball left on the PRESS: the golf swing's held finish (hips turned 80°,
 // hands high left) was crossfaded back into the address in 0.12 s the moment the clip ran out (0.28–0.38 m of hand travel
@@ -710,7 +715,7 @@ export const GolfMode: ModeDefinition = (() => {
       }
       // PARKOUR GOLF: Y before the swing is the SPRINGBOARD hop (power off the launch position); LT on the green is the SLIDE PUTT
       if (e.t === 'button' && e.btn === 'Y' && e.pressed) {
-        if (phase === 'aim' && !onGreen() && !pad) { pad = 'springboard'; hopT = 0; SoundKit.play('whoosh', { pitch: 1.2, volume: 0.4 }); ctx.setHud({ pad: PAD.springboard.label }); banners?.flash(`SPRINGBOARD — +${Math.round((PAD.springboard.mult - 1) * 100)}% off the pad`, 600); console.info('[GOLF-PARK] springboard'); }
+        if (phase === 'aim' && !onGreen() && !pad) { pad = 'springboard'; hopT = 0; meAnim.beat(SPORT_CLIP.jumpUp, { fadeSec: 0.08 });   /* ANIM-WIRING: he rose 0.6 m standing at address */ SoundKit.play('whoosh', { pitch: 1.2, volume: 0.4 }); ctx.setHud({ pad: PAD.springboard.label }); banners?.flash(`SPRINGBOARD — +${Math.round((PAD.springboard.mult - 1) * 100)}% off the pad`, 600); console.info('[GOLF-PARK] springboard'); }
         else refuse(ctx, onGreen() ? 'NO PAD ON THE GREEN' : pad ? 'ON THE PAD ALREADY' : 'HOP BEFORE THE SWING');
         return;
       }
@@ -831,7 +836,7 @@ export const GolfMode: ModeDefinition = (() => {
             const rel = strokes - parNow;
             overPar += rel; pickUps++;
             pts += Math.round(Math.max(20, 120 - rel * 40));
-            SoundKit.play('miss'); gallery?.cheer(0.2);
+            SoundKit.play('miss'); gallery?.cheer(0.2); meAnim.beat(POINT_LOST, { fadeSec: 0.25 });   // ANIM-WIRING
             ctx.feel?.impact?.(0.15);   // A+ P0: a pick-up is a light feel only — never the make punch
             console.info('[GOLF-JUICE] pick-up (light feel)');
             holeResults.push({ hole: round, par: parNow, strokes, pickedUp: true });
@@ -855,7 +860,7 @@ export const GolfMode: ModeDefinition = (() => {
             // left the field (GolfLoop.obDrop): the penalty stroke and no lie the shot did not earn.
             const drop = obDrop(lie, ball.position);
             ball.position.set(drop.x, 0.05, drop.z);
-            SoundKit.play('miss');
+            SoundKit.play('miss'); meAnim.beat(POINT_LOST, { fadeSec: 0.25 });   // ANIM-WIRING
             ctx.feel?.impact?.(0.15);   // A+ P0: OB is a light feel only
             console.info('[GOLF-JUICE] out of bounds (light feel)');
             ctx.setHud({ banner: `OUT OF BOUNDS — penalty stroke (${strokes})`, strokes });
@@ -892,6 +897,7 @@ export const GolfMode: ModeDefinition = (() => {
           pts += gained;
           if (bankRode) { pts += BANK.pts; console.info('[GOLF-PARK] banked in'); }   // PARKOUR GOLF: a putt that rode the bank into the cup
           SoundKit.play('score', { pitch: rel < 0 ? 1.35 : 1 });
+          meAnim.beat(rel < 0 ? BIG_WIN : rel === 0 ? POINT_WON : POINT_LOST, { fadeSec: 0.25 });   // ANIM-WIRING: the ball drops and the golfer knows it (he stood in his held finish)
           gallery?.cheer(rel <= 0 ? 1 : 0.4);      // louder for a birdie than a bogey
           // A+ P0 juice (PM brief NET-PRECISION-A-PLUS-P0): the hole drops — under par gets hit-stop + shake + a short gold
           // flash; par a softer shake; over par the lightest. Latched once per hole. No thud added (the score SFX is the sound).
@@ -1043,7 +1049,7 @@ export const DerbyMode: ModeDefinition = (() => {
   // A fielder gets a BeatOwner like every other body in this file: the derby's first cut drove their run/idle loops
   // with two raw `animator.play` calls, which is the exact discipline net-anim-tests guards (one owner per body, so a
   // beat can never be cut by a locomotion frame). `loop()` is per-frame safe and dedupes, so it is a drop-in.
-  let fielders: { char: SpawnedCharacter; own: BeatOwner; bearing: number; home: Vector3; run: { bearing: number; t: number; total: number; mode: Rob; boost: number; h: number; to: Vector3 } | null; y: number; moving: boolean }[] = [];
+  let fielders: { char: SpawnedCharacter; own: BeatOwner; bearing: number; home: Vector3; run: { bearing: number; t: number; total: number; mode: Rob; boost: number; h: number; to: Vector3; up?: boolean } | null; y: number; moving: boolean }[] = [];
   let token: { mesh: AbstractMesh; t: number; bearing: number; who: 'yours' | 'theirs' } | null = null;
   const park = { batFlips: 0, targetsHit: 0, robbed: 0, tokensYours: 0, tokensTheirs: 0 };
   let lastVerdict: Verdict | '' = '', lastDetail = '', settledRound = 0;
@@ -1146,8 +1152,8 @@ export const DerbyMode: ModeDefinition = (() => {
         // distance below is scalars — this ran onWall + four Vector3s per fielder per frame.
         f.run.t += dt; target = f.run.to; speed *= f.run.boost;
         const d0 = Math.hypot(root.position.x - target.x, root.position.z - target.z);
-        if (d0 < 1.6 && f.run.mode) { const want = f.run.mode === 'hang' ? PARK.railY - 0.6 : Math.min(4.6, Math.max(0.6, f.run.h - 0.4)); f.y += (want - f.y) * Math.min(1, dt * 7); }
-        if (f.run.t > f.run.total + 1.3) f.run = null;
+        if (d0 < 1.6 && f.run.mode) { const want = f.run.mode === 'hang' ? PARK.railY - 0.6 : Math.min(4.6, Math.max(0.6, f.run.h - 0.4)); f.y += (want - f.y) * Math.min(1, dt * 7); if (!f.run.up) { f.run.up = true; f.own.beat(SPORT_CLIP.jumpUp, { fadeSec: 0.08, holdEnd: true }); } }   // ANIM-WIRING: up the wall with his arms up (he rose to the rail in his standing idle)
+        if (f.run.t > f.run.total + 1.3) { if (f.run.up) f.own.settle(0.2); f.run = null; }
       } else f.y += (0 - f.y) * Math.min(1, dt * 4);
       const dx = target.x - root.position.x, dz = target.z - root.position.z; const dist = Math.hypot(dx, dz);
       if (dist > 0.3) { const k = Math.min(dist, speed * dt) / dist; root.position.x += dx * k; root.position.z += dz * k; root.rotation.y = Math.atan2(dx, dz); if (!f.moving) { f.moving = true; f.own.loop(SPORT_CLIP.moveLoop, { fadeSec: 0.15 }); } }
@@ -1235,6 +1241,7 @@ export const DerbyMode: ModeDefinition = (() => {
     }
     if (homer) SoundKit.play('score', { pitch: q > 0.85 ? 1.2 : 1 }); else if (!tg) SoundKit.play('impact', { pitch: 1.35, volume: 0.4 });
     gallery?.cheer(homer || tg ? q : 0.2);
+    if (homer || tg) meAnim.beat(homer && q > 0.85 ? BIG_WIN : POINT_WON, { fadeSec: 0.2 }); else if (verdict === 'robbed') meAnim.beat(POINT_LOST, { fadeSec: 0.2 });   // ANIM-WIRING: the batter watched his homer from his stance
     if (homer || tg) stands?.react(homer && q > 0.85 ? 'stand' : 'cheer', homer ? Math.max(0.5, q) : 0.6);   // w3-crowds: a dinger stands them up
     const x = mult > 1 ? ` (x${mult})` : '';
     const banner = tg ? `${tg.kind === 'glass' ? 'GLASS SHATTERED' : 'BULLSEYE'}! +${gained}${x}`
@@ -1934,7 +1941,7 @@ export const PenaltyMode: ModeDefinition = (() => {
       if (brk.wallSec >= BREAK.wallRunSec || off) { const w = brk.wall; brk.wall = 0; p.y = 0; brk.run.vx = -w * 2; }
     }
     p.x = Math.max(-(BREAK.glassX - 0.3), Math.min(BREAK.glassX - 0.3, p.x)); p.z = Math.min(p.z, GOAL_LINE.z - 1.2);
-    if (brk.vaultT >= 0 && brk.vault) { brk.vaultT += dt; const u = Math.min(1, brk.vaultT / BREAK.rainbowSec); const q = rainbowArc(brk.vault.from, brk.vault.dir, u); p.set(q.x, q.y, q.z); if (u >= 1) { brk.vaultT = -1; p.y = 0; } }
+    if (brk.vaultT >= 0 && brk.vault) { const t0 = brk.vaultT; brk.vaultT += dt; if (t0 < 0.22 && brk.vaultT >= 0.22) meAnim.beat(OVER_KEEPER, { fadeSec: 0.1, holdEnd: true }); const u = Math.min(1, brk.vaultT / BREAK.rainbowSec); const q = rainbowArc(brk.vault.from, brk.vault.dir, u); p.set(q.x, q.y, q.z); if (u >= 1) { brk.vaultT = -1; p.y = 0; if (meAnim.current === OVER_KEEPER) meAnim.settle(0.15); } }
     const sp = Math.hypot(vel.x, vel.z);
     if (sp > 0.5 && !held) { const want = Math.atan2(vel.x, vel.z); let d = want - me.root.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; me.root.rotation.y += Math.max(-10 * dt, Math.min(10 * dt, d)); }
     paceStride(sp, held, dt);
@@ -1951,8 +1958,10 @@ export const PenaltyMode: ModeDefinition = (() => {
       }
       if (brk.keeperSlide.t >= KEEPER.slideSec) { brk.keeperSlide = null; brk.keeperCool = KEEPER.slideCool; const sgn = keeperDiveSign; timers.later(() => { if (!ended && phase === 'break') rise(keeperAnim, sgn, SPORT_CLIP.keeperIdle); }, 300); }
     } else {
-      const tz = keeperTargetZ(p.z); kp.z += Math.max(-KEEPER.closeRate * dt, Math.min(KEEPER.closeRate * dt, tz - kp.z));
+      const kz0 = kp.z, tz = keeperTargetZ(p.z); kp.z += Math.max(-KEEPER.closeRate * dt, Math.min(KEEPER.closeRate * dt, tz - kp.z));
       kp.x += (ball.position.x * KEEPER.trackX - kp.x) * Math.min(1, 3 * dt);
+      // ANIM-WIRING: he comes off his line on his feet (he glided 3 m at 3.5 m/s in his set crouch); set again when he is there
+      if (dt > 1e-4) { const run = kz0 - kp.z > (keeperAnim.baseLoop === SPORT_CLIP.moveLoop ? 0.8 : 1.6) * dt; keeperAnim.loop(run ? SPORT_CLIP.moveLoop : SPORT_CLIP.keeperIdle, { fadeSec: 0.18 }); }
       if (!brk.counterLive && keeperSlideRead({ x: kp.x, z: kp.z }, { x: ball.position.x, z: ball.position.z }, brk.keeperCool, brk.struck)) {
         const dir = ball.position.subtract(kp); dir.y = 0; dir.normalize(); brk.keeperSlide = { t: 0, dir }; keeperDiveSign = dir.x > 0 ? 1 : -1;
         keeperAnim.beat(sided(SPORT_CLIP.keeperDive, keeperDiveSign), { fadeSec: 0.08 });
@@ -1988,6 +1997,7 @@ export const PenaltyMode: ModeDefinition = (() => {
     shotHistory.push(brk.on ? brk.lastAimSign : Math.sign(reticle.pos.x || 0.01));   // the keeper remembers
     if (keeperDove) { keeperDove = false; timers.later(() => { if (!ended) rise(keeperAnim, keeperDiveSign, SPORT_CLIP.keeperIdle); }, RISE_DELAY_MS); }   // decided: off the ground, a beat later
     myKicks.push(scored ? 'goal' : 'miss');
+    meAnim.beat(scored ? BIG_WIN : POINT_LOST, { fadeSec: 0.18 });   // ANIM-WIRING: GOOOAL! with the scorer standing at ease
     if (scored) {
       goals++;
       stylePts += feints * FEINT_STYLE_PTS + (brk.on ? brk.stylePts : 0);
@@ -2279,7 +2289,7 @@ export const PenaltyMode: ModeDefinition = (() => {
         if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
         if (e.t === 'trigger' && e.side === 'L' && e.value > 0.5 && brk.slideSec < 0 && brk.slideCool === 0 && brk.vaultT < 0 && brk.wall === 0 && !brk.struck) {
           brk.slideSec = 0; brk.flow = flowAdd(brk.flow, FLOW.slide); brk.kineticAt = gameT; brkStats.slides++;
-          meAnim.beat(sided(SPORT_CLIP.keeperDive, stickX >= 0 ? 1 : -1), { fadeSec: 0.08 }); SoundKit.play('whoosh', { pitch: 0.8, volume: 0.4 }); console.info('[BREAK] slide');   // the dive's stretch, in the soccer clip scope (a football clip here trips clipScope.test)
+          meAnim.settle(0.05); meAnim.loop(PITCH_SLIDE, { fadeSec: 0.08 }); SoundKit.play('whoosh', { pitch: 0.8, volume: 0.4 }); console.info('[BREAK] slide');   // ANIM-WIRING: feet first (borrowed by name in clipScope)
         }
         if (e.t === 'button' && e.pressed && e.btn === 'R1') { if (brk.wall !== 0) strikeNow(ctx, 'bank'); else refuse(ctx, 'BANK IT OFF THE GLASS — wall run first'); }
         if (e.t === 'button' && e.pressed && e.btn === 'A') {
@@ -2471,6 +2481,7 @@ export const PenaltyMode: ModeDefinition = (() => {
             themKicks++;
             if (meDove) { meDove = false; timers.later(() => { if (!ended) rise(meAnim, meDiveSign, SPORT_CLIP.keeperIdle); }, RISE_DELAY_MS); }   // decided: off the ground, a beat later
             theirKicks.push(theyScore ? 'goal' : 'miss');
+            keeperAnim.beat(theyScore ? POINT_WON : POINT_LOST, { fadeSec: 0.18 });   // ANIM-WIRING: their kicker
             if (r.saved) { lastSaveBy = 'you'; ctx.juice.scorePop(ball.position, 'SAVED!', '#7CFFB2'); ctx.feel?.impact?.(0.5); }
             SoundKit.play(theyScore ? 'crowdGroan' : 'crowdCheer', { volume: 0.4 });
             crowd?.react(theyScore ? 'groan' : 'cheer', theyScore ? 0.5 : 0.8);   // w3-crowds

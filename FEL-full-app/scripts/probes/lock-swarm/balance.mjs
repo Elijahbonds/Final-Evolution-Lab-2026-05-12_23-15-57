@@ -1,0 +1,17 @@
+// lane/lock-swarm: how hard is a crowd, today beside new: the same scripted fights in two trees (or two knob sets), split over processes, with error bars.
+//   node scripts/probes/lock-swarm/balance.mjs [seeds=24] [from=1] [n=8,10] [partner=0] [jobs=4] -- <name>=<app dir>[:knob=1,knob=1...] ...
+// "today" needs a tree from before the lane, made ready by today-tree.sh. Prints bars lost per 100 damage dealt (the difficulty), and what makes it up.
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const cut = process.argv.indexOf('--'), arg = new Map(process.argv.slice(2, cut).map((a) => a.split('='))), sides = process.argv.slice(cut + 1).map((a) => { const k = a.indexOf('='), [dir, knobs] = a.slice(k + 1).split(':'); return { name: a.slice(0, k), dir: path.resolve(dir), knobs: (knobs ?? '').split(',').filter(Boolean) }; });
+const seeds = +(arg.get('seeds') ?? 24), ns = (arg.get('n') ?? '8,10').split(','), partner = arg.get('partner') ?? '0', pool = arg.get('pool') ?? (partner === '1' ? '4' : '12'), J = +(arg.get('jobs') ?? 4), CH = 6, F0 = +(arg.get('from') ?? 1), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bal-'));
+const jobs = []; for (const s of sides) for (const n of ns) for (let f = F0; f < F0 + seeds; f += CH) jobs.push({ s, n, f, out: path.join(tmp, `${s.name}-${n}-${f}.json`) });
+const run = (j) => new Promise((ok, no) => { let err = ''; const p = spawn('npx', ['tsx', 'scripts/probes/lock-swarm/fights.ts', ...j.s.knobs, `only=${j.n}`, `from=${j.f}`, `seeds=${Math.min(CH, F0 + seeds - j.f)}`, `pool=${pool}`, `partner=${partner}`, `json=${j.out}`], { cwd: j.s.dir, stdio: ['ignore', 'ignore', 'pipe'] }); p.stderr.on('data', (d) => (err += d)); p.on('exit', (c) => (c ? no(new Error(`${j.out}: ${err.slice(-400)}`)) : ok())); });
+const q = [...jobs]; await Promise.all(Array.from({ length: J }, async () => { for (let j; (j = q.shift());) await run(j); }));
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length; const base = {};
+console.log(`seeds ${F0}..${F0 + seeds - 1} a cell, partner ${partner}, pool ${pool}`); console.log('foes bot     side          bars/100 dealt   (se)  vs first | bars/min dealt/min kills/min  hits  unseen | at once  inside  won   sec');
+for (const n of ns) for (const b of ['new', 'steady', 'good', 'ALL']) for (const s of sides) {
+  const rows = jobs.filter((j) => j.s === s && j.n === n).flatMap((j) => { const r = JSON.parse(fs.readFileSync(j.out, 'utf8')); return b === 'ALL' ? ['new', 'steady', 'good'].flatMap((k) => r[`${n}.${k}`]) : r[`${n}.${b}`]; });
+  const m = (f) => mean(rows.map(f)), L = m((r) => r.hpLost01), D = m((r) => r.dealt), v = (L * 100) / D, se = (100 / D) * Math.sqrt(mean(rows.map((r) => (r.hpLost01 - (L / D) * r.dealt) ** 2)) / rows.length), hits = rows.reduce((a, r) => a + r.hitsTaken, 0) || 1, sec = m((r) => r.sec);
+  base[n + b] ??= v; const f = (x, w = 7, d = 2) => x.toFixed(d).padStart(w);
+  console.log(`${n.padStart(3)}  ${b.padEnd(7)} ${s.name.padEnd(12)} ${f(v, 10)} ${f(se, 10)} ${f((v / base[n + b] - 1) * 100, 8, 0)}% | ${f((L * 60) / sec)} ${f((D * 60) / sec, 8, 0)} ${f((m((r) => r.kos) * 60) / sec, 8, 1)} ${f(m((r) => r.hitsTaken), 7, 1)} ${f((100 * rows.reduce((a, r) => a + r.unseenHits, 0)) / hits, 5, 0)}% | ${f(m((r) => r.atOnceAvg))} ${f(100 * m((r) => r.overlapShare), 6, 0)}% ${f(100 * m((r) => (r.won ? 1 : 0)), 4, 0)}% ${f(sec, 6, 1)}`);
+}
