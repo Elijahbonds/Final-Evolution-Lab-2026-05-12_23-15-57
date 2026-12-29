@@ -4,7 +4,8 @@ import sharp from 'sharp';
 import { AssetContainer, Mesh, NullEngine, PBRMaterial, RawTexture, Scene, VertexData } from '@babylonjs/core';
 import { CLOTH_TAILORED, allTailored, isTailored, letGo, rivalSetUrl, tailoredSetUrl, tuckShorts, uniformSetUrl, wholeIndices } from './clothTailored';
 import { isLockedMode } from '../scene/lookPolicy';
-import { kitBodyOf, parseGarmentSet, type SetGarment } from './kitGarmentSet';
+import { sportKitDefault } from './sportKitDefaults';
+import { kitBodyOf, noSewnIn, parseGarmentSet, type SetGarment } from './kitGarmentSet';
 
 const read = (f: string): SetGarment[] => { const b = readFileSync(`public${f}`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 const glbMeshNames = (f: string): string[] => { const b = readFileSync(f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name?: string; mesh?: number }[] }; return j.nodes.filter((n) => n.mesh != null).map((n) => n.name ?? ''); };
@@ -77,10 +78,14 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
     expect(gone).toEqual(['old']); expect(c.textures).toEqual([shared]); scene.dispose();
   });
   it('leaves the locked modes their clothes: Karate Endless "exactly as it is" (owner, 2026-12-29), asked before a file is fetched and before one is put on', () => {
-    for (const id of ['karate', 'physics_arena', 'physics_arena_3v3']) expect(isLockedMode(id), id).toBe(true);
+    for (const id of ['karate', 'physics_arena', 'physics_arena_3v3']) { expect(isLockedMode(id), id).toBe(true); expect(noSewnIn(id), id).toBe(true); }
     for (const id of ['karate-vs', 'showdown', 'duel', 'mixedcombat', 'onevone', null, undefined, '']) expect(isLockedMode(id), String(id)).toBe(false);
     const src = readFileSync('lib/babylon/core/kitGarmentSet.ts', 'utf8'); expect(src.match(/tailoredFor\(url\)/g)).toHaveLength(2);
-    expect(src).toContain('...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u)'); expect(src).toContain('...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))]');
+    expect(src).toContain('...(noSewnIn(runningMode()) ? [] : tailoredFor(url))]) void fetchSet(u)'); expect(src).toContain('...(noSewnIn(sceneModeId(container.scene)) ? [] : tailoredFor(url))]');
+  });
+  it('leaves baseball and the derby the clothes they had, everybody in them: the sewn shirts open at the back shoulder in the batting stance (scripts/probes/clothes-check)', () => {
+    for (const id of ['baseball', 'derby']) { expect(noSewnIn(id), id).toBe(true); expect(sportKitDefault(id).tops).toBe('top_lab'); }
+    for (const id of ['football', 'tennis', 'city', 'dunk', 'onevone', null]) expect(noSewnIn(id), String(id)).toBe(false);
   });
   it('marks what it dressed', () => {
     expect(isTailored({ metadata: { felTailored: { side: 1 } } })).toBe(true);

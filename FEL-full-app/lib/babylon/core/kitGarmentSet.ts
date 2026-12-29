@@ -24,7 +24,7 @@ import { findBone } from '../anim/boneLookup';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { isFrozenArena, isLockedMode, sceneModeId } from '../scene/lookPolicy';
-import { inLockedMode } from './runningMode';
+import { runningMode } from './runningMode';
 import { lodSourceOf } from './lodSpec';
 import { kitOfFaceMorphCopy } from './faceMorphSwitch';
 import { heightSilhouetteOn, kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
@@ -35,7 +35,7 @@ import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
 import { lastTierDecision } from '../scene/graphicsSetting';
-import { clothGiOn, clothTailoredOn, dressTailored, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
+import { UNSEWN_MODES, clothGiOn, clothTailoredOn, dressTailored, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -304,11 +304,13 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
 }
 
 /** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
+/** No sewn clothes at all in this mode: a locked one, or one whose stance tears them (clothTailored.ts UNSEWN_MODES). */
+export const noSewnIn = (modeId: string | null | undefined): boolean => isLockedMode(modeId) || (!!modeId && UNSEWN_MODES.has(modeId));
 const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; return u ? [u] : []; };
 /** lane/cloth-bar: and what one mode alone wears: football and baseball their shirts, the karate match its gi (art.clothGi; a rival's takes the place of the clothes above). `sets` is what tailoredFor gave, nothing in a
  *  locked mode, and then nothing is added. */
 export function withModeSets(sets: readonly string[], url: string, modeId: string | null | undefined): string[] {
-  if (isLockedMode(modeId) || !clothTailoredOn()) return [...sets];
+  if (noSewnIn(modeId) || !clothTailoredOn()) return [...sets];
   const gi = clothGiOn(modeId), rival = gi ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null, own = uniformSetUrl(url, kitBodyOf(url), modeId) ?? (gi ? giSetUrl(url, kitBodyOf(url)) : null);
   return [...sets.filter((u) => !rival || !u.includes('/rivals/')), ...(rival ? [rival] : []), ...(own ? [own] : [])];
 }
@@ -339,13 +341,13 @@ export function yieldToBrowser(): Promise<void> {
 /** Start fetching (and parsing) the sets a body file takes, before the body itself is loaded, so they arrive with it instead of
  *  after it. CharacterLibrary.loadContainer calls this first. Never throws. */
 export function prefetchGarmentSets(url: string, knobs = garmentSetKnobs()): void {
-  try { for (const u of [...garmentSetsFor(url, knobs), ...(inLockedMode() ? [] : tailoredFor(url))]) void fetchSet(u); } catch { /* the load below fetches again */ }
+  try { for (const u of [...garmentSetsFor(url, knobs), ...(noSewnIn(runningMode()) ? [] : tailoredFor(url))]) void fetchSet(u); } catch { /* the load below fetches again */ }
 }
 
 /** CharacterLibrary.loadContainer's hook: the sets this body takes under the knobs, applied to the container. Never throws.
  *  Each garment goes in on its own turn of the browser (yieldToBrowser), so no input waits behind the whole swap. */
 export async function loadGarmentSets(container: AssetContainer, url: string, knobs = garmentSetKnobs()): Promise<void> {
-  const urls = withModeSets([...garmentSetsFor(url, knobs), ...(isLockedMode(sceneModeId(container.scene)) ? [] : tailoredFor(url))], url, sceneModeId(container.scene));
+  const urls = withModeSets([...garmentSetsFor(url, knobs), ...(noSewnIn(sceneModeId(container.scene)) ? [] : tailoredFor(url))], url, sceneModeId(container.scene));
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;
