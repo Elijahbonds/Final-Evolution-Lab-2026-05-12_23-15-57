@@ -1,5 +1,17 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-29, eleventh entry: 20 more approved exercises have a demo (113 -> 93 without one)
+
+**What a player notices.** The glute-ham raise, the bodyweight triceps press on a bar, the depth jump (two entries), the jerk balance, the decline pullover, the decline press to skull crusher, the high-bench curl, the lying
+two-arm throw, foam rolling for the shins, the foot and the neck, hugging the ball, the back raise over the ball, the stomach vacuum and the seated biceps stretch. 15 new loops (`exerciseGymRest.ts`; the jerk balance in
+`exerciseOly.ts`, the depth jump in `exerciseSignature.ts`). Five more are a loop already here: the cable incline triceps extension, the calf-machine shrug, the leverage deadlift, the log lift, the plate hand squeeze.
+
+**Checked.** All 15 clean on both bodies in both loop guards, no list grew, the weights guard passes; 15 of the 20 looked at on the real screen (7 at phone size, 8 at computer size).
+**assumption:** the depth jump leap is the depth jump; the log lift is the clean and press; the leverage deadlift is the trap-bar one (the handles at the sides).
+**Not drawn:** the thrown ball, the log, the plates.
+
+**Sha and CI:** result to follow here.
+
 ## 2026-12-29, tenth entry: Neck Press and Leg Lift are what the owner says they are
 
 Owner, 2026-12-29: **Neck Press** is standing, an upright isometric press with the hand against the head and the neck neutral. **Leg Lift** is lying on the back, a straight-leg raise with the lower back flat on the

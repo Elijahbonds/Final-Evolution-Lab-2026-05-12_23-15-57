@@ -212,6 +212,22 @@ function dropLanding(scene: Scene, sk: Skeleton): AnimationGroup | null {
   keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
   return loop(scene, sk, 'ex_drop_landing', 4.6, keys);
 }
+/** ex_depth_jump — step off the low box (not a jump), touch the floor and jump straight up at once; land soft, and step back onto the box. */
+function depthJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const top = 0.40, z1 = 0.52;
+  const keys = dense([
+    at(STANDING(0, 0, top), 0, true),
+    at({ ...STANDING(0, 0, top), bones: { ...STAND, RightUpLeg: [-34, 0, 0], RightLeg: [30, 0, 0] }, feet: { Left: [-0.12, ANKLE + top, 0] }, hipsZ: 0.02 }, 0.5, true),
+    at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at({ ...STANDING(z1), bones: { ...STAND, LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, feet: { Left: [-0.14, ANKLE + 0.07, z1], Right: [0.14, ANKLE + 0.07, z1] }, hipsY: 0.07 }, 1.36),
+    at(FLIGHT(z1, 0.30), 1.60, true), at(LANDED(z1), 1.92, true), at(LANDED(z1), 2.5, true), at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.14, ANKLE, z1] } }, 2.9, true),
+    // (the foot goes straight up in front of the box before it goes over it)
+    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.12, 0.44] }, hipsZ: z1 - 0.10 }, 3.25), at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.08, 0.20] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.05, hipsZ: 0.36 }, 3.45),
+    at({ ...STANDING(z1), feet: { Left: [-0.14, ANKLE, z1], Right: [0.12, ANKLE + top + 0.015, 0.02] }, bones: { ...STAND, RightFoot: [-45, 0, 0] }, hipsY: 0.10, hipsZ: 0.30 }, 3.6, true), at({ ...STANDING(0, 0, top), feet: { Left: [-0.12, ANKLE + top + 0.10, 0.14], Right: [0.12, ANKLE + top + 0.01, 0] }, bones: { ...STAND, RightFoot: [-12, 0, 0] }, hipsY: 0.36, hipsZ: 0.06 }, 4.1), at(STANDING(0, 0, top), 4.4, true),
+  ], 5.0);
+  const i = keys.findIndex((e) => Math.abs(e.t - 0.675) < 1e-6);
+  keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
+  return loop(scene, sk, 'ex_depth_jump', 5.0, keys, { free: ['feet'] });
+}
 /** ex_snap_down — tall on the toes, the arms up; snap down fast into the landing position (hips back, the arms swung back),
  *  held; and up. */
 function snapDown(scene: Scene, sk: Skeleton): AnimationGroup | null {
@@ -465,7 +481,7 @@ export const SIGNATURE_BUILDERS: [string, Builder][] = [
   ['ex_def_stance', defStance], ['ex_sl_balance', (scene, sk) => slBalance(scene, sk, 'ex_sl_balance', false)], ['ex_sl_balance_head', (scene, sk) => slBalance(scene, sk, 'ex_sl_balance_head', true)],
   ['ex_seated_breathe', seatedBreathe], ['ex_adductor_squeeze', adductorSqueeze],
   ['ex_band_row', bandRow], ['ex_tke', tke], ['ex_lateral_walk', lateralWalk], ['ex_back_wall_arm_raise', backWallArmRaise], ['ex_wall_chin_tuck', wallChinTuck], ['ex_wall_slide_liftoff', wallSlideLiftOff],
-  ['ex_box_jump', boxJump], ['ex_broad_jump_stick', broadJumpStick], ['ex_sl_hop_stick', slHopStick], ['ex_lateral_hop_stick', lateralHopStick], ['ex_drop_landing', dropLanding], ['ex_snap_down', snapDown],
+  ['ex_box_jump', boxJump], ['ex_broad_jump_stick', broadJumpStick], ['ex_sl_hop_stick', slHopStick], ['ex_lateral_hop_stick', lateralHopStick], ['ex_drop_landing', dropLanding], ['ex_depth_jump', depthJump], ['ex_snap_down', snapDown],
   ['ex_supported_sl_rdl', supportedSlRdl], ['ex_hip_airplane', hipAirplane], ['ex_two_point_start', twoPointStart], ['ex_arm_swing', armSwing],
   ['ex_prone_t', proneT], ['ex_incline_scap_push_up', inclineScapPushup],
   ['ex_decel_stick', decelStick], ['ex_jump_stop', jumpStop], ['ex_lateral_skip', lateralSkip],

@@ -156,9 +156,17 @@ function fromRack(name: string, how: 'push' | 'power' | 'full' | 'split' | 'dip'
   return (scene, sk) => run(scene, sk, name, t, keys, true);
 }
 
+/** ex_bb_jerk_balance — already in a short split, the bar at the forehead: the front foot steps out as the arms punch the bar to lockout, straight over
+ *  the hips; the foot comes back and the bar comes down for the next. */
+const jerkBalance: Builder = (scene, sk) => {
+  const full: Pose = { ...receivedOf('clean', 'split'), rel: { Left: [0, 0.60, -0.02], Right: [0, 0.60, -0.02] }, poles: bothDir(1, 0.1, -0.1) };
+  const half: Pose = { ...full, feet: { Left: [-0.15, ANKLE, 0.10], Right: full.feet!.Right }, rel: { Left: [-0.03, 0.22, 0.14], Right: [0.03, 0.22, 0.14] }, poles: bothDir(0.8, -0.5, 0.3), hipsY: -0.13, hipsZ: -0.10 };
+  return run(scene, sk, 'ex_bb_jerk_balance', 3.4, [at(half, 0, true), at(half, 0.4, true), at(full, 0.78, true), at(full, 1.6, true), at(half, 2.5, true)], true);
+};
+
 export const OLY_BUILDERS: readonly [string, Builder][] = [
   ['ex_bb_push_press', fromRack('ex_bb_push_press', 'push')], ['ex_bb_push_press_behind', fromRack('ex_bb_push_press_behind', 'push', true)], ['ex_bb_power_jerk', fromRack('ex_bb_power_jerk', 'power')],
-  ['ex_bb_squat_jerk', fromRack('ex_bb_squat_jerk', 'full')], ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
+  ['ex_bb_jerk_balance', jerkBalance], ['ex_bb_squat_jerk', fromRack('ex_bb_squat_jerk', 'full')], ['ex_bb_split_jerk', fromRack('ex_bb_split_jerk', 'split')], ['ex_bb_jerk_dip', fromRack('ex_bb_jerk_dip', 'dip')],
   ['ex_bb_clean', lift('ex_bb_clean', 'clean', 'floor', 'full')],
   ['ex_bb_power_clean', lift('ex_bb_power_clean', 'clean', 'floor', 'power')],
   ['ex_bb_hang_clean', lift('ex_bb_hang_clean', 'clean', 'hang', 'full')],
