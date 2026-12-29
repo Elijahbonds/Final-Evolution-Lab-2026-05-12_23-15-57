@@ -15,7 +15,7 @@
 // HIDDEN from the pickers like venice_hub: registered in MODES and NOT in ENABLED_BABYLON_MODES; its page is /play/city (unlisted,
 // noindex, `city.shellOn`).
 
-import { Vector3, type TransformNode } from '@babylonjs/core';
+import { TransformNode, Vector3 } from '@babylonjs/core';
 import { makeHubMode, type HubExtension, type HubRider } from './VeniceHubMode';
 import type { ModeContext } from '../core/ModeHarness';
 import type { AdventureHost } from '../adventure/host/AdventureHost';
@@ -396,6 +396,8 @@ export const CITY_EXTENSION: HubExtension = {
       change: (to, d) => {
         hub.rider?.body.position.addInPlaceFromFloats(d.x, d.y, d.z);
         if (place === 'city') save();
+        wing?.shift(d);
+        if (to === 'sanctuary') wing?.sendAway();   // it lives there: in the garden it is one of the garden's own
         guestAt(place)?.show(false);
         if (place === 'sanctuary') gardenUntil = 1.5;   // let go a moment after you have left: it reads your partner and its care afresh each visit
         place = to; away = to !== 'city';
@@ -404,11 +406,13 @@ export const CITY_EXTENSION: HubExtension = {
         host.world.bounds = (src ? src.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
         g?.show(true); guestNow = g;
+        wingView?.frame(0, 0);   // beside you in this very frame, not the next
       },
     }, places) : null;
     /** Home from the garden: beside its gate in Stormside. */
     const gateSpawn = (): { pos: { x: number; y: number; z: number }; yaw: number } => { const q = cityDoorById('sts.gardengate')!; return { pos: { x: q.back[0], y: 0, z: q.back[1] }, yaw: Math.atan2(q.face[0] - q.back[0], q.face[1] - q.back[1]) + Math.PI }; };
-    const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
+    const wingRoot = wing && grounds ? new TransformNode('travel_wing_root', ctx.scene) : view.root;   // drawn over whatever place you are in
+    const wingView = wing ? mountWingView(ctx.scene, wingRoot, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
@@ -467,7 +471,7 @@ export const CITY_EXTENSION: HubExtension = {
       ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => home.input(e) } : {}),   // lane/homes-cities
       frame(dt: number) {
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
-        if (away) { guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
+        if (away) { wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
         if (ask) travel(ask);
         const p = host.player.pos;
@@ -513,7 +517,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); if (wingRoot !== view.root) wingRoot.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

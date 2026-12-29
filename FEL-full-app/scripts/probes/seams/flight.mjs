@@ -30,7 +30,7 @@ await ctx.addInitScript((shot) => {
 }, shot);
 const page = await ctx.newPage(); const errs = [];
 page.on('pageerror', (e) => errs.push(e.message.slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error' || /WORLD/.test(m.text())) errs.push(m.text().slice(0, 200)); });
-await page.goto(`http://127.0.0.1:${PORT}/world.html?agent=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'world.seams': Number(seams), 'travel.poses': 1 }))}`, { timeout: 120000 });
+await page.goto(`http://127.0.0.1:${PORT}/world.html?agent=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'world.seams': Number(seams), 'travel.poses': 1, ...JSON.parse(process.env.FEEL ?? '{}') }))}`, { timeout: 120000 });
 await page.addStyleTag({ content: 'body > div[style*="z-index: 99999"]{display:none!important}' });   // the dev frame counter
 await page.waitForFunction(() => window.__stage?.()?.now?.phase === 'playing' && window.__seam('city'), null, { timeout: 180000, polling: 300 });
 await page.evaluate(() => { window.__allow = 0; });
@@ -95,6 +95,9 @@ await page.evaluate((shot) => {
       f++; return;
     }
     if (shot === 'journey') { journey(s, me, scene, id, st); f++; return; }
+    if (window.__wing && f === 300) for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p });   // FEEL with travel.whistle 1: whistle, then get on
+    if (window.__wing && f === 640) for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p });
+    if (window.__wing) { const w = scene.getTransformNodeByName('travel_wing_root')?.getChildren()[0]?.position; T.at(-1).wing = w ? +Math.hypot(w.x - me.pos.x, w.y - me.pos.y, w.z - me.pos.z).toFixed(1) : null; T.at(-1).way = window.__travelUi.getSnapshot().way; }
     // the hand: run, jump twice, climb, cruise out to sea; over the Coast turn round and fly home, down onto the sand
     if (f === 20) bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 });
     if (f === 40) btn('A', true); if (f === 52) btn('A', false); if (f === 60) btn('A', true); if (f === 200) btn('A', false);
@@ -110,6 +113,7 @@ await page.evaluate((shot) => {
   requestAnimationFrame(tick);
 }, shot);
 if (!EVERY) await page.evaluate(() => { window.__small = 6; });
+if (process.env.FEEL?.includes('whistle')) await page.evaluate(() => { window.__wing = true; });
 const step = async (n) => { await page.evaluate((k) => { window.__allow = k; }, n); await page.waitForFunction(() => window.__allow <= 0, null, { timeout: 120000, polling: 20 }); };
 let n = 0; const every = EVERY || 60, FROM = Number(process.env.FROM ?? 0);
 if (FROM) await step(FROM);

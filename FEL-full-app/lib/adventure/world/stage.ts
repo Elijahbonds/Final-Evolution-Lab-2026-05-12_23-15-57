@@ -97,7 +97,8 @@ class WorldStage {
     this.crossing = false;
     parent.insertBefore(root, after);
     const me = (this.page = { id, hooks });
-    if (this.now && this.now.id !== id) this.end(this.now, false);
+    // the browser's Back (or Forward) to a place the running game still holds: you are taken there through the haze; any other place starts afresh
+    if (this.now && this.now.id !== id && !(this.now.phase === 'playing' && ferryTo(id))) this.end(this.now, false);
     if (!this.now) this.now = this.build(id, hooks.guest, true);
     else hooks.onPhase(this.now.phase, this.now.detail);
     this.dropNextIf((z) => z.id === id);
@@ -106,6 +107,7 @@ class WorldStage {
     return () => {
       if (this.page !== me) return;
       this.page = null;
+      if (toWorld(id)) this.crossing = true;   // the browser's Back or Forward to a place of this world: the picture waits for its page
       // on the way to the next place the picture stays up; leaving for any other page ends it at once (a moment later: React mounts twice in dev)
       if (this.crossing) { root.style.zIndex = '40'; root.style.position = 'fixed'; } else root.style.display = 'none';
       document.body.appendChild(root);
@@ -152,7 +154,9 @@ class WorldStage {
       plain: (to, from) => { this.page?.hooks.go(this.addressOf(to, from)); },
       moved: (to, from) => {   // the same game, now showing the other place: only the page changes
         if (this.now?.id !== from) return;
-        this.now.id = to; this.crossing = true;
+        this.now.id = to;
+        if (this.page?.id === to) return;   // its page is already here (you came by Back)
+        this.crossing = true;
         if (touchScreen()) this.grace.open(performance.now() + ORPHAN_MS);
         this.page?.hooks.go(this.addressOf(to, from));
       },
@@ -219,6 +223,10 @@ class WorldStage {
     setSail(null); setStagePort(null); this.bus.stop(); this.root?.remove(); this.root = null; this.started = false; this.grace.due(Infinity);
   }
 }
+
+/** Is the address the browser is going to a place on this stage? */
+export const isWorldPath = (path: string, leaving?: PlaceId): boolean => Object.values(WORLD).some((p) => p.id !== leaving && p.route === path.replace(/\/$/, ''));
+const toWorld = (leaving: PlaceId): boolean => { try { return isWorldPath(window.location.pathname, leaving); } catch { return false; } };
 
 const touchScreen = (): boolean => { try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; } };
 let stage: WorldStage | null = null;

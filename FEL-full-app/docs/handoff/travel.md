@@ -13,6 +13,19 @@ at most against the row of 76 and 56.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
 
+## 2026-12-29, step 5 of the seams, the part that stands alone, and two gaps closed (`world.seams`, still 0; nothing changes for a player)
+**The story.** Mid-chapter, or with every chapter played, you walk straight in; the title card is for a new story and a new chapter. In free roam you come back to the spot you left. A chapter in progress keeps its
+own checkpoints: nothing of this is read or written while one runs. Tried on the real page: off = the card and the hub's start as today; on = straight in, on the spot; mid-chapter = its checkpoint.
+**Your partner comes through the cloud** with you, beside you or carrying you, both ways (`travel.whistle` and `world.seams` at 1). Into the garden it goes home: there it is one of the garden's own.
+**The browser's Back and Forward** between the city, the Coast and the island keep the running world and take you there through the haze; to any other page everything ends as before.
+**New numbers:** the story's spot is kept every 2 s and used if the floor is within 0.6 m of where your feet were.
+**What is left of the plan, and why it is not built**
+- *Step 5, the story's scene in the world:* buildable, a phase of its own (see `docs/WORLD-SEAMS.md`).
+- *Step 6, walking onto a court into the game:* needs the court and rim files, which this lane may not touch under the standing rules.
+- *Step 7, homes as doors:* lane/homes-cities' streets are in the city already and behind that lane's own switches.
+- *The plane to the Coast:* **question for the owner, already with them:** "Should the Coast have a landing strip for the plane, and where?" Without one the plane has nowhere to land there.
+- *Starting on the Coast's own address:* still the older way with its stall; the cure makes that page load longer (the city first), so it waits until the owner has seen the rest.
+
 ## 2026-12-29, step 4 of the seams: the Sanctuary is an island you can fly or sail to (`world.seams`, still 0; nothing changes for a player)
 Pictures: `travel-film/isle-phone.jpg` (a sixth sheet; the five before it stay because their switches wait for the review). See step 4 in `docs/WORLD-SEAMS.md` for how it works.
 **The save.** The Coast and the garden each held their own copy of the one save; side by side, the older copy would have wiped the newer place's work. Each now reads it again as you arrive.
