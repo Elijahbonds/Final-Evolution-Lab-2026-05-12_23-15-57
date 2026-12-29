@@ -139,6 +139,22 @@ The battle royale with friends (`docs/BR-ONLINE.md`). Nothing an older page send
 Test: `test/br.socket.test.ts`. After the redeploy, step 3 above reads
 `"features":["party1","party2","bracket1","city1","made1","br1"]`.
 
+## The group-session room: eight seats, switched off (`group8`, 2026-12-29)
+
+Code only; nothing here is live until the security review, the owner's redeploy AND a start with `NETD_GROUP_ROOM_ON=1`. Unset or
+`0`, this build answers exactly as the one before it: the hello's `room` key is ignored and every party is what it was.
+
+With `NETD_GROUP_ROOM_ON=1`:
+
+- a party created with `p_hello {create: true, room: 'group'}` holds 8 (`groupRoomRules.ts` `GROUP_ROOM_SEATS`): a coach and seven;
+- every other party still holds 6 (or what `NETD_PARTY_MAX` / 5-on-5 already say); asking for `size: 8` does not make a group room;
+- `group8` is added to the features in `/healthz` and the party welcome; `p_state.max` says 8.
+
+The door, the host, the code and the teen rules are the party's own and unchanged. The app's side is `lib/group-sessions/room8.ts`
+behind `NEXT_PUBLIC_GROUP_ROOM_ON` (`0`); nothing calls it yet. Not done: voice in a room of eight (a mesh of 28 connections, not
+tested), and a rule for who may make a group room (today: anyone who may make a party, once both switches are on).
+Tests: `tests/group-room/netd-group-room.test.ts` (the app's suite).
+
 ## 5-on-5: ten seats, switched off (`five1`, 2026-12-25)
 
 Code only; nothing here is live until the owner redeploys netd AND starts it with `NETD_FIVE_ON=1`. With the variable unset this

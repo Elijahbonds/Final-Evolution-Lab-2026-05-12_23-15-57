@@ -16,6 +16,7 @@ import {
 } from './party.js';
 import { PARTY_CODE_ALPHABET, PARTY_CODE_LEN, PARTY_FEATURES, PARTY_FRAME_MAX_BYTES, parsePartyCode, FIVE_FEATURE, partyMaxFor } from './partyRules.js';
 import { verifyTicket, sealSlip, signSeat, SEAT_TTL_MS } from './ticket.js';
+import { groupRoomOn, groupRoomMaxFor, withGroupRoomFeature } from './groupRoomRules.js';   // group-session room of eight (NETD_GROUP_ROOM_ON, off)
 import { limitsFromEnv } from './relay.js';   // netd-redeploy: NETD_PARTY_MAX
 
 /** A bound on memory: one instance holds every party in RAM (README: single-instance state). */
@@ -37,7 +38,9 @@ const env = (): PartyEnv => {
 };
 /** five-on-five slice 1: the owner's switch (unset: this file behaves exactly as before). */
 const fiveOn = (): boolean => process.env.NETD_FIVE_ON === '1';
-const features = (): string[] => (fiveOn() ? [...PARTY_FEATURES, FIVE_FEATURE] : [...PARTY_FEATURES]);
+/** group-session room: the owner's switch (unset: this file behaves exactly as before). */
+const groupOn = (): boolean => groupRoomOn(process.env.NETD_GROUP_ROOM_ON);
+const features = (): string[] => withGroupRoomFeature(fiveOn() ? [...PARTY_FEATURES, FIVE_FEATURE] : [...PARTY_FEATURES], groupOn());
 
 function newCode(): string {
   for (let i = 0; i < 20; i++) {
@@ -115,7 +118,8 @@ function hello(ws: WebSocket, msg: Record<string, unknown>, now: number): void {
     const code = newCode();
     if (!code) { refuse('busy'); return; }
     // five-on-five slice 1: ten only when asked for AND switched on · netd-redeploy: or whatever NETD_PARTY_MAX says every new party holds
-    p = createParty(code, now, partyMaxFor(msg.size, fiveOn(), limitsFromEnv(process.env).partyMax));
+    // group-session room: eight only when asked for by name AND switched on; otherwise the line as it was
+    p = createParty(code, now, groupRoomMaxFor(msg.room, groupOn(), partyMaxFor(msg.size, fiveOn(), limitsFromEnv(process.env).partyMax)));
     parties.set(code, p);
   } else {
     const code = parsePartyCode(msg.code);

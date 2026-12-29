@@ -11,6 +11,7 @@
 //
 // Nothing said in the party is stored or logged here; the feed is state.ts's in-memory list.
 
+import { openGroupRoom } from '@/lib/group-sessions/room8';
 import { knownActivity } from '@/server/netd/src/activityLines';
 import { applyFrame, EMPTY_PARTY, inParty, type PartyState, type PartyMember } from './state';
 import { partySocketUrl } from './config';
@@ -57,7 +58,7 @@ export const PARTY_RETRY_MS = [400, 1000, 2000, 4000, 8000, 8000];
 export const TOGETHER_FRAMES: ReadonlySet<string> = new Set(['p_city', 'p_city_gone', 'p_watch', 'p_made']);
 const PING_MS = 20_000;
 
-type Target = { create: true } | { code: string };
+type Target = { create: true; room?: 'group' } | { code: string };
 
 export class PartyClient {
   private state: PartyState;
@@ -123,6 +124,11 @@ export class PartyClient {
 
   // ── joining ──
   create(name: string): void { this.open({ create: true }, name, null); }
+  /** group-session room (lib/group-sessions/room8.ts, off): ask the server for the room of eight. A netd without it, or with it
+   *  switched off, ignores the word and makes a normal party; `partyCap(state)` says which one you got. */
+  createGroupRoom(name: string): void { this.open({ create: true, room: 'group' }, name, null); }
+  /** The room a group training session opens: the room of eight when NEXT_PUBLIC_GROUP_ROOM_ON is "1", a normal party otherwise. */
+  createSessionRoom(name: string): void { openGroupRoom(this, name); }
   join(code: string, name: string): void { this.open({ code }, name, null); }
 
   /** After a full reload: rejoin the stored party as the same member. True when there was one to rejoin. */
@@ -152,7 +158,7 @@ export class PartyClient {
     this.gotFrame = false;
     ws.onopen = () => {
       const hello: Record<string, unknown> = { t: 'p_hello', v: 1, ticket: t.ticket, name: this.name };
-      if ('create' in this.target!) hello.create = true; else hello.code = this.target!.code;
+      if ('create' in this.target!) { hello.create = true; if (this.target!.room) hello.room = this.target!.room; } else hello.code = this.target!.code;
       if (this.resume) hello.resume = this.resume;
       ws.send(JSON.stringify(hello));
     };
