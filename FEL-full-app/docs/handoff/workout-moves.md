@@ -13,7 +13,7 @@ their own spots: decel to stick 16 -> 8 cm of slide, jump stop 16 -> 5. The thre
 **Tuned numbers, from -> to (flag):** decel to stick lands at 1.15 -> 1.46 s, jump stop 1.08 -> 1.48 s, the three-step decel's plant 0.70 -> 0.74 s.
 **Rules from here (owner's coordinator, 2026-12-29):** no merges into this branch either; new features ship off; existing test files stay as they are.
 
-**Sha and CI:** result to follow here.
+**Sha:** e2fc8b3c7. **CI:** running; result to follow here.
 
 ## 2026-12-29, sixteenth entry: the sprint start, the approach jumps, and 21 loops back on the floor-contact pass
 
