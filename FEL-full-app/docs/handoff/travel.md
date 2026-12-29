@@ -5,6 +5,7 @@
 |---|---|---|
 | `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
 | `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
+| `travel.moves` | the body's take-off, landing flare, whistle and hop onto the board; best with `travel.poses` | `travel-film/moves-close.jpg` |
 | `travel.finds` | sky rings to fly through, a lantern on a roof in every district, a ring over every kicker | `travel-film/finds-phone.jpg` |
 | `travel.coastStrip` | a landing strip on the Coast with the plane on it; with `world.seams` too, you fly the plane there and back | `travel-film/strip-phone.jpg` |
 
@@ -14,6 +15,16 @@ at most against the row of 76 and 56.
 **Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
+
+## 2026-12-29, slice 10: the moments between the ways of moving (`travel.moves`, 0; nothing changes for a player)
+**What the body does with the switch on.** Into the air: gathered, then long with the arms pressed down, then the hover (0.55 s). Coming down on your own, under 3.2 m: the chest up, the legs reaching for the
+floor, the arms wide. The travel button calling your partner: a hand to the lips, flying gently or in a cruise. The board: it rolls over once from your hip to under your feet while you hop (0.32 s).
+**Looks only.** The movement is the same to the last bit with it on and off (`travelMoves.test.ts` compares the paths). The shapes are this game's own (`travelClips.ts`), built on the player's body only and only
+with the switch on, so nobody else's load pays for them. City, Coast and the open world; the story keeps its own.
+**Filmed close on the real city page, phone size:** all four, no errors, 44 draws at most. The whistling hand was lowered a little afterwards (it hid the face) and measured, not filmed again.
+**Gate:** 39365 unit tests in 3118 files, none failing; script suites all green; types and lint clean.
+**Flags.** `assumption:` every shape and time is a first cut by eye. New numbers: flare opens at 3.2 m and 1.5 m/s down, kept to 4.4 m and 0.4 m/s. No sound for the whistle: the audio files are not this lane's to touch.
+**No existing test was changed.** **Not checked:** a real phone; on the Coast's own page by eye.
 
 ## 2026-12-29, slice 8: things to find on the way (`travel.finds`, 0; nothing changes for a player)
 **What there is, in the city:** five lines of five gold rings in the sky (Skyfield, Floodlight Hill, Hearth Market, Harborline, Soundcheck Row), each ring showing you the next; a lantern on 12 roofs, one or two
@@ -26,8 +37,7 @@ the city's map. Nothing is paid, timed or priced.
 **Flags.** `assumption:` the places, sizes and counts, and that they are only in the city (not Venice's park, whose phone picture is full, and not the Coast, which has its sea glass). Nobody has flown them by hand.
 **No existing test was changed.** **Not checked:** a real phone; a pad.
 
-**Left of the travel plan after this:** the last clips of slice 10 (take-off, landing flare, the whistle gesture, the board coming out) can be built without the owner. Slice 9 (friends in the air) needs the party
-server redeployed, which is a deploy. The seams' leftovers are listed below under step 5.
+**Left of the travel plan after this:** slice 10, built next (above). Slice 9 (friends in the air) needs the party server redeployed, which is a deploy. The seams' leftovers are listed below under step 5.
 
 ## 2026-12-29, a landing strip on the Coast (`travel.coastStrip`, 0; the owner's yes the same morning; nothing changes for a player)
 **What it is.** A painted runway, 120 by 14 m, on the high grass east of the Coast's town, with a windsock. The ground there is level already, so no ground was changed. The plane stands at its south end.

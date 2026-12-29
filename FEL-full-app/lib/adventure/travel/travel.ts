@@ -53,6 +53,9 @@ export class Travel {
 
   useWing(w: Wing | null): void { this.wing = w; }
 
+  /** Told when the button calls your partner to you (the body's whistle). */
+  called: (() => void) | null = null;
+
   /** A place where no board comes out (the garden): the button is not offered there, and does nothing. */
   boardless = false;
 
@@ -68,6 +71,7 @@ export class Travel {
     if (p && on.state !== 'flight' && p.near(on.pos)) { if (this.ride && this.ride.getSnapshot().ride !== 'none') this.ride.request('none'); p.getIn(); return; }
     const w = this.wing;
     if (w && (w.carrying || (!on.grounded && (this.ride?.getSnapshot().ride ?? 'none') === 'none'))) {
+      if (!w.here || w.mode === 'leaving') this.called?.();
       w.whistle(on);
       if (!on.grounded && on.state === 'air') on.wantsFlight = true;   // falling: you are flying while it comes (the sim takes off by itself)
       return;
