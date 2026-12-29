@@ -9,6 +9,7 @@
 #
 #   WHAT=layer:<file>#<mount function>   a layer that works in the scene's observers, e.g. layer:lib/babylon/core/cleanRigging.ts#mountCleanRigging: also clocked itself
 #   WHAT=knob:<id>:<on>:<off>            a knob the game reads in every frame (one read only at the spawn does nothing here: look for a difference of 0)
+#   WHAT=knobs:<id>,<id>,...            several 0/1 switches turned together
 #   WHAT=light                           the soft shading's shader on every body (put {"ui.phoneLight":1} in FEEL for a phone; the materials keep its roughness)
 #   WHAT=none                            nothing is taken away: the tool's own noise. Always run it once beside a claim.
 #   FEEL='{"knob":1}' the switches for the whole run · PROFILE=portrait (phone) or desktop · WHO=fresh (../hero-closet/players.mts) · RUNS=4, half of them start "off"
