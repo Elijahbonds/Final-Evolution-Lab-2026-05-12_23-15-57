@@ -1,5 +1,30 @@
 # homes-cities: hand-off
 
+## 2026-12-29, later: thirteen of the city's older rooms are walked into (second part of "integrated seamlessly")
+
+New switch **`homes.doors`**, 0. Film: `13-older-doors.jpg` (top: one unbroken walk in and out of Evolution Hall; below: the other twelve rooms, just inside the door).
+`docs/WORLD-SEAMS.md` (lane/travel) was read: this is its step 7 for doors inside the city; it needs none of its other steps.
+
+**What a player notices with it at 1.** At the music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall, the Print Studio,
+the Teacher Wing, the Classroom and the Help Desk, two doors swing open as you come and you walk in. No card at the door, no fade, no jump to a room elsewhere. The room is the
+same one, inside its own building, with the street outside two real windows. The place's card is at its desk inside. You come out where you went in. The ring in front of these
+doors is gone. From the air, or from afar, the building is one solid block with a roof, as before.
+
+**How** (`lib/homes/hollow.ts`, `hollowView.ts`). Only the building you are at on foot is hollow: its solid block is switched off and walls with a doorway are switched on. Its street wall is
+taken out of the city's big meshes by changing a few numbers on the graphics card, and stands again as its own pieces with a hole. All of it is given back when you go. Works out
+by itself which rooms fit, from the door, the building and the room's data.
+
+**Cost**, phone size, test machine, worst of eight directions, draws / active meshes (row 76 / 56): 0: 65 / 42, 1: **71 / 48**, both at the record shop. It adds 5 to 11 draws at the doors measured.
+
+**Doors now, every switch on:** 25 walked through (12 ours, 13 here). **Still a card and a fade (10):** The Corner Store (its door faces south and its front is in another mesh: next), Frame Walls (its front is a
+wall of frames, no doorway), Pit Row Garage (does not fit), the arcade, the clubhouse, Triumph Arena, Hall of Banners, Ring Hall, Neon Cage, the Cable Car (no plain building behind the door).
+The 8 dark arches are as they were.
+
+**New numbers, all [TUNE]:** `HOLLOW` (`hollow.ts`), `ON_FOOT` 2.2 m, `SOLID_IN` / `SOLID_OUT` 9 / 14 m, `BACKING` 1.4 m (`hollowView.ts`). **Tests:** `hollow.test.ts`, seven.
+**Not checked:** a real phone; a pad; a party's figures in these rooms; the desktop walk was seen only at The Maker Loft and Evolution Hall. The rooms are as plain as they were: their
+furnishing (`city.dressRooms`) and people are the next thing a player would miss. The street in front of Soundcheck Row is dark by day with the switch at 0 too.
+`assumption:` a door that is walked through needs no card outside; the place is named at its desk.
+
 ## 2026-12-29: sitting and lying, mended (the three faults seen in sheet 6)
 
 `6-use.jpg` is filmed again: both bodies, every seat of the kit, computer and phone size.

@@ -8,6 +8,8 @@ export const HOMES_ON = 0;
 export const HOMES_BUILD = 0;
 /** homes.city: 1 = the first street made of building templates, in Stormside (six you can go into, with people). */
 export const HOMES_CITY = 0;
+/** homes.doors: 1 = the city's older rooms that fit stand inside their own buildings and are walked into (hollow.ts). */
+export const HOMES_DOORS = 0;
 /** homes.nexus: 1 = the Buildings shelf in Nexus Studio (the same templates, and your own home). A project that holds buildings reads either way. */
 export const HOMES_NEXUS = 0;
 /** homes.account: 1 = a home may also be kept on the account. 0 until the owner answers (docs/HOMES-CITIES-PLAN.md section 12). */
@@ -18,5 +20,6 @@ const preview = (): boolean => { try { return typeof window !== 'undefined' && d
 export const homesOn = (): boolean => feel('homes.on', HOMES_ON) >= 0.5 || preview();
 export const homesBuildOn = (): boolean => homesOn() && (feel('homes.build', HOMES_BUILD) >= 0.5 || preview());
 export const homesCityOn = (): boolean => feel('homes.city', HOMES_CITY) >= 0.5 || preview();
+export const homesDoorsOn = (): boolean => feel('homes.doors', HOMES_DOORS) >= 0.5 || preview();
 export const homesNexusOn = (): boolean => feel('homes.nexus', HOMES_NEXUS) >= 0.5 || preview();
 export const homesAccountOn = (): boolean => homesOn() && feel('homes.account', HOMES_ACCOUNT) >= 0.5;

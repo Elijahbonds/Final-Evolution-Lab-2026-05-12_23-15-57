@@ -4545,6 +4545,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A corner store, a barber, a cafe, a gym, a community center and apartments, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
   },
   {
+    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_DOORS',
+    hint: 'The music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall and its wings, the Classroom and the Help Desk: the doors open as you come and close behind you. The other rooms stay as they were. Reload the city after changing it.',
+  },
+  {
     id: 'homes.nexus', label: 'Nexus Studio: the Buildings shelf, city templates and your own home (1) / the shelf as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_NEXUS',
     hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
