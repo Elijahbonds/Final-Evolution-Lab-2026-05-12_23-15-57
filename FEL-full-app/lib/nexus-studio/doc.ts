@@ -11,6 +11,9 @@ import { sanitizeGraph, type ScriptGraph } from './scripts';
 import { MODE_LIMITS, sanitizeModeDef, type StudioModeDef } from './modeDef';
 // finish-p10: the two primitives scripts.ts needs live in a leaf, so the script interpreter's graph never reaches the mode format
 import { clampNum, newId } from './docPrims';
+import { readBuild, type BuildDoc } from '../homes/doc';   // lane/homes-cities: buildings
+import { anyTemplate } from '../homes/allTemplates';
+import { PAINTS, ROOFS } from '../homes/lists';
 export { clampNum, newId };
 
 export const STUDIO_DOC_KIND = 'nexus-studio-project' as const;
@@ -81,12 +84,15 @@ export interface CrowdStandObject extends ObjectBase {
   posture: StudioPosture; benches: boolean; /** share of empty seats */ gaps: number;
 }
 export interface DecalObject extends ObjectBase { type: 'decal'; kind: StudioDecalKind }
+/** lane/homes-cities: a building from a template (lib/homes/allTemplates), or a whole home brought in (`doc`), in list colours
+ *  (lib/homes/lists: numbers, never a typed value). It stands and is drawn as in the city; its inside is the city's, not a venue's. */
+export interface BuildingObject extends ObjectBase { type: 'building'; template: string; wall?: number; trim?: number; roof?: number; doc?: BuildDoc }
 /** Where the intro and replay previews frame the play (the hero's spot in the target mode). */
 export interface CameraMarkObject extends ObjectBase { type: 'cameraMark'; role: 'subject' }
 
-export type StudioObject = SpecPropObject | KitPropObject | MeshyPropObject | FixtureObject | CrowdStandObject | DecalObject | CameraMarkObject;
+export type StudioObject = SpecPropObject | KitPropObject | MeshyPropObject | FixtureObject | CrowdStandObject | DecalObject | CameraMarkObject | BuildingObject;
 export type StudioObjectType = StudioObject['type'];
-export const OBJECT_TYPES: readonly StudioObjectType[] = ['specProp', 'kitProp', 'meshyProp', 'fixture', 'crowdStand', 'decal', 'cameraMark'];
+export const OBJECT_TYPES: readonly StudioObjectType[] = ['specProp', 'kitProp', 'meshyProp', 'fixture', 'crowdStand', 'decal', 'cameraMark', 'building'];
 
 export interface StudioSky { top: string; bottom: string; fog: string; sun: string; ambient?: number; fogDensity?: number }
 
@@ -265,6 +271,17 @@ function sanitizeTransform(x: unknown): StudioTransform {
   };
 }
 
+/** lane/homes-cities: a building's own fields from untrusted JSON (the document's and the export's one gate). Null: neither a template we
+ *  have nor a home that reads. A home's text is read by lib/homes' own reader, which stores no word, address or drawing. */
+export function sanitizeBuilding(x: Record<string, unknown>): Pick<BuildingObject, 'template' | 'wall' | 'trim' | 'roof' | 'doc'> | null {
+  const own = x.doc !== undefined ? readBuild(x.doc) : null, doc = own?.ok ? own.doc : undefined;
+  const template = typeof x.template === 'string' && anyTemplate(x.template) ? x.template : doc ? 'open' : null;
+  if (!template) return null;
+  const pick = (v: unknown, n: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n ? v : undefined);
+  const wall = pick(x.wall, PAINTS.length), trim = pick(x.trim, PAINTS.length), roof = pick(x.roof, ROOFS.length);
+  return { template, ...(wall !== undefined ? { wall } : {}), ...(trim !== undefined ? { trim } : {}), ...(roof !== undefined ? { roof } : {}), ...(doc ? { doc } : {}) };
+}
+
 const KIT_PART = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function sanitizeObject(x: unknown, seen: Set<string>): StudioObject | null {
@@ -315,6 +332,7 @@ export function sanitizeObject(x: unknown, seen: Set<string>): StudioObject | nu
     }
     case 'cameraMark':
       return { ...base, type, role: 'subject' };
+    case 'building': { const b = sanitizeBuilding(x); return b ? { ...base, type, ...b } : null; }
   }
   return null;
 }

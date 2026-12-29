@@ -34,11 +34,11 @@ export function AboutYou({ me, onChange }: { me: Me; onChange: (m: Me) => boolea
           ))}
         </div>
       </fieldset>
-      <p className={`${TYPE.body} mt-2 text-fel-soft`}>Stays on this phone. You can change or clear it any time.</p>
+      <p className={`${TYPE.body} mt-2 text-fel-soft`}>Stays on this device. You can change or clear it any time.</p>
       {me.group !== null && <button type="button" className={`${QUIET} mt-2`} onClick={() => tell(onChange({ ...me, group: null }), 'Cleared.')}>Clear this answer</button>}
 
       <div className="mt-5 border-t border-fel-wire-8 pt-5">
-        <label htmlFor="fel-weight" className={`${TYPE.body} block text-fel-soft`}>Body weight, only to show a lift against it. Stays on this phone.</label>
+        <label htmlFor="fel-weight" className={`${TYPE.body} block text-fel-soft`}>Body weight, only to show a lift against it. Stays on this device.</label>
         {me.bodyKg !== null && (
           <p className={`${TYPE.body} mt-2 flex flex-wrap items-center gap-3 text-white`}>
             {me.bodyKg} kg ({Math.round(me.bodyKg / LB)} lb)

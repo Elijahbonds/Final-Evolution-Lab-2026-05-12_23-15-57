@@ -13,9 +13,9 @@ import type { StudioObject, StudioVenue } from '@/lib/nexus-studio/doc';
 import { C, PanelTitle } from './ui';
 
 const KIND_LABEL: Record<StudioObject['type'], string> = {
-  fixture: 'Lights', crowdStand: 'Crowd', decal: 'Ground marks', cameraMark: 'Camera', specProp: 'Dressing', kitProp: 'Kit props', meshyProp: 'Scans',
+  fixture: 'Lights', crowdStand: 'Crowd', decal: 'Ground marks', cameraMark: 'Camera', specProp: 'Dressing', kitProp: 'Kit props', meshyProp: 'Scans', building: 'Buildings',
 };
-const KIND_ORDER: StudioObject['type'][] = ['cameraMark', 'fixture', 'crowdStand', 'specProp', 'kitProp', 'meshyProp', 'decal'];
+const KIND_ORDER: StudioObject['type'][] = ['cameraMark', 'fixture', 'building', 'crowdStand', 'specProp', 'kitProp', 'meshyProp', 'decal'];
 
 /** Pure: the tree's rows in the order they are drawn (the order a Shift-click range runs in). */
 export function treeOrder(objects: readonly StudioObject[]): string[] {

@@ -20,7 +20,9 @@
 import mobileBudget from '../babylon/config/mobileBudget.json';
 import { VENUE_SPECS } from '../babylon/nexus/venueSpecs';
 import { standPoint, type StandSpec } from '../babylon/visual/crowd/crowdLayout';
-import type { StudioVenueExport } from './exportVenue';
+import type { ExportBuilding, StudioVenueExport } from './exportVenue';
+import { anyTemplate } from '../homes/allTemplates';   // lane/homes-cities
+import { CELL } from '../homes/doc';
 import { targetOf, type PlaytestTarget } from './targets';
 import { modeSeats, type StudioModeDef } from './modeDef';
 import { matchPlayedToEnd, playMatchWithBots } from './modeBot';
@@ -124,6 +126,15 @@ export function standFootprint(s: Pick<StandSpec, 'front' | 'yaw' | 'width' | 'r
   return out;
 }
 
+/** lane/homes-cities: the ground a building takes: points a metre apart over its plot. */
+export function buildingFootprint(b: ExportBuilding): P2[] {
+  const d = b.doc ?? anyTemplate(b.template)?.make();
+  if (!d) return [];
+  const w = d.size[0] * CELL, l = d.size[1] * CELL, c = Math.cos(b.yaw), s = Math.sin(b.yaw), out: P2[] = [];
+  for (let x = -w / 2; x <= w / 2; x++) for (let z = -l / 2; z <= l / 2; z++) out.push([b.at[0] + (x * c + z * s) * b.scale, b.at[2] + (z * c - x * s) * b.scale]);
+  return out;
+}
+
 /** Every placed thing in an export, as ground points with a footprint and a name for the refusal. */
 export function exportFootprints(exp: StudioVenueExport): Array<{ what: string; at: P2; r: number; group?: string }> {
   const out: Array<{ what: string; at: P2; r: number; group?: string }> = [];
@@ -132,6 +143,8 @@ export function exportFootprints(exp: StudioVenueExport): Array<{ what: string; 
   for (const m of exp.meshy) out.push({ what: m.key, at: [m.at[0], m.at[2]], r: FOOTPRINT_M });
   for (const f of exp.fixtures) out.push({ what: `${f.role} light`, at: [f.at[0], f.at[2]], r: FOOTPRINT_M });
   for (const d of exp.decals) out.push({ what: `${d.kind} mark`, at: [d.at[0], d.at[2]], r: FOOTPRINT_M });
+  // lane/homes-cities: a building keeps its whole plot off the play (its walls' line, a point a metre)
+  (exp.buildings ?? []).forEach((b, i) => { for (const at of buildingFootprint(b)) out.push({ what: 'building', at, r: 0, group: `building:${i}` }); });
   exp.crowd?.stands.forEach((s, i) => { for (const at of standFootprint(s)) out.push({ what: 'crowd stand', at, r: 0, group: `stand:${i}` }); });
   return out;
 }

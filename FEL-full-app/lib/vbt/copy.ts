@@ -10,7 +10,7 @@ import type { VbtStatus } from './live';
 import { result, type ResultLine } from '@/lib/cue-style/result';
 
 export const ESTIMATE_LINE = 'Camera estimates, not lab measurements. The ± shows how far off it can be.';
-export const PRIVACY_LINE = 'The camera picture stays on this phone. It is never sent or saved: only the numbers are.';
+export const PRIVACY_LINE = 'The camera picture stays on this device. It is never sent or saved: only the numbers are.';
 export const NOT_SAVED_LINE = 'Kept on this phone only. Turn on saving your movement numbers (Profile) to keep your sets across devices and share them with your coach.';
 export const TEEN_LINE = 'Rep speed and zones only for now: no max-lift estimates under 18, and your sets are not kept.';
 export const UNDER_13_LINE = 'The bar-speed tool is for 13 and over.';

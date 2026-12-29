@@ -12,10 +12,12 @@ import {
 } from './scripts';
 import type { CastSlot } from './cast';
 import { instantiate, type CatalogItem } from './catalog';
+import { buildingSpot } from './buildingSpot';
 import type { PlaytestTarget } from './targets';
 
-export function placeItem(v: StudioVenue, item: CatalogItem, at: [number, number, number]): { cmd: Command; id: string } {
-  const object = instantiate(item, at);
+export function placeItem(v: StudioVenue, item: CatalogItem, at: [number, number, number], exact = false): { cmd: Command; id: string } {
+  // lane/homes-cities: a building takes free ground of its own beside the court, its front to the play (buildingSpot.ts); one dropped by hand (`exact`) stays where it was dropped
+  const spot = item.proto.type === 'building' && !exact ? buildingSpot(v, item.proto, at) : null, object = spot ? instantiate(item, spot.at, spot.ry) : instantiate(item, at);
   return { id: object.id, cmd: { label: `Place ${item.label}`, ops: [{ op: 'addObject', venueId: v.id, object }] } };
 }
 

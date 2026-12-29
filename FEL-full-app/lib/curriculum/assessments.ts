@@ -104,7 +104,7 @@ const BANK: Readonly<Record<string, readonly AssessmentQuestion[]>> = {
   'blueprint/m4/breath': [
     q('bw1', 'What does breath actually set?', ['Heart rate only', 'Rib position over the pelvis, which the brace works against', 'Muscle temperature', 'Grip strength'], 1),
     q('bw2', 'When should the effort happen?', ['On the inhale', 'On the exhale', 'While holding the breath', 'It does not matter'], 1),
-    q('bw3', 'Why is the breathing reset never gated on readiness?', ['It is not important enough to gate', 'It needs no equipment, no threshold and no supervision — it is available on any day', 'It only works when you are tired', 'It is gated, at PRQ 40'], 1),
+    q('bw3', 'Why is the breathing reset never gated on readiness?', ['It is not important enough to gate', 'It needs no equipment, no threshold and no supervision — it is available on any day', 'It only works when you are tired', 'It is gated until the last test is done'], 1),
   ],
   'dunk-fundamentals/m1/l1': [
     q('d1', 'Overcharging past the band…', ['adds height freely', 'costs control faster than it adds height', 'does nothing', 'resets the contest'], 1),

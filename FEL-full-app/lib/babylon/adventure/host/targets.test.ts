@@ -89,6 +89,17 @@ describe.each(['venice', 'city', 'coast'] as const)('the targets in %s', (id) =>
     host.dispose(); scene.dispose();
   });
 
+  it('keeps its gear out of the shadow map on a phone, by the light rig\'s own rule', () => {
+    for (const [tier, want] of [['mobile', true], ['desktop', false]] as const) {
+      const scene = headlessScene(); scene.metadata = { ...(scene.metadata ?? {}), felTier: tier };
+      const host = new AdventureHost({ world: p.source, save: { ...emptyAdventureSave(0), partner: null }, playerSpawn: { pos: { x: spots[0].x + 400, y: 0, z: spots[0].z }, yaw: 0 } });
+      const targets = new TrainingTargets(host, spots, p.source.groundY), view = mountTargetsView(scene, host, targets), corner = mountTrainingCorner(scene, host, id, p.source.groundY);
+      expect(scene.meshes.length).toBe(spots.length + 1);
+      for (const m of scene.meshes) expect(m.name.startsWith('__'), `${tier} ${m.name}`).toBe(want);
+      corner.dispose(); view.dispose(); targets.dispose(); host.dispose(); scene.dispose();
+    }
+  });
+
   it('is left alone by your partner', () => {
     const save = { ...emptyAdventureSave(0), partner: sandboxPartner('creature') }, at = spots[0], y = p.source.groundY(at.x, at.z) ?? 0;
     const host = new AdventureHost({ world: withTargets(p.source, spots), save, playerSpawn: { pos: { x: at.x, y, z: at.z + 2 }, yaw: Math.PI } });
@@ -96,6 +107,22 @@ describe.each(['venice', 'city', 'coast'] as const)('the targets in %s', (id) =>
     let hits = 0; host.bus.on('damage', (e) => { if (e.targetId.startsWith('target.')) hits++; });
     for (let i = 0; i < 240; i++) host.tick();
     expect(hits).toBe(0);
+    targets.dispose(); host.dispose();
+  });
+
+  it('takes the lock and the soft aim like an enemy, and your partner still leaves it alone (lane/join-16: the targets beside lane/lock-swarm)', () => {
+    const save = { ...emptyAdventureSave(0), partner: sandboxPartner('creature') }, at = spots[0], y = p.source.groundY(at.x, at.z) ?? 0;
+    const host = new AdventureHost({ world: withTargets(p.source, spots), save, playerSpawn: { pos: { x: at.x, y, z: at.z + 4 }, yaw: Math.PI } });
+    const targets = new TrainingTargets(host, spots, p.source.groundY), ids = targets.bodies.map((b) => b.actor.id);
+    let press = false, partnerHits = 0; host.setInputSource(host.playerId, (i) => { i.camYaw = Math.PI; i.lock = press; press = false; });
+    host.bus.on('damage', (e) => { if (e.targetId.startsWith('target.') && e.sourceId !== host.playerId) partnerHits++; });
+    for (let i = 0; i < 60; i++) host.tick();
+    expect(host.player.lock).toBeNull();   // nobody pressed
+    expect(ids).toContain(host.player.softAim);
+    press = true; for (let i = 0; i < 240; i++) host.tick();
+    expect(host.player.lock).toMatchObject({ hard: true }); expect(ids).toContain(host.player.lock!.actorId);
+    expect(partnerHits).toBe(0);
+    expect(host.player.stats.hp.cur).toBe(host.player.stats.hp.max);
     targets.dispose(); host.dispose();
   });
 

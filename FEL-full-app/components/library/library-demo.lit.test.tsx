@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react', async (importOriginal) => (await import('@/tests/helpers/hookRuntime')).hookedReact(await importOriginal()));
 const knob = { on: false };
 vi.mock('@/lib/library/musclesLit', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/library/musclesLit')>()), musclesLitOn: () => knob.on }));
+// (the pin is the switcher before `library.heldGear` too, which ships on since 2026-12-29: each test sets the switch it is about)
+const gear = { on: false };
+vi.mock('@/lib/library/heldGearKnob', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/library/heldGearKnob')>()), heldGearOn: () => gear.on }));
 
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { mount } from '@/tests/helpers/hookRuntime';
@@ -96,6 +99,18 @@ describe('library.musclesLit at 1', () => {
     const none = mount(() => LibraryDemo({ entry: { ...card, avatarClip: null } as LibraryCard, cuesShown: true }));
     expect(byId([...walk(none.tree as ReactNode)], 'lit-toggle')).toBeUndefined();
     none.unmount();
+  });
+});
+
+describe('library.heldGear at 1', () => {
+  const cardOf = (name: string): LibraryCard => { const e = loadLibraryFiles().find((x) => x.name === name)!, p = demoFor(e)!; return { ...e, muscleMap: muscleMap(e), avatarClip: p.clip, avatarHold: p.hold }; };
+  it('hands the stage the exercise\'s own equipment, and none where its weight is not the one the loop would draw', () => {
+    knob.on = false; gear.on = true;
+    const shown = (name: string) => { const m = mount(() => LibraryDemo({ entry: cardOf(name), cuesShown: true })), p = stageOf([...walk(m.tree as ReactNode)]).props; m.unmount(); return p.equipment; };
+    expect(shown('Barbell Deadlift')).toEqual(['barbell']);
+    expect(shown('Triceps Pushdown - Rope Attachment')).toEqual([]);
+    expect(shown('Standing Dumbbell Triceps Extension')).toEqual([]);
+    gear.on = false;
   });
 });
 
