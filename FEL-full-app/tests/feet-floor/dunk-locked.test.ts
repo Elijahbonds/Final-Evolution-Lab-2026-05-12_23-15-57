@@ -85,7 +85,7 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     const shapes = ['browRaise', 'noseWidth', 'browArch', 'eyeBlinkLeft'], me = identityFrom({ look: { face: { ...defaultFace(), brows: 'Thin', nose: 'Wide' }, equipped: {} } } as never, { body: 'kit-male', frame: { heightScale: 100, buildScale: 100 }, scanOwned: false } as never, null);
     const worn = (mode: string, on: 0 | 1): number[] => {
       setFeelOverride('ui.closetFaceMorphs', on); scene.metadata = { felModeId: mode }; const head = MeshBuilder.CreateBox('Body', {}, scene), m = new MorphTargetManager(scene);
-      for (const n of shapes) m.addTarget(new MorphTarget(n, 0, scene)); head.morphTargetManager = m; applyIdentity({ root: head, meshes: [head], skeleton: null } as never, me); return shapes.map((_, i) => m.getTarget(i).influence);
+      for (const n of shapes) m.addTarget(new MorphTarget(n, 0, scene)); head.morphTargetManager = m; applyIdentity({ root: head, meshes: [head], skeleton: { bones: [] } } as never, me); return shapes.map((_, i) => m.getTarget(i).influence);
     };
     for (const mode of ['karate', 'physics_arena_1v1']) { expect(worn(mode, 1), mode).toEqual(worn(mode, 0)); expect(faceMorphsIn(scene)).toBe(false); }
     expect(worn('onevone', 1)).not.toEqual(worn('onevone', 0)); setFeelOverride('ui.closetFaceMorphs', 1); expect(faceMorphsIn(scene)).toBe(true); expect(faceMorphsIn(null)).toBe(true); scene.dispose(); engine.dispose();
