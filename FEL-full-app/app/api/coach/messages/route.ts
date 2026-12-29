@@ -5,6 +5,11 @@ import { currentUserId, bad } from '@/lib/camp/server';
 import { accessRole, validateMessage } from '@/lib/coach/loop';
 import { threadGateRefusal } from '@/lib/coach/teenGateServer';
 import { decorateThread, threadReadStates, type RawDb } from '@/lib/coach/messageReads';
+import { clientThreadOpen, clientThreadState, coachWordsAllowed, THREAD_CONSENT_REQUIRED, THREAD_PRESETS_ONLY } from '@/lib/coach/threadConsent';
+import { QUEUE_PRESETS } from '@/lib/coach/queue';
+
+/** Every line the coach's queue offers as a one-tap reply: the only words a coach may send to a teen's thread. */
+const QUEUE_PRESET_LINES: readonly string[] = Object.values(QUEUE_PRESETS).flatMap((list) => list.map((p) => p.text));
 
 const THREAD_MESSAGE_SELECT = {
   id: true,
@@ -18,6 +23,9 @@ async function programFor(programId: string, userId: string) {
   const p = await prisma.coachingProgram.findUnique({ where: { id: programId }, select: { id: true, coachId: true, clientId: true } });
   if (!p) return { error: bad('not_found', 404) };
   if (!accessRole(p, userId)) return { error: bad('forbidden', 403) };
+  // SAFETY FIX (owner 2026-12-28): a client under 18 (or of unknown age) needs the guardian's accepted consent before
+  // EITHER side reads or writes this thread; lib/coach/threadConsent.ts, the same reads a camp plan's 'activate' makes
+  if (!(await clientThreadOpen(prisma, p.clientId))) return { error: bad(THREAD_CONSENT_REQUIRED, 403) };
   return { program: p };
 }
 
@@ -60,6 +68,14 @@ export async function POST(req: NextRequest) {
   if (!text) return bad('body_required');
   const refused = await threadGateRefusal(prisma, r.program, userId);
   if (refused) return refused;
+  // SAFETY FIX, second pass (2026-12-28): "presets only to a teen's thread" was the queue SCREEN's rule (lib/coach/queue.ts);
+  // a coach could still type anything here. Now the coach's words into a thread whose client is not a verified adult must
+  // be one of the queue's own preset lines, whole. The client's own messages are not touched by this rule.
+  if (userId === r.program.coachId && userId !== r.program.clientId) {
+    const state = await clientThreadState(prisma, r.program.clientId);
+    if (state === 'closed') return bad(THREAD_CONSENT_REQUIRED, 403);
+    if (!coachWordsAllowed(state, text, QUEUE_PRESET_LINES)) return bad(THREAD_PRESETS_ONLY, 403);
+  }
   const m = await prisma.programMessage.create({
     data: { programId: r.program.id, authorId: userId, body: text },
     select: THREAD_MESSAGE_SELECT,

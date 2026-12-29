@@ -6,15 +6,23 @@ import { TREE_INCLUDE, toTree, isCertifiedCoach } from '@/lib/coach/server';
 import { nextSession, accessRole } from '@/lib/coach/loop';
 import { validateProgramCreate } from '@/lib/coach/programs';
 import { rosterLookupWhere, NOT_ON_ROSTER } from '@/lib/coach/rosterLookup';
+import { clientThreadOpen } from '@/lib/coach/threadConsent';
 
 /** GET /api/coach/programs — programs I coach and programs I am the client of, as trees with completion and plan status. */
 export async function GET() {
   const userId = await currentUserId();
   if (!userId) return bad('unauthorized', 401);
-  const rows = await prisma.coachingProgram.findMany({
+  const found = await prisma.coachingProgram.findMany({
     where: { OR: [{ coachId: userId }, { clientId: userId }] }, orderBy: { updatedAt: 'desc' },
     include: { ...TREE_INCLUDE, clientSessions: { where: { completedAt: { not: null } }, select: { sessionId: true, completedAt: true } } },
   });
+  // SAFETY FIX (owner 2026-12-28): a program carries the coach's own words (its name is the goal text, the block and
+  // session labels, the coach's name, the plan's goal). A client under 18 (or of unknown age) is not sent the programs
+  // they are the CLIENT of until a guardian's consent is accepted: the same rule as the thread (lib/coach/threadConsent.ts).
+  // Programs the caller coaches are their own words and are listed as before.
+  const asClient = found.some((r) => r.clientId === userId && r.coachId !== userId);
+  const clientOpen = asClient ? await clientThreadOpen(prisma, userId) : true;
+  const rows = clientOpen ? found : found.filter((r) => r.coachId === userId);
   const planByProgram = new Map((await prisma.goalPlan.findMany({ where: { programId: { in: rows.map((r) => r.id) } }, select: { programId: true, status: true, goalText: true } })).map((p) => [p.programId!, p]));
   const people = await prisma.user.findMany({ where: { id: { in: [...new Set(rows.flatMap((r) => [r.coachId, r.clientId]))] } }, select: { id: true, name: true, email: true } });
   const nameOf = (id: string) => { const u = people.find((x) => x.id === id); return u?.name ?? u?.email?.split('@')[0] ?? 'player'; };
