@@ -79,6 +79,21 @@ Every exercise and every number in that table is a first value for the owner to 
   phone is sent nothing and its messages are dropped.
 - **Sold as** "Included with premium coaching only": no checkout of its own. The gate is the premium coaching
   entitlement (`lib/coach-store/premiumCoaching.ts`, not sellable today).
+- **The seams (2026-12-29, `lib/group-sessions/seams/`).** The crew, the schedule, places and the entitlement as
+  interfaces (`types.ts`, shaped like section 14's proposed tables), the decisions as pure rules (`rules.ts`), stores
+  that keep everything in memory (`memory.ts`) and the calls a page would make (`service.ts`, written against the
+  interfaces only). The database step is a second implementation of `types.ts`. Nothing in the app imports the folder;
+  there is no schema, migration or route. What the rules say today:
+  - a crew member can take their place from the day the session is scheduled, and still after the cut-off while a
+    place is left; someone off the list can book only from the cut-off (`assumption:` a claimed place is the hold;
+    an unclaimed one opens);
+  - eight places; the store gives the last place in one step, so two people can never both get it;
+  - a place is only for a verified adult who is a premium coaching client of that coach; an athlete who has lost
+    premium coaching since taking a place is not let in at the door (`assumption:`);
+  - under 18 or age unknown cannot be put on a crew or book a place today (`TEEN_CREWS_ALLOWED = false`; section 13
+    and 15.3 item 8 are unchanged). If that ever changes the door already fails closed: such a person is never
+    eligible for video, their presence takes voice away from the whole session, and a booked place is never theirs;
+  - the door hands the coach the list and who on it is a verified adult, and hands an athlete themselves only.
 - **Attendance and streak.** Attendance is built (whole session, joined late, left early, part). A streak counts
   sessions attended in a row and is shown as a number that can grow. Missing a session ends the count quietly: no
   message, no lost reward, nothing taken away. For under-18s no streak pressure of any kind (no reminders, no
@@ -102,6 +117,22 @@ Every exercise and every number in that table is a first value for the owner to 
 - **Recap** (`recap-panel.tsx`), the same on both: standings in clean reps, the best at each measured station,
   stations won, bests and first marks, attendance.
 - `/dev/group-session` runs both over the real engine with simulated athletes (404 outside development).
+- **The station's demo (2026-12-29, section 16).** Between sets (get ready, moving, resting, waiting to start) the
+  athlete's card shows the exercise library's own 3D stage playing that station's loop beside their own figure
+  (`station-demo.tsx`). While they are working the card is their own figure alone. `assumption:` between sets only;
+  his eye is the judge.
+- **The coach's start screen (2026-12-29).** Before Start, "Ask to see athletes on camera: yes / no" is a switch that
+  starts on (owner, 2026-12-28: "Start ticked"), drawn only when someone on the list is a verified adult. Once the
+  session runs it is the board's button, as before.
+- **The two page pieces (2026-12-29, switched off, mounted by no page).** `athlete-live.tsx` (the phone: the link, the
+  camera loop, the demo, the video question) and `coach-live.tsx` (the board on the star of links). Both draw nothing
+  while `train.groupSessions` is 0. Their logic is in `lib/group-sessions/athletePhone.ts` and `coachRoom.ts`, tested
+  over real `LiveLink`s on the fake peer connection (`liveRoom.test.ts`). They wait for the door and the signal
+  routes (section 14) before any page can mount them.
+- `/dev/group-session?cam=a2` runs one athlete through the real camera loop on a made-up camera (`fakeCamera.ts`:
+  Mirror test takes for the squat, lunge, hinge and push-up, a jump-test take for the jump); `demo=1` shows the
+  station demos; `video=1` shows the video agreement with adults, a "Not now", an unanswered ask, and two athletes
+  who are not adults.
 
 ## 7. Scoring
 
@@ -216,6 +247,23 @@ Still missing before a real session, none built:
 2. **The door.** Who is in the session and who is a verified adult must come from the server. `liveStar.ts` and the
    two session classes take that answer as an option; nothing supplies it yet, so today nobody is eligible.
 3. **A run on real phones.** Nothing here has been through a real browser's peer connection or a real camera.
+
+### Hardening found by testing the pages on the links (2026-12-29)
+
+- **A late joiner on a link that started through the relay was never asked for video.** The coach's page could seat
+  the phone and send its ask before that phone's direct channel opened; the phone then wiped the ask when the channel
+  came up. Fixed in `athlete.ts`: the coach's ask is cleared when the link goes down (and on the coach's own hello),
+  not when it comes up.
+- **"Camera on: your coach can see you" could show with no camera on the link** (both said yes, the camera gave no
+  track). The phone's page now says it only while a track really is on the link (`athletePhone.ts`).
+- **The picture's size follows the open tile with no page code**: the coach opening a tile raises that phone's pose
+  rate, and the phone's page moves its picture to the larger size on the same signal, and back.
+- **After the coach's page reloads** the new page starts ticked again and an athlete's standing yes still stands, so
+  their camera comes back on without a new tap (the 1-to-1 session behaves the same way). An athlete who had said
+  "Not now" is not asked again. Flagged for the owner in section 15.3.
+- Pinned by test as well: the under-18 or unknown-age phone's camera is never asked for a video track; a phone that
+  reloads loses its yes and is asked again; an athlete who leaves keeps seat and count and their picture is not
+  handed to a tile; the coach's page opens one link per invited athlete and closes them all.
 
 ### Video on the board (owner, 2026-12-28: "Yes, I see each athlete's video on my board")
 
@@ -420,6 +468,12 @@ Plain labels written by the build for him to read and change. None is his voice.
 | Recap (13) | Session recap · Place 1 · Clean reps · Stations won · Best of the crew · First mark · Personal best · was 12 · Attendance · 9 of 11 stations · Test · No score · Simulated athletes (dev only) |
 | Attendance (4) | Whole session · Joined late · Left early · Part of the session |
 
+**Live page labels (3, added 2026-12-29, drafts; `LIVE_W` in the same file).** Camera off: reps are not counted ·
+Start camera · The camera did not start. The page has no sentence explaining why the camera is wanted: that wording
+is his. The start-screen switch reads "Ask to see athletes on camera: yes" / "…: no" (the existing label and two
+plain words). The demo box reuses the exercise library's own "Demo", "No 3D demo for this one yet." and
+"3D is off on this device."
+
 **Video labels (10, added 2026-12-28, all drafts; `VIDEO_W` in the same file).** Your coach would like to see you on
 camera. · Only your coach sees it. The other athletes do not. You can stop at any time. Nothing is recorded. ·
 Turn on video · Not now · Stop video · Camera on: your coach can see you · Your coach sees your stick figure ·
@@ -437,20 +491,31 @@ session's approved buttons.)
 8. **Teens:** whether a teen crew exists at all, and the guardian consent wording (section 13).
 9. **Named products.** He named a band and a board he used. They appear only as equipment an athlete can tick
    ("band"), with no brand name or artwork until he says so.
+11. **Video after the coach's page reloads (2026-12-29).** Today an athlete who had said yes is on camera again as
+    soon as the coach's new page asks, with no new tap. Should the phone ask again instead?
+12. **The demo on the athlete's card (2026-12-29)** shows between sets only, beside their own figure. His eye.
+13. **Live jump reads at 30 frames a second** came out 47, 43 and 39 cm for made-up jumps of 40, 42 and 41 cm (within
+    4 cm at 60 a second). The checked jump test asks the camera for the faster rate; the group page does not yet.
 10. **The feel catalogue.** Registered 2026-12-27, the last block of `lib/feel-panel/knobs.ts`:
     `train.groupSessions` 0, `train.groupStrengthWorkSec` 40, `train.groupSkillWorkSec` 30, `train.groupRotateSec` 20.
 
-## 16. For the library agent
+## 16. The station's demo, and for the library agent
 
-The station card does not show the exercise demo yet; when it does it will use `components/library`'s stage.
-Loops to check or author for the default stations (clips were not built here):
-- `mountain-climbers`: `ex_mountain_climber` is on the failing list (a pop at the leg).
-- `rocket-jump`, `standing-long-jump`, `lateral-bound`: the entries name the generic `jump` clip. A broad jump and
-  a lateral bound each need their own loop (forward travel; side to side).
-- `double-leg-butt-kick`: names the generic `sprint` clip.
-- `worlds-greatest-stretch`: names the generic `stretch` clip.
+**Built 2026-12-29.** The station card shows the exercise demo on `components/library`'s stage
+(`components/group-sessions/station-demo.tsx`; which loop is `lib/library/demo.ts` `demoFor`'s answer for the
+station's library entry, through `lib/group-sessions/stationDemo.ts`). A station whose entry has no faithful loop, or
+that the library hides, shows a plain box with the station's name and the library's own line "No 3D demo for this one
+yet."; it never plays another movement. No clip was authored here.
+
+Measured 2026-12-29 (`stationDemo.test.ts` prints it): all ten default stations have a loop today.
+`squat` ex_squat · `pushup` ex_pushup · `hinge` ex_good_morning · `lunge` ex_walking_lunge_bw ·
+`climbers` ex_mountain_climber · `jump` ex_jump · `broad` ex_broad_jump_stick · `bound` ex_lateral_bound ·
+`kick` ex_heel_kick_jump · `stretch` ex_worlds_greatest.
+
+Still for the library agent:
+- `mountain-climbers`: check `ex_mountain_climber` against the failing list (a pop at the leg was recorded earlier).
 - A bodyweight standing hip hinge with nothing to hand does not exist as an approved entry (the default uses the
-  band good morning).
+  band good morning, and the demo shows the band only where the library's held-gear switch is on).
 
 ## 17. Build order
 
@@ -460,10 +525,11 @@ Loops to check or author for the default stations (clips were not built here):
 | 2. Wire, in-memory transport, simulated athletes, scripted full session | Built, tested |
 | 3. Coach's board, athlete's screen, recap, dev harness | Built, pictured |
 | 4. Default template as data, voice slots | Built |
-| 5. Real transport: a star of `LiveLink`s from the coach's page | Built 2026-12-28 on real `LiveLink`s, tested on a fake peer connection; needs signal routes and the door (database) |
-| 5b. Athlete video to the coach's board, by each athlete's own yes | Built 2026-12-28 behind the switch; needs the door, the relay, real phones |
-| 6. The phone's camera loop: the Mirror reader feeding `rep()`, the body reader feeding `measure()` | Built, tested on made-up takes; no real page calls it yet |
-| 7. Database, crew, schedule, booking, entitlement | Owner: schema |
+| 5. Real transport: a star of `LiveLink`s from the coach's page | Built 2026-12-28 on real `LiveLink`s; 2026-12-29 the two page runtimes on it, with late join, reload, drop and no-direct-path tested on a fake peer connection; needs signal routes and the door (database) |
+| 5b. Athlete video to the coach's board, by each athlete's own yes | Built 2026-12-28 behind the switch; 2026-12-29 the ask starts ticked on the coach's start screen and the picture's size follows the open tile; needs the door, the relay, real phones |
+| 6. The phone's camera loop: the Mirror reader feeding `rep()`, the body reader feeding `measure()` | Built; 2026-12-29 wired into the athlete's page piece (`athlete-live.tsx`, off) and the dev harness (`?cam=`), counting from a made-up camera feed; no real camera or phone has run it |
+| 6b. The station's demo on the athlete's card (section 16) | Built 2026-12-29, pictured in the dev harness |
+| 7. Database, crew, schedule, booking, entitlement | 2026-12-29: the seams only (`lib/group-sessions/seams/`: interfaces, the rules, in-memory stores, tests). No schema, migration or route. Owner: schema |
 | 8. Progress history, streak, crew feed, coach notes, shareable card | After 7 |
 | 9. Live voice | Owner: the relay |
 | 10. Recorded lines played at each voice slot | Owner: his words and recordings |
