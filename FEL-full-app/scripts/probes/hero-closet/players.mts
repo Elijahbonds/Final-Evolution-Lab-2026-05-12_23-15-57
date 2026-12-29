@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 // The players ./shots.mts plays as: what GET /api/v1/closet?for=spawn and /api/v1/hero-body would answer for each. Nothing here is a real account.
 const FACE = { skinTone: '#C68642', faceShape: 'Oval', hairStyle: 'Fade', hairColor: '#0B0B0B', eyeShape: 'Almond', eyeColor: '#3B2A1A', brows: 'Natural', mouth: 'Neutral', nose: 'Straight' };
 const WEAR = { headwear: null, tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight', accessory: null };
@@ -24,7 +23,7 @@ export const PLAYERS: Record<string, Who> = {
   woman0: { body: 'kit-female' },
   // her in the fitted hijab (lane/cast-one: the hood on a changed head)
   hijab0: { body: 'kit-female', face: { hairStyle: 'Hijab' } },
-  ...(process.env.WHO_FILE ? JSON.parse(fs.readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // more players, by name: { "built": { "doc": … } }
+  ...(process.env.WHO_FILE ? JSON.parse(process.getBuiltinModule('node:fs').readFileSync(process.env.WHO_FILE, 'utf8')) as Record<string, Who> : {}),   // (asked of node, not imported: the test page carries this list into the browser too) more players, by name: { "built": { "doc": … } }
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {
   const doc = w.doc ? w.doc : w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;
