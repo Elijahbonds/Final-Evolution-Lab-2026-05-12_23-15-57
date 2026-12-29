@@ -26,7 +26,8 @@ describe('a made ball leaves the net past the player under it (hoops.madeBallCle
   const on = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.madeBallClear', 1); try { run(); } finally { setFeelOverride('hoops.madeBallClear', 0); setFeelSession('UNKNOWN'); setFeelUser(false); } };
   it('after a hang: only for the finger body, at the same speed; today\'s own hang lands where the ball does not go', () => on(() => {
     const at = { x: RIM.x, z: RIM.z + 0.4 }, v = madeBallExit('dunk', RIM, [body(at, true)], true);
-    expect(madeBallExit('dunk', RIM, [body(at, false)], true)).toEqual(netExitVelocity('dunk')); expect(v.z).toBeLessThan(-0.45); expect(Math.hypot(v.x, v.z)).toBeCloseTo(NET_EXIT_DRIFT.dunk, 6);
+    expect(madeBallExit('dunk', RIM, [body(at, false)], true)).toEqual(netExitVelocity('dunk'));
+    setFeelOverride('hoops.slamReach', 1); const s = madeBallExit('dunk', RIM, [body(at, false)], true); setFeelOverride('hoops.slamReach', 0); expect(s, 'hung in front of the ring (hoops.slamReach)').toEqual(v); expect(v.z).toBeLessThan(-0.45); expect(Math.hypot(v.x, v.z)).toBeCloseTo(NET_EXIT_DRIFT.dunk, 6);
   }));
   it('after a dunk without a hang: straight away from any body, fast enough to pass his arms, and a poster no slower than it was', () => on(() => {
     for (const fingers of [true, false]) { const v = madeBallExit('dunk', RIM, [body({ x: RIM.x + 0.02, z: RIM.z - 0.29 }, fingers)], false); expect(Math.hypot(v.x, v.z)).toBeCloseTo(MADE_BALL_PLAIN_DRIFT, 6); expect(v.z).toBeGreaterThan(2.5); expect(v.y).toBe(netExitVelocity('dunk').y); }
