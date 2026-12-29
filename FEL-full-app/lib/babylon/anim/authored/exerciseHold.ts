@@ -16,6 +16,7 @@ export interface Hold {
   /** the bar turns or tips with the trunk (a twist, a side bend): the hands are turned to it, but it is not held level and square */ loose?: boolean;
   /** ONE weight between both hands (a goblet squat, a pullover): drawn half-way between them, the fingers half closed round it */ one?: boolean;
   /** (with `one`) how it hangs: a dumbbell on end under the hands, or a kettlebell held bell up */ stands?: 'down' | 'up';
+  /** a trap bar's two handles: one frame round the legs */ frame?: boolean;
   /** the hands stay as the loop keys them (they turn as they lift, or cup a weight): drawn, not turned */ asKeyed?: boolean;
   /** the bar lies on the body, not in the fists: across the crooks of the elbows, or on the fronts of the shoulders */ rest?: 'elbows' | 'shoulders';
   /** the wrists do the lift (a wrist curl): the bend the loop's keys give them is kept, not flattened */ wrists?: boolean;
@@ -24,7 +25,7 @@ export interface Hold {
 const T = (names: string, h: Hold): [string, Hold][] => names.trim().split(/\s+/).map((n) => [`ex_${n}`, h]);
 const ROWS: [string, Hold][] = [
   // a bar, overhand
-  ...T('hinge deadlift sumo_deadlift bench_press bench_press_close floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug bb_push_press bb_power_jerk bb_split_jerk bb_jerk_balance bb_squat_jerk bb_jerk_dip shrug_behind', { kind: 'bar', thumb: 'in', big: true }),
+  ...T('hinge deadlift sumo_deadlift bench_press bench_press_close floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug bb_push_press bb_power_jerk bb_split_jerk bb_jerk_balance bb_squat_jerk bb_jerk_dip shrug_behind shrug_bar', { kind: 'bar', thumb: 'in', big: true }),
   ...T('kickstand_rdl row chest_row upright_row front_raise front_raise_overhead pushdown straight_arm_pulldown press seated_press z_press press_behind_neck bradford_press bradford_seated skull_crusher skull_behind skull_chin incline_triceps pulldown_behind decline_skull triceps_overhead seated_triceps', { kind: 'bar', thumb: 'in' }),
   ...T('wrist_curl_down', { kind: 'bar', thumb: 'in', wrists: true }),
   ...T('squat_bar box_squat_bar bulgarian_bar step_up_bar walking_lunge_bar lunge_bar reverse_lunge_bar good_morning_seat carry_yoke bb_push_press_behind side_split_squat_bar kneel_squat kneel_jump_squat', { kind: 'bar', thumb: 'in', back: 40, big: true }),
@@ -37,6 +38,7 @@ const ROWS: [string, Hold][] = [
   ...T('side_bend_bar seat_twist_bar', { kind: 'bar', thumb: 'in', back: 40, big: true, loose: true }),
   ...T('squat_rack', { kind: 'bells', thumb: 'up' }),
   ...T('curl_reverse', { kind: 'bar', thumb: 'in' }),
+  ...T('deadlift_trap', { kind: 'bells', thumb: 'front', frame: true }),
   // both hands on one kettlebell's handle
   ...T('deadlift_kb kb_swing squat_sumo', { kind: 'bar', thumb: 'in', grip: 0.055, one: true }),
   // a bar, underhand
@@ -47,7 +49,7 @@ const ROWS: [string, Hold][] = [
   ...T('pulldown', { kind: 'bar', thumb: 'in' }),
   ...T('pulldown_close', { kind: 'bar', thumb: 'out' }),
   // one in each hand
-  ...T('incline_shrug lateral_partial crucifix split_squat lunge reverse_lunge walking_lunge bulgarian step_up step_up_knee step_up_lat step_down_lat carry shrug lateral_raise seated_lateral_raise lateral_raise_alt lateral_raise_one seated_lateral_raise_one curtsy_lunge sl_rdl calf_raise calf_raise_step sl_box_squat march_carry squat_db squat_db_box deadlift_trap', { kind: 'bells', thumb: 'front' }),
+  ...T('incline_shrug lateral_partial crucifix split_squat lunge reverse_lunge walking_lunge bulgarian step_up step_up_knee step_up_lat step_down_lat carry shrug lateral_raise seated_lateral_raise lateral_raise_alt lateral_raise_one seated_lateral_raise_one curtsy_lunge sl_rdl calf_raise calf_raise_step sl_box_squat march_carry squat_db squat_db_box', { kind: 'bells', thumb: 'front' }),
   ...T('press_alt seated_press_alt incline_press_alt z_press_alt floor_press_alt fly incline_fly decline_fly tate_press', { kind: 'bells', thumb: 'in' }),
   ...T('curl_alt seated_curl_alt incline_curl_alt high_curl', { kind: 'bells', thumb: 'out' }),
   ...T('curl_hammer row_alt renegade_row kickback seated_kickback reverse_fly seated_reverse_fly', { kind: 'bells', thumb: 'up' }),
@@ -55,7 +57,7 @@ const ROWS: [string, Hold][] = [
   ...T('carry_suitcase side_bend deadlift_side', { kind: 'bell', thumb: 'front', hands: 'Right' }),
   // lane/workout-moves (2026-12-29): the lifts that showed empty hands
   ...T('bb_clean bb_clean_jerk bb_clean_press bb_hang_clean bb_hang_clean_low bb_hang_power_clean bb_power_clean bb_block_power_clean bb_split_clean bb_snatch bb_block_snatch bb_hang_snatch bb_hang_snatch_low bb_power_snatch bb_block_power_snatch bb_split_snatch', { kind: 'bar', thumb: 'in', big: true }),
-  ...T('good_morning back_lunge_elevated bb_snatch_balance', { kind: 'bar', thumb: 'in', back: 40, big: true }),
+  ...T('good_morning back_lunge_elevated bb_snatch_balance calf_raise_bar jump_bar', { kind: 'bar', thumb: 'in', back: 40, big: true }),
   ...T('jm_press anti_gravity_press incline_shoulder_raise pullover_bent prone_front_raise cuban_press', { kind: 'bar', thumb: 'in' }),
   ...T('wrist_curl_bench', { kind: 'bar', thumb: 'out', wrists: true }), ...T('wrist_curl_bench_down', { kind: 'bar', thumb: 'in', wrists: true }),
   ...T('kb_clean_two kb_clean_alt kb_push_press_two front_raise_incline', { kind: 'bells', thumb: 'in' }), ...T('incline_t scaption cross_hammer lying_db_curl', { kind: 'bells', thumb: 'up' }), ...T('db_clean front_to_lateral around_world', { kind: 'bells', thumb: 'front' }),

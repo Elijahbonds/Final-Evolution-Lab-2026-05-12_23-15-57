@@ -2,6 +2,21 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-sixth entry: barbell loops of their own, and a trap bar
+
+**What a player notices.** The barbell shrug holds a bar in front of the thighs, the standing barbell calf raises and the weighted jump squat carry one across the upper back, and the trap bar deadlift lifts a real trap bar. 31 of the 335 approved exercises
+done with a weight are still empty-handed (36 before, 142 this morning).
+**New loops (3):** `ex_shrug_bar`, `ex_calf_raise_bar`, `ex_jump_bar`, picked in `demo.ts` when the exercise lists a barbell; with other gear the same exercises keep the loop they had. New drawn gear: `trapbar` (`frame` on a row of `exerciseHold.ts`).
+Same switch as before (`library.heldGear`); no new one.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; the three new loops are on none of them.
+**New test file:** `lib/library/barDemos.test.ts` (6). No existing test file edited.
+**Seen on the real library screen (phone size):** Barbell Shrug, Standing Barbell Calf Raise, Weighted Jump Squat (its take-off was reworked after the picture; that part in measurements only), Trap Bar Deadlift, and the handstand push-up of the last entry.
+**Checks here:** types clean; near tests 2,118 passed and the one added after them; form 9, motion 14, gear 4, library 30/30.
+**Sha:** SHA26. **CI:** running; result to follow here.
+
+**Left of the 31:** weights that meet the body on their path (kettlebell jerks, double snatch, one-arm Arnold press, one-arm preacher curl, upright row, side-lying raise, muscle snatch, clean from blocks); one end of a long bar or a landmine; a plate; a roller;
+hands flat on the floor.
+
 ## 2026-12-29, twenty-fifth entry: the five held repairs, and three test edits the owner allowed
 
 **Owner, 2026-12-29 (6:42 AM PT):** yes to the three edits of existing test files; Neck Press stays adults only (18+), which it is (`youthOk: false`, unchanged).

@@ -287,7 +287,8 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_bridge', families: ['bridge'], bases: /^(bw|mini-band)$/ },
   { clip: 'ex_bridge', families: ['bridge-thrust'], bases: /^(glut-bridg|hip-lift)$/ },
   { clip: 'ex_bridge', families: ['db-hinge'], bases: /^bridge$/ },
-  { clip: 'ex_calf_raise', families: ['calf-raise'], bases: /^(stand-calf-rais|calf-rais|smith-calf-rais|rock-stand-calf-rais)$/ },
+  // (with a barbell it is across the upper back, and a shrug's hangs in front of the thighs: lane/workout-moves, 2026-12-29)
+  { clip: (_, eq) => (eq.includes('barbell') ? 'ex_calf_raise_bar' : 'ex_calf_raise'), families: ['calf-raise'], bases: /^(stand-calf-rais|calf-rais|smith-calf-rais|rock-stand-calf-rais)$/, emits: ['ex_calf_raise', 'ex_calf_raise_bar'] },
   { clip: 'ex_calf_raise', families: ['calf-capacity'], bases: /^straight-double-slow$/ },
   // LIBRARY-ANATOMY-2: off a step, the heels drop below it (the first pass showed the flat raise)
   { clip: 'ex_calf_raise_step', families: ['calf-capacity'], bases: /^straight-double-step$/ },
@@ -302,7 +303,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_front_raise', families: ['raise'], bases: /^(front-rais|front-two-rais|front-plat-rais)$/ },
   { clip: 'ex_row', families: ['row'], bases: /^(db-bent|bent-over-two-row|bent-over-row|bent-over-two-arm-long-bar-row|revers-grip-bent-over-row|bent-over-two-row-palm|t-bar-row-handl)$/ },
   { clip: 'ex_upright_row', families: ['upright-row-shrug'], bases: /^(upright-row|stand-upright-row|smith-upright-row)$/ },
-  { clip: 'ex_shrug', families: ['upright-row-shrug'], bases: /^(shrug|leverag-shrug)$/ },
+  { clip: (_, eq) => (eq.includes('barbell') ? 'ex_shrug_bar' : 'ex_shrug'), families: ['upright-row-shrug'], bases: /^(shrug|leverag-shrug)$/, emits: ['ex_shrug', 'ex_shrug_bar'] },
   { clip: 'ex_triceps_overhead', families: ['triceps'], bases: /^(overhead-tricep-extension|stand-overhead-tricep-extension|rop-overhead-tricep-extension|stand-tricep-extension|stand-towel-tricep-extension)$/ },
   { clip: 'ex_triceps_overhead', families: ['triceps-accessory'], bases: /^db-overhead-ext$/ },
   { clip: 'ex_seated_triceps', families: ['triceps'], bases: /^seat-tricep-press$/ },
@@ -594,7 +595,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   // The squat jump from a held squat has no loop of its own: the cue card.
   { clip: 'ex_jump', families: ['vertical-jump-builds'], bases: /^(squat-jump-pause|cmj-target)$/ },
   { clip: 'ex_jump_hands_hips', families: ['vertical-jump-builds'], bases: /^cmj-hips$/ },
-  { clip: 'ex_jump', families: ['jump'], bases: /^(freehand-jump-squat|weight-jump-squat|rocket-jump)$/ },
+  { clip: (_, eq) => (eq.includes('barbell') ? 'ex_jump_bar' : 'ex_jump'), families: ['jump'], bases: /^(freehand-jump-squat|weight-jump-squat|rocket-jump)$/, emits: ['ex_jump', 'ex_jump_bar'] },
   { clip: 'ex_jump', families: ['loaded-jump'], bases: /^vest-cmj$/ },
   { clip: 'ex_jump', families: ['rebound-jump'], bases: /^touches$/ },
   { clip: 'ex_jumping_jack', families: ['conditioning-circuit'], bases: /^jumping-jack$/ },
