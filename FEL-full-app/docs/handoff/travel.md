@@ -6,13 +6,17 @@
 | `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
 | `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
 
-`travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`. **A branch that has the first needs the second**; `lane/join-16` had only the first when this was written.
-`world.seams` (below) is off too.
+`travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`; `lane/join-16` has both commits. `travel.test.ts` holds both at 0. `world.seams` (below) is off too.
+**Tried at 1 on the merged code, phone:** both together no errors; the partner comes, keeps up at 40 m/s, carries you and lets you off; at the Commons, the fullest stop, 64 draws and 41 meshes
+at most against the row of 76 and 56.
+**Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
+**Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
+used and passes in the lane's checkout.
 
 ## 2026-12-29, morning: the Coast is part of the city's own scene, and the boat takes the same water (`world.seams`, still 0)
 **The film:** `travel-film/seam-phone.mp4`, one unbroken take, phone upright: run, board, up a ramp, fly, over the sea, the cloud, the Coast, down on the beach, along the dock, the boat's
 haze, Venice's sand. `travel-film/seam-desk.jpg` is the same on a computer. `travel.poses` was switched on for both films; it ships off.
-**Longest single frame during both clouds, phone profile slowed four times: 102 ms, against 84 ms for the city today: 18 beyond, the bar is 50.** Four runs: 89, 92, 94, 102. Before: 1823 ms.
+**Longest single frame during both clouds, phone profile slowed four times: 102 ms, against 84 ms for the city today: 18 beyond, the bar is 50.** Two runs through both clouds: 92 and 102; two of the way out alone: 89 and 94. Before: 1823 ms.
 Measured with the drawing kept out of it, because this computer draws in software; a real phone has not been tried. The film itself runs on a counted clock (one picture is one step), so it
 shows what is drawn, not how fast this computer draws it.
 **Weight on the phone profile:** over the Coast 93 draws at most (row 164), 51 meshes; textures 137 MB with both places standing (ceiling 256).

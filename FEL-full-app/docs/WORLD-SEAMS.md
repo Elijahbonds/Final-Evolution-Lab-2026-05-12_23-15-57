@@ -94,7 +94,7 @@ The longest time the page is held in one go while you fly, phone profile (proces
 |---|---|---|
 | The city alone, today | 84 ms (82 to 124 over the runs) | 0 |
 | The Coast built behind it as a second game (`7aaf3023`, replaced) | **1823 ms** | 27 |
-| The Coast built into the city's scene in slices, out by air and home by boat | **102 ms** (89, 92, 94, 102) | 0 or 1 |
+| The Coast built into the city's scene in slices, out by air and home by boat | **102 ms** (92, 102; the way out alone 89, 94) | 0 or 1 |
 
 So the longest hold is 18 ms beyond the city's own in the worst run: **the bar is met on this measure**, which is a slowed computer and not a real phone. Two thirds of the old stall was
 not the Coast at all but the same player built a second time (clothes, body, face, hair, moves). Now you are never rebuilt.
