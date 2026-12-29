@@ -18,7 +18,7 @@ wrist curl +20/-40 -> -4/-68 degrees (the weight met the bench). `assumption:` t
 **New test file:** `lib/babylon/library/emptyHands.test.ts` (2): at most 60 empty-handed, and that only goes down. This lane's own `exerciseStill.test.ts` caught a wrist curl made too short on the way.
 **Seen on the real library screen (phone size):** Power Clean, Snatch, One-Arm Kettlebell Swings, Good Morning, One-Arm Dumbbell Row, Concentration Curls. The rest in stills only.
 **Checks here:** types clean; near tests 2,076 passed, 1 failed (the known stall in `exerciseTurn.test.ts`, frame 127; passes alone); form 9, motion 14, gear 4, library 30/30. No existing test file edited.
-**Sha:** SHA22. **CI:** running; result to follow here.
+**Sha:** dc4491c3d. **CI:** running; result to follow here.
 
 ## 2026-12-29, twenty-first entry: limbs out of the bench and the box, small foot drags
 
