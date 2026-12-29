@@ -89,6 +89,8 @@ import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGree
 import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0 = the deck and the page as before)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
+import { worldStage } from '@/lib/adventure/world/stage';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -139,6 +141,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     const def = MODES[MODE_KEY];
     if (!canvas) return;
     if (!def) { setErr('the city is not registered'); return; }
+    // lane/travel (world.seams, ships 0): the place lives on the lasting stage, so flying to the next one changes the page and not the picture
+    if (worldSeamsOn()) {
+      const stage = worldStage();
+      busRef.current = stage.bus;
+      return stage.attach('city', canvas.parentElement!, canvas.nextSibling, {
+        guest: !signedIn, onPhase: (p, d) => { setPhase(p); if (p === 'error') setErr(String(d)); }, go: (href) => router.push(href), warm: (href) => router.prefetch(href),
+      });
+    }
     const bus = new InputBus();
     busRef.current = bus;
     let stop: (() => void) | null = null;
