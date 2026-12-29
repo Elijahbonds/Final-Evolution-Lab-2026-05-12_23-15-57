@@ -24,14 +24,12 @@ import type { FailKind } from '../lib/babylon/anim/authored/clipQuality';
 
 export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> = {
   // ---- A ONE-FRAME POP (48; eight fixed 2026-12-27)
-  ex_slide_run_slide: { fails: ['pop'], why: 'pop 8.1 m/s (x4.4) at RightLeg@29. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_combo_cross_between: { fails: ['pop'], why: 'pop 7.3 m/s (x7.6) at RightHand@1. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_fast_leg: { fails: ['pop'], why: 'pop 3.7 m/s (x4.0) at RightForeArm@12. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
   ex_jump_stop: { fails: ['pop'], why: 'pop 3.4 m/s (x2.5) at LeftLeg@84. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   ex_change_pace_dribble: { fails: ['pop'], why: 'pop 3.2 m/s (x4.2) at LeftFoot@45. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
   // ---- A POP AND AN ARM IN THE TRUNK (2; two fixed 2026-12-27)
-  ex_shuttle_5105: { fails: ['pop', 'trunk'], why: 'pop 16.6 m/s (x8.7) at LeftLeg@76; arm in the trunk 7% of the loop (nearest 0.015 m). KEY SPACING: a foot or knee target changes sides inside one or two frames. HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   // ---- AN ARM IN THE TRUNK (34; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend; four on 2026-12-27 before this batch, four in it)
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   // ---- AN ARM IN THE TRUNK AND THE HEAD (1)
@@ -78,4 +76,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 46;
+export const KNOWN_FAILING_CEILING = 44;

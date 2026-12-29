@@ -696,3 +696,28 @@ The 37 planter lines: kneeling, lying and waypoint flows, where no foot is stood
 **Doubtful, for the owner's eye:** `ex_rebound_chin`'s arms now swing out wide of the shoulders on the way up (front view);
 `ex_band_shoulder_sink`'s left hand is still not on the hip (it hangs in front of the thigh, before and after; the elbow is
 now on its own side); `ex_flow_frog_squat_spider` and `ex_flow_lizard_spider_squat` read one sample worse at the ankle.
+
+### Fixed, round 3 (2026-12-29). Allowlist 46 -> 44 (pop 7 -> 5, trunk 3 -> 2, head 1, planter 37)
+
+| Loop | Was | Now |
+|---|---|---|
+| `ex_shuttle_5105` | pop 16.6 m/s (x9) at a knee, an arm in the trunk 7 % of the loop. The plant was side-on at the line, so the turn into the next run was a half turn inside 0.2 s | The plant faces the front (a low lunge onto the outside foot, that hand down to the line), so each turn is a quarter turn. The trail foot steps first out of the stance and out of each plant. pop x2.2 / x2.3, trunk 4 % / 3 % |
+| `ex_slide_run_slide` | pop 8.8 m/s (x5.7): out of the slide the run's first step went to a mark under the hips and the far knee flew 0.56 m in three frames | The trail foot steps first, through and past the lead foot; the run's last step is a short gather step and the stance squares up round it. In the slides each foot is off the floor while it moves. pop x1.7 / x1.9 |
+
+Numbers that changed (old -> new): the shuttle's loop 4.0 s -> 4.8 s (a run step 0.20 s -> 0.24 s, the first step out of the
+stance 0.20 s -> 0.34 s and out of a plant 0.20 s -> 0.42 s), its lines at 1.0 m -> 0.85 m from the middle (the plant's centre at
+0.55 m), its stance feet 3 cm higher; the slide-run-slide's loop 5.33 s -> 5.6 s, its travel 2.0 m -> 2.26 m each way (starting at
+x 1.0 -> 1.13). `library-clip-form` reads both no worse on any measure: its list was lowered with its own `--write` (the slide
+loses sink, flip and jerk; the shuttle loses hand slide, and its jerk goes 98 -> 47).
+
+**The group-session stations (`docs/GROUP-SESSIONS-PLAN.md` section 16), checked.** Every default station's entry already plays
+a loop of its own movement through `demoFor` (lib/library/demo.ts), not the generic clip its `clip` field names, and each passes
+both guards on both bodies: `mountain-climbers` -> `ex_mountain_climber` (no longer on the failing list), `rocket-jump` ->
+`ex_jump`, `standing-long-jump` -> `ex_broad_jump_stick`, `lateral-bound` -> `ex_lateral_bound`, `double-leg-butt-kick` ->
+`ex_heel_kick_jump`, `worlds-greatest-stretch` -> `ex_worlds_greatest`, `band-good-morning` -> `ex_good_morning`. The bodyweight
+standing hip hinge has its loop too, `ex_bw_hinge` (the Playbook's chapter 8 lesson and the coach catalogue's "Bodyweight RDL"
+play it); what does not exist is an approved library ENTRY for it. Nothing was authored and nothing an entry shows changed.
+
+**Still on the list.** `ex_jump_stop`, `ex_fast_leg`, `ex_change_pace_dribble` (each needs its step slowed: a feel number),
+`ex_combo_cross_between`, `ex_combo_between_behind` (game handle moves), `ex_landmine_180`, `ex_backtoss_standing` (hidden), the
+37 planter lines.
