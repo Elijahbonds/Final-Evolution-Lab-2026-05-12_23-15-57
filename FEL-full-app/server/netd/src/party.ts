@@ -57,6 +57,8 @@ export interface Member {
   city?: boolean;
   /** lane/world-change (ground1): the place whose ground they share (its name only). Absent = none. */
   ground?: string;
+  /** lane/homes-cities (p_home): their door is open to the party; who has asked to see the home and not had it yet. Absent = shut. The home itself is never kept. */
+  home?: Set<string>;
 }
 
 export interface StartPlan {

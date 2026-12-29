@@ -4658,6 +4658,41 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
   },
   {
+    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_UPSTAIRS',
+    hint: 'Waits for the owner with the other homes switches. Needs homes.on and homes.build.',
+  },
+  {
+    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_UNLOCKS',
+    hint: 'Never coins. Second floor: chapter 1 or 2 training weeks. Coast plot: chapter 2 or 4 weeks (lib/homes/unlocks.ts NEEDS).',
+  },
+  {
+    id: 'homes.visits', label: 'Your home: open your door to your party, and visit theirs (1) / nobody visits (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_VISITS',
+    hint: 'Party members only, by invitation; they look and use, never change. Needs the party server put out again with p_home (server/netd), and city.presence to see each other.',
+  },
+  {
+    id: 'homes.coast', label: 'Your second home: a plot on the Coast, facing the sea (1) / the beach as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_COAST',
+    hint: 'Needs homes.on (and homes.build to change it). With homes.unlocks 1 it is earned: chapter 2, or 4 training weeks.',
+  },
+  {
+    id: 'homes.night', label: 'Homes and the street: windows glow in the evening and at night (1) / as by day (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_NIGHT',
+    hint: 'By the clock the city\'s people keep (?daypart=night shows it). Needs homes.on or homes.city.',
+  },
+  {
+    id: 'homes.doorsFolk', label: 'The city: somebody at the desk of the older rooms you walk into (1) / an empty desk (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_DOORS_FOLK',
+    hint: 'Needs homes.doors. One person a room, by day; they count toward a phone\'s six.',
+  },
+  {
+    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_CORNER_DOOR',
+    hint: 'Needs homes.doors. The only old room whose door looks south.',
+  },
+  {
     id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
     hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',

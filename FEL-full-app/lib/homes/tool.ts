@@ -8,7 +8,7 @@
  * What you set down stays chosen, so its colour, its turn and its bin are one press away. Letting go of a thing you carried puts it
  * back where it was. Pure.
  */
-import { CELL, LEVEL_H, TURN_DX, TURN_DZ, cellAt, cellKey, cellX, cellZ, edgePoint, floorCells, inPlot, insideAt, type BuildDoc, type BuildItem, type Level, type Turn } from './doc';
+import { CELL, LEVEL_H, TURN_DX, TURN_DZ, cellAt, cellKey, cellX, cellZ, edgePoint, floorCells, inPlot, insideAt, levelOf, type BuildDoc, type BuildItem, type Level, type Turn } from './doc';
 import { PARTS, THINGS, isDoor, type PartKind, type ThingKind } from './catalog';
 import { History, freshId, type Edit } from './edit';
 import { edgeBoxes, itemBox, roomUsed, settle, whyNot } from './plan';
@@ -50,6 +50,8 @@ export class BuildTool {
     this.fresh = true;
   }
   private lastTurn: Turn = 0;
+  /** To another floor of the house (`homes.upstairs`): what you held is put back first. */
+  goTo(level: Level): boolean { if (level === this.level || !this.doc.parts.some((p) => p.p === 'floor' && p.c[1] === level)) return false; this.drop(); this.brush = null; this.chosen = null; this.said = null; this.level = level; return true; }
   useBrush(b: Brush | null): void { this.drop(); this.brush = b; this.chosen = null; this.said = null; }
 
   /** The thing under a point: small ones first (they stand on the others). */
@@ -57,6 +59,7 @@ export class BuildTool {
     const cells = floorCells(this.doc);
     let best: BuildItem | null = null, size = Infinity;
     for (const i of this.doc.items) {
+      if (this.place === 'in' && levelOf(i.at[1]) !== this.level) continue;
       const def = THINGS[i.k], inside = def.wall ? def.where !== 'yard' : insideAt(this.doc, cells, i.at[0], i.at[2], this.level);
       if (inside !== (this.place === 'in')) continue;
       const b = itemBox(i), pad = Math.max(0, 0.35 - Math.min(b.maxX - b.minX, b.maxZ - b.minZ) / 2), a = (b.maxX - b.minX) * (b.maxZ - b.minZ) + (def.flat ? 50 : 0);
@@ -142,10 +145,10 @@ export class BuildTool {
     return ok;
   }
   /** Any whole-home change (all walls, the roof, a template). */
-  apply(e: Edit): boolean { this.drop(); return this.edit(e); }
+  apply(e: Edit): boolean { this.drop(); const ok = this.edit(e); this.tidy(); return ok; }
   undo(): boolean { this.drop(); this.said = null; const ok = this.h.undo(); this.tidy(); return ok; }
   redo(): boolean { this.drop(); this.said = null; const ok = this.h.redo(); this.tidy(); return ok; }
-  private tidy(): void { if (this.chosen && ![...this.doc.items, ...this.doc.parts].some((q) => q.id === this.chosen)) this.chosen = null; }
+  private tidy(): void { if (this.level > 0 && !this.doc.parts.some((p) => p.p === 'floor' && p.c[1] === this.level)) this.level = 0; if (this.chosen && ![...this.doc.items, ...this.doc.parts].some((q) => q.id === this.chosen)) this.chosen = null; }
 
   /** Where the marker is drawn, and whether a press would do it. */
   mark(): Mark {

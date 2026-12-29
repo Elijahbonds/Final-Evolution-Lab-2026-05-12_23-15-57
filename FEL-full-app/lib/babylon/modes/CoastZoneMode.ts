@@ -30,6 +30,14 @@ import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { mountShowMoves, showGround, showMovesFilter, storySpells, type ShowMoves } from '../adventure/host/showMoves';
+import { mountCoastHome } from '@/lib/homes/coastHome';   // lane/homes-cities (homes.coast, ships 0)
+import { COAST_PLOT } from '@/lib/homes/coastPlot';
+import type { CityHome } from '@/lib/homes/cityHome';
+import { withHomeWorld } from '@/lib/homes/plot';
+import { homesBuildOn, homesCoastOn, homesUnlocksOn } from '@/lib/homes/knobs';
+import { mayHave } from '@/lib/homes/unlocks';
+import { homeUi } from '@/lib/homes/ui';
+import { readDeviceStory } from '@/lib/worldLife/worlds';
 import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { createInputMapper, loadBindings, lockKey, type InputMapper } from '../adventure/host/inputMap';
@@ -55,7 +63,7 @@ import { inTurns } from '@/lib/adventure/coast/steps';
 import { prewarmInSlices } from '../core/shaderPrewarm';
 import type { WorldSource } from '../adventure/host/hostWorld';
 import {
-  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, terrainY, zonePieces, zonePiecesSteps,
+  COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, dropGroundChange, setZoneGrow, layCoastPlot, terrainY, zonePieces, zonePiecesSteps,
 } from '@/lib/adventure/coast/zoneLayout';
 import { zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_STUCK_SEC, PartnerKeeper, zonePartner, type CatchupWhy } from '@/lib/adventure/coast/zonePartner';
@@ -151,6 +159,8 @@ interface St {
   offKeys: (() => void) | null;
   /** lane/open-fire (world.showMoves): the moves' looks and sounds here; null = off. */
   show: ShowMoves | null;
+  /** lane/homes-cities (homes.coast): your second home; absent = none. */
+  home?: CityHome;
   /** lane/world-change: null with world.change 0. */
   change: CoastChange | null;
   /** lane/travel (travel.flow): flying alone over the zone and its sea; null = off. */
@@ -255,7 +265,7 @@ function closeZone(scene: object): void {
     S.offKeys?.(); S.offKeys = null; S.show?.dispose(); S.show = null;
     S.travel?.dispose(); S.travel = null; if (S.board) worldPos.reset(); S.board?.dispose(); S.board = null; S.seam?.dispose(); S.seam = null;   // lane/travel
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
-    S.change?.dispose();
+    S.change?.dispose(); S.home?.dispose();
   }
   closeCoastGate(scene, wasCurrent);   // lane/sanctuary-finish: this scene's gate sign goes with its zone
   closeCoastEvents(scene, wasCurrent);   // quality pass 25: this scene's activity marker goes with its zone
@@ -290,7 +300,7 @@ function camYawOf(ctx: ModeContext, S: St): number {
 }
 
 /** What the zone itself is made of: everything but the player, the input and the camera (which a guest zone borrows). */
-type ZoneParts = Pick<St, 'scene' | 'host' | 'ride' | 'wayOn' | 'view' | 'streamer' | 'spotSec' | 'partner' | 'partnerEdge' | 'keeper' | 'herd' | 'creatures' | 'gulls' | 'finds' | 'log' | 'creaturesShown' | 'town' | 'spots' | 'questsOn' | 'cost' | 'sound' | 'cam' | 'change'>;
+type ZoneParts = Pick<St, 'scene' | 'host' | 'ride' | 'wayOn' | 'view' | 'streamer' | 'spotSec' | 'partner' | 'partnerEdge' | 'keeper' | 'herd' | 'creatures' | 'gulls' | 'finds' | 'log' | 'creaturesShown' | 'town' | 'spots' | 'questsOn' | 'cost' | 'sound' | 'cam' | 'change' | 'home'>;
 
 /** The zone's life round the player for one frame: its partner, creatures, gulls, finds, town and streaming. */
 function zoneLifeFrame(ctx: ModeContext, S: ZoneParts, dt: number, t0: number, turnedBack: boolean, edgeOn: boolean, riding: boolean): FrameMarks {
@@ -344,6 +354,8 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
     if (S.cam.sec >= CAM_BOXES_EVERY) { S.cam.sec = 0; S.cam.all = coastCamBoxes(ctx.scene, S.cam.town); if (S.change) S.cam.all.push(...S.change.camBoxes()); }
     if (keepEyeClear(ctx.camera, me.pos, boxesNear(S.cam.all, me.pos.x, me.pos.z, CAM_BOXES_NEAR, S.cam.near))) S.cam.pulls++;
   }
+  // lane/homes-cities: after the play camera, so the build camera has the last word. In the air no door of it is yours (lane/travel)
+  if (S.home) { S.home.frame(dt); if (me.state === 'flight') S.home.spot(NOWHERE, NOWHERE, dt); else S.home.spot(me.pos.x, me.pos.z, dt); }
   if (S.sound) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }
   const t5 = performance.now();
   S.view.frame(ctx.camera.position.x, ctx.camera.position.z, dt);
@@ -496,12 +508,16 @@ export const CoastZoneMode: ModeDefinition = {
     const questsOn = townOn && feel('coast.questsOn', COAST_QUESTS_ON) >= 0.5;
     // phase F-lite: the four pieces past Reef Rock (open sea, the sandbank, Gull Key), before anything reads the layout
     setZoneGrow(feel('coast.zoneGrow', COAST_ZONE_GROW) >= 0.5);
+    // lane/homes-cities (homes.coast, 0 = none): your second home's plot, before anything reads the layout; earned if homes.unlocks says so
+    const homeHere = homesCoastOn() && mayHave('coast', { flags: readDeviceStory()?.flags ?? null, weeks: homeUi.weeks }, homesUnlocksOn(), false).open;
+    layCoastPlot(homeHere ? COAST_PLOT.rect : null); if (homeHere) scene.onDisposeObservable.addOnce(() => layCoastPlot(null));
     const back = sportsOn && typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
     const ride = new ZoneRide(Math.round(feel('coast.rideRule', COAST_RIDE_RULE)));
     const changeField = worldChangeOn() ? coastField(feel('coast.seaGlass', COAST_SEA_GLASS) >= 0.5) : null;   // lane/world-change
     if (changeField) scene.onDisposeObservable.addOnce(() => dropGroundChange(changeField));
-    const world = buildCoastWorld({ ...(changeField ? { clear: (a, b) => changeField.clear(a, b) } : {}), town: townOn, spawn: back ? returnSpawnFor(back) : typeof window !== 'undefined' ? coastGateSpawn(window.location.search, terrainY) : null,   // lane/travel: back from the Sanctuary, beside its sign
+    const bare = buildCoastWorld({ ...(changeField ? { clear: (a, b) => changeField.clear(a, b) } : {}), town: townOn, spawn: back ? returnSpawnFor(back) : typeof window !== 'undefined' ? coastGateSpawn(window.location.search, terrainY) : null,   // lane/travel: back from the Sanctuary, beside its sign
       swim: ride.on ? () => ride.swimming : undefined });
+    const homeWorld = homeHere ? withHomeWorld({ source: bare.source }, COAST_PLOT) : null, world = homeWorld ? { ...bare, source: homeWorld.source } : bare;   // lane/homes-cities
     // the Adventure save (the log lives in it; the party's partner comes from it), read once; a guest's stays on the device
     const log = new LogKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
     // one partner (owner 2026-11-17): the save's own, or the Adventure's default creature on loan (never written back)
@@ -578,6 +594,7 @@ export const CoastZoneMode: ModeDefinition = {
       herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, 'coast', world.source, ctx.juice), change: null, seam: null, travel: travelFlowOn() ? new Travel(() => host.player, boardOn ? rideUi : null) : null, board: null,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
+    if (homeWorld) S.home = mountCoastHome({ scene, parent: new TransformNode('coast_home', scene), tier: (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop', player: host.player, world: homeWorld.home, build: homesBuildOn(), body, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip }, away: () => false, recam: () => { const p = host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, p.y, p.z), new Vector3(p.x + Math.sin(y) * 6, p.y + 1, p.z + Math.cos(y) * 6)); } });   // lane/homes-cities
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
     if (feel('coast.oceanBed', COAST_OCEAN_BED) >= 0.5) {
       if (current) SoundKit.startAmbient('ocean');
@@ -633,6 +650,7 @@ export const CoastZoneMode: ModeDefinition = {
   onInput(ctx: ModeContext, e: FelInput) {
     const S = zones.get(ctx.scene);
     if (!S) return;
+    if (S.home?.input(e)) { S.stickL.x = S.stickL.y = S.stickR.x = S.stickR.y = 0; if (e.t === 'stick') S.mapper.onInput({ ...e, x: 0, y: 0 }); return; }   // lane/homes-cities: the build tool has it, and you stand still
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
   },
