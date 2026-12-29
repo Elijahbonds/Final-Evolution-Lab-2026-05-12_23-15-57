@@ -3,8 +3,8 @@
 // overwrite what is placed), then put each HUD patch on the mode's own HUD through the game's dev handle (__FEL_DEV__.hud, published
 // on this loopback rig by `?hooks=1`) and shoot it. So the court, the bar and every slot are the host's own; the VALUES are placed,
 // not earned (said on every sheet). A reading (each HUD text in the top third: words, colour, box) is written beside each picture.
-//   npx tsx scripts/probes/quality-p3/answers.mts <outDir> --site=<tag> --tag=<tag> --plan=moments|bars [--only=duel,sprint]
-//        [--sizes=phone,side] [--feel=ui.scoreBarsOne:0] [--port=3661] [--play=6]
+//   npx tsx scripts/probes/quality-p3/answers.mts <outDir> --site=<tag> --tag=<tag> --plan=moments|bars|p4 [--only=duel,sprint]
+//        [--sizes=phone,side,desk] [--feel=ui.scoreBarsOne:0] [--port=3661] [--play=6]
 // The site is one states.mts built (`states.mts <outDir> --tag=<tag> --build-only`).
 import { chromium } from 'playwright-core';
 import { chromiumExe } from '../_chromium.mts';
@@ -46,6 +46,14 @@ const PLANS: Record<string, Record<string, Patch[]>> = {
     soccer: [{ round: 'KICK 3/5', clock: 8, score: 2, flow: 74, kinetic: 'KINETIC' }, { round: 'KICK 3/5', clock: 2, score: '2 GOALS', flow: 20, combo: 4 }],
     volleyball: [{ round: 'RALLY 4', score: 12, blockReady: 'READY', combo: 3 }],
     duel: [{ hp: 84, guard: 60, foeHp: 52, foeGuard: 35, foeChi: 70, round: 2, wins: 1, foeWins: 0, timeLeft: 41, hint: 'A slash · B guard' }, { hp: 20, guard: 5, foeHp: 100, foeGuard: 100, foeChi: 100, round: 3, wins: 1, foeWins: 1, timeLeft: 8 }],
+  },
+  // QUALITY-P4 (2026-12-29): the timing games' bar when it fits (the plain kick row) and when it does not (FLOW with KINETIC, a
+  // combo; Beach Rally's FLOW with the block chip), and the sprint's SUB-13 chip when behind. The first soccer patch is the control:
+  // a row that fits must be the same picture before and after.
+  p4: {
+    soccer: [{ round: 'KICK 3/5', clock: 8, score: 2, flow: 74 }, { round: 'KICK 3/5', clock: 8, score: 2, flow: 74, kinetic: 'KINETIC' }, { round: 'KICK 3/5', clock: 2, score: '2 GOALS', flow: 20, kinetic: 'KINETIC', combo: 4 }],
+    volleyball: [{ round: 'RALLY 4', score: 12, blockReady: 'READY', combo: 3 }],
+    sprint: [{ clock: '6.42', distance: '60 m', phase: 'Drive', speed: '9.8', top: '10.1', rival: '0.3 m back', gap: '-0.12', sub13: '-0.31' }, { clock: '6.42', distance: '60 m', phase: 'Drive', gap: '+0.12', sub13: '+0.31' }],
   },
 };
 const plan = PLANS[PLAN]; if (!plan) { console.error('no such plan', PLAN); process.exit(1); }
@@ -90,7 +98,7 @@ for (const size of SZ) for (const scene of ONLY) {
       const started = await start.waitFor({ state: 'visible', timeout: 150000 }).then(() => true).catch(() => false);
       if (!started) { results[id] = { error: 'no start card within 150 s' }; console.log(id, 'NO START'); await ctx.close(); return false; }
       await page.waitForTimeout(600);
-      { const bb = await start.boundingBox(); if (bb) await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+      { const bb = await start.boundingBox(); if (bb) { if (SIZES[size].hasTouch) await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); } }
       for (let t = 0; t < 40; t++) { const p = await page.evaluate(() => document.querySelector('[data-splash-phase]')?.getAttribute('data-splash-phase') ?? null); if (!p || p === 'playing') break; await page.waitForTimeout(1000); }
       let handle = false;
       for (let t = 0; t < 10 && !handle; t++) { handle = await page.evaluate(() => { const d = (window as any).__FEL_DEV__; return !!(d?.hud && d?.scene); }); if (!handle) await page.waitForTimeout(500); }
