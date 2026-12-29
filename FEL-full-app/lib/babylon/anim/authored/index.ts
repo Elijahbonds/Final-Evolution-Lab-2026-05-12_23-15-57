@@ -1296,7 +1296,6 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_bb_block_power_snatch', () => buildExerciseClip('ex_bb_block_power_snatch', scene, skeleton)],
     ['ex_bb_hang_power_clean', () => buildExerciseClip('ex_bb_hang_power_clean', scene, skeleton)],
     ['ex_db_clean', () => buildExerciseClip('ex_db_clean', scene, skeleton)],
-    ['ex_great_stretch', () => buildExerciseClip('ex_great_stretch', scene, skeleton)],
     ['ex_wipers', () => buildExerciseClip('ex_wipers', scene, skeleton)],
     ['ex_side_lying_raise', () => buildExerciseClip('ex_side_lying_raise', scene, skeleton)],
     ['ex_frog_hop', () => buildExerciseClip('ex_frog_hop', scene, skeleton)],

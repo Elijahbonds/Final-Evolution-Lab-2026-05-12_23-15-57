@@ -158,7 +158,7 @@ const hipCircles: Builder = (scene, sk) => {
   ], 9.0);
   for (const [t, leg, x] of [[4.3, 'Left', -0.105], [8.8, 'Right', 0.105]] as const) {
     const i = keys.findIndex((e) => Math.abs(e.t - t) < 1e-6);
-    keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.22, 0.07] } };
+    keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.25, 0.07] } };
   }
   return loop(scene, sk, 'ex_circle_hip', 9.0, keys);
 };
@@ -287,13 +287,12 @@ const cleanJerkOne: Builder = (scene, sk) => {
 /** The split receive: the left foot forward, the right back on its ball, the hips low between them. */
 const SPLIT_FEET: Pair = { Left: [-0.13, ANKLE, 0.34], Right: [0.13, ANKLE + 0.06, -0.40] };
 const splitUnder = (rel: Pair, poles: Pair): Pose => ({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], Neck: [-2, 0, 0], RightFoot: [26, 0, 0], LeftFoot: [-6, 0, 0] }, feet: SPLIT_FEET, kneePoles: { Left: [-0.1, 0, 1], Right: [0.1, -0.6, 0.6] }, rel, poles, hipsY: -0.30 });
-/** The keys of the drop into the split from pose `a` (at `t0`) to the split `b` (at `t1`), at every quarter of the step: the
- *  feet travel evenly and come down late, the back toes drawn up (3 cm up with the toes pointing down they brushed the floor the
- *  whole way). (`run` lifts a stepping foot 12 cm at its one half-way key, which on a quarter-second step stopped the foot in
- *  the air: 3.5 m/s, a halt, 3 m/s; the step takes 0.34 s now.) */
-const splitStep = (a: Pose, b: Pose, t0: number, t1: number): ExKey[] => [1, 2, 3].map((n) => {
-  const u = n / 4, m = mix(a, b, u), s = Math.sin(Math.PI * Math.pow(u, 1.8)), up = 0.14 * s, f = m.feet!, toe = m.bones!.RightFoot;
-  return at({ ...m, bones: { ...m.bones, RightFoot: [toe[0] - 40 * s, toe[1], toe[2]] }, feet: { Left: [f.Left![0], f.Left![1] + up, f.Left![2]], Right: [f.Right![0], f.Right![1] + up, f.Right![2]] } }, t0 + (t1 - t0) * u);
+/** The keys of the drop into the split from pose `a` (at `t0`) to the split `b` (at `t1`), at every sixth of the step: the
+ *  feet come up, travel and come down, 13 cm off the floor at the middle (lower, the toes dragged). (`run` lifts a stepping foot 12 cm at its one half-way key, which on
+ *  a quarter-second step stopped the foot in the air: 3.5 m/s, a halt, 3 m/s.) */
+const splitStep = (a: Pose, b: Pose, t0: number, t1: number): ExKey[] => [1, 2, 3, 4, 5].map((n) => {
+  const u = n / 6, m = mix(a, b, (u + u * u * (3 - 2 * u)) / 2), up = 0.13 * Math.sin(Math.PI * u), f = m.feet!;
+  return at({ ...m, feet: { Left: [f.Left![0], f.Left![1] + up, f.Left![2]], Right: [f.Right![0], f.Right![1] + up, f.Right![2]] } }, t0 + (t1 - t0) * u);
 });
 /** ex_kb_split_jerk_one — the bell racked: dip, drive, and drop under the locked arm into a split, the front foot flat and
  *  the back on its ball; step the front foot back and the back foot up to stand; lower to the rack. */
@@ -304,7 +303,7 @@ const splitJerkOne: Builder = (scene, sk) => {
   const split = splitUnder(armsOf('one', OVER_R), OVER_POLES('one'));
   const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const lock = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
-  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.38, true), at(push, 0.62), ...splitStep(push, split, 0.62, 0.96), at(split, 0.96, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
+  return run(scene, sk, 'ex_kb_split_jerk_one', 4.2, [at(rack, 0, true), at(dip, 0.45, true), at(push, 0.62), ...splitStep(push, split, 0.62, 1.08), at(split, 1.08, true), at(split, 1.3, true), at(half, 1.75, true), at(lock, 2.2, true), at(lock, 2.6, true), at(rack, 3.4, true)], true);
 };
 /** ex_kb_split_snatch_one — hike the bell back, drive the hips through and pull it up overhead, dropping into a split to catch
  *  it on a locked arm; stand up out of the split, and bring it back down into the hike. */
@@ -316,7 +315,7 @@ const splitSnatchOne: Builder = (scene, sk) => {
   const half: Pose = { ...split, feet: { Left: [-0.15, ANKLE, 0.14], Right: SPLIT_FEET.Right }, hipsY: -0.16 };
   const top = kb(UP, armsOf('one', OVER_R), OVER_POLES('one'), 0, 2);
   return run(scene, sk, 'ex_kb_split_snatch_one', 4.4, [
-    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 0.94), at(split, 0.94, true), at(split, 1.3, true), at(half, 1.75, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
+    at(hike, 0, true), at(drive, 0.38), at(pull, 0.6), ...splitStep(pull, split, 0.6, 1.14), at(split, 1.14, true), at(split, 1.38, true), at(half, 1.85, true), at(top, 2.2, true), at(top, 2.6, true), at(pull, 3.0), at(drive, 3.3), at(hike, 3.8, true),
   ], true);
 };
 /** ex_kb_dead_clean — the bell on the floor between the feet: hips back and down to take it, then up through the legs and
