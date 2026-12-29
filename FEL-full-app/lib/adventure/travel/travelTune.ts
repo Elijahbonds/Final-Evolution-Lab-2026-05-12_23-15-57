@@ -14,8 +14,9 @@ export const TRAVEL_FLOW = 1;
  *  2026-12-28 with it. */
 export const TRAVEL_PLANE = 1;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
-/** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
-export const TRAVEL_WHISTLE = 0;
+/** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. On since 2026-12-29: the owner's
+ *  yes with the homes, once the bed and the chair were mended (docs/OWNER-DECISIONS.md, "Switch-ons, owner 2026-12-29", item 5). */
+export const TRAVEL_WHISTLE = 1;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
 /** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. On since 2026-12-29:
  *  the owner saw the film and said yes (docs/OWNER-DECISIONS.md, "Switch-ons, owner 2026-12-29"). */
