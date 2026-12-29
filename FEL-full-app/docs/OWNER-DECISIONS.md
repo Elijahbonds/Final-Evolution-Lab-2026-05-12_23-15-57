@@ -3889,3 +3889,4 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
   Its files are not changed, and nothing new that lives in shared code reaches it: not the new hit effects, not the new clothes, not the repaired outline at the eyes (one list: `LOCKED_MODES` in
   `lib/babylon/scene/lookPolicy.ts`). Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
+- **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.

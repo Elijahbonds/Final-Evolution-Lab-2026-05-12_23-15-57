@@ -5,7 +5,7 @@ The switch that makes the open world's parts act as one. Ships **0**. Built on `
 ## What it counts as on
 
 `world.seams`, `homes.on`, `homes.city`, `homes.doors`, `homes.coast`, `world.showMoves`, `world.changeSoft` (computers only),
-`world.changeReact`, `world.changeStory`. Each keeps its own switch, default and off path; `world.one` only answers "yes" beside it.
+`world.changeReact`, `world.changeStory`, `travel.coastStrip` (the plane flies to the Coast, lands, and home). Each keeps its own switch, default and off path; `world.one` only answers "yes" beside it.
 
 Not included, each still its own switch: `world.restore` (the owner keeps it off), `world.changeShared` (needs the party server),
 `travel.whistle`, `travel.poses`, `traverse.*`.
@@ -52,4 +52,3 @@ compare one part of the run with another.
 ## Not joined
 
 - **The story** is still a page of its own (a crossfade, no loading line). Joining its scene waits on an owner answer: `docs/handoff/travel.md`.
-- **The plane's strip on the Coast** belongs to the travel lane and had not landed when this was written.
