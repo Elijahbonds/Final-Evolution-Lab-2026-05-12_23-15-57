@@ -68,7 +68,7 @@ GAME = [np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b 
 def give_way(P, W, idx, weld, cov, nets, most=.040):
     """Skin no opening shows never needs to be where it was: wherever it would come out through his clothes in a move of the game it is drawn in at rest, so the
     cloth can hang as it was cut. cov: how far each point lies under the cloth from its nearest edge. → P"""
-    w = np.unique(weld, return_inverse=True)[1]; f = np.unique(w, return_index=True)[1]; F = w[idx]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; p, v = P[f], W[f]; deep = smoothstep(.030, .055, cov[f]); mine = np.flatnonzero(deep > 0); need = np.zeros(len(p)); arm = lambda x: sum(x[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm'))
+    w = np.unique(weld, return_inverse=True)[1]; f = np.unique(w, return_index=True)[1]; F = w[idx]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; p, v = P[f], W[f]; deep = smoothstep(.012, .035, cov[f]); mine = np.flatnonzero(deep > 0); need = np.zeros(len(p)); arm = lambda x: sum(x[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm'))
     for M in GAME:
         q = skin(p, v, M); n = vnormals(q, F); q, n = q[mine], n[mine]
         for m in nets:
@@ -91,10 +91,12 @@ def underarm(r, m, step=.10, reach=.11):
     w = m['w']; n = w.max() + 1; f = np.unique(w, return_index=True)[1]; W, P = m['W'][f], m['P'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, n); arm = W[:, B['LeftArm']] + W[:, B['RightArm']]; e = np.r_[F[:, :2], F[:, 1:], F[:, ::2]]; jump = np.abs(arm[e[:, 0]] - arm[e[:, 1]]) > step
     if not jump.any(): return
     at = P[np.unique(e[jump])]; k = smoothstep(reach, reach * .35, cKDTree(at).query(P)[0])[:, None]; low = np.zeros(n)
-    for side, x in (('Left', 1), ('Right', -1)):      # only the underside: over the shoulder the sleeve goes with the arm, or the arm comes out through it
-        J = r.b['rig'].at; o = J[B[side + 'Arm']]; a = J[B[side + 'ForeArm']] - o; a /= np.linalg.norm(a); u = np.array([0, 1., 0]) - a * a[1]; u /= np.linalg.norm(u); q = P[:, 0] * x > 0; low[q] = smoothstep(.0, -.035, (P[q] - o) @ u)
+    for side, x in (('Left', 1), ('Right', -1)):      # only the very underside: a sleeve's back that goes half with the chest folds in on itself once the arm turns (the hook shot)
+        J = r.b['rig'].at; o = J[B[side + 'Arm']]; a = J[B[side + 'ForeArm']] - o; a /= np.linalg.norm(a); u = np.array([0, 1., 0]) - a * a[1]; u /= np.linalg.norm(u); q = P[:, 0] * x > 0; h = -(P[q] - o) @ u; near = np.abs((P[q] - o) @ a) < .10; low[q] = smoothstep(.45, .85, h / max(np.percentile(h[near & (h < .16)], 98), .04))
+    cuff = [i for i, (nm, _) in enumerate(m['row']) if nm == 'cuff']
+    if cuff: low = low * smoothstep(.02, .06, cKDTree(m['P'][cuff]).query(P)[0])      # and the cuff itself always goes with the arm
     k = k * low[:, None]; V = W.copy(); long_ = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1).mean()
-    for _ in range(int((.038 / long_) ** 2 * 2) + 1): V = V * (1 - k) + smooth(V, A, 1, .6) * k
+    for _ in range(int((.032 / long_) ** 2 * 2) + 1): V = V * (1 - k) + smooth(V, A, 1, .6) * k
     V = dense_w(*top4(V)); M = posed(r.b['rig'], key_poses()['idle']); X = skin(m['P'], m['W'], M); m['W'] = V[w]; m['P'] = unskin(X, m['W'], M); shaded(r, m)
 def tucked(r, m, top, up):
     """What of the shorts lies under the top goes with the top: held by its weights, a few millimetres further in, it stays behind it when he bends and strides."""
