@@ -3963,6 +3963,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
   },
   {
+    // lane/closet-clothes (2026-12-29)
+    id: 'art.closetClothes', label: 'Finished players: the Closet hoodie is cut, sewn and draped like a real one (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/finishedClothes.ts CLOSET_CLOTHES',
+    hint: 'Only on the finished bodies (art.heroOne). At 1 a hoodie from the Closet or an outfit is a tailored garment in the colours picked: ribbed cuffs and hem, a pocket, cords, a lined hood that lies down, and folds that follow the arms. Other cuts (short sleeves, hood up, a crop) stay as they are. Phones wear a lighter copy. Reload to change.',
+  },
+  {
     // lane/cloth-bar (2026-12-28)
     id: 'art.clothTailored', label: 'Hoops jersey, T-shirts and court shorts: cut, sewn and draped like real clothes (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothTailored.ts CLOTH_TAILORED',

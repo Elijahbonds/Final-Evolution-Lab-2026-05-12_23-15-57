@@ -1,0 +1,6 @@
+# The Closet's tailored clothes
+
+`hoodie.him.glb`, `hoodie.him.mobile.glb`, `hoodie.her.glb`, `hoodie.her.mobile.glb`: Final Evolution Lab, 2026 (lane/closet-clothes). Cut flat, sewn and draped by
+our own scripts (`scripts/avatar/tailor/hoodie.py`, `hood.py`, `hoodie_net.py`) on the two finished bodies, whose base mesh is the MakeHuman community's
+(MPFB2, CC0; see `../hero-one/CREDITS.md` and `../cast-one/CREDITS.md`). Every picture is baked from that cloth or drawn by the script. No other source, no
+artist's garment, no brand and no lettering.

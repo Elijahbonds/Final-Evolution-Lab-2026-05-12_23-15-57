@@ -8,6 +8,7 @@
 
 import { Color3, DynamicTexture, Mesh, PBRMaterial, RawTexture, Texture } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
+import { madeOf, wearMade } from './finishedClothes';   // lane/closet-clothes
 import { clothKitSlots } from '../../creator/look/clothes';
 import { hiddenParts } from '../../creator/look/doc';
 import { hairCover, resolveHair } from '../../creator/look/hair';
@@ -177,6 +178,8 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
     if (!finishedPaintOf(R.body)) paintPages(R, overOf, (m) => isWorn(m) && !isOwnCut(m));
     applyCreatorLayers({ root, skeleton: body.skeleton, meshes: [R.body, ...body.meshes, ...(pack ? [pack.mesh] : [])] }, doc, id.wornParts ?? []); root.metadata = { ...(root.metadata ?? {}), felLayered: true };
   }
+  // lane/closet-clothes (art.closetClothes): a piece with a tailored file hangs in the code-built one's place, once that is made
+  wearMade(body, R && layered ? madeOf(doc) : null, id.body, scene, phone ? 'mobile' : 'desktop', () => { if (!root.isDisposed()) w.again(); });
   const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;

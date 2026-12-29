@@ -61,6 +61,11 @@ export function clothMeshOf(root: TransformNode): Mesh | null {
   return m && !m.isDisposed() ? m : null;
 }
 
+/** What a body wears of these, with the geometry it was made from (lane/closet-clothes: a tailored garment takes one piece's place). Null: nothing built. */
+export function clothPartsOf(root: TransformNode): { mesh: Mesh; geo: ClothGeo; key: string } | null {
+  const st = states.get(root); return st?.mesh && !st.mesh.isDisposed() && st.geo ? { mesh: st.mesh, geo: st.geo, key: st.geoKey } : null;
+}
+
 const tierOf = (root: TransformNode): ClothTier => ((root.getScene()?.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' ? 'mobile' : 'desktop');
 
 /** The geometry for these pieces on this body (built once per inputs; the LRU keeps the last few). */
