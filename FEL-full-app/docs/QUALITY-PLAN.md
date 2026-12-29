@@ -524,6 +524,26 @@ frame of its own; the not-yet list is 8 and can only shrink; the switch's modes 
 `kit.test.tsx`: 44 px taps, contrast of every kit colour on its surface and of HUD text over a bright and a dark court sample,
 and the switch at 0 drawing exactly the old markup.
 
+### 7.4 Phases 1 and 2, what was left of the "go" items (2026-12-29)
+
+Audited by measuring first (the token probe, the rig at 390 x 844, 844 x 390 and 1440 x 900, counts from the source), then built
+one commit an item. **Every look change ships switched off**; the four new switches are in `lib/ui/pageFrame.ts`, group
+"Screens · pages" in the feel panel. Probes: `scripts/probes/quality-p5/`. Pictures:
+`/tmp/claude-0/s/283993186575/scratchpad/quality-p5/sheets/`.
+
+| # | Measured before | What was built | State |
+|---|---|---|---|
+| Q10 | Failure screens: the root and every tab have one (done 2026-12-26). Waiting screens: 6 (`/modes`, `/support`, `/party`, `/learn`, `/host`, `/join`); none at the root or on `/play`, `/train`, `/profile` | Nothing | **Blocked, not a build question.** A `loading.tsx` makes Next answer 200 before the page can redirect or 404, and all three tab pages redirect a signed-out visitor from the server (`tests/quality/page-states.test.tsx` holds this, and is right). Of 77 pages under the three tabs, 9 folders never redirect, and those are the 3D places, which have their own loading card. The way through is to move the sign-in redirect out of the pages (to the middleware): a change to how sign-in works on every page, so it is a call for you |
+| Q20 | 17 pages outside games draw their own way back in six looks, and on a phone the same pill lands in three places; the kit's control was used by 4 pages | `ui.backOne`: those 17 draw the kit's one control (an arrow and the room's name, top-left above the title). The rule: back goes up one level and names the room | Built, **off** |
+| Q21 | Profile, a new account: 4.34 phone screens, 6.49 sideways, 2.65 on a computer; "This week" starts under the first phone screen | `ui.profileFirst`: a "Next step" card beside the athlete (the first empty number's own words and link), a shorter hero on a phone, and stats / badges / squad / highlights as four tabs. Who can see the profile stays outside the tabs. 2.79 phone screens, 3.79 sideways, 2.16 on a computer | Built, **off** |
+| Q22 | At 1440 x 900 the tab pages are one 1080 px column under a 1200 px top bar, every block a full-width row | `ui.deskGrid`: from 1280 px up the frame is 1200 px and a 12-column grid. Train's Measure list is two columns and Program sits beside Learn; Profile's stats sit beside badges, squad beside highlights. Phone and sideways pictures are pixel-identical with it on | Built, **off** |
+| Q16 | 441 text sizes off the scale in the source (ten sizes; 345 uses on pages outside games and tools). Typewriter face: 734 uses, 518 outside games and tools | `ui.typeSnap`: on pages outside games, places and tools the ten sizes are drawn at the nearest scale size (ten CSS rules). The class names are not rewritten yet; a ceiling test keeps the count from rising | Sizes: built, **off**. Rewriting the classes and the typewriter allow-list: **open** |
+| Q23 | Lines over 200 characters: 1v1 194 (longest 3,986), 3v3 250 (longest 2,835), the Dunk 263 | 1v1 56, 3v3 62. Formatting only: the compiled program is byte-identical before and after, and the same 1,539 tests and 15 headless suites are green | **Done for 1v1 and 3v3.** 82 lines are left because an existing test quotes them, about 28 because they are one long string. The Dunk's file was not touched (your rule) |
+| Q15 | 1,933 hand-made `<button>` elements; 1,471 on pages outside games, in 368 files (the first audit counted 1,642 in all) | Nothing | **Open.** Every one is a look change, so each batch needs a switch and pictures; it is the largest item left |
+
+Still waiting on you from phases 1 and 2: call 3 was answered ("Yes, rename all"); call 7 (one start-button colour) is not, though
+`ui.oneStartCard` is on. Q2 stands at 78 % of colour classes through the tokens (the aim was 90 %).
+
 ---
 
 ## 8. Guard rails, so it does not slide back
