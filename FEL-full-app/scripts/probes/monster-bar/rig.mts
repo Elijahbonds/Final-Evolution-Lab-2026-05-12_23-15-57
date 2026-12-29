@@ -186,6 +186,11 @@ try {
     if (JOB === 'film') {   // DEMO=1: the story's own driver plays, through the real inputs (AdventureMode ?demo=1); nothing is placed, forced or healed. STEP game frames (30 a second) to a picture
       const n = Number(E.FRAMES ?? 420), step = Number(E.STEP ?? 2), from = Number(E.FROM ?? 20), dir = path.join(OUT, `${tag}-film`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       console.log(tag, 'walked for', await page.evaluate(`window.__M.fast(2400, (M) => { const f = M.foe(), p = M.h.player; return !!f && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < ${from}; })`), 'frames');
+      if (E.PICK) {   // PICK=28,56: only these pictures of the film (same numbers as the whole film), run to at the lowest size
+        let at = 0; const picks: unknown[] = [];
+        for (const i of E.PICK.split(',').map(Number)) { await page.evaluate(`(() => { const M = window.__M; M.fast(${(i + 1) * step - at - 1}); M.frame(); M.still(); })()`); at = (i + 1) * step; picks.push([i, await page.evaluate(SEE)]); await page.screenshot({ path: path.join(dir, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 90, timeout: 120000 }); }
+        fs.writeFileSync(path.join(dir, 'picks.json'), JSON.stringify(picks)); console.log(tag, 'picked', E.PICK); await done(); continue;
+      }
       let after = 0; const log: unknown[] = [];
       for (let i = 0; i < n && after < Number(E.AFTER ?? 45); i++) {
         const st = await page.evaluate(`(() => { const M = window.__M; for (let i = 0; i < ${step}; i++) M.frame(); const f = M.foe(), t = M.tell(); return { hp: f ? f.stats.hp.cur : 0, tell: t && t.attackId + ' ' + t.phase, me: Math.round(M.h.player.stats.hp.cur), stun: f ? f.stunSec > 0 : false, beat: M.A.state().beat, paused: M.A.state().paused }; })()`) as { hp: number };
