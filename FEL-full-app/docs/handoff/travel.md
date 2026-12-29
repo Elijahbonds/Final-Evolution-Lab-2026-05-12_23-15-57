@@ -1,10 +1,11 @@
 # Hand-off: lane/travel
 
-**For the owner's one review of the switch-ons. Both are built and tested, and both are OFF:**
+**For the owner's one review of the switch-ons. All are built and tested, and all are OFF:**
 | Switch | What it does at 1 | Film |
 |---|---|---|
 | `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
 | `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
+| `travel.coastStrip` | a landing strip on the Coast with the plane on it; with `world.seams` too, you fly the plane there and back | `travel-film/strip-phone.jpg` |
 
 `travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`; `lane/join-16` has both commits. `travel.test.ts` holds both at 0. `world.seams` (below) is off too.
 **Tried at 1 on the merged code, phone:** both together no errors; the partner comes, keeps up at 40 m/s, carries you and lets you off; at the Commons, the fullest stop, 64 draws and 41 meshes
@@ -12,6 +13,19 @@ at most against the row of 76 and 56.
 **Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
+
+## 2026-12-29, a landing strip on the Coast (`travel.coastStrip`, 0; the owner's yes the same morning; nothing changes for a player)
+**What it is.** A painted runway, 120 by 14 m, on the high grass east of the Coast's town, with a windsock. The ground there is level already, so no ground was changed. The plane stands at its south end.
+**With `world.seams` at 1 too** you fly the plane from Skyfield through the cloud to the Coast, land, step out, get in again and fly home, in one motion. There is one plane: it waits on the strip of the
+place you are in. **With `world.seams` at 0** the Coast's own page has the strip and a plane to fly round the Coast, and Skyfield keeps its own.
+**The cloud has a base** where the strip is on: the strip lies 22 m from the side you cross to the city by, inside the cloud. Clear under 16 m, all cloud from 30 m. Under it the side turns you back; to leave,
+climb and point outward. This also holds for flying without the plane while the switch is on. At 0 the cloud is as it was.
+**Flown on the real pages, phone profile:** the whole round trip; biggest loss of pace in a frame 0.27 m/s, plane and pilot never apart, at most 137 draws on the Coast (row 164), 140 MB of textures. The
+Coast's own page by keyboard: walk up, get in, take off. In the test: both top speeds, the boat taken from the map while you fly, the Coast not built in time, and 16 restless flights of 50 s (worst jolt 1.9 m/s).
+**Flags.** `assumption:` the place, the size, and that the plane does not go to the Sanctuary (nowhere to land). First cuts nobody has felt: cloud base 16 to 30 m, 20 degrees outward to be taken over, the plane
+turning itself back 30 m from a side instead of 60 while the switch is on. With the richer Coast plants (`coast.richGround`) on, the few that would stand on the runway are left out.
+**Gate:** script suites all green; 3116 unit test files, none failing (run in two parts: the first run met its time limit halfway); types and lint clean.
+**No existing test was changed.** **Not checked:** a real phone; a pad.
 
 ## 2026-12-29, step 5 of the seams, the part that stands alone, and two gaps closed (`world.seams`, still 0; nothing changes for a player)
 **The story.** Mid-chapter, or with every chapter played, you walk straight in; the title card is for a new story and a new chapter. In free roam you come back to the spot you left. A chapter in progress keeps its
@@ -27,7 +41,7 @@ without a database; types and lint clean; 39327 unit tests passed, and `ciSuiteR
   account's copy as soon as they enter the city, instead of only when they open the story?" Without a yes the story could load an older copy, so nothing was built that way.
 - *Step 6, walking onto a court into the game:* needs the court and rim files, which this lane may not touch under the standing rules.
 - *Step 7, homes as doors:* lane/homes-cities' streets are in the city already and behind that lane's own switches.
-- *The plane to the Coast:* **question for the owner, already with them:** "Should the Coast have a landing strip for the plane, and where?" Without one the plane has nowhere to land there.
+- *The plane to the Coast:* the owner said yes to a strip on 2026-12-29; built, see the entry above.
 - *Starting on the Coast's own address:* still the older way with its stall; the cure makes that page load longer (the city first), so it waits until the owner has seen the rest.
 
 ## 2026-12-29, step 4 of the seams: the Sanctuary is an island you can fly or sail to (`world.seams`, still 0; nothing changes for a player)

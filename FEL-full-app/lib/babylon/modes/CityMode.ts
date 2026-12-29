@@ -110,7 +110,9 @@ import { mountPlaneView } from '@/lib/adventure/travel/planeView';
 import { rampGround } from '@/lib/adventure/travel/templates';
 import { Wing, WING } from '@/lib/adventure/travel/wing';
 import { mountWingView } from '@/lib/adventure/travel/wingView';
-import { travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
+import { COAST_STRIP } from '@/lib/adventure/travel/coastStrip';
+import { openSides } from '@/lib/adventure/world/cloudBase';
+import { travelCoastStripOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
 
 export const CITY_MODE_ID = 'city';
 
@@ -357,7 +359,10 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/travel (travel.plane, 0 = none): the plane on Skyfield's strip. Two draws (planeView).
     const plane = travelPlaneOn() ? new Plane(SKYFIELD_STRIP, tier === 'mobile' ? PLANE.topPhone : PLANE.topDesk) : null;
     if (plane) host.movement.setCarrier(plane);
-    const planeView = plane ? mountPlaneView(ctx.scene, view.root, plane, hub.rider ?? null, tier === 'mobile') : null;
+    // lane/travel (travel.coastStrip with world.seams): it flies to the Coast's strip and back, so it is drawn over whatever place you are in
+    const strips = !!plane && travelCoastStripOn() && groundsOf.has(hub.world);
+    const everywhere = groundsOf.has(hub.world) && (strips || travelWhistleOn()) ? new TransformNode('travel_wing_root', ctx.scene) : null;
+    const planeView = plane ? mountPlaneView(ctx.scene, (strips && everywhere) || view.root, plane, hub.rider ?? null, tier === 'mobile') : null;
     // lane/travel (travel.whistle, 0 = none): your partner, built when you whistle and gone again after
     const wing = travelWhistleOn() ? new Wing((x, z) => hub.world.source.groundY(x, z)) : null;
     wingNow = wing;
@@ -376,10 +381,14 @@ export const CITY_EXTENSION: HubExtension = {
     const building = new Set<WorldPlace>(), fails = new Map<WorldPlace, number>();
     /** Step 4: the Sanctuary's island, where its door is open; else the city and the Coast. */
     const places = openPlaces(sanctuaryDoorOn());
+    /** The plane's ways: never the Sanctuary's garden, which has nowhere to land (assumption). */
+    const flown = openPlaces(false);
+    if (strips) plane!.hugs = true;
+    if (strips) plane!.sides = openSides(hub.world.source.bounds!, 'city', flown);
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
     // the Coast's water, from the city's shore on: made while the city loads (its shader cost a flight 70 ms on the phone profile), seen from your first flight
     const strait: StraitSea | null = grounds ? (() => { const mood = ctx.lights?.mood ?? 'goldenHour', L = MOODS[mood] ?? MOODS.goldenHour; const q = throughSteps(straitSteps(ctx.scene, view.root, oceanLightFor(mood, L.sunDir, L.sun, tier))); try { q.mesh.isReady(true); } catch { /* made when it is first drawn */ } return q; })() : null;
-    const straitFrame = (dt: number): void => { if (strait && host.player.state === 'flight') strait.show(); strait?.frame(dt); };
+    const straitFrame = (dt: number): void => { if (strait && (host.player.state === 'flight' || (strips && plane!.mode === 'air'))) strait.show(); strait?.frame(dt); };
     const seamEnd = grounds ? new Seam<WorldPlace>('city', host, ctx.scene, ctx.camera, ctx.camDirector, null, {
       at: () => place,
       want: (to) => {
@@ -390,6 +399,7 @@ export const CITY_EXTENSION: HubExtension = {
           : import('./SanctuaryMode').then((m) => m.mountGardenGuest(ctx, host, nextFrame)).then((g) => { if (gone) g?.dispose(); else garden = g; });
         void made.catch((e) => { fails.set(to, (fails.get(to) ?? 0) + 1); console.warn(`[WORLD] ${to} could not be built in the city`, e); }).finally(() => { building.delete(to); });
       },
+      ...(strips ? { cloudBase: true, craft: { ways: () => (plane!.mode === 'air' ? flown : null), shift: (d) => plane!.shift(d), leave: () => { if (plane!.flown) plane!.getOut(); } } } : {}),
       ready: (to) => to === 'city' || !!guestAt(to),
       broken: (to) => to !== 'city' && !guestAt(to) && (fails.get(to) ?? 0) >= 2,
       landing: (to) => (to === 'city' ? (place === 'sanctuary' ? gateSpawn() : boatReturnSpawn()) : guestAt(to)!.landing),
@@ -397,6 +407,7 @@ export const CITY_EXTENSION: HubExtension = {
         hub.rider?.body.position.addInPlaceFromFloats(d.x, d.y, d.z);
         if (place === 'city') save();
         wing?.shift(d);
+        if (strips) { if (plane!.flown) plane!.shift(d); plane!.standAt(to === 'city' ? SKYFIELD_STRIP : to === 'coast' ? COAST_STRIP : null); }
         if (to === 'sanctuary') wing?.sendAway();   // it lives there: in the garden it is one of the garden's own
         guestAt(place)?.show(false);
         if (place === 'sanctuary') gardenUntil = 1.5;   // let go a moment after you have left: it reads your partner and its care afresh each visit
@@ -406,13 +417,13 @@ export const CITY_EXTENSION: HubExtension = {
         host.world.bounds = (src ? src.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
         g?.show(true); guestNow = g;
+        if (strips) { plane!.sides = to === 'sanctuary' ? null : openSides(host.world.bounds!, to, flown); planeView!.frame(0, host.player.pos); }
         wingView?.frame(0, 0);   // beside you in this very frame, not the next
       },
     }, places) : null;
     /** Home from the garden: beside its gate in Stormside. */
     const gateSpawn = (): { pos: { x: number; y: number; z: number }; yaw: number } => { const q = cityDoorById('sts.gardengate')!; return { pos: { x: q.back[0], y: 0, z: q.back[1] }, yaw: Math.atan2(q.face[0] - q.back[0], q.face[1] - q.back[1]) + Math.PI }; };
-    const wingRoot = wing && grounds ? new TransformNode('travel_wing_root', ctx.scene) : view.root;   // drawn over whatever place you are in
-    const wingView = wing ? mountWingView(ctx.scene, wingRoot, wing, hub.rider ?? null) : null;
+    const wingView = wing ? mountWingView(ctx.scene, everywhere ?? view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
@@ -471,7 +482,7 @@ export const CITY_EXTENSION: HubExtension = {
       ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => home.input(e) } : {}),   // lane/homes-cities
       frame(dt: number) {
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
-        if (away) { wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
+        if (away) { if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
         if (ask) travel(ask);
         const p = host.player.pos;
@@ -508,7 +519,7 @@ export const CITY_EXTENSION: HubExtension = {
         hollows?.frame(dt, p.x, p.y, p.z);   // lane/homes-cities
         rooms?.frame();   // lane/city-c4a: the page's asks to go in or out; a fast travel from inside closes the room
         straitFrame(dt);
-        if (!plane?.flown) seamEnd?.frame(dt);   // lane/travel (world.seams): last: after it you may be over the Coast
+        if (strips || !plane?.flown) seamEnd?.frame(dt);   // lane/travel (world.seams): last: after it you may be over the Coast
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
       spot: (x: number, z: number, dt: number) => { if (host.player.state === 'flight') { M.walkups.step(dt, NOWHERE, NOWHERE); return null; } if (!rooms?.inside()) { const h = home?.spot(x, z, dt) ?? street?.spot(x, z, dt) ?? hollows?.spot(x, z, dt) ?? null; if (h || indoors()) return h; } const r = rooms?.spot(x, z, dt); const up = !atStreetDoor(host.player); return r === undefined ? M.walkups.step(dt, up ? NOWHERE : x, up ? NOWHERE : z) : r; },   // lane/homes-cities: the things of your home and a building's keeper first
@@ -517,7 +528,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); if (wingRoot !== view.root) wingRoot.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

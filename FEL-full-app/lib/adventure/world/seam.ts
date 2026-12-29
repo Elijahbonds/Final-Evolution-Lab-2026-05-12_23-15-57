@@ -8,6 +8,7 @@ import type { CameraDirector } from '@/lib/babylon/core/CameraDirector';
 import type { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { feel } from '@/lib/feel-panel/feel';
 import { approach, comeOut, CROSS, heldBack, PLACES, type Exit, type Motion, type PlaceId, type Places } from './crossings';
+import { basedApproach } from './cloudBase';
 import { PAST_M, Veil } from './veil';
 
 /** world.seams: 1 = the city and the Coast are one world to a flyer: no page change, no loading. Ships 0 until the owner has seen the film. */
@@ -24,6 +25,8 @@ export function setStagePort<P extends string>(p: StagePort<P> | null): void { p
 
 /** A place that holds the next one in its own scene (the city holds the Coast and the Sanctuary's island): asked to build it, whether it stands, told to change. */
 export interface Within<P extends string = PlaceId> { at(): P; want(to: P): void; ready(to: P): boolean; /** it could not be built, twice: the page then goes there the plain way */ broken(to: P): boolean; /** `d`: how far you were moved from where you are drawn */ change(to: P, d: { x: number; y: number; z: number }): void;
+  /** The cloud at the sides has a base (./cloudBase): a strip lies under it. */ readonly cloudBase?: boolean;
+  /** What you fly in, while it is in the air: the ways open to it, moved along with you, left for the boat. */ readonly craft?: { ways(): Places<P> | null; shift(d: { x: number; y: number; z: number }): void; leave(): void };
   /** Where the boat sets you down, and what you look at. */ landing(to: P): { pos: { x: number; y: number; z: number }; yaw: number } }
 
 /** assumption: the boat's haze takes this long to close and to open, and passes at this pace. [TUNE] */
@@ -60,16 +63,21 @@ export class Seam<P extends string = PlaceId> {
   frame(dt: number): void {
     const me = this.host.player, p = me.pos;
     if (this.boat) { this.sail(dt); return; }
-    if (this.crossed || me.state !== 'flight') { if (!this.crossed) this.veil.clear(); this.last = null; return; }
+    const craft = this.within?.craft, ways = craft?.ways() ?? null, based = !!this.within?.cloudBase;
+    if (this.crossed || (me.state !== 'flight' && !ways)) { if (!this.crossed) this.veil.clear(); this.last = null; return; }
     const m: Motion = { x: p.x, y: p.y, z: p.z, vx: me.vel.x, vy: me.vel.y, vz: me.vel.z };
-    const a = approach(this.id, m, this.places);
+    const low = based ? basedApproach(this.id, m, ways ?? this.places) : null, a = based ? low : approach(this.id, m, ways ?? this.places);
     const drift = Math.hypot(m.vx, m.vy, m.vz) * dt;
     if (!a || !port) { this.veil.clear(); return; }
     if (a.near) { if (this.within) this.within.want(a.exit.to); else port.want(a.exit.to as PlaceId, this.id as unknown as PlaceId); }
     // half the colour is left to the far side: it is at a half when you cross, whichever way you came
     this.mix = approachTo(this.mix, a.cross ? 0.5 : 0, dt / 1.2);
     // low over the water you are borne up as the cloud closes, so the height you come out at is the height you went in at
-    if (a.near && p.y < CROSS.floorY) m.y = p.y = Math.min(CROSS.floorY, p.y + a.veil * CROSS.lift * dt);
+    if (a.near && p.y < CROSS.floorY) {
+      const was = p.y;
+      m.y = p.y = Math.min(CROSS.floorY, p.y + (low ? low.lift : a.veil) * CROSS.lift * dt);
+      if (ways) craft!.shift({ x: 0, y: p.y - was, z: 0 });
+    }
     if (a.cross) {
       const high = p.y >= CROSS.floorY - 0.01;
       if (high && this.within?.ready(a.exit.to)) { this.changeWithin(a.exit, m); return; }
@@ -77,6 +85,7 @@ export class Seam<P extends string = PlaceId> {
       const next = high && !this.within ? port.ready(a.exit.to as PlaceId) : null;
       if (next) { this.handOver(next, a.exit, m); port.cross(a.exit.to as PlaceId, this.id as unknown as PlaceId); return; }
       const h = heldBack(this.id, a.exit, p, this.places);   // not built yet: you fly on, and the world waits
+      if (ways) craft!.shift({ x: h.x - p.x, y: 0, z: h.z - p.z });
       p.x = h.x; p.z = h.z;
     }
     const c = this.camera.position;
@@ -86,6 +95,7 @@ export class Seam<P extends string = PlaceId> {
   /** Take the boat to `to`. False when this place cannot (then the page goes the plain way). */
   ferry(to: P): boolean {
     if (!this.within || this.boat || this.id === to || !this.places[to]) return false;
+    this.within.craft?.leave();
     this.boat = { to, k: 0, over: false };
     return true;
   }

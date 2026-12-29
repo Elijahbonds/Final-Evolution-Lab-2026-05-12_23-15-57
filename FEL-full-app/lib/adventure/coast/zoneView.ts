@@ -35,6 +35,8 @@ import { mountShoreFoam, OCEAN_LOOK, type ShoreFoam } from './shoreFoam';
 import { spawnMeshyProp, type MeshyPropKey } from '@/lib/babylon/visual/meshyProps';
 // open-world pass, phase 4 (coast.richGround): the richer ground colour and the extra dressing
 import { enrichGround, richProps } from './zoneDressing';
+import { offCoastStrip } from '@/lib/adventure/travel/coastStrip';
+import { travelCoastStripOn } from '@/lib/adventure/travel/travelTune';
 // open-world pass, phase 5 (coast.assetDetail): the boat's details, merged into the boat's one mesh
 import { boatDetails } from './zoneAssets';
 import { throughSteps } from './steps';
@@ -435,7 +437,7 @@ export function* zoneViewSteps(scene: Scene, opts: { streamOn: boolean; sliced?:
 
   yield;
   // the dressing: models load in the background; the first stream() after they land fills their buffers
-  const props = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps();
+  const all = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps(), props = travelCoastStripOn() ? offCoastStrip(all) : all;   // lane/travel: none on the runway
   const masters = new Map<string, Mesh[]>();
   let tiersNow: ReadonlyMap<string, Tier> = new Map();
   let propLook: PropLook | null = null;

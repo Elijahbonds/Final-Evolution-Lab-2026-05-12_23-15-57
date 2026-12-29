@@ -3897,3 +3897,6 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 - The small Karate Endless fix is `docs/handoff/karate-endless-lock-for-main.patch`. It ships as `lane/magic-fx`'s own commit. No other branch carries it: in `lane/join-17` Karate Endless is as on `main` (`17afe2b79`).
 - `main` is not moved to `a049c921b` (`lane/finish-release` with the version before this one). The release line waits until Friday, 1 January 2027. Until then `lane/join-17` stays a branch: no pull request into
   `lane/finish-release`, nothing to `main`.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
+- **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
