@@ -32,7 +32,7 @@ describe('who can hold the comparison group and the body weight', () => {
     expect(holders.sort()).toEqual([
       'app/dev/prq/people.ts', 'app/dev/prq/preview.tsx',
       'components/prq-real/about-you.tsx', 'components/prq-real/body-rating.tsx', 'components/prq-real/test-page.tsx', 'components/prq-real/use-body.ts',
-      'lib/prq-real/fromStored.ts', 'lib/prq-real/phone.ts', 'lib/prq-real/screen.ts',
+      'lib/prq-real/fromStored.ts', 'lib/prq-real/mark.ts', 'lib/prq-real/phone.ts', 'lib/prq-real/screen.ts',
     ]);
   });
   it('and none of them can send, log, report or put it in an address', () => {

@@ -177,14 +177,39 @@ Someone else's profile (`/u/...`) shows no body number and no old one.
 
 Open, for later: the casual nudge (section 7) reads the account only, so a typed sit-up count does not move a game; saving typed tests to the account needs a place for the test's name.
 
-## 9. Before `prq.realOn` becomes 1
+## 9. The switch-on (`lane/prq-on`; the owner said yes on 2026-12-28)
 
-1. `lib/prq-real/shipped.ts` to 1 (and the row's `def` in `lib/feel-panel/knobs.ts`). The panel cannot do it: it reaches games only.
-2. The privacy page gains its sentence by itself. **`CURRENT_POLICY_VERSION` in `lib/policies.ts` has to move in the same change**, with its fingerprint in `lib/policies.test.ts`, which fails until both are
-   there. New signups then record the new version. Nobody is asked to accept again: nothing reads the stored version back.
-3. **The old number is still printed in other places** and would disagree with the new one: the ring in the top bar (`components/shell/status-rail.tsx`), the badge in every game's header and menu
-   (`game-shell.tsx`), the ladder, Fuel and two quiz screens, `components/profile-view.tsx`, and the older canvas games. They print measured entries, not random ones. Hide or change them first.
-4. The owner decides on what a PRIMED or ELITE account loses, below.
+One merge turns it on: `PRQ_REAL_ON` in `lib/prq-real/shipped.ts` is 1, and so is the row's `def` in `lib/feel-panel/knobs.ts`. **Back again is the same number at 0**: every place below,
+the privacy text and its version follow that one constant. No table, saved run, streak, payout or stored entry changes either way.
+
+The policy version is `2026-12-28` while the constant is 1 (one approved sentence in Privacy §5, nothing else) and `2026-10-27b` at 0. Nobody is asked to accept again: nothing reads the stored
+version back.
+
+| Place | At 1 |
+|---|---|
+| The top bar | An adult's body rating with its ring, or "Get your rating". Both open `/profile/body` |
+| Every game's header, and its menu on a phone | The body rating, or nothing |
+| Brain Brawl, Who Scene It | The same rating in place of the old badge, or nothing |
+| The ladder | Your own body rating, or "Get your rating". Never anybody else's |
+| Fuel | The rating beside the plan, or nothing. The plan itself reads a middle score of 50, not the random start |
+| Edit profile | An adult: "Your body tests" and a link. The old attribute form is gone |
+| 26 older drawn games | No "PRQ 52 · READY" line, no grade word, no floating "+N PRQ" |
+| The end of a game | No PRQ tile. The run is saved as before |
+| The creator card, its picture and its editor | No PRQ stat and no eight bars. A card is public, and a body number is nobody's to show around |
+| "What to do next" on the Profile | Gone: every line of it came from the old eight numbers |
+| The coach's roster, board, weekly draft, camp and AI coach | No PRQ and no change in it. A coach sees nothing of a body rating |
+| The story's summit badge, the menu's default line, three lessons, Train | Reworded so they hold in both states |
+
+A teen, a child under 13, an account without a birth year, and anyone looking at someone else: nothing in any of these places. Tests: `tests/prq-real/places.test.tsx`, `switch.test.tsx`. Pictures:
+`scripts/probes/prq-places-probe.mts`.
+
+Left as they are, for the owner:
+
+- The card's rarity colour is still worked out from the old stored number.
+- Course and assessment texts in `lib/curriculum/blueprint.ts` still teach PRQ attributes.
+- The session message to the Nexus gateway still carries `prqAfter`.
+- `prq.casualOn` stays 0: body results change no game yet, casual ones included.
+- Wording: "Stays on this phone." is also what a computer shows. The approved words were kept exactly. A question for the owner, not a change.
 
 ### What a PRIMED or ELITE account loses in play
 

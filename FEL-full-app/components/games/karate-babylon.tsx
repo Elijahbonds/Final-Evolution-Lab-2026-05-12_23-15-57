@@ -197,7 +197,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="good" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

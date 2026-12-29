@@ -194,11 +194,11 @@ describe('the profile failure state is a stop, not a spinner plus a stop', () =>
 
 describe('the live game mount survives a 3D render failure', () => {
   it('wraps each mounted game in the shared 3D error boundary, reset per replay/remount', () => {
-    const profileMount = between(shell, '{profile ? (', ') : !unreachable ? (');
+    const profileMount = between(shell, '{realPrq ? null : profile ? (', ') : !unreachable ? (');
     expect(shell).toMatch(/import \{ ThreeDErrorBoundary \} from '@\/lib\/babylon\/error-boundary';/);
     expect(profileMount).toContain('<ReplayInPlaceContext.Provider value={registerReplay}>');
     expect(profileMount).toContain('<ThreeDErrorBoundary key={gameKey}>');
-    expect(profileMount).toContain('<Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />');
+    expect(profileMount).toContain('<Game grade={profile.grade} prq={profile.prq} prqDisplay={realPrq ? bodyBadge ?? undefined : profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />');
     expect(profileMount).toContain('</ThreeDErrorBoundary>');
   });
 });

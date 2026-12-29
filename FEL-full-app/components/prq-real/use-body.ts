@@ -2,7 +2,8 @@
 // One person's body rating on their own screen: the account's results and this phone's, put together and scored here.
 // What was typed and what was said about sex and body weight is read from and written to this phone only (lib/prq-real/phone.ts).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchPrqReal } from '@/lib/prq-real/client';
+import { accountBody } from '@/lib/prq-real/client';
+import { sayBodyChanged, type BodyWho } from '@/lib/prq-real/mark';
 import type { Draft } from '@/lib/prq-real/entry';
 import type { Unnamed } from '@/lib/prq-real/fromStored';
 import { addDraft, forgetBody, phoneStorage, readBody, readMe, sexOf, UNSAID, without, writeBody, writeMe, type Me, type PhoneBody, type PhoneMovement, type PhoneResult, type Store } from '@/lib/prq-real/phone';
@@ -11,17 +12,9 @@ import { nextStep, unnamedKey } from '@/lib/prq-real/screen';
 import type { PrqRealData } from '@/lib/prq-real/server';
 import { inTestUnit, TESTS, type TestId } from '@/lib/prq-real/tests';
 
-/** Who is looking, from the page: never younger than 13. `dobYear` is an adult's own; a teen's stays on the server. */
-export interface BodyWho { owner: string; who: 'adult' | 'teen'; dobYear: number | null }
+export type { BodyWho };
 /** The development page hands in its own account and its own memory instead of this browser's. */
 export interface BodySource { account: PrqRealData | null; store: Store | null }
-
-// the profile page draws two pieces of this at once: one request for both
-let asked: { owner: string; at: number; answer: Promise<PrqRealData | null> } | null = null;
-const loadOnce = (owner: string): Promise<PrqRealData | null> => {
-  if (!asked || asked.owner !== owner || Date.now() - asked.at > 5000) asked = { owner, at: Date.now(), answer: fetchPrqReal() };
-  return asked.answer;
-};
 
 export function useBody(w: BodyWho, source?: BodySource) {
   const store = useMemo(() => (source ? source.store : phoneStorage()), [source]);
@@ -35,15 +28,16 @@ export function useBody(w: BodyWho, source?: BodySource) {
   useEffect(() => {
     if (w.who === 'teen' || source) return;
     let on = true;
-    void loadOnce(w.owner).then((d) => { if (on) { setData(d); setReach(d ? 'ok' : 'gone'); } });
+    void accountBody(w.owner).then((d) => { if (on) { setData(d); setReach(d ? 'ok' : 'gone'); } });
     return () => { on = false; };
   }, [w.owner, w.who, source]);
 
   const keep = useCallback((b: PhoneBody): boolean => {
     if (!writeBody(store, w.owner, b)) return false;
     setBody(b); setNow(new Date());
+    if (!source) sayBodyChanged();
     return true;
-  }, [store, w.owner]);
+  }, [store, w.owner, source]);
 
   const save = useCallback((draft: Draft, day: string | null): string | null => {
     const r = addDraft(body, draft, day, new Date());
@@ -60,12 +54,14 @@ export function useBody(w: BodyWho, source?: BodySource) {
   const setMe = useCallback((m: Me): boolean => {
     if (!writeMe(store, w.owner, m)) return false;
     setMeState(m);
+    if (!source) sayBodyChanged();
     return true;
-  }, [store, w.owner]);
+  }, [store, w.owner, source]);
   const forget = useCallback(() => {
     forgetBody(store, w.owner); writeMe(store, w.owner, UNSAID);
     setBody(readBody(store, w.owner)); setMeState(UNSAID);
-  }, [store, w.owner]);
+    if (!source) sayBodyChanged();
+  }, [store, w.owner, source]);
 
   const sex = sexOf(me.group), age = w.dobYear === null ? null : now.getFullYear() - w.dobYear;
   const prq = useMemo(() => bodyPrq(

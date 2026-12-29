@@ -31,6 +31,12 @@ export const YARD: Rect = { minX: 172, maxX: 204, minZ: -112, maxZ: -12 };
 /** The hub grid's east edge: HUB_MIN_X + HUB_COLS * PIECE_M. The yard begins past it. */
 export const HUB_MAX_X = 160;
 /**
+ * How far the path reaches back INTO the hub, west of the grid's east edge. A path that began flush with the edge
+ * read as a slab set down beside the town rather than a way out of it, and left the gate you walk in from standing
+ * next to the path instead of on it. [TUNE]
+ */
+export const PATH_JOIN_M = 12;
+/**
  * The deepest rank the yard must hold. The full roster plus a full set of lane workers lays seven ranks
  * (posts, the Hub's four, the role stack over two, the lane workers over two, and the wrap between them), so
  * `minZ` must reach RANK_Z0 - 6 * RANK_STEP_Z = -148 with room to stand behind it. `yardLayout.test.ts` holds
@@ -141,8 +147,12 @@ export function yardPieces(): GroundPiece[] {
   const a = YARD;
   return [
     flat('yard.floor', a.minX, a.maxX, a.minZ, a.maxZ, 0),
-    // the path from the hub grid's east edge to the yard's west edge, at the yard's front
-    flat('yard.path', HUB_MAX_X, a.minX, PATH_Z - PATH_HALF_W, PATH_Z + PATH_HALF_W, 0),
+    // The apron: plain ground filling the gap between the hub grid's east edge and the yard. Without it the yard is
+    // a slab floating in the sky with one narrow path to it — walking in, you saw a band of background between the
+    // town and the ranks. The path stays on top of it as the marked way in.
+    flat('yard.apron', HUB_MAX_X, a.minX, a.minZ, a.maxZ, 0),
+    // the path, from inside the hub out to the yard's west edge, at the yard's front
+    flat('yard.path', HUB_MAX_X - PATH_JOIN_M, a.minX, PATH_Z - PATH_HALF_W, PATH_Z + PATH_HALF_W, 0),
     // the rim, broken where the path comes in
     block('yard.rim.n', a.minX, a.maxX, a.minZ - 1, a.minZ, YARD_RIM_H),
     block('yard.rim.s', a.minX, a.maxX, a.maxZ, a.maxZ + 1, YARD_RIM_H),
@@ -155,4 +165,29 @@ export function yardPieces(): GroundPiece[] {
 /** Where the walker is put when the yard is opened on its own: the path's west end, looking up the ranks. */
 export function yardEntry(): { pos: { x: number; y: number; z: number }; yaw: number } {
   return { pos: { x: YARD.minX + 6, y: 0, z: PATH_Z }, yaw: Math.PI / 2 };
+}
+
+/**
+ * THE GATE: where the path leaves the hub, on the hub's side of it. Standing here you are still in the town, with
+ * the yard ahead of you down the path — so walking in is a walk, not a teleport. The owner asked to walk into the
+ * yard from the hub (2026-12-28), and this is the spot that makes that a real journey rather than a camera cut.
+ */
+export function yardGate(): { pos: { x: number; y: number; z: number }; lookAt: { x: number; z: number } } {
+  return { pos: { x: HUB_MAX_X - 10, y: 0, z: PATH_Z }, lookAt: yardHeart() };
+}
+
+/**
+ * The middle of the standing ranks — not the middle of the yard's rectangle, which includes the empty ground the
+ * path arrives on. Measured from the rank constants, so it follows if the ranks are ever respaced.
+ *
+ * The gate looks HERE rather than straight down the path. The path runs at the yard's southern end and the ranks
+ * recede north of it, so a camera aimed along the path put every body about 46 degrees off to one side: you walked
+ * in facing empty ground with the yard in the corner of your eye. Aiming at the ranks means the first thing you see
+ * when you arrive is what you came for.
+ */
+export function yardHeart(): { x: number; z: number } {
+  return {
+    x: RANK_X0 + ((RANK_WIDTH - 1) * STATION_STEP_X) / 2,
+    z: RANK_Z0 - (DEEPEST_RANK * RANK_STEP_Z) / 2,
+  };
 }

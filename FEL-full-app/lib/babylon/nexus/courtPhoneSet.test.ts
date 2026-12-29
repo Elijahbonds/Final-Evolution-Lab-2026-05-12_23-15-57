@@ -64,7 +64,8 @@ describe('a picked court on a phone (perf.courtPhoneSet)', () => {
   }
   for (const id of SET_COURTS) it(`${id}: its whole set in view, the frame is inside 1v1's row of ${ROW}`, () => {
     const names = setDraws(id), n = names.length;
-    expect(n).toBeGreaterThan(0); expect(n, names.join(' ')).toBeLessThanOrEqual(4);   // lit, unlit, contact shadows, the phone lights expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
+    expect(n).toBeGreaterThan(0); expect(n, names.join(' ')).toBeLessThanOrEqual(4);   // lit, unlit, contact shadows, the phone lights
+    expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
   });
   it('control: a draw a piece, as before, is over the row on the two courts with trees and on the rooftop', async () => {
     for (const id of ['blossom', 'canopy', 'rooftop'] as const) { expect(REST[id] + await decorDraws(id, 0), id).toBeGreaterThan(ROW); engine?.dispose(); }

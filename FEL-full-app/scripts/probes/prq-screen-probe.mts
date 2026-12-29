@@ -5,12 +5,15 @@
 //   4. KEYBOARD   a test typed, saved and undone with the keyboard alone, with a ring on every stop
 //   5. STAYS HERE a comparison group and a body weight typed for real into this browser's storage: not in any request, header, console line or
 //                 other storage key, and gone after Clear (the owner's privacy sentence of 2026-12-27)
-//   6. OFF        /profile/body is a 404 while prq.realOn is 0
+//   6. THE DOOR   /profile/body with nobody signed in: the login while prq.realOn ships 1, a 404 at 0
 // Needs a `next dev` of this tree (no .env, no database). Starts no server.   BASE=http://127.0.0.1:3998 SHOTS=<dir> npx tsx scripts/probes/prq-screen-probe.mts
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromiumExe } from './_chromium.mts';
+import * as shipped from '../../lib/prq-real/shipped';
+
+const { PRQ_REAL_ON } = (shipped as unknown as { default?: typeof shipped }).default ?? shipped;
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3998', SHOTS = process.env.SHOTS ?? '/tmp/prq-shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -135,7 +138,8 @@ for (const [size, width, height] of SIZES) {
 {
   const p = await browser.newPage();
   const r = await p.goto(`${BASE}/profile/body`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-  say(r?.status() === 404, `/profile/body at prq.realOn 0: ${r?.status()}`);
+  const to = new URL(p.url()).pathname;
+  say(PRQ_REAL_ON >= 0.5 ? to === '/login' : r?.status() === 404, `/profile/body, nobody signed in, prq.realOn ${PRQ_REAL_ON}: ${r?.status()} ${to}`);
 }
 
 // ── the two sheets ──────────────────────────────────────────────────────────────────────────────────────────────────

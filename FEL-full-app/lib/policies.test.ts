@@ -30,6 +30,7 @@ const TEXT_BY_VERSION: Record<string, string> = {
   '2026-10-17': '65a6d38721c3f5ac',   // STUDIO-SAVE: §1 Studio projects, §2 how saved projects are used, §4 delete and download (never shipped on its own: the label went to the combined text, 2026-10-27b)
   '2026-10-27': '7cac849a7676781b',   // OWNER-APPROVALS (owner in chat, cards C11/C28/C03): Terms §1 names the Purchase and Coach Terms, Terms §2 teens on a coach roster; Privacy §1/§2 training logs, form reviews (90-day replay), the guardian's details; §5 training logs are not health data; §7 Stripe for every product
   '2026-10-27b': 'fa639d2c22fff040',  // MERGE (lane/studio-save x finish-release, 2026-11-12): the 2026-10-27 text plus STUDIO-SAVE's §1/§2/§4 lines, both unedited; 2026-10-27 is live, so the combined text takes its own label
+  '2026-12-28': '49ce250df037b013',   // PRQ-REAL (owner 2026-12-27, "Yes"): Privacy §5 gains the body rating's one sentence (BODY_RATING_LINE); nothing else moved. Shown while prq.realOn ships as 1
 };
 
 describe('the policy version', () => {
@@ -68,7 +69,9 @@ describe('the policy version', () => {
   // test changed (2026-11-12, release merged into lane/studio-save): was toBe('2026-10-17') on this branch and toBe('2026-10-27')
   // on the release. The combined text is labelled 2026-10-27b; both earlier labels keep their fingerprints above.
   it('is the final, non-draft label', () => {
-    expect(CURRENT_POLICY_VERSION).toBe('2026-10-27b');
+    // test changed (2026-12-28, the owner's body rating sentence, lane/prq-on): was toBe('2026-10-27b'). The version moves with the text, and
+    // both follow prq.realOn's shipped constant, so switching it off brings the earlier text back under its own label.
+    expect(CURRENT_POLICY_VERSION).toBe(PRQ_REAL_ON >= 0.5 ? '2026-12-28' : '2026-10-27b');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-27');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-17');
     expect(CURRENT_POLICY_VERSION).not.toBe('2026-10-16');
@@ -596,10 +599,10 @@ describe('the body rating’s sentence on the privacy page', () => {
     const five = privacyText(true).split('## 5.')[1].split('## 6.')[0];
     expect(five.split(BODY_RATING_LINE)).toHaveLength(2);
   });
-  it('while it is off the text is the one signups have accepted; the day it ships the version has to move (the fingerprint test above)', () => {
+  // test changed (2026-12-28, lane/prq-on): was "the text with the sentence has no version yet"; now it has one, and both states are held.
+  it('each state has its own label: with the sentence 2026-12-28, without it 2026-10-27b, exactly the text people accepted before', () => {
     const print = (privacy: string) => createHash('sha256').update((TERMS_CONTENT + '\n' + privacy).split(CURRENT_POLICY_VERSION).join('')).digest('hex').slice(0, 16);
-    if (PRQ_REAL_ON >= 0.5) return;
-    expect(print(PRIVACY_CONTENT)).toBe(TEXT_BY_VERSION[CURRENT_POLICY_VERSION]);
-    expect(Object.values(TEXT_BY_VERSION), 'the text with the sentence has no version yet').not.toContain(print(privacyText(true)));
+    expect(print(privacyText(true))).toBe(TEXT_BY_VERSION['2026-12-28']);
+    expect(print(privacyText(false))).toBe(TEXT_BY_VERSION['2026-10-27b']);
   });
 });
