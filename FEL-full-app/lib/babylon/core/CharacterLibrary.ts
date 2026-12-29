@@ -46,7 +46,7 @@ import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, isCoachHairName, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
-import { cleanerFor, cleanClipsOn } from '../anim/cleanClips';   // lane/motion-bar
+import { cleanerFor, swapsClips } from '../anim/cleanClips';   // lane/motion-bar
 import { readyOwnMoves } from '../anim/ownMoves';   // lane/motion-bar
 import { MoveVersions } from '../anim/moveVersions';   // lane/motion-bar
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
@@ -567,7 +567,7 @@ export const CharacterLibrary = {
     // whose weight dips are most of what the rig still counts as pops (GAMEPLAY-CLEAN-AUDIT §4g/§4h). Off (the knob at 0): nothing.
     applyInertialBlend(animator);
     await readyOwnMoves();   // lane/motion-bar: the owner's captured moves (knob anim.captureMovesOn; 0 = nothing is fetched)
-    if (cleanClipsOn()) animator.refine = await cleanerFor(scene, skeleton, (move, make) => { (animator.versions ??= new MoveVersions()).add(move, make); });   // lane/motion-bar: the clips cleaned in Blender (0 = nothing loads, nothing changes)
+    if (swapsClips(scene)) animator.refine = await cleanerFor(scene, skeleton, (move, make) => { (animator.versions ??= new MoveVersions()).add(move, make); });   // lane/motion-bar: the clips cleaned in Blender (0 = nothing loads, nothing changes)
     registerAuthoredClips(animator, scene, skeleton, undefined, opts.clipFilter);
     // M28 dance: build '<base>.M' mirrored groups so mirrored dance steps have a
     // real reflected clip (never a T-pose) — see mirrored-clips.ts. The keeper set rides along so the global

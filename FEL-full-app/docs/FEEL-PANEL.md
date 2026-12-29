@@ -11018,13 +11018,70 @@ dunk contest builds no such lock, so no value of the switch reaches it.
 
 In four of the seven the two games drift apart after a while, so the rows of the three same games are the fair comparison. The bar is 2 a minute, so this is one
 cause of several. What is left, by count: the arms of the reverse layup, the ankle-breaker stumble, and the hesitation dribble, where a nearly straight
-leg's thigh turns 100 to 150 degrees about its own length in one frame, near the 40th. That is there before the smoothing layer runs; whether the clip or
-the foot layer makes it is not known yet.
+leg's thigh turns 100 to 150 degrees about its own length in one frame, near the 40th. That is there before the smoothing layer runs. The foot
+layer makes it, not the clip: see the next section.
 
 ```
 AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py
 SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
 ```
+
+## motion-3v3-2: the thigh, the free arm and the shield arm that turned half round (lane/motion-3v3-2, measured 2026-12-29)
+
+| Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
+|---|---|---|
+| `anim.glideKneeOn` | 0 | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
+| `anim.guideArmOn` | 0 | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
+| `anim.easePaceOn` | 0 | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
+| `anim.shoulderClipsOn` | 0 | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
+
+Speeds, distances, timing, the ball and every press are the same. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena are not on the list of
+modes that have the switches (`clipScope.COURT_GAMES`), so no value reaches them; `motion3v3Two.test.ts` holds each of them bit for bit.
+
+**What made each one**
+
+- The ankle-breaker stumble: the foot glide, not the clip (18 degrees a frame at most). It took the knee's side from the middle between the hip and the foot's new
+  spot, and for a nearly straight leg that point is behind the knee.
+- The hesitation: the same mistake, one layer later, in the drawing pass's foot lock. Its other jump, 18 frames in, is the foot handed back, and
+  `anim.plantHandBackOn` repairs that one (the section above).
+- The reverse layup: the drawing pass, twice. The free arm's pull past the shoulder, and the shooting arm's late catch-up after the ball has gone.
+- The hooks, the post-up, the slip: the clips. The elbow went round the arm. Mended in Blender (`docs/CLEAN-CLIPS.md`): 180, 136 and 147 degrees at the shoulder are now
+  39, 88 and 90, the hands within 0.03 mm, the length the same. None of the twelve games below has one of the four in it, so only the clips are measured.
+
+**Twelve recorded games of a minute, the same play with the switches off and on** (a hard pop: one bone, 50 degrees and more in one frame; the
+instant replays left out):
+
+| | 3v3, seeds 7 to 12, all six | 1v1, seeds 7 to 12, both |
+|---|---|---|
+| off | 255 (8.3 a body and minute) | 253 (25.9) |
+| `anim.glideKneeOn` alone | 121 | 167 |
+| `anim.guideArmOn` alone | 247 | 210 |
+| `anim.easePaceOn` alone | 229 | 198 |
+| all three | 88 (2.9) | 70 (7.2) |
+| the player, off and all three | 107 and 37 (21.8 and 7.5 a minute) | 146 and 49 (29.9 and 10.0) |
+| the stumble's legs, off and on | 72 and 1 | 19 and 1 |
+| a planted foot, fastest tenth, cm a frame, off and on | 0.80 and 0.81 | 2.21 and 2.21 |
+
+The reverse layup's arms go from 28 to 3 over the twelve. A foot is within a centimetre of where it was in 99.6 percent of the frames; in the rest the foot lock takes hold a
+frame earlier or later. The forearms are no further behind the move than before (0.37 against 0.39 degrees on average in 3v3, 1.21 against 1.25 in 1v1).
+The free hand is as near the ball as before over the 52 layups: 35 cm at the nearest (38 off), 46 cm at the release (46 off), and
+the whole arm is kept out of the chest, the neck and the head: over 3 cm deep in 3 frames, 55 off.
+Two jumps are new, both in 3v3: a thigh as a foot plant changes hands (a frame earlier it was 99 degrees with the switch off), and an arm of 52 degrees in a mikan.
+
+The bar is 2 a minute for a body. What is left, by count: legs in the run (26 in 3v3), the standing legs (9), the captured dribble moves' legs, the closeout step in
+1v1 (5), and hands at the moment they take the ball. The layup hang (149 degrees), the drop step (137) and the spin layup (147) also turn an upper arm too far in the clip;
+the tool made the arm go into the chest there, so they are as they were and need their hand's path drawn again.
+
+The live game reads a little higher in 1v1 (341 with the switches off) because the replay leaves out the look of the head and the dribbling hand's reach.
+
+```
+ENTRY=../motion-bar/play-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> dev --dev   # then record: EXT=scripts/probes/motion-bar/play-ext.mjs (its head has the line)
+FEEL='{"anim.glideKneeOn":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # the same play again; count with pops-again.py off.json on.json, the free hand with guide-again.py
+CUTS='[...]' EXT=scripts/probes/motion-bar/film-again.mjs ...                                 # draw a stretch of it on the court
+```
+| `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
+| `story.trainer` | **1** (owner 2026-12-29) | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
+| `world.showMoves` | **1** (owner 2026-12-29) | 0 keeps the older rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two torso trainers take real hits (with a bench, a frame and two onlookers beside them): no person is hit, no fright, no reward |
 
 ## The lock ring off the face (lane/monster-bar, 2026-12-29; the coordinator's request)
 

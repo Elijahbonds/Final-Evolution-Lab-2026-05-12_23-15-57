@@ -34,6 +34,7 @@
   },
   "air": "^dunk_(?!land|charge|celebrate|gather|mc_celebrate)|_air$|layup_hang|_hang$|jump_(rise|fall)|^(skate|board|snow|surf|grind|ollie|kickflip)|freerun_(fall|flip|vault|wall|air)|_flip",
   "keep": {},
+  "shoulder": {"bball_hook": ["Left"], "bball_hook_left": ["Right"], "bball_post_up": ["Left"], "bball_ankle_slip": ["Right"]},
   "shape_note": "New movement on top of a clip (cleanlib.py, shape): a stance with the feet apart, and life in a clip that stood still. Metres and degrees.",
   "shape": {
     "idle_stand": {"side": 0.25, "front": 0.05, "toes": 13, "down": 0.012, "sway": 0.017, "breath": 1.3, "look": 3},
