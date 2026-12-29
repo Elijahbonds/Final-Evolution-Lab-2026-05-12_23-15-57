@@ -89,7 +89,7 @@ export interface SetGarment {
   fabric?: SetFabricMaps;
   /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
   /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
-  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean;
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' | 'joggers' | 'sweat'; tuck?: [number, number]; dyed?: boolean; gi?: boolean; /** its shoulder was set with the arms out (armsOut.ts) */ armsOut?: boolean;
     /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 

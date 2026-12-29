@@ -30,6 +30,8 @@ const SHOTS: Shot[] = [
   ['bothside', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 100, 0.0],
   ['bothback', process.env.BOTH ?? 'block@0.5', 'Spine2', 0.05, 1.7, 200, 0.0],
 ];
+// POSES='clip@share,…': instead of the list above, each of these from the front and the back at chest height, named p0f, p0b, p1f … (ONLY then says nothing)
+if (process.env.POSES) SHOTS.splice(0, SHOTS.length, ...process.env.POSES.split(',').flatMap((k, i): Shot[] => [[`p${i}f`, k, 'Spine2', -0.05, 1.7, 0, 0.1], [`p${i}b`, k, 'Spine2', -0.05, 1.7, 180, 0.15]]));
 /** ROLE=opponent RIVAL=colt: look at the opponent instead of the player, and make every rival that one (its own file and its own carried clothes). */
 const ROLE = process.env.ROLE ?? 'player', RIVAL = process.env.RIVAL ?? '';
 const FEEL = JSON.parse(process.env.FEEL ?? '{}') as Record<string, number>;
