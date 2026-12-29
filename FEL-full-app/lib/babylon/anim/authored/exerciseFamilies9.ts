@@ -6,11 +6,12 @@ import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
   ANKLE, HIGH_PLANK, KNEES_OUT, SQUAT_FEET, STAND, PLANK_ANKLE, both, bothDir, rep, seat,
   type Deg3, type ExKey, type Pair, type V3,
+  mix,
 } from './exerciseKit';
 import { kneel, KNEEL_Y, alternating } from './exerciseMore';
 import { run, at } from './exerciseBody';
 import { SUPINE } from './exerciseFloor';
-import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, legs, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, legs, walkBack, THROUGH } from './exerciseSignature';
 import { SEATED_ROW } from './exerciseVariants';
 
 type Pose = Omit<ExKey, 't'>;
@@ -35,7 +36,7 @@ const boxJumpLat: Builder = (scene, sk) => {
   const air: Pose = { ...FLIGHT(zb, top + 0.12, xb * 0.5), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], ...legs(-56, 84), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] } };
   const down: Pose = { ...STANDING(zb, xb, top), feet: { Left: [0.02, ANKLE, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hipsY: top - 0.24, hipsX: xb - 0.20 };
   return run(scene, sk, 'ex_box_jump_lat', 4.4, [
-    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at(PUSH(zb), 0.6), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
+    at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at(PUSH(zb), 0.6), at({ ...mix(PUSH(zb), air, 0.5), hands: { Left: [xb * 0.25 - 0.24, 1.55, zb + 0.50], Right: [xb * 0.25 + 0.24, 1.55, zb + 0.50] } }, 0.68), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
     at(STANDING(zb, xb, top), 1.9, true), at(down, 2.6, true), at(STANDING(zb, 0.02), 3.3, true), at(STANDING(zb), 3.8, true),
   ]);
 };

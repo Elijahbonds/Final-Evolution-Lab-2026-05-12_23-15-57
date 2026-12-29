@@ -14,19 +14,29 @@ const read = (f: string) => readFileSync(path.join(GAMES, f), 'utf8');
 const code = (src: string) => src.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /** The hosts on the kit, and the mode each binds its splash with. */
-export const ON_KIT: Record<string, string> = {
+export const ON_KIT: Record<string, string | string[]> = {
   'basketball-babylon.tsx': 'onevone',
   'three-v-three-babylon.tsx': 'threevthree',
   'three-point-babylon.tsx': 'threepoint',
   'dunk-babylon.tsx': 'dunk',
+  // 2026-12-27: each moved up from BAR_ON_KIT after its kit pause was pictured in real play (quality-p3/sheets/more-*.jpg)
+  'dunkduel-babylon.tsx': 'dunkduel',
+  'football-babylon.tsx': 'football',
+  'velocity-kart-babylon.tsx': 'velocitykart',
+  'aero-aces-babylon.tsx': 'aeroaces',
+  'board-babylon.tsx': ['skateboard', 'snowboard_slalom', 'surf'],   // one host, three modes (makeBoardHost's modeKey)
+  'carnival-babylon.tsx': 'carnival',
+};
+/** Hosts that hand BootSplash a mode id that is not a string in the file (the board host's modeKey). */
+const SPLASH_BY_PROP: Record<string, RegExp> = {
+  'board-babylon.tsx': /<BootSplash\s+modeId=\{modeKey\}/,
 };
 
 /** BAR ONLY: the score bar is the kit's HudTopBar (the same row, class for class); the pause and countdown are still the older shared
- *  layer, because nobody has yet looked at the kit's sheet over these modes at three sizes. A host moves UP to ON_KIT with pictures. */
-export const BAR_ON_KIT = [
-  'aero-aces-babylon.tsx', 'board-babylon.tsx', 'carnival-babylon.tsx', 'dunkduel-babylon.tsx', 'football-babylon.tsx', 'freerun-babylon.tsx',
-  'karate-babylon.tsx', 'velocity-kart-babylon.tsx', 'who-scene-it-babylon.tsx',
-];
+ *  layer. Three left, each pictured or tried on 2026-12-27 (docs/QUALITY-PLAN.md 7.3): the karate run's fighters' health bars draw over
+ *  the sheet; Spot the Scene's stage is shorter than the sheet on an upright phone and Restart left the sheet up; the free run would
+ *  not start on the rig, so it has not been seen. A host moves UP to ON_KIT with pictures. */
+export const BAR_ON_KIT = ['freerun-babylon.tsx', 'karate-babylon.tsx', 'who-scene-it-babylon.tsx'];
 
 /** NOT YET on the kit (17 on the morning of 2026-12-26, 8 that evening). This list only shrinks: a host leaves it when its score bar
  *  is a HudTopBar. Why each is still here: air-session and sprint anchor a column at the top-left, brainbrawl's row changes padding at
@@ -99,7 +109,7 @@ describe('the list is the whole set of hosts', () => {
     expect(handBar(src)).toEqual([]);
   });
   it('the switch\'s modes are the on-kit hosts\' modes: no mode gets the kit\'s pause before its host is on the kit', () => {
-    expect([...IN_GAME_KIT_MODES].sort()).toEqual(Object.values(ON_KIT).sort());
+    expect([...IN_GAME_KIT_MODES].sort()).toEqual(Object.values(ON_KIT).flat().sort());
   });
 });
 
@@ -116,10 +126,57 @@ describe.each(Object.entries(ON_KIT))('%s is on the in-game kit', (file, modeId)
   it('leaves the pause, the countdown and the end frame to the shared screens', () => {
     expect(ownScreens(src)).toEqual([]);
     expect(pausedBlocks(src)).toBeLessThanOrEqual(PAUSED_BLOCKS_MAX[file] ?? 0);
-    expect(src).toMatch(new RegExp(`<BootSplash\\s+modeId="${modeId}"`));
+    expect(src).toMatch(SPLASH_BY_PROP[file] ?? new RegExp(`<BootSplash\\s+modeId="${modeId}"`));
   });
   it('adds no hand-made button', () => {
     expect(handButtons(src)).toBeLessThanOrEqual(HAND_BUTTONS_MAX[file] ?? 0);
+  });
+});
+
+describe('the controller line while paused (owner 2026-12-26: a better answer than hiding it)', () => {
+  it.each(['dunk-babylon.tsx', 'three-point-babylon.tsx'])('%s folds the lobby under the kit\'s sheet and hands the sheet the lobby\'s own line', (f) => {
+    const src = code(read(f));
+    expect(src).toMatch(/collapsed=\{phase === 'playing' \|\| \(kitPause && phase === 'paused'\)\}/);
+    expect(src).toMatch(/pauseExtra=\{kitPause[^\n]*<PauseLobbyLine bus=\{/);
+  });
+  it('the line is the lobby\'s own words (usbStatusLine), not a second copy', () => {
+    const lobby = code(read('../controller-link/host-lobby.tsx'));
+    const fn = lobby.slice(lobby.indexOf('export function PauseLobbyLine('), lobby.indexOf('function Stack('));
+    expect(fn).toContain('{usbStatusLine(pads)}');
+    expect(fn).toContain('bus.onPads(setPads)');
+    expect(fn).not.toMatch(/'[A-Z][a-z]+ [a-z]+/);   // no sentence of its own
+  });
+});
+
+describe('one score arrangement across the hoops modes (owner, in-game screens card 2026-12-26: "Yes, one layout, switch it on")', () => {
+  /** The solo score: 3-Point has no rival's number beside its own, and keeps the large centred score (the named exception). */
+  const SOLO = ['three-point-babylon.tsx'];
+  const HOOPS = ['basketball-babylon.tsx', 'three-v-three-babylon.tsx', 'three-point-babylon.tsx', 'dunk-babylon.tsx'];
+  it.each(HOOPS.filter((f) => !SOLO.includes(f)))('%s draws its two-sided score with the kit\'s HudScore, first in the bar, and writes no score plate by hand', (f) => {
+    const src = code(read(f));
+    expect((src.match(/<HudScore\b/g) ?? []).length).toBe(1);
+    expect(src).not.toMatch(/<Scorebug\b/);
+    expect(src).not.toMatch(/>vs</);
+    const bar = src.slice(src.indexOf('<HudTopBar'), src.indexOf('</HudTopBar>'));
+    const first = bar.search(/<(?:HudScore|HudChip|HudPlate|HudMeter|ScoreValue)\b/);
+    expect(bar.slice(first, first + 9)).toBe('<HudScore');   // the score is the bar's first piece: the left end
+    expect(bar).toMatch(/<HudScore you=\{hnode\(hud\.score, 0\)\} them=\{hnode\(hud\.(?:foeScore|rivalScore), 0\)\}/);   // yours first
+  });
+  it('the 1v1 and 3v3 end the bar with the target or the clock, in the score tone', () => {
+    for (const f of ['basketball-babylon.tsx', 'three-v-three-babylon.tsx']) {
+      const src = code(read(f));
+      const bar = src.slice(src.indexOf('<HudTopBar'), src.indexOf('</HudTopBar>'));
+      const chips = [...bar.matchAll(/<HudChip tone="score" size="body">\{[^\n]*(?:TO \$\{toN\}|gameClockText)/g)];
+      expect(chips.length, f).toBe(1);
+      expect(bar.indexOf(chips[0][0]), f).toBeGreaterThan(bar.indexOf('<HudScore'));
+    }
+  });
+  it('the exception is 3-Point alone, and it is a solo score in the centred stack', () => {
+    expect(SOLO).toEqual(['three-point-babylon.tsx']);
+    const src = code(read('three-point-babylon.tsx'));
+    expect(src).toMatch(/<HudTopBar layout="stack">/);
+    expect(src).toMatch(/<ScoreValue value=\{hnum\(hud\.score\)\} size="hero" tone="score" \/>/);
+    expect(src).not.toMatch(/<HudScore\b/);
   });
 });
 

@@ -10,6 +10,10 @@ const PALETTES: Record<string, [string, string, string]> = {
   'orbit':          ['#9ecbff', '#101a3a', '#02030a'],
   'canopy-court':   ['#9be37a', '#2e4a2b', '#0e1a0c'],
   'night-rooftop':  ['#ffd166', '#3a2a5e', '#0b1230'],
+  // three more courts (2026-12-27, lib/babylon/nexus/courtSets.ts)
+  'rec-gym':        ['#e9e3d3', '#c39b63', '#243b6b'],
+  'lot-court':      ['#3f8fe0', '#bfe0f7', '#3e4147'],
+  'night-run':      ['#b45cff', '#23242f', '#0e2b1c'],
   'shimogamo-dojo': ['#caa06a', '#5a3b22', '#1c120a'],
   'gridiron':       ['#0b3d1f', '#0f5c2e', '#04160c'],
   'skatepark':      ['#6d5a8c', '#3a2f52', '#171126'],

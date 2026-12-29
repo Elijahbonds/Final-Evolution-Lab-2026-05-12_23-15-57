@@ -4,7 +4,7 @@
 // on a wide grip (the snatch), at full depth, in a power (quarter) squat, or in a split; or not at all (the pull, the
 // shrug). The clean and press and the clean and jerk carry on from the rack. Same kit and pipeline as the library's loops.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, both, bothDir, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, STAND, both, bothDir, mix, type ExKey, type Pair } from './exerciseKit';
 import { run, at } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
@@ -44,12 +44,12 @@ function receivedOf(g: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose 
 }
 
 /** `still`: the bar rests on blocks at the knee, so the lift starts from a dead stop and goes back to one. `bells`: a dumbbell in each hand, at the sides and
- *  then on the fronts of the shoulders. `set`: the feet stay where they are (lane/workout-moves). */
-function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null, o: { still?: boolean; bells?: boolean; set?: boolean } = {}): Builder {
+ *  then on the fronts of the shoulders. (lane/workout-moves) */
+function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null, o: { still?: boolean; bells?: boolean } = {}): Builder {
   const grip = (g1: Grip, y: number, z: number): Pair => (o.bells ? { Left: [-0.05, y + 0.03, z - 0.02], Right: [0.05, y + 0.03, z - 0.02] } : gripOf(g1, y, z));
   const hang = (g1: Grip): Pose => ({ ...hangOf(g1), rel: grip(g1, -0.57, 0.06) }), extend = (g1: Grip): Pose => ({ ...planted(extendOf(g1), ANKLE + 0.07), rel: grip(g1, -0.44, 0.10) }), pullHigh = (g1: Grip): Pose => planted(o.bells ? { ...pullOf(g1), rel: grip(g1, -0.20, 0.12) } : pullOf(g1), ANKLE + 0.03);
-  // (these stay on their feet: the heels come up and go down over the same toes, where the older cleans above step out 4 cm through the floor)
-  const planted = (p: Pose, y = ANKLE): Pose => (o.set ? { ...p, feet: both(0.15, y, 0.06) } : p);
+  // (the feet stay on their spot, the heels up and down over the same toes: stepping out 4 cm they went through the floor)
+  const planted = (p: Pose, y = ANKLE): Pose => (how !== 'split' && then !== 'jerk' ? { ...p, feet: both(0.15, y, 0.06) } : p);
   const received = (g1: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose => planted(o.bells ? { ...receivedOf(g1, depth), rel: { Left: [0.05, -0.03, 0.15], Right: [-0.05, -0.03, 0.15] }, poles: bothDir(0.35, -1, 0.15) } : receivedOf(g1, depth));
   const S = start === 'floor' ? floor(g) : start === 'knee' ? knee(g) : hang(g);
   const keys: ExKey[] = [at(S, 0, true)];
@@ -73,7 +73,16 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   if (how === 'muscle') {
     add(received(g, 'stand'), 0.4, true);
   } else {
-    add(received(g, how), 0.2, true);
+    // the turnover, solved at every quarter of the way: the elbows swing from out-and-up to under the bar on an arc. (One key
+    // at each end left the whole swing to two frames: the elbow 0.3 m in 1/15 s while the hands hardly moved.)
+    const hi = pullHigh(g), rc = received(g, how);
+    for (let n = 1; n < 4; n++) {
+      // (the pole turns evenly about the forearm's axis, which points forward here: from 31 deg above level to 55 deg under it.
+      // A straight mix of the two poles left three quarters of the turn to the last key.)
+      const u = n / 4, m0 = mix(hi, rc, u), up = how === 'split' ? 0.115 * Math.sin(Math.PI * u) : 0, lifted = (f: [number, number, number]): [number, number, number] => [f[0], f[1] + up, f[2]], m = up ? { ...m0, feet: { Left: lifted(m0.feet!.Left!), Right: lifted(m0.feet!.Right!) } } : m0, deg = g === 'clean' ? 31 - 86 * u : 31 - 25 * u, c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180);
+      add({ ...m, poles: bothDir(c, sn, g === 'clean' ? 0.25 * u : -0.2 * u) }, 0.05);
+    }
+    add(rc, 0.05, true);
     add(received(g, how), 0.35, true);
     add(received(g, 'stand'), how === 'full' ? 0.9 : 0.6, true);
   }
@@ -85,10 +94,20 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   } else if (then === 'jerk') {
     const over: Pair = { Left: [0.0, 0.60, -0.02], Right: [0.0, 0.60, -0.02] };
     add({ ...received('clean', 'stand'), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], LeftFoot: [-8, 0, 0], RightFoot: [-8, 0, 0] }, hipsY: -0.09 }, 0.45, true);
-    add({ ...received('clean', 'stand'), bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [0.0, 0.24, 0.06], Right: [0.0, 0.24, 0.06] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.03 }, 0.2);
-    add({ ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.22, true);
+    const drive: Pose = { ...received('clean', 'stand'), bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [0.0, 0.24, 0.06], Right: [0.0, 0.24, 0.06] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.03 };
+    const split: Pose = { ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) };
+    add(drive, 0.2);
+    // the split, keyed at every quarter of the step: the feet travel evenly, 16 cm off the floor at the middle (under that the toes dragged). (`run` lifts a
+    // stepping foot 12 cm at the half-way key, which on a 0.22 s step stopped the foot in the air: 4 m/s, a halt, 3.5 m/s.)
+    for (let n = 1; n < 4; n++) {
+      const u = n / 4, m = mix(drive, split, u), up = 0.17 * Math.sin(Math.PI * u);
+      add({ ...m, feet: { Left: [m.feet!.Left![0], m.feet!.Left![1] + up, m.feet!.Left![2]], Right: [m.feet!.Right![0], m.feet!.Right![1] + up, m.feet!.Right![2]] } }, 0.095);
+    }
+    add(split, 0.095, true);
     add({ ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.35, true);
-    add({ ...received('clean', 'stand'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.6, true);
+    // (coming up, the front foot steps in first, then the back one)
+    add({ ...split, feet: { Left: FEET.Left, Right: split.feet!.Right }, hipsY: -0.12, hipsZ: -0.10 }, 0.4, true);
+    add({ ...received('clean', 'stand'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.4, true);
     add(received('clean', 'stand'), 0.7, true);
   }
   // the bar back down to where it started
@@ -158,7 +177,7 @@ export const OLY_BUILDERS: readonly [string, Builder][] = [
   ['ex_bb_snatch_shrug', lift('ex_bb_snatch_shrug', 'snatch', 'hang', 'shrug')],
   ['ex_bb_muscle_snatch', lift('ex_bb_muscle_snatch', 'snatch', 'floor', 'muscle')],
   ['ex_bb_snatch_balance', snatchBalance],
-  ['ex_bb_block_clean', lift('ex_bb_block_clean', 'clean', 'knee', 'full', null, { still: true, set: true })], ['ex_bb_block_power_clean', lift('ex_bb_block_power_clean', 'clean', 'knee', 'power', null, { still: true, set: true })],
-  ['ex_bb_block_snatch', lift('ex_bb_block_snatch', 'snatch', 'knee', 'full', null, { still: true, set: true })], ['ex_bb_block_power_snatch', lift('ex_bb_block_power_snatch', 'snatch', 'knee', 'power', null, { still: true, set: true })],
-  ['ex_bb_hang_power_clean', lift('ex_bb_hang_power_clean', 'clean', 'hang', 'power', null, { set: true })], ['ex_db_clean', lift('ex_db_clean', 'clean', 'hang', 'power', null, { bells: true, set: true })],
+  ['ex_bb_block_clean', lift('ex_bb_block_clean', 'clean', 'knee', 'full', null, { still: true })], ['ex_bb_block_power_clean', lift('ex_bb_block_power_clean', 'clean', 'knee', 'power', null, { still: true })],
+  ['ex_bb_block_snatch', lift('ex_bb_block_snatch', 'snatch', 'knee', 'full', null, { still: true })], ['ex_bb_block_power_snatch', lift('ex_bb_block_power_snatch', 'snatch', 'knee', 'power', null, { still: true })],
+  ['ex_bb_hang_power_clean', lift('ex_bb_hang_power_clean', 'clean', 'hang', 'power', null)], ['ex_db_clean', lift('ex_db_clean', 'clean', 'hang', 'power', null, { bells: true })],
 ];

@@ -53,6 +53,7 @@ function elbowsOf(o: FormLoop): [number, number] {
 const CALMER: Record<string, string> = {
   ex_shoulder_tap: 'the hand went 15 cm over the shoulder it taps', ex_bear_tap: 'the same', ex_hand_release: 'the hands lift off the floor, they no longer fly out',
   ex_chinup: 'the hands stay on the bar', ex_sternum_chin: 'the same', ex_pushup_eccentric: 'the feet stay on their spot', ex_bridge_feetup: 'the palms stay on the floor', ex_bridge: 'the same',
+  ex_bb_clean: 'the feet stay on their spot (they stepped 4 cm wider through the floor)', ex_bb_hang_clean: 'the same', ex_bb_hang_clean_low: 'the same', ex_bb_snatch: 'the same', ex_bb_hang_snatch: 'the same', ex_bb_hang_snatch_low: 'the same',
 };
 
 async function read(names: readonly string[]): Promise<Record<string, Worst>> {

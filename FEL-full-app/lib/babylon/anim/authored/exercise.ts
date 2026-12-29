@@ -238,13 +238,20 @@ export function buildExMountainClimber(scene: Scene, sk: Skeleton): AnimationGro
   const drive = (side: 'Left' | 'Right'): Omit<ExKey, 't'> => {
     const other = side === 'Left' ? 'Right' : 'Left';
     // the driving foot under the chest, off the floor, the knee pointing forward at the elbows; the other stays planted
-    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.36, -0.16] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, 0.3, 1] } as Pair, hipsY: -0.49 };
+    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.20, -0.12] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, 0, 1] } as Pair, hipsY: -0.49 };
   };
   const L = drive('Left'), R = drive('Right');
-  return loop(scene, sk, 'ex_mountain_climber', 0.9, [
-    { ...HIGH_PLANK, t: 0 }, { ...mix(HIGH_PLANK, L, 0.5), t: 0.11 }, { ...L, t: 0.22, hold: true }, { ...mix(L, HIGH_PLANK, 0.5), t: 0.335 },
-    { ...HIGH_PLANK, t: 0.45 }, { ...mix(HIGH_PLANK, R, 0.5), t: 0.56 }, { ...R, t: 0.67, hold: true }, { ...mix(R, HIGH_PLANK, 0.5), t: 0.785 },
-  ]);
+  // lane/workout-moves (2026-12-29): the knee travels on one eased path, keyed every sixth of the way, a little out to its side and with the hips a
+  // hand higher as it passes under (hip height is one thigh's length here: straight under, the knee scraped the floor). 1.2 s a pair, it was 0.9.
+  const HALF = 0.6, keys: ExKey[] = [];
+  for (const [i, side] of (['Left', 'Right'] as const).entries()) {
+    const D = side === 'Left' ? L : R, sx = side === 'Left' ? -1 : 1, other = side === 'Left' ? 'Right' : 'Left';
+    for (let n = 0; n < 12; n++) {
+      const a = (2 * Math.PI * n) / 12, u = (1 - Math.cos(a)) / 2, by = Math.sin(a) ** 2, m = mix(HIGH_PLANK, D, u), f = m.feet![side]!;
+      keys.push({ ...m, t: (i + n / 12) * HALF, feet: { ...m.feet, [side]: [f[0], f[1] + 0.07 * by, f[2]] } as Pair, hipsY: (m.hipsY ?? 0) + 0.07 * by, kneePoles: { [other]: [0, -1, 0.1], [side]: [sx * 0.9 * u, -1 + u, 0.1 + 0.9 * u] } as Pair });
+    }
+  }
+  return loop(scene, sk, 'ex_mountain_climber', 2 * HALF, keys);
 }
 
 /** ex_plank — a forearm plank, held, breathing (plank, front plank holds). */

@@ -157,7 +157,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      {showHud && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" size="hero" plate={false} />}
+      {showHud && <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} size="hero" />}
       <ReplayBug on={replaying} />
       </HudFrame>
 

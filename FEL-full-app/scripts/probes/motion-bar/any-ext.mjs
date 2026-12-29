@@ -1,7 +1,7 @@
 // lane/motion-bar: THE MOTION OF ANY MODE. Plays a mode on the deterministic rig (../hoops-gap/drive.mjs `ext`, ANY_MODE=1) with a plain
 // script of presses, the same on every run, and writes what every body's bones did, for pops.py.
 //   ANY_MODE=1 EXT=scripts/probes/motion-bar/any-ext.mjs TAG=base FEEL='{}' node scripts/probes/hoops-gap/drive.mjs threepoint ext <out>
-//   env: FRAMES (1800 = 30 s) MB_PLAY (shoot | dunk | mash, default by the mode) MB_PICS (pictures of the hero, 0) MB_BODIES (4)
+//   env: MB_LAYERS=LeftHand,.. (which layer turned these bones: <out>/any-<mode>-<TAG>-layers.json) FRAMES (1800 = 30 s) MB_PLAY (shoot | dunk | mash, default by the mode) MB_PICS (pictures of the hero, 0) MB_BODIES (4)
 // Writes <out>/any-<mode>-<TAG>.json (the drawn turns, base64) and, with MB_PICS, <out>/any-<mode>-<TAG>/NN.jpg. Only those frames are drawn.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +39,15 @@ export default async function ({ ev, runFrames, say, result, MODE, OUT }) {
     M.dump = () => { const b64 = (a, n) => { const u = new Uint8Array(a.buffer, 0, n); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }; return { frames: M.F, NB, NW, K, watch: WATCH, ids: B.map((b) => b.id), names, clipId: Array.from(clip.subarray(0, M.F * NB)), qd: b64(q, M.F * NB * NW * 16), pos: b64(pos, M.F * NB * K * 4), press: M.press }; };
     return B.map((b) => b.id);
   }, [FRAMES, PICS, BODIES]);
+  // MB_LAYERS=LeftHand,LeftForeArm: which layer turned these bones of the player, frame by frame (every observer that runs after the clips is wrapped)
+  if (process.env.MB_LAYERS) await ev((names) => {
+    const M = window.__any, scene = window.__FEL_DEV__.scene, top = (n) => { while (n && n.parent) n = n.parent; return n; }, root = top(window.__FEL_DEV__.hero()), clean = (n) => String(n).replace(/^mixamorig:?/, '').replace(/(_c\d+)+$/, '').replace(/_p\d+$/, '');
+    const all = scene.skeletons.flatMap((s) => s.bones).map((b) => b.getTransformNode()).filter((t) => t && t.isDescendantOf(root)), nodes = names.map((n) => all.find((t) => clean(t.name) === n));
+    const L = M.layers = { names, labels: ['before clips', 'clips'], rows: [] }, read = () => nodes.map((t) => { const q = t.rotationQuaternion; return q ? [q.x, q.y, q.z, q.w].map((v) => Math.round(v * 1e4) / 1e4) : null; });
+    let last = read(); const put = (id) => { const q = read(); q.forEach((v, i) => { if (v && last[i] && v.some((x, k) => Math.abs(x - last[i][k]) > 2e-4)) L.rows.push([M.F, id, i, ...v]); }); last = q; };
+    const wrap = (obs, name) => { const go = obs.notifyObservers; obs.notifyObservers = function (...a) { put(1); for (const ob of [...this._observers]) if (!ob.__w) { const f = ob.callback, id = L.labels.push(`${name}: ${String(f).replace(/\s+/g, ' ').slice(0, 220)}`) - 1; ob.__w = true; ob.callback = function (...x) { const r = f.apply(this, x); put(id); return r; }; } return go.apply(this, a); }; };
+    wrap(scene.onBeforeAnimationsObservable, 'beforeAnimations'); wrap(scene.onAfterAnimationsObservable, 'afterAnimations'); wrap(scene.onBeforeRenderObservable, 'beforeRender'); wrap(scene.onBeforeActiveMeshesEvaluationObservable, 'beforeMeshes'); wrap(scene.onAfterRenderObservable, 'afterRender');
+  }, process.env.MB_LAYERS.split(','));
   say('bodies ' + ids.join(', ')); const btn = (b, on) => ev(([b, on]) => window.__any.emit({ t: 'button', btn: b, pressed: on }), [b, on]), stick = (x, y, side = 'L') => ev(([x, y, side]) => window.__any.emit({ t: 'stick', side, x, y }), [x, y, side]), turbo = (v) => ev((v) => window.__any.emit({ t: 'trigger', side: 'R', value: v }), v);
   let left = FRAMES; const go = async (n) => { n = Math.min(n, left); if (n > 0) { await runFrames(n); left -= n; } }; const tap = async (b, hold) => { await btn(b, true); await go(hold); await btn(b, false); };
   const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0], [0.7, 0.7], [-0.7, 0.7]]; let k = 0;
@@ -50,6 +59,7 @@ export default async function ({ ev, runFrames, say, result, MODE, OUT }) {
   }
   const d = await ev(() => { window.__any.on = false; return { ...window.__any.dump(), pics: window.__any.out }; }); const pics = d.pics; delete d.pics;
   fs.writeFileSync(path.join(OUT, `any-${MODE}-${TAG}.json`), JSON.stringify(d));
+  if (process.env.MB_LAYERS) fs.writeFileSync(path.join(OUT, `any-${MODE}-${TAG}-layers.json`), await ev(() => JSON.stringify(window.__any.layers)));
   if (pics.length) { const dir = path.join(OUT, `any-${MODE}-${TAG}`); fs.mkdirSync(dir, { recursive: true }); pics.forEach((p, i) => fs.writeFileSync(path.join(dir, String(i).padStart(2, '0') + '.jpg'), Buffer.from(p[5].split(',')[1], 'base64'))); fs.writeFileSync(path.join(dir, 'at.json'), JSON.stringify(pics.map((p) => p.slice(0, 5)))); }
   result.any = { frames: d.frames, ids: d.ids };
 }

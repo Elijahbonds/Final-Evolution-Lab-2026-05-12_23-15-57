@@ -18,6 +18,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -393,7 +394,7 @@ function SoccerScene({
         round: s.round, pGoals: s.pGoals, aiGoals: s.aiGoals, shotsP: s.shotsP, shotsAI: s.shotsAI,
         role: s.role, phase: s.phase, sudden: s.sudden,
         aim: s.aim, power: s.power, msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -525,7 +526,7 @@ export default function Soccer3D(props: GameProps) {
 
           {/* PRQ */}
           <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>
-            {hud.role === 'shooter' ? 'SHOOTER' : 'KEEPER'} · {hud.prqLabel}
+            {hud.role === 'shooter' ? 'SHOOTER' : 'KEEPER'}{hud.prqLabel && ` · ${hud.prqLabel}`}
           </div>
 
           {/* aim bar */}
