@@ -3,7 +3,7 @@
 // Owner, 2026-12-28: "The clothes still look not up to par, let's fix that issue or find a solution." What the Closet and the outfits build in code is the skin
 // itself pushed out a centimetre or two: no seam, no edge, no fold that means anything, and a hood that is a ring. A garment with a file here was cut flat,
 // sewn and draped by cloth simulation on this very body (scripts/avatar/tailor/hoodie.py), so it has a rib, a pocket, cords, a lined hood that lies down, and
-// folds that follow the arms. The hoodie was the first (long, and to the waist for her); then the trousers, which hang on the shoe.
+// folds that follow the arms. The hoodie was the first (long, and to the waist for her); then the trousers, which hang on the shoe, and a low court shoe (court_shoe.py), which After Hours wears.
 //
 // WHO WEARS IT. A piece of the player's own look (creator doc, or an outfit's) whose cut the file has: a long sleeve, a hip hem, the hood down; full-length
 // trousers at the usual rise, worn over a shoe and not in a boot. Any other cut, a second top, paint on the clothes or a sculpted build stays code-built, as before: nothing a player chose is changed under them, only how it is made.
@@ -32,12 +32,13 @@ const file = (name: string): File => ({ url: `/models/players/clothes/${name}.gl
 /** Each cut's file for a build, on a computer and on a phone. */
 export const MADE_CLOTHES: Readonly<Record<string, Readonly<Partial<Record<Build, File>>>>> = {
   hoodie: { him: file('hoodie.him'), her: file('hoodie.her') }, hoodie_waist: { her: file('hoodie_waist.her') }, trousers: { him: file('trousers.him'), her: file('trousers.her') },
+  shoes_court: { him: file('shoes_court'), her: file('shoes_court') },   // (below the knee the two bodies are one leg)
 };
 /** The colour zones of a file, in its own order (hoodie_net.py; trousers_net.py keeps the same places: the leg, its side tape, the waistband, the inside, the
- *  thigh pockets, the metal): how many points of each stand in `extras.felCloth.zones`. */
+ *  thigh pockets, the metal; court_shoe.py: the upper, the sole and the heel's crescent, the collar's lining, the outsole, laces and sock): how many points of each stand in `extras.felCloth.zones`. */
 export const ZONES = ['body', 'sleeves', 'rib', 'lining', 'cord', 'metal'] as const;
 /** `style`: the cut's file; `tape`, `cargo`: what only some looks have on the trousers; `feet`: the look's own code-built shoes, which a hem always falls over. */
-export interface MadePiece { kind: 'top' | 'bottom'; style: string; at: number; piece: ResolvedCloth; tape: boolean; cargo: boolean; feet: number[] }
+export interface MadePiece { kind: 'top' | 'bottom' | 'feet'; style: string; at: number; piece: ResolvedCloth; tape: boolean; cargo: boolean; feet: number[] }
 type Look = Pick<CreatorDoc, 'clothes' | 'paint' | 'shape' | 'flags' | 'parts'>;
 
 /** An outfit's thigh pockets, hung as boxes: the tailored trousers have their own (trousers_net.py `cargo`). */
@@ -52,6 +53,8 @@ export function madeOf(doc: Look | null | undefined, sex: string | null | undefi
   if (top?.p.style === 'hoodie') { const p = top.p; if (p.sleeve === 'long' && (p.hem === 'hip' || p.hem === 'waist') && p.neck === 'crew' && p.hood === 'down' && p.open === 0 && (!p.colour2 || p.tone === 'trim' || p.tone === 'sleeves')) add('top', p.hem === 'waist' ? 'hoodie_waist' : 'hoodie', top, { tape: false, cargo: false, feet: [] }); }
   // assumption: a little flare (an outfit's 0.15 to 0.3) is this straight leg; more than that is a cut of its own
   if (legs?.p.style === 'pants') { const p = legs.p, boot = all.some((x) => x.p.kind === 'feet' && (x.p.shaft === 'mid' || x.p.shaft === 'knee')); if (p.leg === 'ankle' && p.rise === 'mid' && p.flare <= 0.35 && !boot && (!p.colour2 || p.tone === 'trim' || p.tone === 'stripe')) add('bottom', 'trousers', legs, { tape: !!p.colour2 && p.tone === 'stripe', cargo: (doc.parts ?? []).some(isThighBox), feet: all.filter((x) => x.p.kind === 'feet').map((x) => x.at) }); }
+  // assumption: a low and an ankle-high shoe are both this one; boots, and anything higher, are cuts of their own
+  const shoe = only('feet'); if (shoe?.p.style === 'shoes' && (shoe.p.shaft === 'low' || shoe.p.shaft === 'ankle')) add('feet', 'shoes_court', shoe, { tape: false, cargo: false, feet: [] });
   return out;
 }
 /** An outfit writes its colours into its pieces already converted (lib/outfits/wear.ts OUTFIT_TRUE_COLOUR); here a colour is the swatch the player saw. */
@@ -78,6 +81,9 @@ export function zoneColours(p: Pick<ResolvedCloth, 'colour' | 'colour2' | 'tone'
 }
 /** Pure: the trousers' zones: the leg, the side tape, the waistband, the inside of the hems, the thigh pockets, the metal. */
 export function legColours(p: Pick<ResolvedCloth, 'colour' | 'colour2' | 'tone'>): RGB[] { const main = cloth(p.colour), two = p.colour2 ? cloth(p.colour2) : null; return [main, two ?? main, two && p.tone === 'trim' ? two : dim(main, 0.92), dim(main, 0.6), main, [0.34, 0.34, 0.35]]; }
+/** Pure: the shoe's zones: the upper; the sole and the heel's crescent (a shoe's second colour is its sole); the collar's lining; the outsole; laces and sock, in the lighter
+ *  of the two colours; the metal. With one colour the sole is a shade of it, as the code-built shoe's is. */
+export function shoeColours(p: Pick<ResolvedCloth, 'colour' | 'colour2'>): RGB[] { const main = cloth(p.colour), two = p.colour2 ? cloth(p.colour2) : dim(main, 0.62), lum = (c: RGB): number => c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07; return [main, two, dim(two, 0.55), dim(two, 0.7), lum(main) > lum(two) ? main : two, [0.34, 0.34, 0.35]]; }
 /** Pure: the colour of every point, from how many points each zone has. */
 export function colourPoints(zones: readonly number[], colours: readonly RGB[]): Float32Array {
   const out = new Float32Array(zones.reduce((a, b) => a + b, 0) * 4); let v = 0;
@@ -97,7 +103,9 @@ export function insideHoodie(P: ArrayLike<number>, low = 1.0): Uint8Array {
 }
 /** Pure: the same for the trousers: from a hand's breadth inside the hems to inside the waistband. */
 export function insideTrousers(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] > 0.16 && P[v * 3 + 1] < 1.012); return out; }
-const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers };
+/** Pure: the same for the shoe and its sock: the foot and the ankle, to a hand's breadth inside the sock's top. */
+export function insideShoes(P: ArrayLike<number>): Uint8Array { const out = new Uint8Array(P.length / 3); for (let v = 0; v < out.length; v++) out[v] = Number(Math.abs(P[v * 3]) < 0.27 && P[v * 3 + 1] < 0.19); return out; }
+const INSIDE: Readonly<Record<string, (P: ArrayLike<number>) => Uint8Array>> = { hoodie: insideHoodie, hoodie_waist: (P) => insideHoodie(P, 1.135), trousers: insideTrousers, shoes_court: insideShoes };
 const covers = new WeakMap<Mesh, Map<string, Uint8Array>>();
 /** The skin a body's tailored garments cover for certain, or null when it wears none. `skin`: the body as one skin (finishedRef). */
 export function underMade(root: TransformNode, skin: Mesh): Uint8Array | null {
@@ -168,6 +176,7 @@ export function wearMade(body: Body, asked: readonly MadePiece[], sex: string | 
   // picked after the trousers is let out over them
   const of = (test: (at: number) => boolean): number[] => [...new Set(keep.filter((v) => test(built.geo.colour[v] >> 1)))];
   for (const m of on) {
+    if (m.kind === 'feet') continue;   // (a shoe keeps its shape: what is worn over it makes room)
     const h = st.hung.get(m.kind)!, under = of((at) => at < m.at || m.feet.includes(at)), fit = under.length ? cutKey : ''; if (fit === h.fit) continue;
     h.mesh.setVerticesData(VertexBuffer.PositionKind, under.length ? letOut(h.rest, h.whole, take(built.mesh.getVerticesData(VertexBuffer.PositionKind)!, under), take(built.geo.N, under), 0.004) : h.rest, false); h.fit = fit;
   }
@@ -179,7 +188,7 @@ export function wearMade(body: Body, asked: readonly MadePiece[], sex: string | 
 const take = (A: ArrayLike<number>, ids: readonly number[]): Float32Array => { const out = new Float32Array(ids.length * 3); ids.forEach((v, i) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = A[v * 3 + k]; }); return out; };
 function colour(h: Hung, m: MadePiece): void {
   const key = JSON.stringify([m.piece.colour, m.piece.colour2, m.piece.tone]); if (key === h.colours) return;
-  const c = m.kind === 'top' ? zoneColours(m.piece) : legColours(m.piece); h.mesh.setVerticesData(VertexBuffer.ColorKind, colourPoints(h.zones, c), true, 4); h.mesh.useVertexColors = true; h.mesh.hasVertexAlpha = false; h.mat.emissiveColor = new Color3(c[0][0] * 0.06, c[0][1] * 0.06, c[0][2] * 0.06); h.colours = key;
+  const c = m.kind === 'top' ? zoneColours(m.piece) : m.kind === 'feet' ? shoeColours(m.piece) : legColours(m.piece); h.mesh.setVerticesData(VertexBuffer.ColorKind, colourPoints(h.zones, c), true, 4); h.mesh.useVertexColors = true; h.mesh.hasVertexAlpha = false; h.mat.emissiveColor = new Color3(c[0][0] * 0.06, c[0][1] * 0.06, c[0][2] * 0.06); h.colours = key;
 }
 function hang(body: Body, style: string, boxed: AssetContainer, scene: Scene, tier: string): Hung | null {
   // the game names a spawned body's parts with its own number (`Body_c12`), and on a computer the face is a part before it
