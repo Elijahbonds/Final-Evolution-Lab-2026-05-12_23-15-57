@@ -11,7 +11,7 @@
 **Lists:** form 351 -> 345, motion 61. Nothing raised, nothing added.
 **Tuned numbers, from -> to (flag):** the two-point start's last drive step lands at 1.35 -> 1.46 s.
 
-**Sha and CI:** result to follow here.
+**Sha:** d673ae881. **CI:** running; result to follow here.
 
 ## 2026-12-29, fifteenth entry: Neck Press lights the neck and is for adults only; Leg Lift lights the abs
 
