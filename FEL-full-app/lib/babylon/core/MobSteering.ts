@@ -28,6 +28,15 @@ export const STEERING_PRESETS: Record<string, SteeringConfig> = {
 /** KARATE-NEO-COOP (2026-09-07): a mode that OWNS its mobs' clips (one owner per rig — a BeatOwner / tree on the body)
  *  passes a hook; the Mob then never plays a clip itself and only reports what its steering wants shown. Modes without
  *  a hook keep the shared idle / run / knockdown exactly as before. */
+/** ANIM-WIRING (2026-12-28): A MAN WHO IS DOWN STAYS DOWN. The knockdown is a one-shot, and every spawned body's one-shots end in its
+ *  standing idle (neverBindPose): a blocked gunner fell and was on his feet again a tenth of a second after the fall ended, while the
+ *  game went on calling him down (and asked the runner to hurdle him). He settles into the floor hold where his mode builds it, and
+ *  is held on the fall's last frame where it does not. */
+export function layDown(animator: SpawnedCharacter['animator']): void {
+  if (animator.clipNames.has(FLOOR_HOLD)) animator.play(FLOOR_HOLD, { loop: true, fadeSec: 0.12 });
+  else animator.freezeAtEnd(SPORT_CLIP.karateKnockdown);
+}
+const FLOOR_HOLD = 'karate_floor_hold';
 export type MobLocoState = 'idle' | 'move' | 'down';
 export type MobLocoHook = (state: MobLocoState) => void;
 
@@ -54,7 +63,7 @@ export class Mob {
   private show(state: MobLocoState, fadeSec: number): void {
     if (this.loco) { this.loco(state); return; }
     if (state === 'move') this.char.animator.play(SPORT_CLIP.moveLoop, { loop: true });
-    else if (state === 'down') this.char.animator.play(SPORT_CLIP.karateKnockdown, { fadeSec: 0.1 });
+    else if (state === 'down') this.char.animator.play(SPORT_CLIP.karateKnockdown, { fadeSec: 0.1, onEnd: () => layDown(this.char.animator) });
     else this.char.animator.play(SPORT_CLIP.idle, { loop: true, fadeSec });
   }
 

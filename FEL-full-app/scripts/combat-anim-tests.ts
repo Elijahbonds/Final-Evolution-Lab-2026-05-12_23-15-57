@@ -17,7 +17,11 @@
  */
 
 import assert from 'node:assert';
-import { chooseCombatClip, settleAfter, CombatAnimTree, FLOOR_FAMILY, type CombatAnimInput, type CombatAnimState } from '../lib/babylon/anim/combatTree';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { GUARD_BREAK_STAGGER_SEC, PARRY_STAGGER_SEC } from '../lib/babylon/core/FightCore';
+import { GUARD_IMPACT_STAGGER_SEC } from '../lib/babylon/core/DefenseSystem';
+import { chooseCombatClip, settleAfter, CombatAnimTree, FloorLatch, FLOOR_FAMILY, type CombatAnimInput, type CombatAnimState } from '../lib/babylon/anim/combatTree';
 import { isResolvable } from '../lib/babylon/anim/clipRegistry';
 import { ResourceMeter, CHI, CHAKRA } from '../lib/babylon/core/ResourceMeter';
 
@@ -162,6 +166,24 @@ ok('the KO holds the floor through a reset; the ring-out fall is its own clip; t
   assert.equal(chooseCombatClip({ ...BASE, blocking: true }).clip, 'karate_block');
   assert.equal(chooseCombatClip({ ...BASE, blocking: true, guardImpactFlash: true }).clip, 'karate_guard_impact');
   assert.equal(chooseCombatClip({ ...BASE, parryFlash: true }).clip, 'karate_parry');
+});
+
+ok('F. the parried attacker reels on his feet; a real hit keeps its own flinch', () => {
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'medium', hitClip: 'karate_stagger' }).clip, 'karate_stagger');
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'medium' }).clip, 'karate_hit_react');
+  assert.equal(chooseCombatClip({ ...BASE, hitBy: 'finisher', hitClip: 'karate_stagger' }).clip, 'karate_knockdown');   // a launch is a launch
+  assert.ok(isResolvable('karate_stagger'));
+});
+ok('F. a parry (0.9 s) or a guard impact (1.15 s) staggers a fighter on his feet; a guard break floors him, and the fall is seen', () => {
+  const run = (stagger: number) => {
+    const latch = new FloorLatch(), log: Played[] = [], tree = new CombatAnimTree(mockAnimator(log)); let fell = 0, st = stagger;
+    for (let i = 0; i < 120; i++) { st = Math.max(0, st - 1 / 60); if (tree.update({ ...BASE, down: latch.read(st) }) === 'knockdown') fell++; }
+    return { fell: fell / 60, clips: log.map((p) => p.clip) };
+  };
+  assert.deepEqual(run(PARRY_STAGGER_SEC).clips.includes('karate_knockdown'), false, 'he fell for 0.1 s and got straight up');
+  assert.equal(run(GUARD_IMPACT_STAGGER_SEC).fell, 0);
+  assert.ok(run(GUARD_BREAK_STAGGER_SEC).fell >= 0.5, 'the fall plays before the rise');
+  for (const m of ['ShowdownMode', 'DuelMode']) assert.ok(!/staggerSec > 0\.8/.test(readFileSync(join(__dirname, `../lib/babylon/modes/${m}.ts`), 'utf8')), `${m} reads the floor off the latch`);
 });
 
 console.log(`\n${pass} checks green`);

@@ -48,6 +48,12 @@ export interface GroundParams {
   sprintAccelMult: number;
   /** The hard cap on the ground, slopes included. [TUNE] */
   maxSpeed: number;
+  /** A landing faster than `maxSpeed` slows to it at this rate (m/s²) instead of in one tick: 40 to 22 in a second. [TUNE] lane/travel */
+  runOutDecel: number;
+  /** Off the top of a slope: the share of the climb speed kept as lift, and the least climb speed (m/s) that lifts. The board's own
+   *  lip rule (lib/board/board-physics). [TUNE] lane/travel */
+  lipShare: number;
+  lipMinRise: number;
   /** Heading turn rate at the run speed and below (rad/s) and at the FLOW top: wide turns at speed. [TUNE] */
   turnRate: number;
   turnRateAtTop: number;
@@ -183,7 +189,7 @@ export const DEFAULT_MOVEMENT: Readonly<MovementParams> = Object.freeze({
   ground: Object.freeze({
     jogSpeed: 6, runSpeed: 9, flowTopSpeeds: [9, 10.5, 12.2, 14] as const, jogTilt: 0.6,
     accel: 12, buildAccel: 2.0, decel: 16, skidDecel: 30, skidAngle: 2.3, overspeedDecay: 2.5, sprintAccelMult: 1.5,
-    maxSpeed: 22, turnRate: 10, turnRateAtTop: 4.5, slopeGravity: 16, uphillTopLoss: 1.2, stepUp: 0.45, stepDown: 0.6, deadzone: 0.12,
+    maxSpeed: 22, runOutDecel: 18, lipShare: 0.92, lipMinRise: 1.6, turnRate: 10, turnRateAtTop: 4.5, slopeGravity: 16, uphillTopLoss: 1.2, stepUp: 0.45, stepDown: 0.6, deadzone: 0.12,
     runFlowPerSec: 40, skidFlowPerSec: 60,
   }),
   air: Object.freeze({

@@ -8,6 +8,8 @@
 
 import { Color3, PBRMaterial, TrailMesh, TransformNode } from '@babylonjs/core';
 import type { Mesh, Scene } from '@babylonjs/core';
+import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { BladeCut } from '../visual/magicFx/fightHits';
 
 export type TrailWeapon = 'blade' | 'staff' | 'gauntlet' | 'fists';
 
@@ -61,11 +63,12 @@ export function mountWeaponTrail(scene: Scene, prop: Mesh, weapon: TrailWeapon |
     mat.alphaMode = 1;   // additive: a streak of light, it brightens what it crosses
     trail.material = mat; trail.isPickable = false; trail.isVisible = false; trail.receiveShadows = false;
   } catch { return null; }
-  let k = 0, gone = false;
-  const apply = (): void => { trail.isVisible = k > 0.02; mat.alpha = look.alpha * k; };
+  let k = 0, gone = false, cut: BladeCut | null = null;
+  // lane/magic-fx (`fx.fightOne`): the whole sheet the blade cuts, drawn by the shared kit in place of the thin streak
+  const apply = (): void => { const one = fightOneOn(); if (one && k > 0) cut ??= new BladeCut(scene, tip, prop, hex, () => (fightOneOn() && !gone ? k : 0), weapon === 'staff' ? 0.75 : 0.95); trail.isVisible = k > 0.02 && !one; mat.alpha = look.alpha * k; };
   return {
     drive(dt, phase, secToActive) { if (gone) return; k = trailStep(k, trailWanted(phase, secToActive), dt); apply(); },
     driveSwinging(dt, swinging) { if (gone) return; k = trailStep(k, swinging, dt); apply(); },
-    dispose() { if (gone) return; gone = true; trail.dispose(); mat.dispose(); tip.dispose(); },
+    dispose() { if (gone) return; gone = true; cut?.dispose(); trail.dispose(); mat.dispose(); tip.dispose(); },
   };
 }

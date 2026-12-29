@@ -14,6 +14,7 @@
 
 import { dodgeReward } from '@/lib/babylon/core/DodgeRead';
 import { SLOWMO } from '@/lib/babylon/core/NeoCombatCore';
+import { feel } from '@/lib/feel-panel/feel';
 import type { ActorId, AdventureActor, AdventureBus, AdventureWorld } from '../contracts';
 import { requestPlanarVel } from './damage';
 import type { FightState } from './fightState';
@@ -21,6 +22,45 @@ import { spendStaminaAll } from './stamina';
 import { DODGE, STAMINA } from './tuning';
 
 export type DodgeKind = 'dash' | 'roll';
+
+// ── lane/fight-moves (2026-12-28): FIVE DODGES IN PLACE OF ONE ────────────────────────────────────────────────────────────────────────────
+/** Knob `combat.dodgeFormsV1`: 1 = a locked dodge takes the shape its direction asks for (below); 0 = one roll for every way, as before. */
+export const DODGE_FORMS_V1 = 1;   // on: owner 2026-12-28 (docs/OWNER-DECISIONS.md)
+export const dodgeFormsOn = (): boolean => feel('combat.dodgeFormsV1', DODGE_FORMS_V1) >= 0.5;
+export type DodgeForm = 'roll' | 'stepLeft' | 'stepRight' | 'backstep' | 'airTuck';
+/**
+ * [TUNE] One row a dodge: how long it holds the body, how long it protects (from the press), when the next may start, and the speed it
+ * leaves at and arrives at (m/s, a straight line between; the body keeps the last one, where the old roll stopped dead).
+ * Way = (from + to) / 2 x sec: the roll 3.1 m (as before), a sidestep 2.5 m (TUNED from 1.95: the short one left the player in reach), the backstep 2.0 m.
+ * Protection ends while the body is still down or still leaving: the roll's while the back is on the floor (its clip at 0.26 s), a step's
+ * before the lead foot has settled. A shorter dodge protects for less and is ready again sooner; every one costs the same stamina.
+ */
+export const DODGE_FORMS: Readonly<Record<DodgeForm, { clip: string; clipSec: number; sec: number; iframeSec: number; cooldownSec: number; from: number; to: number }>> = {
+  roll: { clip: 'karate_shoulder_roll', clipSec: 0.6, sec: DODGE.rollSec, iframeSec: DODGE.rollIframeSec, cooldownSec: DODGE.rollCooldownSec, from: 9, to: 5.8 },
+  stepLeft: { clip: 'karate_side_step_left', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 12.5, to: 4 },
+  stepRight: { clip: 'karate_side_step_right', clipSec: 0.36, sec: 0.3, iframeSec: 0.18, cooldownSec: 0.55, from: 12.5, to: 4 },
+  backstep: { clip: 'karate_back_step', clipSec: 0.42, sec: 0.34, iframeSec: 0.2, cooldownSec: 0.55, from: 9.5, to: 2.5 },
+  airTuck: { clip: 'karate_air_tuck', clipSec: 0.46, sec: DODGE.rollSec, iframeSec: DODGE.rollIframeSec, cooldownSec: DODGE.rollCooldownSec, from: DODGE.rollSpeed, to: DODGE.rollSpeed },
+};
+/** A stick within this of straight sideways is the sidestep (rad either side of 90 degrees). */
+export const SIDE_HALF_RAD = 0.56;
+/** Which dodge a press is: no stick = the backstep (eyes on the foe); the stick sideways = the sidestep; any other way = the roll that way;
+ *  off the ground = the tuck. `rel` is the way against the facing (rad, + = the body's right). */
+export function dodgeFormFor(rel: number, hasStick: boolean, grounded: boolean): DodgeForm {
+  if (!grounded) return 'airTuck';
+  if (!hasStick) return 'backstep';
+  return Math.abs(Math.abs(rel) - Math.PI / 2) <= SIDE_HALF_RAD ? (rel > 0 ? 'stepRight' : 'stepLeft') : 'roll';
+}
+const forms = new WeakMap<AdventureActor, DodgeForm>();
+/** The dodge a body is in (or was last in), or null: the old roll. */
+export const dodgeFormOf = (a: AdventureActor): DodgeForm | null => forms.get(a) ?? null;
+
+/**
+ * [TUNE] The shipped roll's push (m/s, a straight line from the first to the second over DODGE.rollSec). It was 7.4 all the way and then 0 in one
+ * frame: the body stopped dead. Now it leaves faster and arrives slower, and the run takes over from there (it brakes at 16 m/s²). Same time, same
+ * protection, and with no stick held the whole way, coast included, is within 15 cm of what it was (dash.test.ts).
+ */
+export const ROLL_PUSH = { from: 8.8, to: 3.6 } as const;
 
 export interface DodgeResult { ok: boolean; perfect: boolean; reason?: 'stamina' | 'cooldown' | 'stunned' }
 
@@ -33,7 +73,9 @@ export function startDodge(actor: AdventureActor, fs: FightState, kind: DodgeKin
   if (actor.stunSec > 0 || actor.stats.hp.cur <= 0) return { ok: false, perfect: false, reason: 'stunned' };
   if (kind === 'roll' && (fs.rollCooldownSec > 0 || fs.rollSec > 0)) return { ok: false, perfect: false, reason: 'cooldown' };
   if (!spendStaminaAll(actor, fs, STAMINA.dodge)) return { ok: false, perfect: false, reason: 'stamina' };
-  const iframes = kind === 'roll' ? DODGE.rollIframeSec : DODGE.dashIframeSec;
+  const hasStick = Math.hypot(dirX, dirZ) > 0.2, rel = Math.atan2(dirX, dirZ) - actor.facingYaw;
+  const form = kind === 'roll' && dodgeFormsOn() ? dodgeFormFor(Math.atan2(Math.sin(rel), Math.cos(rel)), hasStick, actor.grounded) : null;
+  const iframes = form ? DODGE_FORMS[form].iframeSec : kind === 'roll' ? DODGE.rollIframeSec : DODGE.dashIframeSec;
   actor.iframeSec = Math.max(actor.iframeSec, iframes);
   fs.iframeCause = 'dodge';
   fs.move = null;            // a dodge cancels the swing (the dash is a cancel: StormCombat)
@@ -56,6 +98,12 @@ export function startDodge(actor: AdventureActor, fs: FightState, kind: DodgeKin
     fs.rollSec = DODGE.rollSec;
     fs.rollCooldownSec = DODGE.rollCooldownSec;
     fs.moveLockSec = Math.max(fs.moveLockSec, DODGE.rollSec);
+    forms.delete(actor);
+    if (form) {
+      forms.set(actor, form);
+      const f = DODGE_FORMS[form];
+      fs.rollSec = f.sec; fs.rollCooldownSec = f.cooldownSec; fs.moveLockSec = f.sec;
+    }
   }
   const reward = dodgeReward(Number.isFinite(fs.incomingSec) ? fs.incomingSec : null);
   if (reward.perfect) {
@@ -93,7 +141,8 @@ export function stepDodgeMotion(actor: AdventureActor, fs: FightState, world: Ad
   }
   if (fs.rollSec > 0) {
     fs.rollSec = Math.max(0, fs.rollSec - dt);
-    const v = fs.rollSec > 0 ? DODGE.rollSpeed : 0;
+    const form = forms.get(actor), f = form ? DODGE_FORMS[form] : null;
+    const p = f ?? ROLL_PUSH, v = p.to + (p.from - p.to) * (fs.rollSec / (f ? f.sec : DODGE.rollSec));   // it hands its last speed on to the run
     requestPlanarVel(actor, fs.rollDirX * v, fs.rollDirZ * v);
     return null;
   }

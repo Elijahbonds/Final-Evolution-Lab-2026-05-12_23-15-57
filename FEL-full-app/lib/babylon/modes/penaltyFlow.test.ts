@@ -53,6 +53,7 @@ vi.mock('../anim/beatOwner', () => ({
     constructor(private animator: { who: string }) {}
     loop(clip: string): void { (plays[this.animator.who] ??= []).push(`loop:${clip}`); }
     beat(clip: string): void { (plays[this.animator.who] ??= []).push(clip); }
+    settle(): void { /* the beat's end is not read here */ }
   },
 }));
 vi.mock('../audio/SoundKit', () => ({

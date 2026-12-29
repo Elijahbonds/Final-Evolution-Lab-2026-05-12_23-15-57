@@ -6,13 +6,13 @@
 // exercise.test.ts.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, mix, rep, type Deg3, type ExKey, type Pair, type V3, loop } from './exerciseKit';
 import { buildPoseClip, type PoseKey } from '../poseClip';
 import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, handleV2Keys, mirrorKey, type V2Key } from './basketball';
 import { run, at, other, plainMids, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, STICK, THROUGH, oneLegLand, runStep, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, runStep, walkBack, THROUGH } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -50,13 +50,12 @@ const pikeFeetUp: Builder = (scene, sk) => {
  *  landing (the arms swing back as the knees dip and through again), the last landing stuck for a two-count; walk back. */
 const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
-  // CLIP-FIX (2026-12-27, class B): the first landing reached its arms forward (the stick's arms) and threw them back for the
-  // second dip 0.12 s later (13.1 m/s in one frame). A rebound lands with the arms already coming down past the hips.
+  // (a rebound lands with the arms already coming down past the hips)
   const rebound: Pose = { ...LANDED(d), rel: undefined, hands: { Left: [-0.26, 0.66, d + 0.10], Right: [0.26, 0.66, d + 0.10] }, poles: bothDir(0.3, 0.3, -0.9) };
-  return run(scene, sk, 'ex_broad_jump_double', 5.6, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(THROUGH(0, 0.06), 0.57), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(rebound, 0.98),
-    at(DIPPED(d), 1.1), at(THROUGH(d, d + 0.06), 1.17), at(PUSH(d + 0.06), 1.24), at(FLIGHT(d * 1.5, 0.16), 1.4), at(LANDED(2 * d), 1.6, true), at(LANDED(2 * d), 2.5, true), at(STANDING(2 * d), 2.9, true),
-    ...walkBack(2 * d, 2.9),
+  return run(scene, sk, 'ex_broad_jump_double', 5.8, [
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(rebound, 0.98),
+    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    ...walkBack(2 * d, 3.14),
   ]);
 };
 
@@ -204,21 +203,20 @@ export function rolledHips(pitch: number, roll: number): Deg3 {
  *  into a side plank, the left arm reaching to the ceiling; back down to the plank; another push-up; and the turn to the
  *  other side. */
 const pushupT: Builder = (scene, sk) => {
-  const feet = both(0.11, TOE_ANKLE, -0.90);
-  const top: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-  const bottom: Pose = { ...top, bones: { ...top.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+  const top: Pose = HIGH_PLANK;
+  const bottom: Pose = LOW_PLANK;
   /** u in 0..1: the turn on the `base` hand, the other arm sweeping up to the ceiling */
   const turned = (base: Side, u: number): Pose => {
     const up = other(base), k = base === 'Right' ? 1 : -1, ph = u * Math.PI / 2;
     const roll = k * u * 90;
     const xs = (x: number) => k * x;
     return {
-      bones: { Hips: rolledHips(70, roll), Spine: [0, 0, 0], Neck: [-30 + 24 * u, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] },
-      feet: { [base]: [xs(0.11 + 0.08 * u), TOE_ANKLE - 0.04 * u, -0.90], [up]: [xs(-0.11 + 0.12 * u), TOE_ANKLE - 0.03 * u, -0.90 + 0.10 * u] } as Pair,
+      bones: { Hips: rolledHips((HIGH_PLANK.bones!.Hips as Deg3)[0], roll), Spine: [0, 0, 0], Neck: [-30 + 24 * u, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] },
+      feet: { [base]: [xs(0.11 + 0.08 * u), PLANK_ANKLE - 0.12 * u, -0.853], [up]: [xs(-0.11 + 0.12 * u), PLANK_ANKLE - 0.11 * u, -0.853 + 0.10 * u] } as Pair,
       kneePoles: { Left: [-k * Math.sin(ph), -Math.cos(ph), 0.1], Right: [-k * Math.sin(ph), -Math.cos(ph), 0.1] },
       hands: { [base]: [xs(0.24), 0.05, 0.44], [up]: [xs(0.24 - 0.48 * Math.cos(ph)), 0.05 + 1.40 * Math.sin(ph), 0.44] } as Pair,
       poles: { [base]: [xs(0.6), 0.2, -0.7], [up]: [xs(-0.6 * Math.cos(ph)), 0.2 + 0.8 * Math.sin(ph), -0.5] } as Pair,
-      hipsY: -0.58, hipsX: xs(0.17 * Math.sin(ph)),
+      hipsY: HIGH_PLANK.hipsY, hipsZ: HIGH_PLANK.hipsZ, hipsX: xs(0.17 * Math.sin(ph)),
     };
   };
   const side = (base: Side, t0: number): ExKey[] => [
@@ -661,7 +659,7 @@ const bandShoulderSink: Builder = (scene, sk) => {
 /** ex_high_plank_row (the high plank with a band row) — the high plank, the feet a little wide, the body still: one hand rows the
  *  band (not drawn) to the ribs and sets back down, then the other. */
 const highPlankRow: Builder = (scene, sk) => {
-  const P: Pose = { ...HIGH_PLANK, feet: both(0.24, TOE_ANKLE, -0.90) };
+  const P: Pose = { ...HIGH_PLANK, feet: both(0.24, PLANK_ANKLE, -0.853) };
   return alternating(scene, sk, 'ex_high_plank_row', { a: P, b: { ...P, bones: { ...P.bones, Spine: [0, 6, 0] }, hands: both(0.22, 0.40, 0.26), poles: bothDir(0.3, 1, -0.6) }, t: [0.7, 0.3, 0.8, 0.3] });
 };
 
@@ -680,9 +678,8 @@ const kneelCableTriceps: Builder = (scene, sk) => {
  *  its middle so the hands land a step round (about 25°) and the feet hop a little the other way; then back, then round the other way and back. (flag in demo.ts: the
  *  source goes all the way round the clock; the loop goes a step each way and back.) */
 const clockPushup: Builder = (scene, sk) => {
-  const feet = both(0.11, TOE_ANKLE, -0.90);
-  const top: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-  const low: Pose = { ...top, bones: { ...top.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+  const top: Pose = HIGH_PLANK;
+  const low: Pose = LOW_PLANK;
   const air: Pose = { ...top, bones: { ...top.bones, Hips: [66, 0, 0] }, hands: both(0.24, 0.20, 0.50), poles: bothDir(0.6, 0, -0.8), hipsY: -0.50 };
   // turned `deg` (+ round to the body's right) about the vertical through the middle of the body: the hands land a step round
   // and the feet hop a little the other way, as the source's outside foot does. (Turned about the feet, the hands and head went
@@ -727,11 +724,18 @@ const sprintSpot: Builder = (scene, sk) => {
     // at one pace, both feet off the floor for an instant between steps, as in a sprint.
     return { ...p, feet: { ...p.feet, [sd]: [sx(sd, 0.09), 0.45, 0.13 - lean * 0.006] } as Pair, bones: { ...p.bones, Hips: [lean, 0, 0], Spine: [4, 0, 0], Neck: [-8 - lean / 3, 0, 0] } as Record<string, Deg3> };
   };
-  const keys = [
-    at(set, 0, true), at(set, 0.5, true), at(step('Right', 26), 0.75), at(step('Left', 22), 1.0), at(step('Right', 18), 1.25), at(step('Left', 14), 1.5),
-    at(step('Right', 12), 1.75), at(step('Left', 10), 2.0), at(STANDING(0.04), 2.5, true), at(set, 3.2, true),
-  ];
-  return loop(scene, sk, 'ex_sprint_spot', 3.6, plainMids(keys, 3.6));
+  // lane/workout-moves (2026-12-28): each foot on its own beat (0.27 s a step, it was 0.25), 0.40 s up and down, the other side a half beat later, keyed every 1/15 s: with only the six steps keyed both
+  // feet were off the floor for a third of a second at a time, and slid 35 cm where they met it.
+  const beat = (sd: Side, t: number) => Math.max(0, ...[0, 1, 2].map((n) => { const p = Math.abs(t - (sd === 'Right' ? 12 : 16) / 15 - (n * 8) / 15); return p < SWING_HALF ? (1 + Math.cos((Math.PI * p) / SWING_HALF)) / 2 : 0; }));
+  const SWING_HALF = 0.20, run12: ExKey[] = [];
+  for (let n = 0; n <= 25; n++) {
+    const t = (10 + n) / 15, lean = 26 - 16 * Math.min(1, n / 20), w = (1 - Math.cos(Math.PI * Math.min(20, Math.max(0, n - 2)) / 4)) / 2, a = step('Right', lean), b = step('Left', lean), m = mix(a, b, w), uR = beat('Right', t), uL = beat('Left', t);
+    const foot = (x: number, u: number): V3 => [x, ANKLE + 0.035 + 0.32 * u, 0.04 + (0.09 - lean * 0.006) * u], pole = (p: V3, q: V3): V3 => [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w, p[2] + (q[2] - p[2]) * w];
+    run12.push(at({ ...m, bones: { ...m.bones, LeftFoot: [16 - 6 * uL, 0, 0], RightFoot: [16 - 6 * uR, 0, 0] }, feet: { Left: foot(-0.11, uL), Right: foot(0.11, uR) }, kneePoles: bothDir(0, 0, 1), poles: { Left: pole(a.poles!.Left!, b.poles!.Left!), Right: pole(a.poles!.Right!, b.poles!.Right!) }, hipsY: 0.02 }, t));
+  }
+  const tall: Pose = { ...STANDING(0.04), hands: undefined, rel: { Left: [-0.06, -0.53, 0.05], Right: [0.06, -0.53, 0.05] } };   // (the arms from the shoulders, like the poses either side)
+  return loop(scene, sk, 'ex_sprint_spot', 3.6, [at(set, 0, true), at(set, 0.45, true), ...run12, at(tall, 2.55, true),
+    at({ ...mix(tall, set, 0.4), feet: { Left: [-0.12, ANKLE + 0.09, 0.12], Right: [0.12, ANKLE, 0.04] } }, 2.76), at({ ...mix(tall, set, 0.6), feet: { Left: set.feet!.Left, Right: [0.12, ANKLE, 0.04] } }, 2.9), at({ ...mix(tall, set, 0.8), feet: { Left: set.feet!.Left, Right: [0.12, ANKLE + 0.18, -0.10] } }, 3.1), at(set, 3.3, true)]);
 };
 
 /** ex_spider_crawl (the spider crawl, as its card reads: it travels) — low on the hands and feet, the hips low and level: the
