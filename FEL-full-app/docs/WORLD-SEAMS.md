@@ -87,6 +87,21 @@ The Adventure's battle royale page, the camera games page (map list only), the o
 | Camera | the same rig everywhere, but its direction is never kept | | | |
 | Ground | 1344 by 1088 m, x -160 to 1184, z -448 to 640 | 512 by 384 m, own coordinates, sea at 0 | 60 by 60 m | 148 by 1088 m, own coordinates, drops instead of sea |
 
+### The stutter, measured (2026-12-29, `scripts/probes/seams/stutter.mjs`)
+The longest time the page is held in one go while you fly, phone profile (processor slowed four times), drawing kept out of it. The bar: 50 ms beyond the city's own.
+
+| | Longest | Over 100 ms |
+|---|---|---|
+| The city alone, today | 84 ms (82 to 124 over the runs) | 0 |
+| The Coast built behind it as a second game (`7aaf3023`, replaced) | **1823 ms** | 27 |
+| The Coast built into the city's scene in slices, out by air and home by boat | **102 ms** (89, 92, 94, 102) | 0 or 1 |
+
+So the longest hold is 18 ms beyond the city's own in the worst run: **the bar is met on this measure**, which is a slowed computer and not a real phone. Two thirds of the old stall was
+not the Coast at all but the same player built a second time (clothes, body, face, hair, moves). Now you are never rebuilt.
+
+**Weight, phone profile, the whole journey** (`flight.mjs`): over the Coast 93 draws and 51 meshes at most, against its row of 164; textures 110 MB in the city, 137 MB with both places
+standing, against the ceiling of 256.
+
 ## 2. The plan
 
 **The goal, measured:** go from any place to any other with no loading line, black frame or title card, always moving; everything in the table above carries over; you come
@@ -111,10 +126,13 @@ on a phone, the fallback is a cover that keeps moving by itself, and I will say 
 
 **Steps, each on its own green commit**
 1. The repairs above, on, with tests. **Done.**
-2. City ↔ Coast by air. **Built, `world.seams` 0** (`lib/adventure/world/`, `core/stageGate.ts`). Not one engine but two for a moment: the next place is built on its own hidden canvas, which
-   needed far less change to the harness, and the old one is let go 1.2 s after the change. The canvas belongs to the stage and not to the page, so the address and the buttons change and the
-   picture does not. Still open here: the boat, the plane (it turns back at the city's side), and the split of the slow building steps (the clothes' fit and the ground, 100 to 230 ms each on this computer).
-3. Light, haze and sound that meet half-way; one map with every place on it; one meaning for each button; your own height everywhere.
+2. City ↔ Coast by air and by boat. **Built, `world.seams` 0.** One engine, one scene, one you. While you fly toward the Coast it is built into the city's scene a few milliseconds a frame
+   (`mountCoastGuest`); in the cloud the ground under the sim is changed (`twoGrounds`), the city is hidden and the Coast shown, and nothing about you is touched. The boat does the same behind a
+   haze that rolls up to the camera for about a second. The canvas belongs to a lasting stage and not to the page, so the address and buttons follow and the picture does not change.
+   The sky, the sun and the sea's sound are the same on both sides. If the Coast cannot be built twice, the ordinary page takes over.
+   **Still open:** opening the Coast by its own address and flying to the city from there uses the older way (two games for a moment), which stands still for up to 1.8 s on the phone profile; the plane
+   turns back at the city's side; the partner does not come along; on foot and on the board the sea still ends the city; the browser's Back loads the city afresh.
+3. Light, haze and sound that meet half-way (**done for city and Coast**: one evening over both, one bed of surf); one map with every place on it; one meaning for each button; your own height everywhere.
 4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.
 5. The story: its hub joined by its gates and from the air; the title card only on a first visit; you return to the spot you left. Chapters keep their own rules.
 6. Sports: walk onto the court, tip-off, walk off where you stood. First the four courts of Venice; every other game page follows the same road.

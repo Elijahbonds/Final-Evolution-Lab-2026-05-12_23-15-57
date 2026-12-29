@@ -262,7 +262,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {spot?.kind === 'venice' && phase === 'playing' && !panelOpen && (
         <div data-testid="coast-boat" className="absolute inset-x-4 top-[7.25rem] mx-auto max-w-sm rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur">
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '')}</p>
-          <button type="button" data-testid="coast-to-venice" onClick={() => router.push(back)}
+          <button type="button" data-testid="coast-to-venice" onClick={() => { if (!(worldSeamsOn() && worldStage().ferry('city'))) router.push(back); }}
             className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
             <Ship aria-hidden className="h-4 w-4" /> Back to Venice
           </button>

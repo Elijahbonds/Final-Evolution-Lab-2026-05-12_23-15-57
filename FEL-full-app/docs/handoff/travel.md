@@ -1,11 +1,38 @@
 # Hand-off: lane/travel
 
+**For the owner's one review of the switch-ons. Both are built and tested, and both are OFF:**
+| Switch | What it does at 1 | Film |
+|---|---|---|
+| `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
+| `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
+
+`travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`. **A branch that has the first needs the second**; `lane/join-16` had only the first when this was written.
+`world.seams` (below) is off too.
+
+## 2026-12-29, morning: the Coast is part of the city's own scene, and the boat takes the same water (`world.seams`, still 0)
+**The film:** `travel-film/seam-phone.mp4`, one unbroken take, phone upright: run, board, up a ramp, fly, over the sea, the cloud, the Coast, down on the beach, along the dock, the boat's
+haze, Venice's sand. `travel-film/seam-desk.jpg` is the same on a computer. `travel.poses` was switched on for both films; it ships off.
+**Longest single frame during both clouds, phone profile slowed four times: 102 ms, against 84 ms for the city today: 18 beyond, the bar is 50.** Four runs: 89, 92, 94, 102. Before: 1823 ms.
+Measured with the drawing kept out of it, because this computer draws in software; a real phone has not been tried. The film itself runs on a counted clock (one picture is one step), so it
+shows what is drawn, not how fast this computer draws it.
+**Weight on the phone profile:** over the Coast 93 draws at most (row 164), 51 meshes; textures 137 MB with both places standing (ceiling 256).
+**Light and sound:** one evening and one sun over both shores; the cloud keeps that colour; the surf never stops. At 1 a Coast opened by its own address has the same evening. `assumption:` the
+city's evening wins, because the Coast's plain day was the odd one out.
+**Everywhere, also at 0:** clothes and accessories read a body's bones once instead of once a piece (`core/skinFloats.ts`): the same fit, less waiting. `skinFloats.test.ts` holds the numbers equal.
+**Where it still breaks, plainly**
+- Start on the Coast's own address and fly to the city: the older way, two games for a moment, up to 1.8 s of standing still on the phone profile.
+- The plane turns back at the city's side. The partner does not come along. On foot and on the board the sea still ends the city.
+- The browser's Back after a crossing opens the city afresh, with its loading line.
+- The boat is a haze of about two seconds that hides everything, you too; you do not see yourself sail.
+**New numbers, first cuts:** the boat's haze 1.1 s each way, up to 1.2 m from the camera; building at most about 6 ms a turn.
+**`travel.whistle` on a phone:** nothing stands in its way: with a partner in the city the phone counted 74 draws and 50 meshes upright, 75 and 52 sideways, against 76 and 56.
+
 ## 2026-12-29: from the city to the Coast and back in one flight (`world.seams`, off until the owner has seen the film)
 **What a player notices at 1** (needs `travel.flow`). Fly out over the western sea or the northern side of the city. Haze gathers, closes for about a second, and opens over the Coast: same pace,
 same heading, still holding the same buttons. The same back: east or south off the Coast and you are over Venice's sea. No page load, no loading line, no black frame. Direct links, the boat and Back work as before.
 **Measured** (the real page components, `scripts/probes/seams/flight.mjs`): 40.0 m/s held through both clouds; the next place was standing before the haze closed. If it is late you fly on in the
 cloud until it is ready; if it cannot be built twice in a row, the ordinary page takes over.
-**Film:** `travel-film/seam-phone.jpg` (it takes the place of `plane-desk.jpg`; five sheets at most).
+**Film:** replaced by the film above.
 **How.** `lib/adventure/world/`: `crossings` (where the places lie, pure), `veil` (the cloud, one draw), `seam` (one place's end), `stage` (the canvas that outlives the page). `core/stageGate.ts` lets the
 harness build a place behind another; no other mode passes one, so every sport and the Physics Arena run as before.
 **New numbers, all first cuts:** called for at 280 m, haze from 120 m, whole at 60, change at 45; borne up to 34 m if you fly lower.

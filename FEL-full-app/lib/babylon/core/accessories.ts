@@ -23,6 +23,7 @@
 // that cannot be read yet (a spawn-in tween at scale 0.001, a rig before its first pose) gets the reference sizes and a
 // refit on the first frame it can be; a tube a shown top covers is trimmed to start past the top's edge, or hidden, by
 // bodyMask.trimTubesUnderTops once the wardrobe is known.
+import { skinFloats } from './skinFloats';
 import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { bareBoneName, boneNode } from '../anim/boneLookup';
@@ -30,7 +31,7 @@ import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
-import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
+import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld, mayMeasureNow, nextAfterRender } from './bodyMask';
 import { rigSafeFitOn, staleHeadJoint } from './rigSanity';   // quality pass 9 (chars.rigSafeFit, 0 = as before)
 
 export { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
@@ -200,8 +201,8 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   const limbPoints = (bone: string): Float32Array | null => {
     const P = skinP(); if (!P || !bodyMesh?.skeleton) return null;
     const hit = limbCache.get(bone); if (hit !== undefined) return hit;
-    const mi = bodyMesh.getVerticesData('matricesIndices'), mw = bodyMesh.getVerticesData('matricesWeights');
-    const mie = bodyMesh.getVerticesData('matricesIndicesExtra'), mwe = bodyMesh.getVerticesData('matricesWeightsExtra');
+    const mi = skinFloats(bodyMesh, 'matricesIndices'), mw = skinFloats(bodyMesh, 'matricesWeights');
+    const mie = skinFloats(bodyMesh, 'matricesIndicesExtra'), mwe = skinFloats(bodyMesh, 'matricesWeightsExtra');
     if (!mi || !mw) { limbCache.set(bone, null); return null; }
     const want = new Set<number>(); bodyMesh.skeleton.bones.forEach((b, i) => { if (bareBoneName(b.name) === bone) want.add(i); });
     if (!want.size) { limbCache.set(bone, null); return null; }
@@ -396,6 +397,7 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     const late = (): void => {
       try {
         if (disposed || bodyMesh.isDisposed()) return;
+        if (!mayMeasureNow(scene)) { nextAfterRender(scene, late); return; }   // lane/travel: another body's turn this frame
         skin = undefined; limbCache.clear();
         const P = isShrunk(bodyMesh) ? null : skinP();
         let changed = false, pending = false;

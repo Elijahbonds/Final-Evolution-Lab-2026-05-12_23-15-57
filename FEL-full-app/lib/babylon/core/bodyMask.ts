@@ -24,6 +24,7 @@
 // is prepared and the shoe's late fold has landed) and again whenever applyKit changes what is shown. The GLB and the
 // container's geometry are untouched: the body takes a unique geometry once, and its loaded indices are kept on the mesh
 // so every re-mask starts from the full body.
+import { skinFloats } from './skinFloats';
 import { BoundingInfo, Matrix, Vector3 } from '@babylonjs/core';
 import { clothingFabricOn } from './clothingFabricSwitch';
 import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@babylonjs/core';
@@ -627,9 +628,9 @@ function fitToBind(mesh: Mesh, body: Mesh, target: Float32Array, delta: Float32A
 /** World positions and normals of a skinned mesh in the pose its skeleton holds now (the vertex shader's math). */
 export function skinnedWorld(mesh: Mesh, positions?: ArrayLike<number>): { P: Float32Array; N: Float32Array } | null {
   const sk = mesh.skeleton;
-  const pos = positions ?? mesh.getVerticesData('position'), nrm = mesh.getVerticesData('normal'), mi = mesh.getVerticesData('matricesIndices'), mw = mesh.getVerticesData('matricesWeights');
+  const pos = positions ?? mesh.getVerticesData('position'), nrm = mesh.getVerticesData('normal'), mi = skinFloats(mesh, 'matricesIndices'), mw = skinFloats(mesh, 'matricesWeights');
   if (!sk || !pos || !nrm || !mi || !mw) return null;
-  const mie = mesh.getVerticesData('matricesIndicesExtra'), mwe = mesh.getVerticesData('matricesWeightsExtra');
+  const mie = skinFloats(mesh, 'matricesIndicesExtra'), mwe = skinFloats(mesh, 'matricesWeightsExtra');
   const M = sk.getTransformMatrices(mesh);
   const W = mesh.computeWorldMatrix(true).m;
   const n = pos.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
@@ -717,6 +718,16 @@ export function nextAfterRender(scene: Scene, cb: () => void): void {
 }
 /** RUNUP-STALL-6: the most frames a paced fitting waits out its body's first draw. */
 export const FIRST_DRAW_WAIT_MAX = 3;
+
+/** lane/travel: in a scene that fits its bodies one a frame, may this body's accessories be measured in this frame? One body's are. */
+const measured = new WeakMap<object, number>();
+export function mayMeasureNow(scene: Scene): boolean {
+  if (!maskPaced.has(scene)) return true;
+  const f = frameOf(scene);
+  if (measured.get(scene) === f) return false;
+  measured.set(scene, f);
+  return true;
+}
 
 function queueMask(scene: Scene, job: () => void): void {
   let q = maskQueues.get(scene);
@@ -827,7 +838,7 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   yield;   // RUNUP-STALL-5: step 2 done (the garments' skins)
   if (body.isDisposed()) return null;
   try { trimTubesUnderTops(body, bySlot.get('tops') ?? []); } catch (e) { console.warn(`[FEL-KIT] accessory trim skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
-  const mi = body.getVerticesData('matricesIndices'), mw = body.getVerticesData('matricesWeights');
+  const mi = skinFloats(body, 'matricesIndices'), mw = skinFloats(body, 'matricesWeights');
   const bones = body.skeleton!.bones;
   const bodyBoneWeight = (v: number, re: RegExp) => { if (!mi || !mw) return 0; let w = 0; for (let k = 0; k < 4; k++) if (mw[v * 4 + k] > 0 && re.test(bones[mi[v * 4 + k]]?.name ?? '')) w += mw[v * 4 + k]; return w; };
   // lane/perf-carry (kit.bakedHide): applyKit already put the baked hide for exactly these garments on the body before its first

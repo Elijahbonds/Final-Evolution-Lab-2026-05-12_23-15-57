@@ -6,7 +6,7 @@
 import { DynamicTexture, Mesh, MeshBuilder, Material, StandardMaterial, Color3, Texture, type Scene } from '@babylonjs/core';
 
 /** Metres past you, as the camera sees it: you are always in front of the cloud and the place always behind it. [TUNE] */
-const PAST_M = 7;
+export const PAST_M = 7;
 type Rgb = readonly [number, number, number];
 
 export class Veil {

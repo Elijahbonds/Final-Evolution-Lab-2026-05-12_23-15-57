@@ -89,7 +89,7 @@ export interface HubExtension {
 }
 /** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
 export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null; /** lane/travel: the next pose at once */ cut?(): void }
-export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
+export interface HubExtensionMount { /** lane/travel (world.seams): you are in the next place, in this scene: the hub draws and plays none of its own */ readonly away?: boolean; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -390,13 +390,16 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     placeBody(S.body, me);
     S.move.sync(dt);
     traverseOf(h)?.frame(dt);   // quality pass 12: the kit's pose and the board's float, after the movement view's own
-    S.life?.update(dt);
-    S.court?.update(dt);
-    S.art?.update(dt);
-    envWeatherFrame(ctx.scene, dt);   // lane/env-weather
-    if (S.sound) {
-      ctx.camDirector.forwardFlatToRef(TMP_FWD);
-      S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));
+    const away = !!S.ext?.away;   // lane/travel (world.seams)
+    if (!away) {
+      S.life?.update(dt);
+      S.court?.update(dt);
+      S.art?.update(dt);
+      envWeatherFrame(ctx.scene, dt);   // lane/env-weather
+      if (S.sound) {
+        ctx.camDirector.forwardFlatToRef(TMP_FWD);
+        S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));
+      }
     }
 
     // the camera: the host's held hint as a director rig (AdventureMode's)
@@ -411,6 +414,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     S.ext?.frame(dt);   // lane/city-shell
     S.worldLife?.update(dt);   // lane/env-restore: last, after everything that writes the light
 
+    if (S.ext?.away) { if (hubUi.getSnapshot().spot) hubUi.setSpot(null); return; }   // lane/travel: its walk-ups are not where you are
     // the walk-up spot under the player (the page's card)
     S.spotSec += dt;
     if (S.spotSec >= SPOT_EVERY) {

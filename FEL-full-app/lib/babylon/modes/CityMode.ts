@@ -78,7 +78,10 @@ import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPres
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
+import { boatReturnSpawn } from '@/lib/adventure/venice/coastDoor';
 import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
+import { twoGrounds, type TwoGrounds } from '@/lib/adventure/world/twoGrounds';
+import type { CoastGuest } from './CoastZoneMode';
 import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
 import { mountPlaneView } from '@/lib/adventure/travel/planeView';
@@ -233,9 +236,12 @@ let lifeTwoNow: LifeTwo | null = null;
 /** lane/travel: the partner you whistled for (its run with you on its back). */
 let wingNow: Wing | null = null;
 
+/** lane/travel (world.seams): the switch between the city's ground and the Coast's, by the world the host was made with. */
+const groundsOf = new WeakMap<object, TwoGrounds>();
+
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
-  world: (venice) => withRoomWorld(wrapCityWorld(venice, cityDoorsLive(cityDoorsOn()))),   // lane/city-c2: the doors' solids (drained or not, the same solids); lane/city-c4a: a room takes over while open
+  world: (venice) => { const w = withRoomWorld(wrapCityWorld(venice, cityDoorsLive(cityDoorsOn()))); if (!worldSeamsOn()) return w; const g = twoGrounds(w.source), both = { ...w, source: g.source }; groundsOf.set(both, g); return both; },   // lane/city-c2: the doors' solids (drained or not, the same solids); lane/city-c4a: a room takes over while open
   spawn: (world) => cityArrival(world as CityWorld),
   // lane/city-c7 (city.restore with world.lifeOn, or ?city.life=): the grade per place round Venice's spec; else Venice's own
   life: (venice) => (cityLifeIn ? cityLifeSpec(venice, cityLifeIn, lifeSwitches().coreByStory) : venice),
@@ -316,7 +322,31 @@ export const CITY_EXTENSION: HubExtension = {
       if (life) { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(out() && host.player.pos.y > WING.peopleHiddenM)); }
       if (two) { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !out()); }
     }
-    const seamEnd = worldSeamsOn() ? new Seam('city', host, ctx.scene, ctx.camera, ctx.camDirector, hub.rider ?? null) : null;   // lane/travel (world.seams)
+    // lane/travel (world.seams): the Coast is built into this scene while you fly toward it; crossing puts the city away and shows the Coast, round the same you
+    const grounds = groundsOf.get(hub.world) ?? null;
+    let guest: CoastGuest | null = null, building = false, away = false, gone = false, fails = 0;
+    const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+    const seamEnd = grounds ? new Seam('city', host, ctx.scene, ctx.camera, ctx.camDirector, null, {
+      at: () => (away ? 'coast' : 'city'),
+      want: (to) => {
+        if (to !== 'coast' || guest || building || gone || fails >= 2) return;
+        building = true;
+        void import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame)).then((g) => { if (gone) g?.dispose(); else guest = g; })
+          .catch((e) => { fails++; console.warn('[WORLD] the Coast could not be built in the city', e); }).finally(() => { building = false; });
+      },
+      ready: (to) => (to === 'coast' ? !!guest : true),
+      broken: (to) => to === 'coast' && !guest && fails >= 2,
+      landing: (to) => (to === 'coast' ? guest!.landing : boatReturnSpawn()),
+      change: (to, d) => {
+        hub.rider?.body.position.addInPlaceFromFloats(d.x, d.y, d.z);
+        away = to === 'coast';
+        if (away) save();
+        grounds.use(away ? guest!.source : null);
+        host.world.bounds = (away ? guest!.source.bounds : hub.world.source.bounds) ?? null;
+        hub.root.setEnabled(!away); view.root.setEnabled(!away);
+        guest!.show(away);
+      },
+    }) : null;
     const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
@@ -333,6 +363,7 @@ export const CITY_EXTENSION: HubExtension = {
     life?.stream(host.player.pos.x, host.player.pos.z);   // lane/city-c8
     two?.stream(host.player.pos.x, host.player.pos.z);   // lane/city-c9
     const save = (): void => {
+      if (away) return;   // lane/travel: over the Coast: the city keeps the place you left it at
       const r = rooms?.savePos() ?? null;   // lane/city-c4a: inside a room, the door's way back (never the bay)
       const p = r ?? host.player.pos;
       if (M.lastSaved && Math.hypot(M.lastSaved.x - p.x, M.lastSaved.z - p.z) < 0.5) return;
@@ -369,7 +400,9 @@ export const CITY_EXTENSION: HubExtension = {
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
     return {
+      get away() { return away; },
       frame(dt: number) {
+        if (away) { guest?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
         if (ask) travel(ask);
         const p = host.player.pos;
@@ -387,7 +420,6 @@ export const CITY_EXTENSION: HubExtension = {
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
         wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z));
-        if (!plane?.flown) seamEnd?.frame(dt);
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
           if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
@@ -401,6 +433,7 @@ export const CITY_EXTENSION: HubExtension = {
         M.saveSec += dt;
         if (M.saveSec >= CITY_SAVE_EVERY_S) { M.saveSec = 0; save(); }
         rooms?.frame();   // lane/city-c4a: the page's asks to go in or out; a fast travel from inside closes the room
+        if (!plane?.flown) seamEnd?.frame(dt);   // lane/travel (world.seams): last: after it you may be over the Coast
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
       spot: (x: number, z: number, dt: number) => { const r = rooms?.spot(x, z, dt); return r === undefined ? M.walkups.step(dt, x, z) : r; },
@@ -408,7 +441,7 @@ export const CITY_EXTENSION: HubExtension = {
       dispose() {
         save();
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); wingNow = null; seamEnd?.dispose();   // lane/travel
+        planeView?.dispose(); wingView?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); guest?.dispose(); guest = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

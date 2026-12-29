@@ -104,6 +104,9 @@ class WorldStage {
     };
   }
 
+  /** The boat: true when it can be taken without leaving the picture; else the page goes the plain way. */
+  ferry(to: PlaceId): boolean { const z = this.now; return !!z && z.phase === 'playing' && [...(Object.keys(MODE) as PlaceId[])].some((id) => seamOf(id)?.ferry(to)); }
+
   private start(): void {
     if (this.started) return;
     this.started = true;
@@ -133,6 +136,13 @@ class WorldStage {
       },
       ready: (to): Seam | null => (this.next?.id === to && this.next.phase === 'ready' ? seamOf(to) ?? null : null),
       cross: (to, from) => this.cross(to, from),
+      plain: (to, from) => { this.page?.hooks.go(this.addressOf(to, from)); },
+      moved: (to, from) => {   // the same game, now showing the other place: only the page changes
+        if (this.now?.id !== from) return;
+        this.now.id = to; this.crossing = true;
+        if (touchScreen()) this.grace.open(performance.now() + ORPHAN_MS);
+        this.page?.hooks.go(this.addressOf(to, from));
+      },
     });
   }
 

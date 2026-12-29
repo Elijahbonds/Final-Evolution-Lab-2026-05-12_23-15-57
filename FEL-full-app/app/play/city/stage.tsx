@@ -227,7 +227,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     router.push(cityNavigationHref(href, signedIn));
   };
   // lane/city-c2 (city.returnExits): the boat and the two story gates carry the city's way back; 0 = C1 (back to Venice or Play)
-  const takeBoat = () => { markBack(PIER_SPOT_ID); router.push(c2.exits ? cityCoastHref() : coastEntryHref(PIER_SPOT_ID)); };
+  const takeBoat = () => { if (worldSeamsOn() && worldStage().ferry('coast')) return;   // lane/travel: the boat sails without leaving the picture
+    markBack(PIER_SPOT_ID); router.push(c2.exits ? cityCoastHref() : coastEntryHref(PIER_SPOT_ID)); };
   const enterLamplit = () => { markBack(STORY_SPOT_ID); router.push(c2.exits ? cityStoryHref(STORY_SPOT_ID) : storyEntryHref()); };
   const enterStonerise = () => { const href = c2.exits ? cityStoryHref(STONERISE_SPOT_ID) : stoneriseEntryHref(); writeCityReturn(STONERISE_SPOT_ID, href, Date.now()); markBack(STONERISE_SPOT_ID); router.push(href); };
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
