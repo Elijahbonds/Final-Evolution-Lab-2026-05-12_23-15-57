@@ -1,17 +1,18 @@
 // lane/fel-quality-phase2-height-silhouette-r2: the coach keeps its own shape, and the builder copies stay modestly athletic.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NullEngine, Scene, SceneLoader, Vector3 } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { onlyPhase2 } from '../quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
 import { applyProportions } from '@/lib/babylon/core/playerIdentity';
 import type { SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
 import { COACH_STANDING_M, SILHOUETTE_MORPHS } from '@/lib/babylon/core/heightSilhouetteSwitch';
 import { measuredStandingHeight, stampSilhouette } from '@/lib/babylon/core/heightSilhouette';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.heightSilhouette', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.heightSilhouette'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const glb = (f: string) => `data:model/gltf-binary;base64,${readFileSync(f).toString('base64')}`;
 let n = 0;
@@ -64,7 +65,7 @@ describe('height silhouette r2', () => {
       expect(morphs(sp)).toBe(before);
       expect(Math.abs(measuredStandingHeight(sp.root, sp.meshes) - COACH_STANDING_M)).toBeLessThan(0.01);
       sp.root.getScene().dispose();
-      resetFeelForTests();
+      onlyPhase2();
     }
   });
 

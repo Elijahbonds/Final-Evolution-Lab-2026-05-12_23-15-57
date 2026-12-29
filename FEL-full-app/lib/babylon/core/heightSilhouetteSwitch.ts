@@ -1,5 +1,7 @@
 // heightSilhouetteSwitch — Quality Phase 2 item #9 (lane/fel-quality-phase2-height-silhouette): the coach body's 1.91 m
-// standing height, the builder's Height control in metres, and athletic builder proportions. One switch, off by default.
+// standing height, the builder's Height control in metres, and athletic builder proportions. One switch, off by default:
+// lane/art-on (2026-12-26) looked at it on in the real game and put it back to 0. It takes players from 96-104 % to 83-119 % of the standard height, against the owner's
+// decision in force (TUNE-EJ, REACH-FREEZE), stands the coach body at 1.91 m though the owner's own character is 1.78 m, and the bodies look the same in a match.
 import { feel } from '@/lib/feel-panel/feel';
 import { withoutFabric } from './clothingFabricSwitch';
 import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';

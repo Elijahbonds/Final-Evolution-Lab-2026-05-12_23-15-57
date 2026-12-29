@@ -3,6 +3,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
 import { MODES } from '../modes/registry';
 import { defaultEquipped, defaultFace } from '../../closet/wearable-catalog';
 import { bodyMark, posterHash } from '../../profile-v2/athletePoster';
@@ -115,8 +117,14 @@ describe('the doors', () => {
     const lib = code('lib/babylon/core/CharacterLibrary.ts'); expect(lib.match(/\bbodyFor\(\{/g)).toHaveLength(1); expect(lib).not.toMatch(/\bplanPlayerBody\(|\bheroOneFor\(/);
   });
   it('the early download fetches the file the stage will ask for', () => {
+    onlyPhase2();
     for (const id of [GUEST, player({ skinTone: '#3B2219' }), player({ hairStyle: 'Bald' })]) for (const on of [0, 3]) expect(demoStageBodyUrl({ body: id.body }, 'desktop', { place: 'workouts', id, on })).toBe(bodyFor({ id, place: 'workouts', tier: 'desktop', on }).url);
     expect(demoStageBodyUrl({ body: 'kit-female' }, 'desktop', { place: 'workouts', on: 0 })).toBe(KIT_BODY_URL.female);
+    // lane/art-on: with the face morphs on, a computer fetches the face copy; a phone only for a look that uses it (CharacterLibrary.loadHero's rule)
+    onlyPhase2('ui.closetFaceMorphs'); const plain = player({}), wide = player({ nose: 'Wide' });
+    const ask = (id: typeof plain, tier: string) => demoStageBodyUrl({ body: id.body }, tier, { place: 'workouts', id, on: 0 }).split('/').pop();
+    expect([ask(plain, 'desktop'), ask(plain, 'mobile'), ask(wide, 'mobile')]).toEqual(['fel-kit-male.face.glb', 'fel-kit-male.mobile.glb', 'fel-kit-male.mobile.face.glb']);
+    resetFeelForTests();
   });
   it('a kept profile picture is of the body worn: a new one is taken the day it changes, and none is dropped while it is off', () => {
     expect([bodyMark(0, 1), bodyMark(1, 1)]).toEqual(['', '']);

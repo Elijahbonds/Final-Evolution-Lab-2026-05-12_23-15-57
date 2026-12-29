@@ -2,9 +2,10 @@
 // High-detail in-house Blender anatomical body sculpt + 1024 normal/cavity/AO bake on net-new .sculpt.glb
 // copies of builder bodies (male/female), coach body, and crowd/NPC bodies. One switch, off by default.
 import { feel } from '@/lib/feel-panel/feel';
+import { phoneFile, phoneFullBodiesOn } from './clothingFabricSwitch';
 
 /** ui.anatomicalSculpt: 1 = builder, coach, and crowd bodies load their .sculpt.glb copies; 0 = today's bodies. */
-export const ANATOMICAL_SCULPT = 0;
+export const ANATOMICAL_SCULPT = 1;
 
 export function anatomicalSculptOn(): boolean {
   try { return feel('ui.anatomicalSculpt', ANATOMICAL_SCULPT) >= 0.5; } catch { return ANATOMICAL_SCULPT >= 0.5; }
@@ -67,7 +68,7 @@ export function sourceOfAnatomicalSculptCopy(url: string): string | null {
 
 /** URL to load while ui.anatomicalSculpt is on; returns `url` untouched when off (byte-identical default). */
 export function anatomicalSculptLoadUrl(url: string, on: boolean = anatomicalSculptOn()): string {
-  if (!on) return url;
+  if (!on || (phoneFile(url) && !phoneFullBodiesOn())) return url;   // lane/art-on: a phone keeps the light file
   return anatomicalSculptCopyOf(url) ?? url;
 }
 

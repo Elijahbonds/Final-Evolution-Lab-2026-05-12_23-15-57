@@ -71,7 +71,7 @@ const _upper = new Vector3(), _lower = new Vector3(), _toTarget = new Vector3(),
 const _endBent = new Vector3(), _eb = new Vector3(), _tmp = new Vector3(), _ax = new Vector3(), _knee = new Vector3();
 const _kneePerp = new Vector3(), _polePerp = new Vector3(), _twist = new Quaternion();
 /** solveTwoBone into `outRoot` / `outMid` (returns the reach): the solve the chain solver runs every frame, with no garbage. */
-function solveTwoBoneToRef(root: Vector3, mid: Vector3, end: Vector3, target: Vector3, pole: Vector3 | undefined, outRoot: Quaternion, outMid: Quaternion): number {
+export function solveTwoBoneToRef(root: Vector3, mid: Vector3, end: Vector3, target: Vector3, pole: Vector3 | undefined, outRoot: Quaternion, outMid: Quaternion): number {
   const upper = mid.subtractToRef(root, _upper), lower = end.subtractToRef(mid, _lower);
   const L1 = upper.length(), L2 = lower.length();
   if (L1 < EPS || L2 < EPS) { outRoot.copyFromFloats(0, 0, 0, 1); outMid.copyFromFloats(0, 0, 0, 1); return 1; }
