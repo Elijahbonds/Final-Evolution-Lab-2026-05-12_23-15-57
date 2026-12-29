@@ -11,7 +11,7 @@ adduction 30 -> 15, abduction 24 -> 22.
 **Lists:** form 354 -> 351, motion 62 -> 61 (the lateral skip). Nothing raised, nothing added.
 **Tuned numbers, from -> to (flag):** the lateral bound's hips at the top of the flight 6 -> 26 cm over standing (it was a slide, now it is a bound); the lateral skip's 10 -> 14 cm.
 
-**Sha and CI:** result to follow here.
+**Sha:** 0b8d97133. **CI:** running; result to follow here.
 
 ## 2026-12-29, thirteenth entry: 13 demos repaired, 10 much better
 
