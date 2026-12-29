@@ -184,6 +184,25 @@ Every row is under its mode's budget, and in 1v1 and 3v3 under Venice run the sa
 boardwalk, and a whole set is three draws. Venice was the control for 1v1 and 3v3 only.
 `mobileBudget.json` is not changed: it stays Venice's row.
 
+**Sideways too** (2026-12-29, at `a2221eedf`, the same probe and settings, 390x844 / 844x390; worst frame of 6 s). The control is
+Venice; its numbers are a little under the table above (86 against 88, 180 against 186), as are the three courts' upright ones: the
+tree has moved since 2026-12-27 and this is one run, so read the two tables apart.
+
+| Mode | Court | Draws upright / sideways | Active meshes | Texture MB (GPU) | Budget (draws / meshes / MB) |
+|---|---|---|---|---|---|
+| 1v1 | Venice (control) | 86 / 97 | 45 / 53 | 136 / 136 | 126 / 69 / 156 |
+| 1v1 | Rec Gym | 63 / 67 | 22 / 26 | 60 / 60 | 126 / 69 / 156 |
+| 1v1 | Lot Court | 65 / 67 | 24 / 26 | 61 / 61 | 126 / 69 / 156 |
+| 1v1 | Night Run | 68 / 68 | 27 / 27 | 60 / 60 | 126 / 69 / 156 |
+| 3v3 | Venice (control) | 180 / 187 | 69 / 73 | 172 / 172 | 208 / 98 / 174 |
+| 3v3 | Rec Gym | 163 / 166 | 45 / 48 | 100 / 100 | 208 / 98 / 174 |
+| 3v3 | Lot Court | 165 / 166 | 47 / 48 | 100 / 100 | 208 / 98 / 174 |
+| 3v3 | Night Run | 166 / 167 | 48 / 49 | 100 / 100 | 208 / 98 / 174 |
+
+Every row is under its budget sideways as well. The real WebGL draws of the same frames (`scripts/probes/phone-cloth/cloth.mts`, which
+counts a few more than this probe's counter) are in `docs/FEEL-PANEL.md`, "phone-cloth", and are what `courtPhoneSet.test.ts` holds.
+There is no 5-on-5 mode in the registry to count.
+
 **Black-screen check** (`RenderWatchdog`, black is luma 8 or less of 255, three strikes). The Night Run's lowest reading by
 the game's own watchdog was 40.8 (3v3, phone landscape, the opening fly-in); in play 50 to 68 on a phone, 52 to 54 on a
 desktop. No strike on any load. The threshold and the `darkBackdrop` list are not changed.
