@@ -9,6 +9,6 @@ export const OWN_MOVES: Record<string, CaptureClipData> = {};
 let asked: Promise<void> | null = null;
 /** Fetch the table if the knob asks for it (`always`: whatever the knob says, for the tools and the tests). A failure leaves the old moves. */
 export function readyOwnMoves(always = false): Promise<void> {
-  if (!always && captureMovesLevel() < 1 && feel('anim.spinBodyOn', 0) < 0.5) return Promise.resolve();
+  if (!always && captureMovesLevel() < 1 && feel('anim.spinBodyOn', 0) < 1.5) return Promise.resolve();
   return (asked ??= import('./authored/capturedMoves').then((m) => { Object.assign(OWN_MOVES, m.CAPTURED_MOVES); }).catch(() => { asked = null; }));
 }

@@ -129,7 +129,7 @@ import { gradePump, pumpOpen, pumpMsAt, pumpEndsAt, pumpRefusalLine, PUMP_MIN_MS
 import { takeoffRead, encodeTakeoff, ZONE_HEX, MARK_W, MARK_D, MARK_Y, MARK_ALPHA, type TakeoffInputs, type TakeoffRead, type TakeoffZone } from '../core/DunkTakeoffRead';   // dunk-next phase 7: the live take-off read
 import { NightMemory, dunkElements, originalityLine, freshTip, SHOWPIECE, type Dunker, type OriginalityRead } from '../core/DunkOriginality';   // dunk-next phase 2: the night remembers who showed what first
 import { spinBody, spinProgress, smoothSpot } from '../core/DunkSpinBody';
-import { spinBodyOn } from '../anim/authored/turnBody';   // lane/motion-dunks: the 360 family with the owner's body
+import { spinBodyOn, turnClipsOn } from '../anim/authored/turnBody';   // lane/motion-dunks: the 360 family with the owner's body
 import { emptyCard, addAttempt, forWire, nightReport } from '@/lib/mp/dunkCard';
 import {
   judgeDunk, ScoreReveal, CrowdEnergy, BAND_TOTAL, JUDGE_COUNT, REVEAL_ORDER,
@@ -2730,7 +2730,7 @@ export const DunkMode: ModeDefinition = (() => {
           // stay in shot for the whole flight. Placed low and to the baseline side, which is where the
           // under-basket camera actually lives.
           { const c = rimCutSpot(rim, camAspect(ctx)); ctx.camDirector.setFixed(new Vector3(c.at.x, c.at.y, c.at.z), c.aimH, true); }   // CAMERA TIP: knob off = rim + (2.9, 1.15, 1.9), 1.5
-          if (whole.on || (spinBodyOn() && spin.active)) { const w = wholeCamSpot(rim, RIM_CUT_OFFSET, camAspect(ctx)); ctx.camDirector.setFixed(new Vector3(w.at.x, w.at.y, w.at.z), w.aimH, true); }   // lane/motion-dunks: his feet and the pass under the leg in the picture
+          if (whole.on || (turnClipsOn() && spin.active)) { const w = wholeCamSpot(rim, RIM_CUT_OFFSET, camAspect(ctx)); ctx.camDirector.setFixed(new Vector3(w.at.x, w.at.y, w.at.z), w.aimH, true); }   // lane/motion-dunks: his feet and the pass under the leg in the picture
         }
 
         // alley-oop: teammate releases the toss partway through the rise;
@@ -3532,7 +3532,7 @@ export const DunkMode: ModeDefinition = (() => {
     console.info(`[DUNK-TRICK] air ${trick.id} @${clipTime.toFixed(2)} (${how}, cue ${cueOf(trick).fire}→${cueOf(trick).last}) · ${g?.grade ?? 'held'}${g ? ` ${Math.round(g.offsetSec * 1000)} ms off the ${g.beat}` : ''}`);
     const cue = cueOf(trick);
     if (cue.facing === 'spinThrough' && cue.turns) {
-      spin.start(cue.turns * HX, clipTime, SPIN_RESOLVE_T, spinBodyOn() ? TURN_EASE : undefined); liveSpin = spin.record;   // phase 8: the mirror image turns the other way
+      spin.start(cue.turns * HX, clipTime, SPIN_RESOLVE_T, turnClipsOn() ? TURN_EASE : undefined); liveSpin = spin.record;   // phase 8: the mirror image turns the other way
       console.info(`[DUNK-CUE] spin ${cue.turns} turn(s) @${clipTime.toFixed(2)} → rim-facing by ${SPIN_RESOLVE_T.toFixed(2)}`);
     }
     { const own = trickLabels.length !== 1 ? null : ownTake(trick.id);   // lane/motion-dunks
@@ -4355,7 +4355,7 @@ export const DunkMode: ModeDefinition = (() => {
     //     the axis leans into the rotation, and the head lets the rim go and finds it again. Only while a turn is live.
     const spinRec = replaying ? null : spin.record;
     // (lane/motion-dunks: his own body turns with its own arm, lean, head and shoulders: the layer lets it, and has the ring again as the turn comes home)
-    const ownRec = spinBodyOn() ? (replaying ? liveSpin : spin.record) : null, ownSpot = ownRec?.turns ? smoothSpot(spinProgress(ownRec, replaying ? replayClipNow : clipTime)) : -1;
+    const ownRec = turnClipsOn() ? (replaying ? liveSpin : spin.record) : null, ownSpot = ownRec?.turns ? smoothSpot(spinProgress(ownRec, replaying ? replayClipNow : clipTime)) : -1;
     const sb = ownSpot >= 0 ? { tuck: 0, tilt: 0, spot: ownSpot } : spinRec ? spinBody(spinProgress(spinRec, clipTime), spinRec.turns) : { tuck: 0, tilt: 0, spot: 1 };
     if (sb.tuck > 0.02 && ppNodes.offArm) {
       // the clip's own arm is still under it: this pulls TOWARD a tucked elbow by the tuck's weight, never replaces it

@@ -115,7 +115,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['dunk_between_legs', () => buildBetweenLegs(scene, skeleton)],   // the hardest trick finally has its own body (it shared the eastbay's)
     ['dunk_cradle', () => buildCradle(scene, skeleton)],
     ['dunk_double_clutch', () => buildDoubleClutch(scene, skeleton)],
-    ['dunk_360_spin', () => withTurnBody(scene, skeleton, 'dunk_360_spin', buildSpin360(scene, skeleton))],   // lane/motion-dunks: the owner's own body behind anim.spinBodyOn (0)
+    ['dunk_360_spin', () => withTurnBody(scene, skeleton, 'dunk_360_spin', buildSpin360(scene, skeleton))],   // lane/motion-dunks: the owner's own body behind anim.spinBodyOn (2)
     ['dunk_720_spin', () => withTurnBody(scene, skeleton, 'dunk_720_spin', buildSpin720(scene, skeleton))],   // phase 10b: the 720
     // DUNK MOTION phase 12: what a dunker does on the floor after the make (Ruffin's Spider-Man splits, Carter's "it's over", the roar, too small)
     ['dunk_celeb_spiderman_splits', () => buildCelebSpidermanSplits(scene, skeleton)],
