@@ -17,7 +17,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * only updates viewer-heartbeat, which lets screen capture run while the owner is viewing. Nothing here changes
  * the Mini's models, jobs or locks.
  */
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   if (!(await requireMiniControlOwner())) {
     return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE });
   }

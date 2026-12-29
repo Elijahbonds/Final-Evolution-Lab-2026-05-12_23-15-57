@@ -67,7 +67,7 @@ function Row({ k, v }: { k: string; v: string }) {
 function DiskCard({ s, state }: { s: MiniControlSnapshot; state: DiskState | null }) {
   const free = s.disk.freeMiB;
   const tone = state === 'below_heavy_floor' ? 'alert' : state === 'below_ship_floor' ? 'warn' : undefined;
-  const color = state === 'below_heavy_floor' ? '#ef4444' : state === 'below_ship_floor' ? '#f59e0b' : '#22c55e';
+  const color = state === 'below_heavy_floor' ? 'var(--fel-crimson)' : state === 'below_ship_floor' ? 'var(--fel-rarity-legendary)' : 'var(--fel-emerald)';
   const scale = Math.max(SHIP_FLOOR_MIB * 2, free ?? 0);
   return (
     <Card title="Disk free" id="disk" tone={tone}>
@@ -203,7 +203,7 @@ export function MiniControlView({ data, screenTick = 0, offline = false }: { dat
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card title="Memory" id="memory" tone={s.memory.pressure === 'critical' ? 'alert' : s.memory.pressure === 'warn' ? 'warn' : undefined}>
             <Big value={fmtMiB(s.memory.usedMiB)} sub={s.memory.totalMiB !== null ? 'used of ' + fmtMiB(s.memory.totalMiB) : undefined} />
-            <Bar value={pct(s.memory.usedMiB, s.memory.totalMiB)} color="#38bdf8" label="Memory used" />
+            <Bar value={pct(s.memory.usedMiB, s.memory.totalMiB)} color="var(--fel-rarity-rare)" label="Memory used" />
             <div className="mt-2">
               <Row k="Available" v={fmtMiB(s.memory.availableMiB)} />
               <Row k="Swap used" v={fmtMiB(s.memory.swapUsedMiB)} />
@@ -216,12 +216,12 @@ export function MiniControlView({ data, screenTick = 0, offline = false }: { dat
               <div>
                 <p className="text-sm text-zinc-300">CPU</p>
                 <Big value={fmtPct(s.cpu.usedPercent)} />
-                <Bar value={s.cpu.usedPercent ?? 0} color="#a78bfa" label="CPU used" />
+                <Bar value={s.cpu.usedPercent ?? 0} color="var(--fel-rarity-epic)" label="CPU used" />
               </div>
               <div>
                 <p className="text-sm text-zinc-300">GPU</p>
                 <Big value={fmtPct(s.gpu.usedPercent)} />
-                <Bar value={s.gpu.usedPercent ?? 0} color="#f472b6" label="GPU used" />
+                <Bar value={s.gpu.usedPercent ?? 0} color="var(--fel-crimson-read)" label="GPU used" />
               </div>
             </div>
             <div className="mt-2">
