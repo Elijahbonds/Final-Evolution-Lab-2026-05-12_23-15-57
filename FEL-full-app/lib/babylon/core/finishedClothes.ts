@@ -48,7 +48,8 @@ type RGB = [number, number, number];
 const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 /** Pure: each zone's colour, linear. The second colour goes where the player put it: on the ribs, the lining and the cords ('trim'), or on the sleeves. */
 export function zoneColours(p: Pick<ResolvedCloth, 'colour' | 'colour2' | 'tone'>): RGB[] {
-  const of = (hex: string): RGB => clothAlbedo(linearOf(hex)) as RGB, main = of(p.colour), two = p.colour2 ? of(p.colour2) : null, trim = two && p.tone === 'trim' ? two : null;
+  // assumption, by eye: a dark grey or slate is lifted a little too (black is left black), or heavy cloth in shade shows it as black
+  const of = (hex: string): RGB => { const q = clothAlbedo(linearOf(hex)) as RGB, l = q[0] * 0.21 + q[1] * 0.72 + q[2] * 0.07, t = Math.min(1, Math.max(0, (l - 0.01) / 0.02)); return dim(q, l < 0.12 && l > 0 ? 1 + (Math.sqrt(0.12 / l) - 1) * t : 1); }, main = of(p.colour), two = p.colour2 ? of(p.colour2) : null, trim = two && p.tone === 'trim' ? two : null;
   // assumption: with one colour the ribs and the lining are a shade of it, and the cords are light on a dark hoodie and dark on a light one
   const light = main[0] * 0.21 + main[1] * 0.72 + main[2] * 0.07 > 0.35;
   return [main, two && p.tone === 'sleeves' ? two : main, trim ?? dim(main, 0.80), trim ? dim(trim, 0.85) : dim(main, 0.62), trim ?? (light ? dim(main, 0.35) : [0.62, 0.61, 0.58]), [0.34, 0.34, 0.35]];
@@ -89,8 +90,8 @@ export const madeOn = (root: TransformNode): Mesh | null => { const h = states.g
 
 /** Put the garment on in place of its code-built piece, or take it off (null). Called on every dressing, after the code-built clothes (creatorLook): the same look
  *  changes nothing. A file still on its way calls `then` when it is there. */
-export function wearMade(body: Body, want: MadePiece | null, sex: string | null | undefined, scene: Scene, tier: string, then: () => void): Mesh | null {
-  const { root } = body, build = buildOf(sex); let st = states.get(root); if (!build) want = null; if (!want && !st) return null;
+export function wearMade(body: Body, asked: MadePiece | null, sex: string | null | undefined, scene: Scene, tier: string, then: () => void): Mesh | null {
+  const { root } = body, build = buildOf(sex), want = build ? asked : null; let st = states.get(root); if (!want && !st) return null;
   if (!st) { st = { hung: null, asked: '', cut: null, cutKey: '' }; states.set(root, st); root.onDisposeObservable.addOnce(() => states.delete(root)); }
   st.asked = want?.style ?? ''; const me = st;
   if (!want || !build) { st.hung?.mesh.setEnabled(false); st.cut = null; st.cutKey = ''; return null; }   // (the built mesh is a new one without the piece, or gone)

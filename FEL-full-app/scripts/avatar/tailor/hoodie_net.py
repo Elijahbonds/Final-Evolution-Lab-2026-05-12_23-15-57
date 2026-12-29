@@ -9,11 +9,11 @@ DESK_ROWS = {'hem': [(R_ + .007, R_ + .007, 0), (R_ + .001, R_ + .001, -.0004), 
 PHONE_ROWS = {'hem': [(R_ + .002, R_ + .002, 0), (R_ - .002, R_ - .002, .0010), (.0004, 0, .0008), (.016, -.017, -.0022)], 'cuff': [(C_ + .002, C_ + .002, 0), (C_ - .002, C_ - .002, .0008), (.0004, 0, .0006), (.014, -.015, -.0020)]}
 SIZE = {'desk': dict(top=.0190, hood=.0175, edge=dict(hem=.019, cuff=.015), rows=DESK_ROWS), 'phone': dict(top=.037, hood=.034, edge=dict(hem=.036, cuff=.030), rows=PHONE_ROWS)}
 BODY, SLEEVE_, RIBS, LINING, CORD, METAL = range(6)      # what the player's colours go on by (the game's own list: finishedClothes.ts)
-def clear_of(d, m, other, gap, most, names=None, where=None, smooth_=6):
+def clear_of(d, m, other, gap, most, where=None, smooth_=6, own=False):
     """In every pose this net is let out where another surface (points, faces, weights, all at rest) would come through it."""
     w = m['w']; f = np.unique(w, return_index=True)[1]; P, W, N = m['P'][f], m['W'][f], m['N'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); P2, F2, W2 = other
     for L in [clip_pose(k) for k in _q] + list(key_poses().values()):
-        M = posed(d.b['rig'], L); q = skin(P2, W2, M); nq = vnormals(q, F2); p, np_ = skin(P, W, M, N); dd, i = cKDTree(q).query(p); a, b = q[i], nq[i]; h = ((p - a) * b).sum(1); need = np.maximum(need, np.where((dd < .035) & (np.abs(h) > dd * .6) & ((np_ * b).sum(1) > -.2), gap - h, 0))
+        M = posed(d.b['rig'], L); q = skin(P2, W2, M); nq = vnormals(q, F2); p, np_ = skin(P, W, M, N); dd, i = cKDTree(q).query(p); a, b = q[i], nq[i]; h = ((p - a) * b).sum(1); need = np.maximum(need, np.where((dd < .035) & (np.abs(h) > dd * .6) & ((np_ * b).sum(1) > -.2) & (not own or np.minimum(W2[i], W).sum(1) > .25), gap - h, 0))
     if where is not None: need = need * where(P, f)
     o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, smooth_, .6)[:, 0], o * .5); o = smooth(o[:, None], A, 2, .5)[:, 0]; nn = vnormals(smooth(P, A, 4), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; shaded(d, m); print(f"  let out at {(o > .001).sum()} of {len(P)} points, most {o.max() * 1000:.0f} mm, {(need > most).sum()} wanted more", flush=True); return m
 class OnNet:
@@ -79,7 +79,8 @@ def about_the_shoulder(d, g):
     shift = smooth((skin(P, W, Mi) - raw) * r[:, None], A_, 4, .5); g['poses']['idle'] = raw + shift; g['Wl'] = W; g['Pl'] = unskin(g['poses']['idle'], W, Mi); m = np.linalg.norm(shift, axis=1) * 1000; print(f'  about the shoulder: moved {m[r > .5].mean():.0f} mm standing, most {m.max():.0f}')
 def dress(d, g, hd, who, tier):
     S = SIZE[tier]; fine = tier == 'desk'; k = len(g['panels']); u = Worn(d, FILE(who), f'Kit_shorts_{who}'); a = net(g, S['top'], dict(S['edge'], seam=S['top']), S['rows']); wear(d, g, a, 2 if fine else 5); a['lift_ok'] = np.array([ch >= 0 for ch in a['chart']]); a['zone'] = np.array([SLEEVE_ if g['panels'][i].kind == 'sleeve' else BODY for i in a['Id']]); rows = np.array([r if nm in S['rows'] else -1 for nm, r in a['row']]); a['rib'] = rows >= (2 if fine else 1)
-    off_the_skin(d, a, gap=.0036, most=.010); clear_of(d, a, (u.P[:], u.F, u.W), .0034, .008, where=lambda P, f: smoothstep(1.075, 1.045, P[:, 1]))
+    sk_ = subdivide(d.R, d.F, d.W); off_the_skin(d, a, gap=.0036, most=.010); clear_of(d, a, sk_, .0036 if fine else .0060, .012 if fine else .016, own=True)      # (the skin under it is drawn in places: nowhere may it come through)
+    clear_of(d, a, (u.P[:], u.F, u.W), .0034, .008, where=lambda P, f: smoothstep(1.075, 1.045, P[:, 1]))
     h = net(hd, S['hood'], dict(seam=S['hood']), {}); wear(d, hd, h, 2 if fine else 4); h['lift_ok'] = np.ones(len(h['Id']), bool); lin = np.array([hd['panels'][i].kind == 'lining' for i in h['Id']]); h['zone'] = np.where(lin, LINING, BODY); head = [B['Neck'], B['Head']]; over_ = np.maximum(h['W'][:, head].sum(1, keepdims=True) - .25, 0); h['W'][:, head] *= 1 - over_ / np.maximum(h['W'][:, head].sum(1, keepdims=True), 1e-9); h['W'][:, B['Spine2']] += over_[:, 0]
     aw, ai = a['w'], np.unique(a['w'], return_index=True)[1]; fa = aw[a['F'][a['lift_ok'][a['F']].all(1)]]; keep = (fa[:, 0] != fa[:, 1]) & (fa[:, 1] != fa[:, 2]) & (fa[:, 0] != fa[:, 2]); clear_of(d, h, (a['P'][ai], fa[keep], a['W'][ai]), .0030, .012, smooth_=3)
     # a rib's line and the colour change on it: faces of the rib take their own copies of the points
