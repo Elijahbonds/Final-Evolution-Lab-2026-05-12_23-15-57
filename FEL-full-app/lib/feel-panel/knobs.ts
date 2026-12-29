@@ -4077,7 +4077,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     // lane/cloth-bar (2026-12-29): on since the owner's "Yes to the picks"
     id: 'art.clothMove', label: 'The hems and sleeves of the sewn clothes trail the body as it moves (1) / they stay still, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothSway.ts CLOTH_MOVE_ON',
-    hint: 'The jerseys, T-shirts and shorts of art.clothTailored. The last hand of a shirt and of the shorts trails the hips and swings past when the body stops, and each sleeve trails its own arm. Always outward, never into the skin. Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena. No extra draws. Reload to change.',
+    hint: 'The jerseys, T-shirts and shorts of art.clothTailored. The last hand of a shirt and of the shorts trails the hips and swings past when the body stops, and each sleeve trails its own arm. Always outward, never into the skin. No extra draws. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena. Reload to change.',
   },
   {
     // lane/cloth-bar (2026-12-29): on since the owner's "Yes to the picks"

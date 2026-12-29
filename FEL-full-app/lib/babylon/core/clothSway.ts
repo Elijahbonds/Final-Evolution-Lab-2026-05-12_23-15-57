@@ -42,8 +42,9 @@ export const CLOTH_SWAY_BAND = 0.35;
 // as sideways, and pushes the last centimetres of that sleeve outward along the cloth's normal, never inward. With both switches on, the tailor's garments take this one.
 /** art.clothMove: 1 = the hems and sleeves of the tailor's clothes trail the body; 0 = they stay where the bones put them. */
 export const CLOTH_MOVE_ON = 1;
-/** Never in the two dunk contests nor in a locked mode (Karate Endless, the Physics Arena): they look as they did, whatever the switch says. No mode named (the Closet, a preview): as the switch says. */
-export const clothMoveOn = (modeId: string | null | undefined): boolean => modeId !== 'dunk' && modeId !== 'dunkduel' && !isLockedMode(modeId) && feel('art.clothMove', CLOTH_MOVE_ON) >= 0.5;
+/** The two dunk modes keep their clothes still, whatever the switch says; so do the locked modes (lookPolicy.ts: Karate Endless and the Physics Arena). */
+export const CLOTH_MOVE_STILL: ReadonlySet<string> = new Set(['dunk', 'dunkduel']);
+export const clothMoveOn = (modeId: string | null | undefined): boolean => !isLockedMode(modeId) && !(modeId && CLOTH_MOVE_STILL.has(modeId)) && feel('art.clothMove', CLOTH_MOVE_ON) >= 0.5;
 /** Metres from the hem up that move: a shirt, shorts. assumption: by eye, like every number here. */
 export const CLOTH_MOVE_BAND = { top: 0.17, legs: 0.14 } as const;
 /** A sleeve's: metres of lag per m/s of the elbow, the largest lag, and how far up from the cuff it reaches as a share of the way from the shoulder. */
