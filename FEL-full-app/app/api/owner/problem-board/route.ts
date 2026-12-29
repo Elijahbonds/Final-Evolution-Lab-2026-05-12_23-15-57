@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * GET /api/owner/problem-board: the Problems & Improvements board, read-only.

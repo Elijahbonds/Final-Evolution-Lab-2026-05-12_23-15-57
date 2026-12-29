@@ -27,7 +27,7 @@ With it on, the board is still owner only: an admin session is required in every
 
 To review locally: `HUB_PROBLEM_BOARD_ENABLED=1 npx next dev -H 127.0.0.1`, sign in as an admin, then open `/owner/problem-board`. Never tunnel or expose a development server.
 
-The API sets `Cache-Control: private, no-store` on every response. `next.config.js` sets the same header on the page, including when it returns 404. Only an admin sees the board's name in the page title.
+The API sets `Cache-Control: no-store` on every response. `next.config.js` sets the same header on the page, including when it returns 404. Only an admin sees the board's name in the page title.
 
 ## Rules enforced
 

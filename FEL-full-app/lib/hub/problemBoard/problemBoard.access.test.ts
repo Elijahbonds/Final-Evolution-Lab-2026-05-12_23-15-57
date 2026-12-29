@@ -121,18 +121,18 @@ describe('board caching and local development refusals', () => {
     vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '0');
     const off = await GET();
     expect(off.status).toBe(404);
-    expect(off.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(off.headers.get('Cache-Control')).toBe('no-store');
 
     vi.stubEnv('HUB_PROBLEM_BOARD_ENABLED', '1');
     requireAdmin.mockResolvedValue(null);
     const denied = await GET();
     expect(denied.status).toBe(404);
-    expect(denied.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(denied.headers.get('Cache-Control')).toBe('no-store');
 
     requireAdmin.mockResolvedValue({ role: 'admin' });
     const allowed = await GET();
     expect(allowed.status).toBe(200);
-    expect(allowed.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(allowed.headers.get('Cache-Control')).toBe('no-store');
     const body = await allowed.json();
     expect(body.cards.every((c: { sample?: boolean }) => c.sample === true)).toBe(true);
     expect(body.exportHook).toEqual([]);

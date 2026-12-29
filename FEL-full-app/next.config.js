@@ -95,7 +95,7 @@ const nextConfig = {
     // The owner-only board page, including its 404 responses, must not be cached.
     ...['/owner/problem-board', '/owner/problem-board/'].map((source) => ({
       source,
-      headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
     })),
     ];
   },
