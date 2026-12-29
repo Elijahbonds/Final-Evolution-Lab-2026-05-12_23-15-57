@@ -261,7 +261,7 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
       {/* the draft for the Prep section */}
       {draft.prescriptions.length > 0 && (
         <>
-          <h5 className="mt-3 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-dim" data-group="draft">Draft for their Prep section</h5>
+          <h5 className="mt-3 font-mono fel-face-app text-[12px] uppercase tracking-[0.14em] text-fel-dim" data-group="draft">Draft for their Prep section</h5>
           {sessions.length > 1 && (
             <label className="mt-1.5 flex items-center gap-2 text-fel-dim">
               Add into

@@ -263,7 +263,7 @@ export function EducationView() {
           </section>
         );
       })}
-      {!loaded && <p className="mt-6 text-center font-mono text-xs text-fel-white-50">Loading progress…</p>}
+      {!loaded && <p className="mt-6 text-center font-mono fel-face-app text-xs text-fel-white-50">Loading progress…</p>}
     </div>
   );
 }

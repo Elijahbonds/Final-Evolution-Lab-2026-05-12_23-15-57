@@ -14,7 +14,7 @@ function Games({ games }: { games: CardGames }) {
   return (
     <div className="mt-4 rounded-2xl border border-white/[0.07] bg-fel-surface p-3.5">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-gold">Games</p>
+        <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.16em] text-fel-gold">Games</p>
         {games.runsLine && <p className="text-right text-[12px] text-fel-dim">{games.runsLine}</p>}
       </div>
       {games.modes.length > 0 ? (

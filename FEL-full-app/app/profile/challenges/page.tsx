@@ -43,7 +43,7 @@ export default async function ChallengesPage() {
   return (
     <main className="mx-auto max-w-[640px] space-y-6 px-4 py-8 pb-24">
       <header>
-        <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-fel-white-50">Friends</div>
+        <div className="font-mono fel-face-app text-[12px] uppercase tracking-[0.2em] text-fel-white-50">Friends</div>
         <Title>Challenges</Title>
         <p className="mt-1 text-sm text-fel-white-55">Send a score to beat. It stays open for 48 hours.</p>
       </header>
@@ -73,7 +73,7 @@ export default async function ChallengesPage() {
                     <div className="truncate text-sm text-white">{challengeTitle(r.modeKey, { metric: null })}</div>
                     <div className="font-mono text-[12px] text-fel-white-50">You {formatChallengeScore({ metric: null }, r.score)} · them {formatChallengeScore({ metric: null }, r.target)} · {o === 'won' ? 'you won' : o === 'tie' ? 'tie' : 'they won'}</div>
                   </div>
-                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-fel-cyan/40 px-3 py-1.5 font-mono text-[12px] text-fel-cyan">Rematch</Link>
+                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-fel-cyan/40 px-3 py-1.5 font-mono fel-face-app text-[12px] text-fel-cyan">Rematch</Link>
                 </li>
               );
             })}
@@ -101,7 +101,7 @@ export default async function ChallengesPage() {
                     <div className="truncate text-sm text-white">{challengeTitle(l.modeKey, terms)} · {formatChallengeScore(terms, l.score)}</div>
                     <div className="font-mono text-[12px] text-fel-white-50">{l.opened} opened · {l.attempted} played · {l.beaten} beat it{left ? ` · ${left}` : ''}</div>
                   </div>
-                  <Link href={`/c/${encodeURIComponent(l.code)}`} className="shrink-0 font-mono text-[12px] text-fel-white-60 underline-offset-4 hover:underline">Open</Link>
+                  <Link href={`/c/${encodeURIComponent(l.code)}`} className="shrink-0 font-mono fel-face-app text-[12px] text-fel-white-60 underline-offset-4 hover:underline">Open</Link>
                 </li>
               );
             })}

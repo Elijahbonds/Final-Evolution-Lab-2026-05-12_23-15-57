@@ -53,7 +53,7 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
           >
             {rarityLabel(rarity)}
           </span>
-          <span className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">
+          <span className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">
             FEL · CREATOR CARD
           </span>
         </div>
@@ -114,7 +114,7 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
         {stats && <StatBlocks stats={stats} accent={accent} />}
         {highlights && highlights.length > 0 && (
           <div className="mt-4">
-            <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Highlights</div>
+            <div className="mb-2 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Highlights</div>
             <div className="space-y-1.5">
               {highlights.map((h) => (
                 <div key={`${h.kind}:${h.id}`} className="flex items-center justify-between rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-sm">
@@ -160,13 +160,13 @@ function StatBlocks({ stats, accent }: { stats: PublicStats; accent: string }) {
       )}
       {stats.mastery.length > 0 && (
         <div>
-          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Mastery</div>
+          <div className="mb-2 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Mastery</div>
           <div className="flex flex-wrap gap-1.5">{stats.mastery.map((m) => <span key={m.mode} className="rounded-md border border-fel-wire-10 px-2 py-1 text-[12px] text-fel-white-80">{mpModeLabel(m.mode)} · <span style={{ color: accent }}>{m.label}</span>{m.best != null ? ` · ${m.best}` : ''}</span>)}</div>
         </div>
       )}
       {stats.records.length > 0 && (
         <div>
-          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Records</div>
+          <div className="mb-2 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Records</div>
           <div className="grid grid-cols-2 gap-1.5">{stats.records.slice(0, 6).map((r) => <div key={r.mode} className="rounded-lg border border-fel-wire-10 bg-white/[0.03] px-2 py-1.5 text-[12px]"><div className="text-fel-white-80">{mpModeLabel(r.mode)}</div><div className="font-mono text-fel-white-50">best <span className="text-white">{r.best}</span> · {r.wins}W / {r.sessions}</div></div>)}</div>
           {stats.ladder && <div className="mt-1.5 text-[12px] text-fel-white-50">Ladder best: <span className="text-fel-white-80">{stats.ladder.bestScore}</span> in {mpModeLabel(stats.ladder.mode)}</div>}
         </div>

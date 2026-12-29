@@ -59,7 +59,7 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc =
           {copied ? 'LINK COPIED' : 'COPY THE LINK'}
         </button>
       </div>
-      <p className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-fel-white-50">
+      <p className="flex items-center gap-1.5 font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">
         <QrCode className="h-3 w-3" /> Bio link · sticker · flyer — one scan is the card
       </p>
       {/* LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): sharing the game pays Lab Credits plus a cosmetic, adults only */}

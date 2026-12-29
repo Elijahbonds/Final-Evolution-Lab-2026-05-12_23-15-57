@@ -199,7 +199,7 @@ function PlaybookCard({ card, onDone, accent }: { card: LessonCard | null; onDon
   return (
     <div>
       <article className="rounded-xl border p-4" style={{ borderColor: `${accent}40`, background: `${accent}0D` }} data-playbook-card={card.id}>
-        <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>The Playbook</p>
+        <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>The Playbook</p>
         <h2 className="fel-heading mt-1 text-xl font-bold text-white">{card.headline}</h2>
         {card.lines.map((l) => <p key={l} className="mt-2 text-[14px] leading-relaxed text-fel-white-80">{l}</p>)}
         <p className="mt-3 text-[12px] leading-snug text-fel-white-50">{card.source}</p>

@@ -98,7 +98,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
             {me && <p className="mt-3 font-mono text-xs text-fel-white-50">Your standing: #{me.rank} of {current?.entries.length}</p>}
           </section>
           <section>
-            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-fel-white-50"><Medal className="h-4 w-4 text-fel-violet" /> Recent seasons</div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-mono fel-face-app uppercase tracking-wider text-fel-white-50"><Medal className="h-4 w-4 text-fel-violet" /> Recent seasons</div>
             {past.length === 0 ? <p className="text-fel-white-60">No season has finalized yet.</p> : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {past.map((s) => (

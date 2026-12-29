@@ -104,7 +104,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
             <p className="fel-heading mt-3 text-[min(12vh,72px)] font-black leading-none" style={{ color: room.turns ? (room.turns.players[room.turns.at]?.color ?? '#fff') : '#fff' }}>
               {room.banner.replace(/^UP NEXT · /, '')}
             </p>
-            <p className="mt-4 font-mono text-sm text-fel-white-50">Get the controller — your go starts in a moment</p>
+            <p className="mt-4 font-mono fel-face-app text-sm text-fel-white-50">Get the controller — your go starts in a moment</p>
           </div>
         </div>
       )}
@@ -115,7 +115,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
             type="button"
             data-testid="party-end-game"
             onClick={room.backToLobby}
-            className="absolute left-3 top-3 z-[60] rounded-full border border-fel-wire-15 bg-fel-backdrop-60 px-3 py-1 font-mono text-[12px] font-bold tracking-widest text-fel-white-70 hover:text-white"
+            className="absolute left-3 top-3 z-[60] rounded-full border border-fel-wire-15 bg-fel-backdrop-60 px-3 py-1 font-mono fel-face-app text-[12px] font-bold tracking-widest text-fel-white-70 hover:text-white"
           >
             ◀ LOBBY
           </button>
@@ -161,11 +161,11 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
         <div className="flex items-center gap-3">
           <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-fel-wire-10 text-fel-white-60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
-            <p className="font-mono text-[12px] tracking-[0.35em] text-fel-white-50">PARTY ROOM</p>
+            <p className="font-mono fel-face-app text-[12px] tracking-[0.35em] text-fel-white-50">PARTY ROOM</p>
             <Title>PLAY WITH FRIENDS</Title>
           </div>
         </div>
-        <p className="hidden font-mono text-[12px] text-fel-white-50 sm:block">Phones are controllers · pads work too · no app, no account</p>
+        <p className="hidden font-mono fel-face-app text-[12px] text-fel-white-50 sm:block">Phones are controllers · pads work too · no app, no account</p>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-[2.5vh] md:grid-cols-[auto_1fr]">
@@ -185,7 +185,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
               ) : (
                 <div className="grid aspect-square h-[min(34vh,210px)] place-items-center rounded-lg border border-fel-wire-10 text-[12px] text-fel-white-50">Opening the room…</div>
               )}
-              <p className="mt-[1.2vh] font-mono text-[12px] tracking-[0.3em] text-fel-white-50">SCAN WITH A PHONE CAMERA</p>
+              <p className="mt-[1.2vh] font-mono fel-face-app text-[12px] tracking-[0.3em] text-fel-white-50">SCAN WITH A PHONE CAMERA</p>
               <p data-testid="party-code" className="font-mono text-[min(7vh,40px)] font-black leading-tight tracking-[0.18em] text-fel-cyan">{code || '······'}</p>
               <p className="text-center font-mono text-[12px] text-fel-white-50">or open <span className="text-fel-white-80">{host}{JOIN_PATH}</span></p>
               <button type="button" data-testid="party-share" onClick={share} disabled={!code}
@@ -306,13 +306,13 @@ function Results({ room, share, shared }: { room: Room; share: () => void; share
           ))}
         </ul>
         <div className="mt-[2vh] grid grid-cols-2 gap-2">
-          <button type="button" data-testid="party-rematch" onClick={room.rematch} className="rounded-xl bg-fel-cyan py-[1.4vh] font-mono text-sm font-black tracking-widest text-[#04202a]">REMATCH ▶</button>
-          <button type="button" data-testid="party-change" onClick={room.backToLobby} className="rounded-xl border border-fel-wire-20 py-[1.4vh] font-mono text-sm font-bold tracking-widest text-fel-white-80">CHANGE GAME</button>
+          <button type="button" data-testid="party-rematch" onClick={room.rematch} className="rounded-xl bg-fel-cyan py-[1.4vh] font-mono fel-face-app text-sm font-black tracking-widest text-[#04202a]">REMATCH ▶</button>
+          <button type="button" data-testid="party-change" onClick={room.backToLobby} className="rounded-xl border border-fel-wire-20 py-[1.4vh] font-mono fel-face-app text-sm font-bold tracking-widest text-fel-white-80">CHANGE GAME</button>
         </div>
         <button type="button" onClick={share} className="mt-2 w-full rounded-xl border border-fel-violet/40 py-[1vh] font-mono text-[12px] font-bold text-[#c4a1ff]">
           {shared === 'copied' ? 'INVITE COPIED' : 'INVITE ONE MORE FRIEND'}
         </button>
-        <p className="mt-1.5 font-mono text-[12px] text-fel-white-50">A / Enter rematch · B / Backspace change game · party games are free play</p>
+        <p className="mt-1.5 font-mono fel-face-app text-[12px] text-fel-white-50">A / Enter rematch · B / Backspace change game · party games are free play</p>
       </div>
     </div>
   );

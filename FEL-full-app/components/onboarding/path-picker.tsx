@@ -22,7 +22,7 @@ export function PathPicker({ value, onChange, adult }: {
   const options = pickerOptions({ adult });
   return (
     <div data-path-picker>
-      <p id="path-picker-label" className="mb-2 font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-55">
+      <p id="path-picker-label" className="mb-2 font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-55">
         What did you come for?
       </p>
       <div role="radiogroup" aria-labelledby="path-picker-label" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">

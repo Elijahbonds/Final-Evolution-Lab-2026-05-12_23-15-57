@@ -303,3 +303,9 @@ html[data-fel-type-snap] .text-\[18px\] { font-size: 20px; }
 html[data-fel-type-snap] .text-\[19px\] { font-size: 20px; }
 html[data-fel-type-snap] .text-\[21px\] { font-size: 20px; }
 html[data-fel-type-snap] .text-\[22px\] { font-size: 20px; }
+
+/* QUALITY-PLAN Q16 (ui.monoWords, ships 0): label words leave the typewriter face. `fel-face-app` is a marker beside `font-mono`
+   on text that holds literal words only (lib/design/mono-allow.json, "words"); it means nothing unless <html> carries
+   data-fel-mono-words, which only components/shell/mono-words.tsx sets, and only with the switch on. The face is Tailwind's
+   font-sans, written out; size, weight, case and spacing are untouched. */
+html[data-fel-mono-words] .fel-face-app { font-family: var(--font-sans, ui-sans-serif), system-ui, sans-serif; }

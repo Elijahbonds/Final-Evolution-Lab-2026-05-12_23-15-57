@@ -307,7 +307,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         {choicesOpen && path !== 'play' && (
           <div className="mb-6 rounded-2xl border p-4" data-first-win-preview={path}
             style={{ borderColor: `${FIRST_WINS[path].accent}40`, background: `${FIRST_WINS[path].accent}0A` }}>
-            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: FIRST_WINS[path].accent }}>Your first win</p>
+            <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: FIRST_WINS[path].accent }}>Your first win</p>
             <p className="fel-heading mt-1 text-[14px] font-bold text-white">{FIRST_WINS[path].title}</p>
             <p className="mt-1.5 text-[16px] leading-relaxed text-fel-white-60">
               {FIRST_WINS[path].steps[0].text} About {FIRST_WINS[path].aboutSec} seconds, right after you join.

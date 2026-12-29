@@ -37,7 +37,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
           </div>
         </div>
         <div className="text-right">
-          <div className="flex items-center gap-1 font-mono text-xs text-fel-white-50">
+          <div className="flex items-center gap-1 font-mono fel-face-app text-xs text-fel-white-50">
             <Target className="h-3.5 w-3.5" /> TARGET
           </div>
           <div className="fel-heading text-[30px] font-bold text-fel-cyan">{sig.targetScore}</div>
@@ -71,11 +71,11 @@ function SignatureCard({ sig }: { sig: Sig }) {
       )}
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wide text-fel-white-50">
+        <div className="mb-1.5 flex items-center gap-1.5 font-mono fel-face-app text-[12px] uppercase tracking-wide text-fel-white-50">
           <Trophy className="h-3.5 w-3.5 text-[#FFD700]" /> Leaderboard
         </div>
         {sig.leaderboard.length === 0 ? (
-          <div className="rounded-lg border border-fel-wire-5 py-4 text-center font-mono text-[12px] text-fel-white-50">
+          <div className="rounded-lg border border-fel-wire-5 py-4 text-center font-mono fel-face-app text-[12px] text-fel-white-50">
             Be the first to post a score.
           </div>
         ) : (

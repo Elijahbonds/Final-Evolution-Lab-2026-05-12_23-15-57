@@ -36,7 +36,7 @@ export function SessionCorrectives({ summary, youth = 'unknownAge' }: SessionCor
         <>
           {c.release.length > 0 && (
             <div data-release className="mt-3">
-              <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Release first · adults</p>
+              <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Release first · adults</p>
               <ol className="mt-1.5 grid gap-2">
                 {c.release.map((r) => (
                   <li key={r.zone} data-release-zone={r.zone} className="rounded-xl border border-fel-wire-8 px-3.5 py-2.5 text-[12.5px] leading-relaxed">
@@ -53,7 +53,7 @@ export function SessionCorrectives({ summary, youth = 'unknownAge' }: SessionCor
           )}
           {c.band.length > 0 && (
             <div className="mt-3">
-              <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Band drills</p>
+              <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Band drills</p>
               <ol className="mt-1.5 grid gap-2">
                 {c.band.map((d) => (
                   <li key={d.signal} data-band={d.signal} className="rounded-xl border border-fel-cyan/20 px-3.5 py-2.5 text-[12.5px] leading-relaxed">
@@ -97,7 +97,7 @@ export function CorrectivesPicker({ youth = 'unknownAge' }: { youth?: YouthGate 
   if (youth !== null) return null;
   return (
     <nav aria-label="Correctives" data-corrective-picker className="-mt-2 mb-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[12px]">
-      <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">Correctives</span>
+      <span className="font-mono fel-face-app text-[12px] uppercase tracking-[0.16em] text-fel-white-50">Correctives</span>
       {MIRROR_CORRECTIVE_SESSIONS.map((c) => (
         <Link key={c.id} href={c.href} className="font-bold text-fel-cyan/80 hover:text-fel-cyan">{c.label}</Link>
       ))}

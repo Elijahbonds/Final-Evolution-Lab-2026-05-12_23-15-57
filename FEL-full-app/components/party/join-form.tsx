@@ -40,7 +40,7 @@ export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
   return (
     <main data-live={live ? '1' : '0'} className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-[#07090d] px-6 text-white">
       <div className="text-center">
-        <p className="font-mono text-xs tracking-[0.3em] text-fel-white-50">JOIN A GAME</p>
+        <p className="font-mono fel-face-app text-xs tracking-[0.3em] text-fel-white-50">JOIN A GAME</p>
         <Title className="mt-2">Type the code on the TV</Title>
         <p className="mt-1 text-sm text-fel-white-50">Your phone becomes the controller. No app, no account.</p>
       </div>

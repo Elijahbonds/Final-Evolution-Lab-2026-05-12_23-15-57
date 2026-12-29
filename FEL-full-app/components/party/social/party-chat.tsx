@@ -26,7 +26,7 @@ export function ChatSection({ s }: { s: PartyState }) {
   };
   return (
     <section aria-label="Party chat" className="space-y-2">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">CHAT</h3>
+      <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">CHAT</h3>
       <ol
         ref={feedRef}
         role="log"

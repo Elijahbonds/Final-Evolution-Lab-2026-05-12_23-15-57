@@ -33,7 +33,7 @@ function accentFor(d: string): string {
 export function PathwayPanelError({ onRetry }: { onRetry?: () => void }) {
   return (
     <section className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-5" data-guidance-error>
-      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-amber-200/70">
+      <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-amber-200/70">
         Pathways paused
       </p>
       <h2 className="fel-heading mt-2 text-[20px] font-bold text-white">
@@ -90,7 +90,7 @@ export function PathwayPanel() {
                     <h3 className="fel-heading mt-1 text-[20px] font-bold leading-tight text-white">{s.title}</h3>
                   </div>
                   {s.exploratory && (
-                    <span className="shrink-0 rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">
+                    <span className="shrink-0 rounded-md bg-white/[0.06] px-2 py-0.5 font-mono fel-face-app text-[12px] uppercase tracking-[0.12em] text-fel-white-50">
                       Worth a try
                     </span>
                   )}
@@ -99,7 +99,7 @@ export function PathwayPanel() {
                 <p className="mt-2.5 text-base leading-relaxed text-fel-white-60">{s.looksLike}</p>
 
                 <div className="mt-4 rounded-xl border border-white/[0.07] bg-black/20 p-3.5">
-                  <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-white-50">
+                  <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.16em] text-fel-white-50">
                     One next step
                   </p>
                   <p className="mt-1.5 text-base leading-relaxed text-fel-white-80">{s.firstStep}</p>

@@ -67,7 +67,7 @@ export function MultiplayerLobby() {
           <span className="text-fel-crimson">VERSUS</span>
         </Title>
       </div>
-      <p className="mt-1 font-mono text-xs text-fel-white-50">
+      <p className="mt-1 font-mono fel-face-app text-xs text-fel-white-50">
         Async challenges — play on your own time. Winner banks shards, both players earn coins.
       </p>
 
@@ -175,7 +175,7 @@ function OnlinePanel({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Choose a mode</label>
+      <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Choose a mode</label>
       <div className="mt-2"><ModeSelect value={mode} onChange={setMode} /></div>
       <button
         onClick={create}
@@ -237,7 +237,7 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
 
   return (
     <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Enter a challenge code</label>
+      <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Enter a challenge code</label>
       <div className="mt-2 flex gap-2">
         <input
           value={code}
@@ -250,7 +250,7 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}Accept
         </button>
       </div>
-      <p className="mt-2 font-mono text-[12px] text-fel-white-50">Your best recorded score for that mode is used automatically.</p>
+      <p className="mt-2 font-mono fel-face-app text-[12px] text-fel-white-50">Your best recorded score for that mode is used automatically.</p>
 
       {result && (
         <div className="mt-5 rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-4">
@@ -299,20 +299,20 @@ function LocalPanel({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Mode</label>
+      <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Mode</label>
       <div className="mt-2"><ModeSelect value={mode} onChange={setMode} /></div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div>
-          <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Your score</label>
+          <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Your score</label>
           <input value={p1} onChange={(e) => setP1(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
         </div>
         <div>
-          <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Opponent score</label>
+          <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Opponent score</label>
           <input value={p2} onChange={(e) => setP2(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
         </div>
       </div>
       <div className="mt-3">
-        <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Opponent name</label>
+        <label className="font-mono fel-face-app text-[12px] uppercase tracking-wider text-fel-white-50">Opponent name</label>
         <input value={p2name} onChange={(e) => setP2name(e.target.value)} maxLength={40} className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
       </div>
       <button onClick={submit} disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-fel-emerald px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50">
