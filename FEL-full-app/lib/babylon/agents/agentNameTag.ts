@@ -45,3 +45,18 @@ export function nameTagLift(rank: number, slot: number, scale: number): number {
   const step = Math.max(0, rank) * 0.75 + Math.max(0, slot) * 1.0;
   return step * (Number.isFinite(scale) && scale > 0 ? scale : 1);
 }
+
+/**
+ * How much of the row lift applies, by how high the camera is. The raised camera (about 19 m up) gets the full lift;
+ * the close view (about 3.4 m) and the walk-in camera (about 1.7 m) get none, so up close tags stay just over the
+ * heads instead of floating high. Camera height, not distance, because the walk-in camera starts about as far from
+ * the agents as the raised camera does. [TUNE]
+ */
+export const TAG_LIFT_LOW_CAM_M = 6;
+export const TAG_LIFT_HIGH_CAM_M = 14;
+
+export function nameTagLiftShare(cameraHeightM: number): number {
+  if (!Number.isFinite(cameraHeightM)) return 0;
+  const t = (cameraHeightM - TAG_LIFT_LOW_CAM_M) / (TAG_LIFT_HIGH_CAM_M - TAG_LIFT_LOW_CAM_M);
+  return Math.min(1, Math.max(0, t));
+}

@@ -18,7 +18,7 @@ import { PATH_HALF_W, PATH_Z, YARD, layOutStations, yardEntry, yardGate, yardPie
 import type { FleetSurvey } from '@/lib/agents/survey';
 import { AGENT_MESH, buildAgentBody, plateText, stationAt, type AgentBody } from './agentBody';
 import { ageLabel, displayNameOf } from '@/lib/agents/agentDisplayNames';
-import { TAG_H, TAG_W, nameTagLift, nameTagNameOnly, nameTagScale } from './agentNameTag';
+import { TAG_H, TAG_W, nameTagLift, nameTagLiftShare, nameTagNameOnly, nameTagScale } from './agentNameTag';
 import { buildFelAgentBody, type FelAgentBody } from './agentFelBody';
 import { felBodyKindFor, type FelLod } from './agentFelLod';
 
@@ -275,7 +275,7 @@ export function mountAgentYard(scene: Scene, survey: FleetSurvey | null, now = D
       const k = nameTagScale(d);
       q.scaling.set(k, k, 1);
       // stagger by rank and by place in the rank, so neighbouring tags sit at different heights
-      q.position.y = PLATE_Y + nameTagLift(m.station.rank, m.station.slot, k);
+      q.position.y = PLATE_Y + nameTagLift(m.station.rank, m.station.slot, k) * nameTagLiftShare(eye.y);
       pl.setNameOnly(nameTagNameOnly(d));
     }
   });

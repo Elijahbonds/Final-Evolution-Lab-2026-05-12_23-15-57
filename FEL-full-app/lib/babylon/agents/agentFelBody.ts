@@ -226,9 +226,17 @@ export async function buildFelAgentBody(scene: Scene, parent: TransformNode, o: 
       // then swing the arm forward toward the desk by the pose's own arm angle (negative swings forward)
       turn(rest, 'LeftArm', ARM_DOWN - p.armIn * 2.2, 0, p.armL * ARM_FWD);
       turn(rest, 'RightArm', ARM_DOWN + p.armIn * 2.2, 0, -p.armR * ARM_FWD);
-      const fore = state === 'working' || state === 'blocked' ? -0.9 : -0.15;
-      turn(rest, 'LeftForeArm', fore);
-      turn(rest, 'RightForeArm', fore);
+      if (state === 'working') {
+        // working: the pose's own arm angle swung the arms out BEHIND the body; swing them forward toward the desk instead
+        turn(rest, 'LeftArm', ARM_DOWN - p.armIn * 2.2, 0, 1.3);
+        turn(rest, 'RightArm', ARM_DOWN + p.armIn * 2.2, 0, -1.3);
+        turn(rest, 'LeftForeArm', 0, 1.2, 0);
+        turn(rest, 'RightForeArm', 0, -1.2, 0);
+      } else {
+        const fore = state === 'blocked' ? -0.9 : -0.15;
+        turn(rest, 'LeftForeArm', fore);
+        turn(rest, 'RightForeArm', fore);
+      }
       const hips = rest.get('Hips');
       if (hips) hips.node.position.y = hips.y + p.bob;
     });

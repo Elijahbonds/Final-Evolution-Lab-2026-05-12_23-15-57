@@ -10,7 +10,7 @@ import { buildVeniceProto, type ProtoHandle } from '@/lib/adventure/venice/proto
 import { mountAgentYard, rosterKeyOf, type YardHandle } from '@/lib/babylon/agents/AgentYard';
 import { emptySurvey, type FleetSurvey } from '@/lib/agents/survey';
 import { STATE_COLOUR, type AgentState } from '@/lib/agents/agentState';
-import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
+import { agentOfficeDoorOn, cameFromWorld, inDoorRing, officeDoorway, officeEntryHref, officeExitHref } from '@/lib/agents/agentOfficeDoor';
 import { buildOfficeDoorway, type DoorwayHandle } from '@/lib/babylon/agents/agentOfficeDoorView';
 
 /**
@@ -175,7 +175,9 @@ export function AgentYardStage() {
       // Put you on the path at the hub's east edge, facing the ranks, on the prototype's OWN walk camera — so from
       // here the yard is a walk, not a cut. WASD takes you down the path and in among the bodies.
       const g = y?.gate;
-      h.view('walk', g ? { x: g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
+      // with the doorway switch on, start inside the doorway's walk-up ring (3 m toward the town), so the card is up
+      const sx = g && agentOfficeDoorOn() ? officeDoorway().ring[0] : g?.pos.x;
+      h.view('walk', g ? { x: sx ?? g.pos.x, z: g.pos.z, lookX: g.lookAt.x, lookZ: g.lookAt.z } : undefined);
       return;
     }
     if (y) yardCamera(h, y, where === 'close');
