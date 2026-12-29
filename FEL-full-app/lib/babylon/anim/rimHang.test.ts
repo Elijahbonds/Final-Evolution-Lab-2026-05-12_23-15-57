@@ -16,6 +16,7 @@ import { installRigExtras } from './rigExtras';
 import { SCAN_IRON } from './seenIron';
 import { dunkBallAt, palmOffsetOf } from './ballRig';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
+import { SLAM_REACH } from '../hoops/slamOver';
 
 const dir = path.resolve(__dirname, '../../../public/models/players'), Y = 3.05, HAND = 0.09;   // a hand's width
 /** One flight under one body: how near the head and torso come to the ring, how often they are in the net, each hand's way to the iron, the longest step of the head. */
@@ -70,7 +71,8 @@ describe('the rim hang', () => {
     expect(q.caught, 'letting go, the fingers come off over the bar').toBe(0); expect(q.netted, 'and not down through the net').toBe(0);
   }, 60_000);
   it.each([['hero-one/hero-one', 0], ['hero-one/hero-one', 4], ['cast-one/cast-one', 2]] as [string, number][])('%s, flight %s, a dunk that cannot hang: he flies it as every other body does, nothing holds him out', async (f, i) => {
-    const never = await fly(f, 1, i, false, 0, false, 9), plain = await fly(f, 1, i, false, 0, false, null), out = await fly(f, 1, i), far = (q: typeof plain): number => Math.max(...q.heads.map((h, j) => Vector3.Distance(h, plain.heads[j] ?? h)));
+    // the finger hang's own rule, so without the slam's reach (hoops.slamReach), which lifts every body that is told his flight and not `plain`, who never is
+    setFeelUser(true); setFeelOverride('hoops.slamReach', 0); const [never, plain, out] = await (async () => { try { return [await fly(f, 1, i, false, 0, false, 9), await fly(f, 1, i, false, 0, false, null), await fly(f, 1, i)]; } finally { setFeelUser(true); setFeelOverride('hoops.slamReach', SLAM_REACH); setFeelUser(false); } })(), far = (q: typeof plain): number => Math.max(...q.heads.map((h, j) => Vector3.Distance(h, plain.heads[j] ?? h)));
     expect(never.heads.length).toBe(plain.heads.length); expect(far(never), 'head, hands and root').toBeLessThan(1e-6); expect(far(out), 'the hang does move him').toBeGreaterThan(0.2);
   }, 60_000);
   it.each([['hero-one/hero-one', 0], ['hero-one/hero-one', 5], ['cast-one/cast-one', 3]] as [string, number][])('%s, flight %s, a trick that earns the hang in the air (k 0.4): he is there by the hang, without a jump', async (f, i) => {
