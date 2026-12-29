@@ -37,7 +37,7 @@ import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
 import { mountClothArms } from './clothArms';   // lane/cloth-bar: art.clothArms
-import { clothGiOn } from './clothTailored';   // lane/cloth-bar: art.clothGi
+import { clothGiOn, standsOn } from './clothTailored';   // lane/cloth-bar: art.clothGi
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, type PlayerBodyContext } from './demoModels';
@@ -721,7 +721,7 @@ export const CharacterLibrary = {
     // Quality Phase 2 height silhouette: behind ui.heightSilhouette, the coach stands at 1.91 m and the builder bodies at the
     // Height control's chosen height. Ranked and standard-frame modes stay at 1.0.
     stampSilhouette(root, meshes, effectiveUrl, opts.modeId ?? null);
-    snapToGround(root, meshes, opts.position?.y ?? 0);
+    snapToGround(root, standsOn(meshes), opts.position?.y ?? 0);   // standsOn: a barefoot gi (art.clothGi); every other body as it was
     guardSharedSkinning(root.getChildMeshes(false));   // lane/models-p (F11): and the parts hung since (accessories, kit packs, variety)
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge

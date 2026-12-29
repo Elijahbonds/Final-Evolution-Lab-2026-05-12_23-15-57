@@ -10,6 +10,8 @@ const INIT = `(() => { window.__name = (f) => f; const rn = performance.now.bind
   const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; window.__PAD = pad; navigator.getGamepads = () => [pad]; })()`;
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone })).newPage(); await p.addInitScript({ content: INIT }); p.setDefaultTimeout(240000); fs.mkdirSync(OUT, { recursive: true });
+// RIVAL=nyx: every rival is that one, with their own clothes and gi
+if (process.env.RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await p.route(new RegExp(`/${dir}/[a-z]+\\.[a-z0-9.]*glb`), (r) => { const f = `public/${dir}/${new URL(r.request().url()).pathname.split('/').pop()!.replace(/^[a-z]+/, process.env.RIVAL!)}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'model/gltf-binary' }) : r.continue(); });
 const errors: string[] = []; p.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
 await p.goto(`${PAGE}?mode=${MODE}&perf=off${phone ? '&tier=mobile' : ''}${QUERY}${FEEL ? `&feel=${encodeURIComponent(FEEL)}` : ''}`, { waitUntil: 'domcontentloaded' });
 await p.waitForFunction(() => (window as unknown as { __phase?: string }).__phase === 'playing', null, { polling: 300 }); await p.waitForTimeout(2500);

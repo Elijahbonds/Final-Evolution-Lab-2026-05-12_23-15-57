@@ -44,9 +44,10 @@ CREW = pch([0, .2, .4, .6, .8, 1.0], [.092, .088, .079, .073, .069, .066])
 def round_neck(r):
     def f(p): c = np.array([0, 1.468, .004]); v = p - c; a = np.arctan2(np.abs(v[:, 0]), v[:, 2]) / math.pi; return np.linalg.norm(v * [1, 1, .95], axis=1) - r(a)
     return f
-def wrap_neck(p):
-    """0 on a gi's collar: close round the back of the neck, and two straight lapels that meet low on the breastbone."""
-    back = round_neck(CREW)(p); v = (np.abs(p[:, 0]) - np.interp(p[:, 1], [1.165, 1.49], [0, .082])) * .97; v = np.where(p[:, 2] > -.01, v, 1.); h = np.clip(.5 + .5 * (v - back) / .02, 0, 1); return v * (1 - h) + back * h - .02 * h * (1 - h)
+V_LOW = {False: 1.165, True: 1.335}      # where a gi's lapels meet: low on a man's breastbone, just under a woman's collarbones (never lower: she wears nothing under it)
+def wrap_neck(p, low):
+    """0 on a gi's collar: close round the back of the neck, and two straight lapels that meet at this height."""
+    back = round_neck(CREW)(p); v = (np.abs(p[:, 0]) - np.interp(p[:, 1], [low, 1.49], [0, .082])) * .97; v = np.where(p[:, 2] > -.01, v, 1.); h = np.clip(.5 + .5 * (v - back) / .02, 0, 1); return v * (1 - h) + back * h - .02 * h * (1 - h)
 SLEEVE = {'tee': .325, 'sweat': .668, 'gi': .575}      # to the wrist for a sweatshirt; a tee's: |x| of a short sleeve's cuff (the shoulder joint is at .175, the elbow at .423)
 def split(p, d):
     """Front from back: the side seam on the trunk, the middle of the arm on a sleeve."""
@@ -55,7 +56,7 @@ def biggest(F, X): c = components(F, len(X)); k = np.bincount(c[F[:, 0]]).argmax
 
 def cut_top(d, kind):
     """kind: 'jersey' (no sleeves, a scoop neck) or 'tee' (set-in short sleeves, a crew neck) or 'sweat' (the tee, longer in the arm, easier all over, ribs at wrist and hem)."""; cuff = SLEEVE.get(kind, .325)
-    tee = kind != 'jersey'; hem = {'tee': .905, 'sweat': .900, 'jersey': .918, 'gi': .850}[kind]; neck = wrap_neck if kind == 'gi' else round_neck(CREW) if tee else neck_field; hole = SET_IN if tee else TANK; off = lambda p: .0045 + .006 * smoothstep(1.24, 1.08, p[:, 1])
+    tee = kind != 'jersey'; hem = {'tee': .905, 'sweat': .900, 'jersey': .918, 'gi': .850}[kind]; neck = (lambda p: wrap_neck(p, V_LOW[d.woman])) if kind == 'gi' else round_neck(CREW) if tee else neck_field; hole = SET_IN if tee else TANK; off = lambda p: .0045 + .006 * smoothstep(1.24, 1.08, p[:, 1])
     keep = lambda P: (P[:, 1] > (.79 if kind == 'gi' else .86)) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < (cuff + .075 if tee else .27)) & ((P[:, 1] > 1.20) | (np.abs(P[:, 0]) < .27))
     F, X = d.surface(keep, off, field=None); x_, y_, z_ = X[:, 0], X[:, 4], X[:, 2]; c_ = (np.abs(x_) < .062) & (z_ < 0) & (y_ < 1.04); s_ = (np.abs(np.abs(x_) - .068) < .012) & (z_ < 0) & (y_ < 1.06); k_ = smoothstep(1.04, 1.00, y_[c_])
     i_ = cKDTree(y_[s_, None]).query(y_[c_, None], k=12)[1]; X[c_, 2] += (z_[s_][i_].mean(1) - z_[c_]) * k_                # straight across the seat, not into it

@@ -1,5 +1,24 @@
 # cloth-bar: notes
 
+## 2026-12-29, sixth entry: the gi finished, still OFF
+
+All four switches of the fifth entry are still 0. This closes most of its "not right yet" list.
+
+| What | Now |
+|---|---|
+| The rival's red was dark | It was not the light: each rival's own team colours were painted over the red (one brown, one navy, one near black). Cloth dyed in the piece now keeps its colour (`keepDye`, called by `fits.wearFit`) |
+| Shoes under a gi | Barefoot, both fighters, and the feet stand on the mat (`standsOn`). Shoes the player picked in the Closet stay on |
+| Only one rival looked at | All six of the cast filmed in the match on a phone |
+| Her jacket opened as low as his, over bare skin | Re-cut: hers closes just under the collarbones (`V_LOW` in `pattern.py`), on the kit body and on the women of the cast |
+| The raised sleeve on computers | The furthest cloth hangs 5 to 6 cm off the arm where it hung 7 to 11 (it was 6 to 9 in the fifth entry) |
+| `art.clothKnit` on the woman and on a T-shirt | Filmed on a computer: standing, close, crouched, one arm up |
+
+Files outside this lane's own that got a line each: `fits.ts`, `kit.ts`, `CharacterLibrary.ts`. With `art.clothGi` at 0 none of those lines does anything. New test: `clothBarefoot.test.ts`; no existing test was edited. 39,085 unit tests, all 240 suites that run here (11 more need a database), types clean.
+
+**Seen close up in the karate match, with the gi and without it, so not these clothes:** the woman's eyes are red, and the braided rival of the cast has a pale band round the neck. For whoever has the bodies. (The thick outline in the close pictures is the camera of the film rig: the line is drawn for the match's own distance.)
+
+**The owner's to decide:** which of the four go on. **Still open:** a real phone. A player with Closet clothes keeps them in the match. A far opponent on a phone keeps the old sleeve. The outline and the shadow draw a swaying hem at rest.
+
 ## 2026-12-29, fifth entry: sway, raised sleeves, the karate gi, all switched OFF
 
 **DONE, on `lane/cloth-bar` only.** Four new switches, every one 0. With them at 0 the game looks as it did. Pictures: `cloth-bar-film/3-raised-sleeves-sway-and-knit.jpg`, `5-karate-gi.jpg` (they replace the two sheets of the finished bodies).

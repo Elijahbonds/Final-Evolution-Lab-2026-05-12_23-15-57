@@ -52,6 +52,18 @@ export const GI_CAST: ReadonlySet<string> = new Set(['grit', 'blaze', 'rook', 'n
 /** Does this mesh wear a garment of the tailor's? */
 export const isTailored = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: unknown } | null | undefined)?.felTailored;
 
+type Worn = { name: string; isVisible: boolean; material: unknown; metadata?: unknown };
+/** Cloth dyed in the piece (a rival's red gi) keeps its colour: a rival's own team colours, painted over it, made one brown, one navy and one near black. After fits.wearFit. */
+export function keepDye(meshes: readonly Worn[]): number {
+  let n = 0;
+  for (const m of meshes) if ((m.metadata as { felTailored?: { dyed?: boolean } } | null | undefined)?.felTailored?.dyed && m.material instanceof PBRMaterial) { m.material.albedoColor = Color3.White(); n++; }
+  return n;
+}
+/** A gi is worn barefoot: is one of these visible tops a gi? */
+export const wearsGi = (meshes: readonly Worn[]): boolean => meshes.some((m) => m.isVisible && !!(m.metadata as { felTailored?: { gi?: boolean } } | null | undefined)?.felTailored?.gi);
+/** What of a body touches the floor, for groundSnap: a barefoot one's unworn shoes do not hold it up. */
+export const standsOn = <T extends Worn>(meshes: T[]): T[] => (wearsGi(meshes) && !meshes.some((m) => m.isVisible && /^Kit_shoes_/.test(m.name)) ? meshes.filter((m) => !/^(Kit_shoes_|KitSole_)/.test(m.name)) : meshes);
+
 const pictures = new WeakMap<Scene, Map<string, Texture>>();
 function picture(scene: Scene, bytes: Uint8Array, mime: string, key: string, colour: boolean): Texture {
   let all = pictures.get(scene);

@@ -2,6 +2,7 @@
 // both sides (the method is scripts/probes/hero-one/shots.mts's). Then clips off the player's own animator: standing from three sides,
 // close on collar, arm hole and hem, a crouch, a dunk with the arm up, a sprint, a jump shot.
 //   SITE_ENV=development node scripts/probes/models-q/build-site.mjs <site>; node scripts/probes/hoops-gap/serve.mjs <site> 4007 &
+//   MODE=karate_vs STAND=idle_stand@0.2: another mode, and a standing clip it has
 //   PAGE=http://127.0.0.1:4007/zone.html PROFILE=desktop|portrait QUERY='&body=female&tops=top_lab' OUT=<dir> [ONLY=front,collar] npx tsx scripts/probes/cloth-bar/shots.mts
 import { chromium, type Page } from 'playwright-core';
 import fs from 'node:fs';
@@ -15,12 +16,12 @@ const VIEW: Record<string, { width: number; height: number; dpr: number; mobile:
 type Shot = [string, string, string, number, number, number, number];
 const SHOTS: Shot[] = [
   ['play', 'live', '', 0, 0, 0, 0],
-  ['front', 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 0, 0.05],
-  ['side', 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 80, 0.05],
-  ['back', 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 190, 0.1],
-  ['collar', 'bball_idle_stand@0.2', 'Spine2', 0.13, 0.7, 25, 0.12],
-  ['armhole', 'bball_idle_stand@0.2', 'LeftArm', -0.06, 0.75, 75, 0.05],
-  ['hem', 'bball_idle_stand@0.2', 'Hips', -0.02, 0.8, 30, 0.05],
+  ['front', process.env.STAND ?? 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 0, 0.05],
+  ['side', process.env.STAND ?? 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 80, 0.05],
+  ['back', process.env.STAND ?? 'bball_idle_stand@0.2', 'Spine1', -0.02, 2.0, 190, 0.1],
+  ['collar', process.env.STAND ?? 'bball_idle_stand@0.2', 'Spine2', 0.13, 0.7, 25, 0.12],
+  ['armhole', process.env.STAND ?? 'bball_idle_stand@0.2', 'LeftArm', -0.06, 0.75, 75, 0.05],
+  ['hem', process.env.STAND ?? 'bball_idle_stand@0.2', 'Hips', -0.02, 0.8, 30, 0.05],
   ['crouch', 'dunk_land_crouch@0.5', 'Hips', 0.05, 2.6, 30, 0.1],
   ['up', 'dunk_finish_tomahawk@0.45', 'Spine', 0.1, 2.6, 30, -0.1],
   ['run', 'run@0.3', 'Hips', 0.05, 2.6, 55, 0.05],
@@ -104,7 +105,7 @@ for (const sideFile of SIDES) {
     
 if (RIVAL) for (const dir of ['models/rivals', 'models/kits/sets/rivals']) await p.route(new RegExp(`/${dir}/[a-z]+\\.[a-z0-9.]*glb`), (r) => { const f = `public/${dir}/${new URL(r.request().url()).pathname.split('/').pop()!.replace(/^[a-z]+/, RIVAL)}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'model/gltf-binary' }) : r.continue(); });
   if (file) await p.route(/\/models\/players\/(hero|cast)-one\/(hero|cast)-one(\.mobile)?\.glb/, (r) => r.fulfill({ path: file, contentType: 'model/gltf-binary' }));   // SIDES=hero@/abs/file.glb: the finished player from a file on this disk
-    await p.goto(`${PAGE}?mode=onevone&perf=off${process.env.QUERY ?? ''}&feel=${encodeURIComponent(JSON.stringify({ ...FEEL, ...(name === 'today' ? { 'art.clothTailored': 0 } : { 'art.clothTailored': 1 }), ...(/arms/.test(name) ? { 'art.clothArms': 1 } : {}), ...(/sway/.test(name) ? { 'art.clothMove': 1 } : {}), ...(/^hero/.test(name) ? { 'art.heroOne': 1 } : /^cast/.test(name) ? { 'art.castOne': 1 } : {}) }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=${process.env.MODE ?? 'onevone'}&perf=off${process.env.QUERY ?? ''}&feel=${encodeURIComponent(JSON.stringify({ ...FEEL, ...(name === 'today' ? { 'art.clothTailored': 0 } : { 'art.clothTailored': 1 }), ...(/arms/.test(name) ? { 'art.clothArms': 1 } : {}), ...(/sway/.test(name) ? { 'art.clothMove': 1 } : {}), ...(/knit/.test(name) ? { 'art.clothKnit': 1 } : {}), ...(/^hero/.test(name) ? { 'art.heroOne': 1 } : /^cast/.test(name) ? { 'art.castOne': 1 } : {}) }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
