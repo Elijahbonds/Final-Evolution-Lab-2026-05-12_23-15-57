@@ -67,7 +67,7 @@ import { MeshBuilder, Vector3, StandardMaterial, Color3 } from '@babylonjs/core'
 import { markShadowMover } from '../scene/ShadowCache';   // trim-3v3: the pass ring is drawn into the phone shadow map as a mover, never baked
 import { dressBall } from '../visual/meshyProps';
 import type { AbstractMesh, TransformNode, Mesh } from '@babylonjs/core';
-import { BasketballAnimTree, FootPlant } from '../anim/basketballTree';
+import { BasketballAnimTree, chargeBody, FootPlant } from '../anim/basketballTree';
 import { MoveLegs } from '../anim/moveLegs';   // H2: the legs keep running under a handle move
 import { HipSteer, travelOffOf } from '../anim/hipSteer';   // hoops-p05: on defence the hero's pelvis turns toward his travel
 import { MoveDip } from '../anim/moveDip';   // hoops-dip
@@ -1645,6 +1645,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // IMPROVE (2026-10-06) #10: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
       // the possession, as the setTimeouts they were fired between frames
       tickClock(ctx, dt);
+      chargeBody(me.tree, takingCharge && carrierId === 'foeTeam' && !!me.slot.intent.takeCharge);   // ANIM-WIRING: planted for the charge, and it shows
       // #4: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing), then their drive and
       // their swing, on the game's dt — none of the three moves while the game is paused
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;

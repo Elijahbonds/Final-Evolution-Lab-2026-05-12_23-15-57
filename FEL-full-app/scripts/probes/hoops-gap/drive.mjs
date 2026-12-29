@@ -61,11 +61,14 @@ const INIT = `(() => {
   //    made outside one (a load's promise chain, an audio callback) never share a sequence; both restart at __go.
   //  · Date.now() and new Date() WERE THE WALL'S (the booth's run seed reads Date.now). They read the virtual clock from a fixed day.
   const realNow = performance.now.bind(performance); window.__realNow = realNow;
-  let vt = 1000; let dtMs = ${Number(process.env.LOAD_DT_MS ?? 0)};   // (a fixed start: absolute times are the same every run)
+  let virt = false; let vt = 1000; let dtMs = ${Number(process.env.LOAD_DT_MS ?? 0)};   // (a fixed start: absolute times are the same every run)
   { const RealDate = Date; const D0 = 1767225600000;   // 2026-01-01T00:00:00Z
     window.Date = class extends RealDate { constructor(...a) { if (a.length === 0) super(D0 + Math.floor(vt)); else super(...a); } static now() { return D0 + Math.floor(vt); } }; }
   const raf = window.requestAnimationFrame.bind(window);
-  performance.now = () => vt;
+  // anim-wiring (2026-12-28): the phone tier's shader pre-warm ends by its cap when a mode's scene never reads ready (volleyball), and the cap
+  // reads this clock, which stands still during the load: the page hung for ever. 3 s of wall into it the clock jumps past the cap, once.
+  let warmAt = 0; { const inf = console.info; console.info = function (...a) { if (/shader pre-warm start/.test(String(a[0]))) warmAt = realNow(); else if (/shader pre-warm /.test(String(a[0]))) warmAt = 0; return inf.apply(this, a); }; }
+  performance.now = () => { if (warmAt && !virt && realNow() - warmAt > 3000) { warmAt = 0; vt += 9000; } return vt; };
   window.__vtStep = null;
   let inFrame = false; const RN = window.__rand = { f: 0, l: 0, stacks: [], stackFrames: null };   // calls so far: in a frame / outside one
   const stream = (s) => { let t = s >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
@@ -79,7 +82,7 @@ const INIT = `(() => {
   };
   seedRandom(${SEED});
   const st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window);
-  let virt = false; let tid = 1; const timers = []; const pre = new Map();
+  let tid = 1; const timers = []; const pre = new Map();
   const runTimers = () => {
     for (let guard = 0; guard < 5000; guard++) {
       let best = -1;

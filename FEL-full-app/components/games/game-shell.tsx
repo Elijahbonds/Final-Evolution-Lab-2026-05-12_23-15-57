@@ -50,6 +50,8 @@ import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder ph
 import { liveFeedClientOn } from '@/lib/nexus-studio/liveFeedSwitch';   // finish-p8: live Studio publications (off by default)
 import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
+import { coastReturnHref } from '@/lib/adventure/coast/spotReturn';   // lane/travel: and to the Coast's spot (leaving mid-game went to Play)
+import { leaveLabel } from '@/lib/adventure/coast/door';
 import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
@@ -185,7 +187,7 @@ function GameShellInner({
   const router = useRouter();
   // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
   const [leaveHref, setLeaveHref] = useState('/play');
-  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
+  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? coastReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
   // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
   const [court, setCourt] = useState('venice');
   useEffect(() => { setCourt(readPickedCourt()); }, []);
@@ -791,7 +793,7 @@ function GameShellInner({
             data-testid="game-header-back"
             className="flex shrink-0 items-center gap-1.5 rounded-md border border-fel-wire-10 px-2.5 py-1.5 text-xs font-medium text-fel-white-60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : 'Venice'}
+            <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : leaveLabel(leaveHref)}
           </Link>
           <div className="min-w-0">
             <Title kind="sheet">{title}</Title>

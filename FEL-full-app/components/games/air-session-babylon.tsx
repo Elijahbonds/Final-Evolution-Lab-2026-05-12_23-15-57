@@ -14,7 +14,8 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { BoostGauge } from './boost-hud';
-import { HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, hudColor, hudMomentTone } from './tv-hud';
+import { HUD_CLEAR_CORNER, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, hudMomentTone } from './tv-hud';
+import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 // Which harness currently owns a given canvas. React mounts effects twice in
@@ -184,7 +185,22 @@ export function makeAirHost(modeKey: string, title: string) {
         <HudFrame>
         {phase === 'playing' && <BoostGauge hud={hud} className="absolute inset-x-0 bottom-24 z-20" />}
 
-        {phase === 'playing' && (
+        {/* ui.scoreBarsOne (2026-12-29, owner: "Same arrangement as the other 13 modes"): the kit's bar, the score at the left end,
+            the attempt and its phase at the right end. Under it, in one column with it: at the left the NEXT foot / COMBO / BEST
+            chips, the trick's name, the note and the judges' best, in their old order; at the right the score sheet, the spin dial
+            and the speed bar (under the left block where a phone is too narrow for both). At 0 the two columns as they were. */}
+        {phase === 'playing' && (() => {
+          const side = (
+            <>
+            {typeof hud.sheet === 'string' && hud.sheet && <ScoreSheet sheet={hud.sheet} />}
+            {num(hud.dialTurns) !== null && <SpinDial turns={num(hud.dialTurns)!} tol={num(hud.dialTol) ?? 0.15} />}
+            {num(hud.speedK) !== null && num(hud.bandLoK) !== null && num(hud.bandHiK) !== null && (
+              <SpeedBar k={num(hud.speedK)!} lo={num(hud.bandLoK)!} hi={num(hud.bandHiK)!} />
+            )}
+            </>
+          );
+          if (!scoreBarsOneOn()) return (
+            <>
           <div className="absolute left-4 top-4 z-20 flex flex-col items-start">
             <ScoreValue value={String(hud.score ?? 0)} size="score" tone="score" />
             <HudText size="label" alpha={0.6}>ATTEMPT {String(hud.attempt ?? '—')} · {String(hud.phase ?? '')}</HudText>
@@ -215,17 +231,39 @@ export function makeAirHost(modeKey: string, title: string) {
               <HudText as="div" size="label" alpha={0.55} className="mt-1">JUDGES BEST {hud.judge}</HudText>
             )}
           </div>
-        )}
-
-        {phase === 'playing' && (
-          <div className="absolute right-4 top-4 z-20 flex flex-col items-end gap-2">
-            {typeof hud.sheet === 'string' && hud.sheet && <ScoreSheet sheet={hud.sheet} />}
-            {num(hud.dialTurns) !== null && <SpinDial turns={num(hud.dialTurns)!} tol={num(hud.dialTol) ?? 0.15} />}
-            {num(hud.speedK) !== null && num(hud.bandLoK) !== null && num(hud.bandHiK) !== null && (
-              <SpeedBar k={num(hud.speedK)!} lo={num(hud.bandLoK)!} hi={num(hud.bandHiK)!} />
-            )}
-          </div>
-        )}
+          <div className="absolute right-4 top-4 z-20 flex flex-col items-end gap-2">{side}</div>
+            </>
+          );
+          return (
+            <div {...HUD_CLEAR_CORNER} className="absolute inset-x-0 top-0 z-20 flex flex-col">
+              <HudTopBar flow align="center" gap>
+                <Scorebug><ScoreValue value={String(hud.score ?? 0)} size="score" tone="score" /></Scorebug>
+                <HudChip data-hud="air-attempt" size="label" alpha={0.85}>ATTEMPT {String(hud.attempt ?? '—')} · {String(hud.phase ?? '')}</HudChip>
+              </HudTopBar>
+              <div data-hud-under-bar className="flex flex-wrap items-start justify-between gap-2 px-4">
+                <div className="flex min-w-0 flex-col items-start">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {typeof hud.nextFoot === 'string' && hud.nextFoot && String(hud.phase) === 'Run' && (
+                      <HudChip tone="you">NEXT {hud.nextFoot === 'L' ? '◀ LEFT' : 'RIGHT ▶'}</HudChip>
+                    )}
+                    {typeof hud.combo === 'number' && hud.combo >= 2 && <HudChip tone="score">COMBO x{hud.combo}</HudChip>}
+                    {readout.best && <HudChip alpha={0.6}>BEST {readout.best}</HudChip>}
+                  </div>
+                  {readout.banner && (
+                    <HudChip size="value" tone={hudMomentTone(readout.banner)} className="mt-2">{readout.banner}</HudChip>
+                  )}
+                  {typeof hud.note === 'string' && hud.note && (
+                    <HudText as="div" size="label" tone="heat" className="mt-1">{hud.note}</HudText>
+                  )}
+                  {typeof hud.judge === 'string' && hud.judge && (
+                    <HudText as="div" size="label" alpha={0.55} className="mt-1">JUDGES BEST {hud.judge}</HudText>
+                  )}
+                </div>
+                <div className="ml-auto flex flex-col items-end gap-2">{side}</div>
+              </div>
+            </div>
+          );
+        })()}
 
         {phase === 'playing' && (hud.stomp === 'now' || (typeof hud.coach === 'string' && hud.coach)) && (
           <div className="absolute inset-x-0 top-[28%] z-20 text-center">

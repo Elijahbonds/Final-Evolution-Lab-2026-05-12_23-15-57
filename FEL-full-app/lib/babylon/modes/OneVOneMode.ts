@@ -219,7 +219,7 @@ import { BOX_OUT_RANGE } from '../core/HoopsOffball';   // HOOPS-MOVE-KIT-A O2: 
 import { boardBounceOn, boardPick } from '../hoops/rebound';   // hoops-p06 (1v1/3v3 phase 6): the bounce decides the board race, not a die
 import { MomentumBus } from '../core/MomentumBus';
 import { PlayerStateMachine } from '../core/PlayerStateMachine';   // HOOPS-10PHASE-2 phase 4: the explicit idle/dribble/gather/shoot/pass/dunk/land state, published read-only
-import { BasketballAnimTree, FootPlant } from '../anim/basketballTree';
+import { BasketballAnimTree, chargeBody, FootPlant } from '../anim/basketballTree';
 import { MoveLegs } from '../anim/moveLegs';   // H2: the legs keep running under a handle move
 import { HipSteer } from '../anim/hipSteer';   // hoops-p05: on defence the hero's pelvis turns toward his travel (the chest stays on the man)
 import { MoveDip } from '../anim/moveDip';   // hoops-dip
@@ -1612,6 +1612,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06) #6: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
       // the possession, as the setTimeouts they were fired between frames
       tickClock(ctx, dt);
+      chargeBody(meAnimTree, takingCharge && possession === 'defense' && !!meSlot.intent.takeCharge);   // ANIM-WIRING: planted for the charge, and it shows
       // lane/touch-2k (owner card v14 #7): the touch deck's context — its labels follow the play (basketball-babylon maps it, touch2k.ts)
       if (deckContextOn()) putHud(ctx, { deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !shooting && !dunking && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       // IMPROVE (2026-10-06) #5: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing)

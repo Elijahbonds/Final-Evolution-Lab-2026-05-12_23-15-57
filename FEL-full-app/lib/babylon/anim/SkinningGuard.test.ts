@@ -73,6 +73,18 @@ describe('SkinningGuard: no false alarm', () => {
     expect(st.mesh.computeBonesUsingShaders).toBe(true);
   });
 
+  it('a body whose parts each carry a skeleton of their own (the kit body: the eyes\' is the one handed in, and the eyes are not drawn) is judged by the part that is drawn', () => {
+    // lane/workout-moves (2026-12-28): the exercise library's SKINNING STALL. Fails without SkinningGuard's `judged`.
+    const eyesSk = st.skeleton.clone('eyes_sk', 'eyes_sk'), eyes = st.mesh.clone('eyes');
+    eyesSk.bones.forEach((b) => { const n = st.nodes.find((x) => x.name === `${b.name}_node`); if (n) b.linkTransformNode(n); });
+    eyes.skeleton = eyesSk; eyes.setEnabled(false);
+    Object.defineProperty(eyes, 'getTotalVertices', { value: () => 4 });
+    SkinningGuard.verify(st.scene, id(), [eyes, st.mesh], eyesSk, () => true, () => st.scene.getFrameId());
+    st.run(SKINNING_GUARD_FRAMES + 20, 0.5);
+    expect(stalled()).toBe(false);
+    expect(st.mesh.computeBonesUsingShaders).toBe(true);
+  });
+
   it('a held pose (the playhead parked: a KO, a victory freeze) and a clip that is not playing are not stalls', () => {
     arm({ frame: () => 12 }); st.scene.skeletonsEnabled = false;
     st.run(SKINNING_GUARD_FRAMES + 20, 0.5);

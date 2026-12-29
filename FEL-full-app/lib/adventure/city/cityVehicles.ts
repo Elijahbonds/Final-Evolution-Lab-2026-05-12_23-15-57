@@ -7,7 +7,7 @@
  *   bike    rides the streets and the seam street's bike path at about twice the run (the run's 9 m/s → 18). Cosmetic physics
  *           only: it is the player's own movement with a higher top speed (movement's `rideTopOf`, like a mount's pace), so the
  *           solids, the slopes, the turning and the skid are the run's. Off the street it rolls at a jog.
- *   board   from your inventory (every player has one: no item, no price), on flat ground anywhere outside, at lib/board's skate
+ *   board   from your inventory (every player has one: no item, no price), anywhere outside, slopes and ramps included, at lib/board's skate
  *           pace (BoardPhysics 'skate' maxSpeed, 13 m/s): the board modes' ride feel at the city's scale.
  *   people  "no driving among people" (decision 9): within PEOPLE_CLEAR_M of a stand that has people and on the square, a vehicle
  *           goes at a walk. Inside a room and in Venice's park (its courts and watchers: untouched) you step off.
@@ -36,8 +36,6 @@ export function boardTopSpeed(): number {
   if (boardTop === null) { try { boardTop = new BoardPhysics('skate').cfg.maxSpeed; } catch { boardTop = 13; } }
   return boardTop;
 }
-/** Flat: the ground within this many metres up or down across half a metre. [TUNE] */
-export const FLAT_EPS = 0.06;
 
 /** Is (x, z) on a street of the city (the 10 m road along every piece edge, outside Venice and the square) or the seam street? */
 export function onStreet(x: number, z: number): boolean {
@@ -60,15 +58,13 @@ export interface RideHere {
   inVenicePark: boolean;
   /** The nearest stand with people, in metres (Infinity: none). */
   peopleM: number;
-  /** The ground is flat here (the board). */
-  flat: boolean;
 }
 
-/** Pure: a vehicle's top speed at (x, z), or 'off' (you step off: a room, or the board off flat ground). */
+/** Pure: a vehicle's top speed at (x, z), or 'off' (you step off: a room or Venice's park). lane/travel, 2026-12-28:
+ *  the board stays under you on a slope, over a kerb, off a ramp and in the air (it used to be thrown off by all four). */
 export function rideTop(ride: Ride, x: number, z: number, h: RideHere): number | 'off' | undefined {
   if (ride === 'none') return undefined;
   if (h.inRoom || h.inVenicePark) return 'off';   // Venice's park (its courts and watchers): on foot, and a phone draws Venice's frame exactly
-  if (ride === 'board' && !h.flat) return 'off';
   if (h.peopleM < PEOPLE_CLEAR_M || inSquare(x, z)) return AMONG_PEOPLE_TOP;
   if (ride === 'bike') return onStreet(x, z) ? BIKE_TOP : BIKE_OFF_STREET;
   return boardTopSpeed();
@@ -105,7 +101,7 @@ export const rackPieceOf = (r: Pick<BikeRack, 'x' | 'z'>): [number, number] => [
 
 // ── what the page asks, and what it shows ──────────────────────────────────────────────────────────────────────────────────
 /** The page's store for the ride (Venice's hubUi pattern): the mode writes the state, the page asks to get on or off. */
-export interface RideState { ride: Ride; /** the board can be ridden here (flat, outside, not among people) */ boardOk: boolean; atRack: string | null }
+export interface RideState { ride: Ride; /** the board can be ridden here (outside, not among people) */ boardOk: boolean; atRack: string | null }
 class RideUi {
   private state: RideState = { ride: 'none', boardOk: false, atRack: null };
   private ask: Ride | null = null;
@@ -116,7 +112,7 @@ class RideUi {
     if (s.ride === this.state.ride && s.boardOk === this.state.boardOk && s.atRack === this.state.atRack) return;
     this.state = s; this.listeners.forEach((fn) => fn());
   }
-  /** Ask to ride ('bike' at a rack, 'board' anywhere flat) or to get off ('none'). The mode takes it on its next frame. */
+  /** Ask to ride ('bike' at a rack, 'board' anywhere outside) or to get off ('none'). The mode takes it on its next frame. */
   request(r: Ride): void { this.ask = r; }
   take(): Ride | null { const a = this.ask; this.ask = null; return a; }
   reset(): void { this.ask = null; this.set({ ride: 'none', boardOk: false, atRack: null }); }

@@ -102,10 +102,21 @@ def build_body(app, data, who):
         near = np.linalg.norm(P - cut - c_, axis=1) < r_ + .003; eyes[i_] = (c_ + cut[near & h].mean(0), r_)
     if body.get('head_big'):      # the finished head larger or smaller by this much about the middle of its crown: the crown stays, so height, joints and reach do too; all above the jaw follows exactly (hair, hats and beards can use the same rule), and the neck eases back to its place by the collar
         big = float(body['head_big']); crown = np.array([0, P[head > .98][:, 1].max(), jp[B['Head']][2]]); P = P + (crown + big * (P - crown) - P) * (smoothstep(1.415, 1.488, P[:, 1]) * smoothstep(.20, .12, np.abs(P0[:, 0])))[:, None]; eyes = [(crown + big * (c_ - crown), r_ * big) for c_, r_ in eyes]; print('head', big, 'about', crown.round(4).tolist())
+    P = lobes(P, C)
     # ── the hands: fingers let go a little (the kit's are flat as a board) ──
     hands = finger_sets(base, k2b, W, X, P0, low, R, K); P = curl(P, hands, body.get('curl', 1.0))
     print('body', who['id'], 'height', round(P[:, 1].max() - P[:, 1].min(), 3), 'moved below the neck: mean', (np.linalg.norm(low, axis=1)[head < .01].mean() * 1000).round(1), 'max', (np.linalg.norm(low, axis=1)[head < .01].max() * 1000).round(1), 'mm; eyes', [(c.round(4).tolist(), round(r, 4)) for c, r in eyes])
     return dict(p=P, c=C, p0=P0, idx=d['idx'], uv=d['uv'], W=W, weld=weld, rig=rig, eyes=eyes, targets=d['targets'], base=base, k2b=k2b, who=who, hands=hands, head_scale=hs)
+
+def lobes(P, C):
+    """The kit's earlobe ends in a flat shelf with a web of skin across to the jaw: from the front the face flares out under each ear. The lobe is rounded
+    off, and below it the line from the cheek falls straight to the jaw."""
+    z, y = C[:, 2] - .037, C[:, 1] - 1.584; u, v = z * .97 + y * .24, y * .97 - z * .24; ear = (np.abs(C[:, 0]) > .062) & (np.hypot(u / .0225, v / .0350) < 1.15); P = P.copy(); most = 0
+    for s in (1, -1):
+        x = P[:, 0] * s; lobe = ear & (x > 0) & (np.abs(C[:, 0]) > .074); yb = np.percentile(P[lobe][:, 1], 1); zc = P[lobe & (P[:, 1] < yb + .010)][:, 2].mean(); wide = lambda h: x[~ear & (x > 0) & (x < .12) & (np.abs(P[:, 1] - h) < .004)].max()
+        h1, h0 = yb + .036, yb - .014; a, b_ = wide(h1), wide(h0); line = np.interp(P[:, 1], [h0 - .02, h0, h1], [0, b_, a]); line = np.where(P[:, 1] < h0, 9, line); over = np.maximum(0, x - line) * (x > 0) * (np.abs(P[:, 2] - zc) < .034) * (P[:, 1] < h1)
+        k = np.sqrt(np.clip(1 - ((yb + .0145 - np.minimum(P[:, 1], yb + .0145)) / .0148) ** 2, 0, 1)); d = over * (1 - k); P[:, 0] -= s * d; most = max(most, d.max())
+    print('earlobes rounded: most', round(float(most * 1000), 1), 'mm'); return P
 
 def sculpt(pts, C):
     """A face brought to measured points: each row is a place on the reference head and how far the skin moves there (mm), the same on both sides.
