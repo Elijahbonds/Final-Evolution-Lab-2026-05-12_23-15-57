@@ -35,7 +35,7 @@ export function fallbackPauseActions(w: Pick<Window, 'location'> = window): Paus
 const BTN = 'min-h-[48px] w-full rounded-xl border px-4 text-base font-black tracking-wide transition-colors';
 
 /** What the kit's sheet needs from the card that draws it: the mode (its controls), its name and its colour (the start card's title). */
-export interface PauseSheetKit { modeId: string; title: string; accent: string; hint?: string; /** A host's own pause setting, above the controls. */ extra?: ReactNode }
+export interface PauseSheetKit { modeId: string; title: string; accent: string; hint?: string; /** A host's own pause setting, above the controls. */ extra?: ReactNode; /** The sheet covers the screen, not the stage (a stage shorter than the sheet). */ screen?: boolean }
 
 /** The CONTROLS panel inside the kit's sheet: no box of its own (the sheet is the card), full width, and one face — the reading face —
  *  at one size for every how-to line (16 px: READABLE's size for a line over 12 words, so no line is under its rule), and the button
@@ -82,7 +82,7 @@ export function PauseSheet({ onResume, actions, kit }: { onResume: () => void; a
   const quit = () => (act ?? fallbackPauseActions()).quit();
   if (kit) {
     return (
-      <HudSheet data-pause-sheet label={PAUSE_SHEET_COPY.title} title={PAUSE_SHEET_COPY.title} eyebrow={kit.title} accent={kit.accent}
+      <HudSheet data-pause-sheet label={PAUSE_SHEET_COPY.title} title={PAUSE_SHEET_COPY.title} eyebrow={kit.title} accent={kit.accent} screen={kit.screen}
         footer={<KitResumeLines />}
         aside={<>
           {kit.extra != null && kit.extra !== false && <div data-pause-extra className="mb-3 flex shrink-0 flex-col items-center border-b border-fel-line pb-3">{kit.extra}</div>}
