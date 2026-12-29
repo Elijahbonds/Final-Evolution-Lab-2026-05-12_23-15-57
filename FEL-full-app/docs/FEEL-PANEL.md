@@ -10738,6 +10738,7 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 |---|---|---|
 | `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
 | `art.clothWhole` (group "Art · players") | **1 (a repair)** | A shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Up close it is a little cleaner too (looked at from 1.1 m, in the Closet, and in a jumper, a layup, a dunk and a crouch: no skin through cloth). The finished players bring their own cloth and never had the pull. Read when a body is dressed. 0 = as before |
+| `art.clothTailored` (group "Art · players") | **1 (the owner, 2026-12-29)** | At 1 the court jersey, the two T-shirts and the court shorts of the two kit bodies, and the shirts and shorts of the 24 rivals, come from the tailor (`scripts/avatar/tailor`): cut flat, sewn, draped, with thick edges, seams and folds. Reload to change. 0 = as before. |
 
 1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
 
