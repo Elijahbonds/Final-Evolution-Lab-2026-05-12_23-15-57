@@ -59,6 +59,7 @@ const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', '
 import { applySkinShading } from './skinShading';
 import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
 import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
+import { bringClothes } from './finishedClothes';   // lane/closet-clothes
 import { canPaint } from './heroOnePaint';
 import { canFor, ownsCut } from './heroOneWho';
 import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMaps)
@@ -555,6 +556,7 @@ export const CharacterLibrary = {
     const rival = rivalOneKey(effectiveUrl), finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl) || rival !== null;   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root, effectiveUrl);
     const dressed = finished ? heroLook : null;
+    const clothes = dressed ? bringClothes(scene, dressed.creator, dressed.body, heroTierOf(scene)) : null;   // lane/closet-clothes: asked for early, there before he is dressed
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
     else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
@@ -614,6 +616,7 @@ export const CharacterLibrary = {
     if (finished) { finishHeroOne(meshes, scene, heroTierOf(scene)); steadyShapes(meshes); }
     if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
+      if (clothes) await clothes;
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene), ...(rival ? [RIVAL_CAN] : [])); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
