@@ -9,6 +9,7 @@
 #
 #   WHAT=layer:<file>#<mount function>   a layer that works in the scene's observers, e.g. layer:lib/babylon/core/cleanRigging.ts#mountCleanRigging: also clocked itself
 #   WHAT=knob:<id>:<on>:<off>            a knob the game reads in every frame (one read only at the spawn does nothing here: look for a difference of 0)
+#   WHAT=knobs:<id>,<id>,...            several 0/1 switches turned together
 #   WHAT=light                           the soft shading's shader on every body (put {"ui.phoneLight":1} in FEEL for a phone; the materials keep its roughness)
 #   WHAT=plugin:<name>                   any shader plugin by its name (the trailing hems: FELClothSway); with WHOLE=1, for `work` cannot see a shader
 #   WHAT=mesh:<regex>                    meshes left undrawn in the off frames, by name (the gi: _gi_): all that they cost, so MORE than a garment costs that takes another's place

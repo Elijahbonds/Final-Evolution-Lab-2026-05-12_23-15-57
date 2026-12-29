@@ -14,6 +14,7 @@ export function flipScene(scene: any): void {
     f++; const on = (Math.floor(f / block) % 2 === 0) === first; FLIP.ms = 0; if (on === FLIP.on) { FLIP.since++; return; }
     FLIP.on = on; FLIP.since = 0;
     if (kind === 'knob') setFeelOverride(arg[0], Number(arg[on ? 1 : 2] ?? (on ? 1 : 0)));
+    if (kind === 'knobs') for (const id of arg[0].split(',')) setFeelOverride(id, on ? 1 : 0);   // lane/motion-3v3-3: knobs:<id>,<id>: several switches as one
     if (kind === 'light') { FLIP.n = 0; for (const m of scene.materials) { const p = m.pluginManager?.getPlugin('FELStylizedShading'); if (p) { p.isEnabled = on; FLIP.n++; } } }
     if (kind === 'plugin') { FLIP.n = 0; for (const m of scene.materials) { const p = m.pluginManager?.getPlugin(arg[0]); if (p && (p.isEnabled || p.__flipped)) { p.__flipped = true; p.isEnabled = on; FLIP.n++; } } }
     if (kind === 'mesh') { FLIP.n = 0; const re = new RegExp(arg[0]); for (const m of scene.meshes) if (re.test(m.name) && (m.isVisible || m.__flipped)) { m.__flipped = true; m.isVisible = on; FLIP.n++; } }
