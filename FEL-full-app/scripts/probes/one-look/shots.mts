@@ -106,7 +106,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     const got = new Set<string>(); p.on('response', (r) => { const m = /models\/(.*\.glb)/.exec(r.url()); if (m) got.add(`${m[1]}${r.status() === 200 ? '' : ' HTTP ' + r.status()}`); });   // the body files the run asked for
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');
-    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}&location=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');

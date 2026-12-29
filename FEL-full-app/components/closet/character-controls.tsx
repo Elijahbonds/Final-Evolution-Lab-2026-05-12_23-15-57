@@ -16,10 +16,12 @@ import { HEIGHT_NOTE, heightWords } from '@/lib/creator/look/studio/tabGuide';
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
 /** Swatches plus a free colour: the native picker and a hex box. Any colour is allowed (tool #5). */
-export function ColourRow({ label, swatches, value, onPick, group }: {
+export function ColourRow({ label, swatches, value, onPick, group, shown }: {
   label: string; swatches: readonly string[]; value: string;
   /** `group` is set while a picker drags, so the drag is one undo step */
   onPick: (hex: string, group?: string) => void; group: string;
+  /** what a swatch looks like, when that is not the colour it stands for (skin: lib/closet/skinColour.ts) */
+  shown?: (hex: string) => string;
 }) {
   const v = HEX6.test(value) ? value : '#000000';
   return (
@@ -27,7 +29,7 @@ export function ColourRow({ label, swatches, value, onPick, group }: {
       {swatches.map((c) => (
         <button key={c} type="button" onClick={() => onPick(c)} aria-label={`${label} ${c}`}
           className="h-8 w-8 rounded-full border-2 transition"
-          style={{ backgroundColor: c, borderColor: value.toUpperCase() === c.toUpperCase() ? '#00E5FF' : 'rgba(255,255,255,0.15)', boxShadow: value.toUpperCase() === c.toUpperCase() ? '0 0 12px #00E5FF' : 'none' }} />
+          style={{ backgroundColor: shown ? shown(c) : c, borderColor: value.toUpperCase() === c.toUpperCase() ? '#00E5FF' : 'rgba(255,255,255,0.15)', boxShadow: value.toUpperCase() === c.toUpperCase() ? '0 0 12px #00E5FF' : 'none' }} />
       ))}
       <span className="ml-1 flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2 py-1">
         <input type="color" value={v.toLowerCase()} aria-label={`${label}: any colour`} title="Any colour"

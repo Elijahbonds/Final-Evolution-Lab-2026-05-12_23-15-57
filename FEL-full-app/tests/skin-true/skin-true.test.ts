@@ -1,0 +1,66 @@
+// ui.skinTrue (lane/skin-true): the skin a player picks is the skin the body has, for every swatch of the Closet, on him and on her.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Color3, Mesh, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
+import { skinShown } from '@/lib/closet/skinColour';
+import { SKIN_TONES } from '@/lib/closet/wearable-catalog';
+import { applySkinMap, skinFor } from '@/lib/babylon/core/playerIdentity';
+import { readFileSync } from 'node:fs';
+import { linearOf } from '@/lib/babylon/core/heroOnePaint';
+import { SKIN_LIGHT } from '@/lib/babylon/core/skinLight';
+import { SKIN_THROUGH_PLUGIN } from '@/lib/babylon/core/skinThrough';
+import { SKIN_TRUE, skinOwn, skinOwnOf, skinTrueOn, skinTrueShare } from '@/lib/babylon/core/skinTrue';
+import { liftBlackMaterials } from '@/lib/babylon/scene/LightRig';
+import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+
+const lin = (v: number): number => (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92), L = (r: number, g: number, b: number): number => { const y = 0.2126 * r + 0.7152 * g + 0.0722 * b; return 116 * (y > 0.008856 ? Math.cbrt(y) : 7.787 * y + 16 / 116) - 16; };
+const lumOf = (c: readonly number[]): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const picked = (hex: string): number => { const c = Color3.FromHexString(hex); return L(lin(c.r), lin(c.g), lin(c.b)); };
+let engine: NullEngine, scene: Scene;
+/** The lightness of the skin's own mean: the photograph's mean in light, times what it is multiplied by. */
+const worn = (hex: string, sex: 'male' | 'female', matched = false): number => { const m = new PBRMaterial('skin', scene), t = Color3.FromHexString(hex), e = skinFor(t, sex)!.meanRGB; applySkinMap(m, t, scene, sex, matched); const c = m.albedoColor; return L(lin(e[0] / 255) * c.r, lin(e[1] / 255) * c.g, lin(e[2] / 255) * c.b); };
+
+beforeEach(() => { resetFeelForTests(); setFeelUser(true); setFeelSession(null); engine = new NullEngine(); scene = new Scene(engine); scene.metadata = { felModeId: 'onevone' }; });
+afterEach(() => { scene.dispose(); engine.dispose(); resetFeelForTests(); });
+describe('ui.skinTrue', () => {
+  it('ships off, in the code and on the panel', () => { expect(SKIN_TRUE).toBe(0); expect(FEEL_KNOB_BY_ID.get('ui.skinTrue')?.def).toBe(0); });
+  it('on, every swatch is worn at its own lightness, on him and on her; the deepest four keep room for a face and stay apart', () => {
+    setFeelOverride('ui.skinTrue', 1);
+    for (const sex of ['male', 'female'] as const) for (const t of SKIN_TONES) { const at = SKIN_TONES.indexOf(t); for (const matched of [false, true]) { const w = worn(t, sex, matched); if (at < 8) expect(Math.abs(w - picked(t)), `${sex} ${t}`).toBeLessThan(1); else { expect(w, t).toBeGreaterThan(16); expect(w, t).toBeLessThan(picked(t) + 10); expect(worn(SKIN_TONES[at - 1], sex, matched) - w, t).toBeGreaterThan(2.5); } } }
+  });
+  it('off, it is as before: the middle ones 12 or more too light, the four lightest within 7 of each other', () => {
+    expect(worn('#6F4321', 'male') - picked('#6F4321')).toBeGreaterThan(12); expect(worn('#8D5524', 'male') - picked('#8D5524')).toBeGreaterThan(12);
+    expect(worn(SKIN_TONES[0], 'male') - worn(SKIN_TONES[3], 'male')).toBeLessThan(7);
+  });
+  it('a finished body wears the same colour, so a skin does not jump from one to the other', () => {
+    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain('p.tone = skinTrueOn(scene) ? skinOwn(tone) : skinAlbedo(tone);'); setFeelOverride('ui.skinTrue', 1);
+    for (const t of SKIN_TONES) expect(Math.abs(L(...skinOwn(linearOf(t))) - worn(t, 'male')), t).toBeLessThan(0.5);
+  });
+  it('the Closet swatch shows the colour the body wears once the switch is on, and stands for the same tone', () => {
+    for (const t of SKIN_TONES) expect(skinShown(t)).toBe(t); setFeelOverride('ui.skinTrue', 1);
+    SKIN_TONES.forEach((t, i) => { if (i < 8) expect(skinShown(t)).toBe(t); else expect(Math.abs(picked(skinShown(t)) - worn(t, 'male')), t).toBeLessThan(0.6); });
+    for (const f of ['components/closet-view.tsx', 'components/closet/builder-tabs.tsx']) expect(readFileSync(f, 'utf8'), f).toContain('<ColourRow label="Skin tone" swatches={SKIN_TONES} shown={skinShown}');
+    expect(readFileSync('lib/closet/skinColour.ts', 'utf8')).not.toMatch(/from '@babylonjs/);
+  });
+  it('the floor of light glows with the skin itself: on #5A351A as much less than on the paler #6F4321 as it is deeper; off, more, as before', () => {
+    const lit = (hex: string, floorFirst: boolean): number => { const mesh = new Mesh('Body', scene), m = new PBRMaterial('skin', scene), t = Color3.FromHexString(hex); mesh.material = m; m.albedoTexture = new Texture(null, scene); if (floorFirst) liftBlackMaterials(scene); applySkinMap(m, t, scene, 'male'); liftBlackMaterials(scene); const e = m.emissiveColor; mesh.dispose(); return 0.2126 * e.r + 0.7152 * e.g + 0.0722 * e.b; };
+    expect(lit('#5A351A', false)).toBeGreaterThan(lit('#6F4321', false) * 1.5);
+    setFeelOverride('ui.skinTrue', 1);
+    for (const first of [false, true]) for (const t of SKIN_TONES) { const c = Color3.FromHexString(t); expect(lit(t, first), `${t} ${first}`).toBeCloseTo(0.06 * lumOf(skinOwnOf(c)), 4); }
+  });
+  it('ui.skinLight ships 0 and then touches nothing; 1 is the finished bodies own mend; 2 keeps the starting skin and every lighter one', () => {
+    expect(SKIN_LIGHT).toBe(0); expect(FEEL_KNOB_BY_ID.get('ui.skinLight')?.def).toBe(0);
+    const at = (hex: string): PBRMaterial => { const m = new PBRMaterial('skin', scene); applySkinMap(m, Color3.FromHexString(hex), scene, 'male'); return m; }, plug = (m: PBRMaterial): unknown => m.pluginManager?.getPlugin(SKIN_THROUGH_PLUGIN) ?? null;
+    const was = at('#241509'); expect(was.subSurface.translucencyColor).toBeNull(); expect(plug(was)).toBeNull();
+    setFeelOverride('ui.skinLight', 1); expect(plug(at('#241509'))).not.toBeNull();
+    setFeelOverride('ui.skinLight', 2); const lum = SKIN_TONES.map((t) => { const c = at(t).subSurface.translucencyColor!; return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; });
+    for (let i = 0; i < 5; i++) expect(lum[i], SKIN_TONES[i]).toBeCloseTo(lum[0], 6);
+    for (let i = 5; i < 12; i++) expect(lum[i], SKIN_TONES[i]).toBeLessThan(lum[i - 1]); expect(lum[11]).toBeLessThan(lum[0] * 0.05);
+    scene.metadata = { felModeId: 'dunk' }; expect(at('#241509').subSurface.translucencyColor).toBeNull();
+  });
+  it('the locked modes keep today’s skin', () => {
+    setFeelOverride('ui.skinTrue', 1); expect(skinTrueOn(scene)).toBe(true); 
+    for (const m of ['karate', 'physics_arena_3v3', 'dunk', 'dunkduel']) { scene.metadata = { felModeId: m }; expect(skinTrueOn(scene), m).toBe(false); }
+  });
+  it('a share is one of light and has a ceiling', () => { expect(skinTrueShare(lin(0.5), 0.5)).toBeCloseTo(1, 6); expect(skinTrueShare(1, 0.05)).toBe(3); expect(skinTrueShare(0, 0.5)).toBe(0); });
+});

@@ -9,10 +9,17 @@ import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
 import { ABSORB_BOTTOM_T, buildDunkLandAbsorb, buildDunkLandAbsorbDeep, DEEP_BOTTOM_T, LAND_ABSORB_SEC } from '@/lib/babylon/anim/authored/dunkLandAbsorb';
 import { mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
 import { mountStylizedShading, STYLIZED_SHADING_PROFILES } from '@/lib/babylon/core/stylizedShading';
+import { linearOf, skinAlbedo, skinContrast } from '@/lib/babylon/core/heroOnePaint';
+import { lightThroughSkin } from '@/lib/babylon/core/skinThrough';
+import { skinOwn } from '@/lib/babylon/core/skinTrue';
+import { syncHair } from '@/lib/babylon/creator/hair/renderHair';
+import { resolveHair } from '@/lib/creator/look/hair';
+import { applySkinMap, cachedIdentity } from '@/lib/babylon/core/playerIdentity';
+import { Color3 } from '@babylonjs/core';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 
 const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), who = PLAYERS[q.get('who') ?? 'guest'], said = answers(who);
-W.__land = { set: setFeelOverride, build: buildDunkLandAbsorb, at: ABSORB_BOTTOM_T / LAND_ABSORB_SEC, deep: buildDunkLandAbsorbDeep, deepAt: DEEP_BOTTOM_T / LAND_ABSORB_SEC, clean: mountCleanRigging, shade: mountStylizedShading, shades: STYLIZED_SHADING_PROFILES, feel: setFeelOverride };   // (lane/art-on: a landing put on the player, shots.mts TRY)
+W.__land = { set: setFeelOverride, skinMap: applySkinMap, hair: (root: any, skeleton: any, hex: string) => { const id = cachedIdentity(); syncHair({ root, skeleton }, resolveHair({ ...(id?.face ?? {}), skinTone: hex }, id?.creator ?? null)); }, through: lightThroughSkin, Color3, linearOf, skinAlbedo, skinContrast, skinOwn, build: buildDunkLandAbsorb, at: ABSORB_BOTTOM_T / LAND_ABSORB_SEC, deep: buildDunkLandAbsorbDeep, deepAt: DEEP_BOTTOM_T / LAND_ABSORB_SEC, clean: mountCleanRigging, shade: mountStylizedShading, shades: STYLIZED_SHADING_PROFILES, feel: setFeelOverride };   // (lane/art-on: a landing put on the player, shots.mts TRY)
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
 const real = window.fetch.bind(window), json = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {

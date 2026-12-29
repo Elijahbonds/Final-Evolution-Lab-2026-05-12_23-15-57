@@ -5530,6 +5530,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
   },
   {
+    id: 'ui.skinTrue', label: 'The skin a player picks is the skin the body has (1) / today’s match (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/closet/skinColour.ts SKIN_TRUE',
+    hint: 'Today the deep and middle skins come out lighter than the swatch and the four lightest nearly alike. At 1 the middle of the skin is the swatch; the four deepest stay a little over it, or the face would go dark. The finished bodies wear the same. The Dunk Contest, the Dunk Duel, the Physics Arena and Karate Endless keep today’s. A look saved in the new builder has this already.',
+  },
+  {
+    id: 'ui.skinLight', label: 'Light through the skin: today’s, the same red on every skin (0) / in the skin’s own colour (1) / less only on skins deeper than the starting one (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/skinLight.ts SKIN_LIGHT',
+    hint: 'What makes the deepest skins look red-brown on a court. 1 comes closest to the picked colour and also darkens the starting skin; 2 leaves the starting skin and every lighter one alone. Best with the picked skin switch on. Locked places keep today’s.',
+  },
+  {
     id: 'ui.phoneLight', label: 'The soft shading on phones too (1) / phones keep today’s light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/phoneLight.ts PHONE_LIGHT',
     hint: 'Waits for a try on a real phone. The emulated phone shows no cost in the game’s script; what it costs the graphics chip only a real phone can tell. To try it on your own phone for one visit, open a game with ?playtest=1&phonelight=1 at the end of its address. Needs the soft shading switch on.',
