@@ -4077,7 +4077,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     // lane/cloth-bar (2026-12-29): ships 0; turning it on is the call of the owner
     id: 'art.clothArms', label: 'A raised arm draws the sleeve in, as real cloth does (1) / the sleeve stands wide, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothArms.ts CLOTH_ARMS',
-    hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. Read when a body is spawned: reload to change.',
+    hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. In 1v1 only: no other mode shows it. Read when a body is spawned: reload to change.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call

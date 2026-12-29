@@ -71,7 +71,7 @@ elif __name__ == '__main__':
     if '--again' in A_: gs, g = (pickle.load(open(f'{work}/{who}.{k}.sim', 'rb')) for k in ('gipants', 'gi'))
     else:
         gs = simulate(d, 'gipants', h); pickle.dump({k: v for k, v in gs.items() if k != 'runs'}, open(f'{work}/{who}.gipants.sim', 'wb'), -1); g = simulate(d, 'gi', h, under=Under(gs, gs['runs'])); g.pop('runs'); pickle.dump(g, open(f'{work}/{who}.gi.sim', 'wb'), -1)
-    print('draped', round(time.time() - t0), 's', flush=True); learn(d, gs); learn(d, g); ride(g, gs); N_ = {k: nets(d, q, k)[:2] for k, q in (('gipants', gs), ('gi', g))}; [sewn_right(m, k) for k in N_ for m in N_[k]]
+    print('draped', round(time.time() - t0), 's', flush=True); learn(d, gs); learn(d, g); yoke(d, g, soft=1., room=0., end=(.24, .34)); ride(g, gs); N_ = {k: nets(d, q, k)[:2] for k, q in (('gipants', gs), ('gi', g))}; [sewn_right(m, k) for k in N_ for m in N_[k]]
     for k in N_: [off_the_skin(d, m, *((.0028, .009) if i == 0 else (.0055, .020))) for i, m in enumerate(N_[k])]
     [room_for_arms(d, m) for m in N_['gi']]
     for i in (0, 1): lie_over(d, N_['gipants'][i], [N_['gi'][i]]); tuck(N_['gipants'][i], [N_['gi'][i]])

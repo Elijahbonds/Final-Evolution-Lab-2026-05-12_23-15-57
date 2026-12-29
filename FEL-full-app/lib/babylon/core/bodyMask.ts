@@ -33,6 +33,7 @@ import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { bakedHideStill } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { feel } from '../../feel-panel/feel';
+import { armsOutPose, setArmsOut } from './armsOut';
 import { TAILORED_EDGE, TAILORED_REACH, isTailored, outsideIndices, tuckShorts, wholeIndices } from './clothTailored';   // lane/cloth-bar: the tailor's garments are worn as made
 import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
@@ -687,13 +688,13 @@ function fitToBind(mesh: Mesh, body: Mesh, target: Float32Array, delta: Float32A
 }
 
 /** World positions and normals of a skinned mesh in the pose its skeleton holds now (the vertex shader's math). */
-export function skinnedWorld(mesh: Mesh, positions?: ArrayLike<number>): { P: Float32Array; N: Float32Array } | null {
+export function skinnedWorld(mesh: Mesh, positions?: ArrayLike<number>, at?: { M: Float32Array; W: Float32Array } | null): { P: Float32Array; N: Float32Array } | null {
   const sk = mesh.skeleton;
   const pos = positions ?? mesh.getVerticesData('position'), nrm = mesh.getVerticesData('normal'), mi = skinFloats(mesh, 'matricesIndices'), mw = skinFloats(mesh, 'matricesWeights');
   if (!sk || !pos || !nrm || !mi || !mw) return null;
   const mie = skinFloats(mesh, 'matricesIndicesExtra'), mwe = skinFloats(mesh, 'matricesWeightsExtra');
-  const M = sk.getTransformMatrices(mesh);
-  const W = mesh.computeWorldMatrix(true).m;
+  const M = at?.M ?? sk.getTransformMatrices(mesh);
+  const W = at?.W ?? mesh.computeWorldMatrix(true).m;
   const n = pos.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
   for (let v = 0; v < n; v++) {
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], ax = nrm[v * 3], ay = nrm[v * 3 + 1], az = nrm[v * 3 + 2];
@@ -923,9 +924,12 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   // lane/perf-carry (kit.bakedHide): applyKit already put the baked hide for exactly these garments on the body before its first
   // frame (bodyHideBake.ts): no computeBodyMask (~97 % of this fitting's CPU) and no index rewrite. Anything else computes as before.
   const baked = why ? null : bakedHideStill(body, meshes);
+  // lane/cloth-bar: a shirt whose shoulder was set with the arms out has its skin cut there, not in the pose the player stands in (armsOut.ts): once, in place of the other cut
+  const armsOut = baked ? null : armsOutHide(body, meshes, meta.felBodyIndices0!);
   const res: MaskResult = baked
     ? { indices: [], hidden: baked.hidden, hiddenBySlot: { ...baked.hiddenBySlot }, trisBefore: Math.floor(meta.felBodyIndices0!.length / 3), trisAfter: body.getIndices()?.length ? body.getIndices()!.length / 3 : 0 }
-    : computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].map(([slot, surfaces]) => ({ slot, surfaces, ...(ownCut.has(slot) ? { reach: TAILORED_REACH, edge: TAILORED_EDGE, ...(slot === 'shorts' ? { margin: TAILORED_EDGE } : null) } : null) })), why, ...(kitSeamFixOn() ? { seamFix: true } : null) });   // + finish-release (FEL Quality Phase 1): kit.seamFix
+    : computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].filter(([slot]) => !(armsOut && slot === 'tops')).map(([slot, surfaces]) => ({ slot, surfaces, ...(ownCut.has(slot) ? { reach: TAILORED_REACH, edge: TAILORED_EDGE, ...(slot === 'shorts' ? { margin: TAILORED_EDGE } : null) } : null) })), why, ...(kitSeamFixOn() ? { seamFix: true } : null) });   // + finish-release (FEL Quality Phase 1): kit.seamFix
+  if (armsOut) coverAgain(res, armsOut);
   // CREATOR-PLAN phase 4e: the skin under the player's code-built clothes too (lib/babylon/creator/clothes: the body
   // vertices deep inside a built piece, which is made of these very triangles); a triangle goes when all three corners do
   const clothHide = (meta as { felClothHide?: Uint8Array }).felClothHide;
@@ -968,6 +972,19 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     // what the mask measured (probe diagnostics): the skinned height range of the body and of each slot's surfaces
     measured: { body: yRange(bodySkin.P), ...Object.fromEntries([...bySlot].map(([slot, ss]) => [slot, ss.map((x) => yRange(x.P))])) } } };
   return res;
+}
+
+/** The skin a shirt covers with the arms out (armsOut.ts), or null when no top here was set that way. */
+function armsOutHide(body: Mesh, meshes: AbstractMesh[], bodyInd: ArrayLike<number>): Uint8Array | null {
+  const tops = meshes.filter((m) => maskSlotOf(m.name) === 'tops' && m.isVisible && !m.isDisposed()), top = tops.length === 1 && setArmsOut(tops[0]) ? (tops[0] as Mesh) : null, ind = top && wholeIndices(top); if (!top || !ind) return null;
+  const a = armsOutPose(body, body), b = armsOutPose(top, body), skin = a && skinnedWorld(body, undefined, a), cloth = b && skinnedWorld(top, undefined, b); if (!skin || !cloth) return null;
+  return computeBodyMask({ bodyP: skin.P, bodyN: skin.N, bodyInd, slots: [{ slot: 'tops', surfaces: [{ P: cloth.P, N: cloth.N, ind: ind.slice(0, outsideIndices(top, ind.length)) }], reach: TAILORED_REACH, edge: TAILORED_EDGE }] }).hidden;
+}
+/** Hide this skin as well, counting it to the top. Pure. */
+export function coverAgain(res: MaskResult, more: ArrayLike<number>): void {
+  let n = 0; for (let v = 0; v < res.hidden.length; v++) if (more[v] && !res.hidden[v]) { res.hidden[v] = 1; n++; }
+  if (!n) return;
+  res.hiddenBySlot.tops = (res.hiddenBySlot.tops ?? 0) + n; res.indices = dropHiddenTriangles(res.indices, res.hidden); res.trisAfter = res.indices.length / 3;
 }
 
 /** Drop the triangles whose three corners are all in `hide` (code-built clothes, phase 4e), counting them into the

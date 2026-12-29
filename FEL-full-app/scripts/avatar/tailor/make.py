@@ -49,6 +49,7 @@ def off_the_skin(d, m, gap=.0028, most=.009):
     need = needs[:n0].copy(); [np.maximum.at(need, e[:, k], needs[n0:]) for k in (0, 1)]
     rim = np.unique(w[[i for i, (nm, r) in enumerate(m['row']) if nm in BAND and m['chart'][i] <= 0]]); arm = np.zeros(len(P)); arm[w[np.array(m.get('sleeve', np.zeros(len(w)))) > .5]] = 1; need = need * np.maximum(arm, smoothstep(.10, .06, cKDTree(P[rim]).query(P)[0]))      # further in the skin is not drawn at all, and the cloth keeps its own folds
     o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, 9 if len(P) > 1500 else 3, .6)[:, 0], o * .35); o = smooth(o[:, None], A, 3, .5)[:, 0]; out = np.ones(len(P)); out[w[m['lift_ok']]] = 1; nn = vnormals(smooth(P, A, 5), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; shaded(d, m); print(f'  let out off the skin at {(o > .001).sum()} of {len(P)} points, {(need > most).sum()} wanted more')
+SPORTS = ('tee', 'sweat')      # the tops worn in every sport, not in hoops alone: their shoulders are set with the arms out (yoke)
 PHONE_PX = {'jersey': 384}      # a phone's picture: 256 but for the jersey, whose collar is read; the memory of a match stays today's
 def room_for_arms(d, m, keep=.004):
     """In a run the upper arm brushes the ribs, and a shirt that stands off them swallows it. Under the arm the side is taken in, in the sixteen poses seen most, by as much as the arm presses and never closer to the skin than keep."""
@@ -88,7 +89,7 @@ def finished(d, g, k, a, b, style=None, paint=None, spot=None):
             base = np.clip(base * np.clip(1 + .62 * nn[..., 1] - .55 * (1 - nn[..., 2]), .55, 1.22) * .94, 0, 1)
         pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' and style is None else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 
         if k in ('tee', 'sweat', 'gi') and style != 'football': src, F, uv2 = np.arange(len(uv)), m['F'], None
-        nm, tgt, slot, items = ITEMS[style or k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' and style is None else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=CLOTH.get(k, k), **({'tuck': m['tuck']} if 'tuck' in m else {}), **({'share': [f'/models/kits/sets/fel-kit-{d.name}.tailored.glb', ITEMS[k][0]]} if style and tier == 'desk' else {})))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
+        nm, tgt, slot, items = ITEMS[style or k]; out.append(dict(name=nm, target=tgt, on=nm, slot=slot, items=items, P=m['P'][src], N=m['N'][src], W=m['W'][src], uv=uv[src], uv2=uv2, F=F, normal=pn, base=pb, folds=fold_picture(d, g, k, m, sh) if tier == 'desk' and style is None else None, note=dict(side=round(sh.side, 4), tris=len(F), inner=m['inner'], cloth=CLOTH.get(k, k), **({'armsOut': True} if k in SPORTS + ('gi',) else {}), **({'tuck': m['tuck']} if 'tuck' in m else {}), **({'share': [f'/models/kits/sets/fel-kit-{d.name}.tailored.glb', ITEMS[k][0]]} if style and tier == 'desk' else {})))); print(f'{k} {tier}: {len(F)} triangles, {sh.side:.2f} m on {px} px, pictures {len(pn or b'') // 1024}+{len(pb) // 1024} kB', flush=True)
     return out
 if __name__ == '__main__':
     who = opt('--who'); tops = opt('--tops', 'jersey,tee').split(','); h = float(opt('--h', .0065)); work = opt('--work', os.path.expanduser('~/fel-tailor')); t0 = time.time(); os.makedirs(work, exist_ok=True); assert not os.path.abspath(work).startswith(os.path.dirname(APP) + os.sep)
@@ -102,6 +103,7 @@ if __name__ == '__main__':
         elif fresh or not os.path.exists(f): g = simulate(d, k, h, under=Under(gs, gs['runs'])); g.pop('runs'); pickle.dump(g, open(f, 'wb'), -1)
         else: g = pickle.load(open(f, 'rb'))
         learn(d, g)
+        if k in SPORTS: yoke(d, g)
         if k != legs: ride(g, gs)
         made[k] = (g, nets(d, g, k)); [sewn_right(m, k) for m in made[k][1]]; print(k, 'sewn', round(time.time() - t0), 's', flush=True)
     for k in made: [off_the_skin(d, m, *((.0028, .009) if i == 0 else (.0055, .020))) for i, m in enumerate(made[k][1])]      # a phone's wider net cuts corners: it stands a little further off
