@@ -1853,6 +1853,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/authored/batArms.ts BAT_ELBOW_ON',
     hint: 'Read when a body spawns (a new game): Derby and the three innings, stance and swing. 0: the lead upper arm goes across through the chest, 15 cm deep, and the shoulder folds in. 1: both elbows turned about the line from shoulder to fist. The fists, the bat, the timing and the ball are the same in every frame.',
   },
+  {
+    id: 'anim.batEndOn', label: 'Batter: the bat flips over after the swing (0) / comes round (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/modes/baseballBat.ts BAT_END_ON',
+    hint: 'Read every frame: Derby and the three innings. 0: in the first frame after the swing the barrel jumps to the other side. 1: it comes round behind him to the stance. Nothing changes before 0.42 s of the swing (contact is at 0.30 s), nor in the stance.',
+  },
+  {
+    id: 'anim.batHandsOn', label: 'Batter: open hands on the bat (0) / closed round it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/anim/batHands.ts BAT_HANDS_ON',
+    hint: 'Read every frame: Derby and the three innings. 1: both fists close on the handle, one above the other, and the arms reach for it. The bat, the ball and the result do not change: the hands are put on the bat after it is placed and taken back after the picture. Best with anim.batEndOn at 1.',
+  },
   // VENUE-QUALITY v1 (box overlay 2026-10-31, switch-on 2026-11-03)
   {
     id: 'venue.veniceHoopsV1', label: 'Venice sand for 1v1 / 3v3 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',

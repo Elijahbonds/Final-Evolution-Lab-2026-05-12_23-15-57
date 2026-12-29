@@ -575,6 +575,12 @@ The owner has not felt this yet.
   15 cm); the bat's biggest jump there falls from 71 to 33 degrees in a frame.
   The wrist and the back of the hand turn with the arm, about the fist. **assumption:** the turn tables are found by search on these two bodies and
   judged by eye. Measure: `npx tsx scripts/probes/motion-bar/bat-arms.ts on=1`; in the real Derby: `scripts/probes/motion-bar/bat-ext.mjs`.
+- `anim.batEndOn` **0** (new, `modes/baseballBat.ts`; read every frame): the bat no longer flips over after the swing. The line between the fists pulls
+  the handle onto itself, with a sign that turned over where the two stood square: 56 degrees of the barrel in one frame at the end of the swing, 31 at the
+  launch. At 1 the pull fades out there. Nothing changes from 0.24 to 0.42 s of the swing (contact is at 0.30 s) nor in the stance.
+- `anim.batHandsOn` **0** (new, `anim/batHands.ts`; read every frame): both fists closed on the handle, one above the other, the arms reaching for it. The bat is
+  placed first, from the clip's own hands, and those are put back after the picture, so the bat, the ball and the result do not change by it. Not solved: for
+  about eight frames around contact the lead arm is straight and his fist hangs up to 6 cm low on the handle, and the rear wrist bends up to 76 degrees.
 
 ## gameplay-clean-5, 2026-11-10 (the hurdle's way out; the owner has not felt this yet)
 
