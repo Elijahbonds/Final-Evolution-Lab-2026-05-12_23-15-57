@@ -10734,7 +10734,7 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `prq.coachSignals` | **0** | 1 = the coach's board says what a test did since the last one, which test is due and whose planned week is done, only for athletes who share; the Profile shows one "What to do next"; a creator card's colour and the Walk of Fame stop reading the old PRQ. 0 = none of it. Pages follow the shipped number (`lib/prq-real/shipped.ts`), not this panel (`docs/PRQ-REAL-PLAN.md` section 10) |
+| `prq.coachSignals` | **1** (owner said yes) | 1 = the coach's board says what a test did since the last one, which test is due and whose planned week is done, only for athletes who share; the Profile shows one "What to do next"; a creator card's colour and the Walk of Fame stop reading the old PRQ. 0 = none of it. Pages follow the shipped number (`lib/prq-real/shipped.ts`), not this panel (`docs/PRQ-REAL-PLAN.md` section 10) |
 
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 

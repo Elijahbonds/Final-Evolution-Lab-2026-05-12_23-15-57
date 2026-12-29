@@ -251,7 +251,7 @@ The old number starts at 40 to 70 for each of eight skills, at random. A new acc
 Nothing is lost in the hoops, combat, board and adventure modes: no band is handed to them today. Two ways to soften it, if wanted: leave Karate Endless reading the old band until the real rating
 can feed it, or open Sweep, Breaker and Storm to everyone there.
 
-## 10. What a coach reads, and what to do next (lane `prq-coach`, 2026-12-28): `prq.coachSignals`, ships 0
+## 10. What a coach reads, and what to do next (lane `prq-coach`, 2026-12-28): `prq.coachSignals`, ships 1
 
 | At 1 | What it is | Where |
 |---|---|---|
