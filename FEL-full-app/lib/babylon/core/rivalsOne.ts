@@ -21,6 +21,28 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   tusk: { sex: 'man', skin: '#634334', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full' },
   wisp: { sex: 'woman', skin: '#C09D86', hair: 'Long Layered', hairColour: '#17110E' },
   fable: { sex: 'man', skin: '#C09D86', hair: 'Cropped', hairColour: '#8E8C88', beard: 'stubble' },
+  // assumption: the nearest style of the game's own hair library to what each wears today
+  ace: { sex: 'man', skin: '#634334', hair: 'Waves', hairColour: '#0B0B0B' },
+  blaze: { sex: 'man', skin: '#CAAA96', hair: 'Taper', hairColour: '#7A3418' },
+  bolt: { sex: 'man', skin: '#B18C71', hair: 'Drop Fade', hairColour: '#17110E' },
+  colt: { sex: 'man', skin: '#B18C71', hair: 'Swept', hairColour: '#17110E' },
+  dash: { sex: 'man', skin: '#865C46', hair: 'Fade', hairColour: '#0B0B0B' },
+  echo: { sex: 'woman', skin: '#634334', hair: 'Box Braids', hairColour: '#0B0B0B' },
+  grit: { sex: 'man', skin: '#9B735A', hair: 'Bald', hairColour: '#0B0B0B' },
+  halo: { sex: 'woman', skin: '#CAAA96', hair: 'Ponytail', hairColour: '#B8935A' },
+  jinx: { sex: 'man', skin: '#CAAA96', hair: 'Curly', hairColour: '#4A2F1E' },
+  kite: { sex: 'woman', skin: '#C09D86', hair: 'Bun', hairColour: '#17110E' },
+  lux: { sex: 'man', skin: '#634334', hair: 'Afro', hairColour: '#0B0B0B' },
+  mako: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#0B0B0B' },
+  nyx: { sex: 'woman', skin: '#9B735A', hair: 'Cornrows', hairColour: '#0B0B0B' },
+  orbit: { sex: 'man', skin: '#B18C71', hair: 'Buzz', hairColour: '#2A1A12' },
+  quill: { sex: 'woman', skin: '#CAAA96', hair: 'Bob', hairColour: '#B8935A' },
+  rook: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#2A1A12' },
+  sol: { sex: 'man', skin: '#9B735A', hair: 'Wavy', hairColour: '#0B0B0B' },
+  umber: { sex: 'woman', skin: '#865C46', hair: 'Afro', hairColour: '#0B0B0B' },
+  volt: { sex: 'man', skin: '#9B735A', hair: 'Taper', hairColour: '#2A1A12' },
+  yara: { sex: 'woman', skin: '#B18C71', hair: 'Braided Ponytail', hairColour: '#17110E' },
+  zeal: { sex: 'man', skin: '#C09D86', hair: 'Swept', hairColour: '#4A2F1E' },
 };
 /** Only people whose files are there. The tests hold the two together. */
 export const RIVALS_BUILT: readonly string[] = [];
