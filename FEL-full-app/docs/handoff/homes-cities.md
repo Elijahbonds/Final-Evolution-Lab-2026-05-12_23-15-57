@@ -2,7 +2,7 @@
 
 **Ready to merge: the head of `lane/homes-cities`.** Green here at `62b146ab1`: types, 239 script suites, 39,114 unit tests; the head adds only the release's own newer commits and this line. It merges without
 a conflict into `lane/finish-release` and `lane/join-16`. The two door lists that were red at `24a187d3e` are right again as they were, because the switches are 0.
- Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`. The owner,
+ Every homes switch ships **0**: `homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.nexus`, `homes.account`, and the seven new ones below. The owner,
 2026-12-29: homes, the street and the walk-in doors stay built and off for players, no home is kept on an account, and all of it is decided in one review. This replaces the switch-on this file named
 for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`).
 
@@ -12,6 +12,40 @@ for an hour. `homes.nexus` was not named; it is off with the rest (`assumption:`
   looks as it did; the hairline is whole again too. **Shared file: worth a look in a fight.** On WebGPU, as before.
 - **Room in the city on a phone** (`city.veniceFar` 1), below.
 - **Standing still** (the earlier repair, already in the release).
+
+## 2026-12-29, later: the remaining phases, built and switched off
+
+The owner: finish the remaining phases, new features off by default, on this branch only, no pull request yet. Every switch below ships **0**, and with all of them at 0 nothing of this is loaded or drawn.
+
+| Slice | Switch | What it does | Seen |
+|---|---|---|---|
+| 5 | `homes.upstairs` | **A second floor.** One tile, "Second floor": a floor over the whole house, its windows over yours, and the stairs find their own place. You walk up and down them, build upstairs, move and paint the stairs. They cannot be taken away, walled in or blocked, and no door opens on the air | 17 |
+| 5 | with `homes.on` | **Roofs hold you.** Coming down out of the sky you stand on the roof; you used to drop into the room. The street's roofs too (`homes.city`) | 17, 20 |
+| 5 | `homes.unlocks` | **What a bigger home is earned by:** second floor: chapter 1, or 2 training weeks; coast plot: chapter 2, or 4 weeks. Never coins, never taken back. 0 = open | tests |
+| 7 | `homes.nexus` | **The other eleven kinds:** arcade, recovery room, ride garage, school, rooftop house, market, neighborhood court, road, landing strip, launch ramp, dock. `waysOf` hands the last four to the travel lane in its own shape | 18 |
+| 9 | `homes.visits` | **Your party at your door.** You open it; a member taps Visit; your house stands on their plot until one of you ends it. Look and use, never change. Nothing typed, no trophies, nothing kept by the server | 20 |
+| 10 | `homes.coast` | **A second home on the Coast**, behind the beach north of the town, facing the sea, saved beside the first (`fel.homes.coast.v1`) | 19 |
+| small | `homes.night` | Windows glow in the evening and at night: your home, the street, its neighbour blocks | 20 |
+| small | `homes.doorsFolk` | Somebody at the desk in nine of the thirteen older rooms, by day. The other four have no counter by their desk | 20 |
+
+**Phone, worst of eight ways** (rows not raised). A two-floor home with the street and the night light: ground floor 55 draws / 35 meshes, upstairs 59 / 39, yard 57 / 34, street 59 / 36 (row 76 / 56).
+The Coast with the home on it: 133 / 69 in the yard, 119 / 54 inside (row 164 / 81); at the dock 125 / 54, and 117 / 54 without it.
+
+**Waits for somebody else**
+- **Visits need the party server put out again.** Its new message, `p_home`, is in `server/netd/src/together.ts` and does nothing until then; an older server is left alone. To see each other, `city.presence` too.
+  Tried here against the server's own rules in the test, and the house swap in the page; **not on two phones.** `PARTY_FEATURES` names nothing new, because existing tests pin that list: the page learns by asking.
+- **Where the eleven kinds stand in the city** is the owner's to say. None does.
+- **The Corner Store's door** is not walked into yet. It is the only one that faces south, and `hollow.test.ts` pins the list at thirteen rooms; existing tests were not to be edited.
+- `homes.unlocks` reads training weeks from `/api/training-days` (signed in, and only while that record is on); without it the story is the road. On the Coast the weeks are known only if the page had them
+  when it loaded; the chapter always counts.
+
+**Not built, on purpose:** a lighter far version of the house (its cost is well inside the row, so nothing asks for it); the partner walking home with you in the city (no partner walks with you there; on the Coast it does, into the yard).
+
+**assumption:** a "bigger home" is the second floor and the coast plot (a wider ground floor stays open to all); two floors is the most; the coast plot is at x 113, z -80 and starts as Sunset Villa.
+**New numbers [TUNE]:** `STAIRS`, `STOREY` (`upstairs.ts`), `NEEDS` (`unlocks.ts`), `VISIT` (`visits.ts`), `COAST_PLOT` (`coastPlot.ts`), `BEHIND` (`hollowFolk.ts`), the evening's 0.6 (`knobs.ts` `homesNight`), every new layout in `moreTemplates.ts`.
+**Tests:** six new files (`upstairs`, `unlocks`, `moreTemplates`, `visits`, `coastPlot`, `leftovers`). **No existing test was edited, relaxed or skipped.**
+**Files of other lanes touched, small and marked:** `CoastZoneMode.ts`, the Coast's `stage.tsx`, `zoneLayout.ts`, `zoneDressing.ts`, `zoneChange.ts`; `netd` `party.ts`, `together.ts`, `togetherRules.ts`; `CityMode.ts`; the probe page `city-c2/ui-entry.tsx` (`?view=coast`).
+**Not checked:** a real phone, a pad, two phones for a visit.
 
 ## 2026-12-29: seats, the second look (sheet 6 filmed again, in the game's own camera, card and all)
 
@@ -56,7 +90,7 @@ Round my own places, upright: at most 62 / 39 (the cafe's door).
 **New:** `gardenDress`, `cityVeniceFar`.
 **New numbers [TUNE]:** `PLANT`; `VENICE_FAR_M` 80, `VENICE_FAR_HYST_M` 10, `VENICE_CROWD_M` 230.
 **Not checked:** a real phone, a pad, night.
-**For the owner's review:** homes (sheets 1, 2, 3, 6, 8, 15), the street (4, 7, 10 to 12), its neighbour blocks and the garden (14, 15; both come with `homes.city`), the walk-in doors (13), Nexus (5, 9), and whether a home may be kept on the account.
+**For the owner's review:** (and now sheets 17 to 20, above) homes (sheets 1, 2, 3, 6, 8, 15), the street (4, 7, 10 to 12), its neighbour blocks and the garden (14, 15; both come with `homes.city`), the walk-in doors (13), Nexus (5, 9), and whether a home may be kept on the account.
 
 ## 2026-12-29, last: the street's shop fronts and roofs, carried into the neighbour blocks
 

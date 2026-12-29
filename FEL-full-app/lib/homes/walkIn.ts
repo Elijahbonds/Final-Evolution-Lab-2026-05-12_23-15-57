@@ -53,21 +53,21 @@ export interface WalkIn {
   /** The room and the shell are up (the building is drawn by this, not by whoever drew it before). */
   readonly ready: boolean;
   /** The document changed, or how it looks. */
-  draw(d: BuildDoc, look: Pick<BuildLook, 'trophies' | 'live' | 'skip'>, what?: 'room' | 'all'): void;
+  draw(d: BuildDoc, look: Pick<BuildLook, 'trophies' | 'live' | 'skip' | 'night'>, what?: 'room' | 'all'): void;
   /** `floor`: the floor you are on (upstairs.ts nextStorey; ON_ROOF: over the house, not in it). */
   frame(dt: number, x: number, z: number, camX: number, camZ: number, floor?: number): void;
   tris(): number;
   dispose(): void;
 }
-export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; phone: boolean; out: HomeSkin; inn(): HomeSkin; stand: Stand; name: string; doc: BuildDoc; look: Pick<BuildLook, 'trophies' | 'live' | 'skip'>; /** The house's shell is ours (true) or whoever drew it takes it back (false). */ onReady(v: boolean): void }): WalkIn {
+export function mountWalkIn(o: { scene: Scene; parent: TransformNode; kit: Kit; phone: boolean; out: HomeSkin; inn(): HomeSkin; stand: Stand; name: string; doc: BuildDoc; look: Pick<BuildLook, 'trophies' | 'live' | 'skip' | 'night'>; /** The house's shell is ours (true) or whoever drew it takes it back (false). */ onReady(v: boolean): void }): WalkIn {
   const root = new TransformNode(`${o.name}_walk`, o.scene); root.parent = o.parent; root.position.set(o.stand.x, o.stand.y ?? 0, o.stand.z); root.rotation.y = (o.stand.t * Math.PI) / 2;
   root.computeWorldMatrix(true);
   let d = o.doc, look = o.look, cells = floorCells(d), door = frontDoor(d), step = 0, indoors = false, melt = 0, back = 0, swing = 0, aside = 0, tall = storeys(d) > 1, high = 0, open2 = 0;
   let shell: LayersView | null = null, room: LayersView | null = null, wall: LayersView | null = null, upper: LayersView | null = null, room2: LayersView | null = null, leaf: TransformNode | null = null, leafMeshes: Mesh[] = [];
   const view = (n: string): LayersView => { const v = layersView(o.scene, n === 'shell' || n === 'upper' ? o.out : o.inn(), o.phone, `${o.name}_${n}`); v.root.parent = root; if (n !== 'shell' && n !== 'upper') v.root.position.y = WALK.lift; v.root.computeWorldMatrix(true); return v; };
   const openIds = (): ReadonlySet<string> => new Set(door ? [door.id] : []);
-  const drawShell = (): void => { (shell ??= view('shell')).draw(buildHome(d, o.kit, { mode: 'yard', part: 'shell', open: openIds(), skip: look.skip, ...(tall ? { floors: [0, 0] as const } : {}) })); alpha(shell, 1 - melt);
-    if (tall) { (upper ??= view('upper')).draw(buildHome(d, o.kit, { mode: 'yard', part: 'shell', skip: look.skip, floors: [1, 3] })); alpha(upper, 1 - high); } else { upper?.dispose(); upper = null; }
+  const drawShell = (): void => { (shell ??= view('shell')).draw(buildHome(d, o.kit, { mode: 'yard', part: 'shell', open: openIds(), skip: look.skip, night: look.night, ...(tall ? { floors: [0, 0] as const } : {}) })); alpha(shell, 1 - melt);
+    if (tall) { (upper ??= view('upper')).draw(buildHome(d, o.kit, { mode: 'yard', part: 'shell', skip: look.skip, night: look.night, floors: [1, 3] })); alpha(upper, 1 - high); } else { upper?.dispose(); upper = null; }
   };
   const drawRoom = (): void => {
     const at: BuildLook = { ...look, mode: 'inside', inPlace: true, open: openIds() };

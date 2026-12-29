@@ -29,6 +29,8 @@ import { PAINTS } from './lists';
 import { nextStorey, storeys } from './upstairs';
 import { loadHome, storeHome, type HomeSave } from './save';
 import { homeTemplate } from './templates';
+import { homesNight } from './knobs';
+import { dayPartOf } from '@/lib/adventure/city/cityLifePeople';
 import { BuildTool, type Place } from './tool';
 import { homeUi, type HomeAsk, type HomeUiState } from './ui';
 import { trophiesOf, type Trophy } from './trophies';
@@ -116,7 +118,10 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   const findTrophies = (): void => { trophies = guest ? [] : trophiesOf({ flags: readDeviceStory()?.flags ?? null, mastery: homeUi.mastery }); };
   findTrophies();
   let lastMastery = homeUi.mastery;
-  const look = () => ({ trophies, live: used, skip: tool ? tool.hidden : undefined });
+  /** The evening's light in the windows (homes.night), by the clock the city's people keep. */
+  const hour = (): number => homesNight(dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date()));
+  let night = hour(), nightIn = 0;
+  const look = () => ({ trophies, night, live: used, skip: tool ? tool.hidden : undefined });
   const drawYard = (): void => { if (!yard || !house || !shown) return; const l = look(), d = home(); yard.draw(d, { mode: 'yard', part: 'rest', ...l }); if (walk) walk.draw(d, l); if (!walk?.ready) house.draw(d, { mode: 'yard', part: 'shell', ...l }); dirty = dirtyIn = false; };
   const drawRoom = (): void => { walk?.draw(home(), look(), 'room'); dirtyIn = false; };
   /** Near your door the house is walkIn's (its shell can melt, its door can open); from the street it is one plain set of meshes. */
@@ -391,6 +396,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
       retry -= dt;
       if (!asked && retry <= 0 && on && (far < HOME_LOAD_M || inside)) load();
       if (yard && want !== shown) { shown = want; yard.root.setEnabled(want); house?.root.setEnabled(want && !walk?.ready); if (want) dirty = true; }
+      if ((nightIn += dt) > 30) { nightIn = 0; const n = hour(); if (n !== night) { night = n; dirty = dirtyIn = true; } }
       climb(); nearDoor();
       if (walk) { const c = o.scene.activeCamera?.globalPosition, own = tool?.place === 'yard' || !c; walk.frame(dt, p.x, p.z, own ? p.x : c!.x, own ? p.z : c!.z, tool?.place === 'in' ? tool.level : storey); }   // building outside, the camera hangs over the roof: the house stays whole
       if (tool) {

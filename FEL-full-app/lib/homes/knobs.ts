@@ -21,6 +21,10 @@ export const HOMES_UNLOCKS = 0;
 export const HOMES_VISITS = 0;
 /** homes.coast: 1 = a second plot, on the coast, with a home of its own (coastPlot.ts). Needs homes.on. */
 export const HOMES_COAST = 0;
+/** homes.night: 1 = windows glow in the evening and at night, at home and along the street (the clock the city's people keep). */
+export const HOMES_NIGHT = 0;
+/** homes.doorsFolk: 1 = somebody at the desk of the city's older rooms you walk into (homes.doors), by day. */
+export const HOMES_DOORS_FOLK = 0;
 /** homes.account: 1 = a home may also be kept on the account. 0 until the owner answers (docs/HOMES-CITIES-PLAN.md section 12). */
 export const HOMES_ACCOUNT = 0;
 
@@ -35,4 +39,7 @@ export const homesUpstairsOn = (): boolean => homesOn() && feel('homes.upstairs'
 export const homesUnlocksOn = (): boolean => homesOn() && feel('homes.unlocks', HOMES_UNLOCKS) >= 0.5;
 export const homesVisitsOn = (): boolean => homesOn() && feel('homes.visits', HOMES_VISITS) >= 0.5;
 export const homesCoastOn = (): boolean => homesOn() && feel('homes.coast', HOMES_COAST) >= 0.5;
+/** How far on the windows' light is, 0 day .. 1 night. [TUNE] the evening's half */
+export const homesNight = (part: string): number => (feel('homes.night', HOMES_NIGHT) < 0.5 ? 0 : part === 'night' ? 1 : part === 'evening' ? 0.6 : 0);
+export const homesDoorsFolkOn = (): boolean => homesDoorsOn() && feel('homes.doorsFolk', HOMES_DOORS_FOLK) >= 0.5;
 export const homesAccountOn = (): boolean => homesOn() && feel('homes.account', HOMES_ACCOUNT) >= 0.5;

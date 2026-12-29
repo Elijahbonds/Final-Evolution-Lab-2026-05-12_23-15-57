@@ -16,6 +16,8 @@ import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdSt
 import type { Seat } from '@/lib/babylon/visual/crowd/crowdLayout';
 import { edgePoint, floorCells, frontDoor, type BuildDoc } from './doc';
 import { turnXZ } from './plan';
+import { ON_ROOF, STOREY, roofY } from './upstairs';
+import { homesNight } from './knobs';
 import { Layer, buildHome, type HomeGeometry } from './build';
 import { pieceRect } from '@/lib/adventure/city/cityLayout';
 import type { PieceContent } from '@/lib/adventure/city/cityBlocks';
@@ -49,12 +51,20 @@ export function folkSeats(list: ReadonlyArray<{ f: Folk; at: readonly [number, n
   return (phone ? here.slice(0, STREET_PHONE_FOLK) : here).map((q, i) => ({ stand, pos: [q.at[0], q.f.sit ? 0.02 : 0, q.at[1]], yaw: q.f.yaw + (q.turn * Math.PI) / 2, posture: q.f.sit ? 'seated' : 'standing', row: 0, along: i / Math.max(1, here.length), body: phone ? 0 : (i * 2 + q.at[0]) & 3, phase: ((i * 37 + 11) * 0.618) % 1, dist: 0 }));
 }
 
+/** `over`: you are above the street, so its buildings are their roofs, not their rooms (upstairs.ts does the same for a home). */
+export interface StreetWorldHook { over: boolean }
+/** The street's roofs, a building at a time: how high the roof is over a point of the city (null: no roof there). */
+export function streetRoofs(): (x: number, z: number) => number | null {
+  const all = STREET.map((b) => ({ d: b.make(), b }));
+  return (x, z) => { for (const e of all) { const [px, pz] = turnXZ(x - e.b.x, z - e.b.z, -e.b.t); if (Math.abs(px) > 12 || Math.abs(pz) > 12) continue; const y = roofY(e.d, px, pz); if (y !== null) return y; } return null; };
+}
 /** The street's real walls and things in the city's walkable world: one list a building, looked at only near it. */
-export function withStreetWorld<W extends HubWorld>(world: W, plain: readonly PieceContent[] = []): W {
+export function withStreetWorld<W extends HubWorld>(world: W, plain: readonly PieceContent[] = []): W & { street: StreetWorldHook } {
   const roofs = plain.flatMap((q) => q.buildings.filter(plainBlock).map((b) => roofThings(b).map((r, i) => block(`${b.id}.roof.${i}`, r.minX, r.maxX, r.minZ, r.maxZ, r.y1, r.y0)))).filter((p) => p.length);   // what blockDress stands on their roofs
   const src = world.source, all = [...STREET.map((b) => walkPieces(b.make(), b, b.spot)), ...roofs].map((p) => { return { p, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
+  const hook: StreetWorldHook = { over: false }, roof = streetRoofs();
   const source: WorldSource = {
-    groundY: (x, z) => { let y = src.groundY(x, z); for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y)) y = p.top; return y; },
+    groundY: (x, z) => { let y = src.groundY(x, z); if (hook.over) { const r = roof(x, z); if (r !== null && (y === null || r > y)) return r; } for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y)) y = p.top; return y; },
     clear: (a, c) => {
       if (!src.clear(a, c)) return false;
       const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z);
@@ -63,7 +73,7 @@ export function withStreetWorld<W extends HubWorld>(world: W, plain: readonly Pi
     },
     rails: src.rails, walls: src.walls, bounds: src.bounds,
   };
-  return { ...world, source };
+  return { ...world, source, street: hook };
 }
 
 /** The plain blocks near you, dressed (blockDress.ts), a city piece at a time: shown within this many metres of the piece (phone, desktop). [TUNE] */
@@ -75,7 +85,8 @@ export interface CityStreet {
   indoors(): string | null;
   /** Where to save you while you are in one: outside its door. */
   savePos(): { x: number; z: number; yaw: number } | null;
-  frame(dt: number, x: number, z: number): void;
+  /** `y`: your feet (absent: on the ground). */
+  frame(dt: number, x: number, z: number, y?: number): void;
   spots(): Spot[];
   spot(x: number, z: number, dt: number): Spot | null;
   setOn(on: boolean): void;
@@ -89,7 +100,7 @@ const SORTS: readonly Sort[] = ['solid', 'glow', 'shade'];
 const empty = (): HomeGeometry => ({ solid: new Layer(), glow: new Layer(), shade: new Layer() });
 
 /** People in one place at a time, changed only when who is here changes. */
-function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): void; n(): number; dispose(): void } {
+export function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): void; n(): number; dispose(): void } {
   let crowd: CrowdHandle | null = null, was = '', n = 0;
   return {
     set(seats, key) {
@@ -104,7 +115,7 @@ function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): vo
   };
 }
 
-export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; /** what hangs on the city's walls */ marks?: readonly Mark[]; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
+export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; /** what hangs on the city's walls */ marks?: readonly Mark[]; parent: TransformNode; tier: string; /** the street's solids, which are its roofs while you are over it */ world?: StreetWorldHook; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
   const phone = o.tier === 'mobile', T = phone ? 'phone' : 'desktop';
   const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null }; });
   type One = (typeof all)[number];
@@ -114,8 +125,9 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   let one: One | null = null, walk: WalkIn | null = null, inside: One | null = null, part: DayPart = 'midday', partIn = 0, last = { x: 0, z: 0 };
   let near: Spot | null = null, dwell = 0;
   const street = folk(o.scene, o.tier), room = folk(o.scene, o.tier);
+  let night = 0;
   const now = (): DayPart => dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date());
-  part = now();
+  part = now(); night = homesNight(part);
 
   // ── the plain blocks round it, a piece at a time, one made a frame
   const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false, garden: p.k === GARDEN_PIECE[0] && p.r === GARDEN_PIECE[1] })).filter((p) => p.list.length || p.garden);
@@ -123,7 +135,7 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
     let made = false;
     for (const p of plainPieces) {
       const d = Math.hypot(Math.max(p.r.minX - x, 0, x - p.r.maxX), Math.max(p.r.minZ - z, 0, z - p.r.maxZ)), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
-      if (w && !p.view && !made) { made = true; const g = p.garden && kit ? gardenDress(kit) : empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size)); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
+      if (w && !p.view && !made) { made = true; const g = p.garden && kit ? gardenDress(kit) : empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size), night); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
       if (p.view && w !== p.shown) { p.shown = w; p.view.root.setEnabled(w); }
     }
   };
@@ -144,7 +156,7 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   const raise = (q: Block): void => {
     if (!kit || !out) return;
     const g = empty();
-    for (const e of q.list) { const own = e === q.less ? (e.rest ??= buildHome(e.d, kit, { mode: 'yard', part: 'rest' })) : (e.full ??= buildHome(e.d, kit, { mode: 'yard' })); for (const n of SORTS) g[n].add(own[n], e.b.x, e.b.z, e.b.t); }
+    for (const e of q.list) { const own = e === q.less ? (e.rest ??= buildHome(e.d, kit, { mode: 'yard', part: 'rest', night })) : (e.full ??= buildHome(e.d, kit, { mode: 'yard', night })); for (const n of SORTS) g[n].add(own[n], e.b.x, e.b.z, e.b.t); }
     if (!q.view) { q.view = layersView(o.scene, out, phone, `home_street_${q.b.id}`); q.view.root.parent = o.parent; }
     q.view.draw(g);
   };
@@ -159,7 +171,7 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
     if (!one && d < WALK.ready && kit && out) {
       const e = best, q = blocks.find((w) => w.list.includes(e))!;
       one = e;
-      walk = mountWalkIn({ scene: o.scene, parent: o.parent, kit, phone, out, inn: () => (inn ??= homeSkin(o.scene, phone, true)), stand: e.b, name: 'street', doc: e.d, look: {}, onReady: (v) => { q.less = v ? e : null; if (!dead && q.view) raise(q); } });
+      walk = mountWalkIn({ scene: o.scene, parent: o.parent, kit, phone, out, inn: () => (inn ??= homeSkin(o.scene, phone, true)), stand: e.b, name: 'street', doc: e.d, look: { night }, onReady: (v) => { q.less = v ? e : null; if (!dead && q.view) raise(q); } });
     }
   };
   const seatsIn = (e: One): Seat[] => folkSeats(e.b.folk.filter((f) => !f.out).map((f) => ({ f, at: onStreet(e.b, f.at[0], f.at[1]), turn: e.b.t })), part, phone, 'home_shop_folk');
@@ -170,8 +182,9 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   return {
     indoors: () => inside?.b.spot ?? null,
     savePos: () => (inside ? { x: inside.at.back[0], z: inside.at.back[1], yaw: Math.atan2(inside.at.back[0] - inside.at.face[0], inside.at.back[1] - inside.at.face[1]) } : null),
-    frame(dt, x, z) {
+    frame(dt, x, z, y = 0) {
       last = { x, z };
+      const over = !inside && (y > STOREY.roof || (!!o.world?.over && y > 1.2)); if (o.world) o.world.over = over;   // you come down on a roof, never through it into a room
       const live = on && !o.away(), far = streetFar(x, z), [show, hide] = STREET_SHOW_M[T];
       retry -= dt;
       if (!asked && retry <= 0 && live && far < STREET_LOAD_M) load();
@@ -182,15 +195,15 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
         if (live && !w && !q.far) q.far = farOf(q);
         q.far?.root.setEnabled(live && !w);
       }
-      if ((partIn += dt) > 30) { partIn = 0; part = now(); }
+      if ((partIn += dt) > 30) { partIn = 0; part = now(); const n = homesNight(part); if (n !== night) { night = n; for (const e of all) e.full = e.rest = null; letGo(); for (const q of blocks) if (q.view) raise(q); for (const p of plainPieces) { p.view?.dispose(); p.view = null; p.shown = false; } } }
       dress(x, z, live);
       if (!live || !kit) { letGo(); inside = null; street.set([], ''); return; }
       choose(x, z);
       const eye = o.scene.activeCamera, k = eye ? camShare([x, z], [eye.position.x, eye.position.z], STREET_SITES.filter((q) => q.spot !== one?.b.spot)) : 1;
       if (eye && k < 1) { eye.position.x = x + (eye.position.x - x) * k; eye.position.z = z + (eye.position.z - z) * k; }   // after the play camera, so it is out of the house next door before anything is drawn
       const cam = eye?.position;
-      walk?.frame(dt, x, z, cam?.x ?? x, cam?.z ?? z);
-      inside = one && walk?.ready && indoorsAt(one.d, one.cells, one.b, x, z) ? one : null;
+      walk?.frame(dt, x, z, cam?.x ?? x, cam?.z ?? z, over ? ON_ROOF : 0);
+      inside = !over && one && walk?.ready && indoorsAt(one.d, one.cells, one.b, x, z) ? one : null;
       if (one && walk?.ready && (inside || doorM(one, x, z) < STREET_ROOM_FOLK_M)) room.set(seatsIn(one), `in.${one.b.spot}.${part}`); else room.set([], '');
       const q = blockAt(x, z);
       if (q.shown && far < STREET_FOLK_M[T] + (street.n() ? 15 : 0)) street.set(folkSeats(q.list.flatMap((e) => e.b.folk.filter((f) => f.out).map((f) => ({ f, at: onStreet(e.b, f.at[0], f.at[1]), turn: e.b.t }))), part, phone, 'home_street_folk'), `out.${q.b.id}.${part}`);

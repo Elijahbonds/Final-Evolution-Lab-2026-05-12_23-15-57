@@ -15,6 +15,9 @@ import { roomDeskId } from '@/lib/adventure/city/interior/roomKit';
 import type { RoomDoor } from '@/lib/adventure/city/interior/cityRooms';
 import { HOLLOW, cutFace, hollowOf, hollowQuads, hollowSolids, inHollow, roomPoint, type FaceQuad, type Host, type Hollow } from './hollow';
 import { WALK } from './walkIn';
+import { dayPartOf } from '@/lib/adventure/city/cityLifePeople';
+import { folk } from './cityStreetView';
+import { keeperSeats } from './hollowFolk';
 
 /** On foot (m over the street): higher than this you are flying, and the building is whole. Its solid parts change within this of the door. [TUNE] */
 export const ON_FOOT = 2.2, SOLID_IN = 9, SOLID_OUT = 14;
@@ -34,12 +37,14 @@ export interface CityHollows {
   /** The desk's card inside; `null` in a room away from it; undefined: not in a room of ours. */
   spot(x: number, z: number, dt: number): Spot | null | undefined;
   stats(): { ready: string | null; indoors: string | null; open: string | null; parts: number };
+  /** People drawn now (the city's phone cap counts them). */
+  people(): number;
   dispose(): void;
 }
 
 interface Taken { mesh: AbstractMesh; at: number; was: Float32Array }
 
-export function mountHollows(o: { scene: Scene; parent: TransformNode; world: HubWorld; doors: readonly RoomDoor[]; buildings: readonly Host[]; away(): boolean }): CityHollows | null {
+export function mountHollows(o: { scene: Scene; parent: TransformNode; world: HubWorld; doors: readonly RoomDoor[]; buildings: readonly Host[]; /** somebody at the desk (homes.doorsFolk): the tier they are drawn for; absent = nobody */ people?: string; away(): boolean }): CityHollows | null {
   const index = (o.world as CityWorld).index;
   if (!index) return null;
   const all = o.doors.map((d) => hollowOf(d, o.buildings)).filter((h): h is Hollow => !!h).map((h) => {
@@ -51,6 +56,7 @@ export function mountHollows(o: { scene: Scene; parent: TransformNode; world: Hu
   let one: One | null = null, open: One | null = null, inside: One | null = null, step = 0, melt = 0, back = 0, swing = 0, on = false, rings = true;
   let root: TransformNode | null = null, room: RoomView | null = null, wall: Mesh | null = null, face: Mesh[] = [], keep: Mesh[] = [], leaves: TransformNode[] = [], taken: Taken[] = [], from: AbstractMesh[] = [];
   let near: Spot | null = null, dwell = 0;
+  const crowd = o.people ? folk(o.scene, o.people) : null, part = (): ReturnType<typeof dayPartOf> => dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date());
   const spotOf = (h: Hollow): Spot => ({ id: roomDeskId(h.id), label: h.name, district: h.district, at: roomPoint(h, h.spec.desk[0], h.spec.desk[1]), radius: DESK_R, modes: [], route: '', kind: 'plaza' });
   const doorM = (e: One, x: number, z: number): number => Math.hypot(e.h.x - x, e.h.z - z);
   /** The solid block, or the walls round the room: never both, never neither. */
@@ -108,7 +114,7 @@ export function mountHollows(o: { scene: Scene; parent: TransformNode; world: Hu
     const g = q.wall.map((w) => ({ p: w.p.map((p) => [...p]), n: [...w.n], c: hexRgb(w.color), uv: [[0, 0], [0, 0], [0, 0], [0, 0]] }));
     wall = make('venue_props_hollow_doorwall', g, room.mesh.material, false); if (wall) { wall.parent = root; wall.setEnabled(false); } room.root.setEnabled(false);
   };
-  const letGo = (): void => { solid(null); giveBack(); for (const m of [...face, ...keep]) m.dispose(); face = []; keep = []; for (const l of leaves) { for (const c of l.getChildMeshes()) c.dispose(); l.dispose(); } leaves = []; wall?.dispose(); wall = null; room?.dispose(); room = null; root?.dispose(); root = null; one = null; inside = null; step = 0; melt = 0; back = 0; swing = 0; near = null; dwell = 0; };
+  const letGo = (): void => { crowd?.set([], ''); solid(null); giveBack(); for (const m of [...face, ...keep]) m.dispose(); face = []; keep = []; for (const l of leaves) { for (const c of l.getChildMeshes()) c.dispose(); l.dispose(); } leaves = []; wall?.dispose(); wall = null; room?.dispose(); room = null; root?.dispose(); root = null; one = null; inside = null; step = 0; melt = 0; back = 0; swing = 0; near = null; dwell = 0; };
 
   return {
     ids: new Set(all.map((e) => e.h.id)),
@@ -125,6 +131,7 @@ export function mountHollows(o: { scene: Scene; parent: TransformNode; world: Hu
       const h = one.h, dm = doorM(one, x, z);
       if (step < 2) { if (step === 0) drawRoom(h); else { take(h); room?.root.setEnabled(true); wall?.setEnabled(true); } step++; if (step < 2) return; }   // a piece a frame; it shows all at once
       else if (from.some((m) => m.isDisposed()) || WALLS.some((n) => !from.some((m) => m.name === n) && !!o.scene.getMeshByName(n))) take(h);   // the city made its near walls anew as you walked
+      if (crowd && (inside || dm < 8)) { const p = part(); crowd.set(keeperSeats(h, p, o.people === 'mobile'), `${h.id}.${p}`); } else crowd?.set([], '');
       if (!inside) { if (dm < SOLID_IN) solid(one); else if (dm > SOLID_OUT) solid(null); }
       const eye = o.scene.activeCamera?.position, cx = eye?.x ?? x, cz = eye?.z ?? z, cam = cx > h.host.minX && cx < h.host.maxX && cz > h.host.minZ - 0.15 && cz < h.host.maxZ && (eye?.y ?? 0) < h.host.h;
       const m = ease(melt, inside && !(cam && cz > h.host.minZ + BACKING) ? 1 : 0, dt, WALK.melt), b = ease(back, !inside && cam ? 1 : 0, dt, WALK.melt), s = ease(swing, dm < WALK.open ? 1 : 0, dt, WALK.swing);
@@ -140,7 +147,8 @@ export function mountHollows(o: { scene: Scene; parent: TransformNode; world: Hu
       return near;
     },
     stats: () => ({ ready: one && step >= 2 ? one.h.id : null, indoors: inside?.h.id ?? null, open: open?.h.id ?? null, parts: taken.length }),
-    dispose() { letGo(); for (const e of all) for (const p of e.walls) p.off = true; },
+    people: () => crowd?.n() ?? 0,
+    dispose() { letGo(); crowd?.dispose(); for (const e of all) for (const p of e.walls) p.off = true; },
   };
 }
 const hexRgb = (hex: string): number[] => { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]; };

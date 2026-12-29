@@ -79,7 +79,7 @@ import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPres
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 // lane/homes-cities (homes.on, ships 0 = nothing constructed): your home on its plot in Stormside, its inside, its build tool
-import { homesBuildOn, homesDoorsOn } from '@/lib/homes/knobs';
+import { homesBuildOn, homesDoorsFolkOn, homesDoorsOn } from '@/lib/homes/knobs';
 import { hollowOf } from '@/lib/homes/hollow';
 import { mountHollows, type CityHollows } from '@/lib/homes/hollowView';
 import { mountCityHome, type CityHome } from '@/lib/homes/cityHome';
@@ -89,7 +89,7 @@ import { loadHome } from '@/lib/homes/save';
 // lane/homes-cities (homes.city, ships 0): the first street made of building templates, its insides and its people
 import { cityPieces } from '@/lib/adventure/city/cityBlocks';
 import { wallMarks } from '@/lib/homes/wallMarks';
-import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityStreet } from '@/lib/homes/cityStreetView';
+import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityStreet, type StreetWorldHook } from '@/lib/homes/cityStreetView';
 import { streetBuilding } from '@/lib/homes/cityStreet';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
@@ -311,12 +311,12 @@ export const CITY_EXTENSION: HubExtension = {
       scene: ctx.scene, parent: view.root, tier, player: host.player, world: homeWorld, build: homesBuildOn(), body: hub.rider?.body, rider: hub.rider, away: () => !!rooms?.inside(),
       recam: () => { const p = host.player.warp ?? host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, 0, p.z), new Vector3(p.x + Math.sin(y) * 8, 0, p.z + Math.cos(y) * 8)); },
     }) : null;
-    const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), marks: wallMarks(doors), parent: view.root, tier, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, pieces: cityPieces(doors), marks: wallMarks(doors), parent: view.root, tier, world: (hub.world as HubWorld & { street?: StreetWorldHook }).street, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     /** Under a roof of ours: your home, a street building. The city goes on round you: only the ride, the greetings and the saved place ask. */
-    const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
+    const hollows: CityHollows | null = walkable.length ? mountHollows({ scene: ctx.scene, parent: view.root, world: hub.world, doors: walkable, buildings: cityBuildings, ...(homesDoorsFolkOn() ? { people: tier } : {}), away: () => !!rooms?.inside() }) : null;   // lane/homes-cities
     const indoors = (): boolean => !!home?.indoors() || !!street?.indoors() || !!hollows?.indoors();
     let wasIn = false, rodeIn = false, rideAgain = 0;
-    if (street) streetPeople = () => street.people();
+    if (street || hollows) streetPeople = () => (street?.people() ?? 0) + (hollows?.people() ?? 0);
     const roomDoors = roomDoorsOf(doors).filter((d) => !walkedInto.has(d.id));
     const rooms: RoomsMount | null = roomHook && roomDoors.length ? mountRooms({
       scene: ctx.scene, doors: roomDoors, hook: roomHook, player: host.player, roots: [view.root, hub.root],
@@ -438,7 +438,7 @@ export const CITY_EXTENSION: HubExtension = {
         M.saveSec += dt;
         if (M.saveSec >= CITY_SAVE_EVERY_S) { M.saveSec = 0; save(); }
         if (home) { if (quiet) home.setOn(!inPark(p.x, p.z)); home.frame(dt); }   // lane/homes-cities: after the play camera, so the build camera has the last word
-        if (street) { if (quiet) street.setOn(!inPark(p.x, p.z)); street.frame(dt, p.x, p.z); }   // lane/homes-cities
+        if (street) { if (quiet) street.setOn(!inPark(p.x, p.z)); street.frame(dt, p.x, p.z, p.y); }   // lane/homes-cities
         hollows?.frame(dt, p.x, p.y, p.z);   // lane/homes-cities
         rooms?.frame();   // lane/city-c4a: the page's asks to go in or out; a fast travel from inside closes the room
       },
