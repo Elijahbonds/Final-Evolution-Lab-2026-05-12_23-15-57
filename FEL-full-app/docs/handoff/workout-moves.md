@@ -2,6 +2,24 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-eighth entry: the barbell lifts, a long bar on the floor, and a plate
+
+**What a player notices.** Eleven more approved exercises show what they are done with; of 335 done with a weight, 9 are still empty-handed (20 before). Jefferson squats straddle a real bar; the one-arm side deadlift and the one-arm floor press balance one in the
+fist; the barbell glute bridge has it across the hips; the two one-arm long bar rows and the two landmine presses hold the end of a long bar that stands on the floor; Car Drivers turns a plate; wrist rotations roll a bar at arm's length.
+**New loops (3):** `ex_bridge_bar`, `ex_row_long_bar`, `ex_wrist_rotation_bar` (it played the wrist roller, a different exercise). **New drawn gear:** `longbar`, `plate`. New words on a row of `exerciseHold.ts`: `bar`, `pivot`, `plate`.
+Same switch as before (`library.heldGear`), not touched; no new one.
+**`assumption:`** Barbell Curls Lying Against An Incline is done chest down on the bench (its name says against it), so it plays the spider curl; it played the seated incline curl, where a bar would go through the hips.
+**Numbers changed.** Landmine presses: hands 7 cm lower and 5 cm further out at the top, on the circle the bar allows; the two-arm dip is shallower (hips -0.12 -> -0.11, lean 14 -> 9 degrees). One-arm floor press: hand 9 cm wider at the bottom, over the elbow.
+Jefferson squat: hands 7 to 9 cm lower and closer in, shoulders 10 degrees down, so the bar clears the hips.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; none of the eleven is on them.
+**New test file:** `lib/library/barbellInHand.test.ts` (14). No existing test file edited. The probe `gear.ts` reads a long bar and a one-fist bar too; its limits are unchanged.
+**Seen on the real library screen (phone size):** nine of the eleven; the bent-over long bar row plays the same loop as the other row, the incline curl in stills only. The long bar's foot is past the edge of the round floor, and the landmine's runs out of the picture.
+**Checks here:** types clean; near tests 2,143 passed; all 241 headless suites green (11 more need a database and were skipped here), form 9, motion 14, gear 4 and library 30/30 among them. Full unit tests: still running; result to follow here.
+**Sha:** to follow. **CI:** not pushed (the owner asked for commits only).
+
+**Left of the 9:** bar rows lying on a bench (2: the bar meets the bench), Clean from Blocks, the kneeling jump (plates through the floor), the renegade row and the close push-up (hands on handles on the floor), the one-leg seated calf raise (weight on the knee),
+the lunge pass-through, the weighted sissy squat.
+
 ## 2026-12-29, twenty-seventh entry: nine lifts whose weight used to pass through the body
 
 **What a player notices.** The kettlebell jerks (one and two), the double kettlebell snatch, the one-arm upright row, the one-arm kettlebell Arnold press, the one-arm preacher curl, the lying one-arm raise, the muscle snatch and the front raise with pullover

@@ -29,7 +29,7 @@ const FLOOR_FREE: Pose = { ...FLOOR_BASE, hands: { Left: [-0.42, 0.06, -0.30] },
 
 /** ex_floor_press_one — the one-arm floor press (a kettlebell or the bar in one hand): the right arm lowers until the upper
  *  arm rests on the floor and presses back to lockout over the shoulder, the left arm out on the floor. */
-const floorPressOne: Builder = (scene, sk) => repOf(scene, sk, 'ex_floor_press_one', oneArm(FLOOR_PRESS, FLOOR_FREE));
+const floorPressOne: Builder = (scene, sk) => repOf(scene, sk, 'ex_floor_press_one', oneArm({ ...FLOOR_PRESS, b: { ...FLOOR_PRESS.b, hands: both(0.36, 0.30, -0.34) } }, FLOOR_FREE));
 /** ex_floor_press_alt — both bells held up over the chest; one lowers to the chest and presses back up, then the other. */
 const floorPressAlt: Builder = (scene, sk) => alternating(scene, sk, 'ex_floor_press_alt', FLOOR_PRESS);
 /** ex_bench_press_one — the one-arm dumbbell bench press on a flat bench, the free hand at the hip. */
@@ -122,11 +122,11 @@ function bradford(name: string, seated: boolean): Builder {
  *  ex_jammer_one — one arm, a wide stance, pressed up from the shoulder. */
 function jammer(name: string, one: boolean): Builder {
   const feet = both(one ? 0.24 : 0.18, ANKLE, 0.04);
-  const hold: Pair = one ? { Right: [-0.04, -0.04, 0.16], Left: ON_HIPS.Left } : pair(0.14, -0.04, 0.18);
-  const out: Pair = one ? { Right: [-0.04, 0.36, 0.40], Left: ON_HIPS.Left } : pair(0.15, 0.36, 0.40);
+  const hold: Pair = one ? { Right: [-0.04, -0.04, 0.16], Left: ON_HIPS.Left } : pair(0.14, -0.05, 0.21);
+  const out: Pair = one ? { Right: [-0.04, 0.29, 0.45], Left: ON_HIPS.Left } : pair(0.15, 0.29, 0.45);
   const poles = one ? { Right: [0.5, -1, 0.2] as V3, Left: HIPS_POLES.Left } : bothDir(0.5, -1, 0.2);
   const set: Pose = { bones: { ...STAND, Hips: [6, 0, 0] }, feet, kneePoles: bothDir(0.2, 0, 1), rel: hold, poles, hipsY: -0.02 };
-  const dip: Pose = { ...set, bones: { Hips: [14, 0, 0], Spine: [4, 0, 0], Neck: [-8, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, hipsY: -0.12 };
+  const dip: Pose = { ...set, rel: pair(0.14, -0.02, 0.27), bones: { Hips: [9, 0, 0], Spine: [2, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, hipsY: -0.11 };
   const drive: Pose = { ...set, bones: { ...STAND, Hips: [-4, 0, 0], LeftFoot: one ? [0, 0, 0] : [20, 0, 0], RightFoot: one ? [0, 0, 0] : [20, 0, 0] }, feet: one ? feet : both(0.18, ANKLE + 0.05, 0.04), rel: out, hipsY: one ? 0 : 0.04 };
   return (scene, sk) => twoKey(scene, sk, name, one ? [[set, 0], [drive, 0.8], [drive, 1.1], [set, 2.0]] : [[set, 0], [dip, 0.4], [drive, 0.75], [drive, 1.05], [set, 1.9]], one ? 2.3 : 2.3);
 }
