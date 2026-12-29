@@ -255,7 +255,7 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
       {result && (
         <div className="mt-5 rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-4">
           <div className="flex items-center gap-2">
-            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
+            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-fel-white-50'}`} />
             <span className="font-bold text-white">{mpModeLabel(result.mode)} — {result.outcome === 'tie' ? 'Tie' : result.youWon ? 'You won' : 'You lost'}</span>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
@@ -322,7 +322,7 @@ function LocalPanel({ onDone }: { onDone: () => void }) {
       {result && (
         <div className="mt-5 rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-4">
           <div className="flex items-center gap-2">
-            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
+            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-fel-white-50'}`} />
             <span className="font-bold text-white">{result.outcome === 'tie' ? 'Tie game' : result.youWon ? 'You won' : `${result.guestName} won`}</span>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3 text-sm">

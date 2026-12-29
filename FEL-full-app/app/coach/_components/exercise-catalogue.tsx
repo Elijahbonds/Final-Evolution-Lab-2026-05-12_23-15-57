@@ -359,7 +359,7 @@ function KbCueCard({ ex }: { ex: Exercise }) {
   return (
     <div className="space-y-2" data-testid="kb-cue-card">
       <div className="flex items-center gap-3 rounded-xl bg-[#16161a] p-4">
-        <Dumbbell className="h-8 w-8 shrink-0 text-white/50" aria-hidden />
+        <Dumbbell className="h-8 w-8 shrink-0 text-fel-white-50" aria-hidden />
         <div className="min-w-0 space-y-1">
           <p className="text-[12px] text-fel-white-55">No 3D demo for this one. Follow the cues:</p>
           <ul className="space-y-0.5 text-[13px] text-fel-white-85">{cues.map((c) => <li key={c}>{c}</li>)}</ul>

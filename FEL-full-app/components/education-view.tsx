@@ -186,7 +186,7 @@ export function EducationView() {
                   <div key={mod.key} className="mt-5">
                     <div className="flex items-center gap-2">
                       <h3 className="fel-heading text-lg font-bold text-fel-white-85">{mod.title}</h3>
-                      {!prevDone && <Lock className="h-4 w-4 text-white/50" />}
+                      {!prevDone && <Lock className="h-4 w-4 text-fel-white-50" />}
                     </div>
                     <div className="mt-2 space-y-2">
                       {(mod.lessons ?? []).map((lesson) => {
@@ -206,10 +206,10 @@ export function EducationView() {
                               {isDone ? (
                                 <CheckCircle2 className="h-5 w-5 shrink-0 text-fel-emerald" />
                               ) : (
-                                <Circle className="h-5 w-5 shrink-0 text-white/50" />
+                                <Circle className="h-5 w-5 shrink-0 text-fel-white-50" />
                               )}
                               <span className="flex-1 text-sm font-medium text-fel-white-85">{lesson.title}</span>
-                              <ChevronDown className={`h-4 w-4 text-white/50 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                              <ChevronDown className={`h-4 w-4 text-fel-white-50 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                             </button>
                             <AnimatePresence initial={false}>
                               {isOpen && (
@@ -234,7 +234,7 @@ export function EducationView() {
                                     <div className="mt-4 flex flex-wrap gap-2">
                                       <Link
                                         href={track.href}
-                                        className="fel-heading rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-bold text-white/80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
+                                        className="fel-heading rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-bold text-fel-white-80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
                                       >
                                         RUN DRILL
                                       </Link>

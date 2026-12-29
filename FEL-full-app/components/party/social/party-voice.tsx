@@ -61,7 +61,7 @@ export function VoiceSection({ s }: { s: PartyState }) {
               {v.deafened ? <HeadphoneOff className="h-3.5 w-3.5" /> : <Headphones className="h-3.5 w-3.5" />} {v.deafened ? 'Undeafen' : 'Deafen'}
             </button>
             <button type="button" data-testid="party-voice-ptt" aria-pressed={v.ptt} onClick={() => v.setPtt(!v.ptt)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-fel-cyan/60 text-[#00E5FF]' : 'border-fel-wire-20'}`}>
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-fel-cyan/60 text-fel-cyan' : 'border-fel-wire-20'}`}>
               <Radio className="h-3.5 w-3.5" /> Push to talk {v.ptt ? 'on' : 'off'}
             </button>
             <button type="button" data-testid="party-voice-leave" onClick={v.leave} className="inline-flex items-center gap-1 rounded-md border border-fel-wire-20 px-2 py-1.5 text-xs">

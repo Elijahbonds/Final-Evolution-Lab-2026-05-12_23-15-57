@@ -98,7 +98,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
             <div className="flex flex-wrap gap-2">
               {(champ || out) ? <button type="button" onClick={quit} className="rounded-full px-5 py-2 text-sm font-black text-black" style={{ background: GOLD }}>NEW BRACKET</button> : null}
               {!champ && !out ? <button type="button" onClick={quit} className="rounded-full border border-fel-wire-25 px-5 py-2 text-sm font-black text-fel-white-80">LEAVE THE BRACKET</button> : null}
-              <Link href="/play" className="rounded-full border border-fel-wire-25 px-5 py-2 text-sm font-black text-white/80">ALL GAMES</Link>
+              <Link href="/play" className="rounded-full border border-fel-wire-25 px-5 py-2 text-sm font-black text-fel-white-80">ALL GAMES</Link>
             </div>
             {!champ && !out && nextHumanMatch(cup) !== null ? (
               <p className="text-[12px] text-fel-dim">Your next game is gold. {cup.matches.some((m) => !m.winner && !isHumanMatch(cup, m) && m.a && m.b) ? '' : 'The other games settle while you play.'}</p>

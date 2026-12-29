@@ -36,7 +36,7 @@ export function DailyDrillCard({ view }: { view: DailyDrillView | null }) {
     >
       <div className="flex items-start gap-4">
         <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-fel-emerald/15">
-          {done ? <CheckCircle2 className="h-5 w-5 text-[#00FF9D]" /> : <Target className="h-5 w-5 text-[#00FF9D]" />}
+          {done ? <CheckCircle2 className="h-5 w-5 text-fel-emerald" /> : <Target className="h-5 w-5 text-fel-emerald" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-dim">{DAILY_EYEBROW} · {plan.minutes} min</p>
@@ -44,7 +44,7 @@ export function DailyDrillCard({ view }: { view: DailyDrillView | null }) {
           {view.newcomer && !done && <p className="mt-1 text-[14px] text-fel-cyan" data-daily-explainer>{FIRST_TIME_LINE}</p>}
           <p className="mt-1 text-[14px] leading-snug text-fel-soft" data-daily-why>{view.whyToday}</p>
           {!done && <p className="mt-1 text-[14px] leading-snug text-fel-dim" data-daily-improves>{guide!.improves}</p>}
-          <p className={done ? 'mt-1.5 text-[14px] text-fel-dim' : 'mt-1.5 font-display text-[16px] font-bold tabular-nums text-[#00FF9D]'} data-daily-reward>
+          <p className={done ? 'mt-1.5 text-[14px] text-fel-dim' : 'mt-1.5 font-display text-[16px] font-bold tabular-nums text-fel-emerald'} data-daily-reward>
             {done ? doneLine(done.amount, done.streakDays) : rewardChip(view.credit, view.streak, null)}
           </p>
           {view.nudge && (

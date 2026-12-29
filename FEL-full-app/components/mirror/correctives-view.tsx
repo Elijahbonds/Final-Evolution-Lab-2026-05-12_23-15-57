@@ -48,7 +48,7 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
           href="/play/mirror"
           aria-label="Back to the Mirror"
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-fel-wire-10 bg-white/[0.03]
-                     text-white/55 transition-colors hover:border-fel-wire-25 hover:text-white"
+                     text-fel-white-55 transition-colors hover:border-fel-wire-25 hover:text-white"
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
         </Link>

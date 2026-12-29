@@ -127,7 +127,7 @@ export function PathwayPanel() {
       {data.adjacent.length > 0 && (
         <section className="mt-8">
           <h2 className="fel-heading flex items-center gap-2 text-[16px] font-bold text-fel-white-80">
-            <Compass className="h-4 w-4 text-white/50" /> Next door to these
+            <Compass className="h-4 w-4 text-fel-white-50" /> Next door to these
           </h2>
           <p className="mt-1 text-[12px] text-fel-white-50">
             Interests move. These sit beside what you are already doing.

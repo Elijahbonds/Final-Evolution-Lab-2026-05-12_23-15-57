@@ -38,7 +38,7 @@ const BADGE_INK: Record<string, string> = Object.fromEntries(PARTY_MODES.map((m)
 const madeInk = (m: { color: string }): string => readableInk(m.color, badgeBackgrounds(m.color));
 
 const loading = () => (
-  <div className="grid h-full w-full place-items-center bg-black"><Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" /></div>
+  <div className="grid h-full w-full place-items-center bg-black"><Loader2 className="h-8 w-8 animate-spin text-fel-cyan" /></div>
 );
 
 // The games, as their own pages mount them (each makes its own InputBus; the room reaches it through liveInputBuses).
@@ -159,7 +159,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
     <div className="flex min-h-full flex-col gap-[2vh] p-[2.5vh] sm:p-5 md:absolute md:inset-0">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-fel-wire-10 text-white/60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-fel-wire-10 text-fel-white-60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
             <p className="font-mono text-[12px] tracking-[0.35em] text-fel-white-50">PARTY ROOM</p>
             <Title>PLAY WITH FRIENDS</Title>
@@ -294,7 +294,7 @@ function Results({ room, share, shared }: { room: Room; share: () => void; share
   return (
     <div data-testid="party-results" className="absolute inset-0 z-[65] grid place-items-center bg-fel-backdrop-70 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-2xl border border-fel-wire-10 bg-[#0a0d14]/95 p-[3vh] text-center">
-        <Trophy className="mx-auto h-[min(6vh,36px)] w-[min(6vh,36px)] text-[#FFD700]" />
+        <Trophy className="mx-auto h-[min(6vh,36px)] w-[min(6vh,36px)] text-fel-gold" />
         <p className="mt-1 font-mono text-[12px] tracking-[0.35em] text-fel-white-50">{mode.title.toUpperCase()}</p>
         <h2 data-testid="party-winner" className="fel-heading text-[min(6vh,32px)] font-black leading-tight">{room.banner}</h2>
         <ul className="mt-[1.5vh] space-y-1">

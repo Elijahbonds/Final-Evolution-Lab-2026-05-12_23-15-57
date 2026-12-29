@@ -192,10 +192,10 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
 
       {mode === 'search' ? (
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fel-white-50" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Squat, RDL, pogo, ankle…" aria-label="Search the exercise library" enterKeyHint="search"
             className={LL.search} />
-          {loading && <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-white/50" />}
+          {loading && <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-fel-white-50" />}
         </div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void runAsk(question); }} className="space-y-2">
@@ -236,7 +236,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
         <div className="space-y-2" data-testid="ask-answer">
           {ask.safety && (
             <div className="space-y-1 rounded-xl border border-fel-gold/30 bg-fel-gold/[0.06] p-3 text-xs text-fel-white-80" role="note" data-testid="ask-safety">
-              <AlertTriangle className="h-4 w-4 text-[#FFD700]" aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 text-fel-gold" aria-hidden="true" />
               {ask.safety.map((s) => <p key={s}>{s}</p>)}
             </div>
           )}
@@ -257,7 +257,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
           </div>
           {ask.anchor && <p className="text-[12px] text-fel-white-50">Compared with <button className="text-fel-white-80 underline-offset-2 hover:underline" onClick={() => void openById(ask.anchor!.id, setSelected)}>{ask.anchor.name}</button>.</p>}
           {ask.relaxed.length > 0 && <p className="text-[12px] text-fel-gold/80">Nothing matched everything, so this leaves out: {ask.relaxed.join(', ')}.</p>}
-          {ask.ai.used && ask.ai.why && <p className="text-[12px] text-fel-white-55"><Sparkles className="mr-1 inline h-3 w-3 text-[#A855F7]" />{ask.ai.why}</p>}
+          {ask.ai.used && ask.ai.why && <p className="text-[12px] text-fel-white-55"><Sparkles className="mr-1 inline h-3 w-3 text-fel-violet" />{ask.ai.why}</p>}
           {ask.plan && (
             <ol className="space-y-1.5" data-testid="ask-plan">
               {ask.plan.map((p, i) => (
@@ -309,7 +309,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
                       const on = (filters[k] ?? []).includes(v.value);
                       return (
                         <button key={v.value} onClick={() => toggle(k, v.value)} aria-pressed={on}
-                          className={`rounded-md border px-1.5 py-0.5 text-[12px] ${on ? 'border-fel-cyan/40 bg-fel-cyan/15 text-[#00E5FF]' : 'border-fel-wire-8 text-fel-white-60 hover:text-fel-white-85'}`}>
+                          className={`rounded-md border px-1.5 py-0.5 text-[12px] ${on ? 'border-fel-cyan/40 bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-8 text-fel-white-60 hover:text-fel-white-85'}`}>
                           {v.label} <span className="text-fel-white-50">{v.count}</span>
                         </button>
                       );

@@ -75,7 +75,7 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
       <nav className="flex gap-2" aria-label="Drill shelves" data-drill-shelves>
         {(['playbook', 'hoops'] as const).map((s) => (
           <Link key={s} href={shelfHref(s)} aria-current={s === shelf ? 'page' : undefined} data-drill-shelf={s}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-[#00FF9D]/60 text-[#00FF9D]' : 'border-fel-wire-15 text-white/70'}`}>
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-fel-emerald/60 text-fel-emerald' : 'border-fel-wire-15 text-fel-white-70'}`}>
             {SHELF_LABEL[s]}
           </Link>
         ))}
@@ -133,7 +133,7 @@ function BookWords({ lessons, chapterHref }: { lessons: BookLesson[]; chapterHre
           ) : l.firstProse ? <p className="text-[16px] leading-normal text-fel-white-70">{l.firstProse}</p> : null}
         </div>
       ))}
-      {chapterHref && <Link href={chapterHref} className="inline-block text-[13px] font-bold text-[#A855F7] underline-offset-2 hover:underline" data-drill-chapter-link>Read the chapter</Link>}
+      {chapterHref && <Link href={chapterHref} className="inline-block text-[13px] font-bold text-fel-violet underline-offset-2 hover:underline" data-drill-chapter-link>Read the chapter</Link>}
     </section>
   );
 }
@@ -147,7 +147,7 @@ function DrillPage({ id, access, lessons, unlockLive }: { id: string; access: Dr
   return (
     <article className="space-y-4" data-drill-page={id}>
       {backOneOn() ? <BackLink href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} label="All drills" /> : (
-      <Link href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} className="inline-flex items-center gap-1.5 text-[13px] text-white/55 hover:text-white">
+      <Link href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} className="inline-flex items-center gap-1.5 text-[13px] text-fel-white-55 hover:text-white">
         <ArrowLeft aria-hidden className="h-4 w-4" /> All drills
       </Link>
       )}
@@ -206,7 +206,7 @@ export function DrillsApp({ access, drillId, lessons, dobYear, unlockLive, shelf
     return (
       <div className="space-y-3 rounded-xl border border-amber-300/25 p-6 text-center" data-drill-hard-stop>
         <p className="text-[16px] text-fel-white-75">{HARD_STOP_LINE}</p>
-        <Link href="/play/mirror" className="inline-block rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white/85">Go to the Mirror</Link>
+        <Link href="/play/mirror" className="inline-block rounded-lg bg-fel-wash-10 px-4 py-2 text-xs font-semibold text-fel-white-85">Go to the Mirror</Link>
       </div>
     );
   }

@@ -125,7 +125,7 @@ function MemberRow({ m, you, host, speaking, conn }: { m: PartyMember; you: bool
           </p>
           <p className="truncate text-xs text-fel-white-50">
             {!m.connected ? 'Reconnecting…' : m.activity ?? 'In the menus'}
-            {voiceLine ? <span className={conn === 'failed' ? 'text-amber-300' : 'text-[#00FF9D]'}> · {voiceLine}</span> : null}
+            {voiceLine ? <span className={conn === 'failed' ? 'text-amber-300' : 'text-fel-emerald'}> · {voiceLine}</span> : null}
             {muted ? <span className="text-fel-white-50"> · muted for you</span> : null}
           </p>
         </div>

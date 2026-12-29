@@ -144,7 +144,7 @@ export function SeasonPassTrack() {
       {goals.length > 0 && (
         <div data-season-goals className="mt-4 rounded-lg border border-fel-ember/25 bg-fel-ember/[0.05] p-3">
           <div className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-[#FF7A2F]" />
+            <Target className="h-4 w-4 text-fel-ember" />
             <span className="fel-heading text-sm font-bold text-fel-ember">TODAY&apos;S GOALS</span>
             <span className="font-mono text-[12px] text-fel-white-50">+{QUEST_SEASON_XP} season XP each</span>
             {goalsHours != null && <span className="ml-auto font-mono text-[12px] text-fel-white-50">new goals in {goalsHours}h</span>}
@@ -153,7 +153,7 @@ export function SeasonPassTrack() {
             {goals.map((g) => (
               <li key={g.id} data-goal={g.id} data-goal-state={g.done ? 'done' : 'open'} className="rounded-md border border-fel-wire-10 bg-black/20 px-2.5 py-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-fel-white-90">
-                  {g.done && <Check className="h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />}
+                  {g.done && <Check className="h-3.5 w-3.5 shrink-0 text-fel-emerald" />}
                   <span className="truncate">{g.text}</span>
                 </div>
                 <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-fel-wash-10">
@@ -170,7 +170,7 @@ export function SeasonPassTrack() {
         {/* FREE lane */}
         <div className="fel-card rounded-lg border border-fel-emerald/25 p-4">
           <div className="flex items-center gap-2">
-            <Gift className="h-4 w-4 text-[#00FF9D]" />
+            <Gift className="h-4 w-4 text-fel-emerald" />
             <span className="fel-heading text-sm font-bold text-fel-emerald">FREE LANE</span>
             <span className="ml-auto font-mono text-[12px] text-fel-white-50">{freeCount} unlocked</span>
           </div>
@@ -182,7 +182,7 @@ export function SeasonPassTrack() {
         {/* PRO lane */}
         <div className="fel-card relative rounded-lg border border-fel-violet/30 p-4">
           <div className="flex items-center gap-2">
-            <Star className="h-4 w-4 text-[#A855F7]" />
+            <Star className="h-4 w-4 text-fel-violet" />
             <span className="fel-heading text-sm font-bold text-fel-violet-text">PRO LANE</span>
             <span className="ml-auto font-mono text-[12px] text-fel-white-50">
               {state.hasPro ? `${proCount} unlocked` : 'locked'}

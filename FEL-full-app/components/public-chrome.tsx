@@ -16,7 +16,7 @@ export function PublicTopBar() {
         </Link>
         <Link
           href="/login"
-          className="inline-flex min-h-[44px] items-center rounded-md border border-fel-wire-10 px-4 font-mono text-xs text-white/70 transition-colors hover:border-fel-cyan/50 hover:text-fel-cyan"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-fel-wire-10 px-4 font-mono text-xs text-fel-white-70 transition-colors hover:border-fel-cyan/50 hover:text-fel-cyan"
         >
           LOG IN
         </Link>

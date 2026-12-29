@@ -262,7 +262,7 @@ export function HealthDataSection() {
   return (
     <div className="mt-8 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5">
       <h3 className="fel-heading flex items-center gap-2 text-[20px] font-bold text-white mb-1">
-        <ShieldCheck className="h-4 w-4 text-[#00E5FF]" /> HEALTH DATA
+        <ShieldCheck className="h-4 w-4 text-fel-cyan" /> HEALTH DATA
       </h3>
       <p className={`${TYPE.body} text-fel-dim mb-4`}>
         Your health intake, pain check-ins, daily check-ins and Dial-Up Breath uses, kept separately from the rest of your account: opt-in only, stored on FEL

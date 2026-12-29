@@ -149,7 +149,7 @@ export function KBAdmin() {
                 return (
                   <div key={ex.id} className="border border-t-0 border-fel-wire-10 bg-[#0a0a0a]">
                     <button onClick={() => setOpenEx(isOpen ? null : ex.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-fel-wash-5">
-                      {isOpen ? <ChevronDown className="h-4 w-4 text-white/50" /> : <ChevronRight className="h-4 w-4 text-white/50" />}
+                      {isOpen ? <ChevronDown className="h-4 w-4 text-fel-white-50" /> : <ChevronRight className="h-4 w-4 text-fel-white-50" />}
                       <Dumbbell className="h-4 w-4 text-fel-cyan" />
                       <span className="flex-1 text-sm font-medium text-fel-white-85">{ex.name || 'Untitled'}</span>
                       {ex.videoUrl && <Video className="h-3.5 w-3.5 text-fel-gold" />}

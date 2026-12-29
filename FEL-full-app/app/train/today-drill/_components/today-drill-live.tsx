@@ -109,7 +109,7 @@ export function ClaimLine({ claim }: { claim: Claim }) {
   if (claim.state === 'done') {
     return (
       <p className="flex items-start gap-2 rounded-xl border border-fel-emerald/35 bg-fel-emerald/[0.07] px-3 py-2.5 text-[15px] text-white" data-daily-claim="done">
-        <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[#00FF9D]" />
+        <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-fel-emerald" />
         <span>{doneLine(claim.amount, claim.streakDays)}</span>
       </p>
     );
@@ -152,7 +152,7 @@ export function HurtPanel({ drillName }: { drillName: string }) {
       <p className="text-[16px] leading-snug text-fel-white-85">{HURT_LINE}</p>
       <PainCheckInChip exerciseName={drillName} kind="during" initiallyOpen />
       <p className="text-[13px] text-fel-white-55">{HURT_SKIP_LINE}</p>
-      <Link href="/train" className="inline-flex min-h-[44px] items-center text-[15px] font-bold text-[#00E5FF]">Back to Train</Link>
+      <Link href="/train" className="inline-flex min-h-[44px] items-center text-[15px] font-bold text-fel-cyan">Back to Train</Link>
     </section>
   );
 }

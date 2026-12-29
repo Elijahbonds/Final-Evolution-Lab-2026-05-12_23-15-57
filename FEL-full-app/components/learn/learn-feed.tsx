@@ -335,7 +335,7 @@ export function LearnFeed() {
     <div className="fixed inset-0 z-[60] bg-fel-bg text-white" data-learn-root>
       {/* top bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-fel-bg via-[#050505cc] to-transparent px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
-        <Link href={closeHref} aria-label="Close the feed" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-fel-wash-15">
+        <Link href={closeHref} aria-label="Close the feed" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/8 text-fel-white-85 hover:bg-fel-wash-15">
           <X className="h-5 w-5" />
         </Link>
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/8 px-3 py-1.5" aria-label={`${Math.min(done, DAILY_GOAL)} of ${DAILY_GOAL} cards today, ${streak}-day streak`}>

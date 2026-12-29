@@ -23,7 +23,7 @@ export default async function SupportPage() {
         <div className="mt-6 fel-panel rounded-xl p-6">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-fel-cyan/10 border border-fel-cyan/30">
-              <Mail className="h-5 w-5 text-[#00E5FF]" />
+              <Mail className="h-5 w-5 text-fel-cyan" />
             </div>
             <div className="min-w-0">
               <h2 className="fel-heading text-[20px] font-bold text-white">Contact Us</h2>
@@ -48,7 +48,7 @@ export default async function SupportPage() {
             href="/terms"
             className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
-            <FileText className="h-5 w-5 text-[#FFD700]" />
+            <FileText className="h-5 w-5 text-fel-gold" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Terms of Service</h3>
               <p className="text-[12px] text-fel-white-50">Usage terms &amp; conditions</p>
@@ -58,7 +58,7 @@ export default async function SupportPage() {
             href="/privacy"
             className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
-            <Shield className="h-5 w-5 text-[#A855F7]" />
+            <Shield className="h-5 w-5 text-fel-violet" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Privacy Policy</h3>
               <p className="text-[12px] text-fel-white-50">How we handle your data</p>
@@ -68,7 +68,7 @@ export default async function SupportPage() {
             href="/credits"
             className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
-            <Award className="h-5 w-5 text-[#00E5FF]" />
+            <Award className="h-5 w-5 text-fel-cyan" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Credits &amp; Licences</h3>
               <p className="text-[12px] text-fel-white-50">Who made what we use</p>

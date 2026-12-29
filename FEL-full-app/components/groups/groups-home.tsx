@@ -56,7 +56,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
         <ul className="mt-2 space-y-2">
           {initial.groups.map((g) => (
             <li key={g.id}>
-              <Link href={`/squads/${g.id}`} className="flex min-h-[56px] items-center gap-3 rounded-xl border border-white/8 bg-black/20 px-3 py-2" data-group-link={g.kind}>
+              <Link href={`/squads/${g.id}`} className="flex min-h-[56px] items-center gap-3 rounded-xl border border-fel-wire-8 bg-black/20 px-3 py-2" data-group-link={g.kind}>
                 <span aria-hidden className="h-8 w-8 shrink-0 rounded-lg" style={{ background: `${GROUP_COLORS[g.color]}33`, boxShadow: `inset 0 0 0 1px ${GROUP_COLORS[g.color]}88` }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14.5px] font-bold text-white">{g.name}</span>

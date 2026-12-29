@@ -175,7 +175,7 @@ export function FuelView() {
                   className={`fel-panel rounded-xl p-3 text-left ${path === o.path && o.available ? 'border border-fel-cyan/50' : 'border border-transparent'} ${o.available ? 'hover:bg-white/[0.06]' : 'opacity-60'}`}>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-white">{o.label}</span>
-                    {!o.available && <Lock className="h-3.5 w-3.5 text-white/50" />}
+                    {!o.available && <Lock className="h-3.5 w-3.5 text-fel-white-50" />}
                   </div>
                   <p className="mt-1 text-[12px] text-fel-white-55">{o.path === 'instacart' && instacart.note ? instacart.note : o.available ? (o.note ?? 'Live now — copy or share the list') : o.note}</p>
                   {o.path === 'instacart' && instacart.url && <a href={instacart.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-fel-cyan underline">{instacart.url}</a>}
