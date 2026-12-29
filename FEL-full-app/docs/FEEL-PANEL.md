@@ -10857,3 +10857,54 @@ layer makes it, not the clip: see the next section.
 AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py
 SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
 ```
+
+## motion-3v3-2: the thigh, the free arm and the shield arm that turned half round (lane/motion-3v3-2, measured 2026-12-29)
+
+| Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
+|---|---|---|
+| `anim.glideKneeOn` | 0 | A foot that the last two foot layers lift or hold bends the leg on the clip's side of the knee. At 0 the thigh of a nearly straight leg can turn 60 to 150 degrees and back in two frames |
+| `anim.guideArmOn` | 0 | On a layup the free arm goes to the ball by turning at the shoulder and elbow. At 0 its wrist is pulled there past its own shoulder and the arm spins, 60 to 150 degrees in a frame |
+| `anim.easePaceOn` | 0 | The arm that has let go of the ball catches up with the move at the move's own pace, plus 12 degrees a frame. At 0 it is held for one frame and then jumps, 50 to 90 degrees |
+| `anim.shoulderClipsOn` | 0 | Both hook shots, the post-up and the ankle slip with the elbow where a real one is (read when a body spawns, so a new game) |
+
+Speeds, distances, timing, the ball and every press are the same. The Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena are not on the list of
+modes that have the switches (`clipScope.COURT_GAMES`), so no value reaches them; `motion3v3Two.test.ts` holds each of them bit for bit.
+
+**What made each one**
+
+- The ankle-breaker stumble: the foot glide, not the clip (18 degrees a frame at most). It took the knee's side from the middle between the hip and the foot's new
+  spot, and for a nearly straight leg that point is behind the knee.
+- The hesitation: the same mistake, one layer later, in the drawing pass's foot lock. Its other jump, 18 frames in, is the foot handed back, and
+  `anim.plantHandBackOn` repairs that one (the section above).
+- The reverse layup: the drawing pass, twice. The free arm's pull past the shoulder, and the shooting arm's late catch-up after the ball has gone.
+- The hooks, the post-up, the slip: the clips. The elbow went round the arm. Mended in Blender (`docs/CLEAN-CLIPS.md`): 180, 136 and 147 degrees at the shoulder are now
+  39, 88 and 90, the hands within 0.03 mm, the length the same. None of the twelve games below has one of the four in it, so only the clips are measured.
+
+**Twelve recorded games of a minute, the same play with the switches off and on** (a hard pop: one bone, 50 degrees and more in one frame; the
+instant replays left out):
+
+| | 3v3, seeds 7 to 12, all six | 1v1, seeds 7 to 12, both |
+|---|---|---|
+| off | 255 (8.3 a body and minute) | 253 (25.9) |
+| `anim.glideKneeOn` alone | 121 | 167 |
+| `anim.guideArmOn` alone | 244 | 208 |
+| `anim.easePaceOn` alone | 229 | 198 |
+| all three | 85 (2.8) | 66 (6.8) |
+| the player, off and all three | 107 and 34 (21.8 and 6.9 a minute) | 146 and 46 (29.9 and 9.4) |
+| the stumble's legs, off and on | 72 and 1 | 19 and 1 |
+| a planted foot, fastest tenth, cm a frame, off and on | 0.80 and 0.81 | 2.21 and 2.21 |
+
+The reverse layup's arms go from 28 to 3 over the twelve. A foot is within a centimetre of where it was in 99.6 percent of the frames; in the rest the foot lock takes hold a
+frame earlier or later. The forearms are no further behind the move than before (0.37 against 0.39 degrees on average in 3v3, 1.02 against 1.25 in 1v1).
+
+The bar is 2 a minute for a body. What is left, by count: legs in the run (26 in 3v3), the standing legs (9), the captured dribble moves' legs, the closeout step in
+1v1 (5), and hands at the moment they take the ball. The layup hang (149 degrees), the drop step (137) and the spin layup (147) also turn an upper arm too far in the clip;
+the tool made the arm go into the chest there, so they are as they were and need their hand's path drawn again.
+
+The live game reads a little higher in 1v1 (341 with the switches off) because the replay leaves out the look of the head and the dribbling hand's reach.
+
+```
+ENTRY=../motion-bar/play-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> dev --dev   # then record: EXT=scripts/probes/motion-bar/play-ext.mjs (its head has the line)
+FEEL='{"anim.glideKneeOn":1}' npx tsx scripts/probes/motion-bar/play-again.mts <play.json.gz> <out.json>   # the same play again; count with pops-again.py off.json on.json
+CUTS='[...]' EXT=scripts/probes/motion-bar/film-again.mjs ...                                 # draw a stretch of it on the court
+```
