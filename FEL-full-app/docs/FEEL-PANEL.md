@@ -8866,6 +8866,13 @@ itself, so the stick is free there; once the 360 is called it no longer steers h
 Said on the run
 ("B+RIGHT 360", on a phone "STICK RIGHT + STYLE ON THE LAST STEPS = 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
 
+**The planted shoe (the 360 and the between-the-legs called on the last steps, fixed 2026-12-29, no knob: a fault).** The run comes in straight at the ring and his take a little from the
+side. That sideways gap was closed while his feet were planted, so the shoe slid over the floor. It is closed in the air now, at an even speed, from the feet leaving to the body reaching the net.
+Shoe planted before the jump, over the floor, contest, seed 7, before / after: the 360 71 cm (up to 6.4 cm in a frame) / 7 cm
+(3.3 in the frame it lands, 2.5 after), the between-the-legs 18 cm (2.5) / 4 cm (2.1); the other shoe 31 / 3 cm and 8 / 1 cm.
+Speed, height, the press, its window and the moment the ball meets the ring are the same (press to iron 317 and 267 ms both ways); the ball path passes, 0.145 and 0.149 m from the bar.
+Called in the air, both are as they were.
+
 **The rim hang after a whole take (the 360 and the between-the-legs, fixed 2026-12-28, no knob: a fault).** His feet stood still in the air while his body moved under the ring, and
 a knee snapped up to 70 degrees in one frame, at the start and as he let go: the layer that plants feet on the floor was off for the flight and on again for the hang. It stays off now while he
 hangs. On film: the knees turn at most 11 degrees a frame in the hang and out of it, the shoes hang under him, and from the hand's release to the floor it is as long as before.
