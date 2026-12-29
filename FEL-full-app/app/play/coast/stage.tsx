@@ -155,7 +155,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   }, [oneMap]);
   const goPlace = (id: GoId) => {
     setMapOpen(false);
-    if (id === 'sanctuary') { router.push(sanctuaryHrefFrom('coast')); return; }
+    if (id === 'sanctuary') { if (!worldStage().ferry('sanctuary')) router.push(sanctuaryHrefFrom('coast')); return; }
     if (id === 'story') { router.push(cityStoryHref(STORY_SPOT_ID)); return; }
     if (id === 'coast') return;
     // a stop in the city: the boat's haze, and you step out there; a Coast opened on its own goes by the page

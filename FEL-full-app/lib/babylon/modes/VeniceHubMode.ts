@@ -94,7 +94,7 @@ export interface HubExtension {
 /** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
 export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null; /** lane/travel: the next pose at once */ cut?(): void }
 /** `input` (lane/homes-cities): true = the place took it (its build tool is open), and the player stands still. */
-export interface HubExtensionMount { /** lane/travel (world.seams): you are in the next place, in this scene: the hub draws and plays none of its own */ readonly away?: boolean; input?(e: FelInput): boolean; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
+export interface HubExtensionMount { /** lane/travel (world.seams): you are in the next place, in this scene: the hub draws and plays none of its own */ readonly away?: boolean; /** lane/travel: no strike is thrown here (the garden) */ readonly peaceful?: boolean; input?(e: FelInput): boolean; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -285,7 +285,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld };   // L1: the mapper calls it the guard outside its own flight
       traverseOf(host)?.input(out);   // quality pass 12: a probe's scripted route run (dev and agent runs only)
-      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot || rideUi.getSnapshot().ride !== 'none' || !!S.ext?.plane?.flown);   // no strike from a ride or the plane (its buttons are travel's)
+      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot || rideUi.getSnapshot().ride !== 'none' || !!S.ext?.plane?.flown || !!S.ext?.peaceful);   // no strike from a ride or the plane (its buttons are travel's)
       S.travel?.input(out, raw);   // lane/travel
       // a probe's scripted walk: the stick held toward the point in world space (camYaw 0: move.x = +x, move.y = +z)
       if (S.auto) {
@@ -427,6 +427,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    if (S.travel) S.travel.boardless = !!S.ext?.peaceful;
     S.travel?.frame(dt);   // lane/travel: before the city's ride view reads what is asked of it
     S.ext?.frame(dt);   // lane/city-shell
     S.worldLife?.update(dt);   // lane/env-restore: last, after everything that writes the light

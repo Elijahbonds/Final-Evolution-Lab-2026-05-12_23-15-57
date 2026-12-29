@@ -13,6 +13,35 @@ at most against the row of 76 and 56.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
 
+## 2026-12-29, step 5 of the seams, the part that stands alone, and two gaps closed (`world.seams`, still 0; nothing changes for a player)
+**The story.** Mid-chapter, or with every chapter played, you walk straight in; the title card is for a new story and a new chapter. In free roam you come back to the spot you left. A chapter in progress keeps its
+own checkpoints: nothing of this is read or written while one runs. Tried on the real page: off = the card and the hub's start as today; on = straight in, on the spot; mid-chapter = its checkpoint.
+**Your partner comes through the cloud** with you, beside you or carrying you, both ways (`travel.whistle` and `world.seams` at 1). Into the garden it goes home: there it is one of the garden's own.
+**The browser's Back and Forward** between the city, the Coast and the island keep the running world and take you there through the haze; to any other page everything ends as before.
+**New numbers:** the story's spot is kept every 2 s and used if the floor is within 0.6 m of where your feet were.
+**Gate on steps 4 and 5 together (`42727e3d3`):** 241 script suites, none failing (one, `library-clip-quality`, hit its time limit while three runs shared the machine; alone it passed, 14 of 14, in 92 s); 11 skipped
+without a database; types and lint clean; 39327 unit tests passed, and `ciSuiteRunner`, which fails only in the separate copy, passes in the checkout. No existing test was changed.
+**What is left of the plan, and why it is not built**
+- *Step 5, the story's scene in the world:* waits on a data question. The story's page brings a signed-in adult's save together with the account's copy before the story loads, and later saves are copied up.
+  In the world the story would be built while you are still in the city. **Question for the owner:** "When the story is part of the open world, may a signed-in adult's story save be matched with their
+  account's copy as soon as they enter the city, instead of only when they open the story?" Without a yes the story could load an older copy, so nothing was built that way.
+- *Step 6, walking onto a court into the game:* needs the court and rim files, which this lane may not touch under the standing rules.
+- *Step 7, homes as doors:* lane/homes-cities' streets are in the city already and behind that lane's own switches.
+- *The plane to the Coast:* **question for the owner, already with them:** "Should the Coast have a landing strip for the plane, and where?" Without one the plane has nowhere to land there.
+- *Starting on the Coast's own address:* still the older way with its stall; the cure makes that page load longer (the city first), so it waits until the owner has seen the rest.
+
+## 2026-12-29, step 4 of the seams: the Sanctuary is an island you can fly or sail to (`world.seams`, still 0; nothing changes for a player)
+Pictures: `travel-film/isle-phone.jpg` (a sixth sheet; the five before it stay because their switches wait for the review). See step 4 in `docs/WORLD-SEAMS.md` for how it works.
+**The save.** The Coast and the garden each held their own copy of the one save; side by side, the older copy would have wiped the newer place's work. Each now reads it again as you arrive.
+`islandSave.test.ts` shows the fault and holds the repair; picked in the garden, then a walk on the Coast, and the fruit was still there.
+**Phone, the whole round trip:** at most 225 draws and 109 meshes in the garden's row of 232 and 154 (its fixed pieces are one mesh a material on the island); 145 MB of textures with all three places standing.
+**Longest hold, Coast to island, processor slowed four times:** 98 and 109 ms, and once 148 (a memory clean-up), against 62 to 72 with nothing built: inside the 50 allowed twice of three.
+**Found, not mine to change here:** for some seconds after you arrive on the Coast its townsfolk are dressed, with holds up to 420 ms on that profile, island or not.
+**Repaired on the way (behind the switch):** flying along one edge of a place toward another could keep you in the cloud.
+**Flags.** `assumption:` the island lies west of the Coast. First cuts: 200 m of water round it, beach to 45 m, wading to 52. The garden's own page now builds its creatures a step at a time; same garden, same tests.
+**No existing test was changed;** the city-and-Coast table those tests hold is as it was, the island has its own.
+**Not checked:** a real phone; a signed-in player's garden.
+
 ## 2026-12-29, step 3 of the seams: one map, one button, one height (`world.seams`, still 0; nothing changes for a player)
 **One map.** The city's map has a third tab, "Every place"; the Coast has a Map button and the M key, as the city does. You, the city and its stops, the Coast, the Sanctuary, the story. A stop picked on
 the Coast sails you there through the haze, without a page; the Sanctuary and the story still open their own pages. `lib/adventure/world/worldMap.ts`, `components/adventure/world-map.tsx`.

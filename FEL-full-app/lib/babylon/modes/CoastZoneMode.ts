@@ -80,6 +80,7 @@ import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQue
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
 import { signedOutVisitor } from '../core/visitor';
 import { closeCoastEvents, coastEventsFrame, mountCoastEvents } from '@/lib/adventure/coast/coastEventsView';   // quality pass 25 (coast.events, ships 0: registers nothing)
+import type { PlaceId } from '@/lib/adventure/world/crossings';
 import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
 import { coastGateSpawn } from '@/lib/sanctuary/coastGate';
 import { closeCoastGate, coastGateFrame, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
@@ -468,6 +469,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
       shown = v; root.setEnabled(v);
       board?.dispose(); board = v && rider ? mountCoastBoard(scene, root, rider) : null;   // the city's own board view rests meanwhile
       if (!v) { zones.close(scene); zoneUi.reset(); zonePos.reset(); worldPos.reset(); return; }
+      log.reload();   // another place (the garden) may have saved since: never write an older copy back over it
       zones.begin(scene);
       zoneUi.reset(); zonePos.reset();
       zoneUi.setLog(log.entries(), null);
@@ -637,7 +639,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (current) probeState = S;
     S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: the 2 key rides, as the page says (nothing listened to it here)
     if (boardOn) boardNow = S.board = mountCoastBoard(scene, view.root, { animator: me.animator, body, model: me.root, clip: () => move.clip });   // lane/travel
-    if (worldSeamsOn()) S.seam = new Seam('coast', host, scene, ctx.camera, ctx.camDirector, move);   // lane/travel
+    if (worldSeamsOn()) S.seam = new Seam<PlaceId>('coast', host, scene, ctx.camera, ctx.camDirector, move);   // lane/travel
     placeBody(body, host.player);
     // the camera starts behind the player: on the dock looking out at Palm Key and the bridge, or, back from a game, at its spot
     const isl = ISLANDS[0], came = back ? sportSpotById(back) : undefined;

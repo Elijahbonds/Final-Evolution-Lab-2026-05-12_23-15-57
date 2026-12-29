@@ -13,6 +13,8 @@
 // what comes next ("to be continued" until the owner's next chapter); and the start screen, the pause screen and the end card each
 // have the WAY OUT — back to Venice when the story was opened from Venice's story gate (?from=venice), else back to Play.
 
+import { walksIn } from '@/lib/babylon/adventure/story/comeBack';   // lane/travel (world.seams)
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
@@ -150,6 +152,13 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
     return () => { disposed = true; mountedRef.current = false; stop?.(); clearTimeout(startTimer); };
   }, [gate, signedIn]);
 
+  // lane/travel (world.seams, ships 0): mid-chapter, or with every chapter played, you walk straight in; the title card is for a new story or chapter
+  const straight = walksIn(progress?.kind, worldSeamsOn());
+  useEffect(() => {
+    if (!straight || gate !== 'ready' || phase !== 'ready') return;
+    const t = setTimeout(() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true }), 50);
+    return () => clearTimeout(t);
+  }, [straight, gate, phase]);
   const start = () => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });
   const playing = phase === 'playing' || phase === 'countdown';
   const chapter = STORY_INDEX.chapters[0];
@@ -176,14 +185,21 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
       {gate === 'ready' && playing && <Hud hud={hud} />}
       {gate === 'ready' && playing && !ui.dialogue && <MoveNote text={hud.note} />}
       {gate === 'ready' && playing && ui.dialogue && <DialogueBox d={ui.dialogue} cmd={storyUi.command} />}
-      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && (
+      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && straight && (
+        <div data-testid="adventure-walk-in" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black">
+          <p className="text-base text-fel-white-80">{progress?.kind === 'explore' ? 'Back to where you were…' : 'Picking up the story…'}</p>
+          {err && <p role="alert" className="text-base text-fel-white-80">{err}</p>}
+          {back}
+        </div>
+      )}
+      {!straight && gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && (
         <StoryTitleCard kicker={ADVENTURE_TITLE.toUpperCase()} line={startTitle} title={progress?.chapterTitle ? shown(progress.chapterTitle) : null}
           ready={phase === 'ready'} word={startWord} back={back} err={err} onStart={start} controls={<Controls />} />
       )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && saveWhere && (
         <p className="pointer-events-none absolute inset-x-0 bottom-3 z-50 text-center text-[12px] text-fel-white-60" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
       )}
-      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
+      {!straight && gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-70 p-4">
           <p className="text-[12px] tracking-[0.3em] text-fel-white-50" data-testid="adventure-start-title">{ADVENTURE_TITLE.toUpperCase()} · {startTitle}</p>
           {progress?.chapterTitle && <p className="text-[12px] font-bold text-fel-white-80" data-testid="adventure-start-chapter">{shown(progress.chapterTitle)}</p>}

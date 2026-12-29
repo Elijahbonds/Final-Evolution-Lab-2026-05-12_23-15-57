@@ -162,6 +162,9 @@ export class LogKeeper {
     this.canStore = r.status === 'loaded' || r.status === 'migrated' || r.status === 'empty';
   }
 
+  /** lane/travel: read the device's save again (you were in another place that saves too). A copy that cannot be read cleanly changes nothing. */
+  reload(): void { const r = loadAdventureSave({ now: this.o.now(), storage: this.o.storage }); if (r.status === 'loaded' || r.status === 'migrated') this.save = r.save; }
+
   /** The save as read (for the party: its partner, if it has one). */
   get doc(): AdventureSave { return this.save; }
   entries(): LogEntry[] { return readLog(this.save); }

@@ -25,6 +25,8 @@
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
 import { drawOwnHeight } from '../core/ownHeight';   // lane/travel
+import { worldSeamsOn } from '@/lib/adventure/world/seam';
+import { readStoryPos, standsStill, STORY_POS_EVERY_S, writeStoryPos } from '../adventure/story/comeBack';
 import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
 import { isFinisherAllowed } from '../adventure/combat/tiers';
 import { KoBurstTracker } from '../adventure/combat/koBurst';
@@ -616,6 +618,8 @@ const STORY_SPEAKER: StorySpeaker = {
   cancel: () => { try { cancelNatural(); } catch { /* nothing speaking */ } },
 };
 
+/** lane/travel: since your spot in free roam was last written (s). */
+let storyPosSec = 0;
 function storeStory(T: StoryState, save?: AdventureSave): void {
   if (T.probe) return;   // a probe's resumed copy never overwrites the player's save
   try { storeStorySave(save ?? T.session.progressSave(), { now: Date.now(), who: storyUi.who }); } catch { /* best-effort: the device store */ }
@@ -810,6 +814,16 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   ctx.camDirector.snapTo(me.root.position, me.root.position.add(new Vector3(0, 0, 8)));
   SoundKit.startAmbient('wind');
   session.start();
+  // lane/travel (world.seams): in free roam you come back to the spot you left; a chapter in progress keeps its own checkpoints
+  if (worldSeamsOn() && session.storyMode === 'free' && at < 0) {
+    const been = (x: number, z: number): boolean => [...session.map.worlds.values()].some((w) => (w.id === session.map.hubId || session.save.story.worldsVisited.includes(w.id)) && x >= w.area.minX && x <= w.area.maxX && z >= w.area.minZ && z <= w.area.maxZ);
+    const back = standsStill(readStoryPos(), (x, z) => host.world.groundY(x, z), been);
+    if (back) {
+      host.player.warp = { x: back.x, y: back.y, z: back.z }; host.player.facingYaw = back.yaw;
+      const pal = host.partnerActor; if (pal) { const bx = back.x + Math.cos(back.yaw) * 1.6, bz = back.z - Math.sin(back.yaw) * 1.6, by = host.world.groundY(bx, bz); pal.warp = by !== null && Math.abs(by - back.y) < 0.6 ? { x: bx, y: by, z: bz } : { x: back.x, y: back.y, z: back.z }; }
+      S.snap = true;
+    }
+  }
   mountStoryRoam(scene, host, session.map, () => session.runner.running);   // quality pass 18: null, nothing built, while both advRoam switches are 0
   S.change = mountStoryChange(scene, host, session.map, { chapterRunning: () => session.runner.running, shake: (a, ms) => ctx.juice.shake(a, ms), say: (l) => S.notes.say(l) });   // lane/world-change: after the roaming, whose walks it bends round stone
   if (!S.chapterTitle && session.runner.chapterId) { const c = chapterById(session.runner.chapterId); S.chapterTitle = c?.title ?? null; S.placeholder = !!c?.placeholder; }
@@ -861,6 +875,11 @@ function storyUpdate(ctx: ModeContext, T: StoryState, dt: number): void {
   settleStoryInput(T.session.runner, T.mapper, T.inputSt);
   if (T.demo && T.session.paused) T.demo.step();   // the script taps through the scenes too
   T.session.frame(dt);
+  if (worldSeamsOn() && !T.probe && !T.demo && T.session.storyMode === 'free' && !T.session.paused && (storyPosSec += dt) >= STORY_POS_EVERY_S) {   // lane/travel
+    storyPosSec = 0;
+    const p = T.session.host.player;
+    if (p.state === 'ground' && p.grounded && p.stats.hp.cur > 0) writeStoryPos({ x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.facingYaw });
+  }
   storySync(ctx, T, dt);
 }
 
