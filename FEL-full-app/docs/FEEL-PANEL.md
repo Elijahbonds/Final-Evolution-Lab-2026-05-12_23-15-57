@@ -10892,3 +10892,33 @@ at a 55 m circle and 18% at a 6 m one; with the camera inside it at most 1%. The
 The place is the ground's own edge (160 m) less the movement system's own 0.5 m (`SIDE_KEEP_M`): the middle of the rim's top. A run still stops at the rim
 (159 m) and a flyer at 158 m. The rule is the movement system's (`keepIn`), asked for by the royale alone. Read when a match is made; online every page has
 the default. The game server (`server/netd`) only passes messages on and carries none of these rules.
+
+## motion-3v3: the foot after a dribble cut (lane/motion-3v3, measured live 2026-12-29)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.plantHandBackOn` | 0 | 1 = after a dribble cut in 1v1 and 3v3 (crossover, in and out, behind the back, hesitation) the planted foot goes on with the step when the cut lets it go. 0 = about 0.3 s into the move that foot jumps back to where the cut was, for one frame |
+
+The hold (0.18 s), its fade (0.12 s) and the speed of every move are the same. The Physics Arena is frozen and keeps the old hand-over (`motionFrozen`); the
+dunk contest builds no such lock, so no value of the switch reaches it.
+
+**One minute of 3v3, seven seeds, the same presses, shipped settings** (a hard pop: one bone, 50 degrees and more in one frame, far off its neighbours):
+
+| | today | with the switch |
+|---|---|---|
+| the player, all seven minutes | 75 (10.7 a minute) | 52 (7.4) |
+| the player's leg as a cut lets go (17 to 19 frames in) | 5 times | 0 |
+| all six players, all seven minutes | 203 (29 a minute) | 142 (20) |
+| all six, the three minutes that stayed the same game to the end (seeds 8, 9, 11) | 75 | 60 |
+| the player there | 25 | 23 |
+| the player's planted foot, fastest tenth, cm a frame (mean of the seven) | 2.7 | 2.4 |
+
+In four of the seven the two games drift apart after a while, so the rows of the three same games are the fair comparison. The bar is 2 a minute, so this is one
+cause of several. What is left, by count: the arms of the reverse layup, the ankle-breaker stumble, and the hesitation dribble, where a nearly straight
+leg's thigh turns 100 to 150 degrees about its own length in one frame, near the 40th. That is there before the smoothing layer runs; whether the clip or
+the foot layer makes it is not known yet.
+
+```
+AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py
+SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
+```
