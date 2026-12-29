@@ -16,6 +16,7 @@ import { TYPE, lineSize } from '@/lib/design/type';
 import type { PlanItem } from '@/lib/knowledge/scheduler';
 import type { LearnState } from '@/lib/knowledge/state';
 import type { Card } from '@/lib/knowledge/types';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 type Mods = {
   catalog: typeof import('@/lib/knowledge/catalog');
@@ -140,9 +141,9 @@ export function LearnWhileYouWait({ compact = false, className = '' }: { compact
       {topic.notAdvice && <p className="mt-1.5 text-[12px] text-amber-200/60">{mods.topics.NOT_ADVICE_LINE[topic.notAdvice]}</p>}
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <button type="button" onClick={next} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-3 text-[12px] font-bold text-white hover:bg-white/20">
+        <KitButton kit="secondary" type="button" onClick={next} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-3 text-[12px] font-bold text-white hover:bg-white/20">
           {card.type === 'quiz' && picked === null ? 'Skip' : 'Next card'}
-        </button>
+        </KitButton>
         {!compact && (
           <Link href="/learn" className="flex items-center gap-1 text-[12px] font-bold" style={{ color: accent }}>
             Open the feed <ArrowRight className="h-3.5 w-3.5" />

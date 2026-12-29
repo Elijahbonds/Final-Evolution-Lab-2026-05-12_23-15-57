@@ -85,3 +85,15 @@ export const MONO_WORDS = 0;
 export const monoWordsOn = (): boolean => feel('ui.monoWords', MONO_WORDS) >= 0.5;
 /** The marker class a "words" use carries beside `font-mono`. It has no rule of its own. */
 export const MONO_WORDS_MARK = 'fel-face-app';
+
+// ── Q15: hand-made buttons on the kit ───────────────────────────────────────────────────────────────────────────────────
+// Measured 2026-12-29 (scripts/probes/quality-p6/button-read.mts): 1,165 hand-made <button> elements in 284 page files outside
+// running games and tools; 377 of them are "plain" (one class string, words inside, not a toggle, a tab, a tile or an icon),
+// in files that are not money, legal, consent or age pages (lib/ui/kitButtonScope.ts).
+// Knob `ui.kitButtons`. A plain button that has been moved is written <KitButton kit="primary | secondary | quiet" ...> with
+// every attribute, its handler and its label exactly as they were (components/ui/fel/kit-button.tsx). 1: it draws the kit's
+// look for its kind: the primary pill, the chip, or a quiet text button; where it sits (margins, width) is kept. 0: it renders
+// <button> with exactly the attributes it was written with, so the markup is the markup of before.
+/** ui.kitButtons: 1 = moved buttons draw the kit's three looks; 0 = each exactly as it was written. */
+export const KIT_BUTTONS = 0;
+export const kitButtonsOn = (): boolean => feel('ui.kitButtons', KIT_BUTTONS) >= 0.5;

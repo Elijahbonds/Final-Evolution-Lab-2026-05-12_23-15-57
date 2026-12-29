@@ -28,6 +28,7 @@ import type { LibraryCard } from '@/lib/library/server';
 import { useDeviceLibrary } from './use-device-library';
 import type { AskChip } from '@/lib/library/ask/parse';
 import { ASK_DOOR_CTA, ASK_DOOR_LINE } from '@/lib/program-ask/copy';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 type FacetKey = 'pattern' | 'equipment' | 'muscle' | 'level' | 'sport' | 'layer' | 'category' | 'goal';
 interface FacetValue { value: string; label: string; count: number }
@@ -202,14 +203,14 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
           <div className="flex gap-2">
             <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={300} placeholder="Ask in plain words…" aria-label="Ask the exercise library"
               className="min-w-0 flex-1 rounded-xl border border-fel-wire-10 bg-[#16161a] px-3 py-2.5 text-sm text-white placeholder-white/50 focus:border-fel-cyan/40 focus:outline-none" />
-            <button type="submit" disabled={loading || !question.trim()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-fel-cyan/40 bg-fel-cyan/10 px-3 text-xs font-medium text-fel-cyan disabled:opacity-40">
+            <KitButton kit="secondary" type="submit" disabled={loading || !question.trim()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-fel-cyan/40 bg-fel-cyan/10 px-3 text-xs font-medium text-fel-cyan disabled:opacity-40">
               {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Ask
-            </button>
+            </KitButton>
           </div>
           {!ask && (
             <div className="flex flex-wrap gap-1.5">
               {ASK_EXAMPLES.map((x) => (
-                <button key={x} type="button" onClick={() => { setQuestion(x); void runAsk(x); }} className="rounded-lg border border-fel-wire-10 px-2 py-1 text-[12px] text-fel-white-55 hover:border-fel-cyan/30 hover:text-fel-white-80">{x}</button>
+                <KitButton kit="secondary" key={x} type="button" onClick={() => { setQuestion(x); void runAsk(x); }} className="rounded-lg border border-fel-wire-10 px-2 py-1 text-[12px] text-fel-white-55 hover:border-fel-cyan/30 hover:text-fel-white-80">{x}</KitButton>
               ))}
             </div>
           )}
@@ -255,7 +256,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
             ))}
             {!ask.chips.length && <span className="text-[12px] text-fel-white-50">nothing specific — showing the closest matches</span>}
           </div>
-          {ask.anchor && <p className="text-[12px] text-fel-white-50">Compared with <button className="text-fel-white-80 underline-offset-2 hover:underline" onClick={() => void openById(ask.anchor!.id, setSelected)}>{ask.anchor.name}</button>.</p>}
+          {ask.anchor && <p className="text-[12px] text-fel-white-50">Compared with <KitButton kit="quiet" className="text-fel-white-80 underline-offset-2 hover:underline" onClick={() => void openById(ask.anchor!.id, setSelected)}>{ask.anchor.name}</KitButton>.</p>}
           {ask.relaxed.length > 0 && <p className="text-[12px] text-fel-gold/80">Nothing matched everything, so this leaves out: {ask.relaxed.join(', ')}.</p>}
           {ask.ai.used && ask.ai.why && <p className="text-[12px] text-fel-white-55"><Sparkles className="mr-1 inline h-3 w-3 text-fel-violet" />{ask.ai.why}</p>}
           {ask.plan && (
@@ -297,7 +298,7 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
             </button>
             {filters.only && <Chip label="Only my equipment" onClear={() => setFilters((f) => { const o = { ...f }; delete o.only; return o; })} />}
             {active.filter(({ k }) => !QUICK.some((x) => x.key === k)).map(({ k, v }) => <Chip key={`${k}:${v}`} label={k === 'lowLoad' ? `Easy on the ${v}` : k === 'notCategory' ? `No ${v}` : k === 'notEquipment' ? `No ${v}` : labelFor(k, v)} onClear={() => setFilters((f) => { const list = (f[k as FacetKey] ?? []).filter((x) => x !== v); const o = { ...f, [k]: list }; if (!list.length) delete (o as Record<string, unknown>)[k]; return o; })} />)}
-            {active.length > 0 && <button onClick={() => setFilters({})} className="text-[12px] text-fel-white-50 hover:text-fel-white-70">Clear all</button>}
+            {active.length > 0 && <KitButton kit="quiet" onClick={() => setFilters({})} className="text-[12px] text-fel-white-50 hover:text-fel-white-70">Clear all</KitButton>}
           </div>
           {showFilters && data && (
             <div className="fel-card grid max-h-[50vh] grid-cols-1 gap-3 overflow-y-auto rounded-xl p-3 sm:grid-cols-2" data-testid="library-facets">
@@ -321,13 +322,13 @@ export function LibraryBrowser({ onUse, onAdded, canAdd = false, title }: {
           )}
           {data && (data.didYouMean || data.fallback === 'any-term' || (data.total === 0 && data.relaxations.length > 0)) && (
             <div className="space-y-1 text-[12px] text-fel-white-55" data-testid="library-recovery">
-              {data.didYouMean && <p>Showing results for <button className="text-fel-cyan underline-offset-2 hover:underline" onClick={() => setQ(data.didYouMean!)}>{data.didYouMean}</button>.</p>}
+              {data.didYouMean && <p>Showing results for <KitButton kit="quiet" className="text-fel-cyan underline-offset-2 hover:underline" onClick={() => setQ(data.didYouMean!)}>{data.didYouMean}</KitButton>.</p>}
               {data.fallback === 'any-term' && <p>Nothing matched every word, so these match some of them.</p>}
               {data.total === 0 && data.relaxations.map((r) => (
-                <button key={r.filter} onClick={() => setFilters((f) => { const o = { ...f }; delete (o as Record<string, unknown>)[r.filter]; if (r.filter === 'equipment') delete o.only; return o; })}
+                <KitButton kit="secondary" key={r.filter} onClick={() => setFilters((f) => { const o = { ...f }; delete (o as Record<string, unknown>)[r.filter]; if (r.filter === 'equipment') delete o.only; return o; })}
                   className="mr-1.5 rounded-lg border border-fel-wire-10 px-2 py-0.5 text-fel-white-70 hover:border-fel-cyan/30">
                   Drop the {FACET_TITLES[r.filter as FacetKey]?.toLowerCase() ?? r.filter} filter: {r.count} results
-                </button>
+                </KitButton>
               ))}
             </div>
           )}

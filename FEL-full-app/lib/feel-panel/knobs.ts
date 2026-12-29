@@ -6320,6 +6320,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Quality plan Q16. On: outside games, 3D places and tools, the labels, kickers and captions that were set in the typewriter face and hold words only are drawn in the text face the rest of the app uses. Numbers, clocks, codes, fields and tables keep the typewriter face so their columns line up. Size, weight and spacing do not change. Off: as written. Applies as soon as it is moved.',
   },
   {
+    // quality plan Q15 (phase 1): ships 0 until the owner has looked at the pictures; 0 = every button exactly as written
+    id: 'ui.kitButtons', label: 'Pages: hand-made buttons drawn as the three of the kit (the main pill, the chip, a quiet text button) (1) / each as it was written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · pages',
+    source: 'lib/ui/pageFrame.ts KIT_BUTTONS',
+    hint: 'Quality plan Q15. On: the buttons that have been moved onto the kit (sign-in, the first-run cards and the pages listed in lib/ui/kit-buttons.json) draw one of three looks: the main pill, the chip, or a quiet text button. What a button does, what it says and where it sits do not change. Money, legal, consent and age pages are not touched. Off: each exactly as before. Applies as soon as it is moved.',
+  },
+  {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
     source: 'lib/ui/inGameKit.ts END_ACTIONS_MORE',

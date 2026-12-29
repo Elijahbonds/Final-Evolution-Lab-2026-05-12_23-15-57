@@ -14,6 +14,7 @@ import { GROUP_COLORS, type GroupColor, type GroupKind } from '@/lib/groups/type
 import { squadNameChoices } from '@/lib/groups/rules';
 import { COMING_SOON, KIND_LABEL, TEEN_SAFE_LINE } from '@/lib/groups/copy';
 import { DarkInstead } from '@/components/every-screen/dark-instead';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 const card = 'rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5';
 
@@ -74,7 +75,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void post('/api/groups/join', { code }); }}>
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))} placeholder="ABCD-2345" aria-label="Invite code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
             className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 font-mono text-[16px] tracking-[0.15em] text-white placeholder:text-fel-white-50" />
-          <button disabled={busy || !code.trim()} className="min-h-[48px] rounded-lg bg-fel-cyan px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Join</button>
+          <KitButton kit="primary" disabled={busy || !code.trim()} className="min-h-[48px] rounded-lg bg-fel-cyan px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Join</KitButton>
         </form>
       </section>
 
@@ -95,9 +96,9 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
               className={`h-10 w-10 rounded-full border-2 ${color === c ? 'border-white' : 'border-transparent'}`} style={{ background: GROUP_COLORS[c] }} />
           ))}
         </div>
-        <button onClick={() => create('squad')} disabled={busy || !name} className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-fel-emerald px-4 text-[13.5px] font-bold text-fel-bg disabled:opacity-50">
+        <KitButton kit="primary" onClick={() => create('squad')} disabled={busy || !name} className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-fel-emerald px-4 text-[13.5px] font-bold text-fel-bg disabled:opacity-50">
           <Plus className="h-4 w-4" /> Start {name || 'a squad'}
-        </button>
+        </KitButton>
       </section>
 
       {initial.certifiedCoach && (

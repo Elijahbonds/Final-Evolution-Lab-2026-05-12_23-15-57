@@ -8,7 +8,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { pressFeedback } from '@/lib/design/feedback';
 
-const PILL = 'fel-press inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-8 font-display text-[20px] font-extrabold uppercase leading-none tracking-[0.04em] text-[color:var(--fel-accent-ink)] shadow-[0_10px_32px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]';
+/** The pill without its glow, and the glow: ./kit-button.tsx draws the same pill, and leaves the cyan glow off a fill that is not cyan. */
+export const PILL_SHAPE = 'fel-press inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-8 font-display text-[20px] font-extrabold uppercase leading-none tracking-[0.04em] text-[color:var(--fel-accent-ink)]';
+export const PILL_GLOW = 'shadow-[0_10px_32px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]';
+const PILL = `${PILL_SHAPE} ${PILL_GLOW}`;
+/** The pill's fill: the one accent, lit from above. */
+export const PILL_FILL = { background: 'linear-gradient(180deg, #4df0ff 0%, var(--fel-accent) 55%, #00c8e0 100%)' } as const;
 
 export function PrimaryCta({
   href, onClick, children, icon, docked = false, above = 'tabbar', testId: testIdProp, 'data-testid': dataTestId, prefetch,
@@ -28,7 +33,7 @@ export function PrimaryCta({
   const testId = dataTestId ?? testIdProp;
   const press = () => { pressFeedback('tap'); onClick?.(); };
   const cls = `${PILL} ${docked ? 'w-full max-w-md md:w-auto' : ''}`;
-  const style = { background: 'linear-gradient(180deg, #4df0ff 0%, var(--fel-accent) 55%, #00c8e0 100%)' };
+  const style = PILL_FILL;
   const inner = <>{icon}{children}</>;
   const el = href
     ? <Link href={href} prefetch={prefetch} onClick={press} data-testid={testId} data-fel-primary className={cls} style={style}>{inner}</Link>

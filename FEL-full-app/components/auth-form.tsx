@@ -28,6 +28,7 @@ import {
   challengeSignupHref,
 } from '@/lib/social/challenge-routes';
 import { toast } from 'sonner';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 // M8.6 — landing hook: marquee sports so the pre-auth page actually shows what
 // FEL is. Imagery lives in /public/venues. // TUNE(elijah)
@@ -373,13 +374,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               </span>
             </label>
           )}
-          <button
+          <KitButton kit="primary"
             type="submit"
             disabled={loading || (mode === 'signup' && !policyAccepted)}
             className="fel-heading flex w-full items-center justify-center gap-2 rounded-md bg-[#00E5FF] py-3 text-[20px] font-bold text-black transition-all hover:bg-[#00E5FF]/85 hover:shadow-[0_0_24px_rgba(0,229,255,0.45)] disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : mode === 'login' ? 'ENTER THE LAB' : 'BEGIN EVOLUTION'}
-          </button>
+          </KitButton>
         </form>}
         <p className="mt-6 text-center text-sm text-fel-white-50">
           {mode === 'login' ? (

@@ -25,6 +25,7 @@ import { PathPicker } from './path-picker';
 import { CoachFirstRun } from './coach-first-run';
 import { withRef } from '@/lib/rewards/shareRef';
 import { Title } from '@/components/ui/fel/title';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 type LessonCard = Extract<Card, { type: 'lesson' }>;
 
@@ -152,10 +153,10 @@ function Breath({ onDone, accent }: { onDone: () => void; accent: string }) {
 
   if (t0 === null) {
     return (
-      <button type="button" data-breath-start onClick={() => { setT0(Date.now()); setNow(0); }}
+      <KitButton kit="primary" type="button" data-breath-start onClick={() => { setT0(Date.now()); setNow(0); }}
         className="inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black" style={{ background: accent }}>
         Start · {Math.round(total)} seconds
-      </button>
+      </KitButton>
     );
   }
   // the ring grows on the in-breath, holds, and shrinks on the out-breath
@@ -204,10 +205,10 @@ function PlaybookCard({ card, onDone, accent }: { card: LessonCard | null; onDon
         {card.lines.map((l) => <p key={l} className="mt-2 text-[14px] leading-relaxed text-fel-white-80">{l}</p>)}
         <p className="mt-3 text-[12px] leading-snug text-fel-white-50">{card.source}</p>
       </article>
-      <button type="button" onClick={gotIt} disabled={!ready} data-card-got-it
+      <KitButton kit="primary" type="button" onClick={gotIt} disabled={!ready} data-card-got-it
         className="mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black disabled:opacity-50" style={{ background: accent }}>
         Got it
-      </button>
+      </KitButton>
     </div>
   );
 }
@@ -252,11 +253,11 @@ export function Invite({ onDone, accent }: { onDone: () => void; accent: string 
   if (!token) {
     return (
       <div>
-        <button type="button" onClick={make} disabled={busy} data-invite-make
+        <KitButton kit="primary" type="button" onClick={make} disabled={busy} data-invite-make
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-black disabled:opacity-60" style={{ background: accent }}>
           {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Link2 aria-hidden className="h-4 w-4" />}
           Make my invite link
-        </button>
+        </KitButton>
         {error && <p role="alert" className="mt-3 text-xs text-[#FF8FA8]">{error}</p>}
       </div>
     );
@@ -266,18 +267,18 @@ export function Invite({ onDone, accent }: { onDone: () => void; accent: string 
       <p className="break-all rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 font-mono text-[12px] text-fel-white-85" data-invite-url>{url}</p>
       {code && <p className="mt-2 text-[12px] text-fel-white-60">Or they type the code <span className="font-mono font-bold tracking-[0.15em] text-white">{formatCode(code)}</span></p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={copy} data-invite-copy
+        <KitButton kit="primary" type="button" onClick={copy} data-invite-copy
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-black" style={{ background: accent }}>
           <Copy aria-hidden className="h-4 w-4" /> Copy link
-        </button>
+        </KitButton>
         {canShare && (
-          <button type="button" onClick={share} data-invite-share
+          <KitButton kit="secondary" type="button" onClick={share} data-invite-share
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-fel-wire-20 px-5 text-sm font-bold text-white">
             <Share2 aria-hidden className="h-4 w-4" /> Share
-          </button>
+          </KitButton>
         )}
         {error && (
-          <button type="button" onClick={onDone} className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-20 px-5 text-sm font-bold text-white">Sent</button>
+          <KitButton kit="secondary" type="button" onClick={onDone} className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-20 px-5 text-sm font-bold text-white">Sent</KitButton>
         )}
       </div>
       {error && <p role="alert" className="mt-3 text-xs text-[#FF8FA8]">{error}</p>}

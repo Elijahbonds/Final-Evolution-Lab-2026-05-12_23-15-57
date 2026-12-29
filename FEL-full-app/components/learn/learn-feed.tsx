@@ -36,6 +36,7 @@ import { TopicPicker } from './topic-picker';
 import { GoalRing, ProgressView } from './progress-view';
 import type { TopicId } from '@/lib/knowledge/types';
 import { refHomeLink } from '@/lib/rewards/shareRef';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 type View = 'feed' | 'picker' | 'topics' | 'progress';
 const FIRST_BATCH = 10;
@@ -384,7 +385,7 @@ export function LearnFeed() {
               </Link>
             )}
             <div className="flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={() => setView('topics')} className="rounded-full bg-white px-5 py-2.5 font-bold text-black">Add topics</button>
+              <KitButton kit="primary" type="button" onClick={() => setView('topics')} className="rounded-full bg-white px-5 py-2.5 font-bold text-black">Add topics</KitButton>
               <TestYourself accent="#C58BFF" />
             </div>
           </section>
