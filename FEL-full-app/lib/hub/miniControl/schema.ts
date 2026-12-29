@@ -34,9 +34,23 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[]): T | null {
   return typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : null;
 }
 const LABEL = /^[A-Za-z0-9._-]{1,40}$/;
-/** Raw value checked against the allowlist; nothing is trimmed or truncated into a valid label. */
+/** Job and lock labels are reduced to a fixed set of categories; the original text is never returned. */
+const CATEGORIES: readonly [string, readonly string[]][] = [
+  ['tests', ['test', 'tests', 'testing', 'vitest']],
+  ['build', ['build', 'builds', 'typecheck', 'compile']],
+  ['render', ['render', 'renders', 'trailer']],
+  ['capture', ['capture', 'screenshot', 'screenshots']],
+  ['model', ['model', 'models', 'mlx', 'qwen', 'gemma']],
+  ['release', ['release', 'ship', 'deploy']],
+  ['maintenance', ['maintenance', 'cleanup']],
+];
 function label(v: unknown): string | null {
-  return typeof v === 'string' && v.length <= 40 && LABEL.test(v) ? v : null;
+  if (typeof v !== 'string' || v.length > 40 || !LABEL.test(v)) return null;
+  const tokens = v.toLowerCase().split(/[._-]/);
+  for (const [name, words] of CATEGORIES) {
+    if (tokens.some((t) => words.includes(t))) return name;
+  }
+  return null;
 }
 function volumeLabel(v: unknown): string | null {
   if (v === '/System/Volumes/Data' || v === 'Data volume') return 'Data volume';
@@ -83,7 +97,7 @@ export function parseSnapshot(input: unknown): MiniControlSnapshot | null {
     },
     gpu: {
       usedPercent: num(gpu.usedPercent, 0, 100),
-      source: str(gpu.source, 40),
+      source: oneOf(gpu.source, ['ioreg'] as const),
     },
     disk: {
       volume: volumeLabel(disk.volume),
@@ -93,7 +107,7 @@ export function parseSnapshot(input: unknown): MiniControlSnapshot | null {
     model: {
       loaded: oneOf(model.loaded, MODEL_IDS),
       tokensPerSecond: num(model.tokensPerSecond, 0, 100000),
-      tokensPerSecondSource: str(model.tokensPerSecondSource, 40),
+      tokensPerSecondSource: oneOf(model.tokensPerSecondSource, ['server metrics'] as const),
       serverReachable: bool(model.serverReachable),
     },
     jobs: {

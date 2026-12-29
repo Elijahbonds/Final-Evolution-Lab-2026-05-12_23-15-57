@@ -18,6 +18,8 @@ Status: local lane `lane/hub-mini-control`, switched OFF, owner only. Not merged
 
 - `HUB_MINI_CONTROL_ENABLED` must be exactly `1`. Default off. Any other value, or an error reading it, is off.
 - The caller must be an admin session (`requireAdmin()`), in every mode, including local development.
+- Both API routes also require the browser header `Sec-Fetch-Site: same-origin`. A missing header or any other value is a 404.
+  Browsers send this header only to secure contexts (HTTPS or localhost), so the page needs one of those.
 - Any refusal is a 404, never a 403. API refusals carry `Cache-Control: no-store`.
 - The page and both routes set `dynamic = 'force-dynamic'`, `revalidate = 0`, `fetchCache = 'force-no-store'`.
   The page's own HTML responses get Next's default dynamic caching header, not the plain `no-store` that the board
@@ -47,15 +49,37 @@ There is no endpoint that changes anything.
 
 ## Screen capture and viewer heartbeat
 
-Screen capture is **off by default**. It needs the separate setting `MINI_CONTROL_SCREEN=1` on the collector.
-Even then, the collector captures only while the owner has the page open:
+Screen capture is **off by default** on both sides:
 
-1. After the owner check, the page and each poll of `/api/owner/mini-control` update the modification time of
-   `viewer-heartbeat` (mode 600) in the snapshot directory. The page polls every 5 seconds while visible.
+- The collector captures only when `MINI_CONTROL_SCREEN=1` and it is running with `--loop`.
+- The server serves real screen images only when `MINI_CONTROL_SCREEN_SERVE=1`. Any other value, or an unset value,
+  keeps serving off: the image route returns 404 and the snapshot reports no screen image. Local non-production
+  sample mode still shows its drawn sample image.
+
+Run the collector as `MINI_CONTROL_SCREEN=1 bash scripts/mini-control/collect.sh --loop` only after screen capture
+has been approved. Without that setting, `bash scripts/mini-control/collect.sh --loop` collects system statistics
+only. The loop starts a collection about every 5 seconds, leaving at least 1 second between collections if one takes
+longer. A run with no arguments collects system statistics once and never captures the screen, because a single run
+deletes its frame when it exits. Do not schedule single runs for screen capture; if a scheduler is approved later,
+it should run one persistent `--loop` process.
+
+Even with capture on, the collector captures only while the owner has the page open:
+
+1. The visible page polls `/api/owner/mini-control` as soon as it mounts and then every 5 seconds, sending
+   `X-Mini-Control-Poll: 1`. Only that poll, after the owner and same-origin checks, updates the modification time of
+   `viewer-heartbeat` (mode 600) in the snapshot directory. Rendering or prefetching the page, opening an API URL
+   directly, and loading the screen image never write the heartbeat.
 2. The collector captures only if that file is a regular file no more than 15 seconds old.
-3. When capture is off, the heartbeat has expired, or capture fails, the collector deletes its own `screen.jpg`.
-   The collector should run about every 5 seconds so that an old frame is removed soon after the page closes.
-4. The server refuses a screen image if its capture time or file modification time is more than 60 seconds old,
+3. Before the first capture of each viewing session, the collector shows a macOS notification on the Mini with
+   `osascript` (`display notification`). It does not repeat the notification on every frame. When the heartbeat
+   expires, the next viewing session shows a new notification. If the notification command is missing or fails,
+   the collector does not capture. The script cannot tell whether macOS or the user has muted notifications, so check
+   the Mini's notification settings before enabling capture.
+4. When capture is off, the heartbeat has expired, or capture fails, the collector deletes its own `screen.jpg`.
+5. An exit trap deletes `screen.jpg` and temporary files whenever the collector stops normally, fails, or receives
+   SIGTERM, SIGINT or SIGHUP. Stop it with one of those signals. SIGKILL or a power loss cannot run the trap; the next
+   collector start deletes any leftover frame, and the server still refuses frames older than 60 seconds.
+6. The server refuses a screen image if its capture time or file modification time is more than 60 seconds old,
    and also if the viewer heartbeat has expired.
 
 No LaunchAgent or permission is installed by this lane. **Installing a LaunchAgent or granting macOS Screen Recording
@@ -65,15 +89,20 @@ stay off the live hub by default.
 ## Output labels
 
 The host is always shown as "Mac Mini". The disk is shown as "Data volume", "System" or "Disk". Job names and the
-heavy-lock holder pass through only if they match `^[A-Za-z0-9._-]{1,40}$`; otherwise they become "job N" or "held".
-Both the collector and the server validator apply these rules.
+heavy-lock holder are reduced to fixed categories: `tests`, `build`, `render`, `capture`, `model`, `release` and
+`maintenance`. The collector and the server split short labels made of letters, digits, dots, hyphens and underscores
+(up to 40 characters) into words and use the first matching category. Anything else becomes "job N" for a job or
+"held" for the lock. The original job or lock text is never published.
+
+The two source fields, which the page does not display, also accept only fixed values: `gpu.source` is `ioreg` or
+null, and `model.tokensPerSecondSource` is `server metrics` or null.
 
 ## Data path (v1): read a local file, no upload
 
 The simplest safe design for v1 is that the hub reads the snapshot from a directory on the same machine:
 
 1. `scripts/mini-control/collect.sh` on the Mini writes `snapshot.json` and, only when enabled, `screen.jpg` into
-   the fixed directory `~/Claude/mini-control` (directory mode 700, files mode 600). It takes no arguments and refuses
+   the fixed directory `~/Claude/mini-control` (directory mode 700, files mode 600). Its only accepted argument is `--loop`, and it refuses
    symbolic links. It has not been run on the Mac Mini.
 2. The hub reads them from the directory named by `HUB_MINI_CONTROL_SNAPSHOT_DIR` (absolute path; set it to the
    collector's fixed directory). Reads use `O_NOFOLLOW`, check the open file, and are capped
@@ -98,13 +127,13 @@ NODE_ENV is not production. The page labels it "Sample data".
 
 ## Points for Cyber review
 
-1. Auth on the snapshot and screen routes: switch exactly '1' plus admin session, 404 otherwise, no-store.
+1. Auth on the snapshot and screen routes: switch exactly '1' plus admin session plus `Sec-Fetch-Site: same-origin`, 404 otherwise, no-store.
 2. Screen image exposure: a screenshot of the Mini can show anything on its screen (terminals, messages, tokens).
    Capture is off by default, limited to while the owner is viewing, and frames expire after 60 seconds.
 3. The collector script: it runs screencapture only under the conditions above, asks the local model server which
    model is loaded, and writes to its fixed output directory. Review the viewer heartbeat and how the collector
    would be scheduled.
-4. Snapshot contents: the host and disk use fixed labels; job names and the lock holder are filtered to short labels.
+4. Snapshot contents: the host and disk use fixed labels; job names and the lock holder are fixed categories; source fields are fixed values.
 5. The page path under `/owner/agent-yard/` and the page cache header difference noted above.
 6. Any future push ingest route and its token handling. Follow the push checklist in Cyber's review memo.
 7. Before enabling, AM confirms read-only that exactly one account is an admin (Cyber MC-6). Keep

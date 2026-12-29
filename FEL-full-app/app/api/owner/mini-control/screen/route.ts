@@ -17,8 +17,11 @@ const NO_STORE = {
  * Same two gates as the snapshot route: switch exactly '1' and owner, otherwise 404. The file name is fixed
  * (screen.jpg in the snapshot directory), so the request cannot choose a path.
  */
-export async function GET() {
+export async function GET(request?: Request) {
   if (!(await requireMiniControlOwner())) {
+    return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE });
+  }
+  if (!request || request.headers.get('sec-fetch-site') !== 'same-origin') {
     return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE });
   }
   const img = await readScreenImage();

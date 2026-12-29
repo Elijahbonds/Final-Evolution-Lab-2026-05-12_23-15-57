@@ -102,7 +102,7 @@ describe('snapshot source', () => {
 
   it('serves only a real JPEG screen file', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mini-control-test-'));
-    const env = { NODE_ENV: 'test', HUB_MINI_CONTROL_SNAPSHOT_DIR: dir };
+    const env = { NODE_ENV: 'test', HUB_MINI_CONTROL_SNAPSHOT_DIR: dir, MINI_CONTROL_SCREEN_SERVE: '1' };
     expect(await readScreenImage(env)).toBeNull();
     writeFileSync(join(dir, 'screen.jpg'), 'not an image at all');
     expect(await readScreenImage(env)).toBeNull();
@@ -124,7 +124,7 @@ describe('Cyber r2: labels, screen expiry and safe file reads', () => {
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
   async function fixture() {
     const dir = mkdtempSync(join(tmpdir(), 'mini-control-r2-'));
-    const env = { NODE_ENV: 'test', HUB_MINI_CONTROL_ENABLED: '1', HUB_MINI_CONTROL_SNAPSHOT_DIR: dir };
+    const env = { NODE_ENV: 'test', HUB_MINI_CONTROL_ENABLED: '1', HUB_MINI_CONTROL_SNAPSHOT_DIR: dir, MINI_CONTROL_SCREEN_SERVE: '1' };
     const snap = { ...sampleSnapshot('normal'), sample: false };
     writeFileSync(join(dir, 'snapshot.json'), JSON.stringify(snap));
     writeFileSync(join(dir, 'screen.jpg'), jpeg);
@@ -140,7 +140,7 @@ describe('Cyber r2: labels, screen expiry and safe file reads', () => {
     raw.jobs.items = [
       { name: 'lane-1.build_2', state: 'queued' },
       { name: 'person@example.com', state: 'queued' },
-      { name: 'a'.repeat(41), state: 'queued' },
+      { name: 'alice', state: 'queued' },
       { name: ' trailing', state: 'queued' },
       { name: 'line\n', state: 'queued' },
     ];
@@ -148,15 +148,45 @@ describe('Cyber r2: labels, screen expiry and safe file reads', () => {
     const s = parseSnapshot(raw)!;
     expect(s.host.name).toBe('Mac Mini');
     expect(s.disk.volume).toBe('Disk');
-    expect(s.jobs.items.map((j) => j.name)).toEqual(['lane-1.build_2', 'job 2', 'job 3', 'job 4', 'job 5']);
+    expect(s.jobs.items.map((j) => j.name)).toEqual(['build', 'job 2', 'job 3', 'job 4', 'job 5']);
     expect(s.heavyLock.holder).toBe('held');
 
     raw.disk.volume = '/System/Volumes/Data';
     raw.heavyLock.holder = 'lane-build';
     expect(parseSnapshot(raw)!.disk.volume).toBe('Data volume');
-    expect(parseSnapshot(raw)!.heavyLock.holder).toBe('lane-build');
+    expect(parseSnapshot(raw)!.heavyLock.holder).toBe('build');
     raw.disk.volume = '/';
     expect(parseSnapshot(raw)!.disk.volume).toBe('System');
+  });
+
+  it('serves real screen frames only when the server screen setting is exactly 1', async () => {
+    const f = await fixture();
+    const without: Record<string, string> = { ...f.env };
+    delete without.MINI_CONTROL_SCREEN_SERVE;
+    for (const value of [undefined, '', '0', 'true', ' 1', '1 ']) {
+      const env = value === undefined ? without : { ...without, MINI_CONTROL_SCREEN_SERVE: value };
+      expect(await readScreenImage(env)).toBeNull();
+      expect((await readMiniControl(env)).snapshot!.screen.available).toBe(false);
+    }
+    expect((await readScreenImage(f.env))!.contentType).toBe('image/jpeg');
+    expect((await readMiniControl(f.env)).snapshot!.screen.available).toBe(true);
+  });
+
+  it('restricts measurement source fields and lock holders to fixed values', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSnapshot('below-floor')));
+    raw.gpu.source = 'private text';
+    raw.model.tokensPerSecondSource = 'private text';
+    raw.heavyLock.holder = 'alice';
+    const filtered = parseSnapshot(raw)!;
+    expect(filtered.gpu.source).toBeNull();
+    expect(filtered.model.tokensPerSecondSource).toBeNull();
+    expect(filtered.heavyLock.holder).toBe('held');
+
+    raw.gpu.source = 'ioreg';
+    raw.model.tokensPerSecondSource = 'server metrics';
+    const fixed = parseSnapshot(raw)!;
+    expect(fixed.gpu.source).toBe('ioreg');
+    expect(fixed.model.tokensPerSecondSource).toBe('server metrics');
   });
 
   it('refuses screen frames older than 60 seconds, missing capture times, and expired viewers', async () => {

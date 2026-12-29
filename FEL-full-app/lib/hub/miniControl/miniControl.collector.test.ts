@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,16 +35,50 @@ function sandbox() {
     'printf "fake jpeg data" > "$last"',
   ].join('\n'));
   stub('sips', 'exit 0');
+  stub('osascript', 'echo notice >> "$HOME/notifications"; [ -f "$HOME/notification-fails" ] && exit 1; exit 0');
+  stub('sleep', 'echo "$1" >> "$HOME/sleeps"; exec /bin/sleep 0.2');
   const run = (extra: Record<string, string> = {}, args: string[] = []) => spawnSync('/bin/bash', [script, ...args], {
     encoding: 'utf8',
     env: { PATH: bin + ':/usr/bin:/bin', HOME: home, NODE_ENV: 'test', STUB_CAPTURE_FAIL: '0', ...extra } as NodeJS.ProcessEnv,
     timeout: 15000,
   });
   const snap = () => JSON.parse(readFileSync(join(out, 'snapshot.json'), 'utf8'));
-  return { root, home, out, run, snap };
+  const start = (extra: Record<string, string> = {}) => {
+    const child = spawn('/bin/bash', [script, '--loop'], {
+      detached: true,
+      stdio: 'ignore',
+      env: { PATH: bin + ':/usr/bin:/bin', HOME: home, NODE_ENV: 'test', STUB_CAPTURE_FAIL: '0', ...extra } as NodeJS.ProcessEnv,
+    });
+    const exited = new Promise<number | null>((resolve) => child.on('exit', (code) => resolve(code)));
+    let done = false;
+    void exited.then(() => { done = true; });
+    const stop = async () => {
+      if (!done) {
+        child.kill('SIGTERM');
+        await Promise.race([exited, delay(3000)]);
+      }
+      if (!done && child.pid) {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already stopped */ }
+        await exited;
+      }
+      return exited;
+    };
+    return { child, stop };
+  };
+  return { root, home, out, run, snap, start };
 }
 
 const linux = process.platform === 'linux';
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+async function until(check: () => boolean): Promise<void> {
+  const end = Date.now() + 8000;
+  while (!check()) {
+    if (Date.now() > end) throw new Error('timed out waiting for collector');
+    await delay(40);
+  }
+}
+const count = (file: string) => existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
 
 describe('Mini Control collector', () => {
   it('passes a bash syntax check and reads no process command lines', () => {
@@ -82,44 +116,106 @@ describe('Mini Control collector', () => {
     expect(snap.screen.available).toBe(false);
     expect(snap.host.name).toBe('Mac Mini');
     expect(['Data volume', 'System']).toContain(snap.disk.volume);
-    expect(snap.jobs.items.map((j: { name: string }) => j.name)).toEqual(['a-build', 'job 2']);
+    expect(snap.jobs.items.map((j: { name: string }) => j.name)).toEqual(['build', 'job 2']);
     expect(snap.heavyLock.holder).toBe('held');
     expect(snap.model.loaded).toBe('gemma-4-26b-a4b');
     expect(existsSync(join(b.home, 'captures'))).toBe(false);
     expect(existsSync(join(b.home, 'forbidden'))).toBe(false);
   });
 
-  it.runIf(linux)('captures only when enabled and the viewer heartbeat is fresh, and removes failed captures', () => {
+  it.runIf(linux)('a single run collects statistics without capturing and removes an old frame', () => {
     const b = sandbox();
-    const on = { MINI_CONTROL_SCREEN: '1' };
+    writeFileSync(join(b.out, 'viewer-heartbeat'), '');
+    writeFileSync(join(b.out, 'screen.jpg'), 'old frame');
+    expect(b.run({ MINI_CONTROL_SCREEN: '1' }).status).toBe(0);
+    expect(existsSync(join(b.out, 'screen.jpg'))).toBe(false);
+    expect(existsSync(join(b.home, 'captures'))).toBe(false);
+    expect(existsSync(join(b.home, 'notifications'))).toBe(false);
+    expect(b.snap().screen.available).toBe(false);
+  });
+
+  it.runIf(linux)('loop does not capture or notify when capture is off by default', async () => {
+    const b = sandbox();
+    writeFileSync(join(b.out, 'viewer-heartbeat'), '');
+    const loop = b.start();
+    try {
+      await until(() => count(join(b.home, 'sleeps')) >= 2);
+      expect(b.snap().screen.available).toBe(false);
+      expect(existsSync(join(b.home, 'captures'))).toBe(false);
+      expect(existsSync(join(b.home, 'notifications'))).toBe(false);
+      expect(readFileSync(join(b.home, 'sleeps'), 'utf8').split('\n')[0]).toMatch(/^[1-5]$/);
+    } finally {
+      await loop.stop();
+    }
+  });
+
+  it.runIf(linux)('loop notifies once per viewing session, captures only for a fresh viewer, and deletes the frame on stop', async () => {
+    const b = sandbox();
     const frame = join(b.out, 'screen.jpg');
     const beat = join(b.out, 'viewer-heartbeat');
+    const sleeps = join(b.home, 'sleeps');
+    const captures = join(b.home, 'captures');
+    const notes = join(b.home, 'notifications');
+    const cycles = async (n: number) => {
+      const target = count(sleeps) + n;
+      await until(() => count(sleeps) >= target);
+    };
+    const loop = b.start({ MINI_CONTROL_SCREEN: '1' });
+    try {
+      await cycles(2);
+      expect(existsSync(frame)).toBe(false);
+      expect(existsSync(captures)).toBe(false);
+      expect(existsSync(notes)).toBe(false);
 
-    expect(b.run(on).status).toBe(0);
+      writeFileSync(beat, '');
+      await until(() => count(captures) >= 3 && existsSync(frame));
+      expect(count(notes)).toBe(1);
+      expect(statSync(frame).mode & 0o777).toBe(0o600);
+
+      // A second collector cannot start and must not remove the running collector's frame.
+      expect(b.run().status).not.toBe(0);
+      expect(existsSync(frame)).toBe(true);
+
+      const old = new Date(Date.now() - 30000);
+      utimesSync(beat, old, old);
+      await cycles(2);
+      await until(() => !existsSync(frame));
+
+      utimesSync(beat, new Date(), new Date());
+      await until(() => count(notes) === 2 && existsSync(frame));
+    } finally {
+      await loop.stop();
+    }
     expect(existsSync(frame)).toBe(false);
-    expect(existsSync(join(b.home, 'captures'))).toBe(false);
+    expect(readdirSync(b.out).filter((n) => n.startsWith('.collect'))).toEqual([]);
+  });
 
-    writeFileSync(beat, '');
-    expect(b.run(on).status).toBe(0);
-    expect(existsSync(frame)).toBe(true);
-    expect(b.snap().screen.available).toBe(true);
-    expect(statSync(frame).mode & 0o777).toBe(0o600);
+  it.runIf(linux)('loop does not capture if the notification fails, and removes frames after a failed capture', async () => {
+    const b = sandbox();
+    const frame = join(b.out, 'screen.jpg');
+    writeFileSync(join(b.out, 'viewer-heartbeat'), '');
+    writeFileSync(join(b.home, 'notification-fails'), '');
+    const loop = b.start({ MINI_CONTROL_SCREEN: '1' });
+    try {
+      await until(() => count(join(b.home, 'notifications')) >= 1);
+      await delay(250);
+      expect(existsSync(join(b.home, 'captures'))).toBe(false);
+      expect(existsSync(frame)).toBe(false);
+    } finally {
+      await loop.stop();
+    }
 
-    expect(b.run({ ...on, STUB_CAPTURE_FAIL: '1' }).status).toBe(0);
-    expect(existsSync(frame)).toBe(false);
-    expect(b.snap().screen.available).toBe(false);
-
-    expect(b.run(on).status).toBe(0);
-    expect(existsSync(frame)).toBe(true);
-    const old = new Date(Date.now() - 30000);
-    utimesSync(beat, old, old);
-    expect(b.run(on).status).toBe(0);
-    expect(existsSync(frame)).toBe(false);
-
-    utimesSync(beat, new Date(), new Date());
-    expect(b.run(on).status).toBe(0);
-    expect(b.run({ MINI_CONTROL_SCREEN: '0' }).status).toBe(0);
-    expect(existsSync(frame)).toBe(false);
+    const c = sandbox();
+    writeFileSync(join(c.out, 'viewer-heartbeat'), '');
+    writeFileSync(join(c.out, 'screen.jpg'), 'old frame');
+    const failed = c.start({ MINI_CONTROL_SCREEN: '1', STUB_CAPTURE_FAIL: '1' });
+    try {
+      await until(() => count(join(c.home, 'captures')) >= 1 && count(join(c.home, 'sleeps')) >= 1);
+      expect(existsSync(join(c.out, 'screen.jpg'))).toBe(false);
+      expect(c.snap().screen.available).toBe(false);
+    } finally {
+      await failed.stop();
+    }
   });
 
   it.runIf(linux)('refuses arguments and symbolic links, and does not read a linked lock holder', () => {

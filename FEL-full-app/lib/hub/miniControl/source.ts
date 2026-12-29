@@ -5,7 +5,7 @@
  * named by HUB_MINI_CONTROL_SNAPSHOT_DIR. The Mini-side collector writes snapshot.json and screen.jpg there.
  * Nothing is uploaded, and there is no route that accepts a snapshot.
  *
- * The only write here is viewer-heartbeat: after the owner check, the page and the snapshot route record that the
+ * The only write here is viewer-heartbeat: after the owner check, only a same-origin client poll of the snapshot route records that the
  * owner has the page open. The collector captures the screen only while that file is fresh.
  *
  *   HUB_MINI_CONTROL_SNAPSHOT_DIR   absolute directory holding snapshot.json and screen.jpg
@@ -32,6 +32,15 @@ const MAX_SCREEN_BYTES = 4 * 1024 * 1024;
 const CLOCK_SKEW_MS = 5000;
 
 type Env = Record<string, string | undefined>;
+
+/** Separate server switch for serving screen images. Default off; only the exact value '1' turns it on. */
+export function screenServingEnabled(env: Env = process.env): boolean {
+  try {
+    return env.MINI_CONTROL_SCREEN_SERVE === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function sampleKind(env: Env = process.env): SampleKind | null {
   try {
@@ -141,7 +150,9 @@ async function loadSnapshot(env: Env, now: number): Promise<Loaded> {
 export async function readMiniControl(env: Env = process.env, now: number = Date.now()): Promise<MiniControlResponse> {
   const { snapshot, reason, sample } = await loadSnapshot(env, now);
   const ageSeconds = snapshot ? snapshotAgeSeconds(snapshot.capturedAt, now) : null;
-  if (snapshot && !sample && snapshot.screen.available) {
+  if (snapshot && !sample && snapshot.screen.available && !screenServingEnabled(env)) {
+    snapshot.screen = { available: false, capturedAt: null, width: null, height: null };
+  } else if (snapshot && !sample && snapshot.screen.available) {
     const captured = snapshot.screen.capturedAt === null ? NaN : Date.parse(snapshot.screen.capturedAt);
     if (!fresh(captured, now, SCREEN_MAX_AGE_SECONDS)) {
       snapshot.screen = { available: false, capturedAt: null, width: null, height: null };
@@ -163,7 +174,9 @@ export interface ScreenImage { body: Buffer; contentType: 'image/jpeg' | 'image/
 /** The latest screen image, or null. In sample mode a drawn stand-in image marked as sample data. */
 export async function readScreenImage(env: Env = process.env, now: number = Date.now()): Promise<ScreenImage | null> {
   const kind = sampleKind(env);
+  // Local non-production samples serve only a drawn image. Real frames require the separate server switch.
   if (kind) return { body: Buffer.from(sampleScreenSvg(kind), 'utf8'), contentType: 'image/svg+xml' };
+  if (!screenServingEnabled(env)) return null;
   const dir = snapshotDir(env);
   if (!dir) return null;
   // Serve the image only while the owner is viewing and the latest valid snapshot says a fresh capture is available.

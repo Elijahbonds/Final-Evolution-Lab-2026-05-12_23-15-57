@@ -21,9 +21,16 @@ export async function GET(request?: Request) {
   if (!(await requireMiniControlOwner())) {
     return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE });
   }
+  if (!request || request.headers.get('sec-fetch-site') !== 'same-origin') {
+    return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE });
+  }
   try {
-    const site = request?.headers.get('sec-fetch-site');
-    if (!site || site === 'same-origin') await markViewerPresent();
+    const h = request.headers;
+    const prefetch = h.has('next-router-prefetch') || h.has('next-router-segment-prefetch')
+      || /prefetch|prerender/i.test((h.get('purpose') ?? '') + ' ' + (h.get('sec-purpose') ?? ''));
+    if (!prefetch && h.get('x-mini-control-poll') === '1' && h.get('sec-fetch-dest') !== 'document') {
+      await markViewerPresent();
+    }
     return NextResponse.json(await readMiniControl(), { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: 'snapshot unavailable' }, { status: 500, headers: NO_STORE });

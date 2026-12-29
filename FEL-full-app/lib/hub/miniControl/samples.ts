@@ -19,13 +19,13 @@ export function sampleSnapshot(kind: SampleKind, now: number = Date.now()): Mini
       ? { totalMiB: 24576, usedMiB: 21980, availableMiB: 2596, swapUsedMiB: 3120, pressure: 'warn' }
       : { totalMiB: 24576, usedMiB: 14210, availableMiB: 10366, swapUsedMiB: 0, pressure: 'normal' },
     cpu: low ? { usedPercent: 71.4, cores: 10, loadAvg1: 6.8 } : { usedPercent: 23.6, cores: 10, loadAvg1: 2.1 },
-    gpu: low ? { usedPercent: 64, source: 'sample' } : { usedPercent: 18, source: 'sample' },
+    gpu: low ? { usedPercent: 64, source: 'ioreg' } : { usedPercent: 18, source: 'ioreg' },
     disk: low
       ? { volume: 'Data volume', totalMiB: 460000, freeMiB: 14920 }
       : { volume: 'Data volume', totalMiB: 460000, freeMiB: 31250 },
     model: low
-      ? { loaded: 'qwen3-coder', tokensPerSecond: 31.2, tokensPerSecondSource: 'sample', serverReachable: true }
-      : { loaded: 'qwen3-coder', tokensPerSecond: 42.8, tokensPerSecondSource: 'sample', serverReachable: true },
+      ? { loaded: 'qwen3-coder', tokensPerSecond: 31.2, tokensPerSecondSource: 'server metrics', serverReachable: true }
+      : { loaded: 'qwen3-coder', tokensPerSecond: 42.8, tokensPerSecondSource: 'server metrics', serverReachable: true },
     jobs: low
       ? {
         running: 1, queued: 3, items: [

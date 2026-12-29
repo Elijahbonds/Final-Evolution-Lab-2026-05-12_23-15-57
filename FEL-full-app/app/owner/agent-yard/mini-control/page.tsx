@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireMiniControlOwner } from '@/lib/hub/miniControl/access';
-import { markViewerPresent, readMiniControl } from '@/lib/hub/miniControl/source';
+import { readMiniControl } from '@/lib/hub/miniControl/source';
 import { MiniControlLive } from './MiniControlLive';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MiniControlPage() {
   if (!(await requireMiniControlOwner())) notFound();
-  await markViewerPresent();
+  // Rendering or prefetching the page does not start screen capture. Only the visible page's client poll does.
   const initial = await readMiniControl();
   return <MiniControlLive initial={initial} />;
 }

@@ -105,9 +105,9 @@
           "maximum": 100
         },
         "source": {
-          "type": [
-            "string",
-            "null"
+          "enum": [
+            "ioreg",
+            null
           ]
         }
       }
@@ -155,9 +155,9 @@
           ]
         },
         "tokensPerSecondSource": {
-          "type": [
-            "string",
-            "null"
+          "enum": [
+            "server metrics",
+            null
           ]
         },
         "serverReachable": {
@@ -190,15 +190,21 @@
             "type": "object",
             "properties": {
               "name": {
-                "description": "A label of 1 to 40 letters, digits, dots, underscores or hyphens, or the fixed fallback \"job N\".",
                 "anyOf": [
                   {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9._-]{1,40}$"
+                    "enum": [
+                      "tests",
+                      "build",
+                      "render",
+                      "capture",
+                      "model",
+                      "release",
+                      "maintenance"
+                    ]
                   },
                   {
                     "type": "string",
-                    "pattern": "^job [0-9]+$"
+                    "pattern": "^job ([1-9]|1[0-9]|20)$"
                   }
                 ]
               },
@@ -230,15 +236,16 @@
           ]
         },
         "holder": {
-          "description": "A label of 1 to 40 letters, digits, dots, underscores or hyphens, or the fixed fallback \"held\".",
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9._-]{1,40}$"
-            },
-            {
-              "type": "null"
-            }
+          "enum": [
+            "tests",
+            "build",
+            "render",
+            "capture",
+            "model",
+            "release",
+            "maintenance",
+            "held",
+            null
           ]
         },
         "since": {

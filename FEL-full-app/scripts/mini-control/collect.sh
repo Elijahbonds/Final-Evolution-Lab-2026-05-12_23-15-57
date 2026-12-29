@@ -9,8 +9,12 @@
 # NOT YET RUN ON THE MAC MINI. Committed for Cyber review before it is ever scheduled there.
 # Installing a LaunchAgent or granting macOS Screen Recording permission needs AM and an Elijah card.
 #
-# Usage: collect.sh          (no arguments; the output directory is always $HOME/Claude/mini-control)
+# Usage: collect.sh --loop   collects about every 5 seconds until stopped; required for screen capture
+#        collect.sh          collects system statistics once, without screen capture
+# The output directory is always $HOME/Claude/mini-control.
 # Screen capture is OFF unless MINI_CONTROL_SCREEN=1, and then happens only while viewer-heartbeat is fresh.
+# Before the first capture of each viewing session, macOS shows a notification on the Mini. If the notification
+# command fails, no capture is taken. The collector deletes screen.jpg whenever it stops.
 #
 # Reads: vm_stat, sysctl, top, df -m, ioreg (GPU "Device Utilization %", no sudo, unlike powermetrics),
 #        a GET to the local MLX server on 127.0.0.1:11435, the heavy lock at ~/Claude/locks/heavy,
@@ -21,7 +25,12 @@ umask 077
 
 fail() { printf 'collect.sh: %s\n' "$1" >&2; exit 1; }
 
-[ "$#" -eq 0 ] || fail "this collector takes no arguments; it always writes to ~/Claude/mini-control"
+LOOP=0
+if [ "$#" -eq 1 ] && [ "$1" = "--loop" ]; then
+  LOOP=1
+elif [ "$#" -ne 0 ]; then
+  fail "usage: collect.sh [--loop]; output is always ~/Claude/mini-control"
+fi
 case "${HOME:-}" in
   /*) ;;
   *) fail "HOME must be an absolute path" ;;
@@ -51,17 +60,23 @@ TMP=""
 SCREEN_TMP=""
 RUN_LOCK="$OUT/.collector-run"
 HAVE_LOCK=0
+SLEEP_PID=""
+NOTIFIED=0
 cleanup() {
+  if [ -n "$SLEEP_PID" ]; then kill "$SLEEP_PID" 2>/dev/null || true; fi
   if [ -n "$TMP" ]; then rm -f -- "$TMP"; fi
   if [ -n "$SCREEN_TMP" ]; then rm -f -- "$SCREEN_TMP"; fi
   if [ "$HAVE_LOCK" = 1 ]; then
+    rm -f -- "$OUT/screen.jpg"
     rm -f -- "$RUN_LOCK/pid"
     rmdir "$RUN_LOCK" 2>/dev/null || true
   fi
   return 0
 }
 trap cleanup EXIT
-trap 'exit 1' HUP INT TERM
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # One collector at a time. A lock left by a killed run is recovered only if its process no longer exists.
 if [ -L "$RUN_LOCK" ]; then fail "collector run lock is a symbolic link"; fi
@@ -88,6 +103,10 @@ for leftover in "$OUT"/.abandoned.* "$OUT"/.abandoned-* "$OUT"/.collect-*; do
 done
 shopt -u nullglob
 
+# A frame left by a previous collector (for example one killed with SIGKILL) is never reused.
+rm -f -- "$OUT/screen.jpg"
+
+collect_once() {
 TMP="$(mktemp "$OUT/.collect-snapshot.XXXXXX")"
 
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -166,7 +185,18 @@ PY
 }
 
 SCREEN_OK=false; SCREEN_AT=""
-if [ "${MINI_CONTROL_SCREEN:-0}" = "1" ] && command -v screencapture >/dev/null 2>&1 && viewer_present; then
+INDICATED=false
+if [ "$LOOP" = 1 ] && [ "${MINI_CONTROL_SCREEN:-0}" = "1" ] && command -v screencapture >/dev/null 2>&1 && viewer_present; then
+  if [ "$NOTIFIED" = 1 ]; then
+    INDICATED=true
+  elif command -v osascript >/dev/null 2>&1 && osascript -e 'display notification "Mini Control is capturing this screen while the owner has the Hub page open." with title "Mini Control screen capture"' >/dev/null 2>&1; then
+    NOTIFIED=1
+    INDICATED=true
+  fi
+else
+  NOTIFIED=0
+fi
+if [ "$INDICATED" = true ] && viewer_present; then
   SCREEN_TMP="$(mktemp "$OUT/.collect-screen.XXXXXX")"
   if screencapture -x -t jpg "$SCREEN_TMP" >/dev/null 2>&1 && [ -s "$SCREEN_TMP" ] \
      && sips -Z 1280 -s format jpeg -s formatOptions 60 "$SCREEN_TMP" >/dev/null 2>&1 \
@@ -201,7 +231,25 @@ def mib_pages(pages, page):
 def iso(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-LABEL = re.compile(r"[A-Za-z0-9._-]{1,40}")
+# The output contains only these fixed categories, never the original job or lock text.
+CATEGORIES = [
+    ("tests", {"test", "tests", "testing", "vitest"}),
+    ("build", {"build", "builds", "typecheck", "compile"}),
+    ("render", {"render", "renders", "trailer"}),
+    ("capture", {"capture", "screenshot", "screenshots"}),
+    ("model", {"model", "models", "mlx", "qwen", "gemma"}),
+    ("release", {"release", "ship", "deploy"}),
+    ("maintenance", {"maintenance", "cleanup"}),
+]
+
+def category(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", value):
+        return None
+    tokens = set(re.split(r"[._-]", value.lower()))
+    for name, words in CATEGORIES:
+        if tokens.intersection(words):
+            return name
+    return None
 
 home = sys.argv[2]
 claude = os.path.join(home, "Claude")
@@ -212,7 +260,7 @@ queue = None
 try:
     if stat.S_ISDIR(os.lstat(queue_dir).st_mode):
         raw = sorted(n for n in os.listdir(queue_dir) if not n.startswith("."))
-        queue = [n if LABEL.fullmatch(n) else "job %d" % (i + 1) for i, n in enumerate(raw)]
+        queue = [category(n) or "job %d" % (i + 1) for i, n in enumerate(raw)]
 except OSError:
     queue = None
 
@@ -256,7 +304,7 @@ if locks_fd is not None:
             value = ""
         if value.endswith("\n"):
             value = value[:-1]
-        lock_holder = value if LABEL.fullmatch(value) else "held"
+        lock_holder = category(value) or "held"
     except FileNotFoundError:
         pass
     finally:
@@ -339,4 +387,21 @@ else
 fi
 mv -f -- "$TMP" "$OUT/snapshot.json"
 TMP=""
-exit 0
+}
+
+if [ "$LOOP" = 0 ]; then
+  collect_once
+  exit 0
+fi
+
+while true; do
+  STARTED=$SECONDS
+  collect_once
+  DELAY=$((5 - (SECONDS - STARTED)))
+  if [ "$DELAY" -lt 1 ]; then DELAY=1; fi
+  # Background sleep lets a termination signal stop the collector immediately.
+  sleep "$DELAY" &
+  SLEEP_PID=$!
+  wait "$SLEEP_PID" || true
+  SLEEP_PID=""
+done

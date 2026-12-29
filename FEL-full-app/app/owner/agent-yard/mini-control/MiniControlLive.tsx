@@ -17,7 +17,7 @@ export function MiniControlLive({ initial }: { initial: MiniControlResponse }) {
     const refresh = async () => {
       if (document.visibilityState === 'hidden') return;
       try {
-        const res = await fetch('/api/owner/mini-control', { cache: 'no-store', credentials: 'same-origin' });
+        const res = await fetch('/api/owner/mini-control', { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Mini-Control-Poll': '1' } });
         if (!res.ok) { if (!stopped) setOffline(true); return; }
         const next = (await res.json()) as MiniControlResponse;
         if (!stopped) { setData(next); setTick((t) => t + 1); setOffline(false); }
@@ -25,6 +25,8 @@ export function MiniControlLive({ initial }: { initial: MiniControlResponse }) {
         if (!stopped) setOffline(true);
       }
     };
+    // The server render does not start screen capture. Send the first poll when the visible page mounts.
+    void refresh();
     const id = window.setInterval(refresh, REFRESH_MS);
     return () => { stopped = true; window.clearInterval(id); };
   }, []);

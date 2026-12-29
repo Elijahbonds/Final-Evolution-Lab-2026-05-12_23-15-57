@@ -21,6 +21,10 @@ describe('mini control switch', () => {
   });
 });
 
+function sameOrigin(extra: Record<string, string> = {}): Request {
+  return new Request('http://localhost/api/owner/mini-control', { headers: { 'sec-fetch-site': 'same-origin', 'x-mini-control-poll': '1', ...extra } });
+}
+
 const requireAdmin = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/admin/requireAdmin', () => ({ requireAdmin }));
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
@@ -69,11 +73,11 @@ describe('the read-only routes', () => {
 
       vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
       requireAdmin.mockResolvedValue({ role: 'admin' });
-      expect((await mod.GET()).status).toBe(404);
+      expect((await mod.GET(sameOrigin())).status).toBe(404);
 
       vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
       requireAdmin.mockResolvedValue(null);
-      const refused = await mod.GET();
+      const refused = await mod.GET(sameOrigin());
       expect(refused.status).toBe(404);
       expect(refused.headers.get('Cache-Control')).toBe('no-store');
 
@@ -81,7 +85,7 @@ describe('the read-only routes', () => {
       vi.stubEnv('NODE_ENV', 'test');
       vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'below-floor');
       vi.stubEnv('HUB_MINI_CONTROL_SNAPSHOT_DIR', '');
-      const ok = await mod.GET();
+      const ok = await mod.GET(sameOrigin());
       expect(ok.status).toBe(200);
       expect(ok.headers.get('Cache-Control')).toBe('no-store');
     });
@@ -93,7 +97,7 @@ describe('the read-only routes', () => {
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'below-floor');
     requireAdmin.mockResolvedValue({ role: 'admin' });
-    const body = await (await GET()).json();
+    const body = await (await GET(sameOrigin())).json();
     expect(body.snapshot.sample).toBe(true);
     expect(body.diskState).toBe('below_heavy_floor');
     expect(body.swapPrecheck.to).toBe('gemma-4-26b-a4b');
@@ -105,7 +109,7 @@ describe('the read-only routes', () => {
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', 'normal');
     requireAdmin.mockResolvedValue({ role: 'admin' });
-    const res = await GET();
+    const res = await GET(sameOrigin());
     expect(res.headers.get('Content-Type')).toBe('image/svg+xml');
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(await res.text()).toContain('SAMPLE DATA');
@@ -144,8 +148,9 @@ describe('view-only', () => {
   });
 });
 
-describe('viewer heartbeat requires the owner', () => {
-  it('is written only for the enabled owner page and snapshot poll', async () => {
+
+describe('viewer heartbeat and same-origin API access', () => {
+  it('writes the heartbeat only from an enabled owner client poll', async () => {
     const fs = await import('node:fs');
     const os = await import('node:os');
     const dir = fs.mkdtempSync(join(os.tmpdir(), 'mini-control-heartbeat-'));
@@ -158,25 +163,60 @@ describe('viewer heartbeat requires the owner', () => {
 
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '0');
     requireAdmin.mockResolvedValue({ role: 'admin' });
-    expect((await api.GET()).status).toBe(404);
+    expect((await api.GET(sameOrigin())).status).toBe(404);
     await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(fs.existsSync(beat)).toBe(false);
 
     vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
     requireAdmin.mockResolvedValue(null);
-    expect((await api.GET()).status).toBe(404);
+    expect((await api.GET(sameOrigin())).status).toBe(404);
     await expect(page.default()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(fs.existsSync(beat)).toBe(false);
 
     requireAdmin.mockResolvedValue({ role: 'admin' });
-    await api.GET(new Request('http://localhost/api/owner/mini-control', { headers: { 'sec-fetch-site': 'cross-site' } }));
+    await page.default();
     expect(fs.existsSync(beat)).toBe(false);
 
-    await page.default();
-    expect(fs.existsSync(beat)).toBe(true);
-    const old = new Date(Date.now() - 60000);
-    fs.utimesSync(beat, old, old);
     await api.GET(new Request('http://localhost/api/owner/mini-control', { headers: { 'sec-fetch-site': 'same-origin' } }));
-    expect(Date.now() - fs.statSync(beat).mtimeMs).toBeLessThan(10000);
+    expect(fs.existsSync(beat)).toBe(false);
+
+    const prefetchHeaders: Record<string, string>[] = [
+      { 'next-router-prefetch': '1' },
+      { 'next-router-segment-prefetch': '/_tree' },
+      { purpose: 'prefetch' },
+      { 'sec-purpose': 'prefetch;prerender' },
+      { 'sec-fetch-dest': 'document' },
+    ];
+    for (const h of prefetchHeaders) {
+      await api.GET(sameOrigin(h));
+      expect(fs.existsSync(beat)).toBe(false);
+    }
+
+    await api.GET(sameOrigin());
+    expect(fs.existsSync(beat)).toBe(true);
   });
+
+  for (const route of ['@/app/api/owner/mini-control/route', '@/app/api/owner/mini-control/screen/route']) {
+    it(route + ': rejects anything other than Sec-Fetch-Site: same-origin with the uniform 404', async () => {
+      const fs = await import('node:fs');
+      const os = await import('node:os');
+      const dir = fs.mkdtempSync(join(os.tmpdir(), 'mini-control-origin-'));
+      vi.stubEnv('NODE_ENV', 'test');
+      vi.stubEnv('HUB_MINI_CONTROL_SAMPLE', '');
+      vi.stubEnv('HUB_MINI_CONTROL_SNAPSHOT_DIR', dir);
+      vi.stubEnv('HUB_MINI_CONTROL_ENABLED', '1');
+      requireAdmin.mockResolvedValue({ role: 'admin' });
+      const mod = await import(route);
+      for (const site of [null, '', 'none', 'same-site', 'cross-site', 'Same-Origin']) {
+        const headers: Record<string, string> = { 'x-mini-control-poll': '1' };
+        if (site !== null) headers['sec-fetch-site'] = site;
+        const res = await mod.GET(new Request('http://localhost/api/owner/mini-control', { headers }));
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: 'not found' });
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+      }
+      expect((await mod.GET()).status).toBe(404);
+      expect(fs.existsSync(join(dir, 'viewer-heartbeat'))).toBe(false);
+    });
+  }
 });
