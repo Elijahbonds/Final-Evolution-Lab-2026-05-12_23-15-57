@@ -17,6 +17,9 @@ def nets(d, g, k):
         wear(d, g, m, 2 if rows is FINE else 4); out.append(m)
     for m in out: m['lift_ok'] = np.array([not (nm in BAND and ch < 0) for (nm, r), ch in zip(m['row'], m['chart'])])
     return out
+def ride(g, under, reach=(.17, .03)):
+    """A shirt's tail lies on the seat and the hips and goes where they go: its lowest hand's breadth takes the weights of what it lies on. Hung from the spine alone it was cut through by the seat whenever the body arched back (a dunk)."""
+    k = smoothstep(reach[0], reach[1], edge_dist(g, ('hem',)))[:, None]; dd, i = cKDTree(under['poses']['idle']).query(g['poses']['idle'], k=16); q = np.exp(-(dd / (dd[:, :1] + .015)) ** 2); Wu = np.einsum('nk,nkb->nb', q / q.sum(1, keepdims=True), under['Wl'][i]); W = g['Wl'] * (1 - k) + Wu * k; W = smooth(W, adjacency(g['Fw'], g['n']), 6, .5); g['Wl'] = dense_w(*top4(np.where(k > 0, W, g['Wl'])))
 def lie_over(d, shorts, tops, gap=.0055):
     """The shorts lie under whatever top is worn, in every pose the hoops game plays (poses.json) and the tailor's own. High under the top the shorts give way (their skin is never
     drawn there); near the top's hem the top gives way instead, by a few millimetres, so the shorts never sink into the skin that shows below it."""
@@ -45,7 +48,14 @@ def off_the_skin(d, m, gap=.0028, most=.009):
     need = needs[:n0].copy(); [np.maximum.at(need, e[:, k], needs[n0:]) for k in (0, 1)]
     rim = np.unique(w[[i for i, (nm, r) in enumerate(m['row']) if nm in BAND and m['chart'][i] <= 0]]); arm = np.zeros(len(P)); arm[w[np.array(m.get('sleeve', np.zeros(len(w)))) > .5]] = 1; need = need * np.maximum(arm, smoothstep(.10, .06, cKDTree(P[rim]).query(P)[0]))      # further in the skin is not drawn at all, and the cloth keeps its own folds
     o = np.clip(need, 0, most); o = np.maximum(smooth(o[:, None], A, 9 if len(P) > 1500 else 3, .6)[:, 0], o * .35); o = smooth(o[:, None], A, 3, .5)[:, 0]; out = np.ones(len(P)); out[w[m['lift_ok']]] = 1; nn = vnormals(smooth(P, A, 5), F); m['P'] = m['P'] + nn[w] * o[w][:, None]; shaded(d, m); print(f'  let out off the skin at {(o > .001).sum()} of {len(P)} points, {(need > most).sum()} wanted more')
-PHONE_PX = {'jersey': 512}      # a phone's picture: 256 but for the jersey, whose number and collar are read; the memory of a match stays today's
+PHONE_PX = {'jersey': 384}      # a phone's picture: 256 but for the jersey, whose collar is read; the memory of a match stays today's
+def room_for_arms(d, m, keep=.004):
+    """In a run the upper arm brushes the ribs, and a shirt that stands off them swallows it. Under the arm the side is taken in, in the sixteen poses seen most, by as much as the arm presses and never closer to the skin than keep."""
+    w = m['w']; f = np.unique(w, return_index=True)[1]; P, W, N = m['P'][f], m['W'][f], m['N'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); B_, G, WB = subdivide(d.R, d.F, d.W); WB = WB / WB.sum(1, keepdims=True); arm = sum(WB[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm')); limb = arm > .6; mine = np.zeros(len(P)); mine[w[m['sleeve'] > .5]] = 1; mine = np.maximum(mine, W[:, B['LeftArm']] + W[:, B['RightArm']] > .25); need = np.zeros(len(P))
+    for k in list(_q)[:16]:
+        M = posed(d.b['rig'], clip_pose(k)); q = skin(B_, WB, M); nb = vnormals(q, G)[limb]; q = q[limb]; p = skin(P, W, M); dd, i = cKDTree(q).query(p); h = ((p - q[i]) * nb[i]).sum(1); need = np.maximum(need, np.where((dd < .045) & (h < 0) & (np.abs(h) > .5 * dd), .003 - h, 0))
+    trunk = B_[arm < .3]; tn = vnormals(B_, G)[arm < .3]; dd, i = cKDTree(trunk).query(P); have = np.maximum(((P - trunk[i]) * tn[i]).sum(1) - keep, 0); rim = np.unique(w[[j for j, (nm, r) in enumerate(m['row']) if nm in BAND]]); have = have * smoothstep(.01, .05, cKDTree(P[rim]).query(P)[0]) * (mine < .5)
+    o = np.minimum(smooth(np.minimum(need, .03)[:, None], A, 8 if len(P) > 1500 else 2, .5)[:, 0], have); o = np.minimum(smooth(o[:, None], A, 6 if len(P) > 1500 else 2, .5)[:, 0], have); m['P'] = m['P'] - vnormals(smooth(P, A, 5), F)[w] * o[w][:, None]; shaded(d, m); print(f'  taken in under the arms at {(o > .001).sum()} of {len(P)} points, most {o.max() * 1000:.0f} mm')
 TRIM = .60      # a rib collar, arm binding and waistband a shade deeper than the cloth. assumption: by eye
 def fold_picture(d, g, k, m, sh, px=512):
     """RGBA: how two other states' folds differ from the standing ones. A top: arms up, crouch. Shorts: the thigh drawn up, the thigh trailing (each half from the pose where
@@ -62,10 +72,10 @@ def inner_last(m):
     q = (~m['lift_ok'][m['F']]).any(1); m['F'] = np.r_[m['F'][~q], m['F'][q]]; m['inner'] = int(q.sum()); return m
 def finished(d, g, k, a, b):
     out = []
-    for m, px, tier in ((a, DESK[k][1], 'desk'), (b, 1024, 'phone')):
+    for m, px, tier in ((a, DESK[k][1], 'desk'), (b, 2 * PHONE_PX[k] if k in PHONE_PX else 1024, 'phone')):
         sh = Sheet(g, [m], px); n, shade, hit, uv = bake(d, g, m, sh, ('idle',)); H, S, tr = needlework(g, sh, FINE); nn = finish(n['idle'], H, sh); base = np.clip(shade * S, 0, 1) * (1 - (1 - TRIM) * tr)
         nn = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9); hit = hit | (raster(sh.uv(g['Id'], g['U']), g['F'], px)[0] >= 0)
-        if tier == 'phone': nn, base, hit = (lambda q: (shrink(np.where(hit[..., None], nn, [0, 0, 1.]), q), shrink(np.where(hit, base, 1.), q), shrink(hit.astype(float), q) > .5))(1024 // PHONE_PX.get(k, 256))
+        if tier == 'phone': nn, base, hit = (lambda q: (shrink(np.where(hit[..., None], nn, [0, 0, 1.]), q), shrink(np.where(hit, base, 1.), q), shrink(hit.astype(float), q) > .5))(px // PHONE_PX.get(k, 256))
         if tier == 'phone':      # one picture and no normal map on a phone: what light from above and a little from the front makes of the folds is painted into the colour. assumption: strength by eye
             base = np.clip(base * np.clip(1 + .62 * nn[..., 1] - .55 * (1 - nn[..., 2]), .55, 1.22) * .94, 0, 1)
         pn, pb = pictures(nn, base, hit, (86, 88)); pn = pn if tier == 'desk' else None; src, F, uv2 = print_uv(g, inner_last(m)) if k not in LEGS else (np.arange(len(uv)), inner_last(m)['F'], None); 
@@ -83,8 +93,11 @@ if __name__ == '__main__':
         if k == legs: g = gs
         elif fresh or not os.path.exists(f): g = simulate(d, k, h, under=Under(gs, gs['runs'])); g.pop('runs'); pickle.dump(g, open(f, 'wb'), -1)
         else: g = pickle.load(open(f, 'rb'))
-        learn(d, g); made[k] = (g, nets(d, g, k)); [sewn_right(m, k) for m in made[k][1]]; print(k, 'sewn', round(time.time() - t0), 's', flush=True)
+        learn(d, g)
+        if k != legs: ride(g, gs)
+        made[k] = (g, nets(d, g, k)); [sewn_right(m, k) for m in made[k][1]]; print(k, 'sewn', round(time.time() - t0), 's', flush=True)
     for k in made: [off_the_skin(d, m, *((.0028, .009) if i == 0 else (.0055, .020))) for i, m in enumerate(made[k][1])]      # a phone's wider net cuts corners: it stands a little further off
+    for k in tops: [room_for_arms(d, m) for m in made[k][1]]
     for i in (0, 1, 2): lie_over(d, made[legs][1][i], [made[k][1][i] for k in tops])
     done = [finished(d, g, k, *ab[:2]) for k, (g, ab) in made.items()]; [pickle.dump(ab, open(f'{work}/{who}.{k}.nets', 'wb'), -1) for k, (g, ab) in made.items()]; print('baked', round(time.time() - t0), 's', flush=True)
     if who in KIT and legs == 'shorts':

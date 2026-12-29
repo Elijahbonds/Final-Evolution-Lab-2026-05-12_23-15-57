@@ -15,7 +15,7 @@ function welded(g: SetGarment): Uint32Array {
 }
 
 describe('the tailor\'s garments (art.clothTailored)', () => {
-  it('ships off', () => { expect(CLOTH_TAILORED).toBe(0); });
+  it('ships on (the owner, 2026-12-29)', () => { expect(CLOTH_TAILORED).toBe(1); });
   it('gives each kit body its set, the light one to phones and far copies, and leaves other bodies and quality-phase copies alone', () => {
     const of = (u: string) => tailoredSetUrl(u, kitBodyOf(u));
     expect(of('/models/candidates/fel-kit-male.glb')).toBe('/models/kits/sets/fel-kit-male.tailored.glb');
