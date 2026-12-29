@@ -1,5 +1,26 @@
 # cloth-bar: notes
 
+## 2026-12-29, eighth entry: a T-shirt too small in the city (REPAIRED, and it must reach the release), and the violet on the hair
+
+**1. My fault, switched on in `lane/finish-release` at `a049c921`, not on `main`.** In every mode whose default top is `top_bonds` (the city, tennis, tiebreak, volleyball, sprint, soccer, penalty, golf, gymnastics, dance, and any mode without a
+row of its own) the sewn T-shirt came out a quarter too small on him and a third on her: skin tore through at the shoulders and the waist. The body file stores `top_bonds` at another scale than `top_lab`, which the shirt was measured for,
+and the shirt was put on both as it was. I had filmed only modes that wear `top_lab` or the jersey.
+Now its points are taken through the one bind into the other when it is put on (`kitGarmentSet.rebind`). `clothRebind.test.ts` reads both body files and holds the two items to half a millimetre of each other, at every tier.
+Seen in the city, him and her, front, side and back, beside the old clothes: `cloth-bar-film/2-tshirt-today-bodies.jpg`. **Please take this commit into the release before `art.clothTailored` ships, or ship with that switch at 0.**
+
+**2. The dark violet patches on the hair: already gone in the release, nothing to repair.** My gi sheet was shot before the merge. With every switch at 0:
+
+| | Before `18261f25` | The release (`a049c921`, merged here) |
+|---|---|---|
+| Karate match, phone and computer; the city, phone | Violet over the hair, the hair missing at the nape, red eyes, ragged sleeve ends | A line round the silhouette only |
+| 1v1 | Never had it: no line is drawn on heads there (`art.inkHeadOff`) | The same |
+
+The cause: after the body, the outline is drawn again into the depth alone, 15 mm in front of the skin. Close-lying hair is drawn later, lost to it, and left only its own violet hull. The facing rule of lane homes-cities (`18261f25`, 2026-12-29) ended
+that. All seven hair shapes of the cast looked at from three sides in the karate match on a phone (braids, cap, buzz, afro, bun, ponytail and the kit's own): clean. `cloth-bar-film/4-phone.jpg`. No look file was touched.
+**Since when:** not traced to its first commit. A locked mode is handed the old line on purpose, so Karate Endless still has the patches, "exactly as it is".
+
+**A correction:** the pale band on a rival's neck I reported in the sixth entry is my film rig (it puts one body's pose on another), not the body. The red eyes were real, and are mended by the same rule.
+
 ## 2026-12-29, seventh entry: the pale patch in the gi's sleeve, still OFF
 
 The coordinator saw a grey-white patch where the elbow folds. It was not the inside of the cloth: it stayed with the inside faces hidden. It is the outside, stretched under the folded arm, where the normals stored in the
