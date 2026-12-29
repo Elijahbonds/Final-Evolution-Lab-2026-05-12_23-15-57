@@ -9359,6 +9359,51 @@ Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes 
 a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
 `--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
 
+### The story's monsters, sculpted (lane/monster-bar, 2026-12-26; owner: the monsters must stand beside the best in games)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.monsterOne` | **0** | 1 = the storm-born that have a finished body wear it in Chapter 2. First the Downpour: an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. One mesh, one material, one draw; its own clips for waking, standing, walking, both blows, a hit, being open and being beaten, all paced by the fight's own timings. 0 = the stand-ins exactly as before, and no file is fetched. The hit shape, the timings, the damage and the steering are the same either way: nothing of it is read by the simulation. A file that fails to load or fails the creature gate leaves the stand-in. |
+
+New numbers, looks only, flagged for the owner's eye (`lib/babylon/creatures/monsterMotion.ts`, `monsterOne.ts`): the ease between two clips 0.10 s into
+a blow, 0.22 s into the open stand, 0.28 s back to standing, 0.18 s and 0.12 s into waking and the defeat; the walk is a full walk from 0.9 m/s;
+the storm's wall lights softly once when it rises, when the overhead lands and when it falls (+0.42 at most, a third of it left after 0.35 s;
+none with reduced motion).
+It lies as a heap until the player is 30 m away (its notice range, 20 m, is untouched). Beaten, it finishes its own 2.05 s even though the next scene has begun,
+then goes back into the court in 0.9 s; if it stands between the camera and the player it turns see-through in 0.15 s and starts to go down after 0.75 s.
+It stands 5% larger than it was sculpted (3.27 m at rest, 3.4 m reared up; the hit shape stays 3.2 m tall and 1.1 m round). It casts a shadow on a
+computer, not on a phone.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.ch2FightLight` | **0**, 1 since `lane/ch2-light` | 1 = the storm lights its own fights, whichever body the foe wears: the storm's wall is drawn behind the fight only (between the camera and the fight it was what turned the floor black), the court is wet and catches a low cool light from behind the foe, the stand-ins get a cool edge. No lamp, no draw added. |
+| `story.seeThrough` | **0**, 1 since `lane/ch2-light` | 1 = a hoop's post between the camera and the player is drawn with fine holes, so it never hides you. The camera, the hoop and the shots are unchanged. |
+
+New numbers (`world/ch2/fightLight.ts`, `host/seeThrough.ts`), looks only: the low light 9 m behind the foe and 5 m up; the court's cool light 0.05, its
+streak 0.55, its sheen 0.20; the stand-in's edge 0.55; the see-through cone 1.7 m wide at the player, 0.3 m at the eye, one point in twelve left standing.
+
+Added to the three above (lane/monster-bar, 2026-12-26):
+
+| Knob | Ships | What it does |
+| --- | --- | --- |
+| `story.foeFacing` | **0** | 1 = the drawn body of a foe turns to whoever it is after, you or your partner. A blow turns a foe the way it was pushed, so you fought its back. The fight's own facing (guard, lock points, where a blow lands) is unchanged. |
+
+`host/foeFacing.ts`, looks only: turns at 4.5 rad/s at most, held through a strike. Changed since the lines above: the court's streak 0.55 to 0.30 (it
+read as pink beside the red danger mark), and half the court's light once no foe is up. A beaten sculpted body that would stand before the player drops
+flat in 0.26 s and is under the court 0.16 s later, in place of the see-through it had. On a computer the see-through things of the fight stay out of
+the depth the corner-darkening reads (`story.ch2FightLight`).
+
+Changed again, looks only (lane/monster-bar, 2026-12-26):
+- `story.seeThrough`: the hoop that stands between the camera and the player now fades out whole in 0.16 s and comes back the same way (it had
+  fine holes in a cone, whose edge read as grain on the arriving board). It goes when the line from the eye to the player passes within 0.9 m of it and
+  comes back past 1.25 m (`host/seeThrough.ts` SEE).
+- `art.monsterOne`, the Downpour: thrown up, it hangs in a clip of its own (1.5 s) and lands in another (0.8 s, squash and dust); before, it held its
+  stunned pose in the air. It is drawn at least 1.8 m from the player (its fight place is unchanged). Beaten, it comes apart into 20 pieces that
+  part 2.4 m/s to either side of the camera's line, and the court takes them from 0.36 s on; before, it dropped flat (`creatures/crumble.ts` CRUMBLE).
+  A small one in the player's way goes under in 0.34 s.
+- `art.monsterOne` on phones: up to three of a kind are drawn as one skinned mesh (`creatures/monsterPack.ts`).
+- The sculpted bodies stay out of a computer's corner-darkening; a soft dark disc under each (3.6 m / 0.75 under the Downpour) keeps it on the floor.
+
 ## rig-bar-drop: two ways down from the rim (group "Art · players", lane/rig-bar-drop, 2026-12-26)
 
 | knob | ships | what it does |
@@ -9388,6 +9433,21 @@ spawns exactly as with all of them at 0.
 | `ui.heightSilhouette` | 0 | 0 | Stays off: it takes players in casual modes from 96 to 104 % of the frame to 83 to 119 %, and stands the coach body at 1.91 m; the frame is a decision in force |
 | `ui.phoneLight` | new | 0 | The soft shading on phones too. Waits for a try on a real phone: the numbers above come from an emulated one that draws in software. The owner's try, his account only, one visit, unpaid and unscored: `/play/threevthree?playtest=1&phonelight=1`, beside the same address without `&phonelight=1` |
 | `ui.phoneFullBodies` | new | 0 | 0 = a phone loads the light files (1v1: 137 MB of textures, today 135). 1 = the full copies there too: 261 MB, over the 156 MB row |
+## The phone's monsters: one painted map (lane/monster-bar, 2026-12-26)
+
+`art.monsterOne` (0 = today, unchanged). With it on, a phone draws the four storm-born bodies with their own light material
+(`lib/babylon/creatures/stormLean.ts`): one map with hollows, cracks and glow painted in, lit at the corners, drawn before the court. A computer
+keeps the four maps. The look numbers are `LEAN` in that file; the paint's strength is at the top of `scripts/creatures/storm/phone.mts`.
+Given up on a phone: relief that moves with the light, and shadows falling on the body. The court's wet pattern (`story.ch2FightLight`) is one
+small map made once. What looks down at the court catches a little red light on a computer too (`STORM_BOUNCE` 0 → 0.42), so raised hands are not black.
+
+On a phone the bodies are also kept out of the shadow map (`lib/babylon/scene/phoneCasters.ts`, by name; the soft dark under their feet stands in),
+and their files were thinned: `relay.py` (fewer points for the same triangles) and `lighter.mts` (the flattest stone first). Triangles before → after:
+Downpour 4,908 → 3,175, Drizzle 1,288 → 1,029, Gust 2,530 → 1,619, Storm Skitter 1,357 → 1,084. No knob of their own.
+Since 2026-12-29, all inside `art.monsterOne`: the Downpour stands taller between blows (trunk +0.15 m, head top 3.38 to 3.45 m for 3.25 to 3.31 m; the
+fight's 3.2 m is untouched); its heap is gone 0.53 s after it breaks up, for 0.80 s; the Storm Skitter's lamp turns to the player and follows him over the
+drop (drawn only), where he used to see its back.
+The danger disc and the lock-on ring no longer cast a shadow anywhere (`LightRig.ts` NEVER_CAST). That one is live today and has no knob.
 
 ## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
 
@@ -10965,3 +11025,12 @@ the foot layer makes it is not known yet.
 AE_DUMP=1 AE_FORCE=def,off NODRAW=1 WD_OFF=1 SEED=9 FRAMES=3600 TAG=on FEEL='{"anim.plantHandBackOn":1}' EXT=scripts/probes/hoops-anim/anim-ext.mjs node scripts/probes/hoops-gap/drive.mjs threevthree ext <out>   # the minute; then motion-bar/pops.py
 SHOTS_AT=375,566,777 FRAMES=830 EXT=scripts/probes/motion-bar/cut-ext.mjs ...   # the same game, drawn round the frames named
 ```
+
+## The lock ring off the face (lane/monster-bar, 2026-12-29; the coordinator's request)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `combat.lockRingLow` | **0** (new) | 1: the ring that marks a locked foe lies flat round its feet, or just under one in the air, as wide as its body. A weak point keeps the ring on the point. 0: in front of the foe, turned to the camera, as before |
+
+`RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
+While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1.
