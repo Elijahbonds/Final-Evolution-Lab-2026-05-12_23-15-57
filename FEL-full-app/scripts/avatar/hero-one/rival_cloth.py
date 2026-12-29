@@ -67,15 +67,23 @@ def rival_clothes(r, who, work, size):
 GAME = [np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES]) for q in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poses.json'))).values()]
 def give_way(P, W, idx, weld, cov, nets, most=.040):
     """Skin no opening shows never needs to be where it was: wherever it would come out through his clothes in a move of the game it is drawn in at rest, so the
-    cloth can hang as it was cut. cov: how far each point lies under the cloth from its nearest edge. → P"""
-    w = np.unique(weld, return_inverse=True)[1]; f = np.unique(w, return_index=True)[1]; F = w[idx]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; p, v = P[f], W[f]; deep = smoothstep(.012, .035, cov[f]); mine = np.flatnonzero(deep > 0); need = np.zeros(len(p)); arm = lambda x: sum(x[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm'))
-    for M in GAME:
-        q = skin(p, v, M); n = vnormals(q, F); q, n = q[mine], n[mine]
-        for m in nets:
-            c = skin(m['P'], m['W'], M); nc = vnormals(c, m['w'][m['F']], None) if len(m['w']) != len(c) else vnormals(c, m['F'], m['w']); dd, i = cKDTree(c).query(q, k=6); h = ((q[:, None] - c[i]) * nc[i]).sum(-1); ok = (dd < .06) & ((n[:, None] * nc[i]).sum(-1) > .25) & (np.abs(arm(v[mine])[:, None] - arm(m['W'])[i]) < .75); need[mine] = np.maximum(need[mine], np.where(ok.any(1), np.where(ok, h, -1).max(1) + .004, 0))
-    need = np.clip(need, 0, most); A = adjacency(F, len(p)); o = need.copy()
-    for _ in range(10): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
-    print(f'  skin under the clothes drawn in at {(need > .0005).sum()} points, most {need.max() * 1000:.0f} mm'); return P - vnormals(p, F)[w] * (o * deep)[w][:, None]
+    cloth can hang as it was cut. cov: how far each point lies under the cloth from its nearest edge. → P, and the points that still come out (an arm turned half
+    round at the shoulder folds the sleeve's back in on itself, and no place at rest is behind it): the skin there is left out."""
+    w = np.unique(weld, return_inverse=True)[1]; f = np.unique(w, return_index=True)[1]; F = w[idx]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; p, v = P[f], W[f]; deep = smoothstep(.012, .035, cov[f]); mine = np.flatnonzero(deep > 0); arm = lambda x: sum(x[:, B[s + b]] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm')); A = adjacency(F, len(p)); N = vnormals(p, F); C = [[(c, vnormals(c, m['F'], m['w'])) for m in nets for c in [skin(m['P'], m['W'], M)]] for M in GAME]
+    def outside(p):
+        need = np.full(len(p), -1.)
+        for M, cs in zip(GAME, C):
+            q = skin(p, v, M); n = vnormals(q, F); q, n = q[mine], n[mine]
+            for m, (c, nc) in zip(nets, cs):
+                dd, i = cKDTree(c).query(q, k=6); h = ((q[:, None] - c[i]) * nc[i]).sum(-1); ok = (dd < .06) & ((n[:, None] * nc[i]).sum(-1) > .25) & (np.abs(arm(v[mine])[:, None] - arm(m['W'])[i]) < .75); need[mine] = np.maximum(need[mine], np.where(ok.any(1), np.where(ok, h, -1).max(1), -1))
+        return need
+    gone = np.zeros(len(p))
+    for _ in range(2):
+        need = np.clip(outside(p - N * gone[:, None]) + .004, 0, most) * deep; o = need.copy()
+        for _ in range(10): o = np.maximum(need, smooth(o[:, None], A, 1, .6)[:, 0])
+        gone = np.minimum(gone + o * deep, most)
+    p = p - N * gone[:, None]; still = (outside(p) > .002) & (cov[f] > .028); still = still | (np.asarray(A @ still.astype(float)).ravel() > 0) & (cov[f] > .028)
+    print(f'  skin under the clothes drawn in at {(gone > .0005).sum()} points, most {gone.max() * 1000:.0f} mm; left out at {still.sum()}'); return p[w], still[w]
 def clear(r, m, gap, most=.030, limb=('UpLeg', 'Leg'), edge='hem', reach=(.12, .07)):
     """A big man's thigh can still come through the hem, and his arm through the sleeve, because evening the let-out takes some of it back: here the evening may only ever add."""
     w = m['w']; f = np.unique(w, return_index=True)[1]; P, W = m['P'][f], m['W'][f]; F = w[m['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; A = adjacency(F, len(P)); need = np.zeros(len(P)); leg = lambda W, s: sum(W[:, B[s + b]] for b in limb)
