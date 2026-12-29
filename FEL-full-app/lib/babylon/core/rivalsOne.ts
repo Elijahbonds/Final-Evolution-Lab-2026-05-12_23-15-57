@@ -8,6 +8,7 @@ import { urlLook } from '../scene/QualityTier';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
 import { LOCKED_MODES } from './playerBody';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
+import type { AccessoryId, Side } from './accessories';
 
 /** art.rivalsOne: 1 = opponents who have a finished body play in it; 0 = as before. Waits for the owner's look. */
 export const RIVALS_ONE = 0;
@@ -16,34 +17,36 @@ export function readRivalsOne(): number { const u = urlLook('art.rivalsOne'); re
 /** Where they may play: basketball, because the finished bodies wear a basketball kit. Other sports dress their people from the kit system, which
  *  these bodies do not take yet. The dunk contests are left out: they are locked (playerBody.ts LOCKED_MODES, Karate Endless with them). */
 export const RIVALS_ONE_MODES: readonly string[] = ['onevone', 'threevthree', 'threepoint'];
-export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; hairColour: string; beard?: string }
+/** Pieces cut from this body's own skin when it is dressed (finishedAcc.ts): what, in which colour, and on which arm the one-sided ones go. */
+export interface Signature { items: readonly AccessoryId[]; accent: string; side: Side }
+export interface RivalLook { sex: 'man' | 'woman'; /** the body's own skin tone, so the paint leaves it as it was made */ skin: string; hair: string; hairColour: string; beard?: string; /** the pieces he is known by, as today's file carries them (its `look` extra, scripts/avatar/rivalWear.mts) */ wears: Signature }
 /** The looks as planned; a person joins the game's list below once their files are in public/models/rivals-one/. */
 export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
-  tusk: { sex: 'man', skin: '#634334', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full' },
-  wisp: { sex: 'woman', skin: '#C09D86', hair: 'Long Layered', hairColour: '#17110E' },
-  fable: { sex: 'man', skin: '#C09D86', hair: 'Cropped', hairColour: '#8E8C88' },
+  tusk: { sex: 'man', skin: '#634334', hair: 'Buzz', hairColour: '#0B0B0B', beard: 'full', wears: { items: ['chain'], accent: '#f1a208', side: 'Right' } },
+  wisp: { sex: 'woman', skin: '#C09D86', hair: 'Long Layered', hairColour: '#17110E', wears: { items: [], accent: '#2a9d8f', side: 'Left' } },
+  fable: { sex: 'man', skin: '#C09D86', hair: 'Cropped', hairColour: '#8E8C88', wears: { items: [], accent: '#1d3557', side: 'Right' } },
   // assumption: the nearest style of the game's own hair library to what each wears today
-  ace: { sex: 'man', skin: '#634334', hair: 'Waves', hairColour: '#0B0B0B' },
-  blaze: { sex: 'man', skin: '#CAAA96', hair: 'Taper', hairColour: '#7A3418' },
-  bolt: { sex: 'man', skin: '#B18C71', hair: 'Drop Fade', hairColour: '#17110E' },
-  colt: { sex: 'man', skin: '#B18C71', hair: 'Swept', hairColour: '#17110E' },
-  dash: { sex: 'man', skin: '#865C46', hair: 'Fade', hairColour: '#0B0B0B' },
-  echo: { sex: 'woman', skin: '#634334', hair: 'Box Braids', hairColour: '#0B0B0B' },
-  grit: { sex: 'man', skin: '#9B735A', hair: 'Bald', hairColour: '#0B0B0B' },
-  halo: { sex: 'woman', skin: '#CAAA96', hair: 'Ponytail', hairColour: '#B8935A' },
-  jinx: { sex: 'man', skin: '#CAAA96', hair: 'Curly', hairColour: '#4A2F1E' },
-  kite: { sex: 'woman', skin: '#C09D86', hair: 'Bun', hairColour: '#17110E' },
-  lux: { sex: 'man', skin: '#634334', hair: 'Afro', hairColour: '#0B0B0B' },
-  mako: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#0B0B0B' },
-  nyx: { sex: 'woman', skin: '#9B735A', hair: 'Cornrows', hairColour: '#0B0B0B' },
-  orbit: { sex: 'man', skin: '#B18C71', hair: 'Buzz', hairColour: '#2A1A12' },
-  quill: { sex: 'woman', skin: '#CAAA96', hair: 'Bob', hairColour: '#B8935A' },
-  rook: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#2A1A12' },
-  sol: { sex: 'man', skin: '#9B735A', hair: 'Wavy', hairColour: '#0B0B0B' },
-  umber: { sex: 'woman', skin: '#865C46', hair: 'Afro', hairColour: '#0B0B0B' },
-  volt: { sex: 'man', skin: '#9B735A', hair: 'Taper', hairColour: '#2A1A12' },
-  yara: { sex: 'woman', skin: '#B18C71', hair: 'Braided Ponytail', hairColour: '#17110E' },
-  zeal: { sex: 'man', skin: '#C09D86', hair: 'Swept', hairColour: '#4A2F1E' },
+  ace: { sex: 'man', skin: '#634334', hair: 'Waves', hairColour: '#0B0B0B', wears: { items: ['headband', 'wristbands'], accent: '#e63946', side: 'Right' } },
+  blaze: { sex: 'man', skin: '#CAAA96', hair: 'Taper', hairColour: '#7A3418', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
+  bolt: { sex: 'man', skin: '#B18C71', hair: 'Drop Fade', hairColour: '#17110E', wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
+  colt: { sex: 'man', skin: '#B18C71', hair: 'Swept', hairColour: '#17110E', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
+  dash: { sex: 'man', skin: '#865C46', hair: 'Fade', hairColour: '#0B0B0B', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
+  echo: { sex: 'woman', skin: '#634334', hair: 'Box Braids', hairColour: '#0B0B0B', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
+  grit: { sex: 'man', skin: '#9B735A', hair: 'Bald', hairColour: '#0B0B0B', wears: { items: ['armsleeve', 'legsleeve'], accent: '#111418', side: 'Right' } },
+  halo: { sex: 'woman', skin: '#CAAA96', hair: 'Ponytail', hairColour: '#B8935A', wears: { items: ['headband'], accent: '#f1a208', side: 'Right' } },
+  jinx: { sex: 'man', skin: '#CAAA96', hair: 'Curly', hairColour: '#4A2F1E', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
+  kite: { sex: 'woman', skin: '#C09D86', hair: 'Bun', hairColour: '#17110E', wears: { items: ['headband', 'wristbands'], accent: '#111418', side: 'Left' } },
+  lux: { sex: 'man', skin: '#634334', hair: 'Afro', hairColour: '#0B0B0B', wears: { items: ['headband', 'chain'], accent: '#e63946', side: 'Right' } },
+  mako: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#0B0B0B', wears: { items: ['legsleeve'], accent: '#1d3557', side: 'Right' } },
+  nyx: { sex: 'woman', skin: '#9B735A', hair: 'Cornrows', hairColour: '#0B0B0B', wears: { items: ['armsleeve'], accent: '#111418', side: 'Left' } },
+  orbit: { sex: 'man', skin: '#B18C71', hair: 'Buzz', hairColour: '#2A1A12', wears: { items: [], accent: '#e76f51', side: 'Right' } },
+  quill: { sex: 'woman', skin: '#CAAA96', hair: 'Bob', hairColour: '#B8935A', wears: { items: ['wristbands'], accent: '#e76f51', side: 'Right' } },
+  rook: { sex: 'man', skin: '#BC9B80', hair: 'Cropped', hairColour: '#2A1A12', wears: { items: ['headband'], accent: '#457b9d', side: 'Right' } },
+  sol: { sex: 'man', skin: '#9B735A', hair: 'Wavy', hairColour: '#0B0B0B', wears: { items: ['wristbands', 'armsleeve'], accent: '#111418', side: 'Right' } },
+  umber: { sex: 'woman', skin: '#865C46', hair: 'Afro', hairColour: '#0B0B0B', wears: { items: ['headband'], accent: '#e63946', side: 'Right' } },
+  volt: { sex: 'man', skin: '#9B735A', hair: 'Taper', hairColour: '#2A1A12', wears: { items: ['armsleeve', 'legsleeve'], accent: '#2a9d8f', side: 'Right' } },
+  yara: { sex: 'woman', skin: '#B18C71', hair: 'Braided Ponytail', hairColour: '#17110E', wears: { items: ['wristbands'], accent: '#457b9d', side: 'Right' } },
+  zeal: { sex: 'man', skin: '#C09D86', hair: 'Swept', hairColour: '#4A2F1E', wears: { items: ['chain', 'wristbands'], accent: '#e63946', side: 'Right' } },
 };
 /** Only people whose files are there. The tests hold the two together. */
 export const RIVALS_BUILT: readonly string[] = ['tusk', 'wisp', 'fable'];
@@ -57,10 +60,10 @@ export function rivalOneUrl(url: string | null | undefined, mode: string | null 
 export function rivalOneKey(url: string | null | undefined): string | null { const k = url ? MINE.exec(url)?.[1] : undefined; return k && RIVAL_LOOKS[k] ? k : null; }
 
 /** What dressHeroOne needs to put the hair on: a look with nothing else chosen, so the kit stays as made. */
-export function rivalIdentity(key: string): PlayerIdentity | null {
+export function rivalIdentity(key: string): (PlayerIdentity & { signature: Signature }) | null {
   const l = RIVAL_LOOKS[key]; if (!l) return null;
   const creator = l.beard ? { creator: { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { beard: l.beard } } } : {};
-  return identityFrom({ look: { face: { skinTone: l.skin, hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null);
+  return { ...identityFrom({ look: { face: { skinTone: l.skin, hairStyle: l.hair, hairColor: l.hairColour, ...creator } } }, { body: l.sex === 'woman' ? 'kit-female' : 'kit-male' } as Parameters<typeof identityFrom>[1], null), accessories: l.wears.items, signature: l.wears };
 }
 /** An opponent's file carries no hair of its own, so every style is built by the game. */
 export const RIVAL_CAN: HeroCan = { ...HERO_ONE_CAN, ownHair: '' };

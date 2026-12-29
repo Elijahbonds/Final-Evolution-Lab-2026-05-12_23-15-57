@@ -26,6 +26,8 @@ it.each(RIVALS_BUILT.flatMap((k) => ['desktop', 'mobile'].map((t) => [k, t] as c
   expect(asked.filter((u) => /\/models\/rivals/.test(u))).toEqual([rivalOneUrl(`/models/rivals/${k}.glb`, 'onevone', tier, 1)]);
   expect(s.root.metadata.felBodyFile).toBe(asked.find((u) => u.includes('/rivals-one/')));
   expect(hairMeshesOf(s.root).length, RIVAL_LOOKS[k].hair).toBeGreaterThan(RIVAL_LOOKS[k].hair === 'Bald' ? -1 : 0);
+  const pieces = s.root.getChildMeshes().filter((m) => /^Acc_/.test(m.name)).map((m) => m.name.replace(/_\d+$/, '')).sort(), items = RIVAL_LOOKS[k].wears.items;
+  expect(pieces).toEqual([...(items.includes('chain') ? ['Acc_chain'] : []), ...(items.some((i) => i !== 'chain') ? ['Acc_cloth'] : [])]);
   // the match gives him the other side's colour, as it does today's: on his shirt alone. (Laid over the whole material it turned a phone's shoes and shorts pink,
   // and the colour dealt to every bystander's shoes turned the white pair grey on a computer: both seen in the 1v1, 2026-12-29)
   tintGarmentSlot(s, SLOT_KEYS.jersey, '#ff2d78'); const worn = [...new Set(s.meshes.map((m) => m.material))].filter((m): m is PBRMaterial => m instanceof PBRMaterial && /^(jersey|shorts|shoes)/.test(m.name)); expect(worn.length).toBe(tier === 'mobile' ? 1 : 3);

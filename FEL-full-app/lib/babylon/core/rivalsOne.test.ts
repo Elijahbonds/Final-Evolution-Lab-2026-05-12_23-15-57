@@ -27,6 +27,10 @@ describe('art.rivalsOne', () => {
     const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
     expect(lib).toContain('const rivalOne = rosterUrl && !rivalRefused.get(scene)?.has(rosterUrl) ? rivalOneUrl('); expect(lib).toContain('} else if (rosterUrl) {'); expect(lib).toContain('|| rival !== null;');
   });
+  it('everyone keeps the pieces they are known by: the same ones, colour and arm as today\'s file carries', () => {
+    for (const a of ATHLETE_ROSTER) { const today = (docOf(`public${a.url}`).nodes.map((n) => n.extras?.look).find(Boolean)); expect(RIVAL_PLANS[a.key].wears, a.key).toEqual(today); }
+    for (const k of built) { const id = rivalIdentity(k)!; expect(id.accessories).toEqual(RIVAL_PLANS[k].wears.items); expect(id.signature.accent).toBe(RIVAL_PLANS[k].wears.accent); }
+  });
   it('a finished folder and a look always come together, and every look is somebody on the roster', () => {
     for (const k of Object.keys(RIVAL_PLANS)) expect(ATHLETE_ROSTER.some((a) => a.key === k), k).toBe(true); for (const k of RIVALS_BUILT) expect(RIVAL_PLANS[k], k).toBeTruthy();
     const dirs = existsSync(DIR) ? readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : [];
