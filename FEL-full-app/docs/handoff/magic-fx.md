@@ -1,5 +1,25 @@
 # Hand-off: magic-fx
 
+## 2026-12-29, noon: the last two unbuilt items (switched OFF), and a fix `main` is waiting for
+
+**Read first: `docs/handoff/magic-fx-questions.md`.** `main` and `lane/finish-release` took this lane at `4d20e0b60`, before Karate Endless was put back. So **the three repairs reach Karate Endless there.** Whether the fix goes ahead of the rest is the owner's call; the patch is ready
+(`karate-endless-lock-for-main.patch`).
+
+**The two joins are done already, on the release branch, by the join session:** `castLook.ts` reads `SPELL_POSE`, and `zoneChangeOn.ts` calls `drawChange`. This branch still has the stand-in table. When the two meet, KEEP THE RELEASE'S `castLook.ts`. A trial merge in git's own memory (nothing written) conflicts in three files only:
+`docs/OWNER-DECISIONS.md`, `lib/feel-panel/knobs.ts` and `knobs.test.ts`, all rows added side by side; `elements.ts` joins by itself.
+
+**New, both 0**
+- `fx.limbOne`: a strike's streak follows the fist or foot that lands it, not whichever end is fastest. The table is `lane/fight-moves`' own (14 clips, compared with the release's `strikeReads.ts`: no difference); a test compares them wherever that file is present. NOT filmed: the strike clips are not on this branch's body.
+- `fx.heatOne`: fire spells tell the game's own heat pass (`scene/HeatHaze.ts`) where it is hot. Computers only, never with reduced motion. Seen on the computer tier: hardly visible. I would leave it off.
+
+**Measured:** wind's bolt, phone, whole flight, one frame with and without the kit: 2.5% as it is, 2.6% with `fx.clearOne`. The dodge was not measured.
+
+**Mended:** GitHub was red at `481b7fbd4` and `fc60aaff8`, on type-check only: `scripts/probes/magic-fx/br-entry.tsx`, a film page written after my own check had run. Mended at `073d37d19`. No game code was wrong.
+
+**Film tool:** `TIER=desktop VIEWS=big` is the computer tier in the game, filmed for the first time (fire wave and cone: good).
+
+**Tests.** New file `magicFx/thirdLook.test.ts` (7); no existing test changed. On this machine, over the final files: `tsc --noEmit` clean, vitest in four parts 38,741 passed, 73 not run, 0 failed, the combat, fight and feel suites 9 of 9.
+
 ## 2026-12-29, morning: Karate Endless put back, and the last phases (new looks switched OFF)
 
 **Karate Endless is exactly as it was.** The owner: it "must look and play exactly as it did before". The three repairs of 2026-12-28 that reached it through shared files (the phone's slam crack, the kit models that did not draw, and with them the scene that never became ready)

@@ -15,6 +15,10 @@ export const FX_FIGHT_ONE = 1;
 export const FX_CLEAR_ONE = 0;
 /** The fight modes' aura as a meter one can read, drawn by the kit. Not seen by the owner yet. */
 export const FX_AURA_ONE = 0;
+/** A strike's streak follows the fist or foot that lands it. Not seen by the owner yet. */
+export const FX_LIMB_ONE = 0;
+/** Hot air over fire magic, computers only. Not seen by the owner yet. */
+export const FX_HEAT_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
 export const FX_AMOUNT = 1;
 
@@ -25,4 +29,6 @@ export const fightOneOn = (modeId?: string): boolean => modeId !== LOCKED_MODE &
 export const clearOneOn = (): boolean => feel('fx.clearOne', FX_CLEAR_ONE) >= 0.5;
 /** Never in Karate Endless, as above. */
 export const auraOneOn = (modeId?: string): boolean => modeId !== LOCKED_MODE && feel('fx.auraOne', FX_AURA_ONE) >= 0.5;
+export const limbOneOn = (): boolean => feel('fx.limbOne', FX_LIMB_ONE) >= 0.5;
+export const heatOneOn = (): boolean => feel('fx.heatOne', FX_HEAT_ONE) >= 0.5;
 export const fxAmount = (): number => feel('fx.amount', FX_AMOUNT);

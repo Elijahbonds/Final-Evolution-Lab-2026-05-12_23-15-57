@@ -10663,6 +10663,13 @@ Group "Magic · second look" (2026-12-29), not seen by the owner yet:
 | `fx.clearOne` | 0 (as now) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
 | `fx.auraOne` | 0 (the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
 
+Group "Magic · third look" (2026-12-29), not seen by the owner yet:
+
+| knob | ships | what it does |
+|---|---|---|
+| `fx.limbOne` | 0 (the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
+| `fx.heatOne` | 0 (off) | Hot air bends the picture over fire spells, through the fire pits' own heat pass. Computers only, never with reduced motion; read when a place loads |
+
 Karate Endless is locked: none of these reach it (`lib/babylon/visual/lockedMode.ts`).
 
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every see-through thing without a place of its own in the order, so the
