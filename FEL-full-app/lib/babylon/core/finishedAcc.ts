@@ -8,7 +8,8 @@ import { blend2, blend3, blendSkin, bodyCMesh, clipKeep, sampleField } from '../
 import { HeadKit } from '../creator/hair/headKit';
 import { headFieldOf, sampleClear, type HeadField, type HeadLandmarks } from '../creator/hair/headField';
 import { earTop } from '../creator/hair/fineKit';
-import { absRest } from '../creator/paint/surfaceMap';
+import { absRest, restSkin } from '../creator/paint/surfaceMap';
+import { CHAIN_THICK, hang, lieOf, linksOf } from './finishedChain';
 import { bareBoneName } from '../anim/boneLookup';
 import type { AccessoryId, Side } from './accessories';
 import { applyFabric } from './fabric';
@@ -289,17 +290,26 @@ export function both(a: Worn | null, b: Worn | null): Worn | null {
   if (!a || !b) return a ?? b; const at = a.P.length / 3, cat = (x: Float32Array, y: Float32Array): Float32Array => { const o = new Float32Array(x.length + y.length); o.set(x); o.set(y, x.length); return o; }, I = new Uint32Array(a.I.length + b.I.length); I.set(a.I); b.I.forEach((v, i) => { I[a.I.length + i] = v + at; });
   return { P: cat(a.P, b.P), N: cat(a.N, b.N), UV: cat(a.UV, b.UV), J: cat(a.J, b.J), W: cat(a.W, b.W), C: cat(a.C, b.C), I };
 }
+/** What a chain hangs over: a garment's rest places, its triangles, its joints and weights. */
+export type Over = Parameters<typeof lieOf>[0][number];
+function hungOver(F: ClothBodyField, H: HeadField, rings: number, over: readonly Over[]): { P: number[][]; J: number[]; W: number[] } {
+  const L = H.L, n = F.bones.length; let r = 0; for (let i = 0; i < 24; i++) r += sampleClear(H.clear, (i / 12 - 1) * Math.PI, L.neckBase + 0.035) / 24;
+  const k = { c: H.c, X: H.X, Y: H.Y, Z: H.Z, base: L.neckBase, r: Math.min(r, L.neckR * 1.25), z: L.neckZ };
+  return linksOf(hang(lieOf([{ P: F.P, I: F.ind, J: F.J, W: F.W }, ...over], k), k, n), rings, n);
+}
 /** Pure: a chain lying round the neck: high behind, on the collarbones in front, its links a rope of beads. */
-export function chainOf(F: ClothBodyField, H: HeadField, phone: boolean): Worn {
-  const L = H.L, rings = phone ? 96 : 200, sides = phone ? 4 : 6, r = 0.0021, line: number[][] = [], y = (a: number): number => mix(L.neckBase + 0.012, L.neckBase - 0.03, 0.5 + 0.5 * Math.cos(a));
+export function chainOf(F: ClothBodyField, H: HeadField, phone: boolean, over: readonly Over[] = []): Worn {
+  const L = H.L, rings = phone ? 96 : 200, sides = phone ? 4 : 6, r = over.length ? CHAIN_THICK : 0.0021, line: number[][] = [], y = (a: number): number => mix(L.neckBase + 0.012, L.neckBase - 0.03, 0.5 + 0.5 * Math.cos(a));
   const raw = (i: number): number[] => { const a = (i / rings) * Math.PI * 2, h = y(a), R = Math.min(0.13, sampleClear(H.clear, a > Math.PI ? a - 2 * Math.PI : a, h)) + r + 0.0016; return [Math.sin(a) * R, h, Math.cos(a) * R]; };
   for (let i = 0; i < rings; i++) { const s = [0, 0, 0]; for (let k = -4; k <= 4; k++) { const q = raw((i + k + rings) % rings); for (let j = 0; j < 3; j++) s[j] += q[j] / 9; } line.push(s); }
+  // (over a shirt it hangs on the shirt: finishedChain.ts)
+  const hung = over.length ? hungOver(F, H, rings, over) : null; if (hung) hung.P.forEach((q, i) => { const d = [0, 1, 2].map((j) => q[j] - H.c[j]); line[i] = [H.X, H.Y, H.Z].map((e) => d[0] * e[0] + d[1] * e[1] + d[2] * e[2]); });
   const world = (q: readonly number[], c: boolean): number[] => [0, 1, 2].map((j) => (c ? H.c[j] : 0) + H.X[j] * q[0] + H.Y[j] * q[1] + H.Z[j] * q[2]), P: number[] = [], N: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [];
   const near: number[] = []; for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3) continue; const dy = [0, 1, 2].reduce((a, j) => a + (F.P[v * 3 + j] - H.c[j]) * H.Y[j], 0); if (Math.abs(dy - L.neckBase) < 0.07) near.push(v); }
   for (let i = 0; i < rings; i++) {
     const a = line[(i + rings - 1) % rings], b = line[(i + 1) % rings], T = [0, 1, 2].map((j) => b[j] - a[j]), tl = Math.hypot(...T) || 1, t = T.map((q) => q / tl), o = [line[i][0], 0.4 * Math.hypot(line[i][0], line[i][2]), line[i][2]], dt = o[0] * t[0] + o[1] * t[1] + o[2] * t[2], n = o.map((q, j) => q - t[j] * dt), nl = Math.hypot(...n) || 1, u = n.map((q) => q / nl), v = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], R = r * (i % 2 ? 1.12 : 0.62), c = world(line[i], true);
-    const best = [-1, -1, -1], bd = [9, 9, 9]; for (const q of near) { const d = (F.P[q * 3] - c[0]) ** 2 + (F.P[q * 3 + 1] - c[1]) ** 2 + (F.P[q * 3 + 2] - c[2]) ** 2; for (let k = 0; k < 3; k++) if (d < bd[k]) { bd.splice(k, 0, d); best.splice(k, 0, q); bd.pop(); best.pop(); break; } }
-    const sk = new Map<number, number>(); for (const q of best) if (q >= 0) for (let k = 0; k < 4; k++) sk.set(F.J[q * 4 + k], (sk.get(F.J[q * 4 + k]) ?? 0) + F.W[q * 4 + k]); const top = [...sk].sort((x, z) => z[1] - x[1]).slice(0, 4), sum = top.reduce((x, q) => x + q[1], 0) || 1;
+    const best = [-1, -1, -1], bd = [9, 9, 9]; if (!hung) for (const q of near) { const d = (F.P[q * 3] - c[0]) ** 2 + (F.P[q * 3 + 1] - c[1]) ** 2 + (F.P[q * 3 + 2] - c[2]) ** 2; for (let k = 0; k < 3; k++) if (d < bd[k]) { bd.splice(k, 0, d); best.splice(k, 0, q); bd.pop(); best.pop(); break; } }
+    const sk = new Map<number, number>(); for (const q of best) if (q >= 0) for (let k = 0; k < 4; k++) sk.set(F.J[q * 4 + k], (sk.get(F.J[q * 4 + k]) ?? 0) + F.W[q * 4 + k]); const top = hung ? [0, 1, 2, 3].map((k) => [hung.J[i * 4 + k], hung.W[i * 4 + k]]) : [...sk].sort((x, z) => z[1] - x[1]).slice(0, 4), sum = top.reduce((x, q) => x + q[1], 0) || 1;
     for (let s = 0; s < sides; s++) { const ph = (s / sides) * Math.PI * 2, d = [0, 1, 2].map((j) => u[j] * Math.cos(ph) + v[j] * Math.sin(ph)), p = world(line[i].map((q, j) => q + d[j] * R), true), m = world(d, false); P.push(...p); N.push(...m); UV.push(i / rings, s / sides); C.push(1, 1, 1, 1); for (let k = 0; k < 4; k++) { J.push(top[k]?.[0] ?? 0); W.push((top[k]?.[1] ?? 0) / sum); } }
     for (let s = 0; s < sides; s++) { const p = i * sides + s, q = i * sides + ((s + 1) % sides), i2 = ((i + 1) % rings) * sides; const A = [p, q, i2 + ((s + 1) % sides), p, i2 + ((s + 1) % sides), i2 + s]; if (F.winding > 0) I.push(...A); else for (let k = 0; k < 6; k += 3) I.push(A[k], A[k + 2], A[k + 1]); }
   }
@@ -308,8 +318,8 @@ export function chainOf(F: ClothBodyField, H: HeadField, phone: boolean): Worn {
 
 const sets = new WeakMap<TransformNode, { sig: string; dispose(): void }>();
 /** The accessories on a finished body: `ref` is its one skin, `shaped` a throwaway copy of it with the face the player made (a band goes round that brow). The same set twice is nothing done. */
-export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null): Mesh[] {
-  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ? scarf.hex + scarf.key : ''}`, had = sets.get(root); if (had?.sig === sig) return [];
+export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null, over: readonly Mesh[] = []): Mesh[] {
+  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ? scarf.hex + scarf.key : ''}${over.map((m) => `|${m.uniqueId}`).join('')}`, had = sets.get(root); if (had?.sig === sig) return [];
   had?.dispose(); sets.delete(root); if (!(items.length || scarf) || !ref.skeleton) return [];
   const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), own = F ? headFieldOf(fit) : null, was = own && fit !== ref ? headFieldOf(ref) : null, H = own && was ? { ...own, plain: { H: was, at: (p: [number, number, number]) => p } } : own; if (fit !== ref) fit.dispose();   // (the plain head: where the ear's top is, earTop)
   if (!F) return [];
@@ -324,7 +334,7 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
   const cut = both(clothOf(F, cutsOf(F, H, joints, scarf ? [...items, 'scarf'] : items, side, scarf?.under), { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit }), scarf && H ? hoodOf(F, H, knit, phone, scarf.ear) : null);
   // (dull: the low sun drew small bright spots on it that read as skin. The hood has no weave: its rows run together at the crown, and the ribs drew stripes over the brow)
   if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; if (scarf) m.sheen.isEnabled = false; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
-  if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone), 'Acc_chain', m); }
+  if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone, over.flatMap((g) => { const q = restSkin(g), I = g.getIndices(); return q && I ? [{ P: q.P, I, J: q.J, W: q.W }] : []; })), 'Acc_chain', m); }
   const dispose = (): void => { for (const m of made) if (!m.isDisposed()) m.dispose(false, false); for (const m of mats) m.dispose(false, false); }; sets.set(root, { sig, dispose }); root.onDisposeObservable.addOnce(() => { if (sets.get(root)?.sig === sig) { dispose(); sets.delete(root); } });
   return made;
 }
