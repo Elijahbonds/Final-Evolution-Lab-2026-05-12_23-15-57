@@ -15,6 +15,9 @@ export const STORY_AT = { x: 760, z: -1330 } as const;
 
 export const MAP_RECT = { minX: -1120, maxX: CITY_RECT.maxX + 40, minZ: -1560, maxZ: CITY_RECT.maxZ + 40 } as const;
 
+/** The sheet's own colours: the sea and the sand as the city's and the Coast's maps have them. */
+export const MAP_INK = { sea: '#1E5A86', land: '#E8D3A8', shallows: '#6FB7C9', sanctuary: '#3F7D4E', story: '#6D5BA8' } as const;
+
 /** Where a point of a place is on the sheet. */
 export const onSheet = (p: PlaceId, x: number, z: number): { x: number; z: number } => (p === 'coast' ? { x: x + COAST_OFF.x, z: z + COAST_OFF.z } : { x, z });
 

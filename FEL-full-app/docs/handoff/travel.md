@@ -23,6 +23,8 @@ to be queued and never answered. `lib/adventure/coast/zoneBoard.ts`. Where `coas
 **Flags.** `assumption:` where the places lie on the sheet (Coast north over 600 m of sea, Sanctuary west of it, story east); all in one file. New number: the board wants ground 0.05 m out of the sea.
 `cityDoors.test.ts` keeps the city's address out of other pages' files, so the address for a Coast opened on its own is given by the world module, as the crossings' addresses are; no existing test was changed.
 **Not checked:** a signed-in player's own height in the Sanctuary and the story (needs an account and the builder's answer; tested with stand-ins), a real phone.
+**Gate:** 241 script suites, none failed (11 skipped without a database); types and lint clean; full run 39305 unit tests passed, two failed, both `token-ratchet`: the map had hand-picked colours. They are
+tokens or map data now and that test passes with 2864 page, design and world tests; the full run was not repeated.
 **Next:** step 4, the Sanctuary as an island you can fly or sail to.
 
 ## 2026-12-29, later: three repairs seen in the film
