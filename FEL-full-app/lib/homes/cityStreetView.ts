@@ -9,7 +9,7 @@ import { StandardMaterial, Color3, type Scene, type TransformNode } from '@babyl
 import type { Spot } from '@/lib/adventure/venice/layout';
 import type { HubWorld } from '@/lib/adventure/venice/hubWorld';
 import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
-import { segmentHitsBlock, type BlockPiece } from '@/lib/babylon/adventure/world/pieces';
+import { block, segmentHitsBlock, type BlockPiece } from '@/lib/babylon/adventure/world/pieces';
 import { dayPartOf, type DayPart } from '@/lib/adventure/city/cityLifePeople';
 import { WALKUP_DWELL, WALKUP_HOLD } from '@/lib/adventure/venice/hubSolids';
 import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
@@ -19,7 +19,8 @@ import { turnXZ } from './plan';
 import { Layer, buildHome, type HomeGeometry } from './build';
 import { pieceRect } from '@/lib/adventure/city/cityLayout';
 import type { PieceContent } from '@/lib/adventure/city/cityBlocks';
-import { dressBuilding, plainBlock } from './blockDress';
+import { dressBuilding, markedSides, plainBlock, roofThings, type Mark } from './blockDress';
+import { DRESS_DISTRICTS } from './dressLooks';
 import { STREET_BLOCKS, STREET_SITES } from './streetSites';
 import { STREET, streetBoxes, type StreetBuilding } from './cityStreet';
 import type { Folk } from './cityTemplates';
@@ -48,8 +49,9 @@ export function folkSeats(list: ReadonlyArray<{ f: Folk; at: readonly [number, n
 }
 
 /** The street's real walls and things in the city's walkable world: one list a building, looked at only near it. */
-export function withStreetWorld<W extends HubWorld>(world: W): W {
-  const src = world.source, all = STREET.map((b) => { const p = walkPieces(b.make(), b, b.spot); return { p, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
+export function withStreetWorld<W extends HubWorld>(world: W, plain: readonly PieceContent[] = []): W {
+  const roofs = plain.flatMap((q) => q.buildings.filter(plainBlock).map((b) => roofThings(b).map((r, i) => block(`${b.id}.roof.${i}`, r.minX, r.maxX, r.minZ, r.maxZ, r.y1, r.y0)))).filter((p) => p.length);   // what blockDress stands on their roofs
+  const src = world.source, all = [...STREET.map((b) => walkPieces(b.make(), b, b.spot)), ...roofs].map((p) => { return { p, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
   const source: WorldSource = {
     groundY: (x, z) => { let y = src.groundY(x, z); for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y)) y = p.top; return y; },
     clear: (a, c) => {
@@ -65,7 +67,7 @@ export function withStreetWorld<W extends HubWorld>(world: W): W {
 
 /** The plain blocks near you, dressed (blockDress.ts), a city piece at a time: shown within this many metres of the piece (phone, desktop). [TUNE] */
 export const DRESS_M = { phone: 36, desktop: 150 } as const;
-const DRESS_DISTRICT = 'stormside';
+export const dressedPieces = (pieces: readonly PieceContent[]): PieceContent[] => pieces.filter((p) => DRESS_DISTRICTS.has(p.district));
 
 export interface CityStreet {
   /** The building you are in (its door's spot id), or null. */
@@ -101,7 +103,7 @@ function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): vo
   };
 }
 
-export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
+export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceContent[]; /** what hangs on the city's walls */ marks?: readonly Mark[]; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
   const phone = o.tier === 'mobile', T = phone ? 'phone' : 'desktop';
   const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null }; });
   type One = (typeof all)[number];
@@ -115,12 +117,12 @@ export function mountCityStreet(o: { scene: Scene; pieces?: readonly PieceConten
   part = now();
 
   // ── the plain blocks round it, a piece at a time, one made a frame
-  const plainPieces = (o.pieces ?? []).filter((p) => p.district === DRESS_DISTRICT).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false })).filter((p) => p.list.length);
+  const plainPieces = dressedPieces(o.pieces ?? []).map((p) => ({ list: p.buildings.filter(plainBlock), r: pieceRect(p.k, p.r), view: null as LayersView | null, shown: false })).filter((p) => p.list.length);
   const dress = (x: number, z: number, live: boolean): void => {
     let made = false;
     for (const p of plainPieces) {
       const d = Math.hypot(Math.max(p.r.minX - x, 0, x - p.r.maxX), Math.max(p.r.minZ - z, 0, z - p.r.maxZ)), w = live && !!out && d < DRESS_M[T] + (p.shown ? 12 : 0);
-      if (w && !p.view && !made) { made = true; const g = empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
+      if (w && !p.view && !made) { made = true; const g = empty(); for (const b of p.list) dressBuilding(g.solid, g.glow, b, (o.marks ?? []).filter((q) => markedSides(b, [q]).size)); p.view = layersView(o.scene, out!, phone, 'home_block'); p.view.root.parent = o.parent; p.view.draw(g); }
       if (p.view && w !== p.shown) { p.shown = w; p.view.root.setEnabled(w); }
     }
   };

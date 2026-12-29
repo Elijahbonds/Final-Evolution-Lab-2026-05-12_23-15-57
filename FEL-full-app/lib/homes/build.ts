@@ -93,7 +93,7 @@ export function quad(L: Layer, p: ReadonlyArray<readonly [number, number, number
   for (let i = 0; i < p.length; i++) { const c = (many ? (rgb as RGB[])[i] : rgb) as RGB; L.pos.push(...p[i]); L.nrm.push(...n); L.uv.push(uv[i][0] / SHEET_M, sheetV(row, uv[i][1])); L.col.push(c[0], c[1], c[2], 1); }
   for (let i = 1; i < p.length - 1; i++) { if (away) L.idx.push(b, b + i + 1, b + i); else L.idx.push(b, b + i, b + i + 1); }
 }
-const box = (L: Layer, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, row: number, c: RGB): void => {
+export const box = (L: Layer, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, row: number, c: RGB): void => {
   const dk: RGB = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86], q = (p: Array<[number, number, number]>, n: [number, number, number], w: number, col: RGB) => quad(L, p, n, row, [[0, 0], [w, 0], [w, 1], [0, 1]], col);
   q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0], x1 - x0, c); q([[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], [0, -1, 0], x1 - x0, dk);
   q([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0, 0, -1], x1 - x0, c); q([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], [1, 0, 0], z1 - z0, c);

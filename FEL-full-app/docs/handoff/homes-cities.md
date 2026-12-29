@@ -1,5 +1,22 @@
 # homes-cities: hand-off
 
+## 2026-12-29, last: the street's shop fronts and roofs, carried into the neighbour blocks
+
+Behind `homes.city`, 0. Film: `14-neighbour-blocks.jpg`. The picture idea from sheet 6's review.
+
+**What a player notices with it at 1.** The plain blocks round the street have shop fronts with panes, sign boards and striped awnings; tiled brows, water tanks and stair huts on
+their roofs. The market across the avenue wears the same. Blocks too far away for that already have the colours they will have when you come near, so a street runs on into the
+distance in one set of colours. The shops' own doorways are rolled-down shutters: a door in this city leads somewhere. Where the city hung a door, a stand or a sign
+on a wall, the lower 5 m of that wall stay as they were (this also mends The Corner Store's door, which the first version covered).
+
+**Cost**, phone size, worst of eight directions: unchanged, 61 draws / 38 meshes (row 76 / 56). A city piece is at most 9,052 triangles (my own limit in `blockDress.test.ts` went from
+9,000 to 9,500 for it), and a phone draws them within 36 m as before; past that only the colours reach.
+**What stands on a roof is solid**, if you land there. Awnings are over your head and are not.
+**Tests changed, and why:** `street.test.ts` held that no other piece changes at all with the street on; now the two dressed districts may change colour, and nothing else about them.
+**New:** `dressLooks.ts` (looks, lean, read by the city's block data), `wallMarks.ts` (what hangs on the city's walls), four tests. **[TUNE]:** `DRESS.awning` 1.1 m, `DRESS.bare` 5 m.
+**Not done:** the other districts (Soundcheck Row, Dawnline and the Crossroads have a door or a dress of their own on nearly every wall). Beside the street the plainest things left are the
+green box of the First Court's hedge and tree. **Not checked:** a real phone; landing on a tank.
+
 ## 2026-12-29, later: thirteen of the city's older rooms are walked into (second part of "integrated seamlessly")
 
 New switch **`homes.doors`**, 0. Film: `13-older-doors.jpg` (top: one unbroken walk in and out of Evolution Hall; below: the other twelve rooms, just inside the door).
