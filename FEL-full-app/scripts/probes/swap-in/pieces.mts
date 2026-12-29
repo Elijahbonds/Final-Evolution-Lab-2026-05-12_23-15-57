@@ -1,3 +1,5 @@
+// lane/rivals-one: an opponent spawned by the game's own library with what he is known by, posed in clips, every mesh written out as triangles: does a piece cut into
+// the skin or the shirt? OUTF=<file.json> npx tsx scripts/probes/swap-in/pieces.mts <key> <desktop|mobile> <clip@share,...|list>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as F0 from '../../../lib/feel-panel/feel.ts'; import * as R0 from '../../../lib/babylon/core/athleteRoster.ts'; import * as L0 from '../../../lib/babylon/core/CharacterLibrary.ts';
@@ -10,8 +12,10 @@ globalThis.fetch = (async () => ({ ok: false, json: async () => null })) as any;
 const real = BJ.SceneLoader.LoadAssetContainerAsync.bind(BJ.SceneLoader);
 BJ.SceneLoader.LoadAssetContainerAsync = ((r: string, f: string, s: any) => real('', `data:model/gltf-binary;base64,${readFileSync(`public${r}${f}`).toString('base64')}`, s, undefined, '.glb'));
 FE.setFeelUser(true); FE.setFeelSession(null); FE.setFeelOverride('art.rivalsOne', 1); const [who, tier] = process.argv.slice(2);
+// WEARS=headband,armsleeve: these pieces instead of his own
+if (process.env.WEARS) (need('../../../lib/babylon/core/rivalsOne.ts').RIVAL_LOOKS[who].wears as any).items = process.env.WEARS.split(',');
 (RO.MODE_CAST as any).onevone = [who]; const scene = new BJ.Scene(new BJ.NullEngine()); new BJ.FreeCamera('c', new BJ.Vector3(0, 1, 3), scene); scene.metadata = { felTier: tier, felModeId: 'onevone' };
-const FC = need('../../../lib/babylon/core/finishedAcc.ts'), wear = FC.chainOf; const log = console.info; console.info = () => {}; const s = await LI.CharacterLibrary.spawn(scene, RO.DEFAULT_HERO_URL, { role: 'opponent', tint: '#ff2d78' }); console.info = log;
+const log = console.info; console.info = () => {}; const s = await LI.CharacterLibrary.spawn(scene, RO.DEFAULT_HERO_URL, { role: 'opponent', tint: '#ff2d78' }); console.info = log;
 const ms = s.root.getChildMeshes().filter((m: any) => m.skeleton && m.isEnabled() && m.isVisible && m.getTotalVertices()); console.log(s.root.metadata.felBodyFile, ms.map((m: any) => `${m.name}:${m.getTotalVertices()}`).join(' '));
 const groups = scene.animationGroups.filter((g: any) => g.targetedAnimations.length); console.log(groups.length, 'clips');
 if (process.argv[4] === 'list') { console.log(groups.map((g: any) => g.name).join(' ')); process.exit(0); }
