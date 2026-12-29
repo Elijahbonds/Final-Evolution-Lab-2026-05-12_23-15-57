@@ -136,12 +136,12 @@ Everything on the Coast is stand-in or kit work today. Per place, in the code as
 | Budget | Where held | Now / limit |
 |---|---|---|
 | `coast_zone` measured row | `lib/babylon/config/mobileBudget.json` | draws 136 / 164, meshes 67 / 81, textures 63 / 76 MB, skinned bodies 5 / 6 |
-| Place triangles | `scripts/coast-zone-budget-tests.ts` `PLACE_TRIS` | 41,388 counted / 42,900 (2026-12-28) |
+| Place triangles | `scripts/coast-zone-budget-tests.ts` `PLACE_TRIS` | 42,844 counted / 42,900 (2026-12-29) |
 | Place draws | `PLACE_DRAWS` | 87 counted / 87 (2026-12-28; this table said 83 when it was written) |
 | Place textures | `PLACE_TEX_MB` | 10.16 / 10.6 MB |
 
 What this pass costs with both switches on, counted from the code and **not measured on a phone**: one ring mesh, one draw, no
-texture, 882 triangles (a 20-segment torus, counted from its builder), only while a marker is within 130 m. `coast.ground` costs nothing drawn. With both at 0
+texture, 40 triangles (a flat 20-segment ring, counted from its builder), only while a marker is within 130 m. `coast.ground` costs nothing drawn. With both at 0
 the zone draws exactly what it did: a test holds the mesh count and that storage is never read.
 
 **The place guard counts the ring (wave 8, 2026-12-28).** `eventsCost()` in `scripts/coast-zone-budget-tests.ts` reads the
@@ -150,7 +150,7 @@ marker's cost from `coastEventsView.ts` (`COAST_EVENTS_ADDS`, `COAST_MARKER_TESS
 
 **A finding: there is no room for it.** The place counts 87 draws of 87 today. With `coast.events` on it is 88: one over.
 The guard prints that as a finding and does not fail on it (the switch ships 0); the day `COAST_EVENTS` ships 1 its two
-`PLACE_DRAWS` checks count the marker and fail by themselves. Triangles fit: 42,270 of 42,900. Before the switch is turned
+`PLACE_DRAWS` checks count the marker and fail by themselves. Triangles fit: 42,884 of 42,900. Before the switch is turned
 on, the owner either raises `PLACE_DRAWS` by one (the measured row has room: 136 of 164) or a draw is freed. Anything further
 drawn on the Coast should be added to that guard first: there is no room left.
 

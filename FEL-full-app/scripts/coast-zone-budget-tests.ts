@@ -43,9 +43,8 @@ import { WORLD_CHANGE } from '../lib/adventure/coast/zoneChangeOn';
 import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { HOUSES, RING_SEGMENTS, STREET } from '../lib/adventure/coast/zoneTown';
-import { CreateTorusVertexData } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { COAST_EVENTS } from '../lib/adventure/coast/coastEvents';
-import { COAST_EVENTS_ADDS, COAST_MARKER, COAST_MARKER_TESSELLATION } from '../lib/adventure/coast/coastEventsView';
+import { COAST_EVENTS_ADDS, coastEventMarkerVertexData } from '../lib/adventure/coast/coastEventsView';
 
 /** Phase D: the town's draws (zoneTownView): the houses and markers (one mesh), the street, the market kit (one draw per mesh in
  *  its GLB), the rings (one, instanced), a sign per sports spot (one shared atlas), the start line's strip, a "!" per quest giver. */
@@ -77,11 +76,11 @@ export function townTris(): { tris: number; kit: number } {
 }
 
 /** Quality pass 25's activities (coast.events, ships 0), added to this guard in wave 8: the one ring marker (coastEventsView: a
- *  20-segment torus, one unlit material, no texture), up only while an activity's spot is within its marker distance. `on` true =
+ *  flat 20-segment ring, one unlit material, no texture), up only while an activity's spot is within its marker distance. `on` true =
  *  what the switch costs when it is turned on; the default is what ships. Triangles from the builder the view itself calls. */
 export function eventsCost(on: boolean = COAST_EVENTS >= 0.5): { draws: number; tris: number } {
   if (!on) return { draws: 0, tris: 0 };
-  const ix = CreateTorusVertexData({ diameter: COAST_MARKER.diameter, thickness: COAST_MARKER.thickness, tessellation: COAST_MARKER_TESSELLATION }).indices;
+  const ix = coastEventMarkerVertexData().indices;
   return { draws: COAST_EVENTS_ADDS.draws, tris: Math.floor((ix?.length ?? 0) / 3) };
 }
 
