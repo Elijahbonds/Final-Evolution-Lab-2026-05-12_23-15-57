@@ -1564,11 +1564,11 @@ describe('the feel knob catalogue', () => {
     }
   });
 
-  it('the lock-on and the crowds (lane/lock-swarm): seven rows, all ship 0 beside their constants, in their own group', () => {
+  it('the lock-on and the crowds (lane/lock-swarm): seven rows beside their constants, in their own group: on since 2026-12-29 (owner), the footwork waits at 0 for its clips', () => {
     const rows = FEEL_KNOBS.filter((x) => x.group === 'Combat · lock and crowds');
     expect(rows.map((x) => x.id)).toEqual(['combat.lockAim', 'combat.lockCam', 'combat.lockFeet', 'combat.swarm', 'combat.swarmRoles', 'combat.edgeWarn', 'combat.hordeTurns']);
     for (const k of rows) {
-      expect([k.def, k.min, k.max, k.step], k.id).toEqual([0, 0, 1, 1]);
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual([k.id === 'combat.lockFeet' ? 0 : 1, 0, 1, 1]);
       expect(k.label + k.hint, k.id).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
