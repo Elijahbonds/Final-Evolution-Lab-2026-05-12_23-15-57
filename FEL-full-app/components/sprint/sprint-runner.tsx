@@ -218,7 +218,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
               </svg>
               {/* TOOLS-EASY: the tap to make, big (the setup card's word size and amber) — it was a 14 px line */}
               {prompt && <div className="absolute inset-x-2 top-2 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 px-3 py-2 text-center text-[clamp(20px,6vw,28px)] font-black leading-tight text-[#FFB020]" data-sprint-prompt>{prompt}</div>}
-              {call && <div className={`absolute inset-0 flex items-center justify-center text-4xl font-black ${call === 'go' ? 'bg-[#00FF9D]/40 text-white' : 'text-white'}`} data-sprint-call={call}>{CALL_WORDS[call]}</div>}
+              {call && <div className={`absolute inset-0 flex items-center justify-center text-4xl font-black ${call === 'go' ? 'bg-fel-emerald/40 text-white' : 'text-white'}`} data-sprint-call={call}>{CALL_WORDS[call]}</div>}
               {phase === 'running' && !call && <div className="absolute inset-x-2 bottom-2 rounded-lg bg-black/65 px-3 py-1.5 text-center text-sm font-bold text-white" data-sprint-live>Running — the camera is watching the {base.test === 'agility' ? 'lines' : base.test === 'trace' ? 'run' : 'line'}</div>}
             </div>
           }

@@ -1063,7 +1063,7 @@ export function MirrorHarness({
             href="/train"
             aria-label="Back to Train"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-fel-wire-10 bg-white/[0.03]
-                       text-white/55 transition-colors hover:border-fel-wire-25 hover:text-white"
+                       text-fel-white-55 transition-colors hover:border-fel-wire-25 hover:text-white"
           >
             <ArrowLeft className="h-[18px] w-[18px]" />
           </Link>
@@ -1129,7 +1129,7 @@ export function MirrorHarness({
             ends the set. */}
         {!live && !paused && (
           <p className="-mt-2 mb-4 text-[12px] text-fel-white-50">
-            <Link href="/screen" data-quick-screen className="font-semibold text-white/70 underline-offset-2 hover:text-white hover:underline">
+            <Link href="/screen" data-quick-screen className="font-semibold text-fel-white-70 underline-offset-2 hover:text-white hover:underline">
               Quick Screen
             </Link>
             {' '}— your jump in about a minute, or the full screen in about five. No account needed.
@@ -1171,7 +1171,7 @@ export function MirrorHarness({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-fel-backdrop-70 px-6 text-center backdrop-blur-[2px]">
               {status === 'requesting' || status === 'loading-model' ? (
                 <>
-                  <Loader2 className="h-7 w-7 animate-spin text-[#00E5FF]" />
+                  <Loader2 className="h-7 w-7 animate-spin text-fel-cyan" />
                   <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-55">
                     {status === 'requesting' ? 'Asking for the camera' : 'Loading the pose model'}
                   </p>
@@ -1189,7 +1189,7 @@ export function MirrorHarness({
                 </div>
               ) : (
                 <>
-                  <ScanLine className="h-8 w-8 text-[#00E5FF]" strokeWidth={1.6} />
+                  <ScanLine className="h-8 w-8 text-fel-cyan" strokeWidth={1.6} />
                   <div>
                     <p className="fel-heading text-[20px] font-black leading-tight text-white">Stand where it can see you</p>
                     <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-fel-white-50">

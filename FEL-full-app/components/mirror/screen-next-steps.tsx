@@ -84,7 +84,7 @@ export function ScreenNextSteps({ screen, grades, youth = 'unknownAge' }: Screen
 
       {plan.retest.length > 0 && (
         <div className="mt-4">
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Run these again</p>
+          <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Run these again</p>
           <ul className="mt-2 grid gap-2">
             {plan.retest.map((r, i) => (
               <li key={i} className="rounded-xl border border-fel-wire-8 px-4 py-2.5" data-retest-item>

@@ -14,6 +14,8 @@ import { bookLessonsFor } from '@/lib/drills/playbookLinks';
 import { DrillsApp } from './_components/drills-app';
 import { Title } from '@/components/ui/fel/title';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 /**
@@ -52,9 +54,11 @@ export default async function DrillsPage({ searchParams }: { searchParams?: Reco
   return (
     <div className="min-h-screen bg-fel-bg pb-20">
       <div className="mx-auto max-w-3xl space-y-5 px-4 pt-6">
+        {backOneOn() ? <BackLink href="/train" label="Train" /> : (
         <Link href="/train" className="inline-flex items-center gap-1.5 text-[13px] text-fel-white-50 hover:text-white">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Train
         </Link>
+        )}
         <header className="space-y-1">
           <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">Drills</p>
           {shelf === 'hoops' || drill?.source.book === 'fel' ? (

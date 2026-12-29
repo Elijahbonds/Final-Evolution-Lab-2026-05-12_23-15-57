@@ -129,7 +129,7 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
 
       {/* Provider note (honest) */}
       <div className="flex items-start gap-3 rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-4 text-base text-fel-white-50">
-        <ShieldQuestion className="mt-0.5 h-4 w-4 shrink-0 text-white/50" />
+        <ShieldQuestion className="mt-0.5 h-4 w-4 shrink-0 text-fel-white-50" />
         <p>Live video streams connect to a licensed streaming provider when configured. No class can be watched here yet: the video player activates once a stream URL is provided by the studio, and class passes go on sale then, so nothing is charged before a class can be watched. Chat is disabled for members under 18.</p>
       </div>
     </div>

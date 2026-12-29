@@ -20,6 +20,7 @@ import { bodyWho } from '@/lib/prq-real/who';
 import { CalendarDays } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { ShareFelCard } from '@/components/rewards/share-fel-card';
+import { DESK_SPANS, profileFirstOn } from '@/lib/ui/pageFrame';
 import { LiftedBoard } from '@/components/lift/lifted-board';   // lane/rewards-b (L6)
 
 export const dynamic = 'force-dynamic';
@@ -60,7 +61,7 @@ export default async function ProfilePage() {
     // the first screen on a phone: at 390 x 844 it covered the jump-check link by 33 px (100 % text) and the Edit and Settings
     // chips (150 % text), and sat on "This week" on shorter phones. Same label, the same full-width pill on a phone (the
     // wrapper keeps the dock's width), the same tap target.
-    <TabPage eyebrow={t('profile.eyebrow')} title={data.identity.name} lede={t('profile.lede')}
+    <TabPage eyebrow={t('profile.eyebrow')} title={data.identity.name} lede={t('profile.lede')} desk={DESK_SPANS.profile}
       hero={{
         image: '/backdrops/venice-sky-sunset.jpg',
         imagePosition: '50% 70%',
@@ -70,6 +71,7 @@ export default async function ProfilePage() {
           </div>
         ),
         chips: <ProfileActions />,
+        snug: profileFirstOn(),   // Q21 (ui.profileFirst, ships 0): the first blocks reach a phone's first screen
       }}
     >
       {isP7MeAndShopOn() && <MeTopBar />}

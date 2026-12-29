@@ -143,7 +143,8 @@ const DECLINE_SKULL = {
   t: [0.9, 0.2, 0.9, 0.35] as [number, number, number, number],
 };
 /** The free hand of a one-arm lift on the bench: on the belly. */
-const BENCH_FREE: Pose = { rel: { Left: [0.12, 0.06, 0.30] }, poles: { Left: [-0.6, 0.2, 0] } };
+// (the resting hand 2 cm further from the middle and 2 cm higher: on the female body its wrist sat 0.070 m from the trunk's line, the gate's edge, for the whole loop)
+const BENCH_FREE: Pose = { rel: { Left: [0.10, 0.08, 0.30] }, poles: { Left: [-0.6, 0.2, 0] } };
 
 // ── push-up variations ───────────────────────────────────────────────────────────────────────────────────────────────
 const PUSH_TOP: Pose = HIGH_PLANK;

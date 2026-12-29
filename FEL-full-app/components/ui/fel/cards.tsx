@@ -23,7 +23,7 @@ export function MediaCard({
       className={`fel-press fel-lift group relative isolate block overflow-hidden rounded-[20px] border border-[color:var(--fel-hairline)] ${ASPECT[aspect]}`}>
       <Image src={image} alt="" fill priority={priority} sizes={sizes}
         className="-z-20 object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" style={{ objectPosition: imagePosition }} />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050505] via-[#050505]/45 to-transparent" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-fel-bg via-fel-bg/45 to-transparent" />
       {badge && <span className="absolute left-3 top-3">{badge}</span>}
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4">
         <span className={`${TYPE.heading} text-white`}>{title}</span>

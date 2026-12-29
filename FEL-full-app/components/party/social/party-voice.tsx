@@ -40,7 +40,7 @@ export function VoiceSection({ s }: { s: PartyState }) {
   return (
     <section aria-label="Voice" className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
       <div className="flex items-center gap-2">
-        <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">VOICE</h3>
+        <h3 className="font-mono fel-face-app text-[12px] tracking-[0.25em] text-fel-white-50">VOICE</h3>
         <span className="text-xs text-fel-white-50">{inVoice} in voice · peer-to-peer · never recorded</span>
       </div>
       {v.problem ? <p role="alert" data-testid="party-voice-problem" className="rounded-md bg-amber-400/10 px-2 py-1.5 text-xs text-amber-200">{v.problem}</p> : null}
@@ -61,7 +61,7 @@ export function VoiceSection({ s }: { s: PartyState }) {
               {v.deafened ? <HeadphoneOff className="h-3.5 w-3.5" /> : <Headphones className="h-3.5 w-3.5" />} {v.deafened ? 'Undeafen' : 'Deafen'}
             </button>
             <button type="button" data-testid="party-voice-ptt" aria-pressed={v.ptt} onClick={() => v.setPtt(!v.ptt)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-fel-cyan/60 text-[#00E5FF]' : 'border-fel-wire-20'}`}>
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-fel-cyan/60 text-fel-cyan' : 'border-fel-wire-20'}`}>
               <Radio className="h-3.5 w-3.5" /> Push to talk {v.ptt ? 'on' : 'off'}
             </button>
             <button type="button" data-testid="party-voice-leave" onClick={v.leave} className="inline-flex items-center gap-1 rounded-md border border-fel-wire-20 px-2 py-1.5 text-xs">

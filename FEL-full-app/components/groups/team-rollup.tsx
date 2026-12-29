@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { ArrowDown, ArrowUp, Check, CopyPlus, Minus } from 'lucide-react';
 import type { Rollup } from '@/lib/groups/activity';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5';
 
@@ -78,9 +79,9 @@ export function TeamRollup({ groupId, rollup, onChanged }: { groupId: string; ro
       </label>
       {ids.length > 0 && (programs === null
         ? (
-          <button onClick={openAssign} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-bold text-fel-cyan">
+          <KitButton kit="quiet" onClick={openAssign} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-bold text-fel-cyan">
             <CopyPlus className="h-4 w-4" /> Assign a program to the team
-          </button>
+          </KitButton>
         ) : programs.length === 0 ? (
           <p className="mt-2 text-[12.5px] text-fel-white-50">Write a program on the Programs tab first; then it can go to the whole team.</p>
         ) : (
@@ -88,7 +89,7 @@ export function TeamRollup({ groupId, rollup, onChanged }: { groupId: string; ro
             <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Program" className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-2 text-[13px] text-white">
               {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <button onClick={assign} disabled={busy} className="min-h-[44px] rounded-lg bg-fel-cyan px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Assign to {ids.length}</button>
+            <KitButton kit="primary" onClick={assign} disabled={busy} className="min-h-[44px] rounded-lg bg-fel-cyan px-4 text-[13px] font-bold text-fel-bg disabled:opacity-50">Assign to {ids.length}</KitButton>
           </div>
         ))}
     </section>

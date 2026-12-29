@@ -175,7 +175,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
           <div className="flex gap-2" role="radiogroup" aria-label="How do you feel, 1 to 5">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={feel === n} onClick={() => setFeel(feel === n ? null : n)} data-feel={n}
-                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-fel-wire-15 text-fel-white-70'}`}>{n}</button>
+                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-15 text-fel-white-70'}`}>{n}</button>
             ))}
           </div>
           <div className="flex justify-between text-[12px] text-fel-dim"><span>Drained</span><span>Great</span></div>
@@ -227,7 +227,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
               </dl>
               {view.feel != null && <p className={LOOK.detail}>You said you feel {view.feel} of 5.</p>}
               <p className={`flex items-center gap-1.5 ${LOOK.detail}`} data-readiness-kept={kept ?? ''}>
-                {kept === 'server' ? <><CheckCircle2 className="h-3.5 w-3.5 text-[#00FF9D]" /> Saved to your history.</> : NOT_SAVED_LINE}
+                {kept === 'server' ? <><CheckCircle2 className="h-3.5 w-3.5 text-fel-emerald" /> Saved to your history.</> : NOT_SAVED_LINE}
               </p>
               {!view.solo && !view.coachTold && view.band === 'low' && kept !== 'server' && (
                 <p className={LOOK.detail}>Your coach was not told and today&apos;s session is as written: only a saved check reaches them.</p>

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Download, Share, X } from 'lucide-react';
 import { INSTALL_PROMPT_KEY, installRoute, type InstallRoute } from '@/lib/pwa/installPrompt';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 /** Chrome's event; not in TypeScript's DOM lib. */
 interface BeforeInstallPromptEvent extends Event {
@@ -104,12 +105,12 @@ export function InstallPrompt() {
       </div>
       {route === 'prompt' && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={install} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-fel-cyan px-4 py-2.5 text-sm font-bold text-fel-bg">
+          <KitButton kit="primary" type="button" onClick={install} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-fel-cyan px-4 py-2.5 text-sm font-bold text-fel-bg">
             <Download className="h-4 w-4" /> Install
-          </button>
-          <button type="button" onClick={close} className="rounded-full border border-fel-wire-15 px-4 py-2.5 text-sm font-semibold text-fel-white-80">
+          </KitButton>
+          <KitButton kit="secondary" type="button" onClick={close} className="rounded-full border border-fel-wire-15 px-4 py-2.5 text-sm font-semibold text-fel-white-80">
             Not now
-          </button>
+          </KitButton>
         </div>
       )}
     </div>

@@ -21,6 +21,7 @@ import { lineSize } from '@/lib/design/type';
 import { MenuBackdrop } from '@/components/shell/menu-backdrop';
 import { menuDepth } from '@/lib/ui/depthScreens';
 import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
+import { DESK_FRAME, deskGridOn } from '@/lib/ui/pageFrame';
 
 export interface TabHero {
   /** a public/ image, credited in lib/credits/credits.ts */
@@ -32,21 +33,29 @@ export interface TabHero {
   primary?: ReactNode;
   /** at most a couple of secondary doors (Chip with href) */
   chips?: ReactNode;
+  /** Q21 (ui.profileFirst): on a phone, less picture above the headline. Left out: the tall hero, as before. */
+  snug?: boolean;
 }
 
 export function TabPage({
-  eyebrow, title, lede, children, aside, hero,
+  eyebrow, title, lede, children, aside, hero, back, desk,
 }: {
   eyebrow: string; title: string; lede?: string;
   /** @deprecated the frame is one accent now (premium-ui P3); kept so the pages that pass it compile */
   accent?: string;
   children: ReactNode; aside?: ReactNode; hero?: TabHero;
+  /** Q20: up one level, the kit's back control above the title (compact form only). Left out: none, as before. */
+  back?: { href: string; label: string };
+  /** Q22 (ui.deskGrid): this page's column spans on the 12-column desktop frame (lib/ui/pageFrame.ts DESK_SPANS). Only a page
+   *  that passes it joins the grid; left out, or with the switch at 0: the one column, as before. */
+  desk?: string;
 }) {
+  const grid = desk !== undefined && deskGridOn();
   // data-couch-scale: the couch view (lib/design/couch.ts) zooms this column on a TV driven by a pad or a remote
   const column = (
-    <main data-couch-scale {...p7GlassProps()} className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}`}>
+    <main data-couch-scale {...p7GlassProps()} className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}${grid ? ` ${DESK_FRAME}${desk ? ` ${desk}` : ''}` : ''}`}>
       {!hero && (
-        <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} />
+        <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} back={back} />
       )}
       {children}
     </main>
@@ -57,7 +66,7 @@ export function TabPage({
     // fell to 4.35:1 in the P4 audit), and the hero is the light there anyway
     <div className="relative min-h-screen bg-fel-bg pb-28 md:pb-12" style={hero ? undefined : { backgroundImage: 'var(--fel-page-glow)' }}>
       {hero && (
-        <HeroHeader image={hero.image} imagePosition={hero.imagePosition} media={hero.media} eyebrow={eyebrow} title={title} line={lede}>
+        <HeroHeader image={hero.image} imagePosition={hero.imagePosition} media={hero.media} eyebrow={eyebrow} title={title} line={lede} snug={hero.snug} wide={grid}>
           {hero.primary}
           {hero.chips}
           {aside}

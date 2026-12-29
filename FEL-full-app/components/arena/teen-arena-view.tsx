@@ -110,7 +110,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
       </div>
 
       {notice && (
-        <div className={`rounded-lg border px-4 py-2.5 text-sm ${notice.kind === 'err' ? 'border-[#FF3366]/40 text-[#FF3366]' : 'border-[#00FF9D]/40 text-[#00FF9D]'}`}>{notice.text}</div>
+        <div className={`rounded-lg border px-4 py-2.5 text-sm ${notice.kind === 'err' ? 'border-fel-crimson/40 text-fel-crimson' : 'border-fel-emerald/40 text-fel-emerald'}`}>{notice.text}</div>
       )}
 
       <section className="fel-card rounded-xl border border-fel-wire-10 bg-[#0B0B0F] p-5">
@@ -118,7 +118,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {modes.map((m) => (
             <button key={m.key} onClick={() => setPick(m.key)}
-              className={`min-h-[44px] rounded-lg border px-3 py-2 text-left text-sm ${pick === m.key ? 'border-[#00E5FF] bg-fel-cyan/10 text-white' : 'border-fel-wire-10 text-fel-white-70'}`}>
+              className={`min-h-[44px] rounded-lg border px-3 py-2 text-left text-sm ${pick === m.key ? 'border-fel-cyan bg-fel-cyan/10 text-white' : 'border-fel-wire-10 text-fel-white-70'}`}>
               <div className="font-bold">{m.name}</div>
               <div className="truncate text-xs text-fel-white-60">{m.venue}</div>
             </button>
@@ -133,7 +133,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
       </section>
 
       <section>
-        <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-[#00E5FF]" /><h2 className="fel-heading text-xl font-bold text-white">{C.myDuels}</h2></div>
+        <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-fel-cyan" /><h2 className="fel-heading text-xl font-bold text-white">{C.myDuels}</h2></div>
         {practice.length === 0 ? (
           <p className="mt-3 text-sm text-fel-white-60">{C.none}</p>
         ) : (

@@ -256,7 +256,7 @@ export function HostLobby({ config, onInput, collapsed, onPeers, onPadInput, laz
           type="button"
           data-testid="tv-mode-toggle"
           onClick={toggleTv}
-          className={`shrink-0 rounded-md border px-2 py-1 text-[12px] font-bold ${display.mode === 'mirrored' ? 'border-fel-cyan text-[#00E5FF]' : 'border-fel-wire-25 text-fel-white-70'}`}
+          className={`shrink-0 rounded-md border px-2 py-1 text-[12px] font-bold ${display.mode === 'mirrored' ? 'border-fel-cyan text-fel-cyan' : 'border-fel-wire-25 text-fel-white-70'}`}
         >
           {display.mode === 'mirrored' ? 'TV MODE ON' : 'TV MODE OFF'}
         </button>

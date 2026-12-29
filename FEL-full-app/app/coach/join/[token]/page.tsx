@@ -42,7 +42,7 @@ export default async function JoinPage({ params }: { params: { token: string } }
   if (state !== 'open') {
     return (
       <Shell signedIn={!!me}>
-        <p className="font-mono text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
+        <p className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
         <Title className="mt-3">
           {state === 'expired' ? 'This invite has expired' : 'This invite has been used'}
         </Title>

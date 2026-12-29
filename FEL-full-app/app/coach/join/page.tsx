@@ -18,7 +18,7 @@ export default function JoinByCodePage({ searchParams }: { searchParams?: { code
       <Link href="/" className="fel-heading mb-10 inline-flex min-h-11 items-center text-lg font-bold text-white">
         FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
       </Link>
-      <p className="font-mono text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
+      <p className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
       <Title className="mt-3">Got a code from your coach?</Title>
       <p className="mt-3 max-w-sm text-base text-fel-white-55">Type it in. You will see whose roster it is before you join.</p>
       <CodeForm initial={code ? formatCode(code) : ''} />

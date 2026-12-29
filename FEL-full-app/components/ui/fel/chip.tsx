@@ -14,14 +14,18 @@ const TONE: Record<ChipTone, string> = {
   danger: 'border-fel-crimson/45 bg-fel-crimson/[0.12] text-[#ff6b8b]',
 };
 
+/** A chip's classes, and a chip that is pressed (a link, or ./kit-button.tsx's secondary button): the same strings Chip draws. */
+export const chipClass = (tone: ChipTone = 'neutral'): string => `inline-flex items-center gap-1.5 rounded-full border px-3 ${TYPE.label} ${TONE[tone]}`;
+export const chipActionClass = (tone: ChipTone = 'neutral'): string => `${chipClass(tone)} fel-press min-h-11 backdrop-blur-sm hover:bg-white/[0.1]`;
+
 export function Chip({ children, tone = 'neutral', icon, href, testId, prefetch }: {
   children: ReactNode; tone?: ChipTone; icon?: ReactNode; href?: string; testId?: string;
   /** venice-v1: false = the link does not prefetch its route (a heavy page off a busy screen). Omitted = Next's default, as before. */
   prefetch?: boolean;
 }) {
-  const cls = `inline-flex items-center gap-1.5 rounded-full border px-3 ${TYPE.label} ${TONE[tone]}`;
+  const cls = chipClass(tone);
   if (href) {
-    return <Link href={href} data-testid={testId} {...(prefetch === false ? { prefetch: false } : {})} className={`${cls} fel-press min-h-11 backdrop-blur-sm hover:bg-white/[0.1]`}>{icon}{children}</Link>;
+    return <Link href={href} data-testid={testId} {...(prefetch === false ? { prefetch: false } : {})} className={chipActionClass(tone)}>{icon}{children}</Link>;
   }
   return <span data-testid={testId} className={`${cls} min-h-7`}>{icon}{children}</span>;
 }

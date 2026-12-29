@@ -121,7 +121,7 @@ function PartyBar({ s, place, onOpen }: { s: PartyState; place: DockPlace; onOpe
         >
           <span className="flex -space-x-2">
             {s.members.slice(0, 6).map((m) => <Avatar key={m.peer} name={m.name} pub={m.pub} size={tucked ? 22 : 26} dim={!m.connected} speaking={!!v.speaking[m.peer]} />)}
-            {!s.members.length ? <Users className="h-5 w-5 text-white/70" /> : null}
+            {!s.members.length ? <Users className="h-5 w-5 text-fel-white-70" /> : null}
           </span>
           <span className="whitespace-nowrap font-mono text-[12px] font-bold text-fel-white-80">{status}</span>
         </button>

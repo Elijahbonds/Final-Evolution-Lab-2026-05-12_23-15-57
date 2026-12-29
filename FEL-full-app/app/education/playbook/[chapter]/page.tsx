@@ -9,6 +9,7 @@ import { CHAPTERS, chapterByNumber } from '@/lib/education/course';
 import films from '@/lib/education/films.json';
 import { Chip } from '@/components/ui/fel/chip';
 
+import { backSlot } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const dynamic = 'force-dynamic';
 
 export function generateStaticParams() {
@@ -38,7 +39,7 @@ export default async function ChapterPage({ params, searchParams }: { params: { 
     <TabPage
       eyebrow={`Chapter ${chapter.number}`}
       title={chapter.title}
-      aside={<Chip href="/education/playbook" icon={<ArrowLeft aria-hidden className="h-4 w-4" />}>All chapters</Chip>}
+      {...backSlot({ href: '/education/playbook', label: 'All chapters' }, <Chip href="/education/playbook" icon={<ArrowLeft aria-hidden className="h-4 w-4" />}>All chapters</Chip>)}
     >
       <ChapterReader chapter={chapter} filmFor={filmFor} startAt={lesson} />
     </TabPage>

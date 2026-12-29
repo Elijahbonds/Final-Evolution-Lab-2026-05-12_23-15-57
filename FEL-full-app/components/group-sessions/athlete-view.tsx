@@ -12,13 +12,21 @@
 // What they see of the others is a name, a count and a place: nobody's pose leaves that person's phone for anywhere
 // but the coach. A count is what the camera graded, a jump is what the phone measured, a coach-scored station says so,
 // and a station that is not scored says "Not scored".
+//
+// THE DEMO (2026-12-29, plan section 16). With `renderDemo` given, the station's card shows the exercise demo beside
+// the athlete's own figure whenever they are NOT working: getting ready, moving to the next station (the demo is of
+// the station they are going to), a break, on hold, waiting to start. While they work the card is their own figure
+// alone, as before, so the camera's reader has the phone to itself. assumption: between sets is when a demo is wanted.
+// Left out (every caller before 2026-12-29): no demo, the screen exactly as it was. This file does not import the
+// stage; the caller hands the element in (./station-demo.tsx).
+import type { ReactNode } from 'react';
 import { Chip, Title } from '@/components/ui/fel';
 import { TYPE } from '@/lib/design/type';
 import { MOVEMENT_SPECS } from '@/lib/coach/formReview/movements';
 import type { AthleteView as View } from '@/lib/group-sessions/athlete';
 import type { Lm } from '@/lib/pose/landmarks';
 import { SHOUT_KEYS, shoutWords, type ShoutKey } from '@/lib/group-sessions/reactions';
-import { openVoiceSlots, stationsOf, type SessionTemplate } from '@/lib/group-sessions/template';
+import { openVoiceSlots, stationsOf, type SessionTemplate, type Station } from '@/lib/group-sessions/template';
 import { clockText, isWork } from '@/lib/group-sessions/timeline';
 import { RecapPanel } from './recap-panel';
 import { SkeletonTile } from './skeleton-tile';
@@ -35,6 +43,10 @@ export interface AthleteScreenProps {
   /** "Not now" to the coach's question (AthleteSession.declineVideo). */
   onVideoNotNow?: () => void;
   showSlots?: boolean;
+  /** The exercise demo for a station (./station-demo.tsx). Left out: no demo is drawn. */
+  renderDemo?: (station: Station) => ReactNode;
+  /** A line for the page to say something of its own under the clock (the live page: the camera is not on yet). */
+  banner?: ReactNode;
 }
 
 const VIDEO_BTN = `fel-press min-h-11 min-w-11 rounded-xl border border-fel-wire-15 bg-fel-surface-2 px-4 text-white ${TYPE.small}`;
@@ -42,7 +54,7 @@ const VIDEO_BTN_MAIN = `fel-press min-h-11 min-w-11 rounded-xl bg-fel-cyan px-4 
 
 const SHOUT_BTN = `fel-press flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-fel-wire-15 bg-fel-surface-2 ${TYPE.heading}`;
 
-export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVideoNotNow, showSlots = false }: AthleteScreenProps) {
+export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVideoNotNow, showSlots = false, renderDemo, banner }: AthleteScreenProps) {
   const stations = stationsOf(template);
   if (view.phase === 'ended' && view.recap) {
     const r = view.recap;
@@ -68,6 +80,7 @@ export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVi
   const big = view.grading === 'camera' ? String(view.tally.clean) : view.grading === 'jump' ? (view.tally.reps > 0 ? String(view.tally.clean) : '-') : view.grading === 'coach' ? (view.tally.reps > 0 ? String(view.tally.clean) : '-') : '';
   const shout = view.shout ? shoutWords(view.shout.key) : null;
   const slot = showSlots && station ? openVoiceSlots(template).find((v) => v.when === 'station' && v.stationId === station.id) : null;
+  const demo = renderDemo && station && !working ? renderDemo(station) : null;
   const heading = view.phase === 'waiting' || view.phase === 'connecting' ? W.waiting : view.phase === 'paused' ? W.paused : SEGMENT_WORD[seg.kind];
   return (
     <div data-gs-athlete={view.phase} className="flex min-h-screen flex-col gap-3 bg-fel-bg p-3 text-white landscape:h-screen landscape:flex-row">
@@ -80,6 +93,7 @@ export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVi
           </div>
         </header>
         {!view.coachHere && view.phase !== 'connecting' && <Chip tone="warning">{W.coachAway}</Chip>}
+        {banner}
         {onVideo && view.video.ask && (
           <section data-gs-video-ask role="dialog" aria-label={VIDEO_W.ask} className="flex flex-col gap-2 rounded-xl border border-fel-cyan bg-fel-surface p-3">
             <p className={`${TYPE.heading} text-white`}>{VIDEO_W.ask}</p>
@@ -97,7 +111,15 @@ export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVi
           </div>
         )}
         <section className="relative min-h-48 flex-1 overflow-hidden rounded-xl border border-fel-wire-15 bg-fel-bg">
-          <SkeletonTile read={readPose} state={view.lastFaults.length ? 'fault' : working ? 'clean' : 'tracking'} label={station?.name ?? ''} />
+          {demo
+            ? (
+              // (between the card's own top and bottom lines, so neither lies over the demo on a narrow phone)
+              <div className="absolute inset-x-0 bottom-20 top-20 grid grid-cols-2 border-y border-fel-wire-15">
+                <div className="relative"><SkeletonTile read={readPose} state="tracking" label={station?.name ?? ''} /></div>
+                <div className="relative border-l border-fel-wire-15" data-gs-demo-box>{demo}</div>
+              </div>
+            )
+            : <SkeletonTile read={readPose} state={view.lastFaults.length ? 'fault' : working ? 'clean' : 'tracking'} label={station?.name ?? ''} />}
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
             <div className="min-w-0">
               <p className={`${TYPE.label} text-fel-dim`}>{W.station}</p>

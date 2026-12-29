@@ -659,3 +659,107 @@ female only: the head rests on the bottom arm, elbow 0.063 m from the spine line
 meet on purpose), `ex_lying_leg_out`, `ex_upper_back_smr`, `ex_slider_curl` (stage-clean, above), `ex_pushup_t` (the feet roll
 to their edges; stage 0.18 m, male only in the guard). `HIDDEN_DEMOS` is unchanged (`ex_landmine_180`,
 `ex_backtoss_standing`).
+
+### Fixed, round 2 (2026-12-29). Allowlist 62 -> 46 (pop 12 -> 7, trunk 7 -> 3, head 1, planter 44 -> 37)
+
+Clip data only (`lib/babylon/anim/authored/**`); the planter, the stage, the game clips and the rig are untouched.
+
+| What | Loops off the list | Cause | Fix |
+| --- | --- | --- | --- |
+| Floor flows, second pass | 7: squat-spider and the six three-position flows through squat and spider | both feet slid along the floor between the positions, where the stage's planter holds a flat foot | where both feet move they step one at a time, the other on the floor (`exerciseFloor.ts between`, pinned in `exerciseFlowSteps.test.ts`) |
+| Batch 9, pops | 5: rebound and chin, rip-through, lateral skip, rope high knees, crossover layup | an arm swing or a leg change keyed on two keys a few frames apart | the swing or change keyed along its way (per loop: `exerciseFixes5.test.ts` header) |
+| Batch 9, trunk | 4: decline skull crusher and fly (one arm), turn and stop, banded shoulder sink | a resting wrist or elbow 6 to 7 cm from the trunk's line | the hand 2 cm out and up; the elbows a little out; the elbow pole to its own side |
+
+**What the stage measure showed about class D (the flows).** The first pass's reading ("the planter drags a foot 0.25 m and
+more") was the KNEE, not the foot: against the same loop with the planter off, the drawn ankle is at most 0.08 to 0.12 m off
+for 1 to 4 samples of 41. A foot the planter holds is drawn with its knee over it, not at the keyed pole (the plain squat demo
+reads 0.13 to 0.15 m this way), and a foot that lands while the hips are still moving keeps the knee plane it landed in. That
+is why a foot stepping alone into the spider was drawn wrong for the whole hold, and why those moves are left as they were.
+
+**The steps are held to both guards.** The first committed form (steps of a third of the move, 13 cm high, the furthest foot
+always first) passed `library-clip-quality` and failed `library-clip-form` (lane/workout-moves): the back foot brought in first
+from the plank folded the leg shut (a shin turning 45.8 degrees in a frame), the front foot lifted 13 cm under low hips bent the
+hip 38 degrees past its range (29.6 in the position itself), and the hands slid 5.9 cm (4.6). Now: a foot coming in from the
+toes steps last; a step under 0.6 m rises 9 cm at most; the steps are 0.32 and 0.36 of the move; hands that only the later
+position puts down are held 5 cm over the floor until the last foot is on its way. `library-clip-form` reads the 14 flows that
+moved no worse on any measure and better on most (float gone on 10, foot slide 0.43 -> 0.26 on 9): its list was rewritten
+downward with its own `--write`.
+
+**Still on the list, and why.** `ex_jump_stop`: a walk back in four steps cleared the pop and made the form reading's foot
+slide 1 cm worse on the run in (0.157 -> 0.167); five steps made a jerk on the female body. Left as it was. `ex_shuttle_5105` and `ex_slide_run_slide`: the turn from the slide into the run is a quarter
+turn of the whole body between two keys 0.2 s apart; it needs the turn rebuilt, not a key moved. `ex_combo_cross_between` and
+`ex_combo_between_behind`: built from the game's handle moves, which this lane does not touch. `ex_fast_leg` and
+`ex_change_pace_dribble`: a knee up and down inside 0.25 s, over the gate on the female body only (x2.6 and x3.2 against 2.5);
+passing needs the step slowed, a feel number left for the owner. `ex_landmine_180` and `ex_backtoss_standing`: hidden demos.
+The 37 planter lines: kneeling, lying and waypoint flows, where no foot is stood on.
+
+**Doubtful, for the owner's eye:** `ex_rebound_chin`'s arms now swing out wide of the shoulders on the way up (front view);
+`ex_band_shoulder_sink`'s left hand is still not on the hip (it hangs in front of the thigh, before and after; the elbow is
+now on its own side); `ex_flow_frog_squat_spider` and `ex_flow_lizard_spider_squat` read one sample worse at the ankle.
+
+### Fixed, round 3 (2026-12-29). Allowlist 46 -> 44 (pop 7 -> 5, trunk 3 -> 2, head 1, planter 37)
+
+| Loop | Was | Now |
+|---|---|---|
+| `ex_shuttle_5105` | pop 16.6 m/s (x9) at a knee, an arm in the trunk 7 % of the loop. The plant was side-on at the line, so the turn into the next run was a half turn inside 0.2 s | The plant faces the front (a low lunge onto the outside foot, that hand down to the line), so each turn is a quarter turn. The trail foot steps first out of the stance and out of each plant. pop x2.2 / x2.3, trunk 4 % / 3 % |
+| `ex_slide_run_slide` | pop 8.8 m/s (x5.7): out of the slide the run's first step went to a mark under the hips and the far knee flew 0.56 m in three frames | The trail foot steps first, through and past the lead foot; the run's last step is a short gather step and the stance squares up round it. In the slides each foot is off the floor while it moves. pop x1.7 / x1.9 |
+
+Numbers that changed (old -> new): the shuttle's loop 4.0 s -> 4.8 s (a run step 0.20 s -> 0.24 s, the first step out of the
+stance 0.20 s -> 0.34 s and out of a plant 0.20 s -> 0.42 s), its lines at 1.0 m -> 0.85 m from the middle (the plant's centre at
+0.55 m), its stance feet 3 cm higher; the slide-run-slide's loop 5.33 s -> 5.6 s, its travel 2.0 m -> 2.26 m each way (starting at
+x 1.0 -> 1.13). `library-clip-form` reads both no worse on any measure: its list was lowered with its own `--write` (the slide
+loses sink, flip and jerk; the shuttle loses hand slide, and its jerk goes 98 -> 47).
+
+**The group-session stations (`docs/GROUP-SESSIONS-PLAN.md` section 16), checked.** Every default station's entry already plays
+a loop of its own movement through `demoFor` (lib/library/demo.ts), not the generic clip its `clip` field names, and each passes
+both guards on both bodies: `mountain-climbers` -> `ex_mountain_climber` (no longer on the failing list), `rocket-jump` ->
+`ex_jump`, `standing-long-jump` -> `ex_broad_jump_stick`, `lateral-bound` -> `ex_lateral_bound`, `double-leg-butt-kick` ->
+`ex_heel_kick_jump`, `worlds-greatest-stretch` -> `ex_worlds_greatest`, `band-good-morning` -> `ex_good_morning`. The bodyweight
+standing hip hinge has its loop too, `ex_bw_hinge` (the Playbook's chapter 8 lesson and the coach catalogue's "Bodyweight RDL"
+play it); what does not exist is an approved library ENTRY for it. Nothing was authored and nothing an entry shows changed.
+
+**Still on the list.** `ex_jump_stop`, `ex_fast_leg`, `ex_change_pace_dribble` (each needs its step slowed: a feel number),
+`ex_combo_cross_between`, `ex_combo_between_behind` (game handle moves), `ex_landmine_180`, `ex_backtoss_standing` (hidden), the
+37 planter lines.
+
+### Round 4 (2026-12-29): the 37 planter lines. Allowlist 44 -> 43 (pop 5, trunk 2, head 1, planter 37 -> 36)
+
+**Fixed (1).** `ex_lying_leg_out`: the leg left the floor and swung out in one move, so the heel travelled 0.19 m (0.24 m on
+the female body) along the floor before it was clear of it. It comes up first now: a new key 0.35 s in, and 0.35 s before
+the end, with the hip 14 degrees further up and 8 % of the swing made. Planter reading 0.19 / 0.24 -> 0.02 / 0.02; the form
+guard's foot slide 0.088 -> 0.009 (its line came off with `--write`, ceiling 371 -> 370). `exerciseFixes7.test.ts` holds it.
+
+**A fix that reads right but cannot land (1).** `ex_kneeling_reach_rock`: the deep end is the child's pose as it stands (feet
+10 cm behind the hips) against a kneeling start (feet 42 cm behind), so both feet slide 0.32 m forward on every rock. With
+the shins left where they kneel, the hips going back 0.30 m, and the planted hands 0.62 m out (0.86 m is past the arms'
+reach once the hips are back), the planter reads 0.00, foot slide 0.331 -> 0.017, hand slide 0.031 -> 0.008 and the hip
+10.5 -> 5.1 degrees past range. Blocker: `scripts/library-clip-form-tests.ts` "no repair took the movement out of a loop"
+compares the feet's travel with `scripts/library-clip-range.json` (0.33 m, which IS the slide) and fails at 0.04 m; the
+only way through is a line for this loop in that test file's `CALMER` table, and existing test files are not edited.
+
+**Where a clip change does not pass both guards (the flows, 35 lines).** What the check sees, on both bodies:
+- *A foot that lies on the floor* (child, cobra, pigeon, ninety, butterfly, kneel, shinbox, frog: 24 loops). A lying or
+  kneeling foot rests with its ankle 6 to 15 cm up, inside the planter's contact band (it takes a foot at 9 cm or lower and
+  lets go at 15 cm or 0.32 m of drift). So as a move begins or ends the check pins the foot for 5 to 8 frames while it is
+  already travelling: 0.12 to 0.15 m.
+- *The plank's toes and the step to the hand* (spider, inchworm, dog, lizard: 9 loops). The stepping foot lands with its
+  ankle under 9 cm while still travelling forward, and the back foot on its toes sits at 8 to 14 cm: 0.17 to 0.29 m.
+- *A stood foot under the squat and the fold* (`ex_flow_fold_squat_spider`, `ex_flow_fold_squat_frog`): 0.10 to 0.12 m, the
+  feet moving between two stances less than a step apart.
+Passing the foot's own speed to the contact rule, as the stage does, changes little: 36 of the 37 were still over 0.10 m.
+
+Tried in `between()` (not committed): a travelling lying foot is carried 16 cm up at an eighth of the move and set down in
+the last eighth. It clears the planter check on 32 of the 37 lines on both bodies with no new motion-guard failure, and in
+frames without the planter the move reads the same as before. It does not pass the form guard, whose list only shrinks:
+across the flows that share `between()` it reads 17 to 130 lines worse depending on how wide it is applied (hands that slide
+0.5 to 3 cm further, a float of 0.27 to 0.30 s against 0.25, a kick at the seam on the child flows). Narrowed to the
+waypoint moves alone it clears 15 lines and still worsens 17 to 23.
+
+**What would have to change in the planter (sign-off territory, not touched).** The contact rule decides by ankle height
+alone. assumption (not built, not measured): for a body that is down it should take a foot only when the SOLE is on the
+floor, that is the toe joint no higher than about the ankle and the shin not lying along the floor. A lying or kneeling
+foot (the top of the foot or its side on the floor) and a plank foot on its toes would then never be pinned, which would
+remove the first two groups (33 lines) without moving a clip. The alternative with a smaller reach is a tighter release for
+a body that is down (let go at 0.10 m of drift, not 0.32 m), which makes the planter's worst case equal to the check's
+limit. Either is a change to `lib/babylon/anim/FootPlanting.ts` and to how `clipQuality.ts` calls it, and needs the owner's
+eye on the stage.

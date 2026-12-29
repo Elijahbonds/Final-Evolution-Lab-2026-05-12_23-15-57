@@ -55,11 +55,11 @@ export function ChallengeResultCard(p: ChallengeResultCardProps) {
       <h2 id="challenge-result-h" className={`mt-1 fel-heading text-3xl font-bold ${head.tone}`}>{head.line}</h2>
 
       <div className="mt-5 grid grid-cols-2 gap-3" role="group" aria-label="Both scores">
-        <div className={`rounded-xl border px-3 py-3 ${p.outcome === 'won' ? 'border-[#00FF9D]/50 bg-[#00FF9D]/10' : 'border-fel-wire-10 bg-white/[0.03]'}`}>
-          <div className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">You</div>
+        <div className={`rounded-xl border px-3 py-3 ${p.outcome === 'won' ? 'border-fel-emerald/50 bg-fel-emerald/10' : 'border-fel-wire-10 bg-white/[0.03]'}`}>
+          <div className="font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">You</div>
           <div className="mt-1 fel-heading text-2xl font-bold text-white" data-score="mine">{p.myScore}</div>
         </div>
-        <div className={`rounded-xl border px-3 py-3 ${p.outcome === 'lost' ? 'border-[#FF3366]/50 bg-[#FF3366]/10' : 'border-fel-wire-10 bg-white/[0.03]'}`}>
+        <div className={`rounded-xl border px-3 py-3 ${p.outcome === 'lost' ? 'border-fel-crimson/50 bg-fel-crimson/10' : 'border-fel-wire-10 bg-white/[0.03]'}`}>
           <div className="truncate font-mono text-[12px] uppercase tracking-widest text-fel-white-50">{p.theirName}</div>
           <div className="mt-1 fel-heading text-2xl font-bold text-white" data-score="theirs">{p.theirScore}</div>
         </div>
@@ -74,21 +74,21 @@ export function ChallengeResultCard(p: ChallengeResultCardProps) {
         )}
         {p.viewer === 'guest' && (
           <>
-            <Link href={signup} className="flex w-full items-center justify-center rounded-xl bg-[#00E5FF] px-5 py-3.5 fel-heading text-lg font-bold text-black" data-action="rematch-signup">
+            <Link href={signup} className="flex w-full items-center justify-center rounded-xl bg-fel-cyan px-5 py-3.5 fel-heading text-lg font-bold text-black" data-action="rematch-signup">
               REMATCH — SIGN UP FIRST
             </Link>
-            <Link href={signup} className="flex w-full items-center justify-center rounded-xl border border-[#00E5FF]/40 px-5 py-2.5 font-mono text-xs text-[#00E5FF]" data-action="save-signup">
+            <Link href={signup} className="flex w-full items-center justify-center rounded-xl border border-fel-cyan/40 px-5 py-2.5 font-mono fel-face-app text-xs text-fel-cyan" data-action="save-signup">
               SAVE MY RESULT
             </Link>
           </>
         )}
         {p.viewer === 'local' && (
-          <Link href={signup} className="flex w-full items-center justify-center rounded-xl border border-[#00E5FF]/40 px-5 py-2.5 font-mono text-xs text-[#00E5FF]" data-action="rematch-signup">
+          <Link href={signup} className="flex w-full items-center justify-center rounded-xl border border-fel-cyan/40 px-5 py-2.5 font-mono fel-face-app text-xs text-fel-cyan" data-action="rematch-signup">
             SIGN UP TO REMATCH
           </Link>
         )}
         {p.playAgainHref && (
-          <Link href={p.playAgainHref} className="block font-mono text-xs text-white/50 underline-offset-4 hover:text-white hover:underline" data-action="play-again">
+          <Link href={p.playAgainHref} className="block font-mono fel-face-app text-xs text-fel-white-50 underline-offset-4 hover:text-white hover:underline" data-action="play-again">
             Play it again
           </Link>
         )}

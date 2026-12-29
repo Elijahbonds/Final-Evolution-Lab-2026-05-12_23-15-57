@@ -125,6 +125,7 @@ All are unset on the first deploy. Unset, the server answers every page built so
 | `NETD_SEAT_REQUIRED` | unset | `1`: a game room lets in only a page with a signed seat. Step 6. |
 | `NETD_PARTY_MAX` | unset (6) | `10`: every new party holds ten. For the city with friends. `assumption:` ten, as I told you. |
 | `NETD_FIVE_ON` | unset | `1`: a 5-on-5 room and a 5-on-5 party hold ten. Nothing a player sees uses it yet. |
+| `NETD_GROUP_ROOM_ON` | unset (`0`) | `1`: a party made as a group-session room holds eight; normal parties still hold six. Waits for the security review. Nothing a player sees asks for it (`NEXT_PUBLIC_GROUP_ROOM_ON` is `0`). |
 | `NETD_MAX_SOCKETS` | unset (900) | Lower it to cap how many can connect. Never above 1,000. |
 | `NETD_MAX_ROOMS` | unset (600) | The most game rooms in memory. |
 | `NETD_RATE_OFF` | unset | `1`: turns the flood limit off. Only if `/healthz` shows `"dropped":{"rate":` climbing during a normal game. |

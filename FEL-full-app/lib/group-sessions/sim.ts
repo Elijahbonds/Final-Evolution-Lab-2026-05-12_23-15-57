@@ -91,6 +91,10 @@ export interface SimProfile {
   cleanShare: number;
   /** Share of reps the camera could not read. */
   unreadShare: number;
+  /** VIDEO (2026-12-29, the dev harness's board): the door's answer for this pretend athlete. Left out: never asked. */
+  adult?: boolean;
+  /** What a pretend adult answers when the coach's question is put: yes, "Not now", or (left out) no answer yet. */
+  videoAnswer?: 'yes' | 'notNow';
 }
 
 export const SIM_PROFILE: SimProfile = { repSec: { squat: 2.6, lunge: 3.2, hinge: 3.0, pushup: 2.4 }, cleanShare: 0.8, unreadShare: 0.03 };
@@ -110,7 +114,7 @@ export class SimAthlete {
   constructor(readonly id: string, template: SessionTemplate, port: Port, private readonly now: () => number, seed: number, profile: Partial<SimProfile> = {}) {
     this.roll = rng(seed);
     this.profile = { ...SIM_PROFILE, ...profile, repSec: { ...SIM_PROFILE.repSec, ...profile.repSec } };
-    this.session = new AthleteSession({ template, port, now });
+    this.session = new AthleteSession({ template, port, now, ...(this.profile.adult === true ? { video: true } : {}) });
     this.stations = stationsOf(template);
   }
   private readonly stations: Station[];
@@ -119,6 +123,7 @@ export class SimAthlete {
     const s = this.session;
     const now = this.now();
     const v = s.view();
+    if (v.video.ask && this.profile.videoAnswer) { if (this.profile.videoAnswer === 'yes') s.chooseVideo(true); else s.declineVideo(); }
     const station = v.stationIdx === null ? null : this.stations[v.stationIdx];
     const movement = station?.movement ?? null;
     // a station the camera cannot grade is drawn as the nearest stick figure (a squat's up and down) and counts nothing

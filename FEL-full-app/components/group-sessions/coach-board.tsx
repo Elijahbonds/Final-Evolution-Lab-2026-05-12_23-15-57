@@ -13,6 +13,7 @@
 // the template's slots; a slot that is still [PLACEHOLDER] draws nothing unless `showSlots` (the dev harness) is on.
 import { useState } from 'react';
 import { Chip, Title, type ChipTone } from '@/components/ui/fel';
+import { VIDEO_WORDS } from '@/lib/coach/live/videoConsent';
 import { TYPE } from '@/lib/design/type';
 import { MOVEMENT_SPECS } from '@/lib/coach/formReview/movements';
 import type { CoachSession, CoachTile, CoachView, TileStatus } from '@/lib/group-sessions/coach';
@@ -36,6 +37,9 @@ export interface CoachBoardProps {
   streamOf?: (athleteId: string) => MediaStream | null;
   /** The coach is asking athletes for video right now (the lobby choice, or the button). Left out: no button. */
   askingVideo?: boolean;
+  /** Someone on the session's list may be asked (CoachRoom.canAskVideo), so the start screen's choice shows before
+   *  anyone has joined. Left out: it shows once an athlete who may be asked is seated. */
+  canAskVideo?: boolean;
   /** Dev harness only: mark where each [PLACEHOLDER] coach line will go. */
   showSlots?: boolean;
 }
@@ -120,7 +124,7 @@ function FocusPanel({ t, station, session, onClose, streamOf }: { t: CoachTile; 
   );
 }
 
-export function CoachBoard({ template, view, session, streamOf, askingVideo, showSlots = false }: CoachBoardProps) {
+export function CoachBoard({ template, view, session, streamOf, askingVideo, canAskVideo, showSlots = false }: CoachBoardProps) {
   const stations = stationsOf(template);
   const { seg, leftMs } = view.at;
   const part = template.parts[seg.part];
@@ -159,11 +163,24 @@ export function CoachBoard({ template, view, session, streamOf, askingVideo, sho
             : <button type="button" className={BTN_MAIN} onClick={() => session.start()}>{view.phase === 'waiting' ? W.start : W.go}</button>}
           <button type="button" className={BTN} onClick={() => session.skip()} disabled={view.phase === 'waiting'}>{W.skip}</button>
           <button type="button" className={BTN} onClick={() => session.end()} disabled={view.phase === 'waiting'}>{W.end}</button>
-          {askingVideo !== undefined && session.askVideo && view.tiles.some((t) => t.videoOffered) && (
-            <button type="button" className={BTN} data-gs-ask-video aria-pressed={askingVideo} onClick={() => session.askVideo?.(!askingVideo)}>{askingVideo ? VIDEO_W.coachStop : VIDEO_W.coachAsk}</button>
+          {askingVideo !== undefined && session.askVideo && view.phase !== 'waiting' && view.tiles.some((t) => t.videoOffered) && (
+            <button type="button" className={`${BTN} max-sm:hidden`} data-gs-ask-video aria-pressed={askingVideo} onClick={() => session.askVideo?.(!askingVideo)}>{askingVideo ? VIDEO_W.coachStop : VIDEO_W.coachAsk}</button>
           )}
         </div>
       </header>
+      {/* 2026-12-29: on a narrow upright phone the header has no room for a fourth button (it was cut off at the edge),
+          so there the same button sits on its own line under the header. */}
+      {askingVideo !== undefined && session.askVideo && view.phase !== 'waiting' && view.tiles.some((t) => t.videoOffered) && (
+        <button type="button" className={`${BTN} shrink-0 self-start sm:hidden`} data-gs-ask-video-narrow aria-pressed={askingVideo} onClick={() => session.askVideo?.(!askingVideo)}>{askingVideo ? VIDEO_W.coachStop : VIDEO_W.coachAsk}</button>
+      )}
+      {/* THE START SCREEN'S CHOICE (owner, 2026-12-28: "Athlete is asked at the start of each session"; "Start ticked").
+          Before the coach starts, the ask is a switch that says where it stands, in the 1-to-1 start screen's own
+          form ("...: yes" / "...: no"). It is on to begin with when the caller says so; each athlete still chooses. */}
+      {askingVideo !== undefined && session.askVideo && view.phase === 'waiting' && (canAskVideo ?? view.tiles.some((t) => t.videoOffered)) && (
+        <button type="button" role="switch" aria-checked={askingVideo} data-gs-ask-start={askingVideo ? '1' : '0'} className={`${BTN} shrink-0 self-start`} onClick={() => session.askVideo?.(!askingVideo)}>
+          {VIDEO_W.coachAsk}: {askingVideo ? VIDEO_WORDS.yes : VIDEO_WORDS.no}
+        </button>
+      )}
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4">
           {view.tiles.map((t) => (

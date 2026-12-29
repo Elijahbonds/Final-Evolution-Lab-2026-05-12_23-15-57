@@ -62,7 +62,7 @@ export default async function CardPage({ params }: { params: { slug: string } })
         <Link href="/" className="fel-heading text-xl font-bold text-white">
           FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
         </Link>
-        <p className="mt-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Creator Card</p>
+        <p className="mt-2 font-mono fel-face-app text-[12px] uppercase tracking-widest text-fel-white-50">Creator Card</p>
 
         <div className="mt-8">
           <CreatorCard

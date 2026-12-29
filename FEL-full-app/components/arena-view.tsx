@@ -384,8 +384,8 @@ export function ArenaView() {
         <div
           className={`rounded-lg border px-4 py-2.5 font-mono text-xs ${
             notice.kind === 'err'
-              ? 'border-[#FF3366]/40 bg-[#FF3366]/10 text-[#FF3366]'
-              : 'border-[#00FF9D]/40 bg-[#00FF9D]/10 text-[#00FF9D]'
+              ? 'border-fel-crimson/40 bg-fel-crimson/10 text-fel-crimson'
+              : 'border-fel-emerald/40 bg-fel-emerald/10 text-fel-emerald'
           }`}
         >
           {notice.text}
@@ -408,7 +408,7 @@ export function ArenaView() {
                 onClick={() => setPickMode(m.key)}
                 className={`rounded-lg border px-3 py-2 text-left transition-all ${
                   pickMode === m.key
-                    ? 'border-[#00E5FF] bg-[#00E5FF]/10 text-white'
+                    ? 'border-fel-cyan bg-fel-cyan/10 text-white'
                     : 'border-fel-wire-10 bg-white/[0.02] text-fel-white-60 hover:border-fel-wire-25'
                 }`}
               >
@@ -446,7 +446,7 @@ export function ArenaView() {
                   disabled={!affordable}
                   className={`rounded-lg border px-4 py-2 font-mono text-sm transition-all ${
                     pickFee === fee
-                      ? 'border-fel-gold bg-fel-gold/10 text-[#FFD700]'
+                      ? 'border-fel-gold bg-fel-gold/10 text-fel-gold'
                       : affordable
                         ? 'border-fel-wire-10 bg-white/[0.02] text-fel-white-70 hover:border-fel-gold/40'
                         : 'cursor-not-allowed border-fel-wire-5 bg-white/[0.01] text-fel-white-50'
@@ -570,7 +570,7 @@ export function ArenaView() {
       {/* My duels */}
       <section>
         <div className="flex items-center gap-2">
-          <Trophy className="h-5 w-5 text-[#FFD700]" />
+          <Trophy className="h-5 w-5 text-fel-gold" />
           <h2 className="fel-heading text-xl font-bold text-white">MY DUELS</h2>
           <span className="font-mono text-xs text-fel-white-50">{mine.length}</span>
         </div>
@@ -643,7 +643,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {(d.expired === 'won_at_deadline' || d.expired === 'lost_at_deadline') && (
-                        <div className={`mt-1 font-mono text-[12px] ${d.expired === 'won_at_deadline' ? 'text-[#00FF9D]/80' : 'text-[#FF3366]/80'}`}>
+                        <div className={`mt-1 font-mono text-[12px] ${d.expired === 'won_at_deadline' ? 'text-fel-emerald/80' : 'text-[#FF3366]/80'}`}>
                           Settled at the deadline on the set you played (it was never posted) — you {d.expired === 'won_at_deadline' ? 'won' : 'lost'}.
                         </div>
                       )}
@@ -699,7 +699,7 @@ export function ArenaView() {
                       {playable && (
                         <Link
                           href={`${d.href}?arena=${d.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-[#00FF9D] px-3 py-1.5 font-mono text-[12px] font-bold text-black transition-transform active:scale-95"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-fel-emerald px-3 py-1.5 font-mono text-[12px] font-bold text-black transition-transform active:scale-95"
                         >
                           <Play className="h-3 w-3" />
                           PLAY

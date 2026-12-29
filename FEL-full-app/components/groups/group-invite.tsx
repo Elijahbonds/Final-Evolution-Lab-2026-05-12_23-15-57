@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Copy, QrCode, RefreshCw } from 'lucide-react';
+import { KitButton } from '@/components/ui/fel/kit-button';
 
 export function GroupInvite({ groupId, invite, canEdit, onChanged }: { groupId: string; invite: { code: string; path: string; open: boolean }; canEdit: boolean; onChanged: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
@@ -46,8 +47,8 @@ export function GroupInvite({ groupId, invite, canEdit, onChanged }: { groupId: 
       ) : <p className="mt-1 text-[12.5px] text-fel-white-55">The invite is closed. Nobody new can join.</p>}
       {canEdit && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={() => patch({ inviteOpen: !invite.open })} className="min-h-[44px] rounded-lg border border-fel-wire-15 px-3 text-[12.5px] font-bold text-fel-white-80">{invite.open ? 'Close the invite' : 'Open the invite'}</button>
-          <button onClick={() => patch({ rotateInvite: true })} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-fel-wire-15 px-3 text-[12.5px] font-bold text-fel-white-80"><RefreshCw className="h-3.5 w-3.5" /> New code</button>
+          <KitButton kit="secondary" onClick={() => patch({ inviteOpen: !invite.open })} className="min-h-[44px] rounded-lg border border-fel-wire-15 px-3 text-[12.5px] font-bold text-fel-white-80">{invite.open ? 'Close the invite' : 'Open the invite'}</KitButton>
+          <KitButton kit="secondary" onClick={() => patch({ rotateInvite: true })} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-fel-wire-15 px-3 text-[12.5px] font-bold text-fel-white-80"><RefreshCw className="h-3.5 w-3.5" /> New code</KitButton>
         </div>
       )}
     </section>

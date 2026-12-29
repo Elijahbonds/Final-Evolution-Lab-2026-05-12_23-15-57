@@ -289,3 +289,23 @@ html[data-fel-motion="reduce"] :is(.fel-menu-drift, .fel-card-drift) { animation
 @media (prefers-reduced-motion: reduce) {
   html:not([data-fel-motion="full"]) :is(.fel-menu-drift, .fel-card-drift) { animation: none !important; }
 }
+
+/* QUALITY-PLAN Q16 (ui.typeSnap, ships 0): the ten text sizes that are not on the type scale, drawn at the nearest size of it.
+   Nothing here applies unless <html> carries data-fel-type-snap, which only components/shell/type-snap.tsx sets, and only with
+   the switch on. One rule per row of lib/ui/pageFrame.ts TYPE_SNAP_PX. */
+html[data-fel-type-snap] .text-\[12\.5px\] { font-size: 12px; }
+html[data-fel-type-snap] .text-\[13px\] { font-size: 14px; }
+html[data-fel-type-snap] .text-\[13\.5px\] { font-size: 14px; }
+html[data-fel-type-snap] .text-\[14\.5px\] { font-size: 14px; }
+html[data-fel-type-snap] .text-\[15px\] { font-size: 16px; }
+html[data-fel-type-snap] .text-\[17px\] { font-size: 16px; }
+html[data-fel-type-snap] .text-\[18px\] { font-size: 20px; }
+html[data-fel-type-snap] .text-\[19px\] { font-size: 20px; }
+html[data-fel-type-snap] .text-\[21px\] { font-size: 20px; }
+html[data-fel-type-snap] .text-\[22px\] { font-size: 20px; }
+
+/* QUALITY-PLAN Q16 (ui.monoWords, ships 0): label words leave the typewriter face. `fel-face-app` is a marker beside `font-mono`
+   on text that holds literal words only (lib/design/mono-allow.json, "words"); it means nothing unless <html> carries
+   data-fel-mono-words, which only components/shell/mono-words.tsx sets, and only with the switch on. The face is Tailwind's
+   font-sans, written out; size, weight, case and spacing are untouched. */
+html[data-fel-mono-words] .fel-face-app { font-family: var(--font-sans, ui-sans-serif), system-ui, sans-serif; }

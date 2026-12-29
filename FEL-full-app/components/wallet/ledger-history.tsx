@@ -71,7 +71,7 @@ export function LedgerHistory() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-4 flex items-center gap-2">
-        <History className="h-5 w-5 text-[#00E5FF]" />
+        <History className="h-5 w-5 text-fel-cyan" />
         <Title kind="sheet">Wallet History</Title>
       </div>
 
@@ -98,7 +98,7 @@ export function LedgerHistory() {
           const positive = e.delta >= 0;
           return (
             <li key={e.id} className="flex items-center gap-3 rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2.5">
-              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${positive ? 'bg-[#00FF9D]/10 text-[#00FF9D]' : 'bg-[#FF3366]/10 text-[#FF3366]'}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${positive ? 'bg-fel-emerald/10 text-fel-emerald' : 'bg-fel-crimson/10 text-fel-crimson'}`}>
                 {positive ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
               </div>
               <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ export function LedgerHistory() {
                 {note && <div className="text-xs text-fel-white-65">{note}</div>}
                 <div className="text-[12px] text-fel-white-50">{fmtDate(e.created_at)}</div>
               </div>
-              <div className={`flex items-center gap-1 font-mono text-sm font-semibold ${positive ? 'text-[#00FF9D]' : 'text-[#FF3366]'}`}>
+              <div className={`flex items-center gap-1 font-mono text-sm font-semibold ${positive ? 'text-fel-emerald' : 'text-fel-crimson'}`}>
                 {positive ? '+' : ''}{e.delta.toLocaleString('en-US')}
                 {e.currency === 'shards' ? <Gem className="h-3.5 w-3.5 text-[#C79BFF]" aria-label="shards" />
                   : e.currency === 'lc' ? <Landmark className="h-3.5 w-3.5 text-[#7FEFFF]" aria-label="Lab Credits" />

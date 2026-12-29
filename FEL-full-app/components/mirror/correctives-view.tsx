@@ -48,12 +48,12 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
           href="/play/mirror"
           aria-label="Back to the Mirror"
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-fel-wire-10 bg-white/[0.03]
-                     text-white/55 transition-colors hover:border-fel-wire-25 hover:text-white"
+                     text-fel-white-55 transition-colors hover:border-fel-wire-25 hover:text-white"
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
         </Link>
         <div className="min-w-0">
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-fel-cyan">The Mirror</p>
+          <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.22em] text-fel-cyan">The Mirror</p>
           <Title kind="sheet" className="truncate pb-[2px]">Correctives</Title>
         </div>
       </header>
@@ -158,7 +158,7 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
                 {program.cycle.line && <p data-retest-schedule className="mt-3 text-[12.5px] leading-relaxed text-fel-white-70">{program.cycle.line}</p>}
                 {program.cycle.lastRetest && program.cycle.lastRetest.lines.length > 0 && (
                   <div data-last-retest className="mt-3">
-                    <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Last retest</p>
+                    <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Last retest</p>
                     <ul className="mt-1 grid gap-1 text-[12.5px] text-fel-white-60">
                       {program.cycle.lastRetest.lines.map((l) => <li key={l.zone}>{l.title}: {l.line}</li>)}
                     </ul>

@@ -1,0 +1,1141 @@
+{
+ "measured": "2026-12-29",
+ "total": {
+  "kit": 31,
+  "hand": 1134
+ },
+ "files": {
+  "app/coach/_components/clients-view.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "app/coach/_components/coach-chat.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "app/coach/_components/coach-view.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/coach/_components/exercise-catalogue.tsx": {
+   "kit": 0,
+   "hand": 9
+  },
+  "app/coach/_components/my-catalogue.tsx": {
+   "kit": 0,
+   "hand": 13
+  },
+  "app/coach/_components/send-view.tsx": {
+   "kit": 0,
+   "hand": 9
+  },
+  "app/coach/_components/today-view.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "app/coach/admin/_components/kb-admin.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "app/coach/join/[token]/join-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/coach/join/code-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/coach/session/_components/session-home.tsx": {
+   "kit": 0,
+   "hand": 15
+  },
+  "app/consent/guardian/[token]/accept-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/creator/athlete/_components/athlete-creator.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "app/creator/hoops/_components/hoops-builder.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "app/links/copy-code.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/program/unlock/page.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "app/train/today-drill/_components/today-drill-live.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "app/train/today-drill/_components/today-drill-run.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/account/account-settings.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/account/birthday-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/account/delete-account.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/age-step.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/arena-view.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/arena/teen-arena-view.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/auth-form.tsx": {
+   "kit": 1,
+   "hand": 0
+  },
+  "components/binjgb/delete-saves.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/binjgb/local-player.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/build-store-v1/build-store-room.tsx": {
+   "kit": 0,
+   "hand": 24
+  },
+  "components/camera-help-panel.tsx": {
+   "kit": 2,
+   "hand": 0
+  },
+  "components/camp/camp-view.tsx": {
+   "kit": 0,
+   "hand": 20
+  },
+  "components/capture/capture-hud-view.tsx": {
+   "kit": 0,
+   "hand": 14
+  },
+  "components/capture/dunk-film.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/capture/dunk-reel-view.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/cards-view.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/cards/boost-shelf.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/cell-orb.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/challenge-landing.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/challenges/guest-challenge-run.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/challenges/rematch-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/challenges/rep-challenge-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/closet-view.tsx": {
+   "kit": 0,
+   "hand": 35
+  },
+  "components/closet/avatar-preview.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/closet/builder-tabs.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/closet/character-controls.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/closet/clothes-tab.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/closet/face-panel.tsx": {
+   "kit": 0,
+   "hand": 11
+  },
+  "components/closet/hair-tab.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/closet/mark-pad.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/closet/outfits-browse.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/closet/paint-tab.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/closet/parts-tab.tsx": {
+   "kit": 0,
+   "hand": 9
+  },
+  "components/closet/play-as-switcher.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/closet/shape-tab.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/closet/slot-bar.tsx": {
+   "kit": 0,
+   "hand": 14
+  },
+  "components/closet/studio/history-strip.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/closet/studio/photo-mode.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/closet/studio/walkthrough-card.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/closet/tab-tools.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/closet/tattoo-panel.tsx": {
+   "kit": 0,
+   "hand": 10
+  },
+  "components/coach-business/business-dashboard.tsx": {
+   "kit": 0,
+   "hand": 16
+  },
+  "components/coach-business/highlight-consent.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach-business/package-actions.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/coach-store/add-to-calendar.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/book-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/bundle-missing-parts.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/call/room-link.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach-store/call/room.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach-store/call/trouble.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach-store/cancel-membership.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/hours-editor.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach-store/parent-summary.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/reissue-code.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/review-studio.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach-store/sync-stripe.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-store/thanks-poll.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach-tools/messages-inbox.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/alerts-strip.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/assign-program.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/athlete-sheet/athlete-sheet.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/coach/automations-panel.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/coach/availability-picker.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/branding-panel.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/coach/bulk-invite.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/calendar.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/coach/coach-queue/coach-queue.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach/coach-queue/roster-strip.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/cooldown-card.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/drafts-inbox.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach/exercise-demo.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/first-block.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/coach/form-review/pose-replay.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/form-review/record-set.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/form-review/review-queue.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/coach/guardian-report-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/invite-panel.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/live/client-live.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/live/coach-live.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/coach/my-schedule.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/coach/pain-checkin.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/coach/parity/checkin-card.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/parity/checkins-panel.tsx": {
+   "kit": 0,
+   "hand": 10
+  },
+  "components/coach/parity/habits-panel.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/parity/habits-today.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach/parity/import-panel.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach/program-builder.tsx": {
+   "kit": 0,
+   "hand": 16
+  },
+  "components/coach/quick-adjust.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach/ramp-breath.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/coach/readiness-checkin.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/coach/readiness-survey.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach/readiness/readiness-panel.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/coach/reviews.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/coach/screen-prescriptions.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/coach/set-logger.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/set-timer.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/coach/warmup-prep.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/combine/approach-video.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/combine/combine-app.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/combine/combine-report.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/combine/combine-run.tsx": {
+   "kit": 0,
+   "hand": 12
+  },
+  "components/combine/combine-setup.tsx": {
+   "kit": 0,
+   "hand": 10
+  },
+  "components/combine/hand-timer.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/combine/jump-camera.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/courts/check-in-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/create/details-step.tsx": {
+   "kit": 0,
+   "hand": 9
+  },
+  "components/create/guided-flow.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/create/music-source.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/create/previews.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/create/publish-as-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/create/sport-source.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/creator-platform/inquiry-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/creator/card-editor.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/creator/card-share.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/creator/editor/creator-editor.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/creator/editor/preview-controls.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/creator/modes/acting-mode.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/creator/modes/art-mode.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/creator/modes/cooking-mode.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/creator/modes/dance-mode.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/creator/modes/fashion-mode.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/creator/modes/music-mode.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/creator/modes/scene-mode.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/creator/modes/writing-mode.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/creator/my-creations.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/crews/crew-card.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/education-view.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/education/chapter-check.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/education/chapter-reader.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/education/step-cards.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/every-screen/fold.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/facescan/face-scan-capture.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/group-booking/coach-groups.tsx": {
+   "kit": 0,
+   "hand": 12
+  },
+  "components/group-booking/groups-browser.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/group-booking/my-group-sessions.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/group-booking/one-on-one-booker.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/group-booking/share-group.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/group-sessions-8/group-room.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/group-sessions-8/lobby.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/group-sessions-8/tile-grid.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/group-sessions/athlete-live.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/group-sessions/athlete-view.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/group-sessions/coach-board.tsx": {
+   "kit": 0,
+   "hand": 16
+  },
+  "components/groups/group-invite.tsx": {
+   "kit": 2,
+   "hand": 2
+  },
+  "components/groups/group-manage.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/groups/group-screen.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/groups/groups-home.tsx": {
+   "kit": 2,
+   "hand": 4
+  },
+  "components/groups/join-landing.tsx": {
+   "kit": 1,
+   "hand": 0
+  },
+  "components/groups/team-rollup.tsx": {
+   "kit": 2,
+   "hand": 0
+  },
+  "components/guidance/pathway-panel.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/hoops-cam/coach-shots.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/hoops-cam/shot-session.tsx": {
+   "kit": 0,
+   "hand": 14
+  },
+  "components/hoops/last-form-bracket.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/input/controller-settings.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/jump/frame-review.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/jump/fv-profile.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/jump/jump-history.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/jump/jump-session-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/jump/jump-tests.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/jump/pilot-capture.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/jump/power-estimate.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/jump/reach-check.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/jump/side-jump-upload.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/jump/slowmo-upload.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/kitchens/allergy-picker.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/kitchens/fuel-view.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/kitchens/grocery-list.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/kitchens/nutrition-log.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/kitchens/your-build-panel.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/learn/feed-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/learn/learn-feed.tsx": {
+   "kit": 1,
+   "hand": 3
+  },
+  "components/learn/learn-while-you-wait.tsx": {
+   "kit": 1,
+   "hand": 1
+  },
+  "components/learn/progress-view.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/learn/topic-picker.tsx": {
+   "kit": 2,
+   "hand": 1
+  },
+  "components/library/exercise-sheet.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/library/library-browser.tsx": {
+   "kit": 6,
+   "hand": 9
+  },
+  "components/library/library-demo.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/library/library-review.tsx": {
+   "kit": 0,
+   "hand": 14
+  },
+  "components/lift/coach-lifted-optin.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/live-view.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/marketing/b2b-demo-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/marketing/coach-referral-card.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/marketing/email-capture.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/marketing/reengage-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/marketing/referral-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/metrics-dashboard.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/mirror-loop/athlete-brain.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/mirror-loop/strain-map.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/mirror/screen-self-report.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/mirror/skeleton-view.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/motion-lesson/motion-player.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/motion-lesson/motion-preview.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/mp/multiplayer-lobby.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/onboarding/coach-first-run.tsx": {
+   "kit": 1,
+   "hand": 0
+  },
+  "components/onboarding/coach-setup.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/onboarding/first-win.tsx": {
+   "kit": 6,
+   "hand": 0
+  },
+  "components/onboarding/mirror-first-win.tsx": {
+   "kit": 1,
+   "hand": 0
+  },
+  "components/onboarding/mode-carousel.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/onboarding/path-picker.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/party/join-form.tsx": {
+   "kit": 1,
+   "hand": 0
+  },
+  "components/party/party-room.tsx": {
+   "kit": 0,
+   "hand": 9
+  },
+  "components/party/phone-party-panel.tsx": {
+   "kit": 0,
+   "hand": 7
+  },
+  "components/party/social/party-bits.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/party/social/party-chat.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/party/social/party-dock.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/party/social/party-hub.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/party/social/party-panel.tsx": {
+   "kit": 0,
+   "hand": 13
+  },
+  "components/party/social/party-start.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/party/social/party-voice.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/perf-readout/perf-readout-tab.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/pipelines/run-track-pick.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/press/audio-player.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/press/buy-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/press/download-button.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/press/join-form.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/privacy/scan-save-account.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/profile-view.tsx": {
+   "kit": 0,
+   "hand": 12
+  },
+  "components/program-ask/program-builder.tsx": {
+   "kit": 0,
+   "hand": 11
+  },
+  "components/progress-card/share-week.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/progress/consistency-panel.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/progress/player-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/progress/progress-view.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/prq-real/about-you.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/prq-real/body-rating.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/prq-real/name-old-number.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/prq-real/test-page.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/prq-real/test-timer.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/pwa/install-prompt.tsx": {
+   "kit": 2,
+   "hand": 1
+  },
+  "components/readiness/readiness-check.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/reliability/global-error-boundary.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/result-card/result-card.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/rewards/lc-closet-shelf.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/rewards/share-fel-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/season-pass-track.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/session-player/session-player.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/sessions-view.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/sessions/join-links.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/settings/accessibility-settings.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/settings/motion-setting.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/shell/play-shelf.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/shell/status-rail.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/shop-view.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/shop/buy-sheet.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/shop/unified-shop-door.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/signature/program-page.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/signature/program-review.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/soundtrack/now-playing-card.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/soundtrack/soundtrack-dock.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/sprint/camera-sprint-timer.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/sprint/speed-app.tsx": {
+   "kit": 0,
+   "hand": 3
+  },
+  "components/sprint/sprint-runner.tsx": {
+   "kit": 0,
+   "hand": 6
+  },
+  "components/story-map.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/teach/apply-form.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/teach/course-lesson.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/teach/course-studio.tsx": {
+   "kit": 0,
+   "hand": 8
+  },
+  "components/teach/teacher-queue.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/tournaments/tournament-card.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/ui/fel/segmented-tabs.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/vbt/coach-velocity.tsx": {
+   "kit": 0,
+   "hand": 4
+  },
+  "components/vbt/velocity-session.tsx": {
+   "kit": 0,
+   "hand": 5
+  },
+  "components/wallet/coin-store.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/wallet/exchange-widget.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/wallet/ledger-history.tsx": {
+   "kit": 0,
+   "hand": 2
+  },
+  "components/wallet/shard-store.tsx": {
+   "kit": 0,
+   "hand": 1
+  },
+  "components/workout-view.tsx": {
+   "kit": 0,
+   "hand": 5
+  }
+ }
+}

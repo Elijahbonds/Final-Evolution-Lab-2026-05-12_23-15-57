@@ -56,11 +56,11 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
             ) : null}
             <Link
               href={`/work-with-us?profile=${profile.slug}`}
-              className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40"
+              className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-fel-white-80 hover:border-white/40"
             >
               Request a quote
             </Link>
-            <Link href="/media-kit" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40">
+            <Link href="/media-kit" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-fel-white-80 hover:border-white/40">
               Media kit
             </Link>
           </div>
@@ -117,7 +117,7 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
                 ) : null}
                 <Link
                   href={`/work-with-us?profile=${profile.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-white/40"
+                  className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-3 py-1.5 text-xs font-semibold text-fel-white-80 hover:border-white/40"
                 >
                   Request a quote
                 </Link>

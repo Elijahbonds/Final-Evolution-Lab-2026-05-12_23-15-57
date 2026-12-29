@@ -57,7 +57,7 @@ export function LadderView() {
           </div>
         )}
       </div>
-      {state === 'loading' && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#00E5FF]" /></div>}
+      {state === 'loading' && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-fel-cyan" /></div>}
       {state === 'error' && <p className="text-fel-white-60">The ladder could not load. Try again in a moment.</p>}
       {state === 'ready' && <LadderBoard current={current} past={past} />}
     </main>
@@ -78,7 +78,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
     <>
           <section className="mb-8 rounded-lg border border-fel-wire-10 bg-white/[0.03] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-fel-white-50">
-              <Trophy className="h-4 w-4 text-[#FFD700]" /> This week{current?.season ? ` · ${current.season.mode}${pool(current.season.prizePool, 'LC pool')}` : ''}
+              <Trophy className="h-4 w-4 text-fel-gold" /> This week{current?.season ? ` · ${current.season.mode}${pool(current.season.prizePool, 'LC pool')}` : ''}
             </div>
             {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-fel-white-50">{LADDER_PRIZES_PAUSED_LINE}</p>}
             {!current?.season ? (
@@ -88,7 +88,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
             ) : (
               <ol className="divide-y divide-white/5">
                 {current.entries.slice(0, 20).map((e) => (
-                  <li key={`${e.userId ?? e.name}-${e.rank}`} className={`flex items-center justify-between py-2 font-mono text-sm ${e.isMe ? 'text-[#00E5FF]' : 'text-fel-white-80'}`}>
+                  <li key={`${e.userId ?? e.name}-${e.rank}`} className={`flex items-center justify-between py-2 font-mono text-sm ${e.isMe ? 'text-fel-cyan' : 'text-fel-white-80'}`}>
                     <span className="flex items-center gap-3"><span className="w-6 text-right text-fel-white-50">{e.rank}</span>{e.name ?? 'Anon'}{e.isMe ? ' · you' : ''}</span>
                     <span className="tabular-nums">{e.bestScore.toLocaleString('en-US')}</span>
                   </li>
@@ -98,7 +98,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
             {me && <p className="mt-3 font-mono text-xs text-fel-white-50">Your standing: #{me.rank} of {current?.entries.length}</p>}
           </section>
           <section>
-            <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-fel-white-50"><Medal className="h-4 w-4 text-[#A855F7]" /> Recent seasons</div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-mono fel-face-app uppercase tracking-wider text-fel-white-50"><Medal className="h-4 w-4 text-[#A855F7]" /> Recent seasons</div>
             {past.length === 0 ? <p className="text-fel-white-60">No season has finalized yet.</p> : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {past.map((s) => (

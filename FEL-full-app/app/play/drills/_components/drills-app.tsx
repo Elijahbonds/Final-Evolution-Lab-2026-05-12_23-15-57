@@ -19,6 +19,8 @@ import type { BookLesson } from '@/lib/drills/playbookLinks';
 import { DrillDemo } from './drill-demo';
 import { DrillLive } from './drill-live';
 
+import { BackLink } from '@/components/ui/fel/title';
+import { backOneOn } from '@/lib/ui/pageFrame';   // Q20 (ui.backOne, ships 0)
 export const CAMERA_LINE = 'Runs on your camera, on this device. Nothing from a drill is saved or sent.';
 export const HARD_STOP_LINE = "Drills are paused here until you've checked with a clinician and cleared it from the Mirror. This isn't a diagnosis — it's just a pause.";
 
@@ -73,7 +75,7 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
       <nav className="flex gap-2" aria-label="Drill shelves" data-drill-shelves>
         {(['playbook', 'hoops'] as const).map((s) => (
           <Link key={s} href={shelfHref(s)} aria-current={s === shelf ? 'page' : undefined} data-drill-shelf={s}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-[#00FF9D]/60 text-[#00FF9D]' : 'border-fel-wire-15 text-white/70'}`}>
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-fel-emerald/60 text-fel-emerald' : 'border-fel-wire-15 text-fel-white-70'}`}>
             {SHELF_LABEL[s]}
           </Link>
         ))}
@@ -144,9 +146,11 @@ function DrillPage({ id, access, lessons, unlockLive }: { id: string; access: Dr
   if (live && run) return <DrillLive drill={run} onLeave={() => setLive(false)} />;
   return (
     <article className="space-y-4" data-drill-page={id}>
-      <Link href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} className="inline-flex items-center gap-1.5 text-[13px] text-white/55 hover:text-white">
+      {backOneOn() ? <BackLink href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} label="All drills" /> : (
+      <Link href={drill.source.book === 'fel' ? shelfHref('hoops') : DRILLS_PATH} className="inline-flex items-center gap-1.5 text-[13px] text-fel-white-55 hover:text-white">
         <ArrowLeft aria-hidden className="h-4 w-4" /> All drills
       </Link>
+      )}
       <header className="space-y-1">
         <div className="flex items-center gap-2"><h2 className="text-2xl font-black text-white">{drill.name}</h2><Badge gate={a.gate} /></div>
         <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">{drillSourceLine(drill)} · {drillMinutes(run ?? drill)} min</p>
@@ -202,7 +206,7 @@ export function DrillsApp({ access, drillId, lessons, dobYear, unlockLive, shelf
     return (
       <div className="space-y-3 rounded-xl border border-amber-300/25 p-6 text-center" data-drill-hard-stop>
         <p className="text-[16px] text-fel-white-75">{HARD_STOP_LINE}</p>
-        <Link href="/play/mirror" className="inline-block rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white/85">Go to the Mirror</Link>
+        <Link href="/play/mirror" className="inline-block rounded-lg bg-fel-wash-10 px-4 py-2 text-xs font-semibold text-fel-white-85">Go to the Mirror</Link>
       </div>
     );
   }

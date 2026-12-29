@@ -3,6 +3,8 @@ import type { Viewport } from 'next'
 import { TabBar } from '@/components/shell/tab-bar'
 import { StatusRail } from '@/components/shell/status-rail'
 import { NavScrollTop } from '@/components/shell/nav-scroll-top'
+import { TypeSnap } from '@/components/shell/type-snap'
+import { MonoWords } from '@/components/shell/mono-words'
 import './globals.css'
 import './phase7-glass.css'
 import './theme.css'
@@ -145,6 +147,9 @@ export default function RootLayout({
           {children}
           {/* EVERY-SCREEN P5: a page opened by a tap starts at its top, never under the sticky rail (components/shell/nav-scroll-top.tsx) */}
           <NavScrollTop />
+          {/* QUALITY-PLAN Q16 (ui.typeSnap, ships 0): renders nothing; with the switch on, off-scale text sizes take the scale's */}
+          <TypeSnap />
+          <MonoWords />
           {/* The same three tabs, at the bottom of a phone where a thumb is. On a desktop this renders nothing and
               the rail above carries them instead. */}
           <TabBar />

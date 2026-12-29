@@ -42,7 +42,7 @@ export function SetupCard({ word, ready, line, picture = 'front', className = 'a
   return (
     <div data-setup-card={ready ? 'ready' : 'fix'} className={`${className} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 text-center backdrop-blur`}>
       <p className="text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-55">{SETUP_EYEBROW}</p>
-      <p data-setup-word className={`mt-1 flex items-center justify-center gap-2 text-[clamp(28px,8vw,40px)] font-black leading-none ${ready ? 'text-[#00FF9D]' : 'text-[#FFB020]'}`}>
+      <p data-setup-word className={`mt-1 flex items-center justify-center gap-2 text-[clamp(28px,8vw,40px)] font-black leading-none ${ready ? 'text-fel-emerald' : 'text-[#FFB020]'}`}>
         {ready ? <Check aria-hidden className="h-8 w-8" strokeWidth={3} /> : null}{word}
       </p>
       {line || picture ? (

@@ -16,7 +16,7 @@ export function DrillWeekLine({ days }: { days: number | null }) {
       className="mt-3 flex min-h-[44px] items-center gap-3 rounded-2xl border border-fel-emerald/20 bg-fel-emerald/[0.04] px-4 py-2.5 text-[13px] text-fel-white-70 hover:bg-fel-emerald/[0.08]">
       <Target aria-hidden className="h-4 w-4 shrink-0 text-fel-emerald" />
       <span className="min-w-0 flex-1">{drillWeekText(days)}</span>
-      <span className="shrink-0 font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-fel-emerald">Today&apos;s drill →</span>
+      <span className="shrink-0 font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.14em] text-fel-emerald">Today&apos;s drill →</span>
     </Link>
   );
 }

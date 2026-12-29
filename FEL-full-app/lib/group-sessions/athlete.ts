@@ -146,9 +146,12 @@ export class AthleteSession {
 
   private onCoach(up: boolean): void {
     this.coachUp = up;
-    // the coach left, or their page started again: their ask is gone until it is made again
-    this.vid.apply({ t: 'gone', who: 'coach' });
-    if (!up) return;
+    // The coach left, or their page started again: their ask is gone until it is made again.
+    // 2026-12-29: taken away when the link goes DOWN (and on the coach's own "hi", below), not when it comes up. A coach
+    // whose link to this phone carried through the relay first can seat the phone and ask BEFORE this phone's direct
+    // channel opens; the ask used to be wiped by the "up" that followed it, and that athlete was never asked
+    // (liveRoom.test.ts, the late joiner). A page that starts again is always heard as down first (liveStar.ts).
+    if (!up) { this.vid.apply({ t: 'gone', who: 'coach' }); return; }
     this.send({ t: 'hi', v: WIRE_VERSION, role: 'athlete' });
     this.lastPing = -Infinity;
     this.tick();

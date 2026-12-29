@@ -85,7 +85,7 @@ export function readLine(labels: string[], max = 4): string {
 
 function DayCard({ d, locked, next }: { d: ProgramDay; locked: boolean; next: boolean }) {
   return (
-    <details data-day={d.id} className={`group rounded-2xl border ${next ? 'border-fel-cyan/50' : 'border-fel-wire-8'} bg-[#0c0c11] ${locked ? 'opacity-50' : ''}`}>
+    <details data-day={d.id} className={`group rounded-2xl border ${next ? 'border-fel-cyan/50' : 'border-fel-wire-8'} bg-fel-surface ${locked ? 'opacity-50' : ''}`}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
         <span>
           <span className={`${TYPE.label} text-fel-soft`}>{d.day} · about {d.minutes} min{next ? ' · next' : ''}</span>

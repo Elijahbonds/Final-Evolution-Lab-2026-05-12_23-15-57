@@ -17,7 +17,12 @@ import { LazyBodyBadge, LazyBodyRows, LazyNextMove } from '@/components/prq-real
 import type { BodyWho } from '@/components/prq-real/use-body';
 import { PROFILE_NAV } from '@/lib/prq-real/nav';
 import type { Doors } from '@/lib/prq-real/nextMove';
-import { Section } from './section';
+import { Section, Card } from './section';
+import { ProfileTabs } from './profile-tabs';
+import { profileFirstOn } from '@/lib/ui/pageFrame';
+import { TYPE } from '@/lib/design/type';
+import Link from 'next/link';
+import type { ProgressTile } from '@/lib/profile-v2/assemble';
 
 const SHORTCUTS = [
   // HOTFIX (2026-09-24): the athlete creator shipped with no link anywhere -- reachable only by typing
@@ -40,6 +45,27 @@ export function ProfileActions() {
   );
 }
 
+/** Q21 (ui.profileFirst): the ONE next step. The first of this week's numbers that has nothing yet and a place to get it, in
+ *  the tile's own words; with all four measured, the week card. Pure. */
+export function nextStep(tiles: readonly ProgressTile[]): { text: string | null; href: string; cta: string } {
+  const open = tiles.find((x) => x.value === null && x.empty?.href && x.empty.cta);
+  return open?.empty?.href && open.empty.cta
+    ? { text: open.empty.text, href: open.empty.href, cta: open.empty.cta }
+    : { text: null, href: '/profile/week', cta: t('profile.weekCard') };
+}
+
+/** Q21: the next-step card, beside the athlete. One line and one link, on the profile's own card. */
+function NextStep({ tiles }: { tiles: readonly ProgressTile[] }) {
+  const n = nextStep(tiles);
+  return (
+    <Card className="flex h-full flex-col gap-1">
+      <p className={`${TYPE.label} text-fel-cyan`}>Next step</p>
+      {n.text && <p className={`${TYPE.small} text-fel-soft`}>{n.text}</p>}
+      <Link href={n.href} data-profile-next className={`${TYPE.small} mt-auto inline-flex min-h-11 items-center self-start font-bold text-fel-cyan underline-offset-2 hover:underline`}>{n.cta} →</Link>
+    </Card>
+  );
+}
+
 /** `poster`: the device key for the athlete's kept picture (app/profile/page.tsx; lib/profile-v2/athletePoster.ts). */
 export function ProfileBody({ data, poster = null, body, doors }: {
   data: ProfileV2Data; poster?: PosterKey | null;
@@ -49,9 +75,11 @@ export function ProfileBody({ data, poster = null, body, doors }: {
   doors?: Doors;
 }) {
   const showEmpty = isP7ClearResultsEmptyOn() && data.stats.modes.length === 0 && data.highlights.pinned.length === 0;
+  const first = profileFirstOn();
   return (
     <>
-      <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />} />
+      <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />}
+        next={first ? <NextStep tiles={data.tiles} /> : undefined} />
       {body && doors && <LazyNextMove who={body} nav={PROFILE_NAV} doors={doors} />}
       {body && (
         <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this device.'} accent="var(--fel-cyan)">
@@ -69,10 +97,22 @@ export function ProfileBody({ data, poster = null, body, doors }: {
           />
         </div>
       )}
-      <StatsSection data={data} noSkills={body !== undefined} />
-      <BadgesSection data={data} />
-      <SquadSection data={data} />
-      <HighlightsSection data={data} />
+      {first ? (
+        // Q21 (ui.profileFirst): the four long blocks are tabs; who can see the profile stays in view under them
+        <ProfileTabs label="Your profile" tabs={[
+          { id: 'stats', label: 'Stats', panel: <StatsSection data={data} noSkills={body !== undefined} /> },
+          { id: 'badges', label: 'Badges', panel: <BadgesSection data={data} /> },
+          { id: 'squad', label: 'Squad', panel: <SquadSection data={data} /> },
+          { id: 'highlights', label: 'Highlights', panel: <HighlightsSection data={data} /> },
+        ]} />
+      ) : (
+        <>
+          <StatsSection data={data} noSkills={body !== undefined} />
+          <BadgesSection data={data} />
+          <SquadSection data={data} />
+          <HighlightsSection data={data} />
+        </>
+      )}
       <PrivacySection data={data} />
       <nav aria-label="Your stuff" className="mt-9 flex flex-wrap gap-2">
         {SHORTCUTS.map((s) => {

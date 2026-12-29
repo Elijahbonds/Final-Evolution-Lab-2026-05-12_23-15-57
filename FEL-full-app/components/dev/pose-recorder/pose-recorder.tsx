@@ -429,7 +429,7 @@ export default function PoseRecorder() {
             {cam === 'live' && (
               <div className="absolute left-2 top-2 flex flex-wrap gap-2">
                 <span className="rounded bg-fel-backdrop-70 px-2 py-1">{live.fps} fps</span>
-                <span className={`rounded bg-fel-backdrop-70 px-2 py-1 ${live.present ? 'text-[#00FF9D]' : 'text-[#FF3366]'}`}>
+                <span className={`rounded bg-fel-backdrop-70 px-2 py-1 ${live.present ? 'text-fel-emerald' : 'text-fel-crimson'}`}>
                   {live.present ? 'BODY' : 'NO BODY'}
                 </span>
                 {live.hint && (
@@ -564,7 +564,7 @@ export default function PoseRecorder() {
               return (
                 <li
                   key={s.id}
-                  className={`flex items-center gap-2 rounded border px-2 py-1.5 ${active ? 'border-fel-cyan bg-[#00E5FF]/10' : 'border-fel-wire-10'}`}
+                  className={`flex items-center gap-2 rounded border px-2 py-1.5 ${active ? 'border-fel-cyan bg-fel-cyan/10' : 'border-fel-wire-10'}`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-white">{i + 1}. {s.label}</div>

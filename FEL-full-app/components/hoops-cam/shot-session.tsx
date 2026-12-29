@@ -279,7 +279,7 @@ export function ShotSession({ tier, grab, startMode = 'shots', serverKeep = fals
                     <button type="button" onClick={() => drop(view.last!.index)} aria-label={`Shot ${view.last.index} was not a shot`} data-hoops-drop className={K.icon}><Trash2 className="h-5 w-5" /></button>
                   </>
                 )}
-                <button type="button" onClick={() => byHand(true)} aria-label="Add a make it missed" data-hoops-add-make className={K.icon}><CheckCircle2 className="h-5 w-5 text-[#00FF9D]" /></button>
+                <button type="button" onClick={() => byHand(true)} aria-label="Add a make it missed" data-hoops-add-make className={K.icon}><CheckCircle2 className="h-5 w-5 text-fel-emerald" /></button>
                 <button type="button" onClick={() => byHand(false)} aria-label="Add a miss it missed" data-hoops-add-miss className={K.icon}><XCircle className="h-5 w-5 text-[#FF6B8A]" /></button>
                 <button type="button" onClick={() => { setPhase('rim'); setTap(null); }} aria-label="Mark the rim again" data-hoops-remark className={K.icon}><Crosshair className="h-5 w-5" /></button>
               </div>
@@ -305,7 +305,7 @@ export function ShotSession({ tier, grab, startMode = 'shots', serverKeep = fals
               <ol className="max-h-56 space-y-1 overflow-y-auto" data-hoops-shot-list>
                 {shots.map((s) => (
                   <li key={s.index} className="flex items-center justify-between gap-2 text-sm tabular-nums text-fel-white-85" data-hoops-shot={s.index}>
-                    <span className="flex items-center gap-1.5">{s.made ? <Check className="h-3.5 w-3.5 text-[#00FF9D]" aria-label="make" /> : <X className="h-3.5 w-3.5 text-[#FF6B8A]" aria-label="miss" />}
+                    <span className="flex items-center gap-1.5">{s.made ? <Check className="h-3.5 w-3.5 text-fel-emerald" aria-label="make" /> : <X className="h-3.5 w-3.5 text-[#FF6B8A]" aria-label="miss" />}
                       Shot {s.index}{s.spot ? ` · ${s.spot.distM} m` : ''}{s.fixed ? ' · fixed' : s.ask ? ' · not sure' : ''}</span>
                     <button type="button" onClick={() => fix(s.index, !s.made)} data-hoops-sum-flip={s.index} className="min-h-8 rounded-md border border-fel-wire-15 px-2 text-xs text-fel-white-75">Make it a {s.made ? 'miss' : 'make'}</button>
                   </li>

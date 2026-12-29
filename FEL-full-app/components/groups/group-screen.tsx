@@ -236,7 +236,7 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
       {g.rollup && <TeamShots teamId={g.id} />}
       {g.invite && <GroupInvite groupId={g.id} invite={g.invite} canEdit={g.can.edit} onChanged={reload} />}
       <GroupManage view={g} onChanged={reload} />
-      {busy && <Loader2 className="fixed bottom-24 right-5 h-5 w-5 animate-spin text-white/50" aria-label="Saving" />}
+      {busy && <Loader2 className="fixed bottom-24 right-5 h-5 w-5 animate-spin text-fel-white-50" aria-label="Saving" />}
     </div>
   );
 }

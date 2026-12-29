@@ -136,6 +136,22 @@ What the live session does not have that this room does: **screen sharing**. A b
 session cannot share a screen. Not verified: a booked session was never run through the live room on two devices, and
 what the live session's end-of-session summary does for a booking (it posts to a program's thread) was not traced.
 
+**The booked call room on the live link (2026-12-29, behind a switch that is off).** With live sessions off this room
+still drives its own peer connection. `NEXT_PUBLIC_COACH_CALL_LINK_ENABLED` (unset everywhere; `lib/coach-store/call/
+linkFlag.ts`) makes the session page mount `components/coach-store/call/room-link.tsx` instead: the same page and
+words on `LiveLink` (`lib/coach-store/call/linkCall.ts`), signalling over the booked call's own signal route as it
+stands (`linkSignaller.ts`; no server, route or schema change, and it polls no more often than the room does: 1 s
+connecting, 5 s connected, 10 s hidden). Unset, the page mounts `room.tsx` exactly as before; `room.tsx` was not
+edited. Tested on a fake peer connection and a fake of the route, never on two devices or against the real route.
+
+The owner's call before it is turned on, because these change what a person gets:
+- **the coach's camera is not sent.** The live link carries the client's picture only; in the room today both people
+  send their camera once agreed;
+- **no screen sharing** on the link;
+- a dropped call is put back by the link (ICE restarts), where the room stays down;
+- the two flows do not understand each other's signals, so the switch is build-time and both people are always on
+  the same one. A page left open across the deploy that turns it on would have to be reloaded.
+
 The buttons "Camera off" / "Camera on" are gone from this room; "Stop video" replaces them. The words "Not recorded",
 "Join", "Mute", "Unmute" and "Share screen" are unchanged. One new sentence: "Your camera could not start."
 

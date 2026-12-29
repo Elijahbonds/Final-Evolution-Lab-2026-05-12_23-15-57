@@ -59,7 +59,7 @@ export function RigHarness() {
         <canvas ref={canvasRef} className="h-full w-full block" />
       </div>
 
-      <div className={`text-sm ${status === 'error' ? 'text-[#FF3366]' : 'text-[#00FF9D]'}`}>{msg}</div>
+      <div className={`text-sm ${status === 'error' ? 'text-fel-crimson' : 'text-fel-emerald'}`}>{msg}</div>
 
       <div className="flex flex-wrap gap-2">
         {INSPECT_TARGETS.map((t) => (

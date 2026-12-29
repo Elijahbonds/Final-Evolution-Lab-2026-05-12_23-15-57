@@ -30,7 +30,7 @@ export function ChapterList() {
       <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-quiet">Your progress</p>
+            <p className="font-mono fel-face-app text-[12px] font-bold uppercase tracking-[0.18em] text-fel-quiet">Your progress</p>
             <p className="font-mono text-[12px] text-fel-dim">{overall.done} / {overall.total} lessons</p>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
@@ -43,7 +43,7 @@ export function ChapterList() {
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-fel-violet/30 bg-fel-violet/[0.07] px-2.5 py-1.5">
           <Gem className="h-3.5 w-3.5 text-fel-violet" />
           <span className="font-mono text-[12px] font-bold text-white">{CHAPTER_SHARDS}</span>
-          <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-fel-dim">a chapter</span>
+          <span className="font-mono fel-face-app text-[12px] uppercase tracking-[0.12em] text-fel-dim">a chapter</span>
         </span>
       </div>
 
