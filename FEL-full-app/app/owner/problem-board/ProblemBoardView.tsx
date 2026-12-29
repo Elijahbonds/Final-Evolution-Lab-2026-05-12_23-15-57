@@ -49,7 +49,7 @@ function ImprovementTrack({ status }: { status: string }) {
   return (
     <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Improvement build steps">
       {steps.map((s, i) => (
-        <li key={s} className={`rounded px-1.5 py-0.5 ${i <= idx && idx >= 0 ? 'text-white' : 'bg-zinc-800 text-zinc-300'}`}
+        <li key={s} className={`rounded px-1.5 py-0.5 ${i <= idx && idx >= 0 ? 'text-black' : 'bg-zinc-800 text-zinc-300'}`}
           style={i <= idx && idx >= 0 ? { background: IMPROVEMENT_COLOR } : undefined}>
           {STATUS_LABEL[s] ?? s}
         </li>
@@ -65,7 +65,7 @@ function CardView({ card }: { card: Card }) {
       style={{ borderLeft: `5px solid ${color}` }}>
       <header className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-sm text-zinc-300">{card.id}</span>
-        <span className="rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-white" style={{ background: color }}>
+        <span className="rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-black" style={{ background: color }}>
           {card.kind === 'problem' ? 'Problem' : 'Improvement'}
         </span>
         <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200">{STATUS_LABEL[card.status] ?? card.status}</span>
@@ -187,8 +187,8 @@ export function ProblemBoardView({ cards }: { cards: Card[] }) {
           One owner, one decider and one doer per card. Anything that ships, deletes, spends, merges, adds a database table or changes a rule needs Elijah.
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded px-2 py-1 text-white" style={{ background: PROBLEM_COLOR }}>Problems {wb.counts.problems} · triaged same day</span>
-          <span className="rounded px-2 py-1 text-white" style={{ background: IMPROVEMENT_COLOR }}>Improvements {wb.counts.improvements} · weekly review, 2 per agent per week</span>
+          <span className="rounded px-2 py-1 text-black" style={{ background: PROBLEM_COLOR }}>Problems {wb.counts.problems} · triaged same day</span>
+          <span className="rounded px-2 py-1 text-black" style={{ background: IMPROVEMENT_COLOR }}>Improvements {wb.counts.improvements} · weekly review, 2 per agent per week</span>
           <span className="rounded bg-zinc-800 px-2 py-1">Needs Elijah {wb.counts.needsElijah}</span>
           <span className="rounded bg-zinc-800 px-2 py-1">Open challenges {wb.counts.openChallenges}</span>
         </div>

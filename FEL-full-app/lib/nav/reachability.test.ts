@@ -27,6 +27,7 @@ const NOT_NAVIGABLE: Record<string, string> = {
   '/account/birthday': 'a 404 while BIRTH_DATE_ENABLED is off; the one-time prompt that leads here is the owner\'s to place at switch-on (docs/SWITCH-ON-SESSION.md 1.2b). Remove this line when it is linked',
   '/signup': 'reached from /login and from a scanned card',
   '/dev': 'developer views, deliberately unlisted',
+  '/owner/problem-board': 'the owner-only Problems & Improvements board (docs/HUB-PROBLEM-BOARD.md), deliberately linked from nowhere. A 404 to everyone while HUB_PROBLEM_BOARD_ENABLED is off, and to everyone but an admin after that (lib/hub/problemBoard/access.ts)',
   '/owner/agent-yard': 'THE AGENT YARD (docs/AGENT-YARD.md, owner 2026-12-28): the owner\'s own view of the fleet at work. Deliberately linked from nowhere and asks not to be indexed \u2014 it shows branch names, commit subjects and lane state. A 404 to everyone in a real build until AGENT_YARD_ENABLED is on, and to everyone but an admin after that (lib/agents/yardAccess.ts, and yardAccess.test.ts measures every refusal)',
   '/c': 'a scanned creator card, entered by its code',
   '/card': "somebody else's creator card, opened from a shared link or a QR code",
