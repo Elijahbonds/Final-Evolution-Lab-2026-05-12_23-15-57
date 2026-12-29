@@ -25,6 +25,8 @@ import { traverseAnyOn, traverseSwitches, traverseTune } from './traverseTune';
 import { traverseWorldOf } from './traverseWorld';
 // quality wave 10 (ledger pass 12): the wall-run, traverse.wallRun (0)
 import { wallRunOn, wallRunTune } from './traverseWallRun';
+// quality wave 13: the wall-run's pose (the free-runner's sprint while the feet are on the wall)
+import { wallRunClipFor } from './traverseWallLook';
 
 /** The host, as much of it as the kit needs (lib/babylon/adventure/host AdventureHost). */
 export interface TraverseHost {
@@ -106,7 +108,7 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       const s = kit.state;
       // the board's own view steps off at a ledge (the ground is not flat there): through the glide the kit keeps the stance
       const glide = s.hover && !boardRidden();
-      const c = traverseClipFor(s, glide, want);
+      const c = traverseClipFor(s, glide, want) ?? wallRunClipFor(kit.wallRun, want);
       if (c) {
         if (!posing || c.clip !== playedName || rider.animator.currentGroup !== played) {
           played = rider.animator.play(c.clip, { loop: c.loop, fadeSec: c.fadeSec }) ?? null;

@@ -234,3 +234,15 @@ Built, not proven: nothing was seen.
   a flat grey, never a guessed one. It is drawn on the device and is not part of what a share sends.
 - With the switch 0 the card's markup is exactly what it was.
 
+## Wave 13 (2026-12-28, branch `lane/quality-wave13`): the wall-run's pose
+
+Built, not proven: nothing was seen.
+
+- Wave 10's wall-run shipped with no pose. While the feet are on a wall the body now plays the free-runner's sprint, looped
+  (`lib/adventure/traverse/traverseWallLook.ts`, asked for by `traverseMount.ts`), and hands back to the movement view's own clip
+  when the run ends. The wall-jump and the fall are the movement view's own air clips. No new switch: it acts only with
+  `traverse.wallRun` on.
+- **There is no wall-run clip in the library** in the open world's scope, so this is a borrowed clip, upright, with no lean into
+  the wall. A real one is an art ask, with the mantle and the vault pass 12 already listed.
+- Still not built: a scripted route that uses the wall-run (`traverseRoutes.ts` and its test pin the route list).
+
