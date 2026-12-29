@@ -5535,9 +5535,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = keeps the left hand cleanly on the basketball without clipping through it, keeps feet at or above the floor on standing, running and jump clips, and keeps shoulders, elbows, hips and knees holding clean shape in motion. 0 = today’s rigging, unchanged.',
   },
   {
-    id: 'ui.anatomicalSculpt', label: 'Defined athletic muscle and body detail (1) / today’s bodies (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.anatomicalSculpt', label: 'Muscle and body detail on the coach and the crowd (1) / today’s bodies (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/anatomicalSculptSwitch.ts ANATOMICAL_SCULPT',
-    hint: '1 = loads sculpted athlete, coach and crowd bodies with baked muscle, tendon and collar detail for crisp lighting at close-up and court distance. 0 = today’s bodies, unchanged.',
+    hint: '1 = the coach’s body and the crowd get baked muscle, tendon and collar detail, on computers. A player’s own body does not change (the finished bodies replace it), and phones keep their light files. 0 = today’s bodies, unchanged.',
   },
   {
     id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
