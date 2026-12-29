@@ -328,8 +328,8 @@ export function padElbowRep(scene: Scene, sk: Skeleton, name: string, single: bo
 }
 /** The elbow angles of the pad's two ends, for the machine that shares it (exerciseFamilies8.ts ex_machine_triceps). */
 export const PAD_ELBOW = { long: PREACHER_LONG, bent: PREACHER_TOP } as const;
-// 2.3 s with the 0.3 s rest, as before
-const preacher = (scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null => padElbowRep(scene, sk, name, single, PREACHER_LONG, PREACHER_TOP, [0.8, 0.2, 1.0], 2.3);
+// 2.3 s with the 0.3 s rest, as before; one arm starts at 18°: at 12° its dumbbell met the body
+const preacher = (scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null => padElbowRep(scene, sk, name, single, single ? 18 : PREACHER_LONG, PREACHER_TOP, [0.8, 0.2, 1.0], 2.3);
 /** The concentration curl: seated, leaning over, the right elbow braced inside the right thigh: the dumbbell curls up. */
 function concentration(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const base: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [30, 0, 0], Spine: [10, 0, 0], Neck: [-20, 0, 0] }, feet: both(0.30, ANKLE, 0.44), kneePoles: bothDir(0.5, 0.3, 1), hipsY: SEAT_Y };

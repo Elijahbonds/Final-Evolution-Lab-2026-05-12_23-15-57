@@ -227,7 +227,7 @@ const svendPress: Builder = (scene, sk) => rep(scene, sk, 'ex_svend_press',
 const raisePullover: Builder = (scene, sk) => {
   const zs = -0.44, ys = 0.50, R = 0.58;
   const p = (deg: number): Pose => { const a = (deg * Math.PI) / 180; return lie({ hands: both(0.16, ys + R * Math.sin(a), zs + R * Math.cos(a)), poles: bothDir(0.6, deg < 90 ? -0.6 : 0.6, 0) }); };
-  return run(scene, sk, 'ex_raise_pullover', 5.2, [at(p(8), 0, true), at(p(55), 0.6), at(p(100), 1.2), at(p(140), 1.7), at(p(172), 2.2, true), at(p(172), 2.5, true), at(p(140), 3.0), at(p(100), 3.5), at(p(55), 4.1), at(p(8), 4.7, true)]);
+  return run(scene, sk, 'ex_raise_pullover', 5.2, [at(p(16), 0, true), at(p(55), 0.6), at(p(100), 1.2), at(p(140), 1.7), at(p(172), 2.2, true), at(p(172), 2.5, true), at(p(140), 3.0), at(p(100), 3.5), at(p(55), 4.1), at(p(16), 4.7, true)]);
 };
 
 // ── triceps ───────────────────────────────────────────────────────────────────────────────────────────────────────

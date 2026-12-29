@@ -73,6 +73,10 @@ const ROWS: [string, Hold][] = [
   ...T('rollout_knees rollout_bench', { kind: 'bar', thumb: 'in' }),
   ...T('squat_clean_grip', { kind: 'bar', thumb: 'in', big: true }), ...T('seated_calf hip_thrust', { kind: 'bar', thumb: 'in', big: true }), ...T('kb_thruster', { kind: 'bells', thumb: 'in' }),
   ...T('wrist_curl_behind', { kind: 'bar', thumb: 'in', wrists: true }), ...T('pos_sideer', { kind: 'bell', thumb: 'up', hands: 'Left' }),
+  // the lifts whose weight met the body on its way (2026-12-29)
+  ...T('kb_jerk_two kb_snatch_two', { kind: 'bells', thumb: 'in' }), ...T('kb_jerk_one upright_row_one', { kind: 'bell', thumb: 'in', hands: 'Right' }),
+  ...T('arnold_one preacher_curl_one', { kind: 'bell', thumb: 'out', asKeyed: true, hands: 'Right' }), ...T('side_lying_raise', { kind: 'bell', thumb: 'front', hands: 'Left' }),
+  ...T('bb_muscle_snatch', { kind: 'bar', thumb: 'in', big: true }), ...T('raise_pullover', { kind: 'bar', thumb: 'in' }),
 ];
 const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
 export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;

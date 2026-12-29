@@ -96,7 +96,7 @@ const wipers: Builder = (scene, sk) => {
 /** On the side, the top arm long along the body: it swings up to point at the ceiling and comes back down slower. */
 const sideRaise: Builder = (scene, sk) => {
   const p = (hand: V3): Pose => turn({ ...SIDE, hands: { ...SIDE.hands, Left: hand }, poles: { ...SIDE.poles, Left: [-0.3, 0.2, 1] } });
-  return run(scene, sk, 'ex_side_lying_raise', 2.8, [at(p([0.12, 0.36, 0.08]), 0, true), at(p([0.10, 0.70, -0.04]), 0.45), at(p([0.04, 0.88, -0.34]), 0.8, true), at(p([0.04, 0.88, -0.34]), 1.0, true), at(p([0.10, 0.70, -0.04]), 1.75), at(p([0.12, 0.36, 0.08]), 2.5, true)], true);
+  return run(scene, sk, 'ex_side_lying_raise', 2.8, [at(p([0.12, 0.47, 0.08]), 0, true), at(p([0.10, 0.70, -0.04]), 0.45), at(p([0.04, 0.88, -0.34]), 0.8, true), at(p([0.04, 0.88, -0.34]), 1.0, true), at(p([0.10, 0.70, -0.04]), 1.75), at(p([0.12, 0.47, 0.08]), 2.5, true)], true);
 };
 /** Hands behind the head, sit deep with the chest up, and hop; land soft back in the squat. */
 const frogHop: Builder = (scene, sk) => {

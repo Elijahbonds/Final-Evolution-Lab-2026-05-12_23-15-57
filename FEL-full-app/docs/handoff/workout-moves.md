@@ -2,6 +2,22 @@
 
 **For lane/join-16:** take `9e8ab51df` (the 31 demos, Neck Press and Leg Lift, the search test repaired) **green**: types, lint, unit tests, headless suites, production build (read 2026-12-29 05:05Z). Later commits are for the next version.
 
+## 2026-12-29, twenty-seventh entry: nine lifts whose weight used to pass through the body
+
+**What a player notices.** The kettlebell jerks (one and two), the double kettlebell snatch, the one-arm upright row, the one-arm kettlebell Arnold press, the one-arm preacher curl, the lying one-arm raise, the muscle snatch and the front raise with pullover
+hold their weight, and it goes round the body. 20 of the 335 approved exercises done with a weight are still empty-handed (31 before, 142 this morning).
+**How.** A row each in `exerciseHold.ts`. The two jerks and the snatch needed only that. Same switch as before (`library.heldGear`), not touched; no new one.
+**Numbers changed.** One-arm upright row: top of the pull at (0.23, 1.27, 0.29) m and further from the chest. One-arm Arnold press: starts 2 cm further out and 9 cm wider. One-arm preacher curl: starts 18 degrees bent, was 12 (two arms keep 12; seen on the screen at 24, then eased so the wrist still starts below the elbow, as an existing test asks).
+Lying raise: starts 11 cm higher (0.36 -> 0.47 m), over the hip. Front raise with pullover: starts 16 degrees up, was 8. Muscle snatch: hands on the floor bar at 0.20 m out, was 0.14.
+**Not solved:** Clean from Blocks. As the elbows whip under, either the fist turns 26 degrees off the bar (limit 25) or the forearm spins past its own limit. It keeps the loop it had, empty-handed; no limit was moved.
+**Lists:** form 297, contact pass 196, motion 57: unchanged; none of the nine is on them.
+**New test file:** `lib/library/weightsInHand.test.ts` (10). No existing test file edited.
+**Seen on the real library screen (phone size):** Double Kettlebell Jerk, One Arm Dumbbell Preacher Curl, Dumbbell One-Arm Upright Row, Lying One-Arm Lateral Raise, Muscle Snatch, Front Raise And Pullover. The other three in stills only.
+**Checks here:** types clean; near tests 2,129 passed; form 9, motion 14, gear 4, library 30/30.
+**Sha:** SHA. **CI:** running; result to follow here.
+
+**Left of the 20:** a barbell where the loop holds something else (one-arm bar lifts, Jefferson squat, incline bar curl, bar rows on a bench, the kneeling jump, the bar glute bridge, a weighted sissy squat); a landmine; a plate; a roller; hands on dumbbells on the floor.
+
 ## 2026-12-29, twenty-sixth entry: barbell loops of their own, and a trap bar
 
 **What a player notices.** The barbell shrug holds a bar in front of the thighs, the standing barbell calf raises and the weighted jump squat carry one across the upper back, and the trap bar deadlift lifts a real trap bar. 31 of the 335 approved exercises
@@ -27,7 +43,7 @@ palms stay put.
 **Numbers changed.** Handstand push-up 16 cm lower at the top, hands 3 cm wider and nearer the wall.
 **Lists:** form 301 -> 297; contact pass left out 197 -> 196; motion 57. **Seen** in stills only.
 **Checks here:** types clean; near tests with the library's folder 2,113 passed; form 9, motion 14, gear 4, library 30/30.
-**Sha:** caf74bc62. **CI:** running; result to follow here.
+**Sha:** caf74bc62. **CI:** green, read on 9bbba4955.
 
 ## 2026-12-29, twenty-fourth entry: one weight in both hands, and a bar that lies on the body
 

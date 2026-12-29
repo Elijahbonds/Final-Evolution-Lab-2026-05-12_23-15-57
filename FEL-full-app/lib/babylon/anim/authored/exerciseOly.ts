@@ -52,7 +52,7 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   const planted = (p: Pose, y = ANKLE): Pose => (how !== 'split' ? { ...p, feet: both(0.15, y, 0.06) } : p);
   const received = (g1: Grip, depth: 'full' | 'power' | 'split' | 'stand'): Pose => planted(o.bells ? { ...receivedOf(g1, depth), rel: { Left: [-0.06, -0.08, 0.15], Right: [0.06, -0.08, 0.15] }, poles: bothDir(0.35, -1, 0.15) } : receivedOf(g1, depth));
   const low = (): Pose => (o.bells ? { ...knee(g), rel: grip(g, -0.56, 0.17) } : knee(g));
-  const S = start === 'floor' ? (o.bells ? { ...floor(g), hands: both(0.32, 0.27, 0.16) } : floor(g)) : start === 'knee' ? low() : hang(g);
+  const S = start === 'floor' ? (o.bells ? { ...floor(g), hands: both(0.32, 0.27, 0.16) } : how === 'muscle' ? { ...floor(g), hands: both(0.44, 0.29, 0.20) } : floor(g)) : start === 'knee' ? low() : hang(g);
   const keys: ExKey[] = [at(S, 0, true)];
   let t = 0;
   const add = (p: Pose, dt: number, hold = false) => { t += dt; keys.push(at(p, t, hold)); };
