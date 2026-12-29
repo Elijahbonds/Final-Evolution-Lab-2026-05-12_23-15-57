@@ -54,7 +54,7 @@ export const SWARM = {
   /** How many of those may be throwing or diving from a distance (under 12, and from 12 on). */
   throwers: [1, 2],
   /** A small crowd (under turnsAt[1]) moves this much faster than each would alone: the lock now goes to the dangerous one first, which made three too easy. */
-  smallPace: 1.1,
+  smallPace: 1.15,
   /** Added per difficulty tier (0 = the Adventure's one tier). */
   turnsPerTier: 1,
   /** A turn is given up when no attack came of it in this long. */
