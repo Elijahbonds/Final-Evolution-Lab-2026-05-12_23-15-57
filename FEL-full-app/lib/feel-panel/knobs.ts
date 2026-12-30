@@ -2602,7 +2602,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs a party server started with NETD_GROUND_ON=1; with any other you play alone, quietly. On, the ice, stone, craters and marks your party makes are there on every member\'s page, on the Coast and (with world.changeSoft) in Venice and Lanternside. Party only, never strangers, never recorded. What you break and the colour you bring back stay your own. Read when the place loads.',
   },
   {
-    id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneGrey.ts WORLD_RESTORE',
     hint: 'Needs world.change. On: the southern dunes, Reef Rock and Gull Key have lost their colour and no brush grows there. Touch one with light and the colour runs out from that spot, bushes spring up and flowers open. It stays for good, in the Adventure save. Read when the place loads.',
   },
@@ -4645,12 +4645,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
   },
   {
-    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_COAST_STRIP',
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
-    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
@@ -4660,12 +4660,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On, these count as on: world.seams, homes.on, homes.city, homes.doors, homes.coast, world.showMoves, world.changeSoft (computers), world.changeReact, world.changeStory, travel.coastStrip. And the Coast you fly to has its magic, your home there and a sparring ring; its spells are lent and handed back; one memory budget holds over every place. Not included: world.restore, world.changeShared, travel.whistle, travel.poses. Read when the place loads.',
   },
   {
-    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/world/seam.ts WORLD_SEAMS',
     hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',
   },
   {
-    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_WHISTLE',
     hint: 'Needs the one motion switch above. Off the ground the travel button whistles: your creature partner (a loaned one if you have none) flies in from behind and takes your pace. Again and it is under you, in the air and on the ground; again and you are off. It leaves when you walk about. Nothing is written to your save, and nothing is drawn until you whistle. 0 = the button readies the board for a landing instead. Applies on the next load.',
   },
@@ -4683,22 +4683,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
   // Every switch ships 0 = the city exactly as before: the owner decides them all in one review (2026-12-29). ──
   {
-    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ON',
     hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',
   },
   {
-    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_BUILD',
     hint: 'Needs the home switch. Furniture, walls, windows, colours, a bigger or smaller house and five templates, by one thumb, a pad or a keyboard. Everything is free and every change can be undone.',
   },
   {
-    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_CITY',
     hint: 'A corner store, a barber, a cafe, a gym, a community center, apartments, a tailor, a library, a coaches\' office, a workshop and a card shop, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
   },
   {
-    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_DOORS',
     hint: 'The music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: the doors open as you come and close behind you. The other rooms stay as they were. Reload the city after changing it.',
   },
@@ -4708,12 +4708,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
   },
   {
-    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_UPSTAIRS',
     hint: 'Waits for the owner with the other homes switches. Needs homes.on and homes.build.',
   },
   {
-    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_UNLOCKS',
     hint: 'Never coins. Second floor: chapter 1 or 2 training weeks. Coast plot: chapter 2 or 4 weeks (lib/homes/unlocks.ts NEEDS).',
   },
@@ -4723,22 +4723,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Party members only, by invitation; they look and use, never change. Needs the party server put out again with p_home (server/netd), and city.presence to see each other.',
   },
   {
-    id: 'homes.coast', label: 'Your second home: a plot on the Coast, facing the sea (1) / the beach as it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.coast', label: 'Your second home: a plot on the Coast, facing the sea (1) / the beach as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_COAST',
     hint: 'Needs homes.on (and homes.build to change it). With homes.unlocks 1 it is earned: chapter 2, or 4 training weeks.',
   },
   {
-    id: 'homes.night', label: 'Homes and the street: windows glow in the evening and at night (1) / as by day (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.night', label: 'Homes and the street: windows glow in the evening and at night (1) / as by day (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_NIGHT',
     hint: 'By the clock the city\'s people keep (?daypart=night shows it). Needs homes.on or homes.city.',
   },
   {
-    id: 'homes.doorsFolk', label: 'The city: somebody at the desk of the older rooms you walk into (1) / an empty desk (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.doorsFolk', label: 'The city: somebody at the desk of the older rooms you walk into (1) / an empty desk (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_DOORS_FOLK',
     hint: 'Needs homes.doors. One person a room, by day; they count toward a phone\'s six.',
   },
   {
-    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_CORNER_DOOR',
     hint: 'Needs homes.doors. The only old room whose door looks south.',
   },

@@ -45,13 +45,6 @@ A computer without a graphics card, as before: **a real phone is still to be loo
 **Looks** (`world-integrate-film/street-before-after.jpg`, before on the left): 10 m, not one pixel different; 35 m, 0.3 % of them, in the window trim; 75 m, the bars in the windows are gone.
 `[TUNE]` the distances and how light: `STREET_PAST_M`, `STREET_LIGHTER`, `STREET_SHADE_M` in `cityStreetView.ts`.
 
-## 2026-12-30: the fifteen picks ship 1 on this branch (the owner, in this chat: "Yes, switch it on")
-
-homes.on, .build, .city, .doors, .doorsFolk, .cornerDoor, .upstairs, .unlocks, .coast, .night; travel.whistle, travel.poses, travel.coastStrip; world.seams; world.restore. In the modules, the panel
-and FEEL-PANEL.md; held by `lib/adventure/world/picksOn.test.ts`. Still 0: `world.one` and everything the owner was not asked. `assumption:` "it" is the fifteen, `homes.city` among them,
-although it costs about 15 % of a frame by its street on a computer without a graphics card: **look at it on a real phone before a release.** One commit, so it is undone by one revert.
-**Seventeen older tests pin the old shipped 0** (homes 8, city 2, coast 1, travel 2, world 3, own height 1) and fail until they say 1; nothing else fails (241 script suites and 39,774 unit tests pass).
-
 ## 2026-12-29, third pass: ready for the fifteen picks (nothing switched on here; every default is 0)
 
 For the coordinator, who makes the switch-on elsewhere. All of this was measured with the fifteen on **for the running page only** and `world.one` 0.
