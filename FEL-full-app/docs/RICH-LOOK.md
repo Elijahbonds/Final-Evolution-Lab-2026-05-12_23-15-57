@@ -1,7 +1,7 @@
 # The rich look: one showpiece court, and the recipe for every other place
 
 Owner, 2026-12-30: "Let's upgrade the graphics too ... the visuals should be rich." The proof is the 1v1 court at Venice, behind one
-switch, **`art.showcaseCourt`, ships 1 since the owner's yes the same day**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline in this pilot. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
+switch, **`art.showcaseCourt`, ships 1 since the owner's yes the same day**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
 
 ## What made today's court look cheap (from its own pictures, most noticed first)
 
@@ -34,8 +34,9 @@ Built: 1 to 5, and with them 6 to 10, because one set replaces the lot.
 7. **Mount it beside, not into.** `showcaseHook.ts` asks mode and place; `showcaseCourt.ts` puts the set up instead of today's dressing and
    puts today's back if a file does not come. Other modes at Venice never see it.
 8. **Computers get more, and it steps down.** Reflections of the real place in glass and sea, a soft mirror on the court under a low
-   camera, light shafts on the top setting. Three seconds of slow frames take one level away (`showcaseLevel.ts`). Blur behind
-   replays and dead balls is the game's existing one.
+   camera, light shafts. Only a strong graphics card (the game's `high` tier) starts with them; every other computer starts, and stays, at the
+   level without them, which costs less than the court before. On the strong ones, after 2 s, 1.5 s of frames over 22 ms take one level away,
+   and it does not come back in that match (`showcaseLevel.ts`).
 9. **Let the evening come.** The game already turns its sun down as a match goes on; the sky, the air and the lamps of the place follow it.
 10. **Look, then fix the biggest thing.** `scripts/probes/rich-look/look.mts` takes today and new at the same moment and camera.
 
@@ -60,24 +61,33 @@ mirror look in motion, and heat on a phone. This machine draws in software.
 **A place, as a budget:** about 2.7 MB of files on a phone and 10 MB on a computer, 25 to 30 materials, one light map for the ground and one for
 the rest. It must replace what stands there today, not stand on top of it: that is why the phone gets lighter, not heavier.
 
-## The nature set (`lane/rich-nature`) and this court
+## For whoever does the open world (after `lane/switch-on-world` has joined)
 
-The court keeps its own palms. They are fan palms, the kind that lines the real street, with scanned bark, a hanging skirt of dry leaves and
-baked light; the set's are feather palms in a painted style, lit by a shader of its own that skips the game's lamps, fog and grade. Side by side they
-read as two worlds. What the set should take over from here, in this order:
-- the **fan palm** (`palm()` in `build.py`: leaf cards on a golden-angle spiral, dry skirt below), as a new kind beside its two;
-- the **scanned bark** for its striped trunks;
-- the **game's own light and grade** instead of its private tone curve, so one evening covers plants, streets and people.
-What this court should take from the set: its **wind**, its one draw per kind however many stand there, and its blended ground.
-Its grass patches still end in hard star shapes; this lane did not touch the set.
+Take these from the court as they are; `S` = `lib/babylon/scene/showcaseCourt.ts`, `A` = `scripts/art/showcase-court/`.
 
-## Order of work for the other places, honestly
+- **One sun, for the bake, the live lamp and the sky picture:** toward the sun (-0.80, 0.39, 0.32), about 24 degrees up (`S` SHOWCASE_SUN, `A` build.py SUN).
+  Bake: sun (1, .74, .47) x 5.2, sun disc 1.1 degrees, sky (.30, .33, .42).
+- **Live light** (`S` SHOWCASE_LIGHT): sun `#ffc795` 6.2; sky fill `#b4c6e6` over `#8a6a55` at .42; surroundings .55; shadow floor .12; exposure 1.18,
+  contrast 1.36, vignette 1.6; bloom .18 above .86; haze `#e9bd98` .0026; saturation +4, warm highlights (32/12), cool shade (222/12). Players: warm edge
+  `#ffb070` x 1.9, fill .18. Haze and shadow reach were set for a court 26 m long: a street needs its own.
+- **Evening:** `eveningOf()` follows the game's own sun: sky dims 30 % and warms to `#6b2c4e`, haze goes to `#d98a80`, lamps x 2.2.
+- **Bake steps:** `python3 A/textures.py <scans> <tex>`, then `<Blender python> A/build.py <scans> <tex> <set>` and again with `--phone` (about 3 minutes
+  and 1 minute here), then `node A/encode.mjs <tex> <set> public/art/showcase`. What is stored is light divided by open light, white = 1.6, deepened by the
+  power 1.35. For a city keep that share in the **vertex colours** (stored at half; `S` SHOWCASE_COLOUR) of each building kind and block of ground.
+- **Fan palm:** `palm()` in `A` build.py: 46 leaves on a golden-angle spiral (23 on a phone), half as many dry ones hanging, trunk of 9 rings (5). Its
+  pictures: `leaves.ktx2` (cells 0 and 1), `bark_d.ktx2`, `bark_n.ktx2`. Sources and licences: `lib/credits/credits.ts`, `showcase-court`.
+- **Plants:** the nature set (`lib/babylon/visual/nature`, `art.natureOne`). **Furniture:** the street set (`lib/babylon/visual/street`, `art.streetOne`,
+  branch `lane/rich-street`, which sits on the nature branch). Both draw a kind once however many stand there, and share one light. Before they stand beside
+  this look: add the fan palm as a kind, put the scanned bark on the striped trunks, round the star-shaped grass edges, and **use the game's light, haze and
+  grade instead of their own tone curve**, or they read as another world. On a phone the city is at its draw limit: they replace what stands there.
+- **The high camera** takes any single mesh under 25 m across for a room it stands in and pulls close. Never merge far-apart things at camera height
+  into one mesh of that size, or put `ring`, `net` or `paint` between underscores in its name.
 
-1. **The open world's ground and light** (weakest today). Blended ground, one sun with the bake's share in the vertex colours, haze in layers.
-   No light map per street: too much to download. The nature set goes into the city and the Coast **after `switch-on-world` has joined**.
-2. **Its buildings:** a kit of fronts with depth (awnings, signs, goods, lit windows), as here, repeated by instances. Then things on the pavements.
-3. **The other half-court modes at Venice** (3v3, 21): the same set nearly as it stands. Days, not weeks; needs the owner's yes to the pilot first.
-4. **The other courts,** one at a time, each a new layout and bake with these scripts.
-5. **The people.** Next to this court the players are the weakest thing in the frame: the finished bodies, then cloth and skin in this light.
+## Order of work (the owner, 2026-12-30: "Yes, whole game")
 
-Not planned: Karate Endless, Dunk Contest, Dunk Duel and Physics Arena keep their pictures until the owner asks.
+1. **The open world:** ground and light first, then building fronts with depth repeated by instances, then things on the pavements.
+2. **The other Venice courts** (3v3, 21): this set nearly as it stands. Days, not weeks.
+3. **The other courts,** one at a time, each its own layout and bake with these scripts.
+4. **The people:** next to this court the players are the weakest thing in the frame.
+
+Locked modes (Karate Endless, Dunk Contest, Dunk Duel, Physics Arena) keep their pictures.
