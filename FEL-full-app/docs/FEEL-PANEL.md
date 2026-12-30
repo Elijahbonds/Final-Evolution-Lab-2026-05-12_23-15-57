@@ -11662,6 +11662,6 @@ These switches have no row of their own above; they ship on now.
 | `coast.wayfinding` | 1 | A small map of the Coast and your quest's goal. |
 | `coast.richSound` | 1 | A sound for each thing that happens on the Coast. |
 | `coast.richGround`, `coast.assetDetail`, `coast.v2BoardwalkLook` | 1 | Richer ground, detailed houses, grain in the ground. |
-| `venue.veniceGroundV2`, `venue.veniceMinimapPaths` | 1 | Weathered slab and sand in Venice; its paths on the small map. |
+| `venue.veniceMinimapPaths` | 1 | Venice's paths on its small map. |
 | `combat.v2ArenaLook` | 1 | A wood floor and textured walls in the Storm Duel dojo. |
 | `touch.hideWalkHubDpad`, `ui.placeholderSweep` | 1 | No d-pad where nothing reads it; no working note after a city name. |

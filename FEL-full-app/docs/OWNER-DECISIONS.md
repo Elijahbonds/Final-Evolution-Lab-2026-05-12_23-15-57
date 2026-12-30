@@ -4039,6 +4039,8 @@ assumption: posture and auras only where a boss fights (`advWin.bossesOnly` 1), 
 `advWin.ringOut` stays 0.
 
 **World and look (2026-12-30), the owner picked all four.** On: the livelier Coast (`coast.creatureAware`, `seaGlass`, `events`, `ground`, `postsInDeck`, `wayfinding`, `richSound`, and `gulls` at 8: assumption, half of its cap); richer places
-(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`, `venue.veniceGroundV2`, `combat.v2ArenaLook`); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
+(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`, `combat.v2ArenaLook`; `venue.veniceGroundV2` failed and stays 0: 7.2 % of a phone's frame in Venice, 6.0 to 8.0, for a change you can hardly see); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
 storm over the Stormside gate (`env.storyStorm`) and three small fixes (`venue.veniceMinimapPaths`, `touch.hideWalkHubDpad`, `ui.placeholderSweep`). The Coast's map on an upright phone is smaller and sits under the way back: it lay under two buttons.
-New light and sky: see the next entry of this lane.
+**New light and sky: looked at in seven games, with the new skin merged in, and it stays 0.** Both skies take the sunset away (`look.p5SkyHaze` makes it flat beige, `look.v2SkyHaze` a plain blue), `look.v2LightRig` washes the
+courts and the people out, and `venue.p5LivingArena` stands its benches in the sea at the Coast. The light the game has now is the better picture. `look.p5KeyLight`, `p5ContactGround`, `p5NightArena` and `v2PhoneAutoTier` changed nothing
+one could see. A richer light needs new work, not these switches.
