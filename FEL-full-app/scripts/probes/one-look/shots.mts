@@ -110,11 +110,12 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     const got = new Set<string>(); p.on('response', (r) => { const m = /models\/(.*\.glb)/.exec(r.url()); if (m) got.add(`${m[1]}${r.status() === 200 ? '' : ' HTTP ' + r.status()}`); });   // the body files the run asked for
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');
-    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${/[?&]tier=/.test(Q) || v.phone ? '' : '&tier=desktop'}${Q}`, { waitUntil: 'domcontentloaded' });   // (a DESK window of 420x640 is a phone to the game: until 2026-12-30 the clothes check's computer round was drawn at phone quality)
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    const tier = await p.evaluate('(window.__FEL_DEV__.scene.metadata || {}).felTier') as string | undefined; if (!/[?&]tier=/.test(Q) && tier && (tier === 'mobile') !== v.phone) { console.log(`${name} FAILED, nothing saved: asked for ${v.phone ? 'a phone' : 'a computer'}, the page is at ${tier}`); continue; }
     const who = await p.evaluate('window.__inPicture ? window.__inPicture() : null') as { file: string; wrong: string | null } | null;   // (../swap-in/entry.mts: a fall-back body is never saved as the new one)
     if (who?.wrong) { console.log(`${name} FAILED, nothing saved: ${who.wrong}`); continue; } if (who) console.log(`${name} shows ${who.file}`);
     if (process.env.LAYERS) console.log(`${name} layers ${JSON.stringify(await p.evaluate('window.__layers || []'))}`);
