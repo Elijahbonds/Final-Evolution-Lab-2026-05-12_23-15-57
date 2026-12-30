@@ -194,7 +194,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
       {phase === 'playing' && ui.finds && !panelOpen && (
         <p data-testid="coast-glass" aria-label={`Sea glass, ${ui.finds.found} of ${ui.finds.total} found`}
-          className="absolute left-3 top-[7.25rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
+          className="absolute left-3 top-[7.25rem] max-[479px]:top-[8.75rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
           <Gem aria-hidden className="h-5 w-5 text-[#5eead4]" /> {ui.finds.found}/{ui.finds.total}
         </p>
       )}

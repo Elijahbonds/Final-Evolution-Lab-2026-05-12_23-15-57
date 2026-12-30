@@ -16,7 +16,7 @@ export const TOUCH_HIDE_HOLLOW_SLOTS = 0;
 export const hideHollowSlotsOn = (): boolean => feel('touch.hideHollowSlots', TOUCH_HIDE_HOLLOW_SLOTS) >= 0.5;
 
 /** T1.2 — 1: the walk-only hubs draw no d-pad; 0: the d-pad, as before. */
-export const TOUCH_HIDE_WALK_HUB_DPAD = 0;
+export const TOUCH_HIDE_WALK_HUB_DPAD = 1;
 /** The modes that walk and read nothing from the d-pad (each clears partner / fuse / magicSlot in its mode file; the city is built on
  *  the Venice hub's makeHubMode). Adventure is NOT here: its d-pad commands the partner, fuses and picks the spell. */
 export const WALK_HUB_DPAD_MODES: ReadonlySet<string> = new Set(['venice_hub', 'coast_zone', 'city', 'sanctuary']);

@@ -7,7 +7,7 @@
 // What a test here cannot show is the rendered picture (the deck on a real phone, the camera's framing, the ink on a body): those are
 // listed in the lane report as needing live frames.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FEEL_KNOBS, FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
@@ -66,6 +66,11 @@ afterEach(() => {
   resetFeelForTests(); store.clear(); g.window = saved.window;
   if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator); else delete g.navigator;
 });
+/** On since 2026-12-30 (lane/switch-on-world, the owner's picks; lane/switch-on-2 has its own list here, and the two join as one). The "0:" cases below
+ *  still hold what 0 draws, so every case starts with these at 0 and turns on what it names. The catalogue case reads the shipped values (`shipped`). */
+const SHIPS_ON = ['touch.hideWalkHubDpad', 'venue.veniceMinimapPaths', 'ui.placeholderSweep'];
+beforeEach(() => { fakeWindow(); setFeelUser(true); setFeelSession(null); for (const id of SHIPS_ON) setFeelOverride(id, 0); });
+const shipped = (id: string): 0 | 1 => (SHIPS_ON.includes(id) ? 1 : 0);
 const read = (p: string): string => readFileSync(p, 'utf8');
 /** A component's returned element tree (its own JSX), for pressing a button with no DOM. */
 function treeOf(render: () => ReactNode): ReactNode {
@@ -106,24 +111,24 @@ const SWITCHES: readonly { id: string; constant: number; source: string; group: 
   { id: 'ui.pauseSheet', constant: PS.PAUSE_SHEET, source: 'lib/ui/pauseSheet.ts PAUSE_SHEET', group: 'Screens · phone' },
 ];
 
-describe('fel-quality-phase1: every new switch is in the catalogue and ships OFF', () => {
+describe('fel-quality-phase1: every new switch is in the catalogue, and ships as the owner chose', () => {
   it('the eleven Track 1 switches and the six phase 1 switches: 17, each named once', () => {
     expect(SWITCHES.length).toBe(17);
     expect(new Set(SWITCHES.map((s) => s.id)).size).toBe(17);
   });
   for (const s of SWITCHES) {
-    it(`${s.id}: a 0/1 switch, def 0 = its module's constant, read as 0 by everyone`, () => {
+    it(`${s.id}: a 0/1 switch, def = its module's constant, read the same by everyone`, () => {
       const k = FEEL_KNOB_BY_ID.get(s.id);
       expect(k, `${s.id} is not in FEEL_KNOBS`).toBeDefined();
-      expect(s.constant).toBe(0);
-      expect(k!.def).toBe(0);
+      resetFeelForTests(); store.clear();
+      expect(s.constant).toBe(shipped(s.id));
       expect(k!.def).toBe(s.constant);
       expect([k!.min, k!.max, k!.step]).toEqual([0, 1, 1]);
       expect(k!.source).toBe(s.source);
       expect(k!.group).toBe(s.group);
       const [file, name] = s.source.split(' ');
-      expect(read(file)).toMatch(new RegExp(`export const ${name} = 0;`));
-      expect(feel(s.id, s.constant)).toBe(0);
+      expect(read(file)).toMatch(new RegExp(`export const ${name} = ${shipped(s.id)};`));
+      expect(feel(s.id, s.constant)).toBe(shipped(s.id));
     });
   }
   it('each row was APPENDED: in its group, the lane\'s rows come after every row that was there before', () => {

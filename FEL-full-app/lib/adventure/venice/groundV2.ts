@@ -11,7 +11,7 @@
  */
 
 /** venue.veniceGroundV2: 1 = the slab and the sand weathered by vertex colour; 0 = the flat tiled planes as before. */
-export const VENICE_GROUND_V2 = 0;
+export const VENICE_GROUND_V2 = 1;
 
 /** The grid: one vertex every `cellM` metres, at most `maxDiv` cells a side (a 300 m sand plane is 64 × 64). [TUNE] new */
 export const GROUND_V2 = { cellM: 4, minDiv: 8, maxDiv: 64 } as const;

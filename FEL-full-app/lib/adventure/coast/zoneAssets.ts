@@ -23,7 +23,7 @@ import { BOAT_AT, DECKS, SEA_Y, deckSurfaceY, terrainY } from './zoneLayout';
 import { HOUSES, SPORT_SPOTS, houseBase, type House } from './zoneTown';
 
 /** coast.assetDetail: 1 = the houses, the boat, the decks and the sports markers carry their details (new, unseen); 0 = as shipped. */
-export const COAST_ASSET_DETAIL = 0;
+export const COAST_ASSET_DETAIL = 1;
 
 /** One coloured box. Its centre, its size, a turn about the vertical (yaw) and a lean about its length (roll), its colour. */
 export interface DetailBox {

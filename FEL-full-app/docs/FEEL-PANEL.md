@@ -4822,7 +4822,7 @@ shipped value nothing is mounted, so the game is exactly as before (`mount.test.
 | `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
 | `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
 | `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
-| `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
+| `env.storyStorm` | 1 | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
 
 **How it stays out of env-bake's and env-restore's way**
 
@@ -10793,8 +10793,8 @@ Coast is exactly as before: no anchors handed out, nothing mounted, no mesh buil
 
 | Knob | Ships | What 1 does |
 |---|---|---|
-| `coast.ground` | 0 | `groundAnchors()` (lib/adventure/coast/coastGround.ts) hands the Coast's story anchors, event spots and roaming-zone candidates to whoever asks. Draws nothing. Nothing asks yet, so alone it changes no screen. |
-| `coast.events` | 0 | Three small things to do turn up on the Coast: tidy the beach, light the sandbar, show the lookout. One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only (`fel.coast.events.v1`). |
+| `coast.ground` | 1 | `groundAnchors()` (lib/adventure/coast/coastGround.ts) hands the Coast's story anchors, event spots and roaming-zone candidates to whoever asks. Draws nothing. Nothing asks yet, so alone it changes no screen. |
+| `coast.events` | 1 | Three small things to do turn up on the Coast: tidy the beach, light the sandbar, show the lookout. One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only (`fel.coast.events.v1`). |
 
 - No `coast.dress` knob: the islands exist as geometry, and the city scenery kit does not fit the Coast without loading the
   city into its page (the doc says why).
@@ -11400,7 +11400,7 @@ Tests: `lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDress
 | `city.worldEvents` | 1 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
 | `rep.hype` (with `rep.reputation`) **and** a dressing switch (`city.dressCrossroads`, `city.dressAll`, or `city.districtDressed` with `city.dressKit`) | 0 | **Hype posters and banners are drawn** at a venue with a big game coming: a sign board (no words), one short lit lamp for each day to go, pennant poles from "the city is buzzing", two more on the day, a quieter pair for the week after. Also needs the venue's own door on (the courts: the hoops doors; the Ring Hall and the stadium: the sports doors). |
 | `worlds.proving` **and** `advRoam.encounters` | 0 | **Roaming in a registered world.** Pass 26's hook is applied: a registered world's zones are added to roaming's own list for a map that holds the world. Tested on the proving world (a stand-in). |
-| `coast.events` | 0 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
+| `coast.events` | 1 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
 | `advWin.posture` | 1 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
 
 **The props (`lib/adventure/city/cityKitProps.ts`, `cityEventProps.ts`, `cityHypeDress.ts`, `cityKitHost.ts`).**
@@ -11648,3 +11648,20 @@ bring it back to 20 s. The switch ships 0.
 
 Tests: `lib/babylon/audio/{footSfx,crowdSwell}.test.ts`, `lib/audio/loudnessTap.test.ts`, `lib/qa/loudnessProof.test.ts`,
 `lib/credits/credits.test.ts`.
+
+## Switched on 2026-12-30 (lane/switch-on-world, the owner's picks)
+
+These switches have no row of their own above; they ship on now.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `coast.creatureAware` | 1 | The Coast's creatures notice you. |
+| `coast.gulls` | 8 | Gulls over the Coast (0 to 16). |
+| `coast.seaGlass` | 1 | Twenty pieces to find. |
+| `coast.postsInDeck` | 1 | The dock's posts are part of the deck: one draw freed, which `coast.events` takes. |
+| `coast.wayfinding` | 1 | A small map of the Coast and your quest's goal. |
+| `coast.richSound` | 1 | A sound for each thing that happens on the Coast. |
+| `coast.richGround`, `coast.assetDetail`, `coast.v2BoardwalkLook` | 1 | Richer ground, detailed houses, grain in the ground. |
+| `venue.veniceGroundV2`, `venue.veniceMinimapPaths` | 1 | Weathered slab and sand in Venice; its paths on the small map. |
+| `combat.v2ArenaLook` | 1 | A wood floor and textured walls in the Storm Duel dojo. |
+| `touch.hideWalkHubDpad`, `ui.placeholderSweep` | 1 | No d-pad where nothing reads it; no working note after a city name. |

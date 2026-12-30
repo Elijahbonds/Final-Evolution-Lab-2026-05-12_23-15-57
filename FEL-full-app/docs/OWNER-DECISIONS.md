@@ -4037,3 +4037,8 @@ you: "Nobody was watching anymore, and there you were again. You said nobody car
 **Story and fights (2026-12-30), the owner picked all four.** On: skill trees (`advSkills.trees`), posture and auras (`advWin.*`), roaming foes and challenges (`advRoam.*`), side stories (`advStory.sideStories`, the yes above).
 assumption: posture and auras only where a boss fights (`advWin.bossesOnly` 1), because crowds measured 7 to 23 % harder. assumption: the first chapter's two bosses get an aura of 60, about an eighth of their health.
 `advWin.ringOut` stays 0.
+
+**World and look (2026-12-30), the owner picked all four.** On: the livelier Coast (`coast.creatureAware`, `seaGlass`, `events`, `ground`, `postsInDeck`, `wayfinding`, `richSound`, and `gulls` at 8: assumption, half of its cap); richer places
+(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`, `venue.veniceGroundV2`, `combat.v2ArenaLook`); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
+storm over the Stormside gate (`env.storyStorm`) and three small fixes (`venue.veniceMinimapPaths`, `touch.hideWalkHubDpad`, `ui.placeholderSweep`). The Coast's map on an upright phone is smaller and sits under the way back: it lay under two buttons.
+New light and sky: see the next entry of this lane.

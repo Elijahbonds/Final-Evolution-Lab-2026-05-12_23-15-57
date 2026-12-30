@@ -32,7 +32,7 @@ const inWalkSpace = (b: { x: number; y: number; z: number; w: number; h: number;
   && b.y - b.h / 2 < terrainY(b.x, b.z) + WALK_HEADROOM;
 
 describe('coast.assetDetail', () => {
-  it('ships OFF: nobody has seen it', () => { expect(COAST_ASSET_DETAIL).toBe(0); });
+  it('ships ON (the owner\'s pick, 2026-12-30)', () => { expect(COAST_ASSET_DETAIL).toBe(1); });
   it('every box has a real size, a colour and its own id', () => {
     const all = [...townDetails({ sports: true }), ...boatDetails()];
     expect(new Set(all.map((b) => b.id)).size).toBe(all.length);
