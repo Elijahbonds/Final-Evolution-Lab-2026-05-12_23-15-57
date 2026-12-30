@@ -31,9 +31,10 @@ let now = 0;
 beforeEach(() => { now += 1_000_000; vi.spyOn(performance, 'now').mockImplementation(() => now); });
 afterEach(() => { knobs.clear(); motion.reduced = false; endSlowBeat(); resetBigPlays(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-describe('the upright preset (hoops.highCamUprightPreset): ships OFF; on, an upright phone gets a closer, lower view', () => {
-  it('off (the default): the parameters are exactly as before on every screen', () => {
-    expect(knobs.has('hoops.highCamUprightPreset')).toBe(false);
+describe('the upright preset (hoops.highCamUprightPreset): ships ON since 2026-12-30 (owner: "New camera"); on, an upright phone gets a closer, lower view', () => {
+  // the preset alone, on the view from the sideline it was measured on (hoops.cam2kHigh sets its own side: 0°)
+  beforeEach(() => { knobs.set('hoops.cam2kHigh', 0); knobs.set('hoops.highCamUprightPreset', 0); });
+  it('off: the parameters are exactly as before on every screen', () => {
     for (const a of [UPRIGHT, 0.75, 1, 16 / 9, SIDEWAYS]) expect(highCamParams(a)).toEqual(highCamParams());
   });
   it('on: an upright phone takes the preset; a phone on its side and a desktop never change; in between it blends by the shape', () => {

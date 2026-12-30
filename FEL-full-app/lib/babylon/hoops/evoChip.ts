@@ -10,7 +10,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** hud.evoChipCompact: 1 = the one-line pill in play; 0 = the two-line card, as before. */
-export const EVO_CHIP_COMPACT = 0;
+export const EVO_CHIP_COMPACT = 1;
 export const evoChipCompactOn = (): boolean => feel('hud.evoChipCompact', EVO_CHIP_COMPACT) >= 0.5;
 
 /** The pill's one line. Pure. */

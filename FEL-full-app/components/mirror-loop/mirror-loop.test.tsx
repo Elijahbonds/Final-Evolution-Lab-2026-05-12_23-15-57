@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { NutritionLog, RingsView } from '@/components/kitchens/nutrition-log';
 import { parseMeal } from '@/lib/kitchens/nutrition/parse';
 import { addConfirmed, emptyNutritionState, ringsFor, totalsOf } from '@/lib/kitchens/nutrition/rings';
@@ -25,16 +26,19 @@ const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticM
 const all = (m: string, re: RegExp) => [...m.matchAll(re)].map((x) => x[1]);
 const SUMMARY = { checks: [{ id: 'ohs.kneeCave', band: 'green' as const }, { id: 'sls.hipDrop', band: 'red' as const }], priorities: ['sls.hipDrop'], jumpBestIn: 20, flags: [] } as never;
 
-describe('every switch ships OFF, and each mounted piece then draws nothing', () => {
-  it('the eight constants are 0 and the eight readers say off', () => {
+const ON = ['MIRROR_LOOP_WINS_FOCUS', 'MIRROR_LOOP_PLAN_LINKS', 'MIRROR_LOOP_STRAIN_MAP', 'MIRROR_LOOP_ATHLETE_BRAIN'], READ_ON = ['winsFocusOn', 'planLinksOn', 'strainMapOn', 'athleteBrainOn'];
+describe('four of the eight ship ON (owner, 2026-12-30: turn those switches on); at 0 each mounted piece draws nothing', () => {
+  afterEach(() => resetFeelForTests());
+  it('four constants are 1, four are 0, and the readers say the same', () => {
     const consts = Object.entries(SW).filter(([k]) => k.startsWith('MIRROR_LOOP_'));
     expect(consts).toHaveLength(8);
-    for (const [k, v] of consts) expect(v, k).toBe(0);
+    for (const [k, v] of consts) expect(v, k).toBe(ON.includes(k) ? 1 : 0);
     const readers = Object.entries(SW).filter(([, v]) => typeof v === 'function') as [string, () => boolean][];
     expect(readers).toHaveLength(8);
-    for (const [k, on] of readers) expect(on(), k).toBe(false);
+    for (const [k, on] of readers) expect(on(), k).toBe(READ_ON.includes(k));
   });
   it('off: no markup from any of the seven mounts', () => {
+    setFeelUser(true); setFeelSession(null); for (const id of ['winsFocus', 'planLinks', 'strainMap', 'athleteBrain']) setFeelOverride(`mirrorLoop.${id}`, 0);
     expect(html(h(ResultsLoop, { summary: SUMMARY }))).toBe('');
     expect(html(h(CaptureGuide, { frameRef: { current: null } }))).toBe('');
     expect(html(h(StrainMapPanel, {}))).toBe('');

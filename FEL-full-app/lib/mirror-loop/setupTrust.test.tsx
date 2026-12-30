@@ -124,7 +124,8 @@ describe('#44 on the result card (the adult results view)', () => {
   const view = () => html(h(ResultsView, { summary: SUMMARY, age: '18+', onClear: () => {}, onRunAgain: () => {} }));
   const cardTrust = (m: string, test: string) => new RegExp(`data-check-card="${test}"[\\s\\S]*?data-trust="(\\w+)"`).exec(m)?.[1];
 
-  it('SWITCH OFF (the default): a held set-up trust changes nothing, byte for byte', () => {
+  it('SWITCH OFF: a held set-up trust changes nothing, byte for byte', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('mirrorLoop.winsFocus', 0);   // it ships 1 since 2026-12-30; the guide ships 0
     const plain = view();
     holdSetup(guideState({ framing: framing(['cutOffBottom']), tilt: { beta: 90, gamma: 30 } }));
     expect(heldSetupTrust()).toBe('low');

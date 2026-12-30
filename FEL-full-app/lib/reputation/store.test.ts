@@ -1,6 +1,6 @@
 // quality pass 14: the device store and the feeds. Round trip, corruption = a fresh start, the size cap, switches-off inertness
 // (the store is never touched), one run counts once, only accepted runs count, and the read API.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REP_CITY_DAY_CAP, REP_SEEN_MAX, REP_TIERS, applyEvent, dayOf, emptyRepState } from './ledger';
 import { REP_PLACE_IDS } from './places';
 import { RIVAL_CAST, RIVAL_MEETS_TO_START, emptyRivalState, meetRival } from './rivals';
@@ -15,9 +15,9 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 /** Turn switches on the way the feel panel does (an allowed user, an open page, an override); every other one stays at its 0. */
 function switchesOn(...ids: Array<'rep.reputation' | 'rep.rivalries' | 'rep.card'>): void {
   resetFeelForTests(); setFeelUser(true); setFeelSession(null);
-  for (const id of ids) setFeelOverride(id, 1);
+  for (const id of ['rep.reputation', 'rep.rivalries', 'rep.card']) setFeelOverride(id, ids.includes(id) ? 1 : 0);   // they ship 1 since 2026-12-30: what is not named is off
 }
-const switchesOff = (): void => resetFeelForTests();
+const switchesOff = (): void => switchesOn();
 
 /** A store that counts every touch. */
 function spyStore(seed?: string) {
@@ -34,12 +34,14 @@ const NOW = Date.UTC(2026, 11, 23, 12);
 const DAY = 86_400_000;
 const run = (over: Partial<RunReport> = {}): RunReport => ({ mode: 'hoops1v1', accepted: true, sessionId: 's1', won: true, score: 11, opponentScore: 9, quality: 0.8, ...over });
 
-afterEach(() => switchesOff());
+beforeEach(() => switchesOff());
+afterEach(() => resetFeelForTests());
 
 describe('the switches', () => {
-  it('all ship off, and rivalries and the card need reputation', () => {
-    expect([REP_REPUTATION, REP_RIVALRIES, REP_CARD]).toEqual([0, 0, 0]);
-    expect([reputationOn(), rivalriesOn(), reputationCardOn()]).toEqual([false, false, false]);
+  it('all ship on (owner, 2026-12-30: turn those switches on), and rivalries and the card need reputation', () => {
+    resetFeelForTests();
+    expect([REP_REPUTATION, REP_RIVALRIES, REP_CARD]).toEqual([1, 1, 1]);
+    expect([reputationOn(), rivalriesOn(), reputationCardOn()]).toEqual([true, true, true]);
     switchesOn('rep.rivalries', 'rep.card');
     expect([reputationOn(), rivalriesOn(), reputationCardOn()]).toEqual([false, false, false]);
     switchesOn('rep.reputation');

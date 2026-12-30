@@ -130,7 +130,7 @@ describe('/shop, the page', () => {
     const rich = 10_000;
     expect(Math.max(...SHOP_CARDS.map((c) => c.price))).toBeLessThan(rich);
     const html = renderToStaticMarkup(createElement(ShopView, { initialCredits: rich }));
-    expect(html).toMatch(/10000(<!-- -->)? LC/); // the balance really is rich on this render
+    expect(html).toMatch(/10000(<!-- -->)? Lab Credits/); // the balance really is rich on this render
     expect(html.match(/<button disabled=""[^>]*>NOT ON SALE YET<\/button>/g)).toHaveLength(SHOP_CARDS.length);
     expect(html).not.toMatch(/\d+<!-- --> LC<\/button>/);
   });

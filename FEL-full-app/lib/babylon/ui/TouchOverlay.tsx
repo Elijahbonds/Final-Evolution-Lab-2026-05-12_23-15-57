@@ -16,7 +16,7 @@
 // label, not pressable — an empty socket, never a control (owner decision
 // 2026-09-05, "hide now, build later").
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { InputBus } from '../core/InputBus';
 import { MODE_VERBS, type VerbButton } from './modeVerbs';
 import { touchDeckLayout, type TouchDeckLayout } from '@/lib/ui/consoleView';
@@ -39,7 +39,7 @@ import {
 import { TURBO_DOWN, TURBO_UP } from './TurboPad';   // lane/move-feel-2: the floating MOVE stick   // hoops round 2 (owner 2026-10-23): R2 on the touch deck, for the modes whose R2 is the turbo
 // lane/fel-quality-phase1 (Track 1 quick wins T1.1, T1.2, T1.9b; each switch ships 0 = the deck as before): touchQuickWins.ts
 import { hudSafeZonesOn, hudSafeMode, hudSafeShift, HUD_SAFE_ATTR, HUD_SAFE_VAR, HUD_SAFE_CSS, HUD_SAFE_MARKED_CSS } from '@/lib/ui/hudSafeZones';   // quality plan #3 (ui.hudSafeZones, ships 0)
-import { hideHollowSlotsOn, hideWalkHubDpad, verbTagPlace, HOLLOW_SLOT_CLASS, HOLLOW_SLOT_HIDDEN_CLASS, HOLLOW_STICK_CLASS, HOLLOW_STICK_HIDDEN_CLASS, TAG_INSIDE_CLASS } from './touchQuickWins';
+import { hideHollowSlotsOn, hideWalkHubDpad, tagsInsideOn, verbTagPlace, HOLLOW_SLOT_CLASS, HOLLOW_SLOT_HIDDEN_CLASS, HOLLOW_STICK_CLASS, HOLLOW_STICK_HIDDEN_CLASS, TAG_INSIDE_CLASS } from './touchQuickWins';
 
 // setPointerCapture throws NotFoundError if the browser has already dropped
 // the pointer session by the time the handler runs (seen on some mobile
@@ -165,6 +165,7 @@ export function TouchOverlay(props: { bus: InputBus; modeId: string; visible: bo
   const diamond = <ButtonDiamond bus={props.bus} buttons={buttons} px={diamondPx} mirror={mir} />;
 
   return (
+    <DeckMode.Provider value={props.modeId}>
     <div ref={root} data-touch-deck className={landscape
       ? 'pointer-events-none absolute inset-0 z-30'
       : 'pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[44vh] bg-gradient-to-t from-black/85 to-transparent'}>
@@ -205,6 +206,7 @@ export function TouchOverlay(props: { bus: InputBus; modeId: string; visible: bo
         </div>
       )}
     </div>
+    </DeckMode.Provider>
   );
 }
 
@@ -390,9 +392,12 @@ function HollowDPad() {
   );
 }
 
+/** The deck's mode, for the pieces that ask whether a switch reaches it (touchQuickWins). */
+const DeckMode = createContext('');
+
 function HollowStick() {
   // T1.1 (touch.hideHollowSlots): the socket keeps its 96 px and draws nothing
-  if (hideHollowSlotsOn()) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_STICK_HIDDEN_CLASS} />;
+  if (hideHollowSlotsOn(useContext(DeckMode))) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_STICK_HIDDEN_CLASS} />;
   return <div aria-hidden="true" className={HOLLOW_STICK_CLASS} />;
 }
 
@@ -495,6 +500,7 @@ function ButtonDiamond({ bus, buttons, px = DIAMOND_PX, mirror = false }: { bus:
 }
 
 function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 'B' | 'X' | 'Y' }) {
+  const modeId = useContext(DeckMode);
   const holdRaf = useRef(0);
   const downAt = useRef(0);
   const inert = def.emit === null;
@@ -522,7 +528,7 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
   // expects them. Same 64 px footprint as a live verb.
   if (inert) {
     // T1.1 (touch.hideHollowSlots, the owner's 2026-12-20 override of the dashed ring): the same 64 px box, nothing drawn
-    if (hideHollowSlotsOn()) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_SLOT_HIDDEN_CLASS} />;
+    if (hideHollowSlotsOn(modeId)) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_SLOT_HIDDEN_CLASS} />;
     return (
       <div className="relative">
         <div aria-hidden="true"
@@ -611,7 +617,7 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
   const color = def.color;
   const lit = def.latch && latched;
   const tag = def.latch ? (lit ? 'TAP OFF' : 'TAP ON') : def.tag ?? (def.hold ? 'HOLD' : '');
-  const place = verbTagPlace(tag);   // T1.9b (touch.tagsInside): the tag above the button (as before) or inside it, under the label
+  const place = verbTagPlace(tag, tagsInsideOn(modeId));   // T1.9b (touch.tagsInside): the tag above the button (as before) or inside it, under the label
   return (
     <div className="relative">
       {place.above && (

@@ -4030,6 +4030,27 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
 
+## "Let's get what's built switched on" (owner 2026-12-30, the coordinator's chat)
+
+The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: every on/off switch still at 0 is sorted in
+`docs/SWITCH-ON.md` (278 switches). Group A goes on in waves, each one looked at in a real game first; what the owner said
+stays off (group B) stays off. Karate Endless, the Dunk Contest, Dunk Duel and the Physics Arena stay as they are. No merge
+and no deploy comes with it.
+
+### The owner's clicks, 2026-12-30 (about 15:20Z, on question cards; as the coordinator passed them on)
+
+- **Basketball:** "New camera", "Contact and rebounds", "Rim, net and shoe sounds", "Skill-only 3-Point contest". The camera
+  goes to the owner on film before it goes in the main version. None of it touches the Dunk Contest or Dunk Duel.
+- **Where the new camera stands, 2026-12-30 (about 18:00Z, as the coordinator passed it on):** "Let's make that change for the
+  basketball modes that you said." The new camera in 1v1 everywhere, and in 3v3 on a phone held sideways and on a computer. 3v3 on
+  a phone held upright keeps the camera it has: from behind, six players were drawn 41 % smaller there.
+- **Menus:** "Smoked glass, cyan and gold". The purple glass (`ui.p7PurpleGlass`) stays 0. Real pictures to the owner first.
+- **Outside the games:** "Whole outfits", "Training insights", "Simpler app pages".
+- **Rewards and progress:** "Reputation and rivals", "Daily, weekly challenges", "Player card and badges", "Crew cards".
+- **Not picked:** the solo tournament. `tourney.solo` and `tourney.reputation` stay 0.
+- **New strikes and dodges stay off.**
+- **The world** (moves in the city, city life, story, the Coast, places, magic on the land, light and sky): picked too, on
+  `lane/switch-on-world`.
 ## 2026-12-30, the cleaned movement is switched on (`lane/motion-on`)
 
 The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12-30), both as the coordinator passed them on. From 0 to 1: `anim.cleanClipsOn`,

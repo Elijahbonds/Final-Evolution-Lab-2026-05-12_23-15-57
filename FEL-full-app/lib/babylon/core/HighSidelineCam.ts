@@ -106,7 +106,12 @@ export const HIGH_CAM_LEAD_MPS = 9;
 export const HIGH_CAM_DEPTH_IN_M = 1.5, HIGH_CAM_DEPTH_OUT_M = 4.5;
 
 export interface P2 { x: number; z: number }
-export interface P3 { x: number; y: number; z: number }
+/** `r` (m, absent = a bare point): how far the thing reaches to each side of the point; that far must be inside the picture too. */
+export interface P3 { x: number; y: number; z: number; r?: number }
+
+/** What a mode hands the view every frame: the play it trucks after and the points that must stay in the picture, first the own player's.
+ *  `own`: how many of them are his (feet, head, and the ball in his hands; absent = 2). `guard`: the rival has the ball. */
+export interface HighFrame { play: P2; must: readonly P3[]; own?: number; guard?: boolean }
 
 /** The half court this view frames: the rim's floor point and the long axis (unit, rim → half-court line), plus which sideline. */
 export interface CourtFrame {
@@ -129,7 +134,7 @@ export interface HighCamParams {
  *  larger while the fit still keeps him, the rival and the rim on screen. More behind is what lets it come closer: from straight behind,
  *  the rim, the rival and the hero stack UP the narrow screen instead of across it. 0 (ships OFF: the owner compares the two on the panel)
  *  = the view exactly as before, on every screen. A wide screen and a phone on its side never change (share 0). */
-export const HIGH_CAM_UPRIGHT_PRESET = 0;
+export const HIGH_CAM_UPRIGHT_PRESET = 1;
 /** `hoops.highCamUprightDistM`: the upright preset's ground distance back from the focus (m; the view's own is HIGH_CAM_DIST_M 11.2). */
 export const HIGH_CAM_UPRIGHT_DIST_M = 8.5;
 /** `hoops.highCamUprightHeightM`: the upright preset's eye height (m; the view's own is HIGH_CAM_HEIGHT_M 6.8): a lower eye flattens the
@@ -149,11 +154,36 @@ export const HIGH_CAM_UPRIGHT_LIFT = 0.28;
  *  distance, the fit (truck, back-away, lens) and the punch are the high view's own, unchanged; this view has no speed-based field of
  *  view at all (CameraDirector widens the lens only to fit), so nothing there needed softening. 0 (ships OFF) = the view as before.
  *  assumption: "2K High" = swing 0 at today's height and distance; the owner's eye is the judge of the framing. */
-export const HOOPS_CAM_2K_HIGH = 0;
+export const HOOPS_CAM_2K_HIGH = 1;
 /** The 2K High view's swing toward the sideline (degrees): 0 = straight behind the play. */
 export const HIGH_2K_SIDE_DEG = 0;
-const cam2kHigh = (p: HighCamParams): HighCamParams => {
-  if (feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5) p.sideDeg = HIGH_2K_SIDE_DEG;
+/** `teamAspect` (3v3 passes its screen's shape): held UPRIGHT, a phone keeps the swing in 3v3. From behind, six bodies stand across the
+ *  narrow way of that screen and the eye backs away to 20 m: the player was drawn 6 % of the screen high instead of 10 % (drawn film,
+ *  2026-12-30). 1v1 gains there (15 % to 22 %), and a wide screen loses nothing in 3v3, so both take the view from behind. */
+/** The view from behind the play is on (`hoops.cam2kHigh`). */
+export const cam2kHighOn = (): boolean => feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5;
+// lane/switch-on-2 (coordinator, 2026-12-30, on the film): from behind, the own player stood half out of an upright phone's picture (32 of 900
+// frames: the fit keeps a body's middle in, and his arms reach 0.66 m), and on defence the ball handler, about 1.1 m nearer the eye, hid
+// him. 1v1 only, with `hoops.cam2kHigh` on (0 = none of this):
+/** How far the own player reaches to each side (m), and the ball: kept whole in the picture. */
+export const HIGH_OWN_REACH_M = 0.66, HIGH_OWN_BALL_M = 0.14;
+/** The clear strip kept beside them: a share of the half-frame. */
+export const HIGH_OWN_EDGE = 0.05;
+/** `hoops.highCamGuardUprightM` / `hoops.highCamGuardWideM`: the eye's height (m) while the rival has the ball, on an upright phone and on a
+ *  wide screen (4.2 and 6.8 with the ball), so the own player's head and shoulders show over the handler. Never lower than the view's own. */
+export const HIGH_GUARD_UPRIGHT_M = 6.8;
+export const HIGH_GUARD_WIDE_M = 8.0;
+/** How long the eye takes up and down (s, a smooth ease; the look direction across the floor never turns). */
+export const HIGH_GUARD_SEC = 0.9;
+/** The parameters while guarding: `share` 0 = with the ball, 1 = guarding. */
+export function highGuard(p: HighCamParams, aspect: number, share: number): HighCamParams {
+  if (!(share > 0)) return p;
+  const u = uprightShare(aspect), g = feel('hoops.highCamGuardWideM', HIGH_GUARD_WIDE_M) * (1 - u) + feel('hoops.highCamGuardUprightM', HIGH_GUARD_UPRIGHT_M) * u;
+  const s = Math.min(1, share), e = s * s * (3 - 2 * s);
+  return { ...p, height: p.height + Math.max(0, g - p.height) * e };
+}
+const cam2kHigh = (p: HighCamParams, teamAspect?: number): HighCamParams => {
+  if (feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5) p.sideDeg = HIGH_2K_SIDE_DEG + (p.sideDeg - HIGH_2K_SIDE_DEG) * (teamAspect === undefined ? 0 : uprightShare(teamAspect));
   return p;
 };
 
@@ -165,9 +195,9 @@ export function uprightShare(aspect: number): number {
 /** The shipped parameters, each read through its feel knob (per frame: the panel's values take effect on the next frame). With an
  *  `aspect` (lane/cam-impact) and `hoops.highCamUprightPreset` on, an upright screen blends in the upright preset; without one, or with
  *  the switch off, the parameters are exactly as before. */
-export function highCamParams(aspect?: number): HighCamParams {
+export function highCamParams(aspect?: number, teamAspect?: number): HighCamParams {
   const p = highCamBase();
-  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return cam2kHigh(p);
+  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return cam2kHigh(p, teamAspect);
   const u = uprightShare(aspect);
   if (u <= 0) return cam2kHigh(p);
   const mix = (a: number, b: number): number => a + (b - a) * u;
@@ -276,6 +306,15 @@ export function highEyeBox(venue: EyeBox | null, c: CourtFrame, room: boolean, m
   return { minX: Math.min(venue.minX, r.minX + margin), maxX: Math.max(venue.maxX, r.maxX - margin), minZ: Math.min(venue.minZ, r.minZ + margin), maxZ: Math.max(venue.maxZ, r.maxZ - margin) };
 }
 
+/** How far to each side (m) a point's middle may stand at a place where the half picture is `w` m wide: `k` of it, and less for a thing
+ *  with a reach (`r`), whose side keeps HIGH_OWN_EDGE clear. */
+const halfFor = (q: P3, k: number, w: number): number => (q.r ? Math.min(k * w, Math.max(0, (1 - HIGH_OWN_EDGE) * w - q.r)) : k * w);
+/** The half picture's width (m) at a point's depth. */
+export function halfWidth(pose: { eye: P3; target: P3 }, vfov: number, aspect: number, q: P3): number {
+  const v = { x: pose.target.x - pose.eye.x, y: pose.target.y - pose.eye.y, z: pose.target.z - pose.eye.z }, n = Math.hypot(v.x, v.y, v.z) || 1;
+  return Math.max(1e-6, ((q.x - pose.eye.x) * v.x + (q.y - pose.eye.y) * v.y + (q.z - pose.eye.z) * v.z) / n) * Math.tan(vfov / 2) * aspect;
+}
+
 export function highWant(c: CourtFrame, p: HighCamParams, play: P2, must: readonly P3[], vfov: number, aspect: number, box: EyeBox | null = null): HighOff {
   const b = highBasis(c, p.sideDeg), f0 = restFocus(c, p);
   const dx = play.x - f0.x, dz = play.z - f0.z;
@@ -299,7 +338,7 @@ export function highWant(c: CourtFrame, p: HighCamParams, play: P2, must: readon
       if (zc < 0.5) return [1, 0];
       const y = (d.x * u.x + d.y * u.y + d.z * u.z) / (zc * tvv);
       if (y > k || y < yLo) return [1, 0];
-      const xc = d.x * b.right.x + d.z * b.right.z, half = k * zc * th;
+      const xc = d.x * b.right.x + d.z * b.right.z, half = halfFor(q, k, zc * th);
       lo = Math.max(lo, xc - half); hi = Math.min(hi, xc + half);
     }
     // the venue's box: the side truck moves the eye along screen-right, so the box allows an interval of trucks too (a view held
@@ -373,6 +412,7 @@ export function highFits(c: CourtFrame, p: HighCamParams, off: HighOff, must: re
   for (const q of must) {
     const s = project(pose, vfov, aspect, q);
     if (!s.ahead || Math.abs(s.x) > k + 0.02 || s.y > k + 0.02 || s.y < yLo - 0.02) return false;
+    if (q.r && Math.abs(s.x) + q.r / halfWidth(pose, vfov, aspect, q) > 1 - HIGH_OWN_EDGE + 0.02) return false;
   }
   return true;
 }
@@ -386,7 +426,7 @@ export function highSideSpan(c: CourtFrame, p: HighCamParams, z: number, pull: n
   let lo = -Infinity, hi = Infinity;
   for (const q of pts) {
     const d = { x: q.x - pose.eye.x, y: q.y - pose.eye.y, z: q.z - pose.eye.z };
-    const zc = Math.max(0.5, d.x * v.x + d.y * v.y + d.z * v.z), xc = d.x * b.right.x + d.z * b.right.z, half = edge * zc * th;
+    const zc = Math.max(0.5, d.x * v.x + d.y * v.y + d.z * v.z), xc = d.x * b.right.x + d.z * b.right.z, half = halfFor(q, edge, zc * th);
     lo = Math.max(lo, xc - half); hi = Math.min(hi, xc + half);
   }
   if (box) {   // the venue's box, as in the fit
@@ -468,7 +508,7 @@ export function leadPoints(must: readonly P3[], prev: P3[], dt: number, leadSec:
       const sp = Math.hypot(vx, vz);
       if (sp < 0.05) continue;
       if (sp > HIGH_CAM_LEAD_MPS) { vx *= HIGH_CAM_LEAD_MPS / sp; vz *= HIGH_CAM_LEAD_MPS / sp; }
-      out.push({ x: q.x + vx * leadSec, y: q.y, z: q.z + vz * leadSec });
+      out.push(q.r ? { x: q.x + vx * leadSec, y: q.y, z: q.z + vz * leadSec, r: q.r } : { x: q.x + vx * leadSec, y: q.y, z: q.z + vz * leadSec });
     }
   }
   if (prev.length !== must.length) { prev.length = 0; for (const q of must) prev.push({ x: q.x, y: q.y, z: q.z }); }

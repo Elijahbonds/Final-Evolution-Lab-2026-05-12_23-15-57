@@ -6,7 +6,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { clamp01, createNoiseBuffer, nextVariation, resolvePanDest } from './synthUtil';
 
-export const P6_CUT_SQUEAKS = 0;
+export const P6_CUT_SQUEAKS = 1;
 export const CUT_DEADZONE_SPEED_MPS = 1.8;
 export const CUT_MIN_ACCEL_MPS2 = 14.0;
 export const CUT_FULL_ACCEL_MPS2 = 38.0;

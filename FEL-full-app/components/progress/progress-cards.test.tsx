@@ -1,6 +1,7 @@
 // quality pass 5: the five new surfaces as markup (no screen was seen: these check structure and words, not looks). With every
 // switch at its shipped 0 the mounted pieces draw nothing.
 import { describe, expect, it } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FocusGradeCard, focusForCard } from './focus-grade-card';
@@ -100,12 +101,14 @@ describe('#61 the year of training', () => {
   });
 });
 
-describe('every switch ships 0: the mounted pieces draw nothing', () => {
+describe('at 0 the mounted pieces draw nothing', () => {
   it('the closet list, the player card, the year panel and the challenges card are empty markup', () => {
+    setFeelUser(true); setFeelSession(null); for (const id of ['unlockWords', 'playerCard', 'yearGrid', 'challenges']) setFeelOverride(`progress.${id}`, 0);
     expect(html(h(UnlockList))).toBe('');
     expect(html(h(PlayerCard, { adult: true }))).toBe('');
     expect(html(h(ConsistencyPanel, { trainedDays: ['2026-12-22'] }))).toBe('');
     // the challenges card reads the device after mount, so a server render (and a first paint) is empty too
     expect(html(h(ChallengesCard, { mode: 'hoops1v1', run: { score: 11, stats: { fgm: 5 } }, live: null, recap: { sessionId: 's1' }, store: null }))).toBe('');
+    resetFeelForTests();
   });
 });

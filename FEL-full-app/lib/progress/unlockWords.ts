@@ -97,9 +97,9 @@ export function unlockCondition(itemId: string): string | null {
   return BY_ID.get(itemId)?.how ?? null;
 }
 
-/** The list in the closet's order: by where a look comes from. */
+/** The list in the closet's order: by where a look comes from. A look the owner has not named yet ([PLACEHOLDER] in its name) is left out until he does. */
 export function unlockablesBySource(): { source: UnlockSource; title: string; items: Unlockable[] }[] {
   return UNLOCK_SOURCES
-    .map((source) => ({ source, title: UNLOCK_COPY.group[source], items: UNLOCKABLES.filter((u) => u.source === source) }))
+    .map((source) => ({ source, title: UNLOCK_COPY.group[source], items: UNLOCKABLES.filter((u) => u.source === source && !u.name.startsWith('[PLACEHOLDER]')) }))
     .filter((g) => g.items.length > 0);
 }
