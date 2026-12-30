@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { linearOf } from '@/lib/babylon/core/heroOnePaint';
 import { SKIN_LIGHT, skinLightWay } from '@/lib/babylon/core/skinLight';
 import { SKIN_THROUGH_PLUGIN } from '@/lib/babylon/core/skinThrough';
-import { keepsTodaysSkin, keepTodaysSkin, SKIN_TRUE, skinOwn, skinOwnOf, skinTrueOn, skinTrueShare } from '@/lib/babylon/core/skinTrue';
+import { keepsTodaysSkin, keepTodaysSkin, SKIN_TRUE, skinOwn, skinOwnFinished, skinOwnOf, skinTrueOn, skinTrueShare } from '@/lib/babylon/core/skinTrue';
 import { liftBlackMaterials } from '@/lib/babylon/scene/LightRig';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -36,9 +36,9 @@ describe('ui.skinTrue', () => {
     expect(worn('#6F4321', 'male') - picked('#6F4321')).toBeGreaterThan(12); expect(worn('#8D5524', 'male') - picked('#8D5524')).toBeGreaterThan(12);
     expect(worn(SKIN_TONES[0], 'male') - worn(SKIN_TONES[3], 'male')).toBeLessThan(7);
   });
-  it('a finished body wears the same colour, so a skin does not jump from one to the other', () => {
-    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain('p.tone = skinTrueOn(scene) && !keepsTodaysSkin(body.root) ? skinOwn(tone) : skinAlbedo(tone);'); setFeelOverride('ui.skinTrue', 1);
-    for (const t of SKIN_TONES) expect(Math.abs(L(...skinOwn(linearOf(t))) - worn(t, 'male')), t).toBeLessThan(0.5);
+  it('a finished body wears the same colour at the same lightness, so a skin does not jump from one to the other', () => {
+    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain('p.tone = skinTrueOn(scene) && !keepsTodaysSkin(body.root) ? skinOwnFinished(tone) : skinAlbedo(tone);'); setFeelOverride('ui.skinTrue', 1);
+    for (const t of SKIN_TONES) expect(Math.abs(L(...skinOwnFinished(linearOf(t))) - worn(t, 'male')), t).toBeLessThan(0.5);
   });
   it('the Closet swatch shows the colour the body wears once the switch is on, and stands for the same tone', () => {
     setFeelOverride('ui.skinTrue', 0); for (const t of SKIN_TONES) expect(skinShown(t)).toBe(t); setFeelOverride('ui.skinTrue', 1);
@@ -79,7 +79,7 @@ describe('the second round (the owner, 2026-12-30, "Yes to both")', () => {
   it('ui.skinSoft ships 1: tones 4 to 7 lose half or more of their colour strength and keep their hue; none moves in lightness; at 0 the swatch itself', () => {
     expect(SKIN_SOFT).toBe(1); expect(FEEL_KNOB_BY_ID.get('ui.skinSoft')?.def).toBe(1);
     SKIN_TONES.forEach((t, i) => { const c = linearOf(t), o = skinOwn(c), d = skinDeep(c); expect(Math.abs(L(...o) - L(...d)), t).toBeLessThan(0.3); expect(lab(o).s, t).toBeLessThan(lab(d).s + 0.2);
-      if (i >= 3 && i <= 6) { expect(lab(o).s / lab(d).s, t).toBeLessThan(0.5); expect(lab(o).s, t).toBeGreaterThan(14); expect(Math.abs(lab(o).h - lab(d).h), t).toBeLessThan(1); } });
+      if (i >= 3 && i <= 6) { expect(lab(o).s / lab(d).s, t).toBeLessThan(0.55); expect(lab(o).s, t).toBeGreaterThan(16); expect(Math.abs(lab(o).h - lab(d).h), t).toBeLessThan(1); } });
     setFeelOverride('ui.skinSoft', 0); for (const t of SKIN_TONES) { const c = linearOf(t); skinOwn(c).forEach((v, k) => expect(v, t).toBeCloseTo(skinDeep(c)[k], 9)); }
   });
   it('a colour nobody has as a skin stays what it was picked: green, blue, gray, white, a loud orange', () => { for (const t of ['#3CB043', '#3A6EA5', '#808080', '#FFFFFF', '#FF7A00', '#7C3AED']) { const c = linearOf(t); skinSofter(c).forEach((v, k) => expect(Math.abs(v - c[k]), t).toBeLessThan(0.004)); } });

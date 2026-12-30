@@ -13,7 +13,7 @@ import { mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
 import { mountStylizedShading, STYLIZED_SHADING_PROFILES } from '@/lib/babylon/core/stylizedShading';
 import { linearOf, skinAlbedo, skinContrast } from '@/lib/babylon/core/heroOnePaint';
 import { lightThroughSkin } from '@/lib/babylon/core/skinThrough';
-import { skinOwn } from '@/lib/babylon/core/skinTrue';
+import { skinOwn, skinOwnFinished } from '@/lib/babylon/core/skinTrue';
 import { otherSkin } from '@/lib/babylon/core/skinOthers';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
 import { drainLook } from '@/lib/babylon/core/mirrorLook';
@@ -25,7 +25,7 @@ import { Color3 } from '@babylonjs/core';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 
 const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), asked = q.get('who') ?? 'guest', rival = /^rival-([a-z]+)$/.exec(asked)?.[1], who = PLAYERS[rival ? 'fresh' : asked], said = answers(who);
-W.__land = { set: setFeelOverride, otherSkin, HERO: DEFAULT_HERO_URL, spawn: CharacterLibrary.spawn.bind(CharacterLibrary), drain: drainLook, trainer: mountTrainerView, skinMap: applySkinMap, hair: (root: any, skeleton: any, hex: string) => { const id = cachedIdentity(); syncHair({ root, skeleton }, resolveHair({ ...(id?.face ?? {}), skinTone: hex }, id?.creator ?? null)); }, through: lightThroughSkin, Color3, linearOf, skinAlbedo, skinContrast, skinOwn, build: buildDunkLandAbsorb, at: ABSORB_BOTTOM_T / LAND_ABSORB_SEC, deep: buildDunkLandAbsorbDeep, deepAt: DEEP_BOTTOM_T / LAND_ABSORB_SEC, clean: mountCleanRigging, shade: mountStylizedShading, shades: STYLIZED_SHADING_PROFILES, feel: setFeelOverride };   // (lane/art-on: a landing put on the player, shots.mts TRY)
+W.__land = { set: setFeelOverride, otherSkin, HERO: DEFAULT_HERO_URL, spawn: CharacterLibrary.spawn.bind(CharacterLibrary), drain: drainLook, trainer: mountTrainerView, skinMap: applySkinMap, hair: (root: any, skeleton: any, hex: string) => { const id = cachedIdentity(); syncHair({ root, skeleton }, resolveHair({ ...(id?.face ?? {}), skinTone: hex }, id?.creator ?? null)); }, through: lightThroughSkin, Color3, linearOf, skinAlbedo, skinContrast, skinOwn, skinOwnFinished, build: buildDunkLandAbsorb, at: ABSORB_BOTTOM_T / LAND_ABSORB_SEC, deep: buildDunkLandAbsorbDeep, deepAt: DEEP_BOTTOM_T / LAND_ABSORB_SEC, clean: mountCleanRigging, shade: mountStylizedShading, shades: STYLIZED_SHADING_PROFILES, feel: setFeelOverride };   // (lane/art-on: a landing put on the player, shots.mts TRY)
 W.__hudNow = {}; setAgentRunHooksAllowed(true);
 // WHO IS IN THE PICTURE: the game falls back to today's body without a word on the screen, so a picture asked with a finished body on reads the file off
 // the body it looks at, and shots.mts saves nothing when it is not that one (a round of six once showed today's people in both rows).

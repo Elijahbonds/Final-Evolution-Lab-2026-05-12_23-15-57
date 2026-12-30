@@ -6,10 +6,10 @@
 // The finished bodies wear the same colour. The new builder's `skin.tone 2` (playerIdentity.ts) did this for a look saved with it; this does it for every look.
 // The Physics Arena and Karate Endless keep the skin of before. The Dunk Contest and the Dunk Duel follow, colour only (the owner, 2026-12-30).
 import { Color3 } from '@babylonjs/core';
-import { light, SKIN_TRUE, skinOwn, skinOwnOf, skinTrueAsked } from '../../closet/skinColour';
+import { light, SKIN_TRUE, skinOwn, skinOwnFinished, skinOwnOf, skinTrueAsked } from '../../closet/skinColour';
 import { looksLocked } from './cleanRiggingSwitch';
 
-export { SKIN_TRUE, skinOwn, skinOwnOf };
+export { SKIN_TRUE, skinOwn, skinOwnFinished, skinOwnOf };
 export const skinTrueOn = (scene: { metadata?: unknown }): boolean => skinTrueAsked() && !looksLocked(scene);
 /** A body that wears a made look but is not a player: a Studio game's own characters among the onlookers, the story's trainer. The owner has not been asked about people other than the player, so they keep today's skin. */
 const today = new WeakSet<object>();
