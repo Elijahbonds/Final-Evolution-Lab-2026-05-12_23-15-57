@@ -1,12 +1,14 @@
 // lane/skin-true: the bodies ui.skinTrue and ui.skinLight do not touch (coach, rivals, onlookers, story people), each against its own colour: the skin as it is, without the light
 // through it, without its glow, and as a card (its own picture, plain matte light, nothing added). One frozen frame, as try.mjs; the JSON is one TRY list.
-const js = `
+const js = (after, last) => `
+const AFTER = ${after}, LAST = ${last};
 const e = scene.getEngine(), gl = e._gl, cam = scene.activeCamera, was = [cam.position.clone(), cam.getTarget().clone(), cam.fov, cam.minZ, e.getHardwareScalingLevel()], V = cam.position.constructor;
 const flat = (m) => (m && m.subMaterials) || [m], skin = (m) => m && m.albedoColor && (/skin|body|coach|head|face/i.test(m.name) || (m.subSurface && m.subSurface.isTranslucencyEnabled)) && !/hair|eye|brow|cloth|jersey|short|shoe|sock|kit/i.test(m.name);
 const top = (n) => { while (n.parent) n = n.parent; return n; }, by = new Map();
 for (const m of scene.meshes) { if (!m.isEnabled() || !m.isVisible || !(m.skeleton || (m.thinInstanceCount | 0) > 0) || !flat(m.material).some(skin)) continue; const k = m.skeleton ? m.skeleton.uniqueId : m.uniqueId; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
 e.setHardwareScalingLevel(was[4] * 3); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, out = [];
 const read = () => { let p; for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); if (i) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); } e.endFrame(); } return p; };
+const cut = () => { const c = e.getRenderingCanvas(), o = document.createElement('canvas'), w = Math.min(c.width, c.height * 0.79) * 0.8; read(); e.beginFrame(); scene.render(); o.width = 190; o.height = 240; o.getContext('2d').drawImage(c, (c.width - w) / 2, (c.height - w * 1.263) / 2, w, w * 1.263, 0, 0, 190, 240); e.endFrame(); return o.toDataURL('image/jpeg', 0.9).split(',')[1]; };
 const seen = new Set();
 for (const ms of by.values()) { if (out.length >= 7) break; const mats = [...new Set(ms.flatMap((m) => flat(m.material)))].filter(skin), id = mats.map((m) => m.name.replace(/[0-9]+/g, '') + ((m.albedoTexture || {}).name || '')).join(); if (seen.has(id)) continue; seen.add(id);
   let at, f = new V(0, 0, 1); const sk = ms[0].skeleton, hb = sk && sk.bones.find((b) => /(^|:)Head$/.test(b.name)), hn = hb && hb.getTransformNode();
@@ -16,7 +18,8 @@ for (const ms of by.values()) { if (out.length >= 7) break; const mats = [...new
   let on = [], base; for (const s of [1, -1]) { place(s); base = read(); for (const k of K) { k.m.emissiveTexture = null; k.m.emissiveColor.set(0, 50, 0); } const g = read(); back(); on = []; for (let i = 0; i < g.length; i += 4) if ((g[i + 1] > g[i] + 15 || g[i + 1] > 235) && g[i + 1] - base[i + 1] > 40) on.push(i); if (on.length > 300) break; }
   const mean = (p) => { const q = [0, 0, 0]; for (const i of on) for (let c = 0; c < 3; c++) q[c] += p[i + c]; return q.map((v) => +(v / Math.max(1, on.length)).toFixed(1)); };
   const r = { mesh: ms[0].name, root: top(ms[0]).name, mats: K.map((k) => ({ n: k.m.name, tex: ((k.m.albedoTexture || {}).name || '').slice(-50), c: k.m.albedoColor.asArray().map((v) => +v.toFixed(2)), through: k.t ? k.m.subSurface.translucencyIntensity : 0, glow: k.e.asArray().map((v) => +v.toFixed(3)) })), px: on.length, asis: mean(base) };
-  if (on.length > 300) { for (const k of K) k.m.subSurface.isTranslucencyEnabled = false; r.noThrough = mean(read()); back(); for (const k of K) k.m.emissiveColor.set(0, 0, 0); r.noGlow = mean(read()); for (const k of K) { k.m.subSurface.isTranslucencyEnabled = false; k.m.specularIntensity = 0; } r.card = mean(read()); back(); }
+  if (on.length > 300 && AFTER) r.pic = cut(); else if (on.length > 300) { r.pic = cut(); for (const k of K) k.m.subSurface.isTranslucencyEnabled = false; r.noThrough = mean(read()); back(); for (const k of K) k.m.emissiveColor.set(0, 0, 0); r.noGlow = mean(read()); for (const k of K) { k.m.subSurface.isTranslucencyEnabled = false; k.m.specularIntensity = 0; } r.card = mean(read()); back(); }
+  if (LAST) for (const k of K) if (k.t) window.__land.through(k.m);   // as the player's skin now is: the light through it in its own colour
   out.push(r); }
-cam.position.copyFrom(was[0]); cam.setTarget(was[1]); cam.fov = was[2]; cam.minZ = was[3]; e.setHardwareScalingLevel(was[4]); said = 'OTHERS ' + JSON.stringify(out);`;
-process.stdout.write(JSON.stringify([['others0', js], ['others', js]]));   // twice: the shaders without the light are made in the first
+cam.position.copyFrom(was[0]); cam.setTarget(was[1]); cam.fov = was[2]; cam.minZ = was[3]; e.setHardwareScalingLevel(was[4]); said = (AFTER ? 'OTHERSOWN ' : 'OTHERS ') + JSON.stringify(out);`;
+process.stdout.write(JSON.stringify([['others0', js(0, 0)], ['others', js(0, 1)], ['own0', js(1, 0)], ['own', js(1, 0)]]));   // each twice: the shaders are made in the first

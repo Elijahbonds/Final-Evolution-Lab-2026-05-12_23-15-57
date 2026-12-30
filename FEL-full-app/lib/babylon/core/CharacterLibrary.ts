@@ -57,6 +57,7 @@ import { pickedVocab } from '../combat/styleVocab';
 const castMode = (modeId: string | undefined): string | null => (clothGiOn(modeId) ? 'karate_vs' : modeId ?? null);
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
+import { keepTodaysSkin } from './skinTrue';
 import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
 import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
 import { bringClothes } from './finishedClothes';   // lane/closet-clothes
@@ -618,6 +619,7 @@ export const CharacterLibrary = {
     if (finished) {
       if (clothes) await clothes;
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
+      if (rival) keepTodaysSkin(root);   // lane/skin-true: an opponent, not the player
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene), ...(rival ? [RIVAL_CAN] : [])); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         if (rival) { rivalRefused.set(scene, (rivalRefused.get(scene) ?? new Set<string>()).add(rosterUrl!)); dealt.delete(rosterUrl!); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, { ...opts, rosterSeed }); }

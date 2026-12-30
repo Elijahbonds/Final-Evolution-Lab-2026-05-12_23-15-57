@@ -13,6 +13,7 @@ import { ownMaterials } from '../../core/mirrorLook';
 import { HERO_WOMAN_MOBILE_URL } from '../../core/playerBody';
 import type { PlayerIdentity } from '../../core/playerIdentity';
 import type { Vec3 } from '../contracts';
+import { keepTodaysSkin } from '../../core/skinTrue';
 import { Gear, gearMaterial, lin } from '../host/gearGeo';
 import { TRAINER_AT, TRAINER_REACH_M } from './trainer';
 
@@ -55,6 +56,7 @@ export function mountTrainerView(scene: Scene): TrainerView {
   }).then((c) => {
     if (gone) { c.dispose(); return null; }
     ownMaterials(c.root, c.meshes);   // the player may wear the same file: nothing here may reach their body
+    keepTodaysSkin(c.root);   // lane/skin-true: a story person, not the player
     try { dressHeroOne(c, TRAINER_LOOK, scene, 'mobile'); } catch (e) { console.warn('[ADV] trainer look', (e as Error)?.message ?? e); }
     if (!phone) scene.getMeshByName(`${c.root.name}_contact`)?.setEnabled(false);   // the plaza has the sun's real shadow; the soft disc under it read as a second one
     c.secondary?.setLookTarget(() => (close ? eye : null));

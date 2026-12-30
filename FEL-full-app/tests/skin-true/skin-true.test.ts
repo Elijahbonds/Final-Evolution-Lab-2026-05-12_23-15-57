@@ -34,7 +34,7 @@ describe('ui.skinTrue', () => {
     expect(worn(SKIN_TONES[0], 'male') - worn(SKIN_TONES[3], 'male')).toBeLessThan(7);
   });
   it('a finished body wears the same colour, so a skin does not jump from one to the other', () => {
-    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain('p.tone = skinTrueOn(scene) ? skinOwn(tone) : skinAlbedo(tone);'); setFeelOverride('ui.skinTrue', 1);
+    expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain('p.tone = skinTrueOn(scene) && !keepsTodaysSkin(body.root) ? skinOwn(tone) : skinAlbedo(tone);'); setFeelOverride('ui.skinTrue', 1);
     for (const t of SKIN_TONES) expect(Math.abs(L(...skinOwn(linearOf(t))) - worn(t, 'male')), t).toBeLessThan(0.5);
   });
   it('the Closet swatch shows the colour the body wears once the switch is on, and stands for the same tone', () => {
@@ -63,10 +63,10 @@ describe('ui.skinTrue', () => {
     for (const m of ['onevone', 'dunk', 'dunkduel']) { scene.metadata = { felModeId: m }; expect(skinTrueOn(scene), m).toBe(true); expect(skinLightWay(scene), m).toBe(1); }
     for (const m of ['karate', 'physics_arena_3v3']) { scene.metadata = { felModeId: m }; expect(skinTrueOn(scene), m).toBe(false); expect(skinLightWay(scene), m).toBe(0); }
   });
-  it('an onlooker in a made look keeps the skin of before: he is not the player', () => {
+  it('an onlooker in a made look, the story’s trainer and a finished opponent keep the skin of before: they are not the player', () => {
     const colour = (today: boolean): Color3 => { const m = new PBRMaterial('skin', scene); applySkinMap(m, Color3.FromHexString('#6F4321'), scene, 'male', false, today); if (today) expect(m.pluginManager?.getPlugin(SKIN_THROUGH_PLUGIN) ?? null).toBeNull(); return m.albedoColor; };
     const on = colour(false), kept = colour(true); setFeelOverride('ui.skinTrue', 0); setFeelOverride('ui.skinLight', 0); expect(kept.equalsWithEpsilon(colour(false), 1e-6)).toBe(true); expect(kept.r).toBeGreaterThan(on.r * 1.2);
-    const root = {}; expect(keepsTodaysSkin(root)).toBe(false); keepTodaysSkin(root); expect(keepsTodaysSkin(root)).toBe(true); expect(readFileSync('lib/nexus-studio/castLayer.ts', 'utf8')).toMatch(/keepTodaysSkin\(s\.root\);.*\n\s*applyIdentity\(s, id\);/);
+    const root = {}; expect(keepsTodaysSkin(root)).toBe(false); keepTodaysSkin(root); expect(keepsTodaysSkin(root)).toBe(true); expect(readFileSync('lib/nexus-studio/castLayer.ts', 'utf8')).toMatch(/keepTodaysSkin\(s\.root\);.*\n\s*applyIdentity\(s, id\);/); expect(readFileSync('lib/babylon/adventure/story/trainerView.ts', 'utf8')).toMatch(/keepTodaysSkin\(c\.root\);.*\n\s*try \{ dressHeroOne\(c, TRAINER_LOOK/); expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toMatch(/if \(rival\) keepTodaysSkin\(root\);/);
   });
   it('a share is one of light and has a ceiling', () => { expect(skinTrueShare(lin(0.5), 0.5)).toBeCloseTo(1, 6); expect(skinTrueShare(1, 0.05)).toBe(3); expect(skinTrueShare(0, 0.5)).toBe(0); });
 });
