@@ -8,8 +8,8 @@
  */
 import { feel } from '@/lib/feel-panel/feel';
 
-export const CITY_DRESS_KIT = 0;
-export const CITY_DRESS_CROSSROADS = 0;
+export const CITY_DRESS_KIT = 1;
+export const CITY_DRESS_CROSSROADS = 1;
 export const cityDressKitOn = (): boolean => feel('city.dressKit', CITY_DRESS_KIT) >= 0.5;
 export const cityDressCrossroadsOn = (): boolean => feel('city.dressCrossroads', CITY_DRESS_CROSSROADS) >= 0.5;
 
@@ -17,7 +17,7 @@ export const cityDressCrossroadsOn = (): boolean => feel('city.dressCrossroads',
 //   city.dressAll   1 = every district that has a spec is dressed by the kit (cityDressDistricts.ts holds the ten of pass 11;
 //                   Crossroads Court too; Floodlight Hill too unless pass 7's own builder is drawing it). 0 = pass 10's switches decide.
 //   city.dressRooms 1 = a room you go into gets its dressing (interior/roomDress.ts: at most two more meshes, nothing solid). 0 = the room as before.
-export const CITY_DRESS_ALL = 0;
-export const CITY_DRESS_ROOMS = 0;
+export const CITY_DRESS_ALL = 1;
+export const CITY_DRESS_ROOMS = 1;
 export const cityDressAllOn = (): boolean => feel('city.dressAll', CITY_DRESS_ALL) >= 0.5;
 export const cityDressRoomsOn = (): boolean => feel('city.dressRooms', CITY_DRESS_ROOMS) >= 0.5;

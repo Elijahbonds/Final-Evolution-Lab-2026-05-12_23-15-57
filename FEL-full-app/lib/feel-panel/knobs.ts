@@ -4733,7 +4733,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/city-c9 (phase 9 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life II: time, routines, weather, vehicles"). Group "City · life II".
   // Every switch 0 = today's city exactly; city.vehicles and city.lifeSpots ship 1 (measured inside the city phone row both ways up). ──
   {
-    id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_TIME',
     hint: 'Your own clock drives the light and the sky through the weather tint (the sun never moves, the bake stays valid): morning, today at midday, golden hour, dusk, night. ?daypart= or ?hour= previews one. The regulars stand at more places by the day part (drill court mornings, the hall at lunch, the bandshell at night) with the same phone caps. Nothing is timed against you.',
   },
@@ -4764,7 +4764,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
-    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_FINDS',
     hint: 'Needs the one motion switch. Five lines of five gold rings to fly through, a lantern on a roof in every district, and a teal ring over the landing of every kicker (a jump, not a flight, takes it). Each counts once, on this device only; nothing is paid and no save is touched. The counts and the places with something left are on the city map. 0 = none. Applies on the next load.',
   },
@@ -6149,7 +6149,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 28 rows (keep this line)
   // quality pass 28 (audit Phase 16: world audio). Every switch 0: nobody has heard this build; 0 is the city sounding as before, with no new audio node.
   {
-    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_ON',
     hint: 'Seven synthesised beds: open air, a far crowd, a market murmur, harbour water, night insects, a city hum, trees. Quieter in a room. A phone plays three at once. Unheard.',
   },
@@ -6159,7 +6159,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Only with the district ambience on. At 1 the beds together are capped at the level of the ocean bed the hub already plays. A guess.',
   },
   {
-    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_ON',
     hint: 'Reads the weather and never changes it. Heard only when city.weather or the Block Court makes rain. The older rain and thunder stand down while it is on. Thunder swells in over 1.2 s. Unheard.',
   },
@@ -6169,7 +6169,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Only with the weather sound on. At 1 the rain is at the level the older weather beds were measured at. A guess for the gusts and the thunder.',
   },
   {
-    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
     source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_ON',
     hint: 'Sets at courts, small places and some rooms. Plays only what the soundtrack already plays, by its own rules. Away from every set the music fades to nothing. Dips under a greeting line or an event prompt. Unheard.',
   },
@@ -6181,12 +6181,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 11 rows (keep this line)
   // quality pass 11 (audit Phase 11: the other districts dressed; interiors). Both 0: nobody has seen this build; 0 is the city and its rooms as before.
   {
-    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ALL',
     hint: 'Ten more districts in data, each with its own palette. Three draws at most, the full ring only, held under the kit triangle cap by leaving the farthest pieces out. Vertex colour scenery, not final art. Needs a reload. Unseen.',
   },
   {
-    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ROOMS',
     hint: 'All 23 rooms, ten themes. At most two more meshes a room, no texture, nothing solid: a dressing bench can be walked through. Read when you go in. Unseen.',
   },
@@ -6202,7 +6202,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs rep.reputation. A fixed calendar; hype rises with the days left, your standing at the venue and a hot rival there, and never falls for resting. It changes words only. Unseen.',
   },
   {
-    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
     source: 'lib/adventure/city/cityEvents.ts CITY_WORLD_EVENTS',
     hint: 'Four events, one on offer at a time, three a day at most. Walking past ends one quietly. A finished one adds Reputation only (rep.reputation), kept on this device. Unseen.',
   },
@@ -6283,12 +6283,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 10 rows (keep this line)
   // quality pass 10 (audit Phase 11: a repeatable dressing kit; one district to final art). Both 0: nobody has seen this build; 0 is the city as before.
   {
-    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_KIT',
     hint: 'One set of three near meshes for every dressed district, no texture. Floodlight Hill comes out vertex for vertex the same. Needs a reload. Unseen.',
   },
   {
-    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
     source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_CROSSROADS',
     hint: 'The district a first visit lands in. Vertex colour scenery, three draws at most, near pieces only. A bench can be walked through. No phone record exists at this stop. Needs a reload. Unseen.',
   },
@@ -6401,17 +6401,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
   {
-    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT',
     hint: 'Needs city.lifeNpcs. Kind only: nobody is afraid, cross or after you. The people are the baked crowd, so a wave is a full turn held (the bake has no wave clip) and a cheer is its clap. Nobody is solid. Needs a reload. Unseen.',
   },
   {
-    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityMemory.ts CITY_PEOPLE_REMEMBER',
     hint: 'Needs city.peopleReact. Days met, the last day and the last thing they saw, in this browser only: no server, no account, nothing about who you are. 1, 3 and 7 days met make a familiar face, someone who knows you, a friend. Needs a reload.',
   },
   {
-    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
     source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_GREET_LINES',
     hint: 'Needs city.peopleReact. One line at a time, drawn by the page over the canvas. With city.peopleRemember on, a familiar face says back again and names the last thing they saw. Needs a reload. Unseen.',
   },
@@ -6601,7 +6601,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Works with the switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
   },
   {
-    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
+    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
     source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',
     hint: 'Item 68. Three draws at most, near pieces only, no texture. Scenery: a bench can be walked through. Unseen.',
   },

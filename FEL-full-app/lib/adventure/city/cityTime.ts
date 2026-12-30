@@ -26,7 +26,7 @@ import { BLOCK_COURT } from './cityStormside';
 //    ship 1, measured inside the `city` phone row both ways up at every spot they draw; the clock and the weather ship 0: looks for the owner's eye) ─────────────────────────────────
 /** city.lifeTime: 1 = the city's clock drives the light and the sky by the day part, the regulars keep their daily routines (more
  *  stands, the same caps), and the place line shows the clock with "Today in the city". */
-export const CITY_LIFE_TIME = 0;
+export const CITY_LIFE_TIME = 1;
 /** city.weather: the city's weather — 0 clear (today) · 1 overcast · 2 rain · 3 storm · 4 changing (env-weather's 12-minute day). */
 export const CITY_WEATHER = 0;
 /** city.vehicles: 1 = bike racks at the stops, the bike (about twice the run) and the board (lib/board's skate pace). */

@@ -4025,3 +4025,7 @@ No button does two things at once. JUMP is always "up": a ledge or a low block i
 air still flies. Standing still and holding DASH, which did nothing, now charges a high jump. R1 (E, or the HOOK button that shows on a phone while a roof is in reach) is the
 grapple alone: it never locks on in the city. The grapple could not be reached in the city before (the hub throws the LOCK press away); its line was already drawn.
 assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are good enough to switch on.
+
+**City life (2026-12-30), the owner picked all four.** On: people react, remember you and greet you (`city.peopleReact`, `peopleRemember`, `peopleGreetLines`); the clock lights the day (`city.lifeTime`), with weather
+sounds, radios and district ambience; every district dressed, and the rooms (`city.dressKit`, `dressAll`, `districtDressed`, `dressCrossroads`, `dressRooms`); city events and finds (`city.worldEvents`, `travel.finds`).
+`city.weather` waits at 0 for its look on a phone; `city.peopleReputation` waits for the reputation switches. To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).

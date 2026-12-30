@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CITY_EVENTS_KEY, CITY_WORLD_EVENTS, EVENTS_HELPED_MAX, EVENTS_MAX_CHARS, EVENTS_PER_DAY, EVENT_COPY, EVENT_DONE_S, EVENT_LEAVE_M, EVENT_NOTICE_M,
   EVENT_START_DWELL_S, EVENT_THANKS_S, WORLD_EVENTS, WORLD_EVENT_IDS, WorldEvents, allEventLines, cityEventsUi, cityWorldEventsOn, dayRoll, emptyEvents,
@@ -52,9 +52,12 @@ class SpyStore implements EventsStore, RepStorage {
   setItem(k: string, v: string): void { this.sets++; this.data.set(k, v); }
 }
 function switchesOn(...ids: string[]): void {
-  resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+  resetFeelForTests(); allOff();
   for (const id of ids) setFeelOverride(id, 1);
 }
+/** These ship on since 2026-12-30 (the owner's pick); each test here says which it wants, so it starts from all of them off. */
+const allOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['city.dressKit', 'city.dressAll', 'city.districtDressed', 'city.dressCrossroads', 'city.dressRooms', 'city.worldEvents', 'city.peopleReact', 'city.peopleRemember', 'city.peopleGreetLines']) setFeelOverride(id, 0); };
+beforeEach(allOff);
 afterEach(() => { resetFeelForTests(); setCityReputation(null); setCityLineHook(null); setEventThanks(null); cityEventsUi.set(null); cityPeopleUi.set(null); });
 
 const world = (o: Partial<EventsWorld> = {}): EventsWorld => ({ day: DAY, part: 'evening', repStep: () => 4, ...o });
@@ -324,7 +327,7 @@ function playOn(r: Rig, def: WorldEventDef): void {
 
 describe('quality pass 15: the view (city.worldEvents)', () => {
   it('SWITCHES OFF: nothing mounts, nothing is connected, the storage is never touched, the page draws nothing', () => {
-    expect([CITY_WORLD_EVENTS, CITY_PEOPLE_REPUTATION]).toEqual([0, 0]);
+    expect([CITY_WORLD_EVENTS, CITY_PEOPLE_REPUTATION]).toEqual([1, 0]);
     expect([cityWorldEventsOn(), cityPeopleReputationOn()]).toEqual([false, false]);
     const store = new SpyStore();
     expect(mountCityEvents(null, null, { tier: 'desktop', player: { pos: { x: 0, z: 0 } }, store })).toBeNull();

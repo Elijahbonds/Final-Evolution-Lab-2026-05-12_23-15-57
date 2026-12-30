@@ -70,8 +70,8 @@ function walkFrom(world: CityWorld): (x: number, z: number) => boolean {
 const REACHED = walkFrom(WORLD);
 
 describe('the switches, and 0 is today', () => {
-  it('the clock and the weather ship 0 (looks for the owner); the vehicles and the small places ship 1 (measured inside the phone row)', () => {
-    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([0, 0, 1, 1]);
+  it('the clock ships 1 (owner 2026-12-30), the weather 0 until its phone look; the vehicles and the small places ship 1 (measured inside the phone row)', () => {
+    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([1, 0, 1, 1]);
   });
   it('every switch off: the plan is empty (no stands, racks, places or walk-ups; no weather mounted)', () => {
     const off = cityLifeTwoPlan({ doors: ON, routineDoors: routineDoorsOf(ON), rings: RINGS, clear: () => true }, { clock: false, pick: 'clear', vehicles: false, spotsOn: false });

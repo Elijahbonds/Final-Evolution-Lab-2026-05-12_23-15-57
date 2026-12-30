@@ -6070,7 +6070,7 @@ The ridden bike (130 triangles) or board (50) is one mesh under the rider. The l
 
 | Knob | Ships | 0 = |
 |---|---|---|
-| `city.lifeTime` | **0**: measured inside the row, but the day's looks are first cuts for the owner's eye (night reads very dark on a phone, below) | today's light; no routines; no clock chip |
+| `city.lifeTime` | **1** since 2026-12-30 (the owner's pick; the night was lifted on 2026-12-17) | today's light; no routines; no clock chip |
 | `city.weather` | **0** (a pick, not a measurement: env-weather's own picks ship 0 too) | clear (the Block Court still rains while drained and built) |
 | `city.vehicles` | **1** (measured inside the `city` row at every spot, both ways up, riding the board) | no racks, no rides, the run as today |
 | `city.lifeSpots` | **1** (measured inside the row at each place, both ways up) | no Photo Booth, Mailbox or Laundromat |
@@ -9725,8 +9725,8 @@ no texture, no file, no model, and no colliders (a bench can be walked through).
 
 | Switch | Ships | 0 means | 1 means |
 |---|---|---|---|
-| `city.dressKit` | **0** | a dressed district is drawn by pass 7's builder | it is drawn by the kit: one set of three near meshes for every dressed district. Floodlight Hill moves onto it when `city.districtDressed` is on, vertex for vertex the same |
-| `city.dressCrossroads` | **0** | Crossroads Court as before | Crossroads Court is dressed by the kit (it needs no other switch) |
+| `city.dressKit` | 1 | a dressed district is drawn by pass 7's builder | it is drawn by the kit: one set of three near meshes for every dressed district. Floodlight Hill moves onto it when `city.districtDressed` is on, vertex for vertex the same |
+| `city.dressCrossroads` | 1 | Crossroads Court as before | Crossroads Court is dressed by the kit (it needs no other switch) |
 
 Both are read when the city starts: reload after changing one.
 
@@ -9895,9 +9895,9 @@ player came near. The bleacher clapped the pickup run's makes and that was all.
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `city.peopleReact` | 0 | People near you pick one of: a glance (a part turn), a wave (a full turn, held), a step aside, a greeting, a cheer, or nothing. Kind only: no reaction is afraid, cross or after you. Nobody is solid, so nobody blocks you. |
-| `city.peopleRemember` | 0 | The named people (Uncle June, Velvet, Scoop, Cass, Ty, Pilot, Zo, Stack, Boardwalk) remember you on this device: days met, the last day, the last thing they saw. Key `fel.city.people.v1` in localStorage. No server, no account, nothing about who you are. Needs `city.peopleReact`. |
-| `city.peopleGreetLines` | 0 | A greeting is a short line over the person too, one at a time, drawn by the page over the canvas. Needs `city.peopleReact`. |
+| `city.peopleReact` | 1 | People near you pick one of: a glance (a part turn), a wave (a full turn, held), a step aside, a greeting, a cheer, or nothing. Kind only: no reaction is afraid, cross or after you. Nobody is solid, so nobody blocks you. |
+| `city.peopleRemember` | 1 | The named people (Uncle June, Velvet, Scoop, Cass, Ty, Pilot, Zo, Stack, Boardwalk) remember you on this device: days met, the last day, the last thing they saw. Key `fel.city.people.v1` in localStorage. No server, no account, nothing about who you are. Needs `city.peopleReact`. |
+| `city.peopleGreetLines` | 1 | A greeting is a short line over the person too, one at a time, drawn by the page over the canvas. Needs `city.peopleReact`. |
 | `city.peopleReactRadius` | 7 m | How near you must be before someone facing you notices. Someone with their back to you notices at half this. |
 | `city.peopleReactCap` | 3 | The most people reacting at once on a desktop or TV. |
 | `city.peopleReactCapPhone` | 1 | The same on a phone. |
@@ -10016,8 +10016,8 @@ texture, no file, no model, no collider (a dressing bench can be walked through,
 
 | Switch | Ships | 0 means | 1 means |
 |---|---|---|---|
-| `city.dressAll` | **0** | only what `city.districtDressed`, `city.dressKit` and `city.dressCrossroads` dress, as pass 10 left them | every district that has a spec is drawn by the kit: all twelve. Floodlight Hill too, unless pass 7's own builder is drawing it (`city.districtDressed` on without `city.dressKit`), so it is never drawn twice |
-| `city.dressRooms` | **0** | a room is the one mesh it was | a room you go into gets its dressing: at most two more meshes, nothing solid |
+| `city.dressAll` | 1 | only what `city.districtDressed`, `city.dressKit` and `city.dressCrossroads` dress, as pass 10 left them | every district that has a spec is drawn by the kit: all twelve. Floodlight Hill too, unless pass 7's own builder is drawing it (`city.districtDressed` on without `city.dressKit`), so it is never drawn twice |
+| `city.dressRooms` | 1 | a room is the one mesh it was | a room you go into gets its dressing: at most two more meshes, nothing solid |
 
 `city.dressAll` is read when the city starts (reload after changing it). `city.dressRooms` is read each time you go into a room.
 Pass 10's three switches work as they did: pass 10's tests are unchanged and green.
@@ -10172,7 +10172,7 @@ Hype changes words. No XP, credits, coins or looks; no score, rating or difficul
 |---|---|---|
 | `city.peopleReputation` | 0 | The connection pass 13 left open. A person on a stand reads the Reputation step of the place their stand belongs to; someone in the square reads the city-wide step. Needs `rep.reputation` and `city.peopleReact`. |
 | `rep.hype` | 0 | Tournament Hype: a meter per big game on a fixed calendar, shown as a stage in words on the Reputation card, a poster line in the city, and what people at the venue say. Needs `rep.reputation`. |
-| `city.worldEvents` | 0 | World Events in the city: one on offer at a time, started by stopping at its marker. Kept on this device (`fel.city.events.v1`). |
+| `city.worldEvents` | 1 | World Events in the city: one on offer at a time, started by stopping at its marker. Kept on this device (`fel.city.events.v1`). |
 
 The design doc names more switches (`city.eventsMentor`, `city.eventsHeroic`, `city.hypeDressing`, a master). `assumption:` one
 switch per system is enough for a first look; the owner can split them.
@@ -10571,11 +10571,11 @@ switches at 0 `mountWorldAudio` returns null: no audio node, no listener, no tim
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `audio.districtAmbienceOn` | 0 | Each district has its own ambience (seven beds), crossfaded at the borders, quieter in a room. |
+| `audio.districtAmbienceOn` | 1 | Each district has its own ambience (seven beds), crossfaded at the borders, quieter in a room. |
 | `audio.districtAmbienceVolume` | 1 (0 to 2) | × the beds. At 1 their summed gain is capped at 0.07, the hub's own ocean bed. |
-| `audio.weatherSoundOn` | 0 | The world layer makes the rain (by the ground, muffled in a room), the gusts and a soft far thunder; the older rain and thunder stand down. |
+| `audio.weatherSoundOn` | 1 | The world layer makes the rain (by the ground, muffled in a room), the gusts and a soft far thunder; the older rain and thunder stand down. |
 | `audio.weatherSoundVolume` | 1 (0 to 2) | × the rain, the gusts and the thunder. At 1 the rain is at the older beds' measured level. |
-| `audio.cityRadioOn` | 0 | In the city the soundtrack is heard at the radios and fades with distance; it dips under a greeting line or an event prompt. |
+| `audio.cityRadioOn` | 1 | In the city the soundtrack is heard at the radios and fades with distance; it dips under a greeting line or an event prompt. |
 | `audio.cityRadioVolume` | 1 (0 to 2) | × the soundtrack beside a set. At 1 it is as loud there as it is everywhere today. |
 
 **What was there before (the audit).**
@@ -11143,7 +11143,7 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `travel.flow` | **1** (was 0; owner 2026-12-28) | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
 | `travel.plane` | **1** (was 0; owner 2026-12-28) | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
 | `travel.coastStrip` | **1** (2026-12-29) | 1 = a landing strip on the Coast's high grass (`lib/adventure/travel/coastStrip.ts`: 120 x 14 m at x 170, z -126 to -6) with the plane on it. With `world.seams` the plane crosses between the city and the Coast, and the cloud at the sides has a base at 16 to 30 m (`lib/adventure/world/cloudBase.ts`). Needs `travel.plane`. |
-| `travel.finds` | 0 (waits for the owner's review) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
+| `travel.finds` | 1 since 2026-12-30 (the owner's pick) | 1 = 25 sky rings, 12 roof lanterns and a ring over every kicker to find in the city (`lib/adventure/travel/finds.ts`), each once, on this device only. Needs `travel.flow`. |
 | `travel.poses` | **1** (2026-12-29) | 1 = the flying body has its own hover, cruise and bank (`lib/babylon/anim/authored/flight.ts`) in the city and on the coast. Looks only |
 | `world.one` | 0 | 1 = the open world acts as one: `world.seams`, `homes.on/city/doors/coast`, `world.showMoves`, `world.changeSoft` (computers), `world.changeReact`, `world.changeStory` and `travel.coastStrip` count as on, and the Coast you fly to has its magic, your home and a sparring ring, under one memory budget. Not included: `world.restore`, `world.changeShared`, `travel.whistle`, `travel.poses`, `traverse.*`. `docs/WORLD-ONE.md` |
 | `world.seams` | **1** (2026-12-29) | 1 = the city and the Coast are one world to a flyer: the next place is built behind the one you are in (`core/stageGate.ts`), the haze closes, and you come out at the same height, pace and heading. No page load, no loading line. docs/WORLD-SEAMS.md |
@@ -11396,7 +11396,7 @@ Tests: `lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDress
 
 | Existing knob | Ships | What this pass adds behind it |
 |---|---|---|
-| `city.worldEvents` | 0 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
+| `city.worldEvents` | 1 | **The World Events' props are drawn.** The cones, the lanterns, the ball and the tournament set-up the prompts speak of stand at the steps, and change as the steps are done (a lantern lights when you reach it; the cone stack is gone while you carry it; the banners go up at the end). An event finished today, or one you walked away from, stays set up for the rest of the day. |
 | `rep.hype` (with `rep.reputation`) **and** a dressing switch (`city.dressCrossroads`, `city.dressAll`, or `city.districtDressed` with `city.dressKit`) | 0 | **Hype posters and banners are drawn** at a venue with a big game coming: a sign board (no words), one short lit lamp for each day to go, pennant poles from "the city is buzzing", two more on the day, a quieter pair for the week after. Also needs the venue's own door on (the courts: the hoops doors; the Ring Hall and the stadium: the sports doors). |
 | `worlds.proving` **and** `advRoam.encounters` | 0 | **Roaming in a registered world.** Pass 26's hook is applied: a registered world's zones are added to roaming's own list for a map that holds the world. Tested on the proving world (a stand-in). |
 | `coast.events` | 0 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |

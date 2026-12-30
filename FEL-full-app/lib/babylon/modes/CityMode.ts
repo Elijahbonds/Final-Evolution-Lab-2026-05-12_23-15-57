@@ -119,6 +119,7 @@ import { openSides } from '@/lib/adventure/world/cloudBase';
 import { SoundKit } from '../audio/SoundKit';
 import { mountPlaceSleep } from '../core/placeSleep';
 import { deviceStore, Finds, travelFinds } from '@/lib/adventure/travel/finds';
+import { leanPictures } from '@/lib/adventure/city/cityPictures';
 import { mountFindsView } from '@/lib/adventure/travel/findsView';
 import { travelCoastStripOn, travelFindsOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
 
@@ -389,6 +390,7 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/travel (travel.finds, 0 = none): sky rings, roof lanterns and ramp rings. One draw, where one is near
     const finds = travelFindsOn() ? new Finds(travelFinds((x, z) => hub.world.source.groundY(x, z), two0.ramps ?? [], (x, z) => cityDistrictAt(x, z)?.name ?? 'The city'), deviceStore()) : null;
     const findsView = finds ? mountFindsView(ctx.scene, view.root, () => finds.open(), tier === 'mobile') : null;
+    const lean = leanPictures(ctx.scene, tier === 'mobile');   // lane/switch-on-world: room in the phone's picture memory
     // lane/travel (world.seams): the Coast is built into this scene while you fly toward it; crossing puts the city away and shows the Coast, round the same you
     const grounds = groundsOf.get(hub.world) ?? null;
     let coastNow: CoastGuest | null = null, garden: GardenGuest | null = null, gone = false;
@@ -574,7 +576,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; sleep?.dispose(); seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        lean.dispose(); finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; sleep?.dispose(); seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

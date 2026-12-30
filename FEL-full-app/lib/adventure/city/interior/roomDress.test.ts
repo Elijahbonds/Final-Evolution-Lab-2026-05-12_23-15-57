@@ -6,7 +6,7 @@
 //     rings, the arrival spot and the straight walks between them (door to desk, desk to door)
 //   * a theme is plain data (it survives JSON) and the same input builds the same output
 // How any of it LOOKS is the owner's eye on real frames: nothing here says it.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NullEngine, Scene } from '@babylonjs/core';
@@ -31,6 +31,9 @@ import {
 } from './roomDress';
 
 const ROOT = process.cwd();
+/** These ship on since 2026-12-30 (the owner's pick); each test here says which it wants, so it starts from all of them off. */
+const allOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['city.dressKit', 'city.dressAll', 'city.districtDressed', 'city.dressCrossroads', 'city.dressRooms', 'city.worldEvents', 'city.peopleReact', 'city.peopleRemember', 'city.peopleGreetLines']) setFeelOverride(id, 0); };
+beforeEach(allOff);
 afterEach(() => resetFeelForTests());
 const on = (...ids: string[]): void => { setFeelUser(true); setFeelSession(null); for (const id of ids) setFeelOverride(id, 1); };
 
@@ -41,10 +44,10 @@ const raised = (b: DressBox): boolean => b.y1 > ROOM_DRESS_FLAT_Y;
 const distToRect = (x: number, z: number, r: Pick<DressBox, 'minX' | 'maxX' | 'minZ' | 'maxZ'>): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
 
 describe('the switch', () => {
-  it('ships off; off, a room is the one mesh and one material it was', () => {
-    expect(CITY_DRESS_ROOMS).toBe(0); expect(cityDressRoomsOn()).toBe(false);
+  it('ships on (owner 2026-12-30); off, a room is the one mesh and one material it was', () => {
+    expect(CITY_DRESS_ROOMS).toBe(1); expect(cityDressRoomsOn()).toBe(false);
     const k = FEEL_KNOBS.find((q) => q.id === 'city.dressRooms')!;
-    expect(k.def).toBe(0); expect(k.group).toBe('City · quality pass 11'); expect(k.label + k.hint).not.toMatch(/['"]/);
+    expect(k.def).toBe(1); expect(k.group).toBe('City · quality pass 11'); expect(k.label + k.hint).not.toMatch(/['"]/);
     const s = new Scene(new NullEngine()); void s.defaultMaterial;
     const before = { meshes: s.meshes.length, materials: s.materials.length, textures: s.textures.length };
     for (const spec of Object.values(ROOMS)) {

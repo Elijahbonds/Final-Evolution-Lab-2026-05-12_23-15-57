@@ -9,6 +9,8 @@ import { FIND, type TravelFind } from './finds';
 const SHOW_M = { phone: 170, desk: 300 } as const;
 const GOLD = '#FFC65A', TEAL = '#5EEAD4', GLASS = '#FFE9B0', IRON = '#3E4044';
 const LOOK_SEC = 0.25, TUBE = 0.28;
+/** A ramp's ring this near the camera (m) is not drawn: two of them hang where you arrive, right across the view (2026-12-30). You take it before the camera gets there. */
+const IN_THE_LENS_M = 6;
 /** The lantern's size against its first drawing: seen from the next district. [TUNE] by eye */
 const TALL = 1.6;
 
@@ -57,7 +59,8 @@ export function mountFindsView(scene: Scene, parent: TransformNode | null, open:
       if (shown) { const k = 0.9 + 0.1 * Math.sin(t * 2.4); mat.emissiveColor.set(k, k, k); }
       if (sec < LOOK_SEC) return;
       sec = 0;
-      const near = open().filter((f) => Math.hypot(f.x - p.x, f.z - p.z) < far), now = near.map((f) => f.id).join();
+      const c = scene.activeCamera?.globalPosition, o3 = parent?.getAbsolutePosition(), cx = c ? c.x - (o3?.x ?? 0) : NaN, cy = c ? c.y - (o3?.y ?? 0) : NaN, cz = c ? c.z - (o3?.z ?? 0) : NaN;
+      const near = open().filter((f) => Math.hypot(f.x - p.x, f.z - p.z) < far && !(f.kind === 'ramp' && Math.hypot(f.x - cx, f.y - cy, f.z - cz) < IN_THE_LENS_M)), now = near.map((f) => f.id).join();
       if (now === key) return;
       key = now; shown = near.length;
       mesh.setEnabled(shown > 0);
