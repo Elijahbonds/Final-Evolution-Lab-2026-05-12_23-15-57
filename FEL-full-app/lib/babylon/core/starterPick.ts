@@ -1,4 +1,4 @@
-// starterPick — the clothes an account is born in were never picked (lane/cloth-bar, 2026-12-29; `closet.starterNoPick`, 0 as shipped: as before).
+// starterPick — the clothes an account is born in were never picked (lane/cloth-bar, 2026-12-29; `closet.starterNoPick`: 1, owner, 2026-12-29, "Switch on what's built").
 //
 // WHY. The first read of a new account's closet writes the starter set into it (wearable-catalog.defaultEquipped: the Lab tee, the Court Shorts, the Flight trainers). "A Closet pick always wins" (owner,
 // 2026-09-05) then took that set for a pick, so a signed-in player who never opened the Closet wore no uniform anywhere: no numbered jersey in 1v1, no football shirt, no gi. Guests and rivals did.
@@ -12,8 +12,8 @@ import { isLockedMode } from '../scene/lookPolicy';
 import { guestColours, SPORT_KIT_DEFAULTS } from './sportKitDefaults';
 import type { PlayerIdentity } from './playerIdentity';
 
-/** closet.starterNoPick: 1 = the starter clothes give way to a mode's uniform; 0 = as before (shipped: off until the owner has answered). */
-export const STARTER_NO_PICK = 0;
+/** closet.starterNoPick: 1 = the starter clothes give way to a mode's uniform; 0 = as before. */
+export const STARTER_NO_PICK = 1;
 /** The two dunk modes stay as they are, whatever the switch says; so do the locked modes (lookPolicy.ts: Karate Endless, the Physics Arena). */
 export const STARTER_STAYS: ReadonlySet<string> = new Set(['dunk', 'dunkduel']);
 /** Is it on in this mode? Only where the mode has a uniform of its own: the city, the Coast and the story have none. */

@@ -1,4 +1,4 @@
-// closet.starterNoPick: the clothes an account is born in give way to a mode's uniform (lane/cloth-bar, 2026-12-29). Off: exactly as before.
+// closet.starterNoPick: the clothes an account is born in give way to a mode's uniform (lane/cloth-bar, 2026-12-29). On since the owner's "Switch on what's built"; off: exactly as before.
 import { afterEach, describe, expect, it } from 'vitest';
 import { Mesh, NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -21,8 +21,8 @@ function shown(id: PlayerIdentity, mode: string): string[] {
 }
 
 describe('closet.starterNoPick', () => {
-  it('ships off, and off it hands back the very same look in every mode', () => {
-    expect(STARTER_NO_PICK).toBe(0); const id = account();
+  it('ships on; off, it hands back the very same look in every mode', () => {
+    expect(STARTER_NO_PICK).toBe(1); expect(starterNoPickOn('onevone')).toBe(true); on({ 'closet.starterNoPick': 0 }); const id = account();
     for (const m of Object.keys(MODES)) { expect(starterNoPickOn(m), m).toBe(false); expect(withoutStarter(id, m), m).toBe(id); }
     expect(shown(id, 'onevone')).toEqual(['top_lab', 'shorts_court', 'shoes_flight']);
   });
