@@ -19,7 +19,7 @@ import '@babylonjs/loaders/glTF';
 import type { AbstractMesh } from '@babylonjs/core';
 import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
-import { comeUp } from './comeUp';
+import { comeUp, keepUnseen } from './comeUp';
 import { bodyMergeState } from '@/lib/babylon/core/bodyMerge';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
@@ -190,9 +190,11 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   const below = new Set<TransformNode>();
   const rise = (b: TransformNode): void => {
     below.add(b);
+    const unseen = keepUnseen(b);
     const parts = b.getChildMeshes().filter((m) => m.material && m.isVisible && m.isEnabled());
     void comeUp(b, {
       part: () => {
+        unseen.more();
         const m = parts.shift(), e = scene.getEngine(), was = e.currentRenderPassId;
         if (!m || m.isDisposed()) return;
         e.currentRenderPassId = scene.activeCamera?.renderPassId ?? was;   // the picture's own pass: a shader is kept by pass
@@ -200,7 +202,7 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
       },
       joining: () => bodyMergeState(scene, b) === 'pending', ahead: () => o.ahead!(b.getChildMeshes().filter((m) => m.layerMask !== 0)),
       gone: () => disposed || b.isDisposed(), next: (fn) => { scene.onBeforeRenderObservable.addOnce(fn); }, now: () => t,
-    }).finally(() => { below.delete(b); });
+    }).finally(() => { below.delete(b); unseen.end(); });
   };
   const loadCrowd = () => folk.length ? new Onlookers(scene, folk.map((p) => new Vector3(p.at[0], terrainY(p.at[0], p.at[1]), p.at[1])), '#2b3550',
     new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), onSpawn: (b) => { mark('body'); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;

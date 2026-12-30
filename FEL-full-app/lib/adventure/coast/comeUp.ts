@@ -28,3 +28,16 @@ export async function comeUp(body: { position: { y: number } }, o: ComeUp): Prom
   if (!o.gone()) await o.ahead();
   if (!o.gone()) body.position.y = y;
 }
+
+interface Seen { isInFrustum?: unknown }
+/**
+ * NOT DRAWN WHILE IT WAITS (lane/world-on). Under its spot is not out of the picture: from across the coast an upright phone sees 60 m down, and drew each
+ * waiting body in its dozen pieces behind the hill (85 meshes beside your home there, against 81 allowed). Deeper would stretch the sun's shadow box. So
+ * its parts answer "not in view" until it stands up. `more()` takes in parts that have come since. The joining and the drawing ahead do not ask.
+ */
+export function keepUnseen(body: { getChildMeshes(): readonly Seen[] }): { more(): void; end(): void } {
+  const kept = new Set<Seen>(), no = (): boolean => false;
+  const more = (): void => { for (const m of body.getChildMeshes()) if (!kept.has(m)) { kept.add(m); m.isInFrustum = no; } };
+  more();
+  return { more, end() { for (const m of kept) if (m.isInFrustum === no) delete m.isInFrustum; kept.clear(); } };
+}

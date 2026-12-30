@@ -36,8 +36,8 @@ const NO_ANIM: Pick<CharacterAnimator, 'play' | 'setSpeed'> = { play: () => null
 
 export interface PartnerBody { root: TransformNode; view: MovementView; skinned: boolean; dispose(): void }
 
-export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: PartnerDef, modeId: string): Promise<PartnerBody | null> {
-  const q = host.partnerActor;
+/** `q`, `save`: another host's partner (lane/world-on: the one that joins the city's host on the Coast) and the save its looks come from. */
+export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: PartnerDef, modeId: string, q: AdventureActor | null = host.partnerActor, save: AdventureSave = host.save): Promise<PartnerBody | null> {
   if (!q) return null;
   const actor = () => host.world.actors.get(q.id);
   const telemetry = () => host.movement.inspect(q.id);
@@ -53,7 +53,7 @@ export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: P
     placeBody(root, q);
     return { root, view, skinned: true, dispose() { view.dispose(); char.dispose(); pose.dispose(); root.dispose(); } };
   }
-  const ph = partnerCreatureBody(scene, q, def, def.creature?.stage ?? 0, host.save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
+  const ph = partnerCreatureBody(scene, q, def, def.creature?.stage ?? 0, save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
   const view = bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor, telemetry, clock });
   placeBody(ph.root, q);
   return { root: ph.root, view, skinned: false, dispose() { view.dispose(); ph.dispose(); } };

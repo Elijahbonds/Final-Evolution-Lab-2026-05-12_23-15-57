@@ -15,11 +15,11 @@ if (typeof (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas === 'un
   };
 }
 import { describe, expect, it } from 'vitest';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { changeUi } from '@/lib/adventure/change/ui';
-import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, type ComeUp } from './comeUp';
+import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, keepUnseen, type ComeUp } from './comeUp';
 import { coastField, lentLoadout, mountCoastChange } from './zoneChangeOn';
 import { dropGroundChange } from './zoneLayout';
 import { buildCoastWorld } from './zoneWorld';
@@ -44,6 +44,14 @@ describe('a townsperson comes up', () => {
   it('one that is never joined comes up all the same', async () => {
     const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o);
     for (let i = 0; i <= WAIT_MERGE_SEC * 2 + 1; i++) await frame(); s.let(); await frame(); expect([b.position.y, s.drawn]).toEqual([2, 1]);
+  });
+  it('is not in view while it waits, with the parts that come later, and is again once it stands (lane/world-on)', () => {
+    const scene = new Scene(new NullEngine()), body = new TransformNode('b', scene), part = (n: string) => { const m = MeshBuilder.CreateBox(n, {}, scene); m.parent = body; return m; };
+    const cam = new FreeCamera('c', new Vector3(0, 0, -10), scene), a = part('a'); scene.activeCamera = cam;
+    const seen = (): string[] => { scene.render(); const l = scene.getActiveMeshes(); return Array.from({ length: l.length }, (_, i) => l.data[i].name).sort(); };
+    expect(seen()).toEqual(['a']);
+    const u = keepUnseen(body); part('late'); u.more(); expect(seen()).toEqual([]); expect(a.isEnabled() && a.isVisible).toBe(true);
+    u.end(); expect(seen()).toEqual(['a', 'late']); expect(Object.prototype.hasOwnProperty.call(a, 'isInFrustum')).toBe(false); scene.dispose();
   });
   it('a town that is gone is left alone', async () => { const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o); s.gone = true; await frame(); expect(s.drawn).toBe(0); });
 });
