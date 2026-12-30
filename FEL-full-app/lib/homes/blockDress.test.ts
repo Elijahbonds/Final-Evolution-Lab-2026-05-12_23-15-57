@@ -44,9 +44,10 @@ describe('the plain blocks round the street', () => {
     let n = 0; for (const b of pieces.flatMap((p) => p.buildings).filter(plainBlock)) for (const r of roofThings(b)) { n++; expect(r.minX).toBeGreaterThan(b.minX + 0.5); expect(r.maxX).toBeLessThan(b.maxX - 0.5); expect(r.minZ).toBeGreaterThan(b.minZ + 0.5); expect(r.maxZ).toBeLessThan(b.maxZ - 0.5); expect(r.y0).toBe(b.h); }
     expect(n).toBeGreaterThan(100);
   });
-  it('from far away a block already has the colour it wears near; with the street off no colour is touched', () => {
-    const off = cityPieces({ ...on, street: false }), all = cityPieces(on).flatMap((p) => p.buildings), old = new Map(off.flatMap((p) => p.buildings.map((b) => [b.id, b] as const)));
+  it('from far away a block already has the colour it wears near; with neither your home nor the street no colour is touched, and your home alone gives the same ones', () => {
+    const off = cityPieces({ ...on, home: false, street: false }), all = cityPieces(on).flatMap((p) => p.buildings), old = new Map(off.flatMap((p) => p.buildings.map((b) => [b.id, b] as const)));
     let n = 0; for (const p of cityPieces(on)) for (const b of p.buildings) { const w = old.get(b.id); if (!w || b.id === 'sts.garden.canopy.old') continue; if (DRESS_DISTRICTS.has(p.district) && plainBlock(b)) { if (w.wall !== b.wall) n++; expect({ ...b, wall: 0, roof: 0 }).toEqual({ ...w, wall: 0, roof: 0 }); } else expect(b).toEqual(w); }
     expect(n).toBeGreaterThan(80); expect(all.length).toBeGreaterThan(0);
+    const home = new Map(cityPieces({ ...on, street: false }).flatMap((p) => p.buildings.map((b) => [b.id, b] as const))); for (const b of all) if (plainBlock(b)) expect(home.get(b.id), b.id).toEqual(b);   // lane/world-on
   });
 });

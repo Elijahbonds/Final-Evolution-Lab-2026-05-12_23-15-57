@@ -20,3 +20,14 @@ export function farTree(b: Building): Building[] {
   const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, crown = 2.5, trunk = 0.5;
   return [{ ...b, minX: x - crown, maxX: x + crown, minZ: z - crown, maxZ: z + crown, y0: 8.2, h: 13.2 }, { ...b, id: 'sts.garden.trunk.old', minX: x - trunk, maxX: x + trunk, minZ: z - trunk, maxZ: z + trunk, y0: 0, h: 8.4, wall: '#6B4A32', roof: '#6B4A32' }];
 }
+/** The same tree when nothing is planted over it (`homes.on` without `homes.city`): a trunk and three crowns, one over the other. In the mesh the city
+ *  already is, so no draw more. Middle's half width, foot and top (m), and the greens of its sides and its top. [TUNE] */
+export const TREE_TIERS: ReadonlyArray<readonly [half: number, y0: number, top: number, wall: string, roof: string]> = [
+  [5.6, 4.6, 9.2, '#47803A', '#558C43'], [4.3, 8.2, 12, '#519043', '#60A04E'], [2.8, 11.2, 14.6, '#5C9F4C', '#6DB058'],
+];
+export function plainTree(b: Building): Building[] {
+  if (b.id !== 'sts.garden.canopy.old') return [b];
+  const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, at = (h: number) => ({ minX: x - h, maxX: x + h, minZ: z - h, maxZ: z + h });
+  return [{ ...b, ...at(0.6), id: 'sts.garden.trunk.old', y0: 0, h: 5.2, wall: '#6B4A32', roof: '#6B4A32' },
+    ...TREE_TIERS.map(([half, y0, h, wall, roof], i) => ({ ...b, ...at(half), id: `sts.garden.canopy.old${i ? i : ''}`, y0, h, wall, roof }))];
+}

@@ -11,6 +11,7 @@ import { pieceRect } from '@/lib/adventure/city/cityLayout';
 import { withRoomWorld } from '@/lib/adventure/city/interior/cityRooms';
 import { buildHubWorld } from '@/lib/adventure/venice/hubWorld';
 import { HOMES_ACCOUNT, HOMES_BUILD, HOMES_ON, homesBuildOn, homesOn } from './knobs';
+import { DRESS_DISTRICTS } from './dressLooks';
 import { HOME_CELL, HOME_CLEARED, HOME_SPOT } from './plotCell';
 import { edgePoint, frontDoor } from './doc';
 import { PLOT, PLOT_RECT, buildProtected, homeDoorSpot, homePieces, toPlot, toWorld, withHomeWorld } from './plot';
@@ -30,9 +31,10 @@ describe('the switches', () => {
 });
 describe('homes.on 1', () => {
   const on: DoorsOn = { ...ALL, home: true };
-  it('only your lot changes: two blocks go, grass comes, every other piece is as before; Your Place is no dark arch and no other arch moves', () => {
+  it('only your lot changes: two blocks go, grass comes, every other piece is as before but for the colours of the blocks round it and the old tree in the garden (lane/world-on); Your Place is no dark arch and no other arch moves', () => {
     const a = cityPieces(ALL), b = cityPieces(on);
-    a.forEach((p, i) => { if (p.k !== HOME_CELL[0] || p.r !== HOME_CELL[1]) expect(b[i], `${p.k},${p.r}`).toEqual(p); });
+    const bare = (p: (typeof a)[number]) => ({ ...p, buildings: p.buildings.filter((q) => !/^sts\.garden\.(canopy|trunk)\./.test(q.id)).map((q) => ({ ...q, wall: '', roof: '' })) });
+    a.forEach((p, i) => { if (p.k === HOME_CELL[0] && p.r === HOME_CELL[1]) return; if (DRESS_DISTRICTS.has(p.district)) expect(bare(b[i]), `${p.k},${p.r}`).toEqual(bare(p)); else expect(b[i], `${p.k},${p.r}`).toEqual(p); });
     const [was, now] = [a, b].map((q) => q.find((p) => p.k === HOME_CELL[0] && p.r === HOME_CELL[1])!);
     expect(was.buildings.filter((x) => !now.buildings.some((y) => y.id === x.id)).map((x) => x.id).sort()).toEqual([...HOME_CLEARED].sort());
     expect(now.buildings.length).toBe(2); expect(now.ground.length).toBe(was.ground.length + 1);
