@@ -6350,6 +6350,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
   },
+  // Visual Upgrade V2 P1 switches (all default 0; Venice dunk and Karate Endless excluded)
+  {
+    id: 'look.v2LightRig', label: 'Visual upgrade: time-of-day light, softer shadows and a grounded shadow under feet and props (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_LIGHT_RIG',
+    hint: 'Visual upgrade, first pass. Ships off (0). One colour pass owns the picture, so colours are not processed twice. Never in the Venice dunk, Dunk Duel or Karate Endless.',
+  },
+  {
+    id: 'look.v2SkyHaze', label: 'Visual upgrade: smooth sky for each time of day and soft distance haze (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_SKY_HAZE',
+    hint: 'Visual upgrade, first pass. Ships off (0). No purple in the sky. Never in the Venice dunk, Dunk Duel or Karate Endless.',
+  },
+  {
+    id: 'look.v2PhoneAutoTier', label: 'Visual upgrade: phones pick lighter or fuller effects from their graphics chip and speed (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_PHONE_AUTO_TIER',
+    hint: 'Visual upgrade, first pass. Ships off (0). Slower phones get smaller detail pictures and fewer glow effects.',
+  },
+  {
+    id: 'coast.v2BoardwalkLook', label: 'Visual upgrade: Coast and Venice ground gets asphalt grain and depth (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts COAST_V2_BOARDWALK_LOOK',
+    hint: 'Visual upgrade, first pass. Ships off (0). Painted court lines stay. In the Venice hub only the small grain picture is added, and the hub keeps its current palms, so the hub stays well under its phone memory limit. Never in the Venice dunk.',
+  },
+  {
+    id: 'combat.v2ArenaLook', label: 'Visual upgrade: Storm Duel dojo gets a wood floor, textured walls and a calm sky backdrop (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts COMBAT_V2_ARENA_LOOK',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in Karate Endless.',
+  },
+  {
+    id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
+    hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
+  },
+  {
+    id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_ARENA_HUB_GLASS',
+    hint: 'Visual upgrade, first pass. Ships off (0). Cyan marks what you can tap, gold marks rewards.',
+  },
+  {
+    id: 'hud.v2UnifiedType', label: 'Visual upgrade: one readable style for the in-game display, kept to the top strip (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts HUD_V2_UNIFIED_TYPE',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in the Venice dunk, Dunk Duel or Karate Endless.',
+  },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before
     id: 'ui.endActionsMore', label: 'End of a run: one main button, two others, the rest under More (1) / every button in two rows, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'In-game screens',
