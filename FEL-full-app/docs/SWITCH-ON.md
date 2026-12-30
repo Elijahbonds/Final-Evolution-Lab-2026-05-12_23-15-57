@@ -55,6 +55,9 @@ looks or measures worse moves to C or D with its reason.
 | 3v3 phone, the same | 1 | 1.002 |
 | 1v1 phone draws, median (most) | 86 (95) | 84 (87) |
 | 3v3 phone draws, median (most) | 180 (185) | 179 (186): the two bouts play out differently, nothing is added |
+| 3v3 on a phone held sideways, whole frame | 1 | 0.990 |
+| 3v3 sideways draws, median (most) | 187 (202) | 204 (206); the limit is 208. The new camera sees more of the beach |
+| 3v3 sideways meshes, median (most) | 73 (81) | 82 (84); the limit is 98 |
 | 1v1 arm turn in one frame, most, over 40° | 58°, 6 times | 42°, 4 times |
 | 1v1 body turn in one frame, most | 18° | 14° |
 | 1v1 toe slide while planted, 90 % | 7.3 cm a frame | 8.4 cm a frame: not better, the bouts differ (the switches one by one read 6.8 to 7.5) |

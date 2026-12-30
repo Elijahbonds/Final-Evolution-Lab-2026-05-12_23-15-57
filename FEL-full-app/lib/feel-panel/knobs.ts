@@ -3523,6 +3523,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Only with the upright preset on. The share of the screen height at the bottom (the touch buttons) the players are kept out of; the normal view keeps 0.34. At 0.34 a closer camera only backed away again to the same size; 0.28 lets it stay close (the buttons are drawn see-through over a body).',
   },
   {
+    id: 'hoops.highCamGuardUprightM', label: '1v1 camera on defence: eye height on an upright phone', def: 6.8, min: 4.2, max: 10, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_GUARD_UPRIGHT_M',
+    hint: 'Only with the camera behind the play on. The eye rises while the rival has the ball, so your own player shows over him. With the ball it is 4.2 m.',
+  },
+  {
+    id: 'hoops.highCamGuardWideM', label: '1v1 camera on defence: eye height on a wide screen', def: 8.0, min: 6.8, max: 11, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_GUARD_WIDE_M',
+    hint: 'The same on a computer or a phone on its side. With the ball it is 6.8 m.',
+  },
+  {
     id: 'hoops.highCamPunchBoost', label: '1v1 high camera: extra punch on big plays', def: 0.35, min: 0, max: 0.75, step: 0.05, unit: '', group: 'Hoops · camera',
     source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PUNCH_BOOST',
     hint: 'Owner: stronger camera punch on phones. The high view took a quarter of the follow camera\'s punch, so a poster barely moved it; this adds to that quarter (0.25 + 0.35 = 0.6). 1v1 only, none under reduced motion. 0 = as before.',
