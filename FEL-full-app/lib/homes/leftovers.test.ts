@@ -17,10 +17,12 @@ import { HOMES_DOORS_FOLK, HOMES_NIGHT, homesNight } from './knobs';
 import { Layer, buildHome } from './build';
 import { dressBuilding, plainBlock } from './blockDress';
 import { starterHome } from './templates';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { readKit } from './kitFile';
 
 const ON = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, stormside: true, life: true, home: true, street: true } as DoorsOn;
-describe('the switches', () => { it('ship at 0, and at 0 every hour is daylight', () => { expect([HOMES_NIGHT, HOMES_DOORS_FOLK]).toEqual([0, 0]); expect(['morning', 'midday', 'evening', 'night'].map(homesNight)).toEqual([0, 0, 0, 0]); }); });
+describe('the switches', () => { it('ship at 1 (the owner\'s yes, 2026-12-29), and at 0 every hour is daylight', () => { expect([HOMES_NIGHT, HOMES_DOORS_FOLK]).toEqual([1, 1]); const hours = () => ['morning', 'midday', 'evening', 'night'].map(homesNight); expect(hours()).toEqual([0, 0, 0.6, 1]);
+  setFeelUser(true); setFeelSession(null); setFeelOverride('homes.night', 0); try { expect(hours()).toEqual([0, 0, 0, 0]); } finally { resetFeelForTests(); } }); });
 describe('over the street', () => {
   const w = withStreetWorld(wrapCityWorld(buildHubWorld(), ON)), roof = streetRoofs();
   it('on foot its doors are doors; from the air it is roofs, and beside it the ground is the ground', () => {

@@ -99,6 +99,7 @@ import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
 import { HOME_ID } from '@/lib/homes/uses';
 import { streetBuilding } from '@/lib/homes/cityStreet';
 import { homeUi } from '@/lib/homes/ui';
+import { FindNote } from '@/components/adventure/travel-finds';   // lane/travel (travel.finds, 0 = nothing)
 import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0 = the deck and the page as before)
 import { worldSeamsOn } from '@/lib/adventure/world/seam';
 import { worldStage } from '@/lib/adventure/world/stage';
@@ -428,6 +429,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} world={worldSeamsOn() ? <WorldMapBody here="city" doors={{ sanctuary: c2.doors.story && sanctuaryDoorOn(), story: STORY_NAMES.mode }} onGo={goPlace} /> : null} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && !homes.building && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
       {phase === 'playing' && !mapOpen && !cardUp && !homes.building && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      <FindNote on={phase === 'playing' && !mapOpen && !cardUp} />{/* lane/travel */}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );

@@ -15,7 +15,7 @@
  * sim (combat/index.ts), not from here.
  */
 
-import { Color3, MeshBuilder, StandardMaterial, Vector3, type AbstractMesh, type Mesh, type Scene } from '@babylonjs/core';
+import {Color3, MeshBuilder, StandardMaterial, Vector3, type AbstractMesh, Mesh, type Scene, VertexData } from '@babylonjs/core';
 import { EffectsKit, type BurstKind } from '@/lib/babylon/visual/EffectsKit';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { ActorId, AdventureActor, AdventureBus, Element } from '../contracts';
@@ -47,7 +47,9 @@ import {
 } from './barsTuning';
 import { FightView } from '@/lib/babylon/visual/magicFx/fightView';   // lane/magic-fx
 import { hitsOneOn, magicOneOn } from '@/lib/babylon/visual/magicFx/switches';
-import { winResultOn, winStateOf } from './winConditions';
+import { ringOutOn, winResultOn, winStateOf, type RingDef } from './winConditions';
+import { fightStateOf, hasFightState } from './fightState';
+import { fightEnds } from './fightEnds';
 
 /** The harness's juice, as much of it as the view uses (JuiceKit satisfies it). */
 export interface CombatJuice {
@@ -92,6 +94,51 @@ export const ELEMENT_TINT: Readonly<Record<Element, string>> = {
 
 export const TELL_POOL = 12;
 export const SHOT_POOL = 48;
+
+function strip(name: string, scene: Scene, inner: readonly (readonly [number, number])[], outer: readonly (readonly [number, number])[]): Mesh {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (let i = 0; i < inner.length; i++) {
+    positions.push(inner[i][0], 0, inner[i][1], outer[i][0], 0, outer[i][1]);
+    normals.push(0, 1, 0, 0, 1, 0);
+    if (i < inner.length - 1) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  }
+  const m = new Mesh(name, scene);
+  const vd = new VertexData();
+  vd.positions = positions; vd.normals = normals; vd.indices = indices;
+  vd.applyToMesh(m);
+  m.isPickable = false;
+  return m;
+}
+function arc(half: number, r: number, n: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) { const a = -half + (2 * half * i) / n; out.push([Math.sin(a) * r, Math.cos(a) * r]); }
+  return out;
+}
+
+/** quality pass 30 (advWin.ringOut): the drawn ring. */
+export const RING_LINE = {
+  widthM: 0.3, liftM: 0.06, segments: 48,
+  color: '#fde68a', alpha: 0.55, calmVisibility: 0.7,
+  edgeColor: '#f87171', edgeAlpha: 0.95,
+} as const;
+/** The draw calls the drawn rings add: one per ring (one mesh, one shared material, no texture). */
+export const ringDrawCalls = (rings: readonly RingDef[]): number => rings.length;
+
+function ringOutline(ring: RingDef): { inner: [number, number][]; outer: [number, number][] } {
+  const sh = ring.shape, w = RING_LINE.widthM;
+  if (sh.kind === 'disc') {
+    const cx = sh.x, cz = sh.z;
+    const at = (r: number): [number, number][] => arc(Math.PI, r, RING_LINE.segments).map(([x, z]) => [cx + x, cz + z] as [number, number]);
+    return { inner: at(Math.max(0, sh.r - w)), outer: at(sh.r) };
+  }
+  const box = (d: number): [number, number][] => {
+    const x0 = Math.min(sh.minX + d, sh.maxX - d), x1 = Math.max(sh.maxX - d, sh.minX + d);
+    const z0 = Math.min(sh.minZ + d, sh.maxZ - d), z1 = Math.max(sh.maxZ - d, sh.minZ + d);
+    return [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  };
+  return { inner: box(w), outer: box(0) };
+}
+
 
 interface TellSlotMeshes {
   fillMat: StandardMaterial;
@@ -387,6 +434,32 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
     owned.push(d);
   }
 
+  const mat2 = (name: string, hex: string, alpha = 1): StandardMaterial => { const m = mat(name, hex, alpha); m.backFaceCulling = false; return m; };
+  // ── quality pass 30 (advWin.ringOut, read once for this mount; 0 = nothing built): the ring's edge, drawn ──
+  const ringFx = ringOutOn();
+  const win = winStateOf(o.bus);
+  let ringMat: StandardMaterial | null = null;
+  let ringsDrawn: readonly RingDef[] | null = null;
+  let ringEdgeOn = false;
+  const ringBands: { id: string; mesh: Mesh }[] = [];
+  const calmRing = Color3.FromHexString(RING_LINE.color), edgeRing = Color3.FromHexString(RING_LINE.edgeColor);
+  const drawRings = (rings: readonly RingDef[]): void => {
+    for (const b of ringBands) b.mesh.dispose();
+    ringBands.length = 0;
+    ringsDrawn = rings;
+    if (rings.length === 0) return;
+    if (!ringMat) ringMat = mat2('adv_ring_edge', RING_LINE.color, RING_LINE.alpha);
+    for (const ring of rings) {
+      const { inner, outer } = ringOutline(ring);
+      const m = strip(`adv_ring_${ring.id}`, scene, inner, outer);
+      m.position.y = ring.restart.y + RING_LINE.liftM;
+      m.material = ringMat;
+      m.visibility = RING_LINE.calmVisibility;
+      ringBands.push({ id: ring.id, mesh: m });
+    }
+    ringEdgeOn = false;
+  };
+
   // ── projectiles ──
   const shotMat = mat('adv_shot', '#ffe45e');
   const shots: AbstractMesh[] = [];
@@ -533,7 +606,9 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
   }));
   // quality pass 17 (advWin.result): a player rung out goes in the same burst of light, from where they left the ring (their
   // round restarts; no KO fires for them). A foe's burst is the KO's, above. Nothing is recorded with the switch off.
-  offs.push(winStateOf(o.bus).on((r) => {
+  fightEnds.reset();
+  offs.push(win.on((r) => {
+    fightEnds.note(r, { playerId: o.localPlayerId, partnerId: actors.get(o.localPlayerId)?.partnerId ?? null });
     if (r.to !== 'restart') return;
     kitDraws = false;   // (lane/magic-fx: no KO fires here, so the kit has no fall to draw: this light is the only sign)
     const t = actors.get(r.id);
@@ -628,6 +703,28 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
         for (; k < tells.length; k++) tells[k].setEnabled(false);
       }
       crowdView.sync(nowMs, isReducedMotion());   // lane/lock-swarm
+      // quality pass 30 (advWin.ringOut): the ring's edge, and its warning colour while a fighter teeters on it
+      if (ringFx) {
+        if (win.rings !== ringsDrawn) drawRings(win.rings);
+        if (ringBands.length > 0 && ringMat) {
+          let any = false;
+          for (const b of ringBands) {
+            let teeter = false;
+            for (const a of actors.values()) {
+              if (!hasFightState(a) || !(a.stats.hp.cur > 0)) continue;
+              const afs = fightStateOf(a);
+              if (afs.ringId === b.id && afs.teeterSec > 0) { teeter = true; break; }
+            }
+            b.mesh.visibility = teeter ? 1 : RING_LINE.calmVisibility;
+            any ||= teeter;
+          }
+          if (any !== ringEdgeOn) {
+            ringEdgeOn = any;
+            ringMat.emissiveColor = any ? edgeRing : calmRing;
+            ringMat.alpha = any ? RING_LINE.edgeAlpha : RING_LINE.alpha;
+          }
+        }
+      }
       // Projectiles.
       const pool = combat.projectiles.shots, drawn = one();
       for (let j = 0; j < shots.length; j++) {
@@ -644,6 +741,8 @@ export function bindCombatView(o: CombatViewOptions): CombatView {
       feelShapes?.dispose();
       feelFoeCues?.dispose();
       lastLightByTarget.clear();
+      for (const b of ringBands) b.mesh.dispose();
+      ringBands.length = 0;
       for (let i = owned.length - 1; i >= 0; i--) owned[i].dispose();
     },
   };

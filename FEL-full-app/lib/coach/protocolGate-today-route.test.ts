@@ -16,6 +16,12 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const h = vi.hoisted(() => ({ user: 'client-1' as string | null, store: null as unknown as import('./todayMemoryDb').TodayStore, reads: [] as string[] }));
 
+// OWNER'S ANSWERS (2026-12-28 7:57 PM PT; this update approved 9:02 PM PT): Today sends a 13 to 17 client their coach's
+// program only with the COACH-TRAINING parent consent on record (lib/coach/threadConsent.ts, the coach loop's teen gate).
+// That wording is not live in the real module (null: every teen fails closed), so this suite stands AFTER go-live, as
+// lib/coach/offDay-today-route.test.ts does. `guardianYes` below is the consent a teen in these tests holds.
+const cc = vi.hoisted(() => ({ since: new Date('2026-01-01') as Date | null }));
+vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => cc.since));
 vi.mock('@/lib/camp/server', () => ({
   currentUserId: async () => h.user,
   bad: (error: string, status = 400) => Response.json({ error }, { status }),
@@ -82,6 +88,9 @@ const landing = (daysAgo: number, metrics: Row = { landingFlex: FLEX.good, landi
 /** Everything passing for an adult. */
 const allClear = () => { consent(); intake(); landing(3); };
 const setDob = (dobYear: number | null) => { h.store.user.find((u) => u.id === 'client-1')!.dobYear = dobYear; };
+/** The client's guardian said yes under the coach-training wording (requested after the suite's go-live day), for a
+ *  15-year-old: what lets a teen (or an account with no birth year of its own) be sent a coach's program at all. */
+const guardianYes = () => { h.store.guardianConsent!.push({ id: 'gc-1', menteeId: 'client-1', menteeBirthYear: new Date().getFullYear() - 15, requestedAt: new Date('2026-09-01'), acceptedAt: new Date('2026-09-02'), revokedAt: null }); };
 
 beforeEach(() => {
   h.store = newTodayStore();
@@ -205,11 +214,26 @@ describe('closed: swapped for the easier step, or held back — with the one lin
 
 describe("the youth rule, and a coach's assignment", () => {
   it("a 15-year-old in a certified coach's program: the coach assigned it, so it shows (every other check passing)", async () => {
-    allClear(); setDob(new Date().getFullYear() - 15);
+    allClear(); setDob(new Date().getFullYear() - 15); guardianYes();
     expect(names((await today()).json)).toEqual(['Pogo hops', 'Depth Drop to Vertical', 'Goblet Squat']);
   });
-  it('the same athlete in a program with no certified coach (a FEL template, a self-built plan): held by the youth rule', async () => {
+  it('the same 15-year-old WITHOUT the coach-training consent is sent no program at all: none, camp-only, or today (not live)', async () => {
     allClear(); setDob(new Date().getFullYear() - 15);
+    const closed = async (why: string) => {
+      const { json } = await today();
+      expect(json.program, why).toBeNull(); expect(json.today, why).toBeNull();
+      expect(JSON.stringify(json), why).not.toContain('Coach One');
+    };
+    await closed('no consent');
+    guardianYes();
+    cc.since = new Date('2026-10-01');   // the wording went live AFTER this consent was asked: a camp-only consent
+    await closed('camp-only consent');
+    cc.since = null;                     // today: the wording is not live
+    await closed('wording not live');
+    cc.since = new Date('2026-01-01');
+  });
+  it('the same athlete in a program with no certified coach (a FEL template, a self-built plan): held by the youth rule', async () => {
+    allClear(); setDob(new Date().getFullYear() - 15); guardianYes();
     h.store.fac = [];
     const { json } = await today();
     expect(byName(json, 'Box Squat')!.protocolGate).toMatchObject({ reason: 'minor', line: swappedLine('Depth Drop to Vertical', PROTOCOL_WHY.minor), href: null });
@@ -223,7 +247,7 @@ describe("the youth rule, and a coach's assignment", () => {
     expect(byName((await today()).json, 'Box Squat')!.protocolGate!.reason).toBe('age_unknown');
   });
   it('a pending (not certified) coach is not either', async () => {
-    allClear(); setDob(null);
+    allClear(); setDob(null); guardianYes();   // (no birth year on the account: the consent's recorded year lets Today be sent)
     h.store.fac = [{ userId: 'coach-1', certificationStatus: 'pending' }];
     expect(byName((await today()).json, 'Box Squat')!.protocolGate!.reason).toBe('age_unknown');
   });

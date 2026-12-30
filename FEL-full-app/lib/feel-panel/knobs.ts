@@ -2632,6 +2632,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: windows, flower boxes, steps, awnings and chimneys on the houses; windows, rails, a mast and fenders on the boat; a lantern on every third post; a board rack, net strings, tee markers, start lights. Reload to apply.',
   },
   {
+    id: 'coast.postsInDeck', label: 'Coast zone: the dock and bridge posts drawn inside the decks one mesh (1) / as their own draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneView.ts COAST_POSTS_IN_DECK',
+    hint: 'Quality wave 11. Frees one draw on the Coast (the place counts 87 of 87, with no room for the activity marker). The same posts in the same places, tinted dark instead of a flat brown. Reload to apply. Unseen.',
+  },
+  {
     id: 'coast.creatureAware', label: 'Coast zone: the creatures notice you (1) / wander past you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneCreatures.ts COAST_CREATURE_AWARE',
     hint: 'On: the Shellhopper comes over to you, the Ember Gull and the Palm Glider watch you walk up but bolt if you run at them, the Reef Stone turns to keep you in view. Reload to apply.',
@@ -2668,7 +2673,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs a party server started with NETD_GROUND_ON=1; with any other you play alone, quietly. On, the ice, stone, craters and marks your party makes are there on every member\'s page, on the Coast and (with world.changeSoft) in Venice and Lanternside. Party only, never strangers, never recorded. What you break and the colour you bring back stay your own. Read when the place loads.',
   },
   {
-    id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneGrey.ts WORLD_RESTORE',
     hint: 'Needs world.change. On: the southern dunes, Reef Rock and Gull Key have lost their colour and no brush grows there. Touch one with light and the colour runs out from that spot, bushes spring up and flowers open. It stays for good, in the Adventure save. Read when the place loads.',
   },
@@ -4748,22 +4753,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
   },
   {
-    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.coastStrip', label: 'The Coast: a landing strip with the plane on it (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_COAST_STRIP',
     hint: 'Needs the plane switch above. A painted runway on the high grass east of the town, the plane at its south end. With One world on, you fly the plane from Skyfield to the Coast and back: over the edge the cloud hangs from about 16 m up, so you see the strip under it, and there is one plane, on the strip of the place you are in. It never flies to the Sanctuary. 0 = no strip, and the plane stays in the city. Applies on the next load.',
   },
   {
-    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.finds', label: 'Lanternside: sky rings, roof lanterns and ramp rings to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_FINDS',
+    hint: 'Needs the one motion switch. Five lines of five gold rings to fly through, a lantern on a roof in every district, and a teal ring over the landing of every kicker (a jump, not a flight, takes it). Each counts once, on this device only; nothing is paid and no save is touched. The counts and the places with something left are on the city map. 0 = none. Applies on the next load.',
+  },
+  {
+    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
     hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
   {
-    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'world.one', label: 'One world: city, Coast, homes, travel and magic act as one, no loading between them (1) / each on its own switch (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · one',
+    source: 'lib/adventure/world/oneWorld.ts WORLD_ONE',
+    hint: 'On, these count as on: world.seams, homes.on, homes.city, homes.doors, homes.coast, world.showMoves, world.changeSoft (computers), world.changeReact, world.changeStory, travel.coastStrip. And the Coast you fly to has its magic, your home there and a sparring ring; its spells are lent and handed back; one memory budget holds over every place. Not included: world.restore, world.changeShared, travel.whistle, travel.poses. Read when the place loads.',
+  },
+  {
+    id: 'world.seams', label: 'One world: fly from the city to the Coast and back with no loading (1) / a page each (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/world/seam.ts WORLD_SEAMS',
     hint: 'Fly out over the western sea or the northern side of the city: the next place is built while you fly, the haze closes for a moment, and you come out over the Coast at the same height, pace and heading. The same the other way. Needs travel.flow. 0 = the boat and a loading line, as before. Applies on the next load.',
   },
   {
-    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_WHISTLE',
     hint: 'Needs the one motion switch above. Off the ground the travel button whistles: your creature partner (a loaned one if you have none) flies in from behind and takes your pace. Again and it is under you, in the air and on the ground; again and you are off. It leaves when you walk about. Nothing is written to your save, and nothing is drawn until you whistle. 0 = the button readies the board for a landing instead. Applies on the next load.',
   },
@@ -4781,22 +4796,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/homes-cities (docs/HOMES-CITIES-PLAN.md; owner 2026-12-28 "Let's get the cities and homes built too"). Group "City · homes".
   // Every switch ships 0 = the city exactly as before: the owner decides them all in one review (2026-12-29). ──
   {
-    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.on', label: 'Your home: a plot in Stormside with your house, its inside and what its things do (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ON',
     hint: 'Opposite the Garden Gate in Stormside. Saved on this device only. The trophy wall shows real chapters, mastery tiers and garden ribbons. Reload the city after changing it. 0 = nothing of it is loaded.',
   },
   {
-    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.build', label: 'Your home: the build tool, Change your home (1) / the finished home only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_BUILD',
     hint: 'Needs the home switch. Furniture, walls, windows, colours, a bigger or smaller house and five templates, by one thumb, a pad or a keyboard. Everything is free and every change can be undone.',
   },
   {
-    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.city', label: 'The city: a street of eleven buildings you can go into, in Stormside (1) / the placeholder blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_CITY',
     hint: 'A corner store, a barber, a cafe, a gym, a community center, apartments, a tailor, a library, a coaches\' office, a workshop and a card shop, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
   },
   {
-    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.doors', label: 'The city: walk straight into the older rooms, inside their own buildings (1) / a card, a fade and a room elsewhere (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_DOORS',
     hint: 'The music and dance studios, the theatre, the cinema, the record shop, the maker loft, The Chair, Cedar Dojo, Evolution Hall, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: the doors open as you come and close behind you. The other rooms stay as they were. Reload the city after changing it.',
   },
@@ -4806,12 +4821,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
   },
   {
-    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.upstairs', label: 'Your home: a second floor with stairs, and building on it (1) / one floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_UPSTAIRS',
     hint: 'Waits for the owner with the other homes switches. Needs homes.on and homes.build.',
   },
   {
-    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.unlocks', label: 'Your home: the second floor and the coast plot are earned by chapters or training weeks (1) / open (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_UNLOCKS',
     hint: 'Never coins. Second floor: chapter 1 or 2 training weeks. Coast plot: chapter 2 or 4 weeks (lib/homes/unlocks.ts NEEDS).',
   },
@@ -4821,22 +4836,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Party members only, by invitation; they look and use, never change. Needs the party server put out again with p_home (server/netd), and city.presence to see each other.',
   },
   {
-    id: 'homes.coast', label: 'Your second home: a plot on the Coast, facing the sea (1) / the beach as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.coast', label: 'Your second home: a plot on the Coast, facing the sea (1) / the beach as it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_COAST',
     hint: 'Needs homes.on (and homes.build to change it). With homes.unlocks 1 it is earned: chapter 2, or 4 training weeks.',
   },
   {
-    id: 'homes.night', label: 'Homes and the street: windows glow in the evening and at night (1) / as by day (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.night', label: 'Homes and the street: windows glow in the evening and at night (1) / as by day (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_NIGHT',
     hint: 'By the clock the city\'s people keep (?daypart=night shows it). Needs homes.on or homes.city.',
   },
   {
-    id: 'homes.doorsFolk', label: 'The city: somebody at the desk of the older rooms you walk into (1) / an empty desk (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.doorsFolk', label: 'The city: somebody at the desk of the older rooms you walk into (1) / an empty desk (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_DOORS_FOLK',
     hint: 'Needs homes.doors. One person a room, by day; they count toward a phone\'s six.',
   },
   {
-    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    id: 'homes.cornerDoor', label: 'The city: walk straight into the Corner Store too (1) / its card, a fade and a room elsewhere (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_CORNER_DOOR',
     hint: 'Needs homes.doors. The only old room whose door looks south.',
   },
@@ -5574,6 +5589,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
   },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
+  // quality wave 12 (pass 5, item 51's open line "the player card has no 3D look"). Its own group, so the pinned Progression group is as it was.
+  {
+    id: 'progress.playerCardFigure', label: 'Player card: a small drawn figure of the look (1) / swatches only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression · player card figure (wave 12)',
+    source: 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE',
+    hint: 'Needs the player card on. A drawing made from the card look: skin tone, hair, top, shorts, shoes, headwear, number. Not the 3D body. Drawn on the device, never shared. Unseen.',
+  },
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
     source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
@@ -5761,6 +5782,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
     hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
+  },
+  // quality wave 15 (pass 6, item 62: personal records on the Athlete Brain). Its own group, so the pinned Mirror & coaching loop group is as it was.
+  {
+    id: 'athleteBrain.records', label: 'Athlete Brain: also show the bests in the kept sets and the workout log (1) / the brain as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop · brain records (wave 15)',
+    source: 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS',
+    hint: 'Needs the Athlete Brain on. Best kept set per Mirror movement, longest session per workout area, most sessions in a week. Each is linked only to the saved record that set it. Nothing new is stored or sent. Unseen.',
   },
   {
     id: 'combat.bars', group: 'Combat · bars and supers', label: 'Clear combat bars and nearby foe bars (off by default)',
@@ -6010,6 +6037,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
     source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
     hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
+  },
+  // quality pass 30 rows (keep this line)
+  // quality pass 30 (#55, the owner 2026-12-28: arena streaming means late dressing). Ships 0: nothing was measured on a phone or seen. 0 = every mode builds its dressing inside its load, as before.
+  {
+    id: 'perf.lateDressing', label: 'Load: pilot modes show the playable course first and build the scenery just after, a few ms a frame (1) / all of it inside the load, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · late dressing (wave 9)',
+    source: 'lib/babylon/core/lateDressing.ts LATE_DRESSING',
+    hint: 'Quality plan #55. Pilot: Free Run only (the props and yard beside the course; no collider, no light). They land together on one frame after READY: it pops, no fade. Read when a course is built. Not measured, not seen. Proof owed: a phone, the PERF report each way.',
   },
   // quality pass 26 rows (keep this line)
   // quality pass 26 (audit Phase 15, last pass: the other worlds and planets). Ships 0: the proving world is a stand-in made of boxes that nobody has seen. 0 = the story map and the hub as before.
@@ -6320,6 +6354,44 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_GLIDE_SINK',
     hint: 'Lower glides further. A guess.',
   },
+  // quality wave 10 (ledger pass 12, the part it left: "no wall-run"). Its own group, so pass 12's pinned group is as it was. The switch 0: nobody
+  // has played it; 0 is the open world as before. Every number is a guess until played.
+  {
+    id: 'traverse.wallRun', label: 'Wall-run: run along a tall wall in the air, and jump off it, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts TRAVERSE_WALL_RUN',
+    hint: 'In the air at a run, beside a wall, with the stick held: the body runs along it, sinking, for under a second. Jump leaves the wall. One wall an airtime. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.wallRunSec', label: 'Wall-run: the longest it lasts', def: 0.9, min: 0.3, max: 2, step: 0.1, unit: 's', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_RUN_MAX_SEC',
+    hint: 'The run sinks faster the longer it goes. A guess.',
+  },
+  {
+    id: 'traverse.wallJumpApexM', label: 'Wall-run: how high the jump off the wall rises', def: 1, min: 0, max: 2, step: 0.1, unit: 'm', group: 'Traversal · wall-run (wave 10)',
+    source: 'lib/adventure/traverse/traverseWallRun.ts WALL_JUMP_APEX_M',
+    hint: 'This is all the height a wall adds to one airtime. A guess.',
+  },
+  // quality wave 14 (audit Phase 11's grapple). Its own group. The switch 0: nobody has played it; 0 is the open world as before. Every number is a guess.
+  {
+    id: 'traverse.grapple', label: 'Grapple: the lock button pulls the body to a ledge ahead, in the hub and the city (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts TRAVERSE_GRAPPLE',
+    hint: 'Aim with the stick. The first face ahead in range, tall enough and not too tall, with room to stand on top: the body is pulled to the lip and stands. No line is drawn yet. Also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.grappleRangeM', label: 'Grapple: how far ahead a ledge is reached', def: 14, min: 4, max: 30, step: 1, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_RANGE_M',
+    hint: 'Over the ground, along the aim. A guess.',
+  },
+  {
+    id: 'traverse.grappleMaxRiseM', label: 'Grapple: the tallest ledge reached, above the feet', def: 9, min: 3, max: 20, step: 0.5, unit: 'm', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_MAX_RISE_M',
+    hint: 'This is the height one grapple adds. Roofs under it can be stood on. A guess.',
+  },
+  {
+    id: 'traverse.grappleSpeed', label: 'Grapple: how fast the line pulls', def: 18, min: 6, max: 40, step: 1, unit: 'm/s', group: 'Traversal · grapple (wave 14)',
+    source: 'lib/adventure/traverse/traverseGrapple.ts GRAPPLE_SPEED',
+    hint: 'A guess.',
+  },
   // quality pass 13 rows (keep this line)
   // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
   {
@@ -6602,6 +6674,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.ladderHoldBackoff', label: 'Phone quality ladder: hold the longer wait while quality keeps flapping (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
     source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
     hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
+  },
+  // Visual Upgrade V2 P1 switches (all default 0; Venice dunk and Karate Endless excluded)
+  {
+    id: 'look.v2LightRig', label: 'Visual upgrade: time-of-day light, softer shadows and a grounded shadow under feet and props (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_LIGHT_RIG',
+    hint: 'Visual upgrade, first pass. Ships off (0). One colour pass owns the picture, so colours are not processed twice. Never in the Venice dunk, Dunk Duel or Karate Endless.',
+  },
+  {
+    id: 'look.v2SkyHaze', label: 'Visual upgrade: smooth sky for each time of day and soft distance haze (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_SKY_HAZE',
+    hint: 'Visual upgrade, first pass. Ships off (0). No purple in the sky. Never in the Venice dunk, Dunk Duel or Karate Endless.',
+  },
+  {
+    id: 'look.v2PhoneAutoTier', label: 'Visual upgrade: phones pick lighter or fuller effects from their graphics chip and speed (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts LOOK_V2_PHONE_AUTO_TIER',
+    hint: 'Visual upgrade, first pass. Ships off (0). Slower phones get smaller detail pictures and fewer glow effects.',
+  },
+  {
+    id: 'coast.v2BoardwalkLook', label: 'Visual upgrade: Coast and Venice ground gets asphalt grain and depth (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts COAST_V2_BOARDWALK_LOOK',
+    hint: 'Visual upgrade, first pass. Ships off (0). Painted court lines stay. In the Venice hub only the small grain picture is added, and the hub keeps its current palms, so the hub stays well under its phone memory limit. Never in the Venice dunk.',
+  },
+  {
+    id: 'combat.v2ArenaLook', label: 'Visual upgrade: Storm Duel dojo gets a wood floor, textured walls and a calm sky backdrop (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts COMBAT_V2_ARENA_LOOK',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in Karate Endless.',
+  },
+  {
+    id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
+    hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
+  },
+  {
+    id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_ARENA_HUB_GLASS',
+    hint: 'Visual upgrade, first pass. Ships off (0). Cyan marks what you can tap, gold marks rewards.',
+  },
+  {
+    id: 'hud.v2UnifiedType', label: 'Visual upgrade: one readable style for the in-game display, kept to the top strip (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    source: 'lib/babylon/scene/visualV2Switches.ts HUD_V2_UNIFIED_TYPE',
+    hint: 'Visual upgrade, first pass. Ships off (0). Never in the Venice dunk, Dunk Duel or Karate Endless.',
   },
   {
     // quality plan phase 3, the decision card of 2026-12-29: ships 1 (owner: "One main action, two others, rest under "More""); 0 = the tray as before

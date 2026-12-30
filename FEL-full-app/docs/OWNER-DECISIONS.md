@@ -3961,3 +3961,43 @@ Asked about the first finished opponents, the bounce after a poster dunk, and th
 5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
 
 3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
+## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
+
+The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:
+
+1. **13 to 17 year olds CAN message their coach once a parent has given consent.** The thread is not closed to teens outright.
+2. **The consent that unlocks it is the existing coach-training parent consent** (`lib/coach/coachConsent.ts`), not the camp-plan
+   consent.
+
+What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-coach-thread-party-text`):
+
+- A coach thread, and every other reader and writer of its words, asks the coach loop's own teen gate (`lib/coach/teenGate.ts`).
+  A verified adult: open. Under 13: closed, as before. 13 to 17: open only when the most recently requested guardian consent is
+  accepted, not withdrawn, and was asked under the coach-training wording.
+- A camp-only consent, a withdrawn consent, a pending one and a failed read all leave the thread closed.
+- A coach's words to a teen stay presets only, on the server. The teen's own messages are theirs to write.
+- **`COACH_TRAINING_CONSENT_SINCE` is still null, so every 13 to 17 thread is closed today.** It opens for a teen when the
+  coach-training wording is live on the guardian's screen and that date is set: the owner's step (the four go-live steps in
+  `lib/consent/guardianGate.ts`). No agent sets it.
+- Under-13 rules and the party text rules are unchanged.
+
+## Eight answers on the quality waves (owner, 2026-12-28, by multiple choice)
+
+1. **Fix both child-safety gaps now**, in a small branch of their own off `lane/finish-release`: a coach thread must not open before
+   guardian consent, and party activity free text must not reach teens (`docs/DESIGN-CREWS-SOCIAL.md` section 7, findings 1 and 2).
+2. **The muscle map's coach rows are for verified adults only.** Under-18s keep a device-only map (the 2026-10-07 rule stands).
+3. **The Mirror camera is adults only** (plan item #43). The rule is built; it takes effect when `MIRROR_CAMERA_ADULTS_ONLY` is set
+   on the server, which is the owner's step (it changes production behaviour).
+4. **Mac Mini Autopilot overlap: not sure.** Check the remote branches for overlapping files after the next push and fetch.
+5. **An element advantage counts once against an aura**, not twice.
+6. **Keep the iPhone level-check button** in the capture guide (asks only on a tap). This replaces pass 6's "never prompt".
+7. **Arena streaming (#55) means late dressing:** the playable arena first, scenery and props just after. Measure first, switch off.
+8. **World Events and their props stay on one switch** (`city.worldEvents`).
+
+
+## 2026-12-29, the open world's fifteen are switched on (`lane/world-on`)
+
+The owner: "Yes to the picks", and later the same day "Switch on what's built" (both as the coordinator passed them on). From 0 to 1, on `lane/world-on`:
+`homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.doorsFolk`, `homes.cornerDoor`, `homes.upstairs`, `homes.unlocks`, `homes.coast`, `homes.night`,
+`travel.whistle`, `travel.poses`, `world.seams`, `travel.coastStrip`, `world.restore`. Any of them goes back to 0 on the feel panel.
+Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.

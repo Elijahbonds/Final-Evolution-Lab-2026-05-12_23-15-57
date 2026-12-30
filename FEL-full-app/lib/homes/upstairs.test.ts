@@ -1,4 +1,4 @@
-// lane/homes-cities (homes.upstairs, ships 0): the second floor: it fits, you can walk up and down, nobody can wall the stairs off, the roof holds you
+// lane/homes-cities (homes.upstairs, 1): the second floor: it fits, you can walk up and down, nobody can wall the stairs off, the roof holds you
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVEL_H, cellAt, cellKey, floorCells, levelOf, readBuild, type BuildDoc, type BuildItem } from './doc';
@@ -29,7 +29,7 @@ function walker(d: BuildDoc) {
 }
 
 describe('a second floor', () => {
-  it('ships switched off', () => { expect(HOMES_UPSTAIRS).toBe(0); });
+  it('ships switched on (the owner\'s yes, 2026-12-29)', () => { expect(HOMES_UPSTAIRS).toBe(1); });
   for (const t of HOME_TEMPLATES.filter((q) => q.id !== 'open')) it(`${t.name}: goes on with its stairs, or says what is in the way, and comes off again`, () => {
     const d = t.make(), r = applyEdit(d, { do: 'storey', on: true });
     if (!r.ok) { expect(r.why).toContain('clear strip'); return; }

@@ -9,6 +9,7 @@
 import { useSyncExternalStore, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { MapPin, X } from 'lucide-react';
+import { FindCounts } from '@/components/adventure/travel-finds';   // lane/travel (travel.finds, 0 = nothing)
 import { hubPos } from '@/lib/adventure/venice/hubUi';
 import { CITY_DISTRICTS, CITY_NAME, CITY_RECT, CITY_STOPS, GATE_ARCHES, pieceRect, type CityDistrict } from '@/lib/adventure/city/cityLayout';
 import { cityUi } from '@/lib/adventure/city/cityUi';
@@ -82,6 +83,7 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF, wo
             {me && <path d="M0,-22 L16,18 L0,9 L-16,18 Z" transform={`translate(${me.x} ${me.z}) rotate(${(Math.atan2(Math.sin(me.yaw), -Math.cos(me.yaw)) * 180) / Math.PI})`} fill="#fff" stroke="#000" strokeWidth={3} data-testid="city-map-me" />}
             <text x={CITY_RECT.maxX - 20} y={CITY_RECT.minZ + 40} textAnchor="end" fontSize={32} fontWeight={800} fill="#fff">N</text>
           </svg>
+          <FindCounts />{/* lane/travel */}
           <ul className="grid grid-cols-1 gap-2 pb-4 sm:grid-cols-2" aria-label="Go to">
             {CITY_STOPS.map((s) => (
               <li key={s.id}>

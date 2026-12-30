@@ -22,7 +22,7 @@ import type { AdventureActor, MoveInput, PartnerDef } from '@/lib/babylon/advent
 import type { MountSpec } from '@/lib/babylon/adventure/movement/body';
 import { mountReason, mountSpecFromPartner } from '@/lib/babylon/adventure/movement/riding';
 import { DEFAULT_MOVEMENT } from '@/lib/babylon/adventure/movement/params';
-import { walkable } from './zoneLayout';
+import { inZoneAt, walkable } from './zoneLayout';
 
 /** coast.rideRule: 0 = no riding (the zone before this pass); 1 = the Adventure's rule (the creature's stage decides);
  *  2 = any creature partner carries you on the Coast. */
@@ -70,6 +70,34 @@ export class ZoneRide {
   after(me: Pick<AdventureActor, 'ridingId'>): boolean {
     this.swimming = this.on && !!me.ridingId;
     return this.swimming;
+  }
+
+  /**
+   * THE ZONE'S AIR HAS SIDES (quality wave 16). A mount that flies (rule 1 or 2, from its flyable stage) is not stopped by the
+   * sea's wall or the zone's edge on the ground: measured, a flight north from Gull Key crossed into the corner of the map that is
+   * not zone, came down on the 2 m "wall" the world answers there, and walked about on it with nothing drawn and no way to get
+   * off. So a ridden pair is kept inside the zone: the frame it is found outside, it is put back where it last was inside, at the
+   * height it has, with its sideways speed stopped (it can still climb, sink and turn). Called after each host frame while
+   * riding. Returns true when it turned the pair back.
+   */
+  private lastIn: { x: number; z: number } | null = null;
+  turnedBack = 0;
+  /** The zone's ground (the world's own groundY, the swim floor included). A pair that came DOWN outside (the sim lands it on the
+   *  wall the world answers there, 2 m up) is put back on the ground where it is returned to, not left standing in the air. */
+  groundAt: ((x: number, z: number) => number | null) | null = null;
+  fence(me: Pick<AdventureActor, 'pos' | 'vel'>, mount: Pick<AdventureActor, 'pos' | 'vel'> & { state?: string }): boolean {
+    if (!this.on) return false;
+    const p = mount.pos;
+    if (inZoneAt(p.x, p.z)) { (this.lastIn ??= { x: 0, z: 0 }).x = p.x; this.lastIn.z = p.z; return false; }
+    if (!this.lastIn) return false;   // never seen inside (it cannot be mounted outside: the ground there is a wall)
+    const dx = this.lastIn.x - p.x, dz = this.lastIn.z - p.z;
+    for (const a of [mount, me]) { a.pos.x += dx; a.pos.z += dz; a.vel.x = 0; a.vel.z = 0; }
+    if (mount.state !== 'flight' && this.groundAt) {
+      const g = this.groundAt(mount.pos.x, mount.pos.z);
+      if (g !== null && mount.pos.y > g) { const dy = g - mount.pos.y; mount.pos.y += dy; me.pos.y += dy; mount.vel.y = 0; me.vel.y = 0; }
+    }
+    this.turnedBack++;
+    return true;
   }
 
   /** What the page should offer now. */

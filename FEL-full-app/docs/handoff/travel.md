@@ -5,6 +5,7 @@
 |---|---|---|
 | `travel.poses` | your flying body has its own hover, cruise and banked turns | `travel-film/poses.jpg` |
 | `travel.whistle` | off the ground, whistle and your partner flies beside you or carries you | `travel-film/partner-phone.jpg` |
+| `travel.finds` | sky rings to fly through, a lantern on a roof in every district, a ring over every kicker | `travel-film/finds-phone.jpg` |
 | `travel.coastStrip` | a landing strip on the Coast with the plane on it; with `world.seams` too, you fly the plane there and back | `travel-film/strip-phone.jpg` |
 
 `travel.poses` was 1 for a few hours (`4cffb55b9`) and is 0 again since `d360c6d80`; `lane/join-16` has both commits. `travel.test.ts` holds both at 0. `world.seams` (below) is off too.
@@ -13,6 +14,20 @@ at most against the row of 76 and 56.
 **Ready to merge:** `lane/join-16` is merged into this lane (four files had clashed, both sides kept), so it goes back without conflicts.
 **Gate on the merge:** 241 script suites, none failed (11 skipped, as always without a database); types clean; 39285 unit tests passed. One more, `ciSuiteRunner`, fails only in the separate copy the run
 used and passes in the lane's checkout.
+
+## 2026-12-29, slice 8: things to find on the way (`travel.finds`, 0; nothing changes for a player)
+**What there is, in the city:** five lines of five gold rings in the sky (Skyfield, Floodlight Hill, Hearth Market, Harborline, Soundcheck Row), each ring showing you the next; a lantern on 12 roofs, one or two
+a district; and a teal ring over the landing of every kicker, taken by a jump, not by flying. Each counts once. A short line and the sea glass's sound when you take one; the counts and the places with something left are on
+the city's map. Nothing is paid, timed or priced.
+**Remembered on the device only,** under its own key (`fel.travel.finds.v1`). It never reads or writes the Adventure save, so the open question about the story's save does not touch it.
+**Tested with the real movement** (`finds.test.ts`): every line flown alone and in the plane, every roof landed on, every ramp ring jumped on the board; every line clear of every building whatever doors are open.
+**On the real page, phone size:** Floodlight Hill's line flown, five rings, the notes and the map right, no errors. It costs one draw and one mesh: at the Commons, the fullest stop, 64 and 42 at most (row 76 and 56).
+**Gate:** 39353 unit tests in 3117 files, none failing; script suites all green; types and lint clean.
+**Flags.** `assumption:` the places, sizes and counts, and that they are only in the city (not Venice's park, whose phone picture is full, and not the Coast, which has its sea glass). Nobody has flown them by hand.
+**No existing test was changed.** **Not checked:** a real phone; a pad.
+
+**Left of the travel plan after this:** the last clips of slice 10 (take-off, landing flare, the whistle gesture, the board coming out) can be built without the owner. Slice 9 (friends in the air) needs the party
+server redeployed, which is a deploy. The seams' leftovers are listed below under step 5.
 
 ## 2026-12-29, a landing strip on the Coast (`travel.coastStrip`, 0; the owner's yes the same morning; nothing changes for a player)
 **What it is.** A painted runway, 120 by 14 m, on the high grass east of the Coast's town, with a windsock. The ground there is level already, so no ground was changed. The plane stands at its south end.

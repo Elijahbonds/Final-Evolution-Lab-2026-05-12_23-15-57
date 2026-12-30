@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { CURRICULUM_VERSION, lessonByRef } from '@/lib/curriculum/blueprint';
 import { currentUserId, bad } from '@/lib/camp/server';
+import { rosterIdsWhere, NOT_ON_ROSTER } from '@/lib/coach/rosterLookup';
 
 interface TemplateStructure { blocks: { label: string; pacingDays: number; sessions: { label: string; moduleKeys: string[]; modeKey: string | null }[] }[] }
 
@@ -69,6 +70,10 @@ export async function POST(req: NextRequest) {
     }
     const menteeId = String(body.menteeId ?? ''); const goalText = String(body.goalText ?? template.name).trim().slice(0, 500);
     if (!menteeId || menteeId === userId) return bad('mentee_required');
+    // SAFETY FIX (owner 2026-12-28): as POST /api/v1/camp/plans, only an athlete on this facilitator's LIVE roster
+    // (lib/coach/rosterLookup.ts); this wrote a program, and so a thread, for any user id
+    const link = await prisma.coachClient.findFirst({ where: rosterIdsWhere(userId, [menteeId]), select: { clientId: true } });
+    if (!link || link.clientId !== menteeId) return bad(NOT_ON_ROSTER, 404);
     const structure = template.structure as unknown as TemplateStructure;
     let day = 0;
     const program = await prisma.coachingProgram.create({

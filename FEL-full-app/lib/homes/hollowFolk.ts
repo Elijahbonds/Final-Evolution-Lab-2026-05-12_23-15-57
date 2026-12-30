@@ -1,4 +1,4 @@
-/** HOMES AND BUILDINGS: somebody at the desk of the city's older rooms (lane/homes-cities; `homes.doorsFolk`, ships 0). One keeper a room, behind its
+/** HOMES AND BUILDINGS: somebody at the desk of the city's older rooms (lane/homes-cities; `homes.doorsFolk`, on since 2026-12-29). One keeper a room, behind its
  *  counter, facing whoever comes up to it, by day; nobody at night. Worked out from the room's own data, so a room that changes keeps its keeper. Pure. */
 import type { DayPart } from '@/lib/adventure/city/cityLifePeople';
 import type { Seat } from '@/lib/babylon/visual/crowd/crowdLayout';

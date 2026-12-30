@@ -1,4 +1,4 @@
-// lane/homes-cities (homes.coast, ships 0): a second home on the coast: level, clear of everything, facing the sea, kept beside the first; off, the Coast is as it was
+// lane/homes-cities (homes.coast, 1): a second home on the coast: level, clear of everything, facing the sea, kept beside the first; off, the Coast is as it was
 import { afterEach, describe, expect, it } from 'vitest';
 import { COAST_PLOT, COAST_STORE } from './coastPlot';
 import { CITY_PLOT, homePieces, withHomeWorld } from './plot';
@@ -19,7 +19,7 @@ import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 const { site: S, rect: R, protects } = COAST_PLOT;
 afterEach(() => layCoastPlot(null));
 describe('the plot on the coast', () => {
-  it('ships switched off, and off the zone has every palm it had', () => { expect(HOMES_COAST).toBe(0); const n = zoneProps().length; layCoastPlot(R); expect(zoneProps().length).toBeLessThan(n); layCoastPlot(null); expect(zoneProps().length).toBe(n); expect(coastKeepOuts().some((k) => k.id === 'home.plot')).toBe(false); });
+  it('ships on (the owner\'s yes, 2026-12-29), and off the zone has every palm it had', () => { expect(HOMES_COAST).toBe(1); const n = zoneProps().length; layCoastPlot(R); expect(zoneProps().length).toBeLessThan(n); layCoastPlot(null); expect(zoneProps().length).toBe(n); expect(coastKeepOuts().some((k) => k.id === 'home.plot')).toBe(false); });
   it('lies on dry, nearly level grass inside the zone, its floor over every bit of it and a step up at most', () => {
     let lo = 99; for (let x = R.minX; x <= R.maxX; x++) for (let z = R.minZ; z <= R.maxZ; z++) { expect(inZoneAt(x, z)).toBe(true); const y = terrainY(x, z); lo = Math.min(lo, y); expect(y).toBeLessThan(S.y); }
     expect(S.y - lo).toBeLessThan(0.45); expect(Math.min(...plotGround().solid.pos.filter((_, i) => i % 3 === 1)) + S.y).toBeLessThan(lo);

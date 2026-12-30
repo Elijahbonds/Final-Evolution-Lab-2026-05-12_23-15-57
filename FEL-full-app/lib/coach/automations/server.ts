@@ -144,7 +144,10 @@ export async function runAutomations(db: AutomationDb, o: { coachId?: string } =
         if (!thread) { sum.noThread++; continue; }
         // the teen gate before anything is written to the athlete's thread; the refusal is the audit row
         const gate = await readTeenGate(db, athlete.id, now);
-        if (!gate.ok) {
+        // SAFETY FIX, second pass (2026-12-28): an automation may carry the coach's own typed text (`a.text`). To a teen's
+        // thread only its preset line goes (lib/coach/queue.ts's rule, now the server's: lib/coach/threadConsent.ts), so a
+        // typed-text automation skips a teen the same way a closed gate does, with the same audit row.
+        if (!gate.ok || (gate.band === 'teen' && !!a.text)) {
           if (await claimRun(db, { automationId: a.id, coachId, athleteId: athlete.id, day: today, outcome: 'skipped_teen', programId: thread.id }, nowMs)) sum.skippedTeen++;
           runs.push({ automationId: a.id, athleteId: athlete.id, day: today, outcome: 'skipped_teen' });
           continue;

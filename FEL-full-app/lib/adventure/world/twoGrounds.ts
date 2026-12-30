@@ -14,6 +14,11 @@ export function twoGrounds(home: WorldSource): TwoGrounds {
       groundY: (x, z) => now.groundY(x, z),
       clear: (a, b) => now.clear(a, b),
       edge: (x, z) => now.edge?.(x, z) ?? false,
+      // lane/world-integrate: stone between two bodies, and a walk round it, are the place's you are in; and on another place's ground the city's soft
+      // marks rest, as they do in a room
+      walled: (a, b) => now.walled?.(a, b) ?? false,
+      roundStone: (self, move, target) => now.roundStone?.(self, move, target),
+      indoors: () => now !== home || (home.indoors?.() ?? false),
       get bounds() { return now.bounds; },
     },
   };

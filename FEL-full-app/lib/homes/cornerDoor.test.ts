@@ -1,4 +1,4 @@
-// lane/homes-cities (homes.cornerDoor, ships 0): the Corner Store, the one old room whose door looks south, walked into like the thirteen others
+// lane/homes-cities (homes.cornerDoor, 1): the Corner Store, the one old room whose door looks south, walked into like the thirteen others
 import { describe, expect, it, vi } from 'vitest';
 import { FreeCamera, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { cityPieces } from '../adventure/city/cityBlocks';
@@ -23,8 +23,8 @@ const ON = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: tru
 const pieces = cityPieces(ON), buildings = pieces.flatMap((p) => p.buildings), door = stormRoomDoors(ON)[0], h = hollowSouthOf(door, buildings)!;
 
 describe('the Corner Store', () => {
-  it('ships off; the thirteen stay thirteen, and it fits inside its own block, its doorway in the south wall', () => {
-    expect(HOMES_CORNER_DOOR).toBe(0); expect(homesCornerDoorOn()).toBe(false); expect(hollowOf(door, buildings)).toBeNull(); expect(h.id).toBe('sts.cornerstore');
+  it('ships on (the owner\'s yes, 2026-12-29); the thirteen stay thirteen, and it fits inside its own block, its doorway in the south wall', () => {
+    expect(HOMES_CORNER_DOOR).toBe(1); expect(homesCornerDoorOn()).toBe(true); expect(hollowOf(door, buildings)).toBeNull(); expect(h.id).toBe('sts.cornerstore');
     const b = h.host; expect(h.z).toBeCloseTo(b.maxZ, 5); expect(h.minX).toBeGreaterThanOrEqual(b.minX + 0.29); expect(h.maxX).toBeLessThanOrEqual(b.maxX - 0.29); expect(h.minZ).toBeGreaterThan(b.minZ + 0.29); expect(h.maxZ).toBeLessThan(b.maxZ);
   });
   it('from the street you reach the counter through the door and no other way', () => {

@@ -1,5 +1,5 @@
 /**
- * HOMES AND BUILDINGS: more than one floor (lane/homes-cities; `homes.upstairs`, ships 0). The stairs are a thing of the home like a sofa
+ * HOMES AND BUILDINGS: more than one floor (lane/homes-cities; `homes.upstairs`, on since 2026-12-29). The stairs are a thing of the home like a sofa
  * (`stairs`, THINGS), so they are saved, moved, turned and painted as one; this file is what they mean: the slope you walk, the opening in
  * the floor over them, which floor you are on, what is solid there, and that nobody can wall them off. Pure.
  *

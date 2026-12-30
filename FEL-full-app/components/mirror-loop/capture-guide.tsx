@@ -7,16 +7,25 @@
 // IT NEVER BLOCKS THE CAPTURE: it has no button and covers no control (pointer-events: none); the stage's own Continue is
 // untouched, whatever the checks say (lib/mirror-loop/captureGuide.ts captureAllowed).
 //
+// quality pass 30 (wave 8): two loose ends. (1) The set-up's trust is held in this page's memory for the results to read
+// (lib/mirror-loop/setupTrust.ts): never in the summary, never saved. (2) On an iPhone the level check read "not checked", because
+// Safari shares the tilt only after a tap asks. The guide's box now carries ONE optional control for that, drawn by
+// ./level-ask.tsx only where the browser needs asking and only while the level check has no reading. It blocks nothing, and a
+// "no" leaves the check "not checked". This file still asks the browser for nothing itself.
+//
 // WHAT IT READS, a few times a second: the newest pose frame the page already has; the phone's tilt, when the browser hands it over
 // without asking (it never prompts for motion access); and, only with mirrorLoop.capturePixels on, a 32 x 18 grey copy of the
 // preview canvas, read and dropped inside the tick. Nothing is stored or sent.
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { FramingFrame, FramingView } from '@/lib/mirror/framing';
 import {
   LUMA_GRID, OUTLINE_COPY, bodyBox, guideForFrame, lumaFromRgba, matchOutline, matchesOutline, rememberOutline, rememberedOutline,
   type GuideState, type LumaGrid, type Tilt,
 } from '@/lib/mirror-loop/captureGuide';
 import { COLOR } from '@/lib/design/tokens';
+import { forgetSetup, holdSetup } from '@/lib/mirror-loop/setupTrust';
+// quality pass 30: the one control the guide may show, in its own file (an iPhone shares its tilt only after a tap asks)
+import { LevelAsk } from './level-ask';
 import { captureGuideOn, capturePixelsOn } from '@/lib/mirror-loop/switches';
 import { TRUST_WORDS } from '@/lib/screen/copy';
 
@@ -27,7 +36,11 @@ const STATUS_MARK = { ok: '✓', fail: '!', unknown: '–' } as const;
 const STATUS_COLOUR = { ok: COLOR.emerald, fail: COLOR.gold, unknown: COLOR.textDim } as const;
 
 /** The guide's markup from a state (the tests render this). */
-export function CaptureGuideView({ state, outline, matched }: { state: GuideState; outline: ReturnType<typeof matchOutline>; matched: boolean }) {
+export function CaptureGuideView({ state, outline, matched, extra = null }: {
+  state: GuideState; outline: ReturnType<typeof matchOutline>; matched: boolean;
+  /** quality pass 30: drawn under the checks, inside the box (the level check's ask on an iPhone). Nothing by default. */
+  extra?: ReactNode;
+}) {
   const b = outline.box;
   return (
     <div data-capture-guide data-guide-trust={state.trust} className="pointer-events-none absolute inset-0">
@@ -47,6 +60,7 @@ export function CaptureGuideView({ state, outline, matched }: { state: GuideStat
             </li>
           ))}
         </ul>
+        {extra}
       </div>
     </div>
   );
@@ -79,12 +93,15 @@ export function CaptureGuide({ frameRef, pictureRef, view = 'front' }: {
   const [outline] = useState(() => matchOutline(rememberedOutline()));
   useEffect(() => {
     if (!on) return;
+    forgetSetup();                           // quality pass 30 (#44): a new set-up never carries the last one's trust
     const onTilt = (e: DeviceOrientationEvent) => { tilt.current = { beta: e.beta, gamma: e.gamma }; };
     window.addEventListener('deviceorientation', onTilt);
     const timer = setInterval(() => {
       const frame = frameRef.current;
       const grid = capturePixelsOn() ? greyCopy(pictureRef?.current ?? null, scratch.current) : null;
-      setState(guideForFrame(frame, view, { tilt: tilt.current, grid }));
+      const next = guideForFrame(frame, view, { tilt: tilt.current, grid });
+      setState(next);
+      holdSetup(next);                       // quality pass 30 (#44): this page's memory only, for the results to read
       const body = bodyBox(frame);
       setMatched(matchesOutline(body, outline.box));
       if (body) rememberOutline(body);      // this page's memory only: the next run in this visit matches this one
@@ -92,5 +109,7 @@ export function CaptureGuide({ frameRef, pictureRef, view = 'front' }: {
     return () => { window.removeEventListener('deviceorientation', onTilt); clearInterval(timer); };
   }, [on, frameRef, pictureRef, view, outline]);
   if (!on || !state) return null;
-  return <CaptureGuideView state={state} outline={outline} matched={matched} />;
+  // quality pass 30: only while the level check has no reading; the ask itself draws nothing where the browser needs no asking
+  const levelUnread = state.checks.some((c) => c.id === 'level' && c.status === 'unknown');
+  return <CaptureGuideView state={state} outline={outline} matched={matched} extra={levelUnread ? <LevelAsk /> : null} />;
 }
