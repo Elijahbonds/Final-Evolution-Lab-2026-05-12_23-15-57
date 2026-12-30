@@ -10,6 +10,7 @@
 // the stamps to the pool. It reads positions and writes decals, nothing else: it can't change a move, a speed or a score.
 
 import type { Scene, TransformNode } from '@babylonjs/core';
+import { showcaseOf } from '../scene/showcaseHook';
 import { stampDecal } from './decals';
 
 export type ScuffWhy = 'stop' | 'cut' | 'land';
@@ -97,6 +98,7 @@ export function mountHoopsScuffs(scene: Scene, bodies: () => readonly (Transform
   const y = opts.y ?? 0.02;
   let stamped = 0;
   const obs = scene.onBeforeRenderObservable.add(() => {
+    if (showcaseOf(scene)) return;   // lane/rich-look: that court's wear is painted; the mark's four hard lines read as a broken shadow on it (null at art.showcaseCourt 0)
     const meta = scene.metadata as { felCinematic?: number } | null;
     const dt = Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
     const cinematic = !!meta?.felCinematic;

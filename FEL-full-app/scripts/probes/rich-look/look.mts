@@ -45,7 +45,7 @@ const INIT = `(() => {
     const draw = CanvasRenderingContext2D.prototype.drawImage, cv = e.getRenderingCanvas(); CanvasRenderingContext2D.prototype.drawImage = function (src, ...a) { if (src === cv && !window.__freeze) { this.fillStyle = '#808080'; this.fillRect(0, 0, this.canvas.width, this.canvas.height); return; } return draw.call(this, src, ...a); };
     const pad = window.__pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
-    vt = Math.max(vt, 3e5); window.__t0 = performance.now(); window.__reps = []; let nth = 0;
+    vt = Math.max(vt, 3e5); window.__t0 = performance.now(); window.__reps = []; let nth = 0; ${process.env.EVE ? 'dev.scene.metadata.felHoops.force(1, true);' : ''}   // EVE=1: the last points of a match, when its dusk has come
     e.onEndFrameObservable.add(() => { if (window.__freeze) return; const g = (performance.now() - window.__t0) / 1000, sc = dev.scene, press = (i, on) => { pad.buttons[i].pressed = on; pad.buttons[i].value = on ? 1 : 0; }; pad.timestamp = performance.now();
       if (!window.__dunk) { pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; press(0, (g % 1.5) < 0.12); if (g >= ${AT}) { window.__freeze = true; window.__held = window.__hold(sc); } return; }
       // the dunk: the rival out of the way, sprint held, straight at the ring, the shot button inside the dunk's range; then the replay's own frames

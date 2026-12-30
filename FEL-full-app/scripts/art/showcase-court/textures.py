@@ -73,7 +73,7 @@ if want('court'):
         zr = e * (HL - IN - RB)
         for cx, cz, r, k in ((0, zr - e * 1.0, 2.2, 1), (0, zr - e * 4.3, 1.7, .8), (0, zr - e * 6.9, 1.5, .75), (-4.9, zr - e * 4.8, 1.3, .55), (4.9, zr - e * 4.8, 1.3, .55), (-6.4, zr, 1.1, .4), (6.4, zr, 1.1, .4)):
             foot = np.maximum(foot, k * np.exp(-((xm - cx) ** 2 + (zm - cz) ** 2) / (r * r)))
-    foot = np.maximum(foot, .45 * np.exp(-(xm ** 2 + zm ** 2) / 4))
+    foot = np.maximum(foot, .45 * np.exp(-(xm ** 2 + zm ** 2) / 4)) * .8   # worn, but the court's colours stay readable
     base, base2, keyc, linec = hexc('#1f5f95'), hexc('#3a83b4'), hexc('#142f55'), hexc('#efe9dc')
     lap = .5 + .5 * np.sin(xm * 2 * np.pi / 1.05 + noise(H, W, 900, 9, 2) * 3)   # the roller's laps, a metre wide, down the court
     paint = mix(np.broadcast_to(base, (H, W, 3)), base2, np.clip((big - .32) * 1.5 + (mid - .5) * .55 + (lap - .5) * .1, 0, 1))

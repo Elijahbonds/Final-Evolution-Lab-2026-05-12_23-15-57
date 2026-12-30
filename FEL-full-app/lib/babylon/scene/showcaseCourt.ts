@@ -33,7 +33,7 @@ export const SHOWCASE_LMAX = 1.6, SHOWCASE_COLOUR = 2;
 /** The light of the evening on the game's own lamps. New look numbers (nobody has signed them off): the ratio of sun to sky is the bake's. */
 export const SHOWCASE_LIGHT = {
   sun: '#ffc795', sunIntensity: 6.2, sky: '#b4c6e6', ground: '#8a6a55', hemi: 0.42, env: 0.55, exposure: 1.18, contrast: 1.36, vignette: 1.6, shadow: 0.12,
-  skyLevel: 1.18, haze: '#e9bd98', hazeDensity: 0.0026, bloom: 0.18, bloomThreshold: 0.86,
+  skyLevel: 1.18, duskSky: 0.3, duskGlow: '#6b2c4e', duskExposure: 0.2, duskLamps: 2.2, duskHaze: '#d98a80', rim: '#ffb070', rimGain: 1.9, bodyFill: 0.18, haze: '#e9bd98', hazeDensity: 0.0026, bloom: 0.18, bloomThreshold: 0.86,
 } as const;
 
 interface Skin { t?: string; n?: number; r?: boolean; rough: number; metal?: number; lm?: 'ground' | 'set'; alpha?: 'blend' | 'test'; two?: boolean; tint?: readonly [number, number, number]; glow?: number; env?: number; spec?: number }
@@ -86,6 +86,9 @@ function skyDome(scene: Scene, dir: string, root: TransformNode, owned: Texture[
   t.level = SHOWCASE_LIGHT.skyLevel; mat.disableLighting = true; mat.emissiveTexture = t; mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false; mat.fogEnabled = false; mat.disableDepthWrite = true;
   m.material = mat; m.infiniteDistance = true; m.isPickable = false; m.applyFog = false; m.alwaysSelectAsActiveMesh = true; m.parent = root; m.renderingGroupId = 0; m.receiveShadows = false; return m;
 }
+
+/** Pure: how far the evening has come (0..1) from the sun's share of its full strength; the game's dusk ends at 0.89 (duskTarget(1).sunK). */
+export const eveningOf = (share: number): number => Math.max(0, Math.min(1, (1 - share) / 0.108));
 
 /** Mount the set under `root`. `fallback` runs if the set's file does not come (the venue's own dressing then stands as before). */
 export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: () => void): ShowcaseHandle {
@@ -171,6 +174,18 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
       for (const m of hidden) if (!m.isDisposed()) m.setEnabled(true);
       scene.fogMode = was.mode; scene.fogDensity = was.d; scene.fogColor = was.c; scene.clearColor = was.clear; try { L.sun.intensity = was.sun; L.sun.diffuse = was.sc; L.sun.direction = was.dir; L.hemi.intensity = was.hemi; L.hemi.diffuse = was.hs; L.hemi.groundColor = was.hg; L.rest.exposure = grade.e; L.rest.vignette = grade.v; ip.contrast = grade.c; L.pipeline.bloomWeight = grade.bw; L.pipeline.bloomThreshold = grade.bt; if (cc && cv) { cc.globalSaturation = cv.gs; cc.highlightsHue = cv.hh; cc.highlightsDensity = cv.hd; cc.shadowsHue = cv.sh; cc.shadowsDensity = cv.sd; } } catch { /* the rig went first */ }
     });
+    // the players in the same evening: less fill from everywhere, so the sun side stands out, and a warm edge from the low sky (light only)
+    const rim = scene.getLightByName('fel_kicker') as DirectionalLight | null, fill = scene.getLightByName('fel_body_hemi') as HemisphericLight | null;
+    if (rim) { const w = [rim.diffuse, rim.specular] as const; rim.diffuse = Color3.FromHexString(V.rim).scale(V.rimGain); rim.specular = rim.diffuse; undo.push(() => { rim.diffuse = w[0]; rim.specular = w[1]; }); }
+    if (fill) { const w = [fill.intensity, fill.diffuse, fill.groundColor] as const; fill.intensity = V.bodyFill; fill.diffuse = L.hemi.diffuse; fill.groundColor = L.hemi.groundColor; undo.push(() => { fill.intensity = w[0]; fill.diffuse = w[1]; fill.groundColor = w[2]; }); }
+    // the game's own dusk (court/mount/hoopsDusk.ts) turns the sun down as a match goes on: this place's sky and air go with it, and its lamps come up
+    const sky = mats.find((m) => m.name === 'vb_rl_sky_m') as StandardMaterial | undefined, bulb = mats.find((m) => m.name === 'vb_rl_bulb_m') as PBRMaterial | undefined, glow = bulb?.emissiveColor.clone(), day = scene.fogColor.clone(), dusk = Color3.FromHexString(V.duskHaze); let was01 = 0;
+    const pink = Color3.FromHexString(V.duskGlow);
+    const eve = scene.onBeforeRenderObservable.add(() => {
+      const k = eveningOf(L.sun.intensity / V.sunIntensity); if (Math.abs(k - was01) < 0.004) return; was01 = k;
+      if (sky?.emissiveTexture) { (sky.emissiveTexture as Texture).level = V.skyLevel * (1 - V.duskSky * k); pink.scaleToRef(k, sky.emissiveColor); } Color3.LerpToRef(day, dusk, k, scene.fogColor); L.rest.exposure = ip.exposure = V.exposure * (1 - V.duskExposure * k); if (bulb && glow) glow.scaleToRef(1 + V.duskLamps * k, bulb.emissiveColor);
+    });
+    undo.push(() => scene.onBeforeRenderObservable.remove(eve));
     // the court is worn acrylic, not varnish: its own roughness map rules, the mirror (a computer's) only answers a low look across it
     const court = mats.find((m) => m.name === 'vb_court_paint_m') as PBRMaterial | undefined; if (court) { court.roughness = 1; if (court.clearCoat) court.clearCoat.isEnabled = false; }
     if (!phone) heavy(L, court ?? null);

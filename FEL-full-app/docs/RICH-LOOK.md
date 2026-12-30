@@ -1,7 +1,7 @@
 # The rich look: one showpiece court, and the recipe for every other place
 
 Owner, 2026-12-30: "Let's upgrade the graphics too ... the visuals should be rich." The proof is the 1v1 court at Venice, behind one
-switch, **`art.showcaseCourt`, ships 0**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline in this pilot.
+switch, **`art.showcaseCourt`, ships 0**. At 0 nothing of it is downloaded and nothing anywhere changes. No cartoon outline in this pilot. Pictures, today beside new: `docs/handoff/rich-look-film/today-beside-new.jpg`.
 
 ## What made today's court look cheap (from its own pictures, most noticed first)
 
@@ -36,11 +36,23 @@ Built: 1 to 5, and with them 6 to 10, because one set replaces the lot.
 8. **Computers get more, and it steps down.** Reflections of the real place in glass and sea, a soft mirror on the court under a low
    camera, light shafts on the top setting. Three seconds of slow frames take one level away (`showcaseLevel.ts`). Blur behind
    replays and dead balls is the game's existing one.
-9. **Look, then fix the biggest thing.** `scripts/probes/rich-look/look.mts` takes today and new at the same moment and camera.
+9. **Let the evening come.** The game already turns its sun down as a match goes on; the sky, the air and the lamps of the place follow it.
+10. **Look, then fix the biggest thing.** `scripts/probes/rich-look/look.mts` takes today and new at the same moment and camera.
 
 ## What it costs
 
-@@COST@@
+Same moment, same camera, today against new. Files as on disk, whole page.
+
+| | Phone today | Phone new | Computer today | Computer new |
+|---|---|---|---|---|
+| Whole frame, software renderer, twelve turns each | 1,253 ms | **693 ms (43 % less)** | not measured | not measured |
+| Files | 24.5 MB | **22.3 MB (2.3 less)** | 40.4 MB | **47.9 MB (7.5 more)** |
+| Texture memory | 133 MB | **84 MB** | 617 MB | 606 MB |
+| Draws, play camera | 89 | **67** | 651 | 822 |
+| Triangles, play camera | 216,000 | 165,000 | 305,000 | 445,000 |
+
+The phone is lighter because the set replaces the old dressing, and because the outline (each body drawn twice) is off here. Asked for: a phone at most 5 %
+slower and 3 MB more, a computer at most 12 MB more. The phone's row in `mobileBudget.json` was not raised.
 
 **Only a real graphics card can tell:** the frame rate on a computer, whether the step-down picks the right level, how the shafts and the
 mirror look in motion, and heat on a phone. This machine draws in software.
