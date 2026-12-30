@@ -56,12 +56,27 @@ looks or measures worse moves to C or D with its reason.
 | 1v1 phone draws, median (most) | 86 (95) | 84 (87) |
 | 3v3 phone draws, median (most) | 180 (185) | 179 (186): the two bouts play out differently, nothing is added |
 | 3v3 on a phone held sideways, whole frame | 1 | 0.990 |
-| 3v3 sideways draws, median (most) | 187 (202) | 204 (206); the limit is 208. The new camera sees more of the beach |
+| 3v3 sideways draws, median (most) | 187 (202) | 204 (206), brought down after the first film (below); the limit is 208 |
 | 3v3 sideways meshes, median (most) | 73 (81) | 82 (84); the limit is 98 |
 | 1v1 arm turn in one frame, most, over 40° | 58°, 6 times | 42°, 4 times |
 | 1v1 body turn in one frame, most | 18° | 14° |
 | 1v1 toe slide while planted, 90 % | 7.3 cm a frame | 8.4 cm a frame: not better, the bouts differ (the switches one by one read 6.8 to 7.5) |
-| 1v1 upright phone, the player's height on the screen | 15 % | 22 %; nobody leaves the picture (7 % of frames before) |
+| 1v1 upright phone, the player's height on the screen | 15 % | 22 % with the ball, about 14 % on defence |
+
+**After the first film** (the coordinator's four points, 2026-12-30; all only with `hoops.cam2kHigh` on):
+
+- **Your own player stays whole, 1v1.** His body, reaching 0.66 m each way, and the ball while he holds it, stay inside a 5 % margin at
+  every one of 609 spots on the half court, on an upright phone, a phone on its side and a computer, and on eight sprints through the
+  real camera (`lib/babylon/core/highOwnPlayer.test.ts`). In the recorded bout his body crossed the edge in 32 of 900 frames before
+  and in 0 of 780 now.
+- **You show on defence, 1v1.** The eye rises when the rival has the ball: 6.8 m on an upright phone (from 4.2) and 8.0 m on a wide
+  screen (from 6.8), over 0.9 s, without turning. His head and shoulders show from 99 % of the spots upright (85 % before) and 98 %
+  wide (90 % before). The rest are spots where the handler stands right on him. Price: he is about a sixth smaller while guarding.
+- **The 3v3 message** stands beside the backboard (27 % across, 24 % down) in the view from behind, never over the players.
+- **3v3 on a phone held sideways:** the beach props 36 m and more behind the baseline (a flag, a prop 4 m tall, far gulls) are not
+  drawn in that one view (`lib/babylon/hoops/farBeachTrim.ts`). Draws 197, at most 199 (206 with them; 202 before the new view, limit 208); meshes at most 77. Whole frame 1.026.
+- **1v1 cost again**, with the release line of today merged in, this branch's 51 switches off beside on in the same build: 0.997 of the
+  whole frame; draws 84, at most 87 (off: 87, at most 95).
 
 Baskets made in the recordings with all on: 6 in 1v1 and 5 in 3v3, every "in" call scored, the score moved each time.
 
