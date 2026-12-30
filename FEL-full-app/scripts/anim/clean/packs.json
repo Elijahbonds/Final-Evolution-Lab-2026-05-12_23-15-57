@@ -33,7 +33,10 @@
     }
   },
   "air": "^dunk_(?!land|charge|celebrate|gather|mc_celebrate)|_air$|layup_hang|_hang$|jump_(rise|fall)|^(skate|board|snow|surf|grind|ollie|kickflip)|freerun_(fall|flip|vault|wall|air)|_flip",
-  "keep": {},
+  "keep": {
+    "baseball_stance": "repaired on 2026-12-30 (the lead arm in front of the chest, anim.batElbowOn): a cleaned copy made before that would undo it",
+    "karate_mc_hit_react": "repaired on 2026-12-28 (authored/flinch.ts: elbows down into a guard, soles flat): the older cleaned copy would undo it"
+  },
   "shoulder": {"bball_hook": ["Left"], "bball_hook_left": ["Right"], "bball_post_up": ["Left"], "bball_ankle_slip": ["Right"]},
   "arms_note": "Arms drawn again (cleanlib.py, draw_arm): the way home for a hand that was asked for a spot it cannot reach or one behind the back, metres out, up and front of its shoulder; the frames that stay as they are; whose hand it goes with, and until which frame.",
   "arms": {

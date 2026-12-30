@@ -23,7 +23,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Bone, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { courtGame } from './clipScope';
-import { kneePoleToRef, legReachOn } from './legSink';   // lane/motion-3v3-3
+import { kneePoleToRef, kneeSideOn, legReachOn } from './legSink';   // lane/motion-3v3-3
 import { localAfterWorldDelta, solveChainInFrame } from './TwoBoneIK';
 import { feel } from '../../feel-panel/feel';
 
@@ -371,12 +371,12 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
       if (claim) { (leg.claimPin ??= new Vector3()).copyFrom(claim); leg.fadeLeft = 0; leg.engage = 1; leg.relLeft = 0; continue; }   // (the claimant solves the leg, its knee to the forward: the hand-over carries on from there)
       let handover = false;
       if (leg.claimPin && legLetGo.get(skeleton)?.delete(leg.side) && feel('anim.plantHandBackOn', PLANT_HAND_BACK_ON) >= 0.5 && courtGame(skeleton.getScene())) {   // the lock has already let the foot go to the clip
-        leg.claimPin = null; handover = true; if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;
+        leg.claimPin = null; handover = true; if (kneeSideOn(skeleton.getScene())) leg.engage = 0;
         if (next.planted) { leg.rootAtPlant.copyFrom(rootPos); ankle.subtractToRef(rootPos, rel).applyRotationQuaternionToRef(Quaternion.InverseToRef(rootRot, rootInv), leg.pinLocal); }
       }
       if (leg.claimPin) {
         handover = true;
-        if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;   // lane/motion-dunks: the claimant drew the leg with its own knee: carry on from there
+        if (kneeSideOn(skeleton.getScene())) leg.engage = 0;   // lane/motion-dunks: the claimant drew the leg with its own knee: carry on from there
         if (next.planted) { leg.rootAtPlant.copyFrom(rootPos); leg.claimPin.subtractToRef(rootPos, rel).applyRotationQuaternionToRef(Quaternion.InverseToRef(rootRot, rootInv), leg.pinLocal); }
         else { leg.fadeLeft = RELEASE_FADE_SEC; leg.fadeW = intensity; leg.fadeTarget.copyFrom(leg.claimPin); }
         leg.claimPin = null;
