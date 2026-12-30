@@ -84,6 +84,10 @@ describe('the hair library', () => {
     }
     console.info(`${f} grid: mean ${(sum / n).toFixed(4)} worst ${worst.toFixed(3)} of ${n}`); expect(sum / n).toBeLessThan(0.02); expect(worst).toBeLessThan(0.3);
   });
+  it.each(['hero-one', 'cast-one'])('%s: under a band the small points of a coily cut are pressed down with its nets, never left in the air over them', (f) => {
+    const { H, winding } = heads[f], reach = (style: string, tier: 'desktop' | 'mobile', cover: 'none' | 'compress'): number => { const g = buildHair(H, { style, beard: null, acc: [] } as never, { tier, winding, cover, follow: true, fine: true }); let m = 0; for (let v = 0; v < g.verts; v++) m = Math.max(m, g.hf[v * 3 + 1]); return m; };
+    for (const style of ['Drop Fade', 'Fade', 'Afro']) for (const tier of ['desktop', 'mobile'] as const) { const bare = reach(style, tier, 'none'), under = reach(style, tier, 'compress'); expect(under, `${style} ${tier}`).toBeLessThan(bare - 0.004); }
+  });
   it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
     const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / Math.max(1, g.verts); };   // (stubble is all paint)
     expect(cover('stubble')).toBeLessThan(cover('short')); expect(cover('short')).toBeLessThan(cover('full') + 0.05);

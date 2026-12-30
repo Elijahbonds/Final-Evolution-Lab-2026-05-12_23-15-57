@@ -36,9 +36,9 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 void (async () => {
   if (q.get('feel')) { const o = JSON.parse(q.get('feel')!) as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) setFeelOverride(k, Number(v)); W.__feel = o; }
   const def = MODES[q.get('mode') ?? 'onevone']; if (!def) { W.__err = 'no mode'; return; }
-  let turn = 0;
+  let turn = 0, last: string | symbol = '';   // (one pick reads the cast's length twice running, then a name and the length in turn for every body on the roster until it is found)
   if (rival) {      // the mode's cast is that one person (or those, one after another as they are spawned), on this page only; and the dev hook's "hero" is the opponent once he stands there
-    (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = new Proxy(rival, { get: (t, k, r) => (typeof k === 'string' && /^\d+$/.test(k) ? t[turn++ % t.length] : Reflect.get(t, k, r)) }); type Node = { parent: Node | null; metadata?: unknown };
+    (MODE_CAST as Record<string, readonly string[]>)[q.get('mode') ?? 'onevone'] = new Proxy(rival, { get: (t, k, r) => { if (k === 'length' && last === 'length') turn++; last = k; return typeof k === 'string' && /^\d+$/.test(k) ? t[Math.max(0, turn - 1) % t.length] : Reflect.get(t, k, r); } }); type Node = { parent: Node | null; metadata?: unknown };
     const t = setInterval(() => { const dev = W.__FEL_DEV__; if (W.__phase !== 'playing' || !dev?.hero) return; const mine = dev.hero() as Node | null, under = (n: Node | null): boolean => { for (; n; n = n.parent) if (n === mine) return true; return false; };
       const other = (dev.scene.meshes as (Node & { skeleton?: unknown; isEnabled(): boolean })[]).find((m) => m.skeleton && m.isEnabled() && !under(m)); if (!other) return; let top: Node = other; while (top.parent) top = top.parent; clearInterval(t); dev.hero = () => top; }, 100);
   }
