@@ -10,7 +10,7 @@ import { MaterialPluginBase, PBRMaterial, RegisterClass } from '@babylonjs/core'
 import type { AbstractMesh, Material, Nullable } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { looksLocked } from './cleanRiggingSwitch';
-import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL } from './heroBody';
+import { isKitBodyUrl } from './heroBody';
 import { SKIN_GLOW } from './skinTrue';
 import { lightThroughSkin } from './skinThrough';
 
@@ -26,15 +26,15 @@ export class SkinGlowPlugin extends MaterialPluginBase {
   constructor(m: Material) { super(m, SKIN_GLOW_PLUGIN, 323, {}); this._enable(true); }
   isCompatible(): boolean { return true; }
   getClassName(): string { return 'SkinGlowPlugin'; }
-  getCustomCode(type: string, language?: number): Nullable<Record<string, string>> { return type === 'fragment' && language !== 1 ? { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: CODE } : null; }
+  /** GLSL only: on WebGPU nothing is added, the glow is as it was. */
+  getCustomCode(type: string, shaderLanguage?: number): Nullable<Record<string, string>> { if (shaderLanguage === 1) return null; return type === 'fragment' ? { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: CODE } : null; }
 }
 RegisterClass('BABYLON.SkinGlowPlugin', SkinGlowPlugin);   // Material.clone builds plugins by name
 
-const KIT = new Set([...Object.values(KIT_BODY_URL), ...Object.values(KIT_BODY_MOBILE_URL), ...Object.values(KIT_BODY_PHONE_KTX2_URL)].filter((u): u is string => !!u));
 export interface Other { url: string; role: 'player' | 'opponent'; onlooker?: boolean }
 export function skinOthersOn(scene: { metadata?: unknown }, who: Other): boolean {
   let v = SKIN_OTHERS; try { v = feel('ui.skinOthers', SKIN_OTHERS); } catch { /* the default */ }
-  if (v < 0.5 || looksLocked(scene) || who.onlooker || KIT.has(who.url)) return false;
+  if (v < 0.5 || looksLocked(scene) || who.onlooker || isKitBodyUrl(who.url)) return false;
   return who.role === 'player' || !STORY_PLACES.includes(String((scene.metadata as { felModeId?: unknown } | null | undefined)?.felModeId ?? ''));
 }
 /** The two steps on one skin. Doing it twice changes nothing. */

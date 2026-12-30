@@ -50,9 +50,9 @@ export class SkinFormPlugin extends MaterialPluginBase {
   constructor(m: Material) { super(m, SKIN_FORM_PLUGIN, 322, {}); this._enable(true); }
   isCompatible(): boolean { return true; }   // (on WebGPU nothing is added: the skin as it was)
   getClassName(): string { return 'SkinFormPlugin'; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } { return { ubo: [{ name: 'felForm', size: 4, type: 'vec4' }], fragment: 'uniform vec4 felForm;' }; }
+  getUniforms(shaderLanguage?: number): { ubo: { name: string; size: number; type: string }[]; fragment: string } { return { ubo: [{ name: 'felForm', size: 4, type: 'vec4' }], fragment: shaderLanguage === 1 ? '' : 'uniform vec4 felForm;' }; }
   bindForSubMesh(ubo: UniformBuffer, _s: Scene, _e: AbstractEngine, _m: SubMesh): void { ubo.updateFloat4('felForm', this.share, 0, 0, 0); }
-  getCustomCode(type: string, language?: number): Nullable<Record<string, string>> { return type === 'fragment' && language !== 1 ? { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: CODE } : null; }
+  getCustomCode(type: string, shaderLanguage?: number): Nullable<Record<string, string>> { if (shaderLanguage === 1) return null; return type === 'fragment' ? { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: CODE } : null; }
 }
 RegisterClass('BABYLON.SkinFormPlugin', SkinFormPlugin);   // Material.clone builds plugins by name
 

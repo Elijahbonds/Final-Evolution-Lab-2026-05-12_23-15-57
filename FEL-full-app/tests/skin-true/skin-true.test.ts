@@ -76,10 +76,10 @@ describe('ui.skinTrue', () => {
 
 const lab = (c: readonly number[]): { s: number; h: number } => { const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505), y = f(lumOf(c)), z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089), a = 500 * (x - y), b = 200 * (y - z); return { s: Math.hypot(a, b), h: Math.atan2(b, a) * 180 / Math.PI }; };
 describe('the second round (the owner, 2026-12-30, "Yes to both")', () => {
-  it('ui.skinSoft ships 1: tones 4 to 7 lose three tenths or more of their colour strength and turn toward brown; none moves in lightness; at 0 the swatch itself', () => {
+  it('ui.skinSoft ships 1: tones 4 to 7 lose half or more of their colour strength and keep their hue; none moves in lightness; at 0 the swatch itself', () => {
     expect(SKIN_SOFT).toBe(1); expect(FEEL_KNOB_BY_ID.get('ui.skinSoft')?.def).toBe(1);
     SKIN_TONES.forEach((t, i) => { const c = linearOf(t), o = skinOwn(c), d = skinDeep(c); expect(Math.abs(L(...o) - L(...d)), t).toBeLessThan(0.3); expect(lab(o).s, t).toBeLessThan(lab(d).s + 0.2);
-      if (i >= 3 && i <= 6) { expect(lab(o).s / lab(d).s, t).toBeLessThan(0.7); expect(lab(o).h, t).toBeLessThan(lab(d).h - 1); expect(lab(o).h, t).toBeGreaterThan(55); } });
+      if (i >= 3 && i <= 6) { expect(lab(o).s / lab(d).s, t).toBeLessThan(0.5); expect(lab(o).s, t).toBeGreaterThan(14); expect(Math.abs(lab(o).h - lab(d).h), t).toBeLessThan(1); } });
     setFeelOverride('ui.skinSoft', 0); for (const t of SKIN_TONES) { const c = linearOf(t); skinOwn(c).forEach((v, k) => expect(v, t).toBeCloseTo(skinDeep(c)[k], 9)); }
   });
   it('a colour nobody has as a skin stays what it was picked: green, blue, gray, white, a loud orange', () => { for (const t of ['#3CB043', '#3A6EA5', '#808080', '#FFFFFF', '#FF7A00', '#7C3AED']) { const c = linearOf(t); skinSofter(c).forEach((v, k) => expect(Math.abs(v - c[k]), t).toBeLessThan(0.004)); } });

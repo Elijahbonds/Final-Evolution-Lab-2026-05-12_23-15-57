@@ -18,12 +18,12 @@ export function skinDeep(tone: readonly [number, number, number], keep = SKIN_DE
 }
 
 /** ui.skinSoft: NATURAL BROWN, NOT ORANGE PAINT (the owner, 2026-12-30: "tone down the orange"). A swatch is a flat patch and a stronger colour than the skin of anyone; under a low sun
- *  or a lamp the middle tones read as paint. On the body (never on the swatch) colour strength over SOFT_FROM keeps only part of what it is over, and its hue goes part of the way from orange
- *  to the brown of skin. The lightness does not move at all, so the order of the tones and how light each one is stay as they were. 0 = the swatch's own colour. */
+ *  or a lamp the middle tones read as paint. On the body (never on the swatch) colour strength over SOFT_FROM keeps only part of what it is over. The lightness does not move, so the order of
+ *  the tones and how light each one is stay as they were. 0 = the swatch's own colour. */
 export const SKIN_SOFT = 1;
-/** assumption, by eye on scripts/probes/skin-true's sheets: colour strength and hue angle as CIELAB counts them. #C68642: strength 49 to 27, hue 68 to 64.
- *  (The hue all the way to 58 was tried: in warm light the middle tones went pink. Strength is what read as paint.) */
-export const SOFT_FROM = 23, SOFT_OFF = 0.85, SOFT_HUE = 58, SOFT_TURN = 0.35;
+/** assumption, by eye on scripts/probes/skin-true's sheets: colour strength as CIELAB counts it. #C68642: 49 to 19; under the evening light it is then seen at about 30, a brown.
+ *  The hue stays the swatch's: that light turns every tone some 10 to 15 degrees toward red by itself, and paint turned toward red as well came out salmon. */
+export const SOFT_FROM = 14, SOFT_OFF = 0.85;
 const softness = (): number => { try { return Math.min(1.4, Math.max(0, feel('ui.skinSoft', SKIN_SOFT))); } catch { return SKIN_SOFT; } };
 const M = [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], WP = [0.9505, 1, 1.089];
 const cube = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), uncube = (f: number): number => (f > 0.206893 ? f ** 3 : (f - 16 / 116) / 7.787);
@@ -32,8 +32,8 @@ export function skinSofter(c: readonly [number, number, number], by = 1): [numbe
   const [x, y, z] = M.map((r, i) => cube((r[0] * c[0] + r[1] * c[1] + r[2] * c[2]) / WP[i])), a = 500 * (x - y), b = 200 * (y - z), s = Math.hypot(a, b), h = Math.atan2(b, a) * 180 / Math.PI;
   const real = Math.min(1, Math.max(0, (h - 30) / 12)) * Math.min(1, Math.max(0, (92 - h) / 12)) * Math.min(1, Math.max(0, (80 - s) / 20));   // 1 for the skin of a person, 0 for a fantasy
   if (by <= 0 || real <= 0 || s < 1) return [c[0], c[1], c[2]];
-  const over = Math.max(0, s - SOFT_FROM), s2 = s - over * Math.min(1, SOFT_OFF * by) * real, turn = h > SOFT_HUE ? (h - SOFT_HUE) * Math.min(1, SOFT_TURN * by) * Math.min(1, over / 10) * real : 0, r = (h - turn) * Math.PI / 180;
-  const X = uncube(y + s2 * Math.cos(r) / 500) * WP[0], Y = uncube(y), Z = uncube(y - s2 * Math.sin(r) / 200) * WP[2];
+  const k = (s - Math.max(0, s - SOFT_FROM) * Math.min(1, SOFT_OFF * by) * real) / s;
+  const X = uncube(y + a * k / 500) * WP[0], Y = uncube(y), Z = uncube(y - b * k / 200) * WP[2];
   return [Math.max(0, 3.2406 * X - 1.5372 * Y - 0.4986 * Z), Math.max(0, -0.9689 * X + 1.8758 * Y + 0.0415 * Z), Math.max(0, 0.0557 * X - 0.204 * Y + 1.057 * Z)];
 }
 /** The colour a body wears for a tone (linear light in and out). */

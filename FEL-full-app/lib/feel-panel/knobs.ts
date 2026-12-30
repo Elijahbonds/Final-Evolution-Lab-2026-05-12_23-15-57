@@ -5777,7 +5777,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.skinSoft', label: 'Skin on the body: the swatch’s own orange (0) / natural brown (1)', def: 1, min: 0, max: 1.4, step: 0.05, unit: '×', group: 'Look',
     source: 'lib/closet/skinColour.ts SKIN_SOFT',
-    hint: 'The middle tones read as paint under a low sun or a lamp. This takes colour strength out of them and turns them a little from orange toward the brown of skin, on the body only: the swatches stay as they are, and so does how light each tone is. With the picked skin switch on.',
+    hint: 'The middle tones read as paint under a low sun or a lamp. This takes colour strength out of them, on the body only: the swatches stay as they are, and so does how light each tone is. With the picked skin switch on.',
   },
   {
     id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
