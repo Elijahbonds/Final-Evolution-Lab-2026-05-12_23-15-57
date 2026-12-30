@@ -8,7 +8,7 @@
 // Which pass it is, and where the eyes are, travel in what the outline shader already has: a width of PASS + width, and the pass's unused colour. Nothing is compiled or drawn on top.
 // A locked mode (scene/lookPolicy.ts) and WebGPU (its own shader, not patched) are as before.
 import { Color3, Matrix, Vector3, VertexBuffer } from '@babylonjs/core';
-import type { AbstractMesh, Bone, Scene } from '@babylonjs/core';
+import type { AbstractMesh, Bone, OutlineRenderer, Scene, SubMesh } from '@babylonjs/core';
 import { eyeballsOf } from '../creator/eyes/eyeLife';
 import { inLockedMode } from '../core/runningMode';
 
@@ -37,10 +37,12 @@ function eyesOf(m: AbstractMesh): Eyes | null {
   const bone = e.skeleton!.bones.find((b) => b.getIndex() === mi[0]); return bone ? { mesh: e, bone, at: lo.addInPlace(hi).scaleInPlace(0.5) } : null;
 }
 
-type Renderer = ReturnType<Scene['getOutlineRenderer']> & { _passIdForDrawWrapper?: number[]; felEyes?: true };
+type Batch = Parameters<OutlineRenderer['render']>[1];
+/** The renderer as this file needs it (its pass ids are private in Babylon's types). */
+interface Renderer { render: (sub: SubMesh, batch: Batch, overlay?: boolean, pass?: number) => void; readonly _passIdForDrawWrapper?: readonly number[]; felEyes?: true }
 /** Once per scene, by autoInk. */
 export function keepEyesClear(scene: Scene): void {
-  const r = scene.getOutlineRenderer() as Renderer; if (r.felEyes || inLockedMode() || (scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) return; r.felEyes = true;
+  const r = scene.getOutlineRenderer() as unknown as Renderer; if (r.felEyes || inLockedMode() || (scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) return; r.felEyes = true;
   const base = r.render.bind(r), known = new WeakMap<AbstractMesh, { eyes: Eyes | null; asked: number }>(), B = new Matrix(), at = new Vector3(), say = new Color3();
   r.render = (sub, batch, overlay, pass) => {
     const m = sub.getRenderingMesh(), w = m.outlineWidth;
