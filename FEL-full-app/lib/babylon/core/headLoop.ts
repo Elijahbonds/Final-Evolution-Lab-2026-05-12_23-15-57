@@ -74,3 +74,8 @@ export function loopMesh(l: HeadLoop, right: Flat, fwd: Flat, ease = 0.0015): { 
   for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < N; i++) { const p = j * N + i, q = p + 1, s = p + N, w = s + 1; indices.push(p, s, q, q, s, w); }
   return { positions, indices, uvs };
 }
+/** The first and the last column of the tube are one line of cloth, on the forehead: without this the light breaks there. */
+export function closeSeam(n: number[]): void {
+  const N = LOOP_SECTORS + 1;
+  for (let v = 0; v + N * 3 <= n.length; v += N * 3) { const w = v + LOOP_SECTORS * 3, l = Math.hypot(n[v] + n[w], n[v + 1] + n[w + 1], n[v + 2] + n[w + 2]) || 1; for (let k = 0; k < 3; k++) n[v + k] = n[w + k] = (n[v + k] + n[w + k]) / l; }
+}

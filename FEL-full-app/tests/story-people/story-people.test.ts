@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NullEngine, Scene, ShaderStore } from '@babylonjs/core';
 import '@babylonjs/core/Shaders/outline.vertex';
-import { hull2, headLoop, bandFitOn, LOOP_CLOTH, HAIR_MAX, LOOP_HEIGHT, LOOP_MID, LOOP_SECTORS, loopMesh, reach } from '@/lib/babylon/core/headLoop';
+import { hull2, headLoop, bandFitOn, closeSeam, LOOP_CLOTH, HAIR_MAX, LOOP_HEIGHT, LOOP_MID, LOOP_SECTORS, loopMesh, reach } from '@/lib/babylon/core/headLoop';
 import { INK_HEX, inkStyleFor, installInkHeadMask, STORY_INK, STORY_INK_MODES, storyInkStyle } from '@/lib/babylon/visual/AnimeInk';
 import { EYES_CLEAR, keepEyesClear, PASS } from '@/lib/babylon/visual/inkEyes';
 import { setRunningMode } from '@/lib/babylon/core/runningMode';
@@ -23,6 +23,7 @@ describe('the headband lies on the head that wears it', () => {
     expect(y(LOOP_MID + LOOP_SECTORS / 2)).toBeGreaterThan(y(LOOP_MID)); expect(y(LOOP_MID + 2 * (LOOP_SECTORS + 1)) - y(0)).toBeCloseTo(LOOP_HEIGHT, 2);
     expect(m.positions[LOOP_MID * 3 + 2] - l.c.z).toBeCloseTo(l.rings[1][0] + LOOP_CLOTH + 0.0015, 4); for (let j = 0; j < 5; j++) for (let k = 0; k < 3; k++) expect(m.positions[(j * (LOOP_SECTORS + 1) + LOOP_SECTORS) * 3 + k]).toBeCloseTo(m.positions[j * (LOOP_SECTORS + 1) * 3 + k], 6);
   });
+  it('the light does not break where the cloth joins', () => { const n = Array.from({ length: (LOOP_SECTORS + 1) * 3 * 2 }, (_, i) => (i % 3 === 0 ? 1 : 0)); n[0] = 0; n[2] = 1; closeSeam(n); for (let k = 0; k < 3; k++) expect(n[k]).toBe(n[LOOP_SECTORS * 3 + k]); expect(Math.hypot(n[0], n[1], n[2])).toBeCloseTo(1); });
   it('the owner’s locks: Karate Endless, the Physics Arena and the dunk contests keep the ring', () => { const at = (m: string): boolean => bandFitOn({ metadata: { felModeId: m } }); for (const m of ['karate', 'physics_arena', 'dunk', 'dunkduel']) expect(at(m), m).toBe(false); for (const m of ['adventure', 'onevone', 'city']) expect(at(m), m).toBe(true); });
 });
 

@@ -31,7 +31,7 @@ import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
-import { bandFitOn, headLoop, LOOP_MID, loopMesh } from './headLoop';   // lane/story-people: the headband round the head that wears it
+import { bandFitOn, closeSeam, headLoop, LOOP_MID, loopMesh } from './headLoop';   // lane/story-people: the headband round the head that wears it
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld, mayMeasureNow, nextAfterRender } from './bodyMask';
 import { rigSafeFitOn, staleHeadJoint } from './rigSanity';   // quality pass 9 (chars.rigSafeFit, 0 = as before)
 
@@ -259,7 +259,7 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     const hair: number[] = [];
     for (const m of root?.getChildMeshes(false) ?? []) if (m.skeleton && m.isEnabled() && /hair/i.test(m.material?.name ?? '') && !/brow|lash/i.test(`${m.name} ${m.material?.name}`)) { const q = skinnedWorld(m as Mesh)?.P; if (q) for (let i = 0; i < q.length; i++) hair.push(q[i]); }
     const l = headLoop(P, hair.length ? hair : null, r, f); if (!l) return false;
-    const d = loopMesh(l, r, f), vd = new VertexData(), n: number[] = []; VertexData.ComputeNormals(d.positions, d.indices, n);
+    const d = loopMesh(l, r, f), vd = new VertexData(), n: number[] = []; VertexData.ComputeNormals(d.positions, d.indices, n); closeSeam(n);
     const v = LOOP_MID * 3; if ((d.positions[v] - l.c.x) * n[v] + (d.positions[v + 2] - l.c.z) * n[v + 2] < 0) for (let i = 0; i < n.length; i++) n[i] = -n[i];   // the front of the middle row: out
     vd.positions = d.positions; vd.indices = d.indices; vd.uvs = d.uvs; vd.normals = n;
     const nm = new Mesh(h.mesh.name, scene); vd.applyToMesh(nm); node.computeWorldMatrix(true);
