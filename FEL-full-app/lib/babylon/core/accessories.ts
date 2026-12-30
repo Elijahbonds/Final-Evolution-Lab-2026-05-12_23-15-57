@@ -26,7 +26,7 @@
 import { skinFloats } from './skinFloats';
 import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3, VertexData } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
-import { bareBoneName, boneNode } from '../anim/boneLookup';
+import { bareBoneName, boneNode, findBone } from '../anim/boneLookup';
 import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
@@ -262,9 +262,17 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     const d = loopMesh(l, r, f), vd = new VertexData(), n: number[] = []; VertexData.ComputeNormals(d.positions, d.indices, n);
     const v = LOOP_MID * 3; if ((d.positions[v] - l.c.x) * n[v] + (d.positions[v + 2] - l.c.z) * n[v + 2] < 0) for (let i = 0; i < n.length; i++) n[i] = -n[i];   // the front of the middle row: out
     vd.positions = d.positions; vd.indices = d.indices; vd.uvs = d.uvs; vd.normals = n;
-    const nm = new Mesh(h.mesh.name, scene); vd.applyToMesh(nm); node.computeWorldMatrix(true); nm.bakeTransformIntoVertices(Matrix.Invert(node.getWorldMatrix()));   // built in the world, kept in the head's space
+    const nm = new Mesh(h.mesh.name, scene); vd.applyToMesh(nm); node.computeWorldMatrix(true);
+    // Built in the world, kept in the head's space: by the skinning the points were read with, not by where the head's node stands now. On a body that has just arrived the two are centimetres
+    // apart (the pose moved on after the skin was drawn), and the band sat that much too low.
+    let back = Matrix.Invert(node.getWorldMatrix()), apart = 0; const bone = findBone(skeleton, 'Head');
+    if (bone && bodyMesh?.skeleton && bone.getTransformNode() === node) {
+      const own = findBone(bodyMesh.skeleton, 'Head') ?? bone, skinned = Matrix.FromArray(bodyMesh.skeleton.getTransformMatrices(bodyMesh), own.getIndex() * 16).multiply(bodyMesh.getWorldMatrix());
+      if (Math.abs(skinned.determinant()) > 1e-9) { const b = Matrix.Invert(skinned).multiply(own.getAbsoluteInverseBindMatrix()), p = new Vector3(l.c.x, l.c.y, l.c.z); apart = Vector3.Distance(Vector3.TransformCoordinates(p, b.multiply(node.getWorldMatrix())), p); back = b; }
+    }
+    nm.bakeTransformIntoVertices(back);
     h.mat.backFaceCulling = false; nm.material = h.mat; nm.isPickable = false; nm.receiveShadows = false; nm.parent = node;
-    console.info(`[FEL-ACC] ${tag}: headband on the head's shape, ${(Math.min(...l.rings[1]) * 100).toFixed(1)} to ${(Math.max(...l.rings[1]) * 100).toFixed(1)} cm from its middle (${hair.length / 3} hair points)`);
+    console.info(`[FEL-ACC] ${tag}: headband on the head's shape, ${(Math.min(...l.rings[1]) * 100).toFixed(1)} to ${(Math.max(...l.rings[1]) * 100).toFixed(1)} cm from its middle (${hair.length / 3} hair points; skin and node ${(apart * 1000).toFixed(0)} mm apart)`);
     const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);
     h.mesh.dispose(); h.mesh = nm; h.fitted = true; made.push(nm);
     return true;
