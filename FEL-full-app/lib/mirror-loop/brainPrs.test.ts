@@ -55,6 +55,10 @@ describe('the workout log', () => {
     workout('a', '2026-12-01', 'legs', 30), workout('b', '2026-12-03', 'legs', 55, 'Felt strong'), workout('c', '2026-12-04', 'push', 20),
     workout('d', '2026-12-10', 'legs', 55), workout('e', '2026-12-12', 'core', 15), workout('f', '2026-12-13', 'core', 25),
   ];
+  it('a court session is not called a "session session"', () => {
+    const court = [workout('x', '2026-12-01', 'court', 40), workout('y', '2026-12-02', 'court', 60)];
+    expect(personalRecords(src({ workouts: court })).map((p) => p.title)).toContain('Longest Court session: 60 min');
+  });
   it('the longest session per area (the earliest on a tie), only where there are two or more', () => {
     const prs = personalRecords(src({ workouts: log })).filter((p) => p.id.startsWith('pr:workout:'));
     expect(prs.map((p) => [p.id, p.title, p.day, p.refs])).toEqual([

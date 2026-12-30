@@ -90,6 +90,14 @@ Baskets made in the recordings with all on: 6 in 1v1 and 5 in 3v3, every "in" ca
 - **Karate Endless:** the build before gives two camera paths by itself (they part at frame 271, by 8 cm at most, and meet again). This
   build gives one of the two, to the last digit, for 330 frames. Knock-outs, hits, damage and health after 720 frames are the same.
 
+**The same check on the final code** (the app half, the four camera fixes and the release line of 2026-12-30 merged in):
+
+- **Dunk Contest:** any two runs, of either build, agree on every bone of 20 of the 22 bodies in all 300 frames. The other two differ
+  between two runs of the build before as well (the order in which the costumes finish loading).
+- **Dunk Duel:** a run of the build before gives the same bones as this one, frame for frame, when the costumes load in the same order.
+- **Physics Arena:** both builds give the same two runs, depending only on the frame the rig starts on.
+- **Karate Endless:** the same camera, enemy and next blow in all 120 frames, to the last digit, old build and new side by side.
+
 ## A, wave 2, the app half: on since 2026-12-30
 
 The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
@@ -123,6 +131,15 @@ The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
 | `crew.card` | A squad seen as a crew. Squads need their table; without it nothing shows. |
 | `crew.identity` | A crew colour and emblem from fixed lists. |
 | `crew.rivalry` | The crew's rivals. Needs the reputation pair. |
+
+**Seen on a phone and a computer, today beside new** (`scripts/probes/visual-pass/sample-entry.tsx`: a made-up player's week written by
+the app's own store code). What the pictures showed:
+
+- The badge row did not wrap: four badges in one game pushed the card past the right edge of a phone. It wraps now.
+- "Longest Court session session" said the word twice. Fixed.
+- The smoked glass is quiet: a tint and an edge on the panels, a cyan and gold glow behind Store and the card shop. The pause screen is
+  the same on both sides; the switch does not reach it.
+- The whole outfits are under the Closet's "Wearables" button; nothing on the first screen says so.
 
 ## New words players see
 

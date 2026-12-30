@@ -75,7 +75,7 @@ export function personalRecords(src: DeviceSources): BrainRecord[] {
     for (const w of list) if (w.minutes > best.minutes || (w.minutes === best.minutes && (w.day < best.day || (w.day === best.day && w.id < best.id)))) best = w;
     out.push({
       id: `pr:workout:${area}`, kind: 'pr', day: best.day,
-      title: `Longest ${AREAS[area].label} session: ${best.minutes} min`,
+      title: `Longest ${AREAS[area].label.replace(/ session$/, '')} session: ${best.minutes} min`,   // "Court session" already says it
       detail: `Of ${list.length} logged on this device.`,
       refs: [`workout:${best.id}`],
     });
