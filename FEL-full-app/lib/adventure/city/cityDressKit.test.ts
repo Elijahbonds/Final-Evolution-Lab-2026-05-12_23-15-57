@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { NullEngine, TransformNode, Scene } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
 import budget from '@/lib/babylon/config/mobileBudget.json';
@@ -113,6 +113,18 @@ describe('the switches', () => {
     v.dispose(); expect(s.meshes.length).toBe(meshes); expect(v.view()).toBeNull();
     const left = mountDressKitLater(s, null, { tier: 'desktop', streamOn: true, at })!;   // the city closed before the file came: nothing is built
     left.dispose(); await left.ready; expect(s.meshes.length).toBe(meshes);
+  });
+  it('lane/world-on: while the city is put away (you are on the Coast) it does not follow you; it does again at home', async () => {
+    resetFeelForTests(); on('city.dressKit', 'city.dressCrossroads', 'city.districtDressed');
+    const s = new Scene(new NullEngine()), root = new TransformNode('city_root', s), me = { x: 608, z: -100 }; void s.defaultMaterial;
+    const v = mountDressKitLater(s, root, { tier: 'desktop', streamOn: true, at: () => me })!;
+    await v.ready;
+    const step = () => { s.onBeforeRenderObservable.notifyObservers(s); return s.meshes.map((m) => m.uniqueId).join(); }, home = step();
+    root.setEnabled(false); me.x = -4000; me.z = 4000;
+    expect(step()).toBe(home);
+    root.setEnabled(true); me.x = 608; me.z = -100; expect(step()).toBe(home);
+    me.x = -4000; me.z = 4000; expect(step()).not.toBe(home);
+    v.dispose();
   });
   it('a scene: off it is the scene it was; on, the kit adds three meshes and materials for both districts and gives them all back', () => {
     const s = new Scene(new NullEngine()); void s.defaultMaterial;

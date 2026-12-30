@@ -117,6 +117,7 @@ import { mountWingView } from '@/lib/adventure/travel/wingView';
 import { COAST_STRIP } from '@/lib/adventure/travel/coastStrip';
 import { openSides } from '@/lib/adventure/world/cloudBase';
 import { SoundKit } from '../audio/SoundKit';
+import { mountPlaceSleep } from '../core/placeSleep';
 import { deviceStore, Finds, travelFinds } from '@/lib/adventure/travel/finds';
 import { mountFindsView } from '@/lib/adventure/travel/findsView';
 import { travelCoastStripOn, travelFindsOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
@@ -280,6 +281,8 @@ const roomDoorsOf = (doors: DoorsOn): RoomDoor[] => [...(cityArtsRoomsOn() ? art
 
 /** lane/world-integrate: the longest the city keeps you waiting off its shore while its unseen parts are drawn ahead (s). [TUNE] */
 const HOME_WAIT_SEC = 4;
+/** A place you were last heading for this long ago goes back to sleep. */
+const AWAKE_AHEAD_SEC = 5;
 
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
@@ -410,6 +413,10 @@ export const CITY_EXTENSION: HubExtension = {
       if (homeward === 'no') { homeward = 'on'; homeFrom = host.tSec; void firstDrawsOf(ctx.scene).add([...hub.root.getChildMeshes(false), ...view.root.getChildMeshes(false)]).then(() => { homeward = 'done'; }); }
       return homeward === 'done' || host.tSec - homeFrom > HOME_WAIT_SEC;
     };
+    // lane/world-on: a place you are not in sleeps (core/placeSleep): no frame goes through its meshes. One you are heading for is awake again before
+    // you are there, so that the engine readies its shaders as it did when the place was only switched off
+    const sleep = grounds ? mountPlaceSleep(ctx.scene) : null, wantedAt = new Map<WorldPlace, number>();
+    const tuckIn = (): void => { sleep?.rest((Object.keys(places) as WorldPlace[]).flatMap((p): TransformNode[] => (p === place || host.tSec - (wantedAt.get(p) ?? -Infinity) < AWAKE_AHEAD_SEC ? [] : p === 'city' ? [hub.root, view.root] : guestAt(p) ? [guestAt(p)!.root] : []))); };
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
     // the Coast's water, from the city's shore on: made while the city loads (its shader cost a flight 70 ms on the phone profile), seen from your first flight
     const strait: StraitSea | null = grounds ? (() => { const mood = ctx.lights?.mood ?? 'goldenHour', L = MOODS[mood] ?? MOODS.goldenHour; const q = throughSteps(straitSteps(ctx.scene, view.root, oceanLightFor(mood, L.sunDir, L.sun, tier))); try { q.mesh.isReady(true); } catch { /* made when it is first drawn */ } return q; })() : null;
@@ -417,6 +424,7 @@ export const CITY_EXTENSION: HubExtension = {
     const seamEnd = grounds ? new Seam<WorldPlace>('city', host, ctx.scene, ctx.camera, ctx.camDirector, null, {
       at: () => place,
       want: (to) => {
+        wantedAt.set(to, host.tSec);
         if (to === 'sanctuary') gardenUntil = Infinity;
         if (budget && to !== 'city') { budget.touch(to, host.tSec); if (!guestAt(to) && !building.has(to)) { const out = budget.before(to, heldMb(), host.tSec, place); if (out) letGo(out); } }   // lane/world-integrate
         if (to === 'city') comeHome();
@@ -444,7 +452,7 @@ export const CITY_EXTENSION: HubExtension = {
         traverseOf(host)?.setPlace(src ? { id: to, source: src } : null);   // lane/world-integrate
         host.world.bounds = (src ? src.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
-        g?.show(true); guestNow = g;
+        g?.show(true); guestNow = g; wantedAt.clear(); tuckIn();
         if (strips) { plane!.sides = to === 'sanctuary' ? null : openSides(host.world.bounds!, to, flown); planeView!.frame(0, host.player.pos); }
         wingView?.frame(0, 0);   // beside you in this very frame, not the next
       },
@@ -511,6 +519,7 @@ export const CITY_EXTENSION: HubExtension = {
       ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => (away ? place === 'coast' && !!coastNow?.homeInput?.(e) : home.input(e)) } : {}),   // lane/homes-cities; lane/world-integrate: the home you are at
       frame(dt: number) {
         tendBudget(dt);   // lane/world-integrate
+        tuckIn();
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
         if (away) { finds?.rest(); if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
@@ -565,7 +574,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; sleep?.dispose(); seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

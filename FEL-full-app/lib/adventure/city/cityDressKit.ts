@@ -737,7 +737,7 @@ export function mountDressKit(scene: Scene, parent: TransformNode | null, o: { t
     cut = capped.cut;
     build(capped.cells);
   };
-  const follow = o.at ? scene.onBeforeRenderObservable.add(() => { const p = o.at!(); stream(p.x, p.z); }) : null;
+  const follow = o.at ? scene.onBeforeRenderObservable.add(() => { if (parent && !parent.isEnabled()) return; const p = o.at!(); stream(p.x, p.z); }) : null;   // put away: you are on the Coast or in a room, not at a place of its map
   if (o.at) { const p = o.at(); stream(p.x, p.z); }
   // wave 8: with nothing riding (as shipped: rep.hype 0) this sets one variable. The kit's meshes, keys and counts are untouched.
   const withdraw = offerKitHost({ scene, parent, tier: o.tier, doors, at: o.at, tris: () => tris });

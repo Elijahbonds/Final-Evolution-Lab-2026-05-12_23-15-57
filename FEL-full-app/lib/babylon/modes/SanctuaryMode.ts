@@ -648,7 +648,7 @@ function gardenFrame(S: St, dt: number, me: AdventureHost['player'], down: boole
   }
 }
 
-export interface GardenGuest { readonly source: WorldSource; readonly landing: { pos: Vec3; yaw: number }; /** your board's pace here: none, you walk */ rideTop(): number | undefined; show(on: boolean): void; frame(dt: number): void; dispose(): void }
+export interface GardenGuest { /** everything it drew hangs here */ readonly root: TransformNode; readonly source: WorldSource; readonly landing: { pos: Vec3; yaw: number }; /** your board's pace here: none, you walk */ rideTop(): number | undefined; show(on: boolean): void; frame(dt: number): void; dispose(): void }
 
 /**
  * THE GARDEN AS A GUEST (lane/travel, world.seams step 4; docs/WORLD-SEAMS.md): the same garden, its creatures, its care and its save, built into the
@@ -691,7 +691,7 @@ export async function mountGardenGuest(ctx: ModeContext, host: AdventureHost, ne
   let shown = false;
   const stand: { x: number; z: number } = { x: ISLE_LANDING.pos.x, z: ISLE_LANDING.pos.z };
   return {
-    source: isleSource(), landing: ISLE_LANDING, rideTop: () => undefined,
+    root, source: isleSource(), landing: ISLE_LANDING, rideTop: () => undefined,
     show(v) {
       if (v === shown) return;
       shown = v; root.setEnabled(v);

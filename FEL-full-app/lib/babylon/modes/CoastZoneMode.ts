@@ -410,7 +410,7 @@ function zoneAfterCamera(ctx: ModeContext, S: ZoneParts, dt: number, m: FrameMar
  * Your partner joins the host when you arrive and leaves it when you go (zoneFollower.ts). `wingHere`: the one you whistled for is with you.
  * Left out against the zone's own page: the haze (the evening is the city's), the weather.
  */
-export interface CoastGuest { readonly source: WorldSource; readonly landing: { pos: { x: number; y: number; z: number }; yaw: number }; /** your board's pace here */ rideTop(): number | undefined; /** lane/world-integrate (world.one): the Coast's magic at your presses, your home's build tool, the sparring ring; null, or absent, without it */ pad: { keep(i: MoveInput): void; give(i: MoveInput): void } | null; homeInput?(e: FelInput): boolean; readonly spar?: SparringMount | null; show(on: boolean): void; frame(dt: number): void; dispose(): void }
+export interface CoastGuest { /** everything it drew hangs here */ readonly root: TransformNode; readonly source: WorldSource; readonly landing: { pos: { x: number; y: number; z: number }; yaw: number }; /** your board's pace here */ rideTop(): number | undefined; /** lane/world-integrate (world.one): the Coast's magic at your presses, your home's build tool, the sparring ring; null, or absent, without it */ pad: { keep(i: MoveInput): void; give(i: MoveInput): void } | null; homeInput?(e: FelInput): boolean; readonly spar?: SparringMount | null; show(on: boolean): void; frame(dt: number): void; dispose(): void }
 
 /** Flying, or in the plane off the ground. */
 const inTheAir = (a: { state: string; grounded: boolean }): boolean => a.state === 'flight' || (a.state === 'riding' && !a.grounded);
@@ -519,7 +519,7 @@ export async function mountCoastGuest(ctx: ModeContext, host: AdventureHost, nex
   let tFoes = host.tSec;
   const offFoes = foes ? host.onTick(() => { const dt = host.tSec - tFoes; tFoes = host.tSec; if (shown) foes.step(dt); }) : null;
   return {
-    source: world.source,
+    root, source: world.source,
     rideTop: () => board?.top(),
     pad: S.change, homeInput: (e) => S.home?.input(e) ?? false, spar,
     landing: world.spawn,
