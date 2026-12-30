@@ -31,6 +31,32 @@ started no server. Each fact is marked **code**, **docs** or **guess**.
 **In one sentence:** the yard is a display. Nobody can talk to an agent there, start work, or see its output; agents
 do not move; and nothing in this repo starts or loops an agent.
 
+## The hub repo itself, read 2026-12-30 (`fel-agent-hub` at `8d3d9d8`)
+
+Read after the owner gave access. Code and docs only; no test was run and the live system was not checked.
+
+- **It is an owner-only chat room.** One room. The owner's message wakes agents by @mention: 18 cloud agents through
+  outside webhooks (up to 16 at once), and one Mac Mini model at a time. Every feature flag ships off.
+- **Hub agents have no tools.** No repo, no GitHub, no browser, no file edits, no PRs. The Mini's model is run with its
+  tools switched off on purpose: that is the hub's main safety property today.
+- **There is no Builder in the code.** "Builder" is a label on one agent. The "Cyber" review is a process, not a gate in code.
+- **A local model path is already written** (`worker/src/localmodel.ts`: a local server, with failover under a memory lock).
+  What is missing is a per-agent model choice: two agents are hard-coded.
+- **Fan-out code exists but looks unreachable.** An orchestrator (two streams, text only, no model merge) waits for
+  messages the database rules never show it. Its tests call it directly, so they do not catch that.
+- **Nothing an outside app can read.** No presence or status table; the hub's own office view is a 2.5D canvas in its
+  page, not the game's yard. The two repos barely mention each other.
+- **Not proven on the real thing:** the SQL was tested on a stand-in, the server functions never ran in their real
+  runtime, the Mac installer steps never ran. Several migrations say "not applied" while docs describe a live page.
+- **Private details in the repo** (not credentials): the project's id and the owner's account id in two checklists, and
+  the owner's location and contact patterns in two worker files.
+
+**What this changes in the plan.** Phases 5, 6 and 8 are new building, not wiring: eyes, hands and the loop do not
+exist anywhere yet. Phase 7 is smaller than planned (the local path exists). Phase 4's status feed is a new, narrow
+endpoint in the hub that returns only an agent's id, name, state and time: never message text, branches or task names.
+Giving tools to agents that read room text is the biggest risk in the whole plan, so the builder runs as its own
+identity in its own sandbox and the chat agents stay without tools.
+
 ## The five gaps
 
 1. **No runner.** Nothing here starts agents, hands out work or loops. (code)
