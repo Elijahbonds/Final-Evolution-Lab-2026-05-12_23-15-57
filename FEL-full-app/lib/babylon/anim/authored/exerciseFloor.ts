@@ -182,7 +182,7 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
   // the lying hamstring stretch: on the back, the right leg straight up held behind the thigh, the left long on the floor
   lyinghams: [{ ...LIE_BACK, bones: { ...LIE_BACK.bones, Neck: [12, 0, 0], RightUpLeg: [-82, 0, 0], RightLeg: [4, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0] }, hands: { Right: [0.14, 0.52, 0.02], Left: [0.04, 0.50, 0.02] }, poles: bothDir(1, 0, -0.3) }],
   // lying face down, the forehead on the stacked hands, breathing (crocodile breathing)
-  prone: [PRONE],
+  prone: [{ ...PRONE, hands: both(0.16, 0.08, 0.60), poles: bothDir(1, 0.3, 0.2) }],
   // seated on the floor, the legs long, folded forward reaching for the feet
   pike: [{ bones: { Hips: [36, 0, 0], Spine: [16, 0, 0], Spine1: [8, 0, 0], Neck: [6, 0, 0], LeftUpLeg: [-124, 0, 3], RightUpLeg: [-124, 0, -3], LeftLeg: [2, 0, 0], RightLeg: [2, 0, 0], LeftFoot: [-14, 0, 0], RightFoot: [-14, 0, 0] }, hands: both(0.13, 0.14, 0.66), poles: bothDir(0.8, 0, -0.5), hipsY: -0.80 }],
   // the wide straddle: seated, the legs long and wide, reaching forward between them
@@ -198,7 +198,7 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
   // side-lying: on the right side, the knees bent and stacked, the head on the bottom arm (side-lying breathing)
   side: [SIDE],
   // the side-lying windmill / open book: the top arm sweeps from on top of the bottom one over to the floor behind, the chest opening
-  openbook: [SIDE_ARMS, { ...SIDE_ARMS, bones: { ...SIDE_ARMS.bones, Spine: [0, -24, 0], Spine1: [0, -20, 0], Neck: [0, -16, 0] }, hands: { ...SIDE_ARMS.hands, Left: [-0.38, 0.24, -0.42] }, poles: { ...SIDE_ARMS.poles, Left: [0, 1, 0] } }],
+  openbook: [SIDE_ARMS, { ...SIDE_ARMS, bones: { ...SIDE_ARMS.bones, Spine: [0, -24, 0], Spine1: [0, -20, 0], Neck: [0, -16, 0] }, hands: { ...SIDE_ARMS.hands, Left: [-0.37, 0.30, -0.42] }, poles: { ...SIDE_ARMS.poles, Left: [0, 1, 0] } }],
   // the side-lying clamshell: knees bent and stacked, the top knee opens up toward the ceiling, the feet together
   clamshell: [SIDE, { ...SIDE, bones: { ...SIDE.bones, LeftUpLeg: [-45, 0, 36] } }],
   // the side-lying leg raise: the bottom leg bent, the top leg long, lifted and lowered

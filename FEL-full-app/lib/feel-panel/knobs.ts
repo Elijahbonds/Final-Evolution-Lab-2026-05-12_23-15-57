@@ -1877,6 +1877,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/baseballBat.ts BAT_GRIP_BACK_M',
     hint: 'A hidden bat is drawn again once the fists close to this. Lower = it appears later in the blend into the stance, with the hands nearer together.',
   },
+  // lane/bat-elbow (2026-12-29): the lead elbow pointed behind him, through the chest (anim/authored/batArms.ts)
+  {
+    id: 'anim.batElbowOn', label: 'Batter: lead arm through his chest (0) / in front of it (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/anim/authored/batArms.ts BAT_ELBOW_ON',
+    hint: 'Read when a body spawns (a new game): Derby and the three innings, stance and swing. 0: the lead upper arm goes across through the chest, 15 cm deep, and the shoulder folds in. 1: both elbows turned about the line from shoulder to fist. The fists, the bat, the timing and the ball are the same in every frame.',
+  },
+  {
+    id: 'anim.batEndOn', label: 'Batter: the bat flips over after the swing (0) / comes round (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/modes/baseballBat.ts BAT_END_ON',
+    hint: 'Read every frame: Derby and the three innings. 0: in the first frame after the swing the barrel jumps to the other side. 1: it comes round behind him to the stance. Nothing changes before 0.42 s of the swing (contact is at 0.30 s), nor in the stance.',
+  },
+  {
+    id: 'anim.batHandsOn', label: 'Batter: open hands on the bat (0) / closed round it (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Baseball · bat',
+    source: 'lib/babylon/anim/batHands.ts BAT_HANDS_ON',
+    hint: 'Read every frame: Derby and the three innings. 1: both fists close on the handle, one above the other, and the arms reach for it. The bat, the ball and the result do not change: the hands are put on the bat after it is placed and taken back after the picture. Best with anim.batEndOn at 1.',
+  },
   // VENUE-QUALITY v1 (box overlay 2026-10-31, switch-on 2026-11-03)
   {
     id: 'venue.veniceHoopsV1', label: 'Venice sand for 1v1 / 3v3 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
@@ -2714,7 +2730,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
-    hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
+    hint: '1v1 and 3v3. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
   },
   {
     id: 'hoops.slamReach', label: 'A dunk takes the ball over the ring in the hand: the reach is on time, the wrist lays back, the body goes as high as the arm needs (1) / the hand lets go under the ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
@@ -2725,6 +2741,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.slamOver', label: 'A dunked ball goes straight through the ring (1) / it floats above the ring for a third of a second first (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/slamOver.ts SLAM_OVER',
     hint: '1v1 and 3v3. Once the hand has let go, the ball crossed the lip at 1 m/s and sat above the ring for up to 28 frames. On: at the pace of a slam. Goes with hoops.slamReach.',
+  },
+  {
+    id: 'hoops.dunkBounceLow', label: 'A dunked ball bounces up to about 2.3 m (1) / it bounces back up over the ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts DUNK_BOUNCE_LOW',
+    hint: '1v1 and 3v3. Out of the net at 8.2 m/s instead of 11.5, so it comes up to about 2.3 m instead of 3.5. A poster and a showtime slam keep their own speeds. Not the Dunk Contest.',
+  },
+  {
+    id: 'hoops.slamBounceLow', label: 'After a poster or a showtime slam the ball bounces up to about 2.3 m (1) / it flies up out of the picture (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts SLAM_BOUNCE_LOW',
+    hint: '1v1 and 3v3. The speed through the net stays, 80 mph for a poster. Only what the floor gives back is held: it was up to 24 m over the ring. Not the Dunk Contest.',
+  },
+  {
+    id: 'hoops.mateDunk', label: 'A teammate dunks a lob or a putback for real, from the hand through the ring (1) / he hops and the ball leaves where he caught it (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/slamOver.ts MATE_DUNK',
+    hint: '3v3 only. He flies as the rival does and the ball goes down with his hand; goes with hoops.slamReach. The make chance stays as it is. The points come when he lands, about half a second later than today, and the next possession a second after that. From farther out than 3.4 m he keeps the hop.',
   },
   {
     id: 'hoops.standDunkHolds', label: 'A standing dunk keeps the ball in his hands and flies from where he stands (1) / a tap of the stick can take the ball out of them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
@@ -4065,7 +4096,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/anim/rigExtras.ts RIG_EXTRAS',
-    hint: 'Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
+    hint: '1v1 and 3v3 only. Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
   },
   {
     id: 'anim.hangTurn', label: 'The finished players hang on the rim: lets go with one hand and turns to land facing the court (1) / faces the board until he lands (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
@@ -4119,6 +4150,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.clothArms', label: 'A raised arm draws the sleeve in, as real cloth does (1) / the sleeve stands wide, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/clothArms.ts CLOTH_ARMS',
     hint: 'The jerseys and T-shirts of art.clothTailored. With both arms up a T-shirt sleeve stood out like a wing. At 1 it takes the shape the cloth simulation gave it, each arm on its own, and an arm that hangs changes nothing. Far opponents on a phone keep the old sleeve. In 1v1 only: no other mode shows it. Read when a body is spawned: reload to change.',
+  },
+  {
+    // lane/cloth-bar (2026-12-29): ships 0; the owner is being asked
+    id: 'closet.starterNoPick', label: 'The clothes a new account is born in give way to the uniform of a mode (1) / they count as a pick and hide it, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/starterPick.ts STARTER_NO_PICK',
+    hint: 'A signed-in player who never dressed: at 1 they wear the numbered jersey in 1v1, the football shirt, the gi (where it is on). Slot by slot: anything else from the Closet wins, and a colour they picked tints the uniform. Somebody who chose the starter tee on purpose cannot be told apart. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena, and nothing changes where a place has no uniform. Reload to change.',
+  },
+  {
+    // lane/cloth-bar (2026-12-30): ships 0; turning it on is the call of the owner
+    id: 'art.clothFar', label: 'The Coast townsfolk on a phone: the sewn shirt on their light bodies (1) / the shirt in the body file, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/clothTailored.ts CLOTH_FAR',
+    hint: 'The four people who talk to you on the Coast stand on far bodies on a phone, whose shirt was thinned from the old one. At 1 they wear the shirt of the tailor, thinned to the same number of triangles and no heavier. Only there, only them, and only with art.clothTailored on. Read when the town loads.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -5145,7 +5188,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On the Chapter 2 courts the camera can sit behind a hoop or the chain-link fence and lose you. With this on, what stands between the camera and you fades out and comes back when the way is clear. The camera, the hoop, the fence and the shots are unchanged.',
   },
   {
-    id: 'story.foeFacing', label: 'Story: a foe you hit is drawn facing who it is fighting (1) / turned the way it was pushed (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'story.foeFacing', label: 'Story: a foe you hit is drawn facing who it is fighting (1) / turned the way it was pushed (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/host/foeFacing.ts STORY_FOE_FACING',
     hint: 'A blow pushes a foe and turns it the way it was pushed, so you fight its back. With this on the drawn body turns to its own target, you or your partner. The fight is unchanged: guard, lock points and where its blows land.',
   },
@@ -5226,7 +5269,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Models pass phase 9. 1 = a creature whose art files are given loads one LOD (LOD0 on desktop and TV, the last on a phone) and its clips through the creature Gate 0 (one bone prefix, at most 70 bones, the eight clips idle walk run eat sleep happy pet notice, the five faces blink happy eat sad surprised), and its acts play its clips; a file that is missing or fails the gate builds the procedural body instead. No mode passes files yet (the art has not arrived), so 1 changes nothing on screen today. 0 = the procedural body always, nothing fetched.',
   },
   {
-    id: 'art.monsterOne', label: 'Story storm monsters: the sculpted bodies with their own moves (1) / the stand-ins, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.monsterOne', label: 'Story storm monsters: the sculpted bodies with their own moves (1) / the stand-ins, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/creatures/monsterOne.ts ART_MONSTER_ONE',
     hint: 'Chapter 2 storm-born that have a finished body wear it: the Downpour first, an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. Sculpted and baked, one mesh and one draw, its own clips for standing, walking, both blows, a hit, being open, waking and being beaten, timed by the fight. The hit shape, the timings and the damage are unchanged. The file is fetched once the player is in World 2; if it fails, the stand-in is drawn. 0 = the stand-ins, nothing fetched. Applies to a story opened after the change.',
   },
@@ -5724,12 +5767,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'ui.phoneLight', label: 'The soft shading on phones too (1) / phones keep today’s light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/phoneLight.ts PHONE_LIGHT',
-    hint: 'Waits for a try on a real phone. On the emulated phone, which draws in software, 3v3 was 6 percent slower with it. To try it on your own phone for one visit, open a game with ?playtest=1&phonelight=1 at the end of its address. Needs the soft shading switch on.',
+    hint: 'Waits for a try on a real phone. The emulated phone shows no cost in the game’s script; what it costs the graphics chip only a real phone can tell. To try it on your own phone for one visit, open a game with ?playtest=1&phonelight=1 at the end of its address. Needs the soft shading switch on.',
   },
   {
-    id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/stylizedShadingSwitch.ts STYLIZED_SHADING',
-    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. Computers only: phones have their own switch (ui.phoneLight). 0 = today’s shading, unchanged.',
+    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder bodies, never the coach: his scan keeps its own colours. Computers only: phones have their own switch (ui.phoneLight). 0 = today’s shading, unchanged.',
   },
   {
     id: 'ui.cleanRigging', label: 'Clean ball-in-hand, grounded feet and steady joints (1) / today’s rigging (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
@@ -5778,7 +5821,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   {
     id: 'combat.lockRingLow', group: 'Combat · bars and supers', label: 'Lock ring lies under the foe (1) / hangs in front of it, over a small one or a flyer its face (0)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/babylon/adventure/host/lockRing.ts COMBAT_LOCK_RING_LOW',
     hint: '1 = the ring that marks a locked foe lies flat round its feet, or just below one in the air, as wide as its body. A lock on a weak point keeps the ring where it was, on the point. What the lock picks and where blows go is unchanged.',
   },
@@ -6543,7 +6586,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Karate VS, Showdown, the Duel and Mixed Combat. The arc is as long as the meter is full; at full, two threads wind up round the fighter. Never in Karate Endless.',
   },
   {
-    id: 'fx.limbOne', label: 'Strikes: the streak follows the fist or foot that lands the blow (1) / whichever is fastest (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
+    id: 'fx.limbOne', label: 'Strikes: the streak follows the fist or foot that lands the blow (1) / whichever is fastest (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · third look',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_LIMB_ONE',
     hint: 'Adventure and Battle Royale. A kick keeps its streak on the foot even when an arm swings faster. Needs the strikes switch at 1.',
   },

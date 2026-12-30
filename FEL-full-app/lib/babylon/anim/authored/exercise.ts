@@ -28,7 +28,7 @@ import {
 } from './exerciseKit';
 import { MORE_BUILDERS } from './exerciseMore';
 import { FLOOR_BUILDERS } from './exerciseFloor';
-import { ATHLETIC_BUILDERS } from './exerciseAthletic';
+import { ATHLETIC_BUILDERS, carry } from './exerciseAthletic';
 import { BODY_BUILDERS } from './exerciseBody';
 import { PROP_BUILDERS } from './exerciseProps';
 import { VARIANT_BUILDERS } from './exerciseVariants';
@@ -49,6 +49,7 @@ import { FAMILY11_BUILDERS } from './exerciseFamilies11';
 import { STRENGTH_BUILDERS } from './exerciseStrength';
 import { STRENGTH_MORE_BUILDERS } from './exerciseStrengthMore';
 import { GYM_MORE_BUILDERS } from './exerciseGymMore';
+import { GYM_REST_BUILDERS } from './exerciseGymRest';
 import { lunge } from './exerciseLunge';
 import { FAMILY12_BUILDERS } from './exerciseFamilies12';
 
@@ -119,7 +120,7 @@ export function buildExJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
     { t: 0, bones: { ...STAND }, feet: STANCE, hands: HANG, poles: HANG_POLES, hipsY: 0, hold: true },
     { t: 0.45, bones: { Hips: [24, 0, 0], Spine: [12, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: STANCE, kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.62, -0.30), poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.28, hold: true },
     // take-off: arms driven up, legs long, toes pointed — the body leaves the floor (hipsY > 0, no foot targets)
-    { t: 0.68, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-4, 4), LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, hands: both(0.20, 2.05 + 0.10, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 },
+    { t: 0.68, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-4, 4), LeftFoot: [34, 0, 0], RightFoot: [34, 0, 0] }, feet: { Left: [STANCE.Left![0], ANKLE + 0.10, STANCE.Left![2]], Right: [STANCE.Right![0], ANKLE + 0.10, STANCE.Right![2]] }, hands: both(0.20, 2.05 + 0.10, 0.12), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.10 },
     { t: 0.88, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-10, 14), LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, hands: both(0.22, 2.0 + 0.24, 0.14), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.24, hold: true },
     { t: 1.1, bones: { Hips: [0, 0, 0], Spine: [2, 0, 0], ...legs(-14, 18), LeftFoot: [14, 0, 0], RightFoot: [14, 0, 0] }, hands: both(0.24, 1.70 + 0.06, 0.20), poles: bothDir(0.6, -0.2, -0.6), hipsY: 0.06 },
     // land: soft knees, hips back, arms forward
@@ -162,17 +163,9 @@ export function buildExMarch(scene: Scene, sk: Skeleton): AnimationGroup | null 
   return loop(scene, sk, 'ex_march', 1.6, [{ ...mid, t: 0 }, { ...side(1), t: 0.4, hold: true }, { ...mid, t: 0.8 }, { ...side(-1), t: 1.2, hold: true }]);
 }
 
-/** ex_carry — a loaded carry walked in place: tall, the arms long and still at the sides (farmer's carry, suitcase). */
+/** ex_carry — the farmer's carry: tall, the arms long and still at the sides, short steps forward and back (exerciseAthletic.ts carry). */
 export function buildExCarry(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const step = (s: 1 | -1, t: number): ExKey => ({
-    t, bones: { ...STAND, Spine: [0, 0, 0], LeftUpLeg: [-22 * s, 0, 0], RightUpLeg: [22 * s, 0, 0], LeftLeg: [s > 0 ? 20 : 6, 0, 0], RightLeg: [s > 0 ? 6 : 20, 0, 0] },
-    hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9), hipsY: -0.01,
-  });
-  const pass = (t: number, s: 1 | -1): ExKey => ({
-    t, bones: { ...STAND, Spine: [0, 0, 0], [`${s > 0 ? 'Right' : 'Left'}UpLeg`]: [-28, 0, 0], [`${s > 0 ? 'Right' : 'Left'}Leg`]: [40, 0, 0] } as Record<string, Deg3>,
-    hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9), hipsY: 0.0,
-  });
-  return loop(scene, sk, 'ex_carry', 1.2, [step(1, 0), pass(0.3, 1), step(-1, 0.6), pass(0.9, -1)]);
+  return carry(scene, sk, 'ex_carry', { hands: both(0.27, 0.80, 0.02), poles: bothDir(0.3, -0.2, -0.9) });
 }
 
 /** ex_jumping_jack — hop the feet wide as the arms sweep overhead, and back (jumping jack). */
@@ -362,17 +355,20 @@ export function buildExQuadStretch(scene: Scene, sk: Skeleton): AnimationGroup |
     const leg = s > 0 ? 'Left' : 'Right', other = s > 0 ? 'Right' : 'Left', x = s > 0 ? -1 : 1;
     return {
       t: 0, bones: { ...STAND, [`${leg}UpLeg`]: [12, 0, 0], [`${leg}Leg`]: [146, 0, 0] } as Record<string, Deg3>,
-      feet: { [other]: [-x * 0.08, ANKLE, 0.04] } as Pair,
+      feet: { [other]: [-x * 0.10, ANKLE, 0.04] } as Pair, kneePoles: { [other]: [-x * 0.05, 0, 1] } as Pair,
       // the wrist as far down the back of the leg as the arm reaches: the hand closes round the ankle
       hands: { [leg]: [x * 0.12, 0.86, -0.24], [other]: [-x * 0.40, 1.10, 0.10] } as Pair,
       poles: { [leg]: [x * 0.4, -0.2, -0.9], [other]: [-x * 0.9, -0.2, -0.2] } as Pair, hipsY: 0,
     };
   };
-  const stand: ExKey = { t: 0, bones: STAND, feet: both(0.12, ANKLE, 0.04), hands: HANG, poles: HANG_POLES, hipsY: 0 };
-  return loop(scene, sk, 'ex_quad_stretch', 6.0, [
-    { ...stand, t: 0 }, { ...hold(1), t: 0.7, hold: true }, { ...hold(1), t: 2.4, hold: true }, { ...stand, t: 3.0 },
-    { ...hold(-1), t: 3.7, hold: true }, { ...hold(-1), t: 5.4, hold: true },
-  ]);
+  const stand: ExKey = { t: 0, bones: STAND, feet: both(0.10, ANKLE, 0.04), kneePoles: bothDir(0.05, 0, 1), hands: HANG, poles: HANG_POLES, hipsY: 0 };
+  // (each foot comes up off its own spot and is set down on it: let go from the hand straight to the floor, it landed behind and crept 36 cm forward)
+  const lift = (s: 1 | -1, u: number): ExKey => {
+    const leg = s > 0 ? 'Left' : 'Right', x = s > 0 ? -1 : 1, m = mix(stand, hold(s), u < 0.5 ? 0.25 : 0.6);
+    return { ...m, t: 0, bones: { ...STAND, [`${leg}Foot`]: [u < 0.5 ? 10 : 24, 0, 0] } as Record<string, Deg3>, feet: { ...stand.feet, [leg]: u < 0.5 ? [x * 0.10, ANKLE + 0.13, -0.05] : [x * 0.10, 0.46, -0.36] } as Pair, kneePoles: { ...stand.kneePoles, [leg]: [x * 0.05, u < 0.5 ? 0 : -0.5, 1] } as Pair };
+  };
+  const side = (s: 1 | -1, t: number): ExKey[] => [{ ...stand, t, hold: true }, { ...lift(s, 0), t: t + 0.22 }, { ...lift(s, 1), t: t + 0.46 }, { ...hold(s), t: t + 0.8, hold: true }, { ...hold(s), t: t + 2.2, hold: true }, { ...lift(s, 1), t: t + 2.52 }, { ...lift(s, 0), t: t + 2.76 }];
+  return loop(scene, sk, 'ex_quad_stretch', 6.0, [...side(1, 0), ...side(-1, 3)]);
 }
 
 /** ex_breathe — standing tall, hands on the belly, a slow breath in and out. */
@@ -430,7 +426,7 @@ export const EXERCISE_BUILDERS: readonly [string, (scene: Scene, sk: Skeleton) =
   ...FAMILY11_BUILDERS,
   ...FAMILY12_BUILDERS,
   // lane/workout-moves (2026-12-28): the lifts that were shown with another lift's loop (exerciseStrength.ts)
-  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS, ...GYM_MORE_BUILDERS,
+  ...STRENGTH_BUILDERS, ...STRENGTH_MORE_BUILDERS, ...GYM_MORE_BUILDERS, ...GYM_REST_BUILDERS,
 ];
 /** Build one exercise loop by name (authored/index.ts registers each name through this). */
 export function buildExerciseClip(name: string, scene: Scene, sk: Skeleton): AnimationGroup | null {

@@ -115,7 +115,7 @@ describe('the water is the bake s water', () => {
 
 describe('the bodies (art.monsterOne)', () => {
   it('counts the bones the most bent point follows', () => { expect([bonesPerPoint(null), bonesPerPoint([1, 0, 0, 0]), bonesPerPoint([1, 0, 0, 0, 0.6, 0.4, 0, 0]), bonesPerPoint([0.5, 0, 0.5, 0]), bonesPerPoint([0.4, 0.3, 0.2, 0.1, 1, 0, 0, 0])]).toEqual([1, 1, 2, 3, 4]); });
-  it('ships 0: nothing is mounted, nothing fetched', () => { expect(ART_MONSTER_ONE).toBe(0); const s = new Scene(new NullEngine()); expect(mountMonsterOne(s, { phone: false })).toBeNull(); s.dispose(); });
+  it('ships 1; at 0 nothing is mounted, nothing fetched', () => { expect(ART_MONSTER_ONE).toBe(1); return withKnob(0, async () => { const s = new Scene(new NullEngine()); expect(mountMonsterOne(s, { phone: false })).toBeNull(); s.dispose(); }); });
 
   it('the Skitter has nobody to fight: its lamp turns to the player and follows him past, drawn only, and stops once beaten', async () => withKnob(1, async () => {
     const s = new Scene(new NullEngine()), id = 'debris.1', f = MONSTER_FILES[id], files = { [id]: { ...f, lods: [data(f.lods[0]), data(f.lods[0])] as [string, string] } }, all = mountMonsterOne(s, { phone: false, files })!;

@@ -15,8 +15,8 @@ export const FX_FIGHT_ONE = 1;
 export const FX_CLEAR_ONE = 1;
 /** The fight modes' aura as a meter one can read, drawn by the kit. */
 export const FX_AURA_ONE = 1;
-/** A strike's streak follows the fist or foot that lands it. Not seen by the owner yet. */
-export const FX_LIMB_ONE = 0;
+/** A strike's streak follows the fist or foot that lands it. On since 2026-12-29 (owner: "Switch on what's built"). */
+export const FX_LIMB_ONE = 1;
 /** Hot air over fire magic, computers only. Not seen by the owner yet. */
 export const FX_HEAT_ONE = 0;
 /** How much of it: 1 = as filmed. Fewer sparks and a softer glow below it. */
@@ -29,6 +29,7 @@ export const fightOneOn = (modeId?: string): boolean => !isLockedMode(modeId) &&
 export const clearOneOn = (): boolean => feel('fx.clearOne', FX_CLEAR_ONE) >= 0.5;
 /** Never in a locked mode, as above. */
 export const auraOneOn = (modeId?: string): boolean => !isLockedMode(modeId) && feel('fx.auraOne', FX_AURA_ONE) >= 0.5;
-export const limbOneOn = (): boolean => feel('fx.limbOne', FX_LIMB_ONE) >= 0.5;
+/** Never in a locked mode, as above (the view that draws it is only in the Adventure and the Battle Royale as it is). */
+export const limbOneOn = (modeId?: string | null): boolean => !isLockedMode(modeId) && feel('fx.limbOne', FX_LIMB_ONE) >= 0.5;
 export const heatOneOn = (): boolean => feel('fx.heatOne', FX_HEAT_ONE) >= 0.5;
 export const fxAmount = (): number => feel('fx.amount', FX_AMOUNT);

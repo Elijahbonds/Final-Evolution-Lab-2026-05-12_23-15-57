@@ -553,6 +553,35 @@ The owner has not felt this yet.
   never hides the bat: the old behaviour exactly. Draw-only: no score, grade or timing reads the bat. Feel-check: baseball, strike
   out or get a hit and watch the batter come back to the plate; does the bat appear in the hands cleanly, or pop in late?
   **assumption:** the bounds (0.25 to 2 m, 0.1 to 0.4 m) are safe, not tuned.
+## The batter's lead arm, 2026-12-29 (lane/bat-elbow; cloth-bar found the cause)
+
+- `anim.batElbowOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `anim/authored/batArms.ts`; read when a body spawns, so in a new game): Derby and the three innings, stance and
+  swing. At 0 the lead elbow is told to point behind him and the upper arm goes across through the chest: 0.85 toward the other shoulder, 0.02
+  forward, 15 cm deep on him and on her, so the shoulder folds in and any shirt crumples there. At 1 each arm is turned as one piece about the line
+  from its shoulder to its fist.
+
+| Measured, him / her | 0 | 1 |
+|---|---|---|
+| Stance: lead arm in the chest (cm) | 15.4 / 14.8 | 0.6 / 0.6 |
+| Stance: upper arm wrung about its own length (degrees) | 67 / 74 | 7 / 8 |
+| Swing: rear arm wrung, at most | 111 / 111 | 75 / 77 |
+| Swing: lead arm's fastest turn in a frame | 19 / 19 | 27 / 27 |
+| Fists, and so the bat, moved | | under 0.01 mm in every frame |
+
+  What it does not mend: through the middle of the swing the lead arm is still 8 to 15 cm in the chest, at every place the elbow can go, because the
+  chest turns past the hands (105 degrees by the contact). That needs the hands or the chest moved, and with them the bat.
+  In the real Derby (seed 7, him and her, `bat-ext.mjs`): through the stance and the whole swing the fists are within 0.9 mm and the bat within 1.2 mm
+  of today's, and the ball and the result are identical. In the 0.15 s blend back to the stance the fists take another way (up to 4 cm, the bat up to
+  15 cm); the bat's biggest jump there falls from 71 to 33 degrees in a frame.
+  The wrist and the back of the hand turn with the arm, about the fist. **assumption:** the turn tables are found by search on these two bodies and
+  judged by eye. Measure: `npx tsx scripts/probes/motion-bar/bat-arms.ts on=1`; in the real Derby: `scripts/probes/motion-bar/bat-ext.mjs`.
+- `anim.batEndOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `modes/baseballBat.ts`; read every frame): the bat no longer flips over after the swing. The line between the fists pulls
+  the handle onto itself, with a sign that turned over where the two stood square: 56 degrees of the barrel in one frame at the end of the swing, 31 at the
+  launch. At 1 the pull fades out there. Nothing changes from 0.24 to 0.42 s of the swing (contact is at 0.30 s) nor in the stance.
+- `anim.batHandsOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `anim/batHands.ts`; read every frame): both fists closed on the handle, one above the other, the arms reaching for it. The bat is
+  placed first, from the clip's own hands, and those are put back after the picture, so the bat, the ball and the result do not change by it. Not solved: for
+  about eight frames around contact the lead arm is straight and his fist hangs up to 6 cm low on the handle, and the rear wrist bends up to 76 degrees.
+
 ## gameplay-clean-5, 2026-11-10 (the hurdle's way out; the owner has not felt this yet)
 
 - Group "Anim · transitions" (`anim/footballTree.ts`), **TUNED (new, flagged)**: `football.hurdleExitFadeSec` 0.2 s (the hurdle used
@@ -9525,14 +9554,14 @@ spawns exactly as with all of them at 0.
 | `ui.cleanRigging` | 0 | 1 | Shoes stand on the floor instead of in it. Mended: the twist limit was counted from zero, not from the resting pose, and folded every leg; the surplus turn goes to the wrist or the foot, so no hand or foot leaves its place (the twist limit, over 991 library clips and 299 match clips: 0 cm); the upper arms are not held; the hips rise 6 cm at most and the knees take the rest, or a landing lost its crouch (`HIPS_LIFT_M`, `LOW_HIPS_M`: by measure, not yet felt); the lift is taken back on the next frame; downhill the floor goes with the body. It also seats a ball in the left hand as in the right (24 cm across the palm frame), for everybody alike The layers after it level the feet in a low stance: how far is read at the end of the frame and counted in on the next (`SOLE_EASE_SEC` 0.12, by eye), or the soles hung 2.5 cm over the floor in the 1v1 |
 | `ui.cleanRigging`, `ui.anatomicalSculpt`, `art.heroFloor` in the Dunk Contest, the Dunk Duel, the Physics Arena and Karate Endless (in the last two `ui.stylizedShading` too) | on | never | (lane/feet-floor, 2026-12-29) The owner: the Venice dunk and the dunk contest stay locked, "leave today's dunk as it is". Neither rigging layer is put on a body there, the body is today's file and not its sculpted copy, and the left hand holds the ball where it did, whatever the switches say (`LOCKED_DUNK_MODES`): every joint bit for bit as before (`tests/feet-floor/dunk-locked.test.ts`). Found while checking: both had moved it. assumption: the Dunk Duel is locked with the contest. The Physics Arena is frozen ("Fixes only, no new features") and Karate Endless is locked ("Leave Karate Endless exactly as it is; don't touch it") |
 | `art.heroFloor` | (new) | 1 | (lane/feet-floor, 2026-12-28) Only where a finished body is shown (`art.heroOne`, which ships 0). Its shoes are made 28 mm under the body; a spawn lifts it by that and the mode puts it back on 0, so it stood 3 cm in the court and 6 to 20 in a stance. Now the floor is one place's for every body: toes under it come up at the ankle (`TOES_UP_MAX` 45 degrees, never past level), then the hips and knees take the rest. Over the 1v1's 186 clips the lowest corner of the shoes: middle -6.0 cm, now -0.1 (`scripts/probes/art-on/floor.mts`). `HEEL_BACK` 0.45, `SIDE` 0.3, `TIP_AHEAD` 0.6: where a shoe touches, from the two bodies' own shoes |
-| `ui.stylizedShading` | 0 | 1 | Computers only (2026-12-29): on the emulated phone 3v3 was 6 % slower with it and its slowest frames 10 % (three runs each; 1v1 and the Dunk level), so phones keep today's shading (`ui.phoneLight`). Softer light shapes on skin, hair and cloth. Mended: a copied material lost the player's skin, hair and kit; and the colour a player picked stays the colour he sees (it was 15 % lighter on a middle skin, 30 % on hair, 12 % on cloth). Tuned for that: skin `rampStrength` 0.78 → 0.55, `warmShadowLift` 0.085 → 0.04, a new `level` (skin 0.55, hair and cloth 0.6), hair `hairHighlight` 0.24 → 0 and `rimStrength` 0.24 → 0.05 (`scripts/probes/art-on/tone.py`) |
+| `ui.stylizedShading` | 0 | 0 | Built, tried and off again (2026-12-29): a player's skin may not move by more than 2 % of its lightness or 1 degree of hue. It holds in 1v1; on the phone view a brown skin moves 9 % on the football field and a light one 1.8 degrees on the duel stage. If it comes on: computers only; phones have `ui.phoneLight`. Builder bodies only, never the coach: it made his skin 8 to 15 % lighter. Softer light shapes on skin, hair and cloth. Mended: a copied material lost the player's skin, hair and kit; and the colour a player picked stays the colour he sees (it was 15 % lighter on a middle skin, 30 % on hair, 12 % on cloth). Tuned for that: skin `rampStrength` 0.78 → 0.55, `warmShadowLift` 0.085 → 0.04 → 0.015, a new `level` (skin 0.55, hair and cloth 0.6), hair `hairHighlight` 0.24 → 0 and `rimStrength` 0.24 → 0.05 (`scripts/probes/art-on/tone.py`, `tones.py`; the limit for any skin is 2 % of its lightness and 1 degree of hue, and on a computer at sunset a brown, a dark and a light skin move 1.1, 0.7 and 0.4 %) |
 | `ui.muscleDeformation` | 0 | 0 | Stays off: joints keep their volume in a deep bend, but nobody could see it in the pictures, and the stretch moves a hand up to 2.7 cm and a foot up to 2.3 cm from where the move has them (`scripts/probes/art-on/muscle.mts`) |
 | `ui.closetBuilderTabs` | 0 | 1 | Ten builder tabs in the Closet. Mended: the face scan and Randomise are in the Body and Features tabs; with `art.builderBar` on, that builder's own tabs stay |
 | `ui.closetFaceMorphs` | 0 | 1 | The face controls move the face on the body. A phone in a match loads the bigger file only for a look that uses it, and only for the player himself; its 17 MB are the coach's coily hairstyle alone, so a player who wears that gets its colour map (5.6 MB) and the maps of the six kit hairstyles go (8.4 MB) A slider at its end now goes 1.6 to 2.6 times as far as the shape was sculpted (`FACE_TRAVEL`, by eye): nose width 2.3 → 5.5 mm a side, mouth width 2.1 → 5.5, lips 3.1 → 6.9 forward, nose length 3.7 → 7.4, eye tilt 1.5 → 3.3 |
 | `ui.clothingFabric` | 0 | 0 | Stays off: close up in the Closet the weave reads as a crumpled towel (its threads are about ten times too thick, its folds are in the picture, not on the body). To come back as a fine even knit. Mended on the way: the copies printed a gold crest on every top, also one picked plain: out of every file that loads here (`scripts/avatar/plain-shirts.py`; the `.silhouette.` copies still carry it, so run it over them before `ui.heightSilhouette` goes on). The baseball and football jerseys keep their own print: their copies had wiped it |
 | `ui.anatomicalSculpt` | 0 | 1 | Relief on the coach's body and the crowd, on computers. Kit players have no such file at these settings |
 | `ui.heightSilhouette` | 0 | 0 | Stays off: it takes players in casual modes from 96 to 104 % of the frame to 83 to 119 %, and stands the coach body at 1.91 m; the frame is a decision in force |
-| `ui.phoneLight` | new | 0 | The soft shading on phones too. Waits for a try on a real phone: the numbers above come from an emulated one that draws in software. The owner's try, his account only, one visit, unpaid and unscored: `/play/threevthree?playtest=1&phonelight=1`, beside the same address without `&phonelight=1` |
+| `ui.phoneLight` | new | 0 | The soft shading on phones too. Waits for a try on a real phone. On the emulated one its script costs 0.7 % of a frame in 3v3 (between -0.9 and 3.0, `scripts/probes/swap-in/flip.sh`); its price for every pixel is paid on the graphics chip, which that one does not have. The owner's try, his account only, one visit, unpaid and unscored: `/play/threevthree?playtest=1&phonelight=1`, beside the same address without `&phonelight=1` |
 | `ui.phoneFullBodies` | new | 0 | 0 = a phone loads the light files (1v1: 137 MB of textures, today 135). 1 = the full copies there too: 261 MB, over the 156 MB row |
 ## The phone's monsters: one painted map (lane/monster-bar, 2026-12-26)
 
@@ -10965,11 +10994,11 @@ Group "Magic · second look" (2026-12-29), on since the owner's "Yes to the pick
 | `fx.clearOne` | 1 (owner, 2026-12-29; 0 = as before) | Wind in flight, wind's ring at the feet and the shape a dodge leaves get a dark edge and a little width, for pale stone. Needs `fx.magicOne` and `fx.hitsOne` at 1 |
 | `fx.auraOne` | 1 (owner, 2026-12-29; 0 = the column of light) | Karate VS, Showdown, the Duel, Mixed Combat: the aura is an arc round the feet, as long as the meter is full, with flames on it; full, two threads wind up round the fighter |
 
-Group "Magic · third look" (2026-12-29), not seen by the owner yet:
+Group "Magic · third look" (2026-12-29). The first is on since the owner's "Switch on what's built" the same day; the second is not seen by the owner yet:
 
 | knob | ships | what it does |
 |---|---|---|
-| `fx.limbOne` | 0 (the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
+| `fx.limbOne` | 1 (owner, 2026-12-29; 0 = the fastest end) | Adventure and Battle Royale: a strike's streak follows the fist or foot that lands the blow. Needs `fx.hitsOne` at 1 |
 | `fx.heatOne` | 0 (off) | Hot air bends the picture over fire spells, through the fire pits' own heat pass. Computers only, never with reduced motion; read when a place loads |
 
 Karate Endless is locked: none of these reach it (`LOCKED_MODES` in `lib/babylon/scene/lookPolicy.ts`).
@@ -11017,6 +11046,10 @@ or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `
 | `art.clothMove` (group "Art · players") | **1 (the owner, 2026-12-29, "Yes to the picks")** | The last 17 cm of a sewn shirt and 14 cm of its shorts trail the hips, and each sleeve trails its own arm; outward only (`core/clothSway.ts`). The older `art.clothSway` stays as it was. Never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena |
 | `art.clothGi` (group "Art · players") | **1 (the owner, 2026-12-29, "Yes to the picks")** | The one-on-one karate match alone: both fighters barefoot in a gi with stitched lapels and a tied belt, white on the player, red on the rival, who then comes from the six of the karate cast. Karate Endless is not touched (`core/clothTailored.ts`, `scripts/avatar/tailor/gi.py`) |
 | `art.clothArms` (group "Art · players") | **0 (new, for the owner to look at)** | The web of T-shirt or jersey that hung between a raised arm and the flank is drawn in as the arm rises, left and right apart (`core/clothArms.ts`). An arm that hangs changes nothing. One small file a body, fetched only with the switch on. Far opponents on a phone keep the old sleeve. In 1v1 only (`ARM_MODES`): no other mode shows it, whatever the switch says |
+| `art.clothMove` (group "Art · players") | **0 (new, for the owner to look at)** | The last 17 cm of a sewn shirt and 14 cm of its shorts trail the hips, and each sleeve trails its own arm; outward only (`core/clothSway.ts`). Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena (`clothMoveOn`). The older `art.clothSway` stays as it was |
+| `closet.starterNoPick` (group "Art · players") | **1 (owner, 2026-12-29: "Switch on what's built"; 0 = as before)** | A slot that still holds the clothes an account is born in counts as empty, so a mode's own uniform shows; anything else, and a colour the player picked, wins as before (`core/starterPick.ts`). Read when a body is dressed, nothing is stored. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena |
+| `closet.starterNoPick` (group "Art · players") | **0 (new, the owner is being asked)** | A slot that still holds the clothes an account is born in counts as empty, so a mode's own uniform shows; anything else, and a colour the player picked, wins as before (`core/starterPick.ts`). Read when a body is dressed, nothing is stored. Never in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena |
+| `art.clothFar` (group "Art · players") | **1 (0 until 2026-12-30)** | The Coast's four townsfolk on a phone wear the tailor's shirt on their `.lod2` bodies: as many triangles as the old one or fewer, no heavier (`far.py`, `clothTailored.farSetUrl`). Nowhere else |
 | `art.clothGi` (group "Art · players") | **0 (new, for the owner to look at)** | The one-on-one karate match alone: both fighters barefoot in a gi with stitched lapels and a tied belt, white on the player, red on the rival, who then comes from the six of the karate cast. Karate Endless is not touched (`core/clothTailored.ts`, `scripts/avatar/tailor/gi.py`) |
 
 1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
@@ -11305,6 +11338,26 @@ npx tsx scripts/probes/motion-bar/cut-sheet.mts ...                             
 
 `RING` in `adventure/host/lockRing.ts`: 0.28 m outside the body, 0.07 m over the ground, 0.12 m under a flyer, at least 0.9 m across. By eye.
 While any foe's red wind-up mark lies under it (the coordinator, 2026-12-29: the danger mark wins) the ring is thinner, 0.018 of its size for 0.05, and at a third of its strength, 0.33 for 1.
+## The storm monsters switched on (lane/monster-on; lands only with the owner's yes)
+
+`art.monsterOne`, `combat.lockRingLow` and `story.foeFacing` go 0 -> 1 together, in one commit: without the low ring the lock ring lies over the small faces.
+Each is still its own switch; 0 is as before. No number of the fight changes: health, damage, reach, timing, hit shapes and where blows land are the same.
+## A teammate's dunk in the 3v3 (lane/hoops-dunk-more, 2026-12-29)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.mateDunk` | **0** (new) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
+| `hoops.dunkBounceLow` | **1** (new; owner, 2026-12-29: "Switch on what's built") | 1: a plain dunk's ball leaves the net at 8.2 m/s and bounces up to about 2.3 m. 0: 11.5 m/s, up to 3.5 m, over the ring. A poster and a showtime slam keep their speeds |
+
+The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.
+
+## lane/hoops-dunk-more, 2026-12-30: a poster's bounce
+
+| Knob | Value | What it does |
+|---|---|---|
+| `hoops.slamBounceLow` | **1** (new; owner, 2026-12-30: "Yes to your picks") | 1: after a poster or a showtime slam the first bounce off the floor comes up to 2.3 m at most. The speed through the net stays (80 mph for a poster). 0: the floor gives 62 % back, up to about 24 m over the ring for a poster and 3 m for a showtime slam |
+
+`assumption:` 2.3 m, the same as `hoops.dunkBounceLow`. `anim.rigExtras` answers in 1v1 and 3v3 only since 96adbc6bc, whatever its value.
 ## quality pass 30 (wave 8 loose ends, 2026-12-28, docs/PASS-LEDGER.md)
 
 ### Late dressing: plan item #55, "arena streaming" (the owner, 2026-12-28: "Late dressing")

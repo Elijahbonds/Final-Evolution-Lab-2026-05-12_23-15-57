@@ -3929,6 +3929,39 @@ Asked about everything the lanes had built and left off, with a pick for each, t
 - 8 is done here, not by its lane: the lane's own chat with the owner last said "Do not turn any switch on", before this answer, and still holds the question open. The aura was looked at in all four fight modes at phone size (`docs/handoff/magic-fx.md`, sheet 8), not on a real phone.
 - Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
 - Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.
+
+## "Switch on what's built" (owner 2026-12-29, the coordinator's chat, about 23:45Z)
+
+Asked about the uniforms a new account never sees, and about the storm monsters, the owner answered **"Switch on what's built"** (as the coordinator passed it on). For `lane/join-17` only: no merge into
+`lane/finish-release`, nothing to `main`, no deploy. How the coordinator reads it, switch by switch:
+
+- **On now:** the storm monsters, the low lock ring and foes that face the player (`art.monsterOne`, `combat.lockRingLow`, `story.foeFacing`); a mode's uniform in place of the clothes an account is born in
+  (`closet.starterNoPick`; never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena); the streak on the fist or foot that lands the blow (`fx.limbOne`, Adventure and Battle Royale).
+- **On too, filmed in the real Derby, him and her, with the ball and the result the same:** the batter's lead arm in front of his chest, the bat that comes round instead of flipping, and the hands closed on it
+  (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
+  bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
+- **On too, 2026-12-30, after the coordinator had seen the pictures:** a sewn shirt for the Coast's four townsfolk on a phone (`art.clothFar`).
+- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
+  (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
+- **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
+  (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)
+- This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
+- Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
+  field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).
+
+## "Yes to your picks" (owner 2026-12-30, the coordinator's chat, about 01:45Z)
+
+Asked about the first finished opponents, the bounce after a poster dunk, and the skin, each with a pick, the owner answered **"Yes to your picks"** (as the coordinator passed it on). What that answers:
+
+1. **The look of Tusk, Wisp and Fable is approved**, the beard and the gray hair included. The other 21 opponents are built the same way after Friday's version. This is not a switch-on: `art.rivalsOne` stays **0**.
+2. **Poster dunks:** the ball still leaves the net at 80 mph, and the floor gives it back like any other ball, about 2.3 m high. This changes the owner's wording of September, "have the ball bounce and fly off".
+   `hoops.slamBounceLow` is **1**, in 1v1 and 3v3 only (a showtime slam is held the same way).
+3. **Skin:** way A (`ui.skinLight` 1).
+4. **The four deepest tones:** the lighter strength.
+5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
+
+3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
 ## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
 
 The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:

@@ -1,5 +1,5 @@
 /**
- * WHICH FIST OR FOOT A STRIKE LANDS WITH (lane/magic-fx, `fx.limbOne`, ships 0). The streak used to follow whichever end of the body was fastest, so a kick's swinging
+ * WHICH FIST OR FOOT A STRIKE LANDS WITH (lane/magic-fx, `fx.limbOne`, ships 1 since 2026-12-29). The streak used to follow whichever end of the body was fastest, so a kick's swinging
  * arm could take it. This names the end by the strike's own clip. The values are lane/fight-moves' measurements (`combat/strikeReads.ts` STRIKE_READS, already on the
  * release branch, not on this one); strikeLimb.test.ts compares the two wherever that file is present, and this table can then be replaced by it.
  */

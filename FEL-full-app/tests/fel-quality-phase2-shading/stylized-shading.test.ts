@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@babylonjs/loaders/glTF';
 import {
@@ -19,12 +19,15 @@ import {
 import { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } from '@/lib/feel-panel/feel';
 import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { SKIN_TONES } from '@/lib/closet/wearable-catalog';
 import { stylizedShadingOn } from '@/lib/babylon/core/stylizedShadingSwitch';
 import {
   classifyShadingSurface,
   detectLightingMood,
   FelStylizedShadingPlugin,
   mountStylizedShading,
+  RIM_OWN,
+  rimShare,
   STYLIZED_RIM_COLORS,
   STYLIZED_SHADING_PLUGIN_NAME,
   STYLIZED_SHADING_PROFILES,
@@ -117,6 +120,13 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
 
     expect(detectLightingMood({ r: 1.0, g: 0.86, b: 0.68 })).toBe('golden');
     expect(detectLightingMood({ r: 0.94, g: 0.96, b: 1.0 })).toBe('gym');
+  });
+
+  it('the rim never weighs more on a deep skin than on a middle one: it goes with the skin it lies on', () => {
+    const lum = (h: string): number => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92)); return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; };
+    const most = rimShare(lum('#C68642')) / lum('#C68642'); expect(rimShare(lum('#C68642'))).toBe(1);
+    for (const t of SKIN_TONES) expect(rimShare(lum(t)) / lum(t), t).toBeLessThanOrEqual(most * 1.04);
+    for (const P of Object.values(STYLIZED_SHADING_PROFILES)) expect(P.rimOwn).toBe(RIM_OWN);
   });
 
   it('the light a skin, a hair or a cloth takes from every side adds up to what plain light gives it, so the tone picked stays', () => {
@@ -218,12 +228,17 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     expect(fabricMat.metallic).toBe(0.2);
     expect(fabricMat.clearCoat.isEnabled).toBe(true);
 
-    // ON on coach body under gym lighting: switches rim tint to cool gym rim.
+    // under gym lighting: a cool rim
     key.diffuse = new Color3(0.95, 0.97, 1.0);
-    const coachHandle = mountStylizedShading(scene, meshes, '/models/coach/fel-elijah-coach.prep2.glb');
-    expect(coachHandle?.mood).toBe('gym');
-    expect(coachHandle?.plugins[0].rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.gym);
-    coachHandle!.dispose();
+    const gym = mountStylizedShading(scene, meshes, '/models/candidates/fel-kit-female.glb');
+    expect(gym?.mood).toBe('gym');
+    expect(gym?.plugins[0].rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.gym);
+    gym!.dispose();
+    // never the coach, a scan of a real man (it made his skin 8 to 15 % lighter), nor anybody whose file is his own: the finished two, the rivals, the townsfolk
+    const others = readdirSync('public/models', { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.glb') && !/^candidates\/fel-kit-(male|female)\./.test(f));
+    expect(others.length).toBeGreaterThan(100); for (const f of ['coach/fel-elijah-coach.prep2.glb', 'coach/fel-elijah-coach.prep2.sculpt.glb', 'elijah-meshy.glb']) expect(others).toContain(f);
+    expect(others.filter((f) => mountStylizedShading(scene, meshes, `/models/${f}`) !== null)).toEqual([]);
+    expect(skinMat.roughness).toBe(0.42);
 
     scene.dispose();
     engine.dispose();

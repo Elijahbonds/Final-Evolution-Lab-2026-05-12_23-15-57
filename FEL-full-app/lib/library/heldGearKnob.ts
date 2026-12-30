@@ -13,6 +13,8 @@ const OTHER_GEAR: readonly { bases: RegExp; gear?: string; why: string }[] = [
   { bases: /^(stand-tricep-extension|db-overhead-ext|overhead-tricep-extension|seat-tricep-press)$/, why: 'one weight held in both hands' },
   { bases: /^calf-rais$/, gear: 'dumbbell', why: 'the dumbbell is stood on' },
   { bases: /^(sumo-dl|offset-kb|suitcase|split-squat|front)$/, gear: 'kettlebell', why: 'one kettlebell, the loop holds two' },
+  { bases: /^(thrust-db|seated-db)$/, why: 'one dumbbell laid across the hips or stood on the knees' },
+  { bases: /^good-morning$/, why: 'one weight at the chest; the loop holds a bar on the back' },
   { bases: /^(rack-reverse-lunge|goblet-reverse-lunge)$/, why: 'held at the chest, the loop holds them at the sides' },
 ];
 /** The equipment the demo's stage may draw in the hands: the exercise's own, or none. */

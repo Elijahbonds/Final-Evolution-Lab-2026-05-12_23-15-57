@@ -35,7 +35,7 @@ import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
 import { lastTierDecision } from '../scene/graphicsSetting';
-import { UNSEWN_MODES, clothGiOn, clothTailoredOn, dressTailored, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
+import { UNSEWN_MODES, clothGiOn, clothTailoredOn, dressTailored, farSetUrl, giSetUrl, rivalGiUrl, rivalSetUrl, tailoredSetUrl, uniformSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -93,6 +93,8 @@ export interface SetGarment {
     /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
+/** What a normalised whole number is a share of, by its type. */
+const NORM: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 /** Parse a garment-set GLB (graft.ts's output). Pure: bytes in, arrays out. Throws on anything that is not one. */
 export function parseGarmentSet(buf: ArrayBuffer): SetGarment[] {
@@ -103,13 +105,14 @@ export function parseGarmentSet(buf: ArrayBuffer): SetGarment[] {
   const binOff = 20 + jl + 8, binLen = dv.getUint32(20 + jl, true);
   const read = (i: number): Float32Array => {
     const a = json.accessors[i], n = NCOMP[a.type], bv = json.bufferViews[a.bufferView];
-    const base = binOff + (bv.byteOffset ?? 0) + (a.byteOffset ?? 0), size = a.componentType === 5126 || a.componentType === 5125 ? 4 : a.componentType === 5123 ? 2 : 1;
+    const base = binOff + (bv.byteOffset ?? 0) + (a.byteOffset ?? 0), size = a.componentType === 5126 || a.componentType === 5125 ? 4 : a.componentType === 5123 || a.componentType === 5122 ? 2 : 1;
     const stride = bv.byteStride ?? n * size, out = new Float32Array(a.count * n);
     if (base + (a.count - 1) * stride + n * size > binOff + binLen) throw new Error('accessor past the end');
     for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) {
       const o = base + k * stride + c * size;
-      out[k * n + c] = a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : a.componentType === 5123 ? dv.getUint16(o, true) : dv.getUint8(o);
-      if (a.normalized && a.componentType === 5121) out[k * n + c] /= 255;
+      out[k * n + c] = a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : a.componentType === 5123 ? dv.getUint16(o, true) : a.componentType === 5122 ? dv.getInt16(o, true) : a.componentType === 5120 ? dv.getInt8(o) : dv.getUint8(o);
+      if (a.normalized) out[k * n + c] /= NORM[a.componentType] ?? 1;
+      if (a.extras?.felBox) out[k * n + c] = a.extras.felBox[0][c] + a.extras.felBox[1] * out[k * n + c];   // lane/cloth-bar: a far shirt's points as shares of its own box (far.py)
     }
     return out;
   };
@@ -312,7 +315,8 @@ const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? t
 export function withModeSets(sets: readonly string[], url: string, modeId: string | null | undefined): string[] {
   if (noSewnIn(modeId) || !clothTailoredOn()) return [...sets];
   const gi = clothGiOn(modeId), rival = gi ? rivalGiUrl(url, lastTierDecision()?.tier === 'mobile') : null, own = uniformSetUrl(url, kitBodyOf(url), modeId) ?? (gi ? giSetUrl(url, kitBodyOf(url)) : null);
-  return [...sets.filter((u) => !rival || !u.includes('/rivals/')), ...(rival ? [rival] : []), ...(own ? [own] : [])];
+  const far = farSetUrl(url, modeId);
+  return [...sets.filter((u) => !rival || !u.includes('/rivals/')), ...(rival ? [rival] : []), ...(own ? [own] : []), ...(far ? [far] : [])];
 }
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
