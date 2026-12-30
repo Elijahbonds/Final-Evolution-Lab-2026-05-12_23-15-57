@@ -16,14 +16,14 @@ export const TRAVEL_FLOW = 1;
 export const TRAVEL_PLANE = 1;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
 /** travel.coastStrip  1 = a landing strip on the Coast's high grass with the plane on it; with world.seams the plane flies between it and Skyfield.
- *  Needs travel.plane. The owner said yes to building it on 2026-12-29; 0 until their one review of the switch-ons. */
-export const TRAVEL_COAST_STRIP = 0;
+ *  Needs travel.plane. The owner said yes to building it on 2026-12-29; on since the same evening ("Yes to the picks"). */
+export const TRAVEL_COAST_STRIP = 1;
 export const travelCoastStripOn = (): boolean => travelPlaneOn() && (feel('travel.coastStrip', TRAVEL_COAST_STRIP) >= 0.5 || oneWorldOn());
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
-export const TRAVEL_WHISTLE = 0;
+export const TRAVEL_WHISTLE = 1;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
 /** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. Built and tested;
- *  off until the owner's one review of the switch-ons (it was 1 for a few hours on 2026-12-29). */
-export const TRAVEL_POSES = 0;
+ *  on since 2026-12-29 (the owner: "Yes to the picks"). */
+export const TRAVEL_POSES = 1;
 export const travelPosesOn = (): boolean => feel('travel.poses', TRAVEL_POSES) >= 0.5;
 export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;
