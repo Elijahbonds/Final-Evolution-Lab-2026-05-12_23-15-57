@@ -38,7 +38,8 @@ describe('the switch', () => {
       }
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
-    expect(hits).toEqual([]);
+    // lane/hub-yard: the owner-only agent yard is dressed with the sets (art.yardDressed, ships 0). No player route imports these two files.
+    expect(hits.sort()).toEqual([join('lib', 'agents', 'yardDress.test.ts'), join('lib', 'agents', 'yardDress.ts'), join('lib', 'babylon', 'agents', 'yardDressView.ts')]);
   });
 });
 

@@ -29,7 +29,8 @@ const errors: string[] = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
-await page.goto(`http://127.0.0.1:${port}/owner/agent-yard`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+// lane/hub-yard: --query dressed=1 opens the page with that query (the dressed yard's preview)
+await page.goto(`http://127.0.0.1:${port}/owner/agent-yard${argv.includes('--query') ? `?${arg('--query', '')}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
 // the readout lists one row per agent once the yard is standing
 await page.waitForFunction(() => document.querySelectorAll('li').length > 20, { timeout: 180_000 });
 await page.waitForTimeout(4000);
