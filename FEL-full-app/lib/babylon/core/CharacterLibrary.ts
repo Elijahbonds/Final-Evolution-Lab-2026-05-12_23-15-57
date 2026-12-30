@@ -236,7 +236,7 @@ function splitUrl(url: string): { rootUrl: string; filename: string } {
 function userMark(name: string, url: string): void { try { performance.mark(name, { detail: url }); } catch { /* no User Timing */ } }
 
 async function loadContainer(scene: Scene, asked: string): Promise<AssetContainer> {
-  const url = rigFileFor(asked, readRigExtras());   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
+  const url = rigFileFor(asked, readRigExtras(scene));   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
   const cache = containersFor(scene);
   let p = cache.get(url);
   if (!p) {

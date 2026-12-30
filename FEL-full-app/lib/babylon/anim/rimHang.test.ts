@@ -21,7 +21,7 @@ import { SLAM_REACH } from '../hoops/slamOver';
 const dir = path.resolve(__dirname, '../../../public/models/players'), Y = 3.05, HAND = 0.09;   // a hand's width
 /** One flight under one body: how near the head and torso come to the ring, how often they are in the net, each hand's way to the iron, the longest step of the head. */
 async function fly(f: string, size: number, which: number, under = false, turn = 0, aimed = false, coming: number | null = 0, fingers = 1, carry: Vector3[] | null = null): Promise<{ heads: Vector3[]; late: number; square: number; yaw: number; spin: number; caught: number; netted: number; near: number; net: number; netLate: number; hands: number[]; drift: number; deep: number; step: number; feet: number; chest: number }> {
-  const s = new Scene(new NullEngine()); let T = 5000; const spies = [vi.spyOn(performance, 'now').mockImplementation(() => T), vi.spyOn(Date, 'now').mockImplementation(() => T), vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60)];
+  const s = new Scene(new NullEngine()); s.metadata = { felModeId: 'onevone' }; let T = 5000; const spies = [vi.spyOn(performance, 'now').mockImplementation(() => T), vi.spyOn(Date, 'now').mockImplementation(() => T), vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60)];
   new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', fingers); setFeelOverride('anim.hangTurn', turn);
   try {
     const c = await LoadAssetContainerAsync(`data:model/gltf-binary;base64,${readFileSync(path.join(dir, `${f}${fingers ? '.rig' : ''}.glb`)).toString('base64')}`, s, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } });
