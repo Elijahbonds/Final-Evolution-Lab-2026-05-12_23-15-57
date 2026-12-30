@@ -11243,6 +11243,6 @@ The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he du
 
 | Knob | Value | What it does |
 |---|---|---|
-| `hoops.slamBounceLow` | **0** (new) | 1: after a poster or a showtime slam the first bounce off the floor comes up to 2.3 m at most. The speed through the net stays (80 mph for a poster). 0: the floor gives 62 % back, up to about 24 m over the ring for a poster and 3 m for a showtime slam |
+| `hoops.slamBounceLow` | **1** (new; owner, 2026-12-30: "Yes to your picks") | 1: after a poster or a showtime slam the first bounce off the floor comes up to 2.3 m at most. The speed through the net stays (80 mph for a poster). 0: the floor gives 62 % back, up to about 24 m over the ring for a poster and 3 m for a showtime slam |
 
 `assumption:` 2.3 m, the same as `hoops.dunkBounceLow`. `anim.rigExtras` answers in 1v1 and 3v3 only since 96adbc6bc, whatever its value.

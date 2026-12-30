@@ -3943,8 +3943,21 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
 - **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
   (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
-  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on;
-  the held-down bounce after a poster or a showtime slam (`hoops.slamBounceLow`), until the owner has answered.
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
+  (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)
 - This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
 - Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
   field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).
+
+## "Yes to your picks" (owner 2026-12-30, the coordinator's chat, about 01:45Z)
+
+Asked about the first finished opponents, the bounce after a poster dunk, and the skin, each with a pick, the owner answered **"Yes to your picks"** (as the coordinator passed it on). What that answers:
+
+1. **The look of Tusk, Wisp and Fable is approved**, the beard and the gray hair included. The other 21 opponents are built the same way after Friday's version. This is not a switch-on: `art.rivalsOne` stays **0**.
+2. **Poster dunks:** the ball still leaves the net at 80 mph, and the floor gives it back like any other ball, about 2.3 m high. This changes the owner's wording of September, "have the ball bounce and fly off".
+   `hoops.slamBounceLow` is **1**, in 1v1 and 3v3 only (a showtime slam is held the same way).
+3. **Skin:** way A (`ui.skinLight` 1).
+4. **The four deepest tones:** the lighter strength.
+5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
+
+3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.

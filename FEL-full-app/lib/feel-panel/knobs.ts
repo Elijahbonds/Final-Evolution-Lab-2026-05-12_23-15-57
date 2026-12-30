@@ -2743,7 +2743,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3. Out of the net at 8.2 m/s instead of 11.5, so it comes up to about 2.3 m instead of 3.5. A poster and a showtime slam keep their own speeds. Not the Dunk Contest.',
   },
   {
-    id: 'hoops.slamBounceLow', label: 'After a poster or a showtime slam the ball bounces up to about 2.3 m (1) / it flies up out of the picture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    id: 'hoops.slamBounceLow', label: 'After a poster or a showtime slam the ball bounces up to about 2.3 m (1) / it flies up out of the picture (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/madeBallWay.ts SLAM_BOUNCE_LOW',
     hint: '1v1 and 3v3. The speed through the net stays, 80 mph for a poster. Only what the floor gives back is held: it was up to 24 m over the ring. Not the Dunk Contest.',
   },
