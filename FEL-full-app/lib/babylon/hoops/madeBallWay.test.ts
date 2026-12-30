@@ -22,7 +22,8 @@ describe('a made ball leaves the net past the player under it (hoops.madeBallCle
     expect(left.x).toBeGreaterThan(0.5); expect(right.x).toBeLessThan(-0.5);
     for (let d = 0; d <= 180; d += 15) { const a = (d * Math.PI) / 180, w = madeBallWay(RIM, [{ x: RIM.x + 0.42 * Math.cos(a), z: RIM.z + 0.42 * Math.sin(a) }])!; expect(Math.abs(w.x), `hung at ${d} deg`).toBeGreaterThan(0.5); }
   });
-  const on = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.madeBallClear', 1); try { run(); } finally { setFeelOverride('hoops.madeBallClear', 0); setFeelSession('UNKNOWN'); setFeelUser(false); } };
+  /** (the way it goes, beside NetExit's own speeds: hoops.dunkBounceLow at 0, its own tests are below) */
+  const on = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.madeBallClear', 1); setFeelOverride('hoops.dunkBounceLow', 0); try { run(); } finally { setFeelOverride('hoops.madeBallClear', 0); setFeelOverride('hoops.dunkBounceLow', DUNK_BOUNCE_LOW); setFeelSession('UNKNOWN'); setFeelUser(false); } };
   it('is the net\'s own way with nobody under the ring, and at 0', () => {
     expect(madeBallWay(RIM, [{ x: 5, z: 0 }])).toBeUndefined(); expect(MADE_BALL_CLEAR).toBe(1); expect(netExitVelocity('dunk', undefined)).toEqual(netExitVelocity('dunk'));
     on(() => { setFeelOverride('hoops.madeBallClear', 0); for (const hung of [true, false]) for (const k of ['dunk', 'showtime', 'poster'] as const) { expect(madeBallExit(k, RIM, [], hung)).toEqual(netExitVelocity(k)); expect(madeBallExit(k, RIM, [body({ x: RIM.x, z: RIM.z - 0.3 }, true)], hung)).toEqual(netExitVelocity(k)); } });
@@ -45,8 +46,8 @@ describe('a made ball leaves the net past the player under it (hoops.madeBallCle
 
 describe('hoops.dunkBounceLow', () => {
   const up = (mps: number, dt: number): number => { const sim = new BallSim({ position: new Vector3(), rotate: () => {}, rotationQuaternion: null, rotation: new Vector3() } as unknown as ConstructorParameters<typeof BallSim>[0], 0.12); sim.launch(new Vector3(0, 2.4, 0), new Vector3(0, -mps, 0)); let hit = false, top = 0; for (let t = 0; t < 2; t += dt) { sim.step(dt); hit ||= sim.bounced; if (hit) top = Math.max(top, sim.pos.y); } return top; };
-  const low = (run: () => void): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.dunkBounceLow', 1); try { run(); } finally { setFeelOverride('hoops.dunkBounceLow', DUNK_BOUNCE_LOW); setFeelSession('UNKNOWN'); setFeelUser(false); setRunningMode(null); } };
-  it('ships off: every kind leaves as NetExit has it', () => { for (const k of ['layup', 'jumper', 'dunk', 'showtime', 'poster'] as const) { expect(dunkNetMps(k)).toBe(-netExitVelocity(k).y); expect(madeBallExit(k, RIM, [], false)).toEqual(netExitVelocity(k)); } });
+  const low = (run: () => void, on = 1): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.dunkBounceLow', on); try { run(); } finally { setFeelOverride('hoops.dunkBounceLow', DUNK_BOUNCE_LOW); setFeelSession('UNKNOWN'); setFeelUser(false); setRunningMode(null); } };
+  it('ships on (owner, 2026-12-29); off, every kind leaves as NetExit has it', () => { expect(DUNK_BOUNCE_LOW).toBe(1); low(() => { for (const k of ['layup', 'jumper', 'dunk', 'showtime', 'poster'] as const) { expect(dunkNetMps(k)).toBe(-netExitVelocity(k).y); expect(madeBallExit(k, RIM, [], false)).toEqual(netExitVelocity(k)); } }, 0); });
   it('on: a plain dunk comes up to about 2.3 m at 30, 60 and 120 frames a second; the poster, the showtime slam and a locked mode keep theirs', () => low(() => {
     for (const fps of [30, 60, 120]) { expect(up(dunkNetMps('dunk'), 1 / fps), String(fps)).toBeGreaterThan(2.1); expect(up(dunkNetMps('dunk'), 1 / fps), String(fps)).toBeLessThan(2.5); }
     expect(up(-netExitVelocity('dunk').y, 1 / 60), 'as before').toBeGreaterThan(3.3); expect(madeBallExit('dunk', RIM, [], false).y).toBe(-dunkNetMps('dunk'));

@@ -3938,11 +3938,13 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
 - **On now:** the storm monsters, the low lock ring and foes that face the player (`art.monsterOne`, `combat.lockRingLow`, `story.foeFacing`); a mode's uniform in place of the clothes an account is born in
   (`closet.starterNoPick`; never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena); the streak on the fist or foot that lands the blow (`fx.limbOne`, Adventure and Battle Royale).
 - **On too, filmed in the real Derby, him and her, with the ball and the result the same:** the batter's lead arm in front of his chest, the bat that comes round instead of flipping, and the hands closed on it
-  (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings).
-- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and two dunk extras in 1v1 and 3v3 only
-  (`hoops.mateDunk`, `hoops.dunkBounceLow`). The open-world switches are `lane/world-on`'s.
+  (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
+  bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
+- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
+  (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
-  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on;
+  the held-down bounce after a poster or a showtime slam (`hoops.slamBounceLow`), until the owner has answered.
 - This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
 - Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
   field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).

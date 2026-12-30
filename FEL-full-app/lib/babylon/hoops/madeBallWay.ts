@@ -39,8 +39,8 @@ export function madeBallExit(kind: NetExitKind, rim: FloorPoint, cast: readonly 
 }
 
 /** hoops.dunkBounceLow, 1v1 and 3v3: a plain dunk's ball left the net at 11.5 m/s and came back up over the ring (3.5 m). On: at this speed (m/s), so that it comes up to about 2.3 m off the game's own
- *  floor bounce (0.62). A poster (the owner's 80 mph, NetExit) and a showtime slam keep theirs; so does the Dunk Contest, which asks nobody here. `assumption:` 2.3 m. */
-export const DUNK_BOUNCE_LOW = 0, DUNK_NET_LOW_MPS = 8.2;
+ *  floor bounce (0.62). A poster (the owner's 80 mph, NetExit) and a showtime slam keep theirs; so does the Dunk Contest, which asks nobody here. `assumption:` 2.3 m. On since 2026-12-29 (owner: "Switch on what's built"). */
+export const DUNK_BOUNCE_LOW = 1, DUNK_NET_LOW_MPS = 8.2;
 /** How fast a dunked ball goes down through the net and out of it (m/s). */
 export const dunkNetMps = (kind: NetExitKind): number => kind === 'dunk' && feel('hoops.dunkBounceLow', DUNK_BOUNCE_LOW) >= 0.5 && !inLockedMode() ? DUNK_NET_LOW_MPS : NET_EXIT_MPS[kind] + NET_DROP_NUDGE;
 
