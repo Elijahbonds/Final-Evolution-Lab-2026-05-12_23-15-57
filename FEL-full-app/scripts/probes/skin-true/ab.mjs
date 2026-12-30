@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(path.join(HERE, '../../../package.json'))('playwright-core');
-const [site, mode = 'onevone', same] = process.argv.slice(2), PORT = process.env.PORT ?? '3990', ROUNDS = Number(process.env.ROUNDS ?? 30), WHO = process.env.WHO ?? 'red', STORY = process.env.STORY;
+const [site, mode = 'onevone', same] = process.argv.slice(2), PORT = process.env.PORT ?? '3990', ROUNDS = Number(process.env.ROUNDS ?? 30), WHO = process.env.WHO ?? 'red', STORY = process.env.STORY, TOGGLE = process.env.TOGGLE ? JSON.parse(process.env.TOGGLE) : null;   // TOGGLE='[{before},{after}]': other switches than the skin's
 const srv = spawn(process.execPath, [path.join(HERE, '../hoops-gap/serve.mjs'), site, PORT], { stdio: 'ignore' }); process.on('exit', () => { try { srv.kill(); } catch { /* gone */ } });
 await new Promise((r) => setTimeout(r, 700));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
@@ -15,7 +15,7 @@ const mk = async (on) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), page = await ctx.newPage();
   await page.addInitScript(() => { const real = performance.now.bind(performance); let vt = real(), last = -1; performance.now = () => vt; window.__allow = Infinity; window.__F = []; const raf = window.requestAnimationFrame.bind(window); window.__name = window.__name || ((f) => f); window.__real = real;
     const pump = (cb) => raf((ts) => { if (window.__allow <= 0 && ts !== last) { pump(cb); return; } if (ts !== last) { last = ts; vt += 1000 / 60; window.__allow--; window.__began = real(); } cb(vt); }); window.requestAnimationFrame = (cb) => { pump(cb); return 0; }; });
-  await page.goto(`http://127.0.0.1:${PORT}/si.html?mode=${mode}&perf=off&seed=7&who=${WHO}&feel=${encodeURIComponent(JSON.stringify({ 'ui.skinTrue': on ? 1 : 0, 'ui.skinLight': on ? 1 : 0, 'ui.skinOthers': on ? 1 : 0, ...JSON.parse(process.env.FEEL ?? '{}') }))}${STORY ? `&face=story&partner=${STORY}` : ''}`, { timeout: 120000 });
+  await page.goto(`http://127.0.0.1:${PORT}/si.html?mode=${mode}&perf=off&seed=7&who=${WHO}&feel=${encodeURIComponent(JSON.stringify(TOGGLE ? (on ? TOGGLE[1] : TOGGLE[0]) : { 'ui.skinTrue': on ? 1 : 0, 'ui.skinLight': on ? 1 : 0, 'ui.skinOthers': on ? 1 : 0, ...JSON.parse(process.env.FEEL ?? '{}') }))}${STORY ? `&face=story&partner=${STORY}` : ''}`, { timeout: 120000 });
   await page.waitForFunction(() => window.__FEL_DEV__?.hero?.() && window.__FEL_DEV__.scene.isReady(), null, { timeout: 240000, polling: 200 });
   // STORY=fire PIC=<folder>: the real story with a partner who is a person, stood on the plaza beside the trainer; who wears what, and one picture
   if (STORY) { await page.waitForFunction(() => { const a = window.__FEL_DEV__.scene.metadata.adventure; if (!a?.session) return false; if (a.session.paused) { a.session.runner.skipScene(); return false; } return true; }, null, { timeout: 120000, polling: 250 });
