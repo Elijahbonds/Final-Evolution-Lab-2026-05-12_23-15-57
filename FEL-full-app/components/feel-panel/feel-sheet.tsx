@@ -6,6 +6,7 @@
 //   open:    a bottom sheet — per knob its name, default, current value, a slider inside the knob's safe min/max and "reset";
 //            "reset all" and "copy values" at the foot; the status line says whether this run applies the overrides, and why not.
 import { stepDecimals, type FeelKnob } from '@/lib/feel-panel/knobs';
+import { shippedDef } from '@/lib/feel-panel/feel';
 import type { FeelState } from '@/lib/feel-panel/feel';
 import { FEEL_BLOCK_COPY } from '@/lib/feel-panel/sessionGate';
 
@@ -82,7 +83,7 @@ export function FeelSheet(p: FeelSheetProps) {
               <h3 className="pb-1 font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{g}</h3>
               {knobs.filter((k) => k.group === g).map((k) => {
                 const has = Object.prototype.hasOwnProperty.call(state.values, k.id);
-                const cur = has ? state.values[k.id] : k.def;
+                const cur = has ? state.values[k.id] : shippedDef(k);
                 return (
                   <div key={k.id} data-testid={`feel-row-${k.id}`} className="border-b border-fel-wire-5 py-2">
                     <div className="flex items-baseline gap-2">
@@ -91,7 +92,7 @@ export function FeelSheet(p: FeelSheetProps) {
                     </div>
                     <div className="flex items-center gap-2 pt-1">
                       <span className="font-mono text-[12px] text-fel-white-50">{k.id}</span>
-                      <span data-testid={`feel-def-${k.id}`} className="ml-auto font-mono text-[12px] text-fel-white-50">default {fmt(k, k.def)}</span>
+                      <span data-testid={`feel-def-${k.id}`} className="ml-auto font-mono text-[12px] text-fel-white-50">default {fmt(k, shippedDef(k))}</span>
                     </div>
                     <div className="flex items-center gap-2 pt-1">
                       <span className="w-10 text-right font-mono text-[12px] text-fel-white-50">{k.min}</span>

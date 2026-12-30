@@ -32,10 +32,18 @@ let applied: Map<string, number> | null = null;
 let usedThisPage = false;
 
 export function feel(id: string, def: number): number {
-  if (applied === null) return def;
-  const v = applied.get(id);
-  return v === undefined ? def : v;
+  if (applied !== null) { const v = applied.get(id); if (v !== undefined) return v; }
+  if (shipped === null) return def;
+  const s = shipped.get(id);
+  return s === undefined ? def : s;
 }
+
+/** SWITCHED ON FOR EVERYONE (lib/feel-panel/shipOn.ts, owner 2026-12-30). Not an override: every player reads the same value, so it
+ *  holds in paid, ranked and online play too. Null until the app installs its list, so a test and a probe read the constants. */
+let shipped: ReadonlyMap<string, number> | null = null;
+export function setShipped(on: ReadonlyMap<string, number> | null): void { shipped = on && on.size ? on : null; }
+/** What a player without overrides gets: the owner's panel calls this the default. */
+export const shippedDef = (k: { id: string; def: number }): number => shipped?.get(k.id) ?? k.def;
 
 // ── state for the panel (useSyncExternalStore) ──────────────────────────────────────────────────────────────────────────
 export interface FeelState {
@@ -84,7 +92,7 @@ export function parseFeelOverrides(raw: string | null): Map<string, number> {
     const k = FEEL_KNOB_BY_ID.get(id);
     if (!k) continue;
     const c = clampKnob(k, v);
-    if (c !== null && c !== k.def) out.set(id, c);
+    if (c !== null && c !== shippedDef(k)) out.set(id, c);
   }
   return out;
 }
@@ -133,7 +141,7 @@ export function setFeelOverride(id: string, value: number): number | null {
   if (!k || !userAllowed) return null;
   const c = clampKnob(k, value);
   if (c === null) return null;
-  if (c === k.def) stored.delete(id); else stored.set(id, c);
+  if (c === shippedDef(k)) stored.delete(id); else stored.set(id, c);
   save();
   recompute();
   return c;
