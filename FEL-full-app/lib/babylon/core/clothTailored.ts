@@ -53,8 +53,8 @@ export function rivalSetUrl(url: string, phone: boolean): string | null {
   const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
   return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
-/** art.clothFar: 1 = the Coast's townsfolk, met face to face, wear the tailor's shirt on the light bodies a phone gives them (scripts/avatar/tailor/far.py); 0 = as before (shipped: off until the owner has seen it). */
-export const CLOTH_FAR = 0;
+/** art.clothFar: 1 = the Coast's townsfolk, met face to face, wear the tailor's shirt on the light bodies a phone gives them (scripts/avatar/tailor/far.py); 0 = as before. 1 since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on). */
+export const CLOTH_FAR = 1;
 /** Who they are, and the one place: far bodies elsewhere are seen from afar, and stay as they are. */
 export const FAR_FOLK: ReadonlySet<string> = new Set(['quill', 'tusk', 'yara', 'lux']);
 export const FAR_MODES: ReadonlySet<string> = new Set(['coast_zone']);

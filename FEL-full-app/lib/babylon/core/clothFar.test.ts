@@ -1,4 +1,4 @@
-// art.clothFar: the tailor's shirt on the Coast's townsfolk's light bodies. No heavier than the shirt it takes the place of, theirs alone, there alone, and off (lane/cloth-bar, 2026-12-30).
+// art.clothFar: the tailor's shirt on the Coast's townsfolk's light bodies. No heavier than the shirt it takes the place of, theirs alone, there alone (lane/cloth-bar, 2026-12-30; on since the same day).
 import fs from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -19,8 +19,8 @@ const parse = (f: string) => { const b = fs.readFileSync(f); return parseGarment
 
 afterEach(() => resetFeelForTests());
 describe('the townsfolk\'s sewn shirt on a phone', () => {
-  it('ships off: nothing is asked for', () => { expect(CLOTH_FAR).toBe(0); for (const w of FAR_FOLK) expect(farSetUrl(`/models/rivals/${w}.lod2.glb`, 'coast_zone')).toBeNull(); });
-  it('switched on: these four, on this body file, on the Coast and in no other mode', () => {
+  it('ships on; at 0 nothing is asked for', () => { expect(CLOTH_FAR).toBe(1); expect(farSetUrl('/models/rivals/tusk.lod2.glb', 'coast_zone')).not.toBeNull(); setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothFar', 0); for (const w of FAR_FOLK) expect(farSetUrl(`/models/rivals/${w}.lod2.glb`, 'coast_zone')).toBeNull(); });
+  it('at 1: these four, on this body file, on the Coast and in no other mode', () => {
     setFeelUser(true); setFeelSession(null); setFeelOverride('art.clothFar', 1); expect(Object.keys(MODES)).toContain('coast_zone');
     for (const w of FAR_FOLK) {
       expect(farSetUrl(`/models/rivals/${w}.lod2.glb`, 'coast_zone')).toBe(`/models/kits/sets/far/${w}.far.glb`); expect(fs.existsSync(file(w))).toBe(true);

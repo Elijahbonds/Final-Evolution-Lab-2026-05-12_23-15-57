@@ -3940,6 +3940,7 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
 - **On too, filmed in the real Derby, him and her, with the ball and the result the same:** the batter's lead arm in front of his chest, the bat that comes round instead of flipping, and the hands closed on it
   (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
   bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
+- **On too, 2026-12-30, after the coordinator had seen the pictures:** a sewn shirt for the Coast's four townsfolk on a phone (`art.clothFar`).
 - **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
   (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
