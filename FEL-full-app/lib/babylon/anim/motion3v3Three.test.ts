@@ -92,6 +92,25 @@ async function knee(mode: string, v: number, lock: boolean) {
   for (let i = 0; i < 30; i++) { if (i === 10) f?.plant(); if (i > 10) root.position.x += 0.001; b.scene.render(); if (i > 10) worst = Math.max(worst, ...up.map((n, k) => between(n.rotationQuaternion!, own[k]))); } const end = up.map((n) => n.rotationQuaternion!.asArray()); b.scene.dispose(); b.engine.dispose(); return { worst, end };
 }
 
+/** The same stretches as the code of 1e8a3d4de drew them, all the lane's switches at 1: every joint in every frame (x, y, z, w, five decimals), the ball, the planted thighs and the hips' height on the way up. */
+const REF = join(__dirname, 'motion3v3Three.drawn.json');
+async function asDrawn() {
+  const r5 = (v: number) => Math.round(v * 1e5) / 1e5, turns: Record<string, number[][]> = {}, ball: Record<string, number[][]> = {};
+  for (const name of ['gather', 'scoop', 'sprint', 'pickup'] as const) { const d = await drawn('threevthree', 1, name); turns[name] = d.turns.map((t) => t.flatMap((q) => q.asArray().map(r5))); ball[name] = d.at.map((p) => p.asArray().map(r5)); }
+  for (const lock of [false, true]) turns[lock ? 'plant' : 'planter'] = [(await knee('threevthree', 1, lock)).end.flat().map(r5)];
+  set(1); const b = await body('threevthree'), up = upInto(b, 'bball_block_reach').drawn.map(r5); b.scene.dispose(); b.engine.dispose(); return { turns, ball, up };
+}
+describe('cheaper, and drawn the same', () => {
+  it('every joint within 0.1 degree of what it was before the layers were made light, the ball and the hips within a tenth of a millimetre', async () => {
+    const ref = JSON.parse(readFileSync(REF, 'utf8')) as Awaited<ReturnType<typeof asDrawn>>, now = await asDrawn(); let n = 0;
+    for (const k of Object.keys(ref.turns)) { expect(now.turns[k].length, k).toBe(ref.turns[k].length); ref.turns[k].forEach((r, f) => { for (let j = 0; j < r.length; j += 4) { n++; expect(between(Q(r, j), Q(now.turns[k][f], j)), `${k} frame ${f} joint ${j / 4}`).toBeLessThan(0.1); } }); }
+    for (const k of Object.keys(ref.ball)) ref.ball[k].forEach((p, f) => expect(Vector3.Distance(V(p), V(now.ball[k][f])), `${k} ball ${f}`).toBeLessThan(1e-4));
+    ref.up.forEach((y, f) => expect(Math.abs(y - now.up[f]), `hips ${f}`).toBeLessThan(1e-4)); expect(n).toBeGreaterThan(1000);
+    // and the comparison sees a switch: with them at 0 the same stretch is drawn otherwise
+    const off = await drawn('threevthree', 0, 'gather'); expect(Math.max(...ref.turns.gather.flatMap((r, f) => off.turns[f].map((q, k) => between(Q(r, k * 4), q))))).toBeGreaterThan(20);
+  }, 240_000);
+});
+
 describe.each(['threevthree', 'onevone'])('in %s', (mode) => {
   it('a hand that takes the ball goes there over two to five frames, the ball stays where the game has it, and all is put back after the draw', async () => {
     const off = await drawn(mode, 0, 'scoop'), on = await drawn(mode, 1, 'scoop'); expect(most(off.turns, /Arm|Hand/)).toBeGreaterThan(60); expect(most(on.turns, /Arm|Hand/)).toBeLessThan(45); expect(on.put).toBe(true);

@@ -24,7 +24,7 @@ export class RiseFirst {
   private obs: Observer<Scene> | null = null; private arm: Observer<Scene> | null = null;
   private way: { n: RiseNode; rest: At; from: At }[] = []; private k = 0; private top = false;
   /** Each hip node as the clips and this rise left it on the last frame, before the layers that lower or shift the hips. */
-  private seen = new Map<RiseNode, At>();
+  private seen = new Map<RiseNode, { x: number; y: number; z: number }>();
   constructor(private scene: Scene, private nodes: () => Iterable<[RiseNode, At]>) {
     // (mounted from the before-render pass: a play() may come from inside the after-animations pass, whose list must not change under it)
     this.arm = scene.onBeforeRenderObservable.addOnce(() => { this.arm = null; this.obs = scene.onAfterAnimationsObservable.add(() => this.step(), undefined, true); });
@@ -32,16 +32,17 @@ export class RiseFirst {
   /** A fade into a clip with no height of its own begins: from where the clips have the body to where it stands. */
   begin(): void {
     this.k = 0; this.top = true; this.way = [];
-    for (const [n, rest] of this.nodes()) if (n.position) this.way.push({ n, rest, from: this.seen.get(n) ?? [n.position.x, n.position.y, n.position.z] });
+    for (const [n, rest] of this.nodes()) if (n.position) this.way.push({ n, rest, from: this.seenOf(n) ?? [n.position.x, n.position.y, n.position.z] });
   }
+  private seenOf(n: RiseNode): At | null { const s = this.seen.get(n); return s ? [s.x, s.y, s.z] : null; }
   /** The fade's own weight, from its before-render pass: used on the next frame, when the clips are blended with it. */
   to(k: number): void { this.k = k; if (this.top && this.obs) { this.scene.onAfterAnimationsObservable.makeObserverTopPriority(this.obs); this.top = false; } }
   /** The next clip has a height of its own: the clips have the hips again. */
   drop(): void { this.way = []; }
   private step(): void {
     const k = this.k; for (const { n, rest, from } of this.way) if (n.position) putAt(n, from[0] + (rest[0] - from[0]) * k, from[1] + (rest[1] - from[1]) * k, from[2] + (rest[2] - from[2]) * k);
-    if (k >= 1) this.way = [];
-    for (const [n] of this.nodes()) if (n.position) this.seen.set(n, [n.position.x, n.position.y, n.position.z]);
+    if (k >= 1 && this.way.length) this.way = [];
+    for (const [n] of this.nodes()) { const p = n.position; if (!p) continue; const s = this.seen.get(n); if (s) { s.x = p.x; s.y = p.y; s.z = p.z; } else this.seen.set(n, { x: p.x, y: p.y, z: p.z }); }
   }
   dispose(): void { this.arm?.remove(); this.obs?.remove(); this.arm = this.obs = null; this.way = []; }
 }
