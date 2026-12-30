@@ -16,7 +16,7 @@ import { boneNode } from '../boneLookup';
 import { feel } from '../../../feel-panel/feel';
 
 /** The batter's lead elbow through his chest (0) / in front of it (1). Knob `anim.batElbowOn`. Read when a body spawns. */
-export const BAT_ELBOW_ON = 0;
+export const BAT_ELBOW_ON = 1;   // on since 2026-12-29 (owner: "Switch on what's built")
 export const batElbowOn = (): boolean => feel('anim.batElbowOn', BAT_ELBOW_ON) >= 0.5;
 /** Wrist to fist along the forearm (m), the same palm the bat is strung through (modes/baseballBat.ts BAT_PALM_M; a test holds the two equal). */
 export const BAT_FIST_M = 0.07;

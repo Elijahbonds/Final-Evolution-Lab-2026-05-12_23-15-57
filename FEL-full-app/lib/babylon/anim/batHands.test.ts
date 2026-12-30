@@ -44,8 +44,8 @@ async function rig(file: string): Promise<Rig> {
 }
 
 describe('the bat at the end of the swing (anim.batEndOn)', () => {
-  it('ships off, and off is the pull as it was', () => {
-    expect(FEEL_KNOBS.find((k) => k.id === 'anim.batEndOn')?.def).toBe(0); expect(FEEL_KNOBS.find((k) => k.id === 'anim.batHandsOn')?.def).toBe(0);
+  it('ships on (owner, 2026-12-29), and off is the pull as it was', () => {
+    expect(FEEL_KNOBS.find((k) => k.id === 'anim.batEndOn')?.def).toBe(1); expect(FEEL_KNOBS.find((k) => k.id === 'anim.batHandsOn')?.def).toBe(1);
     for (const sec of [null, 0, 0.13, 0.3, 0.55, 0.8]) for (const c of [-1, -0.1, 0, 0.4]) expect(endPull(sec, c, false)).toBe(1);
   });
   it('on: nothing changes in the stance nor from before contact to the follow-through', () => {

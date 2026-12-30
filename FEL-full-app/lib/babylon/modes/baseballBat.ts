@@ -21,14 +21,14 @@ import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { boneNode } from '../anim/boneLookup';
 import { BAT_RECOVER_SEC, BAT_SWING_SEC, batLineAt, batRightSign } from '../anim/authored/baseball';
 import { feel } from '../../feel-panel/feel';
-import { mountBatHands, type BatHands } from '../anim/batHands';
+import { batHandsOn, mountBatHands, type BatHands } from '../anim/batHands';
 
 /** bat-elbow (2026-12-29): THE BAT DOES NOT FLIP AT THE END OF THE SWING. The line between the fists pulls the handle onto itself, signed along the
  *  authored line; where the two stand square to each other that sign turned over from one frame to the next and threw the barrel 56 degrees across
  *  (81 with its roll), in the first frame of the way back and again in the blend to the stance. With anim.batEndOn the pull fades out as they come
  *  square, so the barrel crosses on the authored line: at the launch (up to 0.24 s) and from the follow-through on (0.42 s). In between nothing changes,
  *  and contact is at 0.30 s. */
-export const BAT_END_ON = 0;
+export const BAT_END_ON = 1;   // on since 2026-12-29 (owner: "Switch on what's built")
 /** The fade: from / full at (seconds of the swing), and how far from square (the cosine) the pull is whole again. New numbers. */
 export const BAT_END = { launch: 0.24, from: 0.42, full: 0.50, square: 0.7 } as const;
 const rise = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
@@ -249,8 +249,8 @@ export function placeTwoHandBat(
     Quaternion.FromUnitVectorsToRef(UP, dir, bat.rotationQuaternion!);
     // the cylinder is centred on its origin: the knob just past the fists, the barrel out along the line
     bat.position.copyFrom(grip.addInPlace(dir.scaleInPlace(BAT_LEN / 2 - BAT_KNOB_M)));
-    // bat-elbow: the hands closed on the placed handle (anim.batHandsOn, 0); draw only, put back after the picture
-    if (hands === undefined && feel('anim.batHandsOn', 0) >= 0.5) (scene.metadata ??= {}).batHands = hands = mountBatHands(scene, { Left: lh, Right: rh }, bat, BAT_LEN);   // (the metadata: the probe reads it)
+    // bat-elbow: the hands closed on the placed handle (anim.batHandsOn); draw only, put back after the picture
+    if (hands === undefined && batHandsOn()) (scene.metadata ??= {}).batHands = hands = mountBatHands(scene, { Left: lh, Right: rh }, bat, BAT_LEN);   // (the metadata: the probe reads it)
     hands?.step(held);
   });
 }

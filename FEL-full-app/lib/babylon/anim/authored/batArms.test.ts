@@ -40,8 +40,8 @@ async function body(file: string) {
 const keysOf = (g: AnimationGroup) => g.targetedAnimations.map((t) => [(t.target as TransformNode).name, t.animation.targetProperty, t.animation.getKeys().map((k) => [k.frame, ...(k.value as Quaternion).asArray()])] as const);
 
 describe('the batter\'s elbows (anim.batElbowOn)', () => {
-  it('ships off, has its one row on the panel, and takes the same palm as the bat', () => {
-    expect(BAT_ELBOW_ON).toBe(0); const r = FEEL_KNOBS.filter((k) => k.id === 'anim.batElbowOn'); expect(r).toHaveLength(1); expect(r[0].def).toBe(0); expect(BAT_FIST_M).toBe(BAT_PALM_M);
+  it('ships on (owner, 2026-12-29), has its one row on the panel, and takes the same palm as the bat', () => {
+    expect(BAT_ELBOW_ON).toBe(1); const r = FEEL_KNOBS.filter((k) => k.id === 'anim.batElbowOn'); expect(r).toHaveLength(1); expect(r[0].def).toBe(1); expect(BAT_FIST_M).toBe(BAT_PALM_M);
   });
   it('the swing starts from the stance\'s own elbow, and the turn never passes its own points', () => {
     expect(SWING_LEAD[0][1]).toBe(STANCE_LEAD[0][1]); expect(SWING_REAR[0][1]).toBe(0);

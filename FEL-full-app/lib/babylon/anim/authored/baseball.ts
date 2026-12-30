@@ -49,7 +49,7 @@ const swingPoles = (x: number, y: number, z: number) => ({
 export function buildBatStance(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const D = 1.2;
   const key = (t: number, spine: number, hipsY: number) => ({ t, bones: { Hips: [0, -18, 0] as Deg3, Spine: [spine, -14, 0] as Deg3, ...LOADED_LEGS }, hands: { Left: BAT_LOAD, Right: BAT_LOAD }, poles: BACK_POLES, hipsY });
-  return batElbows(sk, buildPoseClip(scene, sk, 'baseball_stance', D, [key(0, 16, -0.05), key(D / 2, 18, -0.06), key(D, 16, -0.05)]), 'stance');   // anim.batElbowOn, 0: untouched
+  return batElbows(sk, buildPoseClip(scene, sk, 'baseball_stance', D, [key(0, 16, -0.05), key(D / 2, 18, -0.06), key(D, 16, -0.05)]), 'stance');   // anim.batElbowOn; at 0 untouched
 }
 
 /** The swing: hips open first, hands come through the zone, full follow-through. */

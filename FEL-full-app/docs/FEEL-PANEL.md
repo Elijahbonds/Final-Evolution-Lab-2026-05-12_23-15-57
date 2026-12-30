@@ -553,9 +553,9 @@ The owner has not felt this yet.
   never hides the bat: the old behaviour exactly. Draw-only: no score, grade or timing reads the bat. Feel-check: baseball, strike
   out or get a hit and watch the batter come back to the plate; does the bat appear in the hands cleanly, or pop in late?
   **assumption:** the bounds (0.25 to 2 m, 0.1 to 0.4 m) are safe, not tuned.
-## The batter's lead arm, 2026-12-29 (lane/bat-elbow; cloth-bar found the cause; the owner has not seen this yet)
+## The batter's lead arm, 2026-12-29 (lane/bat-elbow; cloth-bar found the cause)
 
-- `anim.batElbowOn` **0** (new, `anim/authored/batArms.ts`; read when a body spawns, so in a new game): Derby and the three innings, stance and
+- `anim.batElbowOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `anim/authored/batArms.ts`; read when a body spawns, so in a new game): Derby and the three innings, stance and
   swing. At 0 the lead elbow is told to point behind him and the upper arm goes across through the chest: 0.85 toward the other shoulder, 0.02
   forward, 15 cm deep on him and on her, so the shoulder folds in and any shirt crumples there. At 1 each arm is turned as one piece about the line
   from its shoulder to its fist.
@@ -575,10 +575,10 @@ The owner has not felt this yet.
   15 cm); the bat's biggest jump there falls from 71 to 33 degrees in a frame.
   The wrist and the back of the hand turn with the arm, about the fist. **assumption:** the turn tables are found by search on these two bodies and
   judged by eye. Measure: `npx tsx scripts/probes/motion-bar/bat-arms.ts on=1`; in the real Derby: `scripts/probes/motion-bar/bat-ext.mjs`.
-- `anim.batEndOn` **0** (new, `modes/baseballBat.ts`; read every frame): the bat no longer flips over after the swing. The line between the fists pulls
+- `anim.batEndOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `modes/baseballBat.ts`; read every frame): the bat no longer flips over after the swing. The line between the fists pulls
   the handle onto itself, with a sign that turned over where the two stood square: 56 degrees of the barrel in one frame at the end of the swing, 31 at the
   launch. At 1 the pull fades out there. Nothing changes from 0.24 to 0.42 s of the swing (contact is at 0.30 s) nor in the stance.
-- `anim.batHandsOn` **0** (new, `anim/batHands.ts`; read every frame): both fists closed on the handle, one above the other, the arms reaching for it. The bat is
+- `anim.batHandsOn` **1** (owner, 2026-12-29: "Switch on what's built"; 0 = as before; new, `anim/batHands.ts`; read every frame): both fists closed on the handle, one above the other, the arms reaching for it. The bat is
   placed first, from the clip's own hands, and those are put back after the picture, so the bat, the ball and the result do not change by it. Not solved: for
   about eight frames around contact the lead arm is straight and his fist hangs up to 6 cm low on the handle, and the rear wrist bends up to 76 degrees.
 

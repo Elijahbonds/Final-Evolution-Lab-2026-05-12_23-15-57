@@ -12,7 +12,7 @@ import { feel } from '../../feel-panel/feel';
 import { handFrame, type HandFrame } from '../library/heldGear';
 import { reachArm } from './HandIK';
 
-export const BAT_HANDS_ON = 0;
+export const BAT_HANDS_ON = 1;   // on since 2026-12-29 (owner: "Switch on what's built")
 export const batHandsOn = (): boolean => feel('anim.batHandsOn', BAT_HANDS_ON) >= 0.5;
 
 /** Where each fist closes, metres up from the knob's end: a fist is 9 cm wide, so they touch. New numbers. */
