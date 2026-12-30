@@ -92,7 +92,7 @@ describe('the rules reach the game (#1 #2 #3 #4 #10)', () => {
     // shared CONTROLS panel's OFFENSE / DEFENSE groups, not a second list the host draws. Was: HOST has `phase === 'paused' && (`
     // and `{CONTROLS_OFFENCE}`.
     expect(HOST).not.toMatch(/CONTROLS_OFFENCE|CONTROLS_DEFENCE|phase === 'paused' && \(/);
-    expect(PANEL).toMatch(/onevone: \[\n\s*\{ title: 'OFFENSE', color: 'var\(--fel-cyan\)', text: ONES_OFFENCE \},\n\s*\{ title: 'DEFENSE', color: 'var\(--fel-gold\)', text: ONES_DEFENCE \},/);
+    expect(PANEL).toMatch(/onevone: \[\n\s*\{ title: 'OFFENSE', color: 'var\(--fel-cyan\)', text: ONES_OFFENCE, touch: onevoneTouchOffense \},\n\s*\{ title: 'DEFENSE', color: 'var\(--fel-gold\)', text: ONES_DEFENCE, touch: onevoneTouchDefense \},/);
   });
   it('#10 every graded release becomes a pip on the HUD', () => {
     expect(fn('releaseJumper')).toMatch(/pips = pushPip\(pips, quality\); putHud\(ctx, \{ shotPips: pips \}\);/);
