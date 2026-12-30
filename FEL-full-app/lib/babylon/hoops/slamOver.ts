@@ -48,7 +48,7 @@ export const SLAM_LIP_PACE = 0.35;
 export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);
 
 /** hoops.mateDunk: in the 3v3 a teammate's oop and putback were a 46 cm hop, and the ball left his hands where he caught it. On: he flies to the ring as the rival does, with the reach of hoops.slamReach. */
-export const MATE_DUNK = 0;
+export const MATE_DUNK = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const mateDunkOn = (): boolean => feel('hoops.mateDunk', MATE_DUNK) >= 0.5 && !inLockedMode();
 /** Caught nearer to the ring than this (m) he dunks it; farther out he would fly faster than anybody runs, so he keeps the hop. `assumption:` */
 export const MATE_DUNK_FROM_M = 3.4;

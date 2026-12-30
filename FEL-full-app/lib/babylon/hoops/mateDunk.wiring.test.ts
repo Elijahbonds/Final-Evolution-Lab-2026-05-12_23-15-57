@@ -11,8 +11,9 @@ const three = readFileSync(path.resolve(__dirname, '../modes/ThreeVThreeMode.ts'
 const shoots = cut('async function teammateShoots(', 'function flyMate('), fly = cut('function flyMate(', 'async function resolveMyShot('), rival = cut('function driverDunk(', 'function onBodyContact(');
 describe('hoops.mateDunk', () => {
   afterEach(() => { setRunningMode(null); setFeelUser(true); setFeelOverride('hoops.mateDunk', MATE_DUNK); setFeelSession('UNKNOWN'); setFeelUser(false); });
-  it('ships off, and stays off in a locked mode', () => {
-    expect(mateDunkOn()).toBe(false); setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.mateDunk', 1); expect(mateDunkOn()).toBe(true); setRunningMode('karate'); expect(mateDunkOn()).toBe(false);
+  it('ships on, can be turned off, and is off in a locked mode', () => {
+    expect(mateDunkOn()).toBe(true); setRunningMode('karate'); expect(mateDunkOn()).toBe(false); setRunningMode(null);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.mateDunk', 0); expect(mateDunkOn()).toBe(false);
   });
   it('one verdict and one score, whichever way he goes up', () => {
     expect(shoots.match(/matePct\(/g)).toHaveLength(1); expect(shoots.match(/myScore \+=/g)).toHaveLength(1); expect(shoots.match(/const settle = /g)).toHaveLength(1); expect(fly).not.toMatch(/myScore|Pct|Math\.random/);

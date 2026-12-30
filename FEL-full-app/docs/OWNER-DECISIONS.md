@@ -3941,8 +3941,9 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
   (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
   bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
 - **On too, 2026-12-30, after the coordinator had seen the pictures:** a sewn shirt for the Coast's four townsfolk on a phone (`art.clothFar`).
-- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
-  (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
+- **On too, 2026-12-30, on the dunk lane's verdict:** a teammate's lob or putback in 3v3 is a real dunk (`hoops.mateDunk`; 3v3 only). Known blemish, for after Friday: in 2 of 38 of these dunks, both in one
+  run, his body dipped 24 to 35 cm for a single frame on the way up.
+- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first). The open-world switches are `lane/world-on`'s.
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
   `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
   (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)

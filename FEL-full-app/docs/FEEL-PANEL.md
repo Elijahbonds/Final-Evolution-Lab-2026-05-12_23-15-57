@@ -11346,7 +11346,7 @@ Each is still its own switch; 0 is as before. No number of the fight changes: he
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `hoops.mateDunk` | **0** (new) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
+| `hoops.mateDunk` | **1** (0 until 2026-12-30) | 1: a teammate who catches a lob or a rebound at the ring flies and dunks it as the rival does. 0: he hops 46 cm and the ball leaves where he caught it |
 | `hoops.dunkBounceLow` | **1** (new; owner, 2026-12-29: "Switch on what's built") | 1: a plain dunk's ball leaves the net at 8.2 m/s and bounces up to about 2.3 m. 0: 11.5 m/s, up to 3.5 m, over the ring. A poster and a showtime slam keep their speeds |
 
 The make chance is the one he had. `assumption:` 3.4 m, the farthest catch he dunks from.
