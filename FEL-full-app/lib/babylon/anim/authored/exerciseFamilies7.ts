@@ -63,8 +63,8 @@ const inclineShoulderRaise: Builder = (scene, sk) => {
 /** ex_front_raise_incline — sitting back on an incline bench, the arms hanging: straight arms raised in front to shoulder
  *  height, palms down, and lowered. */
 const frontRaiseIncline: Builder = (scene, sk) => {
-  const a = incline({ rel: pair(0.04, -0.54, 0.10), poles: bothDir(1, 0, 0) });
-  const b = incline({ rel: pair(0.06, -0.04, 0.54), poles: bothDir(1, 0, 0) });
+  const a = incline({ rel: pair(-0.13, -0.52, 0.10), poles: bothDir(1, 0, 0) });
+  const b = incline({ rel: pair(-0.05, -0.04, 0.54), poles: bothDir(1, 0, 0) });
   return rep(scene, sk, 'ex_front_raise_incline', a, b, 0.8, 0.2, 1.0, 0.3);
 };
 /** ex_front_to_lateral (side laterals to front raise) — the dumbbells raised straight in front to shoulder height, swept out
@@ -97,7 +97,7 @@ const cubanPress: Builder = (scene, sk) => {
  *  elbows open out to the sides as the hands turn and press overhead; and back the same way. ex_arnold_one — the kettlebell
  *  Arnold press, standing, the right arm, the left on the hip. */
 function arnold(name: string, one: boolean): Builder {
-  const low: Pair = pair(0.08, -0.08, 0.16), mid: Pair = pair(-0.04, 0.16, 0.04);
+  const low: Pair = one ? pair(-0.04, -0.12, 0.27) : pair(0.05, -0.10, 0.25), mid: Pair = pair(-0.08, 0.16, 0.12);
   const lowP = bothDir(0.1, -1, 0.7), midP = bothDir(1, -0.3, 0), topP = bothDir(1, 0.1, -0.1);
   const stand = (rel: Pair, poles: Pair): Pose => ({ bones: { ...STAND, Spine: [0, 0, 0] }, feet: STANCE, rel: one ? { Right: rel.Right, Left: ON_HIPS.Left } : rel, poles: one ? { Right: poles.Right, Left: HIPS_POLES.Left } : poles, hipsY: 0 });
   const p = (rel: Pair, poles: Pair): Pose => (one ? stand(rel, poles) : seat({ rel, poles }));
@@ -213,7 +213,7 @@ const TALL: Pose = { bones: { ...STAND }, feet: STANCE, hands: HANG, poles: HANG
 /** ex_elbow_circles — the fingertips on the shoulders, the elbows out at shoulder height: the elbows draw slow circles,
  *  forward, then back. */
 const elbowCircles: Builder = (scene, sk) => {
-  const p = (a: number, dir: number): Pose => ({ bones: { ...STAND }, feet: STANCE, rel: pair(0.02, 0.04, 0.06), poles: { Left: [-1, 0.45 * Math.sin(a), 0.45 * Math.cos(a) * dir], Right: [1, 0.45 * Math.sin(a), 0.45 * Math.cos(a) * dir] }, hipsY: 0 });
+  const p = (a: number, dir: number): Pose => ({ bones: { ...STAND }, feet: STANCE, rel: pair(0.03, 0.03, 0.10), poles: { Left: [-1, 0.45 * Math.sin(a), 0.45 * Math.cos(a) * dir], Right: [1, 0.45 * Math.sin(a), 0.45 * Math.cos(a) * dir] }, hipsY: 0 });
   return run(scene, sk, 'ex_elbow_circles', 7.4, [at(TALL, 0, true), ...circle((a) => p(a, 1), 0.7, 0.12), ...circle((a) => p(a, -1), 3.8, 0.12), at(TALL, 7.0, true)], true);
 };
 /** ex_shoulder_rolls (shoulder circles) — the arms loose at the sides: the shoulders roll forward, up, back and down, and the
