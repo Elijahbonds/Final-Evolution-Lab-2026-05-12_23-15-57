@@ -27,7 +27,7 @@ import { cityWorldEventsOn, eventThanksLine } from './cityEvents';
 import { mountHypeDress } from './cityHypeDress';   // wave 8: the posters and banners as kit props (rides the dressing kit)
 
 /** city.peopleReputation: 1 = the city's people read how well their place knows you; 0 = everyone reads you as new. */
-export const CITY_PEOPLE_REPUTATION = 0;
+export const CITY_PEOPLE_REPUTATION = 1;
 export const cityPeopleReputationOn = (): boolean => reputationOn() && cityPeopleReactOn() && feel('city.peopleReputation', CITY_PEOPLE_REPUTATION) >= 0.5;
 
 /** assumption: at a venue with a big game coming, this share of greetings mention it (the rest are the bank's own). */

@@ -1,4 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { Bone, FreeCamera, Matrix, NullEngine, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
@@ -16,6 +17,9 @@ import { STOP_PLANT_ON } from '../anim/footGlide';
 import { FEEL_KNOB_BY_ID } from '../../feel-panel/knobs';
 import { setHoopsPhase4ServerFlags, resetHoopsPhase4ServerFlags } from './phase4Switches';
 
+// on since 2026-12-30 (lane/switch-on-2): each case starts with it at 0, so the "at 0" cases still hold what 0 does
+beforeEach(() => { setFeelUser(true); setFeelSession(null); for (const id of ['hoops.shotBodyFeelOn']) setFeelOverride(id, 0); });
+afterEach(() => resetFeelForTests());
 afterEach(() => resetHoopsPhase4ServerFlags());
 
 describe('#24 Dunk, layup and jumper body feel in 1v1 and 3v3 (hoops.shotBodyFeelOn)', () => {

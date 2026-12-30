@@ -26,6 +26,7 @@
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
+import { cleanClipsIn, cleanClipsOn } from './cleanMotion';
 import { courtGame } from './clipScope';
 import { plantLeg } from './FootPlanting';
 import { kneeSideToRef, kneeSideOn, legPole, putElsewhere } from './legSink';
@@ -116,7 +117,7 @@ export class AirRise {
     this.sec = Math.abs(rootY - this.last) < 1e-4 ? this.sec + dt : 0; this.last = rootY;
     const flown = !!this.root && flownBodies.has(this.root);   // (stopped in the air by the slam is not standing there)
     if (!(rootY >= this.level) || (this.sec > AIR_LEVEL_SEC && !flown)) this.level = rootY;
-    const rise = flown || feel('anim.cleanClipsOn', 0) >= 0.5 ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
+    const rise = flown || cleanClipsIn(this.root?.getScene?.() ?? {}) ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
   }
 }
 /** The clearance (m) for a foot moving at `speedMps` over the floor (pure). */
@@ -225,7 +226,7 @@ export class FootGlide {
     this.lastRoot.copyFrom(rp); this.rootSeen = true;
     // lane/motion-bar: a body its mode has in the air (a jump shot's rise, a layup's hop). The floor stayed where it was, so it is that much
     // further under the root; without this the layer held the feet 7 cm under the ROOT and a jump shot flew with its knees bent. Only the
-    // cleaned clips let the legs hang (anim.cleanClipsOn, 0): off, `rise` is 0 and nothing here changes.
+    // cleaned clips let the legs hang (anim.cleanClipsOn): off, or in a locked mode, `rise` is 0 and nothing here changes.
     const rise = this.air.at(rootY, dt), up = rise > 0;
     const placed = putElsewhere(this.scene, rootStep, dt, GLIDE_TELEPORT_M);
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
@@ -260,7 +261,7 @@ export class FootGlide {
       ins[k].v = v; ins[k].h = h;
       if (plant) { l.rising = !jumped && l.lastH !== undefined && h - l.lastH > STOP_PLANT_RISE_M; l.lastH = h; }   // PASS-2 (knob on only)
     }
-    const ownKnee = kneeSideOn() || glideKneeOn(this.scene);
+    const ownKnee = kneeSideOn(this.scene) || glideKneeOn(this.scene);
     const stepping0 = this.legs[0].s.mode === 'step', stepping1 = this.legs[1].s.mode === 'step';
     for (let i = 0; i < this.legs.length; i++) {
       const l = this.legs[i];

@@ -18,9 +18,9 @@ export const LOOK_V2_LIGHT_RIG = 0;
 export const LOOK_V2_SKY_HAZE = 0;
 export const LOOK_V2_PHONE_AUTO_TIER = 0;
 export const COAST_V2_BOARDWALK_LOOK = 1;
-export const COMBAT_V2_ARENA_LOOK = 1;
-export const UI_V2_MENU_GLASS = 0;
-export const UI_V2_ARENA_HUB_GLASS = 0;
+export const COMBAT_V2_ARENA_LOOK = 0;
+export const UI_V2_MENU_GLASS = 1;
+export const UI_V2_ARENA_HUB_GLASS = 1;
 export const HUD_V2_UNIFIED_TYPE = 0;
 
 export const VISUAL_V2_P1_SWITCH_IDS = [

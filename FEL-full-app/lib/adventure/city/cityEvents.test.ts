@@ -327,7 +327,8 @@ function playOn(r: Rig, def: WorldEventDef): void {
 
 describe('quality pass 15: the view (city.worldEvents)', () => {
   it('SWITCHES OFF: nothing mounts, nothing is connected, the storage is never touched, the page draws nothing', () => {
-    expect([CITY_WORLD_EVENTS, CITY_PEOPLE_REPUTATION]).toEqual([1, 0]);
+    expect([CITY_WORLD_EVENTS, CITY_PEOPLE_REPUTATION]).toEqual([1, 1]);
+    switchesOn(); setFeelOverride('rep.reputation', 0);   // it ships 1 since 2026-12-30 (docs/SWITCH-ON.md)
     expect([cityWorldEventsOn(), cityPeopleReputationOn()]).toEqual([false, false]);
     const store = new SpyStore();
     expect(mountCityEvents(null, null, { tier: 'desktop', player: { pos: { x: 0, z: 0 } }, store })).toBeNull();
@@ -485,7 +486,7 @@ describe('quality pass 15: the mounted view, driven by a scripted player', () =>
 describe('quality pass 15: the reward is reputation, through the ledger and its caps', () => {
   const opts = (store: SpyStore, day = DAY) => ({ store, now: () => day * MS });
   it('rep.reputation off: a finished event counts nothing and the store is not touched', () => {
-    switchesOn('city.worldEvents');
+    switchesOn('city.worldEvents'); setFeelOverride('rep.reputation', 0);
     const store = new SpyStore();
     expect(rewardWorldEvent('com.courts', `lanterns:${DAY}`, opts(store))).toBeNull();
     expect([store.gets, store.sets]).toEqual([0, 0]);
@@ -553,7 +554,7 @@ describe('quality pass 15: CONNECTED — the ledger\'s step reaches the city\'s 
     const store = new SpyStore();
     writeSaved({ rep: knownAt('com.courts', 60), rivals: emptyRivalState() }, store);
     for (const missing of ALL) {
-      switchesOn(...ALL.filter((s) => s !== missing));
+      switchesOn(...ALL.filter((s) => s !== missing)); setFeelOverride(missing, 0);
       expect(cityPeopleReputationOn(), missing).toBe(false);
       const undo = connectCityLivingWorld({ store, now: () => DAY * MS });
       expect(cityReputationStep('com.courts'), missing).toBe(REP_NEUTRAL);

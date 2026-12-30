@@ -1,6 +1,7 @@
 // LightRig (Babylon) — standard lighting per venue mood + black-material rescue.
 // Fixes: black skatepark, dark football field, mid-dunk sky collapse.
 
+import { skinTrueColour } from '../core/skinTrue';
 import {
   CascadedShadowGenerator, Color3, Color4, ColorCurves, DefaultRenderingPipeline, DirectionalLight,
   HemisphericLight, ImageProcessingConfiguration, NullEngine, Scene, ShadowGenerator, Vector3,
@@ -558,7 +559,7 @@ export function liftBlackMaterialsOf(scene: Scene, meshes: readonly AbstractMesh
     // ambient floor: nothing may render below ~6% brightness
     const emissive: Color3 | undefined = (m as PBRMaterial).emissiveColor;
     if (emissive && emissive.r === 0 && emissive.g === 0 && emissive.b === 0 && albedo) {
-      emissive.copyFrom(albedo).scaleInPlace(0.06);
+      emissive.copyFrom(skinTrueColour(m) ?? albedo).scaleInPlace(0.06);   // (lane/skin-true: a skin true to its swatch glows with itself, not with its tint)
     }
   }
   if (fixed) console.warn(`[FEL-LIGHT] liftBlackMaterials fixed ${fixed} materials`);

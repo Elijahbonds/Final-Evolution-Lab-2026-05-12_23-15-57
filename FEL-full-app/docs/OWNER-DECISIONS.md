@@ -2771,10 +2771,10 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
 - **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
   other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
-  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+  `anim.cleanClipsOn` (on since 2026-12-30, see the entry at the end), and the Physics Arena never sees it. A copy that measured worse was thrown away.
 - **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
   and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
-  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (on since 2026-12-30): a bone goes on at the speed it had instead of
   jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
 - **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
   move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
@@ -3969,6 +3969,22 @@ Asked about the first finished opponents, the bounce after a poster dunk, and th
 5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
 
 3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
+
+**Built on `lane/skin-true` (2026-12-30), after that version.** The owner's words, as the coordinator passed them on: **"Yes to your picks"**. `ui.skinTrue` **1** and `ui.skinLight` **1** (way A). The four deepest tones wear the lighter of the three strengths
+(`SKIN_DEEP_KEEP` 0.5 to 0.3: lightness 28, 26, 24 and 22, for swatches of 26, 19, 14 and 8), and their Closet swatches show it. The Dunk Contest and the Dunk Duel follow by colour alone; no file of theirs is edited. The Physics Arena and Karate Endless keep the skin
+of before. The coach, the rivals, the story people and the onlookers are not changed, a Studio game's own characters in the stands and the story's trainer included. (Answered the same day, the next section.)
+
+## "Yes to both": less orange, a face at night, and the skin of the coach and the opponents (owner 2026-12-30, about 15:00Z)
+
+Shown the new skin tones, the owner was asked two questions and answered **"Yes to both"** (as the coordinator passed it on):
+
+1. **Tone down the orange, and lift the deepest faces a little at night, before the new skin goes in.** `ui.skinSoft` **1**: on the body the middle tones are a natural brown; the swatches stay as they are, and so does how light each tone is. `ui.skinForm` **1**: a
+   soft light on the four deepest skins (a little on the fifth, so the order holds) where the place itself is dark, for cheek, brow, nose and jaw. It lifts the face's form, not the tone.
+2. **The coach and today's opponents get the new skin too; the story characters are checked and shown to the owner before they change.** `ui.skinOthers` **1**. Teammates wear the same bodies and follow. The opponents of the Dunk Contest and the Dunk Duel follow by the
+   same switch, by colour alone; no file of theirs is edited. The onlookers, the Physics Arena and Karate Endless are as they were.
+3. **The people of the story follow** (about 18:40Z the same day). Asked with their picture in front of them, today beside new, the owner said **"Yes I do"** (as the coordinator passed it on). By the same switches: the trainer, a partner who is a person, the Sanctuary's person
+   and the shadow rival. A Studio game's own characters stay as they are: nobody has seen those yet.
+
 ## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
 
 The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:
@@ -4028,7 +4044,7 @@ assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are
 
 **City life (2026-12-30), the owner picked all four.** On: people react, remember you and greet you (`city.peopleReact`, `peopleRemember`, `peopleGreetLines`); the clock lights the day (`city.lifeTime`), with weather
 sounds, radios and district ambience; every district dressed, and the rooms (`city.dressKit`, `dressAll`, `districtDressed`, `dressCrossroads`, `dressRooms`); city events and finds (`city.worldEvents`, `travel.finds`).
-`city.weather` 4: it changes through the day (assumption: changing, not one fixed weather), and a clouded dusk or night is lifted, because it read near black on a phone. `city.peopleReputation` waits for the reputation switches. To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
+`city.weather` 4: it changes through the day (assumption: changing, not one fixed weather), and a clouded dusk or night is lifted, because it read near black on a phone. `city.peopleReputation` 1 since the reputation switches joined (a pick of the owner's, "People react to you"). To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
 
 **Side stories (owner, 2026-12-30, by multiple choice): the four open slots are filled, word for word.** The Dark Lamp, the guide: "I had you help the others before your own work. You asked me what that had to do with you." and, on your return: "So. What did you learn out there?" You Will Hear Me Again,
 you: "Nobody was watching anymore, and there you were again. You said nobody cared." and at the end: "When you talk now, I get quiet and I pray. Then I get up." All lines: `docs/SIDE-STORIES-LINES.md`.
@@ -4039,8 +4055,38 @@ assumption: posture and auras only where a boss fights (`advWin.bossesOnly` 1), 
 `advWin.ringOut` stays 0.
 
 **World and look (2026-12-30), the owner picked all four.** On: the livelier Coast (`coast.creatureAware`, `seaGlass`, `events`, `ground`, `postsInDeck`, `wayfinding`, `richSound`, and `gulls` at 8: assumption, half of its cap); richer places
-(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`, `combat.v2ArenaLook`; `venue.veniceGroundV2` failed and stays 0: 7.2 % of a phone's frame in Venice, 6.0 to 8.0, for a change you can hardly see); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
+(`coast.richGround`, `assetDetail`, `v2BoardwalkLook`; the dojo's wood floor, `combat.v2ArenaLook`, looks better but failed and stays 0: 8.2 % of a phone's frame, 2.9 to 12.2; `venue.veniceGroundV2` failed and stays 0: 7.2 % of a phone's frame in Venice, 6.0 to 8.0, for a change you can hardly see); magic changes the land (`world.changeStory`, `changeReact`, `changeSoft` 2, phones too; `changeShared` stays 0, it needs the server); the
 storm over the Stormside gate (`env.storyStorm`) and three small fixes (`venue.veniceMinimapPaths`, `touch.hideWalkHubDpad`, `ui.placeholderSweep`). The Coast's map on an upright phone is smaller and sits under the way back: it lay under two buttons.
 **New light and sky: looked at in seven games, with the new skin merged in, and it stays 0.** Both skies take the sunset away (`look.p5SkyHaze` makes it flat beige, `look.v2SkyHaze` a plain blue), `look.v2LightRig` washes the
 courts and the people out, and `venue.p5LivingArena` stands its benches in the sea at the Coast. The light the game has now is the better picture. `look.p5KeyLight`, `p5ContactGround`, `p5NightArena` and `v2PhoneAutoTier` changed nothing
 one could see. A richer light needs new work, not these switches.
+## "Let's get what's built switched on" (owner 2026-12-30, the coordinator's chat)
+
+The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: every on/off switch still at 0 is sorted in
+`docs/SWITCH-ON.md` (278 switches). Group A goes on in waves, each one looked at in a real game first; what the owner said
+stays off (group B) stays off. Karate Endless, the Dunk Contest, Dunk Duel and the Physics Arena stay as they are. No merge
+and no deploy comes with it.
+
+### The owner's clicks, 2026-12-30 (about 15:20Z, on question cards; as the coordinator passed them on)
+
+- **Basketball:** "New camera", "Contact and rebounds", "Rim, net and shoe sounds", "Skill-only 3-Point contest". The camera
+  goes to the owner on film before it goes in the main version. None of it touches the Dunk Contest or Dunk Duel.
+- **Where the new camera stands, 2026-12-30 (about 18:00Z, as the coordinator passed it on):** "Let's make that change for the
+  basketball modes that you said." The new camera in 1v1 everywhere, and in 3v3 on a phone held sideways and on a computer. 3v3 on
+  a phone held upright keeps the camera it has: from behind, six players were drawn 41 % smaller there.
+- **Menus:** "Smoked glass, cyan and gold". The purple glass (`ui.p7PurpleGlass`) stays 0. Real pictures to the owner first.
+- **Outside the games:** "Whole outfits", "Training insights", "Simpler app pages".
+- **Rewards and progress:** "Reputation and rivals", "Daily, weekly challenges", "Player card and badges", "Crew cards".
+- **Not picked:** the solo tournament. `tourney.solo` and `tourney.reputation` stay 0.
+- **New strikes and dodges stay off.**
+- **The world** (moves in the city, city life, story, the Coast, places, magic on the land, light and sky): picked too, on
+  `lane/switch-on-world`.
+## 2026-12-30, the cleaned movement is switched on (`lane/motion-on`)
+
+The owner: "Switch on what's built" (2026-12-29) and "Let's turn it on" (2026-12-30), both as the coordinator passed them on. From 0 to 1: `anim.cleanClipsOn`,
+`anim.polishCarryOn`, `anim.polishLand`, `anim.polishKnee`. Any of them goes back to 0 on the feel panel. No speed, distance, timing window, jump or hitbox changed.
+- **Not in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena**, at any value (one rule, `lib/babylon/anim/cleanMotion.ts`, with a test). Checked in the real
+  modes with the switches off and on: every joint the same in the first two and the arena, the same bout to the last digit in Karate Endless.
+- **`anim.captureMovesOn` stays 0.** Level 1 plays the captured moves the owner has passed, and none is passed yet. No 360 and no 720 comes in through it.
+- **What it looks like:** 1v1 a little quieter, 3v3 and the 3-Point plainly better. Numbers: `docs/MOTION-BAR.md`, section 1b.
+- `assumption:` where a move was repaired by hand after its cleaned copy was made, the repair wins. So 217 exercise demos, the batter's stance and the flinch play today's version.

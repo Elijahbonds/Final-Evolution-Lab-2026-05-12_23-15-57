@@ -69,7 +69,7 @@ export default async function ProfilePage() {
             <PrimaryCta href="/profile/week" testId="profile-week-card" icon={<CalendarDays aria-hidden className="h-5 w-5" />}>{t('profile.weekCard')}</PrimaryCta>
           </div>
         ),
-        chips: <ProfileActions />,
+        chips: isP7MeAndShopOn() ? undefined : <ProfileActions />,
       }}
     >
       {isP7MeAndShopOn() && <MeTopBar />}

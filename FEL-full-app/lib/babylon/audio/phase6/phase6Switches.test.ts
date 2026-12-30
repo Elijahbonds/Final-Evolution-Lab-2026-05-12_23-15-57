@@ -29,22 +29,23 @@ describe('FEL Quality Phase 6 Audio switches & guard (#31–#36)', () => {
     resetFeelForTests();
   });
 
-  it('registers all 6 net-new Phase 6 Audio knobs with def = 0 and clean labels', () => {
+  it('registers all 6 net-new Phase 6 Audio knobs with clean labels: five ship 1 (owner, 2026-12-30), the rim sounds 0 (hoops.rimNetFeelOn is the one that is on)', () => {
     for (const [id, defVal, reader] of PHASE6_KNOBS) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, id).toBeDefined();
-      expect(k!.def, id).toBe(0);
-      expect(defVal, id).toBe(0);
-      expect(reader(), id).toBe(false);
+      const ships = id === 'audio.p6RimNetSfx' ? 0 : 1;
+      expect(k!.def, id).toBe(ships);
+      expect(defVal, id).toBe(ships);
+      expect(reader(), id).toBe(ships === 1);
       expect(k!.label).not.toMatch(/['<>&]/);
     }
   });
 
-  it('turns ON when overridden to 1 and returns OFF on reset', () => {
+  it('turns ON at 1 and OFF at 0', () => {
     for (const [id, , reader] of PHASE6_KNOBS) {
       setFeel(id, 1);
       expect(reader(), id).toBe(true);
-      resetFeelForTests();
+      setFeel(id, 0);
       expect(reader(), id).toBe(false);
     }
   });

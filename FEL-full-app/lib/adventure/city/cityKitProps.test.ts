@@ -489,7 +489,7 @@ describe('wave 8: the view (at most two meshes for both layers)', () => {
 
 describe('wave 8: rep.hype connected', () => {
   it('rep.hype and rep.reputation on: connecting the living world leaves one rider; undo takes it away; with rep.reputation off there is none', () => {
-    on('rep.hype');
+    on('rep.hype'); setFeelOverride('rep.reputation', 0);
     let undo = connectCityLivingWorld();
     expect(hypeOn()).toBe(false); expect(kitRiders()).toBe(0);
     undo();

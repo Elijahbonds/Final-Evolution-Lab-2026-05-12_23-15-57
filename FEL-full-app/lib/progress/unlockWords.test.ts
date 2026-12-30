@@ -43,10 +43,11 @@ describe('every unlockable shows its unlock condition in plain words', () => {
       if (u.source === 'training' || u.source === 'chapter' || u.source === 'friends') expect(u.how).toContain('It cannot be bought.');
     }
   });
-  it('the closet list groups them by where they come from, nothing left out', () => {
+  it('the closet list groups them by where they come from, nothing left out but the looks the owner has not named yet', () => {
     const groups = unlockablesBySource();
-    expect(groups.flatMap((g) => g.items).length).toBe(UNLOCKABLES.length);
-    expect(groups.map((g) => g.source)).toEqual(UNLOCK_SOURCES.filter((s) => UNLOCKABLES.some((u) => u.source === s)));
+    expect(groups.flatMap((g) => g.items).length).toBe(UNLOCKABLES.filter((u) => !u.name.startsWith('[PLACEHOLDER]')).length);
+    expect(JSON.stringify(groups)).not.toContain('PLACEHOLDER');
+    expect(groups.map((g) => g.source)).toEqual(UNLOCK_SOURCES.filter((s) => UNLOCKABLES.some((u) => u.source === s && !u.name.startsWith('[PLACEHOLDER]'))));
     for (const g of groups) expect(g.title.length).toBeGreaterThan(0);
   });
 });

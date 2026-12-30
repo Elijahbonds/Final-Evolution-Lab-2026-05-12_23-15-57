@@ -157,7 +157,7 @@ const REWARDS_SHIPPED: Record<string, number> = {
   'rewards.shareRef': 1, 'rewards.shareButton': 1, 'rewards.friendsLadder': 1,
   // lane/rewards-b (L3, L5, L6)
   'rewards.hoopsTrainDay': 1, 'rewards.goalTrain': 1, 'rewards.scanOnlyRaises': 0,
-  'rewards.trainingKit': 1, 'rewards.masteryBadges': 0, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
+  'rewards.trainingKit': 1, 'rewards.masteryBadges': 1, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
   'rewards.lift': 1, 'rewards.liftPublicCoach': 1, 'rewards.shipSlot': 0,
   // lane/rewards-c (L2)
   'rewards.trainDayPartner': 1, 'rewards.trainDayCharge': 1,
@@ -607,7 +607,7 @@ describe('the feel knob catalogue', () => {
     // players-cc0 (owner 2026-12-07, "close the gap" → "Both"): the CC0 face rig and its life, 0 on each = the face before the lane
     expect(def('art.faceRig')).toBe(FACE_RIG); expect(def('art.faceLife')).toBe(FACE_LIFE);
     // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
-    expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(0);
+    expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(1);
     expect(def('hoops.highCamUprightDistM')).toBe(HSC.HIGH_CAM_UPRIGHT_DIST_M); expect(def('hoops.highCamUprightHeightM')).toBe(HSC.HIGH_CAM_UPRIGHT_HEIGHT_M);
     expect(def('hoops.highCamUprightSideDeg')).toBe(HSC.HIGH_CAM_UPRIGHT_SIDE_DEG); expect(def('hoops.highCamUprightLift')).toBe(HSC.HIGH_CAM_UPRIGHT_LIFT); expect(def('hoops.highCamPunchBoost')).toBe(HSC.HIGH_CAM_PUNCH_BOOST);
     expect(HSC.HIGH_CAM_PUNCH).toBe(0.25);   // the share every other high view keeps; the boost is 1v1's
@@ -961,10 +961,10 @@ describe('the feel knob catalogue', () => {
     expect([k('anim.plantHandBackOn').def, k('anim.plantHandBackOn').min, k('anim.plantHandBackOn').max, k('anim.plantHandBackOn').step, k('anim.plantHandBackOn').group]).toEqual([1, 0, 1, 1, 'Anim · transitions']);   // on: the owner, "Yes to the picks", 2026-12-29
     expect([k('dunk.glassClearOn').def, k('dunk.glassClearOn').min, k('dunk.glassClearOn').max, k('dunk.glassClearOn').step, k('dunk.glassClearOn').group]).toEqual([1, 0, 1, 1, 'Dunk · lobs']);   // lane/motion-dunks: on, a plain fix
     expect([k('anim.captureMovesOn').def, k('anim.captureMovesOn').min, k('anim.captureMovesOn').max, k('anim.captureMovesOn').step, k('anim.captureMovesOn').group]).toEqual([0, 0, 2, 1, 'Anim · hoops']);   // lane/motion-bar: ships off (the owner's eye)
-    expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);
-    expect([k('anim.polishLand').def, k('anim.polishLand').min, k('anim.polishLand').max, k('anim.polishLand').step, k('anim.polishLand').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
-    expect([k('anim.polishKnee').def, k('anim.polishKnee').min, k('anim.polishKnee').max, k('anim.polishKnee').step, k('anim.polishKnee').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
-    expect([k('anim.cleanClipsOn').def, k('anim.cleanClipsOn').min, k('anim.cleanClipsOn').max, k('anim.cleanClipsOn').step, k('anim.cleanClipsOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-bar: ships off
+    expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);
+    expect([k('anim.polishLand').def, k('anim.polishLand').min, k('anim.polishLand').max, k('anim.polishLand').step, k('anim.polishLand').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
+    expect([k('anim.polishKnee').def, k('anim.polishKnee').min, k('anim.polishKnee').max, k('anim.polishKnee').step, k('anim.polishKnee').group]).toEqual([1, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
+    expect([k('anim.cleanClipsOn').def, k('anim.cleanClipsOn').min, k('anim.cleanClipsOn').max, k('anim.cleanClipsOn').step, k('anim.cleanClipsOn').group]).toEqual([1, 0, 1, 1, 'Anim · hoops']);   // lane/motion-bar: ships off
     expect(readFileSync('lib/babylon/anim/authored/basketball.ts', 'utf8')).toMatch(/export const LAYUP_GUIDE_ON = 1;/);
     expect(readFileSync('lib/babylon/hoops/courtPhysical.ts', 'utf8')).toMatch(/export const MOVING_NET = 1;/);
     const fix = readFileSync('lib/babylon/anim/hoopsAnimFix.ts', 'utf8');
@@ -1165,6 +1165,20 @@ describe('the feel knob catalogue', () => {
   it('lane/ch2-light: the battle royale storm repair is one switch, its constant in its file, on', () => {
     const k = FEEL_KNOB_BY_ID.get('story.brStormClear')!; expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(k.label).not.toMatch(/'/); expect(k.source).toBe('lib/babylon/adventure/host/stormClear.ts BR_STORM_CLEAR');
     expect(readFileSync('lib/babylon/adventure/host/stormClear.ts', 'utf8')).toMatch(/export const BR_STORM_CLEAR = 1;/); expect(FEEL_KNOBS.filter((x) => x.id === 'story.brStormClear').length).toBe(1);
+  });
+
+  it('lane/rich-nature: the nature set is one switch in Art · models, its constant in its file, shipped off', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.natureOne')!, src = readFileSync('lib/babylon/visual/nature/natureOne.ts', 'utf8');
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(/export const ART_NATURE_ONE = 0;/); expect(k.source).toBe('lib/babylon/visual/nature/natureOne.ts ART_NATURE_ONE');
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.natureOne').length).toBe(1);
+  });
+
+  it('lane/rich-street: the street set is one switch in Art · models, its constant in its file, shipped off', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.streetOne')!, src = readFileSync('lib/babylon/visual/street/streetOne.ts', 'utf8');
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(/export const ART_STREET_ONE = 0;/); expect(k.source).toBe('lib/babylon/visual/street/streetOne.ts ART_STREET_ONE');
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.streetOne').length).toBe(1);
   });
 
   it('lane/monster-bar: the sculpted storm-born are a switch in Art · models, its constant in its file, shipped on', () => {

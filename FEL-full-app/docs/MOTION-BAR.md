@@ -4,8 +4,9 @@ Owner, 2026-12-24: *"Make sure the quality of movement is good and beats those s
 blender"* · *"Create transitions or anything else needed"* · *"Moves need to beat our
 competitors."* · 2026-12-25: *"Compare it to footage of me"* (`docs/DUNK-COMPARE.md`)
 
-Everything below is behind three knobs that ship at 0, so nobody's game has changed. To see it all: `anim.cleanClipsOn` 1,
-`anim.captureMovesOn` 2, `anim.polishCarryOn` 1 (feel panel, group "Anim · hoops"). No speed, distance, timing window, jump or hitbox changes.
+**On since 2026-12-30** (owner: "Switch on what's built", "Let's turn it on"): `anim.cleanClipsOn`, `anim.polishCarryOn`, `anim.polishLand`, `anim.polishKnee`. Not in the Dunk
+Contest, the Dunk Duel, Karate Endless or the Physics Arena. The numbers of that day are in section 1b; section 1 is how it stood on 2026-12-24, before the later repairs.
+Still 0: `anim.captureMovesOn`, because no captured move has been passed yet. No speed, distance, timing window, jump or hitbox changes.
 
 ## 1. The numbers
 
@@ -47,6 +48,32 @@ from the test machine, not a phone in a hand.
 | Workout demos (226 of them changed) | 942 | 36 → 0 | 214 → 11 | 57 → 53 | left alone: a folded elbow is often the exercise |
 
 A foot that slides more than 3 cm a frame inside a clip went 40 → 32 in hoops. Most of those are clips the game carries across the floor.
+
+## 1b. The day it went on (2026-12-30)
+
+One minute, same seed, same presses, the four switches off and on, with everything the later lanes had already switched on in both. Counted as in section 1.
+
+| Mode | Who | Pops a minute, off | on | Hard ones, off | on | Planted feet p90, cm a frame (bar 3.0), off | on |
+|---|---|---|---|---|---|---|---|
+| 1v1 | You | 199 | 137 | 0 | 1 | 2.0 | 2.1 |
+| 1v1 | Opponent | 180 | 89 | 0 | 0 | 2.2 | 2.1 |
+| 3v3 | You | 204 | 103 | 6 | 0 | 2.5 | 1.4 |
+| 3v3 | Your two teammates | 171, 169 | 44, 27 | 0, 0 | 2, 0 | 3.9, 2.5 | 2.0, 1.8 |
+| 3v3 | Their three | 119, 131, 110 | 33, 65, 36 | 1, 0, 4 | 0, 0, 0 | 2.0, 2.3, 3.5 | 2.0, 2.0, 2.1 |
+| 3-Point | You | 224 | 60 | 14 | 0 | too few to count | too few to count |
+
+- **What a player sees:** in 1v1 the hard jumps were gone before this. What changes there is the small twitches: a third fewer on you, half on your opponent. In 3v3 and in the 3-Point
+  the change is plain: the hard jumps on you are gone, and your teammates' feet stop sliding.
+- **The arm in the scoop, the spin layup and the gathers** was one cause. The arm goes to the ball over two or three frames, each as fast as the next, so nothing saw a jump. It now turns at
+  most 45 degrees a frame. Two kept games replayed: 5 and 1 hard pops on you, now 0 and 0. The dribble moves on the older list (crossover, hesitation, in-and-out,
+  behind-the-back) no longer show one.
+- **Hard ones left, one cause each time and not mended:** a knee straightens in one frame when a jump shot's landing goes into the standing dribble (1v1, once), and a teammate's thighs
+  turn 60 degrees at the first step of a defensive slide (3v3, one frame).
+- **What it costs a phone:** the whole frame, pages taking turns: 3v3 +2.3 % give or take 2.2 (six runs), 1v1 +0.8 % give or take 2.1 (twelve). The script's own part is 6.8 % dearer in 3v3. The picture is drawn in software on that
+  machine, so this is a hint for a phone, not its number.
+- **The other sports** (golf, tennis, baseball, home run derby, penalties, football), the same presses: every body goes the same way through the game, and on the frames where a foot is
+  down in both, it slides the same or less. In football a rival's feet were 3 cm in the grass and are out of it. The batter and the batter's stance are unchanged.
+- **A small step back:** at the top of a bounce the palm is 4 to 12 mm off the ball; it was 0 to 3.
 
 ## 2. By eye, 0 to 10, ranked by what a player notices first
 
@@ -192,9 +219,9 @@ Labels for all 47 are in `docs/CAPTURE-TAKES.md`, one page, all guesses: **pleas
 1. **The ball hand.** Eased now: the arm takes or gives up the ball over a tenth of a second, as drawn. The ball, its flight and the button are as they were, and a hand that has just
    caught it is never drawn more than 10 cm from where it holds it. The pops that
    came from it went 93 → 90 a minute for you and 99 → 74 for the opponent in 1v1, the hard ones 3 → 1 and 8 → 3.
-2. **Feet at the joins.** Closed on 2026-12-25, behind `anim.polishCarryOn` and the new `anim.polishLand` (both off). A leg is now kept out of a join as it was meant to be, and a landing foot slows before it touches.
+2. **Feet at the joins.** Closed on 2026-12-25, behind `anim.polishCarryOn` and the new `anim.polishLand` (both on since 2026-12-30). A leg is now kept out of a join as it was meant to be, and a landing foot slows before it touches.
    Live: 1v1 1.6 and 1.9 cm a frame, 3v3 2.0 to 2.2 for all six (today 2.2 to 6.9; bar 3.0). The table and the trade: `docs/FEEL-PANEL.md`, next to the knob.
-   The hard pops that were left were knees turning over in the foot layers, cured behind `anim.polishKnee` (off): 1v1 15 → 1 a minute for you; 3v3 17 → 1 for the other five together, but still 9 for you, from dribble moves (not traced yet).
+   The hard pops that were left were knees turning over in the foot layers, cured behind `anim.polishKnee`: 1v1 15 → 1 a minute for you; 3v3 17 → 1 for the other five together, but still 9 for you, from dribble moves. **Closed on 2026-12-30**: section 1b.
 3. **Computer players who coast.** In 3v3 a man can glide for a moment in his standing pose. The game asks for the pose before it stops him.
 4. **The hard defensive slide and the close-out.** Their legs run at the wrong length for the speed the game moves them. A longer stride would need the stride number
    in the game changed (3.6 m a second today): your call.
@@ -215,7 +242,7 @@ Labels for all 47 are in `docs/CAPTURE-TAKES.md`, one page, all guesses: **pleas
   the same-side elbow"): `plank_forearm_knee`, `plank_long_knee`. *Unsure:* the crossing from frog to sitting passes through a face-down roll nobody would do. Film one if you use these.
 - **My first cleaned planks were wrong, and are gone.** The clean-up treated a body on its hands like one standing, and flattened its feet. A demo with weight on
   the hands (planks, crawls, push-ups, burpees) now keeps its feet exactly as they were. Squat thrust, burpee, mountain climber and the inchworm still have a toe 4 cm in the floor today.
-- An overhead throw's elbow folds a little more than before (56 to 46 degrees) in four rotation drills. Compare them before turning the knob on.
+- An overhead throw's elbow folds a little more than before (56 to 46 degrees) in four rotation drills. Their cleaned copies are gone (2026-12-30): the hand-repaired demos play.
 
 ## 8. Fingers and twist joints
 

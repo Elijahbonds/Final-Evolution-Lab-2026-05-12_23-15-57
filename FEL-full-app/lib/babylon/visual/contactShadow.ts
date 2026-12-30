@@ -7,6 +7,7 @@ import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector
 import type { DirectionalLight, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { sceneOneLook } from '../scene/oneLook';
+import { isKeptMode, sceneModeId } from '../scene/lookPolicy';
 import { urlLook } from '../scene/QualityTier';   // depth pass: ?look.<knob>= for one load
 
 export type ContactShadowOpts = { diameter?: number; strength?: number };
@@ -81,7 +82,7 @@ export const POOL_PROFILE = 1.6;
 /** look.phoneFeetPoolStrong (lane/fel-quality-phase1, Track 1 quick win T1.6): 1 = on the phone tier the pool under the feet is at least
  *  POOL_STRONG_FEET dark with a slightly wider flat core (POOL_STRONG_PROFILE); 0 = look.phoneFeetPool alone, as before. No added draw (the
  *  same pooled disc); desktop and high never make the pool. look.phoneFeetPool's own shipped value is not changed. */
-export const PHONE_FEET_POOL_STRONG = 0;
+export const PHONE_FEET_POOL_STRONG = 1;
 export const POOL_STRONG_FEET = 0.8, POOL_STRONG_PROFILE = 1.3;
 const feetPoolStrong = (): boolean => (urlLook('look.phoneFeetPoolStrong') ?? feel('look.phoneFeetPoolStrong', PHONE_FEET_POOL_STRONG)) >= 0.5;
 /** Pure: the pool's darkness and alpha profile for a look.phoneFeetPool value, with the strong switch off or on. */
@@ -129,7 +130,7 @@ function poolFor(scene: Scene): Pool {
   let pool = pools.get(scene);
   if (pool) return pool;
   // (the name ends `_contact`: LightRig, GlossyFloor and VenueReflection keep a contact disc out of their lists by that suffix)
-  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());
+  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), !isKeptMode(sceneModeId(scene)) && feetPoolStrong());
   const one = sceneOneLook(scene) ? feetPoolLook(feet, true) : null;   // lane/one-look: its modes stand on the ground on a phone too
   const base = one ? discMesh(scene, 'fel_discs_contact', 0.5, one.feet > 0, one.profile) : discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
   const mat = new StandardMaterial('fel_discs_contact_m', scene);

@@ -63,9 +63,12 @@ try { localStorage.clear(); } catch { /* a fresh page anyway */ }
   if (f.length) { setFeelUser(true); setFeelSession(null); for (const kv of f) { const [k, v] = kv.split(':'); setFeelOverride(k, Number(v)); } } }
 
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
-window.fetch = (async (input: RequestInfo | URL) => {
+// A file of the site (the cleaned clips) is read for real: answered {} it has no `clips` and 1v1 and 3v3 stop at their first body.
+const realFetch = window.fetch.bind(window);
+window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  if (/^\/(models|audio|textures|outfits|pose|mocap)\//.test(path)) return realFetch(input, init);
   // the game shell mounts its game only once the profile answers with a grade (app/api/profile: prqGrade(50) is READY)
   if (path === '/api/profile') return Response.json({ profile: { xp: 0, userId: 'u1' }, role: 'user', prq: 50, grade: { key: 'READY', label: 'READY', color: '#00FF9D', speedMult: 1.0, hangBonus: 0 } });
   // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state

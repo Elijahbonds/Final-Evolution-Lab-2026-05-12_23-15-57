@@ -8,6 +8,7 @@
 import { Vector3, type Scene } from '@babylonjs/core';
 import { CharacterLibrary, type SpawnedCharacter } from '../babylon/core/CharacterLibrary';
 import { applyIdentity } from '../babylon/core/playerIdentity';
+import { keepTodaysSkin } from '@/lib/babylon/core/skinTrue';
 import { urlForHeroBody } from '../babylon/core/heroBody';
 import { DEFAULT_HERO_URL } from '../babylon/core/athleteRoster';
 import { neverBindPose } from '../babylon/anim/importSanitizer';
@@ -114,6 +115,7 @@ export function mountCrowdCastLayer(scene: Scene, members: readonly CastMember[]
       identity: false, role: 'opponent', position: new Vector3(seat.pos[0], seat.pos[1], seat.pos[2]), yawRad: seat.yaw, startClip: SPORT_CLIP.idle,
     }).then((s) => {
       if (gone) { s.dispose(); return null; }
+      keepTodaysSkin(s.root);   // lane/skin-true: an onlooker, not the player
       applyIdentity(s, id);
       s.root.metadata = { ...(s.root.metadata ?? {}), studioCast: 'crowd' };
       bodies.push(s);

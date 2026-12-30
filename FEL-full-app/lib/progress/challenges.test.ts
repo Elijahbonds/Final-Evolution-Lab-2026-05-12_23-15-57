@@ -213,8 +213,8 @@ describe('pays nothing', () => {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/progress\/challenges/);
     }
   });
-  it('ships off', () => {
-    expect(PROGRESS_CHALLENGES).toBe(0);
-    expect(challengesOn()).toBe(false);
+  it('ships on (owner, 2026-12-30: turn those switches on)', () => {
+    expect(PROGRESS_CHALLENGES).toBe(1);
+    expect(challengesOn()).toBe(true);
   });
 });
