@@ -155,10 +155,10 @@ function band(c: Ctx, p: V3, n: V3, r: number): void {
   const u = norm(cross(n, [0.3, 1, 0.2])), v = cross(n, u), ring: V3[] = []; for (let i = 0; i <= 14; i++) { const t = (i / 14) * Math.PI * 2; ring.push(add(add(p, u, Math.cos(t) * r), v, Math.sin(t) * r)); }
   c.g.with({ shade: 0.45 }, () => c.g.tube(ring, () => 0.0035, 6)); c.anchors.bases.push({ p, t: n, r: r * 1.35, chain: -1 });
 }
-function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?: number; attach?: 'Head' | 'Neck'; bush?: number; count?: number; wide?: number; out?: number; /** the bearing it hangs at, on the shoulder (degrees) */ front?: number }): void {
+function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?: number; attach?: 'Head' | 'Neck'; bush?: number; count?: number; wide?: number; out?: number; /** the bearing it hangs at, on the shoulder (degrees) */ front?: number; /** its locks end close together: a cut tail, not a few loose strings */ even?: boolean }): void {
   const u = norm(cross(n, [1, 0, 0.01])), w = cross(n, u), m = at(c, o.count ?? 40, 24, 6), all: Hair[] = [], k = c.k;
   for (let i = 0; i < m; i++) {
-    const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / m), d = add(scale(u, Math.cos(a) * rr), w, Math.sin(a) * rr), long = o.long * (0.82 + 0.26 * hash(i, 81)), st = 0.008, P: V3[] = [add(knot, d, 0.007)], N: V3[] = [norm(add(d, n, 0.25))]; let v = norm(add(scale(n, o.out ?? 1), d, at(c, 0.34, 0.14, 0.5)));
+    const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / m), d = add(scale(u, Math.cos(a) * rr), w, Math.sin(a) * rr), long = o.long * (o.even ? 0.95 + 0.08 * hash(i, 81) : 0.82 + 0.26 * hash(i, 81)), st = 0.008, P: V3[] = [add(knot, d, 0.007)], N: V3[] = [norm(add(d, n, 0.25))]; let v = norm(add(scale(n, o.out ?? 1), d, at(c, 0.34, 0.14, 0.5)));
     for (let s = st; s < long; s += st) { v = norm(add(v, [0, -1, 0], st / 0.03)); let x = add(P[P.length - 1], v, st); const [ax, bx] = angOf(x[0], x[1], x[2]); if (x[1] > k.L.chin.y - 0.015) { const R = len(x), need = k.r(ax, bx, true) + 0.014 + at(c, 0.012, 0.007, 0.012) * rr; if (R < need) x = scale(x, need / R); } else { if (o.front) { const A = mix(Math.abs(ax), o.front * DEG, 0.14) * Math.sign(ax), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0]; } const R = Math.hypot(x[0], x[2]) || 1e-6, need = k.horiz(ax, x[1]) + 0.012 + at(c, 0.014, 0.008, 0.014) * rr; if (R < need) x = [x[0] * need / R, x[1], x[2] * need / R]; } P.push(x); N.push(norm(add(d, [0, 0, -0.2]))); }
     const nP = P.length - 1; for (let j = 1; j <= nP; j++) { const t = j / nP, b = (o.bush ?? 0.018) * at(c, 1, 0.3, 1) * Math.sin(Math.PI * 0.8 * t) + (o.wave ?? 0) * Math.sin(j * 0.9 + 6.28 * hash(i, 82)) * smooth(0, 0.3, t); P[j] = add(P[j], d, b); }
     all.push({ P, N, wide: (o.wide ?? 0.021) * at(c, 1, 1.25, 2.2), band: o.band ?? FB.lock + (i % 3), shade: mix(0.62, 1.08, rr) * (0.9 + 0.2 * hash(i, 83)), streak: hash(i, 84) < 0.18 ? 1 : 0, flat: rr < 0.6 });
@@ -352,5 +352,11 @@ function braidDown(c: Ctx, knot: V3, n: V3): void {
 }
 
 export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
+/** Two ties only an opponent wears (rivalsOne.ts `cut`): nobody can pick them, so they are in no list. Kite is known by a big bun and Halo by a full tail hung low; the library's own are smaller and higher.
+ *  `like` is the library's style they stand in for. assumption: the sizes, by eye against today's two bodies. */
+export const OPPONENT_STYLES: Readonly<Record<string, { like: string; make: Recipe }>> = {
+  'Full Bun': { like: 'Bun', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 32 * DEG, { knot: 0.006 }); strays(c, S, knot, at(c, 10, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.04, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.15, 0])), 0.05, 2.4); } },
+  'Full Ponytail': { like: 'Ponytail', make: (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 30 * DEG); strays(c, S, knot, at(c, 10, 0, 0)); band(c, knot, n, 0.012); tailOf(c, knot, n, { long: 0.24, bush: 0.024, wide: 0.027, count: 48, even: true }); } },
+};
 /** Held back (coordinator, 2026-12-26): a finished body wears these in today's hair, sheet, shading and beard until the library's own is as good as the rest. Take a name out to bring it in. */
 export const HELD_BACK: ReadonlySet<string> = new Set(['Curly']);

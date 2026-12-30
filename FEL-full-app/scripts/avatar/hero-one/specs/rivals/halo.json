@@ -13,16 +13,20 @@
   },
   "skin": "fair",
   "eyes": "blue",
-  "expression": "friendly",
+  "expression": "calm",
   "face": {
-    "shape": "heart",
-    "brows": "natural",
+    "shape": "oval",
     "brow_shape": "arched",
-    "nose_width": -2,
-    "eye_size": 2,
-    "mouth_width": 2,
+    "brows": "natural",
+    "jaw_width": -2,
+    "chin": -2,
+    "nose_width": -1,
+    "nose_length": -1,
+    "eye_size": 1,
+    "mouth_width": 0,
     "cheekbones": 1,
-    "lips": -1
+    "cheeks": 1,
+    "lips": 0
   },
   "hair": {
     "style": "none",

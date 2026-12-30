@@ -5,6 +5,7 @@ import { ATHLETE_ROSTER } from './athleteRoster';
 import { colourChosen, accentChosen } from './heroOneWho';
 import { HAIR_STYLE_NODE } from './hairStyles';
 import { linearOf } from './heroOnePaint';
+import { OPPONENT_STYLES } from '../creator/hair/fineStyles';
 import { LOCKED_MODES as NO_FINISHED_BODY } from './playerBody';
 import { LOCKED_DUNK_MODES } from './cleanRiggingSwitch';
 import { LOCKED_MODES } from '../scene/lookPolicy';
@@ -37,6 +38,13 @@ describe('art.rivalsOne', () => {
   it('everyone keeps the pieces they are known by: the same ones, colour and arm as today\'s file carries', () => {
     for (const a of ATHLETE_ROSTER) { const today = (docOf(`public${a.url}`).nodes.map((n) => n.extras?.look).find(Boolean)); expect(RIVAL_PLANS[a.key].wears, a.key).toEqual(today); }
     for (const k of built) { const id = rivalIdentity(k)!; expect(id.accessories).toEqual(RIVAL_PLANS[k].wears.items); expect(id.signature.accent).toBe(RIVAL_PLANS[k].wears.accent); }
+  });
+  it('the band and the wristbands take the colour the match gives that person, as on the body of today', () => {
+    expect(rivalIdentity('kite')!.signature.accent).toBe(RIVAL_PLANS.kite.wears.accent); expect(rivalIdentity('kite', '#FF8800')!.signature).toEqual({ ...RIVAL_PLANS.kite.wears, accent: '#FF8800' });
+    expect(readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8')).toContain('fitForName(String(opts.name ?? opts.tint)).accent : null)');
+  });
+  it('a cut of their own is one the hair library builds and nobody can pick', () => {
+    const cuts = Object.values(RIVAL_PLANS).flatMap((p) => p.wears.cut ? [[p.wears.cut, p.hair]] : []); expect(cuts.length).toBe(2); for (const [c, h] of cuts) expect(OPPONENT_STYLES[c].like).toBe(h);
   });
   it('everyone wears the very skin the roster names: none is deep enough to need the lift the four deepest swatches get, so eyes and brows read', () => {
     expect(readFileSync('lib/babylon/core/heroOneDress.ts', 'utf8')).toContain("p.tone = 'signature' in id ? tone : ");

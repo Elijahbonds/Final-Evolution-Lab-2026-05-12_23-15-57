@@ -12,7 +12,7 @@ import { clothFieldOf } from '../clothes/bodyField';
 import { buildHair, type HairGeo } from './build';
 import { FB, FINE_BANDS, FINE_FILES } from './fine';
 import { FINE_COVERS } from './fineCovers';
-import { FINE_STYLES } from './fineStyles';
+import { FINE_STYLES, OPPONENT_STYLES } from './fineStyles';
 import { K } from './geo';
 import { HeadKit } from './headKit';
 import { followSkin, followSkinQuick } from './headSkin';
@@ -32,6 +32,7 @@ const make = (f: string, style: string, tier: 'desktop' | 'mobile' | 'crowd', be
 describe('the hair library', () => {
   it('has hair of its own for every style a player can own; only cloth and a bare head are made the old way', () => {
     expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s])).toEqual(expect.arrayContaining(COVERINGS)); expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s]).length).toBe(COVERINGS.length);
+    expect(Object.keys(OPPONENT_STYLES).filter((s) => (HAIR_STYLES as readonly string[]).includes(s) || !FINE_STYLES[OPPONENT_STYLES[s].like])).toEqual([]);
     expect(Object.keys(FINE_STYLES).filter((s) => !(HAIR_STYLES as readonly string[]).includes(s))).toEqual([]);
   });
   it.each(['hero-one', 'cast-one'])('%s: the durag and the headwrap are cloth over the whole scalp, and leave the face and the ears free', (f) => {
@@ -87,6 +88,10 @@ describe('the hair library', () => {
   it.each(['hero-one', 'cast-one'])('%s: under a band the small points of a coily cut are pressed down with its nets, never left in the air over them', (f) => {
     const { H, winding } = heads[f], reach = (style: string, tier: 'desktop' | 'mobile', cover: 'none' | 'compress'): number => { const g = buildHair(H, { style, beard: null, acc: [] } as never, { tier, winding, cover, follow: true, fine: true }); let m = 0; for (let v = 0; v < g.verts; v++) m = Math.max(m, g.hf[v * 3 + 1]); return m; };
     for (const style of ['Drop Fade', 'Fade', 'Afro']) for (const tier of ['desktop', 'mobile'] as const) { const bare = reach(style, tier, 'none'), under = reach(style, tier, 'compress'); expect(under, `${style} ${tier}`).toBeLessThan(bare - 0.004); }
+  });
+  it.each(['hero-one', 'cast-one'])('%s: an opponent\'s own bun and tail are fuller than the library\'s, and cost a phone no more than its budget', (f) => {
+    const back = (g: HairGeo): number => { let m = 0; for (let v = 0; v < g.verts; v++) m = Math.min(m, g.hf[v * 3 + 2]); return m; }, tips = (g: HairGeo): number => { let m = 9; for (let v = 0; v < g.verts; v++) m = Math.min(m, g.hf[v * 3 + 1]); return m; };
+    for (const tier of ['desktop', 'mobile'] as const) { expect(back(make(f, 'Full Bun', tier)), tier).toBeLessThan(back(make(f, 'Bun', tier)) - 0.01); expect(tips(make(f, 'Full Ponytail', tier)), tier).toBeLessThan(heads[f].H.L.chin.y); for (const s of Object.keys(OPPONENT_STYLES)) expect(make(f, s, tier).tris, `${s} ${tier}`).toBeLessThan(1.3 * make(f, OPPONENT_STYLES[s].like, tier).tris); }
   });
   it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
     const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / Math.max(1, g.verts); };   // (stubble is all paint)
