@@ -5777,6 +5777,31 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
   },
   {
+    id: 'ui.skinTrue', label: 'The skin a player picks is the skin the body has (1) / the match of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/closet/skinColour.ts SKIN_TRUE',
+    hint: 'At 0 the deep and middle skins come out lighter than the swatch and the four lightest nearly alike. At 1 the middle of the skin is the swatch; the four deepest stay a little over it, or the face would go dark. The finished bodies wear the same. The Physics Arena and Karate Endless keep the match of before. A look saved in the new builder has this already.',
+  },
+  {
+    id: 'ui.skinLight', label: 'Light through the skin: the same red on every skin (0) / in the skin’s own colour (1) / less only on skins deeper than the starting one (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/skinLight.ts SKIN_LIGHT',
+    hint: 'What makes the deepest skins look red-brown on a court. 1 comes closest to the picked colour and also darkens the starting skin; 2 leaves the starting skin and every lighter one alone. Best with the picked skin switch on. The Physics Arena and Karate Endless keep 0.',
+  },
+  {
+    id: 'ui.skinSoft', label: 'Skin on the body: the swatch’s own orange (0) / natural brown (1)', def: 1, min: 0, max: 1.4, step: 0.05, unit: '×', group: 'Look',
+    source: 'lib/closet/skinColour.ts SKIN_SOFT',
+    hint: 'The middle tones read as paint under a low sun or a lamp. This takes colour strength out of them, on the body only: the swatches stay as they are, and so does how light each tone is. With the picked skin switch on.',
+  },
+  {
+    id: 'ui.skinForm', label: 'Light on a deep face in the dark: none (0) / a little (1)', def: 1, min: 0, max: 3, step: 0.1, unit: '×', group: 'Look',
+    source: 'lib/babylon/core/skinForm.ts SKIN_FORM',
+    hint: 'A soft light from above and beside the camera on the four deepest skins and a little on the fifth, so cheek, brow, nose and jaw are seen at night. The skin stays as deep. Where the place itself lights the skin it steps back. With the picked skin switch on.',
+  },
+  {
+    id: 'ui.skinOthers', label: 'The coach, the opponents and the story’s people: the player’s new skin (1) / the skin of before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/skinOthers.ts SKIN_OTHERS',
+    hint: 'The light through their skin and its glow take the skin’s own colour, so a deep skin is no longer lifted to red-brown or gray. The onlookers, the characters of a Studio game, the Physics Arena and Karate Endless keep the skin of before. Read when a body arrives.',
+  },
+  {
     id: 'ui.phoneLight', label: 'The soft shading on phones too (1) / phones keep today’s light (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/phoneLight.ts PHONE_LIGHT',
     hint: 'Waits for a try on a real phone. The emulated phone shows no cost in the game’s script; what it costs the graphics chip only a real phone can tell. To try it on your own phone for one visit, open a game with ?playtest=1&phonelight=1 at the end of its address. Needs the soft shading switch on.',

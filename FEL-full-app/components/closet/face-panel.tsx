@@ -14,6 +14,7 @@ import { RANDOM_SECTIONS, type RandomSection } from '@/lib/creator/look/randomis
 import type { FaceMorphSlider } from '@/lib/creator/look/faceMorphList';
 import { ColourRow, EyeControls, HideControls } from './character-controls';
 import { lit } from './lit';
+import { skinShown } from '@/lib/closet/skinColour';
 import { COLOR } from '@/lib/design/tokens';
 
 const chip = 'min-h-11 shrink-0 rounded-lg border px-3 text-[12px] transition';
@@ -87,7 +88,7 @@ export function FacePanel(p: FacePanelProps) {
       </Block>
       <Block title="Skin">
         <div className="mb-2 flex gap-2" role="group" aria-label="Undertone">{UNDERTONES.map((u) => <button key={u} type="button" className={`${chip} flex-1`} style={lit(tone.under === u)} aria-pressed={tone.under === u} onClick={() => onTone(TONES[u][tone.i])}>{UNDERTONE_LABELS[u]}</button>)}</div>
-        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Skin tone">{TONES[tone.under].map((h, i) => <button key={h} type="button" aria-label={`Tone ${i + 1} of 12`} aria-pressed={tone.exact && tone.i === i} onClick={() => onTone(h)} className="h-11 rounded-md border-2" style={{ backgroundColor: h, borderColor: p.tone.toUpperCase() === h ? COLOR.cyan : 'rgba(255,255,255,0.12)' }} />)}</div>
+        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Skin tone">{TONES[tone.under].map((h, i) => <button key={h} type="button" aria-label={`Tone ${i + 1} of 12`} aria-pressed={tone.exact && tone.i === i} onClick={() => onTone(h)} className="h-11 rounded-md border-2" style={{ backgroundColor: skinShown(h), borderColor: p.tone.toUpperCase() === h ? COLOR.cyan : 'rgba(255,255,255,0.12)' }} />)}</div>
         <details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center text-[12px] text-cyan-300/80">Any colour</summary><ColourRow label="Skin tone" swatches={[]} value={p.tone} group="colour:skin" onPick={onTone} /></details>
         {(['flush', 'freckles', 'moles', 'patches', 'lines', 'stubble'] as const).map((k) => <Amount key={k} label={SKIN_AMOUNT_LABELS[k]} value={p.skin?.[k] ?? 0} onChange={(v) => p.onSkin({ [k]: v }, `skin:${k}`)} />)}
         <div className="mt-1 flex flex-wrap items-center gap-2" role="group" aria-label="Scars"><span className="w-28 text-xs text-fel-dim">Scars</span>{SKIN_SCARS.map((s: SkinScar) => { const on = scars.includes(s); return <button key={s} type="button" className={chip} style={lit(on)} aria-pressed={on} onClick={() => p.onSkin({ scars: on ? scars.filter((x) => x !== s) : [...scars, s] })}>{SCAR_LABELS[s]}</button>; })}</div>
