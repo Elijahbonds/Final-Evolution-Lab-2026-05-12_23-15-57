@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, type PlayerIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, whitenGi, type PlayerIdentity } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -25,7 +25,7 @@ import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
 import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
 import { bodyFileForTier, lodFileFor } from './autoLod';
-import { faceMorphLoadUrl, faceMorphsOn, kitOfFaceMorphCopy } from './faceMorphSwitch';
+import { faceMorphLoadUrl, kitOfFaceMorphCopy } from './faceMorphSwitch';
 import { lookNeedsFaceCopy } from './faceMorphs';
 import { stampSilhouette } from './heightSilhouette';
 import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
@@ -34,33 +34,39 @@ import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCo
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
 import { phoneLightTry } from './phoneLightTry';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
-import { movesLocked, heroFloorOn } from './cleanRiggingSwitch';
+import { faceMorphsIn, movesLocked, heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
 import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
+import { mountClothArms } from './clothArms';   // lane/cloth-bar: art.clothArms
+import { clothGiOn, standsOn } from './clothTailored';   // lane/cloth-bar: art.clothGi
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, isCoachHairName, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
-import { cleanerFor, cleanClipsOn } from '../anim/cleanClips';   // lane/motion-bar
+import { cleanerFor, swapsClips } from '../anim/cleanClips';   // lane/motion-bar
 import { readyOwnMoves } from '../anim/ownMoves';   // lane/motion-bar
 import { MoveVersions } from '../anim/moveVersions';   // lane/motion-bar
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
 import { installStyleMotion } from '../anim/styleMotion';
 import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
+/** lane/cloth-bar: the karate cast is listed as `karate_vs` while the match calls itself `karate-vs`, so it drew from everybody. With the gi on it draws from its cast (they have one); off, as before. */
+const castMode = (modeId: string | undefined): string | null => (clothGiOn(modeId) ? 'karate_vs' : modeId ?? null);
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
 import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
 import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
+import { bringClothes } from './finishedClothes';   // lane/closet-clothes
 import { canPaint } from './heroOnePaint';
 import { canFor, ownsCut } from './heroOneWho';
 import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMaps)
 import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
+import { readRivalsOne, RIVAL_CAN, rivalIdentity, rivalOneKey, rivalOneUrl } from './rivalsOne';   // lane/cast-24 (art.rivalsOne)
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -260,7 +266,7 @@ async function dropCoachHair(container: AssetContainer): Promise<void> {
 }
 
 async function loadContainer(scene: Scene, asked: string): Promise<AssetContainer> {
-  const url = rigFileFor(asked, readRigExtras());   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
+  const url = rigFileFor(asked, readRigExtras(scene));   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
   const cache = containersFor(scene);
   let p = cache.get(url);
   if (!p) {
@@ -317,10 +323,10 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   // face-morph copy of that same LOD level; off, the file as picked.
   // lane/art-on (ui.phoneFullBodies 0): on a phone outside the builder, only for a player whose look uses it (the look is already read by now: spawn asked which body).
   const light = lightBodies(scene);
-  const look = light && faceMorphsOn() && role === 'player' ? await resolveIdentity().catch(() => null) : null;
+  const look = light && faceMorphsIn(scene) && role === 'player' ? await resolveIdentity().catch(() => null) : null;
   // the owner's lock on the contest, the Physics Arena and Karate Endless (cleanRiggingSwitch.movesLocked): the body as it is today, not its sculpted copy, whose resting joints are up to 0.002 mm off
   const own = (u: string): string => (movesLocked(scene) ? withoutAnatomicalSculpt(u) : u);
-  const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn()));
+  const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsIn(scene)));
   // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
   const silSource = kitOfSilhouetteCopy(tiered);
   if (silSource && isStandardFrame(playContextOf(scene.metadata))) {
@@ -379,6 +385,8 @@ const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefus
 /** lane/art-on: a phone's scene whose player is not being edited right now: a match, a workout, a lesson, the profile. In the Closet and the creator every slider must have its morph. */
 const lightBodies = (scene: Scene): boolean => !phoneFullBodiesOn() && tierOf(scene) === 'mobile' && !/^(closet|creator)$/.test(String((scene.metadata as { felPlace?: unknown } | null)?.felPlace ?? ''));
 const isModeScene = (scene: Scene): boolean => { const id = scene.metadata?.felModeId as unknown; return typeof id === 'string' && id !== 'library'; };
+/** lane/cast-24: opponents whose finished body could not be dressed in this scene: they play in today's. */
+const rivalRefused = new WeakMap<Scene, Set<string>>();
 /** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
@@ -474,7 +482,7 @@ export const CharacterLibrary = {
       const n = opponentSeq.get(scene) ?? 0; opponentSeq.set(scene, n + 1);
       rosterSeed = `opponent-${n}`;
     }
-    const pickRoster = (step: number) => rosterUrlFor(heroRequest ? DEFAULT_HERO_URL : url, rosterSeed, (scene.metadata?.felModeId as string | undefined) ?? null, rotationFor(scene) + step);   // phase 7: the mode's cast
+    const pickRoster = (step: number) => rosterUrlFor(heroRequest ? DEFAULT_HERO_URL : url, rosterSeed, castMode(scene.metadata?.felModeId as string | undefined), rotationFor(scene) + step);   // phase 7: the mode's cast
     let rosterUrl = role === 'opponent' && !mirror ? pickRoster(0) : null;
     // ONE PERSON PER BODY IN A SCENE (2026-10-16, the forge rivals): seeds hash over a cast, and five 3v3 seeds collided on every
     // rotation (measured: 40 of 40 had a repeat among the five AI bodies) — a body already standing in this scene steps the pick
@@ -485,7 +493,12 @@ export const CharacterLibrary = {
     let effectiveUrl = url;
     let rosterPicked = false;
     let container: AssetContainer;
-    if (rosterUrl) {
+    // lane/cast-24 (art.rivalsOne, 0 = never): the same person in a finished body; today's file if it will not load or its hair will not go on
+    const rivalOne = rosterUrl && !rivalRefused.get(scene)?.has(rosterUrl) ? rivalOneUrl(rosterUrl, (scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readRivalsOne()) : null;
+    const rivalBody = rivalOne ? await loadContainer(scene, rivalOne).catch((e: unknown) => { console.warn(`[FEL-CHAR] "${rivalOne}" unavailable, using "${rosterUrl}": ${(e as Error)?.message ?? e}`); return null; }) : null;
+    if (rivalBody) {
+      container = rivalBody; effectiveUrl = rivalOne!; rosterPicked = true; heroLook = rivalIdentity(rivalOneKey(rivalOne)!);
+    } else if (rosterUrl) {
       try {
         // art-pipeline: the rival's LOD2 on the phone tier (loadHero's fallback: the rival's own file if the LOD will not load)
         ({ container } = await loadHero(scene, rosterUrl, 'opponent', !!opts.phoneLod));
@@ -540,9 +553,10 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
-    if (finished) markFinished(root);
+    const rival = rivalOneKey(effectiveUrl), finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl) || rival !== null;   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    if (finished) markFinished(root, effectiveUrl);
     const dressed = finished ? heroLook : null;
+    const clothes = dressed ? bringClothes(scene, dressed.creator, dressed.body, heroTierOf(scene)) : null;   // lane/closet-clothes: asked for early, there before he is dressed
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
     else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
@@ -553,7 +567,7 @@ export const CharacterLibrary = {
     // whose weight dips are most of what the rig still counts as pops (GAMEPLAY-CLEAN-AUDIT §4g/§4h). Off (the knob at 0): nothing.
     applyInertialBlend(animator);
     await readyOwnMoves();   // lane/motion-bar: the owner's captured moves (knob anim.captureMovesOn; 0 = nothing is fetched)
-    if (cleanClipsOn()) animator.refine = await cleanerFor(scene, skeleton, (move, make) => { (animator.versions ??= new MoveVersions()).add(move, make); });   // lane/motion-bar: the clips cleaned in Blender (0 = nothing loads, nothing changes)
+    if (swapsClips(scene)) animator.refine = await cleanerFor(scene, skeleton, (move, make) => { (animator.versions ??= new MoveVersions()).add(move, make); });   // lane/motion-bar: the clips cleaned in Blender (0 = nothing loads, nothing changes)
     registerAuthoredClips(animator, scene, skeleton, undefined, opts.clipFilter);
     // M28 dance: build '<base>.M' mirrored groups so mirrored dance steps have a
     // real reflected clip (never a T-pose) — see mirrored-clips.ts. The keeper set rides along so the global
@@ -602,9 +616,11 @@ export const CharacterLibrary = {
     if (finished) { finishHeroOne(meshes, scene, heroTierOf(scene)); steadyShapes(meshes); }
     if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
+      if (clothes) await clothes;
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
-      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
+      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene), ...(rival ? [RIVAL_CAN] : [])); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
+        if (rival) { rivalRefused.set(scene, (rivalRefused.get(scene) ?? new Set<string>()).add(rosterUrl!)); dealt.delete(rosterUrl!); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, { ...opts, rosterSeed }); }
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
       else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
@@ -685,14 +701,16 @@ export const CharacterLibrary = {
     // art-pipeline: the jersey's tail and the shorts' legs sway with the hips (clothSway.ts, art.clothSway; null with the knob off)
     const sway = mountClothSway(scene, skeleton, meshes);
     // art-pipeline: a far opponent on the phone wears its LOD3's triangles (autoLodDistance.ts; null off the phone or with the knob off)
-    const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked ? rosterUrl! : effectiveUrl, tier) : null;
+    const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked && !rival ? rosterUrl! : effectiveUrl, tier) : null;
+    // cloth-bar: a raised arm draws its sleeve in (clothArms.ts, art.clothArms; null with the knob off); a body that wears a far copy's triangles is left alone
+    const arms = lodFar ? null : mountClothArms(scene, skeleton, meshes);
     const spawned: SpawnedCharacter = {
       id: `char_${spawnCounter}`,
       root, meshes, skeleton, animator, secondary,
       ...(installHeroCapture ? { installHeroCapture } : {}),
       dispose() {
         livePlayers.get(scene)?.delete(root);
-        if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
+        if (rosterPicked) dealtBodies.get(scene)?.delete(rosterUrl!);   // the person is free for the next spawn
         merge?.dispose();   // the parts back in every list they were in, before they go
         muscleDef?.dispose();
         cleanRig?.dispose();
@@ -700,6 +718,7 @@ export const CharacterLibrary = {
         art?.dispose();
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
+        arms?.dispose();
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
         variety?.dispose();   // lane/variety-presentation: the extra piece goes with its body
         planting?.dispose();
@@ -717,7 +736,7 @@ export const CharacterLibrary = {
     if (!finished && !rosterPicked && (role === 'player' || mirror) && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
       try {
         const id = await resolveIdentity();
-        if (id.custom) applyIdentity(spawned, id);
+        if (id.custom) { applyIdentity(spawned, id); whitenGi(spawned, id, scene.metadata?.felModeId as string | undefined); }
         // A guest on the kit body wears the Closet's OWN default look, not the library's hair fallback ('Straight' → the
         // cap node, which read as a woman's bun on the male kit body in the first guest frames, 2026-09-14).
         else {
@@ -748,7 +767,7 @@ export const CharacterLibrary = {
     // Quality Phase 2 height silhouette: behind ui.heightSilhouette, the coach stands at 1.91 m and the builder bodies at the
     // Height control's chosen height. Ranked and standard-frame modes stay at 1.0.
     stampSilhouette(root, meshes, effectiveUrl, opts.modeId ?? null);
-    snapToGround(root, meshes, opts.position?.y ?? 0);
+    snapToGround(root, standsOn(meshes), opts.position?.y ?? 0);   // standsOn: a barefoot gi (art.clothGi); every other body as it was
     guardSharedSkinning(root.getChildMeshes(false));   // lane/models-p (F11): and the parts hung since (accessories, kit packs, variety)
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge

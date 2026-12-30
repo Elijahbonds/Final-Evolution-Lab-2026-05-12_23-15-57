@@ -52,6 +52,8 @@ export const RATE = {
   status: { burst: 10, perMs: 10_000 },
   // lane/city-c10 (city1): a member's place in the city — a page sends at most 10 a second (at rest, one a second)
   city: { burst: 24, perMs: 2_000 },
+  // lane/world-change (ground1): changes to the shared ground: a page sends at most 5 a second
+  ground: { burst: 14, perMs: 2_000 },
 } as const;
 export type RateKind = keyof typeof RATE;
 

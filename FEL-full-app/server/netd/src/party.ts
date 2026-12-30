@@ -20,6 +20,7 @@
 // Owner decisions: PSN-style party (2026-10-09), in the lane brief.
 
 import { knownActivity } from './activityLines';
+import { handleGround } from './ground.js';   // lane/world-change: additive
 import { handleTogether, togetherGone, type MadeRoom, type TogetherHelpers } from './together.js';   // lane/city-c10: additive
 import {
   PARTY_MAX, RESUME_GRACE_MS, KNOCK_MAX, KNOCK_TTL_MS, START_COUNTDOWN_MS,
@@ -54,6 +55,10 @@ export interface Member {
   buckets: Partial<Record<RateKind, Bucket>>;
   /** lane/city-c10 (city1): in /play/city (a flag only; no position is kept). Absent = not. */
   city?: boolean;
+  /** lane/world-change (ground1): the place whose ground they share (its name only). Absent = none. */
+  ground?: string;
+  /** lane/homes-cities (p_home): their door is open to the party; who has asked to see the home and not had it yet. Absent = shut. The home itself is never kept. */
+  home?: Set<string>;
 }
 
 export interface StartPlan {
@@ -331,6 +336,8 @@ export function handle(p: Party, peer: string, msg: Record<string, unknown>, now
 export interface PartyEnv { seal: ((slip: { reporterUid: string | null; reportedUid: string | null; reportedName: string; code: string; reason: string; at: number }) => string) | null;
   /** five-on-five slice 1: this netd was started with NETD_FIVE_ON=1 (absent / false: 5-on-5 is `bad_mode`, as on every build before it). */
   fiveOn?: boolean;
+  /** lane/world-change: this netd was started with NETD_GROUND_ON=1 (absent / false: p_ground is `unknown_message`). */
+  groundOn?: boolean;
   /** netd-redeploy (signed seats): signs "this page was given `peer` in match room `room`" (ticket.ts signSeat), or absent / null with
    *  no secret configured. Every frame that hands out a seat carries the ticket beside it as `st`; a page built before it ignores it. */
   seat?: ((room: string, peer: string) => string | null) | null }
@@ -478,6 +485,9 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
   // lane/city-c10 (city1, made1; ADDITIVE): the city presence, Watch and the made-game room — on the party's own rules
   const tg = handleTogether(p, me, msg, now, rand, env.seat ? { ...TOGETHER, seat: env.seat } : TOGETHER);
   if (tg) return tg;
+  // lane/world-change (ground1; ADDITIVE): only on a netd started with NETD_GROUND_ON=1; else unknown_message, as on every build before it
+  const gr = env.groundOn === true ? handleGround(p, me, msg, now, TOGETHER) : null;
+  if (gr) return gr;
   return err(peer, 'unknown_message', { got: typeof msg.t === 'string' ? msg.t.slice(0, 24) : null });
 }
 

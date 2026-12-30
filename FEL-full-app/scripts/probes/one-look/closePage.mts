@@ -4,6 +4,7 @@
 // SHARES=0.3,0.6,0.6+sun  the bodies' share, set as bodyFill.ts sets it (the copy's strength and each body material's image light), so the two
 //                         pictures are one moment to the pixel; +sun turns the sun onto his chest, +old turns the added jerseys inside out as they
 //                         were until 2026-12-24 (kitGarmentSet.ts)
+//                         SHARES=game leaves the light as the game has it (../clothes-check)
 // COST=1  how long the same frame takes to draw at each share (the drawing runs on this box's CPU, so the time is the shader's work)
 export const CLOSE_JS = `((cfg) => {
   const dev = window.__FEL_DEV__, sc = dev.scene, e = sc.getEngine(), cam = sc.activeCamera, V = cam.position.constructor, out = { pics: {}, info: {} };
@@ -12,12 +13,14 @@ export const CLOSE_JS = `((cfg) => {
   for (const m of sc.meshes) if (m.skeleton && m.isEnabled() && m.isVisible) { const nodes = {}; for (const b of m.skeleton.bones) { const t = b.getTransformNode(); if (t) nodes[b.name.replace(/^.*:/, '')] = t; } if (nodes.Head && nodes.LeftUpLeg) { const r = nodes.Hips ? nodes.Hips.uniqueId : top(m).uniqueId; if (!bodies.has(r)) bodies.set(r, { nodes, root: top(m) }); } }
   const list = [...bodies.values()], hr = dev.hero && dev.hero(), at = (b, n) => b.nodes[n].getAbsolutePosition();
   const under = (n, r) => { for (; n; n = n.parent) if (n === r) return true; return false; };
-  const me = list.find((b) => hr && under(b.nodes.Head, hr)) || list[0], rest = list.filter((b) => me && b !== me).sort((a, b) => V.Distance(at(a, 'Head'), at(me, 'Head')) - V.Distance(at(b, 'Head'), at(me, 'Head')));
+  // (a mode whose camera follows no body, Brain Brawl: the one in the player's own clothes, which no rival wears)
+  const own = (b) => sc.meshes.some((m) => m.isVisible && /^Kit_tops_top_(lab|bonds|basketball|gi|football|baseball)/.test(m.name) && under(m, b.root)), me = list.find((b) => hr && under(b.nodes.Head, hr)) || list.find(own) || list[0], rest = list.filter((b) => me && b !== me).sort((a, b) => V.Distance(at(a, 'Head'), at(me, 'Head')) - V.Distance(at(b, 'Head'), at(me, 'Head')));
   const facing = (b) => { const f = b.nodes.Head.getDirection(new V(0, 0, 1)), n = Math.hypot(f.x, f.z) || 1; return { x: f.x / n, z: f.z / n }; };
   const was = { p: cam.position.clone(), t: cam.getTarget().clone(), fov: cam.fov, minZ: cam.minZ, sun: sun.direction.clone() };
   const mats = new Map(), take = (m) => { if (!m) return; if (m.subMaterials) { m.subMaterials.forEach(take); return; } if (typeof m.environmentIntensity === 'number' && !mats.has(m)) mats.set(m, m.environmentIntensity); }; for (const m of sc.meshes) if (m.skeleton) take(m.material);
   let share = share0; sc.onBeforeRenderObservable.add(() => { if (fill && share0 > 0) fill.intensity = sky.intensity * share; });
   const tops = sc.meshes.filter((m) => /^Kit_tops_top_(basketball|football)/.test(m.name)).map((m) => [m, m.sideOrientation]);
+  for (const m of sc.meshes) if (m.skeleton) m.alwaysSelectAsActiveMesh = true;   // (a skinned mesh's box stays where it was at rest: today's opponents stood without their shoes in every close picture)
   const setShare = (n) => { share = n; for (const [m, k] of mats) m.environmentIntensity = share0 > 0 ? k * n / share0 : k; };
   const pipe = (sc.postProcessRenderPipelineManager.supportedPipelines || []).filter((q) => q.depthOfFieldEnabled); 
   // a hand is looked at from its own side of the body, so the body is never in the way
@@ -25,12 +28,14 @@ export const CLOSE_JS = `((cfg) => {
   // the fan standing nearest the game's camera: the crowd is drawn as copies of a few baked bodies, so a place is read from a copy's own matrix
   const fan = (() => { let best = null; for (const m of sc.meshes) { const n = m.thinInstanceCount | 0; if (!/crowd_body/.test(m.name) || !n || !m.isEnabled()) continue; const w = m.getWorldMatrix(), inv = w.clone().invert(); m.thinInstanceGetWorldMatrices().slice(0, n).forEach((M) => { const p = inv.multiply(M).multiply(w).getTranslation(), d = Math.hypot(p.x - was.p.x, p.y - was.p.y, p.z - was.p.z); if (!best || d < best.d) best = { p, d }; }); } return best; })();
   const atFan = (kind) => { const l = Math.hypot(fan.p.x, fan.p.z) || 1, x = -fan.p.x / l, z = -fan.p.z / l, up = kind === 'face' ? 1.55 : 0.95, r = kind === 'face' ? 1.1 : 3.4; cam.minZ = 0.05; cam.fov = 0.7; cam.position.copyFrom(new V(fan.p.x + x * r, fan.p.y + up + 0.05 * r, fan.p.z + z * r)); cam.setTarget(new V(fan.p.x, fan.p.y + up, fan.p.z)); };
-  const hid = []; const look = (kind, b) => { for (const m of hid.splice(0)) m.isVisible = true; if (kind.includes('!')) for (const o of list) if (o !== b) for (const m of sc.meshes) if (m.isVisible && under(m, o.root)) { m.isVisible = false; hid.push(m); }
+  // a mode's own film camera is laid over the frame just before it is drawn (Karate VS's walk-in): the picture's comes after it
+  let pose = null; sc.onBeforeRenderObservable.add(() => { if (pose) { cam.position.copyFrom(pose.p); cam.rotation.copyFrom(pose.r); if (pose.q) cam.rotationQuaternion.copyFrom(pose.q); cam.fov = pose.fov; cam.minZ = pose.minZ; } });
+  const hid = []; const look = (kind, b) => { look0(kind, b); pose = kind === 'play' ? null : { p: cam.position.clone(), r: cam.rotation.clone(), q: cam.rotationQuaternion && cam.rotationQuaternion.clone(), fov: cam.fov, minZ: cam.minZ }; }, look0 = (kind, b) => { for (const m of hid.splice(0)) m.isVisible = true; if (kind.includes('!')) for (const o of list) if (o !== b) for (const m of sc.meshes) if (m.isVisible && under(m, o.root)) { m.isVisible = false; hid.push(m); }
     if (b === fan && fan) return atFan(kind.replace(/[@!].*$/, ''));
     if (kind === 'play') { cam.position.copyFrom(was.p); cam.setTarget(was.t); cam.fov = was.fov; cam.minZ = was.minZ; return; }
     const [kd, deg] = kind.split('@'), S = { face: ['Head', 0.085, 0.75], waist: ['Spine2', 0.06, 1.8], full: ['Hips', -0.05, 3.4], rhand: ['RightHand', 0, 0.7], lhand: ['LeftHand', 0, 0.7], feet: ['LeftFoot', 0.05, 1.3] }[kd.replace('!', '')], f = kd.replace('!', '').endsWith('hand') ? outward(b, S[0]) : facing(b), a = Number(deg ?? 28) * Math.PI / 180, p = at(b, S[0]), x = f.x * Math.cos(a) + f.z * Math.sin(a), z = -f.x * Math.sin(a) + f.z * Math.cos(a);
     cam.minZ = 0.05; cam.fov = 0.7; const c = new V(p.x + x * S[2], p.y + S[1] + 0.04 * S[2], p.z + z * S[2]); cam.position.copyFrom(c); cam.setTarget(new V(p.x, p.y + S[1], p.z)); };
-  const light = (spec, b) => { sun.direction.copyFrom(was.sun); const [n, extra] = spec.split('+'); setShare(parseFloat(n)); for (const [m, o] of tops) m.sideOrientation = extra === 'old' ? 1 - o : o;
+  const light = (spec, b) => { sun.direction.copyFrom(was.sun); const [n, extra] = spec.split('+'); setShare(Number.isFinite(parseFloat(n)) ? parseFloat(n) : share0); for (const [m, o] of tops) m.sideOrientation = extra === 'old' ? 1 - o : o;
     if (extra === 'sun' && b !== fan) { const f = facing(b), h = Math.hypot(was.sun.x, was.sun.z); sun.direction = new V(-f.x * h, was.sun.y, -f.z * h); } };
   const draw = (n) => { for (let i = 0; i < n; i++) { e.beginFrame(); sc.render(); e.endFrame(); } };
   const c = e.getRenderingCanvas(), gl = e._gl, px = new Uint8Array(4), finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);

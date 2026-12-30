@@ -127,6 +127,7 @@ describe('anim.stopPlant: the switch', () => {
 
 describe('anim.stopPlant on the hero rig through a stop', () => {
   it('knob off: both feet, every frame, bit for bit the frozen pre-change footGlide (6 m/s dribbling, braking at 11 m/s²)', async () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.glideKneeOn', 0);   // (the frozen copy is older than the knee's repair, which ships on in 1v1 and 3v3: the owner, "Yes to the picks", 2026-12-29)
     const live = await stopRun({ speed: 6, decel: 11, ball: true, glide: 'live' });
     const legacy = await stopRun({ speed: 6, decel: 11, ball: true, glide: 'legacy' });
     expect(live.frames.length).toBe(legacy.frames.length);

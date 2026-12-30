@@ -57,7 +57,7 @@ export function mountPlaneView(scene: Scene, parent: TransformNode, plane: Plane
     frame(dt, me) {
       const s = plane.s;
       if (plane.flown !== flown) { flown = plane.flown; if (!flown) letGo(); }
-      const near = Math.hypot(me.x - s.pos.x, me.z - s.pos.z) < (phone ? SHOW_M.phone : SHOW_M.desk);
+      const near = plane.here && Math.hypot(me.x - s.pos.x, me.z - s.pos.z) < (phone ? SHOW_M.phone : SHOW_M.desk);
       if (root.isEnabled() !== near) root.setEnabled(near);
       if (!near) return;
       root.position.copyFrom(s.pos);

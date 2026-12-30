@@ -8,9 +8,9 @@ import { EffectsKit } from '../visual/EffectsKit';
 import { PARTICLE_BUDGET, committedParticles, particleBudget } from '../visual/ParticleBudget';
 
 installOffscreenShim();
-// The drawing before the magic pass (`fx.fightOne` 0), kept as the way back. 1 ships since 2026-12-29 (owner): visual/magicFx/magicFx.test.ts holds the same things for it.
-beforeEach(() => { setFeelUser(true); setFeelSession(null); setFeelOverride('fx.fightOne', 0); });
-afterEach(() => { resetFeelOverride('fx.fightOne'); setFeelUser(false); });
+// The drawing before the magic pass (`fx.fightOne` and `fx.auraOne` 0), kept as the way back. 1 ships since 2026-12-29 (owner): visual/magicFx/magicFx.test.ts and secondLook.test.ts hold the same things for it.
+beforeEach(() => { setFeelUser(true); setFeelSession(null); setFeelOverride('fx.fightOne', 0); setFeelOverride('fx.auraOne', 0); });
+afterEach(() => { resetFeelOverride('fx.fightOne'); resetFeelOverride('fx.auraOne'); setFeelUser(false); });
 
 describe('the hit table', () => {
   it('a bigger blow is a bigger flash and more sparks: light < medium < heavy < special', () => {

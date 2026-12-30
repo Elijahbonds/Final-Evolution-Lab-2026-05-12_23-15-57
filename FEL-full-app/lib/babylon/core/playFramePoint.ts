@@ -13,7 +13,8 @@
 // routed diffs (reach-freeze-routed.md R3–R6) swap `ball.getAbsolutePosition()` for `playFrameWorld(ball)` at each outcome read.
 
 import { Matrix, Vector3 } from '@babylonjs/core';
-import type { Node, TransformNode } from '@babylonjs/core';
+import type { AbstractMesh, Node, TransformNode } from '@babylonjs/core';
+import { slamPlayBall } from '../hoops/slamOver';
 import { rootMultiplier, type PlayScales } from './playFrame';
 
 type PlayScaleMeta = { felPlayScale?: Pick<PlayScales, 'heightScale' | 'buildScale'> };
@@ -61,4 +62,11 @@ export function playFrameWorld(node: TransformNode, out: Vector3 = new Vector3()
   const world = node.getAbsolutePosition();
   const root = scaledRootOf(node);
   return root ? playFramePoint(root, world, out) : out.copyFrom(world);
+}
+
+/** Where the plays read a ball: `ballWorld` in the 1v1 and the 3v3. In a dunk drawn higher (hoops.slamReach) that is where the ball would be without it; everywhere else the ball itself. */
+export function playBallWorld(ball: AbstractMesh, scaled: boolean): Vector3 {
+  const p = slamPlayBall(ball); if (!p) return scaled ? playFrameWorld(ball) : ball.getAbsolutePosition();
+  const root = scaled ? scaledRootOf(ball) : null; if (!root) return p.at;
+  root.computeWorldMatrix(true); return playFramePoint(root, p.at.add(root.getAbsolutePosition()).subtractInPlace(p.root));
 }

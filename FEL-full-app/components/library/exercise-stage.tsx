@@ -295,7 +295,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     // LIBRARY-ANATOMY-2: hanging from the bar, the body is high; on the dip bars, high too; on a box, a step up; lying on
     // a bench or a pad, low and from the side
     if (prop === 'pullbar') return { alpha: FRONT_ALPHA - 0.5, beta: 1.5, radius: 3.6, y: 1.5 };
-    if (prop === 'dipbars') return { alpha: FRONT_ALPHA - 0.7, beta: 1.45, radius: 3.0, y: 1.15 };
+    if (prop === 'dipbars' || prop === 'rings') return { alpha: FRONT_ALPHA - 0.7, beta: 1.45, radius: 3.0, y: 1.15 };
     if (prop === 'wall') return { alpha: 0.05, beta: 1.36, radius: 3.0, y: 0.9 };
     // DEMO-LOOPS-4: the door post at the body's right is seen from the front-left (the arm on it and the step through); the
     // doorway's row from the side, as every row

@@ -43,6 +43,8 @@ import { WORLD_CHANGE } from '../lib/adventure/coast/zoneChangeOn';
 import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { HOUSES, RING_SEGMENTS, STREET } from '../lib/adventure/coast/zoneTown';
+import { COAST_EVENTS } from '../lib/adventure/coast/coastEvents';
+import { COAST_EVENTS_ADDS, coastEventMarkerVertexData } from '../lib/adventure/coast/coastEventsView';
 
 /** Phase D: the town's draws (zoneTownView): the houses and markers (one mesh), the street, the market kit (one draw per mesh in
  *  its GLB), the rings (one, instanced), a sign per sports spot (one shared atlas), the start line's strip, a "!" per quest giver. */
@@ -71,6 +73,15 @@ export function townTris(): { tris: number; kit: number } {
   }
   if (COAST_QUESTS_ON) tris += TOWNSFOLK.slice(0, COAST_TOWNSFOLK).filter((p) => p.questId).length * 2;
   return { tris: tris + kit, kit };
+}
+
+/** Quality pass 25's activities (coast.events, ships 0), added to this guard in wave 8: the one ring marker (coastEventsView: a
+ *  flat 20-segment ring, one unlit material, no texture), up only while an activity's spot is within its marker distance. `on` true =
+ *  what the switch costs when it is turned on; the default is what ships. Triangles from the builder the view itself calls. */
+export function eventsCost(on: boolean = COAST_EVENTS >= 0.5): { draws: number; tris: number } {
+  if (!on) return { draws: 0, tris: 0 };
+  const ix = coastEventMarkerVertexData().indices;
+  return { draws: COAST_EVENTS_ADDS.draws, tris: Math.floor((ix?.length ?? 0) / 3) };
 }
 
 /** Phase B: a creature placeholder's draws (world/view buildCreatureBody: a body and a head, wings from stage 2; one shared
@@ -134,8 +145,8 @@ export function placeCost(tiers: ReadonlyMap<string, Tier>, streamOn: boolean, h
   const shownC = COAST_CREATURES_ON ? ZONE_CREATURES.filter((c) => tierOf(pieceKey(...pieceAt(c.home[0], c.home[1]))) !== 'far') : [];
   const lifeDraws = (COAST_PARTNER_ON ? PARTNER_DRAWS : 0) + shownC.reduce((n, c) => n + creatureDraws(c.stage), 0);
   // with world.change on, all the far ground is one mesh (zoneView oneFar)
-  const ground = WORLD_CHANGE ? fine + 1 : land.length, cc = changeCost();
-  return { tris: terrainTris + propTris + townTris().tris + cc.tris, draws: ground + cc.draws + masters + FIXED_DRAWS + lifeDraws + townDraws().draws, terrainTris, props, fine, creatures: shownC.length, lifeDraws };
+  const ground = WORLD_CHANGE ? fine + 1 : land.length, cc = changeCost(), ev = eventsCost();
+  return { tris: terrainTris + propTris + townTris().tris + cc.tris + ev.tris, draws: ground + cc.draws + masters + FIXED_DRAWS + lifeDraws + townDraws().draws + ev.draws, terrainTris, props, fine, creatures: shownC.length, lifeDraws };
 }
 
 /** lane/world-change: what world.change and world.breaks can add at once, at their caps, counted from the same builders the views use:
@@ -208,6 +219,21 @@ if (isMain) {
   console.log(`  world.change at its caps: ${cc.draws} draws, ${cc.tris} triangles, inside the numbers above`);
   ok(control.cost.tris > PLACE_TRIS, `CONTROL: streaming off (${control.cost.tris} triangles) is over PLACE_TRIS — the guard sees the regression it guards`);
   ok(tex.total <= PLACE_TEX_MB, `the place's phone texture memory ${tex.total.toFixed(2)} MB is within PLACE_TEX_MB ${PLACE_TEX_MB}`);
+  // wave 8: quality pass 25's marker is in this guard. As shipped (coast.events 0) it adds nothing, so every number above is the
+  // number it was. Turned on it must still fit the SAME budgets: no budget number was raised for it.
+  const evOff = eventsCost(), evOn = eventsCost(true);
+  ok(COAST_EVENTS === 0 && evOff.draws === 0 && evOff.tris === 0, 'coast.events ships 0: the marker adds no draw and no triangle to the place as shipped');
+  ok(evOn.draws === 1 && COAST_EVENTS_ADDS.meshes === 1 && COAST_EVENTS_ADDS.materials === 1 && COAST_EVENTS_ADDS.textures === 0, `the marker is one mesh, one draw, one material and no texture (got ${JSON.stringify(COAST_EVENTS_ADDS)})`);
+  ok(evOn.tris > 0 && evOn.tris <= 1000, `the marker's ring is small (${evOn.tris} triangles, at most 1000)`);
+  const drawsOn = now.worstDraws - evOff.draws + evOn.draws, trisOn = now.cost.tris - evOff.tris + evOn.tris;
+  console.log(`  coast.events on: ${drawsOn} place draws of ${PLACE_DRAWS}, ${trisOn} triangles of ${PLACE_TRIS} (the marker: ${evOn.draws} draw, ${evOn.tris} triangles)`);
+  // NOT an assertion, on purpose: the place is at its draw budget today, so the marker does not fit it, and the rule of the pass
+  // that added this count was to change no recorded number. It is printed so nobody turns the switch on without seeing it; the
+  // day COAST_EVENTS ships 1 the two PLACE_DRAWS checks above count the marker and fail by themselves.
+  if (drawsOn > PLACE_DRAWS) console.log(`  FINDING: with coast.events on the worst place draws (${drawsOn}) are ${drawsOn - PLACE_DRAWS} over PLACE_DRAWS ${PLACE_DRAWS}; the owner decides (raise the number, or free a draw) before the switch is turned on`);
+  ok(drawsOn === now.worstDraws - evOff.draws + 1, `the marker is counted as exactly one draw on top of the place (${drawsOn})`);
+  ok(trisOn <= PLACE_TRIS, `with coast.events on the worst piece's place triangles (${trisOn}) are within PLACE_TRIS ${PLACE_TRIS}`);
+  if (row) ok(drawsOn <= row.budget.drawCalls, `with coast.events on the place's draws (${drawsOn}) fit inside the row's draw budget (${row.budget.drawCalls})`);
   ok(ZONE_GLBS.length === 7 && ZONE_GLBS.every((u) => u.startsWith('/models/props/nature/')), 'the zone loads seven models, all from the Kenney nature kit (the Meshy surfboard waits for the surf spot)');
   ok(!!row, 'the zone has a row in lib/babylon/config/mobileBudget.json (coast_zone)');
   if (row) {

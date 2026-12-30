@@ -5,7 +5,7 @@ import {
   Skeleton, StandardMaterial, SubMesh, TransformNode, Vector3, VertexBuffer,
 } from '@babylonjs/core';
 import type { Mesh } from '@babylonjs/core';
-import { BODY_INDEX_JOIN, INDEX_WIDTH_DEFINE, indexJoinPlan, sameProgramButIndexWidth, type ProgramFacts, BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, bodyMergeState, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
+import { BODY_INDEX_JOIN, INDEX_WIDTH_DEFINE, indexJoinPlan, sameProgramButIndexWidth, type ProgramFacts, BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, bodyMergeState, setBodyMergePace, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
 import { DirectionalLight, ShadowGenerator } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
@@ -424,5 +424,11 @@ describe('bodyMerge: bodyMergeState', () => {
     mountBodyMerge(d.scene, d.root, d.skeleton, 1);
     expect(bodyMergeState(d.scene, d.root)).toBe('off');
     d.scene.dispose();
+  });
+  it('asked only every tenth frame, a body nobody sees yet is joined all the same (lane/world-on)', async () => {
+    const { scene, root, skeleton, frames } = rig(); mountBodyMerge(scene, root, skeleton, 1); setBodyMergePace(scene, root, 10);
+    await frames(BODY_MERGE_SETTLE_FRAMES + 26);
+    expect(bodyMergeState(scene, root)).toBe('done'); expect(merged(scene)).toHaveLength(1);
+    scene.dispose();
   });
 });

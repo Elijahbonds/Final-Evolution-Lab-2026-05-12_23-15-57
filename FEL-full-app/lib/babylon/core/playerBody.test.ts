@@ -11,7 +11,8 @@ import { bodyMark, posterHash } from '../../profile-v2/athletePoster';
 import { demoStageBodyUrl } from '../../library/demoWarm';
 import { COACH_BODY_URL, KIT_BODY_URL, SCAN_BODY_URL } from './heroBody';
 import { NO_DEMO_MODEL_FLAGS } from './demoModels';
-import { bodyFor, HERO_ONE, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, placeOf } from './playerBody';
+import { bodyFor, HERO_ONE, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, LOCKED_MODES, placeOf } from './playerBody';
+import { castOneUrl } from './castOne';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 
 const GUEST = identityFrom(null, { body: 'kit-male', guest: true } as never, null);
@@ -37,6 +38,10 @@ describe('the answer', () => {
   it('2 reaches the checked places, 3 the ones being checked as well, neither one that does not fit; 1 is the 1v1 preview', () => {
     for (const p of PLACES) expect([heroOneHere(p, 0), heroOneHere(p, 1), heroOneHere(p, 2), heroOneHere(p, 3)], p).toEqual([false, p === 'onevone', HERO_PLACES[p].state === 'on', HERO_PLACES[p].state !== 'no']);
     for (const p of ['nowhere', 'library', 'toString', '', null, undefined]) expect(heroOneHere(p, 3), String(p)).toBe(false);
+  });
+  it('the modes the owner locked keep today’s body at every value, with every one of these knobs', () => {
+    expect([...LOCKED_MODES].sort()).toEqual(['dunk', 'dunkduel', 'karate']);
+    for (const place of LOCKED_MODES) for (const tier of TIERS) { expect(HERO_PLACES[place].state).toBe('no'); expect(castOneUrl(place, tier, 1)).toBeNull(); for (const on of [1, 2, 3, 9]) { expect(heroOneHere(place, on)).toBe(false); expect(bodyFor({ id: GUEST, place, tier, on, paint: true })).toEqual({ url: KIT_BODY_URL.male, fallback: null, finished: false, wear: null, why: expect.anything() }); } }
   });
   it('a finished body always has today’s behind it, and the device’s own file', () => {
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'dress', why: [] });

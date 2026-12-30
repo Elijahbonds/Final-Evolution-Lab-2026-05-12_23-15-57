@@ -13,7 +13,8 @@ import * as heroNs from '../../../lib/babylon/core/heroBody.ts';
 const un = <T,>(m: T): T => (m as unknown as { default?: T }).default ?? m;
 const { NullEngine, Scene, SceneLoader, FreeCamera, Vector3, Quaternion } = un(B), { CharacterAnimator } = un(animNs), { registerAuthoredClips } = un(authNs), { scopeForMode } = un(scopeNs), { gateContainerRig } = un(normNs), P = un(bodyNs), H = un(heroNs);
 const MODES = (process.env.MODES ?? 'onevone,threevthree,threepoint,dunk,dunkduel').split(','), N = Number(process.env.FRAMES ?? 5);
-const FILES: Record<string, string> = { 'today m': H.KIT_BODY_URL.male, 'today f': H.KIT_BODY_URL.female, 'him': P.HERO_ONE_URL, 'him phone': P.HERO_ONE_MOBILE_URL, 'her': P.HERO_WOMAN_URL, 'her phone': P.HERO_WOMAN_MOBILE_URL };
+const RIVALS = (process.env.RIVALS ?? '').split(',').filter(Boolean);      // RIVALS=tusk,wisp: those opponents' finished bodies beside today's files of the same people (lane/rivals-one)
+const FILES: Record<string, string> = RIVALS.length ? Object.fromEntries(RIVALS.flatMap((k) => [[`today ${k}`, `/models/rivals/${k}.glb`], [k, `/models/rivals-one/${k}/${k}.glb`], [`${k} phone`, `/models/rivals-one/${k}/${k}.mobile.glb`]])) : { 'today m': H.KIT_BODY_URL.male, 'today f': H.KIT_BODY_URL.female, 'him': P.HERO_ONE_URL, 'him phone': P.HERO_ONE_MOBILE_URL, 'her': P.HERO_WOMAN_URL, 'her phone': P.HERO_WOMAN_MOBILE_URL };
 console.info = () => undefined;
 const done = new Map<string, { cm: number; over: number; at: string }>();   // body|clip: a clip is the same in every mode
 for (const [who, url] of Object.entries(FILES)) for (const mode of MODES) {
@@ -22,7 +23,7 @@ for (const [who, url] of Object.entries(FILES)) for (const mode of MODES) {
   gateContainerRig(c, url); c.addAllToScene(); for (const g of c.animationGroups) g.stop();
   const sk = c.skeletons[0], bind = sk.bones.map((b) => b.getTransformNode()!).filter(Boolean).map((n) => ({ n, p: n.position.clone(), q: (n.rotationQuaternion ?? Quaternion.Identity()).clone() }));
   registerAuthoredClips(new CharacterAnimator(scene, c.animationGroups), scene, sk, scopeForMode(mode));
-  const parts = c.meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0 && (who.startsWith('today') ? /^(Body|eyes|Kit_tops_top_lab|Kit_shorts_shorts_court|Kit_shoes_shoes_flight)$/.test(m.name) : m.name !== 'Body_under')).map((m) => {
+  const parts = c.meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0 && (who.startsWith('today ') && RIVALS.length ? !/lod/i.test(m.name) : who.startsWith('today') ? /^(Body|eyes|Kit_tops_top_lab|Kit_shorts_shorts_court|Kit_shoes_shoes_flight)$/.test(m.name) : m.name !== 'Body_under')).map((m) => {
     const rest = Float32Array.from(m.getVerticesData('position')!), idx = m.getIndices()!, seen = new Set<number>(), e: number[] = [], V = rest.length / 3;
     for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const k = Math.min(a, b) * V + Math.max(a, b); if (!seen.has(k)) { seen.add(k); e.push(a, b); } }
     return { m, rest, e, len: Float32Array.from({ length: e.length / 2 }, (_, i) => Math.hypot(rest[e[2 * i] * 3] - rest[e[2 * i + 1] * 3], rest[e[2 * i] * 3 + 1] - rest[e[2 * i + 1] * 3 + 1], rest[e[2 * i] * 3 + 2] - rest[e[2 * i + 1] * 3 + 2])) };

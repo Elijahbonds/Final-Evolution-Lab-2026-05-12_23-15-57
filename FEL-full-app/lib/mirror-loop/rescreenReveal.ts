@@ -48,6 +48,9 @@ export interface RevealRun {
   checks: readonly { id: string; band: BandWord | null }[];
   jumpBestIn?: number | null;
   trust?: readonly TrustRow[] | null;
+  /** quality pass 30 (#44): the capture guide's set-up trust for this run, when one was carried (lib/mirror-loop/setupTrust.ts).
+   *  A measure's trust is never higher than it. Absent or null: the run reads exactly as before. */
+  setupTrust?: TrustLevel | null;
 }
 
 export type RevealVerdict = 'win' | 'same' | 'focus' | 'unsure';
@@ -86,15 +89,21 @@ export const REVEAL_COPY = {
   savedNoTrust: 'saved without a trust rating',
   clear: 'the camera saw this clearly both times',
   notRead: 'one of the two runs did not read this',
+  setUp: 'the set-up check before filming did not fully pass',
   plumb: 'Plumb line',
 } as const;
 
 /** The worse of a measure's trust rows in one run; a run with no rows for it reads Medium (it was saved without a rating). */
-function trustOf(run: RevealRun, id: string): { level: TrustLevel; reasons: TrustReason[]; rated: boolean } {
+function trustOf(run: RevealRun, id: string): { level: TrustLevel; reasons: TrustReason[]; rated: boolean; setup: boolean } {
   const rows = (run.trust ?? []).filter((t) => t.id === id);
-  if (!rows.length) return { level: 'medium', reasons: [], rated: false };
-  const worst = rows.reduce((a, b) => (TRUST_RANK[b.level] < TRUST_RANK[a.level] ? b : a));
-  return { level: worst.level, reasons: [...new Set(rows.filter((r) => r.level === worst.level).flatMap((r) => r.reasons))], rated: true };
+  const worst = rows.length ? rows.reduce((a, b) => (TRUST_RANK[b.level] < TRUST_RANK[a.level] ? b : a)) : null;
+  const own = worst
+    ? { level: worst.level, reasons: [...new Set(rows.filter((r) => r.level === worst.level).flatMap((r) => r.reasons))], rated: true }
+    : { level: 'medium' as TrustLevel, reasons: [] as TrustReason[], rated: false };
+  // quality pass 30 (#44): the set-up's trust caps the measure's; when it is the lower one, it is also the reason
+  const setup = run.setupTrust ?? null;
+  if (setup && TRUST_RANK[setup] < TRUST_RANK[own.level]) return { level: setup, reasons: [], rated: true, setup: true };
+  return { ...own, setup: false };
 }
 
 function rowTrust(last: RevealRun, today: RevealRun, id: string, read: boolean): Pick<RevealRow, 'trust' | 'trustLabel' | 'reason'> {
@@ -105,7 +114,7 @@ function rowTrust(last: RevealRun, today: RevealRun, id: string, read: boolean):
   else {
     const worse = TRUST_RANK[a.level] <= TRUST_RANK[b.level] ? a : b;
     const first = worse.reasons[0];
-    reason = first ? TRUST_REASON_LINES[first] : !a.rated || !b.rated ? REVEAL_COPY.savedNoTrust : REVEAL_COPY.clear;
+    reason = worse.setup ? REVEAL_COPY.setUp : first ? TRUST_REASON_LINES[first] : !a.rated || !b.rated ? REVEAL_COPY.savedNoTrust : REVEAL_COPY.clear;
   }
   return { trust: level, trustLabel: TRUST_WORDS[level], reason };
 }

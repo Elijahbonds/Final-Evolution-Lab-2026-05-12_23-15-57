@@ -2,6 +2,7 @@
 // Clean left-hand ball hold, floor-dip grounding clamp, and joint-volume stability. One switch, off by default.
 import { feel } from '@/lib/feel-panel/feel';
 import { isLockedMode, sceneModeId } from '../scene/lookPolicy';
+import { faceMorphsOn } from './faceMorphSwitch';
 
 /** ui.cleanRigging: 1 = clean left-hand ball clearance, floor-dip clamp on standing/locomotion/jump clips, and joint-volume twist guards; 0 = today's rigging. */
 export const CLEAN_RIGGING = 1;
@@ -18,6 +19,8 @@ export const LOCKED_DUNK_MODES: readonly string[] = ['dunk', 'dunkduel'];
 export function looksLocked(scene: { metadata?: unknown }): boolean {
   return isLockedMode(sceneModeId(scene));   // the one list: scene/lookPolicy.ts LOCKED_MODES
 }
+/** ui.closetFaceMorphs in this scene: a place whose looks are locked keeps today's body file and today's brows, or its fighters blink and wear another face than they did. */
+export const faceMorphsIn = (scene: { metadata?: unknown } | null | undefined): boolean => faceMorphsOn() && !(scene && looksLocked(scene));
 /** No layer that moves a body, and no sculpted copy of one: the locked dunks and the two above. */
 export function movesLocked(scene: { metadata?: unknown }): boolean {
   return LOCKED_DUNK_MODES.includes(sceneModeId(scene) ?? '') || looksLocked(scene);

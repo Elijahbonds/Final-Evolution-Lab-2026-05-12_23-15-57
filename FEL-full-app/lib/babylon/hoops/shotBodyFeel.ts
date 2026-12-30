@@ -8,6 +8,8 @@
  * clamps planted-foot slide to <= 1.5 cm/frame (TUNE, matching FootGlide SETTLE_M)
  * through gather, plant and release.
  */
+import { Matrix, Vector3, type Observer, type Scene, type Skeleton, type TransformNode } from '@babylonjs/core';
+import { findBone } from '../anim/boneLookup';
 import { shotBodyFeelOn } from './phase4Switches';
 
 export const SHOT_BODY_MAX_SLIDE_M = 0.015;
@@ -134,9 +136,12 @@ export function resolveVisualReleaseTimeSec(
 export interface VisualOffsetNode {
   name?: string;
   position: { x: number; z: number };
+  parent?: unknown;
 }
 
 export interface CharacterVisualLike {
+  /** The gameplay root. Never moved; what hangs right under it is the drawn body. */
+  root?: unknown;
   visualRoot?: VisualOffsetNode | null;
   bodyRoot?: VisualOffsetNode | null;
   modelRoot?: VisualOffsetNode | null;
@@ -149,6 +154,8 @@ const PREFER_VISUAL_NODE_RE = /(__root__|visual|body|torso|character|hero|avatar
 /**
  * R3-Q-4: Select the actual visual body/root-visual node — NEVER blindly picks `meshes[0]`
  * (which is `eyes` in `fel-hero.glb`).
+ * lane/hoops-p4-fix: the mesh is only where the search starts. A body is ten or more meshes (a finished one starts with `Body_face`), and moving one of
+ * them takes the face off the head; the node under the gameplay root holds them all, and the bones, so the ball in the hand comes along.
  */
 export function selectVisualBodyNode(char: CharacterVisualLike | null | undefined): VisualOffsetNode | null {
   if (!char) return null;
@@ -161,10 +168,16 @@ export function selectVisualBodyNode(char: CharacterVisualLike | null | undefine
     if (!m || !m.position) continue;
     const n = (m.name ?? '').trim();
     if (n && SKIP_VISUAL_NODE_RE.test(n)) continue;
-    if (n && PREFER_VISUAL_NODE_RE.test(n)) return m;
+    if (n && PREFER_VISUAL_NODE_RE.test(n)) return wholeBodyOf(m, char.root);
     if (!fallback) fallback = m;
   }
-  return fallback;
+  return fallback && wholeBodyOf(fallback, char.root);
+}
+/** The node right under the gameplay root that holds `m`; `m` itself when the way up does not lead there. */
+function wholeBodyOf(m: VisualOffsetNode, root: unknown): VisualOffsetNode {
+  if (!root) return m;
+  for (let n: VisualOffsetNode | null = m; n; n = (n.parent ?? null) as VisualOffsetNode | null) if (n.parent === root && n.position) return n;
+  return m;
 }
 
 export interface VisualFootSlideClamper {
@@ -252,6 +265,8 @@ export interface VisualReleaseBlender {
     serverOn?: boolean,
   ): VisualReleaseTiming;
   applyToDrawnBall(dt: number, drawnBallPos: Vec3Like, serverOn?: boolean): boolean;
+  /** After `begin`: while the ball is held it stays in the hand that let it go, as that hand is drawn (the nearest one of `bodies`). Does nothing when `begin` started nothing. */
+  follow(scene: Scene, ball: TransformNode, bodies: readonly { skeleton: Skeleton }[]): boolean;
   isActive(): boolean;
   reset(): void;
   dispose(): void;
@@ -261,9 +276,14 @@ export interface VisualReleaseBlender {
  * R4-Q-4 (Option a): Visual-only drawn-ball release hold & hand-to-arc blend for jumpers, layups, and dunks.
  * - Never mutates ShotArc start position, arc velocity/flight, shot timing, or make verdicts.
  * - When OFF, stays inactive so drawnBallPos is bit-identical to the arc / flush position.
+ * - lane/hoops-p4-fix: `follow` ties the held ball to the hand. It was held at the point where the arc began, in the air, and the hand went on
+ *   through it (10 cm deep in a jump shot in the running 1v1).
  * - When ON, holds the drawn ball at the shooter's hand until the clip's real releaseSec
  *   and smoothly blends into the already-running arc/flush position over 60 ms.
  */
+/** Farther than this from every hand, the ball was not let go by one (m, wrist to the ball's middle): it is held where the arc began, as before. */
+export const HAND_REACH_M = 0.4;
+
 export function createVisualReleaseBlender(): VisualReleaseBlender {
   let active = false;
   let elapsedSec = 0;
@@ -272,8 +292,11 @@ export function createVisualReleaseBlender(): VisualReleaseBlender {
   let hx = 0;
   let hy = 0;
   let hz = 0;
+  let ride: { scene: Scene; obs: Observer<never> | null } | null = null;
+  const letRide = (): void => { if (ride) ride.scene.onBeforeCameraRenderObservable.remove(ride.obs as never); ride = null; };
 
   const clear = (): void => {
+    letRide();
     active = false;
     elapsedSec = 0;
     holdSec = 0;
@@ -325,6 +348,19 @@ export function createVisualReleaseBlender(): VisualReleaseBlender {
       }
       clear();
       return false;
+    },
+    follow(scene, ball, bodies) {
+      letRide(); if (!active || !shotBodyFeelOn()) return false;
+      const at = new Vector3(hx, hy, hz); let hand: TransformNode | null = null, near = HAND_REACH_M;
+      for (const b of bodies) for (const n of ['LeftHand', 'RightHand']) { const t = findBone(b.skeleton, n)?.getTransformNode() ?? null; if (!t) continue; t.computeWorldMatrix(true); const d = Vector3.Distance(at, t.getAbsolutePosition()); if (d < near) { near = d; hand = t; } }
+      if (!hand) return false;
+      const node = hand, local = Vector3.TransformCoordinates(at, Matrix.Invert(node.getWorldMatrix())), now = new Vector3();
+      // drawn only: after the arms are posed and before the picture, so the ball is where the hand is in this frame; the arc has its own clock and place
+      ride = { scene, obs: scene.onBeforeCameraRenderObservable.add(() => {
+        if (!active || elapsedSec >= holdSec || ball.parent) { letRide(); return; }
+        node.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(local, node.getWorldMatrix(), now); hx = now.x; hy = now.y; hz = now.z; ball.position.copyFrom(now); ball.computeWorldMatrix(true);
+      }) as never };
+      return true;
     },
     isActive: () => active,
     reset: clear,

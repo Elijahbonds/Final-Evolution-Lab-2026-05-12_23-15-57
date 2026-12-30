@@ -5,8 +5,8 @@
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement. Same kit, same pipeline as
 // the library's 480 (exerciseKit: targets in the final frame, `rel` from the posed shoulder, every loop closes).
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, HANG, HANG_POLES, SQUAT_FEET, KNEES_OUT, STANCE, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
-import { run, at, sx, other, stride } from './exerciseBody';
+import { ANKLE, STAND, HANG, HANG_POLES, SQUAT_FEET, KNEES_OUT, STANCE, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { run, at, dense, sx, other, stride } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -120,8 +120,10 @@ function decelThree(scene: Scene, sk: Skeleton): AnimationGroup | null {
       rel: CHEST, poles: bothDir(0.3, -1, -0.2), hipsY: -0.30, hipsX: sx(s, 0.16),
     };
   };
-  const steps = (t0: number): ExKey[] => [0, 1, 2, 3].map((i) => at(fast(i % 2 ? 'Right' : 'Left'), t0 + i * 0.16));
-  return run(scene, sk, 'ex_decel_three', 3.2, [...steps(0), at(plant('Right'), 0.7, true), at(plant('Right'), 1.45, true), ...steps(1.6), at(plant('Left'), 2.3, true), at(plant('Left'), 3.06, true)]);
+  // the plant's foot is carried out over its mark and set down on it, and picked up off it again (it slid half a metre there and back along the floor)
+  const carry = (s: Side, x: number): Pose => { const o = other(s), p = plant(s); return { ...p, bones: { ...p.bones, Hips: [14, sx(s, -4), 0], [`${s}Foot`]: [4, 0, 0], [`${o}Foot`]: [-4, 0, 0] } as Record<string, Deg3>, feet: { [s]: [sx(s, x), ANKLE + 0.13, 0.08], [o]: [sx(o, 0.08), ANKLE, 0.04] } as Pair, hipsY: -0.08, hipsX: sx(s, 0.02) }; };
+  const half = (t: number, s: Side): ExKey[] => { const o = other(s); return [at(carry(o, 0.26), t), at(fast(s), t + 0.2), at(fast(o), t + 0.38), at(carry(s, 0.36), t + 0.56), at(plant(s), t + 0.74, true), at(plant(s), t + 1.42, true)]; };
+  return run(scene, sk, 'ex_decel_three', 3.2, [...half(0, 'Right'), ...half(1.6, 'Left')]);
 }
 
 // ── travelling a few steps (the T in two metres, the approach's two steps) ──────────────────────────────────────────
@@ -156,7 +158,14 @@ function tDrill(scene: Scene, sk: Skeleton): AnimationGroup | null {
   for (let i = 1; i <= 2; i++) { const x = L - (L * i) / 2; add(stanceAt(x - W - 0.12, F, x + W - 0.06, F), 0.16); add(stanceAt(x - W, F, x + W, F), 0.16); }
   // backpedal to the start: short steps back, the trunk over the feet
   for (let i = 1; i <= 4; i++) { const z = F - (F * i) / 4; const lead = i % 2 === 1; add(stanceAt(-W, z + (lead ? -0.08 : 0), W, z + (lead ? 0 : -0.08), { bones: { Hips: [22, 0, 0] } }), 0.22); }
-  return run(scene, sk, 'ex_t_drill', t + 0.3, seq.map(([p, tt], i) => at(p, tt, i === 0)));
+  // every step is a step: half-way from one key to the next a foot that moves is off the floor (the short ones were pushed along it)
+  const D = t + 0.3, keys = dense(seq.map(([p, tt], i) => at(p, tt, i === 0)), D);
+  seq.forEach(([p], i) => {
+    const n = (seq[i + 1] ?? seq[0])[0], half = keys[2 * i + 1];
+const moved = (['Left', 'Right'] as const).filter((k) => Math.hypot(p.feet![k]![0] - n.feet![k]![0], p.feet![k]![2] - n.feet![k]![2]) > 0.03);
+    for (const k of moved) { const a = p.feet![k]!, b = n.feet![k]!; half.feet![k] = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + (moved.length > 1 ? 0.08 : 0.11), (a[2] + b[2]) / 2]; }
+  });
+  return loop(scene, sk, 'ex_t_drill', D, keys);
 }
 
 /** ex_approach_one / ex_approach_two — run in place on the beat; then the push: a long, low penultimate step (the right

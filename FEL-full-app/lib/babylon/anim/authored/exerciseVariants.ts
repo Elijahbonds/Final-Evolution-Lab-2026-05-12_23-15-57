@@ -124,7 +124,7 @@ const DECLINED: Pose = {
   bones: { Hips: [-104, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0], LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] },
   feet: both(0.12, 0.26, 0.40), kneePoles: bothDir(0.1, 0.6, 1), hipsY: DECLINE_Y,
 };
-const decl = (rel: Pair, poles: Pair): Pose => ({ ...DECLINED, rel, poles });
+export const decl = (rel: Pair, poles: Pair): Pose => ({ ...DECLINED, rel, poles });
 /** The bench press, the fly and the skull crusher on the decline: the same reps as the flat bench's (exerciseKit UPPER),
  *  the hands set from the shoulders, the bar path straight up over the lower chest. */
 const DECLINE_PRESS = {

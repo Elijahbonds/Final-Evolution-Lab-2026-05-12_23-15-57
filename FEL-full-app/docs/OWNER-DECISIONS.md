@@ -3164,6 +3164,9 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+- **The four storm monsters' designs (2026-12-26): "Yes the monster designs are good."** The Downpour (an old hoop), Drizzle (a lost sneaker), Gust (a
+  torn umbrella) and Storm Skitter (a walking street lamp) are built to those designs. The approval is for the designs only: `art.monsterOne` stays 0
+  until the owner has seen each one move in the real fight and says yes to switching it on. (Recorded by lane/monster-bar from the coordinator's relay.)
 
 ## 2026-12-26: rim landing, courts, a second Dunk Contest place, three lifts, faces and arms
 
@@ -3883,5 +3886,130 @@ Newer answers on 2026-12-29 from the lanes' own sessions, as those lanes recorde
 - **Karate Endless, and the new strikes, dodges and enemy turn-taking.** Owner, in chat, 2026-12-29: **"Leave Karate Endless exactly as it is; don't touch it. Put the new strikes, dodges and enemy turn-taking only in other
   modes, switched off by default. Keep going on the remaining phases; no deploy."** This is newer than the yes to switching these on (item 3 of "Switch-ons" above, and the lanes' own sessions) and replaces it for these
   items: `combat.modeStrikesV1`, `combat.modeDodgesV1`, `combat.swarm` and `combat.swarmRoles` are built and ship **0**. None of them reaches Karate Endless even at 1. `combat.hordeTurns`, which is only for Karate Endless, stays 0.
-  Its files are not changed, and the new hit effects are for the other fighting modes only. Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
+  Its files are not changed, and nothing new that lives in shared code reaches it: not the new hit effects, not the new clothes, not the repaired outline at the eyes (one list: `LOCKED_MODES` in
+  `lib/babylon/scene/lookPolicy.ts`). Not named, so they stay on as answered before: the lock-on, its view and the edge arrow (`combat.lockAim`, `lockCam`,
   `edgeWarn`), `fx.fightOne`, `combat.koBurst`, and the Adventure's strikes and dodges already in the game.
+
+## Karate Endless fix, and the release waits until Friday (owner 2026-12-29, chat, 6:42 AM PT)
+
+**"the small Karate Endless fix is approved to ship; the magic-and-effects chat is packaging it as its own commit, so don't change Karate here. Don't move main to a049c921b; the release line waits until Friday. Keep going on your remaining work on your branch."**
+
+- The small Karate Endless fix is `docs/handoff/karate-endless-lock-for-main.patch`. It ships as `lane/magic-fx`'s own commit. No other branch carries it: in `lane/join-17` Karate Endless is as on `main` (`17afe2b79`).
+- `main` is not moved to `a049c921b` (`lane/finish-release` with the version before this one). The release line waits until Friday, 1 January 2027. Until then `lane/join-17` stays a branch: no pull request into
+  `lane/finish-release`, nothing to `main`.
+- **Karate Endless is a locked mode:** its files are not changed, and the new hit effects are for the other fighting modes only. `assumption:` the new strikes, dodges and enemy turn-taking (`combat.hordeTurns`), which the owner
+  had said yes to there earlier the same day, stay off in it too until the owner says otherwise.
+- **A landing strip on the Coast for the plane: yes**, behind a switch that ships off (`travel.coastStrip`). Where it lies was left to the lane.
+
+## The new dunks go on in 1v1 and 3v3 (owner 2026-12-29, chat, about 07:45Z)
+
+Asked "Do you want me to turn on the new dunks in 1v1 and 3v3?", with the sheets of the hang, the reverse and the 3v3 opponent and three caveats beside them, the owner answered: **"Yes"** (as the coordinator passed it on).
+
+- `hoops.slamReach`, `hoops.slamOver` and `hoops.madeBallClear` ship **1**: the hand is over the ring when it lets go, the ball goes straight through, and it falls clear of him.
+- Only 1v1 and 3v3. The Dunk Contest and the Dunk Duel do not read them (their dunk is unchanged), and the locked modes (`scene/lookPolicy.ts` LOCKED_MODES, the Physics Arena) stay as they were at any value.
+- The caveats: in a hang his hand is beside the net just under the ring and does not grip the iron; the ball can still brush him for a moment in some hangs and in the reverse; a 3v3 teammate still only hops.
+- `anim.rigExtras` and `anim.hangTurn` stay **0** for now. The answer about the hang ("Turned to the court") was to switch them on together with `hoops.madeBallClear`; they wait until the grip is shown clean with this dunk.
+
+## The one review: "Yes to the picks" (owner 2026-12-29, the coordinator's chat, about 18:28Z)
+
+Asked about everything the lanes had built and left off, with a pick for each, the owner answered **"Yes to the picks"** (as the coordinator passed it on). The picks:
+
+1. Homes and the street: on.
+2. Flying with your partner: on.
+3. The new flying positions: on.
+4. From the city to the Coast without a loading screen: on.
+5. Colour comes back to the world: on.
+6. The karate gi: on, in Karate VS only (never in Karate Endless).
+7. Hems that trail behind the body: on. The raised sleeves: on in 1v1 only. The knit waits for a look on a real computer.
+8. The clearer wind and dodge: on. The aura: on after a look on a phone.
+9. Feet in step with the dribble in 3v3: on.
+10. Smoother arms and legs in 1v1 and 3v3: on.
+
+- Each lane turns its own on, on top of `lane/join-17`, and brings its own proof: world-integrate 1 to 5, cloth-bar 6 and 7, magic-fx 8, motion-3v3-3 9 and 10. Until such a lane is joined, its switches ship **0** here.
+- 8 is done here, not by its lane: the lane's own chat with the owner last said "Do not turn any switch on", before this answer, and still holds the question open. The aura was looked at in all four fight modes at phone size (`docs/handoff/magic-fx.md`, sheet 8), not on a real phone.
+- Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
+- Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.
+
+## "Switch on what's built" (owner 2026-12-29, the coordinator's chat, about 23:45Z)
+
+Asked about the uniforms a new account never sees, and about the storm monsters, the owner answered **"Switch on what's built"** (as the coordinator passed it on). For `lane/join-17` only: no merge into
+`lane/finish-release`, nothing to `main`, no deploy. How the coordinator reads it, switch by switch:
+
+- **On now:** the storm monsters, the low lock ring and foes that face the player (`art.monsterOne`, `combat.lockRingLow`, `story.foeFacing`); a mode's uniform in place of the clothes an account is born in
+  (`closet.starterNoPick`; never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena); the streak on the fist or foot that lands the blow (`fx.limbOne`, Adventure and Battle Royale).
+- **On too, filmed in the real Derby, him and her, with the ball and the result the same:** the batter's lead arm in front of his chest, the bat that comes round instead of flipping, and the hands closed on it
+  (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
+  bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
+- **On too, 2026-12-30, after the coordinator had seen the pictures:** a sewn shirt for the Coast's four townsfolk on a phone (`art.clothFar`).
+- **On too, 2026-12-30, on the dunk lane's verdict:** a teammate's lob or putback in 3v3 is a real dunk (`hoops.mateDunk`; 3v3 only). Known blemish, for after Friday: in 2 of 38 of these dunks, both in one
+  run, his body dipped 24 to 35 cm for a single frame on the way up.
+- **On too, 2026-12-30, in 1v1 and 3v3 only, once the layers under them had become cheap:** a held leg keeps its own knee and its reach, the hips ease off after a steal, the arm goes to the ball instead of
+  jumping to it, the dribbling arm turns as an arm does, the body stands up into a block, and three layups keep their arm in front of the chest (`anim.legReachOn`, `pelvisEaseOn`, `takeBallOn`, `dribbleArmOn`,
+  `riseFirstOn`, `armClipsOn`). Measured apart from the game they cost 3.4 microseconds a body and frame. If the phone's total comes out over 5 %, the coordinator says which go back.
+  To make those layers cheap, code that every mode shares was changed. **The Dunk Contest and Karate Endless run that changed shared code; no file of theirs is edited.** In the real modes 25,768 (Dunk Contest) and
+  69,938 (Karate Endless) joint matrices were compared, old code against new: 0 differ.
+- **Not with this:** the Closet's finished clothes (`art.closetClothes`, **0**). They show only on the finished bodies (`art.heroOne`), which stay off, so they join together with the new players. The open-world
+  switches are `lane/world-on`'s.
+- **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
+  (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)
+- This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
+- Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
+  field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).
+
+## "Yes to your picks" (owner 2026-12-30, the coordinator's chat, about 01:45Z)
+
+Asked about the first finished opponents, the bounce after a poster dunk, and the skin, each with a pick, the owner answered **"Yes to your picks"** (as the coordinator passed it on). What that answers:
+
+1. **The look of Tusk, Wisp and Fable is approved**, the beard and the gray hair included. The other 21 opponents are built the same way after Friday's version. This is not a switch-on: `art.rivalsOne` stays **0**.
+2. **Poster dunks:** the ball still leaves the net at 80 mph, and the floor gives it back like any other ball, about 2.3 m high. This changes the owner's wording of September, "have the ball bounce and fly off".
+   `hoops.slamBounceLow` is **1**, in 1v1 and 3v3 only (a showtime slam is held the same way).
+3. **Skin:** way A (`ui.skinLight` 1).
+4. **The four deepest tones:** the lighter strength.
+5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
+
+3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
+## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
+
+The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:
+
+1. **13 to 17 year olds CAN message their coach once a parent has given consent.** The thread is not closed to teens outright.
+2. **The consent that unlocks it is the existing coach-training parent consent** (`lib/coach/coachConsent.ts`), not the camp-plan
+   consent.
+
+What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-coach-thread-party-text`):
+
+- A coach thread, and every other reader and writer of its words, asks the coach loop's own teen gate (`lib/coach/teenGate.ts`).
+  A verified adult: open. Under 13: closed, as before. 13 to 17: open only when the most recently requested guardian consent is
+  accepted, not withdrawn, and was asked under the coach-training wording.
+- A camp-only consent, a withdrawn consent, a pending one and a failed read all leave the thread closed.
+- A coach's words to a teen stay presets only, on the server. The teen's own messages are theirs to write.
+- **`COACH_TRAINING_CONSENT_SINCE` is still null, so every 13 to 17 thread is closed today.** It opens for a teen when the
+  coach-training wording is live on the guardian's screen and that date is set: the owner's step (the four go-live steps in
+  `lib/consent/guardianGate.ts`). No agent sets it.
+- Under-13 rules and the party text rules are unchanged.
+
+## Eight answers on the quality waves (owner, 2026-12-28, by multiple choice)
+
+1. **Fix both child-safety gaps now**, in a small branch of their own off `lane/finish-release`: a coach thread must not open before
+   guardian consent, and party activity free text must not reach teens (`docs/DESIGN-CREWS-SOCIAL.md` section 7, findings 1 and 2).
+2. **The muscle map's coach rows are for verified adults only.** Under-18s keep a device-only map (the 2026-10-07 rule stands).
+3. **The Mirror camera is adults only** (plan item #43). The rule is built; it takes effect when `MIRROR_CAMERA_ADULTS_ONLY` is set
+   on the server, which is the owner's step (it changes production behaviour).
+4. **Mac Mini Autopilot overlap: not sure.** Check the remote branches for overlapping files after the next push and fetch.
+5. **An element advantage counts once against an aura**, not twice.
+6. **Keep the iPhone level-check button** in the capture guide (asks only on a tap). This replaces pass 6's "never prompt".
+7. **Arena streaming (#55) means late dressing:** the playable arena first, scenery and props just after. Measure first, switch off.
+8. **World Events and their props stay on one switch** (`city.worldEvents`).
+
+
+## 2026-12-29, the open world's fifteen are switched on (`lane/world-on`)
+
+The owner: "Yes to the picks", and later the same day "Switch on what's built" (both as the coordinator passed them on). From 0 to 1, on `lane/world-on`:
+`homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.doorsFolk`, `homes.cornerDoor`, `homes.upstairs`, `homes.unlocks`, `homes.coast`, `homes.night`,
+`travel.whistle`, `travel.poses`, `world.seams`, `travel.coastStrip`, `world.restore`. Any of them goes back to 0 on the feel panel.
+**2026-12-30: `homes.city` is back at 0, so fourteen are on.** The promise was that whatever costs a phone more than 5 % waits, and the coordinator applied it.
+Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.6 to 8.5), the street +13.7 % (11.7 to 15.8). Without `homes.city`: +2.3 % and
++1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
+doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
+Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.

@@ -10,9 +10,11 @@ import { SceneLoader, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Mesh, Scene, Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { sportKitDefault } from './sportKitDefaults';
+import { wearsGi } from './clothTailored';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { mendKitShoe } from './kitShoe';
 import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn } from './clothingFabricSwitch';
@@ -80,11 +82,15 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
     const showId = kitOf(show.name)!.itemId;   // every part of the chosen garment shows (the low shoe's sock too)
     for (const m of list) { m.isVisible = kitOf(m.name)!.itemId === showId; found++; syncGarmentVisibility(m); }
     // the read fixes go on the garment's first primitive (the shoe, not its sock)
-    fixGarment(list.find((m) => m.isVisible && !/_primitive[1-9]/.test(m.name)) ?? show, slot, showId);
+    const first = list.find((m) => m.isVisible && !/_primitive[1-9]/.test(m.name)) ?? show;
+    if (slot === 'shoes') mendKitShoe(first, list.find((m) => m.isVisible && /_primitive1/.test(m.name)), meshes.filter((m) => isBodyMesh(m.name)).sort((p, q) => q.getTotalVertices() - p.getTotalVertices())[0]);   // lane/closet-clothes (art.kitShoe): before the sole is split off
+    fixGarment(first, slot, showId);
     // a garment the body does not carry but a kit PACK does (owner 2026-09-05: Meshy garments skinned to the rig):
     // fetch it, bind it to this body's skeleton, and swap it in when it lands
     if (want && !byId(want) && KIT_PACKS[want] && packFitsBody(meshes)) void attachKitPack(list[0], slot, want, list);
   }
+  // lane/cloth-bar (art.clothGi): a gi is worn barefoot, unless the player picked shoes for themselves
+  if (wearsGi(meshes) && !wardrobe?.shoes) for (const m of bySlot.get('shoes') ?? []) { m.isVisible = false; syncGarmentVisibility(m); }
   // CLOTHING-ALONE (2026-09-14): garments cull with the body, and the skin under a shown garment is not drawn (bodyMask.ts)
   const body = meshes.find((m) => isBodyMesh(m.name));
   // lane/perf-carry (kit.bakedHide, KIT-FIT-PLAN 9.5): a body file that carries baked hide bits for every shown garment hides its skin

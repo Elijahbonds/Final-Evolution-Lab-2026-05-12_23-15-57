@@ -17,7 +17,7 @@
 // (visual/ParticleBudget) and the tier the harness recorded on the scene; the sprites are procedural (fxPaint.ts).
 // Everything pooled is built once at mount and warmed there, so the first hit of a match never compiles a shader.
 
-import { fightOneOn as fightOneIn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { auraOneOn as auraOneIn, fightOneOn as fightOneIn } from '../visual/magicFx/switches';   // lane/magic-fx
 import { FightHits } from '../visual/magicFx/fightHits';
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
@@ -221,7 +221,7 @@ interface Aura {
 interface Ghost { ps: ParticleSystem; pts: Vector3[]; at: number }
 
 export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): CombatFx {
-  const fightOneOn = (): boolean => fightOneIn((scene.metadata as { felModeId?: string } | null)?.felModeId);   // lane/magic-fx
+  const modeId = (): string | undefined => (scene.metadata as { felModeId?: string } | null)?.felModeId, fightOneOn = (): boolean => fightOneIn(modeId()), auraOneOn = (): boolean => auraOneIn(modeId());   // lane/magic-fx
   const md = scene.metadata as { felTier?: string } | null;
   const tier: FxTier = opts.tier ?? (md?.felTier === 'mobile' || md?.felTier === 'high' ? md.felTier : 'desktop');
   const owned: { dispose(): void }[] = [];
@@ -551,6 +551,9 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       for (const a of auras.values()) {
         a.t += dt;
         a.level += (a.target - a.level) * Math.min(1, dt * 5);   // the aura swells and subsides, it does not pop
+        // lane/magic-fx (`fx.auraOne`): the kit draws it, at the same level and place; the column, the pool and the motes are put away. 0 = as before
+        if (auraOneOn()) { if (a.col.isEnabled()) { a.col.setEnabled(false); a.pool.setEnabled(false); a.motes.stop(); } a.root.computeWorldMatrix(false); const p = a.root.getAbsolutePosition(); kit().aura(a.key, p.x, p.y, p.z, a.level < 0.04 && a.target <= 0 ? 0 : a.level, a.hex); continue; }
+        if (one) one.aura(a.key, 0, 0, 0, 0, a.hex);
         if (a.level < 0.02 && a.target <= 0) { if (a.col.isEnabled()) { a.col.setEnabled(false); a.pool.setEnabled(false); a.motes.stop(); } continue; }
         const L = auraLook(a.level, tier);
         if (!L.on) continue;

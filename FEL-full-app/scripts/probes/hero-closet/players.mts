@@ -3,7 +3,7 @@ const FACE = { skinTone: '#C68642', faceShape: 'Oval', hairStyle: 'Fade', hairCo
 const WEAR = { headwear: null, tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight', accessory: null };
 export interface Who { doc?: Record<string, unknown>;  face?: Partial<typeof FACE>; equipped?: Partial<Record<keyof typeof WEAR, string | null>>; jersey?: { number: number; name: string }; palette?: Record<string, string>; body?: string; frame?: Record<string, number>; hair?: Record<string, unknown>; guest?: boolean }
 export const PLAYERS: Record<string, Who> = {
-  guest: { guest: true },
+  guest: { guest: true }, guest0: { guest: true, body: 'kit-female' },
   fresh: {},
   // three kits and skin tones
   red: { face: { skinTone: '#4A2C17' }, palette: { jersey: '#B0202A', shorts: '#B0202A', shoes: '#F2F2F2', accent: '#FFD700' }, jersey: { number: 23, name: 'ACE' } },

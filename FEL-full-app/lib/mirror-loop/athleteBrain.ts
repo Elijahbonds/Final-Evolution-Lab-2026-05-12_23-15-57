@@ -13,6 +13,8 @@
  *
  * WHAT IS BUILT: this graph, a flat 2D layout (fixed by the records, no physics, no motion) and the list view that reads it
  * (components/mirror-loop/athlete-brain.tsx). THE 3D MAP IS NOT BUILT in this pass.
+ * quality pass 30 (wave 8): the 3D map is built: lib/mirror-loop/brainLayout3d.ts lays this same graph out in 3D, and
+ * components/mirror-loop/athlete-brain-3d.tsx draws it, opened by a tap from the panel. It reads this graph and nothing else.
  *
  * Pure: no DOM, no network, no storage.
  */
@@ -100,6 +102,12 @@ export const BRAIN_COPY = {
   close: 'Close',
   onDevice: 'Built from what is saved on this device. Nothing is sent.',
   map: 'Map of your records',
+  // quality pass 30 (wave 8): the 3D view
+  see3d: 'See it in 3D',
+  seeFlat: 'Back to the flat map',
+  map3d: '3D map of your records. Drag sideways to turn it. Tap a point to open it. Every point is also in the list below.',
+  hint3d: 'Drag sideways to turn it. Tap a point to open it.',
+  no3d: '3D is not available on this device, so this is the flat map.',
 } as const;
 
 // ── records from what the device already holds ──

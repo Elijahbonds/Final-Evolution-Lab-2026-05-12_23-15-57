@@ -22,6 +22,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
   portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
 };
+// DPR=1 draws a phone's picture at one pixel a point (its quality stays the phone's), for rounds over every mode (../clothes-check)
 const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
 const INIT = `(() => {
   // the pose play left: every node's place, taken when the clock stops and put back in every frame drawn after it. Without it the frame's own code
@@ -30,6 +31,9 @@ const INIT = `(() => {
     sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
   // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
   window.__tr = {}; window.__trPics = {}; let trN = 0;
+  // MASK=1: the picture waits, 8 s of play at most, until the skin under the player's clothes has been cut away (core/bodyMask.ts does it frame by frame after a
+  // spawn, one body after another); the log says at which second of play it was seen done. A body without clothes to cut under never waits longer than that
+  window.__masked = (dev, g) => { const h = dev.hero && dev.hero(); if (!h) return true; const b = dev.scene.meshes.filter((m) => /^Body/.test(m.name) && m.skeleton && m.isDescendantOf(h)); const ok = !b.length || b.some((m) => m.metadata && m.metadata.felBodyMask); if (ok && window.__maskAt === undefined) window.__maskAt = b.length ? +g.toFixed(2) : 'no body'; return ok; };
   // EYES=1: the picture waits, 0.6 s at most, until the player is not blinking (the log says when it was taken)
   window.__eyesOpen = (dev) => { const h = dev.hero && dev.hero(); if (!h) return true; for (const m of dev.scene.meshes) { const t = m.morphTargetManager; if (!t || !m.isDescendantOf(h)) continue; for (let i = 0; i < t.numTargets; i++) { const q = t.getTarget(i); if (/blink/i.test(q.name) && q.influence > 0.12) return false; } } return true; };
   // FEET=1: every played frame, how far each of the player's ankles is turned from its rest (degrees) and its height over the root; W: his wrists, left then right, each
@@ -82,7 +86,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); if (g >= window.__at && !window.__freeze && (!${process.env.EYES ? 1 : 0} || g > window.__at + 0.6 || window.__eyesOpen(dev))) { window.__froze = +g.toFixed(2); window.__freeze = true; window.__hold(dev.scene); } });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); const cut = !${process.env.MASK ? 1 : 0} || window.__masked(dev, g) || g > window.__at + 8; if (g >= window.__at && cut && !window.__freeze && (!${process.env.EYES ? 1 : 0} || g > window.__at + 0.6 || window.__eyesOpen(dev))) { window.__froze = +g.toFixed(2); window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -96,8 +100,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
   const name = `${TAG}-${mode}${place ? '-' + place : ''}-${prof}`;
   if (process.env.SKIP_DONE === '1' && fs.existsSync(`${OUT}/${name}.jpg`)) continue;
   if (Date.now() > LIMIT - 60000) { console.log(`SKIP ${name} (the hold is ending)`); continue; }
-  const v = VIEW[prof];
-  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.phone, hasTouch: v.phone });
+  const v = prof === 'desktop' && process.env.DESK ? { ...VIEW.desktop, width: Number(process.env.DESK.split('x')[0]), height: Number(process.env.DESK.split('x')[1]) } : VIEW[prof];   // DESK=420x640: a computer's quality in a small window
+  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: Number(process.env.DPR ?? v.dpr), isMobile: v.phone, hasTouch: v.phone });
   try {
     if (SITE) await ctx.route('**/*', async (r) => { if (!r.request().url().startsWith(new URL(process.env.PAGE!).origin)) return r.abort(); const f = fileFor(r.request().url()); return f ? r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: 'not found' }); });
     await ctx.addInitScript({ content: INIT });
@@ -106,11 +110,14 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     const got = new Set<string>(); p.on('response', (r) => { const m = /models\/(.*\.glb)/.exec(r.url()); if (m) got.add(`${m[1]}${r.status() === 200 ? '' : ' HTTP ' + r.status()}`); });   // the body files the run asked for
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');
-    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}&location=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}&location=${place}` : ''}&feel=${feel}${/[?&]tier=/.test(Q) || v.phone ? '' : '&tier=desktop'}${Q}`, { waitUntil: 'domcontentloaded' });   // (a DESK window of 420x640 is a phone to the game: until 2026-12-30 the clothes check's computer round was drawn at phone quality)
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    const tier = await p.evaluate('(window.__FEL_DEV__.scene.metadata || {}).felTier') as string | undefined; if (!/[?&]tier=/.test(Q) && tier && (tier === 'mobile') !== v.phone) { console.log(`${name} FAILED, nothing saved: asked for ${v.phone ? 'a phone' : 'a computer'}, the page is at ${tier}`); continue; }
+    const who = await p.evaluate('window.__inPicture ? window.__inPicture() : null') as { file: string; wrong: string | null } | null;   // (../swap-in/entry.mts: a fall-back body is never saved as the new one)
+    if (who?.wrong) { console.log(`${name} FAILED, nothing saved: ${who.wrong}`); continue; } if (who) console.log(`${name} shows ${who.file}`);
     if (process.env.LAYERS) console.log(`${name} layers ${JSON.stringify(await p.evaluate('window.__layers || []'))}`);
     if (process.env.FEET) { const L = await p.evaluate('window.__feetLog || []'); fs.writeFileSync(`${OUT}/${name}-feet.json`, JSON.stringify(L)); console.log(`${name} feet: ${(L as unknown[]).length} frames`); }
     const r = await p.evaluate(`(() => {

@@ -20,8 +20,8 @@ const pieces = cityPieces(ON), buildings = pieces.flatMap((p) => p.buildings), d
 const all = doors.map((d) => hollowOf(d, buildings)).filter((h): h is Hollow => !!h);
 
 describe('the older rooms in their own buildings', () => {
-  it('ships off; thirteen rooms fit, each inside its building, its doorway in its own wall', () => {
-    expect(HOMES_DOORS).toBe(0);
+  it('ships on (the owner\'s yes, 2026-12-29); thirteen rooms fit, each inside its building, its doorway in its own wall', () => {
+    expect(HOMES_DOORS).toBe(1);
     expect(all.map((h) => h.id).sort()).toEqual(['cs.dojo', 'ev.hall', 'ev.print', 'ev.teachers', 'nx.classroom', 'nx.helpdesk', 'sr.chair', 'sr.cinema', 'sr.cypher', 'sr.maker', 'sr.records', 'sr.studio', 'sr.theatre']);
     for (const h of all) {
       const b = h.host; expect(h.minX, h.id).toBeGreaterThanOrEqual(b.minX + 0.29); expect(h.maxX, h.id).toBeLessThanOrEqual(b.maxX - 0.29); expect(h.minZ).toBeGreaterThan(b.minZ); expect(h.maxZ).toBeLessThan(b.maxZ - 0.29);

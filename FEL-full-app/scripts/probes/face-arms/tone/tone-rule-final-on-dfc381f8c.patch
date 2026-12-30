@@ -1,0 +1,66 @@
+diff --git a/FEL-full-app/lib/babylon/core/heroOnePaint.ts b/FEL-full-app/lib/babylon/core/heroOnePaint.ts
+index 8716b76f5..7cc2097d6 100644
+--- a/FEL-full-app/lib/babylon/core/heroOnePaint.ts
++++ b/FEL-full-app/lib/babylon/core/heroOnePaint.ts
+@@ -64,11 +64,24 @@ export const EYE_AT: readonly (readonly [number, number])[] = [[0.288, 0.708], [
+ export const LID_SHADE: readonly [number, number, number] = [0.01, 0.085, 0.5];
+ /** How much of the painted skin's light-to-dark range a tone keeps: more than all of it on the deepest, where cheek, brow and lip would
+  *  otherwise sink into one dark shape, down to a third on the palest. assumption: the two ends, by eye (docs/HERO-CLOSET.md has the strip). */
+-export const SKIN_CONTRAST: readonly [number, number] = [1.35, 0.32];
++export const SKIN_CONTRAST: readonly [number, number] = [1.05, 0.42];
+ export function skinContrast(tone: RGB): number {
+   const l = Math.max(0.004, lum(tone)), t = Math.min(1, Math.max(0, (Math.log(l) - Math.log(0.02)) / (Math.log(0.75) - Math.log(0.02))));
+   return SKIN_CONTRAST[0] + (SKIN_CONTRAST[1] - SKIN_CONTRAST[0]) * t;
+ }
++/** lane/cast-face-arms (2026-12-26, the owner: "Let's fix the faces"): that share is for the skin's own light and dark. Hair on skin (a beard, the brows) and the
++ *  dark round the eyes are as dark on a light skin as on a deep one, and the one share washed them out: on the tan every account starts with, his brow stood at
++ *  0.69 of the skin's light where it is painted 0.52, his beard at 0.57 for 0.38. So what is darker than `from` of the skin gets most (`keep`) of its own back.
++ *  `made`: a texel's light over the mean skin's as painted; gives the light it has in the tone. assumption: both numbers, by eye. */
++export const SKIN_DARKS = { from: 0.8, keep: 0.8 } as const;
++export function skinLight(made: number, contrast: number): number { return Math.max(made, 0.02) ** contrast * Math.min(made / SKIN_DARKS.from, 1) ** (SKIN_DARKS.keep * Math.max(0, 1 - contrast)); }
++/** Blood shows where the paint is truly redder than the skin (lips, a little on the nose and ears): from `from` to `full` times the skin's red over green its hue counts
++ *  `most` times. Everything else keeps the hue as before: strengthened everywhere, the face went redder than the neck and the map's colour noise showed as
++ *  blotches on pale skin (seen in the 1v1, 2026-12-26). assumption: by eye. */
++export const SKIN_BLOOD = { from: 1.12, full: 1.26, most: 1.6 } as const;
++/** The deepest skins have to show their forms by the light ON them, not by a paler colour: a softer, warm shine off the sky and a little more of the light
++ *  thrown back by the court. All of it at the deepest swatch, none from a brown one up (`until`, the tone's own light). assumption: by eye, in the 1v1's low sun. */
++export const DEEP_LIGHT = { until: 0.10, glow: 3.0, fill: 1.45, warm: [1.18, 0.98, 0.80] } as const;
+ 
+ /** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
+  *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
+@@ -94,7 +107,7 @@ export const UNDER_CURLS: readonly [number, number, number] = [0.42, 0.62, 0.3];
+  *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
+  *  In between, the brown swatches are more orange than any skin (their blue is a third of a real one's), so they take SKIN_HUE of a real one's.
+  *  assumption: the five numbers, by eye. */
+-export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.45, SKIN_HUE = 0.35;
++export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.3, SKIN_HUE = 0.5;
+ /** 1 for any skin a person has (red over green over blue), 0 a little way off it. lane/builder-bar: a blue, green or grey one is worn as picked, with no brown put in it. */
+ export function humanHue([r, g, b]: RGB): number { return Math.min(1, Math.max(0, 1 - Math.max(0, g * 1.02 - r, b * 1.02 - g) / (0.12 * Math.max(r, g, b, 1e-3)))); }
+ export function skinAlbedo(tone: RGB): [number, number, number] {
+@@ -307,10 +320,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
+           // light and dark keep felHpTone.w of their range; the hue (lips, cheeks) keeps its own, all of it on a deep skin and over half on a pale one, never cooler than the skin:
+           // a beard's grey shadow is neutral on a brown skin and would read green on a pale one
+           vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
+-          h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
++          h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - ${SKIN_CONTRAST[1].toFixed(2)}) / ${(SKIN_CONTRAST[0] - SKIN_CONTRAST[1]).toFixed(2)}, 0.0, 1.0)) * mix(1.0, ${SKIN_BLOOD.most.toFixed(2)}, smoothstep(${SKIN_BLOOD.from.toFixed(2)}, ${SKIN_BLOOD.full.toFixed(2)}, h.r / max(h.g, 1e-3)))));
+           // hair painted on the scalp (the shaved sides and back under a cut, the brows) is not skin, or it turns into a brown patch beside the modelled hair:
+           // it takes that hair's own colour, its painted grain kept, and at the nape it thins out over the skin (the map ends it on a line)
+-          vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)) : surfaceAlbedo;
++          vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w) * pow(min(dl / ${SKIN_DARKS.from.toFixed(2)}, 1.0), ${SKIN_DARKS.keep.toFixed(2)} * max(0.0, 1.0 - felHpTone.w)), vec3(0.95)) : surfaceAlbedo;
+           {
+             vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float k = abs(q.y - 0.5), side = step(${HAIR_EDGE.off.toFixed(2)}, k) * step(0.5, felHpSc.w);
+             float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(step(${BROWS[1].toFixed(3)}, k), 1.0 - step(${BROWS[0].toFixed(2)}, q.x));   // (the brows are left to the skin)
+@@ -361,6 +374,13 @@ export class HeroPaintPlugin extends MaterialPluginBase {
+         #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN) && defined(SPECULARTERM)
+         finalSpecularScaled *= 1.0 - 0.8 * felHpInked;
+         #endif
++        #if defined(FEL_HP_SKIN) && defined(REFLECTION)
++        {
++          float deepSkin = 1.0 - smoothstep(0.03, ${DEEP_LIGHT.until.toFixed(3)}, felHpLum(felHpTone.rgb)) * step(1e-4, felHpTone.w);
++          finalRadianceScaled *= mix(vec3(1.0), ${DEEP_LIGHT.glow.toFixed(2)} * vec3(${DEEP_LIGHT.warm.map((v) => v.toFixed(2)).join(', ')}), deepSkin);
++          finalIrradiance *= mix(1.0, ${DEEP_LIGHT.fill.toFixed(2)}, deepSkin);
++        }
++        #endif
+         // (an eye in its socket mirrors lid and cheek, not the open sky: that mirror made a brown iris grey, most of all in a deep skin. The sun's own glint stays. assumption: the four shares, by eye)
+         #if defined(FEL_HP_EYES) && defined(REFLECTION)
+         finalRadianceScaled *= 1.0 - felHpDim;

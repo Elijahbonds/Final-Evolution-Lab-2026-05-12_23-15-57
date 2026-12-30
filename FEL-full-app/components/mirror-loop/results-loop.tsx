@@ -17,7 +17,9 @@ import { loadLastAdultScreen, screenRunId } from '@/lib/privacy/screenHistoryCli
 import { CUES_COPY, winsAndFocus } from '@/lib/mirror-loop/plainCues';
 import { REVEAL_COPY, buildReveal, runFromSaved, type Reveal, type RevealPane, type RevealRow, type RevealRun } from '@/lib/mirror-loop/rescreenReveal';
 import { COLOR } from '@/lib/design/tokens';
-import { rescreenRevealOn, winsFocusOn } from '@/lib/mirror-loop/switches';
+import { capTrustRows, heldSetupTrust } from '@/lib/mirror-loop/setupTrust';
+import { captureGuideOn, rescreenRevealOn, winsFocusOn } from '@/lib/mirror-loop/switches';
+import type { TrustLevel } from '@/lib/screen/trust-rows';
 
 const TRUST_COLOUR = { high: COLOR.emerald, medium: COLOR.gold, low: COLOR.textDim } as const;
 const VERDICT_COLOUR: Record<RevealRow['verdict'], string> = { win: COLOR.emerald, same: 'white', focus: COLOR.gold, unsure: COLOR.textDim };
@@ -87,8 +89,14 @@ export function WinsFocusView({ summary, rows }: { summary: Pick<ScreenSummary, 
   );
 }
 
-export function ResultsLoop({ summary, load = loadLastAdultScreen }: { summary: ScreenSummary; load?: typeof loadLastAdultScreen }) {
+export function ResultsLoop({ summary, load = loadLastAdultScreen, setupTrust }: {
+  summary: ScreenSummary; load?: typeof loadLastAdultScreen;
+  /** quality pass 30 (#44): tests hand the set-up trust in; the page reads the one the capture guide left in this page's memory. */
+  setupTrust?: TrustLevel | null;
+}) {
   const revealOn = rescreenRevealOn(), cuesOn = winsFocusOn();
+  // quality pass 30 (#44): the capture guide's trust, only with mirrorLoop.captureGuide on (off, or nothing carried: as before)
+  const setup = setupTrust !== undefined ? setupTrust : captureGuideOn() ? heldSetupTrust() : null;
   const [last, setLast] = useState<RevealRun | null | undefined>(undefined);
   const todayId = useMemo(() => screenRunId({ checks: summary.checks.map((c) => ({ id: c.id, band: c.band })), flags: summary.priorities, jumpBestIn: summary.jumpBestIn }), [summary]);
   useEffect(() => {
@@ -98,11 +106,13 @@ export function ResultsLoop({ summary, load = loadLastAdultScreen }: { summary: 
     return () => { live = false; };
   }, [revealOn, todayId, load]);
   if (!revealOn && !cuesOn) return null;
-  const today: RevealRun = { checks: summary.checks, jumpBestIn: summary.jumpBestIn, trust: summary.trust ?? null };
+  const today: RevealRun = { checks: summary.checks, jumpBestIn: summary.jumpBestIn, trust: summary.trust ?? null, setupTrust: setup };
+  // the wins card reads today's rows with the set-up counted, so a measure the set-up made Low is not listed as a win
+  const counted = setup && summary.trust ? { ...summary, trust: capTrustRows(summary.trust, setup) } : summary;
   const reveal = revealOn && last ? buildReveal(last, today) : null;
   return (
-    <div data-results-loop className="space-y-3">
-      {cuesOn ? <WinsFocusView summary={summary} rows={reveal?.rows ?? []} /> : null}
+    <div data-results-loop {...(setup ? { 'data-setup-trust': setup } : {})} className="space-y-3">
+      {cuesOn ? <WinsFocusView summary={counted} rows={reveal?.rows ?? []} /> : null}
       {revealOn ? (reveal ? <RevealView reveal={reveal} /> : last === null ? <p data-reveal-first className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 text-[16px] leading-snug text-fel-white-75">{REVEAL_COPY.noLast}</p> : null) : null}
     </div>
   );

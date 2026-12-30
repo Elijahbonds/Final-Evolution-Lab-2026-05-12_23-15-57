@@ -6,6 +6,7 @@
 import { Matrix, Quaternion, type TransformNode, Vector3 } from '@babylonjs/core';
 import { noteTurn } from '../anim/footUndo';
 import { kneePoleToRef } from '../anim/legSink';
+import { matrixUnder } from '../anim/oneMatrix';
 import { solveTwoBoneToRef } from '../anim/TwoBoneIK';
 
 export interface LiftLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole?: Vector3 | null }
@@ -34,6 +35,6 @@ export function bendLegsUnder(hips: TransformNode, legs: readonly LiftLeg[], dow
     const thigh = _sHip.multiply(qh); Quaternion.InverseToRef(qh, _i); _i.multiplyToRef(_sKnee, _q); const shin = _q.multiply(_hk);
     thigh.multiplyToRef(shin, _q); Quaternion.InverseToRef(_q, _i);
     l.hip.rotationQuaternion = thigh; l.knee.rotationQuaternion = shin; l.ankle.rotationQuaternion = _i.multiply(_hka); noteTurn(l.ankle, qa);
-    l.hip.computeWorldMatrix(true); l.knee.computeWorldMatrix(true); l.ankle.computeWorldMatrix(true);   // the layers after this one read them
+    matrixUnder(l.hip); matrixUnder(l.knee); matrixUnder(l.ankle);   // the layers after this one read them
   }
 }

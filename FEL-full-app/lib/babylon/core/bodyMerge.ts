@@ -229,6 +229,8 @@ interface Body {
   /** Groups a change took apart, kept built (hidden, out of every list): when the body settles back into the same state — a part
    *  hidden and shown again, a fade and back — the merged mesh is taken up again instead of being rebuilt (no new vertex arrays). */
   parked: Group[];
+  /** lane/world-on: while it waits, its shaders are compared every this many frames (absent: every frame). */
+  pace?: number;
   disposed: boolean;
 }
 interface SceneReg {
@@ -961,7 +963,7 @@ function tickBody(scene: Scene, reg: SceneReg, b: Body, gens: readonly ShadowGen
     for (const g of b.groups) {
       syncGroup(g);
       if (g.swapped) { shadowStep(g, reg.joinLevel); continue; }
-      if (shadersMatch(g)) swapIn(scene, g);
+      if (g.waited % (b.pace ?? 1) === 0 && shadersMatch(g)) swapIn(scene, g);
       else if (++g.waited > BODY_MERGE_READY_FRAMES) { gaveUp = true; b.lastBuild += ` · gave up: ${whyWaiting(g)}`; }
     }
     if (gaveUp) { reg.gaveUp++; unmergeBody(scene, b); }   // b.built stays: no rebuild until something changes
@@ -1127,6 +1129,13 @@ export function bodyMergeState(scene: Scene, root: TransformNode): 'off' | 'pend
   if (!b) return 'off';
   if (!b.built) return 'pending';
   return b.groups.every((g) => g.swapped) ? 'done' : 'pending';
+}
+
+/** lane/world-on: ask whether this body's shaders match only every `frames` frames while it waits to be swapped in (1 = every frame, as for every other
+ *  body). For one nobody sees yet: the question reads the whole shader's name. */
+export function setBodyMergePace(scene: Scene, root: TransformNode, frames: number): void {
+  const b = regs.get(scene)?.bodies.find((x) => x.root === root && !x.disposed);
+  if (b) b.pace = Math.max(1, Math.round(frames));
 }
 
 export interface BodyMergeHandle { dispose(): void }

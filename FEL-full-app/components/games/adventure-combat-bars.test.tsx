@@ -21,6 +21,13 @@ describe('AdventureCombatBars (#15, #17, #18)', () => {
     expect(html).not.toContain('DRIVE');
   });
 
+  it('a lock on a thing to home onto says TARGET, with no number and no bar (lane/monster-bar)', () => {
+    const at = (lockAnchor: boolean) => renderToStaticMarkup(<AdventureCombatBars hp={80} hpMax={100} stamina={65} staminaMax={100} energy={40} energyMax={100} special={50} drive={0} energyOn={false}
+      lockHp={99987} lockHpMax={99999} lockKind="monster" lockPart={null} lockAnchor={lockAnchor} finisherReady={false} />);
+    const line = (h: string) => h.slice(h.indexOf('adventure-locked-target-bar'));
+    expect(line(at(true))).toContain('◎ TARGET'); expect(line(at(true))).not.toMatch(/99987|99999|bg-rose-400/); expect(line(at(false))).toMatch(/bg-rose-400.*99987\/99999/);
+  });
+
   it('renders 3-segment DRIVE bar and steady finisher outline when energy is ON', () => {
     const html = renderToStaticMarkup(
       <AdventureCombatBars

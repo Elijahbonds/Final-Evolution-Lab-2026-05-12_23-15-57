@@ -1,6 +1,7 @@
 'use client';
 import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
 import { isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
+import { v2MenuGlassProps } from '@/lib/ui/visualV2Glass';
 import { p7FamilyBlurb } from '@/lib/ui/phase7/plainWords';
 
 // PlayShelf — the game shelf, grouped.
@@ -55,7 +56,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
   const surface = rowSurface(depth);
 
   return (
-    <div className="space-y-2">
+    <div {...v2MenuGlassProps('play')} className="space-y-2">
       {FAMILIES.map((f, i) => {
         const isOpen = open === f.id;
         const modes = modesOf(f);

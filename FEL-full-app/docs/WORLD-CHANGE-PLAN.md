@@ -97,7 +97,7 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
 ## 6. Bodies, foes, people
 
 - Foes: a wall must not be a place to hide for ever. Give the brain one question, `wayRound(from, to)`: the nearer end of the stone in
-  the way (OPEN, not built; the brain is lock-swarm's file). Stone lasts 20 s either way. OPEN: measure a foe behind a wall first.
+  the way (built 2026-12-29 for the story, §8b). Stone lasts 20 s either way.
 - In the air a block is not a wall (`movement/air.ts` `tryLand`): a jump into a stone ends on top of it. As everywhere today.
 - Vehicles and mounts use the same ground question; craters are shallow enough to run through. OPEN: rider, bike and board not run.
 - People and animals: stone never comes up under them; they step away (the herd's own `flee`); no change does damage to anyone.
@@ -132,6 +132,14 @@ Name new meshes `__change_*` or the light rig makes them cast shadows. Reduced m
    lies in a hole cut in it. Spells are the player's own (nothing lent). Keep-outs: gates, rails, camps' markers, challenge circles, people.
 3. **First to prove:** foes. They walk straight, so a wall would hold them: `wayRound` in lock-swarm's brain, a foe past a wall in 5 s, and
    scripted fights before and after, so stone is cover and not a way to win for free. Built on `lane/join-13` once this branch is in it.
+
+**Built 2026-12-29, all OFF; where it differs from the lines above.** No hole is cut in the story's floor: the arena where the groups roam is paved with
+the old court, so a hole there would cut the court. Marks there, and in the city and Venice, are painted by the magic effects' own two draws
+(`change/marksPen.ts`), so the story costs one draw of ours (a stone) and not four. The walk is bent after the foe has decided it
+(`change/story/foes.ts`), so the crowd rules are untouched. Ice paths need water: there is none there. Slice 3's save of craters was dropped: they last three minutes.
+
+**Section 2's "good for" list, built 2026-12-29** (`world.changeReact` 0): wakes (old lamps on Palm Key), swept, puddle and charge, dim. Not built: finds that show
+under burnt or swept ground, and water that is pushed: nothing in the game needs either yet.
 
 ## 9. For the owner (the coordinator answered all three the recommended way on 2026-12-28; the owner may overrule)
 

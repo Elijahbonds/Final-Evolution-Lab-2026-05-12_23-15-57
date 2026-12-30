@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FreeCamera, MeshBuilder, NullEngine, PBRMaterial, Scene, SceneLoader, type TransformNode, Vector3 } from '@babylonjs/core';
+import { FreeCamera, MeshBuilder, MorphTarget, MorphTargetManager, NullEngine, PBRMaterial, Scene, SceneLoader, type TransformNode, Vector3 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { palmOffsetOf } from '@/lib/babylon/anim/ballRig';
 import { registerAuthoredClips } from '@/lib/babylon/anim/authored';
@@ -11,7 +11,9 @@ import { mountStylizedShading } from '@/lib/babylon/core/stylizedShading';
 import { mountCleanRigging } from '@/lib/babylon/core/cleanRigging';
 import { withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
 import { faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
-import { LOCKED_DUNK_MODES } from '@/lib/babylon/core/cleanRiggingSwitch';
+import { faceMorphsIn, LOCKED_DUNK_MODES } from '@/lib/babylon/core/cleanRiggingSwitch';
+import { applyIdentity, identityFrom } from '@/lib/babylon/core/playerIdentity';
+import { defaultFace } from '@/lib/closet/wearable-catalog';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 const BODY = '/models/candidates/fel-kit-male.mobile.glb';
@@ -76,6 +78,18 @@ describe('the Venice dunk and the Dunk Contest stay as they are (the owner, 2026
     scene.metadata = { felModeId: 'karate' }; expect(mountStylizedShading(scene, [body], BODY, true)).toBeNull(); expect(readFileSync('lib/babylon/modes/KarateEndlessMode.ts', 'utf8')).toContain("modeId: 'karate', mood");
     scene.metadata = { felModeId: 'onevone' }; expect(mountStylizedShading(scene, [body], BODY)).not.toBeNull(); scene.dispose(); engine.dispose();
     for (const f of readdirSync('lib/babylon/modes').filter((n) => /^PhysicsArena.*Mode\.ts$/.test(n))) { const src = readFileSync(`lib/babylon/modes/${f}`, 'utf8'), id = /modeId: (ARENA_[A-Z0-9_]*MODE_ID)/.exec(src)?.[1]; expect(id, f).toBeTruthy(); expect(src, f).toMatch(new RegExp(`export const ${id} = 'physics_arena`)); }
+  });
+
+  it('Karate Endless and the Physics Arena keep the face too: today\'s body file, and a brow or a nose picked in the Closet moves nothing it did not move before', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); const engine = new NullEngine(), scene = new Scene(engine);
+    const shapes = ['browRaise', 'noseWidth', 'browArch', 'eyeBlinkLeft'], me = identityFrom({ look: { face: { ...defaultFace(), brows: 'Thin', nose: 'Wide' }, equipped: {} } } as never, { body: 'kit-male', frame: { heightScale: 100, buildScale: 100 }, scanOwned: false } as never, null);
+    const worn = (mode: string, on: 0 | 1): number[] => {
+      setFeelOverride('ui.closetFaceMorphs', on); scene.metadata = { felModeId: mode }; const head = MeshBuilder.CreateBox('Body', {}, scene), m = new MorphTargetManager(scene);
+      for (const n of shapes) m.addTarget(new MorphTarget(n, 0, scene)); head.morphTargetManager = m; applyIdentity({ root: head, meshes: [head], skeleton: { bones: [] } } as never, me); return shapes.map((_, i) => m.getTarget(i).influence);
+    };
+    for (const mode of ['karate', 'physics_arena_1v1']) { expect(worn(mode, 1), mode).toEqual(worn(mode, 0)); expect(faceMorphsIn(scene)).toBe(false); }
+    expect(worn('onevone', 1)).not.toEqual(worn('onevone', 0)); setFeelOverride('ui.closetFaceMorphs', 1); expect(faceMorphsIn(scene)).toBe(true); expect(faceMorphsIn(null)).toBe(true); scene.dispose(); engine.dispose();
+    const src = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8'); expect(src).not.toContain('faceMorphsOn('); expect(readFileSync('lib/babylon/core/heroBrows.ts', 'utf8')).not.toContain('faceMorphsOn(');
   });
 
   it('the harness says the mode before a body is spawned, under these names', () => {
