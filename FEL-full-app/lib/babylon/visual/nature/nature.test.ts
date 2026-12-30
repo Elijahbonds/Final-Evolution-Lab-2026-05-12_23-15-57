@@ -33,7 +33,8 @@ describe('the switch', () => {
     const hits: string[] = [], walk = (dir: string): void => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.')) continue;
-        if (statSync(p).isDirectory()) { if (p !== join('lib', 'babylon', 'visual', 'nature')) walk(p); } else if (/\.(ts|tsx)$/.test(f) && /(from|import\()\s*['"][^'"]*visual\/nature/.test(readFileSync(p, 'utf8'))) hits.push(p);
+        // lane/rich-street: the other code-made sets (visual/street) are built on this one's light, batches and test scene, and are switched off the same way
+        if (statSync(p).isDirectory()) { if (p !== join('lib', 'babylon', 'visual', 'nature') && p !== join('lib', 'babylon', 'visual', 'street')) walk(p); } else if (/\.(ts|tsx)$/.test(f) && /(from|import\()\s*['"][^'"]*(visual|\.\.?)\/nature['"/]/.test(readFileSync(p, 'utf8'))) hits.push(p);
       }
     };
     for (const d of ['lib', 'app', 'components']) walk(d);
