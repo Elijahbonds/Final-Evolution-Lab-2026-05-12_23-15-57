@@ -2,7 +2,7 @@
 # zip down both fronts with its facing inside, two welt pockets and FEL's crescent moon on the chest, in a file of its own (lib/babylon/core/finishedClothes.ts).
 #   <blender python> -P scripts/avatar/tailor/jacket.py --who hero_one        (the drape, about four minutes)
 #   <blender python> -P scripts/avatar/tailor/jacket_net.py --who hero_one --out public/models/players/clothes
-from hoodie_net import *; import jacket as cut; from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator; from scipy.ndimage import gaussian_filter1d as gf
+from hoodie_net import *; from sim import _q; import jacket as cut; from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator; from scipy.ndimage import gaussian_filter1d as gf
 COLLAR = .050      # how high it stands behind the neck
 TALL = pch([0, .15, .5, 1.0], [.036, .034, .032, .056])      # from the zip (0) round to the nape (1), with the lean outwards that an open collar has:
 LEAN = pch([0, .15, .5, 1.0], [.34, .24, -.10, .02])
@@ -33,11 +33,18 @@ def collar(g, m, fine):
     N1 = N1 / np.linalg.norm(N1, axis=1, keepdims=True); Nm = out + N1; Nm /= np.linalg.norm(Nm, axis=1, keepdims=True); k = 1. if fine else 1.5
     at = [(P1 - N1 * .0008, 0), (P1 * .85 + P * .15 + N1 * .0040 * k, .0015), (P + Nm * .0034 * k, .008)] + [(P + up * H * h + out * (.0022 * k + .0016 * math.sin(math.pi * h)), .008 + COLLAR * h) for h in ((.30, .65, .93) if fine else (.55, .95))] + ([(P + up * H + out * .0002, .059)] if fine else []) + [(P + up * H * h - out * .0020 * k, .061 + COLLAR * (.95 - h)) for h in ((.93, .5) if fine else (.92,))] + [(P - up * H * (.16 * smoothstep(0, .05, np.minimum(s, 1 - s)))[:, None] - out * (.0030 * k * smoothstep(-.03, .04, np.minimum(s, 1 - s)))[:, None], .114)]
     G = np.stack([a for a, _ in at], 1); v = np.array([b for _, b in at]); u = np.stack(np.broadcast_arrays((s * L)[:, None] + .003, v[None] + BAY['collar']), -1); Wg = np.repeat(W[:, None], G.shape[1], 1); Wg[:, :2] = W1[:, None]; O = np.stack([N1, N1, Nm] + [out if j < (3 if fine else 2) else -out for j in range(len(at) - 3)], 1); O[:, -len([1, 2]) if fine else -2:] = -out[:, None]
-    m_ = grid(G, Wg, u, [RIBS] * G.shape[1], O); ends = [(P[i], up[i], out[i], float(H[i, 0]), W[i], T[i] * (1 if i == 0 else -1)) for i in (0, -1)]; return m_, ends
-def under_the_collar(g, m, n):
+    m_ = grid(G, Wg, u, [RIBS] * G.shape[1], O); m_['out'] = out; ends = [(P[i], up[i], out[i], float(H[i, 0]), W[i], T[i] * (1 if i == 0 else -1)) for i in (0, -1)]; return m_, ends
+def stand_off(d, c, other, gap=.0030, most=.007):
+    """In every pose the collar stands clear of the neck, each upright of it moved as one, both faces together, and not at the zip, which it is sewn to. (Let out point by point along its own
+    normals the inside went towards the neck and the outside away from it, and the end by the zip came apart.)"""
+    out = c.pop('out'); n = len(out); P, W = c['P'], c['W']; need = np.zeros(len(P)); P2, F2, W2 = other
+    for L in [clip_pose(k) for k in _q] + list(key_poses().values()):
+        M = posed(d.b['rig'], L); q = skin(P2, W2, M); nq = vnormals(q, F2); p = skin(P, W, M); dd, i = cKDTree(q).query(p); h = ((p - q[i]) * nq[i]).sum(1); need = np.maximum(need, np.where((dd < .035) & (np.abs(h) > dd * .6), gap - h, 0))
+    o = np.clip(need.reshape(n, -1)[:, 2:].max(1), 0, most); s = np.linspace(0, 1, n); o = gf(o, n / 16, mode='nearest') * smoothstep(0, .10, np.minimum(s, 1 - s)); print(f'  the collar let out, most {o.max() * 1000:.0f} mm'); k = np.ones(len(P) // n); k[0] = .5; k[1] = .7; c['P'] = (P.reshape(n, -1, 3) + out[:, None] * (o[:, None] * k)[..., None]).reshape(-1, 3); c['N'] = vnormals(c['P'], c['F'], weld_ids(c['P'], 2e-6)); return o
+def under_the_collar(g, m, o):
     """The cloth's own edge ends under the collar's foot. The collar is set on an evened line, and where the cut turns a corner (at the zip, at the shoulder seam) the cloth stood out past it: a blue
     corner inside a white collar."""
-    _, (P, N, _, P1, _, _) = neck_ring(g, m, n); dd, i = cKDTree(P).query(m['P']); inn = P1[i] - P[i]; inn /= np.linalg.norm(inn, axis=1, keepdims=True); past = -((m['P'] - P[i]) * inn).sum(1); near = smoothstep(.022, .012, dd); m['P'] = m['P'] + inn * (np.clip(past + .0025, 0, .02) * near)[:, None] - N[i] * (.0016 * smoothstep(.012, .006, dd))[:, None]
+    _, (P, N, _, P1, _, _) = neck_ring(g, m, len(o)); dd, i = cKDTree(P).query(m['P']); inn = P1[i] - P[i]; inn /= np.linalg.norm(inn, axis=1, keepdims=True); past = -((m['P'] - P[i]) * inn).sum(1); near = smoothstep(.022, .012, dd); s = np.linspace(0, 1, len(o))[i]; far = smoothstep(.02, .10, np.minimum(s, 1 - s)); m['P'] = m['P'] + inn * (np.clip(past + .0025 + o[i], 0, .02) * near)[:, None] - N[i] * (.0016 * far * smoothstep(.012, .006, dd))[:, None]
 def zips(g, m, ends, fine):
     """Both halves of the open zip: the tape sewn on, the teeth beyond the cloth's edge, and the facing inside; on up the collar's own edge."""
     n, nc = (50, 5) if fine else (15, 3); out = []
@@ -95,9 +102,9 @@ def dress_jacket(d, g, who, tier):
     for _ in range(2): clear_of(d, a, sk_, .0060 if fine else .0080, .016, where=lambda P, f: smoothstep(.10, .06, zd) * smoothstep(1.10, 1.16, P[:, 1]))      # bent over, the chest comes forward past an open edge
     for u, gap_ in ((Worn(d, FILE(who), f'Kit_shorts_{who}'), (.0034, .007)), (worn_trousers(d, who), (.0030, .012))):
         if u: clear_of(d, a, (u.P, u.F, u.W), *gap_, where=lambda P, f: smoothstep(LOW, LOW - .03, P[:, 1]))
-    even_rib(a, was); shaded(d, a); c, ends = collar(g, a, fine); trim = zips(g, a, ends, fine) + welts(g, a, fine) + [moon(g, a, fine)]; under_the_collar(g, a, 80); fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
+    even_rib(a, was); shaded(d, a); c, ends = collar(g, a, fine); trim = zips(g, a, ends, fine) + welts(g, a, fine) + [moon(g, a, fine)]; under_the_collar(g, a, stand_off(d, c, sk_)); shaded(d, a); fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
     left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in COLS}, F=back[F])
-    c['w'] = weld_ids(c['P'], 2e-6); clear_of(d, c, sk_, .0030, .012, smooth_=3); parts = [c] + trim
+    c['w'] = weld_ids(c['P'], 2e-6); parts = [c] + trim
     for p in parts: p['Id'] = np.full(len(p['P']), k)
     m = merged([q] + parts); m['w'] = weld_ids(m['P'], 2e-6); q['w'] = weld_ids(q['P'], 2e-6); return m, q
 def with_trim(g): return dict(g, panels=g['panels'] + [Trim()])
