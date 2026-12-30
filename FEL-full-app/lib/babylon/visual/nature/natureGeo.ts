@@ -34,7 +34,7 @@ const PAD = 0.02;
 const UP: V3 = [0, 1, 0];
 type Tint = readonly [number, number, number];
 
-class Geo {
+export class Geo {
   p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; uv2: number[] = []; idx: number[] = [];
   vert(pos: V3, nor: V3, tile: Tile, u: number, v: number, tint: Tint, sway: number, flutter: number, phase: number): number {
     const i = this.p.length / 3;
@@ -54,7 +54,7 @@ class Geo {
 }
 
 /** A round limb along `pts`, `radii` thick. The bark runs up and back down the tile so no seam shows along it. */
-function tube(g: Geo, pts: V3[], radii: number[], sides: number, tile: Tile, barkM: number, tint: (t: number) => Tint, sway: (p: V3) => number): void {
+export function tube(g: Geo, pts: V3[], radii: number[], sides: number, tile: Tile, barkM: number, tint: (t: number) => Tint, sway: (p: V3) => number): void {
   let X: V3 = unit(cross(unit(sub(pts[1], pts[0])), [0.3, 0.1, 0.95])), along = 0; const first = g.p.length / 3;
   for (let i = 0; i < pts.length; i++) {
     const T = unit(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
@@ -70,7 +70,7 @@ function tube(g: Geo, pts: V3[], radii: number[], sides: number, tile: Tile, bar
 }
 
 /** A flat card: centre, half-width and half-height vectors. Its normals are given per corner, so a crown shades as one round thing. */
-function card(g: Geo, c: V3, ax: V3, ay: V3, tile: Tile, normal: (p: V3) => V3, tint: Tint, sway: (p: V3) => number, flutter: number, phase: number, tintTop: Tint = tint): void {
+export function card(g: Geo, c: V3, ax: V3, ay: V3, tile: Tile, normal: (p: V3) => V3, tint: Tint, sway: (p: V3) => number, flutter: number, phase: number, tintTop: Tint = tint): void {
   const corners: [V3, number, number][] = [[sub(sub(c, ax), ay), 0, 0], [sub(add(c, ax), ay), 1, 0], [add(add(c, ax), ay), 1, 1], [add(sub(c, ax), ay), 0, 1]];
   const i = corners.map(([p, u, v]) => g.vert(p, normal(p), tile, u, v, v ? tintTop : tint, sway(p), flutter * (v ? 1 : 0.6), phase));
   g.quadIdx(i[0], i[1], i[2], i[3]);

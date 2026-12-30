@@ -1174,6 +1174,13 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.natureOne').length).toBe(1);
   });
 
+  it('lane/rich-street: the street set is one switch in Art · models, its constant in its file, shipped off', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.streetOne')!, src = readFileSync('lib/babylon/visual/street/streetOne.ts', 'utf8');
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(/export const ART_STREET_ONE = 0;/); expect(k.source).toBe('lib/babylon/visual/street/streetOne.ts ART_STREET_ONE');
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.streetOne').length).toBe(1);
+  });
+
   it('lane/monster-bar: the sculpted storm-born are a switch in Art · models, its constant in its file, shipped on', () => {
     const k = FEEL_KNOB_BY_ID.get('art.monsterOne')!, src = readFileSync('lib/babylon/creatures/monsterOne.ts', 'utf8');
     expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Art · models']); expect(k.label).not.toMatch(/'/);

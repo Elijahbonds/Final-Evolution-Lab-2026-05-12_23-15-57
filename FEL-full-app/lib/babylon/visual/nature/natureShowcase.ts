@@ -9,11 +9,13 @@ import { fbm, rngOf, smooth } from './natureMath';
 import { castersOf, mountNature, type NatureField, type NaturePlacement } from './natureField';
 import { mountNatureGround, rollingHeight, type NatureGround } from './natureGround';
 import { LATE_SUN, natureOneOn, toScreen, type NatureLook, type NatureTier } from './natureOne';
-import type { SurfaceMix } from './naturePixels';
+import type { ShadeCaster, SurfaceMix } from './naturePixels';
 
 export const SHOWCASE_RECT = { x0: -48, z0: -36, width: 96, depth: 72 } as const;
-const PLAZA: readonly [number, number, number] = [15, 21, 5.6];
 /** The promenade's middle line. */
+/** The little square: its middle and radius (m). */
+export const SHOWCASE_PLAZA: readonly [number, number, number] = [15, 21, 5.6];
+const PLAZA = SHOWCASE_PLAZA;
 export const pathZ = (x: number): number => 3 + 4.5 * Math.sin(x * 0.055 + 0.4);
 const TRACK: readonly [number, number, number, number] = [-34, 31, 9, 17];
 const segDist = (x: number, z: number, [ax, az, bx, bz]: readonly [number, number, number, number]): number => {
@@ -78,10 +80,10 @@ export const SHOWCASE_VIEWS: Record<string, { eye: [number, number, number]; loo
 export interface NatureShowcase { ground: NatureGround; field: NatureField; layout: ShowcaseLayout; dispose(): void }
 
 /** Build the test scene's ground and planting. Null while art.natureOne is 0 (unless forced). */
-export function mountNatureShowcase(scene: Scene, o: { tier?: NatureTier; look?: NatureLook; force?: boolean; layout?: ShowcaseLayout } = {}): NatureShowcase | null {
+export function mountNatureShowcase(scene: Scene, o: { tier?: NatureTier; look?: NatureLook; force?: boolean; layout?: ShowcaseLayout; /** Shade thrown by what another set stands here. */ moreCasters?: readonly ShadeCaster[] } = {}): NatureShowcase | null {
   if (!o.force && !natureOneOn()) return null;
   const layout = o.layout ?? showcaseLayout(), heightAt = rollingHeight(layout.surfaceAt), placed = layout.placements.map((p) => ({ ...p, y: heightAt(p.x, p.z) - (p.kind === 'stone' ? 0.02 : 0) }));
-  const ground = mountNatureGround(scene, { ...SHOWCASE_RECT, surfaceAt: layout.surfaceAt, heightAt, casters: castersOf(placed), tier: o.tier, look: o.look, force: true })!;
+  const ground = mountNatureGround(scene, { ...SHOWCASE_RECT, surfaceAt: layout.surfaceAt, heightAt, casters: [...castersOf(placed), ...(o.moreCasters ?? [])], tier: o.tier, look: o.look, force: true })!;
   const field = mountNature(scene, placed, { tier: o.tier, look: o.look, force: true })!; field.takeShade(ground.shade);
   const obs = scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; if (c) field.update(c.globalPosition); });
   return { ground, field, layout, dispose() { scene.onBeforeRenderObservable.remove(obs); field.dispose(); ground.dispose(); } };
