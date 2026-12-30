@@ -19,7 +19,7 @@ import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } fr
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { changeUi } from '@/lib/adventure/change/ui';
-import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, inTurn, keepUnseen, type ComeUp } from './comeUp';
+import { WAIT_BELOW_M, WAIT_MERGE_SEC, FOLK_FAR_M, comeUp, farFolk, inTurn, keepUnseen, type ComeUp } from './comeUp';
 import { coastField, lentLoadout, mountCoastChange } from './zoneChangeOn';
 import { dropGroundChange } from './zoneLayout';
 import { buildCoastWorld } from './zoneWorld';
@@ -57,6 +57,11 @@ describe('a townsperson comes up', () => {
     const gone = new Set<string>(), n = inTurn(['a', 'b', 'c'], (x) => gone.has(x));
     expect([n(), n(), n(), n()]).toEqual(['a', 'b', 'c', 'a']); gone.add('b'); expect([n(), n(), n()]).toEqual(['c', 'a', 'c']);
     gone.add('a'); gone.add('c'); expect(n()).toBeNull();
+  });
+  it('on a phone one too far to make out is not in view, and is again when you come near (lane/world-on)', () => {
+    const m: { isInFrustum?: () => boolean } = {}, b = { position: { x: 0, z: 0 }, isDisposed: () => false, getChildMeshes: () => [m] }, eye = { x: 0, z: 0 }, far = farFolk(() => [b], () => eye);
+    far(1); expect(m.isInFrustum).toBeUndefined(); eye.z = FOLK_FAR_M + 1; far(0.1); expect(m.isInFrustum).toBeUndefined(); far(0.2); expect(m.isInFrustum!()).toBe(false);
+    eye.z = FOLK_FAR_M - 2; far(1); expect(m.isInFrustum).toBeDefined(); eye.z = FOLK_FAR_M - 6; far(1); expect(m.isInFrustum).toBeUndefined();
   });
   it('a town that is gone is left alone', async () => { const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o); s.gone = true; await frame(); expect(s.drawn).toBe(0); });
 });

@@ -19,7 +19,7 @@ import '@babylonjs/loaders/glTF';
 import type { AbstractMesh } from '@babylonjs/core';
 import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
-import { comeUp, inTurn, keepUnseen } from './comeUp';
+import { comeUp, farFolk, inTurn, keepUnseen } from './comeUp';
 import { bodyMergeState, setBodyMergePace } from '@/lib/babylon/core/bodyMerge';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
@@ -213,8 +213,11 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
       gone: () => disposed || b.isDisposed(), next: (fn) => { scene.onBeforeRenderObservable.addOnce(fn); }, now: () => t,
     }).finally(() => { below.delete(b); unseen.end(); }));
   };
+  // lane/world-on: the four are nine draws each; from your home on the Coast (110 m) they broke the phone's row and were a dozen pixels tall
+  const stood: TransformNode[] = [], phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
+  const far = farFolk(() => stood.filter((b) => !below.has(b)), () => scene.activeCamera?.globalPosition ?? null);
   const loadCrowd = () => folk.length ? new Onlookers(scene, folk.map((p) => new Vector3(p.at[0], terrainY(p.at[0], p.at[1]), p.at[1])), '#2b3550',
-    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), ...(o.ahead ? { nextAfter: nextOne } : {}), onSpawn: (b) => { mark('body'); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
+    new Vector3((STREET.x0 + STREET.x1) / 2, terrainY((STREET.x0 + STREET.x1) / 2, STREET.z), STREET.z), { pauseOffscreen: true, restBetweenCheers: true, idleBobStepSec: 0.2, oneBodyPerFrame: true, phoneLod: feel('coast.townsfolkLod', COAST_TOWNSFOLK_LOD) >= 0.5, nextAfterMergeSec: feel('coast.townsfolkWaitMerge', COAST_TOWNSFOLK_WAIT_MERGE), ...(o.ahead ? { nextAfter: nextOne } : {}), onSpawn: (b) => { mark('body'); stood.push(b); if (o.ahead) rise(b); if (o.prewarm) void prewarmMeshes(scene, b.getChildMeshes()).then(() => mark('body warm')); } }) : null;
 
   // "!" over a townsperson whose quest is on offer
   const bang = new DynamicTexture('coast_bang', 64, scene, false); texs.push(bang);
@@ -243,6 +246,7 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
     update(dt) {
       t += dt;
       if (!heavy && !disposed && t >= o.heavyAfterSec!) startHeavy();
+      if (phone) far(dt);
       if (!below.size) crowd?.update(dt);   // its breathing writes the height
       for (const m of marks.values()) if (m.isEnabled()) m.position.y += Math.sin(t * 3) * 0.002;
     },

@@ -49,3 +49,18 @@ export function keepUnseen(body: { getChildMeshes(): readonly Seen[] }): { more(
 export function inTurn<T>(list: T[], gone: (x: T) => boolean): () => T | null {
   return () => { while (list.length) { const x = list.shift()!; if (gone(x)) continue; list.push(x); return x; } return null; };
 }
+
+/** On a phone a townsperson farther from the eye than this is not drawn (m): about fifteen pixels tall there, and nine draws. Back in view 5 m nearer. [TUNE] */
+export const FOLK_FAR_M = 80;
+/** Who is too far to draw, looked at four times a second. They keep their place, their joining and their idle; only the camera passes them by. */
+export function farFolk(bodies: () => readonly { position: { x: number; z: number }; isDisposed(): boolean; getChildMeshes(): readonly Seen[] }[], eye: () => { x: number; z: number } | null, farM = FOLK_FAR_M): (dt: number) => void {
+  const off = new Map<object, ReturnType<typeof keepUnseen>>(); let since = 1;
+  return (dt) => {
+    since += dt; if (since < 0.25) return; since = 0;
+    const e = eye(); if (!e) return;
+    for (const b of bodies()) {
+      const u = off.get(b), d = Math.hypot(b.position.x - e.x, b.position.z - e.z);
+      if (b.isDisposed()) off.delete(b); else if (!u && d > farM) off.set(b, keepUnseen(b)); else if (u && d < farM - 5) { u.end(); off.delete(b); } else u?.more();
+    }
+  };
+}
