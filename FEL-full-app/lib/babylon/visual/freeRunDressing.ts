@@ -17,6 +17,7 @@ import { Color3, DynamicTexture, Mesh, MeshBuilder, PBRMaterial, StandardMateria
 import type { AbstractMesh, Scene } from '@babylonjs/core';
 import { lookFeatureOff } from '../scene/graphicsSetting';   // vis-board: ?lookoff=… switches one feature off for a one-build A/B
 import { settleEmissive, unlitDiffuse } from './unlit';
+import { LateDressingQueue, driveLateDressing, noteLateDressing } from '../core/lateDressing';   // quality pass 30 (#55): the same build, in slices after READY (perf.lateDressing; 0 = never used)
 
 export interface CoursePiece { kind: string; x: number; y: number; z: number; w: number; h: number; d: number }
 export type DressKind = 'ac' | 'billboard' | 'mast' | 'pipe' | 'valve' | 'block' | 'overgrowth' | 'container' | 'crane' | 'column' | 'broken' | 'statue';
@@ -109,7 +110,23 @@ const SIGNS: { text: string; color: string }[] = [
   { text: 'OPEN 24H', color: '#22d3ee' }, { text: 'HOTEL', color: '#f472b6' }, { text: 'NOODLE', color: '#fbbf24' }, { text: 'FEL', color: '#a78bfa' },
 ];
 
-export function mountFreeRunDressing(scene: Scene, trackId: string, pieces: readonly CoursePiece[], tier: string | null | undefined, palette: Record<string, string> = {}): DressHandle {
+/** The dressing as steps. `late` false: the steps run back to back and every line does what it did before the split
+ *  (mountFreeRunDressing). `late` true (quality pass 30, #55): the pieces stay hidden as they are made, the signs and bulbs
+ *  wait, and `finish` makes them, merges and shows the lot in ONE frame, so the dressing arrives whole and a phone's cached
+ *  shadow map takes it in together, not a piece at a time (ShadowCache.ts settles late casters by the frame they were added;
+ *  the count of re-bakes this costs on a phone is NOT measured: expected one or two, where a build inside load() costs none). */
+interface DressPlan {
+  readonly spotCount: number;
+  makeTextures(): void;
+  buildSpot(i: number): void;
+  finish(): void;
+  readonly draws: number;
+  /** Every mesh of the finished dressing (empty until finish()). */
+  meshes(): AbstractMesh[];
+  dispose(): void;
+}
+
+function planFreeRunDressing(scene: Scene, trackId: string, pieces: readonly CoursePiece[], tier: string | null | undefined, late: boolean): DressPlan {
   const spots = lookFeatureOff('dress') ? [] : dressingSpots(trackId, pieces, tier === 'mobile' ? 0.34 : 1);
   const owned: { dispose(): void }[] = [];
   const singles: AbstractMesh[] = [];
@@ -123,17 +140,28 @@ export function mountFreeRunDressing(scene: Scene, trackId: string, pieces: read
     return m;
   };
   const add = (key: string, hex: string, m: Mesh, emissive?: number, rough?: number, metal?: number): Mesh => {
-    mat(key, hex, emissive, rough, metal); groups.get(key)!.parts.push(m); return m;
+    mat(key, hex, emissive, rough, metal); groups.get(key)!.parts.push(m);
+    // #55: a loose, unpainted piece is never drawn; the merge in finish() shows the group. Switched off, not just hidden: the
+    // phone's shadow cache then leaves it out of its "did a caster leave the map" look (ShadowCache.ts moverEscaped).
+    if (late) m.setEnabled(false);
+    return m;
   };
-  const tex: (DynamicTexture | null)[] = trackId === 'neon-rooftop' ? SIGNS.map((s, i) => canvasTex(scene, `fr_sign_tex_${i}`, 512, 192, (g) => {
-    g.fillStyle = '#05060c'; g.fillRect(0, 0, 512, 192);
-    g.strokeStyle = s.color; g.lineWidth = 10; g.strokeRect(14, 14, 484, 164);
-    g.fillStyle = s.color; g.font = 'bold 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = s.color; g.shadowBlur = 26; g.fillText(s.text, 256, 100);
-  })) : [];
-  for (const t of tex) if (t) owned.push(t);
+  // #55: a sign or a bulb is its own draw. Late, it is made in finish() with everything else; otherwise here and now, as before.
+  const lateSingles: Array<() => void> = [];
+  const single = (make: () => void): void => { if (late) lateSingles.push(make); else make(); };
+  let tex: (DynamicTexture | null)[] = [];
+  const makeTextures = (): void => {
+    tex = trackId === 'neon-rooftop' ? SIGNS.map((s, i) => canvasTex(scene, `fr_sign_tex_${i}`, 512, 192, (g) => {
+      g.fillStyle = '#05060c'; g.fillRect(0, 0, 512, 192);
+      g.strokeStyle = s.color; g.lineWidth = 10; g.strokeRect(14, 14, 484, 164);
+      g.fillStyle = s.color; g.font = 'bold 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = s.color; g.shadowBlur = 26; g.fillText(s.text, 256, 100);
+    })) : [];
+    for (const t of tex) if (t) owned.push(t);
+  };
   const base = -YARD_DROP;   // props stand on the yard deck below the slab, not in the air beside it
 
-  spots.forEach((s, n) => {
+  const buildSpot = (n: number): void => {
+    const s = spots[n];
     const x = s.x, z = s.z, k = s.scale, side = Math.sign(x) || 1;
     const place = (m: Mesh, dx: number, y: number, dz: number, ry = 0): Mesh => {
       // a prop is built about its own centre then turned by its yaw: rotate the offset, not the mesh, so a group stays together
@@ -153,21 +181,25 @@ export function mountFreeRunDressing(scene: Scene, trackId: string, pieces: read
         add('bbleg', '#232733', place(MeshBuilder.CreateBox('fr_bbframe', { width: 6.1 * k, height: 2.5 * k, depth: 0.25 }, scene), 0, 5.2 * k, 0), 0, 0.5, 0.6);
         // the sign stands in front of the frame, on the course's side, its face toward x = 0 (a plane's front looks down −z: +π/2 turns
         // it to face −x, −π/2 to face +x)
-        const sign = MeshBuilder.CreatePlane(`neon_sign_${n}`, { width: 5.7 * k, height: 2.1 * k }, scene);
-        sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-        sign.position.set(x - side * 0.2, base + 5.2 * k, z);
-        const m = new StandardMaterial(`neon_sign_m_${n}`, scene);
-        m.disableLighting = true; m.diffuseColor = unlitDiffuse(); m.specularColor = Color3.Black(); m.emissiveColor = new Color3(0.95, 0.95, 1); m.backFaceCulling = false;
-        const t = tex[s.variant % tex.length]; if (t) { m.emissiveTexture = t; settleEmissive(m); } else m.emissiveColor = Color3.FromHexString(SIGNS[s.variant % SIGNS.length].color);
-        sign.material = m; owned.push(m); sign.isPickable = false; singles.push(sign);
+        single(() => {
+          const sign = MeshBuilder.CreatePlane(`neon_sign_${n}`, { width: 5.7 * k, height: 2.1 * k }, scene);
+          sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+          sign.position.set(x - side * 0.2, base + 5.2 * k, z);
+          const m = new StandardMaterial(`neon_sign_m_${n}`, scene);
+          m.disableLighting = true; m.diffuseColor = unlitDiffuse(); m.specularColor = Color3.Black(); m.emissiveColor = new Color3(0.95, 0.95, 1); m.backFaceCulling = false;
+          const t = tex[s.variant % tex.length]; if (t) { m.emissiveTexture = t; settleEmissive(m); } else m.emissiveColor = Color3.FromHexString(SIGNS[s.variant % SIGNS.length].color);
+          sign.material = m; owned.push(m); sign.isPickable = false; singles.push(sign);
+        });
         break;
       }
       case 'mast': {
         add('mast', '#2b303c', place(MeshBuilder.CreateCylinder('fr_mast', { diameter: 0.22, height: 9 * k, tessellation: 6 }, scene), 0, 4.5 * k, 0), 0, 0.5, 0.6);
-        const bulb = MeshBuilder.CreateSphere(`lantern_mast_${n}`, { diameter: 0.42, segments: 6 }, scene);
-        bulb.position.set(x, base + 9.1 * k, z);
-        const bm = new StandardMaterial(`lantern_mast_m_${n}`, scene); bm.disableLighting = true; bm.diffuseColor = unlitDiffuse(); bm.specularColor = Color3.Black(); bm.emissiveColor = new Color3(1, 0.17, 0.33);
-        bulb.material = bm; owned.push(bm); bulb.isPickable = false; singles.push(bulb);
+        single(() => {
+          const bulb = MeshBuilder.CreateSphere(`lantern_mast_${n}`, { diameter: 0.42, segments: 6 }, scene);
+          bulb.position.set(x, base + 9.1 * k, z);
+          const bm = new StandardMaterial(`lantern_mast_m_${n}`, scene); bm.disableLighting = true; bm.diffuseColor = unlitDiffuse(); bm.specularColor = Color3.Black(); bm.emissiveColor = new Color3(1, 0.17, 0.33);
+          bulb.material = bm; owned.push(bm); bulb.isPickable = false; singles.push(bulb);
+        });
         break;
       }
       case 'pipe': {
@@ -236,30 +268,92 @@ export function mountFreeRunDressing(scene: Scene, trackId: string, pieces: read
         break;
       }
     }
-  });
-
-  if (spots.length) {   // the yard: one deck each side, long enough to hold every prop and the view past the finish
-    const zLo = Math.min(...pieces.map((p) => p.z - p.d / 2)) - 24, zHi = Math.max(...pieces.map((p) => p.z + p.d / 2)) + 30;
-    for (const side of [-1, 1]) {
-      const deck = MeshBuilder.CreateBox('fr_yard', { width: YARD_OUTER - YARD_INNER, height: 1.4, depth: zHi - zLo }, scene);
-      deck.position.set(side * (YARD_INNER + YARD_OUTER) / 2, base - 0.7, (zLo + zHi) / 2);
-      add('yard', YARD_HEX[trackId] ?? '#4b4f55', deck, 0.01, 0.92, 0);
-    }
-  }
+  };
 
   const merged: Mesh[] = [];
-  for (const [key, g] of groups) {
-    if (!g.parts.length) continue;
-    for (const p of g.parts) p.computeWorldMatrix(true);
-    const one = g.parts.length === 1 ? g.parts[0] : Mesh.MergeMeshes(g.parts, true, true);
-    if (!one) continue;
-    one.name = `fr_dress_${key}`; one.material = g.mat; one.isPickable = false; one.receiveShadows = true; one.freezeWorldMatrix();
-    merged.push(one);
-  }
-  for (const m of singles) { m.isPickable = false; m.receiveShadows = false; m.freezeWorldMatrix(); }
+  const finish = (): void => {
+    for (const make of lateSingles) make();   // (empty unless late)
+    lateSingles.length = 0;
+    if (spots.length) {   // the yard: one deck each side, long enough to hold every prop and the view past the finish
+      const zLo = Math.min(...pieces.map((p) => p.z - p.d / 2)) - 24, zHi = Math.max(...pieces.map((p) => p.z + p.d / 2)) + 30;
+      for (const side of [-1, 1]) {
+        const deck = MeshBuilder.CreateBox('fr_yard', { width: YARD_OUTER - YARD_INNER, height: 1.4, depth: zHi - zLo }, scene);
+        deck.position.set(side * (YARD_INNER + YARD_OUTER) / 2, base - 0.7, (zLo + zHi) / 2);
+        add('yard', YARD_HEX[trackId] ?? '#4b4f55', deck, 0.01, 0.92, 0);
+      }
+    }
+
+    for (const [key, g] of groups) {
+      if (!g.parts.length) continue;
+      for (const p of g.parts) p.computeWorldMatrix(true);
+      const one = g.parts.length === 1 ? g.parts[0] : Mesh.MergeMeshes(g.parts, true, true);
+      if (late) g.parts.length = 0;   // merged away (or kept as `one`): no longer loose
+      if (!one) continue;
+      if (late) one.setEnabled(true);   // a group of one piece is that piece, and it was switched off while it waited
+      one.name = `fr_dress_${key}`; one.material = g.mat; one.isPickable = false; one.receiveShadows = true; one.freezeWorldMatrix();
+      merged.push(one);
+    }
+    for (const m of singles) { m.isPickable = false; m.receiveShadows = false; m.freezeWorldMatrix(); }
+  };
+  return {
+    spotCount: spots.length, makeTextures, buildSpot, finish,
+    get draws() { return merged.length + singles.length; },
+    meshes: () => [...singles, ...merged],
+    dispose() {
+      lateSingles.length = 0;
+      // #55: pieces made by a late build that was stopped before its merge (none otherwise: the merge takes them)
+      if (late) for (const g of groups.values()) { for (const p of g.parts) if (!p.isDisposed()) p.dispose(); g.parts.length = 0; }
+      for (const m of merged) m.dispose(); for (const m of singles) m.dispose(); for (let i = owned.length - 1; i >= 0; i--) owned[i].dispose(); merged.length = 0; singles.length = 0;
+    },
+  };
+}
+
+export function mountFreeRunDressing(scene: Scene, trackId: string, pieces: readonly CoursePiece[], tier: string | null | undefined, palette: Record<string, string> = {}): DressHandle {
+  const plan = planFreeRunDressing(scene, trackId, pieces, tier, false);
+  plan.makeTextures();
+  for (let n = 0; n < plan.spotCount; n++) plan.buildSpot(n);
+  plan.finish();
+  void palette;
+  return { draws: plan.draws, spots: plan.spotCount, dispose() { plan.dispose(); } };
+}
+
+export interface LateDressOptions {
+  /** The slices wait while this is false (the mode passes "no longer loading": the first slice runs on a frame after READY). */
+  gate?: () => boolean;
+  budgetMs?: number;
+  now?: () => number;
+  /** The name on the timing record (lateDressing.ts). */
+  modeId?: string;
+  /** Called once, in the frame the dressing lands, with every mesh of it (the mode gives them the harness's after-load
+   *  material pass, which a build inside load() gets from the harness). */
+  onWhole?: (meshes: AbstractMesh[]) => void;
+}
+export interface LateDressHandle extends DressHandle { readonly late: LateDressingQueue }
+
+/**
+ * Quality pass 30, plan item #55 (perf.lateDressing = 1; never called at 0). The same world as mountFreeRunDressing, made
+ * of the same steps in the same order, but run from the scene's frames a few milliseconds at a time: the sign pictures, then
+ * one prop a step (hidden), then ONE last step that makes the signs and bulbs, lays the yard, merges each material's pieces
+ * and shows them. Until that last step nothing of it is drawn; after it the scene holds the meshes the one-call build makes
+ * (lateDressing.freerun.test.ts compares them). dispose() at any point stops the rest and removes what was made; so does the
+ * scene going away. Nothing here is read by play: no collider, no light, nothing the camera frames on.
+ * It POPS: the yard and every prop appear together on one frame. There is no fade (a fade would turn opaque PBR meshes
+ * into blended ones for its length, and nobody has seen whether the pop is even noticed behind the pick card).
+ */
+export function mountFreeRunDressingLate(scene: Scene, trackId: string, pieces: readonly CoursePiece[], tier: string | null | undefined, palette: Record<string, string> = {}, o: LateDressOptions = {}): LateDressHandle {
+  const plan = planFreeRunDressing(scene, trackId, pieces, tier, true);
+  const q = new LateDressingQueue({ budgetMs: o.budgetMs, now: o.now });
+  const askedAt = (o.now ?? (() => performance.now()))();
+  q.add(plan.makeTextures);
+  for (let n = 0; n < plan.spotCount; n++) q.add(() => plan.buildSpot(n));
+  q.add(() => { plan.finish(); o.onWhole?.(plan.meshes()); });
+  driveLateDressing(scene, q, o.gate);
+  noteLateDressing(o.modeId ?? 'freerun', q, askedAt);
   void palette;
   return {
-    draws: merged.length + singles.length, spots: spots.length,
-    dispose() { for (const m of merged) m.dispose(); for (const m of singles) m.dispose(); for (let i = owned.length - 1; i >= 0; i--) owned[i].dispose(); merged.length = 0; singles.length = 0; },
+    get draws() { return plan.draws; },
+    spots: plan.spotCount,
+    late: q,
+    dispose() { q.cancel(); plan.dispose(); },
   };
 }

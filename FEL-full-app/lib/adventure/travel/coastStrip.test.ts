@@ -28,7 +28,7 @@ const CITY = wrapCityWorld(venice).source, COAST = buildCoastWorld().source;
 const SIDE = COAST_STRIP.width / 2, [SX, , SZ] = COAST_STRIP.at, HALF = COAST_STRIP.length / 2;
 
 describe('the switch', () => {
-  it('ships off', () => { expect(TRAVEL_COAST_STRIP).toBe(0); expect(travelCoastStripOn()).toBe(false); });
+  it('ships on (the owner\'s yes, 2026-12-29)', () => { expect(TRAVEL_COAST_STRIP).toBe(1); expect(travelCoastStripOn()).toBe(true); });
 });
 
 describe('the strip on the Coast', () => {

@@ -20,7 +20,7 @@ export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2, ease:
 export const SLAM_STAND = { head: 0.36, shoulder: 0.42, least: 0.3, soft: 0.1, room: 0.9, go: 0.09, off: 0.22, offFrom: 0.42, offTo: 0.66, slip: 0.15 } as const;
 /** The slam's finish, once the ball is gone (from this point of the flight at the earliest): the hand and the elbow of both arms this far out in front of the ring's middle (m), over this long (s), and back to the clip's own over `back` once
  *  he is down (s). The ball is 0.12 and comes down the middle. `assumption:` by replay. */
-export const SLAM_FOLLOW = { from: 0.5, out: 0.27, soft: 0.05, sec: 0.08, back: 0.2 } as const;
+export const SLAM_FOLLOW = { from: 0.5, out: 0.27, soft: 0.05, sec: 0.08, back: 0.2, hang: 0.2 } as const;
 /** After a hang, how much of the arm's last pose is left in each of the next drawn frames once the reach has ended. `assumption:` by replay of six recorded hangs. */
 export const SLAM_LET_GO: readonly number[] = [0.6, 0.35, 0.15];
 /** The reach: it begins and is all there at these points of the flight (the let-go is 0.55; today's own reach runs from 0.33 to 0.51, and a hand wound up behind him came two frames too late), and how soon the hand
@@ -46,3 +46,9 @@ export function slamPlayBall(ball: AbstractMesh): SlamPlayBall | null { const p 
 /** Seconds for each metre the ball still has to climb over the iron after it is let go. `assumption:` by measurement: 4 to 7 frames above the ring in place of 16 to 28. */
 export const SLAM_LIP_PACE = 0.35;
 export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);
+
+/** hoops.mateDunk: in the 3v3 a teammate's oop and putback were a 46 cm hop, and the ball left his hands where he caught it. On: he flies to the ring as the rival does, with the reach of hoops.slamReach. */
+export const MATE_DUNK = 0;
+export const mateDunkOn = (): boolean => feel('hoops.mateDunk', MATE_DUNK) >= 0.5 && !inLockedMode();
+/** Caught nearer to the ring than this (m) he dunks it; farther out he would fly faster than anybody runs, so he keeps the hop. `assumption:` */
+export const MATE_DUNK_FROM_M = 3.4;

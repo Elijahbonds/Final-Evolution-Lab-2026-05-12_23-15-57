@@ -4,7 +4,7 @@ import { COMBAT_LOCK_RING_LOW, RING, layRing, markUnder, ringUnder } from './loc
 
 describe('the lock ring off the face (combat.lockRingLow)', () => {
   const at = () => ({ x: 0, y: 0, z: 0, size: 1 });
-  it('ships off', () => expect(COMBAT_LOCK_RING_LOW).toBe(0));
+  it('ships on', () => expect(COMBAT_LOCK_RING_LOW).toBe(1));
   it('lies round the feet, just under a foe in the air, and as wide as the body', () => {
     const small = ringUnder({ pos: { x: 1, y: 0, z: 2 }, radius: 0.3, grounded: true }, at()), fly = ringUnder({ pos: { x: 1, y: 3, z: 2 }, radius: 0.5, grounded: false }, at()), big = ringUnder({ pos: { x: 0, y: 0, z: 0 }, radius: 1.1, grounded: true }, at());
     expect([small.x, small.y, small.z]).toEqual([1, RING.overM, 2]); expect(fly.y).toBeCloseTo(3 - RING.underM); expect(big.size * 0.9).toBeCloseTo((1.1 + RING.roomM) * 2); expect(small.size * 0.9).toBeGreaterThanOrEqual(RING.leastM);

@@ -13,6 +13,7 @@
 // runs the real GET over an in-memory store. A read that fails is no reply: Today never breaks over this.
 
 import type { TodayPayload } from './todayServer';
+import { clientThreadOpen } from './threadConsent';
 
 /** What GET /api/coach/me/today adds to loadToday's payload (lib/coach/todayExtras.ts), each only when it says something. */
 export interface TodayExtras {
@@ -84,6 +85,8 @@ export async function coachReplyFor(db: ReplyDb, userId: string, payload: ReplyP
     const programId = payload.program.id;
     const p = await db.coachingProgram.findUnique({ where: { id: programId }, select: { coachId: true, clientId: true } });
     if (!p || p.clientId !== userId) return null;
+    // SAFETY FIX (owner 2026-12-28): this reads the thread, so it asks what the thread asks (lib/coach/threadConsent.ts)
+    if (!(await clientThreadOpen(db, userId, now))) return null;
     const last = await db.clientSession.findFirst({
       where: { programId, clientId: userId, completedAt: { not: null } }, orderBy: { completedAt: 'desc' }, select: { completedAt: true },
     }).catch(() => null);

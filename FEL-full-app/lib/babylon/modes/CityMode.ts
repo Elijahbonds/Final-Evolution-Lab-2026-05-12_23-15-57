@@ -93,6 +93,10 @@ import { dressedPieces, mountCityStreet, streetDoor, withStreetWorld, type CityS
 import { streetBuilding } from '@/lib/homes/cityStreet';
 // lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { boatReturnSpawn } from '@/lib/adventure/venice/coastDoor';
+import { firstDrawsOf } from '../core/firstDraw';   // lane/world-integrate
+import { traverseOf } from '@/lib/adventure/traverse/traverseMount';   // lane/world-integrate
+import { WorldBudget, type GuestId } from '@/lib/adventure/world/budget';
+import { gpuTextureBytes } from '@/lib/babylon/core/textureBytes';
 import { Seam, worldSeamsOn } from '@/lib/adventure/world/seam';   // lane/travel (world.seams, ships 0 = nothing mounted)
 import { twoGrounds, type TwoGrounds } from '@/lib/adventure/world/twoGrounds';
 import type { CoastGuest } from './CoastZoneMode';
@@ -112,7 +116,10 @@ import { Wing, WING } from '@/lib/adventure/travel/wing';
 import { mountWingView } from '@/lib/adventure/travel/wingView';
 import { COAST_STRIP } from '@/lib/adventure/travel/coastStrip';
 import { openSides } from '@/lib/adventure/world/cloudBase';
-import { travelCoastStripOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
+import { SoundKit } from '../audio/SoundKit';
+import { deviceStore, Finds, travelFinds } from '@/lib/adventure/travel/finds';
+import { mountFindsView } from '@/lib/adventure/travel/findsView';
+import { travelCoastStripOn, travelFindsOn, travelFlowOn, travelPlaneOn, travelWhistleOn } from '@/lib/adventure/travel/travelTune';
 
 export const CITY_MODE_ID = 'city';
 
@@ -271,6 +278,9 @@ const groundsOf = new WeakMap<object, TwoGrounds>();
 /** Every door with a room behind it, by the switches. */
 const roomDoorsOf = (doors: DoorsOn): RoomDoor[] => [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...(cityEdgesRoomsOn() ? edgesRoomDoors(doors) : []), ...stormRoomDoors(doors), ...(cityHouseRoomsOn() ? houseRoomDoors(doors) : [])];   // lane/city-finish: the house rooms   // lane/city-c5: and the sports rooms (lane/city-c6: and the edges')   // lane/city-c7: the Corner Store's
 
+/** lane/world-integrate: the longest the city keeps you waiting off its shore while its unseen parts are drawn ahead (s). [TUNE] */
+const HOME_WAIT_SEC = 4;
+
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
   world: (venice) => { const o = cityDoorsLive(cityDoorsOn()), w = wrapCityWorld(venice, o); const q = o.street ? withStreetWorld(w, dressedPieces(cityPieces(o))) : w, all = withRoomWorld(o.home ? withHomeWorld(q) : q); if (!worldSeamsOn()) return all; const g = twoGrounds(all.source), both = { ...all, source: g.source }; groundsOf.set(both, g); return both; },   // lane/homes-cities: and your home's own solids
@@ -373,6 +383,9 @@ export const CITY_EXTENSION: HubExtension = {
       if (life) { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(out() && host.player.pos.y > WING.peopleHiddenM)); }
       if (two) { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !out()); }
     }
+    // lane/travel (travel.finds, 0 = none): sky rings, roof lanterns and ramp rings. One draw, where one is near
+    const finds = travelFindsOn() ? new Finds(travelFinds((x, z) => hub.world.source.groundY(x, z), two0.ramps ?? [], (x, z) => cityDistrictAt(x, z)?.name ?? 'The city'), deviceStore()) : null;
+    const findsView = finds ? mountFindsView(ctx.scene, view.root, () => finds.open(), tier === 'mobile') : null;
     // lane/travel (world.seams): the Coast is built into this scene while you fly toward it; crossing puts the city away and shows the Coast, round the same you
     const grounds = groundsOf.get(hub.world) ?? null;
     let coastNow: CoastGuest | null = null, garden: GardenGuest | null = null, gone = false;
@@ -381,10 +394,22 @@ export const CITY_EXTENSION: HubExtension = {
     const building = new Set<WorldPlace>(), fails = new Map<WorldPlace, number>();
     /** Step 4: the Sanctuary's island, where its door is open; else the city and the Coast. */
     const places = openPlaces(sanctuaryDoorOn());
+    // lane/world-integrate (world.seams): one memory budget over every place that stands in this scene
+    const budget = grounds ? new WorldBudget(tier === 'mobile' ? 'mobile' : 'desktop') : null;
+    const heldMb = (): number => { let b = 0; for (const t of ctx.scene.getEngine().getLoadedTexturesCache()) if (t.width) b += gpuTextureBytes(t); return b / 1048576; };
+    const letGo = (id: GuestId): void => { if (id === place) return; if (id === 'coast') { coastNow?.dispose(); coastNow = null; } else { garden?.dispose(); garden = null; gardenUntil = Infinity; } budget?.gone(id); };
+    let budgetSec = 0;
+    const tendBudget = (dt: number): void => { if (!budget || (budgetSec += dt) < 2) return; budgetSec = 0; const out = budget.tend(heldMb(), host.tSec, place); if (out && !building.has(out)) letGo(out); };
     /** The plane's ways: never the Sanctuary's garden, which has nowhere to land (assumption). */
     const flown = openPlaces(false);
     if (strips) plane!.hugs = true;
     if (strips) plane!.sides = openSides(hub.world.source.bounds!, 'city', flown);
+    // lane/world-integrate (world.seams): what of the city was never on a screen yet is drawn once out of sight before you are back in it (core/firstDraw)
+    let homeward: 'no' | 'on' | 'done' = grounds ? 'no' : 'done', homeFrom = 0;
+    const comeHome = (): boolean => {
+      if (homeward === 'no') { homeward = 'on'; homeFrom = host.tSec; void firstDrawsOf(ctx.scene).add([...hub.root.getChildMeshes(false), ...view.root.getChildMeshes(false)]).then(() => { homeward = 'done'; }); }
+      return homeward === 'done' || host.tSec - homeFrom > HOME_WAIT_SEC;
+    };
     const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
     // the Coast's water, from the city's shore on: made while the city loads (its shader cost a flight 70 ms on the phone profile), seen from your first flight
     const strait: StraitSea | null = grounds ? (() => { const mood = ctx.lights?.mood ?? 'goldenHour', L = MOODS[mood] ?? MOODS.goldenHour; const q = throughSteps(straitSteps(ctx.scene, view.root, oceanLightFor(mood, L.sunDir, L.sun, tier))); try { q.mesh.isReady(true); } catch { /* made when it is first drawn */ } return q; })() : null;
@@ -393,6 +418,8 @@ export const CITY_EXTENSION: HubExtension = {
       at: () => place,
       want: (to) => {
         if (to === 'sanctuary') gardenUntil = Infinity;
+        if (budget && to !== 'city') { budget.touch(to, host.tSec); if (!guestAt(to) && !building.has(to)) { const out = budget.before(to, heldMb(), host.tSec, place); if (out) letGo(out); } }   // lane/world-integrate
+        if (to === 'city') comeHome();
         if (to === 'city' || guestAt(to) || building.has(to) || gone || (fails.get(to) ?? 0) >= 2) return;
         building.add(to);
         const made = to === 'coast' ? import('./CoastZoneMode').then((m) => m.mountCoastGuest(ctx, host, nextFrame, hub.rider ?? null)).then((g) => { if (gone) g?.dispose(); else coastNow = g; })
@@ -400,7 +427,7 @@ export const CITY_EXTENSION: HubExtension = {
         void made.catch((e) => { fails.set(to, (fails.get(to) ?? 0) + 1); console.warn(`[WORLD] ${to} could not be built in the city`, e); }).finally(() => { building.delete(to); });
       },
       ...(strips ? { cloudBase: true, craft: { ways: () => (plane!.mode === 'air' ? flown : null), shift: (d) => plane!.shift(d), leave: () => { if (plane!.flown) plane!.getOut(); } } } : {}),
-      ready: (to) => to === 'city' || !!guestAt(to),
+      ready: (to) => (to === 'city' ? comeHome() : !!guestAt(to)),
       broken: (to) => to !== 'city' && !guestAt(to) && (fails.get(to) ?? 0) >= 2,
       landing: (to) => (to === 'city' ? (place === 'sanctuary' ? gateSpawn() : boatReturnSpawn()) : guestAt(to)!.landing),
       change: (to, d) => {
@@ -414,6 +441,7 @@ export const CITY_EXTENSION: HubExtension = {
         place = to; away = to !== 'city';
         const g = guestAt(to), src = g?.source ?? null;
         grounds.use(src);
+        traverseOf(host)?.setPlace(src ? { id: to, source: src } : null);   // lane/world-integrate
         host.world.bounds = (src ? src.bounds : hub.world.source.bounds) ?? null;
         hub.root.setEnabled(!away); view.root.setEnabled(!away);
         g?.show(true); guestNow = g;
@@ -479,10 +507,12 @@ export const CITY_EXTENSION: HubExtension = {
     return {
       get away() { return away; },
       get peaceful() { return place === 'sanctuary'; },
-      ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => home.input(e) } : {}),   // lane/homes-cities
+      get pad() { return place === 'coast' ? coastNow?.pad ?? null : null; },   // lane/world-integrate
+      ...(home ? { input: (e: Parameters<CityHome['input']>[0]) => (away ? place === 'coast' && !!coastNow?.homeInput?.(e) : home.input(e)) } : {}),   // lane/homes-cities; lane/world-integrate: the home you are at
       frame(dt: number) {
+        tendBudget(dt);   // lane/world-integrate
         if (garden && place !== 'sanctuary' && gardenUntil !== Infinity && (gardenUntil -= dt) <= 0) { garden.dispose(); garden = null; gardenUntil = Infinity; }
-        if (away) { if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
+        if (away) { finds?.rest(); if (strips) planeView!.frame(dt, host.player.pos); wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z)); guestAt(place)?.frame(dt); seamEnd?.frame(dt); return; }   // lane/travel (world.seams)
         const ask = cityUi.takeTravel();
         if (ask) travel(ask);
         const p = host.player.pos;
@@ -501,6 +531,13 @@ export const CITY_EXTENSION: HubExtension = {
         if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
         together?.frame(dt);   // lane/city-c10
         planeView?.frame(dt, p);   // lane/travel
+        if (finds) {
+          const under = !!rooms?.inside() || indoors();
+          if (under) finds.rest();
+          const f = under ? null : finds.frame(p, host.player.state === 'flight' || !!plane?.flown || !!wing?.carrying);
+          if (f) SoundKit.play('score', { pitch: f.kind === 'roof' ? 1.3 : 1.6, volume: 0.35 });   // the Coast's sea glass sounds the same
+          findsView!.frame(dt, p);
+        }
         wingView?.frame(dt, Math.hypot(host.player.vel.x, host.player.vel.z));
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
@@ -528,7 +565,7 @@ export const CITY_EXTENSION: HubExtension = {
         save();
         home?.dispose(); street?.dispose(); hollows?.dispose();   // lane/homes-cities
         if (plane) host.movement.setCarrier(null);
-        planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
+        finds?.dispose(); findsView?.dispose(); planeView?.dispose(); wingView?.dispose(); everywhere?.dispose(); wingNow = null; gone = true; seamEnd?.dispose(); strait?.dispose(); coastNow?.dispose(); coastNow = null; garden?.dispose(); garden = null; guestNow = null;   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7

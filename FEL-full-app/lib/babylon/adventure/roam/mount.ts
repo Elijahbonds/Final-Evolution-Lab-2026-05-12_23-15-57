@@ -14,7 +14,8 @@ import { neutralInput, type AdventureActor, type MoveInput } from '../contracts'
 import type { AdventureHost } from '../host/AdventureHost';
 import { MONSTERS, type MonsterDef } from '../combat/monsters/defs';
 import { keepAura } from './auraKeep';
-import { challengesOf, zonesOf } from './data';
+import { challengesOf, zonesOf, type RoamZone } from './data';
+import { registeredRoamZones } from '../worlds/registry';   // wave 8: pass 26's hook (worlds.proving 0 = lists nothing)
 import { ChallengeRunner, type ChallengePort, type ChallengeView } from './challengeRunner';
 import { RoamDirector, type RoamEvent } from './director';
 import { dayOf, deviceStorage, ledgerStore, type RoamStorage } from './ledger';
@@ -54,6 +55,17 @@ interface Foe { def: MonsterDef; calmDef: MonsterDef; stick: MoveInput }
 const NOTE_SEC = 4;
 const NONE: RoamHud = { line: null, sub: null, bar01: null, tone: 'info' };
 const up = (a: AdventureActor | null | undefined): boolean => !!a && a.stats.hp.cur > 0 && a.state !== 'ko';
+
+/**
+ * Wave 8 (pass 26's hook, docs/WORLDS-AND-PLANETS.md §3.4): the zones roaming may use in these worlds. This file's own list
+ * (roam/data.ts), then the zones of every REGISTERED world that is on the map (worlds/registry.ts: a world is listed only when
+ * its own switch is on and it passes the lint). With `worlds.proving` 0 (as shipped) the registry answers nothing and this is
+ * `zonesOf(worldIds)`, entry for entry. A world the map does not hold is never asked.
+ */
+export function roamZonesFor(worldIds: readonly string[]): RoamZone[] {
+  const mine = zonesOf(worldIds), theirs = registeredRoamZones(worldIds);
+  return theirs.length ? [...mine, ...theirs] : mine;
+}
 
 export function mountRoam(host: AdventureHost, o: RoamMountOptions): RoamHandle | null {
   if (!roamEncountersOn() && !roamChallengesOn()) return null;
@@ -126,7 +138,7 @@ export function mountRoam(host: AdventureHost, o: RoamMountOptions): RoamHandle 
     else if (e.kind === 'restored') say(e.xp > 0 ? `GROUP RESTORED · +${e.xp} XP` : 'GROUP RESTORED', null, 'good');
   };
   const director = new RoamDirector({
-    port, worldKey: o.worldIds.join('+'), zones: zonesOf(o.worldIds), safe: o.safe, ledger, day, phone: o.phone,
+    port, worldKey: o.worldIds.join('+'), zones: roamZonesFor(o.worldIds), safe: o.safe, ledger, day, phone: o.phone,
     players: () => (port.second() ? 2 : 1), blocked: o.blocked, emit: onRoam,
   });
   runner = new ChallengeRunner({

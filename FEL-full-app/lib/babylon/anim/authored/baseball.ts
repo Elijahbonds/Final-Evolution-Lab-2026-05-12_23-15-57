@@ -13,6 +13,7 @@
 //   baseball_pitch_side  — three-quarter: the slider's arm slot
 import type { Scene, Skeleton, AnimationGroup } from '@babylonjs/core';
 import { buildPoseClip, type Deg3 } from '../poseClip';
+import { batElbows } from './batArms';
 
 export const BASEBALL_CLIPS = ['baseball_stance', 'baseball_swing', 'baseball_pitch_over', 'baseball_pitch_side'] as const;
 type V3 = [number, number, number];
@@ -48,12 +49,12 @@ const swingPoles = (x: number, y: number, z: number) => ({
 export function buildBatStance(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const D = 1.2;
   const key = (t: number, spine: number, hipsY: number) => ({ t, bones: { Hips: [0, -18, 0] as Deg3, Spine: [spine, -14, 0] as Deg3, ...LOADED_LEGS }, hands: { Left: BAT_LOAD, Right: BAT_LOAD }, poles: BACK_POLES, hipsY });
-  return buildPoseClip(scene, sk, 'baseball_stance', D, [key(0, 16, -0.05), key(D / 2, 18, -0.06), key(D, 16, -0.05)]);
+  return batElbows(sk, buildPoseClip(scene, sk, 'baseball_stance', D, [key(0, 16, -0.05), key(D / 2, 18, -0.06), key(D, 16, -0.05)]), 'stance');   // anim.batElbowOn; at 0 untouched
 }
 
 /** The swing: hips open first, hands come through the zone, full follow-through. */
 export function buildBatSwing(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  return buildPoseClip(scene, sk, 'baseball_swing', 0.55, [
+  return batElbows(sk, buildPoseClip(scene, sk, 'baseball_swing', 0.55, [
     { t: 0,    bones: { Hips: [0, -18, 0], Spine: [16, -14, 0], ...LOADED_LEGS }, hands: { Left: BAT_LOAD, Right: BAT_LOAD }, poles: BACK_POLES, hipsY: -0.05 },
     { t: 0.15, bones: { Hips: [0, 10, 0],  Spine: [12, 20, 0],  LeftUpLeg: [-18, 0, 10], RightUpLeg: [-26, 0, -9], LeftLeg: [24, 0, 0], RightLeg: [30, 0, 0] }, hands: { Left: [0.25, 1.20, 0.15], Right: [0.30, 1.22, 0.05] }, poles: swingPoles(0.70, -0.35, -0.60), hipsY: -0.07 },
     // contact: extended through the zone in front
@@ -63,7 +64,7 @@ export function buildBatSwing(scene: Scene, sk: Skeleton): AnimationGroup | null
     { t: 0.42, bones: { Hips: [0, 57, 0], Spine: [7, 52, 0], LeftUpLeg: [-11, 0, 8], RightUpLeg: [-30, 0, -6], LeftLeg: [20, 0, 0], RightLeg: [26, 0, 0] }, hands: { Left: [-0.13, 1.35, 0.33], Right: [-0.08, 1.35, 0.33] }, poles: swingPoles(-0.10, -0.55, -0.63), hipsY: -0.04 },
     // wrapped high on the left
     { t: 0.55, bones: { Hips: [0, 60, 0],  Spine: [6, 55, 0],   LeftUpLeg: [-12, 0, 8],  RightUpLeg: [-30, 0, -6], LeftLeg: [20, 0, 0], RightLeg: [26, 0, 0] }, hands: { Left: [-0.35, 1.55, 0.10], Right: [-0.30, 1.55, 0.14] }, poles: swingPoles(-0.45, -0.50, -0.60), hipsY: -0.02 },
-  ]);
+  ]), 'swing');
 }
 
 // ── THE BAT'S LINE (ANIM-SURGICAL, 2026-09-14) ──────────────────────────────────────────────────────────────────────────

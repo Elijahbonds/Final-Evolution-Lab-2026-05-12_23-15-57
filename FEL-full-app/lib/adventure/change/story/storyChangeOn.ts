@@ -4,6 +4,7 @@
  */
 import { Color3, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { oneWorldOn } from '@/lib/adventure/world/oneWorld';   // lane/world-integrate
 import type { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import type { StoryMap } from '@/lib/babylon/adventure/world/story/storyMap';
 import { EffectsKit } from '@/lib/babylon/visual/EffectsKit';
@@ -17,7 +18,7 @@ import { mountStoryRules, type StoryRules } from './storyRules';
 
 /** world.changeStory: 1 = your magic changes the story worlds' open ground between chapters. Ships 0: the owner decides from the films. */
 export const WORLD_CHANGE_STORY = 0;
-export const worldChangeStoryOn = (): boolean => feel('world.changeStory', WORLD_CHANGE_STORY) >= 0.5 && magicOneOn();
+export const worldChangeStoryOn = (): boolean => (feel('world.changeStory', WORLD_CHANGE_STORY) >= 0.5 || oneWorldOn()) && magicOneOn();
 
 export interface StoryChange extends StoryRules { stats(): { draws: number; tris: number }; /** what the camera must not look through */ camBoxes(): StoneBox[] }
 

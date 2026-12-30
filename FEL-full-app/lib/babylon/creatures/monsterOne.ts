@@ -13,7 +13,7 @@
  *   safety  no file, a failed gate, a throw: null, and the caller builds today's body. Hit shape, timings, damage: untouched, nothing here
  *           is read by the simulation.
  *
- * Knob art.monsterOne: 0 = today's bodies, nothing fetched. Ships 0: turning it on is the owner's.
+ * Knob art.monsterOne: 1 since 2026-12-29 (owner: "Switch on what's built"); 0 = the bodies before, nothing fetched.
  */
 import {
   BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3, VertexBuffer,
@@ -36,8 +36,8 @@ import { drawFirst, stormLean } from './stormLean';
 import { LOOK_COMPUTER, stormGlowOf, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
 import { CLIP_FPS, MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionSpec } from './monsterMotion';
 
-/** art.monsterOne: 1 = the storm-born that have a sculpted body wear it; 0 = today's bodies. Ships 0. */
-export const ART_MONSTER_ONE = 0;
+/** art.monsterOne: 1 = the storm-born that have a sculpted body wear it; 0 = the bodies before. */
+export const ART_MONSTER_ONE = 1;
 export function monsterOneOn(): boolean { return feel('art.monsterOne', ART_MONSTER_ONE) >= 0.5; }
 
 export interface MonsterFile {

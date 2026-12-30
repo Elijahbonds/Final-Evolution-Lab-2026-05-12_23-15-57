@@ -11,6 +11,9 @@
  *   - the Mirror sets this phone already keeps (lib/mirror/deviceProgress.ts: a movement and a time, nothing else). A Mirror set
  *     counts as a light lift (effort 1) of that movement's muscles.
  *   Nothing is sent, and nothing is read from the server: an under-18's training stays on the device (owner 2026-10-07).
+ *   - quality pass 30 (wave 8): the sets the athlete logged for their coach, read from their own Today
+ *     (lib/mirror-loop/strainCoachRows.ts; an existing read of rows the server already holds). Still nothing is SENT, and the
+ *     device's own log and Mirror sets still never leave it.
  *
  * THE RULE (one place, so a fixed log gives a fixed picture). A session adds its effort to every muscle it worked. That fades over
  * FADE_DAYS: all of it on the day, then a quarter less each day, none from day 4. A muscle's total is the sum over its sessions:
@@ -82,7 +85,8 @@ export interface StrainSession {
   /** How hard it felt: 1 easy, 2 solid, 3 hard. */
   effort: number;
   minutes: number;
-  source: 'log' | 'mirror';
+  /** 'coach' (quality pass 30): a set logged for the athlete's coach, read from their own Today (lib/mirror-loop/strainCoachRows.ts). */
+  source: 'log' | 'mirror' | 'coach';
 }
 
 /** assumption: (new) a session's work fades to nothing over this many days. */
@@ -116,7 +120,7 @@ export function cleanSession(s: unknown): StrainSession | null {
   const muscles = Array.isArray(r.muscles) ? [...new Set(r.muscles.filter(isMuscle))] : [];
   const effort = Math.floor(Number(r.effort)), minutes = Math.floor(Number(r.minutes));
   if (!muscles.length || !(effort >= 1 && effort <= EFFORT_MAX) || !(minutes >= 0 && minutes <= SESSION_MINUTES_MAX)) return null;
-  return { day: r.day, kind: r.kind as StrainKind, muscles, effort, minutes, source: r.source === 'mirror' ? 'mirror' : 'log' };
+  return { day: r.day, kind: r.kind as StrainKind, muscles, effort, minutes, source: r.source === 'mirror' ? 'mirror' : r.source === 'coach' ? 'coach' : 'log' };
 }
 
 export interface MuscleStrain { id: MuscleId; side: BodySide; label: string; total: number; level: StrainLevel; levelLabel: string; sessions: StrainSession[] }

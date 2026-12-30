@@ -197,11 +197,11 @@ Three more small hooks, all inert while the switch is off:
 | `world/story/view.ts` | a registered world's undressed colours (`registeredMood(id)?.bare`) |
 | `world/dress.ts` | a registered world's dressed colours (`registeredMood(id)?.dressed`) |
 
-**Not wired, and the exact hooks needed:**
+**Not wired, and the exact hooks needed** (the first row was wired in wave 8, 2026-12-28):
 
 | What | Why not | The hook |
 |---|---|---|
-| Roaming in a registered world | `roam/mount.ts` was being edited by another builder this wave | In `roam/mount.ts`, where the director is made: `zones: [...zonesOf(o.worldIds), ...registeredRoamZones(o.worldIds)]`. The test already shows roaming's own place rules accept the zone |
+| Roaming in a registered world | **Wired in wave 8 (2026-12-28).** | `roam/mount.ts` `roamZonesFor(worldIds)`: roaming's own zones, then `registeredRoamZones(worldIds)`. With `worlds.proving` 0 it is the old list, entry for entry. It needs `worlds.proving` and `advRoam.encounters` both on. Tested on the real host: a group turns up in `pw.zone.east` (`roam/registeredZones.test.ts`). Not played |
 | A side story starting in a registered world | Nothing to wire: an anchor is a spawn of the world, and the side-story lint reads spawns from the map. A side story file only has to name it. Tested |
 | A planet's ship flight | Not built at all (§5) | A registered world's `hubGate` would be replaced by a landing-pad arrival; the spec has `kind: 'planet'` for that day and nothing reads it yet |
 | A streamed continent | Phase F streaming does not exist | A continent is far bigger than one footprint on the shared ground plane. The framework fits a gate-reached world of about hub-to-chapter size, not a streamed land |
@@ -234,7 +234,7 @@ takes the framework from end to end. It is not one of the planned worlds and sho
 | Ground | One flat floor; a 15 % ramp up to a 1.5 m terrace; two 2.2 m cover blocks; a 4 m rim 2 m thick |
 | Spawns | The arrival; two side-story anchors (one on the terrace, one on the floor) |
 | Gates | `gate.pw` on the hub's plaza (south-west); `gate.pw.home` in the world, back to the hub's landing |
-| Roaming zone | The east end, 16 × 52 m, 66 m from the arrival. Not mounted (§3.4) |
+| Roaming zone | The east end, 16 × 52 m, 66 m from the arrival. Used by roaming when `advRoam.encounters` is also on (§3.4, wave 8) |
 | Foes, story, sound | None |
 | Art | None added. Plain boxes from the story view. No new file of any kind |
 
@@ -312,7 +312,7 @@ planet's grey M per world; pickup games, drills, glints, the lifted board and ca
 | A world as data, linted, behind a switch | ✔ | | | **built this pass**, proven by a stand-in |
 | A hub gate to a new world, and back | ✔ | | | **built this pass** on the travel that existed |
 | Keeping the party inside a new world | ✔ | | | **built this pass** (the keeper) |
-| Roaming and side stories in a new world | ✔ | | | shapes accepted and tested; roaming not mounted |
+| Roaming and side stories in a new world | ✔ | | | shapes accepted and tested; roaming mounted in wave 8 behind `worlds.proving` and `advRoam.encounters`, not played |
 | A new world's ground and layout | ✔ data | ✔ concept | | none designed; the docs give no size or layout for any world |
 | A new world's look | | ✔ | | none. No model, texture or painting was made |
 | A new world's name, people and chapter | | | ✔ owner | none. Names of the ladder are recorded; nothing else |
@@ -365,7 +365,7 @@ acceptably.
 7. **Phone budget for a new world.** The story row has 5 draws of room and the dressing alone uses more than that for one
    small world. Give each new world its own row and measurement, turn the dressing off on phones for new worlds, or cut
    elsewhere?
-8. **Roaming in new worlds.** The one-line hook is written down (§3.4), not applied. Mount it when a real world exists?
+8. **Roaming in new worlds.** The hook is applied (wave 8, §3.4) and both switches ship 0. Adding the world's zone changes the story map's day order of zones. Is that wanted when a real world exists?
 9. **The proving world.** Keep it as a permanent test fixture behind its switch, or delete it once a real world is in the
    registry?
 10. **The order of the two XL systems.** Streaming (continents) and the ship (planets) are each a large build with their own

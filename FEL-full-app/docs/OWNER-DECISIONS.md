@@ -3929,3 +3929,75 @@ Asked about everything the lanes had built and left off, with a pick for each, t
 - 8 is done here, not by its lane: the lane's own chat with the owner last said "Do not turn any switch on", before this answer, and still holds the question open. The aura was looked at in all four fight modes at phone size (`docs/handoff/magic-fx.md`, sheet 8), not on a real phone.
 - Not part of the yes, so still **0** where the lanes say so: the Nexus shelf, homes on an account, visits, `world.one`, `fx.limbOne`, `travel.finds`, and the new strikes, dodges and crowd turns.
 - Unchanged: the Dunk Contest, the Dunk Duel, Karate Endless and the Physics Arena stay locked; `main` and the release line wait until Friday, 1 January 2027; each live deploy needs the owner's own go.
+
+## "Switch on what's built" (owner 2026-12-29, the coordinator's chat, about 23:45Z)
+
+Asked about the uniforms a new account never sees, and about the storm monsters, the owner answered **"Switch on what's built"** (as the coordinator passed it on). For `lane/join-17` only: no merge into
+`lane/finish-release`, nothing to `main`, no deploy. How the coordinator reads it, switch by switch:
+
+- **On now:** the storm monsters, the low lock ring and foes that face the player (`art.monsterOne`, `combat.lockRingLow`, `story.foeFacing`); a mode's uniform in place of the clothes an account is born in
+  (`closet.starterNoPick`; never in the Dunk Contest, the Dunk Duel, Karate Endless or the Physics Arena); the streak on the fist or foot that lands the blow (`fx.limbOne`, Adventure and Battle Royale).
+- **On too, filmed in the real Derby, him and her, with the ball and the result the same:** the batter's lead arm in front of his chest, the bat that comes round instead of flipping, and the hands closed on it
+  (`anim.batElbowOn`, `anim.batEndOn`, `anim.batHandsOn`; Derby and the three innings). And in 1v1 and 3v3 a plain dunk's ball that no longer
+  bounces back up over the ring (`hoops.dunkBounceLow`: 2.34 m high in play, was 3.50).
+- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first), and a teammate's real dunk in 3v3
+  (`hoops.mateDunk`). The open-world switches are `lane/world-on`'s.
+- **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
+  `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
+  (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)
+- This replaces, for `fx.limbOne` only, "still **0**" in the last list of "Yes to the picks" above.
+- Set back beside it, by the coordinator and not by the owner: the soft shading on computers (`ui.stylizedShading` 1 to 0, `lane/feet-floor`). It still moved a skin too much in two places: 9 % lighter on the football
+  field, 1.8 degrees of hue on the duel stage (the limit is 2 % and 1 degree). The feet stay fixed (`ui.cleanRigging` 1).
+
+## "Yes to your picks" (owner 2026-12-30, the coordinator's chat, about 01:45Z)
+
+Asked about the first finished opponents, the bounce after a poster dunk, and the skin, each with a pick, the owner answered **"Yes to your picks"** (as the coordinator passed it on). What that answers:
+
+1. **The look of Tusk, Wisp and Fable is approved**, the beard and the gray hair included. The other 21 opponents are built the same way after Friday's version. This is not a switch-on: `art.rivalsOne` stays **0**.
+2. **Poster dunks:** the ball still leaves the net at 80 mph, and the floor gives it back like any other ball, about 2.3 m high. This changes the owner's wording of September, "have the ball bounce and fly off".
+   `hoops.slamBounceLow` is **1**, in 1v1 and 3v3 only (a showtime slam is held the same way).
+3. **Skin:** way A (`ui.skinLight` 1).
+4. **The four deepest tones:** the lighter strength.
+5. **The Dunk Contest and the Dunk Duel follow the new skin, colour only.** The lock on everything else there stays.
+
+3 to 5 are not for Friday's version: both skin switches (`ui.skinTrue`, `ui.skinLight`) stay **0** for now.
+## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
+
+The owner answered the two questions `docs/SAFETY-FIX-COACH-THREAD-PARTY-TEXT.md` left open:
+
+1. **13 to 17 year olds CAN message their coach once a parent has given consent.** The thread is not closed to teens outright.
+2. **The consent that unlocks it is the existing coach-training parent consent** (`lib/coach/coachConsent.ts`), not the camp-plan
+   consent.
+
+What that means in the code (`lib/coach/threadConsent.ts`, branch `lane/safety-coach-thread-party-text`):
+
+- A coach thread, and every other reader and writer of its words, asks the coach loop's own teen gate (`lib/coach/teenGate.ts`).
+  A verified adult: open. Under 13: closed, as before. 13 to 17: open only when the most recently requested guardian consent is
+  accepted, not withdrawn, and was asked under the coach-training wording.
+- A camp-only consent, a withdrawn consent, a pending one and a failed read all leave the thread closed.
+- A coach's words to a teen stay presets only, on the server. The teen's own messages are theirs to write.
+- **`COACH_TRAINING_CONSENT_SINCE` is still null, so every 13 to 17 thread is closed today.** It opens for a teen when the
+  coach-training wording is live on the guardian's screen and that date is set: the owner's step (the four go-live steps in
+  `lib/consent/guardianGate.ts`). No agent sets it.
+- Under-13 rules and the party text rules are unchanged.
+
+## Eight answers on the quality waves (owner, 2026-12-28, by multiple choice)
+
+1. **Fix both child-safety gaps now**, in a small branch of their own off `lane/finish-release`: a coach thread must not open before
+   guardian consent, and party activity free text must not reach teens (`docs/DESIGN-CREWS-SOCIAL.md` section 7, findings 1 and 2).
+2. **The muscle map's coach rows are for verified adults only.** Under-18s keep a device-only map (the 2026-10-07 rule stands).
+3. **The Mirror camera is adults only** (plan item #43). The rule is built; it takes effect when `MIRROR_CAMERA_ADULTS_ONLY` is set
+   on the server, which is the owner's step (it changes production behaviour).
+4. **Mac Mini Autopilot overlap: not sure.** Check the remote branches for overlapping files after the next push and fetch.
+5. **An element advantage counts once against an aura**, not twice.
+6. **Keep the iPhone level-check button** in the capture guide (asks only on a tap). This replaces pass 6's "never prompt".
+7. **Arena streaming (#55) means late dressing:** the playable arena first, scenery and props just after. Measure first, switch off.
+8. **World Events and their props stay on one switch** (`city.worldEvents`).
+
+
+## 2026-12-29, the open world's fifteen are switched on (`lane/world-on`)
+
+The owner: "Yes to the picks", and later the same day "Switch on what's built" (both as the coordinator passed them on). From 0 to 1, on `lane/world-on`:
+`homes.on`, `homes.build`, `homes.city`, `homes.doors`, `homes.doorsFolk`, `homes.cornerDoor`, `homes.upstairs`, `homes.unlocks`, `homes.coast`, `homes.night`,
+`travel.whistle`, `travel.poses`, `world.seams`, `travel.coastStrip`, `world.restore`. Any of them goes back to 0 on the feel panel.
+Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.

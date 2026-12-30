@@ -1,0 +1,85 @@
+/* Visual Upgrade V2 P1 — Smoked-Glass UI & Unified HUD Type.
+ * Strictly scoped under data-fel-v2-* attributes; zero impact when switches are off (0).
+ * Palette lock: smoked glass (#070A10 / #0D1320), cyan active trim (#00E5FF), gold rewards (#FFD700).
+ * Zero purple, crimson, or magenta. Body >= 15px, tap targets >= 44px, transitions <= 250ms.
+ */
+
+[data-fel-v2-menu-glass="1"],
+[data-fel-v2-arena-glass="1"] {
+  --fel-v2-surface: rgba(7, 10, 16, 0.86);
+  --fel-v2-surface-elevated: rgba(13, 19, 32, 0.90);
+  --fel-v2-border: rgba(0, 229, 255, 0.24);
+  --fel-v2-cyan: #00E5FF;
+  --fel-v2-gold: #FFD700;
+  --fel-v2-text: #F1F5F9;
+  --fel-v2-text-muted: #CBD5E1;
+
+  background: linear-gradient(180deg, var(--fel-v2-surface-elevated) 0%, var(--fel-v2-surface) 100%);
+  border: 1px solid var(--fel-v2-border);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  color: var(--fel-v2-text);
+  font-size: max(15px, 0.9375rem);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-fel-v2-menu-glass="1"] button,
+[data-fel-v2-menu-glass="1"] a,
+[data-fel-v2-arena-glass="1"] button,
+[data-fel-v2-arena-glass="1"] a {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: max(15px, 0.9375rem);
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-fel-v2-menu-glass="1"] :is(button, a, [tabindex]):focus-visible,
+[data-fel-v2-arena-glass="1"] :is(button, a, [tabindex]):focus-visible,
+[data-fel-v2-hud="1"] :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid #00E5FF;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.22);
+}
+
+[data-fel-v2-menu-glass="1"] [data-fel-active="true"],
+[data-fel-v2-arena-glass="1"] [data-fel-active="true"] {
+  border-color: #00E5FF;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.25);
+}
+
+[data-fel-v2-menu-glass="1"] [data-fel-reward="true"],
+[data-fel-v2-arena-glass="1"] [data-fel-reward="true"] {
+  color: #FFD700;
+  border-color: rgba(255, 215, 0, 0.45);
+}
+
+/* Unified HUD Type & Top-HUD safe zone (<= 14.3% viewport height) */
+[data-fel-v2-hud="1"] {
+  font-size: max(15px, 0.9375rem);
+  color: #F1F5F9;
+}
+
+[data-fel-v2-hud="1"] [data-fel-hud-top="true"] {
+  max-height: 14.3vh;
+  background: rgba(7, 10, 16, 0.82);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.20);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-fel-v2-hud="1"] button {
+  min-height: 44px;
+  min-width: 44px;
+  transition-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fel-v2-menu-glass="1"] *,
+  [data-fel-v2-arena-glass="1"] *,
+  [data-fel-v2-hud="1"] * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

@@ -1,5 +1,25 @@
 # cloth-bar: notes
 
+## 2026-12-29, tenth entry: a new account wears the uniform of the mode (`closet.starterNoPick`, OFF, the owner is being asked)
+
+**What was wrong.** The first read of a new account's closet writes the starter set into it (Lab tee, Court Shorts, Flight trainers). "A Closet pick always wins" then took it for a pick, so a signed-in player who never dressed wore no uniform
+anywhere: guests and rivals did.
+
+**What it does at 1** (`core/starterPick.ts`, called where a body is dressed): a slot that still holds its starter item counts as empty in a mode with a uniform of its own (a row in `sportKitDefaults.ts`). Slot by slot; anything else wins as before.
+- **Colours:** one the player picked tints the uniform. One nobody picked is the uniform's own: the starter tee is violet, and without this the jersey and the gi were violet too.
+- **Karate VS** (where the gi is on): white, and barefoot, for the starter shoes are not a pick there either. Shoes the player chose stay on.
+- **Never** in the Dunk Contest, Dunk Duel, Karate Endless or the Physics Arena; nothing changes in the city, the Coast, the story, or the Closet's own mirror. Nothing is stored or sent.
+
+**Can a starter tee chosen on purpose be told apart? No.** The Closet saves every slot at each save, touched or not (`closet-view.tsx` fills the empty ones in), so a player who chose the tee has the same row as one who only changed their hair. Both
+get the uniform. What can be told is an account that never saved anything (no `creatorSlots` in its `face`). A real answer needs the Closet to note which slots were touched from now on, a new field in the saved look: not built, since this was to be
+read time only. Until then such a player can still have a T-shirt: any other top, bought or earned, wins.
+
+**To know before it goes on:** the shoes change too (the hoops modes' uniform has the high shoe), and the modes whose "uniform" is only another plain tee (tennis, volleyball, soccer, golf, sprint, dance) go from violet to cyan with dark shorts.
+
+**Seen** in the joined version's page (a scratch copy, a real new account's answers, phone), today beside new, him and her: `cloth-bar-film/1-new-account-uniform.jpg`. 1v1, 3v3, football, soccer and Karate VS show the uniform; the Dunk Contest was
+run as well and wears the same with the switch at 0 and 1. The finished body (`art.heroOne`, 0) dresses by its own rules and is not touched.
+**Tests:** `starterPick.test.ts`, at 0 and at 1.
+
 ## 2026-12-29, ninth entry: the shirt that tore at the shoulder. It was every T-shirt, in every sport but hoops
 
 The clothes check found the sewn baseball shirt torn open at the back shoulder in the derby. The plain sewn T-shirt tore the same way, in the same place: **putting the tee back as the default does not mend the derby for a woman's body,

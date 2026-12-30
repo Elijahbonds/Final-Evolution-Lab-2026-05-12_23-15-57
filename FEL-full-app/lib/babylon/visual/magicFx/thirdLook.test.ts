@@ -1,4 +1,4 @@
-// lane/magic-fx, the third look: `fx.limbOne` (the streak on the end that lands the blow) and `fx.heatOne` (hot air over fire spells). Both ship 0.
+// lane/magic-fx, the third look: `fx.limbOne` (the streak on the end that lands the blow) and `fx.heatOne` (hot air over fire spells). The first ships 1 (owner, 2026-12-29), the second 0.
 import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
@@ -19,6 +19,8 @@ import { fxKitOf } from './kit';
 import { Hands, type Point } from './hands';
 import { LOOK } from './palette';
 import { LIMB_OF, limbOf } from './strikeLimb';
+import { limbOneOn } from './switches';
+import { LOCKED_MODES } from '../../scene/lookPolicy';
 
 installOffscreenShim();
 const IDS = ['fx.limbOne', 'fx.heatOne'];
@@ -26,9 +28,9 @@ const on = (id: string, v = 1): void => { setFeelUser(true); setFeelSession(null
 afterEach(() => { for (const k of [...IDS, 'fx.magicOne', 'fx.hitsOne']) resetFeelOverride(k); setFeelUser(false); vi.restoreAllMocks(); });
 const mk = (felTier = 'desktop'): Scene => { const s = new Scene(new NullEngine()); s.metadata = { felTier }; new FreeCamera('c', new Vector3(0, 2, -6), s); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); return s; };
 
-it('both ship 0, beside their constants, in a group of their own', () => {
-  const rows = FEEL_KNOBS.filter((k) => k.group === 'Magic · third look'); expect(rows.map((k) => [k.id, k.def])).toEqual(IDS.map((id) => [id, 0]));
-  for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = 0;`); }
+it('ship 1 and 0, beside their constants, in a group of their own', () => {
+  const rows = FEEL_KNOBS.filter((k) => k.group === 'Magic · third look'); expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.limbOne', 1], ['fx.heatOne', 0]]);
+  for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
 });
 
 describe('the end that lands the blow', () => {
@@ -46,6 +48,7 @@ describe('the end that lands the blow', () => {
     const end = (view as unknown as { swings: Map<string, { end: number }> }).swings.get('me')!.end; view.dispose(); s.dispose(); return end;
   };
   it('a kick keeps its streak on the foot though an arm swings faster; at 0 the fastest end has it, as before', () => { on('fx.hitsOne'); on('fx.limbOne', 0); expect(kick(6)).toBe(0); on('fx.limbOne'); expect(kick(6)).toBe(2); });
+  it('is never on in a locked mode, whatever the switch says', () => { on('fx.limbOne'); for (const m of LOCKED_MODES) expect(limbOneOn(m), m).toBe(false); expect(limbOneOn('adventure')).toBe(true); expect(limbOneOn()).toBe(true); });
   it('a foot that is not moving does not get it: the body has no clip for that strike', () => { on('fx.hitsOne'); on('fx.limbOne'); expect(kick(0)).toBe(0); });
 });
 

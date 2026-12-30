@@ -48,8 +48,8 @@ function mount(x: number, z: number, save = emptyAdventureSave(0)) {
 const off = (a: Map<string, number[]>, b: Map<string, number[]>): number => { let n = 0; for (const [k, v] of a) { const w = b.get(k)!; for (let i = 0; i < v.length; i += 4) if (Math.abs(v[i] - w[i]) + Math.abs(v[i + 1] - w[i + 1]) + Math.abs(v[i + 2] - w[i + 2]) > 1e-4) n++; } return n; };
 
 describe('world.restore on the Coast', () => {
-  it('ships off, needs world.change, and off means no land is painted and light does what it did', () => {
-    expect(WORLD_RESTORE).toBe(0); turn(1); expect(worldRestoreOn()).toBe(true); setFeelOverride('world.change', 0); expect(worldRestoreOn()).toBe(false);
+  it('ships on (the owner\'s yes, 2026-12-29), needs world.change, and off means no land is painted and light does what it did', () => {
+    expect(WORLD_RESTORE).toBe(1); turn(1); expect(worldRestoreOn()).toBe(true); setFeelOverride('world.change', 0); expect(worldRestoreOn()).toBe(false);
     turn(0); const h = hollows()[0], g = mount(h.x, h.z);
     expect(off(g.plain, g.colours())).toBe(0); g.light(); g.run(2); expect(g.back).toEqual([]); expect(g.ch.field.list.some((s) => s.k === 'bloom')).toBe(true); g.end();
   });

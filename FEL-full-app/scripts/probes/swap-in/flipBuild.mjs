@@ -5,13 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..'), [out, layer] = process.argv.slice(2), P = path.join(HERE, 'flipPage.ts');
 const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild'); fs.mkdirSync(out, { recursive: true });
-const [file, fn] = (layer ?? '').split('#'), full = file ? path.join(APP, file) : '', real = (s) => JSON.stringify(s);
-if (layer && !(fn && fs.existsSync(full) && new RegExp(`export (async )?(function|const) ${fn}\\b`).test(fs.readFileSync(full, 'utf8')))) { console.error(`flip: ${layer} is not <file>#<exported function>`); process.exit(2); }
+const real = (s) => JSON.stringify(s), bare = (p) => p.replace(/\.tsx?$/, '');
+const layers = (layer ?? '').split(',').filter(Boolean).map((l) => { const [file, fn] = l.split('#'); return { l, fn, full: path.join(APP, file) }; });
+for (const { l, fn, full } of layers) if (!(fn && fs.existsSync(full) && new RegExp(`export (async )?(function|const) ${fn}\\b`).test(fs.readFileSync(full, 'utf8')))) { console.error(`flip: ${l} is not <file>#<exported function>`); process.exit(2); }
 const plugin = { name: 'flip', setup(b) {
-  const said = new RegExp(`${path.basename(full).replace(/\.tsx?$/, '')}(\\.tsx?)?$`);
-  if (layer) b.onResolve({ filter: said }, (a) => { if (a.namespace === 'flip') return null;
-    const p = a.path.startsWith('@/') ? path.join(APP, a.path.slice(2)) : path.resolve(path.dirname(a.importer), a.path); return p.replace(/\.tsx?$/, '') === full.replace(/\.tsx?$/, '') ? { path: full, namespace: 'flip' } : null; });
-  b.onLoad({ filter: /.*/, namespace: 'flip' }, () => ({ resolveDir: path.dirname(full), loader: 'ts', contents: `import { flipLayer } from ${real(P)};\nimport * as real from ${real(full)};\nexport * from ${real(full)};\nexport const ${fn} = flipLayer(real.${fn});` }));
+  for (const { fn, full } of layers) {
+    b.onResolve({ filter: new RegExp(`${path.basename(bare(full))}(\\.tsx?)?$`) }, (a) => { if (a.namespace === 'flip') return null;
+      const p = a.path.startsWith('@/') ? path.join(APP, a.path.slice(2)) : path.resolve(path.dirname(a.importer), a.path); return bare(p) === bare(full) ? { path: full, namespace: 'flip' } : null; });
+    b.onLoad({ filter: new RegExp(`${path.basename(full).replace('.', '\\.')}$`), namespace: 'flip' }, (a) => (a.path !== full ? null : { resolveDir: path.dirname(full), loader: 'ts', contents: `import { flipLayer } from ${real(P)};\nimport * as real from ${real(full)};\nexport * from ${real(full)};\nexport const ${fn} = flipLayer(real.${fn}, ${real(fn)});` }));
+  }
   // the scene is met where the game writes it down
   b.onLoad({ filter: /lib\/babylon\/core\/lookStack\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), m = /\n([^\n]*?)(\w+(?:\.\w+)*)\.metadata\.felModeId = /.exec(s); if (!m) throw new Error('flip: lookStack no longer writes felModeId');
     return { loader: 'ts', contents: s.replace(m[0], `\n${m[1]}flipScene(${m[2]}); ${m[2]}.metadata.felModeId = `) + `\nimport { flipScene } from ${real(P)};` }; });

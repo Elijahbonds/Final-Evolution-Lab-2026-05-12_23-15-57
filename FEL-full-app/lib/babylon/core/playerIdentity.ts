@@ -35,6 +35,8 @@ import { RawTexture } from '@babylonjs/core';
 import { signedOutVisitor } from './visitor';
 import { takeHeroBodyRead } from './heroBodyRead';
 import { guestColours } from './sportKitDefaults';
+import { withoutStarter } from './starterPick';
+import { sceneModeId } from '../scene/lookPolicy';
 import { clothGiOn } from './clothTailored';
 
 type TintMat = Material & { albedoColor?: Color3; diffuseColor?: Color3; bumpTexture?: { dispose(): void } | null };
@@ -326,6 +328,7 @@ export function applyIdentity(
    *  team colors but still wears the player's skin and build). */
   parts: 'full' | 'body' = 'full',
 ): void {
+  id = withoutStarter(id, sceneModeId(spawn.root.getScene() ?? {}));   // lane/cloth-bar: closet.starterNoPick
   // 1) Proportions — height on the root, build as its girth, both cosmetic; the arms at their bind length (REACH-FREEZE). A ranked
   //    session and every STANDARD_FRAME_MODES mode spawn every body at exactly 1.0: playScales reads the harness's stamps on the
   //    spawn's scene (ModeHarness: `felModeId`; `felRanked`, which nothing sets yet — reach-freeze-routed.md R2).
@@ -764,6 +767,7 @@ export function tintGuestKit(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<P
 /** lane/cloth-bar (art.clothGi): a player with a look of their own, who never picked a colour for the shirt or the shorts, wears the gi white; a colour picked anywhere still wins. */
 export function whitenGi(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'palette'>, modeId: string | null | undefined): boolean {
   if (!clothGiOn(modeId)) return false;
+  id = withoutStarter(id as PlayerIdentity, modeId);   // the starter tee's violet is nobody's pick
   const c = guestColours(modeId)!;
   if (id.palette.jersey === FALLBACK_PALETTE.jersey) tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], c.jersey);
   if (id.palette.shorts === FALLBACK_PALETTE.shorts) tintSlot(spawn, ['shorts', 'pants', 'bottom'], c.shorts);
