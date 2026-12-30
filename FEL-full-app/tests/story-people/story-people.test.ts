@@ -15,6 +15,7 @@ describe('the headband lies on the head that wears it', () => {
   it('front and side are the head’s own, not one ring for both; over hair it is lifted, but never by more than a band leaves', () => {
     const l = headLoop(head(), null, R, F)!; const [front, side] = [l.rings[1][0], l.rings[1][LOOP_SECTORS / 4]]; expect(front).toBeGreaterThan(0.08); expect(front).toBeLessThan(0.101); expect(side).toBeGreaterThan(0.06); expect(side).toBeLessThan(0.076);
     const thin = headLoop(head(), head(0.005), R, F)!, thick = headLoop(head(), head(0.05), R, F)!; for (let i = 0; i < LOOP_SECTORS; i++) { expect(thin.rings[1][i]).toBeGreaterThanOrEqual(l.rings[1][i]); expect(thick.rings[1][i] - l.rings[1][i]).toBeLessThanOrEqual(HAIR_MAX + 1e-6); }
+    expect(thick.rings).toEqual(l.rings);   // thick hair falls over the band: it lies on the head
     expect(headLoop([0, 1, 0], null, R, F)).toBeNull(); expect(headLoop([], null, R, F)).toBeNull();
   });
   it('the cloth is as high and as thick as said, closed round the head, higher at the back', () => {

@@ -20,6 +20,8 @@ type Flat = { x: number; z: number };
 export const LOOP_SECTORS = 36;
 /** The band: the middle of it below the crown, its height, its cloth, and the most the hair under it lifts it (m). assumption: by eye. [TUNE] */
 export const LOOP_BELOW_CROWN = 0.068, LOOP_HEIGHT = 0.032, LOOP_CLOTH = 0.0045, HAIR_MAX = 0.012;
+/** Hair that stands further out than this all round falls over the band: it lies on the head, under it. Half in and half out it would show as torn cloth. assumption: by eye. [TUNE] */
+export const HAIR_OVER = 0.013;
 /** How far it rises to the back of the head (rad). */
 export const LOOP_TILT = 0.12;
 /** Skin this near a ring's height belongs to it; the rows of the skull's back are about 3 cm apart. */
@@ -47,17 +49,15 @@ export function headLoop(skin: ArrayLike<number>, hair: ArrayLike<number> | null
   const near = (P: ArrayLike<number>, at: number, half: number): P2[] => { const o: P2[] = []; for (let i = 0; i + 2 < P.length; i += 3) { const q = flat(P, i); if (Math.abs(q.up - at) <= half && Math.hypot(q.a, q.b) < HEAD_FAR) o.push(q); } return o; };
   // the middle of the head at the band's height, so that the sectors look out from inside it
   const mid = near(skin, 0, SLAB * 1.5); if (mid.length < 8) return null; const span = (k: 'a' | 'b'): number => { let lo = Infinity, hi = -Infinity; for (const q of mid) { lo = Math.min(lo, q[k]); hi = Math.max(hi, q[k]); } return (lo + hi) / 2; }, ca = span('a'), cb = span('b');
-  const rings: number[][] = [];
+  const rings: number[][] = [], deep: number[][] = [];
   for (const at of [-LOOP_HEIGHT / 2, 0, LOOP_HEIGHT / 2]) {
-    const s = near(skin, at, SLAB); const h = hull2((s.length < 8 ? mid : s).map((q) => ({ a: q.a - ca, b: q.b - cb }))), r = Array.from({ length: LOOP_SECTORS }, (_, i) => reach(h, (i / LOOP_SECTORS) * Math.PI * 2)); if (r.some((v) => v < 0.03)) return null;
-    if (hair) { // the hair in each sector: its middle point, not its longest strand
-      const by: number[][] = r.map(() => []); for (const q of near(hair, at, SLAB)) { const a = q.a - ca, b = q.b - cb, k = Math.round((Math.atan2(a, b) / (Math.PI * 2)) * LOOP_SECTORS); by[(k + LOOP_SECTORS) % LOOP_SECTORS].push(Math.hypot(a, b)); }
-      const lift = by.map((l, i) => { if (!l.length) return 0; l.sort((u, v) => u - v); return Math.max(0, Math.min(HAIR_MAX, l[l.length >> 1] - r[i])); });
-      for (let t = 0; t < 2; t++) { const o = [...lift]; for (let i = 0; i < o.length; i++) lift[i] = Math.max(o[i] * 0.5, 0) + (o[(i + 1) % o.length] + o[(i + o.length - 1) % o.length]) * 0.25; }
-      for (let i = 0; i < r.length; i++) r[i] += lift[i];
-    }
-    rings.push(r);
+    const s = near(skin, at, SLAB), h = hull2((s.length < 8 ? mid : s).map((q) => ({ a: q.a - ca, b: q.b - cb }))), r = Array.from({ length: LOOP_SECTORS }, (_, i) => reach(h, (i / LOOP_SECTORS) * Math.PI * 2)); if (r.some((v) => v < 0.03)) return null;
+    // how far the hair stands off the skin in each sector: most of it, not its longest strand
+    const by: number[][] = r.map(() => []); if (hair) for (const q of near(hair, at, SLAB)) { const a = q.a - ca, b = q.b - cb, k = Math.round((Math.atan2(a, b) / (Math.PI * 2)) * LOOP_SECTORS); by[(k + LOOP_SECTORS) % LOOP_SECTORS].push(Math.hypot(a, b)); }
+    rings.push(r); deep.push(by.map((l, i) => (l.length ? Math.max(0, l.sort((u, v) => u - v)[Math.floor(l.length * 0.6)] - r[i]) : 0)));
   }
+  const worn = deep.flat().filter((d) => d > 0), over = worn.length > 0 && worn.reduce((n, d) => n + d, 0) / worn.length > HAIR_OVER;
+  if (!over) for (let k = 0; k < 3; k++) { let lift = deep[k].map((d) => Math.min(HAIR_MAX, d)); for (let t = 0; t < 2; t++) lift = lift.map((d, i) => d * 0.5 + (lift[(i + 1) % lift.length] + lift[(i + lift.length - 1) % lift.length]) * 0.25); rings[k] = rings[k].map((v, i) => v + lift[i]); }
   // a band has one length: no ring may stand far inside its neighbour, or an edge would show the gap
   for (let i = 0; i < LOOP_SECTORS; i++) { rings[0][i] = Math.max(rings[0][i], rings[1][i] - 0.004); rings[2][i] = Math.max(rings[2][i], rings[1][i] - 0.006); }
   return { c: { x: hx + right.x * ca + fwd.x * cb, y: y - cb * Math.tan(LOOP_TILT), z: hz + right.z * ca + fwd.z * cb }, rings };
