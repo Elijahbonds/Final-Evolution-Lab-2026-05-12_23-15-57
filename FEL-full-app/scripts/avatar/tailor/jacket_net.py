@@ -31,9 +31,13 @@ def collar(g, m, fine):
     n = 47 if fine else 19; L, (P, N, W, P1, N1, W1) = neck_ring(g, m, n); s = np.linspace(0, 1, n); f = 1 - np.abs(2 * s - 1); axis = np.array([0, .985, .17]); axis /= np.linalg.norm(axis); c = P.mean(0); rad = P - c; rad -= axis * (rad @ axis)[:, None]; rad /= np.linalg.norm(rad, axis=1, keepdims=True)
     up = axis + rad * LEAN(f)[:, None]; up /= np.linalg.norm(up, axis=1, keepdims=True); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); out = np.cross(T, up); out /= np.linalg.norm(out, axis=1, keepdims=True); out *= np.sign((out * rad).sum(1))[:, None]; H = TALL(f)[:, None]
     N1 = N1 / np.linalg.norm(N1, axis=1, keepdims=True); Nm = out + N1; Nm /= np.linalg.norm(Nm, axis=1, keepdims=True); k = 1. if fine else 1.5
-    at = [(P1 - N1 * .0008, 0), (P1 * .85 + P * .15 + N1 * .0034 * k, .0015), (P + Nm * .0034 * k, .008)] + [(P + up * H * h + out * (.0022 * k + .0016 * math.sin(math.pi * h)), .008 + COLLAR * h) for h in ((.30, .65, .93) if fine else (.55, .95))] + ([(P + up * H + out * .0002, .059)] if fine else []) + [(P + up * H * h - out * .0020 * k, .061 + COLLAR * (.95 - h)) for h in ((.93, .5) if fine else (.92,))] + [(P - up * H * (.16 * smoothstep(0, .05, np.minimum(s, 1 - s)))[:, None] - out * (.0030 * k * smoothstep(-.03, .04, np.minimum(s, 1 - s)))[:, None], .114)]
+    at = [(P1 - N1 * .0008, 0), (P1 * .85 + P * .15 + N1 * .0040 * k, .0015), (P + Nm * .0034 * k, .008)] + [(P + up * H * h + out * (.0022 * k + .0016 * math.sin(math.pi * h)), .008 + COLLAR * h) for h in ((.30, .65, .93) if fine else (.55, .95))] + ([(P + up * H + out * .0002, .059)] if fine else []) + [(P + up * H * h - out * .0020 * k, .061 + COLLAR * (.95 - h)) for h in ((.93, .5) if fine else (.92,))] + [(P - up * H * (.16 * smoothstep(0, .05, np.minimum(s, 1 - s)))[:, None] - out * (.0030 * k * smoothstep(-.03, .04, np.minimum(s, 1 - s)))[:, None], .114)]
     G = np.stack([a for a, _ in at], 1); v = np.array([b for _, b in at]); u = np.stack(np.broadcast_arrays((s * L)[:, None] + .003, v[None] + BAY['collar']), -1); Wg = np.repeat(W[:, None], G.shape[1], 1); Wg[:, :2] = W1[:, None]; O = np.stack([N1, N1, Nm] + [out if j < (3 if fine else 2) else -out for j in range(len(at) - 3)], 1); O[:, -len([1, 2]) if fine else -2:] = -out[:, None]
     m_ = grid(G, Wg, u, [RIBS] * G.shape[1], O); ends = [(P[i], up[i], out[i], float(H[i, 0]), W[i], T[i] * (1 if i == 0 else -1)) for i in (0, -1)]; return m_, ends
+def under_the_collar(g, m, n):
+    """The cloth's own edge ends under the collar's foot. The collar is set on an evened line, and where the cut turns a corner (at the zip, at the shoulder seam) the cloth stood out past it: a blue
+    corner inside a white collar."""
+    _, (P, N, _, P1, _, _) = neck_ring(g, m, n); dd, i = cKDTree(P).query(m['P']); inn = P1[i] - P[i]; inn /= np.linalg.norm(inn, axis=1, keepdims=True); past = -((m['P'] - P[i]) * inn).sum(1); near = smoothstep(.022, .012, dd); m['P'] = m['P'] + inn * (np.clip(past + .0025, 0, .02) * near)[:, None] - N[i] * (.0016 * smoothstep(.012, .006, dd))[:, None]
 def zips(g, m, ends, fine):
     """Both halves of the open zip: the tape sewn on, the teeth beyond the cloth's edge, and the facing inside; on up the collar's own edge."""
     n, nc = (50, 5) if fine else (15, 3); out = []
@@ -91,9 +95,9 @@ def dress_jacket(d, g, who, tier):
     for _ in range(2): clear_of(d, a, sk_, .0060 if fine else .0080, .016, where=lambda P, f: smoothstep(.10, .06, zd) * smoothstep(1.10, 1.16, P[:, 1]))      # bent over, the chest comes forward past an open edge
     for u, gap_ in ((Worn(d, FILE(who), f'Kit_shorts_{who}'), (.0034, .007)), (worn_trousers(d, who), (.0030, .012))):
         if u: clear_of(d, a, (u.P, u.F, u.W), *gap_, where=lambda P, f: smoothstep(LOW, LOW - .03, P[:, 1]))
-    even_rib(a, was); shaded(d, a); fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
+    even_rib(a, was); shaded(d, a); c, ends = collar(g, a, fine); trim = zips(g, a, ends, fine) + welts(g, a, fine) + [moon(g, a, fine)]; under_the_collar(g, a, 80); fr = a['rib'][a['F']].all(1); used = np.unique(a['F'][fr]); new = np.arange(len(a['P'])); new[used] = len(a['P']) + np.arange(len(used)); F = a['F'].copy(); F[fr] = new[F[fr]]; src = np.r_[np.arange(len(a['P'])), used]; q = {x: a[x][src] for x in COLS}; q['zone'][len(a['P']):] = RIBS; q['F'] = F
     left = np.flatnonzero(np.bincount(F.ravel(), minlength=len(src)) > 0); back = np.full(len(src), -1); back[left] = np.arange(len(left)); q = dict({x: q[x][left] for x in COLS}, F=back[F])
-    c, ends = collar(g, a, fine); c['w'] = weld_ids(c['P'], 2e-6); clear_of(d, c, sk_, .0030, .012, smooth_=3); parts = [c] + zips(g, a, ends, fine) + welts(g, a, fine) + [moon(g, a, fine)]
+    c['w'] = weld_ids(c['P'], 2e-6); clear_of(d, c, sk_, .0030, .012, smooth_=3); parts = [c] + trim
     for p in parts: p['Id'] = np.full(len(p['P']), k)
     m = merged([q] + parts); m['w'] = weld_ids(m['P'], 2e-6); q['w'] = weld_ids(q['P'], 2e-6); return m, q
 def with_trim(g): return dict(g, panels=g['panels'] + [Trim()])
