@@ -21,7 +21,7 @@ import { registerWatchers } from '../visual/crowd/crowdLife';
 import { captureVenueReflection, type VenueReflectionHandle } from './VenueReflection';
 import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
 import type { ShowcaseHandle, ShowcaseLightCtx } from './showcaseHook';
-import { fpsLevel, HEAVY_LEVELS, type HeavyState } from './showcaseLevel';
+import { fpsLevel, HEAVY_LEVELS, type HeavyState, startLevel, WAIT_S } from './showcaseLevel';
 void MESHY_DIR;
 
 export const SHOWCASE_DIR = '/art/showcase/';
@@ -45,7 +45,7 @@ export const SHOWCASE_SKINS: Readonly<Record<string, Skin>> = {
   plaster: { t: 'plaster', n: 0.8, rough: 0.88, lm: 'set' }, brick: { t: 'brick', n: 1, rough: 0.9, lm: 'set' }, planks: { t: 'planks', n: 0.9, rough: 0.78, lm: 'set' }, shutter: { t: 'shutter', n: 1, rough: 0.55, metal: 0.2, lm: 'set' },
   wood: { t: 'wood', n: 0.9, rough: 0.8, lm: 'set' }, concrete: { t: 'concrete', n: 0.8, r: true, rough: 1, lm: 'set' }, sandg: { t: 'sand', rough: 1, lm: 'set' },
   cloth: { rough: 0.92, lm: 'set' }, paint: { rough: 0.42, metal: 0.05, lm: 'set' }, signs: { t: 'signs', rough: 0.6, lm: 'set', glow: 0.1 }, goods: { t: 'signs', rough: 0.75, lm: 'set', glow: 0.22 },
-  glass: { t: 'signs', rough: 0.07, tint: C(0.42, 0.42, 0.45), glow: 0.4, spec: 1.6, env: 1.5 }, pane: { rough: 0.06, tint: C(0.55, 0.68, 0.75), alpha: 'blend', spec: 1.6, env: 1.5 },
+  glass: { t: 'signs', rough: 0.07, tint: C(0.42, 0.42, 0.45), glow: 0.4, spec: 1.6, env: 1.5 }, pane: { rough: 0.06, tint: C(0.3, 0.42, 0.52), alpha: 'blend', spec: 1.6, env: 1.5 },
   bulb: { rough: 1, tint: C(1, 0.74, 0.42), glow: 3 }, fence: { t: 'fence', rough: 0.5, metal: 0.35, alpha: 'blend', two: true }, net: { rough: 0.85 }, net_far: { rough: 0.85 },
   bark: { t: 'bark', n: 1, rough: 0.95 }, leaves: { t: 'leaves', rough: 0.62, alpha: 'test', two: true }, props: { t: 'props', n: 1, r: true, rough: 1 },
   sea: { n: 0.55, rough: 0.16, tint: C(0.035, 0.11, 0.15), env: 1.6 }, foam: { t: 'foam', rough: 1, alpha: 'blend' },
@@ -96,7 +96,8 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
   useSelfHostedKtx2();
   const tier = ((scene.metadata as { felTier?: QualityTier } | null)?.felTier ?? 'desktop') as QualityTier, phone = tier === 'mobile', dir = showcaseDir(tier);
   const owned: Texture[] = [], mats: Material[] = [], undo: Array<() => void> = [], hold = new TransformNode('vb_rl_root', scene); hold.parent = root;
-  let gone = false, level = phone ? 0 : 2, lit: ShowcaseLightCtx | null = null, up = false, probe: VenueReflectionHandle | null = null, shafts: SunShaftsHandle | null = null;
+  let pin: ((n: number) => void) | null = null;
+  let gone = false, level = 0, lit: ShowcaseLightCtx | null = null, up = false, probe: VenueReflectionHandle | null = null, shafts: SunShaftsHandle | null = null;
   const tex = new Map<string, Texture>();
   const map = (file: string, srgb: boolean): Texture => { let t = tex.get(file); if (!t) tex.set(file, t = fileTexture(scene, `${dir}${file}.ktx2`, srgb, phone ? 4 : 12, owned)); return t; };
   const lightMap = (which: 'ground' | 'set'): Texture => { const t = map(`lm_${which}`, true); t.coordinatesIndex = 1; t.level = SHOWCASE_LMAX; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; return t; };
@@ -115,7 +116,7 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     if (s.glow) { m.emissiveColor = new Color3(s.glow * (c[0] < 1 && name !== 'bulb' ? 1 : c[0]), s.glow * (name === 'bulb' ? c[1] : 1), s.glow * (name === 'bulb' ? c[2] : 1)); if (s.t) m.emissiveTexture = m.albedoTexture; }
     if (name === 'bulb') m.unlit = false;
     if (s.alpha === 'test') { m.useAlphaFromAlbedoTexture = true; m.albedoTexture!.hasAlpha = true; m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST; m.alphaCutOff = 0.38; }
-    if (s.alpha === 'blend') { m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; if (s.t) { m.useAlphaFromAlbedoTexture = true; m.albedoTexture!.hasAlpha = true; } else m.alpha = 0.16; m.disableDepthWrite = true; m.useRadianceOverAlpha = name === 'pane'; m.useSpecularOverAlpha = name === 'pane'; }
+    if (s.alpha === 'blend') { m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; if (s.t) { m.useAlphaFromAlbedoTexture = true; m.albedoTexture!.hasAlpha = true; } else m.alpha = 0.34; m.disableDepthWrite = true; m.useRadianceOverAlpha = name === 'pane'; m.useSpecularOverAlpha = name === 'pane'; }
     if (s.two) { m.backFaceCulling = false; m.twoSidedLighting = name !== 'leaves'; }
     if (name === 'court' && !phone) { const d = map('detail', false); m.detailMap.texture = d; m.detailMap.isEnabled = true; m.detailMap.diffuseBlendLevel = 0.35; m.detailMap.bumpLevel = 0.7; m.detailMap.roughnessBlendLevel = 0.3; d.uScale = 22; d.vScale = 36; }
     if (name === 'drift' || name === 'foam') m.zOffset = -2;
@@ -202,13 +203,13 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
       for (const x of owned) if (x.anisotropicFilteringLevel > 1) x.anisotropicFilteringLevel = L2.aniso;
       console.info(`[FEL-RICH] computer level ${n}: ${L2.shafts ? 'shafts, ' : ''}${L2.mirror ? 'mirror, ' : ''}sharpness ${L2.aniso}`);
     };
-    let st: HeavyState = { slow: 0, wait: 6 }; const o: Observer<Scene> = scene.onAfterRenderObservable.add(() => { const r = fpsLevel(st, level, scene.getEngine().getDeltaTime()); st = r.state; if (r.level !== level) set(r.level); });
-    undo.push(() => scene.onAfterRenderObservable.remove(o)); set(level);
+    level = startLevel(L.tier); let st: HeavyState = { slow: 0, wait: WAIT_S }; const o: Observer<Scene> = scene.onAfterRenderObservable.add(() => { const r = fpsLevel(st, level, scene.getEngine().getDeltaTime()); st = r.state; if (r.level !== level) set(r.level); });
+    undo.push(() => scene.onAfterRenderObservable.remove(o)); set(level); pin = (n) => { scene.onAfterRenderObservable.remove(o); set(n); };
   };
 
   const ready = stand().catch((e: unknown) => { console.warn('[FEL-RICH] the showcase court stopped half way:', e); return false; });
   const handle: ShowcaseHandle = {
-    ready, level: () => level,
+    ready, level: () => level, hold: (n) => pin?.(n),
     light(ctx) { lit = ctx; if (up) shine(ctx); },
     dispose() {
       if (gone && !up) return; gone = true; shafts?.dispose(); probe?.dispose(); for (const u of undo.splice(0).reverse()) { try { u(); } catch { /* the scene went first */ } }

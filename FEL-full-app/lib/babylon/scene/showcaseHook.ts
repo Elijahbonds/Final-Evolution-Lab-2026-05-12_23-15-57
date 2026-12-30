@@ -21,6 +21,6 @@ export const showcaseWanted = (scene: Scene, location: string | null | undefined
 export const showcaseNoInk = (modeId: string): boolean => { if (modeId !== SHOWCASE_MODE || showcaseKnob() < 0.5) return false; try { return showcaseCourtOn(modeId, readCourtLocation()); } catch { return false; } };
 
 export interface ShowcaseLightCtx { tier: QualityTier; sun: DirectionalLight; hemi: HemisphericLight; pipeline: DefaultRenderingPipeline; rest: { exposure: number; vignette: number } }
-export interface ShowcaseHandle { readonly ready: Promise<boolean>; readonly level: () => number; light(ctx: ShowcaseLightCtx): void; dispose(): void }
+export interface ShowcaseHandle { readonly ready: Promise<boolean>; readonly level: () => number; /** the probes' hand: one computer level, held */ hold(n: number): void; light(ctx: ShowcaseLightCtx): void; dispose(): void }
 /** The scene's showcase, once mounted (scene.metadata.felShowcase); null on every other court. */
 export const showcaseOf = (scene: Scene): ShowcaseHandle | null => (scene.metadata as { felShowcase?: ShowcaseHandle } | null)?.felShowcase ?? null;

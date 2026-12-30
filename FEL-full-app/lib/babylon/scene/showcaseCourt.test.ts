@@ -1,12 +1,13 @@
 // lane/rich-look: the showcase court stands in one mode at one place behind one switch, and its files, its light and its bake agree.
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { inkStyleFor } from '../visual/AnimeInk';
 import { LOCKED_MODES } from './lookPolicy';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { SHOWCASE_COURT, showcaseCourtOn, showcaseOf } from './showcaseHook';
-import { fpsLevel, HEAVY_LEVELS, SLOW_MS, SLOW_S, type HeavyState } from './showcaseLevel';
+import { fpsLevel, HEAVY_LEVELS, SLOW_MS, SLOW_S, startLevel, WAIT_S, type HeavyState } from './showcaseLevel';
 import { SHOWCASE_LMAX, SHOWCASE_PHONE_N, SHOWCASE_PHONE_R, SHOWCASE_SKINS, SHOWCASE_SUN, showcaseFiles, showcaseMeshName } from './showcaseCourt';
 
 const APP = path.resolve(__dirname, '../../..'), DIR = path.join(APP, 'public/art/showcase');
@@ -21,7 +22,9 @@ describe('art.showcaseCourt', () => {
     for (const id of ['threevthree', 'threepoint', 'dunk', 'dunkduel', 'karate', 'karate-vs', 'physics_arena', 'physics_arena_duel', ...LOCKED_MODES, null, undefined]) expect(showcaseCourtOn(id, 'venice', 1, false), String(id)).toBe(false);
   });
   it('off, the outline and the rig are as before', () => {
-    expect(inkStyleFor('onevone', '')).toBe('distance');
+    expect(inkStyleFor('onevone', '')).toBe('off');
+    vi.stubGlobal('window', { location: { search: '', href: 'https://fel.test/play', pathname: '/play' }, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, addEventListener: () => {}, removeEventListener: () => {} });
+    try { setFeelUser(true); setFeelSession(null); expect(setFeelOverride('art.showcaseCourt', 0)).toBe(0); expect(inkStyleFor('onevone', '')).toBe('distance'); expect(showcaseCourtOn('onevone', 'venice')).toBe(false); } finally { resetFeelForTests(); vi.unstubAllGlobals(); }
     expect(showcaseOf({ metadata: {} } as never)).toBeNull(); expect(showcaseOf({} as never)).toBeNull();
   });
 });
@@ -47,10 +50,13 @@ describe('the set', () => {
 });
 
 describe('the computer level', () => {
-  const run = (ms: number, s: number, from = 2): number => { let st: HeavyState = { slow: 0, wait: 6 }, l = from; for (let t = 0; t < s * 1000; t += ms) { const r = fpsLevel(st, l, ms); st = r.state; l = r.level; } return l; };
+  const run = (ms: number, s: number, from = 2): number => { let st: HeavyState = { slow: 0, wait: WAIT_S }, l = from; for (let t = 0; t < s * 1000; t += ms) { const r = fpsLevel(st, l, ms); st = r.state; l = r.level; } return l; };
   it('stays up on a fast machine, and steps down one at a time on a slow one', () => {
-    expect(run(16, 60)).toBe(2); expect(run(SLOW_MS + 10, 6 + SLOW_S + 0.2)).toBe(1); expect(run(40, 60)).toBe(0); expect(run(40, 60, 0)).toBe(0);
+    expect(run(16, 60)).toBe(2); expect(run(SLOW_MS + 10, WAIT_S + SLOW_S + 0.2)).toBe(1); expect(run(40, 60)).toBe(0); expect(run(40, 60, 0)).toBe(0);
     expect(HEAVY_LEVELS).toHaveLength(3);
+  });
+  it('only a strong graphics card starts with everything; a plain laptop starts, and stays, at the level that costs less than the court before', () => {
+    expect(startLevel('high')).toBe(2); for (const t of ['desktop', 'mobile']) expect(startLevel(t)).toBe(0); expect(HEAVY_LEVELS[0]).toMatchObject({ shafts: false, mirror: false });
   });
   it('a few hitches do not take it down', () => { let st: HeavyState = { slow: 0, wait: 0 }, l = 2; for (let i = 0; i < 3000; i++) { const r = fpsLevel(st, l, i % 10 === 0 ? 40 : 16); st = r.state; l = r.level; } expect(l).toBe(2); });
 });

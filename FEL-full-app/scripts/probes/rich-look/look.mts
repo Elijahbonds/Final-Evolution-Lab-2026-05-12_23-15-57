@@ -2,7 +2,7 @@
 // (docs/RICH-LOOK.md). One page load a run: seeded, on a virtual clock, played to AT seconds by a fake pad at a cut backing, then frozen and drawn at full size.
 //   ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <SITE> rl --dev
 //   SITE=<dir> OUT=<dir> PROFILES=desktop,portrait TAGS='{"now":{},"new":{"art.showcaseCourt":1}}' [VIEWS=play,low,wide] [DUNK=1] [DUMP=1] npx tsx scripts/probes/rich-look/look.mts
-// COST=n: instead of pictures, both tags' pages stay open and take turns drawing the play camera's frame n times (phones: at the phone's own size)
+// COST: a tag that ends in a digit (new0, new2) holds that computer level. COST=n: instead of pictures, both tags' pages stay open and take turns drawing the play camera's frame n times (phones: at the phone's own size)
 import { chromium, type Page } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,7 @@ const save = (name: string, url: unknown): void => fs.writeFileSync(`${OUT}/${na
 const profs = (process.env.PROFILES ?? 'desktop').split(',');
 if (COST) {
   for (const prof of profs) {
-    const pages = []; for (const tag of Object.keys(TAGS)) { const o = await open(tag, prof); await o.p.evaluate(REST); await o.p.evaluate('window.__rest()'); await o.p.evaluate('window.__settle()'); pages.push({ tag, ...o, ms: [] as number[] }); console.log(`${o.name} ready ${sec()} ${JSON.stringify(await o.p.evaluate('window.__counts()'))}`); }
+    const pages = []; for (const tag of Object.keys(TAGS)) { const o = await open(tag, prof); if (/\d$/.test(tag)) await o.p.evaluate(`window.__FEL_DEV__.scene.metadata.felShowcase.hold(${tag.slice(-1)})`); await o.p.evaluate(REST); await o.p.evaluate('window.__rest()'); await o.p.evaluate('window.__settle()'); pages.push({ tag, ...o, ms: [] as number[] }); console.log(`${o.name} ready ${sec()} ${JSON.stringify(await o.p.evaluate('window.__counts()'))}`); }
     for (let r = 0; r < COST && Date.now() < LIMIT - 30000; r++) for (const o of r % 2 ? [...pages].reverse() : pages) o.ms.push(await o.p.evaluate(`(() => { const sc = window.__FEL_DEV__.scene, gl = sc.getEngine()._gl, px = new Uint8Array(4), T = []; for (let i = 0; i < 5; i++) { const a = window.__rn(); window.__draw(1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(window.__rn() - a); } return T.sort((x, y) => x - y)[2]; })()`) as number);
     const med = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];
     for (const o of pages) { const pair = o.ms.map((m, i) => m / pages[0].ms[i]); console.log(`COST ${prof} ${o.tag}: median ${med(o.ms).toFixed(1)} ms, ${((med(pair) - 1) * 100).toFixed(1)} % over ${pages[0].tag} (${o.ms.map((m) => m.toFixed(0)).join(' ')})`); await o.close(); }

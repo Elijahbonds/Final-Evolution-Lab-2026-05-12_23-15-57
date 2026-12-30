@@ -184,8 +184,8 @@ def fence(x0, z0, x1, z1, h=3.05):
     for y in (.06, h * .5, h): tube('paint', [(0, y, 0), (L, y, 0)], .022, 6, gal)
     k = 1 / .62; quad('fence', (0, .03, 0), (L, .03, 0), (L, h, 0), (0, h, 0), (0, 0, 1), uv=[(0, 0), (L * k, 0), (L * k, h * k), (0, h * k)], lm=False); pop()
 fence(-11.3, -5.3, 5.4, -5.3); fence(8.2, -5.3, 11.3, -5.3); fence(-11.3, 9.0, -11.3, -5.3)
-# a windscreen of painted boards low on the north fence, the owner's own names
-for i, s in enumerate((8, 1)): push(-6.9 + i * 6.6, .5, -5.24); box('paint', -.04, 4.44, -.04, .7, -.03, .0, tint=DARK, skip='b'); rect('signs', 0, 4.4, 0, .66, .012, uv=cells(s)); pop()
+# two painted boards low on the north fence, the owner's own names: clear of the post on both sides and small enough that an upright phone behind the play sees each whole
+for i, s in enumerate((8, 1)): push(-3.75 + i * 4.6, .72, -5.24); box('paint', -.035, 2.935, -.035, .47, -.03, .0, tint=DARK, skip='b'); rect('signs', 0, 2.9, 0, .435, .012, uv=cells(s)); pop()
 # ── the hoop: a steel post, a braced arm, a framed glass board, pads, a ring and a chain net ───────────────────────────────────────
 def hoop(far=False):
     push(0, 0, 22.4 if far else -.6, math.pi if far else 0.); g = lin('#2d3a4a'); post = -1.95; face = -.38   # local z: the ring's middle at 0, the board's face behind it
@@ -195,10 +195,10 @@ def hoop(far=False):
     tube('paint', [(0, .12, post), (0, 2.9, post), (0, 3.28, post + .12), (0, 3.45, post + .5), (0, 3.45, face - .12)], .076, 12, g); tube('paint', [(0, 2.45, post + .05), (0, 3.02, face - .1)], .035, 8, g)
     for e in (-1, 1): tube('paint', [(0, 3.42, post + .55), (e * .62, 3.75, face - .06)], .022, 6, g); tube('paint', [(0, 3.05, face - .1), (e * .62, 2.98, face - .06)], .022, 6, g)
     box('cloth', -.17, .17, .16, 1.9, post - .17, post + .17, tint=lin('#1f5f95'), scale=.9); [box('cloth', -.176, .176, y, y + .02, post - .176, post + .176, tint=lin('#12283f')) for y in (.62, 1.2)]
-    w, y0, y1 = .915, 2.90, 3.97; f = lin('#c9ced2')
+    w, y0, y1 = .915, 2.90, 3.97; f = lin('#1b2836')   # a dark frame and wide white lines: the board reads against sky and street alike
     for a in ((-w, w, y0, y0 + .05), (-w, w, y1 - .05, y1), (-w, -w + .05, y0, y1), (w - .05, w, y0, y1)): box('paint', *a, face - .05, face + .004, tint=f)
     box('cloth', -w - .01, w + .01, y0 - .05, y0 + .03, face - .055, face + .02, tint=lin('#1f5f95'), scale=.9)
-    P = [(-w + .05, w - .05, y0 + .05, y0 + .1), (-w + .05, w - .05, y1 - .1, y1 - .05), (-w + .05, -w + .1, y0 + .1, y1 - .1), (w - .1, w - .05, y0 + .1, y1 - .1), (-.305, .305, 3.05, 3.1), (-.305, .305, 3.45, 3.5), (-.305, -.255, 3.1, 3.45), (.255, .305, 3.1, 3.45)]
+    P = [(-w + .05, w - .05, y0 + .05, y0 + .12), (-w + .05, w - .05, y1 - .12, y1 - .05), (-w + .05, -w + .12, y0 + .12, y1 - .12), (w - .12, w - .05, y0 + .12, y1 - .12), (-.305, .305, 3.05, 3.115), (-.305, .305, 3.435, 3.5), (-.305, -.24, 3.115, 3.435), (.24, .305, 3.115, 3.435)]
     for a in P: rect('paint', *a, face + .003, tint=lin('#f7f5ef'))
     for a in P: quad('paint', (a[1], a[2], face - .035), (a[0], a[2], face - .035), (a[0], a[3], face - .035), (a[1], a[3], face - .035), (0, 0, -1), tint=lin('#dcdcd6'))
     quad('pane', (-w, y0, face), (w, y0, face), (w, y1, face), (-w, y1, face), (0, 0, 1), lm=False)
@@ -268,7 +268,7 @@ for _ in range(80 if PHONE else 190):
 for z in np.arange(-1, 27, 2.6): clump(12.1 + R.uniform(-.1, .2), 0, z, 1.0, R.uniform(.6, .95), int(R.choice([4, 2, 5])), 3)
 # ── the plaza and the walk: things people left standing ─────────────────────────────────────────────────────────────────────────────
 for x, z, y in ((-6.5, -11.2, .2), (17.5, -11.6, 2.9), (19.0, 6, 1.2)): prop('wooden_picnic_table', x, 0, z, y, .8)
-for x, z in ((4.6, -10.6), (12.8, -11.3), (20.5, 12)): prop('metal_trash_can', x, 0, z, x, .9)
+for x, z in ((8.2, -10.6), (12.8, -11.3), (20.5, 12)): prop('metal_trash_can', x, 0, z, x, .9)
 prop('utility_box_01', 10.3, 0, -7.6, 0, 1.0); prop('fire_hydrant', 5.6, 0, -9.9, .4); prop('covered_car', 21.3, 0, 21, .1); prop('covered_car', 20.9, 0, 28, -.1)
 def stall(x, z, yaw, c):
     push(x, 0, z, yaw)
@@ -276,7 +276,8 @@ def stall(x, z, yaw, c):
     for e in (-1, 1): 
         for k in range(6): a0, a1 = -1.55 + k * 3.1 / 6, -1.55 + (k + 1) * 3.1 / 6; t = lin(c) if k % 2 else WHITE; quad('cloth', (a0, 2.42, e * 1.15), (a1, 2.42, e * 1.15), (a1, 3.0, 0), (a0, 3.0, 0), (0, .9, e * .45), tint=t, scale=.8); quad('cloth', (a0, 2.2, e * 1.15), (a1, 2.2, e * 1.15), (a1, 2.42, e * 1.15), (a0, 2.42, e * 1.15), (0, 0, e), tint=t, scale=.8)
     box('cloth', -1.4, 1.4, 0, .84, -.1, .85, tint=lin(c), scale=.8); quad('goods', (-1.38, .86, .84), (1.38, .86, .84), (1.38, 1.05, -.08), (-1.38, 1.05, -.08), (0, .95, .2), uv=cellg(4 if c == '#2e7d5b' else 2)); rect('goods', -1.3, 1.3, 1.1, 2.3, -.98, uv=cellg(5 if c == '#2e7d5b' else 0)); pop()
-stall(-.8, -11.9, .15, '#2e7d5b'); stall(16.2, -12.0, -.2, '#c8372d'); stall(19.6, 1.2, -W1, '#2f6f86')
+stall(5.4, -12.1, .15, '#2e7d5b');   # not behind the board: the play camera looks straight at it
+stall(16.2, -12.0, -.2, '#c8372d'); stall(19.6, 1.2, -W1, '#2f6f86')
 def bike(x, z, yaw, c):
     push(x, 0, z, yaw); A = np.linspace(0, 2 * math.pi, 15)
     for a in (-.52, .52): tube('paint', [(a + math.cos(t) * .33, .34 + math.sin(t) * .33, 0) for t in A], .021, 5, DARK * .6)
