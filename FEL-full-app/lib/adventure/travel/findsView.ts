@@ -10,7 +10,7 @@ const SHOW_M = { phone: 170, desk: 300 } as const;
 const GOLD = '#FFC65A', TEAL = '#5EEAD4', GLASS = '#FFE9B0', IRON = '#3E4044';
 const LOOK_SEC = 0.25, TUBE = 0.28;
 /** A ramp's ring this near the camera (m) is not drawn: two of them hang where you arrive, right across the view (2026-12-30). You take it before the camera gets there. */
-const IN_THE_LENS_M = 6;
+const IN_THE_LENS_M = 8;
 /** The lantern's size against its first drawing: seen from the next district. [TUNE] by eye */
 const TALL = 1.6;
 
