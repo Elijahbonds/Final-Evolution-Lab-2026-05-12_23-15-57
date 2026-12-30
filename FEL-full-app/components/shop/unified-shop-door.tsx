@@ -13,6 +13,9 @@ export function UnifiedShopDoor({ storeSlot, walletSlot, initialTab = 'store' }:
   const [tab, setTab] = useState<'store' | 'wallet'>(initialTab);
   const glass = isP7PurpleGlassOn();
 
+  // the owner picked cyan and gold for the menus (2026-12-30): the chosen tab is cyan; the purple goes with the purple glass only
+  const picked = glass ? 'bg-fel-violet text-white' : 'bg-fel-cyan text-fel-bg';
+
   return (
     <div
       data-testid="p7-unified-shop-door"
@@ -27,7 +30,7 @@ export function UnifiedShopDoor({ storeSlot, walletSlot, initialTab = 'store' }:
           onClick={() => setTab('store')}
           className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-semibold ${
             tab === 'store'
-              ? 'bg-fel-violet text-white'
+              ? picked
               : 'border border-fel-wire-15 bg-white/[0.06] text-fel-soft'
           }`}
         >
@@ -40,7 +43,7 @@ export function UnifiedShopDoor({ storeSlot, walletSlot, initialTab = 'store' }:
           onClick={() => setTab('wallet')}
           className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-semibold ${
             tab === 'wallet'
-              ? 'bg-fel-violet text-white'
+              ? picked
               : 'border border-fel-wire-15 bg-white/[0.06] text-fel-soft'
           }`}
         >

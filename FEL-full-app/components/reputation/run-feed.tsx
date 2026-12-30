@@ -21,6 +21,8 @@ export interface ReputationRunFeedProps extends DeviceOpts {
   run: { score: number; opponentScore?: number; won: boolean; duration: number; stats?: StatBag };
   live: StatBag | null;
   recap: ReputationRecap | null;
+  /** Count the run and draw nothing: the locked modes' end cards stay exactly as they were (lane/switch-on-2). */
+  quiet?: boolean;
   /** The opponent was a real player (an Arena duel): no city rivalry moves. */
   versusPlayer?: boolean;
 }
@@ -53,7 +55,7 @@ export function ReputationRunNote({ outcome }: { outcome: RunOutcome }) {
   );
 }
 
-export function ReputationRunFeed({ mode, run, live, recap, versusPlayer, store, now }: ReputationRunFeedProps) {
+export function ReputationRunFeed({ mode, run, live, recap, quiet = false, versusPlayer, store, now }: ReputationRunFeedProps) {
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const report = runForReputation(mode, run, live, recap, versusPlayer);
   const key = report.accepted ? report.sessionId : null;
@@ -67,5 +69,5 @@ export function ReputationRunFeed({ mode, run, live, recap, versusPlayer, store,
     // the run's stats are fixed once it has ended; the server's answer (key) is what arrives later
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, mode]);
-  return outcome ? <ReputationRunNote outcome={outcome} /> : null;
+  return outcome && !quiet ? <ReputationRunNote outcome={outcome} /> : null;
 }

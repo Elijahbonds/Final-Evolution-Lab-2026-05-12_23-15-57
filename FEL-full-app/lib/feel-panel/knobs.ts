@@ -5379,7 +5379,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Wristband, headband, shorts, jersey, names are placeholders. A training week is 3 training days in a Monday to Sunday week. Never priced, never sold. Server switch.',
   },
   {
-    id: 'rewards.masteryBadges', label: 'Rewards: a badge per mode for each mastery tier on the profile (1) / tiers as text only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    id: 'rewards.masteryBadges', label: 'Rewards: a badge per mode for each mastery tier on the profile (1) / tiers as text only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
     source: 'lib/rewards/switches.ts REWARDS_MASTERY_BADGES',
     hint: 'Display only, no currency. Built at 0: the badge names are placeholders the owner has not seen.',
   },
@@ -5597,7 +5597,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
   // quality wave 12 (pass 5, item 51's open line "the player card has no 3D look"). Its own group, so the pinned Progression group is as it was.
   {
-    id: 'progress.playerCardFigure', label: 'Player card: a small drawn figure of the look (1) / swatches only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression · player card figure (wave 12)',
+    id: 'progress.playerCardFigure', label: 'Player card: a small drawn figure of the look (1) / swatches only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression · player card figure (wave 12)',
     source: 'lib/progress/playerCardFigure.ts PROGRESS_PLAYER_CARD_FIGURE',
     hint: 'Needs the player card on. A drawing made from the card look: skin tone, hair, top, shorts, shoes, headwear, number. Not the 3D body. Drawn on the device, never shared. Unseen.',
   },
@@ -5697,7 +5697,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the clothes-and-Closet pass (owner decision card 2026-12-26: whole outfits; docs/OUTFITS.md) ──
   {
-    id: 'closet.outfits', label: 'Closet: whole outfits by style family (1) / item lists only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    id: 'closet.outfits', label: 'Closet: whole outfits by style family (1) / item lists only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
     source: 'lib/outfits/switches.ts CLOSET_OUTFITS',
     hint: 'The Wearables tab opens with outfit cards (pro athletic, adventurer, fighter, streetwear), each a whole set with its own colours and trim. The four first sets are built in code and stand in for tailored art (docs/OUTFITS.md). The item lists stay underneath. 0 = the item lists only.',
   },
@@ -5707,7 +5707,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A season, chapter, Training Kit, friends or Lab Credits look you own shows beside the store items of its slot with a Wear button. Earned looks are never priced. A look whose name draws nothing yet (a trail, an aura) is listed as "not wearable yet". 0 = store items only: an earned look could be owned and never put on.',
   },
   {
-    id: 'closet.stageV2', label: 'Closet stage: soft shadow under the feet and the fabric light (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    id: 'closet.stageV2', label: 'Closet stage: soft shadow under the feet and the fabric light (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
     source: 'lib/outfits/switches.ts CLOSET_STAGE_V2',
     hint: 'A soft dark patch under the feet on the plinth (one more draw), a warmer and lower key light, a neutral fill and a softer cyan back light, so cloth shows its colour and form. Read when the Closet opens. 0 = the stage as before.',
   },
@@ -5791,7 +5791,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // quality wave 15 (pass 6, item 62: personal records on the Athlete Brain). Its own group, so the pinned Mirror & coaching loop group is as it was.
   {
-    id: 'athleteBrain.records', label: 'Athlete Brain: also show the bests in the kept sets and the workout log (1) / the brain as it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop · brain records (wave 15)',
+    id: 'athleteBrain.records', label: 'Athlete Brain: also show the bests in the kept sets and the workout log (1) / the brain as it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop · brain records (wave 15)',
     source: 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS',
     hint: 'Needs the Athlete Brain on. Best kept set per Mirror movement, longest session per workout area, most sessions in a week. Each is linked only to the saved record that set it. Nothing new is stored or sent. Unseen.',
   },
@@ -5978,17 +5978,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Applies smoked dark glass panels and purple accent to menus, shelf, profile, and coach dashboard only. In-arena HUD stays cyan and gold. 0 = off.',
   },
   {
-    id: 'ui.p7ReadableFloor', label: 'Phase 7 UI: readable text and tap target floor on splash, Arena, Studio, and Mirror (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    id: 'ui.p7ReadableFloor', label: 'Phase 7 UI: readable text and tap target floor on splash, Arena, Studio, and Mirror (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_READABLE_FLOOR',
     hint: 'Enforces 14 px body, 12 px label, 4.5:1 contrast, and 24 px tap target floor on non-dunk splash, Arena, Studio, and Mirror. 0 = off.',
   },
   {
-    id: 'ui.p7First60Onboarding', label: 'Phase 7 UI: signed-out free game shelf and Season Pass below games (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    id: 'ui.p7First60Onboarding', label: 'Phase 7 UI: signed-out free game shelf and Season Pass below games (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_FIRST60_ONBOARDING',
     hint: 'Opens a free Guest Play Shelf on signed-out /play, links 404 recovery to free games, and places Season Pass below games. 0 = off.',
   },
   {
-    id: 'ui.p7PlainWords', label: 'Phase 7 UI: plain everyday words for duels, Lab Credits, and game families (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    id: 'ui.p7PlainWords', label: 'Phase 7 UI: plain everyday words for duels, Lab Credits, and game families (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_PLAIN_WORDS',
     hint: 'Replaces stake, pot, forfeit, and bare LC with entry, prize, no-show win, Lab Credits, and plain family descriptions. 0 = off.',
   },
@@ -6120,17 +6120,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 20 rows (keep this line)
   // quality pass 20 (audit Phase 14: crews and the social layer). Every switch ships 0: nothing was seen; 0 is the app as before. None opens an invite, a join, a message or a network call.
   {
-    id: 'crew.card', label: 'Crews: the crew card on a squad or team page, with the name, member count, home place and crew standing (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    id: 'crew.card', label: 'Crews: the crew card on a squad or team page, with the name, member count, home place and crew standing (1) / no card (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
     source: 'lib/crews/switches.ts CREW_CARD',
     hint: 'Audit Phase 14. A crew is the squad or team seen as a crew: no new group, no new member, no new invite. The standing is your own step at the home place on this device, so rep.reputation must be on to show one. Read-only. Unseen.',
   },
   {
-    id: 'crew.identity', label: 'Crews: pick a crew colour, emblem and home place from fixed lists, kept on this device (1) / the group colour and a star (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    id: 'crew.identity', label: 'Crews: pick a crew colour, emblem and home place from fixed lists, kept on this device (1) / the group colour and a star (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
     source: 'lib/crews/switches.ts CREW_IDENTITY',
     hint: 'Needs crew.card. Eight colours, twelve emblems and the city places: nothing is typed and nothing is uploaded. Kept in this browser only, so other members do not see the pick. Unseen.',
   },
   {
-    id: 'crew.rivalry', label: 'Crews: the crew rivals on the card, the city rivals at the home place first (1) / no rivals on the card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    id: 'crew.rivalry', label: 'Crews: the crew rivals on the card, the city rivals at the home place first (1) / no rivals on the card (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
     source: 'lib/crews/switches.ts CREW_RIVALRY',
     hint: 'Needs crew.card, rep.reputation and rep.rivalries. A crew rival is a city roster character, never a real player or another crew. Two at most, each with a link to the real game. Unseen.',
   },
@@ -6437,29 +6437,29 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // quality pass 14 rows (keep this line)
   {
-    id: 'rep.reputation', label: 'Reputation: places get to know you from accepted games, training and city errands, counted on this device (1) / nothing counted (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    id: 'rep.reputation', label: 'Reputation: places get to know you from accepted games, training and city errands, counted on this device (1) / nothing counted (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
     source: 'lib/reputation/switches.ts REP_REPUTATION',
     hint: 'Audit Phase 12. Five named steps per place, daily caps, a slow drift after a week away, never down for losing. It changes words only: no stat, score or payout reads it.',
   },
   {
-    id: 'rep.rivalries', label: 'Reputation: city rivals with a head-to-head record, heat and a rematch offer (1) / no rivals (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    id: 'rep.rivalries', label: 'Reputation: city rivals with a head-to-head record, heat and a rematch offer (1) / no rivals (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
     source: 'lib/reputation/switches.ts REP_RIVALRIES',
     hint: 'Needs rep.reputation. Eight roster rivals, each tied to a mode and a place; heat rises with close games and cools with time. The on-court body is not forced to be the named rival yet.',
   },
   {
-    id: 'rep.card', label: 'Reputation: the card on Train with your step, the way to the next one in words, and your rivals (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    id: 'rep.card', label: 'Reputation: the card on Train with your step, the way to the next one in words, and your rivals (1) / no card (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
     source: 'lib/reputation/switches.ts REP_CARD',
     hint: 'Needs rep.reputation. Read-only; the number is never shown. Not seen on a screen yet.',
   },
   // quality pass 8 rows (keep this line)
 
   {
-    id: 'ui.p7MeAndShop', label: 'Phase 7 UI: unified Me page, top Accessibility settings, and unified Shop door (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    id: 'ui.p7MeAndShop', label: 'Phase 7 UI: unified Me page, top Accessibility settings, and unified Shop door (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_ME_AND_SHOP',
     hint: 'Adds Me quick bar on /profile, moves Accessibility settings to the top of /account, and unifies Store and Wallet under /shop. 0 = off.',
   },
   {
-    id: 'ui.p7ClearResultsEmpty', label: 'Phase 7 UI: single primary next step on results and helpful empty screens (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
+    id: 'ui.p7ClearResultsEmpty', label: 'Phase 7 UI: single primary next step on results and helpful empty screens (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
@@ -6607,27 +6607,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── Quality Phases 8, 9, 10 (Progression, Mirror & coaching loop, Performance · QA gate) — all default 0 ──
   {
-    id: 'progress.focusGrade', label: 'Progression: the Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    id: 'progress.focusGrade', label: 'Progression: the Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
     source: 'lib/progress/switches.ts PROGRESS_FOCUS_GRADE',
     hint: 'Item 48. The letter and its top 2 reasons, from the Performance Grade parts and cut lines. Feedback only: it pays nothing and is never sent.',
   },
   {
-    id: 'progress.unlockWords', label: 'Progression: the closet lists how every look is earned, in plain words (1) / no list (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    id: 'progress.unlockWords', label: 'Progression: the closet lists how every look is earned, in plain words (1) / no list (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
     source: 'lib/progress/switches.ts PROGRESS_UNLOCK_WORDS',
     hint: 'Item 49. Words only, read from the catalogues. Built at 0: the earned looks still carry placeholder names.',
   },
   {
-    id: 'progress.challenges', label: 'Progression: daily and weekly challenges on the end card of hoops and dunk games (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    id: 'progress.challenges', label: 'Progression: daily and weekly challenges on the end card of hoops and dunk games (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
     source: 'lib/progress/switches.ts PROGRESS_CHALLENGES',
     hint: 'Item 50. Counted on this device from runs the server accepted. Progress and a Done line only: no XP, credits, coins or looks.',
   },
   {
-    id: 'progress.playerCard', label: 'Progression: the player card under the hoops builder (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    id: 'progress.playerCard', label: 'Progression: the player card under the hoops builder (1) / no card (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
     source: 'lib/progress/switches.ts PROGRESS_PLAYER_CARD',
     hint: 'Item 51. Private, drawn on the device. Sharing needs a verified adult and the opt-in tick. No name, place or age is ever on it.',
   },
   {
-    id: 'progress.yearGrid', label: 'Progression: the year grid, monthly hours and target countdown on Train (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    id: 'progress.yearGrid', label: 'Progression: the year grid, monthly hours and target countdown on Train (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
     source: 'lib/progress/switches.ts PROGRESS_YEAR_GRID',
     hint: 'Item 61. The minutes and the target date are the athlete entries, kept on this device and sent nowhere.',
   },
@@ -6647,17 +6647,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Item 45. Last time is the saved re-screen of a verified adult who opted in. A Low-trust change is never shown as a win.',
   },
   {
-    id: 'mirrorLoop.winsFocus', label: 'Quick Screen results: up to 3 wins and 1 to 2 next-focus cues in plain words (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    id: 'mirrorLoop.winsFocus', label: 'Quick Screen results: up to 3 wins and 1 to 2 next-focus cues in plain words (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
     source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_WINS_FOCUS',
     hint: 'Item 46. Says "postural assessment". The focus cues are the ones the cards already show.',
   },
   {
-    id: 'mirrorLoop.planLinks', label: 'Train: each change of the last check with the plan block that targeted it, and the next focus in the plan (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    id: 'mirrorLoop.planLinks', label: 'Train: each change of the last check with the plan block that targeted it, and the next focus in the plan (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
     source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_PLAN_LINKS',
     hint: 'Item 47. Links only from saved plan rows. The athlete sees a plan change only after the coach approves it.',
   },
   {
-    id: 'mirrorLoop.strainMap', label: 'Train: the front and back muscle map and the 7-day strain summary (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    id: 'mirrorLoop.strainMap', label: 'Train: the front and back muscle map and the 7-day strain summary (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
     source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_STRAIN_MAP',
     hint: 'Item 59. From the workouts logged on this device and the Mirror sets this phone keeps. Nothing is sent.',
   },
@@ -6667,7 +6667,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Item 60. In-house parser and food list, no outside service. The food figures need the owner check before 1. Never on the under-18 floor.',
   },
   {
-    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records (1) / not shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
     source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_ATHLETE_BRAIN',
     hint: 'Item 62. Every saved record once, links only from saved records. The 3D map is not built.',
   },
@@ -6708,12 +6708,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Visual upgrade, first pass. Ships off (0). Never in Karate Endless.',
   },
   {
-    id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    id: 'ui.v2MenuGlass', label: 'Visual upgrade: dark smoked-glass Home and menu panels with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_MENU_GLASS',
     hint: 'Visual upgrade, first pass. Ships off (0). Readable text, easy-to-tap buttons, short animations, no purple.',
   },
   {
-    id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
+    id: 'ui.v2ArenaHubGlass', label: 'Visual upgrade: dark smoked-glass Arena Hub with cyan and gold accents (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · Visual upgrade',
     source: 'lib/babylon/scene/visualV2Switches.ts UI_V2_ARENA_HUB_GLASS',
     hint: 'Visual upgrade, first pass. Ships off (0). Cyan marks what you can tap, gold marks rewards.',
   },

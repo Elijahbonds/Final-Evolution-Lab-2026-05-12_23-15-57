@@ -26,7 +26,7 @@ import { AREAS, type AreaId } from './strainMap';
 
 /** athleteBrain.records: 1 = the Athlete Brain also shows the bests it can read from the kept sets and the workout log (new,
  *  unseen); 0 = the brain as it was. Only acts with mirrorLoop.athleteBrain on. */
-export const MIRROR_LOOP_BRAIN_RECORDS = 0;
+export const MIRROR_LOOP_BRAIN_RECORDS = 1;
 export const brainRecordsOn = (): boolean => feel('athleteBrain.records', MIRROR_LOOP_BRAIN_RECORDS) >= 0.5;
 
 /** A best needs at least this many entries to be a best of something. */

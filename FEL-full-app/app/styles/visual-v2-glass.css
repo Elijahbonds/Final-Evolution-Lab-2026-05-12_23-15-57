@@ -21,6 +21,8 @@
   color: var(--fel-v2-text);
   font-size: max(15px, 0.9375rem);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: 24px;
+  padding: 0.5rem;
 }
 
 [data-fel-v2-menu-glass="1"] button,
@@ -53,6 +55,34 @@
 [data-fel-v2-arena-glass="1"] [data-fel-reward="true"] {
   color: #FFD700;
   border-color: rgba(255, 215, 0, 0.45);
+}
+
+/* lane/switch-on-2: a whole page in the smoked glass ([data-fel-v2-glass-page], lib/ui/visualV2Glass.ts v2GlassPageProps). The page's own cards keep
+   their size, place, words and text colours; only the material changes: a dark glass with a cyan hairline and a lit top edge, over a page with a
+   soft cyan light at the top and a gold one at the foot, so there is something to see through. A phone draws no blur (globals.css: a blur is
+   drawn again on every scrolled frame), a card there is a little less see-through instead. Gold stays for rewards. */
+[data-fel-v2-glass-page] {
+  --fel-v2-glass: linear-gradient(180deg, rgba(17, 27, 42, 0.90) 0%, rgba(8, 12, 19, 0.90) 100%);
+  --fel-v2-edge: rgba(0, 229, 255, 0.20);
+  --fel-elev-1: var(--fel-v2-glass);
+  --fel-hairline: rgba(0, 229, 255, 0.16);
+  --fel-highlight: inset 0 1px 0 rgba(180, 244, 255, 0.10), 0 14px 34px -20px rgba(0, 0, 0, 0.9);
+  --fel-page-glow: radial-gradient(90% 46rem at 12% -6rem, rgba(0, 229, 255, 0.13) 0%, transparent 62%), radial-gradient(80% 40rem at 100% 100%, rgba(255, 215, 0, 0.07) 0%, transparent 60%);
+}
+div[data-fel-v2-glass-page]:not(.fel-bar) { background-image: var(--fel-page-glow); }
+[data-fel-v2-glass-page] :is(.fel-card, .fel-panel, div.rounded-2xl.border, section.rounded-2xl.border, div.rounded-xl.border, section.rounded-xl.border):not([class*="bg-fel-cyan"], [class*="bg-fel-emerald"], [class*="bg-fel-gold"], [class*="bg-amber"], [class*="border-dashed"]) {
+  background: var(--fel-v2-glass);
+  border-color: var(--fel-v2-edge);
+  box-shadow: var(--fel-highlight);
+}
+.fel-bar[data-fel-v2-glass-page] { border-color: rgba(0, 229, 255, 0.18); background-color: rgba(7, 10, 16, 0.92); }
+@media (hover: hover) and (pointer: fine) {
+  [data-fel-v2-glass-page] :is(.fel-surface, .fel-card, .fel-panel) { -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-fel-v2-glass-page] { --fel-v2-glass: #0d1320; }
+  [data-fel-v2-glass-page] :is(.fel-surface, .fel-card, .fel-panel) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .fel-bar[data-fel-v2-glass-page] { background-color: var(--fel-bg); }
 }
 
 /* Unified HUD Type & Top-HUD safe zone (<= 14.3% viewport height) */

@@ -15,11 +15,11 @@ const workout = (id: string, day: string, area: StrainLogEntry['area'], minutes:
 const src = (o: Partial<DeviceSources> = {}): DeviceSources => ({ dayOf, today: '2026-12-28', ...o });
 
 describe('athleteBrain.records', () => {
-  it('ships OFF, in its own group; the pinned Mirror & coaching loop group is untouched', () => {
-    expect(MIRROR_LOOP_BRAIN_RECORDS).toBe(0);
-    expect(brainRecordsOn()).toBe(false);
+  it('ships ON (owner, 2026-12-30: turn those switches on), in its own group; the pinned Mirror & coaching loop group is untouched', () => {
+    expect(MIRROR_LOOP_BRAIN_RECORDS).toBe(1);
+    expect(brainRecordsOn()).toBe(true);
     const k = FEEL_KNOBS.find((x) => x.id === 'athleteBrain.records')!;
-    expect([k.def, k.group, k.source]).toEqual([0, 'Mirror & coaching loop · brain records (wave 15)', 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS']);
+    expect([k.def, k.group, k.source]).toEqual([1, 'Mirror & coaching loop · brain records (wave 15)', 'lib/mirror-loop/brainPrs.ts MIRROR_LOOP_BRAIN_RECORDS']);
     expect(FEEL_KNOBS.filter((x) => x.group === k.group).length).toBe(1);
   });
   it('the panel adds them only under the switch, from the same sources it already reads', () => {

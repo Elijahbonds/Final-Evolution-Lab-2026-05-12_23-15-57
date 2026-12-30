@@ -157,7 +157,7 @@ const REWARDS_SHIPPED: Record<string, number> = {
   'rewards.shareRef': 1, 'rewards.shareButton': 1, 'rewards.friendsLadder': 1,
   // lane/rewards-b (L3, L5, L6)
   'rewards.hoopsTrainDay': 1, 'rewards.goalTrain': 1, 'rewards.scanOnlyRaises': 0,
-  'rewards.trainingKit': 1, 'rewards.masteryBadges': 0, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
+  'rewards.trainingKit': 1, 'rewards.masteryBadges': 1, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
   'rewards.lift': 1, 'rewards.liftPublicCoach': 1, 'rewards.shipSlot': 0,
   // lane/rewards-c (L2)
   'rewards.trainDayPartner': 1, 'rewards.trainDayCharge': 1,

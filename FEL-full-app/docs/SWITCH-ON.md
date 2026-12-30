@@ -8,10 +8,11 @@ read on `70db65468`. 283 knobs in `lib/feel-panel/knobs.ts` ship at 0; 5 of them
 | Group | Switches | What happens |
 |---|---|---|
 | A, wave 1 | 24 | Basketball, the display in a game, sound. **On since 2026-12-30** (what it measured is under the wave's table). |
-| A, wave 2 | 98 | City, story, worlds, progress, menus. The same. |
-| B | 78 | Stays 0: the owner's word, another lane, a server, money, or a locked mode. |
+| A, wave 2, the app half | 27 | Menus, app pages, outfits, training, rewards, crews. **On since 2026-12-30.** |
+| A, wave 2, the rest | 69 | City, story and worlds, on `lane/switch-on-world`. Built and tested, better on paper. |
+| B | 79 | Stays 0: the owner's word, another lane, a server, money, or a locked mode. |
 | C | 49 | Stays 0: measured worse, replaced, or a test aid. |
-| D | 29 | Stays 0 for now: something is missing, named in its row. |
+| D | 30 | Stays 0 for now: something is missing, named in its row. |
 
 **Group A is a list to look at, not a promise.** Built and tested, but most of it was never seen in a real game
 (`docs/PASS-LEDGER.md`: "nothing in this ledger is proven until a row says so"). Each one is looked at first; one that
@@ -46,7 +47,41 @@ looks or measures worse moves to C or D with its reason.
 | `audio.p6CombatLayers` | Layered hit sounds in the fights. Must not reach Karate Endless. |
 | `hoops.threePtSkillShotOn` | 3-point contest: in the green goes in, outside misses, no dice. Open: a random presser scores 16.0 % against a 15 % bar. |
 
-## A, wave 2: city, story, worlds, progress and menus
+## A, wave 2, the app half: on since 2026-12-30
+
+The owner's own picks (question cards, `docs/OWNER-DECISIONS.md`).
+
+| Switch | What it does, and what the notes say |
+|---|---|
+| `ui.v2MenuGlass` | Smoked-glass menus, cyan and gold. One of this and `ui.p7PurpleGlass`. |
+| `ui.v2ArenaHubGlass` | The same in the Arena Hub. |
+| `ui.p7MeAndShop` | One Me page and one shop door. |
+| `ui.p7PlainWords` | Plain words for duels and Lab Credits. |
+| `ui.p7First60Onboarding` | A free-game shelf for a signed-out visitor. |
+| `ui.p7ReadableFloor` | Text and tap targets at a readable size. |
+| `ui.p7ClearResultsEmpty` | One clear next step on results and empty screens. |
+| `closet.outfits` | Whole outfits by style. Not measured in a match; the phone row is owed. |
+| `closet.stageV2` | A shadow under the feet and light that shows cloth. |
+| `mirrorLoop.winsFocus` | Up to three wins and two focus cues on an adult's result card. |
+| `mirrorLoop.planLinks` | Each change beside the plan block that aimed at it. |
+| `mirrorLoop.strainMap` | The muscle map and week summary on Train, from this device's own sets. |
+| `mirrorLoop.athleteBrain` | Records and cues as linked points on Train. |
+| `athleteBrain.records` | The bests in it. Needs the one above. |
+| `rep.reputation` | Places get to know you, on this device; words only, no pay. |
+| `rep.rivalries` | City rivals with a record and a rematch. |
+| `rep.card` | The card for the two above, on Train. |
+| `progress.challenges` | Daily and weekly challenges, words only. |
+| `progress.playerCard` | The player card, private. |
+| `progress.playerCardFigure` | A drawn figure on that card. |
+| `progress.unlockWords` | Lists looks whose names the owner has not set. |
+| `rewards.masteryBadges` | Placeholder names the owner has not set. |
+| `progress.focusGrade` | A teammate grade and a form grade on the end card. |
+| `progress.yearGrid` | The year grid on Train. |
+| `crew.card` | A squad seen as a crew. Squads need their table; without it nothing shows. |
+| `crew.identity` | A crew colour and emblem from fixed lists. |
+| `crew.rivalry` | The crew's rivals. Needs the reputation pair. |
+
+## A, wave 2, the rest: city, story and worlds (`lane/switch-on-world`)
 
 | Switch | What it does, and what the notes say |
 |---|---|
@@ -84,9 +119,6 @@ looks or measures worse moves to C or D with its reason.
 | `city.peopleGreetLines` | A short line over the person. |
 | `city.peopleReputation` | People are warmer where a place knows you. Needs `rep.reputation`. |
 | `city.worldEvents` | Small heroic moments in the city. The owner kept its props on this one switch. |
-| `rep.reputation` | Places get to know you, on this device; words only, no pay. |
-| `rep.rivalries` | City rivals with a record and a rematch. |
-| `rep.card` | The card for the two above, on Train. |
 | `rep.hype` | Words and posters before a big game. |
 | `traverse.climb` | Climb a ledge. Stand-in clips; judge the picture. |
 | `traverse.vault` | Vault a low obstacle. |
@@ -116,35 +148,9 @@ looks or measures worse moves to C or D with its reason.
 | `look.v2PhoneAutoTier` | A phone picks lighter or fuller effects by its own speed. |
 | `coast.v2BoardwalkLook` | Grain and depth in the Coast's and Venice's ground. |
 | `combat.v2ArenaLook` | A wood floor and textured walls in the Storm Duel dojo. |
-| `ui.v2MenuGlass` | Smoked-glass menus, cyan and gold. One of this and `ui.p7PurpleGlass`. |
-| `ui.v2ArenaHubGlass` | The same in the Arena Hub. |
-| `ui.p7PurpleGlass` | Purple glass menus: the other of the pair. |
-| `ui.p7ReadableFloor` | Text and tap targets at a readable size. |
-| `ui.p7First60Onboarding` | A free-game shelf for a signed-out visitor. |
-| `ui.p7PlainWords` | Plain words for duels and Lab Credits. |
-| `ui.p7MeAndShop` | One Me page and one shop door. |
-| `ui.p7ClearResultsEmpty` | One clear next step on results and empty screens. |
-| `closet.outfits` | Whole outfits by style. Not measured in a match; the phone row is owed. |
-| `closet.stageV2` | A shadow under the feet and light that shows cloth. |
-| `closet.outfitSwing` | Coat tails and sashes swing. Goes with `closet.outfits`. |
 | `chars.builderTabs` | One tool row in the Studio tabs, with undo and reset. |
 | `chars.heightOneSource` | One height, not two multiplied. Venice only. |
 | `chars.rigSafeFit` | No band on a rival whose head joint is misplaced. |
-| `progress.focusGrade` | A teammate grade and a form grade on the end card. |
-| `progress.challenges` | Daily and weekly challenges, words only. |
-| `progress.playerCard` | The player card, private. |
-| `progress.playerCardFigure` | A drawn figure on that card. |
-| `progress.yearGrid` | The year grid on Train. |
-| `crew.card` | A squad seen as a crew. Squads need their table; without it nothing shows. |
-| `crew.identity` | A crew colour and emblem from fixed lists. |
-| `crew.rivalry` | The crew's rivals. Needs the reputation pair. |
-| `tourney.solo` | The solo tournament on Train. No server step found: it is kept on this device. |
-| `tourney.reputation` | A tournament won counts once at its venue. |
-| `mirrorLoop.winsFocus` | Up to three wins and two focus cues on an adult's result card. |
-| `mirrorLoop.planLinks` | Each change beside the plan block that aimed at it. |
-| `mirrorLoop.strainMap` | The muscle map and week summary on Train, from this device's own sets. |
-| `mirrorLoop.athleteBrain` | Records and cues as linked points on Train. |
-| `athleteBrain.records` | The bests in it. Needs the one above. |
 | `anim.plantDownOff` | Exercise library: a kneeling leg is not planted, so floor moves stop dragging. The owner switches it on after before and after pictures. |
 | `perf.lateDressing` | Free Run shows the course first and the scenery just after. It pops in; look at that. |
 | `perf.ladderHoldBackoff` | The phone's quality stops see-sawing. |
@@ -153,6 +159,9 @@ looks or measures worse moves to C or D with its reason.
 
 | Switch | Why |
 |---|---|
+| `ui.p7PurpleGlass` | The owner picked the smoked glass, cyan and gold (2026-12-30); only one can be on. |
+| `tourney.reputation` | Not picked by the owner (2026-12-30). |
+| `tourney.solo` | Not picked by the owner (2026-12-30). |
 | `art.heroOne` | The new players. |
 | `art.castOne` | The new players. |
 | `art.rivalsOne` | The new players (21 opponents still to make). |
@@ -200,9 +209,7 @@ looks or measures worse moves to C or D with its reason.
 | `rewards.streakPtDay` | Money: moves when Lab Credits are paid. |
 | `rewards.prqSplit` | The owner has not seen the split's words. |
 | `rewards.scanOnlyRaises` | Changes who may build what; another lane's, on the owner's word. |
-| `rewards.masteryBadges` | Placeholder names the owner has not set. |
 | `rewards.cardFrame` | Waits for the owner's answer on world spec 12. |
-| `progress.unlockWords` | Lists looks whose names the owner has not set. |
 | `prq.casualOn` | The owner's yes says: after it has been tried on a phone. |
 | `mirrorLoop.capturePixels` | Reads camera pixels. |
 | `mirrorLoop.captureGuide` | Draws over the camera stage; stays with the one above. |
@@ -290,6 +297,7 @@ looks or measures worse moves to C or D with its reason.
 
 | Switch | What is missing |
 |---|---|
+| `closet.outfitSwing` | The coat tails and sash ends draw as flat, rigid boards standing off the coat (`docs/OUTFITS.md`). The outfits are on without them. |
 | `hud.v2UnifiedType` | Nothing calls it (`v2HudTypeProps` has no user), so on it would change nothing. `ui.inGameKit`, which is on, already sets the in-game type. |
 | `anim.holdLast` | Never measured: the scripted player does not shoot. 1v1 and 3v3 hold the shot themselves, so it may do nothing now. Missing: one filmed shot, or its removal. |
 | `anim.stopPlant` | Waits for the owner's GO since October; `anim.plantHandBackOn` and `anim.legReachOn` work on the same foot now. Missing: a measurement beside those two. |
