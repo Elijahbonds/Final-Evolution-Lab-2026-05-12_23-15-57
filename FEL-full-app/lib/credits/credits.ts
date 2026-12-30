@@ -373,6 +373,71 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
 
+  // lane/visual-p1 (2026-12-29): optional v2 lighting and dojo surfaces, recorded in the 3D Art pack
+  {
+    id: 'polyhaven-v2-light',
+    section: 'models',
+    title: 'Poly Haven light environments',
+    by: 'Poly Haven (polyhaven.com)',
+    used: 'Optional lighting and reflections for golden-hour, night and dojo scenes, on desktop and phone.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://polyhaven.com/license',
+    recordedIn: [],
+    evidence: [
+      "3D Art & Assets pack visual-v2-p1-2026-12-29/NOTES.md (2026-12-29), Assets: env/desktop/fel_v2_golden_ibl_128.env: \"Poly Haven venice_sunset\", CC0; env/desktop/fel_v2_night_ibl_128.env: \"Poly Haven moonlit_golf\", CC0; env/desktop/fel_v2_dojo_ibl_128.env: \"Poly Haven wooden_lounge, CC0\"; the three env/phone/ files list the same sources. Licences: \"Poly Haven HDRIs and ambientCG textures are CC0 1.0.\"",
+    ],
+    covers: [
+      'env/fel_v2_dojo_ibl_128.env', 'env/fel_v2_dojo_ibl_64_phone.env',
+      'env/fel_v2_golden_ibl_128.env', 'env/fel_v2_golden_ibl_64_phone.env',
+      'env/fel_v2_night_ibl_128.env', 'env/fel_v2_night_ibl_64_phone.env',
+    ],
+    manifestLicences: [],
+  },
+  {
+    id: 'ambientcg-v2-dojo-floor',
+    section: 'models',
+    title: 'ambientCG WoodFloor051 (dojo floor)',
+    by: 'ambientCG',
+    used: 'The optional wooden floor of the Storm Duel dojo, adapted by us: colour, normal and surface-detail maps.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://ambientcg.com/',
+    recordedIn: [],
+    evidence: [
+      "3D Art & Assets pack visual-v2-p1-2026-12-29/NOTES.md (2026-12-29), Assets: dojo_floor_albedo_1024.jpg: \"ambientCG WoodFloor051, CC0\"; dojo_floor_normalGL_1024.jpg: \"derived in-house from WoodFloor051 displacement + source normal\"; dojo_floor_orm_1024.jpg: \"WoodFloor051 AO/roughness, CC0\"; the three _512.jpg files list the same sources. Licences: \"Poly Haven HDRIs and ambientCG textures are CC0 1.0.\"",
+    ],
+    covers: [
+      'textures/dojo/dojo_floor_albedo_1024.jpg', 'textures/dojo/dojo_floor_albedo_512.jpg',
+      'textures/dojo/dojo_floor_normalGL_1024.jpg', 'textures/dojo/dojo_floor_normalGL_512.jpg',
+      'textures/dojo/dojo_floor_orm_1024.jpg', 'textures/dojo/dojo_floor_orm_512.jpg',
+    ],
+    manifestLicences: [],
+  },
+  {
+    id: 'ambientcg-v2-dojo-wall',
+    section: 'models',
+    title: 'ambientCG Plaster001 (dojo walls)',
+    by: 'ambientCG',
+    used: 'The optional plaster walls of the Storm Duel dojo, warmed to tan by us: colour, normal and surface-detail maps.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://ambientcg.com/',
+    recordedIn: [],
+    evidence: [
+      "3D Art & Assets pack visual-v2-p1-2026-12-29/NOTES.md (2026-12-29), Assets: dojo_wall_albedo_1024.jpg: \"ambientCG Plaster001, CC0, warmed in-house to tan\"; dojo_wall_normalGL_1024.jpg: \"Plaster001 NormalGL, CC0\"; dojo_wall_orm_1024.jpg: \"Plaster001 roughness, CC0\"; the three _512.jpg files list the same sources. Licences: \"Poly Haven HDRIs and ambientCG textures are CC0 1.0.\"",
+    ],
+    covers: [
+      'textures/dojo/dojo_wall_albedo_1024.jpg', 'textures/dojo/dojo_wall_albedo_512.jpg',
+      'textures/dojo/dojo_wall_normalGL_1024.jpg', 'textures/dojo/dojo_wall_normalGL_512.jpg',
+      'textures/dojo/dojo_wall_orm_1024.jpg', 'textures/dojo/dojo_wall_orm_512.jpg',
+    ],
+    manifestLicences: [],
+  },
+
   // ── voices and sound ────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'kokoro',
@@ -674,6 +739,29 @@ export const CREDITS: Credit[] = [
     ],
     manifestLicences: [],
   },
+  // lane/visual-p1 (2026-12-29): optional v2 skies and contact shadows, made in-house
+  {
+    id: 'fel-v2-sky-shadows',
+    section: 'ours',
+    title: 'Painted sky gradients and soft contact shadows',
+    by: 'Final Evolution Lab',
+    used: 'The optional golden-hour, night and dojo sky backgrounds, and the soft shadows under characters and props.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: [],
+    evidence: [
+      "3D Art & Assets pack visual-v2-p1-2026-12-29/NOTES.md (2026-12-29), Assets (\"source / licence\" column): sky_golden_1024x512.jpg: \"in-house procedural gradient\"; sky_night_1024x512.jpg: \"in-house procedural deep-blue night with faint stars\"; sky_dojo_1024x512.jpg: \"in-house warm neutral backdrop\"; contact_shadow_round_256.png and contact_shadow_feet_256.png: \"in-house\"; all six phone variants: \"in-house\". Licences: \"Poly Haven HDRIs and ambientCG textures are CC0 1.0. Everything else is in-house.\"",
+    ],
+    covers: [
+      'textures/sky/sky_dojo_1024x512.jpg', 'textures/sky/sky_dojo_512x256_phone.jpg',
+      'textures/sky/sky_golden_1024x512.jpg', 'textures/sky/sky_golden_512x256_phone.jpg',
+      'textures/sky/sky_night_1024x512.jpg', 'textures/sky/sky_night_512x256_phone.jpg',
+      'textures/fx/contact_shadow_feet_256.png', 'textures/fx/contact_shadow_feet_128_phone.png',
+      'textures/fx/contact_shadow_round_256.png', 'textures/fx/contact_shadow_round_128_phone.png',
+    ],
+    manifestLicences: [],
+  },
+
   // MUSIC-SUITE P5 FIX PASS (2026-09-25): one entry per public-domain recording the owner has signed on the Flip shelf
   // (lib/babylon/music/pdShelf.ts — none today, decision #28), crediting the performer by name and year with the reason
   // it is free. PD-CANDIDATES.md's publicity-rights assumption rests on the app naming them; the FLIP tab shows the same.

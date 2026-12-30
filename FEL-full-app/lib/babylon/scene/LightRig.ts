@@ -26,6 +26,9 @@ import { mountSkyDome, type SkyDomeHandle } from './SkyDome';
 import { mountAtmosphere, type AtmosphereHandle } from './Atmosphere';
 import { scenePhase5Allowed } from './phase5Guard';
 import { p5KeyLightOn, phase5KeyMood, phase5ShadowDarkness } from './phase5KeyLight';
+import { v2LightRigOn, v2PhoneAutoTierOn, v2SkyHazeOn, v2TierProfileForScene } from './visualV2Switches';
+import { enforceSingleAcesGradeOwner, mountV2EnvironmentIBL, v2LightMood } from './visualV2LightRig';
+import { mountV2SkyHaze, type V2SkyHazeHandle } from './visualV2SkyHaze';
 import { mountPhase5SkyHaze, type Phase5SkyHazeHandle } from './phase5SkyHaze';
 import { mountPhase5NightArena, type Phase5NightArenaHandle } from './phase5NightArena';
 import { mountPhase5ContactGround, type Phase5ContactHandle } from '../visual/phase5ContactGround';
@@ -160,7 +163,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   const night = !place && mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
   const hour = place ?? (court && !night && !golden ? pickedCourtHour() : null);   // the picked court's own hour: numbers on this rig's own lights, nothing added (null on Venice and with court.ownLight 0)
   const p5Key = !place && !night && !golden && !court && !one && p5KeyLightOn(sceneModeId(scene));
-  const M = place ? hourMood(MOODS[mood], place) : night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : p5Key ? phase5KeyMood(mood, MOODS[mood]) : MOODS[mood];
+  const v2Key = !isLegacyLook() && v2LightRigOn(sceneModeId(scene));
+  const v2Profile = v2PhoneAutoTierOn(sceneModeId(scene)) ? v2TierProfileForScene(scene) : undefined;
+  const M = v2Key ? v2LightMood(mood, MOODS[mood]) : place ? hourMood(MOODS[mood], place) : night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : p5Key ? phase5KeyMood(mood, MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -188,7 +193,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // look pass B2 (2026-11-24): venue.iblEnvV1 / ?vq=ibl was defined (2026-11-03) but never mounted, so the knob did nothing. It
   // now reaches the rig; off (the default) runs exactly the procedural cube as before. On, a mood with a prefiltered .env lights
   // from it once it loads — the files (public/env/*.env) are not in the repo yet, so on today it keeps the procedural cube.
-  const disposeEnv = mountVenueIBL(scene, mood, () => mountEnvironmentIBL(scene, mood));
+  const disposeEnv = v2Key
+    ? mountV2EnvironmentIBL(scene, mood, v2Profile)
+    : mountVenueIBL(scene, mood, () => mountEnvironmentIBL(scene, mood));
 
   const sun = new DirectionalLight('fel_sun', new Vector3(...M.sunDir).normalize(), scene);
   sun.intensity = M.sunIntensity;
@@ -342,6 +349,10 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   if (!legacy) {
     pipeline.imageProcessing.colorCurvesEnabled = true;
     pipeline.imageProcessing.colorCurves = moodColorCurves((!place && felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood, one) : null) ?? M.curves);
+    if (v2Key) {
+      enforceSingleAcesGradeOwner(scene, pipeline, mood);
+      if (v2Profile?.bloomMode === 'glow-cards') pipeline.bloomEnabled = false;
+    }
   }
   const rest = { exposure: M.exposure, vignette: M.vignetteWeight };
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)
@@ -360,6 +371,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   let envScale: EnvScaleSlot | null = null;   // lane/env-scale
   let p5Contact: Phase5ContactHandle | null = null;
   let p5Sky: Phase5SkyHazeHandle | null = null;
+  let v2Sky: V2SkyHazeHandle | null = null;
   let p5Surfaces: Phase5SurfaceHandle | null = null;
   let p5Night: Phase5NightArenaHandle | null = null;
   let p5Living: Phase5LivingArenaHandle | null = null;
@@ -431,6 +443,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       p5Surfaces?.dispose(); p5Surfaces = null;
       p5Night?.dispose(); p5Night = null;
       p5Living?.dispose(); p5Living = null;
+      v2Sky?.dispose(); v2Sky = null;
       if (!legacy && scenePhase5Allowed(scene)) {
         const meta = (scene.metadata ?? {}) as { felLocation?: string; location?: string };
         const venueLoc = meta.felLocation ?? meta.location ?? null;
@@ -439,6 +452,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
         p5Surfaces = mountPhase5CourtSurfaces(scene, tier);
         p5Night = mountPhase5NightArena(scene, mood, tier);
         p5Living = mountPhase5LivingArena(scene, tier, { location: venueLoc });
+      }
+      if (!legacy && v2SkyHazeOn(sceneModeId(scene))) {
+        v2Sky = mountV2SkyHaze(scene, mood, { profile: v2Profile });
       }
       if (!probeSize) return false;
       const where = at?.clone() ?? null;
@@ -500,6 +516,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       p5Surfaces?.dispose(); p5Surfaces = null;
       p5Night?.dispose(); p5Night = null;
       p5Living?.dispose(); p5Living = null;
+      v2Sky?.dispose(); v2Sky = null;
       fixtureLights?.dispose();
       oneCourt?.dispose(); sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose(); oneSurfaces?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();
