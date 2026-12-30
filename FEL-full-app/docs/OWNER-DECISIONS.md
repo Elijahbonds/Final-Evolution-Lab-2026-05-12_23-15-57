@@ -4029,3 +4029,11 @@ assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are
 **City life (2026-12-30), the owner picked all four.** On: people react, remember you and greet you (`city.peopleReact`, `peopleRemember`, `peopleGreetLines`); the clock lights the day (`city.lifeTime`), with weather
 sounds, radios and district ambience; every district dressed, and the rooms (`city.dressKit`, `dressAll`, `districtDressed`, `dressCrossroads`, `dressRooms`); city events and finds (`city.worldEvents`, `travel.finds`).
 `city.weather` waits at 0 for its look on a phone; `city.peopleReputation` waits for the reputation switches. To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
+
+**Side stories (owner, 2026-12-30, by multiple choice): the four open slots are filled, word for word.** The Dark Lamp, the guide: "I had you help the others before your own work. You asked me what that had to do with you." and, on your return: "So. What did you learn out there?" You Will Hear Me Again,
+you: "Nobody was watching anymore, and there you were again. You said nobody cared." and at the end: "When you talk now, I get quiet and I pray. Then I get up." All lines: `docs/SIDE-STORIES-LINES.md`.
+**The yes, 2026-12-30, about 18:00Z:** "Yes turn stuff on", asked about both stories with these four lines in (as the coordinator passed it on). `advStory.sideStories` ships 1.
+
+**Story and fights (2026-12-30), the owner picked all four.** On: skill trees (`advSkills.trees`), posture and auras (`advWin.*`), roaming foes and challenges (`advRoam.*`), side stories (`advStory.sideStories`, the yes above).
+assumption: posture and auras only where a boss fights (`advWin.bossesOnly` 1), because crowds measured 7 to 23 % harder. assumption: the first chapter's two bosses get an aura of 60, about an eighth of their health.
+`advWin.ringOut` stays 0.

@@ -50,7 +50,7 @@ export interface StorySessionOptions {
   onWarp?: () => void;
   index?: StoryIndex;
   map?: StoryMap;
-  /** quality pass 24: side stories on or off for this session (default: the `advStory.sideStories` knob, which ships 0). */
+  /** quality pass 24: side stories on or off for this session (default: the `advStory.sideStories` knob, which ships 1). */
   sideStories?: boolean;
   /** quality pass 24: the side stories to offer (default: the two drafts, story/sideData.ts). */
   sideStoryData?: readonly SideStory[];
@@ -60,8 +60,8 @@ export interface StorySessionOptions {
 
 /**
  * quality pass 24: the encounters the story's add-ons bring, for a map that plays `index`: Chapter 3's while the index lists it
- * (story.ch3), the side stories' while they are on (advStory.sideStories). Both ship off, so this is empty and the map is the one
- * `buildStoryMap()` always built.
+ * (story.ch3), the side stories' while they are on (advStory.sideStories). With both off this is empty and the map is the
+ * one `buildStoryMap()` always built.
  */
 export function storyExtraEncounters(index: StoryIndex, side: boolean, stories: readonly SideStory[] = SIDE_STORIES): ExtraEncounter[] {
   return [
@@ -87,7 +87,7 @@ export class StorySession {
   readonly index: StoryIndex;
   /** lane/story-ch2: Chapter 2's storm, callers, wall, shadow and friend (world/ch2/storm.ts), when the map has World 2. */
   readonly ch2: Ch2Director | null = null;
-  /** quality pass 24 (advStory.sideStories, ships 0): the side stories of this session; null while the switch is off. */
+  /** quality pass 24 (advStory.sideStories, ships 1): the side stories of this session; null while the switch is off. */
   readonly side: SideStoryDirector | null = null;
   /** lane/open-fire (story.trainer): who teaches the spells no chapter does; null = off, as before. */
   readonly trainer: Trainer | null = null;

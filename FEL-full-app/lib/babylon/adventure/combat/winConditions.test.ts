@@ -39,6 +39,9 @@ const knobs = (over: Record<string, number>): void => {
   for (const [id, v] of Object.entries(over)) expect(setFeelOverride(id, v), id).not.toBeNull();   // null = the knob is not registered
 };
 const on = (...names: Switch[]): void => knobs(Object.fromEntries(names.map((n) => [`advWin.${n}`, 1])));
+/** Seven of the eight ship on since 2026-12-30, in boss fights only; these tests are about each switch alone on any named foe, so they start from all off. */
+const winOff = (): void => knobs({ ...Object.fromEntries(SWITCHES.map((n) => [`advWin.${n}`, 0])), 'advWin.bossesOnly': 0 });
+beforeEach(winOff);
 afterEach(() => resetFeelForTests());
 
 const run = (c: CombatSystem) => ({ aiInputs: [c.aiInputs], moveLockOf: c.moveLockOf, takeWarp: c.takeWarp });
@@ -217,8 +220,9 @@ describe('pass 17, every switch off: the fight is the fight as it was before the
   // every boss phase, and every body's last position, speed, health, stamina, poise, stun and state.
   const BEFORE = { minute9: 'f5ec0988', minute4: '188b5143', boss: '219e3721', duel: 'fe2212dd' } as const;
 
-  it('ships off: all eight switches are 0', () => {
-    for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(0);
+  it('ships on in boss fights only (owner 2026-12-30), and no ring-out', () => {
+    for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(s === 'ringOut' ? 0 : 1);
+    expect(FEEL_KNOB_BY_ID.get('advWin.bossesOnly')!.def).toBe(1);
   });
 
   it('sim.test.ts\'s minute of everything (seeds 9 and 4, the combat half) replays to the same fingerprint', () => {
@@ -254,7 +258,7 @@ describe('pass 17, every switch off: the fight is the fight as it was before the
   it('each switch on does change its own fight (the fingerprints are not blind)', () => {
     on('posture');
     expect(digest(replayDuel())).not.toBe(BEFORE.duel);
-    resetFeelForTests(); formsOff();
+    resetFeelForTests(); winOff(); formsOff();
     on('shield');
     expect(digest(replayBoss())).not.toBe(BEFORE.boss);
   });
@@ -570,9 +574,12 @@ describe('the ring (advWin.ringOut): geometry and data', () => {
     expect(readFileSync('lib/babylon/adventure/world/story/runtime.ts', 'utf8')).not.toMatch(/setRings/);
   });
 
-  it('only the yard\'s foes are named for an aura or a finish: no story body is', () => {
-    expect(Object.keys(WIN_FOES).sort()).toEqual([...Object.keys(MONSTERS), PLACEHOLDER_BOSS.id].sort());
-    for (const id of ['wisp', 'champion', 'boss.ch1', 'rim', 'debris', 'drizzle', 'gust', 'downpour', 'boss.shadow', 'constructor']) expect(winFoeOf(id), id).toBeNull();
+  it('the yard\'s foes and the two chapters\' bosses are named for an aura or a finish, no other story body; bosses only leaves the bosses', () => {
+    expect(Object.keys(WIN_FOES).sort()).toEqual([...Object.keys(MONSTERS), PLACEHOLDER_BOSS.id, 'boss.ch1', 'boss.shadow'].sort());
+    for (const id of ['wisp', 'champion', 'rim', 'debris', 'drizzle', 'gust', 'downpour', 'constructor']) expect(winFoeOf(id), id).toBeNull();
+    expect(winFoeOf('brute')).not.toBeNull();
+    knobs({ 'advWin.bossesOnly': 1 });
+    expect(Object.keys(WIN_FOES).filter((id) => winFoeOf(id)).sort()).toEqual(['boss.ch1', PLACEHOLDER_BOSS.id, 'boss.shadow'].sort());
   });
 
   it('who a ring takes: a partner never, the player and a boss only where the data says', () => {
@@ -1094,11 +1101,23 @@ describe('the HUD (advWin.hud): posture, aura pips, the ring edge, the result li
 });
 
 // ── boss fights still completable ─────────────────────────────────────────────────────────────────────────────────
+describe('bosses only (advWin.bossesOnly, the shipped setting)', () => {
+  it('a foe\'s fight is the fight as it was, to the last event; a boss still fills your posture', () => {
+    const quiet = { 'combat.lockAim': 0, 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 };
+    knobs(quiet); const before = digest(replayDuel());
+    on('posture', 'shield', 'knockback', 'postureFinish', 'airFollow'); expect(digest(replayDuel())).not.toBe(before);   // CONTROL: with every foe in, it moves
+    knobs({ 'advWin.bossesOnly': 1 }); expect(digest(replayDuel())).toBe(before);
+    const ar = createArena(), me = ar.add(makeActor('me', { x: 0, z: 0 }, { hp: 4000 })), foe = dummy(ar, 'foe', 0, 2), fs = fightStateOf(me);
+    guard(me, foe); hit(ar, foe, me, { base: 5 }); expect(fs.posture).toBe(0);
+    foe.kind = 'boss'; guard(me, foe); hit(ar, foe, me, { base: 5 }); expect(fs.posture).toBeGreaterThan(0);
+  });
+});
+
 describe('the boss fight is still completable by the scripted player with each switch on', () => {
   const ring: RingDef = { id: 'boss.ring', shape: { kind: 'disc', x: 0, z: 4, r: 14 }, foes: 'all', player: true, restart: { x: 0, y: 0, z: 0 } };
   /** boss.test.ts's script (lock the core, light light heavy, roll on the tells), run to the boss's last health. */
   function clear(names: readonly Switch[]) {
-    resetFeelForTests();
+    resetFeelForTests(); winOff();
     if (names.length) on(...names);
     let arena: Arena | null = null;
     const log = replayBoss({
@@ -1177,12 +1196,11 @@ describe('pass 17: the words, and the catalogue', () => {
     expect(doc.slice(at, doc.indexOf('\n## ', at + 5))).not.toMatch(banned);   // this pass's own section: every lane appends to the file after it
   });
 
-  it('thirteen knobs in one group: eight switches, all off, and five numbers', () => {
+  it('fourteen knobs in one group: eight switches, bosses only, and five numbers', () => {
     const mine = FEEL_KNOBS.filter((k) => k.id.startsWith('advWin.'));
-    expect(mine).toHaveLength(13);
+    expect(mine).toHaveLength(14);
     for (const k of mine) expect(k.group, k.id).toBe('Adventure · win conditions (pass 17)');
-    expect(mine.filter((k) => k.max === 1 && k.step === 1).map((k) => k.id.slice(7)).sort()).toEqual([...SWITCHES].sort());
-    for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def).toBe(0);
+    expect(mine.filter((k) => k.max === 1 && k.step === 1).map((k) => k.id.slice(7)).sort()).toEqual([...SWITCHES, 'bossesOnly'].sort());
     expect(FEEL_KNOB_BY_ID.get('advWin.postureMax')!.def).toBe(POSTURE_MAX);
   });
 });

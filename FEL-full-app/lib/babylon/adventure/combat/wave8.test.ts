@@ -63,8 +63,8 @@ function ringScene(rings: readonly RingDef[], foeZ = 4.5) {
 const shove = (ar: Arena, from: AdventureActor, to: AdventureActor) => hit(ar, from, to, { base: 0.001, knockbackM: 3, staggerSec: 0.5 });
 
 describe('wave 8: the ring is drawn (advWin.ringOut)', () => {
-  it('the switches this pass reads still ship 0, and it adds no knob of its own', () => {
-    expect([WIN_RING_OUT, WIN_RESULT, WIN_SHIELD, ADV_SKILL_TREES]).toEqual([0, 0, 0, 0]);
+  it('the ring-out this pass draws still ships 0, the other three ship 1 (owner 2026-12-30), and it adds no knob of its own', () => {
+    expect([WIN_RING_OUT, WIN_RESULT, WIN_SHIELD, ADV_SKILL_TREES]).toEqual([0, 1, 1, 1]);
   });
 
   it('switch off: a view over an arena with a ring builds exactly the meshes and materials it built before', () => {
@@ -251,6 +251,7 @@ describe('wave 8: how the fights ended (advWin.result), for a card', () => {
   });
 
   it('switch off: a foe cleared with the view mounted writes no record and the page tally stays the one empty object', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('advWin.result', 0);
     const s = ringScene([]);
     for (let k = 0; k < 40 && s.foe.stats.hp.cur > 0; k++) hit(s.ar, s.me, s.foe, { base: 100_000 });
     expect(s.foe.stats.hp.cur).toBe(0);

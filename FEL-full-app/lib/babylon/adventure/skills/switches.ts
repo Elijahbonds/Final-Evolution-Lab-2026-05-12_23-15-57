@@ -9,6 +9,6 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** advSkills.trees: 1 = the skill trees (the pause screen's SKILLS button, and owned nodes change the player's casts); 0 = none. */
-export const ADV_SKILL_TREES = 0;
+export const ADV_SKILL_TREES = 1;
 
 export const skillTreesOn = (): boolean => feel('advSkills.trees', ADV_SKILL_TREES) >= 0.5;

@@ -6029,7 +6029,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 24. A draft outline of ten beats, not an approved chapter: every spoken line is an open slot that shows as a pause, and it plays in the hub and Stormside as stand-ins because the home continent is not built. For review only. Ships off. Nobody has played it.',
   },
   {
-    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
     source: 'lib/babylon/adventure/story/sideStories.ts ADV_STORY_SIDE_STORIES',
     hint: 'Pass 24. Short optional arcs for a mentor or a rival, picked up by standing on the south landing of the hub in free roam. The two that exist are drafts with open slots for the owner. The rival one also needs story.ch2 on and Chapter 2 finished. Ships off. Nobody has played it.',
   },
@@ -6088,12 +6088,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 18 rows (keep this line)
   // quality pass 18 (audit Phase 13, last third: roaming encounters and co-op challenges). Both switches 0: nobody has played this build; 0 is every world as before.
   {
-    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
     source: 'lib/babylon/adventure/roam/switches.ts ROAM_ENCOUNTERS',
     hint: 'Pass 18. One group at a time, a warning before it comes, a leash so it lets you go, a day limit. The story sets it aside while a chapter runs. Needs a reload. Ships off. Nobody has played it.',
   },
   {
-    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
     source: 'lib/babylon/adventure/roam/switches.ts ROAM_CHALLENGES',
     hint: 'Pass 18. Hold the ring, restore three groups, guide the cart, break the aura. The partner the game drives is the second player. Two people together is not built. Needs a reload. Ships off. Unplayed.',
   },
@@ -6209,14 +6209,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // quality pass 16 rows (keep this line)
   // quality pass 16 (audit Phase 13, first third: elemental skill trees). The switch is 0: nobody has seen or played this build; 0 is the story as before.
   {
-    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
+    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
     source: 'lib/babylon/adventure/skills/switches.ts ADV_SKILL_TREES',
     hint: 'Audit Phase 13. Ships off. Points are counted from the story level, chapters, restored bosses and the partner bond; giving them all back is free. A whole tree stays inside stated bands (no cooldown under 75%, no cast over 115% strength). Story only: the yard and the Battle Royale never read it. Every number is a guess until played.',
   },
   // quality pass 17 rows (keep this line)
   // quality pass 17 (audit Phase 13: posture and shield breaks, ring-outs, light-burst KOs as win conditions). Every switch 0: nobody has felt this build; 0 is the fight as before.
   {
-    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE',
     hint: 'Pass 17. Guarded hits fill the guard, a parry fills the attacker, clean hits fill a little. Ships off. Nobody has felt it.',
   },
@@ -6236,12 +6236,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 17. A guess. The same fighter cannot be opened again for 4 s after the window.',
   },
   {
-    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_SHIELD',
     hint: 'Pass 17. Yard brute 40, caster 20, placeholder boss 120 and back with each phase. Story foes have none. Ships off.',
   },
   {
-    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_KNOCKBACK',
     hint: 'Pass 17. An open fighter is pushed 1.6 times as far; a guard takes 0.35 of the push. Ships off.',
   },
@@ -6261,24 +6261,29 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Pass 17. A guess. A second push inside it sends them out; 0 means the edge is the end.',
   },
   {
-    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE_FINISH',
     hint: 'Pass 17. Yard foes only, and only once the aura is gone. Never a player. Ships off.',
   },
   {
-    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RESULT',
     hint: 'Pass 17. Restored, out of the ring, or cleared. Uses the light burst of the combat feel pass. Ships off.',
   },
   {
-    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_AIR_FOLLOW',
     hint: 'Pass 17. No new clip. The foe comes down on its feet. Ships off.',
   },
   {
-    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
     source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_HUD',
     hint: 'Pass 17. Each part shows only while its own switch is on too. Not seen on a phone yet.',
+  },
+  {
+    id: 'advWin.bossesOnly', label: 'Adventure fights: posture and auras in boss fights only (1) / every foe the data names (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_BOSSES_ONLY',
+    hint: 'Crowds measured 7 to 23 % harder with posture and auras, so they stay as they were. Read only with those switches on. An assumption, for the owner to feel.',
   },
   // quality pass 10 rows (keep this line)
   // quality pass 10 (audit Phase 11: a repeatable dressing kit; one district to final art). Both 0: nobody has seen this build; 0 is the city as before.

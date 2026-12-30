@@ -18,7 +18,7 @@
  *   playing it    `sideChapter` turns a side story into the chapter shape, so the one chapter runner plays it (`start(..., { aside })`,
  *                 story/chapter.ts); story/sideDirector.ts offers, starts, resumes and finishes it.
  *
- * Switch: `advStory.sideStories`, ships 0. At 0 no side story is offered, no flag is written, and the story map carries none of their
+ * Switch: `advStory.sideStories`, ships 1 since 2026-12-30. At 0 no side story is offered, no flag is written, and the story map carries none of their
  * encounters. The two files that ship are DRAFTS that exercise the system: `[PLACEHOLDER]` titles, `[DRAFT]` lines an agent wrote,
  * and `[REAL-LIFE SLOT: …]` where the owner's own moments go (the owner writes the story's names and real-life moments).
  * Pure: no Babylon, no DOM.
@@ -32,8 +32,8 @@ import {
   type ChapterContext, type FlagValue, type StoryBeat, type StoryChapter,
 } from './format';
 
-/** advStory.sideStories (see the header). Ships 0: nobody has seen or played a side story. */
-export const ADV_STORY_SIDE_STORIES = 0;
+/** advStory.sideStories (see the header). Ships 1 since 2026-12-30 (the owner read every line and said yes). */
+export const ADV_STORY_SIDE_STORIES = 1;
 export function sideStoriesOn(): boolean { return feel('advStory.sideStories', ADV_STORY_SIDE_STORIES) >= 0.5; }
 
 export const SIDE_KINDS = ['mentor', 'rival'] as const;
@@ -87,6 +87,14 @@ export interface SideStory {
   keeps?: string[];
   ending?: { recap: string };
 }
+
+/** The owner's own lines (owner 2026-12-30, picked and read by them; docs/OWNER-DECISIONS.md), by line id. The lint holds each to these exact words, unmarked. */
+export const SIDE_OWNER_LINES: Readonly<Record<string, string>> = {
+  sml02: 'I had you help the others before your own work. You asked me what that had to do with you.',
+  sml05: 'So. What did you learn out there?',
+  sre04: 'Nobody was watching anymore, and there you were again. You said nobody cared.',
+  sre07: 'When you talk now, I get quiet and I pray. Then I get up.',
+};
 
 /** What the unlock rule is judged on. `bond` and `reputationStep` are plain numbers from the caller. */
 export interface SideUnlockInputs {
@@ -227,6 +235,7 @@ export function validateSideStory(s: SideStory, ctx: SideContext): string[] {
   }
   // a draft's words: every line is an agent draft (marked) or an open slot for the owner
   for (const l of chapterLines(sideChapter(s))) {
+    if (Object.prototype.hasOwnProperty.call(SIDE_OWNER_LINES, l.id)) { if (l.text !== SIDE_OWNER_LINES[l.id]) errs.push(where(`${l.id}: not the owner's words`)); continue; }
     if (!l.text.startsWith(DRAFT_PREFIX) && !/^\[REAL-LIFE SLOT: [^\]]+\]$/.test(l.text)) errs.push(where(`${l.id}: a line is ${DRAFT_PREFIX} or a [REAL-LIFE SLOT: …] until the owner writes it`));
   }
   if (typeof s.hint !== 'string' || !s.hint.startsWith(DRAFT_PREFIX)) errs.push(where(`hint must start ${DRAFT_PREFIX}`));

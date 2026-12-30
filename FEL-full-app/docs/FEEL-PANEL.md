@@ -10240,7 +10240,7 @@ button, every cast reads the identity modifiers, and this pass never writes the 
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `advSkills.trees` | 0 | The story's pause screen gets a SKILLS button; owned skills change the story player's casts a little. Story only: the test yard and the Battle Royale never read it. |
+| `advSkills.trees` | 1 | The story's pause screen gets a SKILLS button; owned skills change the story player's casts a little. Story only: the test yard and the Battle Royale never read it. |
 
 **What was there before (the audit).** Eight elements (`contracts.ts` `ELEMENTS`: fire, water, earth, wind, lightning, ice, light,
 shadow). Each has exactly one cast, its bolt (`magic/spells.ts`: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass, Ice Water,
@@ -10312,19 +10312,20 @@ at 390 px. **Every switch ships 0.** `assumption:` every number below is a first
 
 | Knob | Ships | Range | What it does |
 |---|---|---|---|
-| `advWin.posture` | 0 | 0–1 | A posture meter per fighter. Full = the fighter is opened for a short window. 0 = no posture. |
+| `advWin.posture` | 1 | 0–1 | A posture meter per fighter. Full = the fighter is opened for a short window. 0 = no posture. |
 | `advWin.postureMax` | 100 | 40–300, step 5 | The size of the meter. |
 | `advWin.postureDrainPerSec` | 14 | 0–60, step 1 | Posture lost per second when left alone. |
 | `advWin.postureBreakSec` | 1.6 | 0.6–3, step 0.1 | How long a fighter stays open after a break. |
-| `advWin.shield` | 0 | 0–1 | A foe with an aura must have it broken before its health moves. 0 = no auras. |
-| `advWin.knockback` | 0 | 0–1 | Knockback reads posture; a guarded hit pushes the guard back. 0 = the push as before. |
+| `advWin.shield` | 1 | 0–1 | A foe with an aura must have it broken before its health moves. 0 = no auras. |
+| `advWin.knockback` | 1 | 0–1 | Knockback reads posture; a guarded hit pushes the guard back. 0 = the push as before. |
 | `advWin.knockbackScale` | 1 | 0–3, step 0.05 | Knockback multiplier, read only with `advWin.knockback` on. |
 | `advWin.ringOut` | 0 | 0–1 | An arena that declares a ring can be won by pushing a foe out of it. 0 = health only. |
 | `advWin.teeterSec` | 0.9 | 0–3, step 0.1 | How long a fighter pushed to the ring edge teeters there. |
-| `advWin.postureFinish` | 0 | 0–1 | A finisher on an open foe ends the fight; a boss drops one phase. |
-| `advWin.result` | 0 | 0–1 | Every end writes one result record and goes in the light burst. |
-| `advWin.airFollow` | 0 | 0–1 | A launcher lifts an open foe for two air hits. |
-| `advWin.hud` | 0 | 0–1 | Posture bar, aura pips, ring edge warning, result line. |
+| `advWin.postureFinish` | 1 | 0–1 | A finisher on an open foe ends the fight; a boss drops one phase. |
+| `advWin.result` | 1 | 0–1 | Every end writes one result record and goes in the light burst. |
+| `advWin.airFollow` | 1 | 0–1 | A launcher lifts an open foe for two air hits. |
+| `advWin.hud` | 1 | 0–1 | Posture bar, aura pips, ring edge warning, result line. |
+| `advWin.bossesOnly` | 1 | 0–1 | 2026-12-30: posture and auras only where a boss is in the fight. A crowd is as it was (it measured 7 to 23 % harder with them). |
 
 **Posture.** The meter fills: a guarded hit adds 1.5 times the damage it would have done to the guard; a parry adds 40 to the
 attacker; a clean hit adds half its poise damage to the target. After 1.2 s with no fill it drains at 14 a second, but not while the
@@ -10394,8 +10395,8 @@ load path, step for step the same. The code is `lib/babylon/adventure/roam/`; th
 
 | Knob | Ships | Range | What it does |
 |---|---|---|---|
-| `advRoam.encounters` | 0 | 0–1 | A small group of restless foes may turn up, out of sight, in a world's roaming zones. 0 = worlds as before. |
-| `advRoam.challenges` | 0 | 0–1 | Challenge circles stand in a world; step into one to start it with your partner. 0 = none. |
+| `advRoam.encounters` | 1 | 0–1 | A small group of restless foes may turn up, out of sight, in a world's roaming zones. 0 = worlds as before. |
+| `advRoam.challenges` | 1 | 0–1 | Challenge circles stand in a world; step into one to start it with your partner. 0 = none. |
 | `advRoam.maxLive` | 5 | 1–8 | The most roaming foes in the world at once. A phone never holds more than 3. |
 | `advRoam.spawnMinM` | 40 | 25–80 | A group never turns up nearer the player than this. |
 | `advRoam.cooldownSec` | 120 | 30–600, step 10 | The quiet after a group that was fought. Its zone rests twice as long. |
@@ -10759,7 +10760,7 @@ tables, every slot the owner must write, the art asks and what is left are in `d
 | Knob | Ships | What it does |
 |---|---|---|
 | `story.ch3` | 0 | Chapter 3's **draft scaffold** joins the story after Chapter 2. It needs `story.ch2` on; alone it changes nothing. |
-| `advStory.sideStories` | 0 | Side stories are offered in free roam. The rival's also needs `story.ch2` on and Chapter 2 finished. |
+| `advStory.sideStories` | 1 | Side stories are offered in free roam. The rival's also needs `story.ch2` on and Chapter 2 finished. |
 
 **Neither holds approved words.** There is no approved outline for Chapter 3. Its file is a draft outline of ten beats in which
 every spoken line is an open slot (a player sees "…"), played in the hub and Stormside as stand-ins. The two side stories are drafts
@@ -11400,7 +11401,7 @@ Tests: `lib/babylon/core/lateDressing.test.ts`, `lib/babylon/visual/freeRunDress
 | `rep.hype` (with `rep.reputation`) **and** a dressing switch (`city.dressCrossroads`, `city.dressAll`, or `city.districtDressed` with `city.dressKit`) | 0 | **Hype posters and banners are drawn** at a venue with a big game coming: a sign board (no words), one short lit lamp for each day to go, pennant poles from "the city is buzzing", two more on the day, a quieter pair for the week after. Also needs the venue's own door on (the courts: the hoops doors; the Ring Hall and the stadium: the sports doors). |
 | `worlds.proving` **and** `advRoam.encounters` | 0 | **Roaming in a registered world.** Pass 26's hook is applied: a registered world's zones are added to roaming's own list for a map that holds the world. Tested on the proving world (a stand-in). |
 | `coast.events` | 0 | Nothing new drawn. Its ring marker is now **counted by the Coast's place guard** (see the finding below). |
-| `advWin.posture` | 0 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
+| `advWin.posture` | 1 | Nothing new. A roaming foe's posture already outlives calm and rouse; a test now holds it. |
 
 **The props (`lib/adventure/city/cityKitProps.ts`, `cityEventProps.ts`, `cityHypeDress.ts`, `cityKitHost.ts`).**
 - They are pass 10's kit pieces (`bollard`, `lantern`, `pole`, `sign`, `paving`, `rays`), built by the kit's own builder.
@@ -11556,9 +11557,9 @@ still ships **0**. **Nothing here was seen or played**: built and tested headles
 | Existing knob | Ships | What this pass adds behind it |
 |---|---|---|
 | `advWin.ringOut` | 0 | **The ring is drawn.** Each ring the arena declares gets one thin flat band along its edge, on the ground (`combat/view.ts`). One mesh and one draw call per ring; every ring shares one unlit material with no texture. The yard's ring is 96 triangles. While any fighter teeters on a drawn ring's edge the band turns the warning colour (a steady change, no motion). Read when the fight view mounts, so change it and reload. An arena with no ring (every story arena, the Battle Royale) builds no mesh and no material. |
-| `advWin.result` | 0 | **A card reads the record.** The fight view counts the result records of the local player's side (`combat/fightEnds.ts`); the chapter end card and the Battle Royale end screen show "How your fights ended": Restored, Out of the ring, Posture finish, each with a count, and how many times the player was put back after a ring-out (`components/adventure/FightEnds.tsx`). With the switch off no record is written, so the block is never drawn. The count is for one visit to the page and is not saved. |
-| `advWin.shield` **and** `advSkills.trees` | 0, 0 | **Element weakness feeds the aura.** With both on, a cast's element against the element the foe defends with scales the aura that cast removes, by the relation the fight already had (`contracts.ts` `elementMultiplier`: 1.25 strong, 0.8 weak, 1 otherwise). Casts only (a spell, a partner cast), never a strike, never health. Either switch off: exactly as before. |
-| `advStory.sideStories` | 0 | **A tracker and an end card.** The story pause screen lists the side stories under the SKILLS entry (locked and what is missing, waiting and where, the step being played, done). A finished side story raises the chapter end card saying SIDE STORY COMPLETE, with its recap and its XP (`components/adventure/SideStories.tsx`, `story/sideUi.ts`). With the switch off nothing is bound and neither is drawn. |
+| `advWin.result` | 1 | **A card reads the record.** The fight view counts the result records of the local player's side (`combat/fightEnds.ts`); the chapter end card and the Battle Royale end screen show "How your fights ended": Restored, Out of the ring, Posture finish, each with a count, and how many times the player was put back after a ring-out (`components/adventure/FightEnds.tsx`). With the switch off no record is written, so the block is never drawn. The count is for one visit to the page and is not saved. |
+| `advWin.shield` **and** `advSkills.trees` | 1, 1 | **Element weakness feeds the aura.** With both on, a cast's element against the element the foe defends with scales the aura that cast removes, by the relation the fight already had (`contracts.ts` `elementMultiplier`: 1.25 strong, 0.8 weak, 1 otherwise). Casts only (a spell, a partner cast), never a strike, never health. Either switch off: exactly as before. |
+| `advStory.sideStories` | 1 | **A tracker and an end card.** The story pause screen lists the side stories under the SKILLS entry (locked and what is missing, waiting and where, the step being played, done). A finished side story raises the chapter end card saying SIDE STORY COMPLETE, with its recap and its XP (`components/adventure/SideStories.tsx`, `story/sideUi.ts`). With the switch off nothing is bound and neither is drawn. |
 
 **What the ring costs.** One draw call per declared ring, and one material in all. Only the test yard declares a ring, so the
 cost today is one draw call in the yard and none anywhere else. No budget test covers the Adventure's fight view (the phone rows in
