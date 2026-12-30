@@ -100,8 +100,8 @@ if want('court'):
     height = np.clip(.5 + ag * .16 + a2 * .05, 0, 1)
     # what is left of the paint: the high stones lose it first
     keep = 1 - ss(.36, .78, foot * (.62 + mid * .7) + (height - .5) * .55 + (fine - .5) * .5 - .1)
-    keep *= 1 - .75 * ss(.70, .82, mid * .6 + fine * .45) * ss(.45, .7, big)
-    tar = np.clip(hexc('#5d5a58') * (.86 + ag[..., None] * .16), 0, 1)
+    keep *= 1 - .5 * ss(.70, .82, mid * .6 + fine * .45) * ss(.45, .7, big)
+    tar = np.clip(hexc('#4c5158') * (.86 + ag[..., None] * .16), 0, 1)
     col = mix(tar, paint * (1 + ag[..., None] * .075), keep * .96)
     lk = Ml * np.clip(1 - ss(.3, .95, foot * .7 + fine * .62 + (height - .5) * .9), .12, 1); col = mix(col, linec * (1 + ag[..., None] * .05), lk * .93)
     rough = .56 + (mid - .5) * .22 + (1 - keep) * .28 + (fine - .5) * .12 - lk * .06 + ag * .02

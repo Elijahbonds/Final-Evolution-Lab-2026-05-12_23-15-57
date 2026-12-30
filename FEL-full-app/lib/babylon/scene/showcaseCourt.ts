@@ -61,7 +61,7 @@ export const SHOWCASE_PHONE_N: ReadonlySet<string> = new Set(['court', 'concrete
 const ALONE: ReadonlySet<string> = new Set(['fence', 'leaves', 'drift', 'foam', 'signs']);
 /** Every file the set asks for on a tier. */
 export function showcaseFiles(tier: QualityTier): string[] {
-  const phone = tier === 'mobile', out = new Set(['court.glb', 'sky.webp', 'lm_ground.ktx2', 'lm_set.ktx2']); if (!phone) out.add('detail.ktx2');
+  const phone = tier === 'mobile', out = new Set(['court.glb', 'sky.webp', 'lm_ground.ktx2', 'lm_set.ktx2', 'detail.ktx2']);
   for (const [name, s] of Object.entries(SHOWCASE_SKINS)) {
     const b = name === 'sea' ? 'sea' : s.t;
     if (s.t) out.add(ALONE.has(s.t) ? `${s.t}.ktx2` : `${s.t}_d.ktx2`);
@@ -118,7 +118,7 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     if (s.alpha === 'test') { m.useAlphaFromAlbedoTexture = true; m.albedoTexture!.hasAlpha = true; m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST; m.alphaCutOff = 0.38; }
     if (s.alpha === 'blend') { m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; if (s.t) { m.useAlphaFromAlbedoTexture = true; m.albedoTexture!.hasAlpha = true; } else m.alpha = 0.34; m.disableDepthWrite = true; m.useRadianceOverAlpha = name === 'pane'; m.useSpecularOverAlpha = name === 'pane'; }
     if (s.two) { m.backFaceCulling = false; m.twoSidedLighting = name !== 'leaves'; }
-    if (name === 'court' && !phone) { const d = map('detail', false); m.detailMap.texture = d; m.detailMap.isEnabled = true; m.detailMap.diffuseBlendLevel = 0.35; m.detailMap.bumpLevel = 0.7; m.detailMap.roughnessBlendLevel = 0.3; d.uScale = 22; d.vScale = 36; }
+    if (name === 'court') { const d = map('detail', false); m.detailMap.texture = d; m.detailMap.isEnabled = true; m.detailMap.diffuseBlendLevel = 0.35; m.detailMap.bumpLevel = 0.7; m.detailMap.roughnessBlendLevel = 0.3; d.uScale = 22; d.vScale = 36; }
     if (name === 'drift' || name === 'foam') m.zOffset = -2;
     if (phone) m.maxSimultaneousLights = 2;
     mesh.material = m;

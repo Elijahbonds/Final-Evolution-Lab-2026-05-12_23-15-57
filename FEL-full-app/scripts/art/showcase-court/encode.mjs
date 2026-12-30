@@ -12,7 +12,7 @@ const pick = only ? new Set(only.split(',')) : null;
 // name: [source, role, desk size, phone size (0 = not on a phone), wide = width/height]
 const C = 'color', L = 'linear', N = 'normal';
 const MAPS = {
-  court_d: ['court_diff', C, 2048, 1536], court_n: ['court_nor', N, 1024, 512], court_r: ['court_arm', L, 1024, 512], detail: ['detail', N, 512, 0],
+  court_d: ['court_diff', C, 2048, 1536], court_n: ['court_nor', N, 1024, 512], court_r: ['court_arm', L, 1024, 512], detail: ['detail', N, 512, 256],
   concrete_d: ['concrete_diff', C, 1024, 512], concrete_n: ['concrete_nor', L, 1024, 512], concrete_r: ['concrete_arm', L, 1024, 0],
   sand_d: ['sand_diff', C, 1024, 512], sand_n: ['sand_nor', L, 1024, 512], path_d: ['path_diff', C, 1024, 256], path_n: ['path_nor', L, 1024, 0],
   plaster_d: ['plaster_diff', C, 1024, 256], plaster_n: ['plaster_nor', L, 1024, 0], brick_d: ['brick_diff', C, 1024, 256], brick_n: ['brick_nor', L, 1024, 0],

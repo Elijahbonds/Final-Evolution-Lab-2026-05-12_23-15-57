@@ -199,9 +199,9 @@ def hoop(far=False):
     for a in ((-w, w, y0, y0 + .05), (-w, w, y1 - .05, y1), (-w, -w + .05, y0, y1), (w - .05, w, y0, y1)): box('paint', *a, face - .05, face + .004, tint=f)
     box('cloth', -w - .01, w + .01, y0 - .05, y0 + .03, face - .055, face + .02, tint=lin('#1f5f95'), scale=.9)
     P = [(-w + .05, w - .05, y0 + .05, y0 + .12), (-w + .05, w - .05, y1 - .12, y1 - .05), (-w + .05, -w + .12, y0 + .12, y1 - .12), (w - .12, w - .05, y0 + .12, y1 - .12), (-.305, .305, 3.05, 3.115), (-.305, .305, 3.435, 3.5), (-.305, -.24, 3.115, 3.435), (.24, .305, 3.115, 3.435)]
-    for a in P: rect('paint', *a, face + .003, tint=lin('#f7f5ef'))
+    for a in P: rect('paint', *a, face + .008, tint=lin('#f7f5ef') * 1.7)
     for a in P: quad('paint', (a[1], a[2], face - .035), (a[0], a[2], face - .035), (a[0], a[3], face - .035), (a[1], a[3], face - .035), (0, 0, -1), tint=lin('#dcdcd6'))
-    quad('pane', (-w, y0, face), (w, y0, face), (w, y1, face), (-w, y1, face), (0, 0, 1), lm=False)
+    g_ = w - .05; quad('pane', (-g_, y0 + .05, face), (g_, y0 + .05, face), (g_, y1 - .05, face), (-g_, y1 - .05, face), (0, 0, 1), lm=False)
     red = lin('#e2491f'); box('paint', -.09, .09, 2.94, 3.07, face, face + .06, tint=red); box('paint', -.05, .05, 3.0, 3.06, face + .05, face + .17, tint=red)
     A = np.linspace(0, 2 * math.pi, 33); ring = [(math.cos(a) * .2386, 3.05, math.sin(a) * .2386) for a in A]; tube('paint', ring, .0098, 7, red); tube('paint', [(math.cos(a) * .2386, 3.032, math.sin(a) * .2386) for a in A], .006, 5, red)
     # the net: twelve cords down each way, crossing into diamonds; one mesh of its own, so the game can move it
