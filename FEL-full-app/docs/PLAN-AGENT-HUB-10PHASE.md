@@ -69,7 +69,7 @@ cost note. Phases 1 to 3 need nothing outside this repo. From phase 4 on, the pl
 | 6 | **Hands as a tool** | Repo tools for an agent: read, search, run the type-check and tests, make a branch, open a PR. Scoped so it cannot reach `main`, deploy files, the database or anyone else's branch. Studio edits go through the existing undoable command list. | The hub repo's runner |
 | 7 | **An offline brain, measured** | A local model provider beside the cloud ones, pointing only at the Mini. A fixed test set of 30 real tasks from this repo's history (small fix, test, picture judgement) scored for each candidate model. Nothing is called "good" until it has a score. | The Mini; models that fit 24 GB |
 | 8 | **The loop** | One agent, one task, end to end: look (phase 5), judge, change (phase 6), look again, stop when the picture and the tests agree or after a set budget. Output is always a PR with before and after pictures. | Phases 5 to 7 |
-| 9 | **The swarm** | Several loops at once with a scheduler that respects the Mini's limits: a queue, one heavy job at a time, each agent in its own worktree, a reviewer agent that reads every PR before the owner does. The yard shows it happening. | The owner's decision on who may start work |
+| 9 | **The swarm: one brain, many hands** | One director on the strongest model available splits a task into independent pieces, runs many workers on that same model at once, checks each result against the tests and the pictures, and merges what passes into one PR. Workers share one written brief and one memory of what was tried, so each gets the director's full intelligence, not a weaker copy. A scheduler respects the Mini's limits (one heavy job at a time, each worker in its own worktree); model calls fan out far wider than builds do. A reviewer reads every PR before the owner does. The yard shows it happening. Where no strong model is reachable, the same director runs on the best local model the phase 7 test set picked. | Phases 5 to 8 |
 | 10 | **Control room** | In the yard, the owner can click an agent to read its plan, see its pictures, stop it, or hand it a task. A daily one-page summary. A real-device check of the whole hub. | Phases 4 and 9 |
 
 **Order.** Phases 1 and 2 can start now and are what makes it "look good". Phase 7 should start early in parallel,
@@ -86,7 +86,14 @@ because the whole offline goal rests on a number nobody has yet.
   Phase 4's feed fixes that.
 - **I could not see the hub repo.** Phases 4, 6, 8 and 9 are written against what this repo's docs say about it.
 
-## Decisions only the owner can make
+## Answered 2026-12-30
+
+All six decisions below were answered the same day: yes to agents starting board tasks, yes to swarm code outside the
+Studio, access to the hub repo given, go on the door ("make the doors make sense and look good"), yes to a database
+table, and the test set chooses the model. The owner added a seventh point: the same high intelligence for every agent,
+which is now phase 9. The record is in `docs/OWNER-DECISIONS.md`.
+
+## The decisions as asked
 
 1. **May agents start work without your typed message?** Your 2026-12-25 rule says no. A swarm that builds from what it
    sees needs a yes, at least for a limited kind of task. Recommended: yes only for tasks you have put on the board, each
