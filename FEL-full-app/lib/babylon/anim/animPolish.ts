@@ -289,6 +289,13 @@ export function stepCarry(s: CarryState, q: Quaternion, dt: number, may = true, 
   return s.on ? s.out1 : q;
 }
 
+/** lane/motion-on: an arm thrown at the ball over two or three frames is no jump (its neighbours are as fast), so nothing above sees it. `out`, what stepCarry drew, turns at most
+ *  `most` degrees from where the part was drawn last frame; what is left over is given back as any jump is. */
+export function capPace(s: CarryState, q: Quaternion, out: Quaternion, most: number): Quaternion {
+  const d = turnVec(s.out2, s.out1, _cv).length() * 180 / Math.PI; if (d <= most) return out;
+  turnBy(_cv.scaleInPlace(most / d), s.out2, _cq); s.out1.copyFrom(_cq); turnVec(q, s.out1, s.v); if (!s.on) { s.u.setAll(0); s.on = true; } s.fresh = false; return s.out1;
+}
+
 /** m: a hand that has just taken the ball may be drawn this far from where it holds it, no more (the ball is drawn in it). */
 export const HELD_OFF_M = 0.1;
 /** s: the arm's own time constant: a catch or a let-go is over in a tenth of a second. */
@@ -847,7 +854,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     if (o.ball) { const b = o.ball.getAbsolutePosition(); ballPut = ballSeen && Vector3.Distance(b, _ball1) > TELEPORT_M; _ball1.copyFrom(b); ballSeen = true; }
     for (const a of arms) {
       const kept = ballAncestors.has(a.hand), part = [a.shoulder, a.elbow, a.hand]; let on = false; _hand0.copyFrom(a.hand.getAbsolutePosition());
-      const out = part.map((n, i) => { _own[i].copyFrom(lq(n)); const q = stepCarry(a.last[i], _own[i], dt, !hangs, ARM_CARRY_SEC); on = on || a.last[i].on; return q; });
+      const out = part.map((n, i) => { _own[i].copyFrom(lq(n)); const q = capPace(a.last[i], _own[i], stepCarry(a.last[i], _own[i], dt, !hangs, ARM_CARRY_SEC), hangs ? Infinity : ARM_TOP_DEG * 60 * dt); on = on || a.last[i].on; return q; });
       if (ballPut) a.whole = true; else if (!kept || !on) a.whole = false;
       if (!on) continue;
       const pose = (): void => { part.forEach((n, i) => { n.rotationQuaternion = out[i].clone(); }); for (const n of part) n.computeWorldMatrix(true); };
