@@ -4738,7 +4738,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Your own clock drives the light and the sky through the weather tint (the sun never moves, the bake stays valid): morning, today at midday, golden hour, dusk, night. ?daypart= or ?hour= previews one. The regulars stand at more places by the day part (drill court mornings, the hall at lunch, the bandshell at night) with the same phone caps. Nothing is timed against you.',
   },
   {
-    id: 'city.weather', label: 'Lanternside: the city weather (0 clear, 1 overcast, 2 rain, 3 storm, 4 changing)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'City · life II',
+    id: 'city.weather', label: 'Lanternside: the city weather (0 clear, 1 overcast, 2 rain, 3 storm, 4 changing)', def: 4, min: 0, max: 4, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_WEATHER',
     hint: 'The weather mount reused for the whole city (the sky, the light, the wet ground; the rain sheet follows the rain effects switch, desktop and TV). ?weather= previews one for a load. The drained Block Court rains on its own while Stormside is built.',
   },

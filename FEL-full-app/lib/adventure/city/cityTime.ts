@@ -28,7 +28,7 @@ import { BLOCK_COURT } from './cityStormside';
  *  stands, the same caps), and the place line shows the clock with "Today in the city". */
 export const CITY_LIFE_TIME = 1;
 /** city.weather: the city's weather — 0 clear (today) · 1 overcast · 2 rain · 3 storm · 4 changing (env-weather's 12-minute day). */
-export const CITY_WEATHER = 0;
+export const CITY_WEATHER = 4;
 /** city.vehicles: 1 = bike racks at the stops, the bike (about twice the run) and the board (lib/board's skate pace). */
 export const CITY_VEHICLES = 1;
 /** city.lifeSpots: 1 = the Photo Booth (beside Evolution Hall) and the Mailbox (at Your Place); the Laundromat follows Stormside. */
@@ -119,6 +119,21 @@ export function lightAt(hour: number): Look {
     if (h <= b.h) { if (a.look === b.look) return a.look; const t = (h - a.h) / Math.max(1e-6, b.h - a.h); return mixLook(a.look, b.look, t * t * (3 - 2 * t)); }   // a held key is that look exactly
   }
   return NIGHT_LOOK;
+}
+
+/** [look] 2026-12-30, for a phone: clouds take four fifths of the sun, and at dusk and night that left the ground near black (pictured at the
+ *  Commons, Crossroads and Stormside, 11 pm in rain). In the dark a clouded sky gives part of it back: this look at full cloud and full dark.
+ *  By day nothing changes, and a clear night is the night it was. */
+export const CLOUDED_NIGHT_LIFT: Look = Object.freeze({ ...IDENTITY, sunK: 2.6, hemiK: 1.3, envK: 1.45, exposure: 16, fogK: 0.75 });
+/** Pure: how dark the hour is, 0 by day to 1 from dusk (20:00) to 5:00. */
+export function darkAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  return h >= 20 || h <= 5 ? 1 : h >= 18 ? (h - 18) / 2 : h <= 6.5 ? (6.5 - h) / 1.5 : 0;
+}
+/** Pure: the city's light at an hour under a sky. */
+export function lightUnder(hour: number, sky: Pick<Sky, 'cover'>): Look {
+  const L = lightAt(hour), k = darkAt(hour) * Math.max(0, Math.min(1, sky.cover));
+  return k <= 0 ? L : composeLook(L, mixLook(IDENTITY, CLOUDED_NIGHT_LIFT, k));
 }
 
 // ── the daily routines (§4b item 3) ─────────────────────────────────────────────────────────────────────────────────────

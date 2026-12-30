@@ -6071,7 +6071,7 @@ The ridden bike (130 triangles) or board (50) is one mesh under the rider. The l
 | Knob | Ships | 0 = |
 |---|---|---|
 | `city.lifeTime` | **1** since 2026-12-30 (the owner's pick; the night was lifted on 2026-12-17) | today's light; no routines; no clock chip |
-| `city.weather` | **0** (a pick, not a measurement: env-weather's own picks ship 0 too) | clear (the Block Court still rains while drained and built) |
+| `city.weather` | **4** since 2026-12-30: it changes through the day (the owner's pick; a clouded night is lifted for a phone) | clear (the Block Court still rains while drained and built) |
 | `city.vehicles` | **1** (measured inside the `city` row at every spot, both ways up, riding the board) | no racks, no rides, the run as today |
 | `city.lifeSpots` | **1** (measured inside the row at each place, both ways up) | no Photo Booth, Mailbox or Laundromat |
 

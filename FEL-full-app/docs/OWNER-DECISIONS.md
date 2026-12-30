@@ -4028,7 +4028,7 @@ assumption: the borrowed poses (no climb, vault or wall-run clip exists yet) are
 
 **City life (2026-12-30), the owner picked all four.** On: people react, remember you and greet you (`city.peopleReact`, `peopleRemember`, `peopleGreetLines`); the clock lights the day (`city.lifeTime`), with weather
 sounds, radios and district ambience; every district dressed, and the rooms (`city.dressKit`, `dressAll`, `districtDressed`, `dressCrossroads`, `dressRooms`); city events and finds (`city.worldEvents`, `travel.finds`).
-`city.weather` waits at 0 for its look on a phone; `city.peopleReputation` waits for the reputation switches. To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
+`city.weather` 4: it changes through the day (assumption: changing, not one fixed weather), and a clouded dusk or night is lifted, because it read near black on a phone. `city.peopleReputation` waits for the reputation switches. To make room, a phone draws the palm trunks without their two bump pictures (`cityPictures.ts`, about 3.3 MB).
 
 **Side stories (owner, 2026-12-30, by multiple choice): the four open slots are filled, word for word.** The Dark Lamp, the guide: "I had you help the others before your own work. You asked me what that had to do with you." and, on your return: "So. What did you learn out there?" You Will Hear Me Again,
 you: "Nobody was watching anymore, and there you were again. You said nobody cared." and at the end: "When you talk now, I get quiet and I pray. Then I get up." All lines: `docs/SIDE-STORIES-LINES.md`.

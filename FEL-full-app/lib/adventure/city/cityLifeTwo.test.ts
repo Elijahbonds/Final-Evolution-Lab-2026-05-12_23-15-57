@@ -16,7 +16,7 @@ import { standsNear } from './cityLifeView';
 import { TIME_LOOK, IDENTITY, isIdentity } from '@/lib/envWeather/plan';
 import {
   BLOCK_RAIN, CITY_LIFE_SPOTS, CITY_LIFE_TIME, CITY_VEHICLES, CITY_WEATHER, LIGHT_KEYS, NIGHT_LOOK, PART_HOUR, ROUTINES, ROUTINE_COUNTS,
-  blockCourtSky, cityHour, cityPart, clockLabel, lightAt, routinesFor, weatherPreview,
+  blockCourtSky, cityHour, cityPart, clockLabel, darkAt, lightAt, lightUnder, routinesFor, weatherPreview,
 } from './cityTime';
 import { AMONG_PEOPLE_TOP, BIKE_OFF_STREET, BIKE_TOP, RUN_SPEED, bikeRacks, boardTopSpeed, inSquare, mayRide, onStreet, rideTop, type RideHere } from './cityVehicles';
 import { ERRAND_IDS, ERRAND_PLACES, cityErrands, errandBoxes } from './cityErrands';
@@ -70,8 +70,8 @@ function walkFrom(world: CityWorld): (x: number, z: number) => boolean {
 const REACHED = walkFrom(WORLD);
 
 describe('the switches, and 0 is today', () => {
-  it('the clock ships 1 (owner 2026-12-30), the weather 0 until its phone look; the vehicles and the small places ship 1 (measured inside the phone row)', () => {
-    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([1, 0, 1, 1]);
+  it('the clock ships 1 (owner 2026-12-30), the weather 4, changing; the vehicles and the small places ship 1 (measured inside the phone row)', () => {
+    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([1, 4, 1, 1]);
   });
   it('every switch off: the plan is empty (no stands, racks, places or walk-ups; no weather mounted)', () => {
     const off = cityLifeTwoPlan({ doors: ON, routineDoors: routineDoorsOf(ON), rings: RINGS, clear: () => true }, { clock: false, pick: 'clear', vehicles: false, spotsOn: false });
@@ -86,6 +86,13 @@ describe('the switches, and 0 is today', () => {
 });
 
 describe('the clock and the light (env-weather looks, never forked)', () => {
+  it('a clouded night is lifted, by its cloud and its dark; the day and a clear night are as they were', () => {
+    for (const h of [8, 13, 17.9]) expect(lightUnder(h, { cover: 1 }), String(h)).toEqual(lightAt(h));
+    expect(lightUnder(23, { cover: 0 })).toEqual(lightAt(23));
+    const dry = lightAt(23), wet = lightUnder(23, { cover: 1 }), half = lightUnder(23, { cover: 0.5 });
+    expect(wet.sunK).toBeCloseTo(dry.sunK * 2.6, 6); expect(wet.exposure).toBe(dry.exposure + 16); expect(half.exposure).toBe(dry.exposure + 8);
+    expect([darkAt(19), darkAt(3), darkAt(5.75), darkAt(12)]).toEqual([0.5, 1, 0.5, 0]);
+  });
   it('midday is today exactly; morning, golden, dusk are env-weather\'s; night is darker than dusk', () => {
     expect(isIdentity(lightAt(13))).toBe(true);
     expect(lightAt(PART_HOUR.midday)).toEqual(IDENTITY);
