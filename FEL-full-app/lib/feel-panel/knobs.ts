@@ -3434,6 +3434,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/AnimeInk.ts INK_HEAD_OFF',
     hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
   },
+  {
+    id: 'art.storyInk', label: 'The story and the city: the line round people as before (0) / thin and dark (1) / none (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts STORY_INK',
+    hint: 'lane/story-people, for the owner to see first. In the story, the Coast, the Sanctuary, the hub and the city everybody wears the thick anime line, purple in the evening. 1 = the line of the sports: about a pixel, none on the head, nearly black. 2 = no line. A fight’s glowing edge stays. Read at mount.',
+  },
+  {
+    id: 'art.bandFit', label: 'Headband: the shape of the head that wears it (1) / a stiff ring (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/headLoop.ts BAND_FIT',
+    hint: 'lane/story-people. 1 = the band lies on the forehead and over the hair at the back. 0 = the ellipse that stood off the temples. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.',
+  },
   // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
   // (the owner picked each one); each 0 is the deck and the game before this lane. ──
   {

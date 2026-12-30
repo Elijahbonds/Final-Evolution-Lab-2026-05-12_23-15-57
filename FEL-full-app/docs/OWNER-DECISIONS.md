@@ -4029,3 +4029,11 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## 2026-12-30, the people of the story: improved further (`lane/story-people`)
+
+The owner, to the coordinator, after the new skin on the story's people: **"Keep improving them against console competitors"** (as the coordinator passed it on). On today's bodies, until the finished ones are built:
+
+1. **No red in the whites of the eyes.** The hull of the outline crossed the opening of the eye in the depth buffer and hid the white; it no longer does. In every mode with that line but the locked ones.
+2. **The headband lies on the head** and over the hair (`art.bandFit` 1), not a stiff ring. Karate Endless, the Physics Arena, the Dunk Contest and the Dunk Duel keep the ring.
+3. **The thick purple line round people in the story and the city** can be thin and dark, or gone: `art.storyInk`, **0 until the owner has seen the picture**.

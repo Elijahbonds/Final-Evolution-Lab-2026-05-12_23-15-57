@@ -14,12 +14,14 @@
 import '@babylonjs/core/Rendering/outlineRenderer';     // side-effect: enables mesh.renderOutline
 import { Color3, ShaderStore, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
+import { sceneModeId } from '../scene/lookPolicy';
 import { phoneSkipsInk, PHONE_INK_TRIM } from '../scene/phoneCasters';
 import { urlLook } from '../scene/QualityTier';
 import { feel } from '@/lib/feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
 import { duelThinInk } from './duelRivalClean';
 import { inLockedMode } from '../core/runningMode';
+import { EYES_LINE, eyesWidth, keepEyesClear } from './inkEyes';
 
 const INK_COLOR = Color3.FromHexString('#1a1230');      // deep indigo, softer than pure black
 export const INK_WIDTH = 0.015;
@@ -58,8 +60,17 @@ function parseInkStyle(v: unknown): InkStyle | null {
 export function inkStyleFor(modeId: string, search: string | null = typeof window !== 'undefined' ? window.location.search : null): InkStyle {
   const q = search ? new URLSearchParams(search) : null;
   if (q?.get('look') === 'legacy') return 'anime';
-  return parseInkStyle(q?.get('ink')) ?? (duelThinInk(modeId) ? 'distance' : null) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';   // art.duelRivalClean (0 = the table alone)
+  return parseInkStyle(q?.get('ink')) ?? storyInkStyle(modeId) ?? (duelThinInk(modeId) ? 'distance' : null) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';   // art.duelRivalClean (0 = the table alone)
 }
+
+// ── THE PEOPLE OF THE STORY AND THE CITY WITHOUT THE THICK PURPLE LINE (lane/story-people, for the owner to see first) ──
+// The story, the Coast, the Sanctuary, the hub and the city are in no table above, so everybody there wears the fixed 15 mm anime line, purple once the evening's light is on the screen. `art.storyInk`: 0 = as before;
+// 1 = the sports' line, about a pixel wide, none on the head, nearly black; 2 = no line. Read once, at mount. A glowing edge that a fight puts on a body (ChiRim.ts) is not this line and keeps its width.
+export const STORY_INK = 0;
+export const STORY_INK_MODES: ReadonlySet<string> = new Set(['adventure', 'coast_zone', 'sanctuary', 'venice_hub', 'city']);
+export const STORY_INK_HEX = '#0c0b0d';
+export const readStoryInk = (): number => urlLook('art.storyInk') ?? feel('art.storyInk', STORY_INK);
+export function storyInkStyle(modeId: string, v: number = readStoryInk()): InkStyle | null { return !STORY_INK_MODES.has(modeId) || !(v >= 0.5) ? null : v >= 1.5 ? 'off' : 'distance'; }
 
 /** The hull width for a body `distance` metres from the camera. Pure. */
 export function inkWidthAt(style: InkStyle, distance: number): number {
@@ -99,6 +110,7 @@ export const INK_DAYLIGHT_WIDTH = 0.012;
 const INK_DAYLIGHT_COLOR = Color3.FromHexString(INK_DAYLIGHT_HEX);
 export interface InkLook { color: Color3; hex: string; width: number }
 const INK_LOOK: InkLook = { color: INK_COLOR, hex: INK_HEX, width: INK_WIDTH };
+const INK_LOOK_STORY: InkLook = { color: Color3.FromHexString(STORY_INK_HEX), hex: STORY_INK_HEX, width: INK_WIDTH };
 const INK_LOOK_DAYLIGHT: InkLook = { color: INK_DAYLIGHT_COLOR, hex: INK_DAYLIGHT_HEX, width: INK_DAYLIGHT_WIDTH };
 /** The mood a scene was lit in, noted by the look stack before it inks (a note beside the scene, not on it: nothing else can see it). */
 const inkMoods = new WeakMap<object, string>();
@@ -147,7 +159,7 @@ export function patchOutlineSource(src: string, facing = true): string {
   if (src.includes('felInkOff') || !src.includes(OUTLINE_LINE)) return src;
   const masked = src.replace(OUTLINE_LINE, OUTLINE_PATCH); return facing ? faceHull(masked) : masked;
 }
-const faceHull = (src: string): string => src.replace(OUTLINE_WORLD, `${FACING_PATCH}${OUTLINE_WORLD.replace('offsetPosition', 'felInkP')}`);
+const faceHull = (src: string): string => eyesWidth(src).replace(OUTLINE_WORLD, `${FACING_PATCH}${EYES_LINE}${OUTLINE_WORLD.replace('offsetPosition', 'felInkP')}`);
 
 /**
  * Patch Babylon's GLSL outline vertex shader in the shader store, now and whenever it is (re)registered — Babylon 9 imports it on
@@ -223,7 +235,7 @@ export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime', 
  *  inked automatically, existing and future. Returns a disposer.
  *  `style` (A9.6): the mode's ink — see INK_STYLE_BY_MODE; the default is the anime line every caller had. */
 export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = (scene.metadata as { felTier?: string } | null)?.felTier ?? 'desktop', mood: string | null = inkMoodOf(scene)): () => void {
-  const look = inkLookFor(mood);   // T1.7 (art.inkDaylightSoft, 0 = the indigo line everywhere): read once, at mount
+  const look = storyInkStyle(sceneModeId(scene) ?? '') ? INK_LOOK_STORY : inkLookFor(mood);   // art.storyInk; T1.7 (art.inkDaylightSoft, 0 = the indigo line everywhere): read once, at mount
   // art-p1: the sports' contour leaves the head (INK_HEAD_OFF above); the anime line is untouched. Read once, at mount.
   const headOff = style === 'distance' && readInkHeadOff() >= 0.5;
   const webgpu = !!(scene.getEngine() as { isWebGPU?: boolean }).isWebGPU;
@@ -237,6 +249,7 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
   const outline = scene.getOutlineRenderer();
   outline.zOffset = -12;
   outline.zOffsetUnits = -48;
+  keepEyesClear(scene);   // lane/story-people: no red in the whites of the eyes
   const seen = new WeakSet<AbstractMesh>();
   const inked: AbstractMesh[] = [];
   const tryInk = (m: AbstractMesh): void => {
@@ -251,7 +264,7 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
       if (h.share === 'all') st = 'off';
       else if (h.share === 'some' && !webgpu) headIndex.set(m, h.index);
     }
-    inkCharacter([m], st, look);
+    inkCharacter([m], st, look); if (look === INK_LOOK_STORY) m.outlineColor = look.color.clone();   // (one body's glowing edge is not everybody's)
     if (!m.renderOutline) return;
     if (style === 'distance') inked.push(m);
   };
@@ -268,6 +281,7 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
     for (let i = inked.length - 1; i >= 0; i--) {
       const m = inked[i];
       if (m.isDisposed()) { inked.splice(i, 1); continue; }
+      if (look === INK_LOOK_STORY && !m.outlineColor.equals(look.color)) continue;   // a fight's glowing edge
       const c = m.getBoundingInfo().boundingSphere.centerWorld;
       const w = inkWidthAt(style, Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z));
       const hi = headOff ? headIndex.get(m) : undefined;
