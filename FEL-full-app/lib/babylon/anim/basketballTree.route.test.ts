@@ -4,7 +4,7 @@
 // plays (it played the OLD slide paced at the NEW clip's stride with `hoops.steppingDefenceOn` on).
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, setModeSlideSteps, slideStepsOn, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
+  BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, setModeSlideSteps, slideStepsOn, WRONG_WAY_HOLD_SEC, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
   STEP_CLIPS, STEP_RETREAT_MAX_DEG, STEP_RETREAT_MIN_DEG, STEP_RETREAT_ENTER_MPS, STEP_RETREAT_EXIT_MPS, ROUTE_RETREAT_DEG, DEF_RUN_ENTER_MPS, DEF_RUN_EXIT_MPS, type AnimTreeInput, type BasketballAnimState,
 } from './basketballTree';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
@@ -277,6 +277,17 @@ describe('hoops.slideStepsOne: every defender steps the way he goes, in the mode
     expect(run(a.tree, travels)).toEqual(run(b.tree, travels));
     expect(sa.seen.at(-1)!.all).toBe(true); expect(sa.seen).toEqual(sb.seen);
     const c = rig(V2); run(c.tree, [at(90, 2.0)]); expect(c.plays.at(-1)!.clip).toBe('bball_defend_slide_right_v2');
+  });
+  it('setting off forward he runs, he never slides sideways; off, the slow start is the choice as before', () => {
+    setModeSlideSteps(true); knobs({ 'hoops.slideStepsOne': 1 }); expect(chooseBasketballClip(at(20, 0.9), null, false, true).state).toBe('run');
+    expect(chooseBasketballClip(at(20, 0.9, { bracing: true }), null, false, true).state).toBe('box_out');
+    knobs({ 'hoops.slideStepsOne': 0, 'hoops.stepRouteOn': 2 }); expect(chooseBasketballClip(at(20, 0.9), null, false, true).state).toBe('defend_slide_right');
+  });
+  it('a loop stepping further off the travel than the hips turn is not held for the dwell', () => {
+    // Node's clock hardly moves between these updates: whatever waits for a hold does not change in them
+    setModeSlideSteps(true); const spin = (sec: number) => { const t = performance.now(); while (performance.now() - t < sec * 1000) { /* the tree reads the real clock */ } };
+    const seq = (on: number) => { knobs({ 'hoops.slideStepsOne': on, 'hoops.stepRouteOn': 2, 'hoops.steppingDefenceOn': 1 }); const r = rig(V2); r.tree.update(at(90, 2)); spin(WRONG_WAY_HOLD_SEC + 0.02); return r.tree.update(at(0, 2)); };
+    expect(seq(0)).toBe('defend_slide_right'); expect(seq(1)).toBe('run');
   });
   it('with the ball nothing of it is read', () => {
     const drive = travels.map((i) => ({ ...i, defending: false, hasBall: true })); setModeSlideSteps(true);

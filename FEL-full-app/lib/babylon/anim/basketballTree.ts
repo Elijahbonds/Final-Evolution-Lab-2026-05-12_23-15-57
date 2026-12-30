@@ -25,7 +25,7 @@ import { MOVE_LEGS_BEAT, type MoveLegs } from './moveLegs';   // H2: the legs ke
 import { feel } from '../../feel-panel/feel';   // AF-11: the anim.holdLast knob (default off); hoops-p04: the plant lock's release fade
 import { protectClip, protectDribbles, restTempoFor } from './RestDribble';   // lane/h3-handler (#312 port): the dribble at rest
 import { setsOff, transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
-import { BACKPEDAL_REVERSED_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
+import { BACKPEDAL_REVERSED_TRAVEL_DEG, HIP_STEER_MAX_DEG, LOOP_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
 
 // ── Blend tree ─────────────────────────────────────────────────────────────
 export type BasketballAnimState =
@@ -309,6 +309,8 @@ export function modeDefenceFeet(): boolean { return modeDefFeet; }
  *  `hoops.slideStepsOne` on, in the modes that ask for it (1v1, 3v3), every defender — the rivals and the mates too — plays the stepping clips, takes
  *  the loop of his travel, and turns his hips on every stepping loop. Feet only: no speed, range or timing. 0 (the default) = as before, exactly. */
 export const SLIDE_STEPS_ONE = 0;
+/** …and a loop that steps further off his travel than the hips can turn is left after this long (s), not after the dwell's 0.22. New number. */
+export const WRONG_WAY_HOLD_SEC = 0.08;
 let modeSlideSteps = false;
 /** The mode's word (1v1 and 3v3 set it when they load and clear it when they end); no other mode can be reached by the knob. */
 export function setModeSlideSteps(on: boolean): void { modeSlideSteps = on; }
@@ -378,7 +380,9 @@ export function routeDefence(i: AnimTreeInput, from: BasketballAnimState | null,
   const wasFwd = from === 'run' || from === 'closeout', wasBack = from === 'defend_backpedal', wasSide = !!from && ROUTE_SIDE.has(from);
   if (deg < ROUTE_FWD_DEG + (wasFwd ? ROUTE_HYST_DEG : wasSide ? -ROUTE_HYST_DEG : 0)) {
     if (i.closeout) return 'closeout';
-    return sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
+    // lane/hoops-steps: setting off forward he is under the run's speed for a few frames; null there gave him the lateral slide, and the dwell kept him
+    // in it at 2.4 m/s (3v3, seeds 7 and 11: the slide's own planted frames travel 20–23 deg off the chest). With the switch on, forward is the run.
+    return (slideStepsOn() && !i.bracing) || sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
   }
   // the backward line: the turn-and-run pair travels 135 deg off the chest, so where the rig plays it (and he is at its speed) the
   // line comes forward to ROUTE_RETREAT_DEG
@@ -581,6 +585,12 @@ export class BasketballAnimTree {
     if (legacy && names && !names.has(twinned.clip) && !names.has(twinned.clip.replace(/^bball_/, 'bball_mc_'))) return { ...twinned, clip: legacy };
     return twinned;
   }
+  /** lane/hoops-steps: is the loop he is in stepping further off his travel than the hips can turn? Then the dwell only keeps his feet skating. */
+  private wrongWay(i: AnimTreeInput): boolean {
+    if (!slideStepsOn() || !i.defending || i.travelOffRad === undefined || !this.current) return false;
+    const loop = this.current === 'defend_backpedal' ? this.stepRetreatDeg ?? 180 : LOOP_TRAVEL_DEG[this.current]; if (loop === undefined) return false;
+    return Math.abs(travelDeg(i.travelOffRad - loop * Math.PI / 180)) > HIP_STEER_MAX_DEG;
+  }
   update(input: AnimTreeInput): BasketballAnimState {
     this.last = input;
     this.stepLegs(input);
@@ -598,7 +608,8 @@ export class BasketballAnimTree {
     const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
     // hoops-p04: THE RULE (anim/hoopsTransitions) — the fade floor and the minimum hold for this pair; off, the release's dwell exactly
     const tr = transitionFor(this.current, c.state, c.loop, c.fadeSec);
-    const holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
+    let holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
+    if (holdSec > WRONG_WAY_HOLD_SEC && this.wrongWay(input)) holdSec = WRONG_WAY_HOLD_SEC;
     if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec && !setsOff(this.current, c.state, input.speedMps)) return this.current!;   // the dwell   // ANIM-WIRING: never on a man already on his way
     // (phase 4b) the same loop state in the other hand is its twin: replayed with the state's own fade
     const handChanged = c.state === this.current && c.loop && !!this.strideClip && c.clip !== this.strideClip;
