@@ -11,7 +11,7 @@
 import { cells, clamp01, fbm, hash2, lerp, rngOf, smooth, type Rng } from './natureMath';
 
 export interface Pixels { w: number; h: number; data: Uint8Array }
-type C3 = readonly [number, number, number];
+export type C3 = readonly [number, number, number];
 
 /** A tile's place on the sheet: u, v of its lower-left corner, then width and height, all 0..1. */
 export type Tile = readonly [u: number, v: number, w: number, h: number];
@@ -25,8 +25,8 @@ export type TileName = keyof typeof TILES;
 /** The tiles whose picture has holes (drawn with a cut-out); the rest are solid. */
 export const CUTOUT_TILES: readonly TileName[] = ['frond', 'dryFrond', 'leaf', 'blossom', 'needle', 'bush', 'bushBloom', 'grass', 'flowers'];
 
-const mixC = (a: C3, b: C3, t: number): [number, number, number] => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const scaleC = (a: C3, s: number): [number, number, number] => [a[0] * s, a[1] * s, a[2] * s];
+export const mixC = (a: C3, b: C3, t: number): [number, number, number] => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const scaleC = (a: C3, s: number): [number, number, number] => [a[0] * s, a[1] * s, a[2] * s];
 const byte = (v: number): number => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
 
 /**
@@ -51,7 +51,7 @@ function stroke(W: number, H: number, wrap: boolean, x0: number, y0: number, x1:
 }
 
 /** A painter for one tile of the sheet. Units: the tile's height is 1, its width `aspect`. */
-class TilePaint {
+export class TilePaint {
   readonly x0: number; readonly y0: number; readonly W: number; readonly H: number; readonly aspect: number;
   constructor(readonly px: Pixels, tile: Tile) {
     this.x0 = Math.round(tile[0] * px.w); this.y0 = Math.round(tile[1] * px.h); this.W = Math.round(tile[2] * px.w); this.H = Math.round(tile[3] * px.h); this.aspect = this.W / this.H;
@@ -138,7 +138,7 @@ function paintBlades(t: TilePaint, r: Rng, o: { n: number; tall: [number, number
 
 const SUN_BAKE: C3 = [-0.55, 0.62, 0.56];
 /** Lighten the slopes that face the baked sun: the height `h(u, v)` is read a little to each side. */
-const emboss = (h: (u: number, v: number) => number, u: number, v: number, e: number, k: number): number =>
+export const emboss = (h: (u: number, v: number) => number, u: number, v: number, e: number, k: number): number =>
   1 + k * ((h(u - e, v) - h(u + e, v)) * SUN_BAKE[0] + (h(u, v - e) - h(u, v + e)) * SUN_BAKE[1]);
 
 /** The leaf-and-bark sheet. `size` is its side in pixels (a power of two). */
