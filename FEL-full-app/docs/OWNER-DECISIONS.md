@@ -3948,7 +3948,8 @@ Asked about the uniforms a new account never sees, and about the storm monsters,
   `riseFirstOn`, `armClipsOn`). Measured apart from the game they cost 3.4 microseconds a body and frame. If the phone's total comes out over 5 %, the coordinator says which go back.
   To make those layers cheap, code that every mode shares was changed. **The Dunk Contest and Karate Endless run that changed shared code; no file of theirs is edited.** In the real modes 25,768 (Dunk Contest) and
   69,938 (Karate Endless) joint matrices were compared, old code against new: 0 differ.
-- **On later, each when its proof is in:** the Closet's finished clothes (`art.closetClothes`: arms-out check and speed first). The open-world switches are `lane/world-on`'s.
+- **Not with this:** the Closet's finished clothes (`art.closetClothes`, **0**). They show only on the finished bodies (`art.heroOne`), which stay off, so they join together with the new players. The open-world
+  switches are `lane/world-on`'s.
 - **Stay off:** the new strikes, dodges and crowd turns (`combat.modeStrikesV1`, `modeDodgesV1`, `swarm`, `swarmRoles`, `hordeTurns`: the owner's own order of the same day, "switched off by default"); `art.heroOne`,
   `art.castOne` and `art.rivalsOne` (24 opponents are not finished); `art.clothKnit`; `ui.skinTrue`, `ui.skinLight`; `world.changeShared`, `homes.visits`, `homes.account`; everything about the Dunk Contest; the finger hang (`anim.rigExtras`), until the new bodies are on.
   (The held-down bounce after a poster, `hoops.slamBounceLow`, was answered a little later: next section.)
