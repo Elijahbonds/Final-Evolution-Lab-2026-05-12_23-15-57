@@ -7,6 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import { Palette } from 'lucide-react';
 import { BROWS, EYE_COLORS, EYE_SHAPES, FACE_SHAPES, MOUTHS, NOSES, SKIN_TONES, type FaceConfig } from '@/lib/closet/wearable-catalog';
+import { skinShown } from '@/lib/closet/skinColour';
 import { faceFieldRenders, faceOptionRenders, type FaceField } from '@/lib/babylon/core/faceMorphs';
 import {
   EYE_DEFAULTS, EYE_RANGES, PUPIL_SHAPES, VOICE_CHOICES,
@@ -129,7 +130,7 @@ export function BuilderPanel(p: BuilderPanelProps) {
       {p.tab === 'body' && (
         <>
           <Group title="Body">{p.body}</Group>
-          <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={p.face.skinTone} group="colour:skin" onPick={p.onSkin} /></Group>
+          <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} shown={skinShown} value={p.face.skinTone} group="colour:skin" onPick={p.onSkin} /></Group>
           {p.shape}
         </>
       )}
