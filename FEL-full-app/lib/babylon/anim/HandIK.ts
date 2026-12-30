@@ -6,6 +6,7 @@ import { Matrix, Quaternion, Space, Vector3 } from '@babylonjs/core';
 import type { Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { solveChainInFrame } from './TwoBoneIK';
+import { matricesOfLimb, matrixUnder } from './oneMatrix';
 
 export interface ArmChain { shoulder: TransformNode; elbow: TransformNode; hand: TransformNode }
 
@@ -75,15 +76,15 @@ export function forgetElbowSwing(arm: ArmChain): void { swingMemo.delete(arm.sho
 /** The same limit for an arm that may be held out straight (the slam, 178 degrees at the elbow). There "which way the elbow points" is noise, and the limiter below, which keeps it, rolled the whole arm 80 to 148 degrees in a frame.
  *  Here the roll about the shoulder's line to the hand is read off the whole upper arm instead: `was` is its local rotation as last drawn, `most` the roll one frame may add (radians). The hand stays where it is. */
 export function limitArmRoll(arm: ArmChain, was: Quaternion, most: number): void {
-  const q = arm.shoulder.rotationQuaternion, parent = arm.shoulder.parent as TransformNode | null; if (!q) return; for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true);
+  const q = arm.shoulder.rotationQuaternion, parent = arm.shoulder.parent as TransformNode | null; if (!q) return; matricesOfLimb(arm.shoulder, arm.elbow, arm.hand);
   const axis = arm.hand.getAbsolutePosition().subtract(arm.shoulder.getAbsolutePosition()); if (parent) Vector3.TransformNormalToRef(axis, Matrix.Invert(parent.getWorldMatrix()), axis); if (axis.lengthSquared() < 1e-8) return; axis.normalize();
   const d = was.multiply(Quaternion.Inverse(q)); let roll = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w); if (roll > Math.PI) roll -= 2 * Math.PI; else if (roll < -Math.PI) roll += 2 * Math.PI; if (Math.abs(roll) <= most) return;
-  Quaternion.RotationAxis(axis, roll - Math.sign(roll) * most).multiplyToRef(q, q); q.normalize(); for (const n of [arm.shoulder, arm.elbow, arm.hand]) n.computeWorldMatrix(true);
+  Quaternion.RotationAxis(axis, roll - Math.sign(roll) * most).multiplyToRef(q, q); q.normalize(); matricesOfLimb(arm.shoulder, arm.elbow, arm.hand);
 }
 /** Call right after solving `arm`: limit the elbow's swing round the shoulder→hand line to `rateDeg`/s. `stamp` counts drawn
  *  frames (a gap of more than one frame starts free). */
 export function limitElbowSwing(arm: ArmChain, dt: number, stamp: number, rateDeg: number): void {
-  arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+  matricesOfLimb(arm.shoulder, arm.elbow, arm.hand);
   const parent = arm.shoulder.parent as TransformNode | null;
   const toParent = parent ? parent.getWorldMatrix().clone().invert() : null;
   const inP = (v: Vector3) => (toParent ? Vector3.TransformCoordinates(v, toParent) : v.clone());
@@ -102,7 +103,7 @@ export function limitElbowSwing(arm: ArmChain, dt: number, stamp: number, rateDe
       const back = -(ang - Math.sign(ang) * maxRad);
       const worldAxis = parent ? Vector3.TransformNormal(axis, parent.getWorldMatrix()).normalize() : axis;
       arm.shoulder.rotate(worldAxis, back, Space.WORLD);   // about the line through the shoulder and the hand: the hand stays put
-      arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+      matricesOfLimb(arm.shoulder, arm.elbow, arm.hand);
       side = Vector3.TransformNormal(side, Matrix.RotationAxis(axis, back));
     }
   }
@@ -159,7 +160,7 @@ export function bodyFrontWorld(skeleton: Skeleton, root: TransformNode): Vector3
   for (const sd of ['Left', 'Right']) {
     const f = findBone(skeleton, `${sd}Foot`)?.getTransformNode(), t = findBone(skeleton, `${sd}ToeBase`)?.getTransformNode();
     if (!f || !t) continue;
-    f.computeWorldMatrix(true); t.computeWorldMatrix(true);
+    f.computeWorldMatrix(true); if (t.parent === f) matrixUnder(t); else t.computeWorldMatrix(true);
     const d = t.getAbsolutePosition().subtract(f.getAbsolutePosition()); d.y = 0;
     if (d.lengthSquared() > 1e-8) { acc.addInPlace(d.normalize()); n++; }
   }
@@ -215,7 +216,7 @@ export function hingeArmApply(H: HingeArm, dt: number, stamp: number, twistRateD
   const u = H.arm.shoulder, fo = H.arm.elbow, ha = H.arm.hand;
   const qU = u.rotationQuaternion, qF = fo.rotationQuaternion;
   if (!qU || !qF) return;
-  u.computeWorldMatrix(true); fo.computeWorldMatrix(true); ha.computeWorldMatrix(true);
+  matricesOfLimb(u, fo, ha);
   const par = u.parent as TransformNode | null;
   const toP = par ? par.getWorldMatrix().invertToRef(_hToP) : IDENTITY_M;
   const S = Vector3.TransformCoordinatesToRef(u.getAbsolutePosition(), toP, _hS), E = Vector3.TransformCoordinatesToRef(fo.getAbsolutePosition(), toP, _hE), P = Vector3.TransformCoordinatesToRef(ha.getAbsolutePosition(), toP, _hP);
@@ -249,5 +250,5 @@ export function hingeArmApply(H: HingeArm, dt: number, stamp: number, twistRateD
   H.tau = fresh ? tauWant : H.tau + Math.max(-twistRateDeg * DEG * dt, Math.min(twistRateDeg * DEG * dt, wrapPi(tauWant - H.tau)));
   H.stamp = stamp;
   qF.copyFrom(base.multiplyToRef(Quaternion.RotationAxisToRef(H.axisF, H.tau, _hq1), _hq2));
-  u.computeWorldMatrix(true); fo.computeWorldMatrix(true); ha.computeWorldMatrix(true);
+  matricesOfLimb(u, fo, ha);
 }

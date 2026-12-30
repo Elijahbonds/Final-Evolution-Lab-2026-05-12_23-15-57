@@ -438,13 +438,14 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
    *  ever); what blends is where the solve throws the knee: from the clip's own knee (engage 0 — a solve toward the clip's ankle
    *  with the clip's knee IS the clip's pose: nothing moves) to the root's forward (engage 1, the layer as it was). Not solving
    *  while the engage runs out: toward the clip's ankle, the knee easing back to the clip's. Nothing once the engage is spent. */
+  const ownK = new Vector3(), ownA = new Vector3();
   function solveEngaged(leg: Leg, to: Vector3, solving: boolean, dt: number, engageSec: number): void {
     leg.engage = stepEngage(leg.engage, solving, dt, engageSec);
     if (leg.engage <= 0.001) return;
     if (to !== target) target.copyFrom(to);
     if (legReachOn(scene)) {   // lane/motion-3v3-3: the leg's own knee, never turned to the body's front
-      leg.hip.computeWorldMatrix(true); leg.knee.computeWorldMatrix(true); leg.ankle.computeWorldMatrix(true); const h = leg.hip.getAbsolutePosition(), k = leg.knee.getAbsolutePosition().subtract(h), a = leg.ankle.getAbsolutePosition().subtract(h);
-      k.subtractInPlace(a.scale(Vector3.Dot(k, a) / Math.max(1e-8, a.lengthSquared()))); leg.own = kneePoleToRef(k, leg.own, opts.root.forward, new Vector3()); pole.copyFrom(leg.own);
+      leg.hip.computeWorldMatrix(true); leg.knee.computeWorldMatrix(true); leg.ankle.computeWorldMatrix(true); const h = leg.hip.getAbsolutePosition(), k = leg.knee.getAbsolutePosition().subtractToRef(h, ownK), a = leg.ankle.getAbsolutePosition().subtractToRef(h, ownA);
+      k.subtractInPlace(a.scaleInPlace(Vector3.Dot(k, a) / Math.max(1e-8, a.lengthSquared()))); kneePoleToRef(k, leg.own, opts.root.forward, pole); (leg.own ??= new Vector3()).copyFrom(pole);
     } else engagePole(leg, opts.root.forward, leg.engage, pole);
     plantLeg(leg.hip, leg.knee, leg.ankle, target, pole, 1);
     leg.outHip.copyFrom(leg.hip.rotationQuaternion!); leg.outKnee.copyFrom(leg.knee.rotationQuaternion!); leg.outFrame = frameNo;   // P4: what a release holds

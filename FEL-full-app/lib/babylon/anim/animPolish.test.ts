@@ -68,6 +68,14 @@ describe('the foot lock', () => {
     const t = lockIdle(); run(t, [foot(0, 0), foot(0, 0)]);
     expect(stepLock(t, foot(CATCH_MIN_M * 0.5, LOCK_LIFT_M + 0.01))).toBeNull(); expect(t.mode).toBe('free');
   });
+  it('a foot taken while the body still comes down is let go of from where it was drawn, not from the height it was taken at (anim.legReachOn)', () => {
+    // the floor a foot stands on in the air goes down with the body: taken with the body 18 cm up, let go of with it on the floor
+    const up = [0.18, 0.18, 0.12, 0.06, 0, 0, 0], jump = (drawn: boolean) => { const s = lockIdle(); let was = 0, most = 0;
+      [...up.map((r, k) => foot(0.012 * k, 0, { rootY: r, drawn, c: { x: 0.012 * k, y: r + 0.07, z: 0 } })), foot(0.09, LOCK_LIFT_M + 0.005, { v: 2, drawn })].forEach((i, k) => { const o = stepLock(s, i), y = o?.y ?? i.c.y; if (k > 0) most = Math.max(most, y - was); was = y; });
+      expect(s.mode).toBe('catch'); return most; };
+    expect(jump(false)).toBeGreaterThan(0.15);   // as before: up again by all of it, in one frame
+    expect(jump(true)).toBeLessThanOrEqual(LOCK_LIFT_M + 0.006);   // no more than the clip's own foot lifts
+  });
   it('an unknown floor locks nothing', () => {
     const s = lockIdle(); run(s, [foot(0, 0, { floor: NaN }), foot(0, 0, { floor: NaN }), foot(0, 0, { floor: NaN })]); expect(s.mode).toBe('free');
     expect(LOCK_GROUND_M).toBeLessThan(LOCK_LIFT_M);

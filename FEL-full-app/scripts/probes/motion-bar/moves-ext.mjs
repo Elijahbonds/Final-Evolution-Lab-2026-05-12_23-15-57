@@ -36,8 +36,8 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
       }
       if (back) { scene.activeCamera = back; back = null; } draw = false;
     }, undefined, true);
-    if (layers) {   // MB_LAYERS=1: which layer turned an arm: my four arm bones after the clips (label 0) and after every observer that changed them, and where the elbows and wrists are
-      const sk = body(me), arm = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((n) => sk.by.get(n)), read = () => arm.slice(0, 4).flatMap((t) => { const q = t.rotationQuaternion; return [q.x, q.y, q.z, q.w]; }); M.labels = ['clips']; M.rows = []; let last = read();
+    if (layers) {   // MB_LAYERS=1 (or legs): which layer turned an arm (a leg): my four bones after the clips (label 0) and after every observer that changed them, and where the elbows and wrists are
+      const sk = body(me), arm = (layers === 'legs' ? ['LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'LeftFoot', 'RightFoot'] : ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftHand', 'RightHand']).map((n) => sk.by.get(n)), read = () => arm.slice(0, 4).flatMap((t) => { const q = t.rotationQuaternion; return [q.x, q.y, q.z, q.w]; }); M.labels = ['clips']; M.rows = []; let last = read();
       const at = () => [...arm.slice(1, 2), ...arm.slice(3)].flatMap((n) => { n.computeWorldMatrix(true); const p = n.getAbsolutePosition(), r = me.getAbsolutePosition(); return [p.x - r.x, p.y - r.y, p.z - r.z].map((v) => Math.round(v * 1e3) / 1e3); });
       const put = (id, force) => { const q = read(); if (M.on && (force || q.some((v, i) => Math.abs(v - last[i]) > 2e-4))) M.rows.push([M.turn.length, id, ...q.map((v) => Math.round(v * 1e4) / 1e4), ...at()]); last = q; };
       const wrap = (obs, name, first) => { const go = obs.notifyObservers; obs.notifyObservers = function (...a) { if (first) put(0, true); for (const ob of [...this._observers]) if (!ob.__w) { const f = ob.callback, id = M.labels.push(`${name}: ${String(f).replace(/\s+/g, ' ').slice(0, 160)}`) - 1; ob.__w = true; ob.callback = function (...b) { const r = f.apply(this, b); put(id); return r; }; } return go.apply(this, a); }; };
@@ -48,7 +48,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     M.steer = (tx, tz, mag) => { const p = me.getAbsolutePosition(); window.__hg.steer(tx - p.x, tz - p.z, mag); return Math.hypot(tx - p.x, tz - p.z); };
     M.away = (keep = 0) => { foes().slice(keep).forEach((f, i) => M.put(f, 5.2 - i * 0.9, 9.5)); mates().forEach((f, i) => M.put(f, -5.2 + i, 9.5)); };
     M.playing = () => { let b = '', w = 0; for (const r of [me, ...foes()]) for (const g of scene.animationGroups) if (g.isPlaying && g.weight !== 0 && /ankle_slip/.test(g.name) && g.targetedAnimations[0]?.target?.isDescendantOf?.(r)) return foes().indexOf(r); return -1; };
-  }, [MODE, process.env.NODRAW === '1', process.env.MB_LAYERS === '1']);
+  }, [MODE, process.env.NODRAW === '1', process.env.MB_LAYERS || '']);
   const emit = (e) => ev((e) => window.__bus.emit(e), e), btn = (b, on) => emit({ t: 'button', btn: b, pressed: on }), trig = (side, v) => emit({ t: 'trigger', side, value: v }), stop = () => ev(() => window.__hg.stick(0, 0));
   const logs = (from, re) => ev(([a, re]) => (window.__LOG || []).filter((l) => l.f >= a && new RegExp(re).test(l.m)).map((l) => l.m.slice(0, 120)), [from, re]), now = () => ev(() => window.__frameNo);
   const mine = async () => { for (let k = 0; k < 14; k++) { await ev(() => window.__mv.S.offense()); await runFrames(50); if (await ev((m) => m === 'onevone' ? window.__mv.S.possession() === 'mine' : window.__mv.S.carrier() === 'me', MODE)) return true; } return false; };

@@ -60,11 +60,14 @@ export const legReachOn = (scene: Scene): boolean => feel('anim.legReachOn', LEG
 export const PUT_M = 0.4, PUT_MPS = 15;
 export const putElsewhere = (scene: Scene, step: number, dt: number, far: number): boolean => step > far || (step > PUT_M && step > PUT_MPS * dt && legReachOn(scene));
 /** Where the clip's knee stands off the line from hip to ankle (m, world), turned as that line turns to `to`. Nothing for a leg without a line. */
-export function kneeSide(hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3): Vector3 {
-  const a = ankle.subtract(hip), b = to.subtract(hip), k = knee.subtract(hip); if (a.lengthSquared() < 1e-8 || b.lengthSquared() < 1e-8) return Vector3.Zero();
-  a.normalize(); b.normalize(); k.subtractInPlace(a.scale(Vector3.Dot(k, a))); const c = Vector3.Dot(a, b); if (c < -0.9999) return k;
-  const x = Vector3.Cross(a, b);   // k + x cross k + x cross (x cross k) / (1 + c): the shortest turn that takes a to b
-  const xk = Vector3.Cross(x, k); return k.add(xk).addInPlace(Vector3.Cross(x, xk).scaleInPlace(1 / (1 + c)));
+export const kneeSide = (hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3): Vector3 => kneeSideToRef(hip, knee, ankle, to, new Vector3());
+const _ksA = new Vector3(), _ksB = new Vector3(), _ksK = new Vector3(), _ksX = new Vector3(), _ksXk = new Vector3(), _ksXxk = new Vector3();
+/** kneeSide into `out` (the same maths; three layers ask it for each held leg in each frame). */
+export function kneeSideToRef(hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3, out: Vector3): Vector3 {
+  const a = ankle.subtractToRef(hip, _ksA), b = to.subtractToRef(hip, _ksB), k = knee.subtractToRef(hip, _ksK); if (a.lengthSquared() < 1e-8 || b.lengthSquared() < 1e-8) return out.set(0, 0, 0);
+  a.normalize(); b.normalize(); k.subtractInPlace(a.scaleToRef(Vector3.Dot(k, a), _ksX)); const c = Vector3.Dot(a, b); if (c < -0.9999) return out.copyFrom(k);
+  const x = Vector3.CrossToRef(a, b, _ksX);   // k + x cross k + x cross (x cross k) / (1 + c): the shortest turn that takes a to b
+  const xk = Vector3.CrossToRef(x, k, _ksXk); return k.addToRef(xk, out).addInPlace(Vector3.CrossToRef(x, xk, _ksXxk).scaleInPlace(1 / (1 + c)));
 }
 
 /** How much of a pin (`w` of the way from the clip's ankle `a` to `pin`) this leg can hold from `hip`: a pin the body has run past is let go of as far as
