@@ -8,7 +8,7 @@ import { LOCKED_MODES } from './lookPolicy';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { SHOWCASE_COURT, showcaseCourtOn, showcaseOf } from './showcaseHook';
 import { fpsLevel, HEAVY_LEVELS, SLOW_MS, SLOW_S, startLevel, WAIT_S, type HeavyState } from './showcaseLevel';
-import { SHOWCASE_LMAX, SHOWCASE_PHONE_N, SHOWCASE_PHONE_R, SHOWCASE_SKINS, SHOWCASE_SUN, showcaseFiles, showcaseMeshName } from './showcaseCourt';
+import { dropCasters, SHOWCASE_LMAX, SHOWCASE_PHONE_N, SHOWCASE_PHONE_R, SHOWCASE_SKINS, SHOWCASE_SUN, showcaseFiles, showcaseMeshName } from './showcaseCourt';
 
 const APP = path.resolve(__dirname, '../../..'), DIR = path.join(APP, 'public/art/showcase');
 const bake = readFileSync(path.join(APP, 'scripts/art/showcase-court/build.py'), 'utf8');
@@ -30,6 +30,10 @@ describe('art.showcaseCourt', () => {
 });
 
 describe('the set', () => {
+  it('leaves every live shadow map it was put on under the file\'s own names', () => {
+    const list = ['leaves', 'planks', 'hero'].map((name) => ({ name })), gen = { getShadowMap: () => ({ renderList: list }), removeShadowCaster: (m: { name: string }) => list.splice(list.indexOf(m), 1) };
+    expect(dropCasters(list.slice(0, 2) as never, [{ getShadowGenerators: () => new Map([[null, gen]]) }, { getShadowGenerators: () => null }])).toBe(2); expect(list.map((m) => m.name)).toEqual(['hero']);
+  });
   it('never casts a live shadow (the bake holds it), keeps the court\'s name, and keeps the moving net off the painted steel', () => {
     for (const n of Object.keys(SHOWCASE_SKINS)) expect(showcaseMeshName(n)).toMatch(/^vb_/);
     expect(showcaseMeshName('court')).toBe('vb_court_paint'); expect(showcaseMeshName('paint')).toMatch(/ring/); expect(showcaseMeshName('pane')).toMatch(/(?:^|[^a-z])ring(?:[^a-z]|$)/); expect(showcaseMeshName('net')).not.toMatch(/ball|shadow|ring/);

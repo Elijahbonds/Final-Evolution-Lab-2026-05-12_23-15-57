@@ -91,6 +91,16 @@ function skyDome(scene: Scene, dir: string, root: TransformNode, owned: Texture[
 /** Pure: how far the evening has come (0..1) from the sun's share of its full strength; the game's dusk ends at 0.89 (duskTarget(1).sunK). */
 export const eveningOf = (share: number): number => Math.max(0, Math.min(1, (1 - share) / 0.108));
 
+/** The bake holds the set's shade: a mesh of it in a live shadow map would shade the place twice and cost a computer more than half its frame. */
+export function dropCasters(meshes: readonly AbstractMesh[], lights: ReadonlyArray<{ getShadowGenerators(): Map<unknown, unknown> | null }>): number {
+  let n = 0;
+  for (const l of lights) for (const g of l.getShadowGenerators()?.values() ?? []) {
+    const gen = g as { getShadowMap(): { renderList: AbstractMesh[] | null } | null; removeShadowCaster(m: AbstractMesh, descendants?: boolean): unknown };
+    for (const m of meshes) if (gen.getShadowMap()?.renderList?.includes(m)) { gen.removeShadowCaster(m, false); n++; }
+  }
+  return n;
+}
+
 /** Mount the set under `root`. `fallback` runs if the set's file does not come (the venue's own dressing then stands as before). */
 export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: () => void): ShowcaseHandle {
   useSelfHostedKtx2();
@@ -124,6 +134,7 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
     mesh.material = m;
   };
 
+  const noCast = (ms: readonly AbstractMesh[]): void => { if (!gone && !scene.isDisposed) dropCasters(ms.filter((m) => !m.isDisposed()), scene.lights as never); };
   const stand = async (): Promise<boolean> => {
     let got: AbstractMesh[] = [];
     try { const r = await SceneLoader.ImportMeshAsync('', dir, 'court.glb', scene); got = r.meshes; } catch (e) { console.warn('[FEL-RICH] the showcase set did not load; today\'s court stands instead:', (e as Error)?.message ?? e); }
@@ -140,6 +151,8 @@ export function mountShowcaseCourt(scene: Scene, root: TransformNode, fallback: 
       if (name === 'fence') m.alphaIndex = 5; else if (name === 'pane') m.alphaIndex = 6; else if (name === 'drift' || name === 'foam') m.alphaIndex = 1;
     }
     for (const m of old) m.dispose(true, true);
+    // the light rig met these meshes under the file's own names, before `vb_` kept them off its shadow list (it may judge again on the next frame): out they come
+    noCast(got); scene.onBeforeRenderObservable.addOnce(() => { noCast(got); scene.onBeforeRenderObservable.addOnce(() => noCast(got)); });
     const sky = skyDome(scene, dir, hold, owned); mats.push(sky.material!);
     // the sea breathes: its ripples slide, slowly
     const sea = tex.get('sea_n'), foam = tex.get('foam'); let t = 0;

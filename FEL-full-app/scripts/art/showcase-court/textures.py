@@ -326,6 +326,8 @@ if want('sky'):
 # ── the sea's ripples, foam, and the grit every close floor needs (R albedo, G normal y, B roughness, A normal x) ─────────────────
 if want('water'):
     N = 512; h = sum(noise(N, N, c, 300 + c, 3) * k for c, k in ((170, .5), (64, .33), (26, .17))); save('sea_nor', normal(h, 9)); W, H = 1024, 256; v = (np.arange(H) + .5)[:, None] / H; n = noise(H, W, 90, 311, 5); n2 = noise(H, W, 22, 312, 3); al = ss(.42, .66, n * .6 + n2 * .4 + .30 * (1 - v) - .12) * np.clip(v * 14, 0, 1) * (1 - v) ** .7; al = np.maximum(al, ss(.04, .10, v) * (1 - ss(.10, .2, v)) * (.5 + n * .6)); save('foam', np.dstack([np.full((H, W), k, np.float32) for k in (1, .96, .92)] + [np.clip(al, 0, 1).astype(np.float32)]))
-    g = grey(src('asphalt_02_diff', 512)); g = (g - g.mean()) / g.std(); r_ = np.random.default_rng(320).random((512, 512)).astype(np.float32); hh = np.clip(.5 + g * .16 + (r_ - .5) * .12, 0, 1); nn = normal(blur(hh, .6), 2.4); save('detail', np.dstack([np.clip(.5 + g * .07, 0, 1), nn[..., 1], np.clip(.5 + g * .05, 0, 1), nn[..., 0]]))
+    # made here, not scanned: a scan's cracks would repeat every 70 cm. Two sizes of grain, wrapped at the edges
+    f_ = np.fft.fft2(np.random.default_rng(321).standard_normal((512, 512))); q_ = np.hypot(np.fft.fftfreq(512)[:, None], np.fft.fftfreq(512)[None]) * 512
+    g = sum(k * (lambda a: a / a.std())(np.real(np.fft.ifft2(f_ * np.exp(-((q_ - c) / (c * .45)) ** 2)))) for c, k in ((34, .7), (90, .7))).astype(np.float32); r_ = np.random.default_rng(320).random((512, 512)).astype(np.float32); hh = np.clip(.5 + g * .16 + (r_ - .5) * .12, 0, 1); nn = normal(blur(hh, .6), 2.4); save('detail', np.dstack([np.clip(.5 + g * .07, 0, 1), nn[..., 1], np.clip(.5 + g * .05, 0, 1), nn[..., 0]]))
 if want('bark'):
     N = 512; a = src('palm_tree_bark_diff', N); save('bark_diff', a / a.mean() * .5); Image.open(f'{SRC}/tex/palm_tree_bark_nor_gl.jpg').convert('RGB').resize((N, N)).save(f'{OUT}/bark_nor.png')
