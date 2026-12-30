@@ -46,7 +46,7 @@ export function ReputationRunNote({ outcome }: { outcome: RunOutcome }) {
       {outcome.stepUp && <p data-rep-step-up className="text-[0.85em] font-bold text-fel-white-90">{outcome.stepUp}</p>}
       {outcome.rival && (
         <div data-rep-rival={outcome.rival.id} data-rep-heat={outcome.rival.heat} className={outcome.stepUp ? 'mt-[0.5em]' : ''}>
-          <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.rival.name}</p>
+          <p className="text-[max(0.72em,12px)] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.rival.name}</p>
           <p className="mt-[0.2em] text-[0.85em] leading-snug text-fel-white-85">{outcome.rival.line}</p>
           {outcome.rival.rematch && <div className="mt-[0.4em]"><Chip href={outcome.rival.rematch.href} tone="accent">{outcome.rival.rematch.label}</Chip></div>}
         </div>
