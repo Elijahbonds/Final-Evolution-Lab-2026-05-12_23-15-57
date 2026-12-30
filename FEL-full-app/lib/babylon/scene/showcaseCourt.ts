@@ -52,8 +52,9 @@ export const SHOWCASE_SKINS: Readonly<Record<string, Skin>> = {
 };
 /** The names the set's meshes take in the scene. Every one starts `vb_` (the light rig never makes such a mesh cast: the bake holds its shadow). The
  *  court keeps today's name, which the mirror, the scuffs and the varnish look for. `ring` in the painted steel's name keeps the moving net off it: the
- *  net looks for any mesh with corners under the rim, and this one holds the rim itself with half the set's steel. */
-export const showcaseMeshName = (n: string): string => n === 'court' ? 'vb_court_paint' : n === 'paint' ? 'vb_rl_ring_paint' : n === 'sea' ? 'vb_rl_sea' : ['paving', 'path', 'sand'].includes(n) ? `vb_rl_ground_${n}` : `vb_rl_${n}`;
+ *  net looks for any mesh with corners under the rim, and this one holds the rim itself with half the set's steel. `ring` in the glass's name keeps the
+ *  high camera off it (CameraDirector HIGH_NEVER_BLOCKS): both boards are one mesh, so its box runs the whole court at the camera's own height. */
+export const showcaseMeshName = (n: string): string => n === 'court' ? 'vb_court_paint' : n === 'paint' ? 'vb_rl_ring_paint' : n === 'pane' ? 'vb_rl_ring_pane' : n === 'sea' ? 'vb_rl_sea' : ['paving', 'path', 'sand'].includes(n) ? `vb_rl_ground_${n}` : `vb_rl_${n}`;
 
 /** The relief and shine maps a phone is sent; the rest are a computer's (scripts/art/showcase-court/encode.mjs MAPS: phone size 0). */
 export const SHOWCASE_PHONE_N: ReadonlySet<string> = new Set(['court', 'concrete', 'sand', 'sea']), SHOWCASE_PHONE_R: ReadonlySet<string> = new Set(['court']);

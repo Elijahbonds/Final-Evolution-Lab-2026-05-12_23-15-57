@@ -29,7 +29,7 @@ describe('art.showcaseCourt', () => {
 describe('the set', () => {
   it('never casts a live shadow (the bake holds it), keeps the court\'s name, and keeps the moving net off the painted steel', () => {
     for (const n of Object.keys(SHOWCASE_SKINS)) expect(showcaseMeshName(n)).toMatch(/^vb_/);
-    expect(showcaseMeshName('court')).toBe('vb_court_paint'); expect(showcaseMeshName('paint')).toMatch(/ring/); expect(showcaseMeshName('net')).not.toMatch(/ball|shadow|ring/);
+    expect(showcaseMeshName('court')).toBe('vb_court_paint'); expect(showcaseMeshName('paint')).toMatch(/ring/); expect(showcaseMeshName('pane')).toMatch(/(?:^|[^a-z])ring(?:[^a-z]|$)/); expect(showcaseMeshName('net')).not.toMatch(/ball|shadow|ring/);
   });
   it('is lit by the sun it was baked under', () => {
     const m = /^SUN = np\.array\(\[([^\]]+)\]\)/m.exec(bake)!; expect(m[1].split(',').map(Number)).toEqual([...SHOWCASE_SUN]);
