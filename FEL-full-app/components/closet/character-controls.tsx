@@ -32,7 +32,7 @@ export function ColourRow({ label, swatches, value, onPick, group, shown }: {
           style={{ backgroundColor: shown ? shown(c) : c, borderColor: value.toUpperCase() === c.toUpperCase() ? '#00E5FF' : 'rgba(255,255,255,0.15)', boxShadow: value.toUpperCase() === c.toUpperCase() ? '0 0 12px #00E5FF' : 'none' }} />
       ))}
       <span className="ml-1 flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2 py-1">
-        <input type="color" value={v.toLowerCase()} aria-label={`${label}: any colour`} title="Any colour"
+        <input type="color" value={v.toLowerCase()} aria-label={`${label}: any color`} title="Any color"
           onChange={(e) => onPick(e.target.value.toUpperCase(), group)} className="h-6 w-8 cursor-pointer rounded border border-white/15 bg-transparent" />
         <HexField value={v.toUpperCase()} onCommit={(h) => onPick(h)} label={`${label} hex`} />
       </span>

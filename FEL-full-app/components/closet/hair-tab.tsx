@@ -117,20 +117,20 @@ export function HairTab(p: HairTabProps) {
         </div>
       </Section>
 
-      <Section title={covering ? 'Wrap colour' : 'Hair colour'}>
-        <ColourRow label={covering ? 'Wrap colour' : 'Hair colour'} swatches={HAIR_COLORS} value={p.colour} group="colour:hair" onPick={(h, g) => p.onColour(h, g)} />
+      <Section title={covering ? 'Wrap color' : 'Hair color'}>
+        <ColourRow label={covering ? 'Wrap color' : 'Hair color'} swatches={HAIR_COLORS} value={p.colour} group="colour:hair" onPick={(h, g) => p.onColour(h, g)} />
       </Section>
 
-      <Section title={covering ? 'Trim colour' : 'Second colour'}>
+      <Section title={covering ? 'Trim color' : 'Second color'}>
         <div className="flex flex-wrap gap-2">
           <Pill label="None" active={!x.colour2} onClick={() => p.onExtras({ colour2: null, tone: null })} />
           {!x.colour2 && <Pill label="Add" active={false} onClick={() => p.onExtras({ colour2: SECOND_SWATCHES[0] })} />}
         </div>
         {x.colour2 && (
           <>
-            <ColourRow label={covering ? 'Trim colour' : 'Second hair colour'} swatches={SECOND_SWATCHES} value={x.colour2} group="colour:hair2" onPick={(h, g) => p.onExtras({ colour2: h }, g)} />
+            <ColourRow label={covering ? 'Trim color' : 'Second hair color'} swatches={SECOND_SWATCHES} value={x.colour2} group="colour:hair2" onPick={(h, g) => p.onExtras({ colour2: h }, g)} />
             {!covering && (
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Where the second colour goes">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Where the second color goes">
                 {HAIR_TONES.map((t: HairTone) => <Pill key={t} label={HAIR_TONE_LABELS[t]} active={(x.tone ?? HAIR_DEFAULTS.tone) === t} onClick={() => p.onExtras({ tone: t })} />)}
               </div>
             )}
@@ -149,7 +149,7 @@ export function HairTab(p: HairTabProps) {
             })}
           </div>
           {acc.some((a) => accFits(a, p.style)) && (
-            <ColourRow label="Accessory colour" swatches={ACC_SWATCHES} value={x.accColour ?? HAIR_DEFAULTS.accColour} group="colour:hairacc" onPick={(h, g) => p.onExtras({ accColour: h }, g)} />
+            <ColourRow label="Accessory color" swatches={ACC_SWATCHES} value={x.accColour ?? HAIR_DEFAULTS.accColour} group="colour:hairacc" onPick={(h, g) => p.onExtras({ accColour: h }, g)} />
           )}
         </Section>
       )}
@@ -164,7 +164,7 @@ export function HairTab(p: HairTabProps) {
             <div className="flex flex-wrap gap-2">
               <Pill label="Same as hair" active={!x.beardColour} onClick={() => p.onExtras({ beardColour: null })} />
             </div>
-            <ColourRow label="Beard colour" swatches={HAIR_COLORS} value={x.beardColour ?? p.colour} group="colour:beard" onPick={(h, g) => p.onExtras({ beardColour: h }, g)} />
+            <ColourRow label="Beard color" swatches={HAIR_COLORS} value={x.beardColour ?? p.colour} group="colour:beard" onPick={(h, g) => p.onExtras({ beardColour: h }, g)} />
           </>
         )}
       </Section>

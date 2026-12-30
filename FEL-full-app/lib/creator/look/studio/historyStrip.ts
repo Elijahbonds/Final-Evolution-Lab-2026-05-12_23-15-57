@@ -38,7 +38,7 @@ function partsChange(a: readonly CreatorPart[], b: readonly CreatorPart[]): stri
   if (changed.length === 1) {
     const o = A.get(changed[0].id)!, n = changed[0];
     const what = o.bone !== n.bone ? 'Moved' : !sameJson(o.pos, n.pos) ? 'Moved' : !sameJson(o.rot, n.rot) ? 'Turned' : !sameJson(o.scale, n.scale) ? 'Resized'
-      : o.colour !== n.colour || o.colour2 !== n.colour2 ? 'Recoloured' : o.mirror !== n.mirror ? 'Mirrored' : 'Edited';
+      : o.colour !== n.colour || o.colour2 !== n.colour2 ? 'Recolored' : o.mirror !== n.mirror ? 'Mirrored' : 'Edited';
     return `${what} ${SHAPE_LABELS[n.shape].toLowerCase()}`;
   }
   return 'Parts';
@@ -71,7 +71,7 @@ function clothesChange(a: CreatorDoc['clothes'], b: CreatorDoc['clothes']): stri
   const changed = y.filter((c) => A.has(c.id) && !sameJson(A.get(c.id), c));
   if (changed.length === 1) {
     const o = A.get(changed[0].id)!, n = changed[0];
-    return `${o.colour !== n.colour || o.colour2 !== n.colour2 ? 'Recoloured' : 'Changed'} ${CLOTH_STYLE_LABELS[n.style].toLowerCase()}`;
+    return `${o.colour !== n.colour || o.colour2 !== n.colour2 ? 'Recolored' : 'Changed'} ${CLOTH_STYLE_LABELS[n.style].toLowerCase()}`;
   }
   if (!added.length && !removed.length && x.length === y.length && x.some((c, i) => c.id !== y[i].id)) return 'Clothing: layers';
   return 'Clothing';
@@ -83,7 +83,7 @@ function docChange(a: CreatorDoc, b: CreatorDoc): string | null {
     ?? (a.flags.suit !== b.flags.suit ? (b.flags.suit ? 'Suit on' : 'Suit off') : null)
     ?? paintChange(a.paint, b.paint)
     ?? (!sameJson(a.marks, b.marks) ? 'Drawing' : null)
-    ?? (!sameJson(a.colours, b.colours) ? 'Kit colours' : null)
+    ?? (!sameJson(a.colours, b.colours) ? 'Kit colors' : null)
     ?? (!sameJson(a.shape.face, b.shape.face) ? 'Face sculpt' : null)
     ?? (!sameJson(a.shape.body, b.shape.body) || !sameJson(a.shape.girth, b.shape.girth) ? 'Shape' : null)
     ?? (!sameJson(a.skin, b.skin) ? 'Skin' : null)
@@ -92,7 +92,7 @@ function docChange(a: CreatorDoc, b: CreatorDoc): string | null {
 }
 
 const BASE_LABELS: Record<string, string> = {
-  skinTone: 'Skin colour', hairColor: 'Hair colour', eyeColor: 'Eye colour', hairStyle: 'Hair style', faceShape: 'Face shape',
+  skinTone: 'Skin color', hairColor: 'Hair color', eyeColor: 'Eye color', hairStyle: 'Hair style', faceShape: 'Face shape',
   eyeShape: 'Eye shape', brows: 'Brows', mouth: 'Mouth', nose: 'Nose',
 };
 
