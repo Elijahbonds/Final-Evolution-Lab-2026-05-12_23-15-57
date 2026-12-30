@@ -19,7 +19,7 @@ import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } fr
 import { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/contracts';
 import { changeUi } from '@/lib/adventure/change/ui';
-import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, keepUnseen, type ComeUp } from './comeUp';
+import { WAIT_BELOW_M, WAIT_MERGE_SEC, comeUp, inTurn, keepUnseen, type ComeUp } from './comeUp';
 import { coastField, lentLoadout, mountCoastChange } from './zoneChangeOn';
 import { dropGroundChange } from './zoneLayout';
 import { buildCoastWorld } from './zoneWorld';
@@ -52,6 +52,11 @@ describe('a townsperson comes up', () => {
     expect(seen()).toEqual(['a']);
     const u = keepUnseen(body); part('late'); u.more(); expect(seen()).toEqual([]); expect(a.isEnabled() && a.isVisible).toBe(true);
     u.end(); expect(seen()).toEqual(['a', 'late']); expect(Object.prototype.hasOwnProperty.call(a, 'isInFrustum')).toBe(false); scene.dispose();
+  });
+  it('its parts are asked round and round, not once; one that has gone drops out (lane/world-on)', () => {
+    const gone = new Set<string>(), n = inTurn(['a', 'b', 'c'], (x) => gone.has(x));
+    expect([n(), n(), n(), n()]).toEqual(['a', 'b', 'c', 'a']); gone.add('b'); expect([n(), n(), n()]).toEqual(['c', 'a', 'c']);
+    gone.add('a'); gone.add('c'); expect(n()).toBeNull();
   });
   it('a town that is gone is left alone', async () => { const { s, o, frame } = town(), b = { position: { y: 2 } }; void comeUp(b, o); s.gone = true; await frame(); expect(s.drawn).toBe(0); });
 });

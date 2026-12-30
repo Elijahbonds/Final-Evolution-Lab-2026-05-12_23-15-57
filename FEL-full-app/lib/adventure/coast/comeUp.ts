@@ -41,3 +41,11 @@ export function keepUnseen(body: { getChildMeshes(): readonly Seen[] }): { more(
   more();
   return { more, end() { for (const m of kept) if (m.isInFrustum === no) delete m.isInFrustum; kept.clear(); } };
 }
+
+/**
+ * Round and round (lane/world-on). A part asked once for its shader, and drawn by nobody, kept the one made for the lights of that moment: the lights
+ * changed, it never matched the joined body's, the joining gave up after four seconds and that person stood in ten pieces for good.
+ */
+export function inTurn<T>(list: T[], gone: (x: T) => boolean): () => T | null {
+  return () => { while (list.length) { const x = list.shift()!; if (gone(x)) continue; list.push(x); return x; } return null; };
+}

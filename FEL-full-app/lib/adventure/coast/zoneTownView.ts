@@ -19,7 +19,7 @@ import '@babylonjs/loaders/glTF';
 import type { AbstractMesh } from '@babylonjs/core';
 import { Onlookers } from '@/lib/babylon/visual/Onlookers';
 import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
-import { comeUp, keepUnseen } from './comeUp';
+import { comeUp, inTurn, keepUnseen } from './comeUp';
 import { bodyMergeState, setBodyMergePace } from '@/lib/babylon/core/bodyMerge';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
@@ -199,13 +199,13 @@ export function* zoneTownSteps(scene: Scene, o: { townsfolk: number; sports: boo
   const rise = (b: TransformNode): void => {
     below.add(b);
     const unseen = keepUnseen(b);
-    const parts = b.getChildMeshes().filter((m) => m.material && m.isVisible && m.isEnabled());
+    const next = inTurn(b.getChildMeshes().filter((m) => m.material && m.isVisible && m.isEnabled()), (m) => m.isDisposed());
     setBodyMergePace(scene, b, FOLK_ASK_EVERY);
     up.set(b, comeUp(b, {
       part: () => {
         unseen.more();
-        const m = parts.shift(), e = scene.getEngine(), was = e.currentRenderPassId;
-        if (!m || m.isDisposed()) return;
+        const m = next(), e = scene.getEngine(), was = e.currentRenderPassId;
+        if (!m) return;
         e.currentRenderPassId = scene.activeCamera?.renderPassId ?? was;   // the picture's own pass: a shader is kept by pass
         try { m.isReady(true); } catch { /* left to fail where it always did */ } finally { e.currentRenderPassId = was; }
       },
