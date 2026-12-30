@@ -14,7 +14,7 @@ const TIER_HEX = ['#C07A46', '#C9D0D6', '#F0BE3C', '#A9E1EC', '#F2849E'] as cons
 const CHAPTERS = [1, 2, 3].map((n) => ({ flag: `chapter.ch0${n}.done`, words: `Chapter ${n} finished` }));
 
 /** Is this story flag set? (A flag is stored as true, a number or a word.) */
-const flagOn = (v: unknown): boolean => v === true || v === 'true' || v === 1 || v === '1' || (typeof v === 'number' && v > 0);
+export const flagOn = (v: unknown): boolean => v === true || v === 'true' || v === 1 || v === '1' || (typeof v === 'number' && v > 0);
 const count = (v: unknown): number => { const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : 0; return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
 
 /** What stands on the wall: chapters, then the best mastery tiers, then ribbons, then empty stands with what to try next. */

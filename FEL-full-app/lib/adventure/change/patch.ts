@@ -101,8 +101,8 @@ export function paint(list: readonly Stamp[], t: number, x: number, z: number, c
   }
 }
 
-/** One square's fixed part, kept while it is drawn. */
-interface Quad { i: number; j: number; at: number; y: Float32Array; col: Float32Array; edge: Uint8Array }
+/** One square's fixed part, kept while it is drawn. `flat` / `nrm`: the old mesh's own surface over it, for a square with only colour on it. */
+interface Quad { flat: Float32Array; nrm: Float32Array; dug: boolean; i: number; j: number; at: number; y: Float32Array; col: Float32Array; edge: Uint8Array }
 
 /** The patch's arrays, filled in place. */
 export class GroundPatch {
@@ -119,8 +119,8 @@ export class GroundPatch {
   /** `uvM`: the land mesh's texture runs 0..1 over this many metres, from a corner at a whole multiple of it. */
   constructor(private readonly g: PatchGround, private readonly uvM: number) {}
 
-  /** The land's own colour has changed: read it again for every square. */
-  forget(): void { this.quads.clear(); this.count = 0; }
+  /** The land's own colour has changed: read it again for every square (the heights stay). */
+  recolor(): void { for (const q of this.quads.values()) this.readColor(q.i, q.j, q.col); }
 
   /** Which squares to draw. Returns true when the set changed. */
   set(want: readonly [number, number][]): boolean {
@@ -141,16 +141,38 @@ export class GroundPatch {
   }
 
   private make(i: number, j: number): Quad {
-    const W = DIV + 1, y = new Float32Array((W + 2) * (W + 2)), col = new Float32Array(QUAD_VERTS * 3), c: Rgb = { r: 0, g: 0, b: 0 };
+    const W = DIV + 1, y = new Float32Array((W + 2) * (W + 2)), col = new Float32Array(QUAD_VERTS * 3);
     const s = QUAD_M / DIV;
     for (let r = -1; r <= W; r++) for (let q = -1; q <= W; q++) y[(r + 1) * (W + 2) + q + 1] = this.g.trueY(i * QUAD_M + q * s, j * QUAD_M + r * s);
+    this.readColor(i, j, col);
+    const q: Quad = { flat: new Float32Array(QUAD_VERTS), nrm: new Float32Array(QUAD_VERTS * 3), dug: false, i, j, at: 0, y, col, edge: new Uint8Array(4) };
+    this.readShape(q);
+    return q;
+  }
+  /** The old mesh over a square: its two triangles, and its corners' normals blended. A mark is colour only: the hill keeps its shape. */
+  private readShape(q: Quad): void {
+    const W = DIV + 1, S = QUAD_M, x0 = q.i * S, z0 = q.j * S, Y = this.g.cornerY.bind(this.g);
+    const n = [0, 1, 2, 3].map((k) => { const x = x0 + (k & 1) * S, z = z0 + (k >> 1) * S, nx = Y(x - S, z) - Y(x + S, z), nz = Y(x, z - S) - Y(x, z + S), l = Math.hypot(nx, 2 * S, nz); return [nx / l, (2 * S) / l, nz / l]; });
+    const a = Y(x0, z0), b = Y(x0 + S, z0), d = Y(x0, z0 + S), e = Y(x0 + S, z0 + S);
+    for (let r = 0; r < W; r++) for (let c = 0; c < W; c++) {
+      const u = c / DIV, w = r / DIV, v = r * W + c;
+      q.flat[v] = u + w <= 1 ? a + (b - a) * u + (d - a) * w : e + (d - e) * (1 - u) + (b - e) * (1 - w);
+      for (let k = 0; k < 3; k++) q.nrm[v * 3 + k] = (n[0][k] * (1 - u) + n[1][k] * u) * (1 - w) + (n[2][k] * (1 - u) + n[3][k] * u) * w;
+    }
+  }
+  /** The old mesh's seams moved: read its surface again. */
+  reshape(): void { for (const q of this.quads.values()) this.readShape(q); }
+  /** The drawn land at a point that only colour lies on (flowers stand on it), or null outside or in a crater's square. */
+  flatAt(x: number, z: number): number | null { const q = this.quads.get(quadKey(Math.floor(x / QUAD_M), Math.floor(z / QUAD_M))); return q && !q.dug ? this.drawnAt(x, z) : null; }
+
+  private readColor(i: number, j: number, col: Float32Array): void {
+    const W = DIV + 1, c: Rgb = { r: 0, g: 0, b: 0 };
     // the old mesh colours its corners and blends between them: the same here, so no square shows
     const corner = [0, 1, 2, 3].map((n) => { const x = (i + (n & 1)) * QUAD_M, z = (j + (n >> 1)) * QUAD_M; this.g.color(this.g.cornerY(x, z), x, z, c); return [c.r, c.g, c.b]; });
     for (let r = 0; r < W; r++) for (let q = 0; q < W; q++) for (let n = 0; n < 3; n++) {
       const u = q / DIV, v = r / DIV;
       col[(r * W + q) * 3 + n] = (corner[0][n] * (1 - u) + corner[1][n] * u) * (1 - v) + (corner[2][n] * (1 - u) + corner[3][n] * u) * v;
     }
-    return { i, j, at: 0, y, col, edge: new Uint8Array(4) };
   }
 
   private layFixed(q: Quad): void {
@@ -165,30 +187,37 @@ export class GroundPatch {
   /** Heights, normals and colours at the field's time. */
   fill(f: ChangeField): void {
     const W = DIV + 1, P = W + 2, s = QUAD_M / DIV, tmp: Rgb = { r: 0, g: 0, b: 0 }, h = new Float32Array(P * P);
+    const reach = (q: Quad, o: Stamp): boolean => Math.hypot(Math.min((q.i + 1) * QUAD_M, Math.max(q.i * QUAD_M, o.x)) - o.x, Math.min((q.j + 1) * QUAD_M, Math.max(q.j * QUAD_M, o.z)) - o.z) < reachOf(o);
+    for (const q of this.quads.values()) q.dug = f.list.some((o) => o.k === 'crater' && reach(q, o));
+    const flatBy = (q: Quad, di: number, dj: number, n: number): boolean => q.edge[n] === 1 || !this.quads.get(quadKey(q.i + di, q.j + dj))?.dug;
     for (const q of this.quads.values()) {
       const x0 = q.i * QUAD_M, z0 = q.j * QUAD_M;
+      // an edge lies on the old mesh's line where the next square does
+      const eW = flatBy(q, -1, 0, 0), eE = flatBy(q, 1, 0, 1), eN = flatBy(q, 0, -1, 2), eS = flatBy(q, 0, 1, 3);
       const near = f.list.filter((o) => familyOf(o.k) !== 'stone' && o.k !== 'floe' && Math.hypot(Math.min(x0 + QUAD_M, Math.max(x0, o.x)) - o.x, Math.min(z0 + QUAD_M, Math.max(z0, o.z)) - o.z) < reachOf(o));
-      const dug = near.some((o) => o.k === 'crater');
+      const dug = q.dug;
       for (let r = -1; r <= W; r++) for (let c = -1; c <= W; c++) { const k = (r + 1) * P + c + 1; h[k] = dug ? f.land(x0 + c * s, z0 + r * s, q.y[k]) : q.y[k]; }
       const y00 = this.g.cornerY(x0, z0), y10 = this.g.cornerY(x0 + QUAD_M, z0), y01 = this.g.cornerY(x0, z0 + QUAD_M), y11 = this.g.cornerY(x0 + QUAD_M, z0 + QUAD_M);
       for (let r = 0; r < W; r++) for (let c = 0; c < W; c++) {
         const v = q.at * QUAD_VERTS + r * W + c, k = (r + 1) * P + c + 1, u = c / DIV, w = r / DIV;
         let y = h[k];
-        if (c === 0 && q.edge[0]) y = y00 + (y01 - y00) * w;
-        else if (c === DIV && q.edge[1]) y = y10 + (y11 - y10) * w;
-        else if (r === 0 && q.edge[2]) y = y00 + (y10 - y00) * u;
-        else if (r === DIV && q.edge[3]) y = y01 + (y11 - y01) * u;
+        if (!dug) y = q.flat[r * W + c];
+        else if (c === 0 && eW) y = y00 + (y01 - y00) * w;
+        else if (c === DIV && eE) y = y10 + (y11 - y10) * w;
+        else if (r === 0 && eN) y = y00 + (y10 - y00) * u;
+        else if (r === DIV && eS) y = y01 + (y11 - y01) * u;
         this.positions[v * 3 + 1] = y;
         const nx = h[k - 1] - h[k + 1], nz = h[k - P] - h[k + P], ny = 2 * s, l = Math.hypot(nx, ny, nz);
         this.normals[v * 3] = nx / l; this.normals[v * 3 + 1] = ny / l; this.normals[v * 3 + 2] = nz / l;
         const b = (r * W + c) * 3;
+        if (!dug) { this.normals[v * 3] = q.nrm[b]; this.normals[v * 3 + 1] = q.nrm[b + 1]; this.normals[v * 3 + 2] = q.nrm[b + 2]; }
         tmp.r = q.col[b]; tmp.g = q.col[b + 1]; tmp.b = q.col[b + 2];
         paint(near, f.t, x0 + c * s, z0 + r * s, tmp);
         this.colors[v * 4] = tmp.r; this.colors[v * 4 + 1] = tmp.g; this.colors[v * 4 + 2] = tmp.b; this.colors[v * 4 + 3] = 1;
       }
       for (let r = 0; r < DIV; r++) for (let c = 0; c < DIV; c++) {
         const a = q.at * QUAD_VERTS + r * W + c, b = a + 1, d = a + W, e = d + 1, Y = this.positions, o = (q.at * DIV * DIV + r * DIV + c) * 6, I = this.index;
-        let along = true;   // split a-e; else b-d
+        let along = false;   // split b-d, as the old mesh is; a-e where that lies closer
         if (dug) { const mx = x0 + (c + 0.5) * s, mz = z0 + (r + 0.5) * s, y = f.land(mx, mz, (q.y[(r + 1) * P + c + 1] + q.y[(r + 2) * P + c + 2]) / 2); along = Math.abs((Y[a * 3 + 1] + Y[e * 3 + 1]) / 2 - y) <= Math.abs((Y[b * 3 + 1] + Y[d * 3 + 1]) / 2 - y); }
         if (along) { I[o] = a; I[o + 1] = e; I[o + 2] = d; I[o + 3] = a; I[o + 4] = b; I[o + 5] = e; }
         else { I[o] = a; I[o + 1] = b; I[o + 2] = d; I[o + 3] = b; I[o + 4] = e; I[o + 5] = d; }

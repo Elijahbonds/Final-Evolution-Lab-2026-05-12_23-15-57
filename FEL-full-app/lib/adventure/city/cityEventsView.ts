@@ -9,6 +9,9 @@
  *   resolve   the reward hook is called once (reputation only: cityRepLink.rewardWorldEvent), the people near are told through
  *             pass 13's reactor (`react.note('helped')`: they cheer), and for EVENT_THANKS_S a cheer or greeting there is a
  *             thank-you (cityEvents.setEventThanks, read by the line bank's hook).
+ *   props     WAVE 8: what the steps' words speak of is drawn (cityEventProps.ts: cones, lanterns that light as you reach them,
+ *             the ball, the banner poles), as kit pieces in at most TWO more meshes (cityKitProps.ts), near only, inside the
+ *             kit's triangle cap. Vertex-colour stand-ins, not final art. Behind the same switch: `city.worldEvents`.
  *   storage   written only when something that outlives a reload changed (started, a step done, finished, ended quietly).
  * Nothing here moves, slows or stops the player, and nothing is solid.
  */
@@ -22,6 +25,8 @@ import {
   type CityEventsDevice, type EventsNote, type EventsStore, type EventsView,
 } from './cityEvents';
 import { eventRepStep, rewardWorldEvent } from './cityRepLink';
+import { acquireKitProps, type KitPropsView } from './cityKitProps';   // wave 8: the steps' props (at most two meshes, shared)
+import { eventPropKey, eventPropLayer, eventPropState } from './cityEventProps';
 
 export interface EventsPlayer { pos: { x: number; z: number }; grounded?: boolean }
 export interface CityEventsOpts {
@@ -42,6 +47,8 @@ export interface CityEventsOpts {
 export interface CityEventsMount {
   frame(dt: number): void;
   stats(): { view: EventsView; notes: number; rewards: Array<{ place: string; id: string; gained: number | null }>; marker: boolean; writes: number };
+  /** Wave 8: what the steps' props are drawing now (null with no scene). */
+  props(): ReturnType<KitPropsView['stats']> | null;
   dispose(): void;
 }
 
@@ -65,6 +72,14 @@ export function mountCityEvents(scene: Scene | null, parent: TransformNode | nul
   const rewards: Array<{ place: string; id: string; gained: number | null }> = [];
   let askSec = EVENTS_ASK_EVERY_S, notesSeen = 0, writes = 0, thanksLeft = 0, disposed = false, spin = 0;
   let mesh: Mesh | null = null, mat: StandardMaterial | null = null;
+  // wave 8: the cones, lanterns, ball and set-up the prompts speak of, as kit props. Built lazily: nothing exists until a prop is near.
+  const props: KitPropsView | null = scene ? acquireKitProps(scene, parent, { tier: o.tier }) : null;
+  const dress = (v: EventsView, day: number): void => {
+    if (!props) return;
+    const st = eventPropState(machine.state(), day, v.phase === 'offer' && v.def ? v.def.id : null);
+    props.set('events', eventPropKey(st), () => eventPropLayer(st));
+    props.sync(o.player.pos.x, o.player.pos.z, false);
+  };
 
   const world = () => ({ day: dayOf(today()), part: part(), repStep });
 
@@ -110,29 +125,33 @@ export function mountCityEvents(scene: Scene | null, parent: TransformNode | nul
     cityEventsUi.set({ id: v.def.id, phase: v.phase, kind: v.def.kind, title: v.def.title, text: v.text, step: v.step, steps: v.steps, meters, hold: Math.round(v.hold * 10) / 10 });
   };
 
-  const seam = devOrAgentHooks() && typeof window !== 'undefined' ? { stats: () => api.stats(), state: () => machine.state() } : null;
+  const seam = devOrAgentHooks() && typeof window !== 'undefined' ? { stats: () => api.stats(), state: () => machine.state(), props: () => api.props() } : null;
 
   const api: CityEventsMount = {
     frame(dt) {
       if (disposed) return;
       spin += dt * MARKER.spin;
       if (thanksLeft > 0) { thanksLeft -= dt; if (thanksLeft <= 0) setEventThanks(null); }
-      if (o.inRoom?.()) { mesh?.setEnabled(false); cityEventsUi.set(null); return; }
+      if (o.inRoom?.()) { mesh?.setEnabled(false); cityEventsUi.set(null); props?.sync(o.player.pos.x, o.player.pos.z, true); return; }
       askSec += dt;
       if (askSec < EVENTS_ASK_EVERY_S) { if (mesh?.isEnabled()) mesh.rotation.y = spin; return; }
       const step = askSec; askSec = 0;
       const w = world();
       handle(machine.step({ ...w, dt: step, x: o.player.pos.x, z: o.player.pos.z, grounded: o.player.grounded ?? true }), w);
       if (machine.takeDirty() && device.write(machine.state())) writes++;
-      show(machine.view(w));
+      const v = machine.view(w);
+      show(v);
+      dress(v, w.day);
     },
     stats: () => ({ view: machine.view(world()), notes: notesSeen, rewards: [...rewards], marker: !!mesh?.isEnabled(), writes }),
+    props: () => props?.stats() ?? null,
     dispose() {
       if (disposed) return;
       disposed = true;
       cityEventsUi.set(null);
       setEventThanks(null);
       mesh?.dispose(); mat?.dispose(); mesh = null; mat = null;
+      if (props) { props.set('events', null); props.sync(o.player.pos.x, o.player.pos.z, false); props.release(); }
       if (seam && (window as unknown as { __CITY_EVENTS__?: unknown }).__CITY_EVENTS__ === seam) delete (window as unknown as { __CITY_EVENTS__?: unknown }).__CITY_EVENTS__;
     },
   };

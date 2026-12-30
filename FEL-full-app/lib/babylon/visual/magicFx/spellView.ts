@@ -14,7 +14,8 @@ import { clamp01, fxKitFor, outCubic, type FxKit, type Painter } from './kit';
 import { INSIGHT_IN, LIFT_THROW, STILL_IN, STILL_OUT, WARD_POP, insight, lift, mindCharge, still, ward } from './mind';
 import { FOE, LOOK, MIND, STAR } from './palette';
 import { HIT_LIGHT, RISE } from './strikes';
-import { magicOneOn } from './switches';
+import { SpellHeat } from './spellHeat';
+import { heatOneOn, magicOneOn } from './switches';
 
 /** How big a bolt is drawn (metres across its heart). The sim's own reach of it does not change. */
 export const BOLT_SIZE = 0.66;
@@ -33,6 +34,7 @@ export class SpellView implements Painter {
   constructor(private readonly o: SpellViewOptions) {
     this.kit = fxKitFor(o.scene); this.hands = new Hands(o.scene); this.offs.push(this.kit.add(this));
     this.slots = o.magic.bolts.shots.map(() => ({ live: false, age: 0, seed: 0, ox: 0, oy: 0, oz: 0, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1, gy: 0, hit: false, foe: false, el: null, pts: new Float32Array(TRAIL * 3), n: 0 }));
+    if (heatOneOn() && !this.kit.phone) { const heat = new SpellHeat(this.kit); this.offs.push(() => heat.dispose()); }
     const { bus, actors } = o, k = this.kit;
     this.offs.push(bus.on('spell:cast', (e) => { const a = actors.get(e.actorId); if (a && magicOneOn()) this.released(a, e.spellId, e.element); }));
     this.offs.push(bus.on('damage', (e) => {

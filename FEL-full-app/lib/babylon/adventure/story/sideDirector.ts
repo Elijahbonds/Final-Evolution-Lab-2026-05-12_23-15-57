@@ -39,6 +39,8 @@ export interface SideDirectorOptions {
   reputationStep: () => number;
   grantXp: (amount: number) => void;
   storyFuse: () => void;
+  /** quality pass 30 (wave 8): a side story finished, its XP and its fusion already given (the session raises its end card). */
+  onDone?: (story: SideStory, xp: number) => void;
 }
 
 export type SideEvent =
@@ -131,6 +133,7 @@ export class SideStoryDirector {
       if (xp > 0) this.o.grantXp(xp);
       if (s.reward.fuse) this.o.storyFuse();
       this.log.push({ kind: 'done', id: s.id, xp, fused: !!s.reward.fuse });
+      this.o.onDone?.(s, xp);
     }
   }
 

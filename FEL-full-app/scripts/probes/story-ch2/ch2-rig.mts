@@ -54,7 +54,7 @@ if (!process.env.SITE || !fs.existsSync(path.join(SITE, 'story.js'))) {
   fs.mkdirSync(path.join(SITE, 'play/adventure'), { recursive: true });
   const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild');
   await esbuild.build({
-    absWorkingDir: APP, entryPoints: [path.join(APP, 'scripts/probes/improve-world/story-entry.tsx')], bundle: true, minify: true, format: 'iife', platform: 'browser',
+    absWorkingDir: APP, entryPoints: [path.join(APP, process.env.ENTRY ?? 'scripts/probes/improve-world/story-entry.tsx')], bundle: true, minify: true, format: 'iife', platform: 'browser',
     target: 'es2020', tsconfig: path.join(APP, 'tsconfig.json'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
     banner: { js: 'window.process=window.process||{env:{NODE_ENV:"production"}};' },
     loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'story.js'),

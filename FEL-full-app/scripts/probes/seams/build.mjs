@@ -9,7 +9,7 @@ const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild');
 fs.mkdirSync(out, { recursive: true });
 const env = prod ? '"production"' : '"development"', stub = path.join(HERE, 'nextStub.tsx');
 await esbuild.build({
-  absWorkingDir: APP, entryPoints: [path.join(HERE, 'world.tsx')], bundle: true, minify: prod, format: 'iife', platform: 'browser', target: 'es2020', jsx: 'automatic', tsconfig: path.join(APP, 'tsconfig.json'),
+  absWorkingDir: APP, entryPoints: [path.join(HERE, 'world.tsx')], bundle: true, minifyWhitespace: prod, minifySyntax: prod, keepNames: false, format: 'iife', platform: 'browser', target: 'es2020', jsx: 'automatic', tsconfig: path.join(APP, 'tsconfig.json'),
   define: { 'process.env.NODE_ENV': env }, banner: { js: `window.process=window.process||{env:{NODE_ENV:${env}}};` },
   plugins: [{ name: 'next', setup(b) { b.onResolve({ filter: /^next\/(navigation|link|dynamic)$/ }, () => ({ path: stub })); } }],
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(out, 'world.js'),

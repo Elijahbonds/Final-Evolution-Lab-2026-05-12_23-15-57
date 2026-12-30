@@ -1,6 +1,7 @@
 /**
  * THE COAST AS A PLACE MAGIC CAN CHANGE (lane/world-change): its materials, what is never touched, what stands on the sand. Pure.
  */
+import { coastPlotRect } from './coastPlotOn';   // lane/homes-cities
 import type { ChangePlace } from '@/lib/adventure/change/cast';
 import type { KeepOut } from '@/lib/adventure/change/state';
 import type { Material } from '@/lib/adventure/change/table';
@@ -30,6 +31,7 @@ export function coastKeepOuts(glass = false): KeepOut[] {
     ...TOWNSFOLK.map((s) => box(s.id, s.at[0], s.at[1], 1.2, 'people')),
     ...(glass ? zoneFinds().map((f) => box(f.id, f.x, f.z, 0.4, 'spot')) : []),
     { id: 'boat', minX: BOAT_AT[0] - 6.5, maxX: BOAT_AT[0] + 3, minZ: BOAT_AT[1] + 1.6, maxZ: BOAT_AT[1] + 5.2, why: 'road' },
+    ...(coastPlotRect() ? [{ id: 'home.plot', ...coastPlotRect()!, why: 'home' as const }] : []),   // lane/homes-cities: magic never harms a home
     box('gate', COAST_GATE_AT[0], COAST_GATE_AT[1], 1.5, 'spot'),
   ];
 }

@@ -45,6 +45,7 @@
 //     view's prop boxes, the occluder's dense-prop boxes, the world's extents — meets a second copy of a box it already met).
 //
 // `perf.thinLodProps` (1 = the phone tier, SHIPPED; 2 = every tier; 0 = every copy its own active mesh, as before).
+import { asleepIn } from '../core/placeSleep';
 import { BoundingInfo, Matrix, MaterialPluginBase, PickingInfo, Vector3 } from '@babylonjs/core';
 import { Mesh } from '@babylonjs/core';
 import type { AbstractMesh, Camera, Light, Material, MaterialDefines, Node, Nullable, Observer, Plane, Scene } from '@babylonjs/core';
@@ -393,8 +394,10 @@ function tick(scene: Scene, reg: Reg): void {
   const planes = scene.frustumPlanes as Plane[];
   const skipClip = (scene as unknown as { _skipFrustumClipping?: boolean })._skipFrustumClipping === true;
   for (const j of reg.joins) joinTick(reg, j, cam, planes, skipClip);
+  const rest = asleepIn(scene);
   for (const g of reg.groups) {
     if (g.gaveUp) continue;
+    if (rest.size && rest.has(g.master) && g.levels.every((l) => !l.batch.isVisible)) continue;   // its place is asleep, and none of it is drawn (core/placeSleep)
     if (!reg.enabled || reg.offTags.has(g.tag)) { if (g.on) back(g, 'probe'); continue; }
     // something the batch does not model: the copies draw themselves while it lasts (a disposed copy: for good)
     const why = changed(g);

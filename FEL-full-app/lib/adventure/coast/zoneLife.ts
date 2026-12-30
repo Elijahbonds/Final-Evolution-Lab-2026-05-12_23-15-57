@@ -36,8 +36,8 @@ const NO_ANIM: Pick<CharacterAnimator, 'play' | 'setSpeed'> = { play: () => null
 
 export interface PartnerBody { root: TransformNode; view: MovementView; skinned: boolean; dispose(): void }
 
-export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: PartnerDef, modeId: string): Promise<PartnerBody | null> {
-  const q = host.partnerActor;
+/** `q`, `save`: another host's partner (lane/world-on: the one that joins the city's host on the Coast) and the save its looks come from. */
+export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: PartnerDef, modeId: string, q: AdventureActor | null = host.partnerActor, save: AdventureSave = host.save): Promise<PartnerBody | null> {
   if (!q) return null;
   const actor = () => host.world.actors.get(q.id);
   const telemetry = () => host.movement.inspect(q.id);
@@ -53,7 +53,7 @@ export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: P
     placeBody(root, q);
     return { root, view, skinned: true, dispose() { view.dispose(); char.dispose(); pose.dispose(); root.dispose(); } };
   }
-  const ph = partnerCreatureBody(scene, q, def, def.creature?.stage ?? 0, host.save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
+  const ph = partnerCreatureBody(scene, q, def, def.creature?.stage ?? 0, save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
   const view = bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor, telemetry, clock });
   placeBody(ph.root, q);
   return { root: ph.root, view, skinned: false, dispose() { view.dispose(); ph.dispose(); } };
@@ -62,11 +62,19 @@ export async function mountPartnerBody(scene: Scene, host: AdventureHost, def: P
 // ── the creatures' bodies ────────────────────────────────────────────────────────────────────────────────────────────
 
 export class CreatureBodies {
-  private readonly bodies: PlaceholderBody[];
+  private readonly bodies: PlaceholderBody[] = [];
   private t = 0;
-  constructor(scene: Scene, private readonly herd: CreatureHerd) {
+  /** `later` (lane/travel, world.seams): build none yet; grow() builds the next one. */
+  constructor(private readonly scene: Scene, private readonly herd: CreatureHerd, later = false) {
     // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody): each creature's garden visitor body
-    this.bodies = herd.walkers.map((w) => zoneCreatureBody(scene, { id: `coast_c_${w.def.id}` } as AdventureActor, w.def.id, w.def.element, w.def.stage));
+    while (!later && this.grow()) { /* every one */ }
+  }
+  /** The next creature's body; false when all stand. */
+  grow(): boolean {
+    const w = this.herd.walkers[this.bodies.length];
+    if (!w) return false;
+    this.bodies.push(zoneCreatureBody(this.scene, { id: `coast_c_${w.def.id}` } as AdventureActor, w.def.id, w.def.element, w.def.stage));
+    return true;
   }
 
   /** Place every creature; a creature whose piece is drawn far (the streamer) is hidden, and does not move on screen. */
@@ -75,6 +83,7 @@ export class CreatureBodies {
     let shown = 0;
     this.herd.walkers.forEach((w, i) => {
       const b = this.bodies[i], s = w.s;
+      if (!b) return;
       const [pi, pj] = pieceAt(s.x, s.z);
       const on = (tiers.get(pieceKey(pi, pj)) ?? 'far') !== 'far';
       b.root.setEnabled(on);
@@ -152,6 +161,9 @@ export class LogKeeper {
     this.save = r.save;
     this.canStore = r.status === 'loaded' || r.status === 'migrated' || r.status === 'empty';
   }
+
+  /** lane/travel: read the device's save again (you were in another place that saves too). A copy that cannot be read cleanly changes nothing. */
+  reload(): void { const r = loadAdventureSave({ now: this.o.now(), storage: this.o.storage }); if (r.status === 'loaded' || r.status === 'migrated') this.save = r.save; }
 
   /** The save as read (for the party: its partner, if it has one). */
   get doc(): AdventureSave { return this.save; }

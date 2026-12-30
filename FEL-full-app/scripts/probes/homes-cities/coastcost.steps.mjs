@@ -1,0 +1,10 @@
+// lane/homes-cities (homes.coast): draws and meshes on the Coast round the plot, eight ways from each place, a photographer's camera so on and off are the same pictures.
+// FEEL='{"homes.on":1,"homes.build":1,"homes.coast":1}' (or '{}') node play.mjs <out> coastcost.steps.mjs phone
+export default async (P) => {
+  const on = /homes.coast":1/.test(process.env.FEEL ?? ''), { page } = P;
+  await page.goto(P.url('agent=1').replace('view=city', 'view=coast'), { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForFunction((o) => window.__COAST__?.state() && (!o || window.__HOME__), on, { timeout: 60000, polling: 300 }); await P.frames(20); await P.cut(true);
+  await page.evaluate(() => window.__COAST__.drive({ x: 88, z: -20 })); await P.frames(420); await page.evaluate(() => window.__COAST__.drive({ x: 92, z: -80 })); await P.frames(320); await page.evaluate(() => window.__COAST__.drive(null)); await P.frames(60);
+  if (on) await page.waitForFunction(() => window.__HOME__.ui().ready, null, { timeout: 30000, polling: 200 }); await P.frames(60);
+  const at = async (n) => { const r = await page.evaluate(() => { const s = window.__FEL_DEV__?.scene ?? window.__HOME__?.scene() ?? window.BABYLON?.EngineStore?.LastCreatedScene, e = s.getEngine(), p = window.__COAST__.state(), out = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, o = s.onBeforeCameraRenderObservable.add(() => { const c = s.activeCamera; c.position.set(p.x - Math.sin(a) * 7, p.y + 3, p.z - Math.cos(a) * 7); c.setTarget(new c.position.constructor(p.x, p.y + 1.4, p.z)); }); s.render(); const was = e._drawCalls.current; s.render(); out.push([e._drawCalls.current - was, s.getActiveMeshes().length]); s.onBeforeCameraRenderObservable.remove(o); } return { x: Math.round(p.x), z: Math.round(p.z), draws: Math.max(...out.map((q) => q[0])), meshes: Math.max(...out.map((q) => q[1])) }; }); P.log(n, JSON.stringify(r)); };
+  await at('beach'); if (on) { await P.warp(105, -78, 0); await P.frames(40); await at('yard'); await P.warp(119, -80, 0); await P.frames(60); await at('inside'); }
+};

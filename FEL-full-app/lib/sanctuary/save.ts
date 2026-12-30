@@ -88,6 +88,9 @@ export class GardenKeeper {
     this.canStore = r.status === 'loaded' || r.status === 'migrated' || r.status === 'empty';
   }
 
+  /** lane/travel: read the device's save again (the garden was built while you were still elsewhere). A copy that cannot be read cleanly changes nothing. */
+  reload(): void { const r = loadAdventureSave({ now: this.o.now(), storage: this.o.storage }); if (r.status === 'loaded' || r.status === 'migrated') this.save = r.save; }
+
   get doc(): AdventureSave { return this.save; }
 
   update(fn: (save: AdventureSave) => AdventureSave | null): boolean {

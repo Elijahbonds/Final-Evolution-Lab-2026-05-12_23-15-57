@@ -130,7 +130,7 @@ const INIT = `(() => {
 })()`;
 
 const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', ...(process.env.BROWSER_ARGS || '').split(' ').filter(Boolean)] });
-const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, ...(process.env.PHONE === '1' ? { isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' } : {}) });   // PHONE=1: a phone's page (lane/motion-3v3-3)
 const page = await ctx.newPage();
 const pageErrs = []; page.on('pageerror', (e) => pageErrs.push(String(e).slice(0, 300)));
 await page.addInitScript(INIT);

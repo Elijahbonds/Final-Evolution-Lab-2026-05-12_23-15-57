@@ -1,7 +1,8 @@
 // DEMO-SPEED (2026-10-27): the demo's early start fetches the file the spawn will load, asks the server once, and stays
 // Babylon-free (the drill surfaces' import graph; lib/assess/replay.test.ts walks it from the Quick Screen too).
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
 import { demoBodyUrl, resetDemoWarm, unscaledBodyUrl, warmDemoBody, warmedBodyUrl } from './demoWarm';
 import { readHeroBodyEarly, takeHeroBodyRead } from '@/lib/babylon/core/heroBodyRead';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL } from '@/lib/babylon/core/heroBody';
@@ -16,6 +17,7 @@ afterEach(() => {
 });
 
 describe('the demo body the early start fetches', () => {
+  beforeEach(() => onlyPhase2());   // which body; which copy of it: the test below
   // DEMO-SPEED-2: the kit bodies have phone files now (heroBody bodyUrlForTier); this asserted they did not — changed on purpose
   it('is the file CharacterLibrary spawns: each body\'s phone file on a phone, the full file elsewhere', () => {
     expect(demoBodyUrl('scan', 'mobile')).toBe(SCAN_BODY_MOBILE_URL);

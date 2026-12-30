@@ -17,12 +17,32 @@ import { bindFrame } from './bindFrame';
 import { buildQuatClip, type QuatKeys } from './restPose';
 import { turnBetween } from './captureClip';
 import { isVersion } from './moveVersions';
-import { scopeForScene, suiteOfClip } from './clipScope';
+import { courtGame, scopeForScene, suiteOfClip } from './clipScope';
 import { feel } from '../../feel-panel/feel';
 
 /** Clips cleaned in Blender: as before (0) / the cleaned ones (1). Knob `anim.cleanClipsOn`. Read when a body spawns. */
 export const CLEAN_CLIPS_ON = 0;
 export const cleanClipsOn = (): boolean => feel('anim.cleanClipsOn', CLEAN_CLIPS_ON) >= 0.5;
+/**
+ * lane/motion-3v3-2: THE ARM THAT DOES NOT SHOOT WAS WRUNG ROUND. In both hook shots the elbow of the shielding arm went a full circle round the arm (the upper arm
+ * turned 179 degrees against the chest half way through; the post-up held 141, the slip after an ankle breaker 152). No shoulder does that and no sleeve follows it.
+ * Mended in Blender (scripts/anim/clean/clean.py --shoulder): the elbow stays under and behind the arm, 94 degrees at most; the hands, every other bone and the
+ * timing are the clip's own. A file of its own (`shoulder.json`), knob `anim.shoulderClipsOn`, 1v1 and 3v3 only. It wins over the cleaned version of the same clip.
+ */
+export const SHOULDER_CLIPS_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
+export const SHOULDER_PACK = 'shoulder';
+export const shoulderClips = (scene: Scene): boolean => feel('anim.shoulderClipsOn', SHOULDER_CLIPS_ON) >= 0.5 && courtGame(scene);
+/**
+ * lane/motion-3v3-3: A HAND ASKED FOR A SPOT IT CANNOT REACH. In the hang and the spin layup the free hand was held to a ball 5 to 20 cm out of its reach: the elbow
+ * locked, the upper arm went across through the chest, and in the spin both hands went behind the back. The drop step began with the free arm folded behind the hip.
+ * Drawn again in Blender (scripts/anim/clean/clean.py --arms): the free arm bent in front of the chest, by the ball where it reaches it; in the spin the ball is tucked
+ * in front of the chest until the same release. Length, release, landing, body and legs are the clip's own. `arms.json`, knob `anim.armClipsOn`, 1v1 and 3v3 only.
+ */
+export const ARM_CLIPS_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
+export const ARM_PACK = 'arms';
+export const armClips = (scene: Scene): boolean => feel('anim.armClipsOn', ARM_CLIPS_ON) >= 0.5 && courtGame(scene);
+/** Does this scene swap any clip as its bodies are built? */
+export const swapsClips = (scene: Scene): boolean => cleanClipsOn() || shoulderClips(scene) || armClips(scene);
 /** The files' folder. */
 export const CLEAN_DIR = '/models/clips/clean';
 export const CLEAN_FPS = 60;
@@ -68,7 +88,7 @@ export const cleanKey = (g: AnimationGroup): string => ((g.metadata as { own?: b
 /** Load what this scene's bodies need and return the swap for its clips, or null when there is nothing to swap. `more` is told of every
  *  further version of a move the files hold ("<clip>~2", "<clip>~3": moveVersions.ts), each built only when it is asked for. */
 export async function cleanerFor(scene: Scene, sk: Skeleton, more?: (move: string, make: () => AnimationGroup | null) => void): Promise<((g: AnimationGroup) => AnimationGroup) | null> {
-  const suites = cleanSuites(scene); if (!suites.length) return null;
+  const suites = [...(shoulderClips(scene) ? [SHOULDER_PACK] : []), ...(armClips(scene) ? [ARM_PACK] : []), ...cleanSuites(scene)]; if (!suites.length) return null;
   await Promise.all(suites.map(load));
   const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p);
   const told = new Set<string>(), tellMore = (g: AnimationGroup, p: CleanPack, key: string): void => {

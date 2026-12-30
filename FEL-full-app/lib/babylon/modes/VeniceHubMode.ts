@@ -55,6 +55,8 @@ import { mountCourtLife, VENICE_COURT_LIFE, type CourtLife } from '@/lib/adventu
 import { hubSolids, palmSolid, probeRoute, v1Hit, VENICE_SOLIDS, Walkup, WALKUP_V2 } from '@/lib/adventure/venice/hubSolids';
 import { camBlockPieces, mountCameraBlockers, VENICE_CAM_COLLIDE, VENICE_LOOK_V2 } from '@/lib/adventure/venice/courtsDressing';
 import type { GroundPiece } from '../adventure/world/pieces';
+import { atStreetDoor, NOWHERE } from '@/lib/adventure/travel/onGround';
+import { OPEN_WORLD_IN_VIEW } from '../core/CameraDirector';
 import { arrivalFor, BoatWalkup, boatRoute, PIER_SPOT_ID, VENICE_COAST_DOOR } from '@/lib/adventure/venice/coastDoor';
 import { mountCoastDoorView, type CoastDoorView } from '@/lib/adventure/venice/coastDoorView';
 import { STORY_SPOT_ID, StoryWalkup, storyReturnSpawn, storyRoute, VENICE_STORY_DOOR } from '@/lib/adventure/venice/storyDoor';
@@ -67,6 +69,9 @@ import {
   kitBed, lifeCue, lifeWanted, mountLife, readDeviceStory, targetLife, unmountLife, VENICE_GLOWS, VENICE_GROUPS, VENICE_SHOOTAROUND_AT,
 } from '@/lib/worldLife/worlds';
 import type { WorldLife, WorldLifeSpec } from '@/lib/worldLife/mount';
+// quality wave 17: the grapple's line (nothing registered with traverse.grapple 0)
+import { grappleOn } from '@/lib/adventure/traverse/traverseGrapple';
+import { closeGrappleLine, grappleLineFrame, mountGrappleLine } from '@/lib/adventure/traverse/traverseGrappleView';
 import { mountTraverse, traverseOf, unmountTraverse } from '@/lib/adventure/traverse/traverseMount';   // quality pass 12: the traversal kit (every traverse.* switch 0 = nothing mounted)
 
 export const VENICE_MODE_ID = 'venice_hub';
@@ -92,7 +97,7 @@ export interface HubExtension {
 /** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
 export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null; /** lane/travel: the next pose at once */ cut?(): void }
 /** `input` (lane/homes-cities): true = the place took it (its build tool is open), and the player stands still. */
-export interface HubExtensionMount { input?(e: FelInput): boolean; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
+export interface HubExtensionMount { /** lane/travel (world.seams): you are in the next place, in this scene: the hub draws and plays none of its own */ readonly away?: boolean; /** lane/travel: no strike is thrown here (the garden) */ readonly peaceful?: boolean; input?(e: FelInput): boolean; /** lane/world-integrate: what the place you are in does with a press before and after the no-fights rule (the Coast's magic) */ readonly pad?: { keep(i: MoveInput): void; give(i: MoveInput): void } | null; frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; /** lane/travel: the place's plane */ plane?: PlanePort | null; /** and its partner to whistle for */ wing?: Wing | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -166,6 +171,7 @@ function closeHub(scene: object): void {
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
     S.offKey?.(); S.offKey = null; S.travel?.dispose(); S.travel = null;   // lane/travel
+    closeGrappleLine(S.host);   // quality wave 17
     unmountTraverse(S.host);   // quality pass 12
     S.show?.dispose(); S.show = null;
     unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
@@ -261,6 +267,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     }).catch(() => { /* today's height */ });
     const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
     traverseOf(host)?.bindView({ animator: me.animator, body, clip: () => move.clip });   // quality pass 12
+    mountGrappleLine(host, scene, { grapple: () => traverseOf(host)?.kit.grapple, feet: () => host.player.pos }, grappleOn() && !!traverseOf(host));   // quality wave 17
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -283,7 +290,10 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       const raw = { fuse: out.fuse, descendHeld: out.descendHeld || out.guardHeld };   // L1: the mapper calls it the guard outside its own flight
       traverseOf(host)?.input(out);   // quality pass 12: a probe's scripted route run (dev and agent runs only)
-      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot || rideUi.getSnapshot().ride !== 'none' || !!S.ext?.plane?.flown);   // no strike from a ride or the plane (its buttons are travel's)
+      const pad = S.ext?.pad;   // lane/world-integrate (world.one): null in the city itself
+      pad?.keep(out);
+      showMovesFilter(out, walkOnly, !!S.show, !!hubUi.getSnapshot().spot || rideUi.getSnapshot().ride !== 'none' || !!S.ext?.plane?.flown || !!S.ext?.peaceful);   // no strike from a ride or the plane (its buttons are travel's)
+      pad?.give(out);
       S.travel?.input(out, raw);   // lane/travel
       // a probe's scripted walk: the stick held toward the point in world space (camYaw 0: move.x = +x, move.y = +z)
       if (S.auto) {
@@ -329,6 +339,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const c = courtsRect(), court = back ? S.spots.find((x) => x.id === back) ?? (back === PIER_SPOT_ID && S.boat ? S.boat.spot : undefined) : undefined;
     // back from the coast: past the ring, out along the jetty to the boat
     const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
+    ctx.camDirector.keepInView = OPEN_WORLD_IN_VIEW;   // lane/travel
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
     if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip, cut: () => move.cut() } });   if (S.ext?.plane) S.travel?.usePlane(S.ext.plane); if (S.ext?.wing) S.travel?.useWing(S.ext.wing);   /* lane/travel */   // lane/city-shell: the city's view and walk-ups (lane/city-c9: and the rider)
     // lane/env-restore: the life level, from the device's story progress (read-only); a place grown round the hub may give its own
@@ -404,13 +415,17 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     S.move.sync(dt);
     traverseOf(h)?.frame(dt);   // quality pass 12: the kit's pose and the board's float, after the movement view's own
     if (S.show) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.show.sync(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }   // lane/open-fire
-    S.life?.update(dt);
-    S.court?.update(dt);
-    S.art?.update(dt);
-    envWeatherFrame(ctx.scene, dt);   // lane/env-weather
-    if (S.sound) {
-      ctx.camDirector.forwardFlatToRef(TMP_FWD);
-      S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));
+    grappleLineFrame(h);   // quality wave 17
+    const away = !!S.ext?.away;   // lane/travel (world.seams)
+    if (!away) {
+      S.life?.update(dt);
+      S.court?.update(dt);
+      S.art?.update(dt);
+      envWeatherFrame(ctx.scene, dt);   // lane/env-weather
+      if (S.sound) {
+        ctx.camDirector.forwardFlatToRef(TMP_FWD);
+        S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));
+      }
     }
 
     // the camera: the host's held hint as a director rig (AdventureMode's)
@@ -421,21 +436,24 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    if (S.travel) S.travel.boardless = !!S.ext?.peaceful;
     S.travel?.frame(dt);   // lane/travel: before the city's ride view reads what is asked of it
     S.ext?.frame(dt);   // lane/city-shell
     S.worldLife?.update(dt);   // lane/env-restore: last, after everything that writes the light
 
+    if (S.ext?.away) { if (hubUi.getSnapshot().spot) hubUi.setSpot(null); return; }   // lane/travel: its walk-ups are not where you are
     // the walk-up spot under the player (the page's card)
     S.spotSec += dt;
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
       // the ring stands on the court's sideline (courtsView): walking into it, or onto the court itself, offers the game
       // (phase 8, venue.walkupV2: on the court or in the ring, after a short dwell, held a metre past the edge; 0 = V1's box)
-      const court: Spot | null = S.walkup ? S.walkup.step(SPOT_EVERY, me.pos.x, me.pos.z) : v1Hit(S.spots, me.pos.x, me.pos.z);
+      const px = atStreetDoor(me) ? me.pos.x : NOWHERE, pz = atStreetDoor(me) ? me.pos.z : NOWHERE;   // lane/travel: not from the air, not from a roof
+      const court: Spot | null = S.walkup ? S.walkup.step(SPOT_EVERY, px, pz) : v1Hit(S.spots, px, pz);
       // the boat's ring is far from every court's: at most one of them can hold the player
-      const boat = S.boat ? S.boat.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
+      const boat = S.boat ? S.boat.step(SPOT_EVERY, px, pz) : null;
       // lane/story: the story gate's ring is on the east sand, far from the courts' and the boat's
-      const gate = S.story ? S.story.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
+      const gate = S.story ? S.story.step(SPOT_EVERY, px, pz) : null;
       const hit = court ?? boat ?? gate ?? (S.ext ? S.ext.spot(me.pos.x, me.pos.z, SPOT_EVERY) : null);   // lane/city-shell: the city's walk-ups
       hubUi.setSpot(hit);
       hubPos.set(me.pos.x, me.pos.z, me.facingYaw);   // phase 9: the page's mini-map

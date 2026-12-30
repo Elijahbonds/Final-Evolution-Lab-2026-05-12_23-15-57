@@ -1,16 +1,15 @@
 // lane/fel-quality-phase2-face-morphs-r2: LOD face-morph copies, Coily Taper in both Hair tabs, expression sliders hidden,
 // and the Thick, Bold and Soft presets.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, CLOSET_FACE_MORPHS, faceFarLodUrl, faceLodSetOf, faceMorphBodyUrl, faceMorphLoadUrl, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
-import { CLOSET_BUILDER_TABS } from '@/lib/ui/closetBuilderTabs';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, faceFarLodUrl, faceLodSetOf, faceMorphBodyUrl, faceMorphLoadUrl, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
 import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
 import { EXPRESSION_FACE_MORPHS, closetFaceSliders, faceMorphList } from '@/lib/creator/look/faceMorphList';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
@@ -20,8 +19,8 @@ import { applyIdentity, type PlayerIdentity } from '@/lib/babylon/core/playerIde
 import type { SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
 import { defaultFace } from '@/lib/closet/wearable-catalog';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.closetFaceMorphs', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.closetFaceMorphs'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const glb = (f: string) => `data:model/gltf-binary;base64,${readFileSync(f).toString('base64')}`;
 let n = 0;
@@ -44,10 +43,8 @@ const LODS = (['male', 'female'] as const).flatMap((sex) => ([1, 2, 3] as const)
 })));
 
 describe('face-morphs r2', () => {
-  it('keeps both switches off by default', () => {
-    expect(CLOSET_FACE_MORPHS).toBe(0);
-    expect(CLOSET_BUILDER_TABS).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
+  it('ships both switches as the owner turned them on (2026-12-26)', () => {
+    expectShipped('ui.closetFaceMorphs', 'ui.closetBuilderTabs');
   });
 
   it('loads the face-morph copy of the same LOD level at the load site while the switch is on', () => {
@@ -64,7 +61,7 @@ describe('face-morphs r2', () => {
     for (const sex of ['male', 'female'] as const) expect(faceMorphLoadUrl(KIT_BODY_URL[sex])).toBe(KIT_BODY_URL[sex].replace(/\.glb$/, '.face.glb'));
     expect(faceMorphLoadUrl('/models/coach/fel-elijah-coach.prep2.glb')).toBe('/models/coach/fel-elijah-coach.prep2.glb');
     const src = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
-    expect(src).toContain('const tiered = faceMorphLoadUrl(picked);');
+    expect(src).toContain('const tiered = own(faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsIn(scene)));');
   });
 
   for (const { sex, lod, face } of LODS) {

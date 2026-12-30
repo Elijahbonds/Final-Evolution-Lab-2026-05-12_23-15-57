@@ -9,7 +9,8 @@ import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
-import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { FACE_TRAVEL, applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { faceMorphsIn } from './cleanRiggingSwitch';
 import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
@@ -33,7 +34,10 @@ import { eyeParams } from '../creator/eyes/eyeTexture';
 import { RawTexture } from '@babylonjs/core';
 import { signedOutVisitor } from './visitor';
 import { takeHeroBodyRead } from './heroBodyRead';
-import { GUEST_COLOURS } from './sportKitDefaults';
+import { guestColours } from './sportKitDefaults';
+import { withoutStarter } from './starterPick';
+import { sceneModeId } from '../scene/lookPolicy';
+import { clothGiOn } from './clothTailored';
 
 type TintMat = Material & { albedoColor?: Color3; diffuseColor?: Color3; bumpTexture?: { dispose(): void } | null };
 
@@ -324,6 +328,7 @@ export function applyIdentity(
    *  team colors but still wears the player's skin and build). */
   parts: 'full' | 'body' = 'full',
 ): void {
+  id = withoutStarter(id, sceneModeId(spawn.root.getScene() ?? {}));   // lane/cloth-bar: closet.starterNoPick
   // 1) Proportions — height on the root, build as its girth, both cosmetic; the arms at their bind length (REACH-FREEZE). A ranked
   //    session and every STANDARD_FRAME_MODES mode spawn every body at exactly 1.0: playScales reads the harness's stamps on the
   //    spawn's scene (ModeHarness: `felModeId`; `felRanked`, which nothing sets yet — reach-freeze-routed.md R2).
@@ -347,10 +352,11 @@ export function applyIdentity(
   // IMPROVE (2026-10-06): the Creator doc's face values win over the Closet sliders, per morph. CREATOR-PLAN phase 4c: by
   // NAME (resolveFaceWeightMap), so a morph phase 5 bakes into the body is driven without a code change.
   const doc = id.creator ?? null;
+  const faceOn = faceMorphsIn(spawn.meshes[0]?.getScene?.());   // (not in a mode whose looks are locked)
   applyFaceMorphs(spawn.meshes, resolveFaceWeightMap({
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
-  }));
+  }, faceOn), FACE_TRAVEL, faceOn);
   styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the
@@ -629,8 +635,11 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
     mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
   // photographed detail normal in place of the procedural pores (same UV layout on every MakeHuman skin)
-  const n = tex(SKIN_DETAIL_NORMAL);
-  mat.bumpTexture = n; n.level = 0.45;
+  // (lane/art-on: a sculpted copy's skin comes with its own relief, the muscles, and keeps it)
+  if ((mat.metadata as { gltf?: { extras?: { felOwnRelief?: boolean } } } | null)?.gltf?.extras?.felOwnRelief !== true) {
+    const n = tex(SKIN_DETAIL_NORMAL);
+    mat.bumpTexture = n; n.level = 0.45;
+  }
   mat.metadata = { ...(mat.metadata ?? {}), felSkin: entry.key };
 }
 // ── FANTASY SKIN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4a, tool #5) ─────────────────────────────────────────────
@@ -747,11 +756,21 @@ export function tintGarmentSlot(spawn: Pick<SpawnedCharacter, 'meshes'> & Partia
 /** lane/one-look-b: a GUEST's jersey and shorts in a mode with a default pair (sportKitDefaults.GUEST_COLOURS); nothing elsewhere. A
  *  player with a look of their own never comes here, and a colour picked anywhere still wins over the default, slot by slot. */
 export function tintGuestKit(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'custom' | 'palette'> | null, modeId: string | null | undefined): boolean {
-  const colours = modeId ? GUEST_COLOURS[modeId] : undefined;
+  const colours = guestColours(modeId);
   if (!colours || id?.custom) return false;
   const own = (slot: 'jersey' | 'shorts') => (id && id.palette[slot] !== FALLBACK_PALETTE[slot] ? id.palette[slot] : colours[slot]);
   tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], own('jersey'));
   tintSlot(spawn, ['shorts', 'pants', 'bottom'], own('shorts'));
+  return true;
+}
+
+/** lane/cloth-bar (art.clothGi): a player with a look of their own, who never picked a colour for the shirt or the shorts, wears the gi white; a colour picked anywhere still wins. */
+export function whitenGi(spawn: Pick<SpawnedCharacter, 'meshes'> & Partial<Pick<SpawnedCharacter, 'root'>>, id: Pick<PlayerIdentity, 'palette'>, modeId: string | null | undefined): boolean {
+  if (!clothGiOn(modeId)) return false;
+  id = withoutStarter(id as PlayerIdentity, modeId);   // the starter tee's violet is nobody's pick
+  const c = guestColours(modeId)!;
+  if (id.palette.jersey === FALLBACK_PALETTE.jersey) tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], c.jersey);
+  if (id.palette.shorts === FALLBACK_PALETTE.shorts) tintSlot(spawn, ['shorts', 'pants', 'bottom'], c.shorts);
   return true;
 }
 

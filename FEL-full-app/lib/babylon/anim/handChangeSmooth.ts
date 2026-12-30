@@ -165,6 +165,8 @@ export class HandChangeSmoothLayer {
     rightForeArm: new AdditiveQuat(),
   };
   private prev: ArmChainTrack | null = null;
+  /** The last step was still short of the pose it was given: the crossing is over only when the arms are home. */
+  behind = false;
   private lastRestCrossSec = -Infinity;
 
   reset(): void {
@@ -173,6 +175,7 @@ export class HandChangeSmoothLayer {
     this.tracks.rightArm.reset();
     this.tracks.rightForeArm.reset();
     this.prev = null;
+    this.behind = false;
     this.lastRestCrossSec = -Infinity;
   }
 
@@ -183,6 +186,15 @@ export class HandChangeSmoothLayer {
     if (!canAutoHandCrossAtRest(speedMps, elapsed)) return false;
     this.lastRestCrossSec = nowSec;
     return true;
+  }
+
+  /**
+   * No crossing runs: remember the pose as it is drawn, change nothing. The next crossing's turn limit starts from it.
+   * (lane/hoops-p4-fix: the layer kept the last frame of the crossing before, so the next one began by drawing the arms there: 55 degrees in one frame.)
+   */
+  watch(drawn: ArmChainTrack): void {
+    this.tracks.leftArm.reset(); this.tracks.leftForeArm.reset(); this.tracks.rightArm.reset(); this.tracks.rightForeArm.reset();
+    this.prev = drawn; this.behind = false;
   }
 
   /**
@@ -197,6 +209,7 @@ export class HandChangeSmoothLayer {
   ): ArmChainTrack {
     if (!handChangeSmoothOn(serverOn)) return input;
 
+    this.behind = false;
     const w = cross ? crossingWeights(cross.progress01) : null;
     const fromRight = cross?.fromSide === 'right';
     const followRad = w ? Math.sin(w.oldArmFollow01 * Math.PI) * (8 * DEG_TO_RAD) : 0;
@@ -210,6 +223,7 @@ export class HandChangeSmoothLayer {
         ? mulQuat(base, axisAngleQuat(0, 1, 0, deltaRad))
         : normalizeQuat(base);
       const out = this.prev ? clampQuatTurnDeg(this.prev[key], desired, maxTurnDeg) : desired;
+      if (this.prev && quatAngleDeg(out, desired) > 0.5) this.behind = true;
       tr.wrote(out[0], out[1], out[2], out[3]);
       return out;
     };
@@ -321,21 +335,23 @@ export function mountHandChangeSmooth(opts: {
       }
     }
     prevSide = side;
-    if (!cross) return;
-    cross.progress01 = clamp01(cross.progress01 + dtSec / CROSS_DURATION_SEC);
-    lastWeights = crossingWeights(cross.progress01);
+    if (cross) {
+      cross.progress01 = clamp01(cross.progress01 + dtSec / CROSS_DURATION_SEC);
+      lastWeights = crossingWeights(cross.progress01);
+    }
     const track: ArmChainTrack = {
       leftArm: readNodeQuat(leftArm),
       leftForeArm: readNodeQuat(leftForeArm),
       rightArm: readNodeQuat(rightArm),
       rightForeArm: readNodeQuat(rightForeArm),
     };
+    if (!cross && !layer.behind) { layer.watch(track); return; }
     const out = layer.step(track, cross, HAND_CHANGE_MAX_ARM_TURN_DEG, opts.serverOn);
     writeNodeQuat(leftArm, out.leftArm);
     writeNodeQuat(leftForeArm, out.leftForeArm);
     writeNodeQuat(rightArm, out.rightArm);
     writeNodeQuat(rightForeArm, out.rightForeArm);
-    if (cross.progress01 >= 1) cross = null;
+    if (cross && cross.progress01 >= 1) cross = null;
   };
 
   const obs = opts.scene?.onBeforeRenderObservable?.add(stepOnce) ?? null;

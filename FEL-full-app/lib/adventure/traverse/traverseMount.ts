@@ -14,6 +14,7 @@
  */
 
 import type { MoveInput } from '@/lib/babylon/adventure/contracts';
+import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
 import type { GroundPiece } from '@/lib/babylon/adventure/world/pieces';
 import type { TraverseHook } from '@/lib/babylon/adventure/movement';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
@@ -23,6 +24,13 @@ import { traverseClip, traverseClipFor } from './traverseLook';
 import { CITY_ROUTES, RoutePilot, routeById, type PilotOut } from './traverseRoutes';
 import { traverseAnyOn, traverseSwitches, traverseTune } from './traverseTune';
 import { traverseWorldOf } from './traverseWorld';
+import { plugsOn, withPlugs, type TraverseGround } from './traversePlugs';   // lane/world-integrate: where the wall-run and the grapple plug in
+// quality wave 10 (ledger pass 12): the wall-run, traverse.wallRun (0)
+import { wallRunOn, wallRunTune } from './traverseWallRun';
+// quality wave 13: the wall-run's pose (the free-runner's sprint while the feet are on the wall)
+import { wallRunClipFor } from './traverseWallLook';
+// quality wave 14: the grapple, traverse.grapple (0)
+import { grappleClipFor, grappleOn, grappleTune } from './traverseGrapple';
 
 /** The host, as much of it as the kit needs (lib/babylon/adventure/host AdventureHost). */
 export interface TraverseHost {
@@ -55,6 +63,8 @@ export interface TraverseMount {
   input(out: MoveInput): void;
   bindView(rider: TraverseRider): void;
   frame(dt: number): void;
+  /** lane/world-integrate (world.seams): the player is in another place of the same scene now, or home again (null). Whatever move was under way is dropped. */
+  setPlace(place: { id: string; source: WorldSource } | null): void;
   /** Run a route by its id with the scripted player (the probe seam). False: no such route. */
   run(routeId: string): boolean;
   stats(): { move: string; charge: number; hover: boolean; lift: number; climbs: number; vaults: number; superJumps: number; airStops: number; route: string | null; leg: number };
@@ -68,12 +78,27 @@ export const traverseOf = (host: object): TraverseMount | null => mounts.get(hos
 const BOARD_MESH = 'city_ride_board';
 
 export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): TraverseMount | null {
-  if (!traverseAnyOn(traverseSwitches())) return null;
+  const plugs = plugsOn();
+  const wallRun = wallRunOn(), grapple = grappleOn();
+  if (!traverseAnyOn(traverseSwitches()) && !wallRun && !grapple && !plugs.length) return null;
   const p = host.movement.params;
   const tune = traverseTune({ stepUp: p.ground.stepUp, gravity: p.air.gravity, jumpSpeed: p.air.jumpSpeed });
   const boardRidden = (): boolean => rideUi.getSnapshot().ride === 'board';
-  const kit = createTraverseKit({ world: traverseWorldOf(world), tune, hoverAsk: boardRidden, enabled: () => !world.rooms?.active });
-  host.movement.setTraverse(kit);
+  // lane/world-integrate: the place you are in. At home (null) every answer is the city's own, as before; elsewhere it is that place's
+  let there: { id: string; source: WorldSource } | null = null;
+  const own = traverseWorldOf(world), src = world.source as Partial<WorldSource>, NONE: readonly GroundPiece[] = [];
+  const ground: TraverseGround = {
+    get place() { return there?.id ?? 'city'; },
+    groundY: (x, z) => (there ? there.source.groundY(x, z) : own.groundY(x, z)),
+    edge: (x, z) => (there ? there.source.edge?.(x, z) ?? false : own.edge(x, z)),
+    get bounds() { return there ? there.source.bounds ?? null : own.bounds; },
+    get walls() { return (there ? there.source.walls : src.walls) ?? []; },
+    piecesAt: (x, z) => (there ? NONE : world.index?.at(x, z) ?? world.pieces),
+  };
+  const enabled = (): boolean => !world.rooms?.active;
+  const kit = createTraverseKit({ world: ground, tune, hoverAsk: boardRidden, enabled, wallRun: wallRun ? wallRunTune({ gravity: p.air.gravity, airStepM: tune.airStepM }) : null, grapple: grapple ? grappleTune({ stepUp: p.ground.stepUp }) : null });
+  const plugged = plugs.length ? withPlugs(kit, plugs.map((p) => p.make(ground)), enabled) : null;
+  host.movement.setTraverse(plugged ?? kit);
 
   let rider: TraverseRider | null = null;
   const want = traverseClip();
@@ -103,11 +128,13 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       const s = kit.state;
       // the board's own view steps off at a ledge (the ground is not flat there): through the glide the kit keeps the stance
       const glide = s.hover && !boardRidden();
-      const c = traverseClipFor(s, glide, want);
-      if (c) {
-        if (!posing || c.clip !== playedName || rider.animator.currentGroup !== played) {
-          played = rider.animator.play(c.clip, { loop: c.loop, fadeSec: c.fadeSec }) ?? null;
-          playedName = c.clip; posing = true;
+      const c = traverseClipFor(s, glide, want) ?? wallRunClipFor(kit.wallRun, want);
+      // (the line above is pinned by wave 13's test; the grapple's pose joins after it: the three are never on at once)
+      const pose = plugged?.clip() ?? c ?? grappleClipFor(kit.grapple, want);
+      if (pose) {
+        if (!posing || pose.clip !== playedName || rider.animator.currentGroup !== played) {
+          played = rider.animator.play(pose.clip, { loop: pose.loop, fadeSec: pose.fadeSec }) ?? null;
+          playedName = pose.clip; posing = true;
         }
       } else if (posing) {
         rider.animator.play(rider.clip() ?? 'idle_stand', { loop: true, fadeSec: 0.15 });
@@ -116,6 +143,7 @@ export function mountTraverse(host: TraverseHost, world: TraverseMountWorld): Tr
       if (glide !== boardForced) { board()?.setEnabled(glide); boardForced = glide; }
       if (s.lift > 0) rider.body.position.y += s.lift;
     },
+    setPlace(p) { if (p === there) return; there = p; pilot = null; if (plugged) plugged.reset(); else kit.reset(); },
     run(routeId) {
       const r = routeById(routeId);
       pilot = r ? new RoutePilot(r) : null;

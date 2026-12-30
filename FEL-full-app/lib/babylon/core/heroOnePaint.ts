@@ -38,6 +38,8 @@ export interface HeroSheet {
   hair?: RGB;
   /** the skin without the painted stubble: three pictures beside the file, and where they go on this sheet (null: all of it) */
   clean?: { base: string; normal: string; orm: string; rect: Rect | null };
+  /** where the face lies on this sheet (null: all of it), said by a body whose skin has no painted hair and so no `clean`: a cut's hairline and a beard's bed are painted there */
+  face?: { rect: Rect | null };
   /** the iris's own colour (linear) */
   iris?: RGB;
 }

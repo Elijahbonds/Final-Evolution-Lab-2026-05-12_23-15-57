@@ -15,6 +15,7 @@ import {
   createParty, connect, disconnect, handle, sweep, isPartyCollectable, type Party, type Effects, type PartyEnv,
 } from './party.js';
 import { PARTY_CODE_ALPHABET, PARTY_CODE_LEN, PARTY_FEATURES, PARTY_FRAME_MAX_BYTES, parsePartyCode, FIVE_FEATURE, partyMaxFor } from './partyRules.js';
+import { GROUND_FEATURE } from './groundRules.js';
 import { verifyTicket, sealSlip, signSeat, SEAT_TTL_MS } from './ticket.js';
 import { limitsFromEnv } from './relay.js';   // netd-redeploy: NETD_PARTY_MAX
 
@@ -33,11 +34,13 @@ const secret = (): string | undefined => process.env.PARTY_TICKET_SECRET || unde
 const env = (): PartyEnv => {
   const s = secret();
   // netd-redeploy (signed seats): the same secret signs the seat a start, a Watch or a made room hands out (no secret: no ticket)
-  return { seal: s ? (slip) => sealSlip(slip, s) : null, fiveOn: fiveOn(), seat: s ? (room, peer) => signSeat(room, peer, Date.now() + SEAT_TTL_MS, s) : null };
+  return { seal: s ? (slip) => sealSlip(slip, s) : null, fiveOn: fiveOn(), groundOn: groundOn(), seat: s ? (room, peer) => signSeat(room, peer, Date.now() + SEAT_TTL_MS, s) : null };
 };
 /** five-on-five slice 1: the owner's switch (unset: this file behaves exactly as before). */
 const fiveOn = (): boolean => process.env.NETD_FIVE_ON === '1';
-const features = (): string[] => (fiveOn() ? [...PARTY_FEATURES, FIVE_FEATURE] : [...PARTY_FEATURES]);
+/** lane/world-change: the party's shared ground (groundRules.ts); unset = not spoken, as on every build before it. */
+const groundOn = (): boolean => process.env.NETD_GROUND_ON === '1';
+const features = (): string[] => [...PARTY_FEATURES, ...(fiveOn() ? [FIVE_FEATURE] : []), ...(groundOn() ? [GROUND_FEATURE] : [])];
 
 function newCode(): string {
   for (let i = 0; i < 20; i++) {

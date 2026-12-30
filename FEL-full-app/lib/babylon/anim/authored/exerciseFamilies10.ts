@@ -48,7 +48,7 @@ function lyingLegSwing(name: string, across: boolean): Builder {
     : { hands: { Right: [0.50, 0.24, 0.10], Left: [-0.30, 0.04, -0.20] }, poles: { Right: [1, 0.2, 0], Left: [-0.6, 0.3, 0] } };
   const right = (u: number): Pose => ({
     ...LIE_BACK, ...arms,
-    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-2 - 22 * u, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
+    bones: { ...LIE_BACK.bones, Neck: [10, 0, 0], LeftUpLeg: [-2, 0, 0], LeftLeg: [2, 0, 0], LeftFoot: [-10, 0, 0], RightUpLeg: across ? [-2 - 60 * u, 0, 62 * u] : [-9 - 16 * u, 0, -58 * u], RightLeg: [3, 0, 0], RightFoot: [-16 * u, 0, 0] },
   });
   // (the stage's floor camera looks at the body's left side: the leg that swings OUT is the left one, toward the camera — the
   // right one swung away behind the body on the contact sheet; the leg that crosses is the right one, coming toward it)
@@ -178,7 +178,7 @@ const sitSquat: Builder = (scene, sk) => {
 const seatCalfStretch: Builder = (scene, sk) => {
   const p = (lean: number): Pose => ({
     bones: { Hips: [26 + lean, 0, 0], Spine: [14, 0, 0], Spine1: [8, 0, 0], Neck: [-8, 0, 0], RightUpLeg: [-114 - lean, 0, -3], RightLeg: [3, 0, 0], RightFoot: [-22, 0, 0] },
-    feet: { Left: [-0.20, ANKLE, 0.38] }, kneePoles: { Left: [-0.3, 1, 0.5] }, hands: { Right: [0.12, 0.27, 0.80], Left: [-0.20, 0.42, 0.34] }, poles: { Right: [0.8, 0, -0.5], Left: [-1, 0, -0.2] }, hipsY: -0.80,
+    feet: { Left: [-0.24, ANKLE, 0.58] }, kneePoles: { Left: [-0.4, 1, 0.5] }, hands: { Right: [0.12, 0.27, 0.80], Left: [-0.20, 0.42, 0.34] }, poles: { Right: [0.8, 0, -0.5], Left: [-1, 0, -0.2] }, hipsY: -0.80,
   });
   return run(scene, sk, 'ex_seat_calf_stretch', 4.6, [at(p(0), 0, true), at(p(8), 1.4, true), at(p(8), 3.0, true)], true);
 };
@@ -217,10 +217,14 @@ function sideCrunch(name: string, leg: boolean): Builder {
  *  the knee kept straight. ex_hip_flexion_stand: the knee up to hip height. */
 function hipStand(name: string, rest: Deg3, end: Deg3, knee: number, lean: number): Builder {
   const p = (leg: Deg3, kneeDeg: number, u: number): Pose => ({
-    bones: { ...STAND, Hips: [lean * u, 0, 0], LeftUpLeg: leg, LeftLeg: [kneeDeg, 0, 0], LeftFoot: [0, 0, 0] },
+    bones: { ...STAND, Hips: [lean * u, 0, 0], LeftUpLeg: leg, LeftLeg: [kneeDeg, 0, 0], LeftFoot: [-10 * (1 - u), 0, 0] },
     feet: { Right: [0.10, ANKLE, 0.06] }, kneePoles: { Right: [0.05, 0, 1] }, rel: ON_HIPS, poles: HIPS_POLES, hipsY: -0.005, hipsX: 0.06,
   });
-  return (scene, sk) => run(scene, sk, name, 2.8, [at(p(rest, 4, 0), 0, true), at(p(end, knee, 1), 0.9, true), at(p(end, knee, 1), 1.4, true), at(p(rest, 4, 0), 2.3, true)]);
+  const hang: Deg3 = [rest[0] - 12, rest[1], rest[2]];   // (the free foot hangs a hand's breadth off the floor: it scraped along it)
+  const bent = end[0] > 0 ? 44 : 26, out: Deg3 = end[2] < 0 ? [end[0] - 8, end[1], end[2]] : end, kneeOut = end[2] < 0 ? 18 : knee;
+  // (half-way, straight under the body, the leg is still bent and the toes up: straightening on the way, the toes scraped 15 to 18 cm along the floor)
+  const under = (): Pose => { const m = p([(hang[0] + out[0]) / 2 - 6, 0, (hang[2] + out[2]) / 2], bent, 0.5); return { ...m, bones: { ...m.bones, LeftFoot: [-14, 0, 0] } }; };
+  return (scene, sk) => run(scene, sk, name, 2.8, [at(p(hang, bent, 0), 0, true), at(under(), 0.42), at(p(out, kneeOut, 1), 0.9, true), at(p(out, kneeOut, 1), 1.4, true), at(under(), 1.88), at(p(hang, bent, 0), 2.3, true)]);
 }
 
 /** ex_donkey_kick (the glute kickback) — on the hands and knees: one leg lifts, its knee kept at a right angle, until the thigh
@@ -246,9 +250,9 @@ const monsterWalk: Builder = (scene, sk) => {
 
 /** ex_seat_abduction / ex_seat_adduction — the thigh machines: seated upright, the hands on the handles at the sides, the trunk
  *  still: the knees press apart against the pads and come back together (abductor), or start apart and press together
- *  (adductor). */
+ *  (adductor). The feet ride on the machine's foot rests, a hand's breadth off the floor (not drawn): flat on it they scraped 25 cm each way. */
 function seatThighs(name: string, open: boolean): Builder {
-  const p = (u: number): Pose => seat({ feet: both(0.11 + 0.26 * u, ANKLE, 0.48 - 0.04 * u), kneePoles: bothDir(0.05 + 0.9 * u, 0.3, 1), hands: both(0.27, 0.86 + SEAT_Y, 0.06), poles: bothDir(0.2, -0.3, -0.9) });
+  const p = (u: number): Pose => seat({ feet: both(0.11 + 0.26 * u, ANKLE + 0.09, 0.48 - 0.04 * u), kneePoles: bothDir(0.05 + 0.9 * u, 0.3, 1), hands: both(0.27, 0.86 + SEAT_Y, 0.06), poles: bothDir(0.2, -0.3, -0.9) });
   const a = open ? 0 : 1, b = 1 - a;
   return (scene, sk) => run(scene, sk, name, 3.0, [at(p(a), 0, true), at(p(0.5), 0.5), at(p(b), 1.0, true), at(p(b), 1.5, true), at(p(0.5), 2.05), at(p(a), 2.6, true)]);
 }

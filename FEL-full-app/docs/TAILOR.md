@@ -12,7 +12,13 @@ $PY scripts/avatar/tailor/make.py --who male --h .0085                          
 $PY scripts/avatar/tailor/make.py --who male --h .0085 --legs joggers --tops sweat  sweatshirt and joggers
    --again   keep the drape, redo weights, clearance, nets and pictures (2 minutes): for everything but a new cut or a new ease
 $PY scripts/avatar/tailor/outfit.py --id <id> --who male --wear sweat,joggers --out <dir>     one Closet file; check it with scripts/outfit-validate.ts
+$PY scripts/avatar/tailor/uniforms.py --who male                                 football and baseball shirts on the T-shirt's drape (after make.py)
 $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                    the same clothes on the 24 rivals (after prints.mts)
+python3 scripts/avatar/tailor/keep.py <old sets> <new sets> <out> --new tee       after the ones above, when only one cloth was meant to change: all else as it was, byte for byte
+$PY scripts/avatar/tailor/arms.py --who male [--gi]                             what a raised arm does to the sleeve, one offset a point (after make.py, uniforms.py; --gi after gi.py). Prints how far the cloth hangs in poses it never saw
+$PY scripts/avatar/tailor/far.py                                                 the Coast townsfolk's shirts for a phone's light bodies (after carry.py): as many triangles as the old one or fewer, no heavier
+$PY scripts/avatar/tailor/gi.py --who male                                      the karate gi and its belt (5 minutes; --again 2; --pack only writes the files)
+$PY scripts/avatar/tailor/gi.py --rivals ~/fel-tailor/prints/wear.json             the same on the six rivals of the karate cast (2 minutes)
 ```
 
 **Make a new one.** Give it a name and touch, in this order:
@@ -25,10 +31,20 @@ $PY scripts/avatar/tailor/carry.py --prints ~/fel-tailor/prints                 
 **Rules that cost a day each**
 
 - Sew for the poses the game plays: `poses.json` is read off the running game (`probes/cloth-bar/poses.js`, `game_poses.py`). Read it again when clips change.
+- Every sport, not the first one: the hoops poses are the first 112 of `poses.json`, 72 of the other sports follow (`probes/cloth-bar/wear.mts DUMP=`, `game_poses.py <dump> --add 72`). A T-shirt that is
+  worn everywhere was sewn for hoops alone and opened at the shoulder under a bat, a golf club and a punch.
+- Under the arm, "the nearest skin" of a hanging arm is as often the ribs. A sleeved top's shoulder is set with the arms OUT (`mesh.py yoke`), and its file says so (`armsOut`), so that the game cuts the skin under
+  it in that pose too (`core/armsOut.ts`) and not in whatever pose the player happens to hold.
+- Check a finished garment in every sport: `holds.py <dump> --who female --kinds tee,jersey` (what is seen of it: outside, inside, skin; a hole shows its inside, so counting skin misses it), then in the game
+  `probes/cloth-bar/wear.mts` (the clothes check's rule in every clip of a mode), then look at the picture. A shoulder can still pass both and look torn.
 - A sleeve and a trouser leg turn with the limb inside them, exactly (end of `learn`). Sharing a little weight with the chest lets the arm cut through.
 - Clearance is measured at the corners AND the middles of edges (`off_the_skin`); a phone's net has 3 cm edges. A shirt's side is taken in where the arm presses (`room_for_arms`).
 - What is worn under a garment holds it only where it is (`far` in `sim.py`).
 - The drape, the bodies and their pictures live in `~/fel-tailor` and `~/fel-bodies`, outside the repo. No picture of an undressed body is saved in the repo, ever.
+- A number that falls is not a picture that is right. The raised sleeve came within 2 cm of the simulation on average and was torn to pieces in the game. Draw it, in poses it was not fitted to, before believing the number.
+- A material plugin that binds per draw (`hardBindForSubMesh`) must set `registerForExtraEvents = true`, or Babylon never calls it and says nothing (`pluginHardBind.test.ts`).
+- Changed a rival's shirt? The Coast's townsfolk have a thinned copy: run `far.py` again (after `carry.py`).
+- Change a garment's net and its raised-arm file is out of date: run `arms.py` again (`clothArms.test.ts` fails until you do).
 - Look at it in the game, not in the tailor's viewer: `probes/cloth-bar/shots.mts` (today beside new, one frozen moment; `ROLE=opponent RIVAL=colt` for a rival) and `walk.mts` (in motion, and the replays).
 
 **To put it in the game:** a kit garment goes into a set under `public/models/kits/sets/` (`pack.py write_set`, read by `kitGarmentSet.ts`, dressed by `clothTailored.ts`); a Closet outfit is

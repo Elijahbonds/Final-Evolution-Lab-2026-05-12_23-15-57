@@ -24,6 +24,8 @@ import { paintDot, paintFlame, paintGate, paintLightPool, type Ctx } from './fxP
 import {
   FLOOR_HAS_EMISSIVE, WALL_HAS_EMISSIVE, WALL_TILE_M, floorStyleOf, paintFloor, paintWall, wallStyleOf, type FloorStyle, type WallStyle,
 } from './arenaPaint';
+import { v2ArenaLookOn } from '../scene/visualV2Switches';
+import { applyV2DojoFloorPbr, applyV2DojoWallPbr, mountV2DojoAtmosphere } from './visualV2DojoArena';
 
 export interface ArenaHandle {
   root: TransformNode;
@@ -156,6 +158,11 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
   const wallStyle: WallStyle = wallStyleOf(arena);
   const A = arena.look.accent;
   const ropesArena = arena.edge === 'ropes';
+  const v2Dojo = arena.id === 'dojo' && v2ArenaLookOn(sceneModeId(scene));
+  if (v2Dojo) {
+    const disposeAtmos = mountV2DojoAtmosphere(scene);
+    owned.push({ dispose: disposeAtmos });
+  }
 
   // ── walls: a painted slab per segment, or a translucent rope panel for a cage ──
   let wallMat: PBRMaterial | StandardMaterial;
@@ -169,6 +176,9 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
     const albedo = paintedTexture(scene, `arena_${arena.id}_wall_t`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, false, sceneModeId(scene)); }, true);
     albedo.hasAlpha = false; owned.push(albedo);
     pm.albedoTexture = albedo; wallAlbedo = albedo;
+    if (v2Dojo) {
+      owned.push(applyV2DojoWallPbr(scene, pm, WALL_TILE_M, WALL_TILE_M));
+    }
     if (WALL_HAS_EMISSIVE.has(wallStyle)) {
       const em = paintedTexture(scene, `arena_${arena.id}_wall_e`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, true, sceneModeId(scene)); }, true);
       em.hasAlpha = false; owned.push(em);
@@ -265,6 +275,9 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
     const mat = pbr(scene, `arena_${arena.id}_floor_m`, '#ffffff', 0.9); owned.push(mat);
     mat.albedoTexture = tex; mat.useAlphaFromAlbedoTexture = true; mat.transparencyMode = 2;   // ALPHABLEND
     mat.environmentIntensity = 0.3; mat.zOffset = -2; mat.backFaceCulling = false;
+    if (v2Dojo) {
+      owned.push(applyV2DojoFloorPbr(scene, mat, W, H));
+    }
     if (FLOOR_HAS_EMISSIVE.has(floorStyle)) {
       const em = paintedTexture(scene, `arena_${arena.id}_floor_e`, px, py, (c) => paintFloor(c, floorStyle, fp, true, sceneModeId(scene))); owned.push(em);
       mat.emissiveTexture = em; mat.emissiveColor = Color3.White(); mat.emissiveIntensity = 1.3;

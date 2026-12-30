@@ -22,6 +22,7 @@ import { PlayRecorder } from '@/components/shell/play-lead';
 import { leadPlaces } from '@/lib/nav/playLeadPlaces';
 import { FeelPanel } from '@/components/feel-panel/feel-panel';   // feel-panel lane (owner 10-20): renders nothing unless FEEL_PANEL_ENABLED + admin
 import { PerfReadoutTab } from '@/components/perf-readout/perf-readout-tab';   // device-perf (owner 11-12): the same gate; renders nothing for players
+import { PhoneLightAsker } from '@/components/games/phone-light-asker';   // lane/art-on: the owner's try of the soft light on his phone; asks nothing on any other address
 import { PlaceLoadingVeil } from '@/components/games/place-loading-card';   // look-screens A3 (ui.placeLoadingCard): Venice, the Coast and the arena load on the branded card
 
 // QUALITY-PLAN Q5: opening a place a Play tile could show puts it first on Play next time (this device only)
@@ -33,6 +34,7 @@ export default function PlayLayout({ children }: { children: React.ReactNode }) 
       <CaptionRegion visible={false} />
       <Suspense fallback={null}><FeelPanel /></Suspense>
       <PerfReadoutTab />
+      <PhoneLightAsker />
       <PlayRecorder places={LEAD_PLACES} />
       {children}
       <PlaceLoadingVeil />

@@ -21,7 +21,7 @@ import { CH2_BESTIARY, CH2_BOSSES } from '../ch2/bestiary';
 export const WISP: MonsterDef = {
   ...MONSTERS.flyer,
   id: 'wisp', name: STORY_NAMES.lightSpirit, hp: 600, poise: 999, element: 'light', radius: 0.5, height: 0.8, level: 1,
-  aggroM: 0, keepAwayM: 0, retreatSec: 0, hoverM: 3,
+  aggroM: 0, keepAwayM: 0, retreatSec: 0, hoverM: 3, anchor: true,
 };
 
 export const CHAMPION: MonsterDef = {

@@ -28,7 +28,7 @@ function pose(where: Where, flex: number, up: boolean, one: boolean): Pose {
   }
   if (where === 'bench') {
     // kneeling square to a bench, leaning over it, the forearms across its top, the hands over the far edge
-    const p: Pose = { bones: { Hips: [42, 0, 0], Spine: [12, 0, 0], Neck: [-24, 0, 0], ...w }, hands: both(0.14, 0.50, 0.78), poles, hipsY: 0 };
+    const p: Pose = { bones: { Hips: [42, 0, 0], Spine: [12, 0, 0], Neck: [-24, 0, 0], ...w }, hands: both(0.14, 0.53, 0.82), poles, hipsY: 0, hipsZ: 0.05 };
     return kneel(p, ['Left', 'Right']);
   }
   // standing tall, the bar held behind the seat at arm's length, palms facing back
@@ -37,7 +37,9 @@ function pose(where: Where, flex: number, up: boolean, one: boolean): Pose {
 
 /** a rep: lowered (the weight rolled down) → curled up, a beat → lowered */
 function wristCurl(name: string, where: Where, up: boolean, one = false): Builder {
-  return (scene, sk) => run(scene, sk, name, 2.4, [at(pose(where, -36, up, one), 0, true), at(pose(where, 44, up, one), 0.9, true), at(pose(where, 44, up, one), 1.2, true), at(pose(where, -36, up, one), 2.1, true)], true);
+  // (palms down, the weight is lifted by the BACK of the hand: the beat at the top is bent back, not hanging toward the palm, 2026-12-29)
+  const low = pose(where, up || where === 'behind' ? -36 : where === 'bench' ? -6 : 36, up, one), top = pose(where, up || where === 'behind' ? 44 : where === 'bench' ? -68 : -40, up, one);
+  return (scene, sk) => run(scene, sk, name, 2.4, [at(low, 0, true), at(top, 0.9, true), at(top, 1.2, true), at(low, 2.1, true)], true);
 }
 
 /** ex_wrist_roller — standing, the arms straight out in front at shoulder height, both hands on the roller: the wrists take
@@ -51,5 +53,5 @@ export const GRIP_BUILDERS: readonly [string, Builder][] = [
   ['ex_wrist_curl', wristCurl('ex_wrist_curl', 'seat', true)], ['ex_wrist_curl_down', wristCurl('ex_wrist_curl_down', 'seat', false)],
   ['ex_wrist_curl_one', wristCurl('ex_wrist_curl_one', 'seat', true, true)], ['ex_wrist_curl_one_down', wristCurl('ex_wrist_curl_one_down', 'seat', false, true)],
   ['ex_wrist_curl_bench', wristCurl('ex_wrist_curl_bench', 'bench', true)], ['ex_wrist_curl_bench_down', wristCurl('ex_wrist_curl_bench_down', 'bench', false)],
-  ['ex_wrist_curl_behind', wristCurl('ex_wrist_curl_behind', 'behind', true)], ['ex_wrist_roller', wristRoller],
+  ['ex_wrist_curl_behind', wristCurl('ex_wrist_curl_behind', 'behind', false)], ['ex_wrist_roller', wristRoller],
 ];
