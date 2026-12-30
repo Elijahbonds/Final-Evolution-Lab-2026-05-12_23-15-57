@@ -21,8 +21,9 @@ export function skinDeep(tone: readonly [number, number, number], keep = SKIN_DE
  *  or a lamp the middle tones read as paint. On the body (never on the swatch) colour strength over SOFT_FROM keeps only part of what it is over, and its hue goes part of the way from orange
  *  to the brown of skin. The lightness does not move at all, so the order of the tones and how light each one is stay as they were. 0 = the swatch's own colour. */
 export const SKIN_SOFT = 1;
-/** assumption, by eye on scripts/probes/skin-true's sheets: colour strength and hue angle as CIELAB counts them. #C68642: strength 51 to 33, hue 68 to 61. */
-export const SOFT_FROM = 26, SOFT_OFF = 0.7, SOFT_HUE = 58, SOFT_TURN = 0.7;
+/** assumption, by eye on scripts/probes/skin-true's sheets: colour strength and hue angle as CIELAB counts them. #C68642: strength 49 to 27, hue 68 to 64.
+ *  (The hue all the way to 58 was tried: in warm light the middle tones went pink. Strength is what read as paint.) */
+export const SOFT_FROM = 23, SOFT_OFF = 0.85, SOFT_HUE = 58, SOFT_TURN = 0.35;
 const softness = (): number => { try { return Math.min(1.4, Math.max(0, feel('ui.skinSoft', SKIN_SOFT))); } catch { return SKIN_SOFT; } };
 const M = [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], WP = [0.9505, 1, 1.089];
 const cube = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), uncube = (f: number): number => (f > 0.206893 ? f ** 3 : (f - 16 / 116) / 7.787);

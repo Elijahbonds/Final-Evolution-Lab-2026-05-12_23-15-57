@@ -13,10 +13,10 @@ import { skinTrueOn } from './skinTrue';
 
 export const SKIN_FORM = 1;   // the owner, 2026-12-30, "Yes to both"
 export const SKIN_FORM_PLUGIN = 'FELSkinForm';
-/** All of it on #5A351A (0.048 of the light) and deeper, none from #6F4321 (0.075) up. */
-export const FORM_ALL = 0.048, FORM_NONE = 0.075;
+/** All of it on #432818 (0.028 of the light) and deeper, two thirds on #5A351A (0.048: with all of it, it came out as light as #8D5524 at night), none from #6F4321 (0.075) up. */
+export const FORM_ALL = 0.035, FORM_NONE = 0.075;
 /** assumption, by eye: the fill (times the skin's colour), the sheen (its light), how narrow the sheen is, and the share of light at which the place needs no help. */
-export const FORM_FILL = 0.9, FORM_SHEEN = 0.03, FORM_NARROW = 7, FORM_ENOUGH = [0.5, 1.6] as const;
+export const FORM_FILL = 0.75, FORM_SHEEN = 0.026, FORM_NARROW = 7, FORM_ENOUGH = [0.5, 1.6] as const;
 
 /** With the picked skin only (ui.skinTrue), and so not in the Physics Arena or Karate Endless. */
 export function skinFormAsked(scene: { metadata?: unknown }): number {
