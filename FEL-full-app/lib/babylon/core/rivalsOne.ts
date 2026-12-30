@@ -29,7 +29,7 @@ export const RIVAL_PLANS: Readonly<Record<string, RivalLook>> = {
   ace: { sex: 'man', skin: '#634334', hair: 'Waves', hairColour: '#0B0B0B', wears: { items: ['headband', 'wristbands'], accent: '#e63946', side: 'Right' } },
   blaze: { sex: 'man', skin: '#CAAA96', hair: 'Taper', hairColour: '#17110E', wears: { items: ['armsleeve'], accent: '#111418', side: 'Right' } },
   bolt: { sex: 'man', skin: '#B18C71', hair: 'Drop Fade', hairColour: '#17110E', wears: { items: ['headband'], accent: '#111418', side: 'Right' } },
-  colt: { sex: 'man', skin: '#B18C71', hair: 'Cropped', hairColour: '#AD9D88', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
+  colt: { sex: 'man', skin: '#B18C71', hair: 'Twists', hairColour: '#AD9D88', wears: { items: ['chain'], accent: '#f1a208', side: 'Left' } },
   dash: { sex: 'man', skin: '#865C46', hair: 'Fade', hairColour: '#492F27', wears: { items: ['headband', 'armsleeve'], accent: '#8d5bd6', side: 'Right' } },
   echo: { sex: 'woman', skin: '#634334', hair: 'Box Braids', hairColour: '#0B0B0B', wears: { items: ['wristbands'], accent: '#f1a208', side: 'Right' } },
   grit: { sex: 'man', skin: '#9B735A', hair: 'Buzz', hairColour: '#0B0B0B', wears: { items: ['armsleeve', 'legsleeve'], accent: '#111418', side: 'Right' } },
