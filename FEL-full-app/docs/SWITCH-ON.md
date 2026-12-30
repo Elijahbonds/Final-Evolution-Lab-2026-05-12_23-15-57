@@ -1,4 +1,338 @@
-# Switch on: every switch that is off, why, and what turns it on
+# Switch on, 2026-12-30: every on/off switch that still ships at 0
+
+The owner, 2026-12-30: **"Let's get what's built switched on"** (as the coordinator passed it on). Lane `lane/switch-on-2`,
+read on `70db65468`. 283 knobs in `lib/feel-panel/knobs.ts` ship at 0; 5 of them are plain numbers (last table), so
+**278 are switches**. Each reason comes from the knob's own notes, `docs/FEEL-PANEL.md`, `docs/OWNER-DECISIONS.md`,
+`docs/PASS-LEDGER.md` and its tests. `assumption:` where two groups fit, the more careful one was taken.
+
+| Group | Switches | What happens |
+|---|---|---|
+| A, wave 1 | 26 | Basketball, the display in a game, sound. Built and tested, better on paper. |
+| A, wave 2 | 98 | City, story, worlds, progress, menus. The same. |
+| B | 78 | Stays 0: the owner's word, another lane, a server, money, or a locked mode. |
+| C | 48 | Stays 0: measured worse, replaced, or a test aid. |
+| D | 28 | Stays 0 for now: something is missing, named in its row. |
+
+**Group A is a list to look at, not a promise.** Built and tested, but most of it was never seen in a real game
+(`docs/PASS-LEDGER.md`: "nothing in this ledger is proven until a row says so"). Each one is looked at first; one that
+looks or measures worse moves to C or D with its reason.
+
+## A, wave 1: basketball, the display and sound
+
+| Switch | What it does, and what the notes say |
+|---|---|
+| `hoops.handChangeSmoothOn` | A crossing starts from the arms as drawn: 55° in one frame became 25° at most. Weighed against this week's `anim.takeBallOn` and `anim.dribbleArmOn`. |
+| `hoops.contactReactVariedOn` | Three contact reactions (front, left, right) instead of one, arm turn held to 25° a frame. |
+| `hoops.swatLiveBoardOn` | A swat is a live rebound at once, not after 0.9 s. |
+| `hoops.rimNetFeelOn` | Swish, rim in, rim out and glass each look and sound their own way. Not together with `audio.p6RimNetSfx`. |
+| `hoops.shotBodyFeelOn` | The ball leaves on the clip's release frame and stays in the hand till then; planted feet slide less. Known: the foot hold slows a striding body for one frame only. |
+| `hoops.apexRecheckOn` | 1v1: a defender who gets under the rim after your take-off is dunked on. |
+| `hoops.camFlipOn` | 1v1: the camera goes round to the new offence instead of cutting. Pair with the next one and with `hoops.cam2kHigh`. |
+| `hoops.camDunkHoldOn` | 1v1 and 3v3: the camera holds one framing through a dunk. |
+| `hoops.cam2kHigh` | The high camera stands behind the play instead of swung to the sideline. Pair with the upright one. |
+| `hoops.highCamUprightPreset` | A closer, lower 1v1 camera on an upright phone. The owner asked for it "to try side by side". |
+| `hud.strayIconFix` | No basketball badge outside hoops, none without its ring. |
+| `hud.evoChipCompact` | The form chip as one small pill in play. |
+| `hud.shortDefenceHint` | The 1v1 defence hint fits an upright phone; the long line was cut off. |
+| `hud.v2UnifiedType` | One readable type for the in-game display. Weighed against `ui.inGameKit`, which is on. |
+| `ui.hudSafeZones` | Hint lines and gauges stand above the touch controls on an upright phone. |
+| `touch.hideHollowSlots` | Unused touch buttons are drawn as nothing, not as dashed rings. |
+| `touch.tagsInside` | HOLD and TAP ON are written inside the button. |
+| `look.ringChevronFit` | The pointer under the player badge is drawn whole. |
+| `look.phoneFeetPoolStrong` | A darker pool under each player on a phone, no added draw. |
+| `audio.p6PlantWeight` | Steps with weight on wood and asphalt. Its perfect and early layers have no caller yet. |
+| `audio.p6CutSqueaks` | Shoe squeaks only on cuts, hard stops and pivots. |
+| `audio.p6RimNetSfx` | Four sounds for swish, rim in, rim out, glass. One of this and `hoops.rimNetFeelOn`, not both. |
+| `audio.p6CrowdMusicDyn` | The crowd swells instead of stepping. |
+| `audio.p6MixPhoneOrder` | Voice over effects over crowd over buttons; a limiter. The loudness target is unmeasured. |
+| `audio.p6CombatLayers` | Layered hit sounds in the fights. Must not reach Karate Endless. |
+| `hoops.threePtSkillShotOn` | 3-point contest: in the green goes in, outside misses, no dice. Open: a random presser scores 16.0 % against a 15 % bar. |
+
+## A, wave 2: city, story, worlds, progress and menus
+
+| Switch | What it does, and what the notes say |
+|---|---|
+| `touch.hideWalkHubDpad` | No d-pad where nothing reads it (Venice, the Coast, the city, the Sanctuary). |
+| `venue.veniceMinimapPaths` | The walking routes on Venice's small map; nothing added to the 3D scene. |
+| `ui.placeholderSweep` | No working-note tag at the end of a city name. |
+| `ui.sanctuaryHintLift` | The Sanctuary's hint line stood across the DASH button. |
+| `art.kitSeamFix` | One more ring of hidden skin at shoulder and hip. Check it against the new skin cut. |
+| `art.inkDaylightSoft` | A thinner slate outline in daylight. |
+| `art.duelRivalClean` | Storm Duel's rival without floating bands, a thin outline. |
+| `coast.wayfinding` | A mini-map and your quest goal on the Coast. |
+| `coast.richGround` | Richer ground on the Coast. The Coast's row has room, it was never drawn on a phone. |
+| `coast.assetDetail` | Detailed houses, boat and lanterns on the Coast. |
+| `coast.postsInDeck` | Frees one draw on the Coast. |
+| `coast.creatureAware` | The Coast's creatures notice you. |
+| `coast.gulls` | Gulls over the Coast (a number: 0 to 16). |
+| `coast.seaGlass` | Twenty pieces to find. |
+| `coast.richSound` | A sound for each thing that happens on the Coast. Never heard. |
+| `coast.ground` | Data only; the next one and the stories ask for it. |
+| `coast.events` | Three small things to do on the Coast. The marker needs the draw `coast.postsInDeck` frees. |
+| `venue.veniceGroundV2` | Weathered slab and sand in Venice. Row unchanged; the water's colour is a look call. |
+| `travel.finds` | Sky rings, roof lanterns, ramp rings. Filmed by its lane, waits for one look. |
+| `world.changeStory` | Your spells change World 1's open ground between chapters. Filmed. |
+| `world.changeReact` | Changes act on each other. Filmed; goes with the one above. |
+| `world.changeSoft` | Soft marks in Venice and the city: 1 is computers, 2 adds phones. |
+| `env.storyStorm` | The storm over the Stormside gate after Chapter 1, as the story says. |
+| `env.ambientBeds` | Sound beds for each place. Its lane left it for a listen. |
+| `city.dressKit` | One kit draws every dressed district; Floodlight Hill comes out the same. |
+| `city.districtDressed` | Floodlight Hill dressed. The city row is full (88.07 of 88 MB, no texture is added): sweep at the stop. |
+| `city.dressCrossroads` | Crossroads Court dressed. One of this and `city.p5CrossroadsDress`. |
+| `city.dressAll` | Every district dressed. Phone sweep owed at each stop. |
+| `city.dressRooms` | The rooms you go into get their dressing: "the next thing a player would miss" (homes lane). |
+| `city.peopleReact` | City people glance, turn and step aside. |
+| `city.peopleRemember` | The named ones remember you, on this device only. |
+| `city.peopleGreetLines` | A short line over the person. |
+| `city.peopleReputation` | People are warmer where a place knows you. Needs `rep.reputation`. |
+| `city.worldEvents` | Small heroic moments in the city. The owner kept its props on this one switch. |
+| `rep.reputation` | Places get to know you, on this device; words only, no pay. |
+| `rep.rivalries` | City rivals with a record and a rematch. |
+| `rep.card` | The card for the two above, on Train. |
+| `rep.hype` | Words and posters before a big game. |
+| `traverse.climb` | Climb a ledge. Stand-in clips; judge the picture. |
+| `traverse.vault` | Vault a low obstacle. |
+| `traverse.superJump` | A charged jump. Weigh against flying from the ground, which is on. |
+| `traverse.wallRun` | Run along a wall. Stand-in clip. |
+| `traverse.hoverBoard` | The city board floats. |
+| `audio.districtAmbienceOn` | Each district its own sound. Never heard. One of this and `env.ambientBeds` in a place. |
+| `audio.cityRadioOn` | Music from the radios, fading with distance. |
+| `advSkills.trees` | A skill tree for each element. Names are drafts. |
+| `advStory.sideStories` | Two short arcs in the hub, if their open slots read as finished; otherwise D. |
+| `advRoam.encounters` | Small groups to restore between chapters. |
+| `advRoam.challenges` | Challenge circles with your partner. |
+| `advWin.knockback` | Knockback reads posture. The crowd lane measured it: 2 to 3 % easier. |
+| `advWin.airFollow` | A launcher lifts an open foe for two air hits. |
+| `advWin.result` | Every end goes in the light burst. |
+| `advWin.hud` | Shows only the parts whose own switch is on. |
+| `combat.lockHud` | Distance and combo text on the lock. "See it first" (crowd lane): a phone page is owed. |
+| `look.p5KeyLight` | One clear key light. One of this and `look.v2LightRig`. |
+| `look.p5ContactGround` | Grounding discs under props and people. |
+| `look.p5SkyHaze` | One sky and haze per place. One of this and `look.v2SkyHaze`. |
+| `look.p5CourtSurfaces` | Dojo planks and world surfaces. |
+| `look.p5NightArena` | Floodlight pools at night. |
+| `venue.p5LivingArena` | Benches, fences and seats round the arenas. |
+| `city.p5CrossroadsDress` | Another dressing of Crossroads Court: one of the two. |
+| `look.v2LightRig` | Time-of-day light and grounded shadows. |
+| `look.v2SkyHaze` | A smooth sky and distance haze. |
+| `look.v2PhoneAutoTier` | A phone picks lighter or fuller effects by its own speed. |
+| `coast.v2BoardwalkLook` | Grain and depth in the Coast's and Venice's ground. |
+| `combat.v2ArenaLook` | A wood floor and textured walls in the Storm Duel dojo. |
+| `ui.v2MenuGlass` | Smoked-glass menus, cyan and gold. One of this and `ui.p7PurpleGlass`. |
+| `ui.v2ArenaHubGlass` | The same in the Arena Hub. |
+| `ui.p7PurpleGlass` | Purple glass menus: the other of the pair. |
+| `ui.p7ReadableFloor` | Text and tap targets at a readable size. |
+| `ui.p7First60Onboarding` | A free-game shelf for a signed-out visitor. |
+| `ui.p7PlainWords` | Plain words for duels and Lab Credits. |
+| `ui.p7MeAndShop` | One Me page and one shop door. |
+| `ui.p7ClearResultsEmpty` | One clear next step on results and empty screens. |
+| `closet.outfits` | Whole outfits by style. Not measured in a match; the phone row is owed. |
+| `closet.stageV2` | A shadow under the feet and light that shows cloth. |
+| `closet.outfitSwing` | Coat tails and sashes swing. Goes with `closet.outfits`. |
+| `chars.builderTabs` | One tool row in the Studio tabs, with undo and reset. |
+| `chars.heightOneSource` | One height, not two multiplied. Venice only. |
+| `chars.rigSafeFit` | No band on a rival whose head joint is misplaced. |
+| `progress.focusGrade` | A teammate grade and a form grade on the end card. |
+| `progress.challenges` | Daily and weekly challenges, words only. |
+| `progress.playerCard` | The player card, private. |
+| `progress.playerCardFigure` | A drawn figure on that card. |
+| `progress.yearGrid` | The year grid on Train. |
+| `crew.card` | A squad seen as a crew. Squads need their table; without it nothing shows. |
+| `crew.identity` | A crew colour and emblem from fixed lists. |
+| `crew.rivalry` | The crew's rivals. Needs the reputation pair. |
+| `tourney.solo` | The solo tournament on Train. No server step found: it is kept on this device. |
+| `tourney.reputation` | A tournament won counts once at its venue. |
+| `mirrorLoop.winsFocus` | Up to three wins and two focus cues on an adult's result card. |
+| `mirrorLoop.planLinks` | Each change beside the plan block that aimed at it. |
+| `mirrorLoop.strainMap` | The muscle map and week summary on Train, from this device's own sets. |
+| `mirrorLoop.athleteBrain` | Records and cues as linked points on Train. |
+| `athleteBrain.records` | The bests in it. Needs the one above. |
+| `anim.plantDownOff` | Exercise library: a kneeling leg is not planted, so floor moves stop dragging. The owner switches it on after before and after pictures. |
+| `perf.lateDressing` | Free Run shows the course first and the scenery just after. It pops in; look at that. |
+| `perf.ladderHoldBackoff` | The phone's quality stops see-sawing. |
+
+## B: stays 0, on the owner's word or because of another lane
+
+| Switch | Why |
+|---|---|
+| `art.heroOne` | The new players. |
+| `art.castOne` | The new players. |
+| `art.rivalsOne` | The new players (21 opponents still to make). |
+| `art.ownerOne` | The new players: the owner's own body. |
+| `art.builderBar` | The new players' builder. |
+| `art.closetClothes` | The new players' clothes. |
+| `art.clothKnit` | On the owner's stay-off list; one look on a real graphics card first. |
+| `art.muscleLayer` | With the new players; its words wait for the owner. |
+| `art.partnersV2` | Waits for the first creature file; no mode calls it. |
+| `anim.rigExtras` | The new players' fingers. |
+| `anim.hangTurn` | The new players' hang. |
+| `ui.stylizedShading` | Moves a skin 9 % on the football field; with the skin work. |
+| `ui.phoneLight` | With the skin work, and a real phone first. |
+| `hoops.dunkNoTurn` | The owner saw both and liked the turn: stays 0 for good. |
+| `combat.modeStrikesV1` | The owner: built, off. |
+| `combat.modeDodgesV1` | The owner: built, off. |
+| `combat.swarm` | The owner: built, off. |
+| `combat.swarmRoles` | The owner: built, off. |
+| `combat.hordeTurns` | Karate Endless is locked. |
+| `anim.spinBodyOn` | The Dunk Contest is locked. |
+| `anim.wholeLobScoopOn` | The Dunk Contest is locked. |
+| `anim.wholeAutOn` | The Dunk Contest is locked. |
+| `dunk.realJumpPersonal` | The Dunk Contest is locked; it reads body data too. |
+| `mqVenice.p1InputLedger` | Changes presses in the Venice dunk, which is locked. |
+| `court.lotPartnerSkin` | Needs a partner's written consent. |
+| `homes.account` | The owner has not answered yet. |
+| `homes.visits` | Needs the party server put out again. |
+| `homes.city` | 13.7 % of a phone's frame on that street; the promise is 5. |
+| `world.one` | Counts `homes.city` and others as on, so it waits with them. |
+| `world.changeShared` | Needs a party server setting. |
+| `city.presence` | Online: needs the game server and a two-phone test. |
+| `net.quickMatch` | Online with strangers, age-gated. |
+| `net.predictLocal` | Online; a prototype. |
+| `net.karateTogether` | Online; two pages would play two fights. |
+| `net.brOnline` | Online; needs the game server. |
+| `hoops.fiveOn` | There is no 5-on-5 mode to play yet; needs the server too. |
+| `made.testPad` | The Studio is held by the owner. |
+| `made.partyRow` | Online, and no made game is approved. |
+| `homes.nexus` | The Studio is held by the owner. |
+| `studio.playHere` | The Studio is held by the owner. |
+| `studio.touchGizmo` | The Studio is held by the owner. |
+| `train.groupSessions` | The screens are not there yet, and the video rule is the owner's. |
+| `story.ch3` | A draft with open lines; the owner writes them. |
+| `advStory.chapter2Polish` | Five draft lines the owner has not read. |
+| `rewards.streakPtDay` | Money: moves when Lab Credits are paid. |
+| `rewards.prqSplit` | The owner has not seen the split's words. |
+| `rewards.scanOnlyRaises` | Changes who may build what; another lane's, on the owner's word. |
+| `rewards.masteryBadges` | Placeholder names the owner has not set. |
+| `rewards.cardFrame` | Waits for the owner's answer on world spec 12. |
+| `progress.unlockWords` | Lists looks whose names the owner has not set. |
+| `prq.casualOn` | The owner's yes says: after it has been tried on a phone. |
+| `mirrorLoop.capturePixels` | Reads camera pixels. |
+| `mirrorLoop.captureGuide` | Draws over the camera stage; stays with the one above. |
+| `mirrorLoop.rescreenReveal` | Shows body measures of a saved check; a camera record. |
+| `mirrorLoop.nutritionLog` | Shows nutrition. |
+| `arena.soccer3v3` | The owner: off until lighter far players exist. The Physics Arena is locked too. |
+| `arena.soccer3v3Tab` | The same. |
+| `arena.bodyLod` | The Physics Arena is locked; no measured gain. |
+| `anim.cleanClipsOn` | `lane/motion-on` has it. |
+| `anim.polishCarryOn` | `lane/motion-on` has it. |
+| `anim.polishLand` | `lane/motion-on` has it. |
+| `anim.polishKnee` | `lane/motion-on` has it. |
+| `anim.captureMovesOn` | `lane/motion-on` has it. |
+| `crowd.forgeFront` | The owner parked it. |
+| `art.skinScatter` | The owner flips it after a look on a real screen; +32 MB. |
+| `perf.hordePhoneCrowd` | Karate Endless is locked. |
+| `perf.hordePhoneSet` | Karate Endless is locked. |
+| `perf.hordeFullNear` | Karate Endless is locked. |
+| `perf.footballPhoneFx` | A visible cut on phones: the owner's choice. |
+| `perf.golfPhoneFx` | A visible cut on phones: the owner's choice. |
+| `perf.fieldPhoneFx` | A visible cut on phones: the owner's choice. |
+| `perf.playPhoneFx` | A visible cut on phones: the owner's choice. |
+| `pres.broadcastTonemap` | Changes the colour of all of live play: the owner's eye. |
+| `world.lifeOn` | Drains worlds until the story heals them; "every world as today" was the owner's brief. |
+| `world.coreByStory` | The city spec says Venice and the garden are never drained. |
+| `coast.rideRule` | A travel rule; flying with a partner is on and took its place. The owner's call. |
+| `hoops.ftDistNarrow01` | The owner chose the easier free throw. |
+| `hoops.stickSprintFallback` | The owner turned it off on 2026-11-17. |
+
+## C: stays 0, measured worse, replaced or a test aid
+
+| Switch | Why |
+|---|---|
+| `hoops.blockDiceOn` | The old dice, kept for going back. |
+| `hoops.stealDiceOn` | The old dice, kept for going back. |
+| `hoops.aiBlockReactOn` | Measured worse: 0 blocks in 9 releases. |
+| `hoops.reversePlantHold` | The old slide on a reversal. |
+| `hoops.pnrFightFullOn` | Measured: no help. |
+| `hoops.hipSteerAllLoopsOn` | Measured worse: a 3v3 bump slides more. |
+| `hoops.stepRouteOn` | In 1v1 it is on already, at level 1, through `hoops.defFeet1v1On`. In 3v3 measured no better (10.15 against 10.18 cm a frame). Level 2 measured worse. |
+| `hoops.steppingDefenceOn` | The same: on in 1v1 through `hoops.defFeet1v1On`. |
+| `hoops.shotOdds3v3` | Measured worse: the rivals' scoring falls out of its band at every level (PRO 0.834 to 0.755 a possession). |
+| `hoops.shotEntryMatch` | Measured: no gain with today's clips. |
+| `hoops.aiRecoverRookie` | Measured worse: the rookie defended better than the elite. |
+| `hoops.rivalChaseAroundBody` | Its bar was not met. |
+| `anim.inertial` | Measured worse everywhere but in the modes that have it by `anim.inertialModesOn`. |
+| `anim.popGuard` | Halves the pops but holds bones 40° off; the polish switches took its place. |
+| `hud.mcSubsWithVoice` | The old way: words under a line you hear. |
+| `venue.halfCourtCrowdCards` | The old flat people behind the rim. |
+| `perf.phoneSockCast` | The old sock shadow. |
+| `story.showDraftTags` | A review aid. |
+| `gpu.webgpuBadge` | A test label. |
+| `worlds.proving` | A test world of plain boxes. |
+| `rewards.endCardProfileShards` | The owner had it taken off. |
+| `venue.veniceCamCollide` | Measured worse: the camera jumped 3 to 5 m. |
+| `perf.autoLod` | Measured worse: more draws; and the lighter bodies can be told apart. |
+| `perf.autoLodRows` | The pictures failed; needs a new build of the light bodies. |
+| `perf.poseClipShare` | Measured: does almost nothing. |
+| `perf.mergeAfterFit` | Works only with `kit.bakedHide`. |
+| `kit.bakedHide` | Baked for the old shoe; replaced by the skin cut before the first frame. |
+| `coast.streamSliced` | Measured: no win. |
+| `coast.prewarmLate` | Measured worse: it doubled the load's shaders. |
+| `art.clothSway` | Replaced by `art.clothMove` on the sewn clothes. |
+| `art.phoneKtx2` | Over the 1v1 memory row (161 of 156 MB). |
+| `art.bakeSanctuary` | Measured worse: the meadow goes dark. |
+| `art.envDecals` | Not clearly better in the pictures. |
+| `art.envLod` | Measured: no gain. |
+| `art.envOcclusion` | Measured: does not pay. |
+| `look.phoneShadowFit` | A modest gain in one place. |
+| `combat.bars2` | Every fighting mode has its own switch for it, all seven on. |
+| `combat.ultimates` | The same: all seven on. |
+| `combat.bars` | The Adventure already has the shared bars. |
+| `combat.react` | More of the same sparks; `fx.hitsOne` replaced it. |
+| `fx.heatOne` | Hardly to be seen, and a full-screen pass. |
+| `ui.pauseSheet` | `ui.inGameKit`, which is on, took its place in the hoops modes. |
+| `ui.heightSilhouette` | Measured worse: players 83 to 119 % of the frame. |
+| `ui.clothingFabric` | Measured worse: cloth reads as a crumpled towel. |
+| `ui.muscleDeformation` | Moves a hand 2.7 cm for something nobody could see. |
+| `ui.phoneFullBodies` | Over the memory row (261 of 156 MB). |
+| `rewards.shipSlot` | Data for a ship that is not built. |
+| `cam.povBobM` | A moving horizon makes people sick; 0 on purpose. |
+
+## D: not ready
+
+| Switch | What is missing |
+|---|---|
+| `anim.holdLast` | Never measured: the scripted player does not shoot. 1v1 and 3v3 hold the shot themselves, so it may do nothing now. Missing: one filmed shot, or its removal. |
+| `anim.stopPlant` | Waits for the owner's GO since October; `anim.plantHandBackOn` and `anim.legReachOn` work on the same foot now. Missing: a measurement beside those two. |
+| `venue.iblEnvV1` | Wired, never judged. Missing: one close picture per mood, and its phone cost. |
+| `venue.stageLmV1` | Never measured. Missing: pictures of the fighting stages, and the download size. |
+| `venue.freezeV1` | A speed lever nobody measured. Missing: one timed run. |
+| `look.venueProbeTiers` | Real reflections on computers. Missing: its load time on a real graphics card. |
+| `look.desktopPcss` | Softer shadows on computers. Missing: a real graphics card. |
+| `combat.feel` | Ground marks in the true shape read far better. Needs work: its flash wraps the enemy in a yellow egg. |
+| `combat.energy` | Another use of the heavy button beside the three supers that are on. Missing: a choice between the two. |
+| `combat.cutins` | Hangs on `combat.energy`. |
+| `combat.clipStingers` | No clip file exists yet. |
+| `combat.lockFeet` | Needs its two clips (side step, step back). |
+| `art.growthReads` | Creatures with faces and wings. Inside every phone row. Missing: the owner's look at its pictures. |
+| `advWin.posture` | Foes in a crowd get 8 to 10 % harder. Missing: a try on bosses only. |
+| `advWin.shield` | 7 to 23 % harder in a crowd. Missing: the same. |
+| `advWin.ringOut` | No story arena has a ring. Missing: an arena. |
+| `advWin.postureFinish` | Hangs on posture. |
+| `traverse.grapple` | Its line is not drawn. Missing: the line. |
+| `city.lifeTime` | Night is too dark on a phone. Missing: a lift, then the day parts looked at. |
+| `city.weather` | Wet streets are too dark. Missing: a lift; one weather chosen. |
+| `audio.weatherSoundOn` | Heard only with `city.weather`, so it waits with it. |
+| `env.weatherWorld1` | Believable. Missing: which weather, the owner's choice. |
+| `env.weatherVenice` | The rain needs one draw more than Venice's sideways row has. |
+| `env.weatherSanctuary` | Missing: which weather, the owner's choice. |
+| `env.timeOfDay` | Missing: which hour, the owner's choice. |
+| `gpu.webgpuRoute` | No frame has ever run on it. Missing: a real graphics card. |
+| `gpu.webgpuPhones` | Hangs on the route. |
+| `perf.heroPhoneFile` | Nothing in play asks for that file today. Missing: a caller. |
+
+## Not switches
+
+| Number | Why it is 0 |
+|---|---|
+| `net.renderDelayMs` | 0 means "adaptive". |
+| `hoops.jerk` | A tuned feel number (its lane suggests 900). |
+| `dunk.landLeadSec` | The Dunk Contest is locked; measured worse. |
+| `hoops.trapGapMinM` | A tuned number. |
+| `kit.fitTightness` | The owner's slider; the sewn clothes took its place. |
+
+---
+
+# The earlier pass (2026-11-10): every switch that is off, why, and what turns it on
 
 **Owner, 2026-11-10:** "anything that's turned off because it needs to be improved, let's improve it and turn it on."
 Lane `lane/switch-on`. Read on `lane/finish-release` at `d394b11b`; rechecked after merging `84e9ef8c` (the dunk lane's #560).

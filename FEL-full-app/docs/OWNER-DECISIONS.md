@@ -4013,3 +4013,10 @@ Whole frame on a simulated phone, all fifteen against none: your gate +7.1 % (5.
 +1.0 %. It is the street of eleven buildings you walk into; the plain blocks stand there until the street is cheaper. Your home, the older rooms with their
 doors, and the Corner Store do not need it. `world.one` counts it as on, so `world.one` waits with it.
 Still 0: `homes.account`, `homes.visits`, `homes.nexus`, `world.one`, `world.changeShared`, `world.changeStory`, `world.changeReact`, `world.changeSoft`, `travel.finds`.
+
+## "Let's get what's built switched on" (owner 2026-12-30, the coordinator's chat)
+
+The owner's words, as the coordinator passed them on. For `lane/switch-on-2`: every on/off switch still at 0 is sorted in
+`docs/SWITCH-ON.md` (278 switches). Group A goes on in waves, each one looked at in a real game first; what the owner said
+stays off (group B) stays off. Karate Endless, the Dunk Contest, Dunk Duel and the Physics Arena stay as they are. No merge
+and no deploy comes with it.
