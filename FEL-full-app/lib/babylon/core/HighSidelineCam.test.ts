@@ -3,7 +3,7 @@
 // toward the rim); it trucks after the play slowly and critically damped (no overshoot, no snap); both players and the rim stay in
 // frame on a wide screen and on a phone held upright; `hoops.oneVOneCam` 0 is the follow camera exactly as it shipped; SELECT / C
 // switches between them with a cut.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ArcRotateCamera, Mesh, MeshBuilder, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 
 const knobs = new Map<string, number>();
@@ -22,6 +22,9 @@ const FOV = 0.9;   // the 1v1 lens (CameraFraming's onevone row)
 const deg = (r: number) => (r * 180) / Math.PI;
 
 afterEach(() => knobs.clear());
+/** The view as hoops-cam shipped it, from the sideline. Since 2026-12-30 the game ships the view from behind the play (hoops.cam2kHigh 1)
+ *  and the closer one on an upright phone (hoops.highCamUprightPreset 1): a test about the old numbers sets both to 0 itself. */
+const oldView = (old = true): void => { if (old) { knobs.set('hoops.cam2kHigh', 0); knobs.set('hoops.highCamUprightPreset', 0); } };
 
 describe('high sideline: the shipped numbers (lane/hoops-cam, new, flagged)', () => {
   it('ships ON in 1v1, and every number is the one the lane measured', () => {
@@ -31,6 +34,7 @@ describe('high sideline: the shipped numbers (lane/hoops-cam, new, flagged)', ()
     expect([HIGH_CAM_PAN_SHARE, HIGH_CAM_PAN_SEC, HIGH_CAM_MARGIN, HIGH_CAM_PULL_MAX, HIGH_CAM_PUNCH]).toEqual([0.3, 0.55, 0.14, 1.6, 0.25]);
   });
   it('reads every number through its feel knob', () => {
+    oldView();
     knobs.set('hoops.highCamHeightM', 9); knobs.set('hoops.highCamSideDeg', 60); knobs.set('hoops.highCamPullMax', 1);
     const p = highCamParams();
     expect([p.height, p.sideDeg, p.pullMax, p.dist]).toEqual([9, 60, 1, HIGH_CAM_DIST_M]);
@@ -38,7 +42,8 @@ describe('high sideline: the shipped numbers (lane/hoops-cam, new, flagged)', ()
 });
 
 describe('high sideline: the view never turns, and up is toward the rim', () => {
-  const p = highCamParams();
+  let p = highCamParams();
+  beforeEach(() => { oldView(); p = highCamParams(); });
   it('the look direction is the same wherever the play is (a truck and a back-away, never a turn)', () => {
     const dir = (o: { x: number; z: number; pull: number }) => { const q = highPose(COURT, p, o); const v = new Vector3(q.target.x - q.eye.x, q.target.y - q.eye.y, q.target.z - q.eye.z); return v.normalize(); };
     const d0 = dir({ x: 0, z: 0, pull: 1 });
@@ -57,6 +62,11 @@ describe('high sideline: the view never turns, and up is toward the rim', () => 
     expect(e.y).toBe(HIGH_CAM_HEIGHT_M);
     expect(e.x).toBeGreaterThan(5);
     expect(e.z).toBeGreaterThan(12);
+  });
+  it('shipped (hoops.cam2kHigh 1, owner 2026-12-30): the eye stands straight behind the play, the stick pushed up is straight at the rim', () => {
+    knobs.clear(); const q = highCamParams(), e = highPose(COURT, q, { x: 0, z: 0, pull: 1 }).eye, b = highBasis(COURT, q.sideDeg);
+    expect(q.sideDeg).toBe(0); expect(e.y).toBe(HIGH_CAM_HEIGHT_M); expect(e.x).toBeCloseTo(0, 9); expect(e.z).toBeGreaterThan(12);
+    expect(b.fwd.x * -COURT.axisX + b.fwd.z * -COURT.axisZ).toBeCloseTo(1, 9);
   });
 });
 
@@ -431,6 +441,7 @@ describe('phase 8: the lens widens to fit when the venue stops the eye backing a
     }
   });
   it('defending deep past the arc at Canopy, upright: both bodies and the rim fit in 98% of spots (was 26%: the rim off the side), widened at most 1.6×, the look unchanged', () => {
+    oldView();   // the room is off here; from behind the play the eye would stand 0.09 m further back than this box
     const fitAll = (zoomMax: number) => {
       knobs.set('hoops.highCamZoomMax', zoomMax);
       const p = highCamParams(); let ok = 0, n = 0, zmax = 1;
@@ -464,7 +475,8 @@ describe('phase 8: the lens widens to fit when the venue stops the eye backing a
     expect(zs[zs.length - 1]).toBeCloseTo(1.3, 2);
     expect(Math.max(...zs)).toBeLessThanOrEqual(1.3 + 1e-9);
   });
-  it('in the director at Canopy, upright, held to the venue box: walking out to the check deep past the arc the lens widens, the look never turns, the rim stays on screen; back inside, the lens comes home', () => {
+  it.each([['from the sideline (as it shipped)', true], ['from behind the play (shipped now)', false]])('%s, in the director at Canopy, upright, held to the venue box: walking out to the check deep past the arc the lens widens, the look never turns, the rim stays on screen; back inside, the lens comes home', (_view, old) => {
+    oldView(old);
     const run = (zoomMax: number) => {
       knobs.set('hoops.highCamZoomMax', zoomMax); knobs.set('hoops.highCamRoomOn', 0);   // the lens alone (the room, below, is the first remedy)
       const { scene, engine, cam, dir } = rig(390, 844); cam.fov = LENS;
@@ -491,9 +503,9 @@ describe('phase 8: the lens widens to fit when the venue stops the eye backing a
     };
     const off = run(1), on = run(HIGH_CAM_ZOOM_MAX);
     expect(off.fovMax).toBe(LENS);                       // 1: the lens never moves
-    expect(off.rimOff).toBeGreaterThan(30);              // …and the rim is off the side at the check
+    if (old) expect(off.rimOff).toBeGreaterThan(30);     // …and the rim is off the side at the check
     expect(on.rimOff).toBe(0);
-    expect(on.fovMax).toBeGreaterThan(LENS * 1.05);
+    if (old) expect(on.fovMax).toBeGreaterThan(LENS * 1.05);
     expect(on.fovMax).toBeLessThanOrEqual(LENS * HIGH_CAM_ZOOM_MAX + 1e-6);
     expect(on.end).toBeCloseTo(LENS, 3);                 // back inside the arc: the authored lens (the spring settles in ~4 s)
   });
@@ -521,7 +533,8 @@ describe('phase 8: the court room (`hoops.highCamRoomOn` 1): a small venue box n
     expect(ok / n).toBe(1);
     expect(lens1 / n).toBeGreaterThanOrEqual(0.85);   // 188 of 210 (2026-11-22): the rest are past pullMax, caught level on the far wing
   });
-  it('in the director at Canopy, upright: a drive into the +x corner keeps the hero on screen (the venue box held the eye on the court and lost him), and the eye stays in the room', () => {
+  it.each([['from the sideline (as it shipped)', true], ['from behind the play (shipped now)', false]])('%s, in the director at Canopy, upright: a drive into the +x corner keeps the hero on screen (the venue box held the eye on the court and lost him), and the eye stays in the room', (_view, old) => {
+    oldView(old);
     const run = (room: number) => {
       knobs.set('hoops.highCamRoomOn', room);
       const { scene, engine, cam, dir } = rig(390, 844); cam.fov = LENS;
@@ -546,9 +559,9 @@ describe('phase 8: the court room (`hoops.highCamRoomOn` 1): a small venue box n
     };
     const before = run(0), after = run(1);
     expect(before.maxX).toBeLessThanOrEqual(8 - 1.2 + 1e-6);
-    expect(before.off).toBeGreaterThan(20);
+    if (old) expect(before.off).toBeGreaterThan(20);
     expect(after.off).toBe(0);
-    expect(after.maxX).toBeGreaterThan(8 - 1.2);
+    if (old) expect(after.maxX).toBeGreaterThan(8 - 1.2);
   });
 });
 
@@ -566,6 +579,7 @@ describe('phase 8: the lead and the off switches', () => {
     expect(leadPoints(c, prev, 1 / 60, 0, out)).toBe(c);     // 0: the points as given
   });
   it('all three at their off values (room 0, lens 1, lead 0): the eye path of the view exactly as hoops-cam shipped it (recorded from that code)', () => {
+    oldView();
     knobs.set('hoops.highCamRoomOn', 0); knobs.set('hoops.highCamZoomMax', 1); knobs.set('hoops.highCamLeadSec', 0);
     // Canopy's box, upright: a drive to the +x corner, then out to the check; [frame, eye x y z, target x y z, fov] from the untouched code
     const GOLDEN: number[][] = [[0,6.071433719,6.8,12.794704749,0.13633796,1,3.296566072,0.8],[59,6.8,5.294898961,8.697587673,2.405062654,1,1.664217685,0.8],[119,6.8,5.831100388,9.714680755,1.856371823,1,1.803221885,0.8],[179,6.765460115,6.29882658,14.044847662,1.343211293,1,5.367435647,0.8],[239,5.595782309,6.228584171,15.890032233,0.245412008,1,7.327649898,0.8],[299,5.507267488,6.152629577,15.898919368,0.234620944,1,7.460921044,0.8],[359,5.503848933,6.150926437,15.899818925,0.2329452,1,7.464609682,0.8]];
@@ -585,7 +599,8 @@ describe('phase 8: the lead and the off switches', () => {
     expect(got.length).toBe(GOLDEN.length);
     got.forEach((r, i) => r.forEach((v, k) => expect(v, `frame ${r[0]} field ${k}`).toBeCloseTo(GOLDEN[i][k], 6)));
   });
-  it('the defaults on that drive (the rival following without a jump): the old view lost something for 7 frames in 10; the defaults for under 1 in 10', () => {
+  it.each([['from the sideline (as it shipped)', true], ['from behind the play (shipped now)', false]])('%s, the defaults on that drive (the rival following without a jump): the old view lost something for 7 frames in 10; the defaults for under 1 in 10', (_view, old) => {
+    oldView(old);
     const run = () => {
       const { scene, engine, cam, dir } = rig(390, 844); cam.fov = 0.8;
       dir.setBounds({ minX: -8, maxX: 8, minZ: -1.9, maxZ: 17.1, minY: 0 });
@@ -607,12 +622,12 @@ describe('phase 8: the lead and the off switches', () => {
     };
     knobs.set('hoops.highCamRoomOn', 0); knobs.set('hoops.highCamZoomMax', 1); knobs.set('hoops.highCamLeadSec', 0);
     const before = run();
-    knobs.clear();
+    knobs.clear(); oldView(old);
     const after = run();
     // 2026-11-22: 257 of 360 frames with something off screen → 29 (the rest: both sprinting straight at the eye, the rival's head
     // at the right edge for half a second)
-    expect(before).toBeGreaterThan(200);
-    expect(after).toBeLessThan(before / 8);
+    if (old) { expect(before).toBeGreaterThan(200); expect(after).toBeLessThan(before / 8); }
+    expect(after).toBeLessThan(36);
   });
 });
 
