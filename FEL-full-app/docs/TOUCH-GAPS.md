@@ -32,7 +32,7 @@ FOR DEFENSE". On defense, PASS only answers "NO BALL TO PASS". Those two are the
 ## 3v3: the pass fake is gone on every device
 
 Since `hoops.passVariantsOn` went to 1, a held pass is a lob, so the fake cannot be thrown on a controller or a keyboard either. The
-controller list still says "hold to FAKE": that line is wrong today. (The code for the fake is still there, behind the switch at 0.)
+controller list promised "hold to FAKE"; it now says what a held pass does (the lob). (The code for the fake is still there, behind the switch at 0.)
 
 Smallest touch control: **swipe PASS sideways**. Up is the lob, down is the bounce, and sideways is unused today (`passSwipeRead` ignores it).
 A controller would need its own way in, which is a separate choice.
@@ -58,7 +58,7 @@ which is already a tap away. Not a play button.
 ## If the owner says yes: the order
 
 1. 3v3 POST UP, SIT DOWN and BOX OUT together (one piece of work: 1v1's `oneVOneDeckSlots` idea with 3v3's own table).
-2. The pass fake on a sideways swipe, and the wrong "hold to FAKE" words on the controller list.
+2. The pass fake on a sideways swipe.
 3. GLASS in 3v3, only if hiding SCREEN near the board is fine.
 4. The camera row in the pause sheet; JUMP on your own miss in 1v1.
 
