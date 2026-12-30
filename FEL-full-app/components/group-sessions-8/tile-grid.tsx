@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { PersonFace } from '@/components/people/person-face';
+import { useOneFace } from '@/lib/people/useOneFace';
 
 export interface RoomTilePeer {
   peerId: string;
@@ -34,6 +36,7 @@ function VideoBox({
   onSpotlight?: (peerId: string) => void;
   onRemove?: (peerId: string) => void;
 }) {
+  const oneFace = useOneFace();   // lane/one-face: the shared face while the camera is off (ui.oneFace)
   const ref = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -67,9 +70,11 @@ function VideoBox({
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-fel-surface-2 text-white">
+          {oneFace ? <PersonFace name={peer.name} size="md" /> : (
           <div className="flex h-12 w-12 items-center justify-center rounded-full border border-fel-cyan/40 bg-fel-bg text-sm font-bold text-fel-cyan">
             {initials(peer.name)}
           </div>
+          )}
           <span className="text-xs text-fel-white-70">{peer.videoOff ? 'Audio only' : 'Connecting'}</span>
         </div>
       )}

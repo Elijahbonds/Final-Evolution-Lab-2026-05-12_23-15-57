@@ -5273,6 +5273,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/creatures/monsterOne.ts ART_MONSTER_ONE',
     hint: 'Chapter 2 storm-born that have a finished body wear it: the Downpour first, an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. Sculpted and baked, one mesh and one draw, its own clips for standing, walking, both blows, a hit, being open, waking and being beaten, timed by the fight. The hit shape, the timings and the damage are unchanged. The file is fetched once the player is in World 2; if it fails, the stand-in is drawn. 0 = the stand-ins, nothing fetched. Applies to a story opened after the change.',
   },
+  // ── lane/one-face (2026-12-30; the owner: "The coach section avatars should look good. Basically nothing should look wonky"). ──
+  {
+    id: 'ui.oneFace', label: 'People: one shared face on the coach roster, group video and team pages, each person their own colour (1) / each screen draws people its own way, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/people/face.ts UI_ONE_FACE',
+    hint: 'Phase 1 of the people pass. One rule for a small picture of a person: their picture if it loads, otherwise their initials on one of eight colours picked by their name, so the same person is the same colour everywhere and a roster is not a row of grey circles. Five sizes. A picture that fails to load falls back to initials. On: the coach roster strip, the group video tile with the camera off, and the team and media kit photo. Other screens join in later phases.',
+  },
   // ── lane/rich-nature (2026-12-30; the owner: "Our open world looks blocky: simple palms, flat ground"). Shown in its test scene only. ──
   {
     id: 'art.natureOne', label: 'Nature: the code-made palms, trees, bushes, grass, stones and blended ground, where a scene asks for them (1) / not built (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
