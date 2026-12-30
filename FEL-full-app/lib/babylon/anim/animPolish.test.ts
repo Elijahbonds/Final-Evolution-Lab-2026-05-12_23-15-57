@@ -1,13 +1,13 @@
 // lane/anim-polish — the pure parts of the polish layer: the foot lock's state machine, the look's limits and damping, the palm on the
+import { POLISH_LAND } from './cleanMotion';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  LEG_RE, LAND_FLAT_M, LAND_FROM_M, LAND_TOP_MPS, POLISH_LAND, landPace,
+  LEG_RE, LAND_FLAT_M, LAND_FROM_M, LAND_TOP_MPS, landPace,
   carryIdle, stepCarry, stepLift, STEP_LIFT_MAX_M,
   BALL_R, CATCH_LIFT_M, CATCH_MIN_M, CATCH_SEC, LOCK_DRIFT_M, LOCK_GROUND_M, LOCK_LIFT_M, MAN_CHEST_Y, PALM_M, POLISH_FOOT_LOCK, POLISH_HAND_BALL, POLISH_LOOK, POLISH_PHONE,
-  SNAP_FLOOR_DEG_S, SNAP_K, damp, handWeight, lockIdle, snapPace, lookWant, palmOnBall, polishLookTarget, polishSwitches, stepLock, type LockIn, type LockState,
-} from './animPolish';
+  SNAP_FLOOR_DEG_S, SNAP_K, damp, handWeight, lockIdle, snapPace, lookWant, palmOnBall, polishLookTarget, polishSwitches, stepLock, type LockIn, type LockState, ARM_CARRY_SEC, ARM_TOP_DEG, capPace } from './animPolish';
 
 const DT = 1 / 60;
 /** A foot at (x, h over the root's floor), the body moving, not swinging. */
@@ -28,7 +28,7 @@ describe('the foot lock', () => {
     expect(out[4]!.y).toBeCloseTo(0.072, 6);    // at the clip's height (a heel it lifts), never under the floor
   });
   it('a landing foot slows as it comes down and stands where it touches, only with the knob on', () => {
-    expect(POLISH_LAND).toBe(0); expect(landPace(LAND_FROM_M)).toBeCloseTo(LAND_TOP_MPS, 6); expect(landPace(LAND_FLAT_M)).toBe(0);
+    expect(POLISH_LAND).toBe(1); expect(landPace(LAND_FROM_M)).toBeCloseTo(LAND_TOP_MPS, 6); expect(landPace(LAND_FLAT_M)).toBe(0);
     const step = 0.045, hs = [0.05, 0.03, 0.02, 0.01, 0.0, 0.0], ins = (land: boolean) => hs.map((h, k) => foot(k * step, h, { v: step / DT, swing: 2, land }));   // 2.7 m/s, coming down
     expect(run(lockIdle(), ins(false)).every((x) => x === null)).toBe(true);   // as before: it slides in
     const s = lockIdle(), out = run(s, ins(true)), xs = out.map((o, k) => o?.x ?? k * step), d = xs.slice(1).map((x, k) => x - xs[k]);
@@ -167,4 +167,15 @@ describe('a foot the carry is still moving steps there', () => {
     expect(Math.max(...up)).toBeCloseTo(STEP_LIFT_MAX_M, 3); up.slice(1).forEach((x, i) => expect(Math.abs(x - up[i])).toBeLessThan(0.026)); expect(up[39]).toBeLessThan(1e-6);
     expect(stepLift(0, 0.01, 0, DT)).toBe(0); expect(stepLift(0, 0.3, 0.1, DT)).toBe(0);
   });
+});
+
+describe('lane/motion-on: an arm thrown at the ball over three frames is held to an arm\'s pace', () => {
+  const at = (d: number) => Quaternion.RotationAxis(new Vector3(0, 0, 1), d / 57.29578), deg = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(a, b)))) * 57.29578, DT = 1 / 60;
+  const run = (path: number[], cap: boolean) => { const s = carryIdle(); return path.map((d) => { const q = at(d), o = stepCarry(s, q, DT, true, ARM_CARRY_SEC); return (cap ? capPace(s, q, o, ARM_TOP_DEG * 60 * DT) : o).clone(); }); };
+  const steps = (o: Quaternion[]) => o.slice(1).map((q, i) => deg(o[i], q));
+  it('37, 67 and 31 degrees in a row: no frame over 45, and the arm is there within a tenth of a second', () => {
+    const path = [0, 20, 42, 67, 92, 119, 149, 186, 253, 284, ...Array(20).fill(290)]; expect(Math.max(...steps(run(path, false)))).toBeGreaterThan(50);
+    const o = run(path, true); expect(Math.max(...steps(o))).toBeLessThan(ARM_TOP_DEG + 0.1); expect(deg(o[16], at(290))).toBeLessThan(4); expect(deg(o[28], at(290))).toBeLessThan(0.2);
+  });
+  it('an arm that keeps to the pace is drawn as it was', () => { const path = Array.from({ length: 40 }, (_, i) => 60 * Math.sin(i / 5)); expect(run(path, true).map((q, i) => deg(q, run(path, false)[i])).every((d) => d < 1e-4)).toBe(true); });
 });

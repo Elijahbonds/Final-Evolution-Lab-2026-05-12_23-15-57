@@ -42,8 +42,7 @@ export function kneePoleToRef(bend: Vector3, prev: Vector3 | null | undefined, f
  *  from the wrong place: the glide and the foot lock from the middle between the hip and the NEW foot (a foot held a stride away from the clip's, and
  *  the knee swung 117 degrees round in a frame, in every closeout), the plant lock from the front of the body (144 degrees off the leg's own knee in a
  *  spin, all of it gone in the frame it let go). At 1 it is the clip's own knee, carried along as the leg turns to its new foot. */
-export const KNEE_SIDE = 0;
-export const kneeSideOn = (): boolean => feel('anim.polishKnee', KNEE_SIDE) >= 0.5;
+export { KNEE_SIDE, kneeSideOn } from './cleanMotion';
 /**
  * lane/motion-3v3-3, knob `anim.legReachOn` (0 = as before), 1v1 and 3v3 only: A HELD FOOT GOES NO FURTHER THAN ITS LEG, WITH THE LEG'S OWN KNEE. Three layers hold a
  * foot on the floor (the planter, the cut's plant lock, the polish pass's foot lock), and the glide's knee was put right alone (anim.glideKneeOn):

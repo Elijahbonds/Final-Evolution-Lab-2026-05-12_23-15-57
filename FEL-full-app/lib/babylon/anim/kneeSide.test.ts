@@ -1,4 +1,4 @@
-// lane/motion-dunks: THE KNEE KEEPS ITS SIDE (knob anim.polishKnee, ships 0): the side a re-solved leg's knee goes to, and how far a pin may hold a leg.
+// lane/motion-dunks: THE KNEE KEEPS ITS SIDE (knob anim.polishKnee, on since 2026-12-30): the side a re-solved leg's knee goes to, and how far a pin may hold a leg.
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
 import { holdable, HOLD_REACH, KNEE_SIDE, kneeSide, kneeSideOn } from './legSink';
@@ -6,7 +6,7 @@ import { holdable, HOLD_REACH, KNEE_SIDE, kneeSide, kneeSideOn } from './legSink
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z), HIP = v(0, 0.9, 0), KNEE = v(0, 0.5, 0.12), FOOT = v(0, 0.08, 0);
 const deg = (a: Vector3, b: Vector3) => Math.acos(Math.min(1, Vector3.Dot(a.normalizeToNew(), b.normalizeToNew()))) * 57.2958;
 describe('the knee keeps its side', () => {
-  it('ships off', () => { expect(KNEE_SIDE).toBe(0); expect(kneeSideOn()).toBe(false); });
+  it('ships on, and not in a locked mode', () => { expect(KNEE_SIDE).toBe(1); expect(kneeSideOn({ metadata: { felModeId: 'onevone' } })).toBe(true); expect(kneeSideOn({ metadata: { felModeId: 'dunk' } })).toBe(false); });
   it('a foot left where it is keeps the knee exactly; its bend is never more or less', () => {
     const s = kneeSide(HIP, KNEE, FOOT, FOOT); expect(s.x).toBeCloseTo(0, 9); expect(s.z).toBeCloseTo(0.12, 3);
     for (const t of [v(0.3, 0.08, 0.2), v(-0.4, 0.2, -0.5), v(0, 0.3, 0.7)]) { const k = kneeSide(HIP, KNEE, FOOT, t); expect(k.length()).toBeCloseTo(s.length(), 6); expect(Math.abs(Vector3.Dot(k, t.subtract(HIP)))).toBeLessThan(1e-6); }
