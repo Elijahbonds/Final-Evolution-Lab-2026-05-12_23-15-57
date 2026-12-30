@@ -206,7 +206,7 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
       {phase === 'lobby' && (
         <div className="fel-card space-y-3 rounded-xl p-4" data-live-lobby>
           <p className="text-sm text-fel-white-75" data-live-pose-only>
-            Your coach sees your movement as a stick figure, your rep count and form notes, and you can talk. Your camera picture stays on this phone.
+            Your coach sees your movement as a stick figure, your rep count and form notes, and you can talk. Your camera picture stays on this device.
           </p>
           {join.clientVideo && <p className="text-sm text-fel-white-60" data-live-video-lobby>{VIDEO_WORDS.lobby}</p>}
           <p className="text-xs text-fel-white-55">Prop your phone up so your whole body is in the picture.</p>

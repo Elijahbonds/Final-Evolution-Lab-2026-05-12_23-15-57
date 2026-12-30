@@ -23,6 +23,7 @@ import { castFrameFor, targetOf } from './targets';
 import {
   studioLook, mountMeshyLayer, mountFixtureLayer, mountDecalLayer, mountCrowdLayer, mountWeatherLayer, type Layer,
 } from './runtime';
+import { mountBuildingLayer } from './buildingLayer';   // lane/homes-cities
 import { mountCastLayer, mountCrowdCastLayer, type CastLayer, type CrowdCastLayer } from './castLayer';
 import type { CrowdReactions } from './castCheer';
 import { VenueKit } from '../babylon/visual/VenueKit';
@@ -46,8 +47,8 @@ function hideSpecGround(venue: VenueHandle | null): void {
   for (const m of venue.built.root.getChildMeshes()) if (m.name === 'venue_ground') { m.visibility = 0; m.name = 'venue_ground_under'; m.isPickable = false; }
 }
 
-export type StageLayer = 'venue' | 'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather' | 'cast';
-export const STAGE_LAYERS: readonly StageLayer[] = ['venue', 'meshy', 'fixtures', 'decals', 'crowd', 'weather', 'cast'];
+export type StageLayer = 'venue' | 'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather' | 'cast' | 'buildings';
+export const STAGE_LAYERS: readonly StageLayer[] = ['venue', 'meshy', 'fixtures', 'decals', 'crowd', 'weather', 'cast', 'buildings'];
 
 export interface StageOpts {
   canvas: HTMLCanvasElement | null;
@@ -134,6 +135,7 @@ export async function mountStage(opts: StageOpts): Promise<Stage> {
       case 'meshy': layers.meshy?.dispose(); layers.meshy = mountMeshyLayer(scene, null, exp.meshy); return;
       case 'fixtures': layers.fixtures?.dispose(); layers.fixtures = mountFixtureLayer(scene, null, exp.fixtures); return;
       case 'decals': layers.decals?.dispose(); layers.decals = mountDecalLayer(scene, tier, exp.decals); return;
+      case 'buildings': layers.buildings?.dispose(); layers.buildings = mountBuildingLayer(scene, null, tier, exp.buildings ?? []); return;   // lane/homes-cities
       case 'crowd': layers.crowd?.dispose(); layers.crowd = mountCrowdLayer({ scene }, exp.crowd); if (layers.crowdCast) mountCrowdCast(); return;
       // track 3: the cast character on the mode's own hero spot, on the real rig (castLayer.ts) — RIG-ADJACENT
       case 'cast': layers.cast?.dispose(); layers.cast = mountCastLayer(scene, exp.cast?.player, target?.subject ?? [0, 0, 0], target?.subjectYaw ?? 0, castFrameFor(exp.target)); mountCrowdCast(); return;

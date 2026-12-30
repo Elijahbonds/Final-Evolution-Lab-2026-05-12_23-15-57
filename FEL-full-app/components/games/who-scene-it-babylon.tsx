@@ -14,8 +14,10 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar, hudMomentTone } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar, hudMomentTone, HUD_SHEET_MIN_STAGE_PX } from './tv-hud';
 import { PausedLayer, BodyReadyLine } from './paused-layer';
+import { PauseSheet } from './pause-sheet';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { ControlsPanel } from './controls-panel';
 import { whoSceneItStageBox } from '@/lib/babylon/modes/whoSceneItFrame';
 import { replayWhoSceneIt } from '@/lib/babylon/modes/WhoSceneItMode';
@@ -88,9 +90,15 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
   }, [bootAttempt]);
 
   // IMPROVE (#16): REPLAY on the shell's end card — a new set of rounds on this stage, same players, no reboot
+  // quality plan phase 3 (2026-12-29): the pause sheet's Restart is the shell's replay, so it lands here too. Mid-match this answers
+  // false and the shell remounts (seen on the rig). Pressed while paused over a finished match, the new rounds start on this stage
+  // with no remount, so the pause is let go by hand (the host's START, as Resume does) or the sheet would stay up over them.
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const restart = useCallback((): boolean => {
     const ok = replayWhoSceneIt();
     if (ok) { endedRef.current = false; replayAtRef.current = performance.now(); }
+    if (ok && phaseRef.current === 'paused') busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });
     return ok;
   }, []);
   useReplayInPlace(restart);
@@ -114,6 +122,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
   const twoHumans = Number(hud.humans ?? hud.players) === 2;
   const recap = isBoard(hud.recap) ? hud.recap : null;
   const [box, setBox] = useState(() => whoSceneItStageBox(1200, 800));
+  const kitPause = inGameKitFor('who_scene_it');   // quality plan phase 3 (ui.inGameKit): this mode's pause is the kit's sheet
   useEffect(() => {
     const measure = () => setBox(whoSceneItStageBox(window.innerWidth, window.innerHeight));
     measure();
@@ -263,7 +272,11 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
       )}
       {/* MOVEMENT PLAY P3 (2026-09-24, step 4a): this host has no BootSplash, so it draws the shared pause itself. It had no
           pause screen at all: a pad's START froze the quiz with no word, and nothing said both hands up bring it back. */}
-      {phase === 'paused' && <PausedLayer onResume={tapStart} modeId="who_scene_it" />}
+      {/* quality plan phase 3 (ui.inGameKit, 0 = the layer as before): the kit's sheet (Resume / Restart / Quit to games, the controls
+          in one face). This host has no BootSplash, so it hands the shared sheet its own name. On an upright phone the stage is about
+          232 px tall, shorter than the sheet's title and three buttons: there the sheet covers the screen, not the stage. */}
+      {phase === 'paused' && kitPause && <PauseSheet onResume={tapStart} kit={{ modeId: 'who_scene_it', title: 'SPOT THE SCENE', accent: 'var(--fel-cyan)', screen: box.height < HUD_SHEET_MIN_STAGE_PX }} />}
+      {phase === 'paused' && !kitPause && <PausedLayer onResume={tapStart} modeId="who_scene_it" />}
       {phase === 'countdown' && countdown != null && <div className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="fel-heading text-7xl font-black text-white drop-shadow">{countdown}</span></div>}
       {phase === 'error' && (
         <div className="absolute inset-0 flex items-center justify-center bg-fel-backdrop-70 p-6 text-center">

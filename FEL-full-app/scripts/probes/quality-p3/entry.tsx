@@ -72,9 +72,15 @@ const HOOKS = new URLSearchParams(location.hash.split('?')[1] ?? '').get('hooks'
 if (HOOKS) setAgentRunHooksAllowed(true);
 
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
-window.fetch = (async (input: RequestInfo | URL) => {
+const realFetch = window.fetch.bind(window);
+window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  // QUALITY-P4 (2026-12-29): Havok's .wasm is a file, not an API. Free Run is the one mode here that boots Havok itself, and Havok
+  // fetches /vendor/havok/HavokPhysics.wasm: answered with "{}" it failed to compile ("expected 4 bytes, fell off end"), which is
+  // why the rig could never start Free Run. The server (hoops-gap/serve.mjs) has the file under public/. Only this one path goes
+  // through, so every other scene is fetched exactly as before.
+  if (path === '/vendor/havok/HavokPhysics.wasm') return realFetch(input, init);
   // the game shell mounts its game only once the profile answers with a grade (app/api/profile: prqGrade(50) is READY)
   if (path === '/api/profile') return Response.json({ profile: { xp: 0, userId: 'u1' }, role: 'user', prq: 50, grade: { key: 'READY', label: 'READY', color: '#00FF9D', speedMult: 1.0, hangBonus: 0 } });
   // the shell closes the dev handle again unless the run's start is marked an agent run (game-shell.tsx)

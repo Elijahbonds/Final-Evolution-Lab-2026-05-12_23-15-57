@@ -1,6 +1,33 @@
 # Hand-off: lane/open-fire
 
-## 2026-12-28/29, third round: the film again, with real gear and a real person (both switches still 0)
+## 2026-12-29, fourth round: both switches are ON, by the owner's answers
+
+The owner, on question cards (written in `docs/OWNER-DECISIONS.md`): show moves "On everywhere"; the trainer "Keep this look, no name" and on "After the phone fix"; kicks "Yes, stick back + light".
+
+- `world.showMoves` 0 -> **1** and `story.trainer` 0 -> **1** (knob rows, constants, FEEL-PANEL). `combat.stickStrikes` is left at 0: lane/fight-moves' `combat.stickStrikesV1` is the one that stays, and its
+  switch-on belongs to that lane (the owner has said yes to this way of kicking).
+- **For the join:** both values are 1 on purpose. "No switch changes value" does not undo them.
+
+**Phones, against the right rows.** Software renderer, counts exact:
+
+| | limit (draws / meshes) | with both on |
+| --- | --- | --- |
+| story hub beside the trainer, sideways, worst of 12 directions | 86 / 52, 48 MB | 72 / 44, 36 MB: **no fix was needed** |
+| Venice, the row's own sweep, sideways | 67 / 65 | 66 / 49 |
+| city, Soundcheck Row (its worst place), the row's own sweep | 76 / 56 | 73 / 44 (before the gear left the shadow map) |
+| coast, 12 directions from two spots | 164 / 81 | 150 / 76 |
+
+**Flag:** standing right beside the bag in Venice with the phone sideways, one direction of twelve reads 69 draws against 67 (65 with the switch at 0). The row is not measured there and holds; if it should hold
+there too, one onlooker fewer on a phone gives one draw back.
+
+Changed on the way: on a phone the gear is named `__...`, which keeps it out of the shadow map (the light rig's own rule); the mats have a painted dark under each foot. The scripted player raises the bond before it
+picks a spell slot, because the bond now teaches into a free one.
+Tests that changed because a switch did (none relaxed): `trainer.test.ts` says "ships on" and still proves 0; `playthrough.test.ts` expects the bond's first spell after the first fusion.
+Probes: `screens.mts --cost` and `film.mts --cost` look all round, with and without.
+
+---
+
+## 2026-12-28/29, third round: the film again, with real gear and a real person (both switches were still 0)
 
 **For the owner to look at:** `open-fire-film/show-city.jpg`, `show-venice.jpg`, `show-coast.jpg`, `trainer.jpg`. The real modes and the real story page. The three show sheets are from
 the local join, so the strikes have lane/fight-moves' bodies; the plain orange bolt is today's (magic-fx's look has its own switch).
@@ -20,10 +47,9 @@ the local join, so the strikes have lane/fight-moves' bodies; the plain orange b
 | city, upright phone, beside the bag | 39 draws | 41 (row 76) |
 | Venice | 50 | 52 (row 67) |
 | coast | 70 | 73 (row 164) |
-| story hub, upright phone, beside the trainer | 56 draws, 35 meshes | 69 draws (row 83), **39 meshes (row 34)** |
 
-**Before `story.trainer` goes on for phones:** the mesh count there is over the row. It is 35 without the trainer too at that spot, so the row's own walk does not pass it; the trainer adds 4. The computer's file for this body
-is about 227 MB of pictures, so the phone's file (about 16 MB on a computer, 8 on a phone) is used everywhere; at the game's distance they look alike.
+**Corrected 2026-12-29:** this table's last row and the lines under it said the trainer takes the hub over its phone limit (39 meshes, limit 34). Wrong limit: 34 is the training yard's row (`adventure`). See
+the next round above. The computer's file for this body is about 227 MB of pictures, so the phone's file is used everywhere (about 16 MB on a computer); at the game's distance they look alike.
 
 New numbers to flag: `TRAINING_CORNERS`, `BENCH`, `FRAME`, `WATCH` (45 / 75 m, a cheer from 25 damage, 5 s apart), `TRAINER_BODY` (40 / 60 m, turns at 8 m, throw 0.8 s). `LEAN` and the targets' places are as they were.
 Tests: 6 new in `targets.test.ts`, 1 in `trainerView.test.ts`.

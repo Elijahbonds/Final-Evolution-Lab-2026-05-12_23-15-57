@@ -32,7 +32,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { urlLook, type QualityTier } from './QualityTier';
 import { sceneModeId } from './lookPolicy';
 import { KICKER, kickerDirection } from './KickerLight';
-import { glossyFloorMeshes } from './GlossyFloor';
+import { glossyFloorMeshes, isMatteFloor } from './GlossyFloor';
 import { PROBE_SIZE, PHONE_PROBE_SIZE, type VenueReflectionHandle } from './VenueReflection';
 import type { VenueMood } from './moods';
 import { mountGlassBackboard, type GlassBackboardHandle } from '../visual/glassBackboard';
@@ -169,7 +169,7 @@ export function mountArtCourts(scene: Scene, tier: QualityTier, mood: VenueMood,
   let floorMat: PBRMaterial | null = null;
   let floorPrev: { isEnabled: boolean; intensity: number; roughness: number } | null = null;
   if (tierReaches(vVarnish, tier)) {
-    for (const n of glossyFloorMeshes(modeId, 1)) { const m = scene.getMeshByName(n); const mat = m?.material as PBRMaterial | null | undefined; if (mat?.getClassName?.() === 'PBRMaterial') { floorMat = mat; break; } }
+    for (const n of glossyFloorMeshes(modeId, 1)) { const m = scene.getMeshByName(n); const mat = m?.material as PBRMaterial | null | undefined; if (mat?.getClassName?.() === 'PBRMaterial') { if (!isMatteFloor(m)) floorMat = mat; break; } }   // a rough floor (the car park's blacktop, MATTE_FLOOR_KEY) takes no clear coat
     if (floorMat) {
       parts.push('varnish');
       const cc = floorMat.clearCoat;

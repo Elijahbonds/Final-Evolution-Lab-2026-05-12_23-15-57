@@ -18,7 +18,7 @@ function stillOpen(last: string | null, now: number): boolean {
 export default function UnlockPage() {
   const [code, setCode] = useState('');
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState('Your progress stays on this phone.');
+  const [message, setMessage] = useState('Your progress stays on this device.');
   const drills = DUNK_WEEKS.flatMap((week) => week.days.flatMap((day) => day.drills.filter((drill) => !drill.adultOnly).map((drill) => `Week ${week.week} day ${day.day}: ${drill.name}`)));
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function UnlockPage() {
           <ul className="mt-4 space-y-2 text-sm">
             {drills.map((line) => <li key={line}>{line}</li>)}
           </ul>
-          <ParentSummary lines={['Weeks done stay on this phone.', ...drills.slice(0, 12), 'Re-screen days: 14, 28, 42, 56.']} />
+          <ParentSummary lines={['Weeks done stay on this device.', ...drills.slice(0, 12), 'Re-screen days: 14, 28, 42, 56.']} />
         </>
       ) : (
         <>

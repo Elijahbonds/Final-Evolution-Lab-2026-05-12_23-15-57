@@ -13,7 +13,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { HUD_CLEAR_CORNER, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
+import { HUD_CLEAR_CORNER, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
 import { scoreBarsOneOn } from '@/lib/ui/inGameKit';
 import { PhotoFinishPrint } from './photo-finish';   // WAVE 3 (lane/w3-present): the photo-finish end image
 import { PHOTO_HOLD_MS } from '@/lib/babylon/racing/photoFinish';
@@ -179,8 +179,10 @@ export function makeSprintHost(modeKey: string, title: string) {
                 {typeof hud.gap === 'string' && hud.gap && (
                   <div data-hud-bar-mid="gaps" className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1">
                     <HudChip tone={hud.gap.startsWith('+') ? 'good' : 'danger'} size="value" style={{ fontWeight: 800 }}>PACER {hud.gap}</HudChip>
+                    {/* 2026-12-29: behind the bar the chip was the text tone at 0.5, 4.0 to 4.3:1 on the plate; the HUD's faint step (0.62) is
+                        the least that reads 4.5:1 on it over every court (tv-hud/kit.test.tsx) */}
                     {typeof hud.sub13 === 'string' && hud.sub13 && (
-                      <HudChip tone={hud.sub13.startsWith('+') ? 'good' : 'text'} alpha={hud.sub13.startsWith('+') ? 1 : 0.5} size="value" style={{ fontWeight: 800 }}>SUB-13 {hud.sub13}</HudChip>
+                      <HudChip tone={hud.sub13.startsWith('+') ? 'good' : 'text'} alpha={hud.sub13.startsWith('+') ? 1 : HUD_TEXT_ALPHA.faint} size="value" style={{ fontWeight: 800 }}>SUB-13 {hud.sub13}</HudChip>
                     )}
                   </div>
                 )}
