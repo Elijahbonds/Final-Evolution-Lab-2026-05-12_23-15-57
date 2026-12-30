@@ -46,9 +46,9 @@ function upInto(b: Body, clip: string) {
 const jump = (h: number[]) => Math.max(...h.slice(1).map((v, i) => Math.abs(v - h[i])));
 
 describe('the switches of lane/motion-3v3-3', () => {
-  it('ship at 0, and each has its row in the panel', () => {
-    expect([RISE_FIRST_ON, LEG_REACH_ON, PELVIS_EASE_ON, TAKE_BALL_ON, DRIBBLE_ARM_ON, ARM_CLIPS_ON]).toEqual([0, 0, 0, 0, 0, 0]);
-    for (const k of KNOBS) { const row = FEEL_KNOBS.find((r) => r.id === k); expect(row?.def, k).toBe(0); expect([row?.min, row?.max], k).toEqual([0, 1]); }
+  it('ship at 1 (the owner, 2026-12-29), and each has its row in the panel', () => {
+    expect([RISE_FIRST_ON, LEG_REACH_ON, PELVIS_EASE_ON, TAKE_BALL_ON, DRIBBLE_ARM_ON, ARM_CLIPS_ON]).toEqual([1, 1, 1, 1, 1, 1]);
+    for (const k of KNOBS) { const row = FEEL_KNOBS.find((r) => r.id === k); expect(row?.def, k).toBe(1); expect([row?.min, row?.max], k).toEqual([0, 1]); }
   });
 });
 

@@ -28,7 +28,7 @@ import { feel } from '../../feel-panel/feel';
  * written over the clip's; a handle move that starts in the middle of it (a steal, and straight into an in-and-out) let go of that pelvis, and swapped the legs to the
  * other loop's, in one frame: the hips 31 cm up, a knee 62 degrees (3v3 seed 9). At 1 both go over: the pelvis over a tenth of a second, the legs as they do between two loops.
  */
-export const PELVIS_EASE_ON = 0;
+export const PELVIS_EASE_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const pelvisEaseOn = (scene: Scene): boolean => feel('anim.pelvisEaseOn', PELVIS_EASE_ON) >= 0.5 && courtGame(scene);
 /** The time constant of the pelvis' way out, and how long the old loop's legs take to go (s). */
 export const PELVIS_LEFT_TAU_SEC = 0.08, PELVIS_MIX_SEC = 0.14;

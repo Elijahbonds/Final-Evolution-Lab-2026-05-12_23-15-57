@@ -38,7 +38,7 @@ export const shoulderClips = (scene: Scene): boolean => feel('anim.shoulderClips
  * Drawn again in Blender (scripts/anim/clean/clean.py --arms): the free arm bent in front of the chest, by the ball where it reaches it; in the spin the ball is tucked
  * in front of the chest until the same release. Length, release, landing, body and legs are the clip's own. `arms.json`, knob `anim.armClipsOn`, 1v1 and 3v3 only.
  */
-export const ARM_CLIPS_ON = 0;
+export const ARM_CLIPS_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const ARM_PACK = 'arms';
 export const armClips = (scene: Scene): boolean => feel('anim.armClipsOn', ARM_CLIPS_ON) >= 0.5 && courtGame(scene);
 /** Does this scene swap any clip as its bodies are built? */

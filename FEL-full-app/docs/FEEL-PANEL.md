@@ -11287,12 +11287,12 @@ CUTS='[...]' EXT=scripts/probes/motion-bar/film-again.mjs ...                   
 
 | Knob | Ships | What it does at 1, in 1v1 and 3v3 only |
 |---|---|---|
-| `anim.riseFirstOn` | 0 | Into a block the body stands up first and its legs are solved after. At 0 it is the other way round, and both legs jump 50 to 90 degrees as the fade ends |
-| `anim.legReachOn` | 0 | A held foot goes no further than its leg reaches, with the leg's own knee. At 0 a sprint's held leg snaps straight and bends back (53 to 70 degrees), a planted knee turns to the front of the body (54 to 138), a plant he has run past is let go of in one frame (110) |
-| `anim.pelvisEaseOn` | 0 | A move out of the middle of a steal eases off the low hips over a tenth of a second. At 0 they rise 31 cm in one frame |
-| `anim.takeBallOn` | 0 | The hand that takes the ball gets to it over 2 to 5 drawn frames, and no arm is drawn faster than 45 degrees a frame. At 0 it is there at once (60 to 160 degrees) |
-| `anim.dribbleArmOn` | 0 | The dribbling arm turns to the ball at its joints. At 0 the ball pulls the wrist in a straight line, past its own shoulder in a spin, a hesitation or a pick-up (up to 136 degrees) |
-| `anim.armClipsOn` | 0 | The hang layup, the spin layup and the drop step with the arm in front of the chest and not through it (read when a body spawns, so a new game) |
+| `anim.riseFirstOn` | 1 | Into a block the body stands up first and its legs are solved after. At 0 it is the other way round, and both legs jump 50 to 90 degrees as the fade ends |
+| `anim.legReachOn` | 1 | A held foot goes no further than its leg reaches, with the leg's own knee. At 0 a sprint's held leg snaps straight and bends back (53 to 70 degrees), a planted knee turns to the front of the body (54 to 138), a plant he has run past is let go of in one frame (110) |
+| `anim.pelvisEaseOn` | 1 | A move out of the middle of a steal eases off the low hips over a tenth of a second. At 0 they rise 31 cm in one frame |
+| `anim.takeBallOn` | 1 | The hand that takes the ball gets to it over 2 to 5 drawn frames, and no arm is drawn faster than 45 degrees a frame. At 0 it is there at once (60 to 160 degrees) |
+| `anim.dribbleArmOn` | 1 | The dribbling arm turns to the ball at its joints. At 0 the ball pulls the wrist in a straight line, past its own shoulder in a spin, a hesitation or a pick-up (up to 136 degrees) |
+| `anim.armClipsOn` | 1 | The hang layup, the spin layup and the drop step with the arm in front of the chest and not through it (read when a body spawns, so a new game) |
 
 Speeds, distances, timing windows, the release and every press are the same. The hand that takes the ball starts in the same frame as before; it arrives later, and
 only in the drawing. The ball is drawn where the game has it, except when the game's own ball jumps with the arm: then it goes along in the hand. The Dunk Contest,

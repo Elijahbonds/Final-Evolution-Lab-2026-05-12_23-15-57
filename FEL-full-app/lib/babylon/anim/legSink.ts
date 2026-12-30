@@ -54,7 +54,7 @@ export const kneeSideOn = (): boolean => feel('anim.polishKnee', KNEE_SIDE) >= 0
  *   - a plant he had run past was let go of from far behind him, all of it in the fade's last frame (`FootPlant.pinLeg`).
  * It is what `anim.polishKnee` does, without that knob's other parts (no carry, no change in how a foot is let go).
  */
-export const LEG_REACH_ON = 0;
+export const LEG_REACH_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const legReachOn = (scene: Scene): boolean => feel('anim.legReachOn', LEG_REACH_ON) >= 0.5 && courtGame(scene);
 /** Has the game put this body down elsewhere (`step` m in one frame of `dt` s)? Over `far` always; with the switch on also a shorter move no runner makes. */
 export const PUT_M = 0.4, PUT_MPS = 15;

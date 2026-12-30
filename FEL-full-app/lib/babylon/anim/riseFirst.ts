@@ -10,7 +10,7 @@ import { courtGame } from './clipScope';
 import { feel } from '../../feel-panel/feel';
 
 /** A drawing switch, not a feel number: no speed, time or distance reads it. */
-export const RISE_FIRST_ON = 0;
+export const RISE_FIRST_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const riseFirstOn = (scene: Scene): boolean => feel('anim.riseFirstOn', RISE_FIRST_ON) >= 0.5 && courtGame(scene);
 
 type V = { x: number; y: number; z: number; set(x: number, y: number, z: number): unknown; clone(): V };

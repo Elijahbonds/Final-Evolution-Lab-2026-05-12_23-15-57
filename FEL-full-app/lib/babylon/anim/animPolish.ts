@@ -199,7 +199,7 @@ export const EASE_PACE_ON = 1;   // the owner, "Yes to the picks", 2026-12-29
  * does it go along in the hand. The free arm catches up no faster than an arm does either
  * (it was let up to 73 degrees a frame). Drawn only: the game's hand, its ball, the release and the press are as they were.
  */
-export const TAKE_BALL_ON = 0;
+export const TAKE_BALL_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const TAKE_DEG = 32, TAKE_FRAMES = 5;
 /** A ball that jumps this far (m) off its own way in one frame was put there with the arm (a clip that starts elsewhere): it goes along in the hand instead. */
 export const BALL_JUMP_M = 0.25;
@@ -222,7 +222,7 @@ const CLEAR_AT = [-0.6, -1e-3, 0.25, 0.5, 0.75, 1];
  * ends. At 1 the reach turns the shoulder and the elbow at most DRIBBLE_ARM_OFF_DEG off the pose, and what is drawn turns no faster in a frame than the guide arm does
  * (`anim.guideArmOn`), on the way to the ball, on the way back and as the ball is caught. Drawn only, as above.
  */
-export const DRIBBLE_ARM_ON = 0;
+export const DRIBBLE_ARM_ON = 1;   // on since 2026-12-30 (the owner's "Switch on what's built", as the coordinator passed it on)
 export const DRIBBLE_ARM_OFF_DEG = 60;
 
 // ── pure: the carry (lane/motion-bar, 2026-12-24) ────────────────────────────────────────────────────────────────────────────────

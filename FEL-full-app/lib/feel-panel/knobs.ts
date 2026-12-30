@@ -1774,32 +1774,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Read when a body spawns (a new game). 0: in both hook shots the arm that does not shoot turns 179 degrees about its own length, in the post-up 141, in the slip after an ankle breaker 152. 1: 90 at most, mended in Blender. The hands, the timing and the release are the same.',
   },
   {
-    id: 'anim.riseFirstOn', label: '1v1 and 3v3: into a block the legs jump as the body has stood up (0) / the body stands up on its legs (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.riseFirstOn', label: '1v1 and 3v3: into a block the legs jump as the body has stood up (0) / the body stands up on its legs (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/riseFirst.ts RISE_FIRST_ON',
     hint: 'These moves have no hip height of their own, so the fade into them stands the body up. 0: the hips are raised after the legs were solved for a lower body, and both legs jump up to 90 degrees when the fade ends. 1: the hips are raised first. The height, the time it takes and the jump are the same.',
   },
   {
-    id: 'anim.legReachOn', label: '1v1 and 3v3: a held leg turns to the front of the body and snaps straight in a sprint (0) / keeps its own knee and its reach (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.legReachOn', label: '1v1 and 3v3: a held leg turns to the front of the body and snaps straight in a sprint (0) / keeps its own knee and its reach (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/legSink.ts LEG_REACH_ON',
     hint: 'Three layers hold a foot on the floor. 0: they turn the knee to the front of the body, so the thigh spins in the frame a foot is taken or let go, and in a sprint a held leg snaps straight for one frame. 1: the knee stays where the move has it, and a foot is held only as far as the leg reaches.',
   },
   {
-    id: 'anim.pelvisEaseOn', label: '1v1 and 3v3: from a steal straight into a move the body stands up in one frame (0) / over a tenth of a second (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.pelvisEaseOn', label: '1v1 and 3v3: from a steal straight into a move the body stands up in one frame (0) / over a tenth of a second (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/moveLegs.ts PELVIS_EASE_ON',
     hint: 'A reach keeps the low hips of the defensive step under it. 0: a move that starts in the middle of the reach lets go of them at once, 31 cm in one frame. 1: the hips and the legs go over to the new move. The move starts on the same frame.',
   },
   {
-    id: 'anim.takeBallOn', label: '1v1 and 3v3: the arm that takes the ball jumps to it in one frame (0) / goes to it over two to five frames (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.takeBallOn', label: '1v1 and 3v3: the arm that takes the ball jumps to it in one frame (0) / goes to it over two to five frames (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/animPolish.ts TAKE_BALL_ON',
     hint: '0: as the ball is taken the arm turns 60 to 160 degrees in one frame. 1: it goes there over two to five frames, and the ball is drawn where the game has it (when the ball jumps with the arm it goes along in the hand); no arm is drawn faster than 45 degrees a frame. Drawing only: the ball, the release and the press are the same.',
   },
   {
-    id: 'anim.dribbleArmOn', label: '1v1 and 3v3: the dribbling arm is pulled past its own shoulder to the ball (0) / turns to it as an arm does (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.dribbleArmOn', label: '1v1 and 3v3: the dribbling arm is pulled past its own shoulder to the ball (0) / turns to it as an arm does (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/animPolish.ts DRIBBLE_ARM_ON',
     hint: '0: the free ball pulls the wrist in a straight line, so in a spin, a hesitation or a pick-up the upper arm can turn half round and back in two frames. 1: the arm turns at most 60 degrees off its move and no faster than the guide arm. Drawing only: the ball, the dribble and the press are the same.',
   },
   {
-    id: 'anim.armClipsOn', label: '1v1 and 3v3: hang layup, spin layup and drop step with an arm through the chest or behind the back (0) / in front of it (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.armClipsOn', label: '1v1 and 3v3: hang layup, spin layup and drop step with an arm through the chest or behind the back (0) / in front of it (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/cleanClips.ts ARM_CLIPS_ON',
     hint: 'Read when a body spawns (a new game). 0: the free hand is held to a ball it cannot reach, the elbow locks and the arm goes through the chest; in the spin both hands go behind the back. 1: the free arm is bent in front of the chest, and the ball is tucked there through the spin. The release, the landing, the timing and the body are the same.',
   },
