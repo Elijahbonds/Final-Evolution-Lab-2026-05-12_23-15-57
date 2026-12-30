@@ -44,7 +44,7 @@ def stand_off(d, c, other, gap=.0030, most=.007):
 def under_the_collar(g, m, o):
     """The cloth's own edge ends under the collar's foot. The collar is set on an evened line, and where the cut turns a corner (at the zip, at the shoulder seam) the cloth stood out past it: a blue
     corner inside a white collar."""
-    _, (P, N, _, P1, _, _) = neck_ring(g, m, len(o)); dd, i = cKDTree(P).query(m['P']); inn = P1[i] - P[i]; inn /= np.linalg.norm(inn, axis=1, keepdims=True); past = -((m['P'] - P[i]) * inn).sum(1); near = smoothstep(.022, .012, dd); s = np.linspace(0, 1, len(o))[i]; far = smoothstep(.02, .10, np.minimum(s, 1 - s)); m['P'] = m['P'] + inn * (np.clip(past + .0025 + o[i], 0, .02) * near)[:, None] - N[i] * (.0016 * far * smoothstep(.012, .006, dd))[:, None]
+    _, (P, N, _, P1, _, _) = neck_ring(g, m, len(o)); dd, i = cKDTree(P).query(m['P']); inn = P1[i] - P[i]; inn /= np.linalg.norm(inn, axis=1, keepdims=True); past = -((m['P'] - P[i]) * inn).sum(1); near = smoothstep(.022, .012, dd); s = np.linspace(0, 1, len(o))[i]; far = smoothstep(.02, .10, np.minimum(s, 1 - s)); m['P'] = m['P'] + inn * (np.clip(past + .0025 + o[i] * .5, 0, .02) * near)[:, None] - N[i] * (.0016 * far * smoothstep(.012, .006, dd))[:, None]
 def zips(g, m, ends, fine):
     """Both halves of the open zip: the tape sewn on, the teeth beyond the cloth's edge, and the facing inside; on up the collar's own edge."""
     n, nc = (50, 5) if fine else (15, 3); out = []
