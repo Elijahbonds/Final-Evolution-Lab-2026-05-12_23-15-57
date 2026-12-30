@@ -6,7 +6,7 @@ import { TIERS } from '@/lib/mastery/mastery-core';
 import { REWARDS_CARD_FRAME, REWARDS_MASTERY_BADGES } from './switches';
 
 describe('mastery badges (R13)', () => {
-  it('ships 0', () => { expect(REWARDS_MASTERY_BADGES).toBe(0); });
+  it('ships 1 (owner, 2026-12-30: turn those switches on)', () => { expect(REWARDS_MASTERY_BADGES).toBe(1); });
   it('one badge per tier reached, lowest first; unranked or junk is none; never past the top tier', () => {
     expect(masteryBadgeTiers(0)).toEqual([]);
     expect(masteryBadgeTiers(3)).toEqual([1, 2, 3]);

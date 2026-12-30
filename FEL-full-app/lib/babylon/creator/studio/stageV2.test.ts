@@ -12,8 +12,8 @@ const make = (v2: boolean) => {
 };
 
 describe('the Closet stage, v2', () => {
-  it('ships off, and off it is the stage as it was: two plinth meshes, the first light, the first key direction', () => {
-    expect(CLOSET_STAGE_V2).toBe(0);
+  it('ships on (owner, 2026-12-30: Whole outfits), and off it is the stage as it was: two plinth meshes, the first light, the first key direction', () => {
+    expect(CLOSET_STAGE_V2).toBe(1);
     const { st, scene } = make(false);
     expect(st.plinth).toHaveLength(2);
     expect(st.lights.key.intensity).toBe(STUDIO_LIGHT.keyI);

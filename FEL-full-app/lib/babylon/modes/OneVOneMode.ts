@@ -299,7 +299,7 @@ import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held s
 import { retreatScreenOn } from '../core/HoopsStick';   // lane/touch-2k: "right runs right" (the backpedal read by screen direction)
 import { oneVOneDeckFor, deckContextOn } from '../ui/touch2k';   // lane/touch-2k: the touch deck's labels follow the play
 import { feel } from '../../feel-panel/feel';   // lane/hoops-cam: the camera knob
-import { ONEVONE_CAM, type CourtFrame, type P2 } from '../core/HighSidelineCam';   // lane/hoops-cam: the high sideline view
+import { ONEVONE_CAM, cam2kHighOn, HIGH_OWN_REACH_M, HIGH_OWN_BALL_M, type CourtFrame, type HighFrame, type P3 as HighP3, type P2 } from '../core/HighSidelineCam';   // lane/hoops-cam: the high sideline view
 import type { CameraDirector } from '../core/CameraDirector';
 import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: the load's stages (logging only)
 import {   // IMPROVE (2026-10-06) #1 #2 #3 #4 #10: the pure rules (onevoneRules.test)
@@ -898,14 +898,21 @@ export const OneVOneMode: ModeDefinition = (() => {
   // lane/hoops-cam: what the high sideline view frames — the play (the midpoint of the two bodies) and the points that must stay in
   // frame, in priority order: the hero's feet and head, the rival's feet and head, then the rim. Kept objects, filled per frame.
   let highDir: CameraDirector | null = null;
-  const _highPlay: P2 = { x: 0, z: 0 }, _highRim: P3 = { x: RIM.x, y: RIM.y, z: RIM.z };
-  const _highBody: P3[] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1.9, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1.9, z: 0 }];
-  const _highMust: readonly P3[] = [..._highBody, _highRim], _highOut = { play: _highPlay, must: _highMust };
-  const highFrame = (): { play: P2; must: readonly P3[] } => {
+  const _highPlay: P2 = { x: 0, z: 0 }, _highRim: HighP3 = { x: RIM.x, y: RIM.y, z: RIM.z };
+  const _highBody: HighP3[] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1.9, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1.9, z: 0 }];
+  const _highMust: readonly HighP3[] = [..._highBody, _highRim];
+  // lane/switch-on-2: his ball while he has it stands right after him in the list, so it stays in the picture as he does
+  const _highBall: HighP3 = { x: 0, y: 1, z: 0, r: HIGH_OWN_BALL_M }, _highMustBall: readonly HighP3[] = [_highBody[0], _highBody[1], _highBall, _highBody[2], _highBody[3], _highRim];
+  const _highOut: HighFrame = { play: _highPlay, must: _highMust, own: 2, guard: false };
+  const highFrame = (): HighFrame => {
     const a = me.root.position, b = foe.root.position;
     _highBody[0].x = _highBody[1].x = a.x; _highBody[0].z = _highBody[1].z = a.z;
     _highBody[2].x = _highBody[3].x = b.x; _highBody[2].z = _highBody[3].z = b.z;
     _highPlay.x = (a.x + b.x) / 2; _highPlay.z = (a.z + b.z) / 2;
+    const behind = cam2kHighOn(), mine = behind && possession === 'mine' && !loose && !arc.active;
+    _highBody[0].r = _highBody[1].r = behind ? HIGH_OWN_REACH_M : undefined;
+    if (mine) { const w = ballWorld(); _highBall.x = w.x; _highBall.y = w.y; _highBall.z = w.z; }
+    _highOut.must = mine ? _highMustBall : _highMust; _highOut.own = mine ? 3 : 2; _highOut.guard = behind && possession !== 'mine';
     return _highOut;
   };
   /** lane/cam-impact: a big play (core/bigPlay: the slow beat, the phone buzz). Not in online play: the other page's player cannot end

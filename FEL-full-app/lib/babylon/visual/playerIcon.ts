@@ -8,6 +8,7 @@ import { cachedIdentity, type EquippedCard } from '../core/playerIdentity';
 import { sessionStore } from '../core/sessionStore';
 import type { RingIcon } from './PlayerRing';
 import { strayIconFixOn } from './strayIcon';
+import { isKeptMode } from '../scene/lookPolicy';
 
 export const PLAYER_ICON_KEY = 'fel-player-icon';
 const ICONS: RingIcon[] = ['basketball', 'music', 'camera', 'controller', 'dance', 'art', 'pen', 'chef', 'fashion'];
@@ -57,7 +58,7 @@ export function readPlayerIcon(
   card: EquippedCard | null | undefined = cachedIdentity()?.card,
   modeId: string | null = sessionStore.view().modeId,
 ): RingIcon {
-  const chosen = readPlayerIconChoice(); if (chosen && !strayIconFixOn()) return chosen;
+  const chosen = readPlayerIconChoice(); if (chosen && (!strayIconFixOn() || isKeptMode(modeId))) return chosen;
   const inMode = (icon: RingIcon): RingIcon => {
     if (icon !== 'basketball' || !modeId || iconForDiscipline(modeId) === 'basketball') return icon;
     const own = iconForDiscipline(modeId);

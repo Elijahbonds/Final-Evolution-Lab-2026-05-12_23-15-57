@@ -68,11 +68,11 @@ describe('Visual Upgrade V2 P1 — switches, exclusions, lighting, sky, coast, d
   beforeEach(() => resetSwitches());
   afterEach(() => resetSwitches());
 
-  it('registers all 8 P1 switches in FEEL_KNOBS with default 0 and keeps existing tail order', () => {
+  it('registers all 8 P1 switches in FEEL_KNOBS (the menu and Arena Hub glass ship 1 by the owner\'s pick of 2026-12-30, the others 0) and keeps existing tail order', () => {
     for (const id of VISUAL_V2_P1_SWITCH_IDS) {
       const k = FEEL_KNOBS.find((row) => row.id === id);
       expect(k, `knob ${id}`).toBeDefined();
-      expect(k?.def, `knob ${id} default`).toBe(0);
+      expect(k?.def, `knob ${id} default`).toBe(id === 'ui.v2MenuGlass' || id === 'ui.v2ArenaHubGlass' ? 1 : 0);
     }
     expect(v2LightRigOn('venice_hub')).toBe(false);
     expect(v2SkyHazeOn('venice_hub')).toBe(false);

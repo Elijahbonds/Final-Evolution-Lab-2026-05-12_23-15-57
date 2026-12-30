@@ -271,6 +271,10 @@ import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: 
 export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);
 import { camDunkHoldOn } from '../core/CameraDirector';   // CAM-2 / CAM-4 switches, off by default
 import { perfLiveSource } from '@/lib/performance-grade/live';   // lane/perf-grade: the Performance Grade's live tally (read by the HUD chip and the end card)
+import { cam2kHighOn } from '../core/HighSidelineCam';
+import { CALLOUT_SPOT_BEHIND } from '../premium/juiceStyles';
+import { mountFarBeachTrim } from '../hoops/farBeachTrim';
+import { phoneTierOf } from '../adventure/world/storyPhonePerf';
 /** The rim's point on the floor — what a drive's range is measured against (see the checkDriveDunk call). */
 const RIM_FLOOR = new Vector3(RIM.x, 0, RIM.z);
 /** HOOPS-MOVE-KIT-B M12: the backboard hangs behind the ring and faces the court (+z). */
@@ -345,6 +349,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // 220 ms after it clears (BUFFER_AFTER_CLEAR_MS, the right stick's rule; hoops/response/pressBuffer)
   const shotBuffer = new PressBuffer();
   let threeVenue: VenueHandle | null = null;  // M74
+  let farBeach: ReturnType<typeof mountFarBeachTrim> | null = null;   // lane/switch-on-2
   let ctx0: ModeContext | null = null;        // O2: the HUD from the box-out helper
   let me: Body;
   let mates: Body[] = [];
@@ -1541,6 +1546,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       ctx.camDirector.setTeamHighView(RIM, () => bodiesAll, (b) => b.char.root.position);   // lane/improve-camera phase 8: the 1v1 high view for 3v3, behind `hoops.threeVThreeCam` (ships 0 = the follow, as shipped)
       ctx.camDirector.snapTo(me.char.root.position, RIM);
       threeVenue?.hidePlaceholders();  // M74: drop stand-ins now that real chars are in
+      {   // lane/switch-on-2: seen from behind the play on a wide screen, the message pill stands beside the backboard, and a phone leaves the far beach props out
+        const eng = ctx.scene.getEngine(), behind = (): boolean => cam2kHighOn() && ctx.camDirector.highActive && eng.getRenderWidth() > eng.getRenderHeight();
+        ctx.juice.calloutSpot = () => (behind() ? CALLOUT_SPOT_BEHIND : null);
+        farBeach?.dispose(); farBeach = phoneTierOf(ctx.scene) ? mountFarBeachTrim(ctx.scene, behind) : null;
+      }
       assertSpawned(ctx.scene, { hero: me.char.root, minWorldMeshes: 6, modeId: 'threevthree' });
       // lane/perf-grade: the live tally — the box, assists, my passes and my teammates' shots, the score and the clock (the HUD chip reads it about once a second)
       perfDrop?.(); perfDrop = perfLiveSource('hoops3v3', () => ({ assists, ...box, perfPasses: perfT.passes, perfMateFga: perfT.mateFga, perfScore: myScore, perfOpp: foeScore, perfTarget: TARGET_SCORE, perfSec: (performance.now() - perfT.t0) / 1000 }));
@@ -2995,6 +3005,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       handSmooths.forEach((h) => h.dispose()); handSmooths.clear();
       contactReacts.forEach((h) => h.dispose()); contactReacts.clear();
       popGuard?.dispose(); popGuard = null;   // lane/hoops-anim
+      farBeach?.dispose(); farBeach = null;
       meter3d?.dispose(); meter3d = null;
       ftLine?.dispose(); ftLine = null;   // hoops-shot-content
       mic?.dispose(); mic = null; micParked?.dispose(); micParked = null; micTierOff?.(); micTierOff = null;   // THE MIC stops with the mode

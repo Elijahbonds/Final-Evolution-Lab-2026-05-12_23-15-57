@@ -8,17 +8,17 @@
 import { feel } from '../../feel-panel/feel';
 
 /** #19 Smooth hand changes. Knob `hoops.handChangeSmoothOn`. */
-export const HAND_CHANGE_SMOOTH_ON = 0;
+export const HAND_CHANGE_SMOOTH_ON = 1;
 /** #20 Varied contact reactions. Knob `hoops.contactReactVariedOn`. */
-export const CONTACT_REACT_VARIED_ON = 0;
+export const CONTACT_REACT_VARIED_ON = 1;
 /** #21 Swats go straight to a live rebound. Knob `hoops.swatLiveBoardOn`. */
-export const SWAT_LIVE_BOARD_ON = 0;
+export const SWAT_LIVE_BOARD_ON = 1;
 /** #22 One honest shot rule in the 3-point contest. Knob `hoops.threePtSkillShotOn`. */
-export const THREE_PT_SKILL_SHOT_ON = 0;
+export const THREE_PT_SKILL_SHOT_ON = 1;
 /** #23 Rim, backboard and net response. Knob `hoops.rimNetFeelOn`. */
-export const RIM_NET_FEEL_ON = 0;
+export const RIM_NET_FEEL_ON = 1;
 /** #24 Dunk, layup and jumper body feel in 1v1 and 3v3. Knob `hoops.shotBodyFeelOn`. */
-export const SHOT_BODY_FEEL_ON = 0;
+export const SHOT_BODY_FEEL_ON = 1;
 
 export interface HoopsPhase4ServerFlags {
   handChangeSmoothOn?: boolean;

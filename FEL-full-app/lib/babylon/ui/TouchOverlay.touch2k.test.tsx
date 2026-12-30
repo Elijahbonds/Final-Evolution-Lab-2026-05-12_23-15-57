@@ -51,6 +51,9 @@ describe('the hoops touch deck after lane/touch-2k', () => {
     expect(html).toContain('data-diamond="148"');
   });
   it('the 1v1 context: offence POST UP (a toggle) and SHOOT; defence STEAL, BLOCK, CHARGE and SIT DOWN; BOX OUT off the rim', () => {
+    // the HOLD / TAP ON words stand under the name in the button since 2026-12-30 (touch.tagsInside 1): at 0 the name stands alone
+    expect(deck('onevone', 390, 844, 'ball')).toContain('POST UP');
+    off('touch.tagsInside');
     const ball = deck('onevone', 390, 844, 'ball');
     expect(ball).toContain('>POST UP</button>'); expect(ball).toContain('>SHOOT</button>'); expect(ball).toContain('data-latched="0"'); expect(ball).toContain('TAP ON');
     expect(ball).not.toContain('>BLOCK</button>'); expect(ball).not.toContain('>CHARGE</button>');
