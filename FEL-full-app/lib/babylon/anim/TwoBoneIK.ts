@@ -6,6 +6,7 @@
 // forged hero, 2026-09-03) — the "exploded" feet. This solver never touches a
 // matrix: it returns world-space rotation DELTAS for the hip and knee nodes,
 // which the mount converts to local rotations. Geometry only; no scene.
+import { matrixUnder } from './oneMatrix';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { TransformNode } from '@babylonjs/core';
 
@@ -189,7 +190,8 @@ export interface ChainSolveResult { miss: number }
 const _inv = new Matrix();
 const _pRoot = new Vector3(), _pMid = new Vector3(), _pEnd = new Vector3(), _pTarget = new Vector3(), _pPole = new Vector3(), _endF = new Vector3();
 const _sRoot = new Quaternion(), _sMid = new Quaternion(), _pRot = new Quaternion(), _nRot = new Quaternion(), _local = new Quaternion();
-function framePos(n: TransformNode, inv: Matrix, out: Vector3): Vector3 { n.computeWorldMatrix(true); return Vector3.TransformCoordinatesToRef(n.getAbsolutePosition(), inv, out); }
+/** (`under`: the joint above it has just been worked out.) */
+function framePos(n: TransformNode, inv: Matrix, out: Vector3, under = false): Vector3 { if (under) matrixUnder(n); else n.computeWorldMatrix(true); return Vector3.TransformCoordinatesToRef(n.getAbsolutePosition(), inv, out); }
 /** Write a world delta onto `n` as its new local rotation, blended by `weight`. The node gets a FRESH quaternion object, as it
  *  always has (a clip's or another layer's reference to the old one must not see this write). */
 function applyDelta(n: TransformNode, delta: Quaternion, weight: number, frame: TransformNode): void {
@@ -198,17 +200,17 @@ function applyDelta(n: TransformNode, delta: Quaternion, weight: number, frame: 
   const nRot = chainRotationToRef(n, frame, _nRot);
   if (weight >= 1) n.rotationQuaternion = localAfterWorldDeltaToRef(pRot, nRot, delta, new Quaternion());
   else n.rotationQuaternion = Quaternion.SlerpToRef(localRot(n), localAfterWorldDeltaToRef(pRot, nRot, delta, _local), weight, new Quaternion());
-  n.computeWorldMatrix(true);
+  matrixUnder(n);   // (framePos has just worked out the joints above it, and none of them has moved since)
 }
 /** Reach `end` toward `target` (WORLD) with `root`/`mid` rotating; writes local rotationQuaternions. */
 export function solveChainInFrame(rootN: TransformNode, midN: TransformNode, endN: TransformNode, targetWorld: Vector3, poleWorldDir: Vector3, weight = 1, frame: TransformNode = frameAbove(rootN)): ChainSolveResult {
   const inv = frame.getWorldMatrix().invertToRef(_inv);   // the same inverse clone().invert() made (all 16 read before any write)
-  const pr = framePos(rootN, inv, _pRoot), pm = framePos(midN, inv, _pMid), pe = framePos(endN, inv, _pEnd);
+  const pr = framePos(rootN, inv, _pRoot), pm = framePos(midN, inv, _pMid, midN.parent === rootN), pe = framePos(endN, inv, _pEnd, endN.parent === midN);
   const pt = Vector3.TransformCoordinatesToRef(targetWorld, inv, _pTarget), pp = Vector3.TransformNormalToRef(poleWorldDir, inv, _pPole);
   solveTwoBoneToRef(pr, pm, pe, pt, pp, _sRoot, _sMid);
   applyDelta(midN, _sMid, weight, frame);   // knee/elbow first: its delta is defined on the pre-aim pose
   applyDelta(rootN, _sRoot, weight, frame);
-  endN.computeWorldMatrix(true);
+  if (midN.parent === rootN && endN.parent === midN) { matrixUnder(midN); matrixUnder(endN); } else endN.computeWorldMatrix(true);
   const endF = Vector3.TransformCoordinatesToRef(endN.getAbsolutePosition(), inv, _endF);
   return { miss: Vector3.Distance(endF, Vector3.TransformCoordinatesToRef(targetWorld, inv, _pTarget)) };
 }

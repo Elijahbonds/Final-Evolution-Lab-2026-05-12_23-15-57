@@ -8,6 +8,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../anim/boneLookup';
+import { lineTo, matrixUnder } from '../anim/oneMatrix';
 import { cleanRiggingOn, movesLocked } from './cleanRiggingSwitch';
 import { sinkHipsKeepFeet, sinkRig } from '../anim/legSink';
 import { bendLegsUnder, plainLeg } from './legLift';
@@ -256,12 +257,8 @@ export function mountCleanRigging(
   // would turn on, a little more every frame.
   // (the knees' share is the legs' alone: the hands come down with the hips, nearer to where the clip has them, and no arm is solved for it)
   const rig = sinkRig(skeleton, root), legs = rig ? { ...rig, arms: [] } : null;
-  const inOrder: TransformNode[] = [];   // every joint a foot hangs on, a parent before its child
-  for (const end of legs ? legs.legs.map((l) => l.ankle) : []) {
-    const up: TransformNode[] = [];
-    for (let n: TransformNode | null = end; n && n !== hipsNode; n = n.parent as TransformNode | null) up.unshift(n);
-    for (const n of up) if (!inOrder.includes(n)) inOrder.push(n);
-  }
+  const inOrder = lineTo(hipsNode, legs ? legs.legs.map((l) => l.ankle) : []);   // every joint a foot hangs on, a parent before its child
+  const toFeet = lineTo(hipsNode, [...inOrder, ...footNodes]);   // and the feet and toes themselves: worked out once each, under hips that are fresh
   const touched = [...new Set([...joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])), ...(legs ? legs.legs.flatMap((l) => [l.hip, l.knee, l.ankle]) : [])])].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
 
   // lane/feet-floor: the shoe's points, in the space of the bone each is held to. The foot's length runs along the floor from the ankle to the toe joint.
@@ -291,7 +288,7 @@ export function mountCleanRigging(
       up.getWorldMatrix().invertToRef(_inv); Vector3.TransformNormalToRef(_up.set(0, 1, 0), _inv, _up); Vector3.TransformNormalToRef(_f.set(fx / run, 0, fz / run), _inv, _f);
       Vector3.CrossToRef(_f, _up, _ax); if (_ax.lengthSquared() < 1e-12) continue; _ax.normalize();
       Quaternion.RotationAxisToRef(_ax, turn, _turn); _turn.multiplyToRef(q, q);
-      s.ankle.computeWorldMatrix(true); s.tip.n.computeWorldMatrix(true);
+      matrixUnder(s.ankle); if (s.tip.n.parent === s.ankle) matrixUnder(s.tip.n); else s.tip.n.computeWorldMatrix(true);
     }
   };
 
@@ -333,19 +330,15 @@ export function mountCleanRigging(
       if (!hipsNode || footNodes.length === 0) {
         handle.lastLiftM = 0; keep(); return;
       }
-      if (hipsNode.position.y === liftedTo) { hipsNode.position.y -= liftedBy; hipsNode.computeWorldMatrix(true); }
+      if (hipsNode.position.y === liftedTo) hipsNode.position.y -= liftedBy;
       liftedTo = NaN;
       let lowestFootY = Number.POSITIVE_INFINITY;
-      for (const f of footNodes) {
-        f.computeWorldMatrix(true);
-        const fy = f.getAbsolutePosition().y;
-        if (Number.isFinite(fy)) lowestFootY = Math.min(lowestFootY, fy);
-      }
+      hipsNode.computeWorldMatrix(true); for (const n of toFeet) matrixUnder(n);   // (the hips' whole line, then each joint down to the toes once)
+      if (!soles.length) for (const f of footNodes) { const fy = f.getAbsolutePosition().y; if (Number.isFinite(fy)) lowestFootY = Math.min(lowestFootY, fy); }
       // lane/art-on: a body that now stands LOWER than it was spawned (downhill, off a podium) takes its floor down with it, or it would hang in the air
       // by up to the whole lift. Higher up, the floor stays where it was: nothing is lifted in a jump, as before.
       const floor = floorY + Math.min(0, root.getAbsolutePosition().y - rootY0);
       if (soles.length) {   // lane/feet-floor: how deep the heels are is the body's; what the toes are under that is the foot's own turn
-        for (const n of inOrder) n.computeWorldMatrix(true); for (const s of soles) s.tip.n.computeWorldMatrix(true);
         let heel = Number.POSITIVE_INFINITY; for (const s of soles) heel = Math.min(heel, pointOf(s.ankle, s.heel, _h).y);
         liftToes(floor - Math.min(MAX_FLOOR_DIP_LIFT_M, Math.max(0, floor - heel - handle.laterM)) - handle.laterM); lowestFootY = lowestSole();
       }
@@ -354,19 +347,19 @@ export function mountCleanRigging(
       if (liftM > 1e-4) {
         // Cyber N-4: use hips parent's actual world Y scale and skip if non-finite.
         const parentNode = (hipsNode.parent as TransformNode | null) ?? root;
-        const wm = parentNode.computeWorldMatrix(true);
+        const wm = hipsNode.parent ? parentNode.getWorldMatrix() : parentNode.computeWorldMatrix(true);
         const col1Y = Math.hypot(wm.m[4], wm.m[5], wm.m[6]);
         const parentScaleY = Number.isFinite(col1Y) && col1Y > 1e-4 ? col1Y : Math.abs(root.scaling?.y ?? 1);
         const deltaY = Number.isFinite(parentScaleY) && parentScaleY > 1e-4 ? liftM / parentScaleY : NaN;
         if (Number.isFinite(deltaY)) {
           const from = hipsNode.position.y;
-          hipsNode.position.y += deltaY; hipsNode.computeWorldMatrix(true);
+          hipsNode.position.y += deltaY; matrixUnder(hipsNode);
           const up = hipsNode.getAbsolutePosition().y, knees = legs ? kneeShareM(liftM, up - floorY) : 0;
           if (legs && knees > 1e-3) {   // the feet stay where the lift put them
             if (hipsNode === legs.hips && legs.legs.every((l) => plainLeg(hipsNode, l))) {
-              hipsNode.position.y -= knees / parentScaleY; hipsNode.computeWorldMatrix(true);
+              hipsNode.position.y -= knees / parentScaleY; matrixUnder(hipsNode);
               const m = root.getWorldMatrix().m; bendLegsUnder(hipsNode, legs.legs, knees, _f.set(m[8], 0, m[10]));
-            } else { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet are: up here, not where they were)
+            } else { for (const n of inOrder) matrixUnder(n);   // (the solver reads where the feet are: up here, not where they were)
               sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }
           }
           liftedTo = hipsNode.position.y; liftedBy = liftedTo - from;
@@ -385,9 +378,8 @@ export function mountCleanRigging(
   // after the last of the frame's layers and before the mode moves the body (inserted first)
   const endObs: Observer<Scene> = scene.onBeforeRenderObservable.add(() => {
     const stood = stoodM; stoodM = NaN; if (!hipsNode || !(stood < (soles.length ? 0 : soleOffsetM) + SOLE_LATER_MAX_M)) return;   // nothing written this frame, or a body well off the floor
-    hipsNode.computeWorldMatrix(true); for (const n of inOrder) n.computeWorldMatrix(true);
-    let low = Number.POSITIVE_INFINITY; for (const f of footNodes) { if (!inOrder.includes(f)) f.computeWorldMatrix(true); low = Math.min(low, f.getAbsolutePosition().y); }
-    if (soles.length) low = lowestSole();
+    hipsNode.computeWorldMatrix(true); for (const n of toFeet) matrixUnder(n);
+    let low = Number.POSITIVE_INFINITY; if (soles.length) low = lowestSole(); else for (const f of footNodes) low = Math.min(low, f.getAbsolutePosition().y);
     const moved = Math.max(-SOLE_LATER_MAX_M, Math.min(SOLE_LATER_MAX_M, low - root.getAbsolutePosition().y - stood)); if (!Number.isFinite(moved)) return;
     handle.laterM += (moved - handle.laterM) * Math.min(1, (scene.getEngine().getDeltaTime() / 1000) / SOLE_EASE_SEC);
   }, undefined, true);

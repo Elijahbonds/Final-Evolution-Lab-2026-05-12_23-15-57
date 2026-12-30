@@ -30,6 +30,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, AnimationGroup, Camera, Nullable, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from './boneLookup';
+import { matrixUnder } from './oneMatrix';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { reachElbowPole, shapeReach } from './HandIK';
@@ -614,6 +615,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   };
   const near = (q: Quaternion, to: Quaternion): Quaternion => (Quaternion.Dot(q, to) < 0 ? q.scale(-1) : q.clone());
   /** The arm as it stands, turned at the shoulder until forearm and hand are clear of the body (in the rig's own frame, as every turn here). */
+  const armMatrices = (a: PArm): void => { a.shoulder.computeWorldMatrix(true); if (a.elbow.parent === a.shoulder) matrixUnder(a.elbow); else a.elbow.computeWorldMatrix(true); if (a.hand.parent === a.elbow) matrixUnder(a.hand); else a.hand.computeWorldMatrix(true); };
+  /** Everything that hangs on `n`, whose own matrix is fresh (each once, from the top down). */
+  const matricesBelow = (n: TransformNode): void => { const c = (n as unknown as { _children: TransformNode[] | null })._children; if (c) for (let i = 0; i < c.length; i++) if (typeof c[i].computeWorldMatrix === 'function') { matrixUnder(c[i]); matricesBelow(c[i]); } };
   const _cb = Array.from({ length: 6 }, () => new Vector3()), _cbSh = new Vector3(), _cbE = new Vector3(), _cbW = new Vector3(), _cbH = new Vector3(), _cbM = new Matrix(), _cbQ = new Quaternion();
   const clearBody = (a: PArm): void => {
     if (!frame || !chest || !neck || !head) return; const inv = frame.getWorldMatrix().invertToRef(_cbM), G = GUIDE_ARM_BODY, at = (n: TransformNode, out: Vector3): Vector3 => Vector3.TransformCoordinatesToRef(n.getAbsolutePosition(), inv, out);
@@ -632,7 +636,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       if (!hit || rx * rx + ry * ry + rz * rz < 1e-3) return;
       const on = Math.hypot(ox, oz) || 1; ox /= on; oz /= on; const ax = ry * oz, ay = rz * ox - rx * oz, az = -ry * ox, s = Math.hypot(ax, ay, az); if (s < 1e-3) return;
       t0.set((sd.x * ax + up.x * ay + fr.x * az) / s, (sd.y * ax + up.y * ay + fr.y * az) / s, (sd.z * ax + up.z * ay + fr.z * az) / s);
-      rotateInFrame(a.shoulder, Quaternion.RotationAxisToRef(t0, Math.min(0.5, deep / s), _cbQ)); a.shoulder.computeWorldMatrix(true); a.elbow.computeWorldMatrix(true); a.hand.computeWorldMatrix(true);
+      rotateInFrame(a.shoulder, Quaternion.RotationAxisToRef(t0, Math.min(0.5, deep / s), _cbQ)); armMatrices(a);
     }
   };
   /** GUIDE_ARM_ON: this arm turned to the ball at its joints. `target`: the wrist's spot this frame, or null while the arm goes back. */
@@ -641,7 +645,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     if (a.turn <= 1e-3 && a.outS && (qDeg(a.outS, lq(a.shoulder)) > 1 || qDeg(a.outE!, lq(a.elbow)) > 1 || (!!a.outH && qDeg(a.outH, lq(a.hand)) > 1))) a.turn = 1.1e-3;   // (not back on the clip yet)
     if (a.turn <= 1e-3) { a.turn = 0; a.toS = a.toE = a.fromS = a.fromE = a.outS = a.outE = a.outH = a.fromH = null; return; }
     save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept);
-    const s0 = lq(a.shoulder).clone(), e0 = lq(a.elbow).clone(), h0 = lq(a.hand).clone(), chain = s0.multiply(e0).multiply(h0), pose = (s: Quaternion, e: Quaternion): void => { a.shoulder.rotationQuaternion = s; a.elbow.rotationQuaternion = e; for (const n of [a.shoulder, a.elbow, a.hand]) n.computeWorldMatrix(true); };
+    const s0 = lq(a.shoulder).clone(), e0 = lq(a.elbow).clone(), h0 = lq(a.hand).clone(), chain = s0.multiply(e0).multiply(h0), pose = (s: Quaternion, e: Quaternion): void => { a.shoulder.rotationQuaternion = s; a.elbow.rotationQuaternion = e; armMatrices(a); };
     if (target) {
       if (a.toS && a.toE) pose(a.toS.clone(), a.toE.clone());   // (solved on from last frame's, so the elbow never changes side)
       const at = a.shoulder.getAbsolutePosition(), other = arms[a === arms[0] ? 1 : 0]; if (!other) return;
@@ -676,7 +680,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     for (let k = 0; k < 3; k++) { was[k].copyFrom(same ? now[k] : k === 0 ? S : k === 1 ? E : H); pose[k].copyFrom(base[k]); }
     if (same) return false;
     save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept); a.shoulder.rotationQuaternion = S; a.elbow.rotationQuaternion = E; a.hand.rotationQuaternion = H;
-    for (const n of J) n.computeWorldMatrix(true); for (const d of a.hand.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true); return true;
+    armMatrices(a); matricesBelow(a.hand); return true;
   };
   const baseOf = [0, 1].map(() => [0, 1, 2].map(() => new Quaternion())), ballOf = new Vector3();
   const applyHands = (dt: number, carry: boolean): void => {
@@ -785,7 +789,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       m.on = false; save(n); Quaternion.SlerpToRef(m.outQ, q, (pace * dt) / gap, m.outQ); n.rotationQuaternion = m.outQ.clone(); eased++; easedNodes.push(n);
     }
     // the eased bones and everything under them, top down (the bones are in skeleton order: a parent before its children)
-    for (const n of easedNodes) { n.computeWorldMatrix(true); for (const d of n.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true); }
+    for (const n of easedNodes) { n.computeWorldMatrix(true); matricesBelow(n); }
     easedNodes.length = 0;
     if (!took) ballGoes = false;   // (the arm is there: the next one is judged afresh)
     if (took && !ballGoes && ballAt && o.ball?.parent) {   // the ball stays where the game has it while the hand is on its way
@@ -807,7 +811,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       if (d === q) continue;
       save(n, held); n.rotationQuaternion = d.clone(); easedNodes.push(n); n0++;
     }
-    for (const n of easedNodes) { n.computeWorldMatrix(true); for (const d of n.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true); }
+    for (const n of easedNodes) { n.computeWorldMatrix(true); matricesBelow(n); }
     legs.forEach((l, i) => { const p = l.ankle.getAbsolutePosition(); l.shift = n0 ? Math.hypot(p.x - was[i].x, p.z - was[i].z) : 0; });
     easedNodes.length = 0; debug.eased = n0;
   };

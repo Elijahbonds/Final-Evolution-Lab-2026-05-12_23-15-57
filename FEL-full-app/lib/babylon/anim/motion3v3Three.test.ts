@@ -16,6 +16,8 @@ import { FootGlide } from './footGlide';
 import { MoveLegs, PELVIS_EASE_ON } from './moveLegs';
 import { DRIBBLE_ARM_ON, TAKE_BALL_ON, TAKE_FRAMES, mountAnimPolish, takeFrames } from './animPolish';
 import { FootPlant } from './basketballTree';
+import { lineTo, matrixUnder } from './oneMatrix';
+import { mountCleanRigging } from '../core/cleanRigging';
 import { mountFootPlanting } from './FootPlanting';
 import { ARM_CLIPS_ON, ARM_PACK, cleanerFor, setCleanPack, swapsClips, type CleanPack } from './cleanClips';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
@@ -94,17 +96,30 @@ async function knee(mode: string, v: number, lock: boolean) {
 
 /** The same stretches as the code of 1e8a3d4de drew them, all the lane's switches at 1: every joint in every frame (x, y, z, w, five decimals), the ball, the planted thighs and the hips' height on the way up. */
 const REF = join(__dirname, 'motion3v3Three.drawn.json');
+/** The floor check (core/cleanRigging) alone over the sprint and the gather, the lower ankle put 6 cm over the floor to 6 cm under it so that the hips, the knees and the toes all have work: hips' height and legs. */
+async function floored(soles: boolean) {
+  set(1); const b = await body('threevthree'), out: number[][] = [], h = mountCleanRigging(b.scene, b.root, b.scene.meshes.filter((m) => m.skeleton === b.sk), b.sk, 0, { twist: !soles, soles })!, hips = b.node('Hips'), at0 = hips.position.clone(), legs = PARTS.slice(6).map((n) => b.node(n)); let lifted = 0, bent = 0;
+  for (const c of [CUTS.sprint, CUTS.gather]) c.root.forEach((_, f) => { c.names.forEach((n, k) => { b.node(n).rotationQuaternion = Q(c.q[f], k * 4); }); hips.position.copyFrom(at0); hips.computeWorldMatrix(true); const p = hips.getAbsolutePosition().clone(); p.y -= Math.min(...legs.map((n) => (n.computeWorldMatrix(true), n.getAbsolutePosition().y))) - 0.06 + 0.12 * Math.sin(f / 9) ** 2; hips.setAbsolutePosition(p); b.scene.render(); if (h.lastLiftM > 0) lifted++; if (h.lastLiftM > 0.061) bent++; out.push([hips.position.y, ...legs.flatMap((n) => n.rotationQuaternion!.asArray())].map((v) => Math.round(v * 1e5) / 1e5)); });
+  h.dispose(); b.scene.dispose(); b.engine.dispose(); expect(lifted).toBeGreaterThan(20); expect(bent).toBeGreaterThan(5); return out;
+}
 async function asDrawn() {
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5, turns: Record<string, number[][]> = {}, ball: Record<string, number[][]> = {};
   for (const name of ['gather', 'scoop', 'sprint', 'pickup'] as const) { const d = await drawn('threevthree', 1, name); turns[name] = d.turns.map((t) => t.flatMap((q) => q.asArray().map(r5))); ball[name] = d.at.map((p) => p.asArray().map(r5)); }
   for (const lock of [false, true]) turns[lock ? 'plant' : 'planter'] = [(await knee('threevthree', 1, lock)).end.flat().map(r5)];
-  set(1); const b = await body('threevthree'), up = upInto(b, 'bball_block_reach').drawn.map(r5); b.scene.dispose(); b.engine.dispose(); return { turns, ball, up };
+  set(1); const b = await body('threevthree'), up = upInto(b, 'bball_block_reach').drawn.map(r5); b.scene.dispose(); b.engine.dispose(); return { turns, ball, up, floor: [await floored(false), await floored(true)] };
 }
 describe('cheaper, and drawn the same', () => {
+  it('a joint worked out under its fresh parent has the very matrix that the whole line worked out again gives it', async () => {
+    const b = await body('threevthree'), hips = b.node('Hips'), ends = ['LeftToeBase', 'RightToeBase', 'LeftHand', 'RightHand', 'Head'].map((n) => b.node(n)), line = lineTo(hips, ends); expect(new Set(line).size).toBe(line.length); expect(line.length).toBeGreaterThan(12);
+    for (const f of [0, 20, 40]) { b.root.position = V(CUTS.sprint.root[f]); CUTS.sprint.names.forEach((n, k) => { b.node(n).rotationQuaternion = Q(CUTS.sprint.q[f], k * 4); }); hips.position.y += 0.01;
+      hips.computeWorldMatrix(true); const one = line.map((n) => [...matrixUnder(n).asArray()]); expect(line.map((n) => [...n.computeWorldMatrix(true).asArray()])).toEqual(one); }
+    b.scene.dispose(); b.engine.dispose();
+  }, 120_000);
   it('every joint within 0.1 degree of what it was before the layers were made light, the ball and the hips within a tenth of a millimetre', async () => {
     const ref = JSON.parse(readFileSync(REF, 'utf8')) as Awaited<ReturnType<typeof asDrawn>>, now = await asDrawn(); let n = 0;
     for (const k of Object.keys(ref.turns)) { expect(now.turns[k].length, k).toBe(ref.turns[k].length); ref.turns[k].forEach((r, f) => { for (let j = 0; j < r.length; j += 4) { n++; expect(between(Q(r, j), Q(now.turns[k][f], j)), `${k} frame ${f} joint ${j / 4}`).toBeLessThan(0.1); } }); }
     for (const k of Object.keys(ref.ball)) ref.ball[k].forEach((p, f) => expect(Vector3.Distance(V(p), V(now.ball[k][f])), `${k} ball ${f}`).toBeLessThan(1e-4));
+    ref.floor.forEach((rows, k) => rows.forEach((r, f) => { const t = now.floor[k][f]; expect(Math.abs(r[0] - t[0]), `floor ${k} hips ${f}`).toBeLessThan(1e-4); for (let j = 1; j < r.length; j += 4) expect(between(Q(r, j), Q(t, j)), `floor ${k} frame ${f} joint ${(j - 1) / 4}`).toBeLessThan(0.1); }));
     ref.up.forEach((y, f) => expect(Math.abs(y - now.up[f]), `hips ${f}`).toBeLessThan(1e-4)); expect(n).toBeGreaterThan(1000);
     // the pass's other way through (anim.polishCarryOn with anim.polishKnee, both 0 as shipped) runs over the same stretch and puts all back
     setFeelOverride('anim.polishCarryOn', 1); setFeelOverride('anim.polishKnee', 1); const other = await drawn('threevthree', 1, 'sprint'); expect(other.put).toBe(true); expect(other.turns.flat().every((q) => Number.isFinite(q.x + q.y + q.z + q.w))).toBe(true); resetFeelForTests();
