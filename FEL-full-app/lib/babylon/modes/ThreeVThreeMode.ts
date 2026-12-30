@@ -3993,7 +3993,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function reboundBodies(): BodyRef[] {
     const mk = (id: string, b: Body, boxing: boolean): BodyRef => ({
       id, pos: b.char.root.position, radius: 0.34, reachY: 2.15,
-      boxingOut: boxing, unavailable: b.floored || b.stunSec > 0,
+      boxingOut: boxing, unavailable: b.floored || b.stunSec > 0 || mateDunkFlight?.body === b,   // hoops.mateDunk: he cannot take the board off his own miss before he is down (it put him on the floor from 1.1 m up in one frame)
     });
     return [
       mk('me', me, !!me.slot.intent.brace),

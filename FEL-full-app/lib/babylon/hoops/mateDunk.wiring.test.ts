@@ -25,4 +25,5 @@ describe('hoops.mateDunk', () => {
     expect(fly).toMatch(/possessionToken !== tok\) \{ root\.position\.y = 0; end\(\); return; \}/); expect(fly).toContain("whistle.waves('me')"); expect(three.match(/mateFlightTick = null; mateDunkFlight = null;/g)!.length).toBeGreaterThanOrEqual(3);
     expect(three).toMatch(/!!foeDunkFlight \|\| !!mateDunkFlight \|\| arc\.active/);
   });
+  it('his own miss is not his rebound while he is still in the air', () => { expect(cut('function reboundBodies(', 'function liveBoard(')).toMatch(/unavailable: b\.floored \|\| b\.stunSec > 0 \|\| mateDunkFlight\?\.body === b,/); });
 });
