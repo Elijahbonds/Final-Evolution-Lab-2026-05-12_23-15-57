@@ -80,8 +80,8 @@ export interface SunShaftsHandle { readonly post: VolumetricLightScatteringPostP
  * Mount the pass (once, in the light rig's captureVenue, after load()). Null when it is not wanted, or the GPU cannot run it.
  * The sun disc sits INSIDE the sky dome (the dome is drawn black in the occluder pass and would hide a sun beyond it).
  */
-export function mountSunShafts(scene: Scene, tier: QualityTier, mood: VenueMood, camera?: Camera | null): SunShaftsHandle | null {
-  const gate: SunShaftGate = { tier, mood, modeId: sceneModeId(scene), reducedMotion: !motionPolicy().flash, off: lookFeatureOff('sunshafts'), on: lookFeatureOn('sunshafts') };
+export function mountSunShafts(scene: Scene, tier: QualityTier, mood: VenueMood, camera?: Camera | null, asked = false): SunShaftsHandle | null {   // `asked`: a place that brings its own light asks (scene/showcaseCourt.ts); false = as before
+  const gate: SunShaftGate = { tier, mood, modeId: sceneModeId(scene), reducedMotion: !motionPolicy().flash, off: lookFeatureOff('sunshafts'), on: asked || lookFeatureOn('sunshafts') };
   if (!sunShaftsWanted(gate)) return null;
   const cam = camera ?? scene.activeCamera ?? scene.cameras[0];
   const sun = scene.getLightByName('fel_sun') as DirectionalLight | null;

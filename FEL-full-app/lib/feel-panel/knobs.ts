@@ -3614,6 +3614,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/aiDefender.ts AI_HABIT_READ_ON',
     hint: 'If one way (left or right) is more than half of your last 6 moves, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never, PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
   },
+  // ── the showcase court (lane/rich-look, 2026-12-30; owner: "Let's upgrade the graphics too ... the visuals should be rich."; docs/RICH-LOOK.md) ──
+  {
+    id: 'art.showcaseCourt', label: '1v1 at Venice: the showcase court, the place drawn as richly as a browser can (1) / the court as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/showcaseHook.ts SHOWCASE_COURT',
+    hint: 'A pilot, for one place: worn painted blacktop, sand, two rows of shops with depth, fan palms, a chain-link fence, a real hoop with a chain net, a photographed evening sky and light baked for the place, and no drawn outline. Only 1v1, only at Venice; every other game and place is as before. 0 = nothing of it loads. Takes a new match.',
+  },
   // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
   {
     id: 'art.courtLight', label: 'Hoops courts: the light of the place on the ball, rim, glass and court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
