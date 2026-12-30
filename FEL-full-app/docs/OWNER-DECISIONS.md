@@ -3972,7 +3972,16 @@ Asked about the first finished opponents, the bounce after a poster dunk, and th
 
 **Built on `lane/skin-true` (2026-12-30), after that version.** The owner's words, as the coordinator passed them on: **"Yes to your picks"**. `ui.skinTrue` **1** and `ui.skinLight` **1** (way A). The four deepest tones wear the lighter of the three strengths
 (`SKIN_DEEP_KEEP` 0.5 to 0.3: lightness 28, 26, 24 and 22, for swatches of 26, 19, 14 and 8), and their Closet swatches show it. The Dunk Contest and the Dunk Duel follow by colour alone; no file of theirs is edited. The Physics Arena and Karate Endless keep the skin
-of before. The coach, the rivals, the story people and the onlookers are not changed, a Studio game's own characters in the stands and the story's trainer included; that is still to be asked.
+of before. The coach, the rivals, the story people and the onlookers are not changed, a Studio game's own characters in the stands and the story's trainer included. (Answered the same day, the next section.)
+
+## "Yes to both": less orange, a face at night, and the skin of the coach and the opponents (owner 2026-12-30, about 15:00Z)
+
+Shown the new skin tones, the owner was asked two questions and answered **"Yes to both"** (as the coordinator passed it on):
+
+1. **Tone down the orange, and lift the deepest faces a little at night, before the new skin goes in.** `ui.skinSoft` **1**: on the body the middle tones are a natural brown; the swatches stay as they are, and so does how light each tone is. `ui.skinForm` **1**: a
+   soft light on the four deepest skins where the place itself is dark, for cheek, brow, nose and jaw. It lifts the face's form, not the tone.
+2. **The coach and today's opponents get the new skin too; the story characters are checked and shown to the owner before they change.** `ui.skinOthers` **1**. Teammates wear the same bodies and follow. The opponents of the Dunk Contest and the Dunk Duel follow by the
+   same switch, by colour alone; no file of theirs is edited. The people of the story (the trainer, a partner who is a person, the Sanctuary's person), the onlookers, the Physics Arena and Karate Endless are as they were.
 
 ## 2026-12-28, 7:57 PM PT: teens and the coach message thread (two answers)
 

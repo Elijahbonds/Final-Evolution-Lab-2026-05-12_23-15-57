@@ -14,6 +14,7 @@ import { faceMorphsIn } from './cleanRiggingSwitch';
 import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
+import { applySkinForm } from './skinForm';
 import { applySkinLight } from './skinLight';
 import { keepsTodaysSkin, markSkinTrue, skinOwnOf, skinTrueOn, skinTrueShare } from './skinTrue';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
@@ -644,7 +645,7 @@ export function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<P
     const n = tex(SKIN_DETAIL_NORMAL);
     mat.bumpTexture = n; n.level = 0.45;
   }
-  if (!today) applySkinLight(mat, tone, scene);   // lane/skin-true (ui.skinLight)
+  if (!today) { applySkinLight(mat, tone, scene); applySkinForm(mat, tone, scene); }   // lane/skin-true (ui.skinLight, ui.skinForm)
   mat.metadata = { ...(mat.metadata ?? {}), felSkin: entry.key };
 }
 // ── FANTASY SKIN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4a, tool #5) ─────────────────────────────────────────────
